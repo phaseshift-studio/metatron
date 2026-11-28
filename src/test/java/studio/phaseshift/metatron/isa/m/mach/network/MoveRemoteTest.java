@@ -217,6 +217,20 @@ public class MoveRemoteTest extends AbstractMetatronTest {
     }
 
     /**
+     * A ROUTE IS READ AND WRITTEN HOP BY HOP (Marko, 2026-11-28: one door for one hop and many): the machine each
+     * authority names is handed the rest of the route ({@code localize()}) and reads or writes it through its own door,
+     * so {@code //self//self/tmp/route/a} takes two trips through the loop peer, and a three-hop route three, landing
+     * where a local write lands.
+     */
+    @Test
+    void testARouteIsReadAndWrittenHopByHop() {
+        checkCodeParseApply(LOG, "//self//self/tmp/route/a -> 5", "5");
+        checkCodeParseApply(LOG, "*/tmp/route/a", "5");
+        checkCodeParseApply(LOG, "*//self//self/tmp/route/a", "5");
+        checkCodeParseApply(LOG, "*//self//self//self/tmp/route/a", "5");
+    }
+
+    /**
      * A HOST MOVE'S POINT IS THE VALUE'S: the value passes through a move unchanged, so the point rides on the lhs the
      * cut ships, and a fold in the tail counts it; a span on a host is idempotent, the target being absolute. Each
      * row: the expression % its answer.

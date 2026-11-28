@@ -200,9 +200,29 @@ public class fURITest extends AbstractMetatronTest {
             "a/b/c                               % a/b/c",
             "/a/b/                               % /a/b/",
             "//0                                 % //0",
+            "//host//fs:README.txt               % //host//fs:README.txt",
     })
     public void testARouteSplitsByAuthority(final String route, final String factors) {
         assertEquals(Stream.of(factors.split(";")).map(String::trim).map(fURI.Singleton::f).toList(), f(route.trim()).splitByAuthority());
+    }
+
+    /**
+     * A ROUTE LOCALIZES TO ITS REST (Marko, 2026-11-28: one door for one hop and many): the machine an address's
+     * authority names is handed what lies past it, so each machine takes one hop through its own door. A first
+     * machine's own path is kept, and a prefix path, {@code //host//fs:README.txt}, localizes as it always did. Each
+     * row: the address % what crosses the wire to its authority's machine.
+     */
+    @ParameterizedTest
+    @CsvSource(delimiter = '%', value = {
+            "//0//1/data/g              % //1/data/g",
+            "//0//1//2/x                % //1//2/x",
+            "//0/a//1/b                 % /a//1/b",
+            "ws://h:1//b:2/c?x=1        % //b:2/c?x=1",
+            "//host//fs:README.txt      % fs:README.txt",
+            "ws://hostB:8555/usr/x      % /usr/x",
+    })
+    public void testARouteLocalizesToItsRest(final String address, final String local) {
+        assertEquals(local.trim(), f(address.trim()).localize().toString());
     }
 
     /**

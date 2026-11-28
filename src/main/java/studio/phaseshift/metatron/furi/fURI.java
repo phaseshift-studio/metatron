@@ -458,6 +458,12 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
     default fURI localize() {
         if (null == this.scheme() && null == this.host())
             return this;
+        // A ROUTE LOCALIZES TO ITS REST (Marko, 2026-11-28: one door for one hop and many): the machine this authority
+        // names is handed the route past it, //1/data/g for //0//1/data/g, and reads it through its own door, so each
+        // machine takes one hop. A first machine with a path of its own keeps it, /a//1/b for //0/a//1/b
+        final List<fURI> factors = this.splitByAuthority();
+        if (factors.size() > 1 && 0 == factors.getFirst().segmentLength())
+            return factors.subList(1, factors.size()).stream().reduce(fURI::mult).orElseThrow();
         // necessary for prefix paths like fs:README.txt. these are written //host//fs:README.txt and the // is stripped to enabled localization to prefix paths
         if (this.path().size() > 2 && path().get(0).isEmpty() && path().get(1).isEmpty())
             return fURI.of(this.b(), null, null, -1, this.path().subList(2, this.pathLength()), this.d(), this.poly(), this.qMap(), this.templates());
@@ -562,12 +568,18 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
      * root, each later one is its hop's authority and the path it names there, and the last holds the query and the
      * point: {@code //ab:12/a/b/c//bb:13/d/e/f//c.d/ab} is {@code //ab:12/a/b/c}, {@code //bb:13/d/e/f} and
      * {@code //c.d/ab}. A hop is an empty segment followed by its authority, so neither the root marker nor a
-     * branch's trailing one is a hop. A uri with no hop is its own one factor; a sum is split term by term.
+     * branch's trailing one is a hop, and neither is a prefix path, {@code //host//fs:README.txt}: an authority is a
+     * host and at most a numeric port. A uri with no hop is its own one factor; a sum is split term by term.
      */
     default List<fURI> splitByAuthority() {
         final List<String> path = this.path();
         final List<Integer> hops = IntStream.range(1, Math.max(1, path.size() - 1))
                 .filter(i -> path.get(i).isEmpty() && !path.get(i + 1).isEmpty())
+                .filter(i -> {
+                    final String next = path.get(i + 1);
+                    final int colon = next.startsWith("[") ? next.indexOf(':', Math.max(0, next.indexOf(']'))) : next.lastIndexOf(':');
+                    return -1 == colon || (colon + 1 < next.length() && next.substring(colon + 1).chars().allMatch(Character::isDigit));
+                })
                 .boxed().toList();
         if (hops.isEmpty())
             return List.of(this);
