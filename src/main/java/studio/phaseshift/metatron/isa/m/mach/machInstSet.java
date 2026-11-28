@@ -1203,12 +1203,20 @@ public class machInstSet extends AbstractInstSet {
                                     // A MACHINE IS NEVER ITS OWN PEER (Network.Helper.reachesSelf), at run time as the planners read
                                     // it: a target whose origin is one of this machine's own listen authorities, as written or by a
                                     // loopback alias (ws://localhost:1111 against a ws://0.0.0.0:1111 bind), names this machine, so the
-                                    // tail runs here, in the machine its path names in this server's tree (here when it names none),
-                                    // and no dial back to itself is asked for. Any other target keeps its spelling
+                                    // tail runs here, in the machine its path names in this server's tree past the surface a self-loop
+                                    // dial reached it at (Network.Helper.placeIn: ws://h:p/mtron is the machine itself), here when it
+                                    // names none, and no dial back to itself is asked for. Each hop of a route that reaches this
+                                    // machine is taken here in turn (//me//loopme is this machine twice), and the first that names
+                                    // another machine is the target, as spelled (//me//1 cuts on to //1). Any other target keeps
+                                    // its spelling
                                     final fURI named = inst.arg(0).uriValue().qLess();
-                                    final fURI aligned = named.isAddressed() ? Machine.Helper.align(Machine.current(), named) : named;
-                                    final boolean self = aligned.isAddressed() && Network.Helper.reachesSelf(aligned.origin(), Network.Helper.authorities());
-                                    final fURI target = !self ? named : 0 == aligned.localize().segmentLength() ? HERE : aligned.localize();
+                                    fURI target = named;
+                                    for (fURI aligned = named.isAddressed() ? Machine.Helper.align(Machine.current(), named) : named;
+                                         aligned.isAddressed() && Network.Helper.reachesSelf(aligned.origin(), Network.Helper.authorities());
+                                         aligned = target.isAddressed() ? Machine.Helper.align(Machine.current(), target) : target) {
+                                        final fURI rest = Network.Helper.placeIn(Machine.current().network(), aligned).localize();
+                                        target = rest.isAddressed() || 0 < rest.segmentLength() ? rest : HERE;
+                                    }
                                     final String hop = inst.arg(0).uriValue().q(HOP);
                                     // A CUT INTO THIS SERVER'S MACHINE TREE: the current machine moves there, as a move
                                     // does (it persists), and the tail is compiled and run by THAT machine — its
@@ -1222,8 +1230,12 @@ public class machInstSet extends AbstractInstSet {
                                         // Machine.evaluate would resolve and apply without the rewrites (a lone move
                                         // to a host is the cut that reaches it). A monad rides in unchanged
                                         final Machine landed = Machine.current();
-                                        final Code tail = code(Helper.budgeted(Code.wrapStart(lhs,
-                                                code(new ArrayList<>(inst.arg(1).asCall().insts()))).insts(), hop));
+                                        final List<Inst> program = Code.wrapStart(lhs, code(new ArrayList<>(inst.arg(1).asCall().insts()))).insts();
+                                        // A BARE MOVE RUNS NOTHING: no lhs and no tail is the start() a peer is shipped and
+                                        // answers with nothing, and so does the machine it lands in here
+                                        if (program.isEmpty())
+                                            return noobj();
+                                        final Code tail = code(Helper.budgeted(program, hop));
                                         return landed.processor().apply(landed.compiler().apply(tail).asCode())
                                                 .apply(lhs.isMonad() ? lhs : noobj());
                                     }

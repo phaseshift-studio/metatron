@@ -99,8 +99,31 @@ public class SelfLoopPeerTest extends AbstractMetatronTest {
             "5.move(<//loopme>).plus(1)                            % 6",
             "{1,2}.partition(_ => //me => plus(10))                % {11,12}",
             "5.move(<//notme>).plus(1)                             % <ERROR>",
+            // a route through this machine runs on at its next hop: to itself again here, to another service not at all
+            "5.cut(<//me//loopme>,plus(1))                         % 6",
+            "5.cut(<//me//notme>,plus(1))                          % <ERROR>",
     }, delimiter = '%')
     void testACutToThisMachineRunsHere(final String mtron, final String answer) {
+        checkCodeParseApply(LOG, mtron.trim(), answer.trim());
+    }
+
+    /**
+     * A MACHINE READS AND WRITES ITS OWN ADDRESS HERE (Marko, 2026-11-28): an authority that reaches this machine's own
+     * listener is no peer's, so the door reads and writes the localized address here, as a peer reads the address it
+     * is sent. A route through itself takes each hop here, and a cut to this machine reads its own address too, as a
+     * lane sent to the place that holds a shared variable does. A loopback name at another port is another service,
+     * which no peer was dialed at, so its write and its read still fail. Each row: the expression % its answer.
+     */
+    @ParameterizedTest
+    @CsvSource(value = {
+            "5.to(<//me/tmp/door/a>).map(*/tmp/door/a)                         % 5",
+            "5.to(</tmp/door/b>).map(*//me/tmp/door/b)                         % 5",
+            "5.to(<//me//loopme/tmp/door/c>).map(*//loopme/tmp/door/c)         % 5",
+            "5.to(<//me/tmp/door/d>).cut(<//me>,plus(*//me/tmp/door/d))        % 10",
+            "5.to(<//notme/tmp/door/e>)                                        % <ERROR>",
+            "*//notme/tmp/door/b                                               % <ERROR>",
+    }, delimiter = '%')
+    void testThisMachineReadsAndWritesItsOwnAddress(final String mtron, final String answer) {
         checkCodeParseApply(LOG, mtron.trim(), answer.trim());
     }
 

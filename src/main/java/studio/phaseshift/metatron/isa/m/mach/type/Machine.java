@@ -188,6 +188,11 @@ public interface Machine extends Rec, AutoCloseable {
                 : QProc.Layer.read(network, name, () -> network.read(name));
         if (!dispatched.isNoObj())
             return dispatched;
+        // A MACHINE IS NEVER ITS OWN PEER (Marko, 2026-11-28): a machine address no peer answered that reaches this
+        // machine's own listener (Network.Helper.reachesSelf, as a cut to it runs here) is read here, as the peer would
+        // read the localized address it is sent, so a route takes its next hop from this machine
+        if (Network.Helper.reachesSelf(name))
+            return Machine.read(name.localize());
         // Local routing (~ resolution, relative→stack, absolute→space) lives in Memory.read, so there is exactly one
         // place a read is turned into an address. An address an instruction set holds is routed there too: an ISA is
         // not a space in memory's index (it lives in the instset), but memory's lookup weighs the instset's libraries
@@ -263,6 +268,9 @@ public interface Machine extends Rec, AutoCloseable {
                 : QProc.Layer.write(network, name, obj, () -> network.write(name, obj));
         if (!dispatched.isNoObj())
             return dispatched;
+        // a machine address that reaches this machine is written here, as Machine.read reads it
+        if (Network.Helper.reachesSelf(name))
+            return Machine.write(name.localize(), obj);
         // Local pass-through to Memory (see read). An address an instruction set holds is written to it there:
         // memory's lookup weighs the instset's libraries, so "the most specific gains the write" (Marko, 2026-10-25)
         // — /m/math/cat/… to /m/math/cat, /m/math/… to /m/math, the rest of /m/… to /m. A write that meets an interrupt
