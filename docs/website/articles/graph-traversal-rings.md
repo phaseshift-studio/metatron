@@ -587,6 +587,15 @@ mtron> {0,1}.harvest(<boot/space/grph/peer.boot.mtron>)
 ==>[0=>ws://localhost:1111/mtron,
     1=>ws://localhost:1112/mtron]
 ```
+Home dials both places, but neither place dials the other, and a read never dials. Each place harvests the other, which
+is already up, so it dials it and names it in its prefix table. A computation that reads by address assumes that every
+place it reaches can reach every address it reads:
+
+```mtron
+mtron> branch(<//0> => {1}.harvest(<boot/space/grph/peer.boot.mtron>), <//1> => {0}.harvest(<boot/space/grph/peer.boot.mtron>))
+==>[0=>ws://localhost:1112/mtron]
+==>[0=>ws://localhost:1111/mtron]
+```
 ## A graph partitioned by its rows
 
 Each place holds the rows of the vertices it owns. In the modern graph, place 0 owns marko and place 1 owns josh and
@@ -615,9 +624,10 @@ mtron> *//{0,1}/n/g.sum().explain()>>format
     sum   #{*}::T  #::T                      <?>  reducer   {*}    {1}    {1}   
    """
 ```
-Home can multiply the blocks it reads. $\mathbf{A}^{(2)} = (\Delta_{0}\mathbf{A} + \Delta_{1}\mathbf{A})^{2}$ has four
+The blocks multiply as they are read. $\mathbf{A}^{(2)} = (\Delta_{0}\mathbf{A} + \Delta_{1}\mathbf{A})^{2}$ has four
 terms, and in the modern graph only one is not zero, $(\Delta_{0}\mathbf{A})(\Delta_{1}\mathbf{A})$: marko's walks
-through josh. In the other order the product is zero, as software points to no one:
+through josh. In the other order the product is zero, as software points to no one. A product of two blocks runs where
+its left factor lives, and reads the right one by its address, so the first product runs at place 0:
 
 ```mtron
 mtron> *//0/n/g * *//1/n/g
@@ -626,12 +636,13 @@ mtron> *//1/n/g * *//0/n/g
 ==>[=>]
 mtron> *//0/n/g.mult(*//1/n/g).explain()>>format
 ==>"""
-    op    dom      rng      args        f    desc      c_dom  c_rng  c_out 
-    from  #{?}::T  #{*}::T  [//0/n/g]   <j>  standard  {?}    {*}    {*}   
-    mult  #::T     #::T     [*//1/n/g]  <?>  mapper    {1}    {1}    {*}   
+    op      dom      rng      args                                                                             f    desc      c_dom  c_rng  c_out 
+    branch  A{?}::T  #{*}::T  [cut(ws://localhost:1111?hop=0,*/n/g.mult(pure_from(ws://localhost:1112/n/g)))]  <j>  standard  {?}    {*}    {*}   
+   
+   {*}────►//0─{*}─{*}─{*}───►//local─{*}
    """
 ```
-Multiplying at home brings both blocks home. The placements below keep the blocks where they are.
+The placements below split the whole product three ways, and each keeps the blocks where they are.
 
 ## Rows stay where they are: $(\Delta_{p}\mathbf{A})\,\mathbf{A}$
 
@@ -643,9 +654,35 @@ $$
 \mathbf{A}^{(t+1)} = \sum_{p} (\Delta_{p}\,\mathbf{A}^{(t)})\,\mathbf{A}.
 $$
 
-Copy $\mathbf{A}$ to every place once, and every step after is local. Home sends each place a program and receives
-nothing until it reads the result, and the rows of $\mathbf{A}^{(t)}$ are where the rows of $\mathbf{A}$ are, at every
-$t$:
+The plain product of the stream of row blocks is this placement, and no branch or partition is written. Its left factor
+is read where each block lives, and the planner sends each place a program that multiplies the block it holds by the
+whole graph. The program reads the whole graph by its address, as `pure_from` of the address aligned against this
+machine's prefix table, so the read means the same at every place, the place's own block included. The rows of the
+square sum at home:
+
+```mtron
+mtron> *//{0,1}/n/g * *//{0,1}/n/g
+==>[marko=>{josh=>lop,josh=>ripple}]
+==>[=>]
+mtron> *//{0,1}/n/g * *//{0,1}/n/g.sum?rec<=rec{*}()
+==>[marko=>{josh=>lop,josh=>ripple}]
+mtron> *//{0,1}/n/g * *//{0,1}/n/g.sum?rec<=rec{*}().explain()>>format
+==>"""
+    op      dom        rng        args                                                                                     f    desc      c_dom  c_rng  c_out 
+    branch  A{?}::T    rec{*}::T  [cut(ws://localhost:1111?hop=0,                                                          <j>  standard  {?}    {*}    {*}   
+                                       */n/g.mult(pure_from(<{ws://localhost:1111/n/g,ws://localhost:1112/n/g}>)).sum()),                                     
+                                   cut(ws://localhost:1112?hop=0,                                                                                             
+                                       */n/g.mult(pure_from(<{ws://localhost:1111/n/g,ws://localhost:1112/n/g}>)).sum())]                                     
+    sum     rec{*}::T  rec::T                                                                                              <j>  reducer   {*}    {1}    {1}   
+   
+        ┌─►//0─{*}─{*}─{*}─{*}─┐
+   {*}──┤                      ├─►//local─{*}─{1}
+        └─►//1─{*}─{*}─{*}─{*}─┘
+   """
+```
+Each product reads $\mathbf{A}$ where it lives, so an iterated power reads it again at every step. Copy $\mathbf{A}$ to
+every place once instead, and every step after is local. Home sends each place a program and receives nothing until it
+reads the result, and the rows of $\mathbf{A}^{(t)}$ are where the rows of $\mathbf{A}$ are, at every $t$:
 
 ```mtron
 mtron> [marko=>lop,marko=>josh,marko=>vadas,josh=>lop,josh=>ripple,peter=>lop]@modern
