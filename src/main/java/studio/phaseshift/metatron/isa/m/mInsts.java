@@ -1442,7 +1442,7 @@ public final class mInsts {
      * {@code code::T}'s operations: composition, the branch, and the two conversions.
      */
     public static Set<Inst> objs_insts() {
-        return new LinkedHashSet<>(List.of(
+        return Stream.concat(Stream.of(
                 InstBuilder.build().tid(START_INST_TID)
                         .dom(fURI.Singleton.NOOBJ, "noobj")
                         .rng(A.any(), "initial objs")
@@ -1903,7 +1903,26 @@ public final class mInsts {
                                 every monad the run produced up to the marker is aggregated into one compressed report (stages, per-instruction times, rewrite rules, flow, cache)""")
                         .example("*<http://markorodriguez.com>.as(rec::T)>>html/head/title.profile()",
                                 "*<http://markorodriguez.com>.as(rec::T)>>html/head/title.profile()>>format")
-                        .create()));
+                        .create()),
+                // ISA, ONE OVERLOAD PER BASE TYPE, as Obj.Helper declared it before the move (Marko, 2026-11-28: pure and
+                // idempotent). A single isa?A{?}<=A answered noobj on RecTest's and TypeTest's fibered rows and broke the
+                // parse of bracketed type references (catInstSetTest, mParserTest)
+                Stream.of(INT_TID, REC_TID, REL_TID, BOOL_TID, LST_TID, URI_TID, STR_TID, REAL_TID, BYTES_TID, CODE_TID, M_ISA_INST_TID)
+                        .map(tid -> InstBuilder.build()
+                                .tid(ISA_INST_TID)
+                                .dom(tid, "the obj to test")
+                                .rng(tid.maybe(), "the lhs obj, or noobj when it fails the test")
+                                .argLst(T(ALL.any()), "the type, value or code to test the lhs against")
+                                .desc("a type filter: the lhs passes through when it is an instance of the arg type (a type lhs, when the arg type subsumes it), when it matches the arg value (a rec by the entries the arg names), or when the arg code answers an obj on it, and is filtered out otherwise. The arg is read as given, never evaluated against the lhs first")
+                                .example("5.?(int::T)                 [-- 5 --]")
+                                .example("'a'.?(int::T)               [-- nothing: a str is not an int --]")
+                                .example("{1,'a',2.5}.?(int::T)       [-- 1 --]")
+                                .example("[a=>1,b=>2].?([a=>int::T])  [-- [a=>1,b=>2]: the arg names a, which holds an int --]")
+                                .example("5.?(plus(1))                [-- 5: the code answers 6 on it --]")
+                                .body((lhs, inst) -> lhs.test(inst.arg(0)) ? lhs : noobj())
+                                .law(Law.pure, Law.idempotent)
+                                .create()))
+                .collect(Collectors.toCollection(LinkedHashSet::new));
     }
 
     /**

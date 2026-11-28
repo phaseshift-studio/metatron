@@ -210,6 +210,11 @@ public class mInstSetRewriteTest extends AbstractInstSetTest {
             "law_monoidic            % \"ab\".plus(\"c\").plus(\"c\")          % start(\"ab\").plus(\"c\").plus(\"c\")",
             "law_poset               % {1,2,3,4,5}.is(gt(3)).is(gt(1))     % start({1,2,3,4,5}).is(gt(3))",
             "law_poset               % {1,2,3,4,5}.is(gt(plus(1))).is(gt(3))  % start({1,2,3,4,5}).is(gt(plus(1))).is(gt(3))",
+            // isa is idempotent (Marko, 2026-11-28): a filter run twice by the same value or code is run once, and two
+            // by different values both stay. A type argument does not contract yet: 5.?(int::T).?(int::T) keeps both
+            "law_idempotent          % 5.?(5).?(5)                         % start(5).isa(5)",
+            "law_idempotent          % 5.?(plus(1)).?(plus(1))             % start(5).isa(plus(1))",
+            "law_idempotent          % 5.?(5).?(6)                         % start(5).isa(5).isa(6)",
             "law_involution          % \"ab\".neg().neg()                    % start(\"ab\").neg().neg()",
             "law_absorbing           % 5.plus(1).side(plus(1)).plus(2).zero()  % start(5).plus(1).side(plus(1)).zero()",
             // law_shard: a lone machine does not fan out

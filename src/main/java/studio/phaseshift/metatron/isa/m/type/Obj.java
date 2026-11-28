@@ -991,22 +991,6 @@ public interface Obj extends PlatonicObj, Function<Obj, Obj>, Streamable<Obj>, I
             return obj.isType() ? obj.asType() : obj.type();
         }
 
-        public static Set<Inst> isaInsts() {
-            return Set.of(
-                    isaOf(INT_TID), isaOf(REC_TID), isaOf(REL_TID), isaOf(BOOL_TID),
-                    isaOf(LST_TID), isaOf(URI_TID), isaOf(STR_TID), isaOf(REAL_TID),
-                    isaOf(BYTES_TID), isaOf(CODE_TID), isaOf(M_ISA_INST_TID));
-        }
-
-        private static Inst isaOf(final fURI tid) {
-            return instC(ISA_INST_TID.dom(tid).rng(tid.maybe()), lst(T(ALL.any())), (lhs, inst) -> lhs.test(inst.arg(0)) ? lhs : noobj());
-        }
-        
-        /*public static Set<Inst> isaInsts() {
-            return Set.of(
-                    instC(ISA_INST_TID.dom(A).rng(A.maybe()), lst(T(B)), (lhs, inst) -> inst.arg(0).isObjCall() ? (inst.arg(0).apply(lhs).isNoObj() ? noobj() : lhs) : (lhs.test(inst.arg(0)) ? lhs : noobj())));
-        }*/
-
         public static boolean isAuto(final Obj obj) {
             return obj.isObjCall() && obj.asCall().insts().getFirst().tid().basePath().equals(AUTO_INST_TID);
         }

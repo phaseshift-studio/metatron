@@ -935,6 +935,12 @@ public class InstTest extends AbstractObjTest {
             "{1,2,3}  % partition(mod(2) => {<0> => plus(1), <1> => plus(2)})             % true",
             "{1,2,3}  % partition(mod(2) => {<0> => plus(1), <1> => print(_)})            % false",
             "{1,2,3}  % partition(print(_).mod(2) => {<0> => plus(1), <1> => plus(2)})    % false",
+            // ISA IS PURE (Marko, 2026-11-28): declared in mInsts; a call with an effectful argument reads impure, since
+            // isPure checks every argument
+            "{1,2.5}  % isa(int::T)            % true",
+            "5        % isa([a=>int::T])       % true",
+            "5        % isa(plus(1))           % true",
+            "5        % isa(plus(1).print(_))  % false",
     }, delimiter = '%')
     public void testAnInstructionIsPureWhenDeclaredOrComposedOfPureInstructions(final String lhs, final String code, final boolean pure) {
         final Call parsed = ObjmtronSerializer.parse(code.trim()).as();
