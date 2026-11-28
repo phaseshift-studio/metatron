@@ -1874,7 +1874,7 @@ public final class mInsts {
                                             ? readObj
                                             : readObj.clone().selfVID(null);
                                 })
-                                .law(Law.monoidic, Law.pure)
+                                .law(Law.monoidic)
                                 .create(), // TODO: only resolves when explicit mono args (not code args)
                         "any obj", "the obj referred to by the arg uri", Map.of(jnt(0), "the uri to dereference"), "dereferences a uri to an obj (sugar'd *)",
                         "*abc        [-- obj at abc                            --]",

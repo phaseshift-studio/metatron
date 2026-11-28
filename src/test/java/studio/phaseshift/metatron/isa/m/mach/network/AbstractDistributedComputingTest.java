@@ -894,9 +894,7 @@ public abstract class AbstractDistributedComputingTest extends AbstractMetatronT
     // place is sent its share alone (data distribution), where a branch sends every lane the whole bag; B and C route
     // keys to the places that hold their data (co-location). The rows name peers 1 and 2 by number (NUMBERS), so a key
     // template computes a place. Peer i's /n/data sums to 111i and this machine's to 15, so a lane's answer names
-    // where it ran and what it was sent. A lane that reads its place's data states ?hop=0: from() is pure, so
-    // plus(*/n/data.sum()) floats, and a place with peers of its own would deal its share on to them, where the read
-    // names their data (Marko, 2026-11-28: ?hop=0 is how a sub-computation is kept from distributing itself).
+    // where it ran and what it was sent.
     // ================================================================================================
 
     @ParameterizedTest
@@ -904,19 +902,19 @@ public abstract class AbstractDistributedComputingTest extends AbstractMetatronT
             // the evens to peer 1 (2+4+6 and its 111), the odds to peer 2 (1+3+5 and its 222), each share sent once
             "{1,2,3,4,5,6}.partition?<=int{*}(<//${mod(2).plus(1)}> => {//1 => sum().plus(*/n/data.sum()), //2 => sum().plus(*/n/data.sum())})  % {123,231}",
             // a barrier by default: 2 and 4 sent to peer 1 together, 1 and 3 to peer 2 ...
-            "{1,2,3,4}.partition(<//${mod(2).plus(1)}> => {//1 => plus?hop=0(*/n/data.sum()), //2 => plus?hop=0(*/n/data.sum())})                 % {113,115,223,225}",
+            "{1,2,3,4}.partition(<//${mod(2).plus(1)}> => {//1 => plus(*/n/data.sum()), //2 => plus(*/n/data.sum())})                 % {113,115,223,225}",
             // ... and one obj at a time, a lazy barrier, each sent alone
             "{1,2,3,4}.partition?<=int{?}(<//${mod(2).plus(1)}> => {//1 => plus(*/n/data.sum()), //2 => plus(*/n/data.sum())})       % {223,113,225,115}",
             // _ takes the odds, keyed //2, and a walk runs its code at the last place it passes: the key's ...
-            "{1,2,3,4}.partition(<//${mod(2).plus(1)}> => {//1 => plus?hop=0(*/n/data.sum()), _ => plus?hop=0(*/n/data.sum())})                   % {113,115,223,225}",
+            "{1,2,3,4}.partition(<//${mod(2).plus(1)}> => {//1 => plus(*/n/data.sum()), _ => plus(*/n/data.sum())})                   % {113,115,223,225}",
             // ... unless the route brings it home, where the odds read this machine's {7,8}
-            "{1,2,3,4}.partition(<//${mod(2).plus(1)}> => {//1 => plus?hop=0(*/n/data.sum()), _ => <~> => plus?hop=0(*/n/data.sum())})            % {113,115,16,18}",
+            "{1,2,3,4}.partition(<//${mod(2).plus(1)}> => {//1 => plus(*/n/data.sum()), _ => <~> => plus(*/n/data.sum())})            % {113,115,16,18}",
             // a route with no place of its own runs at the place its key template spells
-            "{1,2,3,4}.partition(<//${mod(2).plus(1)}> => {_ => plus?hop=0(*/n/data.sum())})                                            % {113,115,223,225}",
+            "{1,2,3,4}.partition(<//${mod(2).plus(1)}> => {_ => plus(*/n/data.sum())})                                            % {113,115,223,225}",
             // TAG => PLACE => CODE: a route names its place after its key (Marko, 2026-11-27) ...
-            "{1,2,3,4}.partition(mod(2) => {?0 => //1 => plus?hop=0(*/n/data.sum()), ?1 => //2 => plus?hop=0(*/n/data.sum())})                    % {113,115,223,225}",
+            "{1,2,3,4}.partition(mod(2) => {?0 => //1 => plus(*/n/data.sum()), ?1 => //2 => plus(*/n/data.sum())})                    % {113,115,223,225}",
             // ... and a guard does too, the first route that admits an obj taking it
-            "{1,2,3,4}.partition(is(mod(2).eq(0)) => //1 => plus?hop=0(*/n/data.sum()), _ => //2 => plus?hop=0(*/n/data.sum()))            % {113,115,223,225}",
+            "{1,2,3,4}.partition(is(mod(2).eq(0)) => //1 => plus(*/n/data.sum()), _ => //2 => plus(*/n/data.sum()))            % {113,115,223,225}",
             // the lanes' answers fold at home
             "{1,2,3,4,5,6}.partition?<=int{*}(<//${mod(2).plus(1)}> => {//1 => count(), //2 => count()}).sum()                         % 6",
             // a place no name reaches fails the call (3 keys //3), as the same call keyed by a reached one answers
