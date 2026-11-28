@@ -272,8 +272,11 @@ public interface Processor extends Component {
                             return failed.get();
                     }
                     final Inst computed = cinst;
-                    Memory.argStack().push(null == names || names.size() != computed.args().count() ? computed.args() :
-                            rec(IntStream.range(0, names.size()).mapToObj(i -> rel(uri(names.get(i)), computed.arg(i)))));
+                    final Rec computedArgs = null == names || names.size() != computed.args().count() ?
+                            computed.args().isRec() ? computed.args().asRec() :
+                                    rec(IntStream.range(0, (int) computed.args().count()).mapToObj(i -> rel(uri(f(i)), computed.arg(i)))) :
+                            rec(IntStream.range(0, names.size()).mapToObj(i -> rel(uri(names.get(i)), computed.arg(i))));
+                    Memory.argStack().push(computedArgs.at(LHS, clhs));
                     try {
                         final Inst cin2 = cinst;
                         final Obj clhs2 = clhs;

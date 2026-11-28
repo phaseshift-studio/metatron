@@ -13,6 +13,9 @@ import(/m/db/grph);
 mdns_discovery::[=>];
 fsspace::[pattern=>fs:#,
           route  => [fs: => <~>]]@~/memory/space/fs;
+[== in-memory work area ==]
+memspace::[pattern=>/data/#,
+           q      => [incrq::[=>],subq::[=>],mimeq::[=>]]]@~/memory/space/data;
 [== the modern graph at g: ==]
 grphspace::[pattern => g:#,
             q       => [incrq::[=>],subq::[=>]],

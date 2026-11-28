@@ -33,7 +33,10 @@ import java.net.ServerSocket;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
-import java.util.*;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.TimeUnit;
 
@@ -127,11 +130,14 @@ public final class PeerSpawn {
             final Path log = Files.createTempFile("metatron-node-" + authority.port() + "-", ".log");
             long pid = -1;
             if (here) {
-
-                final Process process = fork(authority, log, boot, ProcessHandle.current().pid());
-                pid = process.pid();
-                FORKED.put(key, new Forked(process, log));
-                awaitReady(process, log, authority);
+                if (Network.Helper.listeningAt(authority, 1000)) {
+                    LOG.warn("{{g}}listening{{/g}} node {{b}}%s{{/b}} already alive (no boot provided)", key);
+                } else {
+                    final Process process = fork(authority, log, boot, ProcessHandle.current().pid());
+                    pid = process.pid();
+                    FORKED.put(key, new Forked(process, log));
+                    awaitReady(process, log, authority);
+                }
             }
             final fURI address = address(authority);
             declare(key, address);

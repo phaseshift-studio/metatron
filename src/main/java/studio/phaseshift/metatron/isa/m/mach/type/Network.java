@@ -40,6 +40,9 @@ import studio.phaseshift.metatron.util.CommonUtil;
 import studio.phaseshift.metatron.util.MTronException;
 
 import java.io.Closeable;
+import java.io.IOException;
+import java.net.InetSocketAddress;
+import java.net.Socket;
 import java.util.*;
 import java.util.function.BiFunction;
 import java.util.function.BooleanSupplier;
@@ -1409,6 +1412,16 @@ public interface Network extends Addressable, Component.Prefix, Closeable {
             if (dialed.isNoObj() || dialed.isFail())
                 return noobj();
             return network.index(dialed);
+        }
+
+        public static boolean listeningAt(final fURI hostPort, final int timeoutMS) {
+            try (Socket socket = new Socket()) {
+                // Attempt to connect with a specified timeout
+                socket.connect(new InetSocketAddress(hostPort.host(), hostPort.port()), timeoutMS);
+                return true; // Connection successful, port is open
+            } catch (IOException e) {
+                return false; // Connection failed, port is closed or filtered
+            }
         }
 
         public static Obj dial(final fURI dialURI, final fURI handler) {
