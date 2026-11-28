@@ -78,10 +78,15 @@ RUN chmod +x /app/entrypoint.sh
 COPY --chown=metatron:metatron docs/website/skills/mtron /app/.metatron/skills/mtron
 COPY --chown=metatron:metatron docs/website/skills/metatron /app/.metatron/skills/metatron
 
-# the docs site, and the assets the portal draws from the same tree: the http routes
-# /css, /js, /highlight, /images and /docs mount fs:docs/website/…, so /portal renders
-# styled + interactive and /docs is the language reference, skills and articles.
-COPY --chown=metatron:metatron docs/website /app/docs/website
+# the portal's own assets — the http routes /css, /js, /highlight and /images mount
+# fs:docs/website/…, so /portal renders styled + interactive and the / landing page's
+# favicon resolves.  This is the only part of docs/website in the image: the generated
+# docs site (/docs: index, articles, instset, asciinema) is a separate deliverable and is
+# neither built nor packaged here (the / landing page hides a /docs door with no index).
+COPY --chown=metatron:metatron docs/website/css /app/docs/website/css
+COPY --chown=metatron:metatron docs/website/js /app/docs/website/js
+COPY --chown=metatron:metatron docs/website/highlight /app/docs/website/highlight
+COPY --chown=metatron:metatron docs/website/images/favicon.ico /app/docs/website/images/favicon.ico
 
 USER metatron
 

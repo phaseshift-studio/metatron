@@ -1,6 +1,8 @@
-# Build context whitelist — the image only needs the uber-jar, boot/conf and the skills docs.
+# Build context whitelist — the image needs the uber-jar, boot/conf, the portal's own assets
+# (docs/website/{css,js,highlight} and the favicon), the two skills trees and bin/wsplus.
 # The jar is taken straight from `mvn package` output (target/), so there is no staging copy
-# in the repo root:  bin/metatron-docker image  packages it first, then builds.
+# in the repo root:  bin/metatron-docker image  packages it first, then builds.  The generated
+# docs site is NOT built into the image, so the rest of docs/website stays out of the context.
 *
 !target/
 target/*
@@ -14,7 +16,22 @@ target/*
 !dist/docker/Dockerfile
 !docs/
 !docs/website/
-!docs/website/**
+!docs/website/css/
+!docs/website/css/**
+!docs/website/js/
+!docs/website/js/**
+!docs/website/highlight/
+!docs/website/highlight/**
+!docs/website/images/
+# the /images route needs only the landing page's favicon, not the site's image library:
+# un-excluding a directory re-includes its children, so re-exclude them and keep one file
+docs/website/images/*
+!docs/website/images/favicon.ico
+!docs/website/skills/
+!docs/website/skills/mtron/
+!docs/website/skills/mtron/**
+!docs/website/skills/metatron/
+!docs/website/skills/metatron/**
 !bin/
 !bin/wsplus
 # wsplus's sibling package (bin/wsplus does `from lib.nanorc_highlight import ...`),

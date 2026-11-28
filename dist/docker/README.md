@@ -11,6 +11,11 @@ Self-contained metatron server image: runs the uber-jar headless against a boot 
   alive (don't pass `--headless` — it isn't a real flag and makes the JVM exit).
 - **Ports**: `8555` (ws: mtron/MCP), `8777` (http). The boot must bind ws/http on `0.0.0.0` for the mapped ports to be
   reachable from the host.
+- **`/portal`**: the machine's landing page (console, cards, layout), rendered from the portal's own assets baked into
+  the image (`css/`, `js/`, `highlight/` and the favicon under `docs/website/`). The generated docs site is **not**
+  shipped in the image: there is no `/docs` index, so the `/` landing page hides that door. The site is published
+  separately (https://metatron.phaseshift.studio) or built from a checkout
+  (`bin/metatron-site markdown instset asciidoc header`).
 - **Healthcheck** probes `http://localhost:8777/` — the boot must serve http on that port or the container reports
   unhealthy (20s start period before checking).
 - **`dckrspace::T`** (used by the standard boot to pull sqlite / postgres / janusgraph / etc.) uses the docker CLI baked
@@ -34,9 +39,10 @@ docker build -f dist/docker/Dockerfile -t metatron:0.1-SNAPSHOT .
 
 There is no staging copy of the jar: `dist/docker/Dockerfile` COPYs
 `target/metatron-*-jar-with-dependencies.jar`, and `.dockerignore` whitelists exactly that file (plus
-`boot/`, `conf/`, `dist/docker/`, the two skills trees, and `bin/wsplus` with its sibling `bin/lib` package) into the
-build context — so the context stays small even though the repo is huge, and a plain `docker build` works right after
-`mvn package`.
+`boot/`, `conf/`, `dist/docker/`, the portal's assets under `docs/website/` — `css/`, `js/`, `highlight/` and the
+favicon — the two skills trees, and `bin/wsplus` with its sibling `bin/lib` package) into the build context — so the
+context stays small even though the repo is huge, and a plain `docker build` works right after `mvn package`. The
+generated docs site is not part of the image, so it never enters the build context either.
 
 ## Smoke test
 

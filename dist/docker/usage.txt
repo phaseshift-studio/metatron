@@ -13,6 +13,7 @@ ENDPOINTS (once running)
   ws://<host>:8555/mtron    mtron repl console
   ws://<host>:8555/mcp      mcp over websocket
   http://<host>:8777/mcp    mcp over http (post json-rpc)
+  http://<host>:8777/portal the machine's portal (console, cards)
   http://<host>:8777/       web root (index page)
 
 COMPOSE (dist/docker/compose.yaml + .env.example — every knob with its default)
