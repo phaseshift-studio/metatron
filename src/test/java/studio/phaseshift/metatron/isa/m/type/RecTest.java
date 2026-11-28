@@ -547,6 +547,14 @@ public class RecTest extends AbstractAlgebraTest {
             "[a=>b] * [_=>{2}_]                                         % [a=>b]",
             "[a=>b] * [=>]                                              % [=>]",
             "[=>] * [a=>b]                                              % [=>]",
+            // A BAG OF BLOCKS IS THEIR SUM (Marko, 2026-11-28): a matrix sharded by rows reads as the bag of its row
+            // blocks, so the join distributes over the bag as over the blocks' merge, A·{B0,B1} = A·(B0 + B1), and the
+            // row blocks of A·A sum to the product of the whole (the graph traversal rings article's g)
+            "[a=>b].mult({[b=>c],[b=>d]})                               % [a=>{(b=>c),(b=>d)}]",
+            "[a=>b].mult({[b=>c],[d=>e]})                               % [a=>(b=>c)]",
+            "[a=>b].mult({[b=>c]})                                      % [a=>(b=>c)]",
+            "{[a=>b],[c=>d]}.mult({[b=>x],[d=>y]})                      % {[a=>(b=>x)],[c=>(d=>y)]}",
+            "{[marko=>{lop,josh,vadas}],[josh=>{lop,ripple},peter=>lop]}.mult({[marko=>{lop,josh,vadas}],[josh=>{lop,ripple},peter=>lop]}).sum?rec<=rec{*}()  % [marko=>{(josh=>lop),(josh=>ripple)}]",
     })
     public void testTheWalkJoin(final String code, final String expected) {
         AbstractMetatronTest.checkCodeParseApply(LOG, code, expected);

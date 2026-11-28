@@ -29,6 +29,7 @@ import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 import studio.phaseshift.metatron.isa.m.mach.type.Network;
 import studio.phaseshift.metatron.isa.m.type.*;
 import studio.phaseshift.metatron.isa.m.type.impl.BranchInst;
+import studio.phaseshift.metatron.isa.m.type.impl.MCode;
 import studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer;
 import studio.phaseshift.metatron.util.MTronException;
 
@@ -108,6 +109,45 @@ public final class Shard {
         return code.insts().stream().noneMatch(inst -> inst.tid().hasQ(PLACE))
                 && peers.values().noneMatch(peer -> peer.isRec() && peer.asRec().at(uri(HOST)).isUri()
                 && Placement.Shape.TREE.inst().stream().allMatch(inst -> Network.Helper.overrideIn(peer.asRec().at(uri(CLIENT)), inst).isObjInst()));
+    }
+
+    /**
+     * A LANE CARRIES A READ ONLY AS ITS ADDRESS (Marko, 2026-11-28). from() is read where it runs, so a run whose
+     * argument reads stays home. A read in an argument whose literal address names a machine, a //name this machine's
+     * prefix table binds or a scheme and a host, each term of a sum alike, is the same read at every place once its
+     * names are this machine's, so the planner is handed pure_from of its aligned address and the run may float. The
+     * chain's own instructions keep their reads, as the source placement reads them, and a relative, rooted or routed
+     * address, or a name no row binds, stays from().
+     */
+    public static Code pureReads(final Code code) {
+        return MCode.of(code.insts().stream().map(Shard::argsRead).toList(), code.tid(), code.vid());
+    }
+
+    private static Inst argsRead(final Inst inst) {
+        if (!inst.args().isLst())
+            return inst;
+        final Lst args = inst.args().asLst();
+        return inst.args(lst(args.lstValue().stream().map(Shard::pureRead).toList(), args.tid(), args.vid()));
+    }
+
+    private static Obj pureRead(final Obj arg) {
+        if (arg.isInst())
+            return pureInst(arg.asInst());
+        if (!arg.isCode())
+            return arg;
+        final Code code = arg.asCode();
+        return MCode.of(code.insts().stream().map(Shard::pureInst).toList(), code.tid(), code.vid());
+    }
+
+    private static Inst pureInst(final Inst inst) {
+        if (FROM_INST_TID.equals(inst.tid().basePath()) && inst.args().isLst() && 1 == inst.args().asLst().lstValue().size()
+                && inst.arg(0).isUri()) {
+            final fURI aligned = Machine.Helper.align(Machine.current(), inst.arg(0).uriValue());
+            if ((aligned.hasBranches() ? aligned.branches() : Stream.of(aligned))
+                    .allMatch(term -> term.hasScheme() && term.hasHost() && 1 == term.splitByAuthority().size()))
+                return instB(PURE_FROM_INST_TID, lst(uri(aligned)));
+        }
+        return argsRead(inst);
     }
 
     /**

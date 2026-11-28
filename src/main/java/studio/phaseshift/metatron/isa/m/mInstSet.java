@@ -172,6 +172,7 @@ public class mInstSet extends AbstractInstSet {
     public static final fURI SIDE_INST_TID = M_ISA_INST_TID.extend("side");
     public static final fURI TO_INST_TID = M_ISA_INST_TID.extend("to");
     public static final fURI FROM_INST_TID = M_ISA_INST_TID.extend("from");
+    public static final fURI PURE_FROM_INST_TID = M_ISA_INST_TID.extend("pure_from");
     public static final fURI REF_INST_TID = M_ISA_INST_TID.extend("ref");
     public static final fURI BRANCH_INST_TID = M_ISA_INST_TID.extend("branch"); // -<[]>-
     public static final fURI PARTITION_INST_TID = M_ISA_INST_TID.extend("partition");
@@ -1701,8 +1702,16 @@ public class mInstSet extends AbstractInstSet {
                                 "the superstep: a whole-frontier repeat (repeat?<=A{*}) whose code is pure and floatable deals its frontier over the dialed peers every pass -- \\(\\mathrm{repeat}^{\\{*\\}}(f) \\leadsto \\mathrm{repeat}^{\\{*\\}}(\\mathrm{branch}^{\\{*\\}}_{\\mathrm{part}}(p_1 \\Rightarrow f, \\ldots, p_n \\Rightarrow f))\\): the loop stays home and each pass is a branch that parts the frontier over the peers (lock-step BSP)"),
                         docWrap(InstSet.Helper.rewriter(
                                         M_ISA_REWRITE_TID.extend("law_shard").q(PRE, DB_REWRITES).q(ZINDEX, 500),
-                                        code -> Shard.lone(Machine.current().network().peers(), code)
-                                                ? code : PlanInterpreter.lower(PlanInterpreter.SHARD_PLAN, code)),
+                                        code -> {
+                                            if (Shard.lone(Machine.current().network().peers(), code))
+                                                return code;
+                                            // A LANE CARRIES A READ ONLY AS ITS ADDRESS (Shard.pureReads, Marko, 2026-11-28):
+                                            // the reads a plan may move are bound first, and a chain nothing distributes
+                                            // keeps its own
+                                            final Code bound = Shard.pureReads(code);
+                                            final Code planned = PlanInterpreter.lower(PlanInterpreter.SHARD_PLAN, bound);
+                                            return planned.equals(bound) ? code : planned;
+                                        }),
                                 "the distribution kernel \\((a+b) \\cdot r = (a \\cdot r + b \\cdot r) \\cdot \\mathrm{combiner}(r)\\) (Thm 19): factor the seed bulk over the dialed peers, replicate the floatable run per factor with a local partial reduce, recombine the partials behind a barrier through the reducer's combiner -- computed, never declared: \\(\\Sigma\\) and \\(\\Pi\\) recombine through themselves, \\(\\mathrm{count}\\) through \\(\\Sigma\\), \\(\\mathrm{order}(s)\\) through \\(\\mathrm{kmerge}(s)\\), \\(\\mathrm{group}([k \\Rightarrow h])\\) pointwise through \\(\\Sigma\\) then \\(\\mathrm{combiner}(h)\\) per key, and \\(\\mathrm{mean}\\) through itself after its lift \\(\\ell\\), each lane answering its mean weighted by its count -- \\(\\{1,2,3\\}.f.\\mathrm{count} \\leadsto \\mathrm{branch}(a \\Rightarrow \\{1,3\\}.f.\\mathrm{count},\\ b \\Rightarrow \\{2\\}.f.\\mathrm{count}).\\Sigma\\)"))
 
                 /*uri(SUGAR), lst(sugars().stream()

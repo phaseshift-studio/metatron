@@ -941,6 +941,12 @@ public class InstTest extends AbstractObjTest {
             "5        % isa([a=>int::T])       % true",
             "5        % isa(plus(1))           % true",
             "5        % isa(plus(1).print(_))  % false",
+            // PURE_FROM IS PURE (Marko, 2026-11-28): its address names its machine, so it reads the same everywhere;
+            // from() is read where it runs, so a call that reads with it is not
+            "5        % pure_from(<ws://localhost:1111/a>)          % true",
+            "5        % plus(pure_from(<ws://localhost:1111/a>))    % true",
+            "5        % plus(*a)                                    % false",
+            "5        % plus(*/a)                                   % false",
     }, delimiter = '%')
     public void testAnInstructionIsPureWhenDeclaredOrComposedOfPureInstructions(final String lhs, final String code, final boolean pure) {
         final Call parsed = ObjmtronSerializer.parse(code.trim()).as();

@@ -231,6 +231,24 @@ public class MoveRemoteTest extends AbstractMetatronTest {
     }
 
     /**
+     * PURE_FROM READS AN ADDRESS THAT NAMES ITS MACHINE (Marko, 2026-11-28): a scheme and a host, here through the loop
+     * peer as from() reads it, and the same on every machine. A //name, a rooted path and a relative one each name a
+     * part of the machine that runs the read, so it refuses them, and a machine no peer serves is no read of nothing:
+     * it fails, where an answer of noobj would pass for an empty address. Each row: the expression % its answer.
+     */
+    @ParameterizedTest
+    @CsvSource(value = {
+            "5.to(</tmp/pure/a>).map(pure_from(<loop://self/tmp/pure/a>))    % 5",
+            "pure_from(<ws://localhost:1/tmp/pure/a>)                        % <ERROR>",
+            "pure_from(<//self/tmp/pure/a>)                                  % <ERROR>",
+            "pure_from(</tmp/pure/a>)                                        % <ERROR>",
+            "pure_from(<a>)                                                  % <ERROR>",
+    }, delimiter = '%')
+    void testAPureReadNamesItsMachine(final String code, final String expected) {
+        checkCodeParseApply(LOG, code, expected);
+    }
+
+    /**
      * A HOST MOVE'S POINT IS THE VALUE'S: the value passes through a move unchanged, so the point rides on the lhs the
      * cut ships, and a fold in the tail counts it; a span on a host is idempotent, the target being absolute. Each
      * row: the expression % its answer.

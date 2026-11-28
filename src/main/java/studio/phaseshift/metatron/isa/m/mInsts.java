@@ -22,6 +22,7 @@ import studio.phaseshift.metatron.algebra.Law;
 import studio.phaseshift.metatron.furi.c.cInt;
 import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
+import studio.phaseshift.metatron.isa.m.mach.type.Network;
 import studio.phaseshift.metatron.isa.m.mach.type.analyzer.Analyzer;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.Typer;
 import studio.phaseshift.metatron.isa.m.mach.type.processor.monad.BasicStatefulMonad;
@@ -97,6 +98,17 @@ public final class mInsts {
     private static final fURI REPEAT_CODE_PROBE = f(REPEAT).extend(CODE);
 
     private mInsts() {
+    }
+
+    /**
+     * A DEREFERENCED VALUE IS A VALUE, NOT A PLACE: from() and pure_from() hand back a copy with its address stripped,
+     * except a component read through its address (a type, a machine, a mounted space) and a NotDetachable obj, which
+     * is the ONE object stored there (from()'s body says why).
+     */
+    private static Obj detached(final Obj read) {
+        return read.isType() || read.isMachine() || read.isAddressable() || read instanceof NotDetachable
+                ? read
+                : read.clone().selfVID(null);
     }
 
     /**
@@ -1302,8 +1314,10 @@ public final class mInsts {
                 InstBuilder.build().tid(MULT_INST_TID, "join the lhs rec's walks to the argument rec's arrows, keeping the middle: [a=>b]·[b=>c] is [a=>(b=>c)]")
                         .dom(REC_TID, "the lhs rec")
                         .rng(REC_TID, "the walks the join builds")
-                        .argLst(REC_TYPE, "the rec whose arrows extend the lhs rec's walks where they end")
-                        .body((lhs, inst) -> lhs.asRec().mult(inst.arg(0).asRec()))
+                        .argLst(T(REC_TID.some()), "the rec whose arrows extend the lhs rec's walks where they end, or the blocks whose sum it is")
+                        // A BAG OF BLOCKS IS THEIR SUM (Marko, 2026-11-28): a matrix sharded by rows reads as the bag of
+                        // its row blocks (*//{0,1}/data/g), and the join distributes over their merge, A·{B0,B1} = A·(B0 + B1)
+                        .body((lhs, inst) -> lhs.asRec().mult(inst.arg(0).stream().map(Obj::asRec).reduce(Rec::plus).orElse(rec0())))
                         .law(Law.monoidic, Law.pure)
                         .create(),
                 InstBuilder.build().tid(MPLUS_INST_TID, "set the lhs rec's entries from the argument rec, one rel at a time")
@@ -1869,10 +1883,7 @@ public final class mInsts {
                                     // memory, an ISA or a mounted space was possible at all. A NotDetachable obj (a thread)
                                     // is one too: a copy shared the thread's Java thread but not its rec, so mtron's stop
                                     // wrote its state into the copy, and pause and resume reached no thread at all.
-                                    return readObj.isType() || readObj.isMachine() || readObj.isAddressable()
-                                            || readObj instanceof NotDetachable
-                                            ? readObj
-                                            : readObj.clone().selfVID(null);
+                                    return detached(readObj);
                                 })
                                 .law(Law.monoidic)
                                 .create(), // TODO: only resolves when explicit mono args (not code args)
@@ -1881,6 +1892,34 @@ public final class mInsts {
                         "abc.*_      [-- obj at abc via dynamic arg generation --]",
                         "c.*ab${_}   [-- obj at abc via uri template parameter --]",
                         "from(abc)   [-- obj at abc non-sugar form             --]"),
+                // A READ THAT ANSWERS THE SAME ON EVERY MACHINE (Marko, 2026-11-28). from() is read where it runs: a
+                // relative uri names that machine's variable stack, a rooted one its spaces, a //name a row of its prefix
+                // table, so from() is not pure and law_shard never moves it. An address with a scheme and a host names its
+                // machine on every machine, so the planner reads it through pure_from, aligning a //name against the
+                // prefix table of the machine it plans on, and a lane may carry it to any place
+                InstBuilder.build()
+                        .tid(PURE_FROM_INST_TID, "dereference an address that names its machine, the same on every machine")
+                        .dom(ALL.maybe(), "any obj")
+                        .rng(B.maybeSome(), "the obj stored at the address")
+                        .argLst(URI_TYPE, "the address, a scheme and a host, each term of a sum alike")
+                        .example("pure_from(<ws://localhost:1111/data/g>)   [-- the obj at /data/g on the machine listening at ws://localhost:1111 --]")
+                        .body((lhs, inst) -> {
+                            final fURI address = inst.arg(0).uriValue();
+                            final List<fURI> terms = address.hasBranches() ? address.branches().toList() : List.of(address);
+                            if (terms.stream().anyMatch(term -> !term.hasScheme() || !term.hasHost()))
+                                throw MTronException.of("pure_from reads an address that names its machine, a scheme and a host: %s", address);
+                            // A MACHINE NO PEER SERVES IS NOT A READ OF NOTHING: a read never dials, so an address that is
+                            // neither this machine nor one a peer's from or eval answers fails here, as from() fails at
+                            // compile time, rather than answering noobj as a successful read of an empty address would
+                            final Machine machine = Machine.current();
+                            for (final fURI term : terms)
+                                if (!Network.Helper.reachesSelf(term) && !Network.Helper.reach(machine, term.origin(), FROM_INST_TID).isObjInst()
+                                        && !Network.Helper.reachable(machine, term.origin()))
+                                    throw Network.Helper.unreachable(machine, PURE_FROM_INST_TID, term.origin());
+                            return detached(Machine.read(address));
+                        })
+                        .law(Law.monoidic, Law.pure)
+                        .create(),
                 InstBuilder.build()
                         .tid(PROFILE_INST_TID, "generates a profiling::T analysis of the current expression")
                         .dom(ALL.maybe(), "the expression being profiled")

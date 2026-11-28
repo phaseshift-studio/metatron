@@ -941,6 +941,41 @@ public abstract class AbstractDistributedComputingTest extends AbstractMetatronT
     }
 
     /**
+     * M, A LANE CARRIES A READ ONLY AS ITS ADDRESS (Marko, 2026-11-28): from() is read where it runs, so a run whose
+     * argument reads this machine's data stays home and answers with this machine's data. An argument read by address
+     * floats as pure_from of its aligned address, reads the same at every place (peer 1 reads its own address here, as
+     * its door answers it), and folds to what the run answers at home. Peer 1's /n/data sums to 111, this machine's to
+     * 15. Each row: the expression % its answer.
+     */
+    @ParameterizedTest
+    @CsvSource(value = {
+            "{1,2,3,4}.plus(*//1/n/data.sum()).sum()                                                     % 454",
+            "{1,2,3,4}.plus(*//1/n/data.sum()).sum().explain()>>format.has('pure_from').count()           % 1",
+            "{1,2,3,4}.plus(*/n/data.sum()).sum()                                                        % 70",
+            "{1,2,3,4}.plus(*/n/data.sum()).sum().explain()>>format.has('pure_from').count()              % 0",
+    }, delimiter = '%')
+    void test_M_an_addressed_read_floats(final String code, final String expected) {
+        named(NUMBERS, () -> checkCodeParseApply(LOG, code, expected));
+    }
+
+    /**
+     * M(1), ROWS STAY WHERE THEY ARE (Marko, 2026-11-28): the graph traversal rings article's g sharded by its rows,
+     * marko's on peer 1 and josh's and peter's on peer 2, and the plain product of the addressed union, with no branch
+     * or partition written. Each place multiplies the block it holds by the whole, read by address (pure_from, its own
+     * block through its own door), and the squares of the blocks fold to g * g as this machine computes it.
+     */
+    @Test
+    void test_M_rows_stay_where_they_are() {
+        named(NUMBERS, () -> {
+            checkCodeParseApply(LOG, "1.branch(//1 => start([marko=>{lop,josh,vadas}]).to(/n/g))", "[marko=>{lop,josh,vadas}]");
+            checkCodeParseApply(LOG, "1.branch(//2 => start([josh=>{lop,ripple},peter=>lop]).to(/n/g))", "[josh=>{lop,ripple},peter=>lop]");
+            final String square = "*//{1,2}/n/g * *//{1,2}/n/g";
+            checkCodeParseApply(LOG, square + ".sum?rec<=rec{*}()", "[marko=>{(josh=>lop),(josh=>ripple)}]");
+            checkCodeParseApply(LOG, square + ".sum?rec<=rec{*}().explain()>>format.has('pure_from').count()", "1");
+        });
+    }
+
+    /**
      * X, THE LIVE DEMO'S SUPERSTEP, here (Marko's live server, 2026-11-28): k's square, with each place holding the
      * out-edges of its heads, marko's on peer 1 and josh's and peter's on peer 2, each written whole by the barrier.
      * Every edge of k goes to the place holding its tail's out-edges and is composed there, and the sinks' lane
