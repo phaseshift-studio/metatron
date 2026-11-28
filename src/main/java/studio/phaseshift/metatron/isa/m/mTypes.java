@@ -241,6 +241,11 @@ public final class mTypes {
                                 uri(OP), auto_from_(PLUS_INST_TID.dom(URI_TID).rng(URI_TID)).tryToInst(),
                                 uri(ID), Uri.ZERO),
                         MONOID_THEORY_TID, null),
+                // the sum is keyed by the words alone, as lst's and rec's are: {a/b,c/d} is {c/d,a/b}
+                uri("add_commutative_monoid"), rec(mutableMap(
+                                uri(OP), auto_from_(PLUS_INST_TID.dom(URI_TID).rng(URI_TID)).tryToInst(),
+                                uri(ID), Uri.ZERO),
+                        COMMUTATIVE_MONOID_THEORY_TID, null),
                 uri("mul_monoid"), rec(mutableMap(
                                 uri(OP), auto_from_(MULT_INST_TID.dom(URI_TID).rng(URI_TID)).tryToInst(),
                                 uri(ID), uri()),
