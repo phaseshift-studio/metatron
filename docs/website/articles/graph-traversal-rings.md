@@ -114,6 +114,9 @@ mtron> *uri?decq
            add_monoid=>monoid_theory::[
             op=>!*/m/inst/plus?rng=/m/uri&dom=/m/uri,
             id=><noobj>],
+           add_commutative_monoid=>commutative_monoid_theory::[
+            op=>!*/m/inst/plus?rng=/m/uri&dom=/m/uri,
+            id=><noobj>],
            mul_monoid=>monoid_theory::[
             op=>!*/m/inst/mult?rng=/m/uri&dom=/m/uri,
             id=><>]]]
@@ -614,14 +617,16 @@ mtron> *//{0,1}/n/g.sum().explain()>>format
 ```
 Home can multiply the blocks it reads. $\mathbf{A}^{(2)} = (\Delta_{0}\mathbf{A} + \Delta_{1}\mathbf{A})^{2}$ has four
 terms, and in the modern graph only one is not zero, $(\Delta_{0}\mathbf{A})(\Delta_{1}\mathbf{A})$: marko's walks
-through josh. In the other order the product is zero, as software points to no one:
+through josh. In the other order the product is zero, as software points to no one. A zero hop budget, `?hop=0`, keeps
+each product home: the rewriter would otherwise ship it to the place that owns its left block, which would read the
+other block itself.
 
 ```mtron
-mtron> *//0/n/g * *//1/n/g
+mtron> *//0/n/g.mult?hop=0(*//1/n/g)
 ==>[marko=>{josh=>lop,josh=>ripple}]
-mtron> *//1/n/g * *//0/n/g
+mtron> *//1/n/g.mult?hop=0(*//0/n/g)
 ==>[=>]
-mtron> *//0/n/g.mult(*//1/n/g).explain()>>format
+mtron> *//0/n/g.mult?hop=0(*//1/n/g).explain()>>format
 ==>"""
     op    dom      rng      args        f    desc      c_dom  c_rng  c_out 
     from  #{?}::T  #{*}::T  [//0/n/g]   <j>  standard  {?}    {*}    {*}   
