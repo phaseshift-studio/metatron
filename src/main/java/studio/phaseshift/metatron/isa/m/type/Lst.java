@@ -560,6 +560,30 @@ public interface Lst extends Poly<Lst, List<Obj>> {
         }
 
         /**
+         * THE URI A LST SPELLS (Marko, 2026-11-28), the word ring's embedding in the uri ring and the inverse of
+         * {@link Uri.Helper#asLst}: the uri sum of the lst's words, each word the product of its letters
+         * ({@link fURI#mult}), so a place letter ({@code </>}, {@code <//0>}, {@code <ws://h:1>}) roots the path, a hop
+         * letter switches machines, and a last letter that is empty but for a query is a branch's trailing marker:
+         * {@code [a,b,c]} spells {@code a/b/c}, {@code [a,{b,d},c]} spells {@code a/{b,d}/c} and
+         * {@code [<//0>,<//1>,data,g]} spells {@code //0//1/data/g}. A word's coefficient is its point (the lst's own
+         * point is the processor's to carry, as any lhs's is), and a lst with no live word spells the hole, the zero.
+         */
+        public static Uri asUri(final Lst lst) {
+            final List<fURI> terms = words(lst.lstValue(), cInt.ONE()).entrySet().stream()
+                    .filter(word -> !word.getValue().isZero())
+                    .map(word -> {
+                        final List<Obj> letters = word.getKey();
+                        final fURI last = letters.isEmpty() || !letters.getLast().isUri() ? null : letters.getLast().uriValue();
+                        final boolean marker = letters.size() > 1 && null != last && last.path().isEmpty()
+                                && null == last.host() && null == last.scheme();
+                        final fURI spelled = (marker ? letters.subList(0, letters.size() - 1) : letters).stream()
+                                .map(Obj::uriValue).reduce(fURI::mult).orElse(Singleton.f(""));
+                        return (marker ? spelled.asBranch().addQ(last.qMap()) : spelled).d(word.getValue());
+                    }).toList();
+            return terms.isEmpty() ? Uri.ZERO : uri(fURI.Helper.sum(terms.stream()));
+        }
+
+        /**
          * A word times a coefficient, written where a lst keeps its mass: on its first letter, as a lst is multilinear in
          * its letters (Claim 24), so {@code [a,b]} twice is {@code [{2}a,b]}, and a brace there scales each member. A lst
          * with a point is a sub-word ({@link #isSubWord}), so the mass never lands on a lst letter: a lst letter is wrapped

@@ -148,7 +148,9 @@ public interface Uri extends Mono, Comparable<Uri> {
      * The product of two uris is the product of their paths ({@link fURI#mult}, as pow and prod take it): this uri's
      * path extended by the argument's as written, their points multiplied, so {@code <a>.mult(<b{2}>)} is
      * {@code <a/b{2}>} and a product distributes over a sum whose terms collapsed into one point. The algebra is on
-     * the path (Marko, 2026-11-26): this uri's scheme, authority and root stay, and the argument's are not read. The
+     * the path (Marko, 2026-11-26): this uri's scheme, authority and root stay, and the argument's scheme and root are
+     * not read. The argument's authority is a hop (Marko, 2026-11-28): {@code //} switches machines, so
+     * {@code <//0>.mult(<//1/b>)} is {@code <//0//1/b>}, a route, and only {@code <>} is the unit. The
      * unit {@code <>}, read by its value whatever its vid, answers the other operand as written, its authority too, as
      * the rewriter's unit removal leaves it. The uri of a hole absorbs a product on either side, and a hole a sum holds
      * as a term adds nothing to it ({@link Helper#withoutHoles}): {@code <a>.mult(<{b,noobj}>)} is {@code <a/b>}. This
@@ -442,6 +444,45 @@ public interface Uri extends Mono, Comparable<Uri> {
          */
         public static boolean isHole(final fURI uri) {
             return !uri.d().isZero() && ZERO.uriValue().toString().equals(uri.d(cInt.ONE()).toString());
+        }
+
+        /**
+         * THE WORD A URI SPELLS (Marko, 2026-11-28: a ring homomorphism onto lst::T): the uri read as a lst of letters,
+         * the inverse of {@link Lst.Helper#asUri}, so a uri goes to its lst and back unchanged. Each term of the uri's sum
+         * is one word: its PLACE first when it has one -- the scheme and the authority ({@code <ws://h:1>},
+         * {@code <//0>}), the scheme alone ({@code <fs:>}) or the root ({@code </>}) -- then each segment, each hop of a
+         * route as the authority it switches to ({@code <//1>}, {@link fURI#splitByAuthority}), and a branch's trailing
+         * marker as the empty uri. The query rides on the last letter and the point on the word, where the lst sum
+         * writes it, and the terms add as lsts: {@code a/{b,d}/c} is {@code [a,{b,d},c]} and {@code //0//1/data/g} is
+         * {@code [<//0>,<//1>,data,g]}. The hole, the zero, is the lst of a hole. The map keeps the sum, and the product
+         * whenever the right factor names no root and no scheme, which a product never reads on its right.
+         */
+        public static Lst asLst(final Uri uri) {
+            if (isHole(uri.uriValue()))
+                return lst(noobj());
+            return Lst.Helper.sum(uri.uriValue().branches().filter(term -> !isHole(term)).map(term -> {
+                final List<Obj> letters = new ArrayList<>();
+                final List<fURI> factors = term.splitByAuthority();
+                for (int i = 0; i < factors.size(); i++) {
+                    final fURI factor = factors.get(i);
+                    if (null != factor.host())
+                        letters.add(uri(fURI.of(cInt.ONE(), 0 == i ? factor.scheme() : null, factor.host(), factor.port(),
+                                List.of(), cInt.ONE(), List.of(), new TreeMap<>(), List.of())));
+                    else if (0 == i && null != factor.scheme())
+                        letters.add(uri(f(factor.scheme() + ":" + (factor.isAbsolute() ? "/" : ""))));
+                    else if (0 == i && factor.isAbsolute())
+                        letters.add(uri(f("/")));
+                    factor.segments().forEach(segment -> letters.add(uri(f(segment))));
+                }
+                if (term.isBranch() && 0 < term.segmentLength())
+                    letters.add(uri(f("")));
+                if (!term.qMap().isEmpty())
+                    if (letters.isEmpty())
+                        letters.add(uri(f("").addQ(term.qMap())));
+                    else
+                        letters.set(letters.size() - 1, uri(letters.getLast().uriValue().addQ(term.qMap())));
+                return lst(letters).d(term.d()).asLst();
+            }));
         }
 
         /**

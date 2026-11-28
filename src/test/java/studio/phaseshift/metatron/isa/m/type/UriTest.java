@@ -46,7 +46,69 @@ public class UriTest extends AbstractAlgebraTest {
 
     @Override
     protected Obj sample() {
-        return uri(f("/a/b"));
+        return idem(f("/a/b"));
+    }
+
+    /**
+     * EVERY URI THIS TEST MINTS GOES TO ITS WORD AND BACK (Marko, 2026-11-28): the lst a uri spells
+     * ({@link Uri.Helper#asLst}) spells the uri again ({@link Lst.Helper#asUri}), so every value the rows build checks
+     * the map. A literal held off its normal form, a sum that holds the hole as a term, is minted as written, since its
+     * word is the normal form's.
+     */
+    public static Uri idem(final fURI furi) {
+        final Lst lst = Uri.Helper.asLst(uri(furi));
+        final Uri uri = Lst.Helper.asUri(lst);
+        assertEquals(furi, uri.uriValue());
+        return uri;
+    }
+
+    /**
+     * THE MAP GOES BOTH WAYS on every form a uri takes: relative and rooted paths, a branch's marker, schemes, ports,
+     * queries and points, sums, patterns, and routes over every authority pattern (a name, a port, a dotted host, an
+     * address). Each row is a uri that comes back from its word unchanged.
+     */
+    @ParameterizedTest
+    @CsvSource(value = {
+            "a", "a/b/c", "/a/b", "/", "a/b/", "/a/b/", "a/b{2}", "a/b{-1}",
+            "http://h", "http://h/c", "ws://localhost:1111/a?x=1", "a/b?x=1",
+            "a/{b,d}/c", "/a/{b,d}/c", "+/x", "a/#",
+            "//0", "//0/data/g", "//0//1/data/g", "a//1/b", "/a//1", "ws://h:1/a//b:2/c",
+            "//abc.com:234//12.34.5.4:1111", "//ginger//ginger:1111/a",
+    }, delimiter = '%')
+    public void testTheWordGoesBackToItsUri(final String furi) {
+        idem(f(furi));
+    }
+
+    /**
+     * THE WORD A URI SPELLS (Marko, 2026-11-28), {@code as?lst<=uri}, and the uri a lst spells, {@code as?uri<=lst}: a
+     * uri's place, its segments and its hops are letters, and the map keeps the ring. It keeps the sum always and the
+     * product when the right factor names no root, which a product never reads on its right, while the lst keeps every
+     * letter: the last two rows are that boundary. Each row: the expression % its answer.
+     */
+    @ParameterizedTest
+    @CsvSource(value = {
+            "<a/b/c>.as(lst::T)                                % [a,b,c]",
+            "</a/b>.as(lst::T)                                 % [</>,a,b]",
+            "<//0/a>.as(lst::T)                                % [<//0>,a]",
+            "<//0//1/data/g>.as(lst::T)                        % [<//0>,<//1>,data,g]",
+            "<ws://h:1/a>.as(lst::T)                           % [<ws://h:1>,a]",
+            "<a/b/>.as(lst::T)                                 % [a,b,<>]",
+            "<a/{b,d}/c>.as(lst::T)                            % [a,{b,d},c]",
+            "<noobj>.as(lst::T)                                % [noobj]",
+            "</a/b/c>.plus(</a/d/c>).as(lst::T)                % </a/b/c>.as(lst::T).plus(</a/d/c>.as(lst::T))",
+            "<a/b>.mult(<c>).as(lst::T)                        % <a/b>.as(lst::T).mult(<c>.as(lst::T))",
+            "<//0>.mult(<//1/b>).as(lst::T)                    % <//0>.as(lst::T).mult(<//1/b>.as(lst::T))",
+            "<a/b>.neg().as(lst::T)                            % <a/b>.as(lst::T).neg()",
+            "[a,b,c].as(uri::T)                                % <a/b/c>",
+            "[</>,a,b].as(uri::T)                              % </a/b>",
+            "[<//0>,<//1>,data,g].as(uri::T)                   % <//0//1/data/g>",
+            "[a,{b,d},c].as(uri::T)                            % <a/{b,d}/c>",
+            "<ws://h:1/a/b?x=1>.as(lst::T).as(uri::T)          % <ws://h:1/a/b?x=1>",
+            "<a>.mult(</b>).as(lst::T)                         % [a,b]",
+            "[a].mult([</>,b])                                 % [a,</>,b]",
+    }, delimiter = '%')
+    public void testTheWordAUriSpells(final String code, final String expected) {
+        AbstractMetatronTest.checkCodeParseApply(LOG, code, expected);
     }
 
     @ParameterizedTest
@@ -196,25 +258,48 @@ public class UriTest extends AbstractAlgebraTest {
             "<a/b{2}>.mult(<a/b{2}>)                     % <a/b/a/b{4}>",
             "<a{2}>.mult(<b{3}>)                         % <a/b{6}>",
             // the algebra is on the path (Marko, 2026-11-26): this uri's scheme, authority and root stay, the
-            // argument's are not read, and a product keeps the spelling of both paths
+            // argument's scheme and root are not read, and a product keeps the spelling of both paths. The argument's
+            // authority is a hop (Marko, 2026-11-28), // switching machines, its scheme left to the prefix table
             "<http://h>.mult(<a>)                        % <http://h/a>",
             "<http://h/x>.mult(<a>.neg())                % <http://h/x/a{-1}>",
             "</>.mult(<a>)                               % </a>",
             "</>.mult(</>)                               % </>",
             "<a/>.mult(<b>)                              % <a/b>",
             "<a>.mult(</b>)                              % <a/b>",
-            "<a>.mult(<http://g/b>)                      % <a/b>",
-            "<http://h/x>.mult(<http://g/b>)             % <http://h/x/b>",
+            "<a>.mult(<http://g/b>)                      % <a//g/b>",
+            "<http://h/x>.mult(<http://g/b>)             % <http://h/x//g/b>",
             "<a>.mult(<b/../c>).as(str::T)               % 'a/b/../c'",
             // a sum whose terms carry a root or an authority of their own is multiplied term by term, so a product
-            // distributes over it: z//x and z/http://g/x are no terms of these products
+            // distributes over it: z//x is no term of these products, and z//g/x is a hop
             "<z>.mult(</x>.plus(<y>))                    % <z/{x,y}>",
             "<z>.mult(</x>).plus(<z>.mult(<y>))          % <z/{x,y}>",
-            "<z>.mult(<http://g/x>.plus(<y>))            % <z/{x,y}>",
+            "<z>.mult(<http://g/x>)                      % <z//g/x>",
+            "<z>.mult(<http://g/x>.plus(<y>))            % <z//g/x>.plus(<z/y>)",
             // the unit on the left answers the argument whole, its authority too, so <> is a unit on both sides. The
             // unit is computed (one()), as the rewriter removes a literal <> before the product runs
             "<a>.one().mult(<http://g/b>)                % <http://g/b>",
             "<http://g/b>.mult(<a>.one())                % <http://g/b>",
+            // A ROUTE (Marko, 2026-11-28): an authority on the right is a hop, every authority pattern alike, so a
+            // path-less //0 is no unit, a route's product is associative and distributes over a sum of hops, and the
+            // hole absorbs it
+            "<//0>.mult(<//1>)                           % <//0//1>",
+            "<//0/a>.mult(<//1/b>)                       % <//0/a//1/b>",
+            "<a>.mult(<//1/b>)                           % <a//1/b>",
+            "</a>.mult(<//1>)                            % </a//1>",
+            "</>.mult(<//1/b>)                           % <//1/b>",
+            "<//0>.mult(<//0>)                           % <//0//0>",
+            "<//0>.mult(<ws://h:1/b>)                    % <//0//h:1/b>",
+            "<//abc.com:234>.mult(<//12.34.5.4:1111>)    % <//abc.com:234//12.34.5.4:1111>",
+            "<//ginger>.mult(<//ginger:1111/a>)          % <//ginger//ginger:1111/a>",
+            "<//0//1>.mult(<data/g>)                     % <//0//1/data/g>",
+            "<//0>.mult(<//1>).mult(<//2>)               % <//0//1//2>",
+            "<//0>.mult(<//1>.mult(<//2>))               % <//0//1//2>",
+            "<a>.one().mult(<//1>)                       % <//1>",
+            "<//1>.mult(<a>.one())                       % <//1>",
+            "<//0>.mult(<//1>.plus(<//2>))               % <//0//1>.plus(<//0//2>)",
+            "<//0>.plus(</c/d>).mult(<//1>)              % <//0//1>.plus(</c/d//1>)",
+            "<//0>.mult(<noobj>)                         % <noobj>",
+            "<noobj>.mult(<//0>)                         % <noobj>",
             // only the uri spelled noobj alone is the hole: a path through a segment named noobj is an address, kept
             // by the unity and the negation as the rewriter keeps it, and so is a product that folds onto noobj, as the
             // product is associative on what it writes: (noobj/x)(..)(b) is noobj/x/../b however it is grouped
@@ -288,14 +373,14 @@ public class UriTest extends AbstractAlgebraTest {
     public void testTheZeroKeepsTheOperandsVid() {
         final fURI v = f("/tmp/uri_ring/v");
         final fURI w = f("/tmp/uri_ring/w");
-        AbstractMetatronTest.checkEquality(LOG, uri(f("c")).vid(v), Uri.ZERO.vid(v).plus(uri(f("c"))), true);
-        AbstractMetatronTest.checkEquality(LOG, Uri.ZERO.vid(v), uri(f("a/b")).vid(v).plus(uri(f("a/b")).neg()), true);
-        AbstractMetatronTest.checkEquality(LOG, Uri.ZERO.vid(v), uri(f("a/b")).vid(v).mult(Uri.ZERO), true);
+        AbstractMetatronTest.checkEquality(LOG, idem(f("c")).vid(v), Uri.ZERO.vid(v).plus(idem(f("c"))), true);
+        AbstractMetatronTest.checkEquality(LOG, Uri.ZERO.vid(v), idem(f("a/b")).vid(v).plus(idem(f("a/b")).neg()), true);
+        AbstractMetatronTest.checkEquality(LOG, Uri.ZERO.vid(v), idem(f("a/b")).vid(v).mult(Uri.ZERO), true);
         AbstractMetatronTest.checkEquality(LOG, Uri.ZERO.vid(v), Uri.ZERO.vid(v).neg(), true);
-        AbstractMetatronTest.checkEquality(LOG, uri(f("a/b")).vid(v), uri(f("a/b")).vid(v).mult(Uri.ONE), true);
-        AbstractMetatronTest.checkEquality(LOG, uri(f("http://h/c")), Uri.ONE.mult(uri(f("http://h/c")).vid(w)), true);
-        AbstractMetatronTest.checkEquality(LOG, uri(f("http://h/c")).vid(w), Uri.ONE.vid(w).mult(uri(f("http://h/c"))), true);
-        AbstractMetatronTest.checkEquality(LOG, uri(f("a/b")).vid(v), uri(f("a/b")).vid(v).mult(Uri.ONE.vid(w)), true);
+        AbstractMetatronTest.checkEquality(LOG, idem(f("a/b")).vid(v), idem(f("a/b")).vid(v).mult(Uri.ONE), true);
+        AbstractMetatronTest.checkEquality(LOG, idem(f("http://h/c")), Uri.ONE.mult(idem(f("http://h/c")).vid(w)), true);
+        AbstractMetatronTest.checkEquality(LOG, idem(f("http://h/c")).vid(w), Uri.ONE.vid(w).mult(idem(f("http://h/c"))), true);
+        AbstractMetatronTest.checkEquality(LOG, idem(f("a/b")).vid(v), idem(f("a/b")).vid(v).mult(Uri.ONE.vid(w)), true);
     }
 
     /**
@@ -306,14 +391,14 @@ public class UriTest extends AbstractAlgebraTest {
      */
     @Test
     public void testAHoleHeldAsATermIsReadWithoutIt() {
-        AbstractMetatronTest.checkEquality(LOG, uri(f("x/a")), uri(f("x")).mult(uri(f("{a,noobj}"))), true);
-        AbstractMetatronTest.checkEquality(LOG, uri(f("a/x")), uri(f("{a,noobj}")).mult(uri(f("x"))), true);
-        AbstractMetatronTest.checkEquality(LOG, Uri.ZERO, uri(f("x")).mult(uri(f("{noobj,noobj}"))), true);
-        AbstractMetatronTest.checkEquality(LOG, uri(f("a/a")), uri(fURI.Helper.power(f("{a,noobj}"), 2)), true);
+        AbstractMetatronTest.checkEquality(LOG, idem(f("x/a")), idem(f("x")).mult(uri(f("{a,noobj}"))), true);
+        AbstractMetatronTest.checkEquality(LOG, idem(f("a/x")), uri(f("{a,noobj}")).mult(idem(f("x"))), true);
+        AbstractMetatronTest.checkEquality(LOG, Uri.ZERO, idem(f("x")).mult(uri(f("{noobj,noobj}"))), true);
+        AbstractMetatronTest.checkEquality(LOG, idem(f("a/a")), uri(fURI.Helper.power(f("{a,noobj}"), 2)), true);
         AbstractMetatronTest.checkEquality(LOG, uri(f("{a,noobj}")), uri(fURI.Helper.power(f("{a,noobj}"), 1)), true);
         AbstractMetatronTest.checkEquality(LOG, uri(f("{a,noobj}")), uri(f("{a,noobj}")).mult(Uri.ONE), true);
         AbstractMetatronTest.checkEquality(LOG, uri(f("{a,noobj}")), uri(f("{a,noobj}")).neg().neg(), true);
-        AbstractMetatronTest.checkEquality(LOG, Uri.ZERO, uri(f("{a,noobj}")).neg().plus(uri(f("a"))), true);
+        AbstractMetatronTest.checkEquality(LOG, Uri.ZERO, uri(f("{a,noobj}")).neg().plus(idem(f("a"))), true);
     }
 
     @ParameterizedTest

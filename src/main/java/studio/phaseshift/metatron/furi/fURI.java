@@ -556,6 +556,39 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
         return Helper.branches(this).stream();
     }
 
+    /**
+     * THE MACHINES A ROUTE PASSES (Marko, 2026-11-28): the uri cut at every {@code //} that switches machines (the
+     * hop of {@link #mult(fURI)}), each factor a machine-local uri. The first keeps this uri's scheme, authority and
+     * root, each later one is its hop's authority and the path it names there, and the last holds the query and the
+     * point: {@code //ab:12/a/b/c//bb:13/d/e/f//c.d/ab} is {@code //ab:12/a/b/c}, {@code //bb:13/d/e/f} and
+     * {@code //c.d/ab}. A hop is an empty segment followed by its authority, so neither the root marker nor a
+     * branch's trailing one is a hop. A uri with no hop is its own one factor; a sum is split term by term.
+     */
+    default List<fURI> splitByAuthority() {
+        final List<String> path = this.path();
+        final List<Integer> hops = IntStream.range(1, Math.max(1, path.size() - 1))
+                .filter(i -> path.get(i).isEmpty() && !path.get(i + 1).isEmpty())
+                .boxed().toList();
+        if (hops.isEmpty())
+            return List.of(this);
+        final List<fURI> factors = new ArrayList<>();
+        final List<String> first = path.subList(0, hops.getFirst());
+        factors.add(fURI.of(this.b(), this.scheme(), this.host(), this.port(),
+                null != this.host() && 1 == first.size() && first.getFirst().isEmpty() ? List.of() : first,
+                cInt.ONE(), this.poly(), new TreeMap<>(), this.templates()));
+        for (int h = 0; h < hops.size(); h++) {
+            final int at = hops.get(h);
+            final boolean last = h + 1 == hops.size();
+            final List<String> place = new ArrayList<>(path.subList(at + 2, last ? path.size() : hops.get(h + 1)));
+            if (!place.isEmpty())
+                place.addFirst("");
+            final fURI hop = Singleton.f("//" + path.get(at + 1));
+            factors.add(fURI.of(cInt.ONE(), null, hop.host(), hop.port(), place, last ? this.d() : cInt.ONE(),
+                    List.of(), last ? this.qMap() : new TreeMap<>(), List.of()));
+        }
+        return factors;
+    }
+
     boolean test(final fURI lhs);
 
     fURI extend(final String segment);

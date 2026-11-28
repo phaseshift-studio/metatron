@@ -183,6 +183,29 @@ public class fURITest extends AbstractMetatronTest {
     }
 
     /**
+     * A ROUTE TAKEN APART (Marko, 2026-11-28): splitByAuthority cuts a uri at every {@code //} that switches machines,
+     * each factor machine-local, the first keeping the scheme, the authority and the root, every later one its hop's
+     * authority and the path it names there, and the last the query. Neither the root marker nor a branch's trailing
+     * one is a hop, and a uri with no hop is its own one factor. Each row: the route % its factors, ;-separated.
+     */
+    @ParameterizedTest
+    @CsvSource(delimiter = '%', value = {
+            "//ab:12/a/b/c//bb:13/d/e/f//c.d/ab   % //ab:12/a/b/c ; //bb:13/d/e/f ; //c.d/ab",
+            "//0//1/data/g                       % //0 ; //1/data/g",
+            "a//1/b                              % a ; //1/b",
+            "/a//1                               % /a ; //1",
+            "ws://h:1/a//b:2/c?x=1               % ws://h:1/a ; //b:2/c?x=1",
+            "//0//1/b/                           % //0 ; //1/b/",
+            "//abc.com:234//12.34.5.4:1111       % //abc.com:234 ; //12.34.5.4:1111",
+            "a/b/c                               % a/b/c",
+            "/a/b/                               % /a/b/",
+            "//0                                 % //0",
+    })
+    public void testARouteSplitsByAuthority(final String route, final String factors) {
+        assertEquals(Stream.of(factors.split(";")).map(String::trim).map(fURI.Singleton::f).toList(), f(route.trim()).splitByAuthority());
+    }
+
+    /**
      * AN EMPTY AUTHORITY UNDER THE OPERATIONS: its path stays absolute when extended or prepended (a lost root would
      * print file://a, a named host), it localizes to its path, it has no spelling without its scheme, and it names no
      * host, so it matches a pattern with none, as fs:///etc/hosts must reach the fs:# mounts.
@@ -1172,10 +1195,12 @@ public class fURITest extends AbstractMetatronTest {
             "/a/?a=1&b=2          | /b/?a=3&c=6         | /a/b/?a=3&b=2&c=6"
             // a product keeps both paths as written, the other's root unread (Marko, 2026-11-26)
             , "x/y/z/a/b/c          | /a/b/../../../../../..   | x/y/z/a/b/c/a/b/../../../../../.."
-            // a sum whose terms carry a root or an authority is multiplied term by term; an other with no path adds
+            // a sum whose terms carry a root or an authority is multiplied term by term, and an authority is a hop
+            // (Marko, 2026-11-28), its scheme left to the prefix table; an other with no path and no authority adds
             // its query
             , "z                    | {/x,y}                   | z/{x,y}"
-            , "z                    | {http://g/x,y}           | z/{x,y}"
+            , "z                    | {http://g/x,y}           | z/{/g/x,y}"
+            , "//0                  | ws://h:1/b               | //0//h:1/b"
             , "a                    | ?x=1                     | a?x=1"
     }, delimiter = '|')
     public void testMult(final String f1, final String f2, final String expected) {

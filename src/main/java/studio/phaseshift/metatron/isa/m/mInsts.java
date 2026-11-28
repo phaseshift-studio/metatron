@@ -656,7 +656,7 @@ public final class mInsts {
                         .dom(URI_TID, "a uri").rng(URI_TID.maybe(), "the path extension")
                         .argLst(T(URI_TID.maybe()), "the rhs uri")
                         .body((lhs, inst) -> lhs.asUri().mult(inst.arg(0).asUri()))
-                        .desc("a product function \\(f(x, y) \\mapsto xy\\): concatenates the rhs uri path onto the lhs uri path")
+                        .desc("a product function \\(f(x, y) \\mapsto xy\\): concatenates the rhs uri path onto the lhs uri path, an rhs authority as a hop that switches machines: //0 * //1/b is //0//1/b")
                         .law(Law.monoidic, Law.pure)
                         .create(),
                 InstBuilder.build().tid(ONE_INST_TID, "the one of the uri monoid")
@@ -769,6 +769,15 @@ public final class mInsts {
                                     List.of()
                             ), lhs.tid(), lhs.vid());
                         })
+                        .law(Law.pure)
+                        .create(),
+                // THE WORD A URI SPELLS, the ring homomorphism onto the word ring (Marko, 2026-11-28): its place, its
+                // segments and its hops as letters, its sum the lst's, so <a/{b,d}/c> is [a,{b,d},c] and <//0//1/data/g>
+                // is [<//0>,<//1>,data,g]. The inverse of as?uri<=lst (Uri.Helper.asLst, Lst.Helper.asUri)
+                InstBuilder.build().tid(AS_INST_TID, "read the lhs uri as the lst of its letters: its place, each segment and each hop")
+                        .dom(URI_TID, "the uri to read").rng(LST_TID, "the lst sum of the uri's words")
+                        .argLst(T(LST_TID), "the lst type")
+                        .body((lhs, inst) -> Uri.Helper.asLst(lhs.asUri()))
                         .law(Law.pure)
                         .create(),
                 // uri->str is SOUND (a uri prints and the same uri parses back), so it declares the opposing edge;
@@ -1098,14 +1107,13 @@ public final class mInsts {
                         .law(Law.pure)
                         .create(),
                 // THE PATH A LST OF ATOMS SPELLS, the word ring's embedding in the uri ring ([a,b,c].as(uri) is a/b/c):
-                // the uri sum of its words, each word its letters' segments with its coefficient for the point, so the
-                // sum a lst factors is the sum a uri factors, [a,{b,d},c] spelling <a/{b,d}/c>
-                InstBuilder.build().tid(AS_INST_TID, "spell the lhs lst as a uri: the uri sum of its words, each word the path of its letters")
+                // the uri sum of its words, each word the product of its letters with its coefficient for the point, so
+                // the sum a lst factors is the sum a uri factors, [a,{b,d},c] spelling <a/{b,d}/c>, and a place or a hop
+                // letter roots or routes the path. The inverse of as?lst<=uri (Lst.Helper.asUri, Uri.Helper.asLst)
+                InstBuilder.build().tid(AS_INST_TID, "spell the lhs lst as a uri: the uri sum of its words, each word the product of its letters")
                         .dom(LST_TID, "the lst to spell").rng(URI_TID, "the uri sum of the lst's words")
                         .argLst(T(URI_TID), "the uri type")
-                        .body((lhs, inst) -> uri(fURI.Helper.sum(Lst.Helper.words(lhs.asLst().lstValue(), cInt.ONE()).entrySet().stream()
-                                .filter(word -> !word.getValue().isZero())
-                                .map(word -> word.getKey().stream().map(Obj::uriValue).reduce(fURI::extend).orElse(f("")).d(word.getValue())))))
+                        .body((lhs, inst) -> Lst.Helper.asUri(lhs.asLst()))
                         .law(Law.pure)
                         .create(),
                 InstBuilder.build().tid(AS_INST_TID, "read the lhs lst as the argument lst type, its generics bound by the lhs")

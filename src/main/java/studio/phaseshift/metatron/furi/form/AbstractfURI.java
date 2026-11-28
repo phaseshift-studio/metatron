@@ -737,7 +737,14 @@ public abstract class AbstractfURI implements fURI {
      * not read, so {@code http://h} times {@code a} is {@code http://h/a} and {@code /} times {@code a} is {@code /a}.
      * That holds term by term of a sum, so a sum whose terms carry a root or an authority of their own is multiplied
      * term by term and summed again: {@code z} times {@code {/x,y}} is {@code z/{x,y}}, where its text extended would
-     * hold the term {@code z//x}. An other with no path is the unit, whatever its authority, and adds its query.
+     * hold the term {@code z//x}.
+     * <p>
+     * AN OTHER THAT NAMES AN AUTHORITY IS A HOP (Marko, 2026-11-28): {@code //} switches machines, so the other's
+     * authority follows this word after the delimiter and its path after that, {@code //0 * //1/b} is {@code //0//1/b},
+     * the walk from //0 to //1, and only the empty uri {@code <>} is the unit (a path-less //0 was a right unit and no
+     * left one). The hop's scheme is not read: {@code //name} is a namespace prefix, and the prefix table resolves its
+     * transport where the hop is reached. The root alone holds no letter, so the hop from it is the hop itself
+     * ({@link #splitByAuthority()} takes a route apart). An other with neither a path nor an authority adds its query.
      */
     @Override
     public fURI mult(final fURI other) {
@@ -745,6 +752,26 @@ public abstract class AbstractfURI implements fURI {
             return Singleton.NOOBJ;
         if (other.hasBranches() && other.branches().anyMatch(term -> term.isAbsolute() || null != term.host()))
             return fURI.Helper.sum(other.branches().map(this::mult));
+        // and so is a sum on the left whose terms name authorities of their own: such terms share no path to extend,
+        // as the canonical sum factors none across two authorities, so (a + b)·c is a·c + b·c term by term
+        if (this.hasBranches() && this.branches().anyMatch(term -> null != term.host()))
+            return fURI.Helper.sum(this.branches().map(term -> term.mult(other)));
+        if (null != other.host()) {
+            if (this.isEmpty())
+                return other;
+            final SortedMap<String, String> qs = mutableQ(this.qMap());
+            qs.putAll(other.qMap());
+            if (null == this.host() && 0 == this.segmentLength())
+                return fURI.of(other.b(), null, other.host(), other.port(), other.path(), this.d().mult(other.d()), other.poly(), qs, other.templates());
+            final List<String> path = new ArrayList<>(this.path().isEmpty() ? List.of("") : this.path());
+            if (path.size() > 1 && path.getLast().isEmpty())
+                path.removeLast();
+            path.add("");
+            path.add(other.authority());
+            if (!other.path().isEmpty())
+                path.addAll(other.path().subList(other.path().getFirst().isEmpty() ? 1 : 0, other.path().size()));
+            return fURI.of(this.b(), this.scheme(), this.host(), this.port(), path, this.d().mult(other.d()), this.poly(), qs, this.templates());
+        }
         final fURI product = other.path().isEmpty() ? this.addQ(other.qMap()) : this.extend(other);
         return product.d(this.d().mult(other.d()));
     }
