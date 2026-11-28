@@ -1148,7 +1148,9 @@ public class machInstSet extends AbstractInstSet {
                                         back as one lane, except a tail that is one read or one write (`from(</x>)`,
                                         `to(</x>)`) of one obj at the peer itself, which goes through the place's
                                         door, so a client that runs no program is a place too; a host with no peer
-                                        dialed is a failure. The tail
+                                        dialed is a failure. A host that reaches this machine's own listener, as
+                                        written or by a loopback alias (`localhost` for a `0.0.0.0` bind), is this
+                                        machine, never its peer: the tail runs here, in the machine its path names. The tail
                                         ends at `explain()` and `profile()`, the return home: they stay after the cut
                                         and analyze it where the expression began. A cut holds every timeout:
                                         cut?timeout=n waits n seconds for its run and fails when it runs longer, stopping
@@ -1198,7 +1200,15 @@ public class machInstSet extends AbstractInstSet {
                                     // THE TARGET'S QUERY IS NOT THE PLACE: its ?hop is the budget of what the cut compiles
                                     // or ships (Marko, 2026-11-24: law_shard states a remote lane's on its move's target),
                                     // stated on the head, where the landing machine's planner reads a budget
-                                    final fURI target = inst.arg(0).uriValue().qLess();
+                                    // A MACHINE IS NEVER ITS OWN PEER (Network.Helper.reachesSelf), at run time as the planners read
+                                    // it: a target whose origin is one of this machine's own listen authorities, as written or by a
+                                    // loopback alias (ws://localhost:1111 against a ws://0.0.0.0:1111 bind), names this machine, so the
+                                    // tail runs here, in the machine its path names in this server's tree (here when it names none),
+                                    // and no dial back to itself is asked for. Any other target keeps its spelling
+                                    final fURI named = inst.arg(0).uriValue().qLess();
+                                    final fURI aligned = named.isAddressed() ? Machine.Helper.align(Machine.current(), named) : named;
+                                    final boolean self = aligned.isAddressed() && Network.Helper.reachesSelf(aligned.origin(), Network.Helper.authorities());
+                                    final fURI target = !self ? named : 0 == aligned.localize().segmentLength() ? HERE : aligned.localize();
                                     final String hop = inst.arg(0).uriValue().q(HOP);
                                     // A CUT INTO THIS SERVER'S MACHINE TREE: the current machine moves there, as a move
                                     // does (it persists), and the tail is compiled and run by THAT machine — its

@@ -18,7 +18,11 @@
 
 package studio.phaseshift.metatron.isa.m.mach.network;
 
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import studio.phaseshift.metatron.AbstractMetatronTest;
 import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.isa.m.type.InstSet;
@@ -52,6 +56,53 @@ import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
 //@Isolated
 //@Execution(ExecutionMode.SAME_THREAD)
 public class SelfLoopPeerTest extends AbstractMetatronTest {
+
+    private Listener self;
+
+    /**
+     * THIS MACHINE'S OWN LISTENER, bound to the wildcard as a boot binds it, and named three ways: by the loopback name
+     * a peer dials it at ({@code //me}), by another loopback alias ({@code //loopme}), and by a closed port on the same
+     * host ({@code //notme}), which is some other service. Nothing is dialed.
+     */
+    @BeforeEach
+    void listen() {
+        InstSet.importInstSet(WEB_ISA_TID);
+        final int port = generatePort();
+        this.self = wsServer.of(rec(mutableMap(
+                uri(ORIGIN), uri("ws://0.0.0.0:" + port),
+                uri(ROUTE), rec(uri("/mtron"), uri(WS_MTRON_HANDLER_TID.toString())))));
+        CommonUtil.sleepThread(500);
+        Machine.current().network().registerPrefix(f("me"), f("ws://localhost:" + port));
+        Machine.current().network().registerPrefix(f("loopme"), f("ws://127.0.0.1:" + port));
+        Machine.current().network().registerPrefix(f("notme"), f("ws://localhost:" + generatePort()));
+    }
+
+    @AfterEach
+    void close() {
+        Machine.current().network().unregisterPrefix(f("me"));
+        Machine.current().network().unregisterPrefix(f("loopme"));
+        Machine.current().network().unregisterPrefix(f("notme"));
+        this.self.close();
+    }
+
+    /**
+     * A MACHINE IS NEVER ITS OWN PEER, AT RUN TIME TOO: a cut whose target reaches this machine's own listener -- the
+     * wildcard bind named by localhost or 127.0.0.1 -- runs its tail here with no dial back to itself, whether a move
+     * compiles to it, it is written by hand, or a partition routes a lane to its own name. A loopback name at another
+     * port is another service, which no peer was dialed at, so its cut still fails. Each row: the expression % its
+     * answer.
+     */
+    @ParameterizedTest
+    @CsvSource(value = {
+            "5.move(<//me>).plus(1)                                % 6",
+            "5.cut(<//me>,plus(1))                                 % 6",
+            "5.move(<//loopme>).plus(1)                            % 6",
+            "{1,2}.partition(_ => //me => plus(10))                % {11,12}",
+            "5.move(<//notme>).plus(1)                             % <ERROR>",
+    }, delimiter = '%')
+    void testACutToThisMachineRunsHere(final String mtron, final String answer) {
+        checkCodeParseApply(LOG, mtron.trim(), answer.trim());
+    }
 
     @Test
     void testSelfLoopDialMintsOnePeer() {
