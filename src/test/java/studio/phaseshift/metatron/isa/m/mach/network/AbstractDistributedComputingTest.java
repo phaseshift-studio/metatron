@@ -1334,9 +1334,10 @@ public abstract class AbstractDistributedComputingTest extends AbstractMetatronT
      * A PLACED ACCESS KEEPS ITS MARK ON THE WIRE (Marko, 2026-11-28): this machine and peers 1 and 2 mount the same
      * memspace, its /r/g placed by hash(<//{1,2}>). A key written here is sent to the place the hash gives it marked
      * placed (?hop=0), and that place stores it as its part rather than routing it again; a keyless read here gathers
-     * the parts, each served from its place's own store, and answers what the written sum of the placed parts does. A
-     * peer sent an access without the mark routes it again; the peers name no //1 or //2, so here a lost mark is a
-     * refusal, never a loop.
+     * the parts, each served from its place's own store. A place-qualified read is that place's part wherever the place
+     * is, the network marking an access a function route places before it ships it (a write too), so *<//{1,2}/r/g> is the sum of
+     * the parts and *</r/g> answers it too. A peer sent an access without the mark routes it again; the peers name no //1 or
+     * //2, so here a lost mark is a refusal, never a loop.
      */
     @Test
     void test_X_a_routed_space_keeps_each_part_at_its_place() {
@@ -1362,10 +1363,18 @@ public abstract class AbstractDistributedComputingTest extends AbstractMetatronT
                     checkEquality(LOG, noobj(), cluster.transport(3 - at).apply(from_(f("/r/g/" + keys.get(k) + "?hop=0"))), true);
                     checkCodeParseApply(LOG, "*<" + place + "/r/g/" + keys.get(k) + "?hop=0>", String.valueOf(k + 1));
                     checkCodeParseApply(LOG, "*/r/g/" + keys.get(k), String.valueOf(k + 1));
+                    // a place-qualified read is that place's part, the network marking what it ships: the owner answers,
+                    // the other place holds nothing of it
+                    checkCodeParseApply(LOG, "*" + place + "/r/g/" + keys.get(k), String.valueOf(k + 1));
+                    checkCodeParseApply(LOG, "*" + NUMBERS.get(2 - at) + "/r/g/" + keys.get(k), "noobj");
                 }
                 assertEquals(Set.copyOf(NUMBERS), held, "the keys reach both places");
+                // a place-qualified write is that place's part too: stored at its place, and read back through the route
+                final fURI marko = Machine.evaluate(Machine.parse("</r/g/marko>.hash(" + route + ")").asCode()).uriValue();
+                checkCodeParseApply(LOG, "7.to(<" + marko + "/r/g/marko>)", "7");
+                checkCodeParseApply(LOG, "*/r/g/marko", "7");
                 final Obj whole = Machine.evaluate(Machine.parse("*/r/g").asCode());
-                checkEquality(LOG, Machine.evaluate(Machine.parse("*<//{1,2}/r/g?hop=0>").asCode()), whole, true);
+                checkEquality(LOG, Machine.evaluate(Machine.parse("*//{1,2}/r/g").asCode()), whole, true);
                 assertEquals(keys.size(), whole.stream().mapToLong(part -> part.asRec().elements().count()).sum());
             } finally {
                 Machine.current().memory().removeSpace(f("/memory/space/r"));

@@ -259,6 +259,22 @@ public interface Space extends Addressable, Rec, Closeable {
         }
 
         /**
+         * THE ADDRESS AS SHIPPED (Marko, 2026-11-28): the same route is mounted at every place, so a sender asks its own
+         * space whether a function route places this address. One it places names its place, and reads that place's
+         * part wherever the place is: it ships already placed ({@code ?hop=0}), so the place serves it from its own
+         * store rather than routing it again. Any other address, a component's or one a space substitutes by an address,
+         * ships as it is. Both doors to a peer ship through here: the run-time dispatch ({@link Network#read},
+         * {@link Network#write}) and a literal address bound at compile time ({@code Network.Helper.atPeer}).
+         */
+        public static fURI placed(final fURI address) {
+            if (null != address.q(Tokens.HOP))
+                return address;
+            final fURI local = address.localize();
+            return Machine.current().memory().getSpaceFor(local) instanceof AbstractSpace<?> routed
+                    && !places(routed.routes(), local).isEmpty() ? address.q(Tokens.HOP, "0") : address;
+        }
+
+        /**
          * A PLACE NO MACHINE SERVES IS A REFUSAL, never an access of nothing: the door reads an address no machine
          * answers as noobj, so a key sent there would be dropped without a word. A placed access must reach its place
          * (this machine, or a peer it can eval through), and answers its target when it does.

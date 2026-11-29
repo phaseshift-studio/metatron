@@ -22,6 +22,7 @@ import studio.phaseshift.metatron.BootLoader;
 import studio.phaseshift.metatron.furi.QProc;
 import studio.phaseshift.metatron.furi.c.cInt;
 import studio.phaseshift.metatron.furi.fURI;
+import studio.phaseshift.metatron.isa.Space;
 import studio.phaseshift.metatron.isa.Addressable;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.Binder;
 import studio.phaseshift.metatron.isa.m.mach.type.network.Listener;
@@ -576,17 +577,19 @@ public interface Network extends Addressable, Component.Prefix, Closeable {
         if (!vid.hasHost())
             return noobj();
         final fURI origin = vid.path(List.of());
+        // A PLACE-QUALIFIED ACCESS IS THAT PLACE'S PART (Space.Helper.placed): shipped already placed, ?hop=0
+        final fURI address = Space.Helper.placed(vid);
         // DISPATCH LADDER: the peer's native `from` override first (a read-only client), then `eval` (the lowering —
         // the read message IS code). Each rung is the instruction's own call with the peer's f(): from(<vid>) — the
         // address exactly as read — on its from, eval(from(<localized>)) on its eval. A client that declares neither
         // is not read through: noobj, and the read stays local.
         final Obj from = this.overrideOf(origin, FROM_INST_TID);
         if (from.isObjInst())
-            return Helper.dispatch(from.asInst(), instB(FROM_INST_TID, lst(vid.toUri())), noobj());
+            return Helper.dispatch(from.asInst(), instB(FROM_INST_TID, lst(address.toUri())), noobj());
         final Obj eval = this.overrideOf(origin, EVAL_INST_TID);
         if (!eval.isObjInst())
             return noobj(); // no dialed peer serves this origin: not a peer this frame may reach
-        final Obj message = from_(vid.localize().toUri()).tryToInst();
+        final Obj message = from_(address.localize().toUri()).tryToInst();
         final Obj answer = Helper.evaluate(eval.asInst(), origin, message);
         WIRE_LOG.debug("read %s message=%s answer=%s", vid, message, answer);
         return answer;
@@ -602,15 +605,17 @@ public interface Network extends Addressable, Component.Prefix, Closeable {
         if (!vid.hasHost() || obj.isFail())
             return noobj();
         final fURI origin = vid.origin();
+        // A PLACE-QUALIFIED ACCESS IS THAT PLACE'S PART, written as read is
+        final fURI address = Space.Helper.placed(vid);
         final Obj target = this.overrideOf(origin, TO_INST_TID);
         if (target.isObjInst())
-            return Helper.dispatch(target.asInst(), instB(TO_INST_TID, lst(vid.toUri())), obj);
+            return Helper.dispatch(target.asInst(), instB(TO_INST_TID, lst(address.toUri())), obj);
         final Obj eval = this.overrideOf(origin, EVAL_INST_TID);
         if (!eval.isObjInst())
             return noobj();
         final Obj message;
         try {
-            message = start_(obj).to_(vid.localize().toUri()).tryToInst();
+            message = start_(obj).to_(address.localize().toUri()).tryToInst();
         } catch (final Exception e) {
             // not mtron-parseable source: there is nothing to ship, so it is not a peer's to answer
             return noobj();
@@ -697,9 +702,13 @@ public interface Network extends Addressable, Component.Prefix, Closeable {
                 if (this.submit)
                     return this.body.apply(lhs, inst);
                 final fURI vid = inst.arg(0).uriValue();
+                // a literal address ships as the run-time door ships one (Space.Helper.placed), the layer still
+                // handed the address as written
+                final fURI placed = Space.Helper.placed(vid);
+                final Inst call = placed.equals(vid) ? inst : inst.args(lst(placed.toUri()));
                 return this.read
-                        ? QProc.Layer.read(this.network, vid, () -> this.body.apply(lhs, inst))
-                        : QProc.Layer.write(this.network, vid, lhs, () -> this.body.apply(lhs, inst));
+                        ? QProc.Layer.read(this.network, vid, () -> this.body.apply(lhs, call))
+                        : QProc.Layer.write(this.network, vid, lhs, () -> this.body.apply(lhs, call));
             }
 
             @Override
