@@ -29,14 +29,18 @@ import studio.phaseshift.metatron.algebra.rewrite.plan.Hop;
 import studio.phaseshift.metatron.algebra.rewrite.plan.Placement;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.Typer;
+import studio.phaseshift.metatron.isa.m.space.memSpace;
 import studio.phaseshift.metatron.isa.m.math.cat.CatTheoryCompiler;
 import studio.phaseshift.metatron.isa.m.type.*;
 import studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer;
 import studio.phaseshift.metatron.isa.m.type.impl.BranchInst;
+import studio.phaseshift.metatron.isa.m.type.impl.MRec;
 
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import java.util.stream.IntStream;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -44,6 +48,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static studio.phaseshift.metatron.Tokens.*;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
 import static studio.phaseshift.metatron.isa.m.mInstSet.BRANCH_INST_TID;
+import static studio.phaseshift.metatron.isa.m.mInstSet.MEM_SPACE_TID;
 import static studio.phaseshift.metatron.isa.m.mInstSet.PARTITION_INST_TID;
 import static studio.phaseshift.metatron.isa.m.mInstSet.REPEAT_INST_TID;
 import static studio.phaseshift.metatron.isa.m.mInstSet.PROFILING_TID;
@@ -60,6 +65,7 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MRec.rec;
 import static studio.phaseshift.metatron.isa.m.type.impl.MRec.rec0;
 import static studio.phaseshift.metatron.isa.m.type.impl.MStr.str;
 import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
+import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
 
 /**
  * THE PATTERN MENU AS AN EXECUTABLE TABLE — one test method per row of the menu in
@@ -1322,5 +1328,48 @@ public abstract class AbstractDistributedComputingTest extends AbstractMetatronT
     }, delimiter = '%')
     void test_order_recombines_with_or_without_a_selector(final String code, final String expectedRewriteForm, final String expectedResult) {
         checkCodeRewrite(LOG, code, expectedRewriteForm, expectedResult, true);
+    }
+
+    /**
+     * A PLACED ACCESS KEEPS ITS MARK ON THE WIRE (Marko, 2026-11-28): this machine and peers 1 and 2 mount the same
+     * memspace, its /r/g placed by hash(<//{1,2}>). A key written here is sent to the place the hash gives it marked
+     * placed (?hop=0), and that place stores it as its part rather than routing it again; a keyless read here gathers
+     * the parts, each served from its place's own store, and answers what the written sum of the placed parts does. A
+     * peer sent an access without the mark routes it again; the peers name no //1 or //2, so here a lost mark is a
+     * refusal, never a loop.
+     */
+    @Test
+    void test_X_a_routed_space_keeps_each_part_at_its_place() {
+        final String route = "hash(<//{1,2}>)";
+        final List<String> keys = List.of("marko", "josh", "peter", "vadas", "lop", "ripple");
+        named(NUMBERS, () -> {
+            // ONE SPACE AT EVERY PLACE: constructed here in Java (this machine's compiler takes no source), and sent to each
+            // peer as a value, constructed there
+            final Rec space = new MRec(mutableMap(uri(PATTERN), uri(f("/r/#")), uri(ROUTE), rec(uri(f("/r/g")), Machine.parse(route))),
+                    MEM_SPACE_TID, f("/memory/space/r"));
+            memSpace.of(space, f("/memory/space/r"));
+            try {
+                for (int i = 1; i <= 2; i++)
+                    checkEquality(LOG, jnt(1), cluster.transport(i).apply(start_(space).count_()), true);
+                checkCodeParseApply(LOG, "[marko=>1,josh=>2,peter=>3,vadas=>4,lop=>5,ripple=>6].to(</r/g>).count()", "1");
+                final Set<fURI> held = new HashSet<>();
+                for (int k = 0; k < keys.size(); k++) {
+                    final fURI place = Machine.evaluate(Machine.parse("</r/g/" + keys.get(k) + ">.hash(" + route + ")").asCode()).uriValue();
+                    final int at = NUMBERS.indexOf(place) + 1;
+                    held.add(place);
+                    // the part sits in the place's own store, read there beside the network, and nowhere else
+                    checkEquality(LOG, jnt(k + 1), cluster.transport(at).apply(from_(f("/r/g/" + keys.get(k) + "?hop=0"))), true);
+                    checkEquality(LOG, noobj(), cluster.transport(3 - at).apply(from_(f("/r/g/" + keys.get(k) + "?hop=0"))), true);
+                    checkCodeParseApply(LOG, "*<" + place + "/r/g/" + keys.get(k) + "?hop=0>", String.valueOf(k + 1));
+                    checkCodeParseApply(LOG, "*/r/g/" + keys.get(k), String.valueOf(k + 1));
+                }
+                assertEquals(Set.copyOf(NUMBERS), held, "the keys reach both places");
+                final Obj whole = Machine.evaluate(Machine.parse("*/r/g").asCode());
+                checkEquality(LOG, Machine.evaluate(Machine.parse("*<//{1,2}/r/g?hop=0>").asCode()), whole, true);
+                assertEquals(keys.size(), whole.stream().mapToLong(part -> part.asRec().elements().count()).sum());
+            } finally {
+                Machine.current().memory().removeSpace(f("/memory/space/r"));
+            }
+        });
     }
 }
