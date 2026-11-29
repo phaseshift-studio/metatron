@@ -29,11 +29,13 @@ import studio.phaseshift.metatron.isa.m.type.Obj;
 import studio.phaseshift.metatron.isa.m.type.Uri;
 import studio.phaseshift.metatron.isa.m.type.impl.MRec;
 
+import java.util.List;
 import java.util.Map;
 
 import static studio.phaseshift.metatron.Tokens.*;
 import static studio.phaseshift.metatron.isa.m.type.impl.MFail.fail;
 import static studio.phaseshift.metatron.isa.m.type.impl.MLst.lst;
+import static studio.phaseshift.metatron.isa.m.type.impl.MObjs.objs;
 import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 
 public abstract class AbstractSpace<SJVM> extends MRec implements Space {
@@ -67,43 +69,59 @@ public abstract class AbstractSpace<SJVM> extends MRec implements Space {
 
     @Override
     public Obj read(final fURI vid) {
-        // LOG.warn("reading %s => %s", vid, Space.Helper.routeFromSpace(vid, this.routes()));
-        /*final fURI routedVID = Space.Helper.routeFromSpace(vid, this.routes());
-        if (!routedVID.test(this.pattern()))
-            return Machine.read(routedVID);*/
+        // A ROUTE THAT IS A CALL PLACES WHAT IT COVERS (Space.Helper.places): an access placed elsewhere is read through
+        // the door at its place, and the parts of a whole answer together, as the written sum of its places does
+        final List<fURI> places = this.jvm().containsKey(ROUTE_KEY) ? Space.Helper.places(this.routes(), vid) : List.of();
+        if (!places.isEmpty())
+            return objs(places.stream().map(place -> Machine.read(Space.Helper.reach(place))).flatMap(Obj::stream));
+        // ... and an access already placed (?hop=0) is this store's, the mark spent here: a store keys by the whole
+        // address, and memSpace filed a write that kept it under another name
+        final fURI address = vid.hasQ(HOP) ? vid.removeQ(HOP) : vid;
         // A SPACE REFUSES A QUERY IT DOES NOT SPEAK. This is the source's own verdict, and it belongs here rather
         // than in the layer: the network is offered every host-bearing address and declines most of them, so a
         // check there would reject a ?incrq that belongs to the space the write is headed for.
-        QProc.Helper.checkQProcs(this, vid);
+        QProc.Helper.checkQProcs(this, address);
         // the q-proc pipeline (pre_read, this space's read, post_read) has one home (QProc.Layer), so a source
         // declares its q-procs and never re-derives the order
-        return QProc.Layer.read(this, vid, () -> Space.Helper.resolveRead(this, vid));
+        return QProc.Layer.read(this, address, () -> Space.Helper.resolveRead(this, address));
     }
 
     @Override
     public Obj write(final fURI vid, final Obj obj) {
-        // LOG.warn("writing %s => %s", vid, Space.Helper.routeFromSpace(vid, this.routes()));
+        // a write placed elsewhere is written at its place (see read). A rec at a prefix whose keys are placed apart is
+        // its entries, each written at its own (a rec at /data/g is its entries at /data/g/k); anything else written
+        // there, a delete or a pattern, reaches every part, each its own copy, and a refused part is never hidden
+        final List<fURI> places = this.jvm().containsKey(ROUTE_KEY) ? Space.Helper.places(this.routes(), vid) : List.of();
+        if (!places.isEmpty()) {
+            final List<Obj> failed = (places.size() > 1 && obj.isRec() && !vid.hasPattern()
+                    ? obj.asRec().elements().map(entry -> this.write(vid.extend(entry.first().uriValue()), entry.second()))
+                    : places.stream().map(place -> Machine.write(Space.Helper.reach(place), places.size() > 1 ? Obj.Helper.deepClone(obj) : obj)))
+                    .filter(Obj::isFail)
+                    .toList();
+            return failed.isEmpty() ? obj : objs(failed);
+        }
+        final fURI address = vid.hasQ(HOP) ? vid.removeQ(HOP) : vid;
         // Root type enforcement: if this space declares a root type constraint and the write
         // targets a document root (1 or 2 non-branch path segments), reject non-conforming values.
         //   1-segment: e.g. mongo:ddd -> [...] (auto-generated document ID)
         //   2-segment: e.g. mongo:col/docId -> [...] (explicit document write)
         // Deletes (noobj) are always permitted. Sub-field writes (3+ segments) bypass this check.
-        if (!obj.isNoObj() && Typer.Helper.objWrite() && this.enforceRootConstraint(vid, obj)) {
+        if (!obj.isNoObj() && Typer.Helper.objWrite() && this.enforceRootConstraint(address, obj)) {
             final Obj rootConstraint = this.at(uri(ROOT)).orElse(null);
             if (rootConstraint != null && !rootConstraint.isNoObj()
-                    && !vid.isBranch()
-                    && !vid.segments().isEmpty() && vid.segments().size() <= 2
+                    && !address.isBranch()
+                    && !address.segments().isEmpty() && address.segments().size() <= 2
                     && !obj.test(rootConstraint.as())) {
                 return fail("space %s requires %s at root; got %s", this.vid(), rootConstraint, obj.type());
             }
         }
         // a space refuses a query it does not speak (see read: the check is the source's, not the layer's)
-        QProc.Helper.checkQProcs(this, vid);
+        QProc.Helper.checkQProcs(this, address);
         // the write pipeline (pre_write, qless_write, this space's write, post_write) lives in QProc.Layer --
         // the space's own answer is the obj the caller handed in: resolveWrite's return is bookkeeping, and
         // handing it back would change what `x -> y` evaluates to
-        return QProc.Layer.write(this, vid, obj, () -> {
-            Space.Helper.resolveWrite(this.LOG, this, vid, obj, this.directWriter(), this.directReader());
+        return QProc.Layer.write(this, address, obj, () -> {
+            Space.Helper.resolveWrite(this.LOG, this, address, obj, this.directWriter(), this.directReader());
             return obj;
         });
     }
@@ -121,6 +139,9 @@ public abstract class AbstractSpace<SJVM> extends MRec implements Space {
     protected boolean enforceRootConstraint(final fURI vid, final Obj obj) {
         return true;
     }
+
+    // a direct map read: every read and write in the VM asks its space whether it holds a route
+    private static final Obj ROUTE_KEY = uri(ROUTE);
 
     @Override
     public Map<Uri, Obj> routes() {

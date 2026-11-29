@@ -190,9 +190,12 @@ public interface Machine extends Rec, AutoCloseable {
             return dispatched;
         // A MACHINE IS NEVER ITS OWN PEER (Marko, 2026-11-28): a machine address no peer answered that reaches this
         // machine's own listener (Network.Helper.reachesSelf, as a cut to it runs here) is read here, as the peer would
-        // read the localized address it is sent, so a route takes its next hop from this machine
+        // read the localized address it is sent, so a route takes its next hop from this machine. The address named its
+        // place, so the localized name is marked placed (?hop=0, Marko 2026-11-28: the hop budget that keeps a
+        // sub-computation from distributing itself): a space that places its keys by a call serves it from its own
+        // store, the place's part, never routed again (Space.Helper.places)
         if (Network.Helper.reachesSelf(name))
-            return Machine.read(name.localize());
+            return Machine.read(name.localize().q(HOP, 0));
         // Local routing (~ resolution, relative→stack, absolute→space) lives in Memory.read, so there is exactly one
         // place a read is turned into an address. An address an instruction set holds is routed there too: an ISA is
         // not a space in memory's index (it lives in the instset), but memory's lookup weighs the instset's libraries
@@ -268,9 +271,9 @@ public interface Machine extends Rec, AutoCloseable {
                 : QProc.Layer.write(network, name, obj, () -> network.write(name, obj));
         if (!dispatched.isNoObj())
             return dispatched;
-        // a machine address that reaches this machine is written here, as Machine.read reads it
+        // a machine address that reaches this machine is written here, marked placed, as Machine.read reads it
         if (Network.Helper.reachesSelf(name))
-            return Machine.write(name.localize(), obj);
+            return Machine.write(name.localize().q(HOP, 0), obj);
         // Local pass-through to Memory (see read). An address an instruction set holds is written to it there:
         // memory's lookup weighs the instset's libraries, so "the most specific gains the write" (Marko, 2026-10-25)
         // — /m/math/cat/… to /m/math/cat, /m/math/… to /m/math, the rest of /m/… to /m. A write that meets an interrupt

@@ -1,0 +1,135 @@
+/*
+ * metatron: a distributed virtual machine and language
+ *  Copyright (C) 2025- PhaseShift Studio, LLC
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU Affero General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU Affero General Public License for more details.
+ *
+ * You should have received a copy of the GNU Affero General Public License
+ * along with this program.  If not, see <http://www.gnu.org/licenses/>.
+ */
+
+package studio.phaseshift.metatron.isa.m.space;
+
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
+import studio.phaseshift.metatron.AbstractMetatronTest;
+import studio.phaseshift.metatron.isa.Space;
+import studio.phaseshift.metatron.isa.m.mach.type.Machine;
+import studio.phaseshift.metatron.isa.m.mach.type.network.Listener;
+import studio.phaseshift.metatron.isa.m.type.InstSet;
+import studio.phaseshift.metatron.isa.m.web.space.ws.wsServer;
+import studio.phaseshift.metatron.util.CommonUtil;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static studio.phaseshift.metatron.Tokens.*;
+import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
+import static studio.phaseshift.metatron.isa.m.type.impl.MRec.rec;
+import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
+import static studio.phaseshift.metatron.isa.m.web.space.ws.handler.mtron_wsHandler.WS_MTRON_HANDLER_TID;
+import static studio.phaseshift.metatron.isa.m.web.webInstSet.WEB_ISA_TID;
+import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
+
+/**
+ * A ROUTE THAT IS A CALL PLACES ITS KEYS (Marko, 2026-11-28): {@code route=>[/r/g=>hash(<//me>)]} stores each key
+ * below /r/g at the place the call answers for it, the same route mounted at every place. This machine listens, and is
+ * named //me; //notme is a closed port, which no peer serves. Rendezvous hashing over {@code <//{me,notme}>} places
+ * lop, kuppitz and stephen at //me, and marko, josh, peter, vadas and ripple at //notme (the hash rows pin it).
+ */
+public class RoutedSpaceTest extends AbstractMetatronTest {
+
+    private Listener self;
+
+    @BeforeEach
+    void mount() {
+        InstSet.importInstSet(WEB_ISA_TID);
+        final int port = generatePort();
+        this.self = wsServer.of(rec(mutableMap(
+                uri(ORIGIN), uri("ws://0.0.0.0:" + port),
+                uri(ROUTE), rec(uri("/mtron"), uri(WS_MTRON_HANDLER_TID.toString())))));
+        CommonUtil.sleepThread(500);
+        Machine.current().network().registerPrefix(f("me"), f("ws://localhost:" + port));
+        Machine.current().network().registerPrefix(f("notme"), f("ws://localhost:" + generatePort()));
+        Machine.evaluate("memspace::[pattern=>/r/#,route=>[/r/f=></r/x>,/r/g=>hash(<//me>),/r/h=>hash(<//{me,notme}>)]]@/memory/space/r");
+    }
+
+    @AfterEach
+    void unmount() {
+        Machine.current().memory().removeSpace(f("/memory/space/r"));
+        Machine.current().network().unregisterPrefix(f("me"));
+        Machine.current().network().unregisterPrefix(f("notme"));
+        this.self.close();
+    }
+
+    /**
+     * ONE PLACE, THIS MACHINE: a key is written and read at //me, which is this store (a read marked placed, ?hop=0,
+     * reads the store itself), a whole rec at the prefix is its entries, a field is placed with its entry, and the part
+     * read at the place ({@code *<//me/r/g>}) is the whole read through the route ({@code *</r/g>}). Each row: the expression % its
+     * answer.
+     */
+    @ParameterizedTest
+    @CsvSource(value = {
+            "5.to(</r/g/marko>).map(*/r/g/marko)                               % 5",
+            "5.to(</r/g/marko>).map(*</r/g/marko?hop=0>)                       % 5",
+            "5.to(</r/g/marko>).map(*//me/r/g/marko)                           % 5",
+            "[marko=>1,josh=>2].to(</r/g>).map(*/r/g/josh)                     % 2",
+            "[marko=>1,josh=>2].to(</r/g>).map(*/r/g)                          % [marko=>1,josh=>2]",
+            "[marko=>1,josh=>2].to(</r/g>).map(*//me/r/g)                      % [marko=>1,josh=>2]",
+            "[marko=>[age=>29]].to(</r/g>).map(*/r/g/marko/age)                % 29",
+            "29.to(</r/g/marko/age>).map(*</r/g/marko?hop=0>)                  % [age=>29]",
+    }, delimiter = '%')
+    void testARouteToThisMachineStoresHere(final String mtron, final String answer) {
+        checkCodeParseApply(LOG, mtron.trim(), answer.trim());
+    }
+
+    /**
+     * TWO PLACES, ONE OF THEM NO PEER: a key placed at //me lands in this store, a key placed at //notme is sent
+     * through the door and refused loudly (never dropped), the whole fans out to both places and is refused with
+     * notme, while the part read at //me is this store's own, never fanned out. A whole rec scatters each entry to its
+     * place, and an access marked placed is this store's whatever the call answers. Each row: the expression % its
+     * answer.
+     */
+    @ParameterizedTest
+    @CsvSource(value = {
+            "</r/h/lop>.hash(<//{me,notme}>)                                   % <//me>",
+            "</r/h/marko>.hash(<//{me,notme}>)                                 % <//notme>",
+            "5.to(</r/h/lop>).map(*/r/h/lop)                                   % 5",
+            "5.to(</r/h/lop>).map(*</r/h/lop?hop=0>)                           % 5",
+            "5.to(</r/h/marko>)                                                % <ERROR>",
+            "*/r/h/marko                                                       % <ERROR>",
+            "5.to(</r/h/lop>).map(*//me/r/h)                                   % [lop=>5]",
+            "5.to(</r/h/lop>).map(*/r/h)                                       % <ERROR>",
+            "[lop=>1,kuppitz=>2].to(</r/h>).map(*//me/r/h)                     % [lop=>1,kuppitz=>2]",
+            "[lop=>1,kuppitz=>2].to(</r/h>).map(*/r/h/kuppitz)                 % 2",
+            "[lop=>1,marko=>2].to(</r/h>)                                      % <ERROR>",
+            "5.to(</r/h/marko?hop=0>).map(*</r/h/marko?hop=0>)                 % 5",
+    }, delimiter = '%')
+    void testARouteOverAnUnservedPlaceRefusesItsKeys(final String mtron, final String answer) {
+        checkCodeParseApply(LOG, mtron.trim(), answer.trim());
+    }
+
+    /**
+     * AN ADDRESS ROUTE IS STILL A PREFIX SUBSTITUTION: /r/f=>/r/x redirects both ways as before, a call route
+     * substitutes no prefix, and memspace stores an address-routed key where it is written.
+     */
+    @Test
+    void testAnAddressRouteStillSubstitutes() {
+        final Space space = (Space) Machine.read(f("/memory/space/r"));
+        assertEquals(f("/r/x/a"), space.redirect(f("/r/f/a"), true));
+        assertEquals(f("/r/f/a"), space.redirect(f("/r/x/a"), false));
+        assertEquals(f("/r/g/a"), space.redirect(f("/r/g/a"), true));
+        assertEquals(f("/r/h/a"), space.redirect(f("/r/h/a"), false));
+        checkCodeParseApply(LOG, "5.to(</r/f/a>).map(*/r/f/a)", "5");
+        checkCodeParseApply(LOG, "5.to(</r/f/b>).map(*</r/x/b>)", "noobj");
+    }
+}

@@ -23,6 +23,7 @@ import studio.phaseshift.metatron.furi.QProc;
 import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 import studio.phaseshift.metatron.isa.m.mach.type.Memory;
+import studio.phaseshift.metatron.isa.m.mach.type.Network;
 import studio.phaseshift.metatron.isa.m.sys.ui.graphitty.Graphitty;
 import studio.phaseshift.metatron.isa.m.sys.ui.graphitty.GraphittyLogger;
 import studio.phaseshift.metatron.isa.m.type.*;
@@ -187,6 +188,7 @@ public interface Space extends Addressable, Rec, Closeable {
             // /srv/mcp-api and stripped it to "-api", and an earlier, shorter target swallowed a later, more specific
             // one purely because the rec listed it first.
             return routes.entrySet().stream()
+                    .filter(e -> !e.getValue().isInst() && !e.getValue().isCode())
                     .map(e -> Map.entry(e.getValue().apply(vidURI).uriValue(), e.getKey()))
                     .filter(route -> vid.hasPrefix(route.getKey()))
                     .max(java.util.Comparator
@@ -206,7 +208,9 @@ public interface Space extends Addressable, Rec, Closeable {
             // on which route the rec happened to list first: a catch-all registered before a specific route swallowed it,
             // and the same table could route differently after a rewrite reordered the rec. The key is resolved ONCE (its
             // apply may compute), the longest wins, and ties break by text so every run answers the same.
+            // a route that is a call places its keys (places), and substitutes no prefix
             return routes.entrySet().stream()
+                    .filter(e -> !e.getValue().isInst() && !e.getValue().isCode())
                     .map(e -> Map.entry(e.getKey().apply(vidURI).uriValue(), e.getValue()))
                     .filter(route -> vid.hasPrefix(route.getKey()))
                     .max(java.util.Comparator
@@ -220,6 +224,51 @@ public interface Space extends Addressable, Rec, Closeable {
                         return route.getValue().apply(vidURI).uriValue().extend(remainder.qLess()).q(vid.qMap());
                     })
                     .orElse(vid);
+        }
+
+        /**
+         * WHERE A ROUTE THAT IS A CALL SENDS AN ACCESS (Marko, 2026-11-28): a route whose value is an inst or a code is
+         * the PLACEMENT of the data set below its prefix, the same route mounted at every place
+         * ({@code route=>[/data/g=>hash(<//{0,1}>)]}). A KEYED address, below the prefix, is sent to the place the call
+         * answers for its entry (the address one segment below the prefix, so an entry and the fields under it are
+         * placed together). The prefix itself and a pattern below it are read at every place the call names in its
+         * first argument (a uri sum's terms, a lst's entries), one part each. A target is the place times the address,
+         * marked PLACED ({@code ?hop=0}) so its place serves it from its own store. No target: no call route covers the
+         * address, or the address is already placed.
+         */
+        public static List<fURI> places(final Map<Uri, Obj> routes, final fURI vid) {
+            if ("0".equals(vid.q(Tokens.HOP)))
+                return List.of();
+            return routes.entrySet().stream()
+                    .filter(route -> route.getValue().isInst() || route.getValue().isCode())
+                    // a pattern at the prefix's own depth or above it (/data/+, /#) lists the store, as any read does
+                    .filter(route -> vid.hasPrefix(route.getKey().uriValue()) && !vid.head(route.getKey().uriValue().segmentLength()).hasPattern())
+                    .max(Comparator.comparingInt((Map.Entry<Uri, Obj> route) -> route.getKey().uriValue().segmentLength()))
+                    .map(route -> {
+                        final int depth = route.getKey().uriValue().segmentLength();
+                        final fURI entry = vid.qLess().head(depth + 1);
+                        final Obj call = route.getValue();
+                        final Obj named = (call.isInst() ? call.<Inst>as() : call.asCode().jvm().getLast()).arg(0);
+                        final Stream<fURI> at = vid.segmentLength() > depth && !entry.hasPattern()
+                                ? Stream.of(call.apply(uri(entry)).uriValue())
+                                : named.isLst() ? named.asLst().lstValue().stream().map(Obj::uriValue)
+                                : named.uriValue().hasBranches() ? named.uriValue().branches() : Stream.of(named.uriValue());
+                        return at.distinct().map(place -> place.mult(vid).q(Tokens.HOP, 0)).toList();
+                    })
+                    .orElse(List.of());
+        }
+
+        /**
+         * A PLACE NO MACHINE SERVES IS A REFUSAL, never an access of nothing: the door reads an address no machine
+         * answers as noobj, so a key sent there would be dropped without a word. A placed access must reach its place
+         * (this machine, or a peer it can eval through), and answers its target when it does.
+         */
+        public static fURI reach(final fURI target) {
+            final Machine machine = Machine.current();
+            final fURI origin = Machine.Helper.align(machine, target).origin();
+            if (null != origin.host() && !Network.Helper.reachesSelf(origin) && !Network.Helper.reachable(machine, origin))
+                throw Network.Helper.unreachable(machine, target, origin);
+            return target;
         }
 
         public static Obj resolveApply(final Space space, final Obj rhs) {
