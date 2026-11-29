@@ -4,6 +4,10 @@
 #   bin/metatron-remote build test -Dtest=X     # same arguments as bin/metatron-docker
 #   bin/metatron-remote mvn clean install       # any command, run in the build container
 #   bin/metatron-remote status                  # what runs where, and how loaded
+#   bin/metatron-remote kill                    # kill running build containers (every host)
+#   bin/metatron-remote --host ginger.local kill          # only that machine
+#   bin/metatron-remote kill metatron-build-<epoch>-<pid> # only that container
+#   bin/metatron-remote --dry-run kill          # list what would be killed
 #   bin/metatron-remote --host ginger.local mvn clean install   # pin a machine
 #   bin/metatron-remote --dry-run build         # print the decision, run nothing
 #
@@ -191,7 +195,7 @@ VERB="${ARGS[0]}"
 
 # an unknown verb is a command for the build container
 case "$VERB" in
-    status|build|run|dev|image|help|-h|--help) ;;
+    status|kill|build|run|dev|image|help|-h|--help) ;;
     *) ARGS=(build shell "${ARGS[*]}"); VERB=build ;;
 esac
 
@@ -303,6 +307,78 @@ if [ "$VERB" = status ]; then
         echo
         awk -F'\t' '{n++; if ($4=="0") ok++; else bad++} END {printf "  %d finished: %d ok, %d failed\n", n, ok, bad}' "$LOG_FILE"
     fi
+    exit 0
+fi
+
+# ---------- kill ----------
+# Each build is `docker run --rm --name metatron-build-<epoch>-<pid>` (bin/metatron-docker),
+# so `docker kill` is authoritative: it takes the JVM down and --rm removes the container.
+# Killing the LOCAL ssh only ends the wait — docker run keeps going, which is exactly how a
+# hung test outlives the terminal that started it. The build-slot counter is derived from
+# `docker ps`, so the slot frees the moment the container dies.
+# Host-side maven (a bare ./mvnw) is deliberately NOT killed: those pids are reported and the
+# operator decides, because on a build host they may belong to another session.
+if [ "$VERB" = kill ]; then
+    wanted="${ARGS[1]:-}"
+    # --host takes a bare name (ginger.local), while HOSTS entries are user@host; resolve to
+    # the canonical entry, or the ssh probe below would silently match nothing.
+    resolve_host() {
+        local want="${1#*@}" h
+        for h in "${HOSTS[@]}"; do [ "${h#*@}" = "$want" ] && { printf '%s' "$h"; return 0; }; done
+        printf '%s' "$1"
+    }
+    places=()
+    if [ -n "$PIN_HOST" ]; then places=("$(resolve_host "$PIN_HOST")"); else places=(local "${HOSTS[@]}"); fi
+
+    label_of() { if [ "$1" = local ]; then printf '%s' "$LOCAL_LABEL"; else printf '%s' "${1#*@}"; fi; }
+
+    pairs=()                                  # "host<TAB>container"
+    for where in "${places[@]}"; do
+        while IFS= read -r name; do
+            [ -z "${name:-}" ] && continue
+            [ -n "$wanted" ] && [ "$name" != "$wanted" ] && continue
+            pairs+=("${where}"$'\t'"${name}")
+        done <<< "$(builds_of "$where" | awk 'NF {print $1}')"
+    done
+
+    if [ ${#pairs[@]} -eq 0 ]; then
+        if [ -n "$wanted" ]; then say "no running build container named ${wanted}"
+        else say "no build running"; fi
+        exit 0
+    fi
+
+    if [ "$DRY" = 1 ]; then
+        say "would kill:"
+        for p in "${pairs[@]}"; do
+            printf '  %-14s %s\n' "$(label_of "${p%%$'\t'*}")" "${p#*$'\t'}"
+        done
+        exit 0
+    fi
+
+    killed=0
+    for p in "${pairs[@]}"; do
+        where="${p%%$'\t'*}"; name="${p#*$'\t'}"; lbl="$(label_of "$where")"
+        if [ "$where" = local ]; then
+            if docker kill "$name" >/dev/null 2>&1; then ok=1; else ok=0; fi
+        else
+            if ssh "${SSH_OPTS[@]}" "$where" "docker kill '$name'" >/dev/null 2>&1; then ok=1; else ok=0; fi
+        fi
+        if [ "$ok" = 1 ]; then
+            printf '  %skilled%s %-14s %s\n' "$C_GRN" "$C_OFF" "$lbl" "$name"
+            killed=$((killed + 1))
+        else
+            printf '  %sfailed%s %-14s %s\n' "$C_RED" "$C_OFF" "$lbl" "$name"
+        fi
+    done
+    say "${killed}/${#pairs[@]} build container(s) killed"
+
+    for where in "${places[@]}"; do
+        lbl="$(label_of "$where")"
+        while IFS= read -r proc; do
+            [ -z "${proc:-}" ] && continue
+            say "host-side maven on ${lbl} left alone — kill by pid if it is yours: ${proc}"
+        done <<< "$(mvn_of "$where")"
+    done
     exit 0
 fi
 

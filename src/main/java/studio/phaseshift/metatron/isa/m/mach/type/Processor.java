@@ -276,7 +276,7 @@ public interface Processor extends Component {
                             computed.args().isRec() ? computed.args().asRec() :
                                     rec(IntStream.range(0, (int) computed.args().count()).mapToObj(i -> rel(uri(f(i)), computed.arg(i)))) :
                             rec(IntStream.range(0, names.size()).mapToObj(i -> rel(uri(names.get(i)), computed.arg(i))));
-                    Memory.argStack().push(computedArgs.at(LHS, clhs));
+                    Memory.argStack().push(computed.f().isLambda() ? computedArgs : computedArgs.at(LHS, clhs));
                     try {
                         final Inst cin2 = cinst;
                         final Obj clhs2 = clhs;
@@ -307,7 +307,7 @@ public interface Processor extends Component {
                 if (Typer.Helper.instRng() && !isMonadicInst && !rhs.isType() && !rhs.isFail() && !clhs.isCaughtFail()
                         && !Typer.Helper.domRngMatch(rhs, cinst.rng())) {
                     final Fail child = Poly.Helper.failChild(rhs);
-                    final String text = "rhs does not match inst range -- " + Poly.Helper.mismatchText(cinst.rng(), rhs) + ":" + cinst;
+                    final String text = "%s rhs does not match inst range: " + cinst.tid().name() + " " + Poly.Helper.mismatchText(cinst.rng(), rhs) + ":" + cinst;
                     rhs = null == child ? transientFail(MTronException.of(text)) : transientFail(MTronException.of(child.jvm(), text));
                 }
             } else {
