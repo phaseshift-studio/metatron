@@ -25,6 +25,7 @@ import studio.phaseshift.metatron.AbstractMetatronTest;
 import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.isa.m.type.Obj;
 import studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer;
+import studio.phaseshift.metatron.isa.m.web.space.ws.WebSocketObj;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -141,6 +142,27 @@ public class ReplyInstTest extends AbstractMetatronTest {
      */
     private static Obj replyRead(final String frame) {
         return ScopedValue.where(Obj.Helper.SELF_VID, true).call(() -> ObjmtronSerializer.single().read(frame));
+    }
+
+    /**
+     * A REL PASSES THE TAG TO ITS LAST ELEMENT, AND A BAG THERE TO ITS MEMBERS (Marko, 2026-11-29: "if we see it here,
+     * then its a leak"). A read of keys whose values are rels holding a bag ({@code josh=>{ripple,lop}}) answered each
+     * rel tagged whole, which the wire writes as {@code {ripple,lop}@<0x…>}: read back, that is the code {@code at(<0x…>)},
+     * and the caller saw {@code map(josh=>{ripple,lop}).at(<0x…>)}. Alone and as a member of a bag answer, the rel reads
+     * back as it was, and the trip is read off it.
+     */
+    @ParameterizedTest
+    @CsvSource(value = {
+            "[josh=>ripple,josh=>lop]>-",
+            "[peter=>lop,josh=>ripple,josh=>lop]>-",
+    }, delimiter = '%')
+    void testARelPassesTheTagToItsLastElement(final String answer) {
+        final String frame = ObjmtronSerializer.single().write(Machine.evaluate("reply(" + answer + ", <0xe6>)"));
+        LOG.debug("%s on the wire: %s", answer, frame);
+        assertFalse(frame.contains("at("), "the tag rides a value, never code: " + frame);
+        final Obj read = replyRead(frame);
+        assertEquals(f("0xe6"), WebSocketObj.tripOf(WebSocketObj.vidOf(read)), "the trip is read off the answer: " + read);
+        checkEquality(LOG, Machine.evaluate(answer), WebSocketObj.untagged(read), true);
     }
 
     /**

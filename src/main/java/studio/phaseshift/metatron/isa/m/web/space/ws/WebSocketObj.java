@@ -416,7 +416,8 @@ public interface WebSocketObj extends Rec, Closeable {
             return objs(reply.stream().map(WebSocketObj::untagged).toList());
         if (reply.isRel() && null == reply.vid()) {
             final Obj last = reply.asRel().second();
-            return last.isRel() || (null != last.vid() && CommonUtil.isHex(last.vid().name()))
+            // ... and a bag there, its members tagged (machInstSet.Helper.tagged)
+            return last.isRel() || last.isObjs() || (null != last.vid() && CommonUtil.isHex(last.vid().name()))
                     ? rel(reply.asRel().first(), untagged(last)).c(reply.c()) : reply;
         }
         final fURI vid = reply.vid();

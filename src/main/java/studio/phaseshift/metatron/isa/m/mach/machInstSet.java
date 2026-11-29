@@ -77,6 +77,7 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MInt.jnt;
 import static studio.phaseshift.metatron.isa.m.type.impl.MLst.lst;
 import static studio.phaseshift.metatron.isa.m.type.impl.MObjFactory.M_FACTORY_TYPE;
 import static studio.phaseshift.metatron.isa.m.type.impl.MObjs.objs;
+import static studio.phaseshift.metatron.isa.m.type.impl.MRel.rel;
 import static studio.phaseshift.metatron.isa.m.type.impl.MReal.real;
 import static studio.phaseshift.metatron.isa.m.type.impl.MType.T;
 import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
@@ -1374,25 +1375,8 @@ public class machInstSet extends AbstractInstSet {
                                     // NOTHING CANNOT HOLD AN ADDRESS. noobj is the coefficient-zero singleton and the
                                     // serializer's root writer flattens it, tag and all, so the absent answer travels as
                                     // the mark instead — a value that says the same thing and can be addressed (see
-                                    // NOOBJ_SENTINEL). clone().selfVID, never vid(): vid() clones AND WRITES the tagged
-                                    // obj at the address (Obj.Helper.objClone -> objCheckAndSave -> Machine.write), so on
-                                    // the far side every trip would leave a bookkeeping entry on its variableStack
-                                    // THE TAG IS THE VID'S LAST SEGMENT, never a replacement for the vid: an answer's own
-                                    // vid is its identity (a graph element's g:V/1), and a tag that replaced it detached
-                                    // every addressed answer a lane shipped home. One with no vid is addressed by the tag
-                                    // a tag that is not a hex literal comes from a client built before the hex
-                                    // segment: it replaces the vid, as that client's router expects
-                                    final java.util.function.UnaryOperator<Obj> tagged = answer -> answer.selfVID(null == answer.vid() || !studio.phaseshift.metatron.util.CommonUtil.isHex(tag.name())
-                                            ? tag : answer.vid().extend(tag.toString()));
-                                    // A BAG HOLDS NO ADDRESS ON THE WIRE: its vid (a barrier's, say, where to?T{*}<=T{*}
-                                    // wrote it) stays on this machine, as the serializer writes only its members and no
-                                    // spelling puts a vid on one ({…}@x reads as at(x)). Two bags answered on one socket
-                                    // came home with nothing to tell their trips apart. Each member carries the tag, a
-                                    // clone of it (a bag's clone shares its members), and the socket reads the trip off
-                                    // the first
-                                    return payload.isNoObj() ? tagged.apply(uri(NOOBJ_SENTINEL))
-                                            : payload.isObjs() ? objs(payload.stream().map(member -> tagged.apply(member.clone())).toList())
-                                            : tagged.apply(payload.clone());
+                                    // NOOBJ_SENTINEL). Everything else is tagged where the wire keeps it (Helper.tagged)
+                                    return Helper.tagged(payload.isNoObj() ? uri(NOOBJ_SENTINEL) : payload, tag);
                                 })
                                 .create()
                 ))),
@@ -1416,6 +1400,32 @@ public class machInstSet extends AbstractInstSet {
     public static class Helper {
         private Helper() {
             // do nothing
+        }
+
+        /**
+         * THE TRIP'S TAG, WHERE THE WIRE KEEPS IT. The tag is the vid's last segment, never a replacement for the vid: an
+         * answer's own vid is its identity (a graph element's g:V/1), and a tag that replaced it detached every addressed
+         * answer a lane shipped home. One with no vid is addressed by the tag alone, and a tag that is not a hex literal
+         * comes from a client built before the hex segment: it replaces the vid, as that client's router expects.
+         * clone().selfVID, never vid(): vid() clones AND WRITES the tagged obj at the address (Obj.Helper.objClone ->
+         * objCheckAndSave -> Machine.write), so on the far side every trip would leave a bookkeeping entry on its
+         * variableStack.
+         * <p>
+         * WHAT HOLDS NO ADDRESS ON THE WIRE PASSES THE TAG ON. A bag's vid (a barrier's, say, where to?T{*}<=T{*} wrote
+         * it) stays on this machine, as the serializer writes only its members ({…}@x reads as at(x)), so each member
+         * carries the tag, a clone of it (a bag's clone shares its members), and the socket reads the trip off the
+         * first. A rel's vid is written on its last element, so that element carries the tag, and a bag there tags its
+         * members: tagged whole, josh=>{ripple,lop} went out as josh=>{ripple,lop}@<0x…> and came home as the code
+         * map(josh=>{ripple,lop}).at(<0x…>) (Marko, 2026-11-29: "if we see it here, then its a leak").
+         */
+        private static Obj tagged(final Obj answer, final fURI tag) {
+            if (answer.isObjs())
+                return objs(answer.stream().map(member -> tagged(member, tag)).toList());
+            if (answer.isRel())
+                return rel(answer.asRel().first(), tagged(answer.asRel().second(), tag)).c(answer.c());
+            final Obj clone = answer.clone();
+            return clone.selfVID(null == clone.vid() || !studio.phaseshift.metatron.util.CommonUtil.isHex(tag.name())
+                    ? tag : clone.vid().extend(tag.toString()));
         }
 
         /**
