@@ -130,6 +130,13 @@ APP_IMAGE="${METATRON_IMAGE:-metatron:dev}"
 BUILD_IMAGE="${METATRON_BUILD_IMAGE:-metatron-build:25}"
 BUILD_NAME="${METATRON_BUILD_NAME:-metatron-build}-$(date +%s)-$$"
 MAVEN_REPO="${MAVEN_REPO:-.build/m2/repository}"
+# Build artifacts are written by THREE identities into the same directories: the host user
+# (one uid), an agent's build container (another uid), and remote hosts. With the usual
+# umask 022 Maven leaves 644 files, which the other uid cannot overwrite even when it is in
+# the repo's group -- that is the "Operation not permitted"/"Permission denied" copy that
+# made local builds fail. Every writer joins REPO_GID and runs with umask 002, and the
+# shared output dirs are setgid so new files inherit that group.
+REPO_GID="$(stat -c %g "$REPO" 2>/dev/null || id -g)"
 # docker builds write here (bound at /work/target), never into the repo's
 # target/ — so docker-side mvn can't trample a host (fs) build's artifacts.
 # repo-root dot dir: killswitch-owned and swallowed by .gitignore's `.*`
@@ -195,9 +202,29 @@ build_run() {
     # denied). Pre-creating it as the invoking user makes a first build work; chokes and
     # chibi both tripped on this before the cause was clear.
     mkdir -p "$REPO/target"
+    # setgid + group write on the shared output dirs: anything a build creates there
+    # inherits REPO_GID, so the other uid can overwrite it next time.
+    for _d in "$REPO/$BUILD_TARGET" "$REPO/target"; do
+        chgrp "$REPO_GID" "$_d" 2>/dev/null || true
+        chmod g+sw "$_d" 2>/dev/null || true
+    done
+    # Every command already arrives as `sh -c "<cmd>"`; prefix it with umask 002 so the
+    # files it creates are group-writable (664), not owner-only (644).
+    # build_run's FIRST argument is the entrypoint override (already shifted above), so the
+    # command that reaches the container is `-c "<cmd>"` for every shell-style job.
+    if [ "${1-}" = "-c" ]; then
+        _cmd="${2-}"; shift 2
+        # maven-resources copies with COPY_ATTRIBUTES: it chowns the destination to the
+        # SOURCE's owner, and on a file another uid owns that chown is not permitted, so the
+        # build dies with "Operation not permitted" even though a plain cp succeeds. Drop
+        # foreign-owned files first (IN the container, where --group-add REPO_GID gives write
+        # access); this run recreates them owned by the invoking uid.
+        set -- -c "umask 002; find /work/target -not -user \$(id -u) -delete 2>/dev/null; $_cmd" "$@"
+    fi
     # shellcheck disable=SC2086
     D docker run --rm --name "$BUILD_NAME" \
         --user "$(id -u):$(id -g)" \
+        --group-add "$REPO_GID" \
         $EP_FLAGS \
         $SOCKET_ARGS \
         $ENV_FLAGS \

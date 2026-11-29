@@ -110,7 +110,8 @@ public class PartitionInst extends MInst {
         return relations(partition).stream().flatMap(relation -> {
             final fURI selected = selects(relation.first()) && relation.first().isUri() && relation.first().uriValue().hasHost() ? relation.first().uriValue() : null;
             final List<Rel> table = table(relation.second());
-            final Stream<List<Obj>> chains = table.isEmpty() ? Stream.of(walk(relation.second())) : table.stream().map(PartitionInst::walk);
+            final Stream<List<Obj>> chains = table.isEmpty() ? Stream.of(walk(relation.second()))
+                    : table.stream().map(row -> hosted(row.first()) ? steps(row.first(), row.second()) : walk(row.second()));
             return chains.map(chain -> lane(Optional.ofNullable(place(chain)).orElse(selected), chain.getLast()));
         }).toList();
     }
@@ -186,13 +187,24 @@ public class PartitionInst extends MInst {
                 final Obj key = keys[r] = relation.first().apply(member);
                 return key.isNoObj() ? Stream.empty() : IntStream.range(0, table.size())
                         .filter(t -> admits(table.get(t).first(), key))
-                        .mapToObj(t -> new Walk(r, t, steps(key, table.get(t).second())));
+                        // A HOSTED ROUTE KEY IS THE LANE'S PLACE, so the walk starts from it and not from the selector's
+                        // bare answer: the key carries the place's qualifiers, its `?hop` budget above all, which decides
+                        // whether the receiving place re-plans the lane or runs it as the leaf the plan made it
+                        .mapToObj(t -> new Walk(r, t, steps(hosted(table.get(t).first()) ? table.get(t).first() : key, table.get(t).second())));
             }
             if (!admits(relation.first(), member))
                 return Stream.empty();
             return table.isEmpty() ? Stream.of(new Walk(r, -1, steps(member, relation.second())))
                     : IntStream.range(0, table.size()).mapToObj(t -> new Walk(r, t, steps(member, table.get(t))));
         });
+    }
+
+    /**
+     * WHETHER A ROUTE KEY NAMES A PLACE — a hosted uri ({@code //a}, {@code ws://host:port}), which is its lane's place
+     * and carries that place's qualifiers ({@code ?hop}, {@code ?timeout}) the walk must keep.
+     */
+    private static boolean hosted(final Obj key) {
+        return key.isUri() && key.uriValue().hasHost();
     }
 
     /**

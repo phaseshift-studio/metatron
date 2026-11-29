@@ -19,14 +19,17 @@
 package studio.phaseshift.metatron.isa.m.type;
 
 import org.junit.jupiter.api.Test;
+import studio.phaseshift.metatron.furi.c.cInt;
 import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.isa.AbstractObjTest;
+import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 import studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer;
 import studio.phaseshift.metatron.util.MTronException;
 
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotSame;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
@@ -121,5 +124,26 @@ public class ObjCloneTest extends AbstractObjTest {
         assertEquals(address, anchored.vid(), "the original keeps its anchor");
         assertNull(clone.vid(), "the clone is unanchored — a * copy, not an @ reference");
         assertNull(clone.at(uri("a")).vid(), "the anchor is dropped at every level, not just the top");
+    }
+
+    /**
+     * A COUNT IS NOT A CONSTRUCTION: {@link Obj#c(java.util.function.Function)} moves an obj's coefficient, and on
+     * an instance of a type with a CONSTRUCTOR it must retag, never lift the obj through that constructor again.
+     * The constructor's dom takes a single copy ({@code #{?}}), so rebuilding a {@code {2}} instance compressed
+     * its lhs with {@code c(one)} and re-entered the clone — the {@code clone depth limit exceeded} runaway a
+     * read's post-read bulking of two analyzers hit.
+     */
+    @Test
+    public void testACoefficientChangeOnAConstructedTypeRetags() {
+        final Obj analyzer = Machine.read(f("~/network/analyzer"));
+        assertFalse(analyzer.isNoObj(), "the machine's network keeps an analyzer");
+        final Obj analyzerType = Machine.read(analyzer.tid().one());
+        assertTrue(analyzerType.isType() && analyzerType.asType().hasConstructor(),
+                "and its type is a constructed one");
+        final Obj two = analyzer.c(cInt.of(2));
+        assertEquals(cInt.of(2), two.c(), "the count is two");
+        final Obj backToOne = two.c(cInt.ONE());
+        assertEquals(two.tid().one(), backToOne.tid(), "the type is the one type, the count moved back to one");
+        assertTrue(backToOne.c().isOne(), "and it is one copy");
     }
 }

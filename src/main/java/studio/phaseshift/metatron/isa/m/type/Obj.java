@@ -1367,7 +1367,12 @@ public interface Obj extends PlatonicObj, Function<Obj, Obj>, Streamable<Obj>, I
                 throw MTronException.of("clone depth limit exceeded (%d) — self-referential obj at %s", MAX_CLONE_DEPTH, obj);
             CLONE_DEPTH.set(depth);
             try {
-                if (!Objects.equals(tid, obj.tid())) {
+                // A COUNT IS NOT A CONSTRUCTION: when the target names the SAME type and only the
+                // coefficient (or span) moved, the obj is retagged below, never lifted through the type's
+                // constructor a second time. The constructor's dom takes a single copy (ALL.maybe), so
+                // re-lifting a {2} instance compressed its lhs with c(one), which re-entered this branch
+                // with the same count and cloned forever (a read's post-read bulking of two analyzers).
+                if (!Objects.equals(tid, obj.tid()) && !Objects.equals(tid.one(), obj.tid().one())) {
                     final Obj type = Machine.read(tid);
                     if (!type.isNoObj() && type.isType() && type.<Type>as().hasConstructor()) {
                         final Obj clone = type.<Type>as().constructor().apply(obj);

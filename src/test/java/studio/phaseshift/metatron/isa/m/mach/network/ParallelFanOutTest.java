@@ -123,14 +123,16 @@ public class ParallelFanOutTest extends AbstractMetatronTest {
     /**
      * EACH PEER RECEIVES ITS OWN PART (Marko, 2026-11-05: two services on one host are two places). Two peers that differ
      * only by port each get exactly one shipped program. A literal seed is dealt by the plan, so each program starts from
-     * its own part: {1,3,5} to the first peer and {2,4} to the second. A computed prefix is dealt by the branch when it
-     * runs, so each program starts from its share of the 22 the repeat emits. Each row: the source % the parts the peers
-     * receive, in key order, as their sizes % the value.
+     * its own part: {1,3,5} to the first peer and {2,4} to the second. A computed prefix is dealt by the partition when
+     * it runs, so each program starts from its hash-decided share of the 22 the repeat emits — and runs it as the leaf
+     * the plan made it, because the lane states {@code ?hop=0}: a route key that names a place keeps its qualifiers as
+     * its lane's place ({@code PartitionInst}), so the receiving peer does not re-plan a lane with no budget left. Each
+     * row: the source % the parts the peers receive, in key order, as their sizes % the value.
      */
     @ParameterizedTest
     @CsvSource(value = {
             "{1,2,3,4,5}.plus(10).sum()                                        % 3,2   % 65",
-            "0.repeat(code=>+1,until=>loop().?>20,emit=>true).plus(10).sum()   % 11,11 % 451",
+            "0.repeat(code=>+1,until=>loop().?>20,emit=>true).plus(10).sum()   % 15,7  % 451",
     }, delimiter = '%')
     void testEachPeerReceivesItsOwnPart(final String source, final String sizes, final int expected) {
         final List<Obj> atA = Collections.synchronizedList(new ArrayList<>());

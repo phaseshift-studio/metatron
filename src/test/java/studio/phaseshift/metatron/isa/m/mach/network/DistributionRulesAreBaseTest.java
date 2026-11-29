@@ -31,6 +31,7 @@ import studio.phaseshift.metatron.isa.m.type.Bool;
 import studio.phaseshift.metatron.isa.m.type.Call;
 import studio.phaseshift.metatron.isa.m.type.Code;
 import studio.phaseshift.metatron.isa.m.type.Inst;
+import studio.phaseshift.metatron.isa.m.type.impl.BranchInst;
 import studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer;
 
 import java.util.List;
@@ -39,11 +40,14 @@ import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static studio.phaseshift.metatron.Tokens.CODE;
+import static studio.phaseshift.metatron.Tokens.HOP;
 import static studio.phaseshift.metatron.Tokens.M_ISA_REWRITE_TID;
 import static studio.phaseshift.metatron.Tokens.PRE;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
 import static studio.phaseshift.metatron.isa.m.mInstSet.BRANCH_INST_TID;
+import static studio.phaseshift.metatron.isa.m.mInstSet.PARTITION_INST_TID;
 import static studio.phaseshift.metatron.isa.m.mInstSet.REPEAT_INST_TID;
 import static studio.phaseshift.metatron.isa.m.mach.machInstSet.CUT_INST_TID;
 import static studio.phaseshift.metatron.isa.m.mach.machInstSet.MOVE_INST_TID;
@@ -134,7 +138,10 @@ public class DistributionRulesAreBaseTest extends AbstractMetatronTest {
     }
 
     /**
-     * law_bsp deals a whole-frontier repeat over a dialed peer: each pass's code is one branch.
+     * law_bsp deals a whole-frontier repeat over a dialed peer: each pass's code is ONE partition by hash
+     * ({@code partition?<=A{*}(hash([<peer>]) => {<peer?hop=0> => f})}), its budget stated on the place the lane
+     * names. A partition, not a branch: a branch hands every lane its whole lhs, a deal parts it (Marko,
+     * 2026-11-28: {@code ?split} is retired — a deal is a partition with {@code p = hash(places)}).
      */
     @Test
     void testLawBspDealsWithoutTheCategory() {
@@ -144,7 +151,14 @@ public class DistributionRulesAreBaseTest extends AbstractMetatronTest {
         final Code dealt = rule("law_bsp").apply(written).asCode();
         final List<Inst> pass = dealt.insts().get(indexOf(dealt, REPEAT_INST_TID)).arg(f(CODE), 1).asCall().insts();
         checkEquality(LOG, jnt(1), jnt(pass.size()), true);
-        checkEquality(LOG, bool(true), branches(pass), true);
+        final Inst partition = pass.getFirst();
+        assertEquals(PARTITION_INST_TID, partition.tid().basePath(), "the pass is a partition by hash: " + partition);
+        final List<BranchInst.Lane> lanes = BranchInst.lanes(partition);
+        checkEquality(LOG, jnt(1), jnt(lanes.size()), true);
+        assertEquals(SIBLING, lanes.getFirst().place().qLess(), "the dialed peer is the lane's place");
+        assertEquals("0", lanes.getFirst().place().q(HOP), "the superstep's budget sits on the lane's place");
+        assertTrue(lanes.getFirst().program().stream().noneMatch(inst -> inst.tid().hasQ(HOP)),
+                "the lane's program states no budget: " + lanes.getFirst());
     }
 
     /**

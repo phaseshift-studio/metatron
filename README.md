@@ -64,51 +64,54 @@ open-world semantics and object-oriented patterns such as fiber bundles, tensors
 made more or less strict at runtime. many of the utilitarian programming motifs are epiphenomena of its foundation —
 with surprising features continuing to be stumbled upon.
 
-## The Menu
-
-every distribution pattern metatron names is an instance of the law of its barrier theorem. `✓` — implemented today;
-blank — the law holds, the lowering is not yet written:
-
-| id   | pattern                   | law                                                                                                                           | note                                                                                                       |
-|------|---------------------------|-------------------------------------------------------------------------------------------------------------------------------|------------------------------------------------------------------------------------------------------------|
-| A ✓ | homomorphism shard        | $h(a \uplus b) = h(a) \oplus h(b)$                                                                                            | each place folds its part, the master recombines the partials through the computed combiner                |
-| B ✓ | data-local shard          | $\mathrm{from}(p) = \sum_a \mathrm{from}_a(p)$                                                                                | the code moves to the data: each authority folds what it holds                                             |
-| C ✓ | authority push-down       | $\mathrm{from} \cdot \mathrm{count} \mapsto \mathrm{native\_count}$                                                           | B with one owner: the fold runs where the data lives, natively                                             |
-| D ✓ | parallel fan-out          | $\langle x\rangle(a+b) = \langle x\rangle a + \langle x\rangle b$                                                             | every lane submitted before any is awaited; the master pays the longest round trip                         |
-| E ✓ | tree reduction            | $(a+b+c+d)\cdot r = ((a\cdot r + b\cdot r)\cdot C + (c\cdot r + d\cdot r)\cdot C)\cdot C$                                     | each level re-plans its part and recombines a level, a tree under a superstep                              |
-| F    | ordered fold              | $a \cdot (b \cdot c) = (a \cdot b) \cdot c$                                                                                   | associativity alone: the running total is carried (streams never shard)                                    |
-| G ✓ | keyed reduce              | $\mathrm{combiner}(\mathrm{group}(k \Rightarrow h)) = \mathrm{sum} \cdot \mathrm{select}(k \Rightarrow \mathrm{combiner}(h))$ | partials merge by key; the combiner is pointwise, computed from the inner fold                             |
-| H ✓ | redundant / hedged shards | $x \oplus x = x$                                                                                                              | an idempotent fold ships to several peers and folds every reply; first reply wins                          |
-| I    | span/route interpreter    | $\mathrm{plan} \mapsto \mathrm{layout}$                                                                                       | the infrastructure: a plan's axes lowered to a layout                                                      |
-| J ✓ | algebraic aggregates      | $\mathrm{mean} = \ell\,\mathrm{mean},\qquad a\,\ell = \{\lvert a\rvert\}\,\mathrm{mean}(a)$                                   | each place ships its mean weighted by count, `{n}m`; home takes the weighted mean                          |
-| K ✓ | limit / top-k push-down   | $\mathrm{take}(k) \cdot \oplus = \mathrm{take}(k) \cdot \oplus \cdot \mathrm{take}(k)$                                        | each lane keeps its own top $k$, the master merges and keeps $k$                                           |
-| L    | mergeable sketches        | $\hat h(a \uplus b) = \hat h(a) \oplus \hat h(b)$                                                                             | a sketch fold that declares its monoid plugs into A, E and H                                               |
-| M    | matrix multiplication     | $A \cdot (B + C) = A \cdot B + A \cdot C$                                                                                     | O plus an addressed union (rows), A over the inner $k$, G over block keys                                  |
-| N ✓ | iterative / BSP           | $x^{*} = x \mathrel{\vee} f(x) \mathrel{\vee} f^{2}(x) \mathrel{\vee} \cdots$                                                 | `law_bsp` deals each pass of a whole-frontier `repeat`, down a tree under `?hop`; the merge is the barrier |
-| O ✓ | broadcast constants       | $ca \cdot 1b = 1a \cdot 1b \cdot c1$                                                                                          | a constant rides as an argument of the floatable run                                                       |
-| P    | computed seeds            | $[0, n) = \uplus_i \mathrm{index}_i$                                                                                          | the index space is split, not the data: one constant-size message per peer                                 |
-| Q    | monad migration           | $\mathrm{authority}(m)$                                                                                                       | ship the monad, not the value: the continuation travels, one shard per step                                |
-| R    | durable results           | $\mathrm{id} : \mathrm{partial} \mapsto \mathrm{address}$                                                                     | each partial is written to an address                                                                      |
-| S ✓ | master-participates       | $\bigoplus_{i=0}^{k} a_i \cdot r$                                                                                             | the master folds its own slice, a lane at distance zero, and ships the rest                                |
-| T ✓ | reference frame migration | $\mathrm{move}(a) \ldots \mathrm{move}(b) \ldots$                                                                             | the frame moves, not the data: the tail ships as a program and the value snakes back                       |
-| U ✓ | profile collation         | $\hat{p}(a \uplus b) = \hat{p}(a) \oplus \hat{p}(b)$                                                                          | each shard's profile ships home, and the master collates one report                                        |
-| V ✓ | generative run            | $a^{[m,n]} = \sum_{k=m}^{n} a^k$                                                                                              | a span range or a point is an index set: the lanes split the unrolls by work                               |
-| W ✓ | embarrassingly parallel   | $(a + b) \cdot f = a \cdot f + b \cdot f$                                                                                     | no cut: each place runs the floatable run, and the branch's merge brings it all home                       |
-| X ✓ | partition by key          | $\mathrm{partition}(p \Rightarrow \{k_i \Rightarrow c_i\}) = \sum_i \mathrm{filter}(p = k_i)\,c_i$                            | each obj to the lane its key names; a hosted key is a place                                                |
-
-the full menu with its
-proofs: [ring-theoretic distributed computing](https://metatron.phaseshift.studio/articles/ring-theoretic-distributed-computing) [[markdown](https://metatron.phaseshift.studio/articles/ring-theoretic-distributed-computing.md)].
-
 ## Core Concepts
 
 | Concept       | Role                                                                                                                                                            |
 |---------------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------|
 | **furi**      | *functional* uri — any datum can reference any other regardless of storage; query params encode instruction domain/range and space modulators called q-procs    |
-| **obj**       | base types: mono (`bool`, `bytes`, `int`, `real`, `str`, `uri`), poly (`rec`, `lst`, `rel`), call (`inst`, `code`). `noobj` is the `0`-object, `#` the 1-object |
+| **obj**       | base types: mono (`bool`, `bytes`, `int`, `real`, `str`, `uri`), poly (`rel`, `lst`, `rec`), call (`inst`, `code`). `noobj` is the `0`-object, `#` the 1-object |
 | **vid / tid** | for a type, the name / its refinement (`int::T[?>0]@nat`); for a value, its location / constraining type (`nat::29@/usr/marko/age`)                             |
 | **machine**   | a computing context containing memory, network, compiler, processor — nested in frames of reference w/ push/pop multi-threading and resource isolation          |
 | **space**     | a system exposing a subset of the uri address space; registered with machine memory and resolved by uri patterns (`+` and `#` are furi segment wildcards)       |
-| **instset**   | an instruction set, discovered at boot via `META-INF/services/` spi, imported when needed, isolated to importing machine                                        |
+| **instset**   | an instruction set, aggregate set discovered at boot via `META-INF/services/` spi, imported when needed, isolated to importing machine                          |
+
+## Distributed Computing
+
+every distribution pattern metatron names is an instance of the law of its barrier theorem, where variations
+exist in the interpolation between the named forms and are viable
+motifs in and of themselves. stated another way, distribution exist in a continuous space which can be navigated
+with mtron. `✓` — implemented today;
+blank — the law holds, the lowering is not yet written:
+
+| id   | pattern                   | law                                                                                                                              | note                                                                                                       |
+|------|---------------------------|----------------------------------------------------------------------------------------------------------------------------------|------------------------------------------------------------------------------------------------------------|
+| A ✓ | homomorphism shard        | $h(a \uplus b) = h(a) \oplus h(b)$                                                                                               | each place folds its part, the master recombines the partials through the computed combiner                |
+| B ✓ | data-local shard          | $\mathrm{from}(p) = \sum_a \mathrm{from}_a(p)$                                                                                   | the code moves to the data: each authority folds what it holds                                             |
+| C ✓ | authority push-down       | $\mathrm{from} \cdot \mathrm{count} \mapsto \mathrm{native\_count}$                                                              | B with one owner: the fold runs where the data lives, natively                                             |
+| D ✓ | parallel fan-out          | $\langle x\rangle(a+b) = \langle x\rangle a + \langle x\rangle b$                                                                | every lane submitted before any is awaited; the master pays the longest round trip                         |
+| E ✓ | tree reduction            | $(a+b+c+d)\cdot r =$ $((a\cdot r + b\cdot r)\cdot C + (c\cdot r + d\cdot r)\cdot C)\cdot C$                                      | each level re-plans its part and recombines a level, a tree under a superstep                              |
+| F    | ordered fold              | $a \cdot (b \cdot c) = (a \cdot b) \cdot c$                                                                                      | associativity alone: the running total is carried (streams never shard)                                    |
+| G ✓ | keyed reduce              | $\mathrm{combiner}(\mathrm{group}(k \Rightarrow h)) =$  $\mathrm{sum} \cdot \mathrm{select}(k \Rightarrow \mathrm{combiner}(h))$ | partials merge by key; the combiner is pointwise, computed from the inner fold                             |
+| H ✓ | redundant / hedged shards | $x \oplus x = x$                                                                                                                 | an idempotent fold ships to several peers and folds every reply; first reply wins                          |
+| I    | span/route interpreter    | $\mathrm{plan} \mapsto \mathrm{layout}$                                                                                          | the infrastructure: a plan's axes lowered to a layout                                                      |
+| J ✓ | algebraic aggregates      | $\mathrm{mean} = \ell\,\mathrm{mean},\qquad a\,\ell =$ $\{\lvert a\rvert\}\,\mathrm{mean}(a)$                                    | each place ships its mean weighted by count, `{n}m`; home takes the weighted mean                          |
+| K ✓ | limit / top-k push-down   | $\mathrm{take}(k) \cdot \oplus = \mathrm{take}(k) \cdot \oplus \cdot \mathrm{take}(k)$                                           | each lane keeps its own top $k$, the master merges and keeps $k$                                           |
+| L    | mergeable sketches        | $\hat h(a \uplus b) = \hat h(a) \oplus \hat h(b)$                                                                                | a sketch fold that declares its monoid plugs into A, E and H                                               |
+| M    | matrix multiplication     | $A \cdot (B + C) = A \cdot B + A \cdot C$                                                                                        | O plus an addressed union (rows), A over the inner $k$, G over block keys                                  |
+| N ✓ | iterative / BSP           | $x^{*} = x \mathrel{\vee} f(x) \mathrel{\vee} f^{2}(x) \mathrel{\vee} \cdots$                                                    | `law_bsp` deals each pass of a whole-frontier `repeat`, down a tree under `?hop`; the merge is the barrier |
+| O ✓ | broadcast constants       | $ca \cdot 1b = 1a \cdot 1b \cdot c1$                                                                                             | a constant rides as an argument of the floatable run                                                       |
+| P    | computed seeds            | $[0, n) = \uplus_i \mathrm{index}_i$                                                                                             | the index space is split, not the data: one constant-size message per peer                                 |
+| Q    | monad migration           | $\mathrm{authority}(m)$                                                                                                          | ship the monad, not the value: the continuation travels, one shard per step                                |
+| R    | durable results           | $\mathrm{id} : \mathrm{partial} \mapsto \mathrm{address}$                                                                        | each partial is written to an address                                                                      |
+| S ✓ | master-participates       | $\bigoplus_{i=0}^{k} a_i \cdot r$                                                                                                | the master folds its own slice, a lane at distance zero, and ships the rest                                |
+| T ✓ | reference frame migration | $\mathrm{move}(a) \ldots \mathrm{move}(b) \ldots$                                                                                | the frame moves, not the data: the tail ships as a program and the value snakes back                       |
+| U ✓ | profile collation         | $\hat{p}(a \uplus b) = \hat{p}(a) \oplus \hat{p}(b)$                                                                             | each shard's profile ships home, and the master collates one report                                        |
+| V ✓ | generative run            | $a^{[m,n]} = \sum_{k=m}^{n} a^k$                                                                                                 | a span range or a point is an index set: the lanes split the unrolls by work                               |
+| W ✓ | embarrassingly parallel   | $(a + b) \cdot f = a \cdot f + b \cdot f$                                                                                        | no cut: each place runs the floatable run, and the branch's merge brings it all home                       |
+| X ✓ | partition by key          | $\mathrm{partition}(p \Rightarrow \{k_i \Rightarrow c_i\}) =$ $\sum_i \mathrm{filter}(p = k_i)\,c_i$                             | each obj to the lane its key names; a hosted key is a place                                                |
+
+the full menu with its
+proofs: [ring-theoretic distributed computing](https://metatron.phaseshift.studio/articles/ring-theoretic-distributed-computing) [[markdown](https://metatron.phaseshift.studio/articles/ring-theoretic-distributed-computing.md)].
 
 ## The Spaces
 

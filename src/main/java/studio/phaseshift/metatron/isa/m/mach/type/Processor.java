@@ -145,7 +145,7 @@ public interface Processor extends Component {
         }
 
         /**
-         * The machine's single entry for applying one STEP against a runtime lhs: let the {@link Selector} say which
+         * The machine's single entry for applying one step against a runtime lhs: let the {@link Selector} say which
          * instruction the call refers to ({@link Selector.Helper#resolve}) and run it (guards, computeArgs,
          * f().apply, checks, coefficient). A spanned instruction never arrives here whole: {@link Inst#apply} walks
          * its runs ({@link Inst.Helper#runs}), and each step of them lands here.

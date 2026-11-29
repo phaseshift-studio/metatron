@@ -24,34 +24,26 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import studio.phaseshift.metatron.AbstractMetatronTest;
-import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.algebra.rewrite.plan.Hop;
 import studio.phaseshift.metatron.algebra.rewrite.plan.Placement;
+import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.Typer;
-import studio.phaseshift.metatron.isa.m.space.memSpace;
 import studio.phaseshift.metatron.isa.m.math.cat.CatTheoryCompiler;
+import studio.phaseshift.metatron.isa.m.space.memSpace;
 import studio.phaseshift.metatron.isa.m.type.*;
-import studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer;
 import studio.phaseshift.metatron.isa.m.type.impl.BranchInst;
 import studio.phaseshift.metatron.isa.m.type.impl.MRec;
+import studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer;
 
-import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.HashSet;
-import java.util.List;
-import java.util.Set;
+import java.util.*;
 import java.util.stream.IntStream;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static studio.phaseshift.metatron.Tokens.*;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
-import static studio.phaseshift.metatron.isa.m.mInstSet.BRANCH_INST_TID;
-import static studio.phaseshift.metatron.isa.m.mInstSet.MEM_SPACE_TID;
-import static studio.phaseshift.metatron.isa.m.mInstSet.PARTITION_INST_TID;
-import static studio.phaseshift.metatron.isa.m.mInstSet.REPEAT_INST_TID;
-import static studio.phaseshift.metatron.isa.m.mInstSet.PROFILING_TID;
+import static studio.phaseshift.metatron.isa.m.mInstSet.*;
 import static studio.phaseshift.metatron.isa.m.math.cat.catInstSet.CAT_ISA_TID;
 import static studio.phaseshift.metatron.isa.m.math.mathInstSet.MATH_ISA_TID;
 import static studio.phaseshift.metatron.isa.m.parser.mFluent.StartLess.from_;
@@ -631,22 +623,22 @@ public abstract class AbstractDistributedComputingTest extends AbstractMetatronT
     @ParameterizedTest
     @CsvSource(value = {
             "{1,2,3,4,5,6,7,8}.mean()                 % branch().mean()                                           % 4.5",
-            "{1,2,3,4,5,6}.plus(1).mean()             % branch().mean()                             % 4.5",
+            "{1,2,3,4,5,6}.plus(1).mean()             % branch().mean()                                           % 4.5",
             "{1.5,2.5,3.5,4.5}.mean()                 % branch().mean()                                           % 3.0",
-            "{1,1,1,5}.mean()                         % branch().mean()                                      % 2.0",
-            "{1,1,1,5}.plus(2).mean()                 % branch().mean()                        % 4.0",
-            "{1,1,1,5}.as(real::T).plus(2.0).mean()   % start().as().partition().mean()                                                                                       % 4.0",
-            "{1,2,3,4,5,6}.mult(2).plus(1).mean()     % branch().mean()               % 8.0",
-            "{0.5,1.5,2.5,3.5}.mult(2.0).mean()       % branch().mean()                             % 4.0",
-            "{1,2,3,4,5,6,7,8}.is(gt(2)).mean()       % branch().mean()                                 % 5.5",
+            "{1,1,1,5}.mean()                         % branch().mean()                                           % 2.0",
+            "{1,1,1,5}.plus(2).mean()                 % branch().mean()                                           % 4.0",
+            "{1,1,1,5}.as(real::T).plus(2.0).mean()   % start().as().partition().mean()                           % 4.0",
+            "{1,2,3,4,5,6}.mult(2).plus(1).mean()     % branch().mean()                                           % 8.0",
+            "{0.5,1.5,2.5,3.5}.mult(2.0).mean()       % branch().mean()                                           % 4.0",
+            "{1,2,3,4,5,6,7,8}.is(gt(2)).mean()       % branch().mean()                                           % 5.5",
             // only 4 passes, so the lane dealt {1,3} answers books of weight zero, and home's mean meets one book
-            "{1,2,3,4}.is(gt(3)).mean()               % branch().mean()                                 % 4.0",
-            "{1,2,3,4,5,6,7,8}.plus(1).mean().mult(2.0)  % branch().mean().mult()                 % 11.0",
-            "{1,1,2,2,3,3}.plus(1).mean{2}()          % branch().mean()                             % {2}3.0",
+            "{1,2,3,4}.is(gt(3)).mean()               % branch().mean()                                           % 4.0",
+            "{1,2,3,4,5,6,7,8}.plus(1).mean().mult(2.0)  % branch().mean().mult()                                 % 11.0",
+            "{1,1,2,2,3,3}.plus(1).mean{2}()          % branch().mean()                                           % {2}3.0",
             // a lane with budget left re-plans its share: it ships the floatable run a level down and lifts what comes back
-            "{1,2,3,4,5,6,7,8}.plus(1).mean?hop=2()   % branch().mean() % 5.5",
+            "{1,2,3,4,5,6,7,8}.plus(1).mean?hop=2()   % branch().mean()                                           % 5.5",
             // home runs the fold as its equation states it, over the lanes' reals, never the cut as written (int{*})
-            "{1,2,3,4,5,6,7,8}.mean?<=int{*}()        % branch(start().split().cc().rshift(),start().split().cc().rshift()).mean()                                           % 4.5",
+            "{1,2,3,4,5,6,7,8}.mean?<=int{*}()        % branch(start().split().cc().rshift(),start().split().cc().rshift()).mean() % 4.5",
     }, delimiter = '%')
     void test_J_algebraic_aggregates(final String code, final String expectedRewriteForm, final String expectedResult) {
         checkCodeRewrite(LOG, code, expectedRewriteForm, expectedResult, true);
@@ -671,7 +663,7 @@ public abstract class AbstractDistributedComputingTest extends AbstractMetatronT
             "{[{2}9],[{3}2],[1,{2}9]}.kmerge(cc())                       % start().kmerge()            % [1,{4}9,{3}2]",
             // a typer key cannot read mass (its domain is one copy), so the sort still ships; '10' sorts before '8' as strs.
             // The seed is dealt by hash, so the row names the fan and not its lanes (a place with no member opens none)
-            "{7,8,9,10}.plus(1).order(as(str::T))                        % branch().kmerge() % [10,11,8,9]",
+            "{7,8,9,10}.plus(1).order(as(str::T))                        % branch().kmerge()           % [10,11,8,9]",
     }, delimiter = '%')
     void test_K_a_sort_by_mass_sorts_at_home(final String code, final String expectedRewriteForm, final String expectedResult) {
         checkCodeRewrite(LOG, code, expectedRewriteForm, expectedResult, true);
@@ -688,20 +680,20 @@ public abstract class AbstractDistributedComputingTest extends AbstractMetatronT
      */
     @ParameterizedTest
     @CsvSource(value = {
-            "{1,2,3,4,5,6}.group([mod(2)=>mean()])                       % branch().sum().select([_=>mean()]) % [1=>3.0,0=>4.0]",
+            "{1,2,3,4,5,6}.group([mod(2)=>mean()])                       % branch().sum().select([_=>mean()])        % [1=>3.0,0=>4.0]",
             "{1,1,1,2,3,3}.group([mod(2)=>mean()])                       % branch().sum().select()                   % [1=>1.8,0=>2.0]",
-            "{1,2,3,4,5,6}.plus(1).group([mod(2)=>mean()])               % branch().sum().select()                 % [0=>4.0,1=>5.0]",
-            "{1,2,3,4,5,6}.group([mod(2)=>group([mod(3)=>mean()])])      % branch().sum().select()                               % [1=>[1=>1.0,0=>3.0,2=>5.0],0=>[2=>2.0,1=>4.0,0=>6.0]]",
-            "{1,2,3,4}.mod(2).group([cc()=>count()])                     % branch().group()                                          % [2=>4]",
+            "{1,2,3,4,5,6}.plus(1).group([mod(2)=>mean()])               % branch().sum().select()                   % [0=>4.0,1=>5.0]",
+            "{1,2,3,4,5,6}.group([mod(2)=>group([mod(3)=>mean()])])      % branch().sum().select()                   % [1=>[1=>1.0,0=>3.0,2=>5.0],0=>[2=>2.0,1=>4.0,0=>6.0]]",
+            "{1,2,3,4}.mod(2).group([cc()=>count()])                     % branch().group()                          % [2=>4]",
             // each key's books come from both lanes ({1,2,4} and {3,5,6}), so only a weighted merge answers 3.0 and 4.0
             // (an unweighted one would answer 2.5 and 4.5); nested, {3}17.0 and {2}10.0 merge to 14.2, not 13.5
-            "{1,3,2,5,4,6}.group([mod(2)=>mean()])                       % branch().sum().select()                               % [1=>3.0,0=>4.0]",
-            "{1,7,19,13,31}.group([mod(2)=>group([mod(3)=>mean()])])     % branch().sum().select()                               % [1=>[1=>14.2]]",
+            "{1,3,2,5,4,6}.group([mod(2)=>mean()])                       % branch().sum().select()                    % [1=>3.0,0=>4.0]",
+            "{1,7,19,13,31}.group([mod(2)=>group([mod(3)=>mean()])])     % branch().sum().select()                    % [1=>[1=>14.2]]",
             // a key that reads mass keeps even a keyed mean home: in the lanes {1,2,3,5}.mod(2) would key {2}1 by 2
-            "{1,2,3,5}.mod(2).group([cc()=>mean()])                      % branch(start().mod(),start().mod()).group()                                          % [3=>1.0,1=>0.0]",
+            "{1,2,3,5}.mod(2).group([cc()=>mean()])                      % branch(start().mod(),start().mod()).group()  % [3=>1.0,1=>0.0]",
             // a point on a value multiplies each key's answer, which no lane or per-key combiner carries, so it stays home
-            "{1,2,3,4}.group([mod(2)=>mean{2}()])                        % start().group()                                                                      % [1=>{2}2.0,0=>{2}3.0]",
-            "{1,2,3,4}.group([mod(2)=>count{2}()])                       % start().group()                                                                      % [1=>{2}2,0=>{2}2]",
+            "{1,2,3,4}.group([mod(2)=>mean{2}()])                        % start().group()                              % [1=>{2}2.0,0=>{2}3.0]",
+            "{1,2,3,4}.group([mod(2)=>count{2}()])                       % start().group()                              % [1=>{2}2,0=>{2}2]",
     }, delimiter = '%')
     void test_G_J_a_keyed_mean_ships_per_key_books(final String code, final String expectedRewriteForm, final String expectedResult) {
         checkCodeRewrite(LOG, code, expectedRewriteForm, expectedResult, true);
@@ -721,30 +713,30 @@ public abstract class AbstractDistributedComputingTest extends AbstractMetatronT
     @ParameterizedTest
     @CsvSource(value = {
             // the canonical row: each lane sorts its part and keeps its first two; the master merges and keeps two
-            "{2,1,4,3}.order()==[{2}_]                  % branch().kmerge().select()                         % [1,2]",
+            "{2,1,4,3}.order()==[{2}_]                  % branch().kmerge().select()                                 % [1,2]",
             // a selector rides into both folds: descending runs merge descending, so the top two are the largest
-            "{5,3,9,1,7}.order(neg())==[{2}_]           % branch().kmerge(neg()).select()     % [9,7]",
+            "{5,3,9,1,7}.order(neg())==[{2}_]           % branch().kmerge(neg()).select()                            % [9,7]",
             // the floatable run before the cut ships with it, and the select still follows the fold
-            "{1,2,3,4,5,6}.plus(10).order()==[{3}_]     % branch().kmerge().select()   % [11,12,13]",
+            "{1,2,3,4,5,6}.plus(10).order()==[{3}_]     % branch().kmerge().select()                                 % [11,12,13]",
             // a computed bag: the effect runs home, the branch deals what it hands on, and each lane is order.select
-            "{4,2,3,1}.print(_).order()==[{2}_]         % start().print().partition().kmerge().select()                                                   % [1,2]",
+            "{4,2,3,1}.print(_).order()==[{2}_]         % start().print().partition().kmerge().select()              % [1,2]",
             // k = 1 is the minimum
-            "{5,3,9,1,7}.order()==[{1}_]                % branch().kmerge().select()                         % [1]",
+            "{5,3,9,1,7}.order()==[{1}_]                % branch().kmerge().select()                                 % [1]",
             // k past the end keeps what there is: no lane pads its run, and the master answers the whole merge
-            "{2,1}.order()==[{5}_]                      % branch().kmerge().select()                         % [1,2]",
+            "{2,1}.order()==[{5}_]                      % branch().kmerge().select()                                 % [1,2]",
             // mass at a position: the literal bulks {2}1 and {2}3, and a position keeps its whole mass, so k counts values
-            "{3,1,3,1,2}.order()==[{2}_]                % branch().kmerge().select()                         % [{2}1,2]",
+            "{3,1,3,1,2}.order()==[{2}_]                % branch().kmerge().select()                                 % [{2}1,2]",
             // equals made at run time straddle the lanes: each lane keeps its own 0 and 1, and kmerge adds their mass
-            "{1,2,3,4,5,6}.mod(3).order()==[{2}_]       % branch().kmerge().select()         % [{2}0,{2}1]",
+            "{1,2,3,4,5,6}.mod(3).order()==[{2}_]       % branch().kmerge().select()                                 % [{2}0,{2}1]",
             // ...and held home the answer is the same (Thm 19): order bulks the equals it meets, as kmerge does
-            "{1,2,3,4,5,6}.mod(3).order?hop=0()==[{2}_] % start().mod().order().select()                                                                      % [{2}0,{2}1]",
+            "{1,2,3,4,5,6}.mod(3).order?hop=0()==[{2}_] % start().mod().order().select()                             % [{2}0,{2}1]",
             // two top-ks in one job (Marko, 2026-11-20): every cut plans its own run, and >- unrolls the lst the first
             // master answers into its integers, which the second cut's partition deals by hash: both sorts ship
             "{1,2,3,4,5}.order(neg())==[{4}_]==[{4}mult(-1)]>-.order(neg())==[{2}_] % branch().kmerge(neg()).select().select().merge().partition().kmerge(neg()).select() % [-2,-3]",
             // ...and a map after the unroll floats, so it ships with the second sort
             "{1,2,3,4,5}.order(neg())==[{4}_]>-.mult(-1).order(neg())==[{2}_] % branch().kmerge(neg()).select().merge().partition().kmerge(neg()).select() % [-2,-3]",
             // one member: nothing to deal, so nothing ships and the select runs where it stands
-            "7.order()==[{2}_]                          % start().order().select()                                                                            % [7]",
+            "7.order()==[{2}_]                          % start().order().select()                                             % [7]",
             // ...and so is the lst a fold answers: without >- the second sort meets one obj, the lst, and stays home
             "{1,2,3,4,5}.order(neg())==[{4}_]==[{4}mult(-1)].order(neg())==[{2}_] % branch().kmerge(neg()).select().select().order(neg()).select() % [[-5,-4,-3,-2]]",
             // a select that MAPS is no projection: pushed into the lanes it would add 1 twice, so it stays home
@@ -754,8 +746,8 @@ public abstract class AbstractDistributedComputingTest extends AbstractMetatronT
             // ...and an empty bag ships as any bag does: no lane is dealt a member, and kmerge of no runs is the empty lst,
             // what the same sort answers held home (order of nothing is [,]). A place hash deals no member opens no lane,
             // so the row names the fan and not its lanes
-            "{2,1,4,3}.order()==[{0}_]>-.order()==[{1}_] % branch().kmerge().select().merge().partition().kmerge().select() % [,]",
-            "{1,2}.is(gt(5)).order()>-.order()==[{1}_]   % branch().kmerge().merge().partition().kmerge().select() % [,]",
+            "{2,1,4,3}.order()==[{0}_]>-.order()==[{1}_] % branch().kmerge().select().merge().partition().kmerge().select()    % [,]",
+            "{1,2}.is(gt(5)).order()>-.order()==[{1}_]   % branch().kmerge().merge().partition().kmerge().select()             % [,]",
     }, delimiter = '%')
     void test_K_limit_topk_push_down(final String code, final String expectedRewriteForm, final String expectedResult) {
         checkCodeRewrite(LOG, code, expectedRewriteForm, expectedResult, true);
@@ -1244,9 +1236,13 @@ public abstract class AbstractDistributedComputingTest extends AbstractMetatronT
      * unrolls (V), where a lane's objs are the terms it unrolled. The format, the user's {@code >>format}, opens with
      * the master's header, leads with the summary over the root's places, and names every place.
      * <p>
-     * THE TREE IS E's (and {@link TreeShardTransportTest}'s). These rows state no budget, so every lane the root ships
-     * is a leaf, though peers 1 and 2 could re-plan one; and this machine listens on nothing, so it has no local place
-     * ({@code ?place=[local,peer]} lands both lanes on the peers) and none of its own lanes can be an interior node.
+     * THE TREE IS E's (and {@link TreeShardTransportTest}'s). These rows state no budget, so every lane the root ships is
+     * a leaf: the plan states {@code ?hop=0} on each lane's place, no budget left, so the peer it lands on runs the lane
+     * as the leaf the plan made it instead of re-planning it over its own places. A route key that names a place keeps
+     * its qualifiers as its lane's place ({@code PartitionInst}), which is what carries that budget to the receiving
+     * peer. A computed seed's lanes are dealt by the partition when it runs, so each is seeded with its share; each is a
+     * leaf either way. This machine listens on nothing, so it has no local place ({@code ?place=[local,peer]} lands both
+     * lanes on the peers) and none of its own lanes can be an interior node.
      */
     @ParameterizedTest
     @CsvSource(value = {
@@ -1254,10 +1250,9 @@ public abstract class AbstractDistributedComputingTest extends AbstractMetatronT
             // it opens both lanes but in one placement of 2^15
             "{1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16}.plus(10).sum().profile() % /m/inst/profile_collate() % [depth=>1,leaf=>[count=>2,c_sum=>16],level=>[2]]",
             // a computed seed: a filter handed an effect stays home (A's row), so the master's run is start.is.partition,
-            // and the partition deals the survivors by hash when it runs. Its lanes are NOT seeded, so each peer it deals
-            // one to re-plans (and profiles) its share over its own places: the nest is one level deeper, its four leaves
-            // the peers' two places apiece, and the sixteen survivors are conserved
-            "{1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18}.is(print(_).gt(2)).sum().profile() % /m/inst/profile_collate() % [depth=>2,leaf=>[count=>4,c_sum=>16],level=>[2,4]]",
+            // and the partition deals the survivors by hash when it runs -- each peer profiles its share as the leaf the
+            // plan made it (no budget, ?hop=0), and the sixteen survivors are conserved
+            "{1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18}.is(print(_).gt(2)).sum().profile() % /m/inst/profile_collate() % [depth=>1,leaf=>[count=>2,c_sum=>16],level=>[2]]",
             // the run axis (V): one seed copied to both lanes, the unrolls {0,3} split by work, so a leaf's objs are the
             // terms it unrolled (3 and 1), not the one seed its start answers
             "start(0).{0,3}plus(1).sum().profile()             % /m/inst/profile_collate() % [depth=>1,leaf=>[count=>2,c_sum=>4],level=>[2]]",
@@ -1273,6 +1268,8 @@ public abstract class AbstractDistributedComputingTest extends AbstractMetatronT
         final Rec report = Machine.evaluate(Machine.parse(code).asCode()).asRec();
         checkEquality(LOG, uri(PROFILING_TID), uri(report.tid().basePath()), true);
         checkEquality(LOG, uri(layout.tid().basePath().name()), report.at(uri(PER_INST)).elements().reduce((a, b) -> b).orElseThrow().asRec().at(uri(NAME)), true);
+        // THE FIGURES: the leaves are the master's two lanes -- the plan states no budget, so no place below it re-plans
+        // a lane -- and the objs they carried are the sixteen survivors, conserved by the collation
         checkEquality(LOG, ObjmtronSerializer.parse(expectedResult.trim()), rec(
                 uri(DEPTH), report.at(uri(DEPTH)),
                 uri(LEAF), rec(uri(COUNT), report.at(uri(f(LEAF).extend(COUNT))), uri(C_SUM), report.at(uri(f(LEAF).extend(C_SUM)))),

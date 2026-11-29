@@ -31,6 +31,7 @@ import studio.phaseshift.metatron.isa.m.mach.type.machine.MachineSpace;
 import studio.phaseshift.metatron.isa.m.mach.type.memory.BasicMemory;
 import studio.phaseshift.metatron.isa.m.mach.type.memory.MemoryUnion;
 import studio.phaseshift.metatron.isa.m.mach.type.network.BasicNetwork;
+import studio.phaseshift.metatron.isa.m.mach.type.network.Listener;
 import studio.phaseshift.metatron.isa.m.mach.type.network.NetworkUnion;
 import studio.phaseshift.metatron.isa.m.mach.type.network.PeerSpawn;
 import studio.phaseshift.metatron.isa.m.mach.type.processor.BasicSwarmProcessor;
@@ -194,8 +195,16 @@ public interface Machine extends Rec, AutoCloseable {
         // place, so the localized name is marked placed (?hop=0, Marko 2026-11-28: the hop budget that keeps a
         // sub-computation from distributing itself): a space that places its keys by a call serves it from its own
         // store, the place's part, never routed again (Space.Helper.places)
-        if (Network.Helper.reachesSelf(name))
+        if (Network.Helper.reachesSelf(name)) {
+            // ... BUT A SOCKET'S OWN ADDRESS SPACE IS THE LISTENER'S (Listener.pattern()): `<origin>` and
+            // `<origin>/#` are its jurisdiction, never a place data is stored, so a read there declines (a session
+            // is not an address; its `?analq` is the socket's own metrics, answered above by the network's layer).
+            // Localizing those to the machine root would spill the whole machine rec for a read of the socket.
+            final Listener socket = Network.Helper.listenerFor(name.origin());
+            if (null != socket && (name.qLess().equals(socket.origin()) || name.qLess().equals(socket.pattern())))
+                return socket.read(name);
             return Machine.read(name.localize().q(HOP, 0));
+        }
         // Local routing (~ resolution, relative→stack, absolute→space) lives in Memory.read, so there is exactly one
         // place a read is turned into an address. An address an instruction set holds is routed there too: an ISA is
         // not a space in memory's index (it lives in the instset), but memory's lookup weighs the instset's libraries

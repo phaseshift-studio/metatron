@@ -14,6 +14,11 @@
 #   exec "$(dirname "$0")/metatron" -b <boot-file> "[log=>info]"
 # -------------------------------------------------------------------
 set -euo pipefail
+# Same reason as bin/metatron-docker: this checkout's target/ is written by the host user
+# (one uid) and by build containers (another uid), and only group-writable files survive
+# that hand-off. A plain `mvn` here would otherwise leave 644 files the other uid cannot
+# overwrite.
+umask 002
 
 # ── resolve project root ───────────────────────────────────────────
 cd "$(dirname "$(readlink -f "$0")")/.."
