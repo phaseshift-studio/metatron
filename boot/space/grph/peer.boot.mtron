@@ -15,7 +15,8 @@ fsspace::[pattern=>fs:#,
           route  => [fs: => <~>]]@~/memory/space/fs;
 [== in-memory work area ==]
 memspace::[pattern=>/data/#,
-           q      => [incrq::[=>],subq::[=>],mimeq::[=>]]]@~/memory/space/data;
+           q      => [incrq::[=>],subq::[=>],mimeq::[=>]],
+           route  => [/data/g => hash(<//{0,1}>)]]@~/memory/space/data;
 [== the modern graph at g: ==]
 grphspace::[pattern => g:#,
             q       => [incrq::[=>],subq::[=>]],

@@ -40,12 +40,12 @@ mtron> *g * *g.>>.>>
 ```
 
 **mtron** is rooted in an algebra called [**stream ring
-theory**](https://metatron.phaseshift.studio/articles/stream-ring-theory.md). the algebra supports negative objs,
+theory**](https://metatron.phaseshift.studio/articles/stream-ring-theory). the algebra supports negative objs,
 constructive/destructive interference of monads, types specifying a magnitude and a
 spatial extent, barrier semantics encoded in inst dom coefficients, and data compression based on ring `+` and `*`. the
 compiler rewrites code at the level of the theorems of the algebra under analysis, where distributed data structures and
 processes
-are [a theorem, not a feature](https://metatron.phaseshift.studio/articles/ring-theoretic-distributed-computing.md). the
+are a theorem, not a feature. the
 primary formalisms are presented in the associated articles:
 
 - Stream Ring Theory: <https://metatron.phaseshift.studio/articles/stream-ring-theory>

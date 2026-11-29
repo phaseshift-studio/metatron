@@ -1985,9 +1985,9 @@ public final class mInsts {
                                         .dom(ALL, "the obj to place")
                                         .rng(URI_TID, "one of the argument places")
                                         .argLst(T(ALL), "the places: a sum of addresses (<//{0,1}>), each weighing one, or a lst of places weighted by their counts ([{2}<//a>,<//b>], //a twice //b's share)")
-                                        .example("'mtron'.hash(<//0>)                [-- //0: one place holds everything --]")
-                                        .example("'metatron'.hash(<//{0,1}>)         [-- //0 or //1: the same on every call and on every machine --]")
-                                        .example("'marko'.hash([{2}<//0>,<//1>])     [-- //0 for two of every three objs: a weight is a place's share --]")
+                                        .example("mtron.hash(<//0>)                [-- //0: one place holds everything --]")
+                                        .example("metatron.hash(<//{0,1}>)         [-- //0 or //1: the same on every call and on every machine --]")
+                                        .example("marko.hash([{2}<//0>,<//1>])     [-- //0 for two of every three objs: a weight is a place's share --]")
                                         .body((lhs, inst) -> {
                                             // A PLACE AND ITS WEIGHT: a sum's terms weigh one, and a lst's entries weigh their counts, the
                                             // notation of the bias a branch's ?split once carried; a share below one is no place
