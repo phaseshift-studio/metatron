@@ -117,14 +117,14 @@ public class PlacementEquivalenceTest extends AbstractMetatronTest {
 
     /**
      * THE MID-EXPRESSION CUT (Marko, 2026-11-05: {@code repeat() [[ plus(10).order ]]}): what cannot float stays home —
-     * here the repeat that generates the bag — and its output is the seed the branch deals when it runs. The master
+     * here the repeat that generates the bag — and its output is the seed the partition deals when it runs. The master
      * keeps the prefix, the lanes carry the floatable run and the fold, and no lane holds a part of its own. Two loop
      * peers. Each row: the source % the master's ops % its value.
      */
     @ParameterizedTest
     @CsvSource(value = {
-            "0.repeat(code=>+1,until=>loop().?>20,emit=>true).plus(10).order(_) % start,repeat,branch,kmerge % [10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31]",
-            "0.repeat(code=>+1,until=>loop().?>20,emit=>true).plus(10).sum()    % start,repeat,branch,sum    % 451",
+            "0.repeat(code=>+1,until=>loop().?>20,emit=>true).plus(10).order(_) % start,repeat,partition,kmerge % [10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31]",
+            "0.repeat(code=>+1,until=>loop().?>20,emit=>true).plus(10).sum()    % start,repeat,partition,sum    % 451",
     }, delimiter = '%')
     void testAComputedPrefixStaysHomeAndFeedsTheBranch(final String source, final String ops, final String expected) {
         Network.Helper.connect(Machine.current().network(), f("loop://localhost:8555"));
@@ -133,10 +133,10 @@ public class PlacementEquivalenceTest extends AbstractMetatronTest {
                 .apply(ObjmtronSerializer.parse(source).asCode()).asCode();
         final DistributedSweep.Layout layout = DistributedSweep.layout(compiled);
         assertEquals(List.of(ops.trim().split(",")), layout.ops().stream().map(op -> op.name()).toList(),
-                "the prefix stays home and the branch takes its bag: " + compiled);
+                "the prefix stays home and the partition takes its bag: " + compiled);
         assertEquals(2, layout.lanes().size(), "one lane per peer: " + compiled);
         assertTrue(layout.lanes().stream().allMatch(lane -> lane.part().isEmpty()),
-                "a computed bag is dealt when the branch runs, so no lane holds a part of its own: " + compiled);
+                "a computed bag is dealt by hash when the partition runs, so no lane holds a part of its own: " + compiled);
         checkEquality(LOG, ObjmtronSerializer.parse(expected),
                 TransportRewriteHarness.single(TransportRewriteHarness.evaluate(compiled)).clone().selfVID(null), true);
     }
@@ -151,7 +151,7 @@ public class PlacementEquivalenceTest extends AbstractMetatronTest {
     @CsvSource(value = {
             "{1,2,3,4,5}.plus(1).sum().{0,3}plus(1).sum()                                         % branch,sum,branch,sum        % 86",
             "{1,2,3,4,5}.plus(1).sum().id{5}().plus(10).prod()                                    % branch,sum,branch,prod       % 24300000",
-            "{1,2,3}.plus(1).sum().repeat(code=>+1,until=>loop().?>20,emit=>true).plus(10).sum() % branch,sum,repeat,branch,sum % 649",
+            "{1,2,3}.plus(1).sum().repeat(code=>+1,until=>loop().?>20,emit=>true).plus(10).sum() % branch,sum,repeat,partition,sum % 649",
     }, delimiter = '%')
     void testEveryCutShipsItsRunAndComesHome(final String source, final String ops, final String expected) {
         Network.Helper.connect(Machine.current().network(), f("loop://localhost:8555"));
@@ -168,12 +168,13 @@ public class PlacementEquivalenceTest extends AbstractMetatronTest {
      * A LANE IS COMPILED WHERE IT RUNS (Marko, 2026-11-05): compiling the master compiles the master's own chain and
      * never a lane's program. A host-keyed lane ships raw for its peer's compiler, and a machine-keyed lane is
      * compiled by that machine's compiler when it runs, so no instruction of a lane may carry a bound function. The
-     * plan's branch and a hand-written one keep their lanes the same way. Each row: the source.
+     * plan's layout and a hand-written branch or partition keep their lanes the same way. Each row: the source.
      */
     @ParameterizedTest
     @CsvSource(value = {
             "{1,2,3,4,5}.plus(10).sum()",
-            "{1,2,3,4,5}.branch?<=int{*}&split=part(<loop://localhost:8555> => plus(10).sum()).sum()",
+            "{1,2,3,4,5}.branch?<=int{*}(<loop://localhost:8555> => plus(10).sum()).sum()",
+            "{1,2,3,4,5}.partition(hash([<loop://localhost:8555>]) => {<loop://localhost:8555> => plus(10).sum()}).sum()",
     }, delimiter = '%')
     void testLanesStayRawWhenTheMasterCompiles(final String source) {
         Network.Helper.connect(Machine.current().network(), f("loop://localhost:8555"));

@@ -44,8 +44,9 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static studio.phaseshift.metatron.Tokens.*;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
-import static studio.phaseshift.metatron.isa.m.mInstSet.BRANCH_INST_TID;
 import static studio.phaseshift.metatron.isa.m.mInstSet.EVAL_INST_TID;
+import static studio.phaseshift.metatron.isa.m.mInstSet.HASH_INST_TID;
+import static studio.phaseshift.metatron.isa.m.mInstSet.PARTITION_INST_TID;
 import static studio.phaseshift.metatron.isa.m.mInstSet.REPEAT_INST_TID;
 import static studio.phaseshift.metatron.isa.m.type.impl.MRec.rec;
 import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
@@ -102,9 +103,10 @@ public class BspRuleTest extends AbstractMetatronTest {
     }
 
     /**
-     * THE DEAL: the repeat still gathers its frontier, and its code is now a branch that gathers each pass's frontier
-     * and parts it over the two peers, each lane the code as written with {@code ?hop=0}, so a peer runs it and plans
-     * nothing further. until is untouched: the loop stays home.
+     * THE DEAL: the repeat still gathers its frontier, and its code is now a partition that gathers each pass's
+     * frontier and deals it over the two peers by hash, the placement function (Marko, 2026-11-28: a deal is partition
+     * with p = hash(places)), each peer weighing one, each lane the code as written with {@code ?hop=0} on its place, so
+     * a peer runs it and plans nothing further. until is untouched: the loop stays home.
      */
     @ParameterizedTest
     @org.junit.jupiter.params.provider.CsvSource(value = {
@@ -119,11 +121,15 @@ public class BspRuleTest extends AbstractMetatronTest {
         final Inst repeat = repeatOf(after);
         assertTrue(repeat.isGather(), "the repeat still gathers its frontier: " + repeat);
         final List<Inst> code = repeat.arg(f(CODE), 1).asCall().insts();
-        assertEquals(1, code.size(), "the code is one branch: " + code);
+        assertEquals(1, code.size(), "the code is one partition: " + code);
         final Inst branch = code.getFirst();
-        assertEquals(BRANCH_INST_TID, branch.tid().basePath(), "the code is a branch: " + branch);
-        assertTrue(branch.isGather(), "the branch gathers each pass's frontier: " + branch);
-        assertEquals(PART, branch.tid().q(SPLIT), "the branch parts the frontier: " + branch);
+        assertEquals(PARTITION_INST_TID, branch.tid().basePath(), "the code is a partition: " + branch);
+        assertTrue(branch.isGather(), "the partition gathers each pass's frontier: " + branch);
+        final Obj selector = branch.args().asRec().jvm().keySet().iterator().next();
+        assertEquals(HASH_INST_TID, selector.asInst().tid().basePath(), "the partition deals the frontier by hash: " + branch);
+        assertEquals(List.of(uri(ALPHA), uri(BETA)), selector.asInst().arg(0).asLst().lstValue(),
+                "over the two peers, each weighing one: " + branch);
+        assertTrue(BranchInst.isLayout(branch), "a layout, so nothing plans around it: " + branch);
         final List<BranchInst.Lane> lanes = BranchInst.lanes(branch);
         assertEquals(2, lanes.size(), "one lane per dialed peer: " + lanes);
         for (final BranchInst.Lane lane : lanes) {
@@ -161,7 +167,7 @@ public class BspRuleTest extends AbstractMetatronTest {
     /**
      * A TREE OF SUPERSTEPS (Marko, 2026-11-22: tree BSP unites E and N): the superstep's budget is read as law_shard
      * reads a run's, the earliest {@code ?hop} on the repeat or its code, else one level. Each lane states the height
-     * one level down on its head, where the peer it lands on reads it and plans its part over its own peers, and the
+     * one level down on its place, which the peer it lands on reads and plans its part over its own peers, and the
      * arity caps the lanes: a binary tree ({2}) over three dialed peers takes two of them, and a chain ([n,1]) one. Each
      * row: the program % the lanes % the budget each lane's head states.
      */
@@ -183,7 +189,7 @@ public class BspRuleTest extends AbstractMetatronTest {
         final Code after = Bsp.apply(before, dialed(ALPHA, BETA, GAMMA));
         LOG.debug("law_bsp: %s  |->  %s", before, after);
         final Inst branch = repeatOf(after).arg(f(CODE), 1).asCall().insts().getFirst();
-        assertEquals(BRANCH_INST_TID, branch.tid().basePath(), "the code is a branch: " + branch);
+        assertEquals(PARTITION_INST_TID, branch.tid().basePath(), "the code is a partition: " + branch);
         final List<BranchInst.Lane> routes = BranchInst.lanes(branch);
         assertEquals(lanes, routes.size(), "the arity caps the lanes: " + routes);
         for (final BranchInst.Lane route : routes) {

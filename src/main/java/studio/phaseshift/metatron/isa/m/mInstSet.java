@@ -1220,9 +1220,8 @@ public class mInstSet extends AbstractInstSet {
                         // carrying the summed multiplicities, S(x,x,…,x) ⇝ S(x{n}). A LAYOUT IS A ROUTE TABLE
                         // (BranchInst#isLayout): its members are SCHEDULED (each runs at its lane's place), not free additive
                         // terms. Equal lanes under ONE key are already summed by the rec itself (a => x, a => x is a => x{2}),
-                        // lanes at different places never collapse, and equal lanes of a deal each take their own share, which
-                        // one lane with their summed point would not: {1,2,3}.branch?<=int{*}&split=part(count(),count()) is
-                        // {2,1}, never {2}3. A MEMBER'S MULTIPLICITY is the coefficient the law sums: an inst's own point d,
+                        // lanes at different places never collapse, and equal seeded lanes of a planned deal each hold their
+                        // own part, which one lane with their summed point would not. A MEMBER'S MULTIPLICITY is the coefficient the law sums: an inst's own point d,
                         // the point of a code's last inst (on the member's output), else the obj's point (a stream's count).
                         // Never the head's: a point there floats past a reducer, so
                         // 5.branch(plus(1).count(),plus(1).count()) collapsed to plus{2}(1).count() and answered 2, not {2}1.
@@ -1303,14 +1302,13 @@ public class mInstSet extends AbstractInstSet {
                             boolean changed = false;
                             final List<Inst> out = new ArrayList<>(code.insts().size());
                             for (final Inst inst : code.insts()) {
-                                // A POSITIONAL SPLIT IS NO ONE-TERM SUM EITHER: its lone lane runs on a thread of its own, and
-                                // its ?split is checked where it runs (BranchInst#split refuses one it cannot perform), both of
-                                // which an inlined member would skip. A DESIGNATOR KEY names its places when the branch runs
-                                // (BranchInst#designated), and a branch its lanes refuse refuses there, so neither is inlined
+                                // A DESIGNATOR KEY names its places when the branch runs (BranchInst#designated), and a branch
+                                // its lanes refuse (a ?split, retired: a deal is a partition's) refuses there, so neither is
+                                // inlined, where an inlined member would skip the refusal
                                 final List<BranchInst.Lane> lanes;
                                 try {
                                     lanes = op.basePath().equals(inst.tid().basePath()) && 1 == inst.args().count() && inst.tid().b().isOne()
-                                            && (inst.args().isRec() ? !BranchInst.designated(inst) : !inst.tid().hasQ(SPLIT)) ? BranchInst.lanes(inst) : List.of();
+                                            && (!inst.args().isRec() || !BranchInst.designated(inst)) ? BranchInst.lanes(inst) : List.of();
                                 } catch (final MTronException e) {
                                     out.add(inst);
                                     continue;
@@ -1687,12 +1685,12 @@ public class mInstSet extends AbstractInstSet {
                         // every eligible chain at compile time, or only via an explicit >>law_shard edge, is policy.
                         // THE SUPERSTEP (Marko, 2026-11-22): a whole-frontier repeat whose code is pure and floatable
                         // deals its frontier over the dialed peers every pass -- the loop stays home, each pass a
-                        // branch that parts the frontier by the branch's own rule and merges the lanes before the
-                        // next pass (lock-step BSP):
+                        // partition that deals the frontier by hash, the placement function, and merges the lanes
+                        // before the next pass (lock-step BSP):
                         //
                         //   x.repeat?<=A{*}(code=>out(),until=>loop()?>4)
-                        //     |->  x.repeat?<=A{*}(code=>branch?<=A{*}&split=part(<//p> => out()?hop=0,
-                        //                                                         <//q> => out()?hop=0),
+                        //     |->  x.repeat?<=A{*}(code=>partition?<=A{*}(hash([<//p>,<//q>]) => {<//p?hop=0> => out(),
+                        //                                                                    <//q?hop=0> => out()}),
                         //                          until=>loop()?>4)
                         //
                         // its own rule, not a cut in law_shard's plan (Marko): only the dialed peers take a share,

@@ -28,6 +28,7 @@ import studio.phaseshift.metatron.algebra.Law;
 import studio.phaseshift.metatron.algebra.PendingWrites;
 import studio.phaseshift.metatron.algebra.rewrite.plan.Env;
 import studio.phaseshift.metatron.algebra.rewrite.plan.PlanInterpreter;
+import studio.phaseshift.metatron.furi.c.cInt;
 import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 import studio.phaseshift.metatron.isa.m.mach.type.Network;
@@ -50,19 +51,24 @@ import static studio.phaseshift.metatron.Tokens.SPLIT;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
 import static studio.phaseshift.metatron.isa.m.mInstSet.*;
 import static studio.phaseshift.metatron.isa.m.parser.mFluent.StartLess.start_;
+import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
 import static studio.phaseshift.metatron.isa.m.type.impl.MBool.bool;
+import static studio.phaseshift.metatron.isa.m.type.impl.MInst.instB;
 import static studio.phaseshift.metatron.isa.m.type.impl.MInt.jnt;
+import static studio.phaseshift.metatron.isa.m.type.impl.MLst.lst;
 import static studio.phaseshift.metatron.isa.m.type.impl.MObjs.objs;
 import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 
 /**
- * {@code ?split} AT THE EMITTER (C7 of {@code distributed-qparams-implementation.md}): the partition axis is READ —
- * chain order, earliest statement, the plan's own route failing that — and only the two kinds whose premise this
- * emitter can check are LOWERED. {@code stream} is the identity (today's stride, byte for byte); {@code copy} is the
- * whole seed on every lane, legal only when the cut's combiner declares {@code idempotent}; and
+ * {@code ?split} AT THE EMITTER (C7 of {@code distributed-qparams-implementation.md}): the plan's partition axis is READ
+ * — chain order, earliest statement, the plan's own route failing that — and only the two kinds whose premise this
+ * emitter can check are LOWERED. {@code stream} is the identity, and its deal is hash's (Marko, 2026-11-28: a deal is
+ * partition with p = hash(places)), each member placed at the peer it hashes to; {@code copy} is the whole seed on every
+ * lane, a branch's own semantics, legal only when the cut's combiner declares {@code idempotent}; and
  * {@code block}/{@code key}/{@code owner}/{@code index} DECLINE to the unchanged chain, because their premises
  * (order, a key, an addressed seed, a generator) are not held here and a different-but-plausible layout would compute
- * an answer the listing does not say.
+ * an answer the listing does not say. A BRANCH states no {@code ?split} at all: the deal it once stated is a
+ * partition's, and a branch that states one fails by name.
  *
  * <p><b>Why a fold is built here.</b> No shipped instruction declares an idempotent REDUCER: {@code or}/{@code and}
  * on a {@code bool} declare {@code idempotent} but are mappers ({@code bool⇒bool}), so they never reach the cut, and
@@ -121,7 +127,9 @@ public class SplitLegalityTest extends AbstractMetatronTest {
 
     /**
      * STREAM IS THE IDENTITY — no key, the bare kind, and the unbounded coefficient are the SAME emission, byte for
-     * byte: today's stride, one part per lane, the layout C6 left. Each row: the stated value (empty for no key).
+     * byte: one part per lane, each member seeded into the lane of the peer it hashes to (Marko, 2026-11-28: the deal is
+     * hash's, by content, where the stride it replaced dealt by position). Each row: the stated value (empty for no
+     * key).
      */
     @ParameterizedTest
     @CsvSource(value = {
@@ -138,31 +146,76 @@ public class SplitLegalityTest extends AbstractMetatronTest {
         assertEquals(parts(plain), parts(splitted), "the same slices, not a second part count: " + splitted.emitted());
         assertEquals(budgets(plain), budgets(splitted), "and the same hop budgets: " + splitted.emitted());
         assertEquals(List.of(BRANCH_INST_TID, SUM_INST_TID),
-                splitted.ops(), "today's layout, pinned: " + splitted.emitted());
-        assertEquals(List.of("part", "part"), splitted.lanes().stream().map(DistributedSweep.Lane::split).toList(),
-                "the stream partition is the branch's part: " + splitted.emitted());
-        assertEquals(List.of(3, 3), parts(splitted), "the stride partition divides the seed exactly: " + splitted.emitted());
+                splitted.ops(), "the layout, pinned: a literal seed is dealt when it is planned: " + splitted.emitted());
+        assertEquals(List.of(0L, 0L), splitted.lanes().stream().map(DistributedSweep.Lane::weight).toList(),
+                "a branch's lanes, each seeded with its part, the branch stating no ?split: " + splitted.emitted());
+        hashed(splitted, "[<" + PEER + ">,<" + GINGER + ">]");
+        // {1,5,6} hash to one peer and {2,3,4} to the other, three apiece as the stride once dealt them by position
+        assertEquals(List.of(3, 3), parts(splitted), "the hash deal covers the seed, three at each peer: " + splitted.emitted());
         checkEquality(LOG, jnt(27), evaluate(splitted.emitted()), true);
     }
 
     /**
      * COPY ON AN IDEMPOTENT FOLD IS LEGAL — one part, and it is the WHOLE seed, replicated onto every lane; the
      * partials recombine through the same idempotent fold, so the answer is the undistributed one. Idempotence is what
-     * makes the replicas free rather than a double count.
+     * makes the replicas free rather than a double count. A copy is a branch's own semantics (Marko, 2026-11-28), so
+     * the layout is a plain branch.
      */
     @Test
     void testCopyOnAnIdempotentFoldReplicatesTheSeed() {
         final DistributedSweep.Layout copied = DistributedSweep.layout(lower(disjunction("copy")));
         assertEquals(2, copied.lanes().size(), "copy keeps one lane per place: " + copied.emitted());
-        assertEquals(List.of("copy", "copy"), copied.lanes().stream().map(DistributedSweep.Lane::split).toList(),
-                "the copy partition is the branch's copy: " + copied.emitted());
+        assertEquals(List.of(BRANCH_INST_TID, disjoin.tid().basePath()), copied.ops(), "the copy is a plain branch: " + copied.emitted());
+        assertFalse(copied.emitted().insts().getFirst().tid().hasQ(SPLIT), "which states no ?split: " + copied.emitted());
         assertEquals(List.of(2, 2), parts(copied),
                 "every lane carries the whole seed (both members, no slice): " + copied.emitted());
         checkEquality(LOG, bool(true), evaluate(copied.emitted()), true);
-        // THE SAME FOLD UNDER THE DEFAULT PARTITION SLICES: the copy row is the partition, not the fold
+        // THE SAME FOLD UNDER THE DEFAULT PARTITION SLICES: the copy row is the partition, not the fold. true hashes to
+        // one peer and false to the other
         final DistributedSweep.Layout sliced = DistributedSweep.layout(lower(disjunction("stream")));
         assertEquals(List.of(1, 1), parts(sliced), "the stream partition divides the same seed: " + sliced.emitted());
+        hashed(sliced, "[<" + PEER + ">,<" + GINGER + ">]");
         checkEquality(LOG, bool(true), evaluate(sliced.emitted()), true);
+    }
+
+    /**
+     * ?split IS RETIRED (Marko, 2026-11-28): a branch hands every lane its whole lhs, so a branch, or a key of one, that
+     * still states a deal (part, a weighted part, a copy, a bias) FAILS, and its refusal names partition, the
+     * instruction that deals. A silent copy would double-count every fold after it. Each row: the expression.
+     */
+    @ParameterizedTest
+    @CsvSource(value = {
+            "{1,2,3,4}.branch?<=int{*}&split=part(count(),count())",
+            "{1,2,3,4}.branch?split=copy(plus(1),plus(2))",
+            "{1,2,3,4}.branch?<=int{*}&split=[{2}local,//left](count(),count())",
+            "{1,2,3,4}.branch?<=int{*}(<~?split=part> => count(),</.> => count())",
+            "{1,2,3,4}.branch?<=int{*}(<~?split={2}part> => count())",
+    }, delimiter = '%')
+    void testABranchThatStatesASplitFailsByName(final String expression) {
+        checkCodeParseApply(LOG, expression, "<ERROR>");
+        String refusal;
+        try {
+            refusal = Machine.Helper.evalAt(Machine.current(), () -> Machine.parse(expression).apply(noobj()))
+                    .stream().filter(Obj::isFail).map(Obj::toString).reduce("", String::concat);
+        } catch (final MTronException e) {
+            refusal = e.getMessage();
+        }
+        assertTrue(refusal.contains("partition(hash("), "the refusal points at partition: " + refusal);
+    }
+
+    /**
+     * A DEAL IS A PARTITION BY HASH, written by hand as the emitter writes it: each member goes down the lane of the
+     * label it hashes to, a label being a place here, and each lane counts its own share. Over two labels, 1 and 4 hash
+     * to the first and 2 and 3 to the second; a weight of three on the first draws 2 to it as well, as a bias did.
+     */
+    @ParameterizedTest
+    @CsvSource(value = {
+            "{1,2,3,4}.partition(hash([<local/0>,<local/1>]) => {<local/0> => count(), <local/1> => count()})       % {2}2",
+            "{1,2,3,4}.partition(hash([{3}<local/0>,<local/1>]) => {<local/0> => count(), <local/1> => count()})    % {3,1}",
+            "{1,2,3,4}.partition(hash([<local/0>,<local/1>]) => {<local/0> => sum(), <local/1> => sum()}).sum()     % 10",
+    }, delimiter = '%')
+    void testADealIsAPartitionByHash(final String expression, final String expected) {
+        checkCodeParseApply(LOG, expression.trim(), expected.trim());
     }
 
     /**
@@ -240,6 +293,19 @@ public class SplitLegalityTest extends AbstractMetatronTest {
         chain.q(SPLIT, uri(split));
         chain.addInst(disjoin);
         return chain;
+    }
+
+    /**
+     * EACH LANE HOLDS WHAT HASH PLACES THERE: every member of a lane's part hashes, over {@code places}, to the place the
+     * lane runs at, as the instruction answers at run time.
+     */
+    private static void hashed(final DistributedSweep.Layout layout, final String places) {
+        final Obj weighted = ObjmtronSerializer.parse(places);
+        final Inst hash = instB(HASH_INST_TID, lst(List.of(weighted)));
+        for (final DistributedSweep.Lane lane : layout.lanes())
+            for (final Obj member : lane.part())
+                assertEquals(lane.authority(), hash.apply(member.c(cInt.ONE())).uriValue(),
+                        "a member is seeded where it hashes to: " + member + " in " + layout.emitted());
     }
 
     /**

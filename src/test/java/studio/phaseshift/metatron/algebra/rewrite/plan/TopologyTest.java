@@ -201,15 +201,15 @@ public class TopologyTest extends AbstractMetatronTest {
     }
 
     /**
-     * THE LOOP IS READ OFF THE CHAIN, its pass as law_bsp writes it: a repeat whose code is a branch dealing the
-     * frontier over two places, each lane running f where it points, explains to a flow with a loop segment around the
-     * fan. Each member reaches a lane at most once ({3} times {?}), the lanes add where they merge, and the repeat
-     * answers any number ({*}).
+     * THE LOOP IS READ OFF THE CHAIN, its pass as law_bsp writes it: a repeat whose code is a partition dealing the
+     * frontier over two places by hash, each lane running f where it points, explains to a flow with a loop segment
+     * around the fan. Each member reaches a lane at most once ({3} times {?}), the lanes add where they merge, and the
+     * repeat answers any number ({*}).
      */
     @Test
     public void testARepeatThatDealsExplainsToALoop() {
         final Obj topology = Topology.explain(ObjmtronSerializer.parse("{1,2,3}.repeat?<=int{*}(code=>"
-                + "branch?<=A{*}&split=part(<//a> => plus?hop=0(1), <//b> => plus?hop=0(1)),"
+                + "partition?<=A{*}(hash([<//a>,<//b>]) => {<//a?hop=0> => plus(1), <//b?hop=0> => plus(1)}),"
                 + "until=>loop()?>3)").asCode());
         assertTrue(topology.isRec(), "a dealing repeat has a topology: " + topology);
         assertEquals(String.join("\n", "",

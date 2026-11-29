@@ -25,11 +25,13 @@ import studio.phaseshift.metatron.isa.m.type.Obj;
 import studio.phaseshift.metatron.isa.m.mach.machInstSet;
 import studio.phaseshift.metatron.isa.m.type.impl.BranchInst;
 
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 
 import static studio.phaseshift.metatron.Tokens.HOP;
-import static studio.phaseshift.metatron.Tokens.PART;
-import static studio.phaseshift.metatron.Tokens.SPLIT;
+import static studio.phaseshift.metatron.isa.m.mInstSet.HASH_INST_TID;
+import static studio.phaseshift.metatron.isa.m.mInstSet.PARTITION_INST_TID;
 import static studio.phaseshift.metatron.isa.m.type.impl.MCode.code;
 
 /**
@@ -77,12 +79,12 @@ public final class Reduction {
      * The fan-out {@code branch}, or null when the code carries none.
      * <p>
      * THE FIRST LAYOUT IS THE FAN-OUT read here ({@code BranchInst#isLayout}: a branch whose lanes are headed by the
-     * cuts their moves compile to, or that deals its lhs). {@code PlanInterpreter.shard} emits one per cut whose run
-     * ships: at the head when the plan dealt a literal seed into the lanes
-     * ({@code branch?<={0}(cut(<p>, start(part)…), …).<combiner>}), after the prefix that stays home when the bag is
-     * computed ({@code <prefix>.branch?<=T{*}&split=part(…).<combiner>}), and after each later cut's combiner. The plan
-     * never plans around a layout, so a chain it declined holds none it emitted; a test reads a later branch by handing
-     * this reader the chain from that branch on.
+     * cuts their moves compile to or start from the parts the plan dealt them, or a partition by hash).
+     * {@code PlanInterpreter.shard} emits one per cut whose run ships: at the head when the plan dealt a literal seed
+     * into the lanes ({@code branch?<={0}(cut(<p>, start(part)…), …).<combiner>}), after the prefix that stays home
+     * when the bag is computed ({@code <prefix>.partition?<=T{*}(hash(…) => {…}).<combiner>}), and after each later
+     * cut's combiner. The plan never plans around a layout, so a chain it declined holds none it emitted; a test reads
+     * a later layout by handing this reader the chain from that layout on.
      */
     private static Inst branch(final Code master) {
         return master.insts().stream().filter(BranchInst::isLayout).findFirst().orElse(null);
@@ -97,14 +99,24 @@ public final class Reduction {
     }
 
     /**
-     * Each lane's split as the layout states it, in lane order: {@code part} for a lane of weight one, {@code {2}part}
-     * for a weight of two (its demand in the branch's bias), and the branch's own split for a lane of weight zero
-     * ({@code copy}, or none). Empty when the code was not shard-planned.
+     * Each lane's weight as the layout states it, in lane order: a partition's lane weighs its place's count in the hash
+     * the partition deals by ({@code hash([{2}<p>,…])}, hash's notation, a home lane's label one), and a branch's lane
+     * weighs zero: it is handed the whole lhs, or holds the part the plan dealt it when it was planned. Empty when the
+     * code was not shard-planned.
      */
-    public static List<String> splits(final Code master) {
-        final Inst branch = branch(master);
-        return null == branch ? List.of() : lanes(master).stream()
-                .map(lane -> 0 == lane.weight() ? branch.tid().q(SPLIT) : 1 == lane.weight() ? PART : "{" + lane.weight() + "}" + PART)
+    public static List<Long> weights(final Code master) {
+        final Inst layout = branch(master);
+        if (null == layout)
+            return List.of();
+        final Map<fURI, Long> weights = new LinkedHashMap<>();
+        layout.args().<Obj>elements().filter(Obj::isRel).map(arg -> arg.asRel().first()).filter(Obj::isObjCall)
+                .flatMap(selector -> selector.asCall().insts().stream())
+                .filter(step -> HASH_INST_TID.equals(step.tid().basePath()) && step.arg(0).isLst())
+                .flatMap(step -> step.arg(0).asLst().lstValue().stream())
+                .forEach(place -> weights.put(place.uriValue().one().qLess(), place.c().min()));
+        final boolean deals = PARTITION_INST_TID.equals(layout.tid().basePath());
+        return lanes(master).stream()
+                .map(lane -> !deals ? 0L : lane.home() ? 1L : weights.getOrDefault(lane.place().qLess(), 1L))
                 .toList();
     }
 

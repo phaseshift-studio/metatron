@@ -32,20 +32,20 @@ import static studio.phaseshift.metatron.isa.m.mInstSet.START_INST_TID;
 
 /**
  * AN EMITTED SHARD, READ AS DATA. One value — {@link Layout} — says what a {@code law_shard}/{@code PlanInterpreter}
- * lowering actually emitted: the lanes its branch fans out to, each lane's split, part and hop budget, the place each
+ * lowering actually emitted: the lanes its layout fans out to, each lane's weight, part and hop budget, the place each
  * lane's key names, and the op chain the master runs. A test asserts the layout through this reader instead of peeling the code
  * itself, so a change in the emitted form is one diff in one place rather than a re-derivation per suite.
  * <p>
  * ONE PEEL, ONE PLACE. This reader reuses the peels that already exist — {@link Reduction#slaves} (the code each lane
- * runs, its dealt part included), {@link Reduction#routes} (the places the keys name), {@link Reduction#splits} (each
- * key's share) and {@link TransportRewriteHarness#ops}/{@link TransportRewriteHarness#seedOf} (the op chain and a
+ * runs, its dealt part included), {@link Reduction#routes} (the places the keys name), {@link Reduction#weights} (each
+ * lane's weight in the hash a partition deals by) and {@link TransportRewriteHarness#ops}/{@link TransportRewriteHarness#seedOf} (the op chain and a
  * seed) — and adds no fourth reading of "lane", "route" or "summand".
  *
  * <pre>{@code
  * final Layout layout = DistributedSweep.layout(compiled);
- * layout.ops();              // [branch, sum] for a literal seed, [start, …prefix, branch, sum] for a computed one
+ * layout.ops();              // [branch, sum] for a literal seed, [start, …prefix, partition, sum] for a computed one
  * layout.lanes().size();     // one per lane: a peer's shares one lane, home's one lane apiece
- * layout.lane(0).split();    // its share: part, {2}part, copy
+ * layout.lane(0).weight();   // its weight in the hash a partition deals by, 0 for a branch's lane
  * layout.lane(0).part();     // the slice the branch deals that lane
  * layout.lane(0).budget();   // its ?hop, as the lane states it
  * }</pre>
@@ -59,17 +59,19 @@ public final class DistributedSweep {
     }
 
     /**
-     * ONE PLACE THE SHARD WAS EMITTED FOR: the authority its key names, its share, and the code it runs. The authority
-     * is {@code null} for the home key {@code <~>} — that lane is the local place (a place at distance zero), not a
-     * shipped one. The emitter emits one whenever the place set names the home place ({@code ?place=[local,peer]}, or
-     * the lanes case {@code ?place=[{4}local]} on a peerless machine), so a test asks this rather than inspects.
+     * ONE PLACE THE SHARD WAS EMITTED FOR: the authority its key names, its weight, and the code it runs. The authority
+     * is {@code null} for a home lane — that lane is the local place (a place at distance zero), not a shipped one. The
+     * emitter emits one whenever the place set names the home place ({@code ?place=[local,peer]}, or the lanes case
+     * {@code ?place=[{4}local]} on a peerless machine), so a test asks this rather than inspects.
      *
      * @param authority the key's place, {@code null} for the local place
-     * @param split     the key's share as it states it ({@code part}, {@code {2}part}, {@code copy})
+     * @param weight    the lane's weight in the hash a partition deals by ({@code {2}} for {@code {2}<p>}, one for a
+     *                  home lane's label), and {@code 0} for a branch's lane, handed the whole lhs or the part the plan
+     *                  seeded it with
      * @param code      the code that lane runs: {@code start(part)} and its program when the plan seeded it, the
-     *                  program alone when the branch deals it a computed part
+     *                  program alone when a partition deals it a computed part or a branch hands it the whole bag
      */
-    public record Lane(fURI authority, String split, Code code) {
+    public record Lane(fURI authority, long weight, Code code) {
 
         /**
          * Whether this lane runs where the shard was planned (the home key) rather than on a peer.
@@ -79,7 +81,7 @@ public final class DistributedSweep {
         }
 
         /**
-         * The lane's share of the seed, as the plan seeded it; empty for a lane the branch deals at run time.
+         * The lane's share of the seed, as the plan seeded it; empty for a lane its layout feeds at run time.
          */
         public List<Obj> part() {
             return START_INST_TID.equals(this.seed().tid().basePath()) ? TransportRewriteHarness.seedOf(this.seed()) : List.of();
@@ -157,14 +159,14 @@ public final class DistributedSweep {
     public static Layout layout(final Code emitted) {
         final List<Code> slaves = Reduction.slaves(emitted);
         final List<fURI> routes = Reduction.routes(emitted);
-        final List<String> splits = Reduction.splits(emitted);
+        final List<Long> weights = Reduction.weights(emitted);
         // a lane is one slave AND its route: a layout where the emitter disagrees with itself must not be read as a
         // shorter, quietly-consistent one
-        if (slaves.size() != routes.size() || slaves.size() != splits.size())
+        if (slaves.size() != routes.size() || slaves.size() != weights.size())
             throw MTronException.of("a lane is one slave and one route: %s slaves, %s routes in %s", slaves.size(), routes.size(), emitted);
         return new Layout(
                 IntStream.range(0, slaves.size())
-                        .mapToObj(i -> new Lane(routes.get(i), splits.get(i), slaves.get(i)))
+                        .mapToObj(i -> new Lane(routes.get(i), weights.get(i), slaves.get(i)))
                         .toList(),
                 routes,
                 emitted);

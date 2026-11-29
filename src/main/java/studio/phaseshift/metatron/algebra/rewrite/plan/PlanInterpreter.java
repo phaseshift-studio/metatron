@@ -38,7 +38,8 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MCode.code;
  *
  * <p>The distribution (Thm 19, {@code (a+b)·c = (a·c+b·c)·c}): guard on the dialed peers, walk the chain cut by
  * cut — {@code [seed, {+}[{*}home, {*}floatable, blocked cut], {*}tail]} — and at each cut emit the
- * {@code <home>.branch?dom=T{*}&split=part(<place> => <run>.<fold>, …).<combiner>} layout the processor runs. Each
+ * {@code <home>.partition?dom=T{*}(hash(<places>) => {<place> => <run>.<fold>, …}).<combiner>} layout the processor
+ * runs (a literal seed's {@code branch?<={0}(cut(<place>, start(<part>).<run>.<fold>), …)}, dealt when planned). Each
  * combiner brings the computation home, where the next run ships again; the tail after the last cut stays home.
  *
  * @author Marko A. Rodriguez (http://markorodriguez.com)

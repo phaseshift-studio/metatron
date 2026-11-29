@@ -31,41 +31,46 @@ import java.util.stream.Stream;
 
 import static studio.phaseshift.metatron.Tokens.*;
 import static studio.phaseshift.metatron.isa.m.mInstSet.BRANCH_INST_TID;
+import static studio.phaseshift.metatron.isa.m.mInstSet.HASH_INST_TID;
+import static studio.phaseshift.metatron.isa.m.mInstSet.PARTITION_INST_TID;
 import static studio.phaseshift.metatron.isa.m.mInstSet.REPEAT_INST_TID;
-import static studio.phaseshift.metatron.isa.m.mach.machInstSet.CUT_INST_TID;
 import static studio.phaseshift.metatron.isa.m.mach.type.compiler.Rewriter.Helper.carriers;
 import static studio.phaseshift.metatron.isa.m.type.impl.MCode.code;
 import static studio.phaseshift.metatron.isa.m.type.impl.MInst.instB;
 import static studio.phaseshift.metatron.isa.m.type.impl.MInt.jnt;
 import static studio.phaseshift.metatron.isa.m.type.impl.MLst.lst;
+import static studio.phaseshift.metatron.isa.m.type.impl.MObjs.objs;
 import static studio.phaseshift.metatron.isa.m.type.impl.MRec.rec;
+import static studio.phaseshift.metatron.isa.m.type.impl.MRel.rel;
 import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 
 /**
  * law_bsp, THE SUPERSTEP RULE (Marko, 2026-11-22): a whole-frontier repeat whose code distributes over the stream sum
  * deals its frontier over the dialed peers every pass.
  * <pre>
- *   x.repeat?&lt;=A{*}(code=&gt;f, …)  |-&gt;  x.repeat?&lt;=A{*}(code=&gt;branch?&lt;=A{*}&amp;split=part(&lt;//p&gt; =&gt; f?hop=h-1, …), …)
+ *   x.repeat?&lt;=A{*}(code=&gt;f, …)  |-&gt;  x.repeat?&lt;=A{*}(code=&gt;partition?&lt;=A{*}(hash([&lt;//p&gt;, …]) =&gt; {&lt;//p?hop=h-1&gt; =&gt; f, …}), …)
  * </pre>
- * where h is the superstep's height, one when unstated, so a lane is {@code f?hop=0} unless a tree is asked for.
- * The loop stays home. Each pass gathers the frontier (the repeat's own barrier), and the branch deals it by its own
- * rule ({@code BranchInst#deal}: member j to lane j mod W, a bulked member whole), runs f where each lane points, and
- * merges the lanes' answers before the next pass begins: lock-step BSP. Its own rule beside law_shard, not a cut in
- * law_shard's plan (Marko): fold it into the plan when the frontier should stay on the peers between passes.
+ * where h is the superstep's height, one when unstated, so a lane's place states {@code ?hop=0} unless a tree is asked
+ * for. The loop stays home. Each pass gathers the frontier (the repeat's own barrier), and the partition deals it by
+ * hash, the placement function (Marko, 2026-11-28: a deal is partition with p = hash(places)), each member to the peer
+ * it hashes to, a bulked member whole, runs f where each lane points, and merges the lanes' answers before the next
+ * pass begins: lock-step BSP. Its own rule beside law_shard, not a cut in law_shard's plan (Marko): fold it into the
+ * plan when the frontier should stay on the peers between passes.
  * <p>
  * WHAT IS DEALT: f must be pure and floatable instruction by instruction (law_shard's floatable run: a mapper, filter
  * or flatmapper, declared pure), each typed at the carrier flowing into it. Such an f distributes over the stream sum,
  * so dealing the frontier changes nothing but where f runs. A fold or a gather in f ({@code sum()}) would answer a
  * partial per lane, and an effect must not move, so either keeps the repeat as written. So does a per-monad repeat
- * (nothing to deal), a superstep whose budget is the point ({@code ?hop=0}), and a code a keyed branch already deals.
+ * (nothing to deal), a superstep whose budget is the point ({@code ?hop=0}), and a code a branch or a partition already
+ * lays out.
  * <p>
  * WHERE: the DIALED peers that serve {@code eval}, never the roster. A frontier goes only where a connection already
  * stands (the roster counts every interface of a machine as a place).
  * <p>
  * HOW DEEP, A TREE OF SUPERSTEPS (Marko, 2026-11-22: tree BSP unites two patterns, E and N): the superstep's budget
  * is read as law_shard reads a run's, the earliest {@code ?hop} on the repeat or its code, else one level. Its arity
- * caps the lanes, and each lane states the budget one level down on its head ({@code f?hop=0} at a leaf), where the
- * peer reads it: handed {@code start(part).f?hop=h}, a peer whose budget is left plans its part over its own dialed
+ * caps the lanes, and each lane states the budget one level down on its place ({@code <//p?hop=0>} at a leaf), which
+ * its cut hands the program it ships: handed {@code start(part).f?hop=h}, a peer whose budget is left plans its part over its own dialed
  * peers (law_shard's cutless run), and so on down. Every pass then partitions the frontier recursively down the tree
  * and merges it back up, and the root's merge is still the one barrier per pass: f distributes over the stream sum at
  * every level, so the tree answers what the flat deal answers.
@@ -134,19 +139,22 @@ public final class Bsp {
             return null;
         final Obj budget = 1 == hop.height() ? jnt(0) : Hop.of(hop.height() - 1, hop.arity()).toObj();
         final long arity = null == hop.arity().max() ? Long.MAX_VALUE : hop.arity().max();
-        // A LANE IS A MOVE (Law.nomadic, stage 2), emitted as the cut it compiles to, its budget on the cut's target
+        // A LANE IS A HOSTED KEY, which the partition compiles to the cut its move would (Law.nomadic, stage 2), its
+        // budget on the cut's target; each peer weighs one in the hash that deals the frontier
+        final List<fURI> places = peers.subList(0, (int) Math.min(peers.size(), arity));
         final List<Obj> lanes = new ArrayList<>();
-        for (final fURI peer : peers.subList(0, (int) Math.min(peers.size(), arity))) {
+        for (final fURI peer : places) {
             final List<Inst> lane = new ArrayList<>(f.stream().map(Shard::raw).toList());
             Shard.stampHop(lane, null);
-            lanes.add(instB(CUT_INST_TID, lst(uri(peer.q(HOP, budget)), code(lane).tryToInst())));
+            lanes.add(rel(uri(peer.q(HOP, budget)), code(lane).tryToInst()));
         }
-        final Inst branch = instB(BRANCH_INST_TID.dom(InstSet.A.maybeSome()).q(SPLIT, PART), lst(lanes));
+        final Inst partition = instB(PARTITION_INST_TID.dom(InstSet.A.maybeSome()),
+                rec(instB(HASH_INST_TID, lst(lst(places.stream().map(place -> (Obj) uri(place)).toList()))), objs(lanes)));
         final Map<Obj, Obj> args = new LinkedHashMap<>(repeat.args().asRec().jvm());
         final Obj key = args.keySet().stream().filter(k -> k.isUri() && f(CODE).equals(k.uriValue())).findFirst().orElse(null);
         if (null == key)
             return null;
-        args.put(key, code(List.of(branch)));
+        args.put(key, code(List.of(partition)));
         return instB(repeat.tid().removeQ(ARGS), rec(args));
     }
 
@@ -156,8 +164,9 @@ public final class Bsp {
     private static boolean floats(final List<Inst> f, final Type carrier) {
         Type at = carrier;
         for (final Inst inst : f) {
-            // a branch, or anything that gathers as written (a nested repeat?<=A{*}, whose declared form reads as a step)
-            if (BRANCH_INST_TID.equals(inst.tid().basePath()) || inst.isGather())
+            // a branch or a partition, or anything that gathers as written (a nested repeat?<=A{*}, whose declared form
+            // reads as a step)
+            if (BRANCH_INST_TID.equals(inst.tid().basePath()) || PARTITION_INST_TID.equals(inst.tid().basePath()) || inst.isGather())
                 return false;
             final Inst typed = Law.Helper.keyed(inst, at);
             if (!FLOATS.matches(typed))

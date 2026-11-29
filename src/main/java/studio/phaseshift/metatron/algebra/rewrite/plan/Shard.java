@@ -30,7 +30,6 @@ import studio.phaseshift.metatron.isa.m.mach.type.Network;
 import studio.phaseshift.metatron.isa.m.type.*;
 import studio.phaseshift.metatron.isa.m.type.impl.BranchInst;
 import studio.phaseshift.metatron.isa.m.type.impl.MCode;
-import studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer;
 import studio.phaseshift.metatron.util.MTronException;
 
 import java.util.*;
@@ -55,7 +54,8 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 /**
  * Shard — the distribution rule's emitter, the one body behind {@code law_shard}. It lowers a plan onto a chain over one
  * immutable {@link Env} snapshot: guard on the dialed peers, match the chain shape, locate the multiplicity to factor,
- * emit the keyed {@code branch} layout, and leave everything else where it stood.
+ * emit the layout — a {@code branch} whose lanes hold the seed or its parts, or the {@code partition} a computed bag is
+ * dealt by, {@code hash()} its partition function — and leave everything else where it stood.
  *
  * <p><b>Every cut plans the run before it.</b> A chain may fold more than once: {@code a.r.b.s} has two cuts, {@code r}
  * and {@code s}, and each plans the floatable run before it without reaching back past the cut before. A run ships
@@ -219,7 +219,7 @@ public final class Shard {
         // place set stated at the head governs the whole chain, and a ?hop=0 on a later fold keeps its run home and
         // every run after it that states none, never a run before it.
         // A run that declines stays as written. PAST THE LAST CUT (W) the rest is floatable runs and the home stretches
-        // between them: each run ships on a branch of its own, dealing the bag the stretch before it hands on, so an
+        // between them: each run ships on a partition of its own, dealing the bag the stretch before it hands on, so an
         // effect brings the members home and the run after it goes out again; once nothing floats, the tail stays home.
         final InstPattern recombines = InstPattern.law(Law.blocked).combinedBy(chain.laws());
         final InstPattern floats = InstPattern.law(Law.floatable);
@@ -261,11 +261,11 @@ public final class Shard {
     }
 
     /**
-     * ONE CUT'S RUN, EMITTED: the instructions that replace {@code [from, end)} — the run's home prefix, the keyed branch
-     * the run ships through, and the combiner that brings it home — or null when the run declines and stays as written.
+     * ONE CUT'S RUN, EMITTED: the instructions that replace {@code [from, end)} — the run's home prefix, the layout the
+     * run ships through, and the combiner that brings it home — or null when the run declines and stays as written.
      * A {@code cut} of -1 is a stretch past the last cut, {@code [from, end)}: the home instructions before one floatable
      * run, and the run itself, which ends at {@code end}. It ships as the cutless run partition (an index set at the
-     * head) or dealt over places (W), with nothing to recombine but the branch's own merge. When the cut {@code absorbs}
+     * head) or dealt over places (W), with nothing to recombine but the layout's own merge. When the cut {@code absorbs}
      * the select right after it (a prefix kept after a causal combiner, K), every lane ends in that select too, and the
      * master's combiner is followed by it, as the stretch {@code [from, end)} already holds it.
      */
@@ -314,14 +314,14 @@ public final class Shard {
         final List<Inst> combiner = null != lifted ? pointed(lifted.home(), insts.get(cut))
                 : null == combined ? List.of()
                 : typed.get(cut) == combined ? List.of(insts.get(cut)) : pointed(combined.insts(), insts.get(cut));
-        // THE SEED: a literal at the head is dealt by the plan; anything else is the bag the branch takes when it runs.
+        // THE SEED: a literal at the head is dealt by the plan; anything else is the bag the layout takes when it runs.
         // ONE OBJ HAS NOTHING TO DEAL -- a literal of one member, or what a fold answers (a gather whose rng is one, or a declared reducer whose rng is at most one: sup, inf),
         // carried to the run by the instructions that stay home before it: its one multiplicity is a span range in the run.
         final Inst head = insts.getFirst();
         final boolean literal = 0 == from && 1 == runIndex && literal(head);
         // AN ADDRESSED SEED (B, C) IS READ WHERE IT LIVES: each lane reads its owner's part of the address, so the lanes
         // are the owners, and none is dropped or dealt another's part. Its run must start at the read, or the read stays
-        // home, and what it hands on is a bag the branch deals as any other
+        // home, and what it hands on is a bag the partition after it deals as any other
         final boolean addressed = owned && 1 == runIndex;
         if (owned && !addressed && Partition.Kind.OWNER == split.kind())
             return null;
@@ -336,7 +336,7 @@ public final class Shard {
         final RunRange range = one ? runRange(insts, runIndex, 0 > cut ? end : cut) : null;
         // THE SEED AXIS PAST THE LAST CUT (W, embarrassingly parallel): a bag of many members and no fold, so the run is the
         // floatable stretch [runIndex, end), each lane takes its share of the bag (a literal seed dealt by the plan, any
-        // other bag by the branch when it runs), and nothing recombines but the branch's own merge -- (a+b)f = af + bf,
+        // other bag by the partition when it runs), and nothing recombines but the layout's own merge -- (a+b)f = af + bf,
         // right distributivity alone.
         final boolean cutless = 0 > cut && null == range && !one;
         final int runEnd = null != range ? (0 <= cut ? cut : runEnd(insts, typed, floats, range.index()))
@@ -373,9 +373,9 @@ public final class Shard {
         // the unstated arity keeps its spelling; below a height of one the leaf states the bare point, 0.
         final Obj budget = 1 == hop.height() ? jnt(0) : Hop.of(hop.height() - 1, hop.arity()).toObj();
         // THE LANES, in the lane order, the home place's first: a peer is one lane at its authority, and so is home
-        // under the run axis and a copy. Under the seed axis the n shares a peer takes are one lane whose demand is n in
-        // the branch's bias, while home's n shares are n home lanes, each local's one share, so they run concurrently.
-        // Under the run axis a lane is at most one per unroll or copy, its share chosen by WORK for a span
+        // under the run axis and a copy. Under the seed axis the n shares a peer takes are one lane whose weight is n in
+        // the hash that deals the seed, while home's n shares are n home lanes, one share each, so they run
+        // concurrently. Under the run axis a lane is at most one per unroll or copy, its share chosen by WORK for a span
         // (splitByCost) and evenly for a point.
         final Map<fURI, Integer> places = new LinkedHashMap<>();
         if (addressed)
@@ -390,21 +390,40 @@ public final class Shard {
             return null;
         final List<long[]> exponents = !runAxis ? List.of()
                 : range.point() ? splitEvenly(range.count(), lanes) : splitByCost(range.min(), range.max(), lanes);
-        // A LITERAL SEED IS DEALT BY THE BRANCH'S OWN RULE (BranchInst#deal), so a planned part is the part the branch
-        // would have dealt; under the copy kind and the run axis every lane holds the whole seed.
-        final List<List<Obj>> parts = literal && !runAxis
-                ? BranchInst.deal(head.arg(0), keys.stream().mapToLong(key -> copy ? 0L : key.getValue()).toArray())
-                : List.of();
-        // emit [prefix·]branch(cut(<place>, [start(part)·]run·fold), …)·combiner — BRANCH IS THE ONE DISTRIBUTED
-        // PRIMITIVE: each lane runs the floatable run (its share of a span range projected onto it) and a local partial
-        // reduce where its cut carries it, so one partial per lane travels home, where the master recombines them
-        // through the combiner. A LANE IS A MOVE (Law.nomadic, stage 2), emitted as the cut it compiles to, so a
-        // profiled lane's profile() stays the place's: a remote lane's budget rides on its cut's target, and a home lane
-        // gets no move, its budget on its head. A LANE'S SHARE IS THE BRANCH'S BIAS, never a point on its cut, which
-        // would be copies of its answer (Marko, 2026-11-24: "cut{2}() will duplicate data")
+        // THE DEAL IS THE PLACEMENT FUNCTION'S (Marko, 2026-11-28: a deal is partition with p = hash(places), a bias is
+        // hash's weights): under the seed axis each member goes to the lane of the place hash() answers for it, among
+        // the lanes' places, each weighed by its shares: a peer by its authority, and home lane i by the label local/i,
+        // a key a partition runs here. A literal seed is dealt when it is planned, each lane seeded with its part, and a
+        // place dealt no member opens no lane; any other bag is dealt by the partition its run ships through, when it
+        // runs. A copy and the run axis hand every lane the whole seed, and an owner reads its own part: neither deals
+        final boolean deals = !runAxis && !copy && !addressed;
+        final List<fURI> placed = new ArrayList<>(keys.size());
+        for (final Map.Entry<fURI, Integer> key : keys)
+            placed.add(!BranchInst.home(key.getKey()) ? key.getKey()
+                    : fURI.Singleton.f(LOCAL).extend(String.valueOf(placed.stream().filter(place -> !place.hasHost()).count())));
+        final Inst hash = instB(HASH_INST_TID, lst(lst(IntStream.range(0, keys.size())
+                .mapToObj(r -> (Obj) uri(placed.get(r)).c(cInt.of(keys.get(r).getValue()))).toList())));
+        final List<List<Obj>> parts = IntStream.range(0, deals && literal ? keys.size() : 0).mapToObj(r -> (List<Obj>) new ArrayList<Obj>()).toList();
+        if (deals && literal)
+            head.arg(0).stream().forEach(member -> {
+                final fURI at = hash.apply(member).uriValue().one().qLess();
+                parts.get(IntStream.range(0, placed.size()).filter(r -> placed.get(r).one().qLess().equals(at)).findFirst().orElseThrow()).add(member);
+            });
+        final List<Integer> kept = IntStream.range(0, lanes).filter(r -> parts.isEmpty() || !parts.get(r).isEmpty()).boxed().toList();
+        // a deal that left every member at one home lane is the code that already stands here
+        if (1 == kept.size() && !parts.isEmpty() && BranchInst.home(keys.get(kept.getFirst()).getKey()))
+            return null;
+        // emit [prefix·]branch(cut(<place>, [start(part)·]run·fold), …)·combiner, or for a bag the run deals,
+        // [prefix·]partition(hash(<places>) => {<place> => run·fold, …})·combiner — each lane runs the floatable run (its
+        // share of a span range projected onto it) and a local partial reduce where its cut carries it, so one partial
+        // per lane travels home, where the master recombines them through the combiner. A LANE IS A MOVE (Law.nomadic,
+        // stage 2), emitted as the cut it compiles to, or as the hosted key a partition compiles to one, so a profiled
+        // lane's profile() stays the place's: a remote lane's budget rides on its cut's target, and a home lane gets no
+        // move, its budget on its head. A LANE'S SHARE IS NEVER A POINT on its cut, which would be copies of its answer
+        // (Marko, 2026-11-24: "cut{2}() will duplicate data")
         final int stop = 0 > cut ? runEnd : cut;
         final List<Obj> routes = new ArrayList<>();
-        for (int r = 0; r < lanes; r++) {
+        for (final int r : kept) {
             final List<Inst> lane = new ArrayList<>();
             if (literal)
                 lane.add(instB(START_INST_TID, lst(runAxis || copy ? head.arg(0) : objs(parts.get(r)))));
@@ -430,12 +449,14 @@ public final class Shard {
             final fURI place = keys.get(r).getKey();
             final boolean home = BranchInst.home(place);
             stampHop(lane, home ? budget : null);
-            routes.add(home ? code(lane).tryToInst() : instB(CUT_INST_TID, lst(uri(place.q(HOP, budget)), code(lane).tryToInst())));
+            final Obj program = code(lane).tryToInst();
+            routes.add(deals && !literal ? rel(uri(home ? placed.get(r) : place.q(HOP, budget)), program)
+                    : home ? program : instB(CUT_INST_TID, lst(uri(place.q(HOP, budget)), program)));
         }
-        // lanes seeded with a literal take nothing, so the branch is the initial form; otherwise the branch takes the bag
-        // whole (a {*} dom over the carrier flowing into the run) and deals it by its keys -- or, under the run axis,
-        // copies it to every lane, whose shares of the exponent are disjoint.
-        // THE BRANCH STATES ITS TYPES IN GENERICS, NEVER #{*} (Marko, 2026-11-20), so compilation carries real types
+        // lanes seeded with a literal take nothing, so the branch is the initial form; otherwise the layout takes the bag
+        // whole (a {*} dom over the carrier flowing into the run): a partition deals it by hash, and a branch copies it
+        // to every lane, as under the run axis, whose shares of the exponent are disjoint.
+        // THE LAYOUT STATES ITS TYPES IN GENERICS, NEVER #{*} (Marko, 2026-11-20), so compilation carries real types
         // past it. Its dom is the carrier flowing into the run, or A{*} when the probe could not type it (#). Its rng
         // is what each lane's last instruction answers, once per lane: the branch's own B{*} is bound by nothing and
         // resolves to #{*}, which the combiner after it cannot bind (kmerge's lst[{*}A{*}]{*} fell back to # => #, a
@@ -452,22 +473,15 @@ public final class Shard {
         // a lst select declares no element type, and its own contract would state a bare lst the combiner cannot bind
         final Inst answers = profiling ? null : chain.contracts().get(0 <= cut ? cut : runEnd - 1);
         final fURI lane = null == answers || !answers.tid().hasRng() ? null : answers.rng().typeId();
-        // THE BIAS ON THE BRANCH (Marko, 2026-11-24: "?split= is bias and stays on branch"): a peer's n shares are its
-        // demand in the place set the branch splits by, {n}<authority> (the spelled authority, which names that one
-        // service, as ?place reads it, where an address would name every transport of its host), read per lane
-        // (BranchInst#share), and each home lane is local's one share. Shares of one apiece are an even part. The set is
-        // written as a value is; an authority the writer brackets (a dotted host) leaves the branch's text unparseable
-        // as source, as a query cannot hold a bracketed uri, though the branch reads it
-        final fURI branch = literal && runAxis || addressed ? BRANCH_INST_TID.dom(dom)
-                : BRANCH_INST_TID.dom(dom).q(SPLIT, runAxis || copy ? COPY
-                : keys.stream().allMatch(key -> 1 == key.getValue()) ? PART
-                : ObjmtronSerializer.single().write(lst(places.entrySet().stream()
-                .map(place -> BranchInst.home(place.getKey()) ? (Obj) uri(LOCAL) : uri(place.getKey().origin()).c(cInt.of(place.getValue())))
-                .toList())));
+        // THE LAYOUT STATES NO QUERY (Marko, 2026-11-28: a branch is the + of its members and takes none): a peer's n
+        // shares are its weight in the hash a partition deals by, {n}<authority> (the spelled authority, which names that
+        // one service, where an address would name every transport of its host), and each home lane one
+        final fURI layout = (deals && !literal ? PARTITION_INST_TID : BRANCH_INST_TID).dom(dom);
         final List<Inst> master = new ArrayList<>();
         if (!literal && !addressed)
             master.addAll(insts.subList(from, runIndex));
-        master.add(instB(null == lane || fURI.Singleton.ALL.basePath().equals(lane.basePath()) ? branch : branch.rng(lane.maybeSome()), lst(routes)));
+        master.add(instB(null == lane || fURI.Singleton.ALL.basePath().equals(lane.basePath()) ? layout : layout.rng(lane.maybeSome()),
+                deals && !literal ? rec(hash, objs(routes)) : lst(routes)));
         if (profiling) {
             // THE MASTER'S RUN IS TIMED AROUND ITS BRANCH, whichever axis the run factored (a seed's members, a span's
             // unrolls, a point's copies): the lanes answer reports, not partials, so no combiner runs, and a bare
@@ -565,7 +579,7 @@ public final class Shard {
      * most one obj for the one it takes — its contract maps one to one or to none ({@code print(_)}, a filter), and its
      * own coefficient states no copies and no unrolls — until a fold, which answers one, or the seed, a literal of one
      * member. So any number of home instructions may stand between a fold and the run after it. Anything else (a scatter,
-     * a point or span range, an instruction no contract types) leaves a bag of unknown size, which the branch deals.
+     * a point or span range, an instruction no contract types) leaves a bag of unknown size, which a partition deals.
      */
     private static boolean one(final Chain chain, final int runIndex) {
         for (int i = runIndex - 1; 0 <= i; i--) {
@@ -812,11 +826,12 @@ public final class Shard {
 
     /**
      * THE PARTITION AXIS of a run, resolved in chain order exactly as the hop axis is: a {@code ?split} on any of its
-     * instructions — a branch's own split belongs to its keys, not to this fold — else the axis it {@code inherits}.
+     * instructions, else the axis it {@code inherits}. It is the plan's own axis: a branch states no {@code ?split}
+     * (BranchInst#lanes refuses one), so a chain holding one is refused before it is planned.
      */
     private static Partition split(final List<Inst> insts, final Partition inherited) {
         for (final Inst inst : insts)
-            if (inst.tid().hasQ(SPLIT) && !BRANCH_INST_TID.equals(inst.tid().basePath()))
+            if (inst.tid().hasQ(SPLIT))
                 return split(inst.tid(), SPLIT);
         return inherited;
     }

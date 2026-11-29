@@ -139,16 +139,18 @@ public final class Topology {
             cInt firsts = cInt.ZERO();
             cInt lasts = cInt.ZERO();
             cInt first = null;
+            // a partition deals what flows into it, and a branch hands each lane all of it
+            final boolean deals = PARTITION_INST_TID.equals(insts.get(i).tid().basePath());
             for (final BranchInst.Lane lane : BranchInst.lanes(insts.get(i))) {
                 final List<Inst> program = lane.program();
                 final boolean seeded = lane.seeded();
                 final List<Inst> laneContracts = Rewriter.Helper.contracts(code(program));
-                // a seeded lane's share is its start; a lane dealt a computed bag is dealt it when the branch runs, so
-                // each member reaches it at most once ({n} times {?}), and a copy (a lane of weight zero) takes the bag
+                // a seeded lane's share is its start; a lane a partition deals a computed bag is dealt it when the
+                // partition runs, so each member reaches it at most once ({n} times {?}), and a branch's lane takes the bag
                 cInt s = seeded ? null
                         : null == c ? cInt.MAYBESOME()
-                        : 0 == lane.weight() ? c
-                        : c.mult(c.maybe());
+                        : deals ? c.mult(c.maybe())
+                        : c;
                 final List<cInt> stages = new ArrayList<>();
                 if (!seeded)
                     stages.add(s);
@@ -191,7 +193,7 @@ public final class Topology {
      * explained here. Only a leaf in the form the planner stamps it is left alone (Shard#stampHop: a point on its cut's
      * target or its head, and no other budget), since every run of it inherits that point. The planner reads any other lane's budgets
      * run by run (Shard#apply), at cuts only that machine types, so any other lane is asked, and its machine answers
-     * what it plans. Only a lane that starts from its own part is asked (the caller's test): one dealt a bag the branch
+     * what it plans. Only a lane that starts from its own part is asked (the caller's test): one handed a bag the layout
      * computes is planned only when the bag arrives, and explain runs nothing. A refusal is kept as its message: a
      * peer's, a path that names no machine, and a head budget that cannot be read, this machine's own diagnosis (the
      * planner there declines it, the rewriter keeps the code as written, and the lane runs unplanned).

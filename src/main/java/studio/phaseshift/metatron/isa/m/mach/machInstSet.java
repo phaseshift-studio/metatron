@@ -1045,8 +1045,8 @@ public class machInstSet extends AbstractInstSet {
                                         there rather than failing. Followed by more of the chain, a move compiles to the
                                         cut that runs it there, which keeps the move's ?timeout=n and its target's ?hop
                                         budget. Heading a branch member, a move to a written place other than ~ or . is
-                                        a lane, and its point is copies of what the lane answers (its share of a dealt
-                                        lhs is the bias its branch's ?split states).""")
+                                        a lane, handed the whole lhs, and its point is copies of what the lane answers,
+                                        never a share of the lhs.""")
                                 .example("move(<..>)          [-- up: the parent machine, without closing this one --]")
                                 .example("move()              [-- the same instruction --]")
                                 .example("move(<../b>)        [-- across, to the sibling b --]")
@@ -1566,47 +1566,23 @@ public class machInstSet extends AbstractInstSet {
          * {@code <p> => program} is the lane {@code cut(<p>, program)}, whole at p (its own explain() or profile() run
          * there), the key's {@code ?timeout} the cut's and its {@code ?hop} the target's, and a home key ({@code <~>},
          * {@code <.>}) is its program, in a cut that stays when it states a timeout or when the program's head names
-         * another place, which would otherwise read as a lane there ({@link BranchInst#lanes}). The
-         * keys' splits become the branch's: all copy (or none) is the whole lhs to every lane; all part is an even part
-         * or, where the shares differ, the BIAS naming each lane's place, {@code {w}local} or its authority.
-         * Mixed copy and part keys are refused (Marko: "default"), where the branch runs ({@link BranchInst#lanes}); such a
-         * branch stays keyed here. A branch the bias cannot state stays keyed, its keys' shares read where it runs: a key that is a
-         * designator itself ({@code peer}, {@code #}), which names its places only then; a share no designator names (a
-         * machine path's, other than one); and two shares at one place, as a place's lanes take its demand apiece.
+         * another place, which would otherwise read as a lane there ({@link BranchInst#lanes}). Every lane is handed the
+         * whole lhs, keyed or not. A branch its lanes refuse (a {@code ?split}, retired: a deal is a partition's) stays
+         * keyed here and is refused where it runs ({@link BranchInst#lanes}), and so does a key that is a designator
+         * itself ({@code peer}, {@code #}), which names its places only then.
          */
         private static Inst desugared(final Inst branch) {
             if (BranchInst.designated(branch))
                 return branch;
-            // a branch its lanes refuse (mixed copy and part keys) stays keyed: it refuses where it runs, and only there,
-            // where a throw here would leave the whole chain as written, every later move uncut
+            // a branch its lanes refuse (a ?split) stays keyed: it refuses where it runs, and only there, where a throw
+            // here would leave the whole chain as written, every later move uncut
             final List<BranchInst.Lane> lanes;
             try {
                 lanes = BranchInst.lanes(branch);
             } catch (final MTronException e) {
                 return branch;
             }
-            final boolean part = lanes.stream().anyMatch(lane -> 0 < lane.weight());
-            // the designator naming each lane's place in the bias, and the share it states: a lane of one share needs no
-            // naming (an unnamed lane takes one), so a machine path, which no designator names, may only take one
-            final Map<fURI, Long> bias = new LinkedHashMap<>();
-            for (final BranchInst.Lane lane : lanes) {
-                final fURI place = lane.home() ? null : Machine.Helper.align(Machine.current(), lane.place().qLess());
-                if (null != place && !place.hasHost()) {
-                    if (part && 1L != lane.weight())
-                        return branch;
-                    continue;
-                }
-                final Long before = bias.put(null == place ? f(LOCAL) : place.origin(), lane.weight());
-                if (null != before && before != lane.weight())
-                    return branch;
-            }
-            final fURI tid = branch.tid().removeQ(TIMEOUT).removeQ(SPLIT);
-            return instB(!part ? tid
-                            : bias.values().stream().allMatch(share -> 1L == share) ? tid.q(SPLIT, PART)
-                            : tid.q(SPLIT, ObjmtronSerializer.single().write(lst(bias.entrySet().stream()
-                            .filter(share -> 1L != share.getValue())
-                            .map(share -> (Obj) uri(share.getKey()).c(cInt.of(share.getValue()))).toList()))),
-                    lst(lanes.stream().map(BranchInst.Lane::member).toList()));
+            return instB(branch.tid().removeQ(TIMEOUT), lst(lanes.stream().map(BranchInst.Lane::member).toList()));
         }
 
         /**

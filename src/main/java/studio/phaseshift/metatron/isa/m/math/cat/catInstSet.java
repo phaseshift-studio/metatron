@@ -37,6 +37,7 @@ import static studio.phaseshift.metatron.furi.fURI.Singleton.ALL;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
 import static studio.phaseshift.metatron.furi.q.QCollection.docWrap;
 import static studio.phaseshift.metatron.isa.m.mInstSet.AS_INST_TID;
+import static studio.phaseshift.metatron.isa.m.mInstSet.HASH_INST_TID;
 import static studio.phaseshift.metatron.isa.m.mach.machInstSet.MACH_PLAN_TYPE;
 import static studio.phaseshift.metatron.isa.m.math.mathInstSet.MATH_ISA_TID;
 import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
@@ -183,15 +184,16 @@ public class catInstSet extends AbstractInstSet {
     }
 
     /**
-     * The realized placement of an emitted layout — the {@code branch}'s lanes ({@link BranchInst#lanes}), lifted to
-     * their place DESIGNATORS and WEIGHTED, keyed by the shard's AT span:
+     * The realized placement of an emitted layout — the {@code branch}'s or the {@code partition}'s lanes
+     * ({@link BranchInst#lanes}), lifted to their place DESIGNATORS and WEIGHTED, keyed by the shard's AT span:
      * {@code [[span=><at]=>[local=>1,//ginger:8555=>2,//booger:8555=>1]]}. {@code noobj} when the emitter shipped nothing
      * (the code has no layout). A designator keeps its port: {@code ws://localhost:1111} and
      * {@code ws://localhost:1112} are two places.
      * <p>
      * THE DEMAND IS THE REALIZED SHARE COUNT, NOT THE DECLARED BAND: a lane's weight is the shares its place took, its
-     * demand in the branch's bias ({@code ?split=[{n}<place>,…]}, {@link BranchInst#share}), one for each home lane —
-     * after the emitter's clamps
+     * weight in the hash a partition deals by ({@code hash([{n}<place>,…])}, Marko 2026-11-28: a bias is hash's
+     * weights), one for each home lane and for each lane of a branch, whose lanes hold the parts the plan dealt them
+     * when it was planned — after the emitter's clamps
      * ({@code k = min(Σ demands, seed)} and the hop arity), not what the plan asked for. A band {@code //ginger{2,5}}
      * that could only fill three shares records {@code //ginger=>3}. The rec is the weighted {@code ?place} spelling,
      * so a realized {@code where} can be read back as a place set directly.
@@ -211,15 +213,23 @@ public class catInstSet extends AbstractInstSet {
         emitted.insts().stream()
                 .filter(BranchInst::isLayout)
                 .findFirst()
-                .ifPresent(branch -> BranchInst.lanes(branch).forEach(lane -> {
-                    // a lane's weight is its share of the place's shares (BranchInst#share: its demand in the branch's
-                    // bias, or a key's {n}part); a lane of weight zero, a copy, is one. A home lane is the LOCAL place; a shipped
-                    // one is the `//host:port` its cut's target names. The port is the place: two services on one host
-                    // are two places, not one place twice
-                    final fURI place = lane.place();
-                    lanes.merge(null == place || !place.hasHost() ? uri(LOCAL) : uri(f().host(place.host()).port(place.port())),
-                            0 < lane.weight() ? lane.weight() : 1L, Long::sum);
-                }));
+                .ifPresent(layout -> {
+                    // a lane's weight is its place's count in the hash a partition deals by (hash's notation: a lst entry
+                    // weighs its count, a sum's term one), and a branch's lane is one. A home lane is the LOCAL place; a
+                    // shipped one is the `//host:port` its cut's target names. The port is the place: two services on one
+                    // host are two places, not one place twice
+                    final Map<fURI, Long> weights = new LinkedHashMap<>();
+                    layout.args().<Obj>elements().filter(Obj::isRel).map(arg -> arg.asRel().first()).filter(Obj::isObjCall)
+                            .flatMap(selector -> selector.asCall().insts().stream())
+                            .filter(step -> HASH_INST_TID.equals(step.tid().basePath()) && step.arg(0).isLst())
+                            .flatMap(step -> step.arg(0).asLst().lstValue().stream())
+                            .forEach(place -> weights.merge(place.uriValue().one().qLess(), place.c().min(), Long::sum));
+                    BranchInst.lanes(layout).forEach(lane -> {
+                        final fURI place = lane.place();
+                        lanes.merge(null == place || !place.hasHost() ? uri(LOCAL) : uri(f().host(place.host()).port(place.port())),
+                                null == place ? 1L : weights.getOrDefault(place.qLess(), 1L), Long::sum);
+                    });
+                });
         if (lanes.isEmpty())
             return noobj();
         final Map<Obj, Obj> demands = new LinkedHashMap<>();

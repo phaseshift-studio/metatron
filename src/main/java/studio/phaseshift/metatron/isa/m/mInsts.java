@@ -1602,7 +1602,8 @@ public final class mInsts {
                         .args(rec(T(URI_TID.b(cInt.MAYBESOME())), T(B.b(cInt.MAYBESOME()).some())))
                         .argDocs(Map.of(T(URI_TID.b(cInt.MAYBESOME())), "the individual branches key'd by evaluation location"))
                         .desc("""
-                                a branching function: the lhs applied to each argument.
+                                a branching function: the lhs applied to each argument, the + of its members, every
+                                member handed the whole lhs.
                                 the dom coefficient is the SHIPMENT GRAIN: `{?}` (the default) feeds one obj per call;
                                 `{n}` pages it (a buffer of at most n per call); `{*}` gathers the whole lhs once and
                                 passes it to every member — the barrier a DISTRIBUTION REWRITE states on the branch it
@@ -1618,16 +1619,13 @@ public final class mInsts {
                                 there, so a client that reads and writes but runs no program serves it. every lane runs on
                                 its own virtual::T, so the lanes run concurrently. a member with no move is a home lane.
                                 a keyed call is sugar for its lanes, and compiles to them: `place => program` is the lane
-                                cut(<place>, program), whole at its place, <~> or <.> a home lane, a key's ?timeout its
-                                cut's, and the keys' splits the branch's (mixed copy and part keys are refused). a
-                                designator key, <peer> or <#>, is a lane at each place it names when the branch runs, as
-                                ?place resolves it: no place, no lane.
-                                branch?split=part deals the lhs evenly over the lanes. branch?split=[{2}//a,//b] deals
-                                it by the bias that place set states: each lane, per lane, the demand of the designator
-                                naming its place (local a home lane, peer any host, # any lane), one share where none
-                                does. a key's ?split={w}part is its share, and an unmarked key (or ?split=copy) gets the
-                                whole lhs. without a split every lane gets the whole lhs. a lane's point is copies of
-                                what it answers, never a share. ?timeout=n is a cut's: move?timeout=n(<place>) waits n seconds for its
+                                cut(<place>, program), whole at its place, <~> or <.> a home lane, and a key's ?timeout its
+                                cut's. a designator key, <peer> or <#>, is a lane at each place it names when the branch
+                                runs, as ?place resolves it: no place, no lane.
+                                a branch deals nothing: every lane gets the whole lhs, and a deal is partition's, by the
+                                placement function, partition(hash([{2}<//a>,<//b>]) => {<//a> => program, <//b> =>
+                                program}). a ?split is refused. a lane's point is copies of what it answers, never a
+                                share. ?timeout=n is a cut's: move?timeout=n(<place>) waits n seconds for its
                                 lane, and branch?timeout=n is every lane's that states none (a key's own overrides it).
                                 arguments are blocked, so a call is not computed here.
                                 """)
@@ -1636,7 +1634,7 @@ public final class mInsts {
                         .inst(BranchInst::new)
                         .body((lhs, inst) -> ((BranchInst) inst).route(lhs))
                         // THE BRANCH'S OWN LAW — the additive operation: associative with noobj as its identity
-                        // (monoidic) and pure. NOT commutative: its keys route, its split deals in order, and its
+                        // (monoidic) and pure. NOT commutative: its keys route, its lanes merge in order, and its
                         // lanes may have effects. The lanes' laws never promote the branch's; the commutativity a
                         // shard needs is the CUT's combiner.
                         .law(Law.monoidic, Law.pure)
@@ -1701,7 +1699,7 @@ public final class mInsts {
                                 uri(EMIT).maybe(), "the emit predicate"))
                         .desc("a repetition function: loopback application of the code with escape/exit/emit predicates. "
                                 + "With an unbounded dom (repeat?<=A{*}) it is the BSP form: the barrier hands over the whole frontier "
-                                + "and each pass applies the code to all of it at once (a dealing branch in the code parts it over the "
+                                + "and each pass applies the code to all of it at once (a partition in the code deals it over the "
                                 + "peers), loop() counts passes and is shared by every member, esc/emit/until are judged per member, "
                                 + "and a member that becomes a fail leaves the loop as its answer")
                         .body((lhs, inst) -> {
@@ -2003,8 +2001,8 @@ public final class mInsts {
     /**
      * REPEAT OVER THE WHOLE FRONTIER ({@code repeat?<=A{*}}, Marko 2026-11-22), the BSP form. The swarm's barrier
      * hands repeat everything that reached it, once, as one stream, and each pass applies the code to the whole
-     * frontier at once, so a pass is a superstep: a dealing branch in the code
-     * ({@code branch?<=A{*}&split=part(...)}) parts the frontier over the peers and returns only when every lane
+     * frontier at once, so a pass is a superstep: a partition in the code
+     * ({@code partition?<=A{*}(hash([<//p>,…]) => {<//p> => f, …})}) deals the frontier over the peers and returns only when every lane
      * has, and the next pass starts after it. The barrier fires once and is not re-armed, so the passes loop here
      * rather than back through the processor the way the per-monad form's loopback monads do.
      * <p>
@@ -2019,7 +2017,7 @@ public final class mInsts {
         final UnaryOperator<Obj> lens = p -> p.isCall() ? p.<Call>as().asCode() : p;
         final Obj esc = lens.apply(inst.arg(f(ESC), 0));
         // the code runs over the frontier as a batching branch's member runs over its bag: start(bag).code, so the
-        // start streams the bag and a map meets one obj at a time while a gather (a dealing branch) meets it whole
+        // start streams the bag and a map meets one obj at a time while a gather (a partition) meets it whole
         final Obj codeArg = inst.arg(f(CODE), 1);
         final List<Inst> code = codeArg.isCall() ? codeArg.asCall().insts()
                 : List.of((Inst) map_(codeArg).tryToInst());

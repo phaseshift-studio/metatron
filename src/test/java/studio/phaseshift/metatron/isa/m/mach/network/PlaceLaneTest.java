@@ -26,6 +26,7 @@ import org.junit.jupiter.params.provider.CsvSource;
 import studio.phaseshift.metatron.AbstractMetatronTest;
 import studio.phaseshift.metatron.algebra.rewrite.plan.Env;
 import studio.phaseshift.metatron.algebra.rewrite.plan.PlanInterpreter;
+import studio.phaseshift.metatron.furi.c.cInt;
 import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 import studio.phaseshift.metatron.isa.m.mach.type.Network;
@@ -52,7 +53,9 @@ import static studio.phaseshift.metatron.isa.m.mInstSet.*;
 import static studio.phaseshift.metatron.isa.m.math.cat.catInstSet.CAT_ISA_TID;
 import static studio.phaseshift.metatron.isa.m.math.mathInstSet.MATH_ISA_TID;
 import static studio.phaseshift.metatron.isa.m.type.impl.MCode.code;
+import static studio.phaseshift.metatron.isa.m.type.impl.MInst.instB;
 import static studio.phaseshift.metatron.isa.m.type.impl.MInt.jnt;
+import static studio.phaseshift.metatron.isa.m.type.impl.MLst.lst;
 import static studio.phaseshift.metatron.isa.m.type.impl.MRec.rec;
 
 /**
@@ -63,7 +66,8 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MRec.rec;
  * <p><b>The oracle is the law, not the layout.</b> Every row that emits also asserts the value, because a place axis
  * is result-preserving (Thm 19): {@code distribute(c) ≡ c}. The lane <em>structure</em> is the other half — a home
  * lane has no move (the lane at distance zero), a peer's lane is the cut its move to the peer compiles to, and a peer
- * with demand n is one lane whose share n the branch's bias states ({@code ?split=[{n}loop://peer:8555,…]}).
+ * with demand n is one lane whose weight is n in the hash that deals the seed ({@code hash([{n}<loop://peer:8555>,…])},
+ * Marko 2026-11-28: a bias is hash's weights), a literal seed dealt so when it is planned.
  *
  * <p><b>Hermetic where it can be.</b> The {@code local} rows resolve against a synthetic {@link Env} — the seam C4
  * opened — because a test VM has no listening authority, so {@code Places.self()} is {@code noobj} unless the env
@@ -136,8 +140,9 @@ public class PlaceLaneTest extends AbstractMetatronTest {
 
     /**
      * THE LANES — {@code ?place=[local,local,local,local]} on a <b>peerless</b> machine: four home shares are four home
-     * lanes of one share each, local's one share apiece in the branch's bias, so the plan deals each two
-     * of the eight members and the four run concurrently, recombined at home through the same combiner. The value is
+     * lanes of one share each, each its own label in the hash that deals the seed (local/0 … local/3), so the four run
+     * concurrently, recombined at home through the same combiner. A hash deals by content, not by position, so the
+     * eight members land 3, 1, 1 and 3 ({1,4,8}, {3}, {7}, {2,5,6}), where the stride dealt two apiece. The value is
      * the local fold's. Each row: the fold % its value.
      */
     @ParameterizedTest
@@ -151,30 +156,31 @@ public class PlaceLaneTest extends AbstractMetatronTest {
         assertEquals(4, layout.lanes().size(), "four home shares are four home lanes: " + emitted);
         assertEquals(List.of(true, true, true, true), layout.lanes().stream().map(DistributedSweep.Lane::local).toList(),
                 "a peerless machine's lanes stay home: " + emitted);
-        assertEquals(List.of("part", "part", "part", "part"), layout.lanes().stream().map(DistributedSweep.Lane::split).toList(),
-                "each home lane takes one share: " + emitted);
-        assertEquals(List.of(2, 2, 2, 2), layout.lanes().stream().map(lane -> lane.part().size()).toList(),
-                "the plan deals each two of the eight: " + emitted);
+        hashed(layout, "[<local/0>,<local/1>,<local/2>,<local/3>]");
+        assertEquals(List.of(3, 1, 1, 3), layout.lanes().stream().map(lane -> lane.part().size()).toList(),
+                "the plan deals the eight by hash: " + emitted);
         checkEquality(LOG, jnt(expected),
                 evaluate(emitted).clone().selfVID(null), true);
     }
 
     /**
      * A COPY ON A PEERLESS MACHINE IS STILL A LAYOUT: its home shares are one lane holding the whole seed, which runs on
-     * a lane's thread as every lane of a split branch does. The value is the local fold's.
+     * a lane's thread as every lane of a planned deal does (a branch that takes nothing, its lanes seeded). The value is
+     * the local fold's.
      */
     @Test
     void testAPeerlessCopyIsStillALayout() {
         final Code emitted = lower(alone(), "start?place=[local,local]({3,1,4,1,5}).sup?split=copy()");
-        assertEquals(List.of("copy"), DistributedSweep.layout(emitted).lanes().stream().map(DistributedSweep.Lane::split).toList(),
-                "one home lane copies the seed: " + emitted);
+        assertEquals(List.of(0L), DistributedSweep.layout(emitted).lanes().stream().map(DistributedSweep.Lane::weight).toList(),
+                "one home lane, a branch's, copies the seed: " + emitted);
         checkEquality(LOG, jnt(5), evaluate(emitted).clone().selfVID(null), true);
     }
 
     /**
      * DUPLICATES SUM — {@code ?place=[//ginger,//ginger,//booger]} over two loop peers: two lanes, ginger's weighted
      * two shares. The brace-free spelling of the same 2:1 weight {@code [{2}//ginger,//booger]} states, so the second
-     * ginger is a share, not a starved duplicate. Each row: the fold % its value.
+     * ginger is a share, not a starved duplicate: ginger weighs two in the hash that deals the seed, and draws
+     * {1,2,3,4} of the six. Each row: the fold % its value.
      */
     @ParameterizedTest
     @CsvSource(value = {
@@ -187,12 +193,13 @@ public class PlaceLaneTest extends AbstractMetatronTest {
                 ObjmtronSerializer.parse("start?place=[//ginger,//ginger,//booger]({1,2,3,4,5,6})." + tail).asCode());
         final DistributedSweep.Layout layout = DistributedSweep.layout(emitted);
         assertEquals(List.of(GINGER, BOOGER), layout.routes(), "one lane per place: " + emitted);
-        assertEquals(List.of("{2}part", "part"), layout.lanes().stream().map(DistributedSweep.Lane::split).toList(),
+        // THE SHARES ARE HASH'S WEIGHTS, each peer named by its authority, never a point on a lane's cut, which would be
+        // copies of its answer, nor a query on the branch, which states none
+        hashed(layout, "[{2}<" + GINGER + ">,<" + BOOGER + ">]");
+        assertEquals(List.of(4, 2), layout.lanes().stream().map(lane -> lane.part().size()).toList(),
                 "ginger takes two shares and booger one: " + emitted);
-        // THE SHARES ARE THE BRANCH'S BIAS, each peer named by its authority, never a point on a lane's cut, which would
-        // be copies of its answer
         final Inst branch = emitted.insts().stream().filter(BranchInst::isLayout).findFirst().orElseThrow();
-        assertEquals("[{2}loop://ginger:8555,loop://booger:8555]", branch.tid().q(SPLIT), "the bias the branch splits by: " + emitted);
+        assertFalse(branch.tid().hasQ(SPLIT), "the branch states no ?split: " + emitted);
         assertEquals(List.of(true, true), branch.args().<Obj>elements().map(lane -> lane.tid().d().isOne()).toList(),
                 "no lane's cut is pointed: " + emitted);
         checkEquality(LOG, jnt(expected),
@@ -200,22 +207,25 @@ public class PlaceLaneTest extends AbstractMetatronTest {
     }
 
     /**
-     * THE BIAS law_shard WRITES IS THE ONE THE BRANCH READS, lane by lane: home's two shares are two home lanes, each
-     * local's one share, beside a peer whose two shares are one lane's demand.
+     * THE WEIGHTS law_shard DEALS BY ARE THE PLACE SET'S, lane by lane: home's two shares are two home lanes, each a
+     * label of one (local/0, local/1), beside a peer whose two shares are its weight of two in the same hash.
      */
     @Test
     void testHomeLanesBesideAWeightedPeer() {
         Network.Helper.connect(Machine.current().network(), GINGER);
         final Code emitted = lower(homeAndPeer(), "start?place=[local,local,//ginger,//ginger]({1,2,3,4,5,6,7,8}).plus(1).sum()");
-        assertEquals(List.of("part", "part", "{2}part"), DistributedSweep.layout(emitted).lanes().stream().map(DistributedSweep.Lane::split).toList(),
-                "each home lane takes local's one share and ginger two: " + emitted);
+        final DistributedSweep.Layout layout = DistributedSweep.layout(emitted);
+        hashed(layout, "[<local/0>,<local/1>,{2}<" + GINGER + ">]");
+        // {1,6,8} and {3} at the home lanes and {2,4,5,7} at ginger: a hash deals by content
+        assertEquals(List.of(3, 1, 4), layout.lanes().stream().map(lane -> lane.part().size()).toList(),
+                "each home lane takes its label's one share and ginger two: " + emitted);
         checkEquality(LOG, jnt(44), evaluate(emitted).clone().selfVID(null), true);
     }
 
     /**
-     * TWO TRANSPORTS OF ONE HOST ARE TWO PLACES IN THE BIAS: law_shard names each peer by its authority, which names that
-     * one service, where an address would name every transport of the host, so the 2:1 a place set states for two ports
-     * of ginger is the 2:1 the branch deals.
+     * TWO TRANSPORTS OF ONE HOST ARE TWO PLACES IN THE HASH: law_shard names each peer by its authority, which names
+     * that one service, where an address would name every transport of the host, so the 2:1 a place set states for two
+     * ports of ginger is the 2:1 the hash weighs.
      */
     @Test
     void testTwoTransportsOfOneHostKeepTheirShares() {
@@ -224,7 +234,10 @@ public class PlaceLaneTest extends AbstractMetatronTest {
         Network.Helper.connect(Machine.current().network(), gingerToo);
         try {
             final Code emitted = lower(homeAndPeer(), "start?place=[{2}loop://ginger:8555,loop://ginger:8556]({1,2,3,4,5,6,7,8}).plus(1).sum()");
-            assertEquals(List.of("{2}part", "part"), DistributedSweep.layout(emitted).lanes().stream().map(DistributedSweep.Lane::split).toList(),
+            final DistributedSweep.Layout layout = DistributedSweep.layout(emitted);
+            hashed(layout, "[{2}<" + GINGER + ">,<" + gingerToo + ">]");
+            // the hash weighs 8555 two and 8556 one, and places {3} at 8556 alone
+            assertEquals(List.of(7, 1), layout.lanes().stream().map(lane -> lane.part().size()).toList(),
                     "8555 takes two shares and 8556 one: " + emitted);
             checkEquality(LOG, jnt(44), evaluate(emitted).clone().selfVID(null), true);
         } finally {
@@ -234,20 +247,23 @@ public class PlaceLaneTest extends AbstractMetatronTest {
 
     /**
      * A LITERAL SEED OPENS NO EMPTY LANE (Marko, 2026-11-20: "don't use all peers if we don't need to"): three dialed
-     * peers and a seed of two members plan two lanes, one member each. Every peer used to take a lane, and the third
-     * was seeded with nothing. Each row: the fold % its value.
+     * peers and a seed of two members take two places, and a place hash deals no member opens no lane. 2 and 3 hash to
+     * the two places apart, two lanes of one member each, and 1 and 2 hash to one of them together, one lane. Every peer
+     * used to take a lane, and the third was seeded with nothing. Each row: the chain % its lanes % its value.
      */
     @ParameterizedTest
     @CsvSource(value = {
-            "plus(1).sum() % 5",
-            "count()       % 2",
+            "start({2,3}).plus(1).sum() % 2 % 7",
+            "start({2,3}).count()       % 2 % 2",
+            "start({1,2}).plus(1).sum() % 1 % 5",
     }, delimiter = '%')
-    void testALiteralSeedOpensNoEmptyLane(final String tail, final int expected) {
+    void testALiteralSeedOpensNoEmptyLane(final String source, final int lanes, final int expected) {
         connectAll();
         final Code emitted = PlanInterpreter.lower(PlanInterpreter.SHARD_PLAN,
-                ObjmtronSerializer.parse("start({1,2})." + tail).asCode());
+                ObjmtronSerializer.parse(source.trim()).asCode());
         final DistributedSweep.Layout layout = DistributedSweep.layout(emitted);
-        assertEquals(2, layout.lanes().size(), "two members, two lanes: " + emitted);
+        assertEquals(lanes, layout.lanes().size(), "a lane per place a member hashes to: " + emitted);
+        assertTrue(layout.lanes().stream().noneMatch(lane -> lane.part().isEmpty()), "and no empty one: " + emitted);
         checkEquality(LOG, jnt(expected),
                 evaluate(emitted).clone().selfVID(null), true);
     }
@@ -342,7 +358,9 @@ public class PlaceLaneTest extends AbstractMetatronTest {
 
     /**
      * EVERY NODE TAKES AT MOST {@code w} CHILDREN — the cap is the axis, not the root's arithmetic: re-planning the
-     * lane the root emitted answers two children again, with the form restated one height further down.
+     * lane the root emitted answers two children again, with the form restated one height further down. The lane is
+     * re-planned as the machine it lands on plans it, over that machine's peers, which never include itself: a hash
+     * re-deals a part over the place set that dealt it to one place, its own.
      */
     @Test
     void testTheArityCapsEveryNodeNotOnlyTheRoot() {
@@ -350,6 +368,7 @@ public class PlaceLaneTest extends AbstractMetatronTest {
         final DistributedSweep.Lane root = DistributedSweep.layout(lower(homeAndPeer(),
                 "start?hop={2}3({1,2,3,4,5,6,7,8}).plus(1).sum()")).lane(0);
         assertEquals("{2}2", root.budget(), "the root states the form one height down: " + root.code());
+        Machine.current().network().drop(root.authority());
         final Code replanned = Machine.current().compiler().rewriter().apply(root.code()).asCode();
         final DistributedSweep.Layout interior = DistributedSweep.layout(replanned);
         assertEquals(2, interior.lanes().size(), "an interior node takes two children too: " + replanned);
@@ -486,16 +505,29 @@ public class PlaceLaneTest extends AbstractMetatronTest {
     /**
      * THE SEED AXIS WINS WHEN THE SEED HAS MEMBERS — the two multiplicities are one funnel, but v1 factors one axis per
      * application: a seed of two members is dealt two ways and each lane runs the whole span, so the value is
-     * {@code 2·(0+…+4)}.
+     * {@code (0+…+4) + (2+…+6)}. The members differ because a hash deals by content: two equal members are one place's
+     * ({0,0} once landed one at each place, by position), and 0 hashes home while 2 hashes to the peer.
      */
     @Test
     void testTheSeedAxisIsFactoredBeforeTheRunAxis() {
         Network.Helper.connect(Machine.current().network(), PEER);
-        final Code emitted = lower(homeAndPeer(), "start?place=[local,peer]({0,0}).{0,4}plus(1).sum()");
+        final Code emitted = lower(homeAndPeer(), "start?place=[local,peer]({0,2}).{0,4}plus(1).sum()");
         final DistributedSweep.Layout layout = DistributedSweep.layout(emitted);
         assertEquals(2, layout.lanes().size(), "the two seed members are two lanes: " + emitted);
         assertEquals(List.of(BRANCH_INST_TID, SUM_INST_TID), layout.ops(), "the fold recombines at home: " + emitted);
-        checkEquality(LOG, jnt(20), evaluate(emitted).clone().selfVID(null), true);
+        checkEquality(LOG, jnt(30), evaluate(emitted).clone().selfVID(null), true);
+    }
+
+    /**
+     * EQUAL MEMBERS ARE ONE PLACE'S: a hash deals by content, so a seed of two equal members lands at one place, and a
+     * deal that leaves every member at the one home lane is the code that already stands here: it declines.
+     */
+    @Test
+    void testEqualMembersHashToOnePlace() {
+        Network.Helper.connect(Machine.current().network(), PEER);
+        final Code original = ObjmtronSerializer.parse("start?place=[local,peer]({0,0}).plus(1).sum()").asCode();
+        final Code emitted = PlanInterpreter.apply(PlanInterpreter.SHARD_PLAN, original, homeAndPeer());
+        assertEquals(original.toString(), emitted.toString(), "both zeros hash home, so nothing ships: " + emitted);
     }
 
     /**
@@ -554,8 +586,8 @@ public class PlaceLaneTest extends AbstractMetatronTest {
     }
 
     /**
-     * THE RUN AFTER A CUT COPIES ITS ONE OBJ TO EVERY LANE — there is no seed to deal, so the branch takes the obj whole
-     * ({@code ?split=copy}) and every lane walks its WORK-weighted share of the span range and folds it through the cut:
+     * THE RUN AFTER A CUT COPIES ITS ONE OBJ TO EVERY LANE — there is no seed to deal, so the branch hands every lane the
+     * obj whole, a branch's own semantics, and every lane walks its WORK-weighted share of the span range and folds it through the cut:
      * over the three loop peers, {@code {0,3}} is {@code {0,1}}, {@code {2,2}} and {@code {3,3}}. No lane holds a part of
      * its own, and each states the leaf's budget on its first instruction.
      */
@@ -565,8 +597,9 @@ public class PlaceLaneTest extends AbstractMetatronTest {
         final Code emitted = lower(homeAndPeer(), "start({1,2,3,4,5}).plus(1).sum().{0,3}plus(1).sum()");
         final DistributedSweep.Layout second = layoutAt(emitted, 1);
         assertEquals(3, second.lanes().size(), "one lane per peer: " + emitted);
-        assertTrue(second.lanes().stream().allMatch(lane -> "copy".equals(lane.split())),
+        assertTrue(second.lanes().stream().allMatch(lane -> 0 == lane.weight()),
                 "the branch copies the one obj to every lane: " + emitted);
+        assertEquals(BRANCH_INST_TID, second.ops().getFirst(), "a plain branch: " + emitted);
         assertTrue(second.lanes().stream().allMatch(lane -> lane.part().isEmpty()),
                 "no lane holds a part of its own: " + emitted);
         assertEquals("0..1|2..2|3..3", spans(second), "the shares of the unroll index: " + emitted);
@@ -598,7 +631,7 @@ public class PlaceLaneTest extends AbstractMetatronTest {
         assertEquals(List.of(ops.trim().split(",")), TransportRewriteHarness.ops(emitted).stream().map(fURI::name).toList(),
                 "the home instructions stay home and the run after them ships: " + emitted);
         final DistributedSweep.Layout run = layoutAt(emitted, branches(emitted).size() - 1);
-        assertTrue(run.lanes().stream().allMatch(lane -> "copy".equals(lane.split())),
+        assertTrue(run.lanes().stream().allMatch(lane -> 0 == lane.weight()),
                 "the branch copies the one obj to every lane: " + emitted);
         assertEquals("0..1|2..2|3..3", spans(run), "the lanes split the span range: " + emitted);
         checkEquality(LOG, jnt(expected), evaluate(emitted).clone().selfVID(null), true);
@@ -607,13 +640,13 @@ public class PlaceLaneTest extends AbstractMetatronTest {
     /**
      * A RUN AFTER PRINT SHIPS — print is effectful, so it stays home, and its range carries the type it takes
      * ({@code A{?} ⇒ A{*}}, as {@code to}'s does), so the run after it is read at that type and ships through its own
-     * branch. That {@code {*}} range promises no one obj, so the branch deals what print hands on rather than copying it
-     * to every lane. Over the three loop peers. Each row: the chain % the master's ops % its value.
+     * layout. That {@code {*}} range promises no one obj, so a partition deals what print hands on by hash rather than a
+     * branch copying it to every lane. Over the three loop peers. Each row: the chain % the master's ops % its value.
      */
     @ParameterizedTest
     @CsvSource(value = {
-            "start({1,2,3,4,5}).plus(1).sum().print(_).{0,3}plus(1).sum()                 % branch,sum,print,branch,sum      % 86",
-            "start({1,2,3,4,5}).plus(1).sum().side(plus(1)).print(_).{0,3}plus(1).prod()  % branch,sum,side,print,branch,prod % 212520",
+            "start({1,2,3,4,5}).plus(1).sum().print(_).{0,3}plus(1).sum()                 % branch,sum,print,partition,sum      % 86",
+            "start({1,2,3,4,5}).plus(1).sum().side(plus(1)).print(_).{0,3}plus(1).prod()  % branch,sum,side,print,partition,prod % 212520",
     }, delimiter = '%')
     void testARunAfterPrintShips(final String source, final String ops, final int expected) {
         connectAll();
@@ -626,13 +659,13 @@ public class PlaceLaneTest extends AbstractMetatronTest {
     /**
      * A RUN THAT TURNS ONE OBJ INTO MANY DEALS WHAT IT TURNS IT INTO — the run after order's fold has one obj, its sorted
      * lst, and no index set, so the run's leading flatmapper ({@code merge}, which unrolls the lst into the ints its
-     * indices hold) stays home, and the rest of the run ships through a branch that deals the unrolled ints by member.
+     * indices hold) stays home, and the rest of the run ships through a partition that deals the unrolled ints by hash.
      * Over the three loop peers. Each row: the chain % the master's ops % its value.
      */
     @ParameterizedTest
     @CsvSource(value = {
-            "start({1,2,3,4,5}).plus(10).order(neg()).merge().plus(1).sum()  % branch,kmerge,merge,branch,sum % 70", // 12+…+16
-            "start({1,2,3,4,5}).plus(10).order().merge().plus(1).prod()      % branch,kmerge,merge,branch,prod % 524160", // 12·13·14·15·16
+            "start({1,2,3,4,5}).plus(10).order(neg()).merge().plus(1).sum()  % branch,kmerge,merge,partition,sum % 70", // 12+…+16
+            "start({1,2,3,4,5}).plus(10).order().merge().plus(1).prod()      % branch,kmerge,merge,partition,prod % 524160", // 12·13·14·15·16
     }, delimiter = '%')
     void testALeadingFlatmapperOverOneObjStaysHome(final String source, final String ops, final int expected) {
         connectAll();
@@ -791,6 +824,23 @@ public class PlaceLaneTest extends AbstractMetatronTest {
      */
     private static DistributedSweep.Layout layoutAt(final Code emitted, final int k) {
         return DistributedSweep.layout(code(emitted.insts().subList(branches(emitted).get(k), emitted.insts().size())));
+    }
+
+    /**
+     * EACH LANE HOLDS WHAT HASH PLACES THERE (Marko, 2026-11-28: a deal is partition with p = hash(places)): every
+     * member of a seeded lane's part hashes, over {@code places} (a home lane's label being {@code local/i}), to the
+     * place the lane runs at, as the instruction answers at run time.
+     */
+    private static void hashed(final DistributedSweep.Layout layout, final String places) {
+        final Obj weighted = ObjmtronSerializer.parse(places);
+        final Inst hash = instB(HASH_INST_TID, lst(List.of(weighted)));
+        int home = 0;
+        for (final DistributedSweep.Lane lane : layout.lanes()) {
+            final fURI at = lane.local() ? f("local/" + home++) : lane.authority();
+            for (final Obj member : lane.part())
+                assertEquals(at, hash.apply(member.c(cInt.ONE())).uriValue(),
+                        "a member is seeded where it hashes to: " + member + " in " + layout.emitted());
+        }
     }
 
     /**

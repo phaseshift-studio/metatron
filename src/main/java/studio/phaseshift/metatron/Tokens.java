@@ -512,9 +512,6 @@ public final class Tokens {
     public static final String RESOLVE = "resolve";
     public static final String APPLY = "apply";
     public static final String SPLIT = "split";
-    // the ?split values a branch key performs (Marko, 2026-11-05): a weighted PART of the lhs, or a COPY of it whole
-    public static final String PART = "part";
-    public static final String COPY = "copy";
     public static final String FLOW = "flow";
     public static final String RULES = "rules";
     public static final String INSTS = "insts";

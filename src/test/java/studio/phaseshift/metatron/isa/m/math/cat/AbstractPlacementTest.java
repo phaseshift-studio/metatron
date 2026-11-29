@@ -171,8 +171,8 @@ public class AbstractPlacementTest extends AbstractInstSetTest {
     }
 
     /**
-     * A HOME LANE'S KEY IS READ, NOT SKIPPED BY FAILURE — {@code ?place=[local,peer]} emits the home key {@code <~>}
-     * (the lane at distance zero) beside the peer's. The realized read-back must walk the home key as the local place,
+     * A HOME LANE'S KEY IS READ, NOT SKIPPED BY FAILURE — {@code ?place=[local,peer]} emits a home lane (the lane at
+     * distance zero, no move) beside the peer's. The realized read-back must walk the home key as the local place,
      * a path rather than a host, so no authority is ever asked of it. The local place is {@link Places#self()}, which a
      * listener-less test VM does not have: the peer is what this row can pin, and the home lane's own key is the
      * branch's first, asserted first.
@@ -198,22 +198,28 @@ public class AbstractPlacementTest extends AbstractInstSetTest {
 
     /**
      * THE REALIZED DEMANDS, NOT JUST WHO RAN — {@code ?place=[//ginger,//ginger,//booger]} asks ginger for two shares
-     * and booger for one, and the emitted layout runs exactly that (ginger's key weighted {@code {2}part}), so
-     * {@code path.where} records the COUNTS against the designators: {@code [[span=><at]=>[//ginger:8555=>2,//booger:8555=>1]]}.
-     * This is the realized share count the emitter clamped to, not the declared band — the rec is the weighted
-     * {@code ?place} spelling, so the read-back is a place set again.
+     * and booger for one, and the emitted layout runs exactly that: a computed bag (what {@code side} hands on) is dealt
+     * by a partition whose hash weighs ginger two (Marko, 2026-11-28: a bias is hash's weights), so {@code path.where}
+     * records the COUNTS against the designators: {@code [[span=><at]=>[//ginger:8555=>2,//booger:8555=>1]]}. This is
+     * the realized share count the emitter clamped to, not the declared band — the rec is the weighted {@code ?place}
+     * spelling, so the read-back is a place set again. A LITERAL seed is dealt when it is planned, by the same weights,
+     * and its branch's lanes hold the parts the deal made: each realizes one share.
      */
     @Test
     public void testRealizedWhereRecordsTheRealizedDemands() {
         Network.Helper.connect(Machine.current().network(), f("loop://ginger:8555"));
         Network.Helper.connect(Machine.current().network(), f("loop://booger:8555"));
         final Code emitted = PlanInterpreter.lower(PlanInterpreter.SHARD_PLAN,
-                ObjmtronSerializer.parse("start?place=[//ginger,//ginger,//booger]({1,2,3,4,5,6}).plus(1).sum()").asCode());
+                ObjmtronSerializer.parse("start?place=[//ginger,//ginger,//booger]({1,2,3,4,5,6}).side(plus(1)).plus(1).sum()").asCode());
         final Obj lifted = catInstSet.realized(emitted);
         final Obj demands = lifted.asRec().at(uri(WHERE)).asRec().values().findFirst().orElse(noobj());
         assertEquals("[//ginger:8555=>2,//booger:8555=>1]", demands.toString(),
                 "each realized place carries the shares it actually ran: " + lifted);
         assertEquals(2, demands.asRec().jvm().size(), "and only the places that ran are recorded: " + lifted);
+        final Obj literal = catInstSet.realized(PlanInterpreter.lower(PlanInterpreter.SHARD_PLAN,
+                ObjmtronSerializer.parse("start?place=[//ginger,//ginger,//booger]({1,2,3,4,5,6}).plus(1).sum()").asCode()));
+        assertEquals("[//ginger:8555=>1,//booger:8555=>1]", literal.asRec().at(uri(WHERE)).asRec().values().findFirst().orElse(noobj()).toString(),
+                "a literal deal's lanes hold their parts, one share apiece: " + literal);
     }
 
     /**

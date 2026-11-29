@@ -211,54 +211,30 @@ public class BranchLaneTest extends AbstractMetatronTest {
     }
 
     /**
-     * EACH LANE TAKES ITS SHARE OF THE LHS, and each place counts what reached it (two loop places, whose eval runs what
-     * they are shipped). A KEY IS SUGAR FOR ITS LANE (Law.nomadic, stage 3): marked keys are the bias, and keys that mix
-     * a copy with a part are refused (Marko, 2026-11-24: "default"); two keys at one place take its demand apiece, and
-     * two shares at one place, which no bias states, stay keyed. A LANE'S SHARE IS THE BRANCH'S BIAS ("?split= is bias
-     * and stays on branch"): a place set deals each lane, per lane, the demand of the designator naming its place, read
-     * as ?place reads it, the most specific naming winning; local names a home lane, a repeated designator sums its
-     * demand, and a lane no designator names takes one share. A POINT IS COPIES, NEVER A SHARE ("cut{2}() will duplicate
-     * data"). A share below one is refused, and so is a split the branch does not perform. A DESIGNATOR KEY names its
-     * places when the branch runs: {@code <peer>} is a lane at each dialed peer, and {@code <#>} at each reachable place
-     * (this machine listens on nothing here, so # is the peers). A home key whose program starts with a move stays home,
-     * an address names a lane at its host whatever port it states, a stated split that reads as nothing ({0}part) is
-     * refused, and a lone lane under a deal is dealt each obj its {?} grain hands it, keyed or not. Each row: the
-     * expression % its answer.
+     * EACH LANE OF A BRANCH TAKES THE WHOLE LHS, AND EACH LANE OF A PARTITION ITS SHARE, and each place counts what
+     * reached it (two loop places, whose eval runs what they are shipped). A BRANCH IS THE + OF ITS MEMBERS (Marko,
+     * 2026-11-28), keyed or not, a designator key a lane at each place it names when the branch runs ({@code <peer>}
+     * is each dialed peer). A DEAL IS A PARTITION BY HASH, the placement function: each obj goes down the lane of the
+     * place it hashes to, a hosted key's lane runs at its place, a label ({@code <local>}) runs here, and a weight is a
+     * place's share ({@code {2}<loop://right>} draws 8 and 10 from left: 7, 8, 10 and 12 hash to left over the two
+     * places weighing one, 9 and 11 to right). A POINT IS COPIES, NEVER A SHARE ("cut{2}() will duplicate data"), a
+     * hosted key's {@code ?timeout} is its lane's cut's, and a lone lane taking one obj at a time counts each obj.
+     * {@code ?split} IS RETIRED: a branch, or a key of one, that states a deal is refused. Each row: the expression %
+     * its answer.
      */
     @ParameterizedTest
     @CsvSource(value = {
-            "{1,2,3,4,5,6}.branch?<=int{*}(<loop://left?split=part> => count(),<loop://right?split={2}part> => count())                    % {2,4}",
-            "{1,2,3,4,5,6}.branch?<=int{*}(<loop://left?split=part> => count(),<loop://right?split={2}part> => count(),<loop://left> => count()) % <ERROR>",
-            "{1,2,3,4,5,6}.branch?<=int{*}(<loop://left> => count(),<loop://right> => count())                                                % {2}6",
-            "{1,2,3,4,5,6}.branch?<=int{*}(<loop://left?split={2}part> => count(),<loop://left?split={2}part&timeout=20> => sum(),<loop://right?split=part> => count()) % {3,7,1}",
-            "{1,2,3,4,5,6}.branch?<=int{*}(<loop://left?split=part> => count(),<loop://left?split={2}part> => sum())                       % {2,16}",
-            "{1,2,3,4,5,6}.branch?<=int{*}&split=part(<peer> => count())                                                                % {2}3",
-            "{1,2,3,4,5,6}.branch?<=int{*}(<peer> => count())                                                                           % {2}6",
-            "{1,2,3,4,5,6}.branch?<=int{*}&split=[{2}//left](<peer> => count())                                                         % {4,2}",
-            "{1,2,3,4,5,6}.branch?<=int{*}&split=part(<#> => count())                                                                   % {2}3",
-            "{1,2,3,4,5,6}.branch?<=int{*}&split=part(<peer> => count(),<~> => sum())                                                   % {{2}2,9}",
-            "{1,2,3,4,5,6}.branch?<=int{*}&split=[//left,{2}//right](move(<loop://left>).count(),move(<loop://right>).count())          % {2,4}",
-            "{1,2,3,4,5,6}.branch?<=int{*}&split=[{2}loop://right](move(<loop://left>).count(),move(<loop://right>).count())            % {2,4}",
-            "{1,2,3,4,5,6}.branch?<=int{*}&split=[{2}//left](move(<loop://left>).count(),count())                                       % {4,2}",
-            "{1,2,3,4,5,6}.branch?<=int{*}&split=[{2}local,//left](count(),move(<loop://left>).count())                                 % {4,2}",
-            "{1,2,3,4,5,6}.branch?<=int{*}&split=[//right,//right](move(<loop://left>).count(),move(<loop://right>).count())            % {2,4}",
-            "{1,2,3,4,5,6,7,8,9,10}.branch?<=int{*}&split=[{2}//left,//right](move(<loop://left>).count(),move(<loop://left>).count(),move(<loop://right>).count()) % {4,4,2}",
-            "{1,2,3,4,5,6}.branch?<=int{*}&split=[{3}peer,//left](move(<loop://left>).count(),move(<loop://right>).count())             % {2,4}",
-            "{1,2,3,4,5,6}.branch?<=int{*}&split=[{2}#,local](move(<loop://left>).count(),count())                                      % {4,2}",
-            "{1,2,3,4,5,6}.branch?<=int{*}&split=part(move(<loop://left>).count(),move{2}(<loop://right>).count())                       % {3}3",
-            "{1,2,3,4,5,6}.branch?<=int{*}&split=part(move(<loop://left>).sum(),count{2}())                                               % {9,{2}3}",
-            "{1,2,3,4,5,6}.branch?<=int{*}&split=[//left=>2](move(<loop://left>).count(),count())                                       % {4,2}",
-            "{1,2,3,4,5,6}.branch?<=int{*}&split=[//left=>0](move(<loop://left>).count(),count())                                       % <ERROR>",
-            "{1,2,3,4,5,6}.branch?<=int{*}&split=[{3}//left](move(<loop://left>).count(),count())                                       % {5,1}",
-            "{1,2,3,4,5,6}.branch?<=int{*}&split=[{**}//left](move(<loop://left>).count(),count())                                      % <ERROR>",
-            "{1,2,3,4,5,6}.branch?<=int{*}&split=halves(move(<loop://left>).count(),count())                                            % <ERROR>",
-            "{1,2,3,4,5,6}.branch?<=int{*}&split={0}part(move(<loop://left>).count(),count())                                           % <ERROR>",
-            "{1,2,3,4,5,6}.branch?<=int{*}&split=part(move(<loop://left>).count(),count())                                              % {2}3",
-            "{1,2,3,4,5,6}.branch?<=int{*}(<loop://left?split=part> => count(),<loop://right?split=part> => count())                   % {2}3",
-            "{1,2,3,4,5,6}.branch?<=int{*}(<~?split={2}part> => move(<loop://left>).count(),<loop://right?split=part> => count())      % {4,2}",
-            "{1,2,3,4,5,6}.branch?<=int{*}&split=[{2}//left:9000](move(<loop://left>).count(),count())                                  % {4,2}",
-            "{1,2,3,4}.branch?split=part(<~> => count())                                                                                % {4}1",
-            "{1,2,3,4}.branch?split=part(count())                                                                                       % {4}1",
+            "{7,8,9,10,11,12}.branch?<=int{*}(<loop://left> => count(),<loop://right> => count())                                              % {2}6",
+            "{7,8,9,10,11,12}.branch?<=int{*}(<peer> => count())                                                                               % {2}6",
+            "{7,8,9,10,11,12}.partition(hash([<loop://left>,<loop://right>]) => {<loop://left> => count(), <loop://right> => count()})         % {4,2}",
+            "{7,8,9,10,11,12}.partition(hash([<loop://left>,{2}<loop://right>]) => {<loop://left> => count(), <loop://right> => count()})      % {2,4}",
+            "{7,8,9,10,11,12}.partition(hash([<loop://left>,<local>]) => {<loop://left> => count(), <local> => sum()})                          % {4,20}",
+            "{7,8,9,10,11,12}.partition(hash([<loop://left>,<loop://right>]) => {<loop://left> => count(), <loop://right> => count{2}()})      % {4,{2}2}",
+            "{7,8,9,10,11,12}.partition(hash([<loop://left>,<loop://right>]) => {<loop://left?timeout=20> => sum(), <loop://right> => count()}) % {37,2}",
+            "{1,2,3,4}.partition?<=int{?}(hash([<local>]) => {<local> => count()})                                                             % {4}1",
+            "{7,8,9,10,11,12}.branch?<=int{*}(<loop://left?split=part> => count(),<loop://right?split={2}part> => count())                     % <ERROR>",
+            "{7,8,9,10,11,12}.branch?<=int{*}&split=part(<peer> => count())                                                                     % <ERROR>",
+            "{7,8,9,10,11,12}.branch?<=int{*}&split=[{2}//left](move(<loop://left>).count(),count())                                            % <ERROR>",
     }, delimiter = '%')
     public void testEachLaneTakesItsShare(final String mtron, final String answer) {
         final BiFunction<Obj, Inst, Obj> run = (lhs, inst) -> Network.Helper.boundary(Machine.root(), () -> lhs.apply(noobj()));
@@ -273,9 +249,8 @@ public class BranchLaneTest extends AbstractMetatronTest {
     }
 
     /**
-     * AN AUTHORITY NAMES THE ONE SERVICE IT SPELLS, exactly its origin, as ?place reads one: keys at two ports of one host
-     * desugar to the bias [{3}loop://left], which names the portless lane alone, so the deal is the keys' 3:1, {5,1},
-     * where a reading of the authority by its host would name both lanes, 3:3, {2}3.
+     * AN AUTHORITY NAMES THE ONE SERVICE IT SPELLS, exactly its origin: two ports of one host are two places, each its
+     * own lane, each counting what hashed to it, and a weight of three on the portless one draws 7 and 9 to it.
      */
     @Test
     public void testAnAuthorityNamesItsOneService() {
@@ -283,8 +258,10 @@ public class BranchLaneTest extends AbstractMetatronTest {
         dial("loop://left", rec(uri(EVAL_INST_TID), Network.Helper.override(EVAL_INST_TID, run)));
         dial("loop://left:9000", rec(uri(EVAL_INST_TID), Network.Helper.override(EVAL_INST_TID, run)));
         try {
-            AbstractMetatronTest.checkCodeParseApply(LOG, "{1,2,3,4,5,6}.branch?<=int{*}(<loop://left?split={3}part> => count(),"
-                    + "<loop://left:9000?split=part> => count())", "{5,1}");
+            AbstractMetatronTest.checkCodeParseApply(LOG, "{7,8,9,10,11,12}.partition(hash([<loop://left>,<loop://left:9000>]) => "
+                    + "{<loop://left> => count(), <loop://left:9000> => count()})", "{2,4}");
+            AbstractMetatronTest.checkCodeParseApply(LOG, "{7,8,9,10,11,12}.partition(hash([{3}<loop://left>,<loop://left:9000>]) => "
+                    + "{<loop://left> => count(), <loop://left:9000> => count()})", "{4,2}");
         } finally {
             Machine.current().network().drop(f("loop://left"));
             Machine.current().network().drop(f("loop://left:9000"));
@@ -292,27 +269,8 @@ public class BranchLaneTest extends AbstractMetatronTest {
     }
 
     /**
-     * A DEMAND WITH NO LEAST COUNT IS REFUSED BY NAME: {@code {**}} names no share, and the refusal says so, where an
-     * unchecked read of its least count threw a NullPointerException, which an {@code <ERROR>} row cannot tell apart.
-     */
-    @Test
-    public void testAnUnboundedDemandIsRefusedByName() {
-        final BiFunction<Obj, Inst, Obj> run = (lhs, inst) -> Network.Helper.boundary(Machine.root(), () -> lhs.apply(noobj()));
-        dial("loop://left", rec(uri(EVAL_INST_TID), Network.Helper.override(EVAL_INST_TID, run)));
-        try {
-            final Obj answer = Machine.Helper.evalAt(Machine.current(), () -> Machine.parse(
-                    "{1,2,3,4,5,6}.branch?<=int{*}&split=[{**}//left](move(<loop://left>).count(),count())").apply(noobj()));
-            final String failures = answer.stream().filter(Obj::isFail).map(Obj::toString).reduce("", String::concat);
-            org.junit.jupiter.api.Assertions.assertTrue(failures.contains("a lane's share is one or more"),
-                    () -> "refused by name, not " + failures + " (answered " + answer + ")");
-        } finally {
-            Machine.current().network().drop(f("loop://left"));
-        }
-    }
-
-    /**
-     * WHAT A BRANCH COMPILES TO, its instructions by name, rewritten only and never run. A layout its lanes refuse (a
-     * split it cannot perform) compiles as it stands, refused where it runs, and no rule drops its pass for it: a lone
+     * WHAT A BRANCH COMPILES TO, its instructions by name, rewritten only and never run. A branch its lanes refuse (a
+     * {@code ?split}, retired) compiles as it stands, refused where it runs, and no rule drops its pass for it: a lone
      * refused key is not inlined while the lone branch after it is, and the move after a refused keyed branch is still cut.
      * A lone member that changes machines is never inlined, a move anywhere in it, an argument's code included: the
      * branch's merge returns home, where an inlined move would leave the caller wherever it moved. The cut that stays,
@@ -322,8 +280,8 @@ public class BranchLaneTest extends AbstractMetatronTest {
      */
     @ParameterizedTest
     @CsvSource(value = {
-            "{1,2,3}.branch?<=int{*}&split=halves(count(),count())                         % start().branch()        %",
-            "5.branch(<~?split=halves> => plus(1)).branch(plus(2))                         % start().branch().plus() %",
+            "{1,2,3}.branch?<=int{*}&split=part(count(),count())                           % start().branch()        %",
+            "5.branch(<~?split=part> => plus(1)).branch(plus(2))                           % start().branch().plus() %",
             "5.branch(</a?split=part> => plus(1),</b> => plus(2)).move(</c>).plus(1)       % start().branch().cut()  %",
             "1.branch(<~> => move(<branch_away>).plus(1))                                 % start().branch()        %",
             "5.branch(map(move(<branch_away>).plus(1)))                                   % start().branch()        %",
@@ -443,7 +401,7 @@ public class BranchLaneTest extends AbstractMetatronTest {
     /**
      * A WAIT LONGER THAN A THREAD'S OWN DEFAULT (five seconds) IS THE CUT'S: a lane's thread waits as long as any of its
      * cuts may run, wherever in the lane it stands, so a place that answers in six seconds answers a lane that waits ten,
-     * shipped or home, keyed or moved, and a home lane that moves after its head.
+     * shipped or home, keyed or moved, and a home lane that moves after its head, beside a lane at the place.
      */
     @Test
     public void testALongWaitIsTheCuts() {
@@ -465,7 +423,7 @@ public class BranchLaneTest extends AbstractMetatronTest {
             AbstractMetatronTest.checkCodeParseApply(LOG, "1.branch(<~> => branch(<loop://slower?timeout=10> => plus(2)),<loop://slower?timeout=10> => plus(1))", "{3,2}");
             AbstractMetatronTest.checkCodeParseApply(LOG, "1.branch(<~> => branch?timeout=10(move(<loop://slower>).plus(2)),<loop://slower?timeout=10> => plus(1))", "{3,2}");
             AbstractMetatronTest.checkCodeParseApply(LOG, "1.branch(<~?timeout=10> => sleep(second::6.0),<loop://slower?timeout=10> => plus(1))", "{1,2}");
-            AbstractMetatronTest.checkCodeParseApply(LOG, "1.branch?<=int{*}&split=part(plus(1).move?timeout=10(<loop://slower>).plus(1))", "3");
+            AbstractMetatronTest.checkCodeParseApply(LOG, "1.branch(<~> => plus(1).move?timeout=10(<loop://slower>).plus(1),<loop://slower?timeout=10> => plus(2))", "{2}3");
         } finally {
             Machine.current().network().drop(f("loop://slower"));
         }
@@ -501,16 +459,18 @@ public class BranchLaneTest extends AbstractMetatronTest {
     }
 
     /**
-     * A LANE THE BRANCH GAVE UP ON IS STOPPED: a lane with no timed cut is waited the thread's own five seconds, and one
-     * that runs longer fails the branch and is stopped before its write, where the same lane in time writes.
+     * A LANE THE LAYOUT GAVE UP ON IS STOPPED: a lane with no timed cut is waited the thread's own five seconds, and one
+     * that runs longer fails the layout and is stopped before its write, where the same lane in time writes. A
+     * partition's lane runs on a thread of its own even here ({@code _} routes every obj down its one lane), and a cut
+     * that stays times it, as every timeout is a cut's.
      */
     @Test
     public void testALaneTheBranchGaveUpOnIsStopped() {
         try {
-            AbstractMetatronTest.checkCodeParseApply(LOG, "3.branch?<=int{*}&split=part(sleep(second::7.0).to(</branch/given_up>))", "<ERROR>");
+            AbstractMetatronTest.checkCodeParseApply(LOG, "3.partition(_ => sleep(second::7.0).to(</branch/given_up>))", "<ERROR>");
             CommonUtil.sleepThread(5000);
             AbstractMetatronTest.checkCodeParseApply(LOG, "*</branch/given_up>", "noobj");
-            AbstractMetatronTest.checkCodeParseApply(LOG, "3.branch?<=int{*}&split=part&timeout=10(sleep(second::7.0).to(</branch/given_up>))", "3");
+            AbstractMetatronTest.checkCodeParseApply(LOG, "3.partition(_ => cut?timeout=10(<~>,sleep(second::7.0).to(</branch/given_up>)))", "3");
             AbstractMetatronTest.checkCodeParseApply(LOG, "*</branch/given_up>", "3");
         } finally {
             Machine.write(f("/branch/given_up"), noobj());
@@ -518,31 +478,34 @@ public class BranchLaneTest extends AbstractMetatronTest {
     }
 
     /**
-     * A TARGET COMPUTED WHEN THE MOVE RUNS NAMES NO PLACE YET: a member headed by such a move is a home lane, so a deal
-     * hands it one share and its point is copies of what it answers. (A cut's target is a uri as written: a computed one
-     * is refused when the cut binds.)
+     * A TARGET COMPUTED WHEN THE MOVE RUNS NAMES NO PLACE YET: a member headed by such a move is a home lane, handed the
+     * whole lhs as every lane is, and its point is copies of what it moves. (A cut's target is a uri as written: a
+     * computed one is refused when the cut binds.)
      */
     @Test
     public void testAComputedTargetIsAHomeLane() {
         try {
             Machine.write(f("/branch/to"), uri(f("~")));
-            AbstractMetatronTest.checkCodeParseApply(LOG, "{1,2,3,4}.branch?<=int{*}&split=part(move{2}(*<~/branch/to>).count(),count())", "{4,2}");
+            AbstractMetatronTest.checkCodeParseApply(LOG, "{1,2,3,4}.branch?<=int{*}(move{2}(*<~/branch/to>).count(),count())", "{8,4}");
         } finally {
             Machine.write(f("/branch/to"), noobj());
         }
     }
 
     /**
-     * A DEAL'S LANES ARE NEVER SUMMED OR FACTORED: under {@code ?split=part} each lane takes its own share, so two equal
-     * lanes are two shares, never one lane with their summed point, and a head they share stays in each, as run ahead
-     * of the deal it would change what each lane is dealt (a filter moves members between lanes). Each row: the
+     * A DEAL'S LANES ARE NEVER SUMMED OR FACTORED: a partition's routes each take their own share, so two equal routes
+     * are two shares, never one lane with their summed point, and a head they share stays in each, as run ahead of the
+     * deal it would change what each lane is dealt (a member is hashed as it arrives, so a map run first would move it
+     * to another lane). A branch's equal members are
+     * like terms, as each is handed the whole lhs. Over east and west, 5 and 6 hash east and 1 to 4 west. Each row: the
      * expression % its answer.
      */
     @ParameterizedTest
     @CsvSource(value = {
-            "{1,2,3}.branch?<=int{*}&split=part(count(),count())                      % {2,1}",
-            "{1,2,3,4}.branch?<=int{*}&split=part(is(gt(1)).sum(),is(gt(1)).count())  % {3,2}",
-            "{1,2,3,4,5,6}.branch?<=int{*}&split=part(count{2}(),sum())               % {{2}3,12}",
+            "{1,2,3,4,5,6}.partition(hash([<east>,<west>]) => {<east> => count(), <west> => count()})                     % {2,4}",
+            "{1,2,3,4,5,6}.partition(hash([<east>,<west>]) => {<east> => plus(1).sum(), <west> => plus(1).count()})      % {13,4}",
+            "{1,2,3,4,5,6}.partition(hash([<east>,<west>]) => {<east> => count{2}(), <west> => sum()})                    % {{2}2,10}",
+            "{1,2,3}.branch?<=int{*}(count(),count())                                                                   % {2}3",
     }, delimiter = '%')
     public void testADealsLanesAreNeverSummed(final String mtron, final String answer) {
         AbstractMetatronTest.checkCodeParseApply(LOG, mtron.trim(), answer.trim());
@@ -551,22 +514,20 @@ public class BranchLaneTest extends AbstractMetatronTest {
     @Test
     public void testAPathLaneRunsAtItsMachine() {
         // a path names a local machine: its lane is compiled and run there, so the lane's ~ is that machine's own. This
-        // machine (<~>), a pushed machine and the root (</.>) are three lanes that share the parts, which a copy key
-        // cannot join; a path key's own share, which no designator names, keeps its branch keyed; a path naming no
-        // machine is refused, and so is a bare key, a path relative to this machine
+        // machine (<~>), a pushed machine and the root (</.>) are three lanes, each handed the whole lhs; a ?split on
+        // them is refused (a deal is a partition's, whose labels run here); a path naming no machine is refused, and so
+        // is a bare key, a path relative to this machine
         final Machine root = Machine.current();
         final Machine machine = root.push(f("branch_m"));
         try {
             Machine.Helper.evalAt(root, () -> {
                 AbstractMetatronTest.checkCodeParseApply(LOG, "7.branch(</branch_m> => to(<~/branch/lane>))", "7");
+                AbstractMetatronTest.checkCodeParseApply(LOG, "{1,2,3,4,5,6}.branch?dom=int{*}(<~> => count(), "
+                        + "</branch_m> => count(), </.> => count())", "{3}6");
                 AbstractMetatronTest.checkCodeParseApply(LOG, "{1,2,3,4,5,6}.branch?dom=int{*}&split=part(<~> => count(), "
-                        + "</branch_m> => count(), </.> => count())", "{3}2");
-                AbstractMetatronTest.checkCodeParseApply(LOG, "{1,2,3,4,5,6}.branch?dom=int{*}&split=part(<~> => count(), "
-                        + "</branch_m> => count(), </.?split=copy> => count())", "<ERROR>");
+                        + "</branch_m> => count(), </.> => count())", "<ERROR>");
                 AbstractMetatronTest.checkCodeParseApply(LOG, "{1,2,3,4,5,6}.branch?dom=int{*}(<~?split=part> => count(), "
-                        + "</branch_m?split=part> => count())", "{2}3");
-                AbstractMetatronTest.checkCodeParseApply(LOG, "{1,2,3,4,5,6}.branch?dom=int{*}(<~?split=part> => count(), "
-                        + "</branch_m?split={2}part> => count())", "{2,4}");
+                        + "</branch_m?split={2}part> => count())", "<ERROR>");
                 AbstractMetatronTest.checkCodeParseApply(LOG, "7.branch(</branch_none> => plus(1))", "<ERROR>");
                 AbstractMetatronTest.checkCodeParseApply(LOG, "7.branch(a => plus(1))", "<ERROR>");
                 return noobj();

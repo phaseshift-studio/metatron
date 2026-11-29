@@ -412,11 +412,13 @@ public class mInstSetTest extends AbstractInstSetTest {
     /**
      * A keyed branch call routes by its keys. A path names a local machine ({@code <~>} and {@code <.>} this one,
      * {@code </.>} the root, which is this test's own), and a host would ship. A bare key ({@code local}) is a path
-     * relative to this machine, and one that names no machine is refused. A key marked {@code ?split={w}part} takes its
-     * weighted share of the lhs, and an unmarked key (or {@code ?split=copy}) the whole lhs; keys that mix the two are
-     * refused (Marko, 2026-11-24), and so is any other split. Under a {@code {*}} dom the share is of the bag, and under a {@code {1}} dom each
-     * application holds one member, which the first marked key takes. A query on the branch itself is every key's
-     * default, and a key's own overrides it. A SEEDED lane — a program that starts from its own {@code start(...)} —
+     * relative to this machine, and one that names no machine is refused. EVERY KEY IS HANDED THE WHOLE LHS (Marko,
+     * 2026-11-28: a branch is the + of its members), so a {@code ?split} on the branch or on a key, the deal it once
+     * stated, fails, a copy as much as a part. A DEAL IS A PARTITION BY HASH: each member goes down the lane of the
+     * label it hashes to ({@code east} or {@code west}, labels run here), a weight drawing more members to its label
+     * ({@code {3}<east>} draws 2, 3 and 4), and a hash places each member alike whatever the partition's grain, where a
+     * positional deal under a {@code {1}} dom handed every member to the first key. A query on the branch itself is
+     * every key's default, and a key's own overrides it. A SEEDED lane — a program that starts from its own {@code start(...)} —
      * takes none of the lhs, and a branch of seeded lanes alone is the initial form, {@code branch?<={0}(…)} (Marko,
      * 2026-11-05).
      */
@@ -432,17 +434,19 @@ public class mInstSetTest extends AbstractInstSetTest {
             "1.branch(+2, +4, +8, +16, +32)                                                                  % {3,5,9,17,33}",
             "1.map{2}(2).neg()                                                                               % {2}-2",
             "1.branch(map{2}(2).neg(), map(4).neg())                                                         % {{2}-2,-4}",
-            "{1,2,3,4}.branch?dom=int{*}&split=part(<~> => count(), </.> => count())                         % {2,2}",
-            "{1,2,3,4,5,6,7,8}.branch?dom=int{*}&split=part(<~> => count(), </.?split={3}part> => count())   % {2,6}",
-            "{1,2,3,4}.branch?dom=int{*}&split=part(<~> => plus(100), </.> => plus(200)).sum()               % 610",
             "{1,2,3,4}.branch?<=int{*}(<~> => plus(100), </.> => plus(200)).sum()                            % 1220",
-            "1.branch?dom=int{*}&split=part(<~> => count(), </.> => count())                                 % 1",
-            "{1,2,3,4}.branch?split=part(<~> => plus(100), </.> => plus(200))                                % {101,102,103,104}",
+            "{1,2,3,4}.branch(<~> => plus(100), </.> => plus(200))                                           % {101,102,103,104,201,202,203,204}",
+            "{1,2,3,4}.branch?dom=int{*}&split=part(<~> => count(), </.> => count())                         % <ERROR>",
+            "{1,2,3,4}.branch?split=copy(<~> => plus(100), </.> => plus(200))                                % <ERROR>",
             "{1,2,3,4}.branch?<=int{*}(</.?split=part> => count(), <~> => count())                           % <ERROR>",
-            "{1,2,3,4}.branch?<=int{*}(</.?split=part> => count(), <~?split=part> => count())                % {2}2",
+            "{1,2,3,4}.branch?<=int{*}(</.?split=part> => count(), <~?split=part> => count())                % <ERROR>",
+            "{1,2,3,4,5,6,7,8}.branch?<=int{*}(<~> => count(), </.?split={3}part> => count())                % <ERROR>",
             "{1,2}.branch?<=int{*}(</.?split=block> => count())                                              % <ERROR>",
-            "{1,2,3,4}.branch?split=part(<~> => plus(100), </.?split=copy> => plus(200))                     % <ERROR>",
-            "{1,2,3,4}.branch?split=copy(<~> => plus(100), </.?split=copy> => plus(200))                     % {101,102,103,104,201,202,203,204}",
+            "{1,2,3,4,5,6,7,8}.partition(hash([<east>,<west>]) => {<east> => count(), <west> => count()})            % {2}4",
+            "{1,2,3,4,5,6,7,8}.partition(hash([{3}<east>,<west>]) => {<east> => count(), <west> => count()})         % {7,1}",
+            "{1,2,3,4,5,6,7,8}.partition(hash([<east>,<west>]) => {<east> => plus(100), <west> => plus(200)}).sum()  % 1236",
+            "1.partition(hash([<east>,<west>]) => {<east> => count(), <west> => count()})                            % 1",
+            "{1,2,3,4,5,6,7,8}.partition?<=int{?}(hash([<east>,<west>]) => {<east> => plus(100), <west> => plus(200)}) % {201,202,203,204,105,106,107,108}",
             "branch?<={0}(<~> => start({1,2}).plus(10), </.> => start({3,4}).plus(20))                       % {11,12,23,24}",
             "branch?<={0}(<~> => start({1,2}).plus(10), </.> => start({3,4}).plus(20)).sum()                 % 70",
             "{5,6}.branch(<~> => start({1,2}).plus(10), </.> => plus(20))                                    % {{2}11,{2}12,25,26}",
@@ -485,7 +489,7 @@ public class mInstSetTest extends AbstractInstSetTest {
     /**
      * THE BRANCH'S OWN LAW — the additive operation: monoidic (associative, {@code noobj} its identity) and pure;
      * NOT commutative. Commutativity is a property of a FOLD's combiner (the shard's cut), never of the branch: its
-     * keys route by place, its split deals in order, and its lanes may have effects. The lanes' laws do not promote
+     * keys route by place, its lanes merge in order, and its lanes may have effects. The lanes' laws do not promote
      * the branch's.
      */
     @Test

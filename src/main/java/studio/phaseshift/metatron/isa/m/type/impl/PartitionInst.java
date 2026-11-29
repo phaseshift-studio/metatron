@@ -103,8 +103,8 @@ public class PartitionInst extends MInst {
     /**
      * THE LANES a reader of the layout reads (BranchInst#isLayout, Topology), one per route in written order, each at
      * the last place its walk passes: a place in the route ({@code k => //a => code}, a hosted {@code k}), else the
-     * selector's when it names one (a hosted key template), else here. Each lane's weight is one, a dealt lane's: a lane
-     * receives its routes' share, never the whole lhs.
+     * selector's when it names one (a hosted key template), else here. A lane receives its route's share, never the
+     * whole lhs a branch's lane is handed.
      */
     public static List<BranchInst.Lane> lanes(final Inst partition) {
         return relations(partition).stream().flatMap(relation -> {
@@ -263,9 +263,9 @@ public class PartitionInst extends MInst {
         final List<Inst> program = BranchInst.program(code);
         final Obj tail = program.isEmpty() ? code(new ArrayList<>()) : code(program).tryToInst();
         if (null == place)
-            return new BranchInst.Lane(null, program, 1L, tail);
+            return new BranchInst.Lane(null, program, tail);
         final fURI at = null == place.q(HOP) ? place.qLess() : place.qLess().q(HOP, place.q(HOP));
-        return new BranchInst.Lane(at, program, 1L, instB(null == place.q(TIMEOUT) ? CUT_INST_TID : CUT_INST_TID.q(TIMEOUT, place.q(TIMEOUT)),
+        return new BranchInst.Lane(at, program, instB(null == place.q(TIMEOUT) ? CUT_INST_TID : CUT_INST_TID.q(TIMEOUT, place.q(TIMEOUT)),
                 lst(uri(place.hasTemplates() ? at : Machine.Helper.align(Machine.current(), at)), tail)));
     }
 }

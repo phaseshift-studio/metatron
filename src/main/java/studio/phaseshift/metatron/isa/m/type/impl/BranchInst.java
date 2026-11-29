@@ -25,7 +25,6 @@ import studio.phaseshift.metatron.algebra.rewrite.plan.Shard;
 import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.isa.m.mach.machInstSet;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
-import studio.phaseshift.metatron.isa.m.mach.type.Network;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.Resolver;
 import studio.phaseshift.metatron.isa.m.mach.type.thread.AbstractThread;
 import studio.phaseshift.metatron.isa.m.mach.type.thread.VirtualThread;
@@ -35,18 +34,15 @@ import studio.phaseshift.metatron.isa.m.type.Obj;
 import studio.phaseshift.metatron.isa.m.type.Poly;
 import studio.phaseshift.metatron.isa.m.type.Rec;
 import studio.phaseshift.metatron.isa.m.type.Rel;
-import studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer;
 import studio.phaseshift.metatron.util.CommonUtil;
 import studio.phaseshift.metatron.util.MTronException;
 import studio.phaseshift.metatron.util.Tuple;
 
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
-import java.util.stream.IntStream;
 import java.util.stream.Stream;
 
 import static studio.phaseshift.metatron.Tokens.*;
@@ -54,6 +50,7 @@ import static studio.phaseshift.metatron.isa.m.mach.machInstSet.CUT_INST_TID;
 import static studio.phaseshift.metatron.isa.m.mach.machInstSet.MACH_VIRTUAL_THREAD_TID;
 import static studio.phaseshift.metatron.isa.m.mach.machInstSet.MOVE_INST_TID;
 import static studio.phaseshift.metatron.isa.m.mInstSet.BRANCH_INST_TID;
+import static studio.phaseshift.metatron.isa.m.mInstSet.HASH_INST_TID;
 import static studio.phaseshift.metatron.isa.m.mInstSet.PARTITION_INST_TID;
 import static studio.phaseshift.metatron.isa.m.mInstSet.START_INST_TID;
 import static studio.phaseshift.metatron.isa.m.parser.mFluent.StartLess.map_;
@@ -71,16 +68,19 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
  * definition is minted as a BranchInst ({@code InstBuilder.inst}), and a call bound from it is a clone of it, so the
  * body runs on the bound call itself ({@link #route}).
  * <ul>
- *     <li>An ORDERED call is the local branch: each member applied where the code stands. The dom coefficient is the
- *     shipment grain: {@code {?}} (the default) one obj per call; {@code {n}} a page; {@code {*}} the whole lhs — a
- *     barrier a DISTRIBUTION REWRITE states on the branch it emits, never the instruction's own default.</li>
+ *     <li>A BRANCH IS THE + OF ITS MEMBERS (Marko, 2026-11-28): every member is handed the WHOLE lhs, a copy, and the
+ *     branch's one modulation is its dom coefficient, the shipment grain: {@code {?}} (the default) one obj per call;
+ *     {@code {n}} a page; {@code {*}} the whole lhs — a barrier a DISTRIBUTION REWRITE states on the branch it emits,
+ *     never the instruction's own default. An ORDERED call is the local branch: each member applied where the code
+ *     stands. A branch deals nothing: a deal is a {@link PartitionInst}'s,
+ *     {@code partition(hash(<places>) => {<place> => code, …})}, and the retired {@code ?split} is refused by name
+ *     ({@link #lanes}).</li>
  *     <li>A LAYOUT routes its lanes ({@link #lanes}): a member headed by a move, or the cut it compiles to, runs where
  *     that cut carries it, a path to that local machine, a host to that peer, every machine change on the one
- *     mechanism, and a member headed by neither is a home lane. {@code ?split=part} deals the lhs evenly over the
- *     lanes, and a place set, {@code ?split=[{2}//a,//b]}, deals it by the BIAS it states, each lane the demand of the
- *     designator naming its place ({@link #share}, {@link #deal}); a lane's point is copies of what it answers. A KEYED
- *     call is read as the lanes it means, {@code <p> => program} the lane {@code cut(<p>, program)}, a lane keyed
- *     {@code <~>} a home lane (timed by a cut that stays), and a key's {@code ?split={w}part} its share.</li>
+ *     mechanism, and a member headed by neither is a home lane; a lane's point is copies of what it answers. A KEYED
+ *     call is read as the lanes it means, {@code <p> => program} the lane {@code cut(<p>, program)}, and a lane keyed
+ *     {@code <~>} a home lane (timed by a cut that stays). A branch that takes nothing, its every lane starting from its
+ *     own part, is the deal a plan already made, and is a layout too ({@link #isLayout}).</li>
  *     <li>EVERY LANE IS A {@code virtual::T}, submitted before any is awaited, so the lanes overlap and the branch
  *     waits once, for the slowest; each answers through its {@code rhs} (the {@code >>rhs} await). A lane's
  *     {@code ?timeout} is its cut's to keep ({@link #lane}).</li>
@@ -97,9 +97,9 @@ public class BranchInst extends MInst {
     /**
      * The keyed routes, {@code place => program}, as each lane sees them: the args of a keyed call without the reserved
      * {@code lhs} key the args frame carries (Processor), each key carrying the branch's own query as its default.
-     * {@code branch?timeout=24(...)} times every lane and {@code branch?split=part(...)} parts the lhs equally, while a
-     * key's own query overrides the branch's (Marko, 2026-11-05). An ordered call has none. Any keyed branch has them,
-     * bound or as written: a branch inside a repeat's blocked code is never bound.
+     * {@code branch?timeout=24(...)} times every lane, while a key's own query overrides the branch's (Marko,
+     * 2026-11-05). An ordered call has none. Any keyed branch has them, bound or as written: a branch inside a repeat's
+     * blocked code is never bound.
      */
     public static Rec routes(final Inst branch) {
         final Map<String, String> defaults = branch.tid().qMap();
@@ -112,18 +112,18 @@ public class BranchInst extends MInst {
 
     /**
      * ONE LANE, as the branch runs it and as every reader of a layout reads it (Law.nomadic, stage 2): the place it
-     * runs at ({@code null} at home), the program it runs there, its weight (its share of the lhs when the branch deals
-     * it, {@link #share}, else {@code 0}: the whole lhs) and the member the branch runs on the lane's thread.
+     * runs at ({@code null} at home), the program it runs there and the member the branch runs on the lane's thread. A
+     * branch's lane is handed the whole lhs, and a partition's lane the share its key routes it
+     * ({@link PartitionInst#route}).
      */
-    public record Lane(fURI place, List<Inst> program, long weight, Obj member) {
+    public record Lane(fURI place, List<Inst> program, Obj member) {
 
         public boolean home() {
             return null == this.place;
         }
 
         /**
-         * Whether the program starts from its own seed, a {@code start(...)}, rather than from the part of the lhs the
-         * branch deals it.
+         * Whether the program starts from its own seed, a {@code start(...)}, rather than from the lhs it is handed.
          */
         public boolean seeded() {
             return !this.program.isEmpty() && START_INST_TID.equals(this.program.getFirst().tid().basePath());
@@ -134,25 +134,29 @@ public class BranchInst extends MInst {
      * THE BRANCH'S LANES, in order (Marko, 2026-11-24): a lane is a MEMBER HEADED BY A MOVE, or the cut a move
      * compiles to, so its place is the cut's target and the program is the cut's tail. A member headed by neither is a
      * HOME LANE, and so is one whose move's target is computed when it runs (it names no place yet), as is a cut to
-     * {@code <~>} (a stay, which a timed home member is). A lane's WEIGHT is its share of the lhs ({@link #share}): the
-     * bias the branch's {@code ?split} states for the lane's place, never a point, which is copies of what the lane
-     * answers ("cut{2}() will duplicate data"). A KEYED branch is read as the lanes it means: each key {@code <p>} the
-     * lane {@code cut(<p>, program)}, its share its {@code ?split}, and its {@code ?timeout} (the key's, else the
+     * {@code <~>} (a stay, which a timed home member is). Every lane is handed the whole lhs: a lane's point is copies
+     * of what it answers ("cut{2}() will duplicate data"), never a share of the lhs. A KEYED branch is read as the lanes
+     * it means: each key {@code <p>} the lane {@code cut(<p>, program)}, and its {@code ?timeout} (the key's, else the
      * branch's) the cut's; a home key's program is timed by a cut that stays, {@code cut(<~>, program)}, as every
      * timeout is a cut's. A DESIGNATOR KEY, {@code <peer>} or {@code <#>}, is a lane at each place it names when the
-     * branch runs, as {@code ?place} resolves it: no place, no lane.
+     * branch runs, as {@code ?place} resolves it: no place, no lane. A {@code ?split}, on the branch or on a key, is
+     * refused: the deal it stated is a partition's (Marko, 2026-11-28).
      */
     public static List<Lane> lanes(final Inst branch) {
         // a partition is a layout too, and its lanes are its routes (PartitionInst#lanes)
         if (PARTITION_INST_TID.equals(branch.tid().basePath()))
             return PartitionInst.lanes(branch);
+        // ?split IS RETIRED (Marko, 2026-11-28): a branch hands every lane its whole lhs, so a deal stated on it or on a
+        // key is refused by name, where a silent copy would hand every lane the whole lhs and double-count its fold
+        if (branch.tid().hasQ(SPLIT) || routes(branch).<Rel>elements().anyMatch(route -> route.first().uriValue().hasQ(SPLIT)))
+            throw MTronException.of("a branch hands every lane its whole lhs and states no ?%s: deal the lhs by partition(hash(<places>) => {<place> => code, ...}): %s",
+                    SPLIT, branch);
         if (branch.args().isRec()) {
-            final List<Lane> lanes = routes(branch).<Rel>elements().flatMap(route -> {
+            return routes(branch).<Rel>elements().flatMap(route -> {
                 final fURI key = route.first().uriValue();
                 final List<Inst> program = program(route.second());
                 final fURI cut = null == key.q(TIMEOUT) ? CUT_INST_TID : CUT_INST_TID.q(TIMEOUT, key.q(TIMEOUT));
                 final Obj tail = program.isEmpty() ? code(new ArrayList<>()) : code(program).tryToInst();
-                final Obj split = split(key.q(SPLIT));
                 // A DESIGNATOR KEY NAMES ITS PLACES WHEN THE BRANCH RUNS (stage 3): peer is every dialed peer and # every
                 // reachable place, as ?place resolves them (PlaceResolver), one lane at each; any other key is the one
                 // place its path names (none at home), aligned as a move's target
@@ -167,26 +171,19 @@ public class BranchInst extends MInst {
                 return places.stream().map(at -> {
                     // the hop budget the key states rides with its place
                     final fURI place = null == at || null == key.q(HOP) ? at : at.q(HOP, key.q(HOP));
-                    return new Lane(place, program, share(split, place),
+                    return new Lane(place, program,
                             null != place ? instB(cut, lst(uri(Machine.Helper.align(Machine.current(), place)), tail))
                                     : null == key.q(TIMEOUT) && !leaves ? tail : instB(cut, lst(uri(fURI.Singleton.f("~")), tail)));
                 });
             }).toList();
-            // A BRANCH DEALS ITS LHS OR COPIES IT (Marko, 2026-11-24: mixed copy and part keys are refused, "default")
-            if (lanes.stream().anyMatch(lane -> 0 < lane.weight()) && lanes.stream().anyMatch(lane -> 0 == lane.weight()))
-                throw MTronException.of("a branch either deals its lhs or copies it, so its keys cannot mix copy and part: %s", branch);
-            return lanes;
         }
-        // the split is read once, and each lane takes its share of it
-        final Obj split = split(branch.tid().q(SPLIT));
         return branch.args().<Obj>elements().filter(member -> !uri(LHS).equals(member)).map(member -> {
             final List<Inst> insts = program(member);
             final fURI place = insts.isEmpty() ? null : headed(insts.getFirst());
-            final boolean lane = null != place && !home(place);
-            return new Lane(lane ? place : null,
+            return new Lane(null != place && !home(place) ? place : null,
                     null == place ? insts : CUT_INST_TID.equals(insts.getFirst().tid().basePath()) ? program(insts.getFirst().arg(1))
                             : insts.subList(1, insts.size()),
-                    share(split, lane ? place : null), member);
+                    member);
         }).toList();
     }
 
@@ -204,17 +201,30 @@ public class BranchInst extends MInst {
     }
 
     /**
-     * Whether a branch is a LAYOUT: it routes its lanes (a key, a lane headed by a move or a cut) or splits its lhs
-     * ({@code ?split}, a deal or a copy), so a planner does not plan around it, a rewrite neither sums nor factors its
-     * members, and only a lone lane that runs here is inlined. A PARTITION is a layout when a key of its names a place
-     * ({@link PartitionInst#lanes}).
+     * Whether a branch is a LAYOUT: it routes its lanes (a key, a lane headed by a move or a cut), or it is a DEAL A PLAN
+     * ALREADY MADE, a branch that takes nothing whose every lane starts from its own part (Shard: a literal seed dealt by
+     * hash when it was planned), whose lanes run as lanes though every one runs here (a peerless machine's). Either way a
+     * planner does not plan around it, a rewrite neither sums nor factors its members, and only a lone lane that runs
+     * here is inlined. A branch that states the retired {@code ?split} is laid out as written too, so no rule rewrites
+     * it past its refusal, and it is refused where it runs ({@link #lanes}). A PARTITION is a layout when a key of its
+     * names a place ({@link PartitionInst#lanes}), or when it partitions by {@code hash()}, the placement function, whose
+     * every key is a place, a label run here included.
      */
     public static boolean isLayout(final Inst inst) {
         final fURI base = inst.tid().basePath();
-        return (BRANCH_INST_TID.equals(base)
-                && (inst.args().isRec() || inst.tid().hasQ(SPLIT) || lanes(inst).stream().anyMatch(lane -> !lane.home())))
-                // A PARTITION WHOSE LANES LEAVE FOR PLACES ROUTES THEM, as a keyed branch does (PartitionInst#lanes)
-                || (PARTITION_INST_TID.equals(base) && PartitionInst.lanes(inst).stream().anyMatch(lane -> !lane.home()));
+        // A PARTITION WHOSE LANES LEAVE FOR PLACES ROUTES THEM, as a keyed branch does (PartitionInst#lanes), and so does
+        // one whose key is a place hash() answers, though every place it answers runs here
+        if (PARTITION_INST_TID.equals(base))
+            return PartitionInst.lanes(inst).stream().anyMatch(lane -> !lane.home())
+                    || inst.args().<Obj>elements().anyMatch(arg -> arg.isRel() && arg.asRel().first().isObjCall()
+                    && arg.asRel().first().asCall().insts().stream().anyMatch(step -> HASH_INST_TID.equals(step.tid().basePath())));
+        if (!BRANCH_INST_TID.equals(base))
+            return false;
+        if (inst.args().isRec() || inst.tid().hasQ(SPLIT))
+            return true;
+        final List<Lane> lanes = lanes(inst);
+        return lanes.stream().anyMatch(lane -> !lane.home())
+                || (inst.isInitial() && !lanes.isEmpty() && lanes.stream().allMatch(Lane::seeded));
     }
 
     /**
@@ -257,10 +267,10 @@ public class BranchInst extends MInst {
     }
 
     /**
-     * THE BODY: route the lhs through the branches. Every lane is submitted on its own {@code virtual::T} before any
-     * is awaited, and a lane dealt nothing runs nothing. A SEEDED lane — a program that starts from its own
-     * {@code start(...)} — takes none of the lhs: it was dealt its part when it was planned, so its weight records that
-     * share rather than asking for one, and a branch of seeded lanes alone needs no lhs at all.
+     * THE BODY: route the lhs through the branches, every lane handed the whole lhs. Every lane is submitted on its own
+     * {@code virtual::T} before any is awaited. A SEEDED lane — a program that starts from its own {@code start(...)} —
+     * takes none of the lhs: it was dealt its part when it was planned, so a branch of seeded lanes alone needs no lhs
+     * at all.
      */
     public Obj route(final Obj lhs) {
         if (!isLayout(this)) {
@@ -284,14 +294,7 @@ public class BranchInst extends MInst {
                     ? home.processor().apply(home.compiler().typer().apply(o.asCode())).apply(lhs)
                     : o.apply(lhs)).c(c -> lhs.c().mult(c)))));
         }
-        final List<Lane> lanes = lanes(this);
-        final long[] weights = lanes.stream().mapToLong(lane -> lane.seeded() ? 0L : lane.weight()).toArray();
-        final List<List<Obj>> parts = deal(lhs, weights);
-        return await(IntStream.range(0, lanes.size())
-                .mapToObj(r -> 0 == weights[r] ? lane(lanes.get(r), lhs)
-                        : parts.get(r).isEmpty() ? noobj()
-                        : lane(lanes.get(r), objs(parts.get(r))))
-                .toList());
+        return await(lanes(this).stream().map(lane -> lane(lane, lhs)).toList());
     }
 
     /**
@@ -314,84 +317,6 @@ public class BranchInst extends MInst {
                 throw e;
             }
         }));
-    }
-
-    /**
-     * THE SPLIT a branch or a key states, read as the object it is (the grammar reads a leading coefficient,
-     * {@code {4}part}, as it reads {@code ?hop={2}4}): {@code copy}, {@code part} or a place set, the bias. None is
-     * {@code noobj}, and any other split is refused, never read as a copy: a misspelled part would hand every lane the
-     * whole lhs and double-count its fold.
-     */
-    private static Obj split(final String split) {
-        final Obj value = null == split ? noobj() : ObjmtronSerializer.parse(split);
-        // a stated split that reads as nothing ({0}part) is no split either, never the copy no split is
-        if (null != split && (value.isNoObj() || (!value.isLst() && !value.isRec()
-                && !(value.isUri() && (PART.equals(value.uriValue().name()) || COPY.equals(value.uriValue().name()))))))
-            throw MTronException.of("?%s=%s is not a split a branch performs: %s, %s or a place set", SPLIT, split, PART, COPY);
-        return value;
-    }
-
-    /**
-     * A LANE'S SHARE of the lhs under the split its branch (or its key) states ({@link #split}), for the lane at
-     * {@code place} ({@code null} at home). {@code copy}, or no split, hands every lane the whole lhs: a share of zero.
-     * {@code part} deals the lhs evenly, one share each ({@code {w}part}, w apiece, as a key marks itself). A PLACE SET
-     * IS THE BIAS (Marko, 2026-11-24: "?split= is bias and stays on branch as a query param as its a concept relative to
-     * all lanes of the branch"): {@code ?split=[{2}//a,//b]} deals each lane the demand of the designator that names its
-     * place, PER LANE ("treat each lane as if they are unique"), so two lanes at //a take two shares apiece. A designator
-     * names a lane as {@code ?place} reads it ({@link PlaceResolver}): {@code local} a home lane; an address a lane at
-     * its host, through its alias, its port no selector unless the alias states one ({@link Network.Helper#names}); an
-     * authority the one service it spells, exactly its origin; {@code peer} a lane at any host; and {@code #} any lane.
-     * The most specific naming wins ({@link PlaceResolver#specificity}), its demands summed, and a lane no designator
-     * names takes one share. A point is never a share: it is copies of what its lane answers. A share below one is
-     * refused, and so is a demand with no least count ({@code {**}}).
-     */
-    protected static long share(final Obj split, final fURI place) {
-        if (split.isNoObj() || (split.isUri() && COPY.equals(split.uriValue().name())))
-            return 0L;
-        final fURI at = split.isUri() || null == place ? null : Machine.Helper.align(Machine.current(), place);
-        final List<PlaceSet.Designator> bias = split.isUri() ? List.of() : PlaceSet.of(split).designators();
-        final List<PlaceSet.Designator> named = IntStream.range(0, 3).boxed()
-                .map(pass -> bias.stream().filter(designator -> pass == PlaceResolver.specificity(designator.form())
-                        && switch (designator.form()) {
-                    case LOCAL -> null == place;
-                    case PEER -> null != at && at.hasHost();
-                    case ANY -> true;
-                    case ADDRESS -> {
-                        final fURI address = Machine.Helper.align(Machine.current(), designator.uri());
-                        yield null != at && address.hasHost() && address.host().equals(at.host()) && Network.Helper.names(address, at);
-                    }
-                    case AUTHORITY -> null != at && designator.uri().origin().equals(at.origin());
-                }).toList())
-                .filter(designators -> !designators.isEmpty())
-                .findFirst()
-                .orElse(List.of());
-        final Long share = split.isUri() ? split.c().min()
-                : named.isEmpty() ? Long.valueOf(1L)
-                : named.stream().anyMatch(designator -> null == designator.demand().min()) ? null
-                : Long.valueOf(named.stream().mapToLong(designator -> designator.demand().min()).sum());
-        if (null == share || 1L > share)
-            throw MTronException.of("a lane's share is one or more: %s gives %s", split, null == place ? LOCAL : place);
-        return share;
-    }
-
-    /**
-     * THE PART GROUP: member {@code j} of the lhs (a bulked member goes whole) goes to slot {@code j mod W} of the
-     * summed weight {@code W}, the slots dealt to the marked keys in key order, {@code w} apiece; a copy key is dealt
-     * nothing. Under a {@code {1}} dom an application holds one member, always slot 0, so the first marked key takes
-     * them all: no round-robin state is kept across applications. The plan deals a literal seed by this same rule when
-     * it seeds its lanes ({@code PlanInterpreter}), so a planned part is the part the branch would have dealt.
-     */
-    public static List<List<Obj>> deal(final Obj lhs, final long[] weights) {
-        final List<List<Obj>> parts = Arrays.stream(weights).mapToObj(w -> (List<Obj>) new ArrayList<Obj>()).toList();
-        final long total = Arrays.stream(weights).sum();
-        final List<Obj> members = 0 == total ? List.of() : lhs.stream().toList();
-        for (int j = 0; j < members.size(); j++) {
-            int lane = 0;
-            for (long slot = j % total; slot >= weights[lane]; lane++)
-                slot -= weights[lane];
-            parts.get(lane).add(members.get(j));
-        }
-        return parts;
     }
 
     /**
