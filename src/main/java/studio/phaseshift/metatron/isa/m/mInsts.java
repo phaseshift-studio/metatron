@@ -34,6 +34,7 @@ import studio.phaseshift.metatron.util.CommonUtil;
 import studio.phaseshift.metatron.util.MTronException;
 import studio.phaseshift.metatron.util.Tuple;
 
+import com.google.common.hash.Hashing;
 import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
 import java.util.*;
@@ -1919,6 +1920,32 @@ public final class mInsts {
                             return detached(Machine.read(address));
                         })
                         .law(Law.monoidic, Law.pure)
+                        .create(),
+                // THE PLACEMENT FUNCTION (Marko, 2026-11-28): law_shard's default partition function and a space route's
+                // placement. RENDEZVOUS HASHING: each place scores the obj and the highest score wins, so an obj always
+                // answers the same place, and adding or removing a place moves only the objs that place wins or held. A
+                // score is w / -ln(u), WEIGHTED RENDEZVOUS, with u the murmur3 hash of the obj's text and the place's
+                // read as a fraction, which every JVM computes alike, so a write placed by it and a read that looks for
+                // it agree on every machine; every place weighs one until places state weights. An obj's mass is not its
+                // identity, so {3}x is placed where x is
+                InstBuilder.build()
+                        .tid(HASH_INST_TID, "the place among the argument places the lhs hashes to")
+                        .dom(ALL, "the obj to place")
+                        .rng(URI_TID, "one of the argument places")
+                        .argLst(URI_TYPE, "the places, a sum of addresses (//{0,1}) or one")
+                        .example("'marko'.hash(<//0>)          [-- //0: one place holds everything --]")
+                        .example("'marko'.hash(<//{0,1}>)      [-- //0 or //1, the same on every call and on every machine --]")
+                        .body((lhs, inst) -> {
+                            final fURI places = inst.arg(0).uriValue();
+                            final String key = lhs.isUri() ? lhs.uriValue().toString() : lhs.c(cInt::one).toString();
+                            return uri((places.hasBranches() ? places.branches() : Stream.of(places))
+                                    .max(Comparator.comparingDouble((final fURI place) -> 1.0 / -Math.log(((Hashing.murmur3_128().newHasher()
+                                            .putString(key, StandardCharsets.UTF_8)
+                                            .putString(place.toString(), StandardCharsets.UTF_8)
+                                            .hash().asLong() >>> 11) + 0.5) / 0x1p53)))
+                                    .orElseThrow(() -> MTronException.of("hash answers one of its places, and was given none: %s", places)));
+                        })
+                        .law(Law.pure)
                         .create(),
                 InstBuilder.build()
                         .tid(PROFILE_INST_TID, "generates a profiling::T analysis of the current expression")

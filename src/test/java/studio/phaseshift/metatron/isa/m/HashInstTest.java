@@ -1,0 +1,93 @@
+/*
+ * metatron: a distributed virtual machine and language
+ *  Copyright (C) 2025- PhaseShift Studio, LLC
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU Affero General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU Affero General Public License for more details.
+ *
+ * You should have received a copy of the GNU Affero General Public License
+ * along with this program.  If not, see <http://www.gnu.org/licenses/>.
+ */
+
+package studio.phaseshift.metatron.isa.m;
+
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
+import studio.phaseshift.metatron.AbstractMetatronTest;
+import studio.phaseshift.metatron.isa.m.mach.type.Machine;
+
+import java.util.Map;
+import java.util.TreeMap;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+
+/**
+ * HASH, THE PLACEMENT FUNCTION (Marko, 2026-11-28): rendezvous hashing over a sum of places, law_shard's default
+ * partition function and a space route's placement. A write placed by it and a read that looks for it agree only if it
+ * answers one place per obj, always among its places, the same on every call and on every machine, whatever the obj's
+ * mass, spread evenly, and moved only where a place is added or removed. The pinned places were computed by an
+ * independent murmur3_x64_128 (seed 0, checked against the published test vector) under the weighted rendezvous score
+ * w / -ln(u), every weight one, so they pin the algorithm, not only this implementation's answers.
+ */
+public class HashInstTest extends AbstractMetatronTest {
+
+    @ParameterizedTest
+    @CsvSource(value = {
+            // one place holds everything
+            "</data/g/marko>.hash(<//0>)                                  % <//0>",
+            "5.hash(<//0>)                                                % <//0>",
+            // the article's graph over two and three places: peter is the third place's, and the first's without it
+            "</data/g/marko>.hash(<//{0,1,2}>)                            % <//1>",
+            "</data/g/josh>.hash(<//{0,1,2}>)                             % <//1>",
+            "</data/g/peter>.hash(<//{0,1,2}>)                            % <//2>",
+            "</data/g/peter>.hash(<//{0,1}>)                              % <//0>",
+            "</data/g/lop>.hash(<//{0,1}>)                                % <//1>",
+            "</k/3>.hash(<//{0,1,2}>)                                     % <//2>",
+            "</k/3>.hash(<//{0,1}>)                                       % <//1>",
+            "</k/8>.hash(<//{0,1,2}>)                                     % <//2>",
+            // an obj's mass is not its identity: {3}x is placed where x is, and keeps its mass
+            "{3}</k/3>.hash(<//{0,1,2}>)                                  % {3}<//2>",
+            // the same obj answers the same place on every call, whatever its type
+            "\"marko\".hash(<//{0,1,2}>).eq(\"marko\".hash(<//{0,1,2}>))   % true",
+            "[a=>1].hash(<//{0,1,2}>).eq([a=>1].hash(<//{0,1,2}>))         % true",
+    }, delimiter = '%')
+    void testAnObjIsPlacedByItsHash(final String code, final String expected) {
+        checkCodeParseApply(LOG, code.trim(), expected.trim());
+    }
+
+    /**
+     * SPREAD EVENLY, AND MOVED ONLY BY THE PLACE THAT CHANGED: three hundred keys over three places land as an
+     * independent murmur3 places them, and adding the third place to two moves exactly the keys it wins, each to it.
+     */
+    @Test
+    void testAddingAPlaceMovesOnlyTheKeysItWins() {
+        final Map<String, Integer> three = new TreeMap<>();
+        final Map<String, Integer> two = new TreeMap<>();
+        int moved = 0;
+        for (int k = 1; k <= 300; k++) {
+            final String atThree = place("</k/" + k + ">.hash(<//{0,1,2}>)");
+            final String atTwo = place("</k/" + k + ">.hash(<//{0,1}>)");
+            three.merge(atThree, 1, Integer::sum);
+            two.merge(atTwo, 1, Integer::sum);
+            if (!atThree.equals(atTwo)) {
+                assertEquals("//2", atThree, "key " + k + " moved between places that were there before: " + atTwo + " -> " + atThree);
+                moved++;
+            }
+        }
+        assertEquals(Map.of("//0", 103, "//1", 90, "//2", 107), three);
+        assertEquals(Map.of("//0", 156, "//1", 144), two);
+        assertEquals(107, moved, "the keys the new place wins, and no others");
+    }
+
+    private static String place(final String code) {
+        return Machine.evaluate(code).uriValue().toString();
+    }
+}

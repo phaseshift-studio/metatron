@@ -173,6 +173,7 @@ public class mInstSet extends AbstractInstSet {
     public static final fURI TO_INST_TID = M_ISA_INST_TID.extend("to");
     public static final fURI FROM_INST_TID = M_ISA_INST_TID.extend("from");
     public static final fURI PURE_FROM_INST_TID = M_ISA_INST_TID.extend("pure_from");
+    public static final fURI HASH_INST_TID = M_ISA_INST_TID.extend(HASH);
     public static final fURI REF_INST_TID = M_ISA_INST_TID.extend("ref");
     public static final fURI BRANCH_INST_TID = M_ISA_INST_TID.extend("branch"); // -<[]>-
     public static final fURI PARTITION_INST_TID = M_ISA_INST_TID.extend("partition");
