@@ -1514,71 +1514,6 @@ public interface Obj extends PlatonicObj, Function<Obj, Obj>, Streamable<Obj>, I
                             })
                             .create(),
                     InstBuilder.build()
-                            .tid(RANGE_INST_TID)
-                            .dom(A.maybeSome(), "any objs")
-                            .rng(A.maybeSome(), "a window of the lhs objs")
-                            .argLst(INT_TYPE, "the starting offset", isa_(INT_TYPE).else_(jnt(1)).tryToInst(), "the window length (defaults to 1)")
-                            .desc("a windowing function \\(f(X, i, n) \\mapsto X'\\): up to n objs after the first i (the last -n of them when n is negative), as skip(i).take(n)")
-                            .body((lhs, inst) -> lhs.take(cInt.of(inst.arg(0).intValue())).get1().take(cInt.of(inst.arg(1).intValue())).get0())
-                            .create(),
-                    InstBuilder.build()
-                            .tid(KMERGE_INST_TID)
-                            // a sorted lst may hold several equal objs at one index, so its indices take any mass
-                            .dom(LST_TID.poly(A.maybeSome().b(cInt.MAYBESOME())).maybeSome(), "maybe some sorted lists")
-                            .rng(LST_TID.poly(A.maybeSome().b(cInt.MAYBESOME())), "a lst k-way merged by the arg obj")
-                            .argLst(T(ALL.maybe()), "the obj to merge by (natural order when absent)")
-                            .desc("a sorted merge function \\(f(X) \\mapsto X'\\): k-way merges the lhs sorted lists by the arg obj")
-                            .body((lhs, inst) -> {
-                                // NO RUNS MERGE TO THE EMPTY LST, the merge's identity, as order of nothing is [,]: a
-                                // sharded sort whose lanes were all dealt nothing answers what the sort held home answers
-                                if (lhs.isNoObj())
-                                    return lst();
-                                final Comparator<Obj> cmp = inst.arg(0).isNoObj() ? ObjComparator.single() : ObjProjectionComparator.of(inst.arg(0));
-                                final List<List<Obj>> streams = lhs.elements()
-                                        .map(o -> o.stream().flatMap(s -> s.<Obj>elements()).toList())
-                                        .toList();
-                                final PriorityQueue<int[]> heap = new PriorityQueue<>((a, b) -> cmp.compare(streams.get(a[0]).get(a[1]), streams.get(b[0]).get(b[1])));
-                                for (int i = 0; i < streams.size(); i++)
-                                    if (!streams.get(i).isEmpty())
-                                        heap.add(new int[]{i, 0});
-                                final List<Obj> merged = new ArrayList<>();
-                                while (!heap.isEmpty()) {
-                                    final int[] top = heap.poll();
-                                    merged.add(streams.get(top[0]).get(top[1]));
-                                    if (top[1] + 1 < streams.get(top[0]).size())
-                                        heap.add(new int[]{top[0], top[1] + 1});
-                                }
-                                // the merge bulks as order's lhs does (objs() bulks as it builds), so a merge of sorted
-                                // runs is the sort of their union. A bulked obj keeps its first place, so the merge stays
-                                // sorted, and equals that a projection's ties left apart still share one index
-                                return lst(objs(merged.stream()).stream().toList());
-                            })
-                            // CAUSAL: the first n of the merge read only the first n of each sorted run, so a prefix
-                            // kept after it may be kept in every run first (law_shard's top-k)
-                            .law(Law.monoidic, Law.commutative, Law.causal, Law.pure)
-                            .create(),
-                    InstBuilder.build()
-                            .tid(M_ISA_INST_TID.extend("via"))
-                            .dom(A, "any obj")
-                            .rng(B, "the lhs obj after the conversion chain")
-                            .argLst(REL_TYPE, "a chain rel of the types to convert through")
-                            .desc("a conversion function \\(f(x) \\mapsto x'\\): applies successive as_ conversions following the chain of types in the arg")
-                            .body((lhs, inst) -> {
-                                Rel currentTransform = inst.arg(0).asRel();
-                                Obj currentObj = lhs;
-                                while (!currentTransform.isNoObj()) {
-                                    currentObj = as_(currentTransform.first().asType()).apply(currentObj);
-                                    final Obj nextTransform = currentTransform.second();
-                                    if (nextTransform.isRel())
-                                        currentTransform = nextTransform.asRel();
-                                    else {
-                                        return as_(nextTransform.asType()).apply(currentObj);
-                                    }
-                                }
-                                throw MTronException.of("transformation path must be a chain rel of types: %s", inst.arg(0));
-                            })
-                            .create(),
-                    InstBuilder.build()
                             .tid(AS_INST_TID)
                             .dom(A, "any obj")
                             .rng(NOOBJ_TID.zero(), "noobj")
@@ -1610,14 +1545,6 @@ public interface Obj extends PlatonicObj, Function<Obj, Obj>, Streamable<Obj>, I
                             .desc("an import function: registers the instset at the arg uri into the current space")
                             .body((lhs, inst) -> MTronException.wrap(() ->
                                     objs((Stream) InstSet.importInstSetStream(inst.arg(0).uriValue(), inst.arg(1).isNoObj() ? null : inst.arg(1).uriValue()))))
-                            .create(),
-                    InstBuilder.build()
-                            .tid(DEDUP_INST_TID)
-                            .dom(A.maybeSome(), "any objs")
-                            .rng(A.maybeSome(), "the deduplicated objs")
-                            .argLst()
-                            .desc("a deduplication function \\(f(x\\{c\\}) \\mapsto x\\{1\\}\\)")
-                            .body((lhs, inst) -> objs(lhs.stream().map(o -> o.c().gt(cInt.ZERO()) ? o.c(cInt::one) : o.c(c -> cInt.of(-1))).distinct()))
                             .create(),
                     InstBuilder.build()
                             .tid(BARRIER_INST_TID)

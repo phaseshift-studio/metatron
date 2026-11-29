@@ -126,10 +126,10 @@ mtron> */m/mach/component/compiler?docq
      {?}resolver=>resolver::T,
      {?}typer=>typer::T]][ctor?compiler<=(#{*}::T){<j>}]@/m/mach/component/compiler,
           args=>[
-           {?}resolver=>'the third stage — the walk that th...',
-           {?}rewriter=>'the second stage — the code::T to ...',
+           {?}typer=>'the fourth stage — the per-machine...',
            {?}parser=>'the first stage — source text to o...',
-           {?}typer=>'the fourth stage — the per-machine...'],
+           {?}rewriter=>'the second stage — the code::T to ...',
+           {?}resolver=>'the third stage — the walk that th...'],
           desc=>'the compiler contract of machine::...',
           example=>[
            'compiler::[rewriter=>fixpoint_rewr...',
@@ -297,9 +297,9 @@ mtron> */m/mach/component/processor?docq
      {?}analyzer=>analyzer::T]]@/m/mach/component/processor,
           args=>[
            {?}state=>'the run state: stop, run or pause',
-           {?}tracer=>"the processor's diagnostics (trace...",
-           {?}result=>'the objs the last evaluation produ...',
            {?}analyzer=>"the processor's statistics (analyz...",
+           {?}result=>'the objs the last evaluation produ...',
+           {?}tracer=>"the processor's diagnostics (trace...",
            computer=>'the computers this processor minte...',
            fail=>"the machine's fail stack: an uncau..."],
           desc=>'the processor contract of machine:...']
@@ -406,12 +406,12 @@ mtron> */m/mach/thread?docq
      ...(1 more)]]@/m/mach/thread,
           args=>[
            {?}state=>'current state of the thread',
-           {?}timeout=>'how long a read of rhs waits for t...',
-           {?}loop=>'delay to repeat code evaluation (d...',
-           {?}time=>'the datetime::T when the thread wa...',
-           code=>"the thread's executing code",
+           {?}result=>'the last result produced by the th...',
            {?}runtime=>"computes the thread's current runn...",
-           {?}result=>'the last result produced by the th...'],
+           code=>"the thread's executing code",
+           {?}time=>'the datetime::T when the thread wa...',
+           {?}loop=>'delay to repeat code evaluation (d...',
+           {?}timeout=>'how long a read of rhs waits for t...'],
           desc=>'the thread base type']
 ```
 | key       | value                                        |
@@ -470,12 +470,12 @@ mtron> */m/mach/component/network?docq
      {?}prefix=>{?}[uri::T=>uri::T],
      ...(2 more)]][ctor?network<=(#{*}::T){<j>}]@/m/mach/component/network,
           args=>[
-           {?}pattern=>'the branch this network answers as...',
-           {?}peer=>"machine's own connections, one per...",
-           {?}analyzer=>"the network's statistics (analyzer...",
-           {?}roster=>'what the system knows, connectionl...',
+           {?}listener=>'the sockets this machine serves th...',
            {?}status=>'the health method — an auto inst c...',
-           {?}listener=>'the sockets this machine serves th...'],
+           {?}roster=>'what the system knows, connectionl...',
+           {?}analyzer=>"the network's statistics (analyzer...",
+           {?}peer=>"machine's own connections, one per...",
+           {?}pattern=>'the branch this network answers as...'],
           desc=>"a machine's network: the endpoints...",
           example=>[
            'network::[roster=>[machine=>[lab=>...',

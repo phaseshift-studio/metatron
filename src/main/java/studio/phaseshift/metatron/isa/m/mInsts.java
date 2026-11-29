@@ -18,6 +18,7 @@
 
 package studio.phaseshift.metatron.isa.m;
 
+import com.google.common.hash.Hashing;
 import studio.phaseshift.metatron.algebra.Law;
 import studio.phaseshift.metatron.furi.c.cInt;
 import studio.phaseshift.metatron.furi.fURI;
@@ -34,7 +35,6 @@ import studio.phaseshift.metatron.util.CommonUtil;
 import studio.phaseshift.metatron.util.MTronException;
 import studio.phaseshift.metatron.util.Tuple;
 
-import com.google.common.hash.Hashing;
 import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
 import java.util.*;
@@ -43,7 +43,8 @@ import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 import static studio.phaseshift.metatron.Tokens.*;
-import static studio.phaseshift.metatron.furi.fURI.Singleton.*;
+import static studio.phaseshift.metatron.furi.fURI.Singleton.ALL;
+import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
 import static studio.phaseshift.metatron.furi.q.QCollection.docWrap;
 import static studio.phaseshift.metatron.isa.m.mInstSet.*;
 import static studio.phaseshift.metatron.isa.m.parser.mFluent.StartLess.*;
@@ -1458,543 +1459,596 @@ public final class mInsts {
      */
     public static Set<Inst> objs_insts() {
         return Stream.concat(Stream.of(
-                InstBuilder.build().tid(START_INST_TID)
-                        .dom(fURI.Singleton.NOOBJ, "noobj")
-                        .rng(A.any(), "initial objs")
-                        .argLst(T(A.any()), "initial objs")
-                        .desc("the initial function f()->x")
-                        .body((lhs, inst) -> objs(inst.args().values()))
-                        .law(Law.pure)
-                        .create(),
-                InstBuilder.build()
-                        .tid(NOT_INST_TID)
-                        .dom(ALL, "any obj")
-                        .rng(BOOL_TID, "the negated truth value of the arg")
-                        .argLst(T(ALL.maybe()), "the obj to negate")
-                        .desc("a negation function \\(f(x) \\mapsto x'\\): true if the arg obj is falsy")
-                        .body((lhs, inst) -> bool(!inst.arg(0).booleanCheck()))
-                        .law(Law.pure)
-                        .create(),
-                InstBuilder.build()
-                        .tid(EQ_INST_TID)
-                        .dom(A, "any objs")
-                        .rng(BOOL_TID, "true if lhs equals rhs")
-                        .argLst(T(A), "the rhs obj")
-                        .desc("an equality function \\[ f(\\mathtt{lhs}) = \\left\\{ \\begin{aligned} \\mathtt{true} & \\quad \\text{if } \\mathtt{lhs} = \\mathtt{arg}_0 \\\\ \\mathtt{false} & \\quad \\text{otherwise.} \\end{aligned} \\right. \\]")
-                        .body((lhs, inst) -> Inst.Helper.alignLHSType(lhs, inst.arg(0)).map(l -> Objects.equals(l, inst.arg(0))).map(MBool::bool).orElse(BOOL_FALSE))
-                        .law(Law.pure, Law.commutative)
-                        .create(),
-                InstBuilder.build()
-                        .tid(NEQ_INST_TID)
-                        .dom(A, "any objs")
-                        .rng(BOOL_TID, "true if lhs does not equal rhs")
-                        .argLst(T(A), "the rhs obj")
-                        .desc("an inequality function \\[ f(\\mathtt{lhs}) = \\left\\{ \\begin{aligned} \\mathtt{true} & \\quad \\text{if } \\mathtt{lhs} \\neq \\mathtt{arg}_0 \\\\ \\mathtt{false} & \\quad \\text{otherwise.} \\end{aligned} \\right. \\]")
-                        .body((lhs, inst) -> Inst.Helper.alignLHSType(lhs, inst.arg(0)).map(l -> !Objects.equals(l, inst.arg(0))).map(MBool::bool).orElse(BOOL_TRUE))
-                        .law(Law.pure)
-                        .create(),
-                InstBuilder.build()
-                        .tid(ID_INST_TID)
-                        .dom(A, "the lhs obj to pass to the rhs")
-                        .rng(A, "an rhs obj is the lhs obj")
-                        .argLst()
-                        .desc("the obj identity function \\(f(x) \\mapsto x\\)")
-                        .body((lhs, _) -> lhs)
-                        .law(Law.pure, Law.idempotent, Law.involution, Law.unit, Law.commutative)
-                        .create(),
-                // TODO: do we gut this and rely fully on the non-barried form?
-                InstBuilder.build()
-                        .tid(ID_INST_TID)
-                        .dom(A.maybeSome(), "the lhs objs to pass to the rhs")
-                        .rng(A.maybeSome(), "the rhs objs are the lhs objs")
-                        .argLst()
-                        .desc("a objs barrier identity function \\(f(X) \\mapsto X\\)")
-                        .body((lhs, _) -> lhs)
-                        .law(Law.pure, Law.idempotent, Law.involution, Law.unit, Law.commutative)
-                        .create(),
-                // SUP AND INF (menu entry H, redundant shards): the join and meet of the order a stream's members compare
-                // in, the folds that are idempotent as well as a commutative monoid's, x ⊕ x = x. Self-combining, so
-                // law_shard recombines their partials through themselves (A, E); idempotent, so ?split=copy may ship the
-                // whole seed to every lane and fold every reply (H): each copy answers the same bound, and the bound of
-                // copies is itself. A bulked member weighs nothing, as the sup of {3}5 is 5. The empty stream's bound is
-                // noobj: not the order's bottom (sup ∅) or top (inf ∅), but the stream ring's zero, which an empty lane adds
-                // to the merge as nothing, (noobj + x)·sup = x·sup (no seed: nothing reads one). So the range is A{?}, and
-                // the reducer form is declared, which the range alone no longer shows. The argument is the comparator, as
-                // order()'s is: a projection of each member compares the members, so a mixed stream answers by a key
-                // ({1,'a',2.5}.sup(tid().name())), and the bare form compares the members themselves. They are
-                // sup and inf, never max and min: an instruction's name shadows an unbound name of the same spelling,
-                // and an optional {?}max read as *max (dsh's read_events) would have read the instruction.
-                InstBuilder.build()
-                        .tid(SUP_INST_TID)
-                        .dom(A.maybeSome(), "maybe some A to compare")
-                        .rng(A.maybe(), "the greatest A, or noobj for none")
-                        .argLst(T(ALL.maybe()), "a projection of A to compare, as order's")
-                        .desc("the supremum function \\(f(X) \\mapsto \\sup X\\): the greatest member of the lhs in the order a sort compares it (by the arg's projection, when given, as order's), whatever its mass; noobj for the empty stream. A join: commutative, associative and idempotent, so its partials recombine through itself, even when the parts overlap")
-                        .example("{3,1,4,1,5}.sup()          [-- 5 --]")
-                        .example("{{3}2,7}.sup()             [-- 7: a member's mass does not weigh in --]")
-                        .example("{'b','a','c'}.sup()        [-- 'c' --]")
-                        .example("{[a=>3],[a=>1]}.sup(_>>a)  [-- [a=>3]: the argument is the comparator, as order's --]")
-                        .form(Inst.Form.reducer)
-                        .body((lhs, inst) -> lhs.stream().max(bound(inst)).map(m -> m.c(cInt::one)).orElse(noobj()))
-                        .law(Law.monoidic, Law.commutative, Law.idempotent, Law.semi_right_distributive, Law.pure)
-                        .create(),
-                InstBuilder.build()
-                        .tid(INF_INST_TID)
-                        .dom(A.maybeSome(), "maybe some A to compare")
-                        .rng(A.maybe(), "the least A, or noobj for none")
-                        .argLst(T(ALL.maybe()), "a projection of A to compare, as order's")
-                        .desc("the infimum function \\(f(X) \\mapsto \\inf X\\): the least member of the lhs in the order a sort compares it (by the arg's projection, when given, as order's), whatever its mass; noobj for the empty stream. A meet: commutative, associative and idempotent, so its partials recombine through itself, even when the parts overlap")
-                        .example("{3,1,4,1,5}.inf()          [-- 1 --]")
-                        .example("{'b','a','c'}.inf()        [-- 'a' --]")
-                        .form(Inst.Form.reducer)
-                        .body((lhs, inst) -> lhs.stream().min(bound(inst)).map(m -> m.c(cInt::one)).orElse(noobj()))
-                        .law(Law.monoidic, Law.commutative, Law.idempotent, Law.semi_right_distributive, Law.pure)
-                        .create(),
-                // THE COEFFICIENT, READ AND SET (moved from Obj, Marko 2026-11-22). The reader answers mass, which no
-                // floatable function sees (Thm 6 carries the coefficient past it), so a key holding cc() compares mass and
-                // law_shard keeps its sort home (Law.Helper#massBlind). Both are reducers by their coefficient shape, so
-                // neither floats in a shipped run.
-                InstBuilder.build()
-                        .tid(CC_INST_TID)
-                        .dom(A.maybeSome(), "an obj, or a stream read as one obj")
-                        .rng(INT_TID, "the mass of the lhs")
-                        .argLst()
-                        .desc("the coefficient function \\(f(\\{c\\}x) \\mapsto c\\): the mass of the lhs as an int, and of a stream, the sum of its members' masses. It reads what a floatable function carries untouched (Theorem 6), so a sort keyed by it compares mass, and law_shard keeps such a sort home, where every value's mass is whole")
-                        .example("{3}5.cc()                    [-- 3 --]")
-                        .example("{1,1,2}.cc()                 [-- 3, the mass of the stream --]")
-                        .example("{1,1,1,2,3,3}.order(cc())    [-- [2,{2}3,{3}1], sorted by mass --]")
-                        .body((lhs, inst) -> jnt(lhs.c().max()))
-                        .law(Law.pure)
-                        .create(),
-                InstBuilder.build()
-                        .tid(CC_INST_TID)
-                        .dom(A, "an obj, one copy at a time")
-                        .rng(A.any(), "the lhs with the coefficient the arg states")
-                        .argLst(T(INT_TID), "the coefficient of one copy")
-                        .desc("the coefficient-setting function \\(f(x, c) \\mapsto \\{c\\}x\\): one copy of the lhs takes the coefficient c, so each copy of a bulked obj takes it, \\(\\{n\\}x \\mapsto \\{nc\\}x\\)")
-                        .example("5.cc(3)                                                [-- {3}5 --]")
-                        .example("{2}5.cc(3)                                             [-- {6}5: each of the two copies takes three --]")
-                        .example("{1,1,2}.split?<=int{*}([mean(),count()]).cc(_>>1)>>0   [-- {3}1.333…: a part's mean weighted by its count --]")
-                        .body((lhs, inst) -> lhs.c(inst.arg(0).intValue()))
-                        .law(Law.pure)
-                        .create(),
-                InstBuilder.build()
-                        .tid(MAP_INST_TID)
-                        .dom(A.maybe(), "maybe some obj")
-                        .rng(B.maybeSome(), "the lhs obj applied to the arg obj")
-                        .argLst(T(B.maybeSome()), "any obj")
-                        .desc("applies the lhs obj to the arg obj to yield the rhs obj")
-                        .body((lhs, inst) -> inst.arg(0).apply(lhs))
-                        .law(Law.pure)
-                        .create(),
-                InstBuilder.build()
-                        .tid(BRANCH_INST_TID)
-                        // THE DOM IS THE SHIPMENT GRAIN, but the INSTRUCTION'S OWN DEFAULT IS LOCAL: {?} feeds one obj
-                        // at a time. {n} pages it; {*} gathers the whole lhs once (a barrier). A DISTRIBUTION REWRITE
-                        // states the barrier on the branch it emits — this is an optimization of the plan, never a
-                        // property of the instruction.
-                        .dom(A.maybe(), "maybe an obj: one obj at a time (`{n}` pages it, `{*}` gathers the whole lhs)")
-                        .rng(B.maybeSome(), "the branch results as objs")
-                        // REC ARGS ARE ROUTES — `place => program`. The key is a TYPE (uri::T), not a name: the
-                        // declaration states the SHAPE of the caller's keys, so the caller supplies them all and
-                        // the resolver keeps every one (a rec is open-world: it may carry more than its contract
-                        // names). An ordered call is still the local branch, so one definition serves both.
-                        .args(rec(T(URI_TID.b(cInt.MAYBESOME())), T(B.b(cInt.MAYBESOME()).some())))
-                        .argDocs(Map.of(T(URI_TID.b(cInt.MAYBESOME())), "the individual branches key'd by evaluation location"))
-                        .desc("""
-                                a branching function: the lhs applied to each argument, the + of its members, every
-                                member handed the whole lhs.
-                                the dom coefficient is the SHIPMENT GRAIN: `{?}` (the default) feeds one obj per call;
-                                `{n}` pages it (a buffer of at most n per call); `{*}` gathers the whole lhs once and
-                                passes it to every member — the barrier a DISTRIBUTION REWRITE states on the branch it
-                                emits.
-                                an ordered call is the local branch: each member applied at current machine, from the
-                                machine the branch stands in, and the merge returns there.
-                                a LANE is a member headed by a move, move(<place>).program, which compiles to the cut
-                                cut(<place>, program): a path names a local machine (<..> its parent, </.> the root,
-                                </abc>, <abc> a child), whose compiler compiles the lane and whose processor runs it; a
-                                host names a peer, and the path past the surface it was dialed at names the machine in it
-                                the lane runs at; a host with no dialed peer is unreachable. a program that is one
-                                from(</path>) or one to(</path>) of one obj, at the peer itself, needs only that verb
-                                there, so a client that reads and writes but runs no program serves it. every lane runs on
-                                its own virtual::T, so the lanes run concurrently. a member with no move is a home lane.
-                                a keyed call is sugar for its lanes, and compiles to them: `place => program` is the lane
-                                cut(<place>, program), whole at its place, <~> or <.> a home lane, and a key's ?timeout its
-                                cut's. a designator key, <peer> or <#>, is a lane at each place it names when the branch
-                                runs, as ?place resolves it: no place, no lane.
-                                a branch deals nothing: every lane gets the whole lhs, and a deal is partition's, by the
-                                placement function, partition(hash([{2}<//a>,<//b>]) => {<//a> => program, <//b> =>
-                                program}). a ?split is refused. a lane's point is copies of what it answers, never a
-                                share. ?timeout=n is a cut's: move?timeout=n(<place>) waits n seconds for its
-                                lane, and branch?timeout=n is every lane's that states none (a key's own overrides it).
-                                arguments are blocked, so a call is not computed here.
-                                """)
-                        // THE BODY LIVES ON ITS CLASS: the definition is minted a BranchInst, and a call bound from it is
-                        // a clone of it, so the bound call routes its own lhs
-                        .inst(BranchInst::new)
-                        .body((lhs, inst) -> ((BranchInst) inst).route(lhs))
-                        // THE BRANCH'S OWN LAW — the additive operation: associative with noobj as its identity
-                        // (monoidic) and pure. NOT commutative: its keys route, its lanes merge in order, and its
-                        // lanes may have effects. The lanes' laws never promote the branch's; the commutativity a
-                        // shard needs is the CUT's combiner.
-                        .law(Law.monoidic, Law.pure)
-                        .create(),
-                InstBuilder.build()
-                        .tid(PARTITION_INST_TID)
-                        // A PARTITION IS A BARRIER INSTRUCTION (Marko, 2026-11-27): its dom, {*} by default, gathers the
-                        // whole lhs once, so each lane receives its share once, where a branch's default is one obj at a
-                        // time. A smaller maximum makes it a lazy barrier: {n} a page of n, {?} one obj at a time
-                        .dom(A.maybeSome(), "the whole lhs, gathered once: a barrier (`{n}` a page, a lazy barrier; `{?}` one obj at a time)")
-                        .rng(B.maybeSome(), "what the lanes answer, merged")
-                        // THE ARGS ARE OPEN-KEYED (Inst.Helper.isOpenArgs): the caller's keys are kept as written, and the resolver
-                        // does not hold them to the declared uri, so a code, a type or a value keys a route too. Their programs
-                        // are of any type: never the dom's A, which bound every arg to the lhs and compiled the partition function
-                        // and each lane against the barrier (int{*}), so mod(2) was handed a bulk (Marko, 2026-11-27)
-                        .args(rec(URI_TYPE, T(ALL.maybeSome())))
-                        .desc("""
-                                a partitioning function: each obj of the lhs goes down the FIRST route that admits it,
-                                where a branch sends every obj down every lane. routing is the walk join of the rec algebra:
-                                the routes are one table [k => v, …], an obj's key k is lifted into [# => k], and the walks
-                                [# => k] * table are the routes that admit it, in written order; a partition keeps the
-                                first, as ==[_ => take(1)] keeps the first path of a composition.
-                                the args are varargs of relations, in written order. a relation's key SELECTS or GUARDS. a
-                                selector computes (mod(2), a key template <${mod(2)}>): applied to an obj once, as
-                                written, what it answers is the obj's key, looked up in the table its value holds
-                                (mod(2) => {?0 => …, ?1 => …}). a guard answers its obj or nothing (a type, ?k, _, is,
-                                isa, filter): one that admits an obj opens its whole table, or its one lane
-                                (?>2 => plus(10), _ => plus(20)). a value admits its equal. written paths factor their
-                                common key, so mod(2) => ?0 => x, mod(2) => ?1 => y is mod(2) => {?0 => x, ?1 => y}. an
-                                argument that is no relation fails the call.
-                                a selector's key of noobj forms no relation, and its obj is dropped; none is a key like
-                                any other.
-                                a route's key admits a key as the walk join admits an end: ? on a value its equal (?0), ? on
-                                a type its instances (?int::T), a predicate what it holds for (?>2), a hosted uri the place
-                                it spells (//a), and _ every key, so _ written last is the else. a key no route admits fails
-                                the call.
-                                a walk runs its code at the last place it passes: 0 => //ginger => plus(1) runs plus(1) at
-                                //ginger, a hosted route key (//1 => code) is its own lane's place, and a selector that
-                                answers a place (<//${mod(2)}>) runs the code its route names there.
-                                a partition is a barrier instruction: its dom, `{*}` by default, gathers the whole lhs once,
-                                so each lane receives its share once. a smaller maximum makes it a lazy barrier: `{n}` buckets
-                                a page of n, and `{?}` routes one obj at a time. a lane whose share of a call is empty runs
-                                nothing.""")
-                        // THE BODY LIVES ON ITS CLASS, as the branch's: a call bound from the definition is a clone of it
-                        .inst(PartitionInst::new)
-                        .body((lhs, inst) -> ((PartitionInst) inst).route(lhs))
-                        .law(Law.pure)
-                        .create(),
-                InstBuilder.build()
-                        .tid(REPEAT_INST_TID.q(MONAD_IN, "+").q(MONAD_OUT, "+"))
-                        .dom(A, "any obj")
-                        .rng(A.maybeSome(), "the repeated application results")
-                        .args(rec(
-                                uri(ESC).maybe().asUri(), T(A.maybeSome()),
-                                uri(CODE), T(A.maybeSome()),
-                                uri(UNTIL).maybe(), BOOL_TYPE,
-                                uri(EMIT).maybe(), BOOL_TYPE))
-                        .argDocs(Map.of(
-                                uri(ESC).maybe(), "the escape predicate",
-                                uri(CODE), "the code to repeat",
-                                uri(UNTIL).maybe(), "the exit predicate (true stops the loop)",
-                                uri(EMIT).maybe(), "the emit predicate"))
-                        .desc("a repetition function: loopback application of the code with escape/exit/emit predicates. "
-                                + "With an unbounded dom (repeat?<=A{*}) it is the BSP form: the barrier hands over the whole frontier "
-                                + "and each pass applies the code to all of it at once (a partition in the code deals it over the "
-                                + "peers), loop() counts passes and is shared by every member, esc/emit/until are judged per member, "
-                                + "and a member that becomes a fail leaves the loop as its answer")
-                        .body((lhs, inst) -> {
-                            // REPEAT?<=A{*} IS THE BSP FORM: the barrier hands repeat the whole frontier, a bare stream
-                            // rather than a monad, once (repeatFrontier loops the passes itself)
-                            if (inst.isGather())
-                                return repeatFrontier(lhs, inst);
-                            // a PROFILED run measures the loop's phases: the escape/emit/until predicate applies,
-                            // the repeated code's apply, and the loop-frame bookkeeping (the monad state churn) --
-                            // repeat/esc, emit, until, code and state -- and counts each pass (repeat/loop)
-                            final Analyzer profile = Analyzer.PROFILE.get();
-                            if (null != profile)
-                                profile.incr(REPEAT_LOOP_PROBE, 1L);
-                            final long book0 = null == profile ? 0L : System.nanoTime();
-                            final Obj escPredicate = inst.arg(f(ESC), 0);
-                            final Obj repeatedApply = inst.arg(f(CODE), 1);
-                            final Obj untilPredicate = inst.arg(f(UNTIL), 2);
-                            final Obj emitPredicate = inst.arg(f(EMIT), 3);
-                            final List<Obj> toEmit = new ArrayList<>();
-                            final StatefulMonad monad = StatefulMonad.of(lhs);
-                            if (null != profile)
-                                profile.record(REPEAT_STATE_PROBE, System.nanoTime() - book0);
-                            final long esc0 = null == profile ? 0L : System.nanoTime();
-                            // esc through the same lens as until and emit: applied bare, a one-instruction predicate
-                            // (esc=>is(gt(3))) received the whole monad and never fired (Marko, 2026-11-22)
-                            final Obj escCode = escPredicate.isCall() ? escPredicate.<Call>as().asCode() : escPredicate;
-                            final boolean esc = escCode.apply(monad).booleanCheck();
-                            if (null != profile)
-                                profile.record(REPEAT_ESC_PROBE, System.nanoTime() - esc0);
-                            if (esc) {
-                                toEmit.add(monad.loopback(false).nextInst());
-                            } else {
-                                if (monad.isNoObj() || monad.obj().isNoObj()) {
-                                    toEmit.add(monad.loopback(false).nextInst());
-                                } else {
-                                    // fresh entry pushes a loop frame; a loopback continuation does not
-                                    final long book1 = null == profile ? 0L : System.nanoTime();
-                                    final boolean loopback = monad.isLoopback();
-                                    final StatefulMonad m = monad.loopback(false);
-                                    final StatefulMonad repeatMonad = loopback ? m : m.pushLoop();
-                                    if (null != profile)
-                                        profile.record(REPEAT_STATE_PROBE, System.nanoTime() - book1);
-                                    final Obj emitCode = emitPredicate.isCall() ? emitPredicate.<Call>as().asCode() : emitPredicate;
-                                    final long emit0 = null == profile ? 0L : System.nanoTime();
-                                    final boolean emit = emitCode.apply(repeatMonad).booleanCheck();
-                                    if (null != profile)
-                                        profile.record(REPEAT_EMIT_PROBE, System.nanoTime() - emit0);
-                                    if (emit)
-                                        toEmit.add(repeatMonad.popLoop().nextInst());
-                                    // wrap the predicate in code so a single-inst until (is(gt(10))) goes
-                                    // through the monad lens like the multi-inst form (loop().is(gt(3))) —
-                                    // applied bare, is(gt(10)) receives the whole monad and never terminates.
-                                    final Obj untilCode = untilPredicate.isCall() ? untilPredicate.<Call>as().asCode() : untilPredicate;
-                                    final long until0 = null == profile ? 0L : System.nanoTime();
-                                    final boolean until = untilCode.apply(repeatMonad).booleanCheck();
-                                    if (null != profile)
-                                        profile.record(REPEAT_UNTIL_PROBE, System.nanoTime() - until0);
-                                    if (until) {
-                                        if (!emit)
-                                            toEmit.add(repeatMonad.popLoop().nextInst());
-                                    } else {
-                                        final long code0 = null == profile ? 0L : System.nanoTime();
-                                        final Obj codeResult = repeatedApply.apply(repeatMonad.obj());
-                                        if (null != profile)
-                                            profile.record(REPEAT_CODE_PROBE, System.nanoTime() - code0);
-                                        final long book2 = null == profile ? 0L : System.nanoTime();
-                                        final StatefulMonad monadX = repeatMonad.obj(codeResult).incrLoop(1).loopback(true);
-                                        if (null != profile)
-                                            profile.record(REPEAT_STATE_PROBE, System.nanoTime() - book2);
-                                        toEmit.add(monadX);
-                                    }
-                                }
-                            }
-                            return objs(toEmit);
-                        })
-                        // REPEAT IS PURE (Marko, 2026-11-22): purity is the instruction's own law, not its arguments', and
-                        // repeat itself does nothing that is not functionally pure.
-                        // NOTE, OPEN (Marko will address it): Inst.isPure, the test a planner reads before it moves a call
-                        // (law_shard's floatable run, law_bsp's dealt code, law_absorbing), is the instruction's law AND
-                        // every argument's (Inst.Helper.isPure), and since 8506da5fc a keyed argument (a Rel: repeat's
-                        // code=>, a branch's //0=>) counts too. So repeat(code=>plus(1).print(_)) reads impure and stays
-                        // home, though repeat is pure. The two questions are conflated: what an instruction does, and
-                        // whether a call may move with what it is handed. The same holds for branch, which never inspects
-                        // its lanes for its own law (monoidic, pure), yet a branch call with an effectful lane now reads
-                        // impure. Kept as is for now (InstTest's purity rows pin today's behavior).
-                        .law(Law.pure)
-                        .create(),
-                InstBuilder.build()
-                        .tid(ORDER_INST_TID, "a sorting function \\(f(X) \\mapsto X'\\): the distinct members of the lhs, each once with its whole mass, sorted by the arg's projection of them. A projection that reads mass (cc()) sorts by it; such a sort ships no lane, since a shard parts each value's mass across its lanes, so the members come home and sort where every mass is whole")
-                        .dom(A.maybeSome(), "maybe some A to sort")
-                        // equal objs sort to one index as a point ({1.1,1.1}.order() is [{2}1.1]), so its indices take
-                        // a mass of zero or more: lst[{*}A{*}], the left coefficient a bracket entry's mass (Marko,
-                        // 2026-11-18). Not merge's {**}: a negative member is not ruled on here
-                        .rng(LST_TID.poly(A.maybeSome().b(cInt.MAYBESOME())), "a sorted lst of the lhs A{*}")
-                        .argLst(T(ALL.maybe()), "a projection of A to compare")
-                        // BULK, THEN SORT (Marko, 2026-11-20): a stream bulks, and it has no nested streams
-                        // ({1,2,{5,3},5,{0,1,1}} is {{3}1,2,{2}5,3,0}). objs() bulks as it builds, so the sort meets each
-                        // distinct obj once with its whole mass (equals that arrive apart, {1,2,3}.mult(0), sort as one
-                        // entry, not three), and equals share one index even where a projection's ties would sort them apart
-                        .body((lhs, inst) -> {
-                            final Comparator<Obj> cmp = inst.arg(0).isNoObj() ? CommonUtil.ObjComparator.single() : CommonUtil.ObjProjectionComparator.of(inst.arg(0));
-                            return lst(objs(lhs.stream()).stream().sorted(cmp).toList());
-                        })
-                        .example("{3,1,2}.order()                            [-- [1,2,3] --]")
-                        .example("{3,1,2}.order(neg())                       [-- [3,2,1] --]")
-                        .example("{1,1,1,2,3,3}.order(cc())                  [-- [2,{2}3,{3}1]: by mass, each value's whole mass --]")
-                        .example("{1,1,1,2,3,3}.order(cc().neg())==[{2}_]    [-- [{3}1,{2}3]: the two heaviest --]")
-                        .law(Law.pure)
-                        .derivation(order_(T(ALL.maybe(), f("b"), null, null)), split_(lst(id_().tryToInst())).kmerge_(T(ALL.maybe(), f("b"), null, null)))
-                        .create(),
-                // GROUP (moved from Obj, Marko 2026-11-22). BULK, THEN KEY, as order bulks before it sorts: the objs it
-                // builds meet each distinct member once with its whole mass, so a key that reads mass (cc()) reads all of
-                // it. It once keyed the stream as it flowed, so {1,2,3,4}.mod(2).group([cc()=>count()]) keyed every member
-                // by 1 while {1,1,2}.group([cc()=>count()]) keyed {2}1 by 2: one bag, two answers. A fold that reads
-                // copies (count, sum, mean) answers as before; a key that reads mass now reads all of it, and a value fold
-                // that reads order (take, reduce) meets each group as the bag it is, a bulked member arriving whole.
-                InstBuilder.build()
-                        .tid(GROUP_INST_TID)
-                        .dom(A.maybeSome(), "any objs")
-                        .rng(REC_TID, "a rec of the grouped results")
-                        .argLst(T(REC_TID), "the grouping key rec, the value inst computing each group")
-                        .desc("a grouping function \\(f(X) \\mapsto x'\\): groups the distinct members of the lhs, each with its whole mass, by the key rec and computes each group (sugar'd %==)")
-                        .example("{1,1,1,2,3,3}.group([mod(2)=>count()])        [-- [1=>5,0=>1] --]")
-                        .example("{1,1,1,2,3,3}.group([mod(2)=>mean()])         [-- [1=>1.8,0=>2.0], each group's mean weighed by its copies --]")
-                        .example("{1,2,3,4}.mod(2).group([cc()=>count()])       [-- [2=>4], each member keyed by its whole mass --]")
-                        .body((lhs, inst) -> {
-                            final Map<Obj, Obj> result = new LinkedHashMap<>();
-                            objs(lhs.stream()).stream().forEach(e -> inst.arg(0).asRec().elements().forEach(kv -> {
-                                final Obj kk = kv.first().isObjCall()
-                                        ? kv.first().apply(e)
-                                        : (e.isRec() ? e.asRec().at(kv.first()) : e);
-                                if (!kk.isNoObj()) // TODO: if the group value is not a barrier, then process immediately.
-                                    // a key is an identity, not a multiplicity: a bulked member's coefficient is counted by
-                                    // the group it joins ({2}x keys as x), never carried on the key
-                                    result.compute(kk.c(cInt::one), (k, v) -> (v == null) ? lst(kv.second(), e) : v.asLst().at(jnt(1), v.asLst().at(jnt(1)).append(e), MUTABLE));
-                            }));
-                            return result.entrySet().stream()
-                                    .map(kv -> rel(
-                                            kv.getKey(),  // key
-                                            kv.getValue().asLst().at(0).apply(kv.getValue().asLst().at(jnt(1)))))  // compute barriered value
-                                    .collect(new CommonUtil.RecCollector());
-                        })
-                        .law(Law.pure)
-                        .create(),
-                InstBuilder.build() // SWAP — swap(lhs, g) = g(lhs): the lhs becomes the inst's lhs, the inst's lhs becomes its arg
-                        .tid(SWAP_INST_TID)
-                        .dom(A, "the lhs to swap for the swap arg")
-                        .rng(A, "the result of applying the swap arg to the lhs")
-                        .argLst(T(B), "a obj to make the lhs")
-                        .desc("""
-                                takes the swap argument and makes it the lhs obj.
-                                if the argument is an inst, then the original lhs becomes the inst arg and the inst arg becomes the lhs.
-                                if an inst arg is wanted for the swap application, then it must be blocked (|) so as to delay its evaluation.""")
-                        // if an inst arg is double blocked, then the inst arg is treated as a value and applied to the original lhs obj.
-                        .example("abc.mult(xyz)             [-- abc/xyz --]")
-                        .example("abc.swap(|mult(xyz))      [-- xyz/abc --]")
-                        .example("|-<[_,_].swap(6)          [-- [6,6]   --]")
-                        // AN INVOLUTION ON CODE: swap(swap(c)) = c, so the operation is its own inverse (its `inverse`
-                        // is itself) and it is pure — a code value in, a code value out, nothing written.
-                        .law(Law.involution, Law.pure)
-                        .inverse(SWAP_INST_TID)
-                        .body((lhs, inst) -> {
-                            final boolean swapInstArg = inst.arg(0).isCall() && !inst.arg(0).asCall().insts().getFirst().tid().basePath().equals(BLOCK_INST_TID);
-                            final Obj newLHS = swapInstArg ? inst.arg(0).asCall().insts().getFirst().arg(0) : inst.arg(0);
-                            return swapInstArg ? inst.arg(0).asCall().insts().getFirst().args(lst(lhs)).apply(newLHS) : lhs.apply(newLHS);
-                        })
-                        .create(),
-                docWrap(InstBuilder.build()
-                                .tid(FROM_INST_TID)
-                                .dom(ALL.maybe())
-                                .rng(B.maybeSome())
-                                .args(lst(URI_TYPE)).body((lhs, inst) -> {
-                                    final Obj readObj = Machine.read(inst.arg(0).isInt() ? f(inst.arg(0).intValue().intValue()) : inst.arg(0).uriValue());
-                                    // A COMPONENT IS ITS LOCUS, so a dereference hands it back AS ITSELF. Types, machines
-                                    // and SPACES are exempt from the detaching copy: everything else may be copied and
-                                    // have its address stripped (a dereferenced value is a value, not a place), but a
-                                    // component read through an address is the ONE object stored there. Copying one made
-                                    // every dereference of `*~/instset` a different object from `*</instset>` — two
-                                    // reads of one slot that could not be compared — and no identity-stable read of a
-                                    // memory, an ISA or a mounted space was possible at all. A NotDetachable obj (a thread)
-                                    // is one too: a copy shared the thread's Java thread but not its rec, so mtron's stop
-                                    // wrote its state into the copy, and pause and resume reached no thread at all.
-                                    return detached(readObj);
-                                })
-                                .law(Law.monoidic)
-                                .create(), // TODO: only resolves when explicit mono args (not code args)
-                        "any obj", "the obj referred to by the arg uri", Map.of(jnt(0), "the uri to dereference"), "dereferences a uri to an obj (sugar'd *)",
-                        "*abc        [-- obj at abc                            --]",
-                        "abc.*_      [-- obj at abc via dynamic arg generation --]",
-                        "c.*ab${_}   [-- obj at abc via uri template parameter --]",
-                        "from(abc)   [-- obj at abc non-sugar form             --]"),
-                // A READ THAT ANSWERS THE SAME ON EVERY MACHINE (Marko, 2026-11-28). from() is read where it runs: a
-                // relative uri names that machine's variable stack, a rooted one its spaces, a //name a row of its prefix
-                // table, so from() is not pure and law_shard never moves it. An address with a scheme and a host names its
-                // machine on every machine, so the planner reads it through pure_from, aligning a //name against the
-                // prefix table of the machine it plans on, and a lane may carry it to any place
-                InstBuilder.build()
-                        .tid(PURE_FROM_INST_TID, "dereference an address that names its machine, the same on every machine")
-                        .dom(ALL.maybe(), "any obj")
-                        .rng(B.maybeSome(), "the obj stored at the address")
-                        .argLst(URI_TYPE, "the address, a scheme and a host, each term of a sum alike")
-                        .example("pure_from(<ws://localhost:1111/data/g>)   [-- the obj at /data/g on the machine listening at ws://localhost:1111 --]")
-                        .body((lhs, inst) -> {
-                            final fURI address = inst.arg(0).uriValue();
-                            final List<fURI> terms = address.hasBranches() ? address.branches().toList() : List.of(address);
-                            if (terms.stream().anyMatch(term -> !term.hasScheme() || !term.hasHost()))
-                                throw MTronException.of("pure_from reads an address that names its machine, a scheme and a host: %s", address);
-                            // A MACHINE NO PEER SERVES IS NOT A READ OF NOTHING: a read never dials, so an address that is
-                            // neither this machine nor one a peer's from or eval answers fails here, as from() fails at
-                            // compile time, rather than answering noobj as a successful read of an empty address would
-                            final Machine machine = Machine.current();
-                            for (final fURI term : terms)
-                                if (!Network.Helper.reachesSelf(term) && !Network.Helper.reach(machine, term.origin(), FROM_INST_TID).isObjInst()
-                                        && !Network.Helper.reachable(machine, term.origin()))
-                                    throw Network.Helper.unreachable(machine, PURE_FROM_INST_TID, term.origin());
-                            return detached(Machine.read(address));
-                        })
-                        .law(Law.monoidic, Law.pure)
-                        .create(),
-                // THE PLACEMENT FUNCTION (Marko, 2026-11-28): law_shard's default partition function and a space route's
-                // placement. RENDEZVOUS HASHING: each place scores the obj and the highest score wins, so an obj always
-                // answers the same place, and adding or removing a place moves only the objs that place wins or held. A
-                // score is w / -ln(u), WEIGHTED RENDEZVOUS, with u the murmur3 hash of the obj's text and the place's
-                // read as a fraction, which every JVM computes alike, so a write placed by it and a read that looks for
-                // it agree on every machine; every place weighs one until places state weights. An obj's mass is not its
-                // identity, so {3}x is placed where x is
-                InstBuilder.build()
-                        .tid(HASH_INST_TID, "the place among the argument places the lhs hashes to")
-                        .dom(ALL, "the obj to place")
-                        .rng(URI_TID, "one of the argument places")
-                        .argLst(T(ALL), "the places: a sum of addresses (<//{0,1}>), each weighing one, or a lst of places weighted by their counts ([{2}<//a>,<//b>], //a twice //b's share)")
-                        .example("'marko'.hash(<//0>)                [-- //0: one place holds everything --]")
-                        .example("'marko'.hash(<//{0,1}>)            [-- //0 or //1, the same on every call and on every machine --]")
-                        .example("'marko'.hash([{2}<//0>,<//1>])     [-- //0 for two of every three objs: a weight is a place's share --]")
-                        .body((lhs, inst) -> {
-                            // A PLACE AND ITS WEIGHT: a sum's terms weigh one, and a lst's entries weigh their counts, the
-                            // notation of the bias a branch's ?split once carried; a share below one is no place
-                            final Obj arg = inst.arg(0);
-                            final List<Map.Entry<fURI, Long>> places = arg.isLst()
-                                    ? arg.asLst().lstValue().stream().map(place -> Map.entry(place.uriValue(), null == place.c().min() ? 0L : place.c().min())).toList()
-                                    : (arg.uriValue().hasBranches() ? arg.uriValue().branches() : Stream.of(arg.uriValue())).map(place -> Map.entry(place, 1L)).toList();
-                            if (places.stream().anyMatch(place -> place.getValue() < 1L))
-                                throw MTronException.of("hash weighs each place by a count of at least one: %s", arg);
-                            final String key = lhs.isUri() ? lhs.uriValue().toString() : lhs.c(cInt::one).toString();
-                            return uri(places.stream()
-                                    .max(Comparator.comparingDouble((final Map.Entry<fURI, Long> place) -> place.getValue() / -Math.log(((Hashing.murmur3_128().newHasher()
-                                            .putString(key, StandardCharsets.UTF_8)
-                                            .putString(place.getKey().toString(), StandardCharsets.UTF_8)
-                                            .hash().asLong() >>> 11) + 0.5) / 0x1p53)))
-                                    .map(Map.Entry::getKey)
-                                    .orElseThrow(() -> MTronException.of("hash answers one of its places, and was given none: %s", arg)));
-                        })
-                        .law(Law.pure)
-                        .create(),
-                InstBuilder.build()
-                        .tid(PROFILE_INST_TID, "generates a profiling::T analysis of the current expression")
-                        .dom(ALL.maybe(), "the expression being profiled")
-                        .rng(PROFILING_TID, "a profiling::T analysis of the expression")
-                        // SINGLE MACHINE OR DISTRIBUTED, profile() IS A REDUCER: it is the barrier the
-                        // monads stream into, and ONE compressed report comes out the other side. The form
-                        // is DECLARED, not derived — the dom is `maybe` (a bulk dom made the monad loop
-                        // apply this inst *and* flush it through the barrier, answering two reports), and
-                        // Form.of reads a maybe-to-one dom as a mapper. The inst this marker MINTS
-                        // (machInstSet.profileAnalysis) carries the same form and the same three laws, so
-                        // the profile() a writer types and the profile_analysis() that runs cannot disagree
-                        // about the act: monoidic (the partials regroup across shards), commutative (a
-                        // collation is order-free) and pure (it observes, it does not mutate).
-                        .form(Inst.Form.reducer)
-                        .law(Law.monoidic, Law.commutative, Law.pure)
-                        // the profile_analysis rewrite does the work; bare profile() is a no-op
-                        .body((lhs, inst) -> lhs)
-                        .desc("""
-                                a profiling::T analysis of prior instruction in the code — 
-                                every monad the run produced up to the marker is aggregated into one compressed report (stages, per-instruction times, rewrite rules, flow, cache)""")
-                        .example("*<http://markorodriguez.com>.as(rec::T)>>html/head/title.profile()",
-                                "*<http://markorodriguez.com>.as(rec::T)>>html/head/title.profile()>>format")
-                        .create()),
-                // ISA, ONE OVERLOAD PER BASE TYPE, as Obj.Helper declared it before the move (Marko, 2026-11-28: pure and
-                // idempotent). A single isa?A{?}<=A answered noobj on RecTest's and TypeTest's fibered rows and broke the
-                // parse of bracketed type references (catInstSetTest, mParserTest)
-                Stream.of(INT_TID, REC_TID, REL_TID, BOOL_TID, LST_TID, URI_TID, STR_TID, REAL_TID, BYTES_TID, CODE_TID, M_ISA_INST_TID)
-                        .map(tid -> InstBuilder.build()
-                                .tid(ISA_INST_TID)
-                                .dom(tid, "the obj to test")
-                                .rng(tid.maybe(), "the lhs obj, or noobj when it fails the test")
-                                .argLst(T(ALL.any()), "the type, value or code to test the lhs against")
-                                .desc("a type filter: the lhs passes through when it is an instance of the arg type (a type lhs, when the arg type subsumes it), when it matches the arg value (a rec by the entries the arg names), or when the arg code answers an obj on it, and is filtered out otherwise. The arg is read as given, never evaluated against the lhs first")
-                                .example("5.?(int::T)                 [-- 5 --]")
-                                .example("'a'.?(int::T)               [-- nothing: a str is not an int --]")
-                                .example("{1,'a',2.5}.?(int::T)       [-- 1 --]")
-                                .example("[a=>1,b=>2].?([a=>int::T])  [-- [a=>1,b=>2]: the arg names a, which holds an int --]")
-                                .example("5.?(plus(1))                [-- 5: the code answers 6 on it --]")
-                                .body((lhs, inst) -> lhs.test(inst.arg(0)) ? lhs : noobj())
-                                .law(Law.pure, Law.idempotent)
-                                .create()))
+                                InstBuilder.build().tid(START_INST_TID)
+                                        .dom(fURI.Singleton.NOOBJ, "noobj")
+                                        .rng(A.any(), "initial objs")
+                                        .argLst(T(A.any()), "initial objs")
+                                        .desc("the initial function f()->x")
+                                        .body((lhs, inst) -> objs(inst.args().values()))
+                                        .law(Law.pure)
+                                        .create(),
+                                InstBuilder.build()
+                                        .tid(DEDUP_INST_TID)
+                                        .dom(A.any(), "a barrier of objs")
+                                        .rng(A.any(), "the deduplicated objs")
+                                        .argLst()
+                                        .desc("a deduplication function \\(f(x\\{c\\}) \\mapsto x\\{1\\}\\)")
+                                        .body((lhs, _) -> objs(lhs.stream().map(o -> o.c().gt(cInt.ZERO()) ? o.c(cInt::one) : o.c(c -> cInt.of(-1))).distinct()))
+                                        .create(),
+                                InstBuilder.build()
+                                        .tid(RANGE_INST_TID)
+                                        .dom(A.maybeSome(), "any objs")
+                                        .rng(A.maybeSome(), "a window of the lhs objs")
+                                        .argLst(INT_TYPE, "the starting offset", isa_(INT_TYPE).else_(jnt(1)).tryToInst(), "the window length (defaults to 1)")
+                                        .desc("a windowing function \\(f(X, i, n) \\mapsto X'\\): up to n objs after the first i (the last -n of them when n is negative), as skip(i).take(n)")
+                                        .body((lhs, inst) -> lhs.take(cInt.of(inst.arg(0).intValue())).get1().take(cInt.of(inst.arg(1).intValue())).get0())
+                                        .law(Law.pure)
+                                        .create(),
+                                InstBuilder.build()
+                                        .tid(KMERGE_INST_TID)
+                                        // a sorted lst may hold several equal objs at one index, so its indices take any mass
+                                        .dom(LST_TID.poly(A.maybeSome().b(cInt.MAYBESOME())).maybeSome(), "maybe some sorted lists")
+                                        .rng(LST_TID.poly(A.maybeSome().b(cInt.MAYBESOME())), "a lst k-way merged by the arg obj")
+                                        .argLst(T(ALL.maybe()), "the obj to merge by (natural order when absent)")
+                                        .desc("a sorted merge function \\(f(X) \\mapsto X'\\): k-way merges the lhs sorted lists by the arg obj")
+                                        .body((lhs, inst) -> {
+                                            // NO RUNS MERGE TO THE EMPTY LST, the merge's identity, as order of nothing is [,]: a
+                                            // sharded sort whose lanes were all dealt nothing answers what the sort held home answers
+                                            if (lhs.isNoObj())
+                                                return lst();
+                                            final Comparator<Obj> cmp = inst.arg(0).isNoObj() ? CommonUtil.ObjComparator.single() : CommonUtil.ObjProjectionComparator.of(inst.arg(0));
+                                            final List<List<Obj>> streams = lhs.elements()
+                                                    .map(o -> o.stream().flatMap(s -> s.<Obj>elements()).toList())
+                                                    .toList();
+                                            final PriorityQueue<int[]> heap = new PriorityQueue<>((a, b) -> cmp.compare(streams.get(a[0]).get(a[1]), streams.get(b[0]).get(b[1])));
+                                            for (int i = 0; i < streams.size(); i++)
+                                                if (!streams.get(i).isEmpty())
+                                                    heap.add(new int[]{i, 0});
+                                            final List<Obj> merged = new ArrayList<>();
+                                            while (!heap.isEmpty()) {
+                                                final int[] top = heap.poll();
+                                                merged.add(streams.get(top[0]).get(top[1]));
+                                                if (top[1] + 1 < streams.get(top[0]).size())
+                                                    heap.add(new int[]{top[0], top[1] + 1});
+                                            }
+                                            // the merge bulks as order's lhs does (objs() bulks as it builds), so a merge of sorted
+                                            // runs is the sort of their union. A bulked obj keeps its first place, so the merge stays
+                                            // sorted, and equals that a projection's ties left apart still share one index
+                                            return lst(objs(merged.stream()).stream().toList());
+                                        })
+                                        // CAUSAL: the first n of the merge read only the first n of each sorted run, so a prefix
+                                        // kept after it may be kept in every run first (law_shard's top-k)
+                                        .law(Law.monoidic, Law.commutative, Law.causal, Law.pure)
+                                        .create(),
+                                InstBuilder.build()
+                                        .tid(NOT_INST_TID)
+                                        .dom(ALL, "any obj")
+                                        .rng(BOOL_TID, "the negated truth value of the arg")
+                                        .argLst(T(ALL.maybe()), "the obj to negate")
+                                        .desc("a negation function \\(f(x) \\mapsto x'\\): true if the arg obj is falsy")
+                                        .body((lhs, inst) -> bool(!inst.arg(0).booleanCheck()))
+                                        .law(Law.pure)
+                                        .create(),
+                                InstBuilder.build()
+                                        .tid(EQ_INST_TID)
+                                        .dom(A, "any objs")
+                                        .rng(BOOL_TID, "true if lhs equals rhs")
+                                        .argLst(T(A), "the rhs obj")
+                                        .desc("an equality function \\[ f(\\mathtt{lhs}) = \\left\\{ \\begin{aligned} \\mathtt{true} & \\quad \\text{if } \\mathtt{lhs} = \\mathtt{arg}_0 \\\\ \\mathtt{false} & \\quad \\text{otherwise.} \\end{aligned} \\right. \\]")
+                                        .body((lhs, inst) -> Inst.Helper.alignLHSType(lhs, inst.arg(0)).map(l -> Objects.equals(l, inst.arg(0))).map(MBool::bool).orElse(BOOL_FALSE))
+                                        .law(Law.pure, Law.commutative)
+                                        .create(),
+                                InstBuilder.build()
+                                        .tid(NEQ_INST_TID)
+                                        .dom(A, "any objs")
+                                        .rng(BOOL_TID, "true if lhs does not equal rhs")
+                                        .argLst(T(A), "the rhs obj")
+                                        .desc("an inequality function \\[ f(\\mathtt{lhs}) = \\left\\{ \\begin{aligned} \\mathtt{true} & \\quad \\text{if } \\mathtt{lhs} \\neq \\mathtt{arg}_0 \\\\ \\mathtt{false} & \\quad \\text{otherwise.} \\end{aligned} \\right. \\]")
+                                        .body((lhs, inst) -> Inst.Helper.alignLHSType(lhs, inst.arg(0)).map(l -> !Objects.equals(l, inst.arg(0))).map(MBool::bool).orElse(BOOL_TRUE))
+                                        .law(Law.pure)
+                                        .create(),
+                                InstBuilder.build()
+                                        .tid(ID_INST_TID)
+                                        .dom(A, "the lhs obj to pass to the rhs")
+                                        .rng(A, "an rhs obj is the lhs obj")
+                                        .argLst()
+                                        .desc("the obj identity function \\(f(x) \\mapsto x\\)")
+                                        .body((lhs, _) -> lhs)
+                                        .law(Law.pure, Law.idempotent, Law.involution, Law.unit, Law.commutative)
+                                        .create(),
+                                // TODO: do we gut this and rely fully on the non-barried form?
+                                InstBuilder.build()
+                                        .tid(ID_INST_TID)
+                                        .dom(A.maybeSome(), "the lhs objs to pass to the rhs")
+                                        .rng(A.maybeSome(), "the rhs objs are the lhs objs")
+                                        .argLst()
+                                        .desc("a objs barrier identity function \\(f(X) \\mapsto X\\)")
+                                        .body((lhs, _) -> lhs)
+                                        .law(Law.pure, Law.idempotent, Law.involution, Law.unit, Law.commutative)
+                                        .create(),
+                                // SUP AND INF (menu entry H, redundant shards): the join and meet of the order a stream's members compare
+                                // in, the folds that are idempotent as well as a commutative monoid's, x ⊕ x = x. Self-combining, so
+                                // law_shard recombines their partials through themselves (A, E); idempotent, so ?split=copy may ship the
+                                // whole seed to every lane and fold every reply (H): each copy answers the same bound, and the bound of
+                                // copies is itself. A bulked member weighs nothing, as the sup of {3}5 is 5. The empty stream's bound is
+                                // noobj: not the order's bottom (sup ∅) or top (inf ∅), but the stream ring's zero, which an empty lane adds
+                                // to the merge as nothing, (noobj + x)·sup = x·sup (no seed: nothing reads one). So the range is A{?}, and
+                                // the reducer form is declared, which the range alone no longer shows. The argument is the comparator, as
+                                // order()'s is: a projection of each member compares the members, so a mixed stream answers by a key
+                                // ({1,'a',2.5}.sup(tid().name())), and the bare form compares the members themselves. They are
+                                // sup and inf, never max and min: an instruction's name shadows an unbound name of the same spelling,
+                                // and an optional {?}max read as *max (dsh's read_events) would have read the instruction.
+                                InstBuilder.build()
+                                        .tid(SUP_INST_TID)
+                                        .dom(A.maybeSome(), "maybe some A to compare")
+                                        .rng(A.maybe(), "the greatest A, or noobj for none")
+                                        .argLst(T(ALL.maybe()), "a projection of A to compare, as order's")
+                                        .desc("the supremum function \\(f(X) \\mapsto \\sup X\\): the greatest member of the lhs in the order a sort compares it (by the arg's projection, when given, as order's), whatever its mass; noobj for the empty stream. A join: commutative, associative and idempotent, so its partials recombine through itself, even when the parts overlap")
+                                        .example("{3,1,4,1,5}.sup()          [-- 5 --]")
+                                        .example("{{3}2,7}.sup()             [-- 7: a member's mass does not weigh in --]")
+                                        .example("{'b','a','c'}.sup()        [-- 'c' --]")
+                                        .example("{[a=>3],[a=>1]}.sup(_>>a)  [-- [a=>3]: the argument is the comparator, as order's --]")
+                                        .form(Inst.Form.reducer)
+                                        .body((lhs, inst) -> lhs.stream().max(bound(inst)).map(m -> m.c(cInt::one)).orElse(noobj()))
+                                        .law(Law.monoidic, Law.commutative, Law.idempotent, Law.semi_right_distributive, Law.pure)
+                                        .create(),
+                                InstBuilder.build()
+                                        .tid(INF_INST_TID)
+                                        .dom(A.maybeSome(), "maybe some A to compare")
+                                        .rng(A.maybe(), "the least A, or noobj for none")
+                                        .argLst(T(ALL.maybe()), "a projection of A to compare, as order's")
+                                        .desc("the infimum function \\(f(X) \\mapsto \\inf X\\): the least member of the lhs in the order a sort compares it (by the arg's projection, when given, as order's), whatever its mass; noobj for the empty stream. A meet: commutative, associative and idempotent, so its partials recombine through itself, even when the parts overlap")
+                                        .example("{3,1,4,1,5}.inf()          [-- 1 --]")
+                                        .example("{'b','a','c'}.inf()        [-- 'a' --]")
+                                        .form(Inst.Form.reducer)
+                                        .body((lhs, inst) -> lhs.stream().min(bound(inst)).map(m -> m.c(cInt::one)).orElse(noobj()))
+                                        .law(Law.monoidic, Law.commutative, Law.idempotent, Law.semi_right_distributive, Law.pure)
+                                        .create(),
+                                // THE COEFFICIENT, READ AND SET (moved from Obj, Marko 2026-11-22). The reader answers mass, which no
+                                // floatable function sees (Thm 6 carries the coefficient past it), so a key holding cc() compares mass and
+                                // law_shard keeps its sort home (Law.Helper#massBlind). Both are reducers by their coefficient shape, so
+                                // neither floats in a shipped run.
+                                InstBuilder.build()
+                                        .tid(CC_INST_TID)
+                                        .dom(A.maybeSome(), "an obj, or a stream read as one obj")
+                                        .rng(INT_TID, "the mass of the lhs")
+                                        .argLst()
+                                        .desc("the coefficient function \\(f(\\{c\\}x) \\mapsto c\\): the mass of the lhs as an int, and of a stream, the sum of its members' masses. It reads what a floatable function carries untouched (Theorem 6), so a sort keyed by it compares mass, and law_shard keeps such a sort home, where every value's mass is whole")
+                                        .example("{3}5.cc()                    [-- 3 --]")
+                                        .example("{1,1,2}.cc()                 [-- 3, the mass of the stream --]")
+                                        .example("{1,1,1,2,3,3}.order(cc())    [-- [2,{2}3,{3}1], sorted by mass --]")
+                                        .body((lhs, inst) -> jnt(lhs.c().max()))
+                                        .law(Law.pure)
+                                        .create(),
+                                InstBuilder.build()
+                                        .tid(CC_INST_TID)
+                                        .dom(A, "an obj, one copy at a time")
+                                        .rng(A.any(), "the lhs with the coefficient the arg states")
+                                        .argLst(T(INT_TID), "the coefficient of one copy")
+                                        .desc("the coefficient-setting function \\(f(x, c) \\mapsto \\{c\\}x\\): one copy of the lhs takes the coefficient c, so each copy of a bulked obj takes it, \\(\\{n\\}x \\mapsto \\{nc\\}x\\)")
+                                        .example("5.cc(3)                                                [-- {3}5 --]")
+                                        .example("{2}5.cc(3)                                             [-- {6}5: each of the two copies takes three --]")
+                                        .example("{1,1,2}.split?<=int{*}([mean(),count()]).cc(_>>1)>>0   [-- {3}1.333…: a part's mean weighted by its count --]")
+                                        .body((lhs, inst) -> lhs.c(inst.arg(0).intValue()))
+                                        .law(Law.pure)
+                                        .create(),
+                                InstBuilder.build()
+                                        .tid(MAP_INST_TID)
+                                        .dom(A.maybe(), "maybe some obj")
+                                        .rng(B.maybeSome(), "the lhs obj applied to the arg obj")
+                                        .argLst(T(B.maybeSome()), "any obj")
+                                        .desc("applies the lhs obj to the arg obj to yield the rhs obj")
+                                        .body((lhs, inst) -> inst.arg(0).apply(lhs))
+                                        .law(Law.pure)
+                                        .create(),
+                                InstBuilder.build()
+                                        .tid(BRANCH_INST_TID)
+                                        // THE DOM IS THE SHIPMENT GRAIN, but the INSTRUCTION'S OWN DEFAULT IS LOCAL: {?} feeds one obj
+                                        // at a time. {n} pages it; {*} gathers the whole lhs once (a barrier). A DISTRIBUTION REWRITE
+                                        // states the barrier on the branch it emits — this is an optimization of the plan, never a
+                                        // property of the instruction.
+                                        .dom(A.maybe(), "maybe an obj: one obj at a time (`{n}` pages it, `{*}` gathers the whole lhs)")
+                                        .rng(B.maybeSome(), "the branch results as objs")
+                                        // REC ARGS ARE ROUTES — `place => program`. The key is a TYPE (uri::T), not a name: the
+                                        // declaration states the SHAPE of the caller's keys, so the caller supplies them all and
+                                        // the resolver keeps every one (a rec is open-world: it may carry more than its contract
+                                        // names). An ordered call is still the local branch, so one definition serves both.
+                                        .args(rec(T(URI_TID.b(cInt.MAYBESOME())), T(B.b(cInt.MAYBESOME()).some())))
+                                        .argDocs(Map.of(T(URI_TID.b(cInt.MAYBESOME())), "the individual branches key'd by evaluation location"))
+                                        .desc("""
+                                                a branching function: the lhs applied to each argument, the + of its members, every
+                                                member handed the whole lhs.
+                                                the dom coefficient is the SHIPMENT GRAIN: `{?}` (the default) feeds one obj per call;
+                                                `{n}` pages it (a buffer of at most n per call); `{*}` gathers the whole lhs once and
+                                                passes it to every member — the barrier a DISTRIBUTION REWRITE states on the branch it
+                                                emits.
+                                                an ordered call is the local branch: each member applied at current machine, from the
+                                                machine the branch stands in, and the merge returns there.
+                                                a LANE is a member headed by a move, move(<place>).program, which compiles to the cut
+                                                cut(<place>, program): a path names a local machine (<..> its parent, </.> the root,
+                                                </abc>, <abc> a child), whose compiler compiles the lane and whose processor runs it; a
+                                                host names a peer, and the path past the surface it was dialed at names the machine in it
+                                                the lane runs at; a host with no dialed peer is unreachable. a program that is one
+                                                from(</path>) or one to(</path>) of one obj, at the peer itself, needs only that verb
+                                                there, so a client that reads and writes but runs no program serves it. every lane runs on
+                                                its own virtual::T, so the lanes run concurrently. a member with no move is a home lane.
+                                                a keyed call is sugar for its lanes, and compiles to them: `place => program` is the lane
+                                                cut(<place>, program), whole at its place, <~> or <.> a home lane, and a key's ?timeout its
+                                                cut's. a designator key, <peer> or <#>, is a lane at each place it names when the branch
+                                                runs, as ?place resolves it: no place, no lane.
+                                                a branch deals nothing: every lane gets the whole lhs, and a deal is partition's, by the
+                                                placement function, partition(hash([{2}<//a>,<//b>]) => {<//a> => program, <//b> =>
+                                                program}). a ?split is refused. a lane's point is copies of what it answers, never a
+                                                share. ?timeout=n is a cut's: move?timeout=n(<place>) waits n seconds for its
+                                                lane, and branch?timeout=n is every lane's that states none (a key's own overrides it).
+                                                arguments are blocked, so a call is not computed here.
+                                                """)
+                                        // THE BODY LIVES ON ITS CLASS: the definition is minted a BranchInst, and a call bound from it is
+                                        // a clone of it, so the bound call routes its own lhs
+                                        .inst(BranchInst::new)
+                                        .body((lhs, inst) -> ((BranchInst) inst).route(lhs))
+                                        // THE BRANCH'S OWN LAW — the additive operation: associative with noobj as its identity
+                                        // (monoidic) and pure. NOT commutative: its keys route, its lanes merge in order, and its
+                                        // lanes may have effects. The lanes' laws never promote the branch's; the commutativity a
+                                        // shard needs is the CUT's combiner.
+                                        .law(Law.monoidic, Law.pure)
+                                        .create(),
+                                InstBuilder.build()
+                                        .tid(PARTITION_INST_TID)
+                                        // A PARTITION IS A BARRIER INSTRUCTION (Marko, 2026-11-27): its dom, {*} by default, gathers the
+                                        // whole lhs once, so each lane receives its share once, where a branch's default is one obj at a
+                                        // time. A smaller maximum makes it a lazy barrier: {n} a page of n, {?} one obj at a time
+                                        .dom(A.maybeSome(), "the whole lhs, gathered once: a barrier (`{n}` a page, a lazy barrier; `{?}` one obj at a time)")
+                                        .rng(B.maybeSome(), "what the lanes answer, merged")
+                                        // THE ARGS ARE OPEN-KEYED (Inst.Helper.isOpenArgs): the caller's keys are kept as written, and the resolver
+                                        // does not hold them to the declared uri, so a code, a type or a value keys a route too. Their programs
+                                        // are of any type: never the dom's A, which bound every arg to the lhs and compiled the partition function
+                                        // and each lane against the barrier (int{*}), so mod(2) was handed a bulk (Marko, 2026-11-27)
+                                        .args(rec(URI_TYPE, T(ALL.maybeSome())))
+                                        .desc("""
+                                                a partitioning function: each obj of the lhs goes down the FIRST route that admits it,
+                                                where a branch sends every obj down every lane. routing is the walk join of the rec algebra:
+                                                the routes are one table [k => v, …], an obj's key k is lifted into [# => k], and the walks
+                                                [# => k] * table are the routes that admit it, in written order; a partition keeps the
+                                                first, as ==[_ => take(1)] keeps the first path of a composition.
+                                                the args are varargs of relations, in written order. a relation's key SELECTS or GUARDS. a
+                                                selector computes (mod(2), a key template <${mod(2)}>): applied to an obj once, as
+                                                written, what it answers is the obj's key, looked up in the table its value holds
+                                                (mod(2) => {?0 => …, ?1 => …}). a guard answers its obj or nothing (a type, ?k, _, is,
+                                                isa, filter): one that admits an obj opens its whole table, or its one lane
+                                                (?>2 => plus(10), _ => plus(20)). a value admits its equal. written paths factor their
+                                                common key, so mod(2) => ?0 => x, mod(2) => ?1 => y is mod(2) => {?0 => x, ?1 => y}. an
+                                                argument that is no relation fails the call.
+                                                a selector's key of noobj forms no relation, and its obj is dropped; none is a key like
+                                                any other.
+                                                a route's key admits a key as the walk join admits an end: ? on a value its equal (?0), ? on
+                                                a type its instances (?int::T), a predicate what it holds for (?>2), a hosted uri the place
+                                                it spells (//a), and _ every key, so _ written last is the else. a key no route admits fails
+                                                the call.
+                                                a walk runs its code at the last place it passes: 0 => //ginger => plus(1) runs plus(1) at
+                                                //ginger, a hosted route key (//1 => code) is its own lane's place, and a selector that
+                                                answers a place (<//${mod(2)}>) runs the code its route names there.
+                                                a partition is a barrier instruction: its dom, `{*}` by default, gathers the whole lhs once,
+                                                so each lane receives its share once. a smaller maximum makes it a lazy barrier: `{n}` buckets
+                                                a page of n, and `{?}` routes one obj at a time. a lane whose share of a call is empty runs
+                                                nothing.""")
+                                        // THE BODY LIVES ON ITS CLASS, as the branch's: a call bound from the definition is a clone of it
+                                        .inst(PartitionInst::new)
+                                        .body((lhs, inst) -> ((PartitionInst) inst).route(lhs))
+                                        .law(Law.pure)
+                                        .create(),
+                                InstBuilder.build()
+                                        .tid(REPEAT_INST_TID.q(MONAD_IN, "+").q(MONAD_OUT, "+"))
+                                        .dom(A, "any obj")
+                                        .rng(A.maybeSome(), "the repeated application results")
+                                        .args(rec(
+                                                uri(ESC).maybe().asUri(), T(A.maybeSome()),
+                                                uri(CODE), T(A.maybeSome()),
+                                                uri(UNTIL).maybe(), BOOL_TYPE,
+                                                uri(EMIT).maybe(), BOOL_TYPE))
+                                        .argDocs(Map.of(
+                                                uri(ESC).maybe(), "the escape predicate",
+                                                uri(CODE), "the code to repeat",
+                                                uri(UNTIL).maybe(), "the exit predicate (true stops the loop)",
+                                                uri(EMIT).maybe(), "the emit predicate"))
+                                        .desc("a repetition function: loopback application of the code with escape/exit/emit predicates. "
+                                                + "With an unbounded dom (repeat?<=A{*}) it is the BSP form: the barrier hands over the whole frontier "
+                                                + "and each pass applies the code to all of it at once (a partition in the code deals it over the "
+                                                + "peers), loop() counts passes and is shared by every member, esc/emit/until are judged per member, "
+                                                + "and a member that becomes a fail leaves the loop as its answer")
+                                        .body((lhs, inst) -> {
+                                            // REPEAT?<=A{*} IS THE BSP FORM: the barrier hands repeat the whole frontier, a bare stream
+                                            // rather than a monad, once (repeatFrontier loops the passes itself)
+                                            if (inst.isGather())
+                                                return repeatFrontier(lhs, inst);
+                                            // a PROFILED run measures the loop's phases: the escape/emit/until predicate applies,
+                                            // the repeated code's apply, and the loop-frame bookkeeping (the monad state churn) --
+                                            // repeat/esc, emit, until, code and state -- and counts each pass (repeat/loop)
+                                            final Analyzer profile = Analyzer.PROFILE.get();
+                                            if (null != profile)
+                                                profile.incr(REPEAT_LOOP_PROBE, 1L);
+                                            final long book0 = null == profile ? 0L : System.nanoTime();
+                                            final Obj escPredicate = inst.arg(f(ESC), 0);
+                                            final Obj repeatedApply = inst.arg(f(CODE), 1);
+                                            final Obj untilPredicate = inst.arg(f(UNTIL), 2);
+                                            final Obj emitPredicate = inst.arg(f(EMIT), 3);
+                                            final List<Obj> toEmit = new ArrayList<>();
+                                            final StatefulMonad monad = StatefulMonad.of(lhs);
+                                            if (null != profile)
+                                                profile.record(REPEAT_STATE_PROBE, System.nanoTime() - book0);
+                                            final long esc0 = null == profile ? 0L : System.nanoTime();
+                                            // esc through the same lens as until and emit: applied bare, a one-instruction predicate
+                                            // (esc=>is(gt(3))) received the whole monad and never fired (Marko, 2026-11-22)
+                                            final Obj escCode = escPredicate.isCall() ? escPredicate.<Call>as().asCode() : escPredicate;
+                                            final boolean esc = escCode.apply(monad).booleanCheck();
+                                            if (null != profile)
+                                                profile.record(REPEAT_ESC_PROBE, System.nanoTime() - esc0);
+                                            if (esc) {
+                                                toEmit.add(monad.loopback(false).nextInst());
+                                            } else {
+                                                if (monad.isNoObj() || monad.obj().isNoObj()) {
+                                                    toEmit.add(monad.loopback(false).nextInst());
+                                                } else {
+                                                    // fresh entry pushes a loop frame; a loopback continuation does not
+                                                    final long book1 = null == profile ? 0L : System.nanoTime();
+                                                    final boolean loopback = monad.isLoopback();
+                                                    final StatefulMonad m = monad.loopback(false);
+                                                    final StatefulMonad repeatMonad = loopback ? m : m.pushLoop();
+                                                    if (null != profile)
+                                                        profile.record(REPEAT_STATE_PROBE, System.nanoTime() - book1);
+                                                    final Obj emitCode = emitPredicate.isCall() ? emitPredicate.<Call>as().asCode() : emitPredicate;
+                                                    final long emit0 = null == profile ? 0L : System.nanoTime();
+                                                    final boolean emit = emitCode.apply(repeatMonad).booleanCheck();
+                                                    if (null != profile)
+                                                        profile.record(REPEAT_EMIT_PROBE, System.nanoTime() - emit0);
+                                                    if (emit)
+                                                        toEmit.add(repeatMonad.popLoop().nextInst());
+                                                    // wrap the predicate in code so a single-inst until (is(gt(10))) goes
+                                                    // through the monad lens like the multi-inst form (loop().is(gt(3))) —
+                                                    // applied bare, is(gt(10)) receives the whole monad and never terminates.
+                                                    final Obj untilCode = untilPredicate.isCall() ? untilPredicate.<Call>as().asCode() : untilPredicate;
+                                                    final long until0 = null == profile ? 0L : System.nanoTime();
+                                                    final boolean until = untilCode.apply(repeatMonad).booleanCheck();
+                                                    if (null != profile)
+                                                        profile.record(REPEAT_UNTIL_PROBE, System.nanoTime() - until0);
+                                                    if (until) {
+                                                        if (!emit)
+                                                            toEmit.add(repeatMonad.popLoop().nextInst());
+                                                    } else {
+                                                        final long code0 = null == profile ? 0L : System.nanoTime();
+                                                        final Obj codeResult = repeatedApply.apply(repeatMonad.obj());
+                                                        if (null != profile)
+                                                            profile.record(REPEAT_CODE_PROBE, System.nanoTime() - code0);
+                                                        final long book2 = null == profile ? 0L : System.nanoTime();
+                                                        final StatefulMonad monadX = repeatMonad.obj(codeResult).incrLoop(1).loopback(true);
+                                                        if (null != profile)
+                                                            profile.record(REPEAT_STATE_PROBE, System.nanoTime() - book2);
+                                                        toEmit.add(monadX);
+                                                    }
+                                                }
+                                            }
+                                            return objs(toEmit);
+                                        })
+                                        // REPEAT IS PURE (Marko, 2026-11-22): purity is the instruction's own law, not its arguments', and
+                                        // repeat itself does nothing that is not functionally pure.
+                                        // NOTE, OPEN (Marko will address it): Inst.isPure, the test a planner reads before it moves a call
+                                        // (law_shard's floatable run, law_bsp's dealt code, law_absorbing), is the instruction's law AND
+                                        // every argument's (Inst.Helper.isPure), and since 8506da5fc a keyed argument (a Rel: repeat's
+                                        // code=>, a branch's //0=>) counts too. So repeat(code=>plus(1).print(_)) reads impure and stays
+                                        // home, though repeat is pure. The two questions are conflated: what an instruction does, and
+                                        // whether a call may move with what it is handed. The same holds for branch, which never inspects
+                                        // its lanes for its own law (monoidic, pure), yet a branch call with an effectful lane now reads
+                                        // impure. Kept as is for now (InstTest's purity rows pin today's behavior).
+                                        .law(Law.pure)
+                                        .create(),
+                                InstBuilder.build()
+                                        .tid(ORDER_INST_TID, "a sorting function \\(f(X) \\mapsto X'\\): the distinct members of the lhs, each once with its whole mass, sorted by the arg's projection of them. A projection that reads mass (cc()) sorts by it; such a sort ships no lane, since a shard parts each value's mass across its lanes, so the members come home and sort where every mass is whole")
+                                        .dom(A.maybeSome(), "maybe some A to sort")
+                                        // equal objs sort to one index as a point ({1.1,1.1}.order() is [{2}1.1]), so its indices take
+                                        // a mass of zero or more: lst[{*}A{*}], the left coefficient a bracket entry's mass (Marko,
+                                        // 2026-11-18). Not merge's {**}: a negative member is not ruled on here
+                                        .rng(LST_TID.poly(A.maybeSome().b(cInt.MAYBESOME())), "a sorted lst of the lhs A{*}")
+                                        .argLst(T(ALL.maybe()), "a projection of A to compare")
+                                        // BULK, THEN SORT (Marko, 2026-11-20): a stream bulks, and it has no nested streams
+                                        // ({1,2,{5,3},5,{0,1,1}} is {{3}1,2,{2}5,3,0}). objs() bulks as it builds, so the sort meets each
+                                        // distinct obj once with its whole mass (equals that arrive apart, {1,2,3}.mult(0), sort as one
+                                        // entry, not three), and equals share one index even where a projection's ties would sort them apart
+                                        .body((lhs, inst) -> {
+                                            final Comparator<Obj> cmp = inst.arg(0).isNoObj() ? CommonUtil.ObjComparator.single() : CommonUtil.ObjProjectionComparator.of(inst.arg(0));
+                                            return lst(objs(lhs.stream()).stream().sorted(cmp).toList());
+                                        })
+                                        .example("{3,1,2}.order()                            [-- [1,2,3] --]")
+                                        .example("{3,1,2}.order(neg())                       [-- [3,2,1] --]")
+                                        .example("{1,1,1,2,3,3}.order(cc())                  [-- [2,{2}3,{3}1]: by mass, each value's whole mass --]")
+                                        .example("{1,1,1,2,3,3}.order(cc().neg())==[{2}_]    [-- [{3}1,{2}3]: the two heaviest --]")
+                                        .law(Law.pure)
+                                        .derivation(order_(T(ALL.maybe(), f("b"), null, null)), split_(lst(id_().tryToInst())).kmerge_(T(ALL.maybe(), f("b"), null, null)))
+                                        .create(),
+                                // GROUP (moved from Obj, Marko 2026-11-22). BULK, THEN KEY, as order bulks before it sorts: the objs it
+                                // builds meet each distinct member once with its whole mass, so a key that reads mass (cc()) reads all of
+                                // it. It once keyed the stream as it flowed, so {1,2,3,4}.mod(2).group([cc()=>count()]) keyed every member
+                                // by 1 while {1,1,2}.group([cc()=>count()]) keyed {2}1 by 2: one bag, two answers. A fold that reads
+                                // copies (count, sum, mean) answers as before; a key that reads mass now reads all of it, and a value fold
+                                // that reads order (take, reduce) meets each group as the bag it is, a bulked member arriving whole.
+                                InstBuilder.build()
+                                        .tid(GROUP_INST_TID)
+                                        .dom(A.maybeSome(), "any objs")
+                                        .rng(REC_TID, "a rec of the grouped results")
+                                        .argLst(T(REC_TID), "the grouping key rec, the value inst computing each group")
+                                        .desc("a grouping function \\(f(X) \\mapsto x'\\): groups the distinct members of the lhs, each with its whole mass, by the key rec and computes each group (sugar'd %==)")
+                                        .example("{1,1,1,2,3,3}.group([mod(2)=>count()])        [-- [1=>5,0=>1] --]")
+                                        .example("{1,1,1,2,3,3}.group([mod(2)=>mean()])         [-- [1=>1.8,0=>2.0], each group's mean weighed by its copies --]")
+                                        .example("{1,2,3,4}.mod(2).group([cc()=>count()])       [-- [2=>4], each member keyed by its whole mass --]")
+                                        .body((lhs, inst) -> {
+                                            final Map<Obj, Obj> result = new LinkedHashMap<>();
+                                            objs(lhs.stream()).stream().forEach(e -> inst.arg(0).asRec().elements().forEach(kv -> {
+                                                final Obj kk = kv.first().isObjCall()
+                                                        ? kv.first().apply(e)
+                                                        : (e.isRec() ? e.asRec().at(kv.first()) : e);
+                                                if (!kk.isNoObj()) // TODO: if the group value is not a barrier, then process immediately.
+                                                    // a key is an identity, not a multiplicity: a bulked member's coefficient is counted by
+                                                    // the group it joins ({2}x keys as x), never carried on the key
+                                                    result.compute(kk.c(cInt::one), (k, v) -> (v == null) ? lst(kv.second(), e) : v.asLst().at(jnt(1), v.asLst().at(jnt(1)).append(e), MUTABLE));
+                                            }));
+                                            return result.entrySet().stream()
+                                                    .map(kv -> rel(
+                                                            kv.getKey(),  // key
+                                                            kv.getValue().asLst().at(0).apply(kv.getValue().asLst().at(jnt(1)))))  // compute barriered value
+                                                    .collect(new CommonUtil.RecCollector());
+                                        })
+                                        .law(Law.pure)
+                                        .create(),
+                                InstBuilder.build() // SWAP — swap(lhs, g) = g(lhs): the lhs becomes the inst's lhs, the inst's lhs becomes its arg
+                                        .tid(SWAP_INST_TID)
+                                        .dom(A, "the lhs to swap for the swap arg")
+                                        .rng(A, "the result of applying the swap arg to the lhs")
+                                        .argLst(T(B), "a obj to make the lhs")
+                                        .desc("""
+                                                takes the swap argument and makes it the lhs obj.
+                                                if the argument is an inst, then the original lhs becomes the inst arg and the inst arg becomes the lhs.
+                                                if an inst arg is wanted for the swap application, then it must be blocked (|) so as to delay its evaluation.""")
+                                        // if an inst arg is double blocked, then the inst arg is treated as a value and applied to the original lhs obj.
+                                        .example("abc.mult(xyz)             [-- abc/xyz --]")
+                                        .example("abc.swap(|mult(xyz))      [-- xyz/abc --]")
+                                        .example("|-<[_,_].swap(6)          [-- [6,6]   --]")
+                                        // AN INVOLUTION ON CODE: swap(swap(c)) = c, so the operation is its own inverse (its `inverse`
+                                        // is itself) and it is pure — a code value in, a code value out, nothing written.
+                                        .law(Law.involution, Law.pure)
+                                        .inverse(SWAP_INST_TID)
+                                        .body((lhs, inst) -> {
+                                            final boolean swapInstArg = inst.arg(0).isCall() && !inst.arg(0).asCall().insts().getFirst().tid().basePath().equals(BLOCK_INST_TID);
+                                            final Obj newLHS = swapInstArg ? inst.arg(0).asCall().insts().getFirst().arg(0) : inst.arg(0);
+                                            return swapInstArg ? inst.arg(0).asCall().insts().getFirst().args(lst(lhs)).apply(newLHS) : lhs.apply(newLHS);
+                                        })
+                                        .create(),
+                                docWrap(InstBuilder.build()
+                                                .tid(FROM_INST_TID)
+                                                .dom(ALL.maybe())
+                                                .rng(B.maybeSome())
+                                                .args(lst(URI_TYPE)).body((lhs, inst) -> {
+                                                    final Obj readObj = Machine.read(inst.arg(0).isInt() ? f(inst.arg(0).intValue().intValue()) : inst.arg(0).uriValue());
+                                                    // A COMPONENT IS ITS LOCUS, so a dereference hands it back AS ITSELF. Types, machines
+                                                    // and SPACES are exempt from the detaching copy: everything else may be copied and
+                                                    // have its address stripped (a dereferenced value is a value, not a place), but a
+                                                    // component read through an address is the ONE object stored there. Copying one made
+                                                    // every dereference of `*~/instset` a different object from `*</instset>` — two
+                                                    // reads of one slot that could not be compared — and no identity-stable read of a
+                                                    // memory, an ISA or a mounted space was possible at all. A NotDetachable obj (a thread)
+                                                    // is one too: a copy shared the thread's Java thread but not its rec, so mtron's stop
+                                                    // wrote its state into the copy, and pause and resume reached no thread at all.
+                                                    return detached(readObj);
+                                                })
+                                                .law(Law.monoidic)
+                                                .create(), // TODO: only resolves when explicit mono args (not code args)
+                                        "any obj", "the obj referred to by the arg uri", Map.of(jnt(0), "the uri to dereference"), "dereferences a uri to an obj (sugar'd *)",
+                                        "*abc        [-- obj at abc                            --]",
+                                        "abc.*_      [-- obj at abc via dynamic arg generation --]",
+                                        "c.*ab${_}   [-- obj at abc via uri template parameter --]",
+                                        "from(abc)   [-- obj at abc non-sugar form             --]"),
+                                // A READ THAT ANSWERS THE SAME ON EVERY MACHINE (Marko, 2026-11-28). from() is read where it runs: a
+                                // relative uri names that machine's variable stack, a rooted one its spaces, a //name a row of its prefix
+                                // table, so from() is not pure and law_shard never moves it. An address with a scheme and a host names its
+                                // machine on every machine, so the planner reads it through pure_from, aligning a //name against the
+                                // prefix table of the machine it plans on, and a lane may carry it to any place
+                                InstBuilder.build()
+                                        .tid(PURE_FROM_INST_TID, "dereference an address that names its machine, the same on every machine")
+                                        .dom(ALL.maybe(), "any obj")
+                                        .rng(B.maybeSome(), "the obj stored at the address")
+                                        .argLst(URI_TYPE, "the address, a scheme and a host, each term of a sum alike")
+                                        .example("pure_from(<ws://localhost:1111/data/g>)   [-- the obj at /data/g on the machine listening at ws://localhost:1111 --]")
+                                        .body((lhs, inst) -> {
+                                            final fURI address = inst.arg(0).uriValue();
+                                            final List<fURI> terms = address.hasBranches() ? address.branches().toList() : List.of(address);
+                                            if (terms.stream().anyMatch(term -> !term.hasScheme() || !term.hasHost()))
+                                                throw MTronException.of("pure_from reads an address that names its machine, a scheme and a host: %s", address);
+                                            // A MACHINE NO PEER SERVES IS NOT A READ OF NOTHING: a read never dials, so an address that is
+                                            // neither this machine nor one a peer's from or eval answers fails here, as from() fails at
+                                            // compile time, rather than answering noobj as a successful read of an empty address would
+                                            final Machine machine = Machine.current();
+                                            for (final fURI term : terms)
+                                                if (!Network.Helper.reachesSelf(term) && !Network.Helper.reach(machine, term.origin(), FROM_INST_TID).isObjInst()
+                                                        && !Network.Helper.reachable(machine, term.origin()))
+                                                    throw Network.Helper.unreachable(machine, PURE_FROM_INST_TID, term.origin());
+                                            return detached(Machine.read(address));
+                                        })
+                                        .law(Law.monoidic, Law.pure)
+                                        .create(),
+                                // THE PLACEMENT FUNCTION (Marko, 2026-11-28): law_shard's default partition function and a space route's
+                                // placement. RENDEZVOUS HASHING: each place scores the obj and the highest score wins, so an obj always
+                                // answers the same place, and adding or removing a place moves only the objs that place wins or held. A
+                                // score is w / -ln(u), WEIGHTED RENDEZVOUS, with u the murmur3 hash of the obj's text and the place's
+                                // read as a fraction, which every JVM computes alike, so a write placed by it and a read that looks for
+                                // it agree on every machine; every place weighs one until places state weights. An obj's mass is not its
+                                // identity, so {3}x is placed where x is
+                                InstBuilder.build()
+                                        .tid(HASH_INST_TID, "the place among the argument places the lhs hashes to")
+                                        .dom(ALL, "the obj to place")
+                                        .rng(URI_TID, "one of the argument places")
+                                        .argLst(T(ALL), "the places: a sum of addresses (<//{0,1}>), each weighing one, or a lst of places weighted by their counts ([{2}<//a>,<//b>], //a twice //b's share)")
+                                        .example("'mtron'.hash(<//0>)                [-- //0: one place holds everything --]")
+                                        .example("'metatron'.hash(<//{0,1}>)         [-- //0 or //1: the same on every call and on every machine --]")
+                                        .example("'marko'.hash([{2}<//0>,<//1>])     [-- //0 for two of every three objs: a weight is a place's share --]")
+                                        .body((lhs, inst) -> {
+                                            // A PLACE AND ITS WEIGHT: a sum's terms weigh one, and a lst's entries weigh their counts, the
+                                            // notation of the bias a branch's ?split once carried; a share below one is no place
+                                            final Obj arg = inst.arg(0);
+                                            final List<Map.Entry<fURI, Long>> places = arg.isLst()
+                                                    ? arg.asLst().lstValue().stream().map(place -> Map.entry(place.uriValue(), null == place.c().min() ? 0L : place.c().min())).toList()
+                                                    : (arg.uriValue().hasBranches() ? arg.uriValue().branches() : Stream.of(arg.uriValue())).map(place -> Map.entry(place, 1L)).toList();
+                                            if (places.stream().anyMatch(place -> place.getValue() < 1L))
+                                                throw MTronException.of("hash weighs each place by a count of at least one: %s", arg);
+                                            final String key = lhs.isUri() ? lhs.uriValue().toString() : lhs.c(cInt::one).toString();
+                                            return uri(places.stream()
+                                                    .max(Comparator.comparingDouble((final Map.Entry<fURI, Long> place) -> place.getValue() / -Math.log(((Hashing.murmur3_128().newHasher()
+                                                            .putString(key, StandardCharsets.UTF_8)
+                                                            .putString(place.getKey().toString(), StandardCharsets.UTF_8)
+                                                            .hash().asLong() >>> 11) + 0.5) / 0x1p53)))
+                                                    .map(Map.Entry::getKey)
+                                                    .orElseThrow(() -> MTronException.of("hash answers one of its places, and was given none: %s", arg)));
+                                        })
+                                        .law(Law.pure)
+                                        .create(),
+                                InstBuilder.build()
+                                        .tid(PROFILE_INST_TID, "generates a profiling::T analysis of the current expression")
+                                        .dom(ALL.maybe(), "the expression being profiled")
+                                        .rng(PROFILING_TID, "a profiling::T analysis of the expression")
+                                        // SINGLE MACHINE OR DISTRIBUTED, profile() IS A REDUCER: it is the barrier the
+                                        // monads stream into, and ONE compressed report comes out the other side. The form
+                                        // is DECLARED, not derived — the dom is `maybe` (a bulk dom made the monad loop
+                                        // apply this inst *and* flush it through the barrier, answering two reports), and
+                                        // Form.of reads a maybe-to-one dom as a mapper. The inst this marker MINTS
+                                        // (machInstSet.profileAnalysis) carries the same form and the same three laws, so
+                                        // the profile() a writer types and the profile_analysis() that runs cannot disagree
+                                        // about the act: monoidic (the partials regroup across shards), commutative (a
+                                        // collation is order-free) and pure (it observes, it does not mutate).
+                                        .form(Inst.Form.reducer)
+                                        .law(Law.monoidic, Law.commutative, Law.pure)
+                                        // the profile_analysis rewrite does the work; bare profile() is a no-op
+                                        .body((lhs, inst) -> lhs)
+                                        .desc("""
+                                                a profiling::T analysis of prior instruction in the code — 
+                                                every monad the run produced up to the marker is aggregated into one compressed report (stages, per-instruction times, rewrite rules, flow, cache)""")
+                                        .example("*<http://markorodriguez.com>.as(rec::T)>>html/head/title.profile()",
+                                                "*<http://markorodriguez.com>.as(rec::T)>>html/head/title.profile()>>format")
+                                        .create()),
+                        // ISA, ONE OVERLOAD PER BASE TYPE, as Obj.Helper declared it before the move (Marko, 2026-11-28: pure and
+                        // idempotent). A single isa?A{?}<=A answered noobj on RecTest's and TypeTest's fibered rows and broke the
+                        // parse of bracketed type references (catInstSetTest, mParserTest)
+                        Stream.of(INT_TID, REC_TID, REL_TID, BOOL_TID, LST_TID, URI_TID, STR_TID, REAL_TID, BYTES_TID, CODE_TID, M_ISA_INST_TID)
+                                .map(tid -> InstBuilder.build()
+                                        .tid(ISA_INST_TID)
+                                        .dom(tid, "the obj to test")
+                                        .rng(tid.maybe(), "the lhs obj, or noobj when it fails the test")
+                                        .argLst(T(ALL.any()), "the type, value or code to test the lhs against")
+                                        .desc("a type filter: the lhs passes through when it is an instance of the arg type (a type lhs, when the arg type subsumes it), when it matches the arg value (a rec by the entries the arg names), or when the arg code answers an obj on it, and is filtered out otherwise. The arg is read as given, never evaluated against the lhs first")
+                                        .example("5.?(int::T)                 [-- 5 --]")
+                                        .example("'a'.?(int::T)               [-- nothing: a str is not an int --]")
+                                        .example("{1,'a',2.5}.?(int::T)       [-- 1 --]")
+                                        .example("[a=>1,b=>2].?([a=>int::T])  [-- [a=>1,b=>2]: the arg names a, which holds an int --]")
+                                        .example("5.?(plus(1))                [-- 5: the code answers 6 on it --]")
+                                        .body((lhs, inst) -> lhs.test(inst.arg(0)) ? lhs : noobj())
+                                        .law(Law.pure, Law.idempotent)
+                                        .create()))
                 .collect(Collectors.toCollection(LinkedHashSet::new));
     }
 
