@@ -1932,18 +1932,27 @@ public final class mInsts {
                         .tid(HASH_INST_TID, "the place among the argument places the lhs hashes to")
                         .dom(ALL, "the obj to place")
                         .rng(URI_TID, "one of the argument places")
-                        .argLst(URI_TYPE, "the places, a sum of addresses (//{0,1}) or one")
-                        .example("'marko'.hash(<//0>)          [-- //0: one place holds everything --]")
-                        .example("'marko'.hash(<//{0,1}>)      [-- //0 or //1, the same on every call and on every machine --]")
+                        .argLst(T(ALL), "the places: a sum of addresses (<//{0,1}>), each weighing one, or a lst of places weighted by their counts ([{2}<//a>,<//b>], //a twice //b's share)")
+                        .example("'marko'.hash(<//0>)                [-- //0: one place holds everything --]")
+                        .example("'marko'.hash(<//{0,1}>)            [-- //0 or //1, the same on every call and on every machine --]")
+                        .example("'marko'.hash([{2}<//0>,<//1>])     [-- //0 for two of every three objs: a weight is a place's share --]")
                         .body((lhs, inst) -> {
-                            final fURI places = inst.arg(0).uriValue();
+                            // A PLACE AND ITS WEIGHT: a sum's terms weigh one, and a lst's entries weigh their counts, the
+                            // notation of the bias a branch's ?split once carried; a share below one is no place
+                            final Obj arg = inst.arg(0);
+                            final List<Map.Entry<fURI, Long>> places = arg.isLst()
+                                    ? arg.asLst().lstValue().stream().map(place -> Map.entry(place.uriValue(), null == place.c().min() ? 0L : place.c().min())).toList()
+                                    : (arg.uriValue().hasBranches() ? arg.uriValue().branches() : Stream.of(arg.uriValue())).map(place -> Map.entry(place, 1L)).toList();
+                            if (places.stream().anyMatch(place -> place.getValue() < 1L))
+                                throw MTronException.of("hash weighs each place by a count of at least one: %s", arg);
                             final String key = lhs.isUri() ? lhs.uriValue().toString() : lhs.c(cInt::one).toString();
-                            return uri((places.hasBranches() ? places.branches() : Stream.of(places))
-                                    .max(Comparator.comparingDouble((final fURI place) -> 1.0 / -Math.log(((Hashing.murmur3_128().newHasher()
+                            return uri(places.stream()
+                                    .max(Comparator.comparingDouble((final Map.Entry<fURI, Long> place) -> place.getValue() / -Math.log(((Hashing.murmur3_128().newHasher()
                                             .putString(key, StandardCharsets.UTF_8)
-                                            .putString(place.toString(), StandardCharsets.UTF_8)
+                                            .putString(place.getKey().toString(), StandardCharsets.UTF_8)
                                             .hash().asLong() >>> 11) + 0.5) / 0x1p53)))
-                                    .orElseThrow(() -> MTronException.of("hash answers one of its places, and was given none: %s", places)));
+                                    .map(Map.Entry::getKey)
+                                    .orElseThrow(() -> MTronException.of("hash answers one of its places, and was given none: %s", arg)));
                         })
                         .law(Law.pure)
                         .create(),

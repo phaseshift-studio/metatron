@@ -55,6 +55,12 @@ public class HashInstTest extends AbstractMetatronTest {
             "</k/8>.hash(<//{0,1,2}>)                                     % <//2>",
             // an obj's mass is not its identity: {3}x is placed where x is, and keeps its mass
             "{3}</k/3>.hash(<//{0,1,2}>)                                  % {3}<//2>",
+            // a lst weighs each place by its count (Marko, 2026-11-28, the bias ?split carried): //0 takes two shares,
+            // unit weights place as the sum places, and no place at all is refused
+            "</data/g/peter>.hash([{2}<//0>,<//1>])                       % <//0>",
+            "</data/g/josh>.hash([{2}<//0>,<//1>])                        % <//1>",
+            "</k/3>.hash([<//0>,<//1>]).eq(</k/3>.hash(<//{0,1}>))         % true",
+            "</k/3>.hash([,])                                             % <ERROR>",
             // the same obj answers the same place on every call, whatever its type
             "\"marko\".hash(<//{0,1,2}>).eq(\"marko\".hash(<//{0,1,2}>))   % true",
             "[a=>1].hash(<//{0,1,2}>).eq([a=>1].hash(<//{0,1,2}>))         % true",
@@ -85,6 +91,18 @@ public class HashInstTest extends AbstractMetatronTest {
         assertEquals(Map.of("//0", 103, "//1", 90, "//2", 107), three);
         assertEquals(Map.of("//0", 156, "//1", 144), two);
         assertEquals(107, moved, "the keys the new place wins, and no others");
+    }
+
+    /**
+     * A WEIGHT IS A SHARE: three hundred keys over //0 weighing two and //1 weighing one land two to one, as an
+     * independent murmur3 places them under the same weighted score.
+     */
+    @Test
+    void testAWeightIsAPlacesShare() {
+        final Map<String, Integer> weighted = new TreeMap<>();
+        for (int k = 1; k <= 300; k++)
+            weighted.merge(place("</k/" + k + ">.hash([{2}<//0>,<//1>])"), 1, Integer::sum);
+        assertEquals(Map.of("//0", 198, "//1", 102), weighted);
     }
 
     private static String place(final String code) {
