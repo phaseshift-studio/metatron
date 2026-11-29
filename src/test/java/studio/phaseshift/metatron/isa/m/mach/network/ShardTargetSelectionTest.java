@@ -138,9 +138,12 @@ public class ShardTargetSelectionTest extends AbstractMetatronTest {
         Network.Helper.index(client(EVALER, EVAL_INST_TID));
         final Code compiled = Machine.current().compiler().rewriter()
                 .apply(ObjmtronSerializer.parse("{1,2,3,4,5,6}.plus(1).sum()").asCode()).asCode();
-        // the lanes come in the order the network reads its members: by key, not by dial (its store keeps no order)
-        assertEquals(List.of(EVALER, SERVANT), DistributedSweep.layout(compiled).routes(),
-                "the shard fans out over the peers that serve eval, and only those: " + compiled);
+        // A LITERAL SEED IS DEALT BY HASH AT PLAN TIME (Marko, 2026-11-28: a deal is partition with p = hash(places)), so a
+        // lane opens only where a member hashes: these six all hash to the servant, and evaler -- a target, as the row
+        // above proves -- draws no lane. The lanes come in the order the network reads its members: by key, not by dial
+        // (its store keeps no order)
+        assertEquals(List.of(SERVANT), DistributedSweep.layout(compiled).routes(),
+                "the shard fans out over the peers that serve eval, and only those a member hashes to: " + compiled);
         // and NO route is bound in the compiled code: a lane is keyed by its place, and the cut its move compiles to
         // reaches that place's own eval when the lane runs, so a lane ships its program and carries no eval of its own
         assertTrue(DistributedSweep.layout(compiled).lanes().stream()

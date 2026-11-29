@@ -663,8 +663,9 @@ public abstract class AbstractDistributedComputingTest extends AbstractMetatronT
             // a self-combining fold re-applies its key at home, so kmerge(cc()) is no cut either: sharded, the lanes
             // merged {[{2}9],[1,{2}9]} and {[{3}2]} by partial masses and answered [1,{3}2,{4}9]
             "{[{2}9],[{3}2],[1,{2}9]}.kmerge(cc())                       % start().kmerge()            % [1,{4}9,{3}2]",
-            // a typer key cannot read mass (its domain is one copy), so the sort still ships; '10' sorts before '8' as strs
-            "{7,8,9,10}.plus(1).order(as(str::T))                        % branch(start().plus().order(),start().plus().order()).kmerge() % [10,11,8,9]",
+            // a typer key cannot read mass (its domain is one copy), so the sort still ships; '10' sorts before '8' as strs.
+            // The seed is dealt by hash, so the row names the fan and not its lanes (a place with no member opens none)
+            "{7,8,9,10}.plus(1).order(as(str::T))                        % branch().kmerge() % [10,11,8,9]",
     }, delimiter = '%')
     void test_K_a_sort_by_mass_sorts_at_home(final String code, final String expectedRewriteForm, final String expectedResult) {
         checkCodeRewrite(LOG, code, expectedRewriteForm, expectedResult, true);
@@ -745,9 +746,10 @@ public abstract class AbstractDistributedComputingTest extends AbstractMetatronT
             // k = 0 keeps nothing: on an axis a zero span lays no slot, so the pattern is empty, and it stays home
             "{2,1,4,3}.order()==[{0}_]                  % branch().kmerge().select()                                           % [,]",
             // ...and an empty bag ships as any bag does: no lane is dealt a member, and kmerge of no runs is the empty lst,
-            // what the same sort answers held home (order of nothing is [,])
+            // what the same sort answers held home (order of nothing is [,]). A place hash deals no member opens no lane,
+            // so the row names the fan and not its lanes
             "{2,1,4,3}.order()==[{0}_]>-.order()==[{1}_] % branch().kmerge().select().merge().partition().kmerge().select() % [,]",
-            "{1,2}.is(gt(5)).order()>-.order()==[{1}_]   % branch(start().is().order(),start().is().order()).kmerge().merge().partition().kmerge().select() % [,]",
+            "{1,2}.is(gt(5)).order()>-.order()==[{1}_]   % branch().kmerge().merge().partition().kmerge().select() % [,]",
     }, delimiter = '%')
     void test_K_limit_topk_push_down(final String code, final String expectedRewriteForm, final String expectedResult) {
         checkCodeRewrite(LOG, code, expectedRewriteForm, expectedResult, true);
@@ -763,11 +765,11 @@ public abstract class AbstractDistributedComputingTest extends AbstractMetatronT
     @ParameterizedTest
     @CsvSource(value = {
             // fifteen dealt to two lanes by hash, each summed to one; the two merge at home and sum to one. How many members
-            // each lane holds is the hash's over the forked peers' ports, a fact of the run, so a lane's share is any count
-            // (a hash leaves one of the two places empty in one placement of 2^14)
+            // each lane holds is the hash's over the forked peers' ports, a fact of the run, so a lane's share is any count,
+            // and the drawing pads a lane's stage column to the widest, so the pattern takes the padding as ─+
             "{1,2,3,4,5,6,7,8,9,10,11,12,13,14,15}.sum().explain()>>ext/topology/format.has('[{]15[}]──┤').count()                    % 1",
-            "{1,2,3,4,5,6,7,8,9,10,11,12,13,14,15}.sum().explain()>>ext/topology/format.has('─[{][0-9]+[}]─[{]1[}]─┐').count()    % 1",
-            "{1,2,3,4,5,6,7,8,9,10,11,12,13,14,15}.sum().explain()>>ext/topology/format.has('─[{][0-9]+[}]─[{]1[}]─┘').count()    % 1",
+            "{1,2,3,4,5,6,7,8,9,10,11,12,13,14,15}.sum().explain()>>ext/topology/format.has('─[{][0-9]+[}]─+[{]1[}]─┐').count()    % 1",
+            "{1,2,3,4,5,6,7,8,9,10,11,12,13,14,15}.sum().explain()>>ext/topology/format.has('─[{][0-9]+[}]─+[{]1[}]─┘').count()    % 1",
             "{1,2,3,4,5,6,7,8,9,10,11,12,13,14,15}.sum().explain()>>ext/topology/format.has('├─►//local─[{]2[}]─[{]1[}]').count() % 1",
             // the drawing is appended to the explanation's own table
             "{1,2,3,4,5,6,7,8,9,10,11,12,13,14,15}.sum().explain()>>format.has('├─►//local─[{]2[}]─[{]1[}]').count()             % 1",
@@ -1246,8 +1248,10 @@ public abstract class AbstractDistributedComputingTest extends AbstractMetatronT
             // it opens both lanes but in one placement of 2^15
             "{1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16}.plus(10).sum().profile() % /m/inst/profile_collate() % [depth=>1,leaf=>[count=>2,c_sum=>16],level=>[2]]",
             // a computed seed: a filter handed an effect stays home (A's row), so the master's run is start.is.partition,
-            // and the partition deals the survivors by hash when it runs
-            "{1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18}.is(print(_).gt(2)).sum().profile() % /m/inst/profile_collate() % [depth=>1,leaf=>[count=>2,c_sum=>16],level=>[2]]",
+            // and the partition deals the survivors by hash when it runs. Its lanes are NOT seeded, so each peer it deals
+            // one to re-plans (and profiles) its share over its own places: the nest is one level deeper, its four leaves
+            // the peers' two places apiece, and the sixteen survivors are conserved
+            "{1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18}.is(print(_).gt(2)).sum().profile() % /m/inst/profile_collate() % [depth=>2,leaf=>[count=>4,c_sum=>16],level=>[2,4]]",
             // the run axis (V): one seed copied to both lanes, the unrolls {0,3} split by work, so a leaf's objs are the
             // terms it unrolled (3 and 1), not the one seed its start answers
             "start(0).{0,3}plus(1).sum().profile()             % /m/inst/profile_collate() % [depth=>1,leaf=>[count=>2,c_sum=>4],level=>[2]]",

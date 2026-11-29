@@ -26,9 +26,11 @@ import org.junit.jupiter.params.provider.CsvSource;
 import studio.phaseshift.metatron.AbstractMetatronTest;
 import studio.phaseshift.metatron.Training;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.Typer;
+import studio.phaseshift.metatron.furi.c.cInt;
 import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.isa.m.math.cat.CatTheoryCompiler;
 import studio.phaseshift.metatron.isa.m.type.Code;
+import studio.phaseshift.metatron.isa.m.type.Inst;
 import studio.phaseshift.metatron.isa.m.type.InstSet;
 import studio.phaseshift.metatron.isa.m.type.Obj;
 import studio.phaseshift.metatron.isa.m.type.Rec;
@@ -41,8 +43,11 @@ import studio.phaseshift.metatron.isa.m.web.space.ws.WebSocketRecClient;
 import studio.phaseshift.metatron.isa.m.web.type.MIME;
 
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.stream.Collectors;
+import java.util.stream.LongStream;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -53,9 +58,14 @@ import static studio.phaseshift.metatron.Tokens.IN;
 import static studio.phaseshift.metatron.Tokens.M_ISA_INST_TID;
 import static studio.phaseshift.metatron.Tokens.OUT;
 import static studio.phaseshift.metatron.isa.m.mInstSet.BRANCH_INST_TID;
+import static studio.phaseshift.metatron.isa.m.mInstSet.HASH_INST_TID;
+import static studio.phaseshift.metatron.isa.m.mInstSet.PARTITION_INST_TID;
 import static studio.phaseshift.metatron.isa.m.mInstSet.SIDE_INST_TID;
 import static studio.phaseshift.metatron.isa.m.mInstSet.SUM_INST_TID;
+import static studio.phaseshift.metatron.isa.m.type.impl.MInst.instB;
 import static studio.phaseshift.metatron.isa.m.type.impl.MBool.bool;
+import static studio.phaseshift.metatron.isa.m.type.impl.MInt.jnt;
+import static studio.phaseshift.metatron.isa.m.type.impl.MLst.lst;
 import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 import static studio.phaseshift.metatron.isa.m.web.space.ws.wsServer.WS_CLIENT_TID;
 import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
@@ -120,24 +130,38 @@ public class DistributedRewriteTransportTest extends AbstractMetatronTest {
 
     @Test
     void testDistributedRewriteFiresOverTransport() {
-        final DistributedComputation c = DistributedComputation.of("{1,2,3,4,5,6}.plus(1).sum()");
+        final DistributedComputation c = DistributedComputation.of("{1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16}.plus(1).sum()");
 
         // the general shape: a flat peer list, no master/slave naming
         assertEquals(3, c.original().insts().size(), "the original is start·plus·sum");
         assertEquals(3, c.peers().size(), "one local peer + two remote peers");
-        assertEquals(27, c.result().asInt().intValue(), "the aggregate");
+        assertEquals(152, c.result().asInt().intValue(), "the aggregate");
 
         // the reduction reading: master (fold) + slaves (slice + reducer)
         final Reduction r = Reduction.of(c);
-        final DistributedSweep.Layout layout = DistributedSweep.layout(r.masterCode());
+        final Code master = r.masterCode();
+        final DistributedSweep.Layout layout = DistributedSweep.layout(master);
         assertEquals(List.of(BRANCH_INST_TID, SUM_INST_TID),
                 layout.ops(), "the master runs branch·sum, the lanes seeded with their parts");
         assertEquals(2, layout.lanes().size(), "two slaves");
-        assertEquals(List.of(1L, 3L, 5L), layout.lane(0).part().stream().map(Obj::intValue).toList(), "slave 1's slice");
-        assertEquals(List.of(2L, 4L, 6L), layout.lane(1).part().stream().map(Obj::intValue).toList(), "slave 2's slice");
-        assertEquals(27, r.complete().asInt().intValue(), "the fold");
-        assertEquals(12, r.partials().get(0).asInt().intValue(), "slave 1 partial");
-        assertEquals(15, r.partials().get(1).asInt().intValue(), "slave 2 partial");
+        // A LITERAL SEED IS DEALT BY HASH AT PLAN TIME (Marko, 2026-11-28: a deal is partition with p = hash(places)), so
+        // a lane's slice follows CONTENT, not position: each member sits where hash places it among the lanes' places,
+        // and the parts partition the seed. The peers' ports are a fact of the run, so the row computes that deal.
+        final Inst hash = instB(HASH_INST_TID, lst(lst(layout.routes().stream().map(place -> (Obj) uri(place)).toList())));
+        final Map<fURI, List<Long>> dealt = new LinkedHashMap<>();
+        for (long member = 1; member <= 16; member++)
+            dealt.computeIfAbsent(hash.apply(jnt(member).c(cInt.ONE())).uriValue(), place -> new ArrayList<>()).add(member);
+        assertEquals(LongStream.rangeClosed(1, 16).boxed().collect(Collectors.toSet()),
+                layout.lanes().stream().flatMap(lane -> lane.part().stream()).map(Obj::intValue).collect(Collectors.toSet()),
+                "the lanes partition the seed");
+        for (int i = 0; i < layout.lanes().size(); i++) {
+            final List<Long> part = dealt.getOrDefault(layout.routes().get(i), List.of());
+            assertEquals(part, layout.lane(i).part().stream().map(Obj::intValue).toList(),
+                    "a lane holds the members hash places there: " + master);
+            assertEquals(part.stream().mapToLong(Long::longValue).sum() + part.size(),
+                    r.partials().get(i).asInt().intValue(), "a slave answers the fold of its own part");
+        }
+        assertEquals(152, r.complete().asInt().intValue(), "the fold");
 
         // THE AIR LOCK STORES NOTHING (Marko, 2026-11-22): each partial used to land in the receiver's base frame
         // under its minted tag, a write the receiver's evaluating read made. The tag now rides the answer's vid as a
@@ -188,7 +212,8 @@ public class DistributedRewriteTransportTest extends AbstractMetatronTest {
      * AN EFFECT STAYS HOME. The floatable run is replicated into every peer, so only a declared-{@code pure}
      * instruction floats: {@code side} is a mapper by its form but declares nothing, so it never rides a lane. It stays
      * in the prefix that runs at home, and the fold behind it still distributes (Marko, 2026-11-05: the mid-expression
-     * cut). Each row: the fold % whether the master ships it to the peers (a branch) % its value.
+     * cut). Each row: the fold % whether the master ships it to the peers (a layout: the branch a literal seed is dealt
+     * into, or the partition a computed bag is dealt by) % its value.
      */
     @Training.SkipTraining(reason = "the rows run over forked peers; whether the layout ships is the subject, not the value alone")
     @ParameterizedTest
@@ -199,7 +224,8 @@ public class DistributedRewriteTransportTest extends AbstractMetatronTest {
     }, delimiter = '%')
     void testOnlyPureRunsFloat(final String source, final boolean shipped, final String expected) {
         final Code rewritten = Machine.current().compiler().rewriter().apply(ObjmtronSerializer.parse(source).asCode()).asCode();
-        checkEquality(LOG, bool(shipped), bool(TransportRewriteHarness.ops(rewritten).contains(BRANCH_INST_TID)), true);
+        checkEquality(LOG, bool(shipped), bool(TransportRewriteHarness.ops(rewritten).stream()
+                .anyMatch(op -> BRANCH_INST_TID.equals(op) || PARTITION_INST_TID.equals(op))), true);
         checkEquality(LOG, bool(false), bool(Reduction.slaves(rewritten).stream()
                 .anyMatch(lane -> TransportRewriteHarness.ops(lane).contains(SIDE_INST_TID))), true);
         checkEquality(LOG, ObjmtronSerializer.parse(expected), TransportRewriteHarness.single(TransportRewriteHarness.evaluate(rewritten)), true);

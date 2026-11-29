@@ -65,6 +65,14 @@ public class TreeShardTransportTest extends AbstractMetatronTest {
 
     private static PeerCluster cluster;
     private static WebSocketRecClient client;
+    /**
+     * A SEED OF SIXTY-FOUR, as the literal a branch deals. A literal seed is dealt by HASH at plan time (Marko,
+     * 2026-11-28), and the forked peers' ports — a fact of the run — decide where each member lands. A seed this large
+     * makes every lane of the tree open (a lane opens only where a member hashes, and a place dealt none opens none),
+     * so the drawing and the profile pin the tree's SHAPE, and read a lane's count as {@code [0-9]+}.
+     */
+    private static final String SIXTY_FOUR = java.util.stream.IntStream.rangeClosed(1, 64)
+            .mapToObj(String::valueOf).collect(java.util.stream.Collectors.joining(",", "{", "}"));
 
     @BeforeAll
     static void startTree() throws Exception {
@@ -142,27 +150,30 @@ public class TreeShardTransportTest extends AbstractMetatronTest {
      * THE TREE IS DRAWN BY ITS NODES (Marko, 2026-11-20): explain()>>ext/topology draws the root's fan, and a lane
      * that still carries a budget is explained by its own peer, whose compiler plans its subtree. Its flow comes back
      * as data and is drawn inside the lane, its merge at the peer's own place, running out to the root's join. The root
-     * deals its eight over the three peers it knows, and peer 1, which dialed peers 2 and 3, re-plans its share over
-     * them (two members or three, as the ports order the lanes). The root names peers 2 and 3 two and three, and peer 1
-     * names them nothing, so the subtree reads the root's names: each name twice, once at the root and once inside
-     * peer 1's lane. {@code has} keeps the drawing when the pattern is found in it, so each row is a pattern of the
-     * drawing % 1 when the drawing holds it.
+     * deals its sixty-four over the three peers it knows, and peer 1, which dialed peers 2 and 3, re-plans its share
+     * over them. A LITERAL SEED IS DEALT BY HASH AT PLAN TIME (Marko, 2026-11-28), so the peers' ports — a fact of the
+     * run — decide how many members each lane draws; the seed is large enough that every lane opens, and a lane's COUNT
+     * is read as {@code [0-9]+} because the hash, not the drawing, decides it. The root names peers 2 and 3 two and
+     * three, and peer 1 names them nothing, so the subtree reads the root's names: each name twice, once at the root
+     * and once inside peer 1's lane. {@code has} keeps the drawing when the pattern is found in it, so each row is a
+     * pattern of the drawing % 1 when the drawing holds it.
      */
     @Training.SkipTraining(reason = "the rows run over a tree of forked peers; the drawing is the subject")
     @ParameterizedTest
     @CsvSource(value = {
-            "[{][23][}]──┤                                    % 1",
-            "├─►//localhost:[0-9]+─[{]2[}]─[{]1[}]─+[┐┤┼┘]   % 1",
-            "─►//local─[{]3[}]─[{]1[}]                       % 1",
-            "//two─[^@]*//two─                                % 1",
-            "//three─[^@]*//three─                            % 1",
+            "[{]64[}]──┼                                               % 1",
+            "[{][0-9]+[}]──┤                                           % 1",
+            "[┌└]─►//(two|three)─+[{][0-9]+[}]─+[{][0-9]+[}]─+[{]1[}]─+[┐┘] % 1",
+            "─►//local─[{]3[}]─[{]1[}]                                 % 1",
+            "//two─[^@]*//two─                                          % 1",
+            "//three─[^@]*//three─                                      % 1",
     }, delimiter = '%')
     void testTheTreeIsDrawnByItsNodes(final String pattern, final int expected) {
         final Network network = Machine.current().network();
         network.registerPrefix(f("two"), f(endpoint(2)));
         network.registerPrefix(f("three"), f(endpoint(3)));
         try {
-            checkCodeParseApply(LOG, "{1,2,3,4,5,6,7,8}.plus(1).sum?hop=2().explain()>>ext/topology/format.has('"
+            checkCodeParseApply(LOG, SIXTY_FOUR + ".plus(1).sum?hop=2().explain()>>ext/topology/format.has('"
                     + pattern + "').count()", String.valueOf(expected));
         } finally {
             network.unregisterPrefix(f("two"));
@@ -175,23 +186,25 @@ public class TreeShardTransportTest extends AbstractMetatronTest {
      * the planner's leaf form, a point on the head and no other {@code ?hop} or {@code ?hops}, is left alone; any other
      * lane is asked, and its machine answers what it plans, reading budgets run by run: a run's first budget and never
      * one it shadows, else the budget of the run before it, and the head's run, stating none, the shard plan's height
-     * of one. A home lane is explained by this machine's compiler and network, as BranchInst#lane runs it: its four
-     * are dealt over the three peers this machine holds (a branch whose one lane is home is that lane's code, compiled
-     * here, so the row gives it a second lane). A lane at peer 1 is dealt over peers 2 and 3. A head budget that cannot
-     * be read and a path that names no machine are drawn as their messages; a later budget the planner declines runs,
-     * and is drawn, unplanned. Each row: the branch, P1 standing for peer 1's endpoint % a pattern of its drawing % 1
-     * when the drawing holds it.
+     * of one. A home lane is explained by this machine's compiler and network, as BranchInst#lane runs it: its sixteen
+     * are dealt by hash over the three peers this machine holds (a branch whose one lane is home is that lane's code,
+     * compiled here, so the row gives it a second lane). A lane at peer 1 is dealt over peers 2 and 3. A head budget
+     * that cannot be read and a path that names no machine are drawn as their messages; a later budget the planner
+     * declines runs, and is drawn, unplanned. A literal seed is dealt by hash at plan time, so a seed is large enough
+     * that every lane opens and a COUNT the hash decides is read as {@code [0-9]+} or, where the peer's share may take
+     * two children or three, as {@code [┤┼]}. Each row: the branch, P1 standing for peer 1's endpoint % a pattern of its
+     * drawing % 1 when the drawing holds it.
      */
     @Training.SkipTraining(reason = "the rows run over a tree of forked peers; the drawing is the subject")
     @ParameterizedTest
     @CsvSource(value = {
-            "branch?<={0}(<~> => start?hop=1({1,2,3,4}).plus(1).sum(), </.> => start(5)) % ─►//local─[{]4[}]──┼ % 1",
-            "branch?<={0}(<P1> => start({1,2,3,4,5,6,7,8}).plus(1).sum())       % [{]8[}]──┤                 % 1",
-            "branch?<={0}(<P1> => start({1,2,3,4,5,6,7,8}).plus(1).sum?hop=1()) % [{]8[}]──┤                 % 1",
-            "branch?<={0}(<P1> => start({1,2,3,4,5,6,7,8}).plus(1).sum().plus(1).sum?hop=0()) % [{]8[}]──┤ % 1",
+            "branch?<={0}(<~> => start?hop=1({1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16}).plus(1).sum(), </.> => start(5)) % ─►//local─[{]16[}]──[┤┼] % 1",
+            "branch?<={0}(<P1> => start({1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16}).plus(1).sum())       % [{]16[}]──┤                 % 1",
+            "branch?<={0}(<P1> => start({1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16}).plus(1).sum?hop=1()) % [{]16[}]──┤                 % 1",
+            "branch?<={0}(<P1> => start({1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16}).plus(1).sum().plus(1).sum?hop=0()) % [{]16[}]──┤ % 1",
             "branch?<={0}(<P1> => start?hop=0({1,2,3,4,5}).plus(1).sum().{0,3}plus?hop=1(1).sum()) % [{]1[}]──┤ % 1",
             "branch?<={0}(<P1> => start?hop=0({1,2,3,4,5}).plus(1).sum().{0,3}plus?hops=1(1).sum()) % [{]1[}]──┤ % 1",
-            "branch?<={0}(<P1> => start({1,2,3,4,5,6,7,8}).plus?hop=1(1).sum?hop=-1()) % [{]8[}]──┤ % 1",
+            "branch?<={0}(<P1> => start({1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16}).plus?hop=1(1).sum?hop=-1()) % [{]16[}]──┤ % 1",
             "branch?<={0}(<P1> => start?hop=-1({1,2}).plus(1).sum())            % cannot be read as a hop    % 1",
             "branch?<={0}(<P1> => start({1,2}).plus(1).sum?hop=-1())            % cannot be read as a hop    % 0",
             "branch?<={0}(</nowhere> => start({1,2,3,4}).plus(1).sum(), <~> => start(5)) % found no machine % 1",
@@ -228,17 +241,17 @@ public class TreeShardTransportTest extends AbstractMetatronTest {
      * and 3, times its own run around its branch and answers a collated report of its own, which crosses the wire whole
      * and nests under the root's. The root holds all three peers (the {@code ws_client} literals parsed here dial them
      * here too), so its level is three places, peer 1 the one interior node. The figures fold bottom-up: the root counts
-     * peer 1's leaves as peer 1 folded them, without walking below it. Each row: the source % the nest's shape -- depth,
-     * the leaves (how many, and the objs their runs carried) and the places per level.
+     * peer 1's leaves as peer 1 folded them, without walking below it. A literal seed is dealt by hash at plan time, so
+     * the seed is large enough that every lane opens (see {@link #SIXTY_FOUR}) and the nest's counts are the tree's, not
+     * the hash's.
      */
-    @Training.SkipTraining(reason = "the rows run over a tree of forked peers; the nest's shape is the subject, its timings vary run to run")
-    @ParameterizedTest
-    @CsvSource(value = {
-            "{1,2,3,4,5,6,7,8}.plus(1).sum?hop=2().profile()   % [depth=>2,leaf=>[count=>4,c_sum=>8],level=>[3,2]]",
-    }, delimiter = '%')
-    void testProfileNestsLikeTheTree(final String source, final String expected) {
+    @Training.SkipTraining(reason = "the row runs over a tree of forked peers; the nest's shape is the subject, its timings vary run to run")
+    @Test
+    void testProfileNestsLikeTheTree() {
+        final String source = SIXTY_FOUR + ".plus(1).sum?hop=2().profile()";
         final Rec report = Machine.evaluate(Machine.parse(source).asCode()).asRec();
-        checkEquality(LOG, ObjmtronSerializer.parse(expected), rec(
+        // the nest's shape: depth, the leaves (its count and the objs their runs carried) and the places per level
+        checkEquality(LOG, ObjmtronSerializer.parse("[depth=>2,leaf=>[count=>4,c_sum=>64],level=>[3,2]]"), rec(
                 uri(DEPTH), report.at(uri(DEPTH)),
                 uri(LEAF), rec(uri(COUNT), report.at(uri(f(LEAF).extend(COUNT))), uri(C_SUM), report.at(uri(f(LEAF).extend(C_SUM)))),
                 uri(LEVEL), lst(report.at(uri(LEVEL)).elements().map(level -> (Obj) level.asRec().at(uri(COUNT))).toList())), true);
@@ -277,7 +290,7 @@ public class TreeShardTransportTest extends AbstractMetatronTest {
     @Test
     void testInteriorNodeReplans() {
         final String explain = cluster.transport(1)
-                .apply(ObjmtronSerializer.parse("start?hop=1({1,2,3,4,5,6,7,8}).plus(1).sum().explain()>>format")).toString();
+                .apply(ObjmtronSerializer.parse("start?hop=1({1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16}).plus(1).sum().explain()>>format")).toString();
         LOG.debug("interior node plan: %s", explain);
         assertTrue(explain.contains("branch"), "the interior node plans one branch: " + explain);
         assertTrue(explain.contains("?hop=0"), "each lane's fold states the last level: " + explain);
@@ -287,10 +300,12 @@ public class TreeShardTransportTest extends AbstractMetatronTest {
 
     /**
      * A TREE OF SUPERSTEPS (Marko, 2026-11-22: tree BSP unites two patterns, E and N). A whole-frontier repeat whose
-     * budget is two deals each pass over the three peers this machine holds, each lane the code with a level left
-     * ({@code plus?hop=1(1)}). The repeat stays home and judges until; peer 1, handed {@code start(part).plus?hop=1(1)},
-     * plans its part over peers 2 and 3 (law_shard's cutless run), so every pass partitions the frontier down the tree
-     * and merges it back up before the next. The answer is the flat deal's: four passes of plus(1) over 1..8.
+     * budget is two deals each pass over the three peers this machine holds — a PARTITION by hash, since the pass's
+     * frontier is a computed bag ({@code ?split} is retired: a deal is a partition with p = hash(places)) — each lane
+     * the code with a level left ({@code plus?hop=1(1)}). The repeat stays home and judges until; peer 1, handed
+     * {@code plus?hop=1(1)}, plans its part over peers 2 and 3 (law_shard's cutless run), so every pass partitions the
+     * frontier down the tree and merges it back up before the next. The answer is the flat deal's: four passes of
+     * plus(1) over 1..8.
      */
     @Training.SkipTraining(reason = "the program runs over a tree of forked peers; its layout is the subject")
     @Test
@@ -299,17 +314,21 @@ public class TreeShardTransportTest extends AbstractMetatronTest {
         final Code master = Machine.current().compiler().rewriter().apply(ObjmtronSerializer.parse(source)).asCode();
         final Inst repeat = master.insts().stream()
                 .filter(inst -> REPEAT_INST_TID.equals(inst.tid().basePath())).findFirst().orElseThrow();
-        final Inst branch = repeat.arg(f(CODE), 1).asCall().insts().getFirst();
-        assertEquals(BRANCH_INST_TID, branch.tid().basePath(), "the pass is a branch: " + master);
-        final List<BranchInst.Lane> lanes = BranchInst.lanes(branch);
+        final Inst partition = repeat.arg(f(CODE), 1).asCall().insts().getFirst();
+        assertEquals(PARTITION_INST_TID, partition.tid().basePath(), "the pass is a partition: " + master);
+        final List<BranchInst.Lane> lanes = BranchInst.lanes(partition);
         assertEquals(cluster.size(), lanes.size(), "one lane per peer this machine holds: " + master);
         // a lane is the cut its move compiles to, its budget on the cut's target (Marko, 2026-11-24)
         lanes.forEach(lane -> assertEquals("1", lane.place().q(HOP), "each lane carries a level left: " + lane));
+        // a partition deals the frontier, so a lane's program is the floatable run alone (the part arrives at run time)
+        lanes.forEach(lane -> assertEquals(List.of(PLUS_INST_TID),
+                lane.program().stream().map(inst -> inst.tid().basePath()).toList(), "each lane runs the floatable run: " + lane));
         // what a lane does at peer 1: handed its part with a level left, it plans the part over peers 2 and 3 (an
-        // even fan of two, its four members dealt two and two)
-        checkCodeParseApply(LOG, "branch?<={0}(<" + endpoint(1) + "> => start({1,2,3,4}).plus?hop=1(1))"
-                + ".explain()>>ext/topology/format.has('[{]4[}]──┤').count()", "1");
-        checkCodeRewrite(LOG, source, "start().repeat(branch(plus(),plus(),plus()),loop().is())",
+        // even fan of two, its sixteen members dealt by hash; a lane opens only where a member hashes, so sixteen
+        // make both children all but certain)
+        checkCodeParseApply(LOG, "branch?<={0}(<" + endpoint(1) + "> => start({1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16}).plus?hop=1(1))"
+                + ".explain()>>ext/topology/format.has('[{]16[}]──┤').count()", "1");
+        checkCodeRewrite(LOG, source, "start().repeat(partition(),loop().is())",
                 "{5,6,7,8,9,10,11,12}", true);
     }
 
@@ -336,10 +355,11 @@ public class TreeShardTransportTest extends AbstractMetatronTest {
     }
 
     /**
-     * Whether a chain fans out: a branch, or a branch inside a repeat's code (law_bsp's superstep).
+     * Whether a chain fans out: a branch or a partition, or one inside a repeat's code (law_bsp's superstep).
      */
     private static boolean distributes(final List<Inst> insts) {
         return insts.stream().anyMatch(inst -> BRANCH_INST_TID.equals(inst.tid().basePath())
+                || PARTITION_INST_TID.equals(inst.tid().basePath())
                 || (REPEAT_INST_TID.equals(inst.tid().basePath()) && inst.arg(f(CODE), 1).isCall()
                 && distributes(inst.arg(f(CODE), 1).asCall().insts())));
     }
