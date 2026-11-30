@@ -24,6 +24,8 @@ import studio.phaseshift.metatron.isa.m.mach.type.Network;
 import studio.phaseshift.metatron.isa.m.sys.ui.graphitty.Graphitty;
 import studio.phaseshift.metatron.isa.m.sys.ui.graphitty.GraphittyLogger;
 import studio.phaseshift.metatron.isa.m.type.Obj;
+import studio.phaseshift.metatron.isa.m.type.Rec;
+import studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer;
 import studio.phaseshift.metatron.util.MTronException;
 
 import java.io.File;
@@ -41,7 +43,8 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.TimeUnit;
 
 import static studio.phaseshift.metatron.Tokens.*;
-import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
+import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
+import static studio.phaseshift.metatron.isa.m.type.impl.MInt.jnt;
 import static studio.phaseshift.metatron.isa.m.type.impl.MRec.rec;
 import static studio.phaseshift.metatron.isa.m.type.impl.MRec.rec0;
 import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
@@ -103,7 +106,7 @@ public final class PeerSpawn {
      * twin.
      */
     public static fURI spawn(final fURI requested) {
-        return spawn(requested, null);
+        return spawn(requested, null, Rec.rec_noobj());
     }
 
     /**
@@ -119,7 +122,7 @@ public final class PeerSpawn {
      *             A relative path resolves against this process's working directory. Ignored for a remote authority
      *             (nothing is forked) and for an address that is already declared (one node per address)
      */
-    public static fURI spawn(final fURI requested, final fURI boot) {
+    public static fURI spawn(final fURI requested, final fURI boot, final Rec bootArgs) {
         final fURI authority = resolve(requested);
         final fURI key = authority.origin();
         // A PEER IS DECLARED ONCE. Hand back the address it already has.
@@ -133,15 +136,19 @@ public final class PeerSpawn {
                 if (Network.Helper.listeningAt(authority, 1000)) {
                     LOG.warn("{{g}}listening{{/g}} node {{b}}%s{{/b}} already alive (no boot provided)", key);
                 } else {
-                    final Process process = fork(authority, log, boot, ProcessHandle.current().pid());
+                    final Process process = fork(authority, log, boot, bootArgs, ProcessHandle.current().pid());
                     pid = process.pid();
                     FORKED.put(key, new Forked(process, log));
                     awaitReady(process, log, authority);
                 }
             }
             final fURI address = address(authority);
-            declare(key, address);
-            LOG.warn("{{g}}spawned{{/g}} node {{b}}%s{{/b}} [pid=%d][log=%s][boot=%s]", key, pid, log.toAbsolutePath(), boot);
+            synchronized (Network.ROOT_ROSTER) {
+                Machine.write(Network.ROOT_ROSTER, Machine.read(Network.ROOT_ROSTER).orElse(rec0()).asRec()
+                        .plus(rec(uri(MACHINE), rec(uri(key.host()), rec(uri(MTRON), rec(uri(address.scheme()), uri(address)))))));
+            }
+            DECLARED.add(key);
+            LOG.warn("{{g}}spawned{{/g}} node {{b}}%s{{/b}} [pid=%s][log=%s][boot=%s][boot/args=>%s]", key, jnt(pid), uri(log.toAbsolutePath().toString()), null == boot ? noobj() : uri(boot), bootArgs);
             return address;
         } catch (final IOException | RuntimeException e) {
             // a half-spawned peer must leave nothing behind: no orphan process, and no roster entry claiming an
@@ -194,8 +201,20 @@ public final class PeerSpawn {
      */
     private static void cleanup(final fURI key) {
         reapForked(key);
-        if (DECLARED.remove(key))
-            undeclare(key);
+        if (DECLARED.remove(key)) {
+            synchronized (Network.ROOT_ROSTER) {
+                // TAKE BACK ONLY WHAT IS STILL LISTED: a table wiped since holds no count of it, and a take-back there would
+                // leave a sign that the next declaration of the origin cancels. The host's row may list other peers too, so
+                // the test is this peer's address under it
+                if (Machine.current().network().machines().jvm().entrySet().stream()
+                        .filter(row -> row.getKey().isUri() && key.host().equals(row.getKey().uriValue().toString()))
+                        .flatMap(row -> row.getValue().stream())
+                        .anyMatch(listed -> listed.isUri() && address(key).toString().equals(listed.uriValue().toString())))
+                    Machine.write(Network.ROOT_ROSTER, Machine.read(Network.ROOT_ROSTER).orElse(rec0()).asRec()
+                            .minus(rec(uri(MACHINE), rec(uri(key.host()), rec(uri(MTRON), rec(uri(address(key).scheme()), uri(address(key))))))));
+            }
+        }
+
     }
 
     /**
@@ -203,42 +222,9 @@ public final class PeerSpawn {
      * stores — an address, knowledge only: a {@code ws_client} dialed at it is what reaches the node.
      */
     public static fURI address(final fURI authority) {
-        return f(authority.origin() + MachNode.MTRON_ROUTE);
+        return authority.origin().extend(MachNode.MTRON_ROUTE);
     }
 
-    // ========================================================================
-    // the roster
-    // ========================================================================
-
-    private static void declare(final fURI key, final fURI address) {
-        // ADDED AS THE RING ADDS IT, and taken back the same way (undeclare): the roster keeps a count beside every
-        // other filer. The key is the peer's HOST, as every roster row's is (machine => <host> => …): peers spawned on
-        // one machine are one row, their addresses summed under the transport that carries them. A spawned node is an
-        // mtron node carried by its address's own scheme ([mtron => [ws => …]]; a remote authority's wss or http
-        // alike, a forked one is ws, which resolve() holds it to), so the scheme-keyed view lists it and undeclare's
-        // test of that view holds for every scheme. Under the roster's own
-        // address, the monitor every roster writer holds (mdnsDiscovery too), so neither drops the other's row between
-        // its read and its write.
-        synchronized (Network.ROOT_ROSTER) {
-            Machine.write(Network.ROOT_ROSTER, Machine.read(Network.ROOT_ROSTER).orElse(rec0()).asRec()
-                    .plus(rec(uri(MACHINE), rec(uri(key.host()), rec(uri(MTRON), rec(uri(address.scheme()), uri(address)))))));
-        }
-        DECLARED.add(key);
-    }
-
-    private static void undeclare(final fURI key) {
-        synchronized (Network.ROOT_ROSTER) {
-            // TAKE BACK ONLY WHAT IS STILL LISTED: a table wiped since holds no count of it, and a take-back there would
-            // leave a sign that the next declaration of the origin cancels. The host's row may list other peers too, so
-            // the test is this peer's address under it
-            if (Machine.current().network().machines().jvm().entrySet().stream()
-                    .filter(row -> row.getKey().isUri() && key.host().equals(row.getKey().uriValue().toString()))
-                    .flatMap(row -> row.getValue().stream())
-                    .anyMatch(listed -> listed.isUri() && address(key).toString().equals(listed.uriValue().toString())))
-                Machine.write(Network.ROOT_ROSTER, Machine.read(Network.ROOT_ROSTER).orElse(rec0()).asRec()
-                        .minus(rec(uri(MACHINE), rec(uri(key.host()), rec(uri(MTRON), rec(uri(address(key).scheme()), uri(address(key))))))));
-        }
-    }
 
     // ========================================================================
     // the process
@@ -248,7 +234,7 @@ public final class PeerSpawn {
      * @param parent the pid of the process the node lives no longer than ({@link MachNode#PARENT}): this one when
      *               {@link #spawn} forks, a stand-in when a test plays the parent
      */
-    static Process fork(final fURI authority, final Path log, final fURI boot, final long parent) throws IOException {
+    static Process fork(final fURI authority, final Path log, final fURI boot, final Rec bootArgs, final long parent) throws IOException {
         final List<String> command = new ArrayList<>();
         command.add(Paths.get(System.getProperty("java.home"), "bin", "java").toString());
         // inherit only the VM flags the child cannot boot without — the parent's full arg list can carry agents
@@ -267,6 +253,8 @@ public final class PeerSpawn {
         // processors it declares are the peer's from the start. Absent, the node boots bare (the default).
         if (null != boot)
             command.add(Path.of(boot.pathString()).toAbsolutePath().toString());
+        if (bootArgs != null && !bootArgs.isNoObj())
+            command.add("\"" + ObjmtronSerializer.single().write(bootArgs) + "\"");
         LOG.warn("{{y}}forking{{/y}} node {{b}}%s{{/b}}", authority.origin());
         return new ProcessBuilder(command)
                 .directory(new File(System.getProperty("user.dir")))

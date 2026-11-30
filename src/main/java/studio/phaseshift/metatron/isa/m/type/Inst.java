@@ -732,7 +732,22 @@ public interface Inst extends Call {
             if (span.min() < 0 && null != sample) {
                 final long nearest = null == span.max() ? 1L : Math.max(1L, -span.max());
                 final Inst contract = step.hasf() ? step : Selector.Helper.resolve(sample, step);
-                final Obj claim = contract.isNoObj() ? noobj() : Machine.read(PendingWrites.decq(Helper.operationTid(contract.tid())));
+                // A GENERIC DECLARATION LIVES AT THE BASE PATH: a contract resolved from an A-typed inst (is, filter)
+                // carries concrete types in its tid, while its claim was published at the bare operation (is?decq) —
+                // fall back there so a converse declared once for every specialization is found
+                final fURI opTid = contract.isNoObj() ? null : Helper.operationTid(contract.tid());
+                Obj claim = null == opTid ? noobj() : Machine.read(PendingWrites.decq(opTid));
+                if (claim.isNoObj() && null != opTid) {
+                    // THE DECLARATION THE CONTRACT WAS RESOLVED FROM: an inst read at the resolved address now binds
+                    // the declaration's generic types (Typer.Helper.admitted), and its own operation address is where
+                    // the claim was published — the base path is the last resort for a bare declaration
+                    final Obj declared = Machine.read(opTid);
+                    final fURI declOp = declared.isObjInst()
+                            ? Helper.operationTid(declared.asInst().tid()) : opTid.basePath();
+                    claim = Machine.read(PendingWrites.decq(declOp));
+                    if (claim.isNoObj())
+                        claim = Machine.read(PendingWrites.decq(opTid.basePath()));
+                }
                 final fURI converse = claim.isRec() ? TheoryHelper.roleAddress(claim.asRec(), CONVERSE) : null;
                 // the limbo is BLOCKED: run, it answers itself, so a stream that iterated it would never end
                 // (Code.iterator). Its instruction is built as the parser builds one (instB): a retyping clone reads

@@ -188,6 +188,15 @@ public final class InstBuilder extends AbstractObjBuilder<InstBuilder, Inst> {
         return this.argLst(arg0, arg1, arg2);
     }
 
+    public InstBuilder argLst(final Obj arg0, final String arg0Desc, final Obj arg1, final String arg1Desc,
+                              final Obj arg2, final String arg2Desc, final Obj arg3, final String arg3Desc) {
+        this.argDocList.add(arg0Desc);
+        this.argDocList.add(arg1Desc);
+        this.argDocList.add(arg2Desc);
+        this.argDocList.add(arg3Desc);
+        return this.argLst(arg0, arg1, arg2, arg3);
+    }
+
     public InstBuilder argLst(final Obj... argTypes) {
         this.args = lst(argTypes);
         return this;

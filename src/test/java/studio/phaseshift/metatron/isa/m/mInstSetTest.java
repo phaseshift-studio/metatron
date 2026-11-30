@@ -370,8 +370,8 @@ public class mInstSetTest extends AbstractInstSetTest {
             "{1,2,3,4}.filter(gt(2)).side(plus(1)).sum()                                    % 7",
             "{1,2,3}.vid(abc).sum()                                                         % 6",
             // a noobj argument is no true, and a noobj lhs is no obj to keep: is answers noobj either way
-            "3.is(noobj)                                                                    % noobj",
-            "{1,2,3}.is(noobj).count()                                                      % 0",
+            "3.is(false)                                                                    % noobj",
+            "{1,2,3}.is(false).count()                                                      % 0",
             "is(true)                                                                       % noobj",
             "{1,2,3}.is(gt(5)).is(true)                                                     % noobj",
     }, delimiter = '%')
@@ -1612,6 +1612,45 @@ public class mInstSetTest extends AbstractInstSetTest {
         AbstractMetatronTest.checkCodeEvaluate(LOG, code, expected);
     }
 
+    /**
+     * AN OBJ IS A FUNCTION: a non-inst obj in a chain has no inst to run, so it is applied by map — {@code x..a} is
+     * {@code x.map(a)} — and a chain of them applies left to right, a constant ending at the last one (Marko,
+     * 2026-11-29). The double dot is also what keeps a value after a dot from reading as a decimal.
+     */
+    @ParameterizedTest
+    @CsvSource(value = {
+            "1..2                            % 2",
+            "1..2..3                         % 3",
+            "1..2..3..4                      % 4",
+            "1..7..8..9..10                  % 10",
+            "..7..8..9                       % 9",
+            "1..7.plus(1)                    % 8",
+            "1.map(7).map(8).map(9).map(10)  % 10",
+    }, delimiter = '%')
+    public void testObjAsFunction(final String code, final String expected) throws Exception {
+        AbstractMetatronTest.checkCodeEvaluate(LOG, code, expected);
+    }
+
+    /**
+     * A FILTER IS ITS OWN CONVERSE (Theorem 14), so a negative span of a filter is the filter with its point kept,
+     * and a filter that rejects still drops. The declaration may be GENERIC (is, filter are declared with A): the
+     * claim is published at the bare operation, while the resolved contract is typed, so the backward walk falls
+     * back to the base path to find it.
+     */
+    @ParameterizedTest
+    @CsvSource(value = {
+            "5.{-1}is(gt(3))                  % 5",
+            "5.{-2}is(gt(3))                  % 5",
+            "1.{-2}isa(int::T)                % 1",
+            "1.{-3}isa(int::T)                % 1",
+            "1.{-2}isa{3}(int::T)             % {3}1",
+            "1.{-1}isa(int{2}::T)             % noobj",
+            "1.{-2}filter(gt(0))              % 1",
+    }, delimiter = '%')
+    public void testFilterConverse(final String code, final String expected) throws Exception {
+        AbstractMetatronTest.checkCodeEvaluate(LOG, code, expected);
+    }
+
     @Training(
             instruction = "what does the expression {{{code}}} rewrite to?",
             input = "{{{code}}}",
@@ -1695,12 +1734,21 @@ public class mInstSetTest extends AbstractInstSetTest {
             "1.branch(+1,+2).explain()>>per_inst>>1>>c_rng        % 2            % ... and its c_rng the sum of its branches' rngs",
             "1.branch(+1,+2).explain()>>format.has('#[{]2[}]::T').count() % 1  % the rng type names the summed count over unresolved branches (#)",
             "1.branch(plus(1).mult(2),plus(2).mult(3)).explain()>>format.has('int[{]2[}]::T').count() % 1 % members held compiled type it (int)",
-            // c_out is the running product of c_rng, seeded at one
+            // c_out is the running product of each stage's RUN coefficient, seeded at one
             "1.plus(2).explain()>>per_inst>>0>>c_out             % 1            % the running output starts at one",
-            "1.branch(+1,+2).explain()>>per_inst>>1>>c_out       % 2            % ... and is the product of the c_rngs so far (1 × 2)",
+            "1.branch(+1,+2).explain()>>per_inst>>1>>c_out       % 2            % ... and is the product of the run coefficients so far (1 × 2)",
             "1.branch(+1,+2).branch(+1,+2).explain()>>per_inst>>2>>c_out % 4    % 1 × 2 × 2, the branch compounding",
             "1.branch(+1,+2).plus(10).sum().explain()>>per_inst>>3>>c_out % 1    % a reducer's {*} dom collapses the output to its rng",
             "{1,2,3}.plus?int{2}<=int{3}(1).explain()>>per_inst>>1>>c_out % 2   % a page ({3} dom) groups the stream and scales ({2} rng): 3/3 × 2",
+            // A RUN IS NOT ONE EVALUATION: a span compounds a step that answers more than one obj, and a span range
+            // sums its independent runs (Definition 3)
+            "1.{2}branch(id(),id()).explain()>>per_inst>>1>>c_out % 4           % the branch's lanes compound over the run: 2^2",
+            "1.{3}branch(id(),id()).explain()>>per_inst>>1>>c_out % 8           % ... and 2^3",
+            "1.{2,3}branch(id(),id()).explain()>>per_inst>>1>>c_out % 12        % a span range sums its runs: 4 + 8",
+            "1.{2,3}plus(1).explain()>>per_inst>>1>>c_out       % 2             % a mapper's run answers one obj, and a range keeps two runs",
+            "1.{0,1}plus(1).explain()>>per_inst>>1>>c_out       % 2             % the zero run and the one run",
+            "5.{-1,1}plus(1).explain()>>per_inst>>1>>c_out      % 3             % a span across zero walks three runs",
+            "1.{2}branch(id(),id()).explain()>>per_inst>>1>>c_rng % 2           % c_rng stays the lane sum of ONE evaluation",
             "1.plus(2).explain()>>format.count()                 % 1            % one report table (a bulk analysis dom applied it twice)",
             "1.plus(2).explain()>>format.type()                  % str::T       % the table is a plain str, not a str{2} multiplicity",
             // a span is one instruction (Marko, 2026-11-15), and the table writes it {span}inst{point}, as the language does

@@ -21,14 +21,13 @@ package studio.phaseshift.metatron.isa.m.mach.type.network;
 import org.junit.jupiter.api.Test;
 import studio.phaseshift.metatron.AbstractMetatronTest;
 import studio.phaseshift.metatron.furi.fURI;
+import studio.phaseshift.metatron.isa.m.type.Rec;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.concurrent.TimeUnit;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 import static studio.phaseshift.metatron.Tokens.WS;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
 
@@ -52,7 +51,7 @@ public class MachNodeTest extends AbstractMetatronTest {
         final Process parent = new ProcessBuilder("sleep", "300").start();
         final fURI authority = f("").scheme(WS).host("localhost").port(generatePort()).extend(f("/reaped"));
         final Path log = Files.createTempFile("metatron-node-reap-", ".log");
-        final Process node = PeerSpawn.fork(authority, log, null, parent.pid());
+        final Process node = PeerSpawn.fork(authority, log, null, Rec.rec_noobj(), parent.pid());
         try {
             PeerSpawn.awaitReady(node, log, authority);
             parent.destroy();
@@ -77,7 +76,7 @@ public class MachNodeTest extends AbstractMetatronTest {
         parent.waitFor();
         final fURI authority = f("").scheme(WS).host("localhost").port(generatePort()).extend(f("/orphaned"));
         final Path log = Files.createTempFile("metatron-node-orphan-", ".log");
-        final Process node = PeerSpawn.fork(authority, log, null, parent.pid());
+        final Process node = PeerSpawn.fork(authority, log, null, Rec.rec_noobj(), parent.pid());
         try {
             assertTrue(node.waitFor(30, TimeUnit.SECONDS),
                     "a node whose parent was gone kept running:\n" + Files.readString(log));

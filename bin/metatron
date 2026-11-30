@@ -28,11 +28,15 @@ cd "$(dirname "$(readlink -f "$0")")/.."
 mvn_exit() {  # mvn_exit LOGFILE STATUS
     if [ "$2" -ne 0 ]; then
         echo "==> maven failed (exit $2); last lines of its log:" >&2
-        tail -n 20 "$1" 2>/dev/null >&2 || true
+        # order matters: stdout must be duplicated onto the ORIGINAL stderr first, then
+        # stderr suppressed. The reverse (`2>/dev/null >&2`) sends the log to /dev/null.
+        tail -n 20 "$1" >&2 2>/dev/null || true
         rm -f "$1"
         exit "$2"
     fi
-    grep -v "^WARNING:" "$1" 2>/dev/null >&2 || true
+    # Success is silent. The spinner already reported the elapsed time, and dumping the
+    # log on the happy path printed "[INFO] BUILD SUCCESS" into the middle of the boot
+    # banner. Only a failure has something the reader needs.
     rm -f "$1"
 }
 
@@ -47,6 +51,13 @@ SETTINGS_ARGS=()
 if [ -f conf/maven-settings.xml ] && [ ! -f "${HOME:-/nonexistent}/.m2/settings.xml" ]; then
     SETTINGS_ARGS=(-s conf/maven-settings.xml)
 fi
+
+# ── -h/--help: the usage is the header above; print it and stop BEFORE any build ──
+case "${1-}" in
+    -h|--help)
+        awk 'NR>1 && /^set -euo pipefail/ {exit} NR>1 {sub(/^# ?/, ""); print}' "$0"
+        exit 0 ;;
+esac
 
 # ── stdio mcp mode: fd 1 is the protocol wire, so this script's own output
 #    (spinner, maven log, the restart banner) must go to stderr.  The JVM takes

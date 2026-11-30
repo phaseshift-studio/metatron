@@ -745,6 +745,12 @@ public abstract class AbstractfURI implements fURI {
      * left one). The hop's scheme is not read: {@code //name} is a namespace prefix, and the prefix table resolves its
      * transport where the hop is reached. The root alone holds no letter, so the hop from it is the hop itself
      * ({@link #splitByAuthority()} takes a route apart). An other with neither a path nor an authority adds its query.
+     * <p>
+     * AN OPEN AUTHORITY IS A SLOT (Marko, 2026-11-29): a scheme's {@code //} still without a name is an authority
+     * waiting for one (an empty authority is an authority, {@code file:///a/b/c}), so the product names it with the
+     * other's first segment and reads the rest as the path, {@code http:// times a.com/b} being {@code http://a.com/b}
+     * and {@code [http://,<a.com>,b,c]} spelling {@code <http://a.com/b/c>}; a path with its own root and a bare
+     * query stay under the empty authority, {@code http:// times /a} being {@code http:///a}.
      */
     @Override
     public fURI mult(final fURI other) {
@@ -771,6 +777,16 @@ public abstract class AbstractfURI implements fURI {
             if (!other.path().isEmpty())
                 path.addAll(other.path().subList(other.path().getFirst().isEmpty() ? 1 : 0, other.path().size()));
             return fURI.of(this.b(), this.scheme(), this.host(), this.port(), path, this.d().mult(other.d()), this.poly(), qs, this.templates());
+        }
+        // the open authority's slot: named by the other's first segment, the rest the path (Marko, 2026-11-29)
+        if (null != this.host() && this.host().isEmpty() && 0 < other.path().size() && !other.path().getFirst().isEmpty()) {
+            final List<String> name = other.path();
+            final List<String> path = 1 < name.size() ? new ArrayList<>(name.subList(1, name.size())) : List.of();
+            if (0 < path.size())
+                path.addFirst("");
+            final SortedMap<String, String> qs = mutableQ(this.qMap());
+            qs.putAll(other.qMap());
+            return fURI.of(this.b(), this.scheme(), name.getFirst(), -1, path, this.d().mult(other.d()), this.poly(), qs, other.templates());
         }
         final fURI product = other.path().isEmpty() ? this.addQ(other.qMap()) : this.extend(other);
         return product.d(this.d().mult(other.d()));

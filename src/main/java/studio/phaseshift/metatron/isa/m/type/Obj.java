@@ -1755,15 +1755,6 @@ public interface Obj extends PlatonicObj, Function<Obj, Obj>, Streamable<Obj>, I
                     // args, so the caller's lhs=>3 and the blocked inst summed to lhs=>[3, plus(1)]
                     instC(APPLY_INST_TID.dom(ALL).rng(ALL_STAR), lst(ALL_MAYBE_TYPE), (lhs, inst) -> lhs.apply(inst.arg(0))),
                     InstBuilder.build()
-                            .tid(FILTER_INST_TID)
-                            .dom(A, "any obj")
-                            .rng(A.maybe(), "the lhs if the arg predicate holds, noobj otherwise")
-                            .argLst(T(ALL.maybe()), "the predicate to apply to the lhs")
-                            .desc("a filter function \\(f(x) \\in \\{x, \\emptyset\\}\\): the lhs mapped if the arg predicate passes")
-                            .body((lhs, inst) -> inst.arg(0).apply(lhs).booleanCheck() ? lhs : noobj())
-                            .law(Law.partial, Law.pure)
-                            .create(),
-                    InstBuilder.build()
                             .tid(SIDE_INST_TID)
                             .dom(A, "any obj")
                             .rng(A, "the lhs obj")
@@ -1809,15 +1800,6 @@ public interface Obj extends PlatonicObj, Function<Obj, Obj>, Streamable<Obj>, I
                                     """)
                             .body((lhs, inst) -> lhs.isNoObj() ? inst.arg(0).apply(lhs) : lhs)
                             .create(),// TODO: rec args needs resolution on generics connected
-                    InstBuilder.build()
-                            .tid(IS_INST_TID)
-                            .dom(A.maybe(), "any obj")
-                            .rng(A.maybe(), "the lhs obj if arg is true")
-                            .argLst(isa_(T(BOOL_TID)).else_(BOOL_FALSE).tryToInst(), "filter lhs if false")
-                            .desc("filters the lhs obj")
-                            .body((lhs, inst) -> inst.arg(0).orElse(BOOL_FALSE).boolValue() ? lhs : noobj())
-                            .law(Law.partial, Law.pure)
-                            .create(), // TODO: generics are not working for some reason
                     InstBuilder.build()
                             .tid(SORTA_INST_TID)
                             .dom(ALL, "an obj to match taxonomically")

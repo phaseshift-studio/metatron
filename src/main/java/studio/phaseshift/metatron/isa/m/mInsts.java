@@ -850,12 +850,6 @@ public final class mInsts {
                         .body((lhs, _) -> lhs.relValue().get1())
                         .law(Law.pure)
                         .create(),
-                InstBuilder.build().tid(GET_INST_TID, "the end of the lhs rel at the argument key")
-                        .dom(REL_TID, "a rel").rng(A.maybe(), "the end at the key, or noobj")
-                        .argLst(T(ALL), "the key")
-                        .body((lhs, inst) -> lhs.<Rel>as().at(inst.arg(0)))
-                        .law(Law.pure)
-                        .create(),
                 InstBuilder.build().tid(SELECT_INST_TID, "the parts of the lhs rel that the argument rel's pattern matches")
                         .dom(REL_TID, "a rel").rng(REL_TID.maybe(), "the selected rel, or noobj")
                         .argLst(T(REL_TID), "the rel pattern")
@@ -1028,13 +1022,15 @@ public final class mInsts {
                         .law(Law.pure)
                         .create(),
                 InstBuilder.build().tid(HAS_INST_TID, "check whether any slot of the lhs lst tests true against an argument")
-                        .dom(LST_TID, "the lst to check").rng(LST_TID.maybe(), "the lhs lst when a slot test holds")
+                        .dom(LST_TID, "the lst to check")
+                        .rng(LST_TID.maybe(), "the lhs lst when a slot test holds")
                         // no per-argument docs: the docs are POSITIONAL, so documenting the second of two
                         // ALL.maybe() slots would leave the first and third positions blank prose — the
                         // three slots are named by the description instead
                         .argLst(T(ALL), T(ALL).maybe(), T(ALL).maybe())
                         .body((lhs, inst) -> lhs.<Lst>as().elements().anyMatch(r -> r.test(inst.arg(0)) || r.test(inst.arg(1)) || r.test(inst.arg(2))) ? lhs : noobj())
                         .law(Law.pure)
+                        .converse(HAS_INST_TID.dom(LST_TID).rng(LST_TID.maybe()))
                         .create(),
                 InstBuilder.build().tid(WITHIN_INST_TID, "apply the argument inst within each slot of the lhs lst")
                         .dom(LST_TID, "the lst to work within").rng(LST_TID, "the lst of results")
@@ -1122,8 +1118,11 @@ public final class mInsts {
                         .create(),
                 // THE PATH A LST OF ATOMS SPELLS, the word ring's embedding in the uri ring ([a,b,c].as(uri) is a/b/c):
                 // the uri sum of its words, each word the product of its letters with its coefficient for the point, so
-                // the sum a lst factors is the sum a uri factors, [a,{b,d},c] spelling <a/{b,d}/c>, and a place or a hop
-                // letter roots or routes the path. The inverse of as?lst<=uri (Lst.Helper.asUri, Uri.Helper.asLst)
+                // the sum a lst factors is the sum a uri factors, [a,{b,d},c] spelling <a/{b,d}/c>, a place or a hop
+                // letter roots or routes the path, an open authority is a slot its next name names ([http://,a.com,b]
+                // spelling http://a.com/b), a mono letter holds its text as a segment (233 is 233), and an lst letter
+                // the word it is ([a,[b,c],d] spelling a/b/c/d). The inverse of as?lst<=uri (Lst.Helper.asUri,
+                // Uri.Helper.asLst)
                 InstBuilder.build().tid(AS_INST_TID, "spell the lhs lst as a uri: the uri sum of its words, each word the product of its letters")
                         .dom(LST_TID, "the lst to spell").rng(URI_TID, "the uri sum of the lst's words")
                         .argLst(T(URI_TID), "the uri type")
@@ -1253,6 +1252,7 @@ public final class mInsts {
                             return result.isFail() ? result : (result.booleanCheck() ? lhs : noobj());
                         })
                         .law(Law.pure)
+                        .converse(HAS_INST_TID.dom(REC_TID).rng(REC_TID.maybe()))
                         .create(),
                 InstBuilder.build().tid(HAS_INST_TID, "check whether the lhs rec holds the argument key or key-value rel")
                         .dom(REC_TID, "the lhs rec").rng(REC_TID.maybe(), "the lhs rec when the key or rel is held, otherwise noobj")
@@ -1467,6 +1467,26 @@ public final class mInsts {
                                         .body((lhs, inst) -> objs(inst.args().values()))
                                         .law(Law.pure)
                                         .create(),
+                                InstBuilder.build()
+                                        .tid(FILTER_INST_TID)
+                                        .dom(A, "any obj")
+                                        .rng(A.maybe(), "the lhs if the arg predicate holds, noobj otherwise")
+                                        .argLst(T(ALL.maybe()), "the predicate to apply to the lhs")
+                                        .desc("a filter function \\(f(x) \\in \\{x, \\emptyset\\}\\): the lhs mapped if the arg predicate passes")
+                                        .body((lhs, inst) -> inst.arg(0).apply(lhs).booleanCheck() ? lhs : noobj())
+                                        .law(Law.partial, Law.pure)
+                                        .converse(FILTER_INST_TID.dom(A).rng(A.maybe()))
+                                        .create(),
+                                InstBuilder.build()
+                                        .tid(IS_INST_TID)
+                                        .dom(A.maybe(), "any obj")
+                                        .rng(A.maybe(), "the lhs obj if arg is true")
+                                        .argLst(BOOL_TYPE, "filter lhs if false")
+                                        .desc("filters the lhs obj")
+                                        .body((lhs, inst) -> inst.arg(0).orElse(BOOL_FALSE).boolValue() ? lhs : noobj())
+                                        .law(Law.partial, Law.pure)
+                                        .converse(IS_INST_TID.dom(A.maybe()).rng(A.maybe()))
+                                        .create(), // TODO: generics are not working for some reason
                                 InstBuilder.build()
                                         .tid(DEDUP_INST_TID)
                                         .dom(A.any(), "a barrier of objs")
@@ -2047,7 +2067,8 @@ public final class mInsts {
                                         .example("[a=>1,b=>2].?([a=>int::T])  [-- [a=>1,b=>2]: the arg names a, which holds an int --]")
                                         .example("5.?(plus(1))                [-- 5: the code answers 6 on it --]")
                                         .body((lhs, inst) -> lhs.test(inst.arg(0)) ? lhs : noobj())
-                                        .law(Law.pure, Law.idempotent)
+                                        .law(Law.partial, Law.pure, Law.idempotent)
+                                        .converse(ISA_INST_TID.dom(tid).dom(tid.maybe()))
                                         .create()))
                 .collect(Collectors.toCollection(LinkedHashSet::new));
     }

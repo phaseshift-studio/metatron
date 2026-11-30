@@ -711,9 +711,12 @@ public class mParser {
      * (Marko, 2026-11-20). Everywhere else a zero span with no chain after it is the identity, as one in a chain is.
      */
     private static Parser m_call_prefix(final Parser objParser, final fURI headTID, final boolean onAxis) {
-        // a dot before a brace is the chain's own, so the brace is read as a branch: 1.{a,b} is 1..{a,b}, and 1.{2}plus(1) stays
-        // a span on its instruction (the chain's instruction element takes its dot optionally)
-        return seq(opt(objParser, null), opt(seq(of(".").trim(), of('{').trim().not()), '.'),
+        // A DOT BEFORE A BRACE IS THE CHAIN'S: 1.{a,b} is a branch. A DOT BEFORE A VALUE IS '..'s (map), so the
+        // first dot of '..value' is left for the chain element that reads it; '..{' keeps the branch path below
+        return seq(opt(objParser, null),
+                opt(seq(of(".").trim(),
+                        seq(of('.').trim(), of('{').trim().not()).not(),
+                        of('{').trim().not()), '.'),
                 opt(labeled(m_code(), "an instruction name after '.' (e.g. plus, map, from)"), null),
                 m_vid_postfix()).map(t -> {
             if (((List) t).get(0) instanceof List) {
@@ -1710,6 +1713,10 @@ public class mParser {
                         .map(part -> (Obj) part)
                         .toList())));
         return choice(
+                // '..' IS THE MAP INFIX (Marko, 2026-11-29): a non-inst obj has no inst to run, so it is applied by
+                // map — x..a is x.map(a). A brace stays the branch's (1..{a,b} is 1.{a,b}), so this never takes one
+                seq(of("..").trim(), of('{').trim().not(), m_obj(false))
+                        .map(t -> instB(MAP_INST_TID, lst(mParser.<Obj>pick(t, 2)))),
                 seq(opt(of('.').trim(), null), m_inst()).map(t -> pick(t, 1)),
                 // A SPAN ON A BRANCH IS A RUN OF THE BRANCH (Marko, 2026-11-10), as a span on any instruction is its run:
                 // 1.{2}{plus(34),plus(34),plus(34)} is 1.{2}branch(plus(34),plus(34),plus(34)), (a + a + a)^2, {9}69.

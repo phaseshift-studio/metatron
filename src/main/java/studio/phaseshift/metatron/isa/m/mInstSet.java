@@ -1761,6 +1761,52 @@ public class mInstSet extends AbstractInstSet {
     }
 
     /**
+     * THE COUNT OF ONE RUN, NOT OF ONE EVALUATION: {@code {n}inst} applies the step n times, so a step that answers
+     * more than one obj (a branch's lanes, or a map over them) compounds over the span, and a span range sums its
+     * independent runs, Σ c^k (Definition 3). A mapper answers one obj per evaluation, so its span is invisible
+     * (1^k = 1); a branch's is the whole count. A negative run walks the converse the same number of steps.
+     */
+    private static cInt runCoef(final cInt rng, final cInt span) {
+        if (null != span.min() && span.min().equals(span.max()))
+            return pow(rng, Math.abs(span.min()));
+        final long lo = null == span.min() ? 0 : span.min();
+        if (null == span.max()) {
+            // no last run: unbounded above, its least being the first run's answer (the zero run answers one obj)
+            final cInt first = pow(rng, Math.abs(lo));
+            return cInt.of(first.min(), null);
+        }
+        cInt sum = cInt.ZERO();
+        for (long k = lo; k <= span.max(); k++)
+            sum = sum.plus(pow(rng, Math.abs(k)));
+        return sum;
+    }
+
+    /**
+     * {@code base} raised to {@code exponent}, the coefficient arithmetic of a run: the zero run answers the unity,
+     * one stays one, and a zero coefficient (an answer of nothing) stays zero past the zero run.
+     */
+    private static cInt pow(final cInt base, final long exponent) {
+        if (0 == exponent || base.isOne()) return cInt.ONE();
+        if (base.isZero()) return cInt.ZERO();
+        cInt acc = cInt.ONE();
+        for (long i = 0; i < exponent; i++)
+            acc = acc.mult(base);
+        return acc;
+    }
+
+    /**
+     * The running output count after one stage, shared by the per-inst recs and the text table so they cannot
+     * disagree: a stage's RUN, never one evaluation (see {@link #runCoef}). {0} (initial) and {*} (gather) reset it
+     * to the run; {1} and {?} (per-element) scale it by the run; {n>1} (page) groups the stream and scales it.
+     */
+    private static cInt nextRunning(final cInt running, final ExplainTypes e, final cInt span) {
+        final cInt run = runCoef(e.cRng(), span);
+        return (e.cDom().isZero() || null == e.cDom().max()) ? run
+                : e.cDom().lte(cInt.ONE()) ? running.mult(run)
+                : running.div(e.cDom()).mult(run);
+    }
+
+    /**
      * Build a column-justified text table of the instructions in {@code code}. A cell may hold SEVERAL
      * LINES (the UI serializer breaks a branch's place-keyed args one entry per line), so a row is as
      * tall as its tallest cell. Terminal-free — suitable for use in rewrites and non-interactive contexts.
@@ -1775,11 +1821,9 @@ public class mInstSet extends AbstractInstSet {
             // AN INSTRUCTION IS {span}inst{point}, written as the language writes it: c() is span x point, a value's
             // count of copies, so {10}plus(4) read as plus{10}, a point of ten, and {2}plus{3}(1) as plus{6}
             final ExplainTypes e = explainTypes(i);
-            // c_out is the running output count. {0} (initial) and {*} (gather) reset it to c_rng; {1} and {?}
-            // (per-element, at most one obj per eval) scale it by c_rng; {n>1} (page) groups the stream and scales it
-            running = (e.cDom().isZero() || null == e.cDom().max()) ? e.cRng()
-                    : e.cDom().lte(cInt.ONE()) ? running.mult(e.cRng())
-                    : running.div(e.cDom()).mult(e.cRng());
+            // c_out is the running output count of a stage's RUN, never one evaluation: a span compounds a step that
+            // answers more than one obj (a branch's lanes), and a range sums its runs
+            running = nextRunning(running, e, i.tid().b());
             rows.add(List.of(
                     (i.tid().b().isOne() ? "" : ("{" + i.tid().b() + "}")) + i.tid().name() + (i.tid().d().isOne() ? "" : ("{" + i.tid().d() + "}")),
                     e.dom().vid().small() + "::T",
@@ -1895,9 +1939,7 @@ public class mInstSet extends AbstractInstSet {
         cInt running = cInt.ONE();
         for (final Inst i : insts) {
             final ExplainTypes e = explainTypes(i);
-            running = (e.cDom().isZero() || null == e.cDom().max()) ? e.cRng()
-                    : e.cDom().lte(cInt.ONE()) ? running.mult(e.cRng())
-                    : running.div(e.cDom()).mult(e.cRng());
+            running = nextRunning(running, e, i.tid().b());
             perInstRecs.add(rec(
                     uri(OP), uri(f(i.tid().name())),
                     uri(DOM), domRngValue(e.dom()),

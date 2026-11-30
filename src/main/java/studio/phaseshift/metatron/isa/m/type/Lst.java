@@ -560,11 +560,32 @@ public interface Lst extends Poly<Lst, List<Obj>> {
         }
 
         /**
-         * THE URI A LST SPELLS (Marko, 2026-11-28), the word ring's embedding in the uri ring and the inverse of
-         * {@link Uri.Helper#asLst}: the uri sum of the lst's words, each word the product of its letters
-         * ({@link fURI#mult}), so a place letter ({@code </>}, {@code <//0>}, {@code <ws://h:1>}) roots the path, a hop
-         * letter switches machines, and a last letter that is empty but for a query is a branch's trailing marker:
-         * {@code [a,b,c]} spells {@code a/b/c}, {@code [a,{b,d},c]} spells {@code a/{b,d}/c} and
+         * THE COMPONENT A WORD'S LETTER SPELLS ({@link #asUri}): a uri letter is itself, a hole is the zero the word
+         * dies through, an lst letter is the WORD it is — the components of its own letters spelled alike,
+         * {@code [a,[b,c],d]} spelling {@code a/b/c/d}, for the lst is concatenative where a brace is additive; a str
+         * an int a real or a bool is the uri its text reads, as {@code as?uri<=str} spells it ({@code 233} reads
+         * {@code <233>}, {@code 'http://'} reads {@code <http://>}); the rest holds no path text
+         */
+        private static fURI component(final Obj letter) {
+            if (letter.isUri() || letter.isNoObj())
+                return letter.uriValue();
+            if (letter.isLst())
+                return asUri(letter.asLst()).uriValue();
+            if (letter.isFail() || letter.isCaughtFail())
+                throw letter.asFail().asException();
+            if (letter.isStr() || letter.isInt() || letter.isReal() || letter.isBool())
+                return Singleton.f(Uri.objToString(letter));
+            throw MTronException.of("the letter %s spells no uri component", letter.toCleanString());
+        }
+
+        /**
+         * THE URI A LST SPELLS (Marko, 2026-11-28 and 11-29), the word ring's embedding in the uri ring and the
+         * inverse of {@link Uri.Helper#asLst}: the uri sum of the lst's words, each word the product of the components
+         * its letters spell ({@link #component}, joined by {@link fURI#mult}), so a place letter ({@code </>},
+         * {@code <//0>}, {@code <ws://h:1>}) roots the path, a hop letter switches machines, a mono letter holds its
+         * text as a segment, an lst letter is the word it is, and a last letter that is empty but for a query is
+         * a branch's trailing marker: {@code [a,b,c]} spells {@code a/b/c}, {@code [a,{b,d},c]} spells
+         * {@code a/{b,d}/c}, {@code [a,[b,c],d]} spells {@code a/b/c/d} and
          * {@code [<//0>,<//1>,data,g]} spells {@code //0//1/data/g}. A word's coefficient is its point (the lst's own
          * point is the processor's to carry, as any lhs's is), and a lst with no live word spells the hole, the zero.
          */
@@ -577,7 +598,7 @@ public interface Lst extends Poly<Lst, List<Obj>> {
                         final boolean marker = letters.size() > 1 && null != last && last.path().isEmpty()
                                 && null == last.host() && null == last.scheme();
                         final fURI spelled = (marker ? letters.subList(0, letters.size() - 1) : letters).stream()
-                                .map(Obj::uriValue).reduce(fURI::mult).orElse(Singleton.f(""));
+                                .map(Lst.Helper::component).reduce(fURI::mult).orElse(Singleton.f(""));
                         return (marker ? spelled.asBranch().addQ(last.qMap()) : spelled).d(word.getValue());
                     }).toList();
             return terms.isEmpty() ? Uri.ZERO : uri(fURI.Helper.sum(terms.stream()));

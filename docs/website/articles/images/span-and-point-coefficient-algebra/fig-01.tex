@@ -1,0 +1,50 @@
+\begin{equation*}
+% coefficient positions: the span (S, the site --mred) is the run of the description, the point (P, a dark
+% green) the copies at one address. a type or instruction writes {span}x{point}; a value writes
+% {point}value{span}. ink is white because the article page is dark (render-tikz.py --ink white).
+\definecolor{spanC}{RGB}{122,37,24}%
+\definecolor{pointC}{RGB}{38,107,51}%
+\begin{tikzpicture}[
+  token/.style={font=\large, inner sep=2pt},
+  lab/.style={font=\bfseries\small},
+  capt/.style={font=\footnotesize, text=white},
+  arrow/.style={thick, ->, >=stealth, shorten <=1pt, shorten >=1pt}
+]
+% ---- type: {span}int{point}::T
+\node[token, text=spanC] (c1) at (0.00,0.90) {$\{2\}$};
+\node[token, anchor=west] (b1) at ([xshift=-2.5pt]c1.east) {\texttt{int}};
+\node[token, text=pointC, anchor=west] (c2) at ([xshift=-2.5pt]b1.east) {$\{3\}$};
+\node[token, anchor=west] (d1) at ([xshift=-2.5pt]c2.east) {\texttt{::T}};
+% ---- value: {point}1{span}
+\node[token, text=pointC] (c3) at (4.40,0.90) {$\{2\}$};
+\node[token, anchor=west] (b2) at (c3.east) {1};
+\node[token, text=spanC, anchor=west] (c4) at (b2.east) {$\{3\}$};
+% ---- inst (a type): {span}plus{point}(int::T)
+\node[token, text=spanC] (c5) at (7.30,0.90) {$\{2\}$};
+\node[token, anchor=west] (b3) at ([xshift=-2.5pt]c5.east) {\texttt{plus}};
+\node[token, text=pointC, anchor=west] (c6) at ([xshift=-2.5pt]b3.east) {$\{3\}$};
+\node[token, anchor=west] (d3) at ([xshift=-2.5pt]c6.east) {\texttt{(int::T)}};
+% ---- what each expression is
+\node[capt] at ([yshift=-0.42cm]b1.south) {type};
+\node[capt] at ([yshift=-0.42cm]b2.south) {value};
+\node[capt] at ([yshift=-0.42cm]b3.south) {inst (a type)};
+% ---- the labels above each coefficient, and the arrows down to it
+\node[lab, text=spanC]  (s1) at ([yshift=0.55cm]c1.north) {S};
+\node[lab, text=pointC] (p1) at ([yshift=0.55cm]c2.north) {P};
+\node[lab, text=pointC] (p2) at ([yshift=0.55cm]c3.north) {P};
+\node[lab, text=spanC]  (s2) at ([yshift=0.55cm]c4.north) {S};
+\node[lab, text=spanC]  (s3) at ([yshift=0.55cm]c5.north) {S};
+\node[lab, text=pointC] (p3) at ([yshift=0.55cm]c6.north) {P};
+\draw[arrow, spanC]  (s1) -- (c1);
+\draw[arrow, pointC] (p1) -- (c2);
+\draw[arrow, pointC] (p2) -- (c3);
+\draw[arrow, spanC]  (s2) -- (c4);
+\draw[arrow, spanC]  (s3) -- (c5);
+\draw[arrow, pointC] (p3) -- (c6);
+% ---- the legend
+\node[lab, text=spanC]  at (-0.45,-1.15) {S};
+\node[capt, anchor=west] at (-0.10,-1.15) {the span: a run of the description};
+\node[lab, text=pointC] at (-0.45,-1.55) {P};
+\node[capt, anchor=west] at (-0.10,-1.55) {the point: copies at one address};
+\end{tikzpicture}
+\end{equation*}

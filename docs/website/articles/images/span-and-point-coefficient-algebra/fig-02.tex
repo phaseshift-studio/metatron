@@ -1,0 +1,46 @@
+\begin{equation*}
+% two function tables: the solid arrows are f, the bowed ones its converse, in the site's --mred
+% (#7a2518). ink is white because the article page is dark (render-tikz.py --ink white).
+\definecolor{mred}{RGB}{122,37,24}%
+\begin{tikzpicture}[
+  fwd/.style={thick, ->, >=stealth},
+  bwd/.style={thick, ->, >=stealth, color=mred, line width=1.1pt},
+  head/.style={font=\small},
+  note/.style={font=\footnotesize, align=center, text width=5.6cm}
+]
+% ---- (a) a bijection: the converse is the inverse
+\node[head] at (0,2.0) {$x$};
+\node[head] at (2.4,2.0) {$f(x)$};
+\draw[thick] (-0.45,1.72) -- (2.85,1.72);
+\node (a) at (0,1.15) {$a$};
+\node (b) at (0,0.35) {$b$};
+\node (c) at (0,-0.45) {$c$};
+\node (d1) at (2.4,1.15) {$1$};
+\node (d2) at (2.4,0.35) {$2$};
+\node (d3) at (2.4,-0.45) {$3$};
+\draw[fwd] (a) -- (d1);
+\draw[fwd] (b) -- (d2);
+\draw[fwd] (c) -- (d3);
+\draw[bwd] (d1) to[bend left=28] (a);
+\draw[bwd] (d2) to[bend left=28] (b);
+\draw[bwd] (d3) to[bend left=28] (c);
+\node[font=\scriptsize] at (1.2,1.34) {$f$};
+\node[note] at (1.2,-1.5) {(a) a bijection: the same pairs read backward, so $f^{\smile}=f^{-1}$};
+% ---- (b) two inputs, one output: the converse is a relation, not a function
+\node[head] at (6.0,2.0) {$x$};
+\node[head] at (8.4,2.0) {$f(x)$};
+\draw[thick] (5.55,1.72) -- (8.85,1.72);
+\node (a2) at (6.0,1.15) {$a$};
+\node (b2) at (6.0,0.35) {$b$};
+\node (c2) at (6.0,-0.45) {$c$};
+\node (e1) at (8.4,0.75) {$1$};
+\node (e3) at (8.4,-0.45) {$3$};
+\draw[fwd] (a2) -- (e1);
+\draw[fwd] (b2) -- (e1);
+\draw[fwd] (c2) -- (e3);
+\draw[bwd] (e1) to[bend right=20] (a2);
+\draw[bwd] (e1) to[bend left=20] (b2);
+\draw[bwd] (e3) to[bend left=25] (c2);
+\node[note] at (7.2,-1.5) {(b) two inputs, one output:\\ $1^{-1}=\{a,b\}$ is a relation, not a function};
+\end{tikzpicture}
+\end{equation*}

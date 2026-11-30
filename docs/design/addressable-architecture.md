@@ -37,7 +37,7 @@ public interface Addressable {
   authority (`ws://host:port/#`), an ISA's is a tid prefix (`/m/math/cat/#`). `fURI` already expresses all
   three, which is what makes one dispatch algorithm possible.
 - **`q` is the aspect axis**, orthogonal to the address axis: the value, its documentation (`?docq`), its
-  subscription stream (`?subq`), its representation (`?mimeq`), its counter (`?incq`). Q-procs are today a
+  subscription stream (`?subq`), its representation (`?mimeq`), its counter (`?incrq`). Q-procs are today a
   `Space` attachment only by accident of where `qs()` lives; the contract hoists to a small `Queryable`
   (`qs()`/`addQ()`) that `Space` and `InstSet` share, and eventually `Network` — `?mimeq` over the wire *is*
   content negotiation, evaluated by the far side.

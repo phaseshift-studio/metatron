@@ -520,7 +520,9 @@ public abstract class AbstractInstSet extends AbstractSpace<Map<fURI, Set<? exte
         // (nat -> int -> #) is admitted for a nat query, which is what makes ?dom=nat resolve
         // to the int contract. A dom .test(pattern.dom()) here defeats that -- only exact-name
         // doms survive, so nat admits nothing and imperial admits only itself.
-        return Typer.Helper.admitted(this.family(pattern), pattern, queriedDom, queriedRng).map(i -> (Obj) i);
+        // A READ BINDS A GENERIC (Marko, 2026-11-29): the question here is "the declaration behind this address",
+        // not "which contract does this call run", so a generic declaration binds (the selection path does not)
+        return Typer.Helper.admitted(this.family(pattern), pattern, queriedDom, queriedRng, true).map(i -> (Obj) i);
     }
 
     /**

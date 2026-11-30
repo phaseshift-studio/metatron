@@ -365,15 +365,16 @@ Reach for `stream()` whenever you are unsure of the source, rather than branchin
 - An `Objs` from a read can **inherit a member's `tid` and `vid`**, so dispatching on `tid` after a read is unsafe —
   dispatch on the fields the rec actually carries, or let `stream()` do the walking.
 - A `+` read's leaves are **rels** (`vid => obj`), so the ledger read idiom unwraps both layers:
-  `Router.readFromSpace(path.extend("+/")).stream().map(Obj::asRel).map(Rel::second)`
-  (see `SpaceChatSessionStore.sessionRels`, `LedgerUtil.readMessages`).
+  `Machine.read(path.extend("+/")).stream().map(Obj::asRel).map(Rel::second)`
+  (see `SpaceChatSessionStore.sessionRels`, `AbstractMessageFeature.readMessages`).
 - A read does **not** promise order. When position matters — e.g. a tool result must sit immediately after the request
   it answers — sort by ledger id yourself.
 
 **URI components**:
 
 - wildcards: `+` = single segment, `#` = multi-segment (MQTT-style)
-- q procs: `?incq` (auto-increment), `?subq` (pubsub), `?docq` (documentation associated with uri), etc.
+- q procs: `?incrq` (increment q-proc — auto-increment), `?subq` (pubsub), `?docq` (documentation associated with
+  uri), etc.
 - dom/rng: `inst?a<=b()` is an instruction that maps objs of type `b` to objs of type `a` (note reverse arrow `<=`).
   ultimately compiles to the URI `inst?rng=a&dom=b`: query components render in the canonical order `rng`, `dom`,
   `args`, then the remaining keys in reverse alphabetical order, so one fURI has exactly one spelling.

@@ -278,14 +278,39 @@ public interface Typer extends Component {
          * @return the admitted contracts, ranked when a dom is queried
          */
         public static Stream<Inst> admitted(final Stream<Inst> insts, final fURI pattern, final Type queriedDom, final Type queriedRng) {
+            return admitted(insts, pattern, queriedDom, queriedRng, false);
+        }
+
+        /**
+         * The same admission, with GENERIC BINDING ON OR OFF for the <em>read</em> path. A call's contract is
+         * selected with binding off: a generic declaration is the weakest claim and must not be chosen for a call
+         * where a specific contract fits (or a call on a generic lhs re-selects its own declaration forever). A
+         * space read asks a different question — "the declaration behind this address" — and there the generic
+         * binds: a queried {@code A} admits every concrete declaration, and a declared {@code A} is admitted for a
+         * concrete query. Two generics never bind each other (there is nothing to bind).
+         */
+        public static Stream<Inst> admitted(final Stream<Inst> insts, final fURI pattern, final Type queriedDom, final Type queriedRng, final boolean bindGeneric) {
             Objects.requireNonNull(insts, "insts");
             Objects.requireNonNull(pattern, "pattern");
-            final Stream<Inst> candidates = family(insts, pattern)
+            final boolean genericDom = bindGeneric && null != queriedDom && queriedDom.isGeneric();
+            final boolean genericRng = bindGeneric && null != queriedRng && queriedRng.isGeneric();
+            // A GENERIC IS BOUND, EVEN BY ANOTHER GENERIC (Marko, 2026-11-29): A and B are alpha-equivalent when
+            // neither carries another constraint, so a queried B binds the declared A (and a queried A binds a
+            // declared B) — the read answers the declaration with its variables renamed, nothing cycles because
+            // only the READ path admits generics (a call's contract selection never does)
+            final Stream<Inst> candidates = genericDom || genericRng ?
+                    family(insts, pattern)
+                            .filter(i -> genericDom || null == queriedDom || queriedDom.pathIncludes(i.dom())
+                                    || i.dom().isGeneric())
+                            .filter(i -> genericRng || (null == queriedRng ?
+                                    (!pattern.hasRng() || i.rng().vidOrTid().test(pattern.rng())) :
+                                    (queriedRng.pathIncludes(i.rng()) || i.rng().isGeneric())))
+                    : family(insts, pattern)
                     .filter(i -> null == queriedDom || queriedDom.pathIncludes(i.dom()))
                     .filter(i -> null == queriedRng ?
                             (!pattern.hasRng() || i.rng().vidOrTid().test(pattern.rng())) :
                             (queriedRng.pathIncludes(i.rng()) && !i.rng().isRootType() && !i.rng().isGeneric()));
-            return null == queriedDom ?
+            return genericDom || null == queriedDom ?
                     candidates :
                     candidates.sorted(Comparator
                             .comparingInt((Inst i) -> pattern.hasRng() && i.rng().vidOrTid().test(pattern.rng()) ? 0 : 1)

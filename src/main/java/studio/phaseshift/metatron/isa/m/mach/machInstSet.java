@@ -77,8 +77,8 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MInt.jnt;
 import static studio.phaseshift.metatron.isa.m.type.impl.MLst.lst;
 import static studio.phaseshift.metatron.isa.m.type.impl.MObjFactory.M_FACTORY_TYPE;
 import static studio.phaseshift.metatron.isa.m.type.impl.MObjs.objs;
-import static studio.phaseshift.metatron.isa.m.type.impl.MRel.rel;
 import static studio.phaseshift.metatron.isa.m.type.impl.MReal.real;
+import static studio.phaseshift.metatron.isa.m.type.impl.MRel.rel;
 import static studio.phaseshift.metatron.isa.m.type.impl.MType.T;
 import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
@@ -1310,24 +1310,24 @@ public class machInstSet extends AbstractInstSet {
                                 .dom(ALL.maybeSome(), "the lhs is not consulted: spawn declares a process and a name, it computes nothing from a value")
                                 .rng(URI_TID, "the dial uri the peer answers at, `<origin>/mtron` — an address, so reaching it is still a dial")
                                 .argLst(URI_TYPE, "the authority to serve, path included because the node's store mounts there: `<//localhost/worker>` names a node on this physical machine, so a JVM is forked to serve /worker, while an authority naming another host is only declared. A port that is not named is a free one",
-                                        URI_TYPE, "a name to call the spawned authority by in this machine's network table, `//worker` or `worker`. Absent, the peer is known by its address alone",
-                                        URI_TYPE, "a boot file the forked node evaluates before it mounts its store and serves — the instruction sets, spaces and processors the peer should own from the start (a category, an fsspace, a processor), named as a uri: `<boot/peer.mtron>`. A relative path resolves against this machine's working directory. Ignored for a remote authority (nothing is forked) and for an address already declared (one node per address)")
+                                        T(URI_TID.maybe()), "a name to call the spawned authority by this machine's network prefix, `//worker`. Absent, the peer is known by its address alone",
+                                        T(URI_TID.maybe()), "a boot file the forked node evaluates before it mounts its store and serves — the instruction sets, spaces and processors the peer should own from the start (a category, an fsspace, a processor), named as a uri: `<boot/peer.mtron>`. A relative path resolves against this machine's working directory. Ignored for a remote authority (nothing is forked) and for an address already declared (one node per address)",
+                                        T(REC_TID.maybe()), "boot args to use with the boot file")
                                 .desc("""
                                         mint a peer process and declare it in the roster. When the authority is this physical
-                                        machine a JVM is forked, its READY marker awaited, and the node retracted again when
-                                        the machine holding it is popped; a remote authority is declared and nothing is
+                                        machine a JVM is forked, its ready marker awaited, and the node retracted again when
+                                        the machine holding it is popped. when declaring a remote authority, nothing is
                                         forked. Idempotent by address — asking for an authority already declared finds it
                                         rather than forking a twin — and a half-spawn that fails leaves neither an orphan
                                         process nor a roster row claiming an address nothing serves. The answer is where
                                         the node answers, and only a dial reaches it: membership is declared, never
-                                        emergent. A boot file makes the forked node more than the bare store: it is
-                                        evaluated first, so whatever it imports and mounts is the peer's own.""")
-                                .example("spawn(<//localhost/worker>)              [-- fork a node here serving /worker; answers ws://localhost:<port>/mtron --]")
-                                .example("spawn(<//localhost/worker>, <//worker>)  [-- and call it //worker: move(<//worker/a>) now reaches that node --]")
-                                .example("spawn(<//localhost/worker>, <//worker>, <boot/peer.mtron>)  [-- fork it, but boot it first: the sets and spaces that file declares are the peer's --]")
-                                .example("spawn(<ws://worker:8555/worker>)         [-- a remote authority: declared in the roster, nothing forked --]")
+                                        emergent. A boot file makes the forked node more than a bare node.""")
+                                .example("spawn(<//localhost/worker>)                                 [-- fork a node here serving /worker; endpoint ws://localhost:<port>/mtron --]")
+                                .example("spawn(<//localhost/worker>, <//worker>)                     [-- and call it //worker: move(<//worker>) now reaches that node --]")
+                                .example("spawn(<//localhost/worker>, <//worker>, <boot/peer.mtron>)  [-- fork it, but boot it with the specified boot file --]")
+                                .example("spawn(<ws://worker:8555/worker>)                            [-- a remote authority: declared in the roster, nothing forked --]")
                                 .body((_, inst) -> {
-                                    final fURI spawn = PeerSpawn.spawn(inst.arg(0).uriValue(), inst.arg(2).isNoObj() ? null : inst.arg(2).uriValue());
+                                    final fURI spawn = PeerSpawn.spawn(inst.arg(0).uriValue(), inst.arg(2).isNoObj() ? null : inst.arg(2).uriValue(), inst.arg(3).orElse(Rec.rec_noobj()));
                                     if (!inst.arg(1).isNoObj())
                                         Machine.current().network().registerPrefix(inst.arg(1).uriValue(), spawn.origin());
                                     return uri(spawn);

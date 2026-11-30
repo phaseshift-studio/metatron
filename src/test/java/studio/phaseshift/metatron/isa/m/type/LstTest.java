@@ -367,6 +367,53 @@ public class LstTest extends AbstractAlgebraTest {
         AbstractMetatronTest.checkCodeParseApply(LOG, lhs + ".plus(" + rhs + ").as(uri)", lhs + ".plus(" + rhs + ").as(uri::T)");
     }
 
+    /// A LST SPELLS A URI (the inverse of as?lst<=uri, Uri.Helper.asLst): a word is the product of its letters, each
+    /// letter a component the path holds — a uri letter is itself, a str an int a real or a bool writes the uri its
+    /// text reads, and a lst letter is the WORD it is, for an lst is concatenative where a brace is additive (Marko,
+    /// 2026-11-29: [a,[b,c],d] spells a/b/c/d, where [a,{b,c},d] spells a/{b,c}/d). A sum of words is a sum of uris,
+    /// a word's point is a uri's, and a lst with no live word is the hole, the zero.
+    @ParameterizedTest
+    @CsvSource(value = {
+            // an open authority is a slot the next name names, whatever type the letters carry: a uri, a str, an int, a real, a bool
+            "[http://,<a.com>,b,c].as(uri::T)                                   % <http://a.com/b/c>",
+            "[http://,<a.com>,233,c].as(uri::T)                                 % <http://a.com/233/c>",
+            "[http://,'a.com',233,c].as(uri::T)                                 % <http://a.com/233/c>",
+            "['http://','a.com','b','c'].as(uri::T)                             % <http://a.com/b/c>",
+            "['a/b/c','d'].as(uri::T)                                           % <a/b/c/d>",
+            "[a,true,c].as(uri::T)                                              % <a/true/c>",
+            "[a,2.5,c].as(uri::T)                                               % <a/2.5/c>",
+            "[http://,'a.com',233,2.5,true].as(uri::T)                          % <http://a.com/233/2.5/true>",
+            // a hop letter routes the path, a place roots it, and a round trip through its letters keeps the place and the query
+            "[<//0>,<//1>,data,g].as(uri::T)                                    % <//0//1/data/g>",
+            "<ws://localhost:1111/a?x=1>.as(lst::T).as(uri::T)                  % <ws://localhost:1111/a?x=1>",
+            "<ws://localhost:1111?x=1>.as(lst::T).as(uri::T)                    % <ws://localhost:1111?x=1>",
+            "<http://a.com/b/c>.as(lst::T).as(uri::T)                           % <http://a.com/b/c>",
+            "<http://dev.local:8080/v1/search?q=metatron&debug=true>.as(lst::T).as(uri::T)          % <http://dev.local:8080/v1/search?q=metatron&debug=true>",
+            // a brace is the choice its members stand for: the branch a path writes where the words differ, and a sum of words sums
+            "[a,{b,d},c].as(uri::T)                                             % <a/{b,d}/c>",
+            "[a,b].plus([a,c]).as(uri::T)                                       % <a/{b,c}>",
+            "[{a,b},{c,d}].as(uri::T)                                           % <{a/c,a/d,b/c,b/d}>",
+            // a lst letter is the word it is, however deep it holds them: an lst is concatenative where a brace is additive
+            "[a,[b,c],d].as(uri::T)                                             % <a/b/c/d>",
+            "[a,[b,[c,d]],e].as(uri::T)                                         % <a/b/c/d/e>",
+            "[[http://,<a.com>],b].as(uri::T)                                   % <http://a.com/b>",
+            "[x,{[a,b],[c,d]}].as(uri::T)                                       % <x/{a/b,c/d}>",
+            // a word's mass stays the uri's it spells: a point on the word, on its letters, on a span in place
+            "{2}[a,b,c].as(uri::T)                                              % {2}<a/b/c>",
+            "{2}[http://,<a.com>,b].as(uri::T)                                  % {2}<http://a.com/b>",
+            "[233{2},c].as(uri::T)                                              % <233/233/c>",
+            // a lst with no live word says nothing: the lst's unity spells the empty uri, a hole the zero
+            "[,].as(uri::T)                                                     % <>",
+            "[noobj].as(uri::T)                                                 % <noobj>",
+            "[a,noobj,b].as(uri::T)                                             % <noobj>",
+            // a letter that holds no path text spells no component: a rec, an inst, a code
+            "[a,[b=>c],d].as(uri::T)                                            % <ERROR>",
+            "[a,plus(1),d].as(uri::T)                                           % <ERROR>",
+    }, delimiter = '%')
+    public void testLstSpellsItsLettersAsUri(final String code, final String expected) {
+        AbstractMetatronTest.checkCodeParseApply(LOG, code, expected);
+    }
+
     /// THE SUM'S BOUND IS ITS BRACES', NOT ITS SIZE: a brace of many members is as many words, linear in the lst, so it
     /// sums however wide it is, while braces that multiply the words are refused before the words are built.
     @Test

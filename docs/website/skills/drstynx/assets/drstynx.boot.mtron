@@ -55,7 +55,9 @@ import(/m/dev/ide,ide);
         [======== HOME =======]
         [=====================]
 
-[-- @~/network/q >>= +[analq::[=>]]; --]
+memspace::[pattern => /ollama/#,
+           q       => [incrq::[=>],subq::[=>]],
+           route   => [/ollama => <http://localhost:11434/api/tags>]]@~/memory/space/ollama;
 
 memspace::[
   pattern  => </usr/marko/#>,
@@ -134,8 +136,8 @@ mqtt_server::[origin => <mqtt://0.0.0.0:1883>, q=>[analq::[=>]]]@~/network/web/m
   spawn a series of sibling jvms on current physical machine.
   make spawns ws_client::T peers.
 ==]
-harvest?rec<=int{*}(uri{?}::T){
-  spawn?uri<=int(<//localhost:${_ + 1111}/${_}>,<//${_}>,*0).
+harvest?rec<=int{*}(boot=>uri{?}::T,boot_args=>rec{?}::T){
+  spawn?uri<=int(<//localhost:${_ + 1111}/${_}>,<//${_}>,*boot,*boot_args).
     -<[host=>_].as(ws_client::T).barrier()>>host.>-[,].as(rec::T)}@harvest;
         [=====================]
         [======= DOCKER ======]

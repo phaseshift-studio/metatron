@@ -993,6 +993,18 @@ public final class QCollection {
                     }
                     if (decl.isNoObj())                                         // a contract-specific fallback
                         decl = declarations.read(bare.big());
+                    if (decl.isNoObj()) {
+                        // THE DECLARATION BEHIND A SPECIALIZED ADDRESS (Marko, 2026-11-29): a read binds the
+                        // declaration's variables, so an address naming a specialization (int) or another variable
+                        // (B, alpha-equivalent to A) answers the claim with the obj at the queried spelling
+                        final Obj declared = Machine.read(bare.big());
+                        if (declared.isObjInst())
+                            // THE CLAIM IS THE DECLARATION'S, NOT THE QUERY'S (Marko, 2026-11-29): the facets are
+                            // stated in the declaration's variable scope, so the rec answers the FOUND obj (A),
+                            // never the queried spelling (B or int) — one scope per rec. A consumer wanting the
+                            // specialized inst has the inst read, which binds
+                            decl = declarations.read(Inst.Helper.operationTid(declared.asInst().tid()));
+                    }
                     return decl;                                                // noobj, never the inst
                 })
                 .create();

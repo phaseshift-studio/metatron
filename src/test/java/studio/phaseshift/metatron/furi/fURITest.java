@@ -1222,6 +1222,11 @@ public class fURITest extends AbstractMetatronTest {
             , "z                    | {http://g/x,y}           | z/{/g/x,y}"
             , "//0                  | ws://h:1/b               | //0//h:1/b"
             , "a                    | ?x=1                     | a?x=1"
+            // an open authority is a slot the other's first segment names, the rest the path (Marko, 2026-11-29)
+            , "http://              | a.com                    | http://a.com"
+            , "http://              | a.com/b                  | http://a.com/b"
+            , "http://              | a.com?x=1                | http://a.com?x=1"
+            , "http://              | /a/b                     | http:///a/b"
     }, delimiter = '|')
     public void testMult(final String f1, final String f2, final String expected) {
         final fURI furi1 = f(f1);
