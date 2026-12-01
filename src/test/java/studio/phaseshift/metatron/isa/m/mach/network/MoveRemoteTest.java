@@ -247,6 +247,19 @@ public class MoveRemoteTest extends AbstractMetatronTest {
     }
 
     /**
+     * A BAG IS WRITTEN WHOLE THROUGH A PEER (Marko, 2026-11-30): the loop peer's to() runs the write here by the barrier
+     * call a bag is written by (Network.Helper.to), so every name lands at the address, as a local write stores them,
+     * where a plain to() kept only the last. A plain to() over a stream still writes one obj at a time.
+     */
+    @Test
+    void testABagIsWrittenWholeThroughAPeer() {
+        checkCodeParseApply(LOG, "//self/tmp/bags/a -> {lop,vadas,josh}", "{lop,vadas,josh}");
+        checkCodeParseApply(LOG, "*/tmp/bags/a", "{lop,vadas,josh}");
+        checkCodeParseApply(LOG, "{lop,ripple}.to?uri{*}<=uri{*}(<//self/tmp/bags/b>)", "{lop,ripple}");
+        checkCodeParseApply(LOG, "*/tmp/bags/b", "{lop,ripple}");
+    }
+
+    /**
      * A HOST MOVE'S POINT IS THE VALUE'S: the value passes through a move unchanged, so the point rides on the lhs the
      * cut ships, and a fold in the tail counts it; a span on a host is idempotent, the target being absolute. Each
      * row: the expression % its answer.

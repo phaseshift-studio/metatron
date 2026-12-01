@@ -128,7 +128,7 @@ public class WebSocketRec extends MRec implements WebSocketObj {
             final Obj from = Network.Helper.override(FROM_INST_TID, (lhs, inst) ->
                     this.ship(() -> from_(inst.arg(0).uriValue().localize().toUri()).tryToInst()));
             final Obj to = Network.Helper.override(TO_INST_TID, (lhs, inst) ->
-                    this.ship(() -> start_(lhs).to_(inst.arg(0).uriValue().localize().toUri()).tryToInst()));
+                    this.ship(() -> Network.Helper.written(lhs, inst.arg(0).uriValue().localize())));
             if (eval.isObjInst())
                 overrides.jvm().put(uri(EVAL_INST_TID), eval);
             if (from.isObjInst())

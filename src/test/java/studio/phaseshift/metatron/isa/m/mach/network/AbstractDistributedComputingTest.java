@@ -1372,4 +1372,36 @@ public abstract class AbstractDistributedComputingTest extends AbstractMetatronT
             }
         });
     }
+
+    /**
+     * A BAG IS WRITTEN WHOLE AT ITS PLACE (Marko, 2026-11-30): to() is applied to one obj at a time, so a value of several
+     * shipped as to() left its place only its last member, and a -> of it was refused. Shipped by the barrier call a bag
+     * is written by (Network.Helper.to), a peer stores it whole, as a local write does: by ->, by to?uri{*}<=uri{*}, and
+     * through a routed space, where the graph traversal rings article's g, its rows bags of names, sits at the places
+     * hash() gives its keys and folds back whole.
+     */
+    @Test
+    void test_X_a_bag_is_written_whole_at_its_place() {
+        final String route = "hash(<//{1,2}>)";
+        named(NUMBERS, () -> {
+            checkCodeParseApply(LOG, "//1/n/bag -> {lop,vadas,josh}", "{lop,vadas,josh}");
+            checkCodeParseApply(LOG, "*//1/n/bag", "{lop,vadas,josh}");
+            checkCodeParseApply(LOG, "{lop,ripple}.to?uri{*}<=uri{*}(<//2/n/bag>)", "{lop,ripple}");
+            checkCodeParseApply(LOG, "*//2/n/bag", "{lop,ripple}");
+            final Rec space = new MRec(mutableMap(uri(PATTERN), uri(f("/r/#")), uri(ROUTE), rec(uri(f("/r/g")), Machine.parse(route))),
+                    MEM_SPACE_TID, f("/memory/space/r"));
+            memSpace.of(space, f("/memory/space/r"));
+            try {
+                for (int i = 1; i <= 2; i++)
+                    checkEquality(LOG, jnt(1), cluster.node(i).eval(start_(space).count_()), true);
+                checkCodeParseApply(LOG, "[marko=>{lop,vadas,josh},josh=>{lop,ripple},peter=>lop].to(</r/g>).count()", "1");
+                checkCodeParseApply(LOG, "*/r/g/marko", "{lop,vadas,josh}");
+                checkCodeParseApply(LOG, "*/r/g/josh", "{lop,ripple}");
+                checkCodeParseApply(LOG, "*/r/g/peter", "lop");
+                checkCodeParseApply(LOG, "*/r/g.sum?rec<=rec{*}()", "[marko=>{lop,vadas,josh},josh=>{lop,ripple},peter=>lop]");
+            } finally {
+                Machine.current().memory().removeSpace(f("/memory/space/r"));
+            }
+        });
+    }
 }

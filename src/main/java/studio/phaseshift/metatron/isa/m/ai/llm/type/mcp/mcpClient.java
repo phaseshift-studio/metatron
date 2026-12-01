@@ -211,7 +211,7 @@ public class mcpClient extends MRec implements AutoCloseable, Client {
                             from_(inst.arg(0).uriValue().localize().toUri()).tryToInst()));
             final Obj to = studio.phaseshift.metatron.isa.m.mach.type.Network.Helper.override(TO_INST_TID,
                     (lhs, inst) -> this.evalMtron(evalName,
-                            start_(lhs).to_(inst.arg(0).uriValue().localize().toUri()).tryToInst()));
+                            studio.phaseshift.metatron.isa.m.mach.type.Network.Helper.written(lhs, inst.arg(0).uriValue().localize())));
             if (eval.isObjInst())
                 overrides.jvm().putIfAbsent(uri(EVAL_INST_TID), eval);
             if (from.isObjInst())

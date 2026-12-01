@@ -672,7 +672,7 @@ public class machInstSet extends AbstractInstSet {
                                                     uri(EVAL_INST_TID), Network.Helper.override(EVAL_INST_TID,
                                                             (lhs, inst) -> Network.Helper.boundary(Machine.root(), () -> lhs.apply(noobj()))),
                                                     uri(FROM_INST_TID), Network.Helper.override(FROM_INST_TID, (lhs, inst) -> Machine.read(inst.arg(0).uriValue().localize())),
-                                                    uri(TO_INST_TID), Network.Helper.override(TO_INST_TID, (lhs, inst) -> start_(lhs).to_(inst.arg(0).uriValue().localize().toUri()).tryToInst().apply(noobj()))),
+                                                    uri(TO_INST_TID), Network.Helper.override(TO_INST_TID, (lhs, inst) -> Network.Helper.written(lhs, inst.arg(0).uriValue().localize()).apply(noobj()))),
                                             // the far side is this machine, so it is live as long as it exists
                                             uri(STATUS), Network.Helper.statusOf(() -> true),
                                             uri(CLOSE), instLambda((lhs, inst) -> noobj()));

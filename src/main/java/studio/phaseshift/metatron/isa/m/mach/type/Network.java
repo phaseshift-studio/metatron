@@ -34,6 +34,7 @@ import studio.phaseshift.metatron.isa.m.space.variableStack;
 import studio.phaseshift.metatron.isa.m.sys.ui.graphitty.Graphitty;
 import studio.phaseshift.metatron.isa.m.sys.ui.graphitty.GraphittyLogger;
 import studio.phaseshift.metatron.isa.m.type.Inst;
+import studio.phaseshift.metatron.isa.m.type.InstSet;
 import studio.phaseshift.metatron.isa.m.type.Obj;
 import studio.phaseshift.metatron.isa.m.type.Rec;
 import studio.phaseshift.metatron.isa.m.type.Rel;
@@ -607,15 +608,16 @@ public interface Network extends Addressable, Component.Prefix, Closeable {
         final fURI origin = vid.origin();
         // A PLACE-QUALIFIED ACCESS IS THAT PLACE'S PART, written as read is
         final fURI address = Space.Helper.placed(vid);
+        // a bag is written whole, by the barrier call (Helper.to), on either rung
         final Obj target = this.overrideOf(origin, TO_INST_TID);
         if (target.isObjInst())
-            return Helper.dispatch(target.asInst(), instB(TO_INST_TID, lst(address.toUri())), obj);
+            return Helper.dispatch(target.asInst(), instB(Helper.to(obj), lst(address.toUri())), obj);
         final Obj eval = this.overrideOf(origin, EVAL_INST_TID);
         if (!eval.isObjInst())
             return noobj();
         final Obj message;
         try {
-            message = start_(obj).to_(address.localize().toUri()).tryToInst();
+            message = Helper.written(obj, address.localize());
         } catch (final Exception e) {
             // not mtron-parseable source: there is nothing to ship, so it is not a peer's to answer
             return noobj();
@@ -1245,6 +1247,24 @@ public interface Network extends Addressable, Component.Prefix, Closeable {
          */
         public static Obj override(final fURI instTID, final BiFunction<Obj, Inst, Obj> body) {
             return Helper.override(instTID, Inst.f.of(body));
+        }
+
+        /**
+         * THE CALL A VALUE IS WRITTEN BY, wherever the write is shipped or applied (Marko, 2026-11-30). to() is applied to
+         * one obj at a time, so a value of several, a bag ({lop,vadas,josh}), is written whole by the barrier call that
+         * stores a stream at one address, to?A{*}<=A{*}, as a local write stores it; written as to() it would leave only
+         * its last member. One obj, or none, is written by to() itself.
+         */
+        public static fURI to(final Obj value) {
+            return value.c().within(cInt.MAYBE()) ? TO_INST_TID : TO_INST_TID.dom(InstSet.A.maybeSome()).rng(InstSet.A.maybeSome());
+        }
+
+        /**
+         * THE PROGRAM A WRITE SHIPS: start(value) written to the path by the call the value is written by ({@link #to}).
+         * The eval rung and every client's to() send it, and the far side runs it where the path is.
+         */
+        public static Obj written(final Obj value, final fURI path) {
+            return start_(value).addInsts(List.of(instB(Helper.to(value), lst(path.toUri())))).tryToInst();
         }
 
         public static Obj override(final fURI instTID, final Inst.f body) {
