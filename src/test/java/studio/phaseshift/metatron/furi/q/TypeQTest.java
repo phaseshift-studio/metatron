@@ -26,13 +26,19 @@ import studio.phaseshift.metatron.furi.QProc;
 import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.isa.Space;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
+import studio.phaseshift.metatron.isa.m.space.memSpace;
 import studio.phaseshift.metatron.isa.m.type.Obj;
 import studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static studio.phaseshift.metatron.Tokens.AUTO;
+import static studio.phaseshift.metatron.Tokens.FIRST_WRITE;
+import static studio.phaseshift.metatron.Tokens.PATTERN;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
 import static studio.phaseshift.metatron.furi.q.QCollection.TYPEQ_PATTERN;
 import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
+import static studio.phaseshift.metatron.isa.m.type.impl.MRec.rec;
+import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 
 /*
  * @author Marko A. Rodriguez (http://markorodriguez.com)
@@ -144,6 +150,29 @@ public interface TypeQTest extends QProcTest {
         assertFalse(this.apply("$$/v?typeq -> str::T").isFail());
         assertTrue(this.apply("$$/v -> noobj").isFail());
         assertEquals(this.apply("'still free'"), this.apply("*$$/v"));
+    }
+
+    /**
+     * AUTO, FIRST WRITE (Marko, 2026-11-30): typeq::[auto=>first_write] has the first write to an undeclared address
+     * declare its kind, any number of it, so another count and a delete stay admitted and another kind is refused; a
+     * pattern declared as any declaration is holds over the addresses it covers.
+     */
+    @Test
+    default void testTheFirstWriteDeclares() {
+        final fURI vid = f("/memory/space/typeq_auto");
+        final Space space = memSpace.of(rec(uri(PATTERN), uri(f("/typeq_auto/#"))), vid);
+        space.addQ(QCollection.typeQ(rec(uri(AUTO), uri(FIRST_WRITE))));
+        try {
+            assertFalse(this.apply("/typeq_auto/a -> 5").isFail());
+            assertEquals(ObjmtronSerializer.parse("int{*}::T"), this.apply("*/typeq_auto/a?typeq"));
+            assertFalse(this.apply("/typeq_auto/a -> {6,7}").isFail());
+            assertTrue(this.apply("/typeq_auto/a -> 'five'").isFail());
+            assertFalse(this.apply("/typeq_auto/a -> noobj").isFail());
+            assertFalse(this.apply("/typeq_auto/b/+?typeq -> str::T").isFail());
+            assertTrue(this.apply("/typeq_auto/b/c -> 5").isFail());
+        } finally {
+            Machine.current().memory().removeSpace(vid);
+        }
     }
 
     private Obj apply(final String expression) {

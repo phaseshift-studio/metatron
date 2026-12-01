@@ -207,6 +207,9 @@ public final class Tokens {
     public static final String RESPONSE = "response";
     public static final String OBJECT = "object";
     public static final String TYPE = "type";
+    // typeq::[auto=>first_write]: the first write to an undeclared address declares its type (Marko, 2026-11-30)
+    public static final String AUTO = "auto";
+    public static final String FIRST_WRITE = "first_write";
     public static final String THINKING = "thinking";
     public static final String TOOL_REQUESTS = "tool_requests";
     public static final String CONTENTS = "contents";

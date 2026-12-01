@@ -222,7 +222,7 @@ public final class QCollection {
     public static final Type TYPEQ_TYPE = TypeBuilder.build()
             .tid(QPROC_TID)
             .vid(TYPEQ_TID)
-            .constructor(QCollection::typeQ)
+            .constructor(rec -> QCollection.typeQ(rec.isRec() ? rec.asRec() : rec()))
             .create();
     //
     public static final fURI SUBQ_PATTERN = f("subq");
@@ -425,6 +425,14 @@ public final class QCollection {
     /// ///////////////////////////////////////////////////////////////////////////////////////////////////////////
 
     public static QProc typeQ() {
+        return typeQ(rec());
+    }
+
+    public static QProc typeQ(final Rec config) {
+        // AUTO, FIRST WRITE (Marko, 2026-11-30): typeq::[auto=>first_write] has the first write to an address no
+        // declaration covers declare its kind, any number of it ({*}): a later write of another count, or a delete,
+        // stays admitted, and an exact count or a pattern is declared as any declaration is
+        final boolean firstWrite = uri(FIRST_WRITE).equals(config.at(uri(AUTO)));
         // THE DECLARATIONS, each [target=>address,type=>declared], the address or pattern held as written: a pattern is
         // no key a space stores (a pattern write lands on the entries it matches), so they are kept as lockq keeps its
         // locks and matched against each address written
@@ -463,6 +471,8 @@ public final class QCollection {
                 // to its coefficient
                 .qlessWrite((vid, obj) -> {
                     final Obj declared = declared(declarations, vid.qLess());
+                    if (declared.isNoObj() && firstWrite && !obj.isNoObj())
+                        declarations.lstValue().add(rec(uri(TARGET), uri(vid.qLess()), uri(TYPE), T(obj.typeId().maybeSome())));
                     if (declared.isNoObj() || obj.test(declared))
                         return noobj();
                     return fail(obj.isNoObj()
