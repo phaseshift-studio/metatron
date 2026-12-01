@@ -767,14 +767,24 @@ public interface Network extends Addressable, Component.Prefix, Closeable {
          * lanes and a profile's places (Marko, 2026-11-22: "align it with //<prefix> or ws://<host>:<port>").
          */
         public static String placeName(final Network network, final fURI address) {
+            final fURI named = nameOf(network, address);
+            return null != named ? named.toString() : "//" + address.host() + (0 > address.port() ? "" : ":" + address.port());
+        }
+
+        /**
+         * THE NAME THE NETWORK GIVES A PLACE, the marked key of the first prefix row whose value has the address's host
+         * and port ({@code //0}), or null when the network names it nothing ({@link #placeName} then keeps the
+         * authority's host and port).
+         */
+        public static fURI nameOf(final Network network, final fURI address) {
             final List<Rel> prefixes = null == network ? List.of()
                     : Component.Prefix.Helper.effectivePrefixes(network).<Rel>elements().toList();
             return prefixes.stream()
                     .filter(row -> row.second().isUri() && address.host().equals(row.second().uriValue().host())
                             && address.port() == row.second().uriValue().port())
-                    .map(row -> markedName(row.first().uriValue()).toString())
+                    .map(row -> markedName(row.first().uriValue()))
                     .findFirst()
-                    .orElse("//" + address.host() + (0 > address.port() ? "" : ":" + address.port()));
+                    .orElse(null);
         }
 
         /**
