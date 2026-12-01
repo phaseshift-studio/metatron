@@ -1574,6 +1574,7 @@ public final class mInsts {
                                         .argLst()
                                         .desc("the obj identity function \\(f(x) \\mapsto x\\)")
                                         .body((lhs, _) -> lhs)
+                                        .converse(ID_INST_TID.dom(A).rng(A))
                                         .law(Law.pure, Law.idempotent, Law.involution, Law.unit, Law.commutative)
                                         .create(),
                                 // TODO: do we gut this and rely fully on the non-barried form?
@@ -1584,6 +1585,7 @@ public final class mInsts {
                                         .argLst()
                                         .desc("a objs barrier identity function \\(f(X) \\mapsto X\\)")
                                         .body((lhs, _) -> lhs)
+                                        .converse(ID_INST_TID.dom(A.maybeSome()).rng(A.maybeSome()))
                                         .law(Law.pure, Law.idempotent, Law.involution, Law.unit, Law.commutative)
                                         .create(),
                                 // SUP AND INF (menu entry H, redundant shards): the join and meet of the order a stream's members compare

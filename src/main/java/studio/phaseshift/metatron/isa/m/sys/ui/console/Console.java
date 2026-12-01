@@ -387,7 +387,11 @@ public class Console extends MRec implements Closeable, Runnable {
 
     public Console(final Rec options, final fURI vid) {
         super(options.jvm(), UI_CONSOLE_TID, vid);
-        this.executor = new Executor(vid == null ? null : vid.extend("executor"));
+        if (this.at(USER).isNoObj() && null != vid)
+            this.at(USER, uri(this.vid.retract(1)), MUTABLE);
+        this.executor = new Executor(
+                this.at(USER).uriValue(),   // user
+                vid == null ? null : vid.extend("executor")); // vid
         this.recValue().put(uri("executor"), this.executor);
         BootLoader.ONE_SHOT = false;
         Console.LOCAL_INSTANCE = this;

@@ -23,17 +23,17 @@ import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.isa.m.mach.type.Computer;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.Typer;
+import studio.phaseshift.metatron.isa.m.math.mathInstSet;
 import studio.phaseshift.metatron.isa.m.type.*;
-import studio.phaseshift.metatron.isa.m.type.impl.MCode;
 import studio.phaseshift.metatron.isa.m.type.impl.MRec;
 import studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer;
 import studio.phaseshift.metatron.util.MTronException;
 
 import java.util.List;
 
-import static studio.phaseshift.metatron.Tokens.DEBUG;
-import static studio.phaseshift.metatron.Tokens.REC_TID;
+import static studio.phaseshift.metatron.Tokens.*;
 import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
+import static studio.phaseshift.metatron.isa.m.type.Uri.uri_noobj;
 import static studio.phaseshift.metatron.isa.m.type.impl.MLst.lst;
 import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
@@ -43,7 +43,7 @@ import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
  * No console in it: code is pushed onto {@link #queue}, a step runs the next unit and
  * answers it — a value straight onto {@link #results}, a started machine as the step's
  * handoff — and the consumer takes the answer with {@link #answer()}, committing a
- * started machine back as its value with {@link #resolved(Obj)}.
+ * started machine back as its value with resolved.
  * <p>
  * The ledger holds plain data only: a running machine is the one thing the doors cannot
  * carry — its graph reaches out to the very spaces it runs in — so the ledger keeps the
@@ -65,6 +65,8 @@ import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
  * history of what went in and what came out.
  */
 public final class Executor extends MRec {
+
+    private final Uri defaultUser;
     /**
      * The code pushed in — one unit per prompt segment, in push order — kept
      * for as long as the executor stands.
@@ -88,14 +90,15 @@ public final class Executor extends MRec {
      */
     private long resultAt = 0;
 
-    public Executor(final fURI vid) {
+    public Executor(final fURI defaultUser, final fURI vid) {
         super(mutableMap(), REC_TID, vid);
         this.recValue().put(uri("submit"), this.queue);
         //this.recValue().put(uri("result"), this.results);
+        this.defaultUser = null == defaultUser ? uri_noobj() : uri(defaultUser);
     }
 
     public Executor() {
-        this(null);
+        this(null, null);
     }
 
     @Override
@@ -127,15 +130,17 @@ public final class Executor extends MRec {
      */
     public Executor push(final Obj line) {
         if (null == line || line.isNoObj()) return this;
-        if (line.isCode()) {
-            for (final Code segment : ObjmtronSerializer.splitCodeAtEnd(line.asCode()))
+        if (false && line.isCall()) {
+            for (final Code segment : ObjmtronSerializer.splitCodeAtEnd(line.asCall().asCode()))
                 this.queue.push(segment);
-        } else if (line.isInst()) {
-            this.queue.push(MCode.of(List.of(line.<Inst>as())));
         } else {
-            this.queue.push(line);
+            this.queue.push(makeSubmission(this.defaultUser, line));
         }
         return this;
+    }
+
+    private Rec makeSubmission(final Uri user, final Obj submit) {
+        return rec(uri(USER), user, uri(CODE), submit, uri(TIME), mathInstSet.nowDatetime());
     }
 
     /**
@@ -164,7 +169,7 @@ public final class Executor extends MRec {
      */
     public void step() {
         if (!this.ready()) return;
-        final Obj unit = this.queue.at((int) this.queueAt);
+        final Obj unit = this.queue.at((int) this.queueAt).asRec().at(CODE);
         this.queueAt++;
         this.state = Level.INFO;
         final Obj answer;
