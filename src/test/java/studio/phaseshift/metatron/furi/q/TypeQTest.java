@@ -20,63 +20,73 @@ package studio.phaseshift.metatron.furi.q;
 
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
-import studio.phaseshift.metatron.AbstractMetatronTest;
 import studio.phaseshift.metatron.TestData;
+import studio.phaseshift.metatron.furi.QProc;
 import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.isa.Space;
-import studio.phaseshift.metatron.isa.m.space.memSpace;
+import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 import studio.phaseshift.metatron.isa.m.type.Type;
 import studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer;
-import studio.phaseshift.metatron.isa.m.mach.type.Machine;
+import studio.phaseshift.metatron.util.MTronException;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertTrue;
-import static studio.phaseshift.metatron.Tokens.PATTERN;
-import static studio.phaseshift.metatron.Tokens.QPROC;
+import static org.junit.jupiter.api.Assertions.*;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
-import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
-import static studio.phaseshift.metatron.isa.m.type.impl.MLst.lst;
-import static studio.phaseshift.metatron.isa.m.type.impl.MRec.rec;
-import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
+import static studio.phaseshift.metatron.furi.q.QCollection.INCRQ_PATTERN;
+import static studio.phaseshift.metatron.furi.q.QCollection.TYPEQ_PATTERN;
 
 /*
  * @author Marko A. Rodriguez (http://markorodriguez.com)
  */
-public class TypeQTest extends AbstractMetatronTest {
+public interface TypeQTest extends QProcTest {
 
-    private final Space space;
+    /**
+     * Base URI for incrQ test writes (e.g. {@code sqlite:incrq}).
+     */
+    fURI typeQBaseURI();
 
-    public TypeQTest() {
-        this.space = memSpace.of(rec(uri(PATTERN), uri("/t/#"), uri(QPROC), lst(QCollection.typeQ())), f("test"));
+    /**
+     * Optional hook for backend-specific setup.
+     */
+    default void setupTypeQ() {
+    }
+
+    /**
+     * The space with {@code incrQ} attached, adding it when the backend did not.
+     */
+    default Space typeQSpace() {
+        final Space space = this.getSpace();
+        if (space.qs().lstValue().stream().noneMatch(q -> ((QProc) q).pattern().equals(INCRQ_PATTERN)))
+            space.addQ(QCollection.incrQ());
+        this.setupTypeQ();
+        return space;
     }
 
     @ParameterizedTest
     @TestData(oneTime = true, value = {"nat -> int::T[?>0]"})
     @CsvSource(value = {
-            "int::T       % /t/a  % /t/a -> 123         % */t/a        % 123",
-            "str::T       % /t/b  % /t/b ->\"hello\"    % */t/b        % \"hello\"",
-            "bool::T      % /t/c  % /t/c -> 23          % */t/c        % <ERROR>",
-            "bool::T      % /t/d  % /t/d -> noobj       % */t/d        % <ERROR>",
-            // "bool{0}::T   % /t/e  % /t/e -> noobj       % */t/e        % noobj",
-            "int{2}::T    % /t/f  % /t/f -> 32          % */t/f        % <ERROR>",
-            "int{2}::T    % /t/g  % /t/g -> {12,34}     % */t/g        % {12,34}",
-            "int{3}::T    % /t/g  % /t/g -> {12,34}     % */t/g        % <ERROR>",
-            "nat::T       % /t/h  % /t/h -> -12         % */t/h        % <ERROR>",
-            "nat::T       % /t/i  % /t/i -> nat::-12    % */t/i        % <ERROR>",
-            "nat::T       % /t/j  % /t/j -> nat::15     % */t/j        % nat::15",
-            "#::T         % /t/k  % /t/k -> \"hello\"   % */t/k        % \"hello\"",
+            "int::T       % $$/a  % $$/a -> 123         % *$$/a        % 123",
+            "str::T       % $$/b  % $$/b ->\"hello\"    % *$$/b        % \"hello\"",
+            "bool::T      % $$/c  % $$/c -> 23          % *$$/c        % <ERROR>",
+            "bool::T      % $$/d  % $$/d -> noobj       % *$$/d        % <ERROR>",
+            // "bool{0}::T   % $$/e  % $$/e -> noobj       % *$$/e        % noobj",
+            "int{2}::T    % $$/f  % $$/f -> 32          % *$$/f        % <ERROR>",
+            "int{2}::T    % $$/g  % $$/g -> {12,34}     % *$$/g        % {12,34}",
+            "int{3}::T    % $$/g  % $$/g -> {12,34}     % *$$/g        % <ERROR>",
+            "nat::T       % $$/h  % $$/h -> -12         % *$$/h        % <ERROR>",
+            "nat::T       % $$/i  % $$/i -> nat::-12    % *$$/i        % <ERROR>",
+            "nat::T       % $$/j  % $$/j -> nat::15     % *$$/j        % nat::15",
+            "#::T         % $$/k  % $$/k -> \"hello\"   % *$$/k        % \"hello\"",
     }, delimiter = '%')
-    public void testTypedVID(final String specifyType, final String writeVID, final String writeTo, final String readFrom, final String result) {
-        LOG.warn("%s\n%s", this.space, Machine.current().memory().spaces());
+    default void testTypedVID(final String specifyType, final String writeVID, final String writeTo, final String readFrom, final String result) {
         final Type type = ObjmtronSerializer.parse(specifyType);
-        final fURI write = f(writeVID);
-        Machine.write(write.addQ("T"), type);
-        assertEquals(type, Machine.read(write.addQ("T")));
+        final fURI write = f(make(writeVID));
+        Machine.write(write.addQ(TYPEQ_PATTERN.toString()), type);
+        assertEquals(type, Machine.read(write.addQ(TYPEQ_PATTERN.toString())));
         assertTrue(type.isType());
-        checkCodeParseApply(LOG, writeTo, result);
+        assertEquals(Machine.parse(writeTo).apply(), Machine.parse(result));
         if (!result.trim().equals("<ERROR>"))
-            checkCodeEvaluate(LOG, readFrom, result);
+            assertEquals(Machine.parse(result), Machine.parse(readFrom).apply());
         else
-            assertEquals(noobj(), ObjmtronSerializer.parse(readFrom).apply());
+            assertThrows(MTronException.class, () -> ObjmtronSerializer.parse(readFrom).apply());
     }
 }

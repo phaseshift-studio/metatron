@@ -217,8 +217,8 @@ public final class QCollection {
                     .create();
 
     //
-    public static final fURI TYPEQ_PATTERN = f("T");
-    public static final fURI TYPEQ_TID = QPROC_TID.extend("typeq");
+    public static final fURI TYPEQ_PATTERN = f("typeq");
+    public static final fURI TYPEQ_TID = QPROC_TID.extend(TYPEQ_PATTERN);
     public static final Type TYPEQ_TYPE = TypeBuilder.build()
             .tid(QPROC_TID)
             .vid(TYPEQ_TID)
@@ -442,6 +442,8 @@ public final class QCollection {
                 })
                 .qlessWrite((vid, obj) -> {
                     final Obj type = TYPE_SPACE.read(vid.qLess());
+                    if (obj.isNoObj() && !type.c().isZeroable())
+                        throw MTronException.of(TYPEQ_TID, "%s can not be deleted as type is %s", vid, type);
                     if (type.isNoObj())
                         return type;
                     if (!obj.test(type))

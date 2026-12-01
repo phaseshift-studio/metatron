@@ -25,36 +25,30 @@ import studio.phaseshift.metatron.AbstractMetatronTest;
 import studio.phaseshift.metatron.TestData;
 import studio.phaseshift.metatron.TestReport;
 import studio.phaseshift.metatron.furi.fURI;
-import studio.phaseshift.metatron.furi.q.DecQTest;
-import studio.phaseshift.metatron.furi.q.IncrQTest;
-import studio.phaseshift.metatron.furi.q.AnalQTest;
-import studio.phaseshift.metatron.furi.q.LineQTest;
-import studio.phaseshift.metatron.furi.q.LockQTest;
-import studio.phaseshift.metatron.furi.q.QCollection;
-import studio.phaseshift.metatron.furi.q.SubQTest;
+import studio.phaseshift.metatron.furi.q.*;
 import studio.phaseshift.metatron.isa.AbstractSpaceTest;
 import studio.phaseshift.metatron.isa.Space;
+import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 import studio.phaseshift.metatron.isa.m.type.Obj;
 import studio.phaseshift.metatron.isa.m.type.impl.MStr;
-import studio.phaseshift.metatron.isa.m.mach.type.Machine;
+import studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer;
 
 import java.io.File;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicInteger;
-import studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static studio.phaseshift.metatron.Tokens.DATA;
 import static studio.phaseshift.metatron.Tokens.PATTERN;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
+import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
 import static studio.phaseshift.metatron.isa.m.type.impl.MObjs.objs;
 import static studio.phaseshift.metatron.isa.m.type.impl.MRec.rec;
 import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
-import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
 
 @TestReport
-public class memSpaceTest extends AbstractSpaceTest implements SubQTest, LineQTest, LockQTest, IncrQTest, DecQTest, AnalQTest {
+public class memSpaceTest extends AbstractSpaceTest implements SubQTest, LineQTest, LockQTest, IncrQTest, DecQTest, AnalQTest, TypeQTest {
 
     public memSpaceTest() {
         super(() -> {
@@ -65,8 +59,14 @@ public class memSpaceTest extends AbstractSpaceTest implements SubQTest, LineQTe
             final Space space = memSpace.of(rec(uri(PATTERN), uri("/t/#")), /*uri(PERSIST), uri("/tmp/memspace-test.mtron"),*/ f("/memory/space/mem"));
             space.addQ(QCollection.subQ());
             space.addQ(QCollection.lockQ());
+            space.addQ(QCollection.typeQ());
             return space;
         });
+    }
+
+    @Override
+    public fURI typeQBaseURI() {
+        return f(this.baseURI.toString() + "/typeq");
     }
 
     @Override
