@@ -255,9 +255,9 @@ public final class Shard {
         // A run that declines stays as written. PAST THE LAST CUT (W) the rest is floatable runs and the home stretches
         // between them: each run ships on a partition of its own, dealing the bag the stretch before it hands on, so an
         // effect brings the members home and the run after it goes out again; once nothing floats, the tail stays home.
-        // CAPPED WITH end() (;), NOTHING COMES HOME (Marko, 2026-12-01): past the last cut the chain up to the cap runs
-        // in the lanes, an effect included, so a write keeps its results at the places that answer them, as law_parts
-        // runs a capped join's chain
+        // CAPPED WITH end() (;), NOTHING COMES HOME (Marko, 2026-12-01): past the last cut the chain runs in the lanes,
+        // an effect included, so a write keeps its results at the places that answer them, as law_parts runs a capped
+        // join's chain. The cap ships too, so a lane answers nothing and nothing it wrote travels home to be dropped
         final InstPattern recombines = InstPattern.law(Law.blocked).combinedBy(chain.laws());
         final InstPattern floats = InstPattern.law(Law.floatable);
         final boolean capped = END_INST_TID.equals(insts.getLast().tid().basePath());
@@ -284,7 +284,7 @@ public final class Shard {
             // first k of the merge, so combiner(r·t) = combiner(r)·t -- computed from the combiner's law, never declared
             final boolean absorbs = 0 <= cut && !profiling && insts.size() > cut + 1
                     && keepsPrefix(insts.get(cut + 1)) && causalCombiner(typed.get(cut), chain.laws());
-            final int end = 0 > cut ? (capped ? Math.max(run + 1, insts.size() - 1) : runEnd(insts, typed, floats, run))
+            final int end = 0 > cut ? (capped ? insts.size() : runEnd(insts, typed, floats, run))
                     : profiling ? insts.size() : absorbs ? cut + 2 : cut + 1;
             final List<Inst> own = insts.subList(from, end);
             axes = new Axes(hopAxis(own, axes.hop()), split(own, axes.split()), place(own, axes.place()));

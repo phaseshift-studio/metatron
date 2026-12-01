@@ -1574,13 +1574,13 @@ public abstract class AbstractDistributedComputingTest extends AbstractMetatronT
 
     /**
      * M, A STEP CAPPED WITH ; WRITES IN THE LANES (Marko, 2026-12-01): a product of placed data capped with ; ships its
-     * whole chain, the write included, so each place writes its rows of the next power where they are and home keeps
-     * only the cap, answering nothing. Uncapped, the write is an effect, which stays home and brings the walks there.
+     * whole chain, the write and the cap included, so each place writes its rows of the next power where they are and
+     * answers nothing: no walk comes home. Uncapped, the write is an effect, which stays home and brings the walks there.
      * Each row: the expression % its plan % its answer.
      */
     @ParameterizedTest
     @CsvSource(delimiter = '%', value = {
-            "*/d/c * */d/c.to(/d/cx);     % branch().end()     % noobj",
+            "*/d/c * */d/c.to(/d/cx);     % branch()           % noobj",
     })
     void test_M_a_capped_step_writes_in_the_lanes(final String code, final String expectedRewriteForm, final String expectedResult) {
         named(NUMBERS, () -> checkCodeRewrite(LOG, code, expectedRewriteForm, expectedResult, true));
