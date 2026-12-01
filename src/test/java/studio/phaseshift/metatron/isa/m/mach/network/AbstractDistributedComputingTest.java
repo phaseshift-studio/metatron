@@ -1408,11 +1408,11 @@ public abstract class AbstractDistributedComputingTest extends AbstractMetatronT
     /**
      * M(1) ON A ROUTED GRAPH, ROWS STAY WHERE THEY ARE (Marko, 2026-11-30): this machine and peers 1 and 2 mount the
      * same memspace, its /d/g placed by hash(<//{1,2}>), and the graph traversal rings article's g is written here once,
-     * each row going whole to the place its key hashes to: marko's to peer 1, josh's and peter's to peer 2, so marko's
+     * each row going whole to the place its key's name hashes to: josh's to peer 1, marko's and peter's to peer 2, so marko's
      * walks through josh cross places. The plain product of the routed graph, with no branch or partition written, runs
      * at the places: its seed is the graph's parts, each owner reading its own part (marked placed, or an owner would
      * gather every part and count each walk once per owner), and its right factor is the whole graph read by address,
-     * pure_from of the aligned parts, peer 1 reading peer 2's part. The product is one rec per part, and sum() adds them
+     * pure_from of the aligned parts, peer 2 reading peer 1's part. The product is one rec per part, and sum() adds them
      * to g * g. A block times a block runs where the left one lives and reads the right one by address, and a keyed read
      * is its one part, read at the place its key hashes to. An alias, a name bound to an auto reference (dg -> |!*</d/g>),
      * plans as the read it names.
@@ -1428,8 +1428,8 @@ public abstract class AbstractDistributedComputingTest extends AbstractMetatronT
                 for (int i = 1; i <= 2; i++)
                     checkEquality(LOG, jnt(1), cluster.node(i).eval(start_(space).count_()), true);
                 checkCodeParseApply(LOG, "[marko=>{lop,vadas,josh},josh=>{lop,ripple},peter=>lop].to(</d/g>).count()", "1");
-                checkCodeParseApply(LOG, "*//1/d/g", "[marko=>{lop,vadas,josh}]");
-                checkCodeParseApply(LOG, "*//2/d/g", "[josh=>{lop,ripple},peter=>lop]");
+                checkCodeParseApply(LOG, "*//1/d/g", "[josh=>{lop,ripple}]");
+                checkCodeParseApply(LOG, "*//2/d/g", "[marko=>{lop,vadas,josh},peter=>lop]");
                 final String square = "*/d/g * */d/g.sum()";
                 checkCodeParseApply(LOG, square, "[marko=>{(josh=>lop),(josh=>ripple)}]");
                 checkCodeParseApply(LOG, square + ".explain()>>format.has('pure_from').count()", "1");
@@ -1437,10 +1437,10 @@ public abstract class AbstractDistributedComputingTest extends AbstractMetatronT
                 // the places named by address read their parts too: each walk once, where an unplaced lane read counted
                 // marko's walks at both places, {2}(josh=>lop)
                 checkCodeParseApply(LOG, "*//{1,2}/d/g * *//{1,2}/d/g.sum()", "[marko=>{(josh=>lop),(josh=>ripple)}]");
-                checkCodeParseApply(LOG, "*//1/d/g * *//2/d/g", "[marko=>{(josh=>lop),(josh=>ripple)}]");
-                // peer 2's rows end at software, so its rows of the square are the rec sum's zero (folded by the typed sum,
+                checkCodeParseApply(LOG, "*//2/d/g * *//1/d/g", "[marko=>{(josh=>lop),(josh=>ripple)}]");
+                // peer 1's row, josh's, ends at software, so its rows of the square are the rec sum's zero (folded by the typed sum,
                 // whose seed is [=>]: an mcp peer answers a bare empty rec as noobj)
-                checkCodeParseApply(LOG, "*//2/d/g * */d/g.sum?rec<=rec{*}()", "[=>]");
+                checkCodeParseApply(LOG, "*//1/d/g * */d/g.sum?rec<=rec{*}()", "[=>]");
                 checkCodeParseApply(LOG, "*/d/g/marko.count()", "3");
                 checkCodeParseApply(LOG, "*/d/g/marko.count().explain()>>format.has('</d/g/marko[?]hop=0>').count()", "1");
                 // a key branch is two keys, each read at its own place (hashed whole it named one place, and that lane

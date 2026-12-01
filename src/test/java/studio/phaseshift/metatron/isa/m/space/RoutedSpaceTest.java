@@ -44,7 +44,8 @@ import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
  * A ROUTE THAT IS A CALL PLACES ITS KEYS (Marko, 2026-11-28): {@code route=>[/r/g=>hash(<//me>)]} stores each key
  * below /r/g at the place the call answers for it, the same route mounted at every place. This machine listens, and is
  * named //me; //notme is a closed port, which no peer serves. Rendezvous hashing over {@code <//{me,notme}>} places
- * lop, kuppitz and stephen at //me, and marko, josh, peter, vadas and ripple at //notme (the hash rows pin it).
+ * lop, kuppitz, stephen, marko, josh and ripple at //me, and peter and vadas at //notme, each by its name (the hash
+ * rows pin it).
  */
 public class RoutedSpaceTest extends AbstractMetatronTest {
 
@@ -102,17 +103,17 @@ public class RoutedSpaceTest extends AbstractMetatronTest {
     @ParameterizedTest
     @CsvSource(value = {
             "</r/h/lop>.hash(<//{me,notme}>)                                   % <//me>",
-            "</r/h/marko>.hash(<//{me,notme}>)                                 % <//notme>",
+            "</r/h/peter>.hash(<//{me,notme}>)                                 % <//notme>",
             "5.to(</r/h/lop>).map(*/r/h/lop)                                   % 5",
             "5.to(</r/h/lop>).map(*</r/h/lop?hop=0>)                           % 5",
-            "5.to(</r/h/marko>)                                                % <ERROR>",
-            "*/r/h/marko                                                       % <ERROR>",
+            "5.to(</r/h/peter>)                                                % <ERROR>",
+            "*/r/h/peter                                                       % <ERROR>",
             "5.to(</r/h/lop>).map(*//me/r/h)                                   % [lop=>5]",
             "5.to(</r/h/lop>).map(*/r/h)                                       % <ERROR>",
             "[lop=>1,kuppitz=>2].to(</r/h>).map(*//me/r/h)                     % [lop=>1,kuppitz=>2]",
             "[lop=>1,kuppitz=>2].to(</r/h>).map(*/r/h/kuppitz)                 % 2",
-            "[lop=>1,marko=>2].to(</r/h>)                                      % <ERROR>",
-            "5.to(</r/h/marko?hop=0>).map(*</r/h/marko?hop=0>)                 % 5",
+            "[lop=>1,peter=>2].to(</r/h>)                                      % <ERROR>",
+            "5.to(</r/h/peter?hop=0>).map(*</r/h/peter?hop=0>)                 % 5",
     }, delimiter = '%')
     void testARouteOverAnUnservedPlaceRefusesItsKeys(final String mtron, final String answer) {
         checkCodeParseApply(LOG, mtron.trim(), answer.trim());

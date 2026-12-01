@@ -2017,7 +2017,10 @@ public final class mInsts {
                                                     : (arg.uriValue().hasBranches() ? arg.uriValue().branches() : Stream.of(arg.uriValue())).map(place -> Map.entry(place, 1L)).toList();
                                             if (places.stream().anyMatch(place -> place.getValue() < 1L))
                                                 throw MTronException.of("hash weighs each place by a count of at least one: %s", arg);
-                                            final String key = lhs.isUri() ? lhs.uriValue().toString() : lhs.c(cInt::one).toString();
+                                            // A URI IS PLACED BY ITS NAME (Marko, 2026-11-30), its last segment, so a key lands at one
+                                            // place in every data set a route places by it (/data/g/marko and /data/g2/marko together),
+                                            // and any other obj by its text
+                                            final String key = lhs.isUri() ? lhs.uriValue().name() : lhs.c(cInt::one).toString();
                                             return uri(places.stream()
                                                     .max(Comparator.comparingDouble((final Map.Entry<fURI, Long> place) -> place.getValue() / -Math.log(((Hashing.murmur3_128().newHasher()
                                                             .putString(key, StandardCharsets.UTF_8)
