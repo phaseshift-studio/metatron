@@ -9,7 +9,8 @@ author: |
 **DRAFT**: This article is a scaffold. As of November 28, 2026, its sections are outlined and its examples run; the
 prose between them is to be written. The distributed sections start from a graph partitioned by rows and will grow
 toward full shuffles. The matrix notation follows the path algebra of [[8]](#references) and the distribution notation
-follows [[1]](./stream-ring-theory.md) and [[2]](./ring-theoretic-distributed-computing.md), so a reader can move between
+follows [[1]](./stream-ring-theory.md) and [[2]](./ring-theoretic-distributed-computing.md), so a reader can move
+between
 them.
 
 # Introduction
@@ -18,7 +19,8 @@ them.
 many, and the correspondence between a graph and its adjacency matrix that the rest of the article makes exact.]
 
 A graph $G = (V, E)$, $E \subseteq (V \times V)$, with $n = |V|$, is its adjacency matrix
-$\mathbf{A} \in \{0,1\}^{n \times n}$, where $\mathbf{A}_{i,j} = 1$ when $(i,j) \in E$ [[8]](#references). By the rules of
+$\mathbf{A} \in \{0,1\}^{n \times n}$, where $\mathbf{A}_{i,j} = 1$ when $(i,j) \in E$ [[8]](#references). By the rules
+of
 matrix multiplication,
 
 $$
@@ -35,8 +37,9 @@ only how many there are. metatron has both, as types.
 Figure 1 draws one traversal both ways. On the left, a traverser walks the modern graph,
 `g:V/1.out(knows).out(created)`: from marko along a `knows` edge to josh, and on along josh's `created` edges to ripple
 and lop. The rec algebra keeps those walks, josh included. On the right, the label slices multiply, `*knows * *created`,
-and the product sums over the join vertex, $\mathbf{Z}_{i,j} = \sum_{l} \mathcal{A}^{\texttt{knows}}_{i,l}\,
-\mathcal{A}^{\texttt{created}}_{l,j}$, so it keeps how many walks join each pair and forgets which. $\varphi$, defined
+and the product sums over the join vertex,
+$\mathbf{Z}_{i,j} = \sum_{l} \mathcal{A}^{\texttt{knows}}_{i,l}\, \mathcal{A}^{\texttt{created}}_{l,j}$, so it keeps how
+many walks join each pair and forgets which. $\varphi$, defined
 below, maps the one onto the other.
 
 ## Rings and distributivity
@@ -76,11 +79,13 @@ rings (the uri and rec rings declare `neg`), and why traversal only needs the se
 
 # Fundamental Types and their Algebras
 
-Every type declares its algebra in its declarations, read at `?decq`: which instruction is its sum, which is its product,
+Every type declares its algebra in its declarations, read at `?decq`: which instruction is its sum, which is its
+product,
 and what its zero and one are.
 
 **Zero is not noobj.** In Stream Ring Theory [[1]](./stream-ring-theory.md) the zero is a function, $0(x) = \emptyset$,
-and in mtron it is `noobj`: it outputs nothing, so a chain that meets it stops before its next instruction runs. A type's
+and in mtron it is `noobj`: it outputs nothing, so a chain that meets it stops before its next instruction runs. A
+type's
 ring cannot name its zero as noobj itself, or $0 + a$ would never be computed. Each type names its zero by a value that
 stands for nothing: uri's sentinel `<noobj>`, lst's `[noobj]` (the lst of a hole), and rec's empty `[=>]`. rel's
 `noobj=>noobj` is still read as noobj, which is what its ring's declaration waits on.
@@ -90,11 +95,11 @@ Under $\cdot$ a type may have a *converse*, the span $-1$: a path reversed, a wa
 converse is the transpose $\mathbf{A}^{\top}$ of [[8]](#references), an involution that reverses products,
 $(r\,s)^{\smile} = s^{\smile}\,r^{\smile}$ [[3]](./span-and-point-coefficient-algebra.md).
 
-| type     | zero           | one            | the inverse under $+$         | the converse                              |
-|----------|----------------|----------------|-------------------------------|-------------------------------------------|
-| `uri::T` | `<noobj>`      | `<>`           | `/a/b.neg()`, `</a/b{-1}>`    | `</a/b>{-1}`, `b/a/`                      |
-| `rec::T` | `[=>]`         | `[id()=>id()]` | `[a=>b].neg()`, `[a=>{-1}b]`  | `[a=>{b,c}].converse()`, `[b=>a,c=>a]`    |
-| `rel::T` | `noobj=>noobj` | `id()=>id()`   | `(a=>b).neg()`, `{-1}(a=>b)`  | `(a=>b).converse()`, `b=>a`               |
+| type     | zero           | one            | the inverse under $+$        | the converse                           |
+|----------|----------------|----------------|------------------------------|----------------------------------------|
+| `uri::T` | `<noobj>`      | `<>`           | `/a/b.neg()`, `</a/b{-1}>`   | `</a/b>{-1}`, `b/a/`                   |
+| `rec::T` | `[=>]`         | `[id()=>id()]` | `[a=>b].neg()`, `[a=>{-1}b]` | `[a=>{b,c}].converse()`, `[b=>a,c=>a]` |
+| `rel::T` | `noobj=>noobj` | `id()=>id()`   | `(a=>b).neg()`, `{-1}(a=>b)` | `(a=>b).converse()`, `b=>a`            |
 
 ## uri::T: paths
 
@@ -136,7 +141,8 @@ reversed:
 [a=>b] * [b=>c]
 ```
 
-The sum merges entries. The product is the **walk join**: an entry whose value is $b$ extends by the entry keyed $b$, and
+The sum merges entries. The product is the **walk join**: an entry whose value is $b$ extends by the entry keyed $b$,
+and
 the join vertex stays in the walk, $[a \Rightarrow b] \cdot [b \Rightarrow c] = [a \Rightarrow b \Rightarrow c]$. The
 zero is the empty rec `[=>]` and the one is `[id()=>id()]`, the walk that goes nowhere, which the span `{0}` also
 answers. The inverse under $+$ puts the $-1$ point on every value, and the converse reverses every walk: the span `{-1}`
@@ -192,15 +198,16 @@ $$
 \varphi(R \cdot S) = \varphi(R)\,\varphi(S)
 $$
 
-where $\mathbf{E}_{i,j}$, the entry filter of [[8]](#references), is the matrix unit: $\mathbf{E}_{i,l}\,\mathbf{E}_{l,j}
+where $\mathbf{E}_{i,j}$, the entry filter of [[8]](#references), is the matrix
+unit: $\mathbf{E}_{i,l}\,\mathbf{E}_{l,j}
 = \mathbf{E}_{i,j}$ and $\mathbf{E}_{i,l}\,\mathbf{E}_{l',j} = \mathbf{0}$ for $l \neq l'$. A walk extends exactly when
 its last vertex is the next entry's key.
 
-| type                  | sum                | product       | zero             | one            | the join vertex    |
-|-----------------------|--------------------|---------------|------------------|----------------|--------------------|
-| `uri::T`              | branch, `/a/{b,d}` | concatenation | `<noobj>`        | `<>`           | is the path        |
-| `rec::T`              | entry merge        | walk join     | `[=>]`           | `[id()=>id()]` | kept               |
-| `rel::T`, in a stream | bag                | composition   | `noobj=>noobj`   | `id()=>id()`   | forgotten, counted |
+| type                  | sum                | product       | zero           | one            | the join vertex    |
+|-----------------------|--------------------|---------------|----------------|----------------|--------------------|
+| `uri::T`              | branch, `/a/{b,d}` | concatenation | `<noobj>`      | `<>`           | is the path        |
+| `rec::T`              | entry merge        | walk join     | `[=>]`         | `[id()=>id()]` | kept               |
+| `rel::T`, in a stream | bag                | composition   | `noobj=>noobj` | `id()=>id()`   | forgotten, counted |
 
 [To be written: $\varphi$ as the homomorphism from rec::T's walks to the rel bags, and a figure of one graph seen three
 ways (paths, walks, matrix).]
@@ -296,15 +303,15 @@ co-creation in the modern graph: who made what someone made, without themselves.
 *created.mult(*created.converse())
 ```
 
-| path algebra [[8]](#references)                    | what it does                 | mtron                                            |
-|----------------------------------------------------|------------------------------|--------------------------------------------------|
-| $\mathcal{A}^{k}$                                  | one label's slice            | `*knows`, `*created`                             |
-| $\mathbf{A} \cdot \mathbf{B}$                      | traverse: count the paths    | `*a * *b`, a bag; a rec keeps the walks          |
-| $\mathbf{A}^{\top}$                                | traverse backward            | `*a.converse()`                                  |
-| $\mathbf{A} + \mathbf{B}$                          | merge                        | `*a + *b`                                        |
-| $\lambda \mathbf{A}$                               | weight                       | a coefficient, `{2}(a=>b)`                       |
-| $\mathbf{A} \circ \mathbf{F}$, $n$, $c$, $v^{\pm}$ | filter, not, clip, vertex    | [To be written]                                  |
-| $\pi^{(t)} = \pi^{(t-1)}\,\mathbf{A}$              | diffuse an energy vector     | a traversal vector, `{{2}(s=>a),{3}(s=>b)} * *k` |
+| path algebra [[8]](#references)                    | what it does              | mtron                                            |
+|----------------------------------------------------|---------------------------|--------------------------------------------------|
+| $\mathcal{A}^{k}$                                  | one label's slice         | `*knows`, `*created`                             |
+| $\mathbf{A} \cdot \mathbf{B}$                      | traverse: count the paths | `*a * *b`, a bag; a rec keeps the walks          |
+| $\mathbf{A}^{\top}$                                | traverse backward         | `*a.converse()`                                  |
+| $\mathbf{A} + \mathbf{B}$                          | merge                     | `*a + *b`                                        |
+| $\lambda \mathbf{A}$                               | weight                    | a coefficient, `{2}(a=>b)`                       |
+| $\mathbf{A} \circ \mathbf{F}$, $n$, $c$, $v^{\pm}$ | filter, not, clip, vertex | [To be written]                                  |
+| $\pi^{(t)} = \pi^{(t-1)}\,\mathbf{A}$              | diffuse an energy vector  | a traversal vector, `{{2}(s=>a),{3}(s=>b)} * *k` |
 
 [To be written: where metatron goes past [[8]](#references). $\sigma$ is a matrix of counts and forgets the walk, which
 the rec keeps, so a path matrix $\mathbf{Z}$ is $\varphi$ of a rec program. The tensor's third index can be a path
@@ -320,15 +327,15 @@ instead of their ends: the edges out of $v$ are $v$'s row, the diagonal at $v$ t
 $\mathbf{E}_{v,v}\,\mathcal{A}^{\ell}$, and the edges into $v$ are its column, $\mathcal{A}^{\ell}\,\mathbf{E}_{v,v}$.
 `path` is the walk itself, which the rec algebra keeps and $\varphi$ forgets.
 
-| motif      | network, over the graph at `g:`         | matrix                                                                   | algebra, over recs and rels                              |
-|------------|-----------------------------------------|--------------------------------------------------------------------------|----------------------------------------------------------|
-| `out(ℓ)`   | `*g:V/1.out(knows)`                     | $\pi\,\mathcal{A}^{\ell}$                                                | `(s=>marko) * *knowsR`                                   |
-| `in(ℓ)`    | `*g:V/4.in(knows)`                      | $\pi\,{\mathcal{A}^{\ell}}^{\top}$                                        | `(s=>josh).mult(*knowsR.converse())`                     |
-| `both(ℓ)`  | `*g:V/4.both(knows)`                    | $\pi\,(\mathcal{A}^{\ell} + {\mathcal{A}^{\ell}}^{\top})$                  | `[s=>josh].mult(*knows.plus(*knows.converse()))`         |
-| `outE(ℓ)`  | `*g:V/1.outE(knows)`                    | $\mathbf{E}_{v,v}\,\mathcal{A}^{\ell}$                                     | `(marko=>marko) * *knowsR`                               |
-| `inE(ℓ)`   | `*g:V/4.inE(knows)`                     | $\mathcal{A}^{\ell}\,\mathbf{E}_{v,v}$                                     | `*knowsR * (josh=>josh)`                                 |
-| `bothE(ℓ)` | `*g:V/4.bothE(knows)`                   | $\mathbf{E}_{v,v}\,\mathcal{A}^{\ell} + \mathcal{A}^{\ell}\,\mathbf{E}_{v,v}$ | `start((josh=>josh) * *knowsR, *knowsR * (josh=>josh))`  |
-| `path()`   | `*g:V/1.out(knows).out(created).path()` | the walk, which $\varphi$ forgets                                        | `[s=>marko] * *knows * *created`                         |
+| motif      | pointer chasing the graph at `g:`       | matrix                                                                        | matrix operations over recs and rels                    |
+|------------|-----------------------------------------|-------------------------------------------------------------------------------|---------------------------------------------------------|
+| `out(ℓ)`   | `*g:V/1.out(knows)`                     | $\pi\,\mathcal{A}^{\ell}$                                                     | `(s=>marko) * *knowsR`                                  |
+| `in(ℓ)`    | `*g:V/4.in(knows)`                      | $\pi\,{\mathcal{A}^{\ell}}^{\top}$                                            | `(s=>josh).mult(*knowsR.converse())`                    |
+| `both(ℓ)`  | `*g:V/4.both(knows)`                    | $\pi\,(\mathcal{A}^{\ell} + {\mathcal{A}^{\ell}}^{\top})$                     | `[s=>josh].mult(*knows.plus(*knows.converse()))`        |
+| `outE(ℓ)`  | `*g:V/1.outE(knows)`                    | $\mathbf{E}_{v,v}\,\mathcal{A}^{\ell}$                                        | `(marko=>marko) * *knowsR`                              |
+| `inE(ℓ)`   | `*g:V/4.inE(knows)`                     | $\mathcal{A}^{\ell}\,\mathbf{E}_{v,v}$                                        | `*knowsR * (josh=>josh)`                                |
+| `bothE(ℓ)` | `*g:V/4.bothE(knows)`                   | $\mathbf{E}_{v,v}\,\mathcal{A}^{\ell} + \mathcal{A}^{\ell}\,\mathbf{E}_{v,v}$ | `start((josh=>josh) * *knowsR, *knowsR * (josh=>josh))` |
+| `path()`   | `*g:V/1.out(knows).out(created).path()` | the walk, which $\varphi$ forgets                                             | `[s=>marko] * *knows * *created`                        |
 
 The graph at `g:` is TinkerPop's modern graph, where vertex 1 is marko and vertex 4 is josh. Each motif in both forms:
 
@@ -425,11 +432,11 @@ $$
 The first is right distributivity, the second left, and the third is both with $\Delta_{p}\Delta_{p} = \Delta_{p}$. Each
 is a placement: what a place needs, what it computes, and where its result lands.
 
-| split                                              | place $p$ needs                          | place $p$ computes                     | its result lands       | what moves                  |
-|----------------------------------------------------|------------------------------------------|----------------------------------------|------------------------|-----------------------------|
-| $(\Delta_{p}\mathbf{A})\,\mathbf{A}$               | its rows, and all of $\mathbf{A}$         | its rows of $\mathbf{A}^{(2)}$          | where its rows are     | $\mathbf{A}$, once          |
-| $\mathbf{A}\,(\Delta_{p}\mathbf{A})$               | all of $\mathbf{A}$, and its rows         | the walks through its vertices         | by the middle vertex   | $\mathbf{A}$, and each result |
-| $(\mathbf{A}\Delta_{p})\,(\Delta_{p}\mathbf{A})$   | the edges into its vertices, and its rows | the walks through its vertices         | by the middle vertex   | every edge, every step      |
+| split                                            | place $p$ needs                           | place $p$ computes             | its result lands     | what moves                    |
+|--------------------------------------------------|-------------------------------------------|--------------------------------|----------------------|-------------------------------|
+| $(\Delta_{p}\mathbf{A})\,\mathbf{A}$             | its rows, and all of $\mathbf{A}$         | its rows of $\mathbf{A}^{(2)}$ | where its rows are   | $\mathbf{A}$, once            |
+| $\mathbf{A}\,(\Delta_{p}\mathbf{A})$             | all of $\mathbf{A}$, and its rows         | the walks through its vertices | by the middle vertex | $\mathbf{A}$, and each result |
+| $(\mathbf{A}\Delta_{p})\,(\Delta_{p}\mathbf{A})$ | the edges into its vertices, and its rows | the walks through its vertices | by the middle vertex | every edge, every step        |
 
 The sections below run each one on two places.
 
@@ -588,7 +595,8 @@ Capped with `;` (`end()`), the product answers nothing, so nothing comes home: e
 
 The walks now land at place 0, which owns josh, the vertex they pass through; no walk passes through marko, so place 1
 has none. The whole graph is needed on the left. A place that composes only the other place's rows with its own
-computes the cross terms, $(\Delta_{1}\mathbf{A})(\Delta_{0}\mathbf{A})$ and $(\Delta_{0}\mathbf{A})(\Delta_{1}\mathbf{A})$,
+computes the cross terms, $(\Delta_{1}\mathbf{A})(\Delta_{0}\mathbf{A})$
+and $(\Delta_{0}\mathbf{A})(\Delta_{1}\mathbf{A})$,
 and misses the walks that stay on one place, $(\Delta_{0}\mathbf{A})(\Delta_{0}\mathbf{A})$ and
 $(\Delta_{1}\mathbf{A})(\Delta_{1}\mathbf{A})$, which are zero in the modern graph and not in general.
 
@@ -628,16 +636,16 @@ whole.]
 
 Each operation of [[8]](#references) either stays where the rows are or says what must move:
 
-| operation [[8]](#references)                         | under $\mathbf{A} = \sum_{p} \Delta_{p}\mathbf{A}$ | why                                                                                                   |
-|------------------------------------------------------|----------------------------------------------------|-------------------------------------------------------------------------------------------------------|
-| merge, $\mathbf{A} + \mathbf{B}$                     | stays                                              | $\Delta_{p}(\mathbf{A} + \mathbf{B}) = \Delta_{p}\mathbf{A} + \Delta_{p}\mathbf{B}$                   |
-| weight, $\lambda \mathbf{A}$                         | stays                                              | $\Delta_{p}(\lambda \mathbf{A}) = \lambda\, \Delta_{p}\mathbf{A}$                                      |
-| filter, not, clip                                    | stays                                              | entrywise: $\Delta_{p}(\mathbf{A} \circ \mathbf{F}) = (\Delta_{p}\mathbf{A}) \circ \mathbf{F}$         |
-| vertex, $v^{+}$                                      | stays                                              | a row's vertex is its own                                                                             |
-| vertex, $v^{-}$                                      | gathers                                            | a column's vertices are at every place                                                               |
-| traverse, $\mathbf{A}\,\mathbf{B}$                   | needs $\mathbf{B}$                                 | $\Delta_{p}(\mathbf{A}\mathbf{B}) = (\Delta_{p}\mathbf{A})\,\mathbf{B}$: a copy of $\mathbf{B}$, or a shuffle |
-| transpose, $\mathbf{A}^{\top}$                       | moves every edge                                   | $(\Delta_{p}\mathbf{A})^{\top} = \mathbf{A}^{\top}\Delta_{p}$: rows become columns                     |
-| energy, $\pi\,\mathbf{A}$                            | sums by column                                     | $\pi\mathbf{A} = \sum_{p} (\pi\Delta_{p})(\Delta_{p}\mathbf{A})$: each place's partial, then a sum, PageRank's messages [[7]](#references) |
+| operation [[8]](#references)       | under $\mathbf{A} = \sum_{p} \Delta_{p}\mathbf{A}$ | why                                                                                                                                        |
+|------------------------------------|----------------------------------------------------|--------------------------------------------------------------------------------------------------------------------------------------------|
+| merge, $\mathbf{A} + \mathbf{B}$   | stays                                              | $\Delta_{p}(\mathbf{A} + \mathbf{B}) = \Delta_{p}\mathbf{A} + \Delta_{p}\mathbf{B}$                                                        |
+| weight, $\lambda \mathbf{A}$       | stays                                              | $\Delta_{p}(\lambda \mathbf{A}) = \lambda\, \Delta_{p}\mathbf{A}$                                                                          |
+| filter, not, clip                  | stays                                              | entrywise: $\Delta_{p}(\mathbf{A} \circ \mathbf{F}) = (\Delta_{p}\mathbf{A}) \circ \mathbf{F}$                                             |
+| vertex, $v^{+}$                    | stays                                              | a row's vertex is its own                                                                                                                  |
+| vertex, $v^{-}$                    | gathers                                            | a column's vertices are at every place                                                                                                     |
+| traverse, $\mathbf{A}\,\mathbf{B}$ | needs $\mathbf{B}$                                 | $\Delta_{p}(\mathbf{A}\mathbf{B}) = (\Delta_{p}\mathbf{A})\,\mathbf{B}$: a copy of $\mathbf{B}$, or a shuffle                              |
+| transpose, $\mathbf{A}^{\top}$     | moves every edge                                   | $(\Delta_{p}\mathbf{A})^{\top} = \mathbf{A}^{\top}\Delta_{p}$: rows become columns                                                         |
+| energy, $\pi\,\mathbf{A}$          | sums by column                                     | $\pi\mathbf{A} = \sum_{p} (\pi\Delta_{p})(\Delta_{p}\mathbf{A})$: each place's partial, then a sum, PageRank's messages [[7]](#references) |
 
 ## Counting walks across places
 
@@ -649,7 +657,8 @@ spelling on the wire is open in metatron today.]
 
 **NOTES**:
 
-- A graph is a sum of its edges and a traversal is a product. uri::T layers paths into one, rec::T keeps walks, and a bag
+- A graph is a sum of its edges and a traversal is a product. uri::T layers paths into one, rec::T keeps walks, and a
+  bag
   of rel::T counts them; $\varphi$ maps the walks onto the counts, the path matrices of [[8]](#references).
 - The unity splits into one diagonal per place, $\mathbf{I} = \sum_{p} \Delta_{p}$, and putting it between the factors
   of a product places the product. $(\Delta_{p}\mathbf{A})\,\mathbf{A}$ keeps every power's rows where the rows of
