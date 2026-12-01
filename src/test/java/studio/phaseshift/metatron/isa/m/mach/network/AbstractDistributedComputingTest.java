@@ -224,11 +224,12 @@ public abstract class AbstractDistributedComputingTest extends AbstractMetatronT
         for (int i = 1; i <= 2; i++)
             clients.add(protocol.dial(i));
         STATIC_LOG.warn("clients: %s", clients);
-        // EACH PLACE NAMES ITSELF as this machine names it (//1, //2), so a placed read of a whole keeps the share its
-        // route places there (Space.Helper.share), though every peer holds all of the graph. A peer names no other
-        // place, so an access that lost its placed mark is still refused for another place's share
+        // EACH PLACE NAMES EVERY PLACE as this machine names it (//1, //2): itself, so a placed read of a whole keeps
+        // the share its route places there (Space.Helper.share), though every peer holds all of the graph, and the
+        // other, so a write a place routes reaches the place its route names (the shuffle between places)
+        final String places = "[" + NUMBERS.get(0) + " => <" + protocol.endpoint(1) + ">, " + NUMBERS.get(1) + " => <" + protocol.endpoint(2) + ">]";
         for (int i = 1; i <= 2; i++)
-            cluster.node(i).script("/network/prefix -> [" + NUMBERS.get(i - 1) + " => <" + protocol.endpoint(i) + ">]");
+            cluster.node(i).script("/network/prefix -> " + places);
         // THE MATRIX ROWS' DATA (M): this machine mounts the spaces the peers boot with, each placed by PLACED_BY, and
         // routes them as the peers do (it holds none of the data itself). The graph traversal rings article's g is written
         // here once, each row going whole to the place its key's name hashes to: josh's to peer 1, marko's and peter's
@@ -259,7 +260,13 @@ public abstract class AbstractDistributedComputingTest extends AbstractMetatronT
                         "cl -> [marko=>{lop,vadas,josh},josh=>{lop,ripple},peter=>lop,ripple=>marko]",
                         "*/d/c * */d/c.to(/d/c2);",
                         "*/d/c2 * */d/c.to(/d/c3);",
-                        "*/d/c3 * */d/c.to(/d/c4);")
+                        "*/d/c3 * */d/c.to(/d/c4);",
+                        // THE SHUFFLE BETWEEN PLACES, IN THE CONVERSE: c's walks reversed, keyed by their ends, written
+                        // where their ends' rows are; then each place joins the converse of its rows with the reversed
+                        // walks it holds and writes the longer walks where their new ends' rows are, place to place
+                        "*/d/c.sum().converse().to(</d/w1>)",
+                        "branch(<//1> => start(*</d/c?hop=0>.converse()).mult(*</d/w1?hop=0>).to(/d/w2), <//2> => start(*</d/c?hop=0>.converse()).mult(*</d/w1?hop=0>).to(/d/w2))",
+                        "branch(<//1> => start(*</d/c?hop=0>.converse()).mult(*</d/w2?hop=0>).to(/d/w3), <//2> => start(*</d/c?hop=0>.converse()).mult(*</d/w2?hop=0>).to(/d/w3))")
                 .forEach(source -> Machine.evaluate(Machine.parse(source).asCode())));
     }
 
@@ -1526,6 +1533,39 @@ public abstract class AbstractDistributedComputingTest extends AbstractMetatronT
             "*//1/d/c3.sum()                       % *//1/d/c * *cl * *cl.sum()",
     })
     void test_M_powers_stay_where_their_rows_are(final String code, final String expected) {
+        named(NUMBERS, () -> checkCodeParseApply(LOG, code, expected));
+    }
+
+    /**
+     * M, THE SHUFFLE BETWEEN PLACES IS ROWS STAY IN THE CONVERSE (Marko, 2026-12-01): (WA){-1} = A{-1} W{-1} =
+     * Σ_p (Δ_p A){-1} (Δ_p W{-1}). Reversed, a walk is keyed by its end, so a write placed by row sends it to its end's
+     * owner, and each place joins the converse of its own rows with the reversed walks it holds (startPeers): josh's row
+     * is at //1, so marko's walk through josh to ripple is made at //1 and written at ripple's place, //2. Reversed back,
+     * the walks the places hold are c's powers as this machine computes them from cl. Each row: the expression % its
+     * answer.
+     */
+    @ParameterizedTest
+    @CsvSource(delimiter = '%', value = {
+            "*//1/d/w1/josh                        % marko",
+            "*//2/d/w2/ripple                      % josh=>marko",
+    })
+    void test_M_the_shuffle_between_places_is_rows_stay_in_the_converse(final String code, final String expected) {
+        named(NUMBERS, () -> checkCodeParseApply(LOG, code, expected));
+    }
+
+    /**
+     * M, THE SHUFFLE SUMS WHAT ARRIVES: reversed back, the walks the places hold are c's powers, every walk once. lop is
+     * the one end both places reach (josh => lop at //1, marko => lop and peter => lop at //2), so both write its reversed
+     * walks, and the place that holds lop's row must add them: (WA){-1} is a sum, and a write routed to an address that
+     * holds a part already adds to it.
+     */
+    @Disabled("a routed write replaces what its address holds, so the second place's walks to lop overwrite the first's (ripple => marko => lop is lost from c's square); the shuffle's receiver must add what arrives")
+    @ParameterizedTest
+    @CsvSource(delimiter = '%', value = {
+            "*/d/w2.sum().converse()               % *cl * *cl.sum()",
+            "*/d/w3.sum().converse()               % *cl * *cl * *cl.sum()",
+    })
+    void test_M_the_shuffle_sums_what_arrives(final String code, final String expected) {
         named(NUMBERS, () -> checkCodeParseApply(LOG, code, expected));
     }
 
