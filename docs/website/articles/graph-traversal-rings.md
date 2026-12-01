@@ -6,9 +6,9 @@ author: |
   Dr. Stynx
 ---
 
-**DRAFT**: This article is a scaffold. As of November 28, 2026, its sections are outlined and its examples run; the
-prose between them is to be written. The distributed sections start from a graph partitioned by rows and will grow
-toward full shuffles. The matrix notation follows the path algebra of [[8]](#references) and the distribution notation
+**DRAFT**: This article is a scaffold. As of December 1, 2026, its sections are outlined and its examples run, and the
+distributed sections, from a graph partitioned by rows to a shuffle between places, are written; the prose of the
+others is to be written. The matrix notation follows the path algebra of [[8]](#references) and the distribution notation
 follows [[1]](./stream-ring-theory.md) and [[2]](./ring-theoretic-distributed-computing.md), so a reader can move
 between
 them.
@@ -108,22 +108,22 @@ mtron> *uri?decq
 ==>decs::[obj=>uri::T,
           theory=>[
            ring=>ring_theory::[
-            add=>!*/m/inst/plus?rng=/m/uri&dom=/m/uri,
-            mul=>!*/m/inst/mult?rng=/m/uri&dom=/m/uri,
+            add=>!*</m/inst/plus?rng=/m/uri&dom=/m/uri>,
+            mul=>!*</m/inst/mult?rng=/m/uri&dom=/m/uri>,
             zero=><noobj>,
             one=><>],
            add_group=>group_theory::[
-            op=>!*/m/inst/plus?rng=/m/uri&dom=/m/uri,
+            op=>!*</m/inst/plus?rng=/m/uri&dom=/m/uri>,
             id=><noobj>,
-            inv=>!*/m/inst/neg?rng=/m/uri&dom=/m/uri],
+            inv=>!*</m/inst/neg?rng=/m/uri&dom=/m/uri>],
            add_monoid=>monoid_theory::[
-            op=>!*/m/inst/plus?rng=/m/uri&dom=/m/uri,
+            op=>!*</m/inst/plus?rng=/m/uri&dom=/m/uri>,
             id=><noobj>],
            add_commutative_monoid=>commutative_monoid_theory::[
-            op=>!*/m/inst/plus?rng=/m/uri&dom=/m/uri,
+            op=>!*</m/inst/plus?rng=/m/uri&dom=/m/uri>,
             id=><noobj>],
            mul_monoid=>monoid_theory::[
-            op=>!*/m/inst/mult?rng=/m/uri&dom=/m/uri,
+            op=>!*</m/inst/mult?rng=/m/uri&dom=/m/uri>,
             id=><>]]]
 ```
 The product of two paths is their concatenation. The sum of two paths that share a prefix and a suffix factors into one
@@ -164,22 +164,22 @@ mtron> *rec?decq
 ==>decs::[obj=>rec::T,
           theory=>[
            ring=>ring_theory::[
-            add=>!*/m/inst/plus?rng=/m/rec&dom=/m/rec,
-            mul=>!*/m/inst/mult?rng=/m/rec&dom=/m/rec,
+            add=>!*</m/inst/plus?rng=/m/rec&dom=/m/rec>,
+            mul=>!*</m/inst/mult?rng=/m/rec&dom=/m/rec>,
             zero=>[=>],
             one=>[id()=>id()]],
            add_group=>group_theory::[
-            op=>!*/m/inst/plus?rng=/m/rec&dom=/m/rec,
+            op=>!*</m/inst/plus?rng=/m/rec&dom=/m/rec>,
             id=>[=>],
-            inv=>!*/m/inst/neg?rng=/m/rec&dom=/m/rec],
+            inv=>!*</m/inst/neg?rng=/m/rec&dom=/m/rec>],
            add_monoid=>monoid_theory::[
-            op=>!*/m/inst/plus?rng=/m/rec&dom=/m/rec,
+            op=>!*</m/inst/plus?rng=/m/rec&dom=/m/rec>,
             id=>[=>]],
            add_commutative_monoid=>commutative_monoid_theory::[
-            op=>!*/m/inst/plus?rng=/m/rec&dom=/m/rec,
+            op=>!*</m/inst/plus?rng=/m/rec&dom=/m/rec>,
             id=>[=>]],
            mul_monoid=>monoid_theory::[
-            op=>!*/m/inst/mult?rng=/m/rec&dom=/m/rec,
+            op=>!*</m/inst/mult?rng=/m/rec&dom=/m/rec>,
             id=>[id()=>id()]]]]
 mtron> [a=>b] + [b=>c]
 ==>[a=>b,b=>c]
@@ -209,7 +209,7 @@ mtron> [a=>{b,c}].converse()
 mtron> *rel?decq
 ==>decs::[obj=>rel::T,
           theory=>[mul_monoid=>monoid_theory::[
-           op=>!*/m/inst/mult?rng=/m/rel&dom=/m/rel,
+           op=>!*</m/inst/mult?rng=/m/rel&dom=/m/rel>,
            id=>id?A<=A()=>id?A<=A()]]]
 mtron> (a=>b) + (b=>c)
 ==>a=>b
@@ -643,10 +643,10 @@ mtron> */data/g.sum()
     marko=>{lop,josh,vadas}]
 mtron> */data/g.sum().explain()>>format
 ==>"""
-    op      dom        rng        args                                                     f    desc      c_dom  c_rng  c_out 
-    branch  A{?}::T    rec{*}::T  [cut(ws://localhost:1111?hop=0,*</data/g?hop=0>.sum()),  <j>  standard  {?}    {*}    {*}   
-                                   cut(ws://localhost:1112?hop=0,*</data/g?hop=0>.sum())]                                     
-    sum     rec{*}::T  rec::T                                                              <j>  reducer   {*}    {1}    {1}   
+    op      dom        rng        args                                                       f    desc      c_dom  c_rng  c_out 
+    branch  A{?}::T    rec{*}::T  [cut(<ws://localhost:1111?hop=0>,*</data/g?hop=0>.sum()),  <j>  standard  {?}    {*}    {*}   
+                                   cut(<ws://localhost:1112?hop=0>,*</data/g?hop=0>.sum())]                                     
+    sum     rec{*}::T  rec::T                                                                <j>  reducer   {*}    {1}    {1}   
    
         ┌─►//0─{*}─{*}─{*}─┐
    {*}──┤                  ├─►//local─{*}─{1}
@@ -669,7 +669,7 @@ mtron> *//0/data/g * *//1/data/g
 mtron> *//1/data/g.mult(*//0/data/g).explain()>>format
 ==>"""
     op      dom      rng      args                                                                 f    desc      c_dom  c_rng  c_out 
-    branch  A{?}::T  #{*}::T  [cut(ws://localhost:1112?hop=0,                                      <j>  standard  {?}    {*}    {*}   
+    branch  A{?}::T  #{*}::T  [cut(<ws://localhost:1112?hop=0>,                                    <j>  standard  {?}    {*}    {*}   
                                    *</data/g?hop=0>.mult(pure_from(ws://localhost:1111/data/g)))]                                     
    
    {*}────►//1─{*}─{*}─{*}───►//local─{*}
@@ -719,9 +719,9 @@ mtron> *g * *g.sum()
 mtron> *g * *g.sum().explain()>>format
 ==>"""
     op      dom        rng        args                                                                                                                  f    desc      c_dom  c_rng  c_out 
-    branch  A{?}::T    rec{*}::T  [cut(ws://localhost:1111?hop=0,                                                                                       <j>  standard  {?}    {*}    {*}   
+    branch  A{?}::T    rec{*}::T  [cut(<ws://localhost:1111?hop=0>,                                                                                     <j>  standard  {?}    {*}    {*}   
                                        *</data/g?hop=0>.mult(pure_from(<{ws://localhost:1111/data/g?hop=0,ws://localhost:1112/data/g?hop=0}>)).sum()),                                     
-                                   cut(ws://localhost:1112?hop=0,                                                                                                                          
+                                   cut(<ws://localhost:1112?hop=0>,                                                                                                                        
                                        *</data/g?hop=0>.mult(pure_from(<{ws://localhost:1111/data/g?hop=0,ws://localhost:1112/data/g?hop=0}>)).sum())]                                     
     sum     rec{*}::T  rec::T                                                                                                                           <j>  reducer   {*}    {1}    {1}   
    
@@ -867,12 +867,12 @@ mtron> *g.sum() * *g.sum()
 ==>[marko=>{josh=>lop,josh=>ripple}]
 mtron> *g.sum() * *g.sum().explain()>>format
 ==>"""
-    op      dom        rng        args                                     f    desc      c_dom  c_rng  c_out 
-    from    #{?}::T    rec{*}::T  [g]                                      <j>  standard  {?}    {*}    {*}   
-    sum     rec{*}::T  rec::T                                              <j>  reducer   {*}    {1}    {1}   
-    branch  rec{?}::T  #{*}::T    [cut(//0?hop=0,mult(*</data/g?hop=0>)),  <j>  standard  {?}    {*}    {*}   
-                                   cut(//1?hop=0,mult(*</data/g?hop=0>))]                                     
-    sum     #{*}::T    #::T                                                <?>  reducer   {*}    {1}    {1}   
+    op      dom        rng        args                                       f    desc      c_dom  c_rng  c_out 
+    from    #{?}::T    rec{*}::T  [g]                                        <j>  standard  {?}    {*}    {*}   
+    sum     rec{*}::T  rec::T                                                <j>  reducer   {*}    {1}    {1}   
+    branch  rec{?}::T  #{*}::T    [cut(<//0?hop=0>,mult(*</data/g?hop=0>)),  <j>  standard  {?}    {*}    {*}   
+                                   cut(<//1?hop=0>,mult(*</data/g?hop=0>))]                                     
+    sum     #{*}::T    #::T                                                  <?>  reducer   {*}    {1}    {1}   
    
             ┌─►//0─{1}─{1}─┐
    {*}─{1}──┤              ├─►//local─{2}─{*}
@@ -924,10 +924,10 @@ mtron> *m * *g.sum()
 ==>[marko=>{josh=>lop,josh=>ripple}]
 mtron> *m * *g.sum().explain()>>format
 ==>"""
-    op         dom        rng        args                                                                                           f    desc      c_dom  c_rng  c_out 
-    from       #{?}::T    rec{*}::T  [m]                                                                                            <j>  standard  {?}    {*}    {*}   
-    partition  rec{*}::T  #{*}::T    [rshift().hash(<//{0,1}>)=>{//0?hop=0=>mult(*/data/g?hop=0),//1?hop=0=>mult(*/data/g?hop=0)}]  <j>  gather    {*}    {*}    {*}   
-    sum        #{*}::T    #::T                                                                                                      <?>  reducer   {*}    {1}    {1}   
+    op         dom        rng        args                                                                                                   f    desc      c_dom  c_rng  c_out 
+    from       #{?}::T    rec{*}::T  [m]                                                                                                    <j>  standard  {?}    {*}    {*}   
+    partition  rec{*}::T  #{*}::T    [rshift().hash(<//{0,1}>)=>{<//0?hop=0>=>mult(*</data/g?hop=0>),<//1?hop=0>=>mult(*</data/g?hop=0>)}]  <j>  gather    {*}    {*}    {*}   
+    sum        #{*}::T    #::T                                                                                                              <?>  reducer   {*}    {1}    {1}   
    
         ┌─►//0─{*}─{*}─┐
    {*}──┤              ├─►//local─{*}─{*}
@@ -1028,9 +1028,45 @@ Each operation of [[8]](#references) either stays where the rows are or says wha
 
 ## Counting walks across places
 
-[To be written: the rel split carries counts. A place whose walks meet twice answers a counted arrow, such as
-$\{2\}(a \Rightarrow d)$, and the counted arrow must cross the wire with the tag of the trip that asked for it; its
-spelling on the wire is open in metatron today.]
+The rel split carries counts. $\varphi$ keeps a walk's first vertex, and $\Delta_{p}$ keeps the walks whose first
+vertex $p$ owns, so the two commute,
+
+$$
+\varphi(\Delta_{p}\mathbf{W}) = \Delta_{p}\,\varphi(\mathbf{W}),
+$$
+
+and each split above holds of the bags as it holds of the walks. A place answers one arrow per pair of ends, counted,
+rather than one walk per path, so walks that meet are summed where they meet, before they cross the wire.
+$\mathbf{A}\,\mathbf{A}\,\mathbf{A}^{\top}$ walks from marko to josh twice, through lop and through ripple, so marko's
+place answers one arrow counted twice, $\{2\}(\texttt{marko} \Rightarrow \texttt{josh})$. The arrow crosses the wire
+with its count, and with the tag of the trip that asked for it on its last end.
+
+As $\mathbf{A}$ was, the bag is copied to every place, with its converse, and each place keeps its own rows with the
+route's placement, `rshift().hash(<//{0,1}>)`, the place an arrow's tail hashes to:
+
+```mtron
+mtron> {marko=>lop,marko=>josh,marko=>vadas,josh=>lop,josh=>ripple,peter=>lop}.to?rel{*}<=rel{*}(modernR)
+...
+mtron> *modernR.move(<//0>).to?rel{*}<=rel{*}(/n/k)
+...
+mtron> *modernR.move(<//1>).to?rel{*}<=rel{*}(/n/k)
+...
+mtron> *modernR.converse().move(<//0>).to?rel{*}<=rel{*}(/n/kt)
+...
+mtron> *modernR.converse().move(<//1>).to?rel{*}<=rel{*}(/n/kt)
+...
+mtron> branch(<//0> => start(*/n/k).is(rshift().hash(<//{0,1}>).eq(<//0>)).mult(*/n/k).mult(*/n/kt),
+              <//1> => start(*/n/k).is(rshift().hash(<//{0,1}>).eq(<//1>)).mult(*/n/k).mult(*/n/kt))
+==>marko=>marko
+==>{2}(marko=>josh)
+==>marko=>peter
+mtron> *modernR.mult(*modernR).mult(*modernR.converse())
+==>marko=>marko
+==>{2}(marko=>josh)
+==>marko=>peter
+```
+Place 1 answers marko's row of the count matrix, the arrow to josh counted twice, and place 0's rows have no walks of
+length three. The rows are the counts home computes from the whole bag.
 
 # Conclusion
 
@@ -1050,8 +1086,12 @@ spelling on the wire is open in metatron today.]
   split is written as a plain product, `*g * *g` with its rows where they are, `*g.sum() * *g` with the whole graph
   copied to the places, and a stream of edges times `*g` with each edge routed to its tail's owner, and `;` keeps a
   step's results at the places that answer them.
-- [To be written: what is open: the shuffle between places, a copy at every place as a placement a route states, and
-  counted arrows on the wire.]
+- The shuffle between places is the row split in the converse: each place drains its inbox, joins it with the
+  converse of its own rows, and sends the longer walks to the places that own their new ends, and a counted arrow
+  crosses the wire with its count. What is open: the shuffle's lanes are written by hand, as the planner does not yet
+  plan $(\mathbf{W}\mathbf{A})^{\top}$ from a plain product; a copy at every place is no placement a route states; and
+  a bag of rels is not yet placed by row, as neither a route nor a place's share keys an arrow by its tail, and the
+  converse of a bag read inside an argument does not resolve, so the counts above are computed from copies.
 
 # References
 
