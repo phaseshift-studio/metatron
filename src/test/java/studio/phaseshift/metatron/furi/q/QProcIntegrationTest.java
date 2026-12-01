@@ -108,11 +108,8 @@ public class QProcIntegrationTest extends AbstractMetatronTest {
                    final boolean expectFail, final String expectedRead, final String desc) {
         final fURI target = f(BASE + uri);
 
-        // Seed initial value directly
-        space.directWriter().apply(target, jnt(0));
-
-        // Declare type constraint (preWrite stores in typeSpace)
-        space.write(f(BASE + uri + "?T"), ObjmtronSerializer.parse(typeConstraint));
+        // Declare type constraint (preWrite holds the address's data to it, then declares it)
+        assertFalse(space.write(f(BASE + uri + "?typeq"), ObjmtronSerializer.parse(typeConstraint)).isFail(), desc + ": the declaration is refused");
 
         // Write data — qlessWrite checks type, accepts or rejects
         final Obj dataObj = ObjmtronSerializer.parse(writeVal);

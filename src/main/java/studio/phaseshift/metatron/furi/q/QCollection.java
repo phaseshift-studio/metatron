@@ -425,31 +425,65 @@ public final class QCollection {
     /// ///////////////////////////////////////////////////////////////////////////////////////////////////////////
 
     public static QProc typeQ() {
-        // unregistered: a PRIVATE cache for this q-proc, not a mount — `of` would self-register a vid-less `#`
-        final memSpace TYPE_SPACE = memSpace.unregistered(rec(uri(PATTERN), uri("#")), null);
+        // THE DECLARATIONS, each [target=>address,type=>declared], the address or pattern held as written: a pattern is
+        // no key a space stores (a pattern write lands on the entries it matches), so they are kept as lockq keeps its
+        // locks and matched against each address written
+        final Lst declarations = lst(new CopyOnWriteArrayList<>());
         return QProc.Helper.build(TYPEQ_TID, TYPEQ_PATTERN)
-                .obj(f(SPACE), TYPE_SPACE)
+                .obj(f(OBJ), declarations)
+                // write: ?typeq declares what an address, or every address a pattern covers, may hold, admitted as a
+                // test admits it (Obj.test): a type its instances, a value its equal, a guard what it holds for, and a
+                // coefficient how many, a zeroable one ({?}, {*}) a delete. ?typeq -> noobj withdraws the declaration.
+                // A DECLARATION THE DATA ALREADY BREAKS IS REFUSED (Marko, 2026-11-30): each value it covers is held to
+                // it, as a write would be, first
                 .preWrite((vid, obj) -> {
-                    TYPE_SPACE.write(vid.qLess(), obj);
-                    return obj;
-                })
-                .preRead(vid -> {
-                    final Obj type = TYPE_SPACE.read(vid.qLess());
-                    if (type.isNoObj()) {
-                        return T(ALL.maybeSome());
+                    final fURI target = vid.qLess();
+                    if (!obj.isNoObj()) {
+                        final Optional<Rel> broken = Machine.read(target.asBranch()).stream().filter(Obj::isRel).map(Obj::asRel)
+                                .filter(held -> !held.second().test(obj)).findFirst();
+                        if (broken.isPresent())
+                            return fail(MTronException.of(TYPEQ_TID, "%s holds %s, which is not %s", broken.get().first(), broken.get().second(), obj));
                     }
-                    return type;
+                    declarations.lstValue().removeIf(declared -> target.equals(declared.asRec().atDirect(uri(TARGET)).uriValue()));
+                    if (!obj.isNoObj()) {
+                        declarations.lstValue().add(rec(uri(TARGET), uri(target), uri(TYPE), obj));
+                        return obj;
+                    }
+                    // a withdrawal answers what the address admits without its own declaration: a noobj answer is no
+                    // answer, and the layer would go on to write it, deleting the data the declaration held
+                    final Obj declared = declared(declarations, target);
+                    return declared.isNoObj() ? T(ALL.maybeSome()) : declared;
                 })
+                // read: what the address may hold, as its most specific declaration says, else anything
+                .preRead(vid -> {
+                    final Obj declared = declared(declarations, vid.qLess());
+                    return declared.isNoObj() ? T(ALL.maybeSome()) : declared;
+                })
+                // qless write: every write to the space is held to the declaration that covers its address, a delete
+                // to its coefficient
                 .qlessWrite((vid, obj) -> {
-                    final Obj type = TYPE_SPACE.read(vid.qLess());
-                    if (obj.isNoObj() && !type.c().isZeroable())
-                        throw MTronException.of(TYPEQ_TID, "%s can not be deleted as type is %s", vid, type);
-                    if (type.isNoObj())
-                        return type;
-                    if (!obj.test(type))
-                        throw MTronException.of(TYPEQ_TID, "%s does not match %s", obj, type);
-                    return noobj();
+                    final Obj declared = declared(declarations, vid.qLess());
+                    if (declared.isNoObj() || obj.test(declared))
+                        return noobj();
+                    return fail(obj.isNoObj()
+                            ? MTronException.of(TYPEQ_TID, "%s can not be deleted as it is declared %s", vid.qLess(), declared)
+                            : MTronException.of(TYPEQ_TID, "%s is not %s, as %s is declared", obj, declared, vid.qLess()));
                 }).create();
+    }
+
+    /**
+     * THE DECLARATION THAT COVERS AN ADDRESS (Marko, 2026-11-30): of the declarations whose address or pattern it
+     * matches, the most specific, the longest winning as a route's does and then by text, which ranks a literal segment
+     * above {@code +} and {@code +} above {@code #}, so an address's own declaration holds over a pattern's; noobj when
+     * none covers it. A declaration is read as declared, never fired (atDirect).
+     */
+    private static Obj declared(final Lst declarations, final fURI address) {
+        return declarations.elements().map(Obj::asRec)
+                .filter(declaration -> address.test(declaration.atDirect(uri(TARGET)).uriValue()))
+                .max(Comparator.comparingInt((Rec declaration) -> declaration.atDirect(uri(TARGET)).uriValue().pathLength())
+                        .thenComparing(declaration -> declaration.atDirect(uri(TARGET)).uriValue().toString()))
+                .map(declaration -> declaration.<Obj>atDirect(uri(TYPE)))
+                .orElse(noobj());
     }
 
     /// ///////////////////////////////////////////////////////////////////////////////////////////////////////////

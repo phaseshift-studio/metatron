@@ -18,6 +18,7 @@
 
 package studio.phaseshift.metatron.furi.q;
 
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import studio.phaseshift.metatron.TestData;
@@ -25,14 +26,13 @@ import studio.phaseshift.metatron.furi.QProc;
 import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.isa.Space;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
-import studio.phaseshift.metatron.isa.m.type.Type;
+import studio.phaseshift.metatron.isa.m.type.Obj;
 import studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer;
-import studio.phaseshift.metatron.util.MTronException;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
-import static studio.phaseshift.metatron.furi.q.QCollection.INCRQ_PATTERN;
 import static studio.phaseshift.metatron.furi.q.QCollection.TYPEQ_PATTERN;
+import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
 
 /*
  * @author Marko A. Rodriguez (http://markorodriguez.com)
@@ -40,7 +40,7 @@ import static studio.phaseshift.metatron.furi.q.QCollection.TYPEQ_PATTERN;
 public interface TypeQTest extends QProcTest {
 
     /**
-     * Base URI for incrQ test writes (e.g. {@code sqlite:incrq}).
+     * Base URI for typeQ test writes (e.g. {@code /t/typeq}).
      */
     fURI typeQBaseURI();
 
@@ -51,42 +51,102 @@ public interface TypeQTest extends QProcTest {
     }
 
     /**
-     * The space with {@code incrQ} attached, adding it when the backend did not.
+     * The space with {@code typeQ} attached, adding it when the backend did not.
      */
     default Space typeQSpace() {
         final Space space = this.getSpace();
-        if (space.qs().lstValue().stream().noneMatch(q -> ((QProc) q).pattern().equals(INCRQ_PATTERN)))
-            space.addQ(QCollection.incrQ());
+        if (space.qs().lstValue().stream().noneMatch(q -> ((QProc) q).pattern().equals(TYPEQ_PATTERN)))
+            space.addQ(QCollection.typeQ());
         this.setupTypeQ();
         return space;
     }
 
+    /**
+     * A DECLARED ADDRESS HOLDS WHAT ITS DECLARATION ADMITS (Marko, 2026-11-30): a type its instances, a value its
+     * equal, and a coefficient how many, a zeroable one ({?}) a delete too. A pattern declares every address it covers.
+     * A write the declaration does not admit, a delete included, yields a fail and leaves the address as it was. Each
+     * row: the declaration % the address or pattern declared % the write % the read % its answer.
+     */
     @ParameterizedTest
     @TestData(oneTime = true, value = {"nat -> int::T[?>0]"})
     @CsvSource(value = {
-            "int::T       % $$/a  % $$/a -> 123         % *$$/a        % 123",
-            "str::T       % $$/b  % $$/b ->\"hello\"    % *$$/b        % \"hello\"",
-            "bool::T      % $$/c  % $$/c -> 23          % *$$/c        % <ERROR>",
-            "bool::T      % $$/d  % $$/d -> noobj       % *$$/d        % <ERROR>",
-            // "bool{0}::T   % $$/e  % $$/e -> noobj       % *$$/e        % noobj",
-            "int{2}::T    % $$/f  % $$/f -> 32          % *$$/f        % <ERROR>",
-            "int{2}::T    % $$/g  % $$/g -> {12,34}     % *$$/g        % {12,34}",
-            "int{3}::T    % $$/g  % $$/g -> {12,34}     % *$$/g        % <ERROR>",
-            "nat::T       % $$/h  % $$/h -> -12         % *$$/h        % <ERROR>",
-            "nat::T       % $$/i  % $$/i -> nat::-12    % *$$/i        % <ERROR>",
-            "nat::T       % $$/j  % $$/j -> nat::15     % *$$/j        % nat::15",
-            "#::T         % $$/k  % $$/k -> \"hello\"   % *$$/k        % \"hello\"",
+            "int::T       % $$/a    % $$/a -> 123         % *$$/a        % 123",
+            "str::T       % $$/b    % $$/b ->\"hello\"    % *$$/b        % \"hello\"",
+            "bool::T      % $$/c    % $$/c -> 23          % *$$/c        % <ERROR>",
+            "bool::T      % $$/d    % $$/d -> noobj       % *$$/d        % <ERROR>",
+            // "bool{0}::T   % $$/e  % $$/e -> noobj       % */t/e        % noobj",
+            "int{2}::T    % $$/f    % $$/f -> 32          % *$$/f        % <ERROR>",
+            "int{2}::T    % $$/g    % $$/g -> {12,34}     % *$$/g        % {12,34}",
+            "int{3}::T    % $$/g3   % $$/g3 -> {12,34}    % *$$/g3       % <ERROR>",
+            "nat::T       % $$/h    % $$/h -> -12         % *$$/h        % <ERROR>",
+            "nat::T       % $$/i    % $$/i -> nat::-12    % *$$/i        % <ERROR>",
+            "nat::T       % $$/j    % $$/j -> nat::15     % *$$/j        % nat::15",
+            "#::T         % $$/k    % $$/k -> \"hello\"   % *$$/k        % \"hello\"",
+            "int{?}::T    % $$/l    % $$/l -> noobj       % *$$/l        % noobj",
+            "324          % $$/m    % $$/m -> 324         % *$$/m        % 324",
+            "324          % $$/n    % $$/n -> 325         % *$$/n        % <ERROR>",
+            "324          % $$/o    % $$/o -> noobj       % *$$/o        % <ERROR>",
+            "{?}324       % $$/p    % $$/p -> noobj       % *$$/p        % noobj",
+            "int::T       % $$/q/+  % $$/q/r -> 123       % *$$/q/r      % 123",
+            "int::T       % $$/s/+  % $$/s/t -> \"hello\" % *$$/s/t      % <ERROR>",
+            "int::T       % $$/u/#  % $$/u/v/w -> \"x\"   % *$$/u/v/w    % <ERROR>",
     }, delimiter = '%')
-    default void testTypedVID(final String specifyType, final String writeVID, final String writeTo, final String readFrom, final String result) {
-        final Type type = ObjmtronSerializer.parse(specifyType);
-        final fURI write = f(make(writeVID));
-        Machine.write(write.addQ(TYPEQ_PATTERN.toString()), type);
-        assertEquals(type, Machine.read(write.addQ(TYPEQ_PATTERN.toString())));
-        assertTrue(type.isType());
-        assertEquals(Machine.parse(writeTo).apply(), Machine.parse(result));
-        if (!result.trim().equals("<ERROR>"))
-            assertEquals(Machine.parse(result), Machine.parse(readFrom).apply());
-        else
-            assertThrows(MTronException.class, () -> ObjmtronSerializer.parse(readFrom).apply());
+    default void testTypedVID(final String declare, final String declareVID, final String writeTo, final String readFrom, final String result) {
+        this.typeQSpace();
+        final Obj declared = ObjmtronSerializer.parse(declare);
+        final fURI declaredAt = f(make(declareVID)).addQ(TYPEQ_PATTERN.toString());
+        Machine.write(declaredAt, declared);
+        assertEquals(declared, Machine.read(declaredAt));
+        final Obj written = this.apply(writeTo);
+        if (result.trim().equals("<ERROR>")) {
+            assertTrue(written.isFail(), () -> "the declaration admits the write: " + written);
+            assertEquals(noobj(), this.apply(readFrom));
+        } else {
+            final Obj expected = this.apply(result);
+            assertEquals(expected, written);
+            assertEquals(expected, this.apply(readFrom));
+        }
+    }
+
+    /**
+     * THE MOST SPECIFIC DECLARATION HOLDS (Marko, 2026-11-30): an address's own declaration holds over a pattern's,
+     * and a withdrawn declaration (?typeq -> noobj) leaves the address to the pattern again.
+     */
+    @Test
+    default void testTheMostSpecificDeclarationHolds() {
+        this.typeQSpace();
+        assertFalse(this.apply("$$/x/+?typeq -> int::T").isFail());
+        assertFalse(this.apply("$$/x/y?typeq -> str::T").isFail());
+        assertEquals(ObjmtronSerializer.parse("str::T"), this.apply("*$$/x/y?typeq"));
+        assertEquals(ObjmtronSerializer.parse("int::T"), this.apply("*$$/x/z?typeq"));
+        assertFalse(this.apply("$$/x/y -> 'hello'").isFail());
+        assertTrue(this.apply("$$/x/z -> 'hello'").isFail());
+        assertFalse(this.apply("$$/x/z -> 5").isFail());
+        assertFalse(this.apply("$$/x/y?typeq -> noobj").isFail());
+        assertEquals(ObjmtronSerializer.parse("int::T"), this.apply("*$$/x/y?typeq"));
+        assertTrue(this.apply("$$/x/y -> 'again'").isFail());
+    }
+
+    /**
+     * A DECLARATION THE DATA ALREADY BREAKS IS REFUSED (Marko, 2026-11-30): declaring an address or a pattern holds each
+     * value it covers to the declaration first, and a refused declaration declares nothing.
+     */
+    @Test
+    default void testADeclarationTheDataBreaksIsRefused() {
+        this.typeQSpace();
+        assertFalse(this.apply("$$/v -> 'hello'").isFail());
+        assertTrue(this.apply("$$/v?typeq -> int::T").isFail());
+        assertFalse(this.apply("$$/v -> 'still free'").isFail());
+        assertFalse(this.apply("$$/w/a -> 1").isFail());
+        assertFalse(this.apply("$$/w/b -> 'x'").isFail());
+        assertTrue(this.apply("$$/w/+?typeq -> int::T").isFail());
+        assertFalse(this.apply("$$/w/c -> 'y'").isFail());
+        assertFalse(this.apply("$$/v?typeq -> str::T").isFail());
+        assertTrue(this.apply("$$/v -> noobj").isFail());
+        assertEquals(this.apply("'still free'"), this.apply("*$$/v"));
+    }
+
+    private Obj apply(final String expression) {
+        return ObjmtronSerializer.parse(make(expression)).apply();
     }
 }
