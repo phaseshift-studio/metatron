@@ -666,10 +666,15 @@ public final class mInsts {
                         .desc("a branch function \\(f(x, y) \\mapsto x \\sqcup y\\): the union of the lhs and rhs uri paths")
                         .law(Law.monoidic, Law.commutative, Law.pure)
                         .create(),
+                // A POINTED URI MULTIPLIES (2026-12-01): the argument takes any point, and its point is the ring's
+                // scalar, so the product takes it inside its brackets, the path's own point, as points multiply along
+                // a path: <a/b/b/c>.mult({-1}<a/b/b/c>{-1}) is <a/b/b/c/c/b/b/a{-1}>, which a sum with the round trip
+                // cancels. A point before the lhs's brackets is the stream's mass and rides it, one uri at a time,
+                // {-1}<a/b>.mult(<c/d>) being {-1}a/b/c/d. The extension holds one uri, so what follows types as before
                 InstBuilder.build().tid(MULT_INST_TID, "concatenate the path of the argument uri onto the path of the lhs uri")
                         .dom(URI_TID, "a uri").rng(URI_TID.maybe(), "the path extension")
-                        .argLst(T(URI_TID.maybe()), "the rhs uri")
-                        .body((lhs, inst) -> lhs.asUri().mult(inst.arg(0).asUri()))
+                        .argLst(T(URI_TID.any()), "the rhs uri, of any point")
+                        .body((lhs, inst) -> lhs.asUri().mult(uri(inst.arg(0).uriValue().d(inst.arg(0).uriValue().d().mult(inst.arg(0).c())))))
                         .desc("a product function \\(f(x, y) \\mapsto xy\\): concatenates the rhs uri path onto the lhs uri path, an rhs authority as a hop that switches machines: //0 * //1/b is //0//1/b")
                         .law(Law.monoidic, Law.pure)
                         .create(),

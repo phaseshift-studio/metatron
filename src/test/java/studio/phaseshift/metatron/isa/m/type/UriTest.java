@@ -343,6 +343,31 @@ public class UriTest extends AbstractAlgebraTest {
     }
 
     /**
+     * A POINTED URI MULTIPLIES (2026-12-01). The points multiply along the path (Claim 1 of the structures article), and an
+     * argument's point is the ring's scalar, so the product takes it inside its brackets, the path's own point. A uri
+     * times its converse negated is the negated round trip, which a sum with the round trip cancels; a point inside the
+     * brackets stays inside. A point before the lhs's brackets is the stream's mass and rides it, one uri at a time, so
+     * it stays before the brackets: two negated factors are a mass of -1 on a path of point -1. A uri never cancels its
+     * reflection under the product: the cancellation is the quotient, u << u is the unit, and a mismatch is the zero.
+     */
+    @ParameterizedTest
+    @CsvSource(value = {
+            "<a/b/b/c>.mult({-1}<a/b/b/c>{-1})                                  % <a/b/b/c/c/b/b/a{-1}>",
+            "<a/b/b/c>.mult({-1}<a/b/b/c>{-1}).plus(<a/b/b/c/c/b/b/a>)          % <noobj>",
+            "<a/b>.mult({3}<c/d>)                                               % <a/b/c/d{3}>",
+            "{-1}<a/b>.mult(<c/d>)                                              % {-1}<a/b/c/d>",
+            "{2}<a/b>.mult({3}<c/d>)                                            % {2}<a/b/c/d{3}>",
+            "{-1}<a/b>.mult({-1}<c/d>)                                          % {-1}<a/b/c/d{-1}>",
+            "<a/b>.mult(<c/d{-1}>)                                              % <a/b/c/d{-1}>",
+            "<a/b>.mult(<c/d>.neg()).plus(<a/b/c/d>)                            % <noobj>",
+            "<a/b/b/c> << <a/b/b/c>                                             % <>",
+            "<a/b/b/c> << <b/x>                                                 % noobj",
+    }, delimiter = '%')
+    public void testAPointedUriMultiplies(final String code, final String expected) {
+        AbstractMetatronTest.checkCodeParseApply(LOG, code, expected);
+    }
+
+    /**
      * A URI IS NOOBJ ONLY WHEN NO TERM SURVIVES (Marko, 2026-11-26), its like terms cancelled, not when its terms'
      * points add to zero: a difference of unlike terms is two terms and flows as one uri, as a literal spelling it does
      */
@@ -744,7 +769,8 @@ public class UriTest extends AbstractAlgebraTest {
      * THE URI SUM is one uri whose value counts its terms (Marko 2026-11-08, option A): a point the terms share and a
      * point they do not both stay in the value, the argument counts as often as its coefficient, and the uri's own
      * coefficient floats over the sum (Thm 6). A split hands every term back with its point, so {@code (x + y).-<} is x
-     * and y again. {@code *} concatenates the values and multiplies the coefficients.
+     * and y again. {@code *} concatenates the values and multiplies the coefficients, an argument's point landing
+     * inside the product's brackets as it lands inside the sum's (2026-12-01): the ring's scalar, which a later sum adds.
      */
     @ParameterizedTest
     @CsvSource(value = {
@@ -762,8 +788,8 @@ public class UriTest extends AbstractAlgebraTest {
             "<{a,b}> * c                    % <{a,b}/c>",
             "<{a,b}/c> * <>                 % <{a,b}/c>",
             "<> * <{a,b}/c>                 % <{a,b}/c>",
-            "<a/b/{{2}c,d}> * {4}e          % {4}<a/b/{{2}c,d}/e>",
-            "<a/b/{c,d}> * {10}<>           % {10}<a/b/{c,d}>",
+            "<a/b/{{2}c,d}> * {4}e          % <a/b/{{2}c,d}/e{4}>",
+            "<a/b/{c,d}> * {10}<>           % <a/b/{c,d}{10}>",
             // a split hands every term back with its point, so a sum splits into what was added
             "</a/{{2}b,c}>.-<               % {/a/b{2},/a/c}",
             "/a/b{2}.plus(/a/c).-<          % {/a/b{2},/a/c}",
