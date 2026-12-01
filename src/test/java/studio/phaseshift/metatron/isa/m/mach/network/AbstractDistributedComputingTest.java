@@ -224,6 +224,11 @@ public abstract class AbstractDistributedComputingTest extends AbstractMetatronT
         for (int i = 1; i <= 2; i++)
             clients.add(protocol.dial(i));
         STATIC_LOG.warn("clients: %s", clients);
+        // EACH PLACE NAMES ITSELF as this machine names it (//1, //2), so a placed read of a whole keeps the share its
+        // route places there (Space.Helper.share), though every peer holds all of the graph. A peer names no other
+        // place, so an access that lost its placed mark is still refused for another place's share
+        for (int i = 1; i <= 2; i++)
+            cluster.node(i).script("/network/prefix -> [" + NUMBERS.get(i - 1) + " => <" + protocol.endpoint(i) + ">]");
         // THE MATRIX ROWS' DATA (M): this machine mounts the spaces the peers boot with, each placed by PLACED_BY, and
         // routes them as the peers do (it holds none of the data itself). The graph traversal rings article's g is written
         // here once, each row going whole to the place its key's name hashes to: josh's to peer 1, marko's and peter's
@@ -1510,23 +1515,25 @@ public abstract class AbstractDistributedComputingTest extends AbstractMetatronT
             "*g:V/1.count()                % 1",
             "*g:person/1.count()           % 1",
             "*g:V/1.out().count()          % 3",
+            // every peer holds all of the graph, and each names itself, so a placed read of the whole keeps the share
+            // its route places there: every vertex once
+            "*g:V/+.count()                % 6",
     })
     void test_M_a_graph_placed_by_vertex(final String code, final String expected) {
         named(NUMBERS, () -> checkCodeParseApply(LOG, code, expected));
     }
 
     /**
-     * M ON A GRAPH PLACED BY VERTEX, EACH ELEMENT ONCE: every place reads its own vertices and their out-edges, so the
-     * graph's vertices and edges are each read once, and a walk's next step runs where its vertex lives.
+     * M ON A GRAPH PLACED BY VERTEX, A STEP RUNS ON ITS PLACE'S SHARE: every out-edge once, with its vertex, and a walk's
+     * next step where its vertex lives (marko's walks through josh).
      */
-    @Disabled("every test peer loads all of the modern graph, and a placed read answers its whole store, so each vertex is read once per place (12, not 6); and a vertex that traveled is a detached rec, which out() refuses as no graph element")
+    @Disabled("the graph space pushes V/+ and its steps into its own traversal, which reads its whole store rather than its share (outE() 12, not 6); and a vertex that traveled is a detached rec, which out() refuses as no graph element")
     @ParameterizedTest
     @CsvSource(delimiter = '%', value = {
-            "*g:V/+.count()                % 6",
             "*g:V/+.outE().count()         % 6",
             "*g:V/+.out().out().count()    % 2",
     })
-    void test_M_a_graph_placed_by_vertex_reads_each_element_once(final String code, final String expected) {
+    void test_M_a_graph_placed_by_vertex_walks_where_its_vertices_live(final String code, final String expected) {
         named(NUMBERS, () -> checkCodeParseApply(LOG, code, expected));
     }
 }

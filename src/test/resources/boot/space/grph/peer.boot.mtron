@@ -1,8 +1,9 @@
 [== a test peer's boot (AbstractDistributedComputingTest): boot/space/grph/peer.boot.mtron's instruction sets and its
      modern graph, plus the spaces the matrix rows read, mounted at every peer as the test machine mounts them, so a row
      needs no setup of its own. Each data set is placed by hash(<//{1,2}>), the names the test machine calls peers 1
-     and 2 by; the peers name no //1 or //2, so an access that lost its placed mark is refused, never routed again. No
-     mdns_discovery: a test peer looks for no peer on the LAN. ==]
+     and 2 by. Each peer names itself so (the test machine registers it), so a placed read keeps its own share, and
+     names no other place, so an access that lost its placed mark for another place's share is refused, never routed
+     again. No mdns_discovery: a test peer looks for no peer on the LAN. ==]
 import(/m/sys);
 import(/m/math,math);
 import(/m/math/cat,cat);

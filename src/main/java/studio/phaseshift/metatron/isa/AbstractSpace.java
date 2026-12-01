@@ -83,7 +83,10 @@ public abstract class AbstractSpace<SJVM> extends MRec implements Space {
         QProc.Helper.checkQProcs(this, address);
         // the q-proc pipeline (pre_read, this space's read, post_read) has one home (QProc.Layer), so a source
         // declares its q-procs and never re-derives the order
-        return QProc.Layer.read(this, address, () -> Space.Helper.resolveRead(this, address));
+        final Obj read = QProc.Layer.read(this, address, () -> Space.Helper.resolveRead(this, address));
+        // A PLACED READ OF A WHOLE IS THIS PLACE'S SHARE (Space.Helper.share): a store may hold more than its place is
+        // hashed, as every peer that loads the whole graph does
+        return vid.hasQ(HOP) && this.jvm().containsKey(ROUTE_KEY) ? Space.Helper.share(this.routes(), vid, read) : read;
     }
 
     @Override

@@ -262,6 +262,33 @@ public interface Space extends Addressable, Rec, Closeable {
         }
 
         /**
+         * THE SHARE A PLACE HOLDS (Marko, 2026-12-01), the converse of {@link #places(Map, fURI)}: a placed read of a
+         * call route's prefix, or of a pattern below it, keeps the entries the call places at this machine, those whose
+         * place reaches itself (Δ_self). A store may hold more than its share, as every peer that loads the whole graph
+         * does, and a store that holds only its share keeps every entry. An entry's key is its own address, as a graph
+         * element and an anchored value carry it, or the key of the relation it is, as a read postfixed with / answers
+         * {@code k => v}. A keyed placed read is its key's place's, and an obj no keyed address names is kept whole: a
+         * whole rec at the prefix, or a bare value, which a clone read of a pattern answers.
+         */
+        public static Obj share(final Map<Uri, Obj> routes, final fURI vid, final Obj read) {
+            return placing(routes, vid)
+                    .map(route -> {
+                        final int depth = route.getKey().uriValue().segmentLength();
+                        if (vid.segmentLength() > depth && !vid.qLess().head(depth + 1).hasPattern())
+                            return read;
+                        final Map<fURI, Boolean> here = new HashMap<>();
+                        return objs(read.stream().filter(entry -> {
+                            final fURI key = entry.hasVID() ? entry.vid()
+                                    : entry.isRel() && entry.asRel().first().isUri() ? entry.asRel().first().uriValue() : null;
+                            return null == key || key.segmentLength() <= depth
+                                    || here.computeIfAbsent(route.getValue().apply(uri(key.qLess().head(depth + 1))).uriValue(),
+                                    place -> Network.Helper.reachesSelf(Machine.Helper.align(Machine.current(), place).origin()));
+                        }).toList());
+                    })
+                    .orElse(read);
+        }
+
+        /**
          * THE FUNCTION ROUTE THAT PLACES AN ADDRESS: the longest call route whose prefix holds it, a pattern at the
          * prefix's own depth or above it (/data/+, /#) excepted, as that lists the store, as any read does.
          */
