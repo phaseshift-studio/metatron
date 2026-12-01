@@ -48,11 +48,11 @@ processes
 are a theorem, not a feature. the
 primary formalisms are presented in the associated articles:
 
-- Stream Ring Theory: <https://metatron.phaseshift.studio/articles/stream-ring-theory>
-- A Span and Point Coefficient Algebra for Stream
-  Rings: <https://metatron.phaseshift.studio/articles/span-and-point-coefficient-algebra>
-- Ring Theoretic Distributed
-  Computing: <https://metatron.phaseshift.studio/articles/ring-theoretic-distributed-computing>
+- [Stream Ring Theory](https://metatron.phaseshift.studio/articles/stream-ring-theory)
+- [Ring Theoretic Distributed
+  Computing](https://metatron.phaseshift.studio/articles/ring-theoretic-distributed-computing)
+- [A Span and Point Coefficient Algebra for Stream Rings](https://metatron.phaseshift.studio/articles/span-and-point-coefficient-algebra)
+- [Graph Traversal Rings](https://metatron.phaseshift.studio/articles/graph-traversal-rings)
 
 the language enables deep self-reflection w/o altering the way in which it is conceptually understood, where writing
 code
