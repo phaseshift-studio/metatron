@@ -247,10 +247,11 @@ that does not name its segment.]
   it?
 
 
-## The Amendments of a Uri
+## The Many Referents of the Uri Reference
 
-A uri is amended in more ways than any other value in metatron, and every amendment is one of three things: ring
-algebra on the address, a coordinate of the address, or something bound at its leaf.
+A uri refers to more kinds of thing than any other value in metatron: a path, a place, a space, a type, an
+instruction's contract, a processor, an object. Every way of amending a uri to change its referent is one of three
+things: ring algebra on the address, a coordinate of the address, or something bound at its leaf.
 
 [To be written: the reading of the table, kind by kind. The three ways back, which are easily blurred: the quotient
 goes back and cancels, the converse walks the route reversed and never cancels, and the negation takes away in a sum.
