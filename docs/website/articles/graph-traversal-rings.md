@@ -624,14 +624,12 @@ mtron> *modern.to(/data/g)
     josh=>{lop,ripple},
     peter=>lop]
 mtron> */data/g
-==>[peter=>lop]
-==>[josh=>{lop,ripple},
-    marko=>{lop,josh,vadas}]
+==>[peter=>lop,josh=>{lop,ripple}]
+==>[marko=>{lop,josh,vadas}]
 mtron> *//0/data/g
-==>[peter=>lop]
+==>[peter=>lop,josh=>{lop,ripple}]
 mtron> *//1/data/g
-==>[josh=>{lop,ripple},
-    marko=>{lop,josh,vadas}]
+==>[marko=>{lop,josh,vadas}]
 mtron> */data/g.sum()
 ==>[peter=>lop,
     josh=>{lop,ripple},
@@ -648,33 +646,33 @@ mtron> */data/g.sum().explain()>>format
         └─►//1─{*}─{*}─{*}─┘
    """
 ```
-The hash puts marko's row at place 0, and josh's and peter's at place 1; lop, vadas and ripple have no out-edges, so
-no rows. $\mathbf{A} = \Delta_{0}\mathbf{A} + \Delta_{1}\mathbf{A}$. The blocks multiply as they are read.
-$\mathbf{A}^{(2)} = (\Delta_{0}\mathbf{A} + \Delta_{1}\mathbf{A})^{2}$ has four terms, and in the modern graph only one
-is not zero, $(\Delta_{0}\mathbf{A})(\Delta_{1}\mathbf{A})$: marko's walks through josh. In the other order the product
-is zero, as software points to no one. A product of two blocks runs where its left factor lives, and reads the right
-one by its address, so the first product runs at place 0:
+The hash places a key by its name, so marko's row is at place 1, and josh's and peter's at place 0; lop, vadas and
+ripple have no out-edges, so no rows. $\mathbf{A} = \Delta_{0}\mathbf{A} + \Delta_{1}\mathbf{A}$. The blocks multiply
+as they are read. $\mathbf{A}^{(2)} = (\Delta_{0}\mathbf{A} + \Delta_{1}\mathbf{A})^{2}$ has four terms, and in the
+modern graph only one is not zero, $(\Delta_{1}\mathbf{A})(\Delta_{0}\mathbf{A})$: marko's walks through josh. In the
+other order the product is zero, as software points to no one. A product of two blocks runs where its left factor
+lives, and reads the right one by its address, so the first product runs at place 1:
 
 ```mtron
+mtron> *//1/data/g * *//0/data/g
+==>[marko=>{josh=>lop,josh=>ripple}]
 mtron> *//0/data/g * *//1/data/g
 ==>[=>]
-mtron> *//1/data/g * *//0/data/g
-==>[=>]
-mtron> *//0/data/g.mult(*//1/data/g).explain()>>format
+mtron> *//1/data/g.mult(*//0/data/g).explain()>>format
 ==>"""
     op      dom      rng      args                                                                 f    desc      c_dom  c_rng  c_out 
-    branch  A{?}::T  #{*}::T  [cut(ws://localhost:1111?hop=0,                                      <j>  standard  {?}    {*}    {*}   
-                                   *</data/g?hop=0>.mult(pure_from(ws://localhost:1112/data/g)))]                                     
+    branch  A{?}::T  #{*}::T  [cut(ws://localhost:1112?hop=0,                                      <j>  standard  {?}    {*}    {*}   
+                                   *</data/g?hop=0>.mult(pure_from(ws://localhost:1111/data/g)))]                                     
    
-   {*}────►//0─{*}─{*}─{*}───►//local─{*}
+   {*}────►//1─{*}─{*}─{*}───►//local─{*}
    """
 ```
-A block times the whole graph is its place's rows of the square. Place 1's rows end at software, so its rows of the
+A block times the whole graph is its place's rows of the square. Place 0's rows end at software, so its rows of the
 square are the empty rec, the zero of the rec's sum:
 
 ```mtron
-mtron> *//1/data/g * */data/g
-==>[marko=>{josh=>lop,josh=>ripple}]
+mtron> *//0/data/g * */data/g
+==>[=>]
 ```
 The placements below split the whole product three ways, and each keeps the blocks where they are.
 
@@ -699,9 +697,8 @@ The product is one rec per part, and the rows of the square sum at home:
 
 ```mtron
 mtron> g -> |!*/data/g
-==>[peter=>lop]
-==>[josh=>{lop,ripple},
-    marko=>{lop,josh,vadas}]
+==>[peter=>lop,josh=>{lop,ripple}]
+==>[marko=>{lop,josh,vadas}]
 mtron> *g * *g
 ==>[=>]
 ==>[marko=>{josh=>lop,josh=>ripple}]
@@ -753,14 +750,14 @@ mtron> branch(<//0> => start(*//0/data/g).mult(*/n/a).to(/n/g2), <//1> => start(
    {*}──┤                  ├─►//local─{*}
         └─►//1─{*}─{*}─{*}─┘
    """
-mtron> *//0/n/g2
-==>[=>]
+mtron> *//1/n/g2
+==>[marko=>{josh=>lop,josh=>ripple}]
 mtron> *//{0,1}/n/g2.sum()
 ==>[marko=>{josh=>lop,josh=>ripple}]
 mtron> *modern * *modern
 ==>[marko=>{josh=>lop,josh=>ripple}]
 ```
-marko's walks through josh land at place 0, which owns marko's row; place 1's rows have no walks of length two. The
+marko's walks through josh land at place 1, which owns marko's row; place 0's rows have no walks of length two. The
 modern graph has no walk of length three, $\mathbf{A}^{(3)} = \mathbf{0}$, but a third step can multiply by any slice,
 and through the transpose it walks back along an edge. $\mathbf{A}\,\mathbf{A}\,\mathbf{A}^{\top}$ asks who else made
 what marko's friend made, and $\Delta_{p}(\mathbf{A}\,\mathbf{A}\,\mathbf{A}^{\top}) =
@@ -771,8 +768,8 @@ step stays local:
 mtron> branch(<//0> => start(*/n/g2).mult(*/n/a.converse()).to(/n/g3), <//1> => start(*/n/g2).mult(*/n/a.converse()).to(/n/g3))
 ==>[=>]
 ==>[marko=>{josh=>lop=>marko,josh=>lop=>josh,josh=>lop=>peter,josh=>ripple=>josh}]
-mtron> *//0/n/g3
-==>[=>]
+mtron> *//1/n/g3
+==>[marko=>{josh=>lop=>marko,josh=>lop=>josh,josh=>lop=>peter,josh=>ripple=>josh}]
 mtron> *//{0,1}/n/g3.sum()
 ==>[marko=>{josh=>lop=>marko,josh=>lop=>josh,josh=>lop=>peter,josh=>ripple=>josh}]
 mtron> *modern.mult(*modern).mult(*modern.converse())
@@ -781,36 +778,47 @@ mtron> *modern.mult(*modern).mult(*modern.converse())
 The copy is a `move`: the computation goes to the place with the graph as its stream. A rec is one object, but a bag of
 rels is a stream, and a stream handed to a `branch` reaches each lane one object at a time. A lane that writes it with
 `to` keeps only the last, while `move` carries the stream whole to a barrier, `to?rel{*}<=rel{*}`. The copy costs
-$|E|$ at every place, once.
+$|E|$ at every place, once. Its lanes are written by hand: a copy at every place is no placement a route states yet,
+so the planner cannot know that `/n/a` reads the same wherever a lane runs.
 
 ## Walks through a place: $\mathbf{A}\,(\Delta_{p}\mathbf{A})$
 
 Left distributivity splits the other factor. Each place composes the whole graph with its own rows, which gives the
-walks whose middle vertex it owns:
+walks whose middle vertex it owns. The whole graph is one rec, `*g.sum()`, and multiplying it by the graph's read is
+this placement, again with no branch written: the planner copies the rec to every place that holds a part of the right
+factor, each place joins it with the rows it owns, and the sum after the product adds the places' walks,
+$\mathbf{A}(\Delta_{0}\mathbf{A} + \Delta_{1}\mathbf{A}) = \mathbf{A}\Delta_{0}\mathbf{A} + \mathbf{A}\Delta_{1}\mathbf{A}$:
 
 ```mtron
-mtron> branch(<//0> => start(*/n/a).mult(*//0/data/g).to(/n/m2), <//1> => start(*/n/a).mult(*//1/data/g).to(/n/m2))
-==>[=>]
+mtron> *g.sum() * *g.sum()
 ==>[marko=>{josh=>lop,josh=>ripple}]
-mtron> branch(<//0> => start(*/n/a).mult(*//0/data/g).to(/n/m2), <//1> => start(*/n/a).mult(*//1/data/g).to(/n/m2)).explain()>>format
+mtron> *g.sum() * *g.sum().explain()>>format
 ==>"""
-    op      dom      rng      args                                                                 f    desc      c_dom  c_rng  c_out 
-    branch  A{?}::T  #{*}::T  [cut(ws://localhost:1111,start(*/n/a).mult(*//0/data/g).to(/n/m2)),  <j>  standard  {?}    {*}    {*}   
-                               cut(ws://localhost:1112,start(*/n/a).mult(*//1/data/g).to(/n/m2))]                                     
+    op      dom        rng        args                                     f    desc      c_dom  c_rng  c_out 
+    from    #{?}::T    rec{*}::T  [g]                                      <j>  standard  {?}    {*}    {*}   
+    sum     rec{*}::T  rec::T                                              <j>  reducer   {*}    {1}    {1}   
+    branch  rec{?}::T  #{*}::T    [cut(//0?hop=0,mult(*</data/g?hop=0>)),  <j>  standard  {?}    {*}    {*}   
+                                   cut(//1?hop=0,mult(*</data/g?hop=0>))]                                     
+    sum     #{*}::T    #::T                                                <?>  reducer   {*}    {1}    {1}   
    
-        ┌─►//0─{*}────►//1─{*}─{*}───►//0─{*}─{*}─┐
-   {*}──┤                                         ├─►//local─{*}
-        └─►//1─{*}────►//0─{*}─{*}───►//1─{*}─{*}─┘
+            ┌─►//0─{1}─{1}─┐
+   {*}─{1}──┤              ├─►//local─{2}─{*}
+            └─►//1─{1}─{1}─┘
    """
+```
+Capped with `;` (`end()`), the product answers nothing, so nothing comes home: each place keeps the walks it answers.
+
+```mtron
+mtron> *g.sum() * *g.to(/n/m2);
 mtron> *//0/n/m2
-==>[=>]
-mtron> *//1/n/m2
 ==>[marko=>{josh=>lop,josh=>ripple}]
+mtron> *//1/n/m2
+==>[=>]
 mtron> *//{0,1}/n/m2.sum()
 ==>[marko=>{josh=>lop,josh=>ripple}]
 ```
-The same walks now land at place 1, which owns josh, the vertex they pass through; no walk passes through marko, so
-place 0 has none. The whole graph is needed on the left. A place that composes only the other place's rows with its own
+The walks now land at place 0, which owns josh, the vertex they pass through; no walk passes through marko, so place 1
+has none. The whole graph is needed on the left. A place that composes only the other place's rows with its own
 computes the cross terms, $(\Delta_{1}\mathbf{A})(\Delta_{0}\mathbf{A})$ and $(\Delta_{0}\mathbf{A})(\Delta_{1}\mathbf{A})$,
 and misses the walks that stay on one place, $(\Delta_{0}\mathbf{A})(\Delta_{0}\mathbf{A})$ and
 $(\Delta_{1}\mathbf{A})(\Delta_{1}\mathbf{A})$, which are zero in the modern graph and not in general.
@@ -822,55 +830,46 @@ them at every step.
 
 ## Home as the shuffle: $(\mathbf{A}\Delta_{p})\,(\Delta_{p}\mathbf{A})$
 
-The third split sends each edge $i \Rightarrow l$ to the place that owns $l$, which composes it with its own rows. That is
-a partition keyed by an edge's tail, `rshift()`, routing each key to its owner. The modern graph's edges, marko's rows at
-one place and josh's and peter's at the other:
+The third split sends each edge $i \Rightarrow l$ to the place that owns $l$, which composes it with its own rows. The
+edges are a stream, each a walk of length one written as a rec, `[i=>l]`, a frontier of the traversal vector of
+[[8]](#references), kept at home:
 
 ```mtron
-mtron> {marko=>lop,marko=>vadas,marko=>josh,josh=>ripple,josh=>lop,peter=>lop}.to?rel{*}<=rel{*}(m)
-==>marko=>lop
-==>marko=>vadas
-==>marko=>josh
-==>josh=>ripple
-==>josh=>lop
+mtron> {[marko=>lop],[marko=>vadas],[marko=>josh],[josh=>ripple],[josh=>lop],[peter=>lop]}.to?rec{*}<=rec{*}(m)
+==>[marko=>lop]
+==>[marko=>vadas]
+==>[marko=>josh]
+==>[josh=>ripple]
+==>[josh=>lop]
    ...
-mtron> branch(<//0> => start({marko=>lop,marko=>josh,marko=>vadas}).to?rel{*}<=rel{*}(/n/m),
-         <//1> => start({josh=>lop,josh=>ripple,peter=>lop}).to?rel{*}<=rel{*}(/n/m))
-==>marko=>lop
-==>marko=>josh
-==>marko=>vadas
-==>josh=>lop
-==>josh=>ripple
-   ...
-mtron> *m.partition(rshift() => {marko => //0 => mult(*/n/m), josh => //1 => mult(*/n/m), peter => //1 => mult(*/n/m), _ => is(false)})
-==>marko=>lop
-==>marko=>ripple
-mtron> *m.partition(rshift() => {marko => //0 => mult(*/n/m), josh => //1 => mult(*/n/m), peter => //1 => mult(*/n/m), _ => is(false)}).explain()>>format
+mtron> *m * *g.sum()
+==>[marko=>{josh=>lop,josh=>ripple}]
+mtron> *m * *g.sum().explain()>>format
 ==>"""
-    op         dom        rng        args                                                                                                  f    desc      c_dom  c_rng  c_out 
-    from       #{?}::T    rel{*}::T  [m]                                                                                                   <j>  standard  {?}    {*}    {*}   
-    partition  rel{*}::T  #{*}::T    [rshift()=>{marko=>//0=>mult(*/n/m),josh=>//1=>mult(*/n/m),peter=>//1=>mult(*/n/m),id()=>is(false)}]  <j>  gather    {*}    {*}    {*}   
+    op         dom        rng        args                                                                                           f    desc      c_dom  c_rng  c_out 
+    from       #{?}::T    rec{*}::T  [m]                                                                                            <j>  standard  {?}    {*}    {*}   
+    partition  rec{*}::T  #{*}::T    [rshift().hash(<//{0,1}>)=>{//0?hop=0=>mult(*/data/g?hop=0),//1?hop=0=>mult(*/data/g?hop=0)}]  <j>  gather    {*}    {*}    {*}   
+    sum        #{*}::T    #::T                                                                                                      <?>  reducer   {*}    {1}    {1}   
    
-        ┌─►//0─────{*}─{*}─┐
-        ├─►//1─────{*}─{*}─┤
-   {*}──┤                  ├─►//local─{*}
-        ├─►//1─────{*}─{*}─┤
-        └─►//local─{*}─{*}─┘
+        ┌─►//0─{*}─{*}─┐
+   {*}──┤              ├─►//local─{*}─{*}
+        └─►//1─{*}─{*}─┘
    """
-mtron> *m * *m
-==>marko=>ripple
-==>marko=>lop
 ```
-An edge whose tail has no rows, here every edge into software, is dropped by `is(false)` wherever it lands. Home keys
-every edge and receives every lane's answer, so home is the shuffle at every step, and every edge crosses the wire twice:
-out to the place that owns its tail, and back as walks.
+A stream times the graph's read is this placement, and no partition is written. The planner routes each edge by its
+tail, `rshift()`, through the route's own call, which places the tail where it places the tail's row, as `hash` places
+a uri by its name, and each place joins the edges it is sent with the rows it owns: an edge answers there what it
+answers at home. An edge whose tail has no row, here every edge into software, joins nothing where it lands. Home keys
+every edge and receives every lane's answer, so home is the shuffle at every step, and every edge crosses the wire
+twice: out to the place that owns its tail, and back as walks.
 
 ## The shuffle between places
 
-[To be written: each place partitions its own share of the frontier by tail and sends each edge to its owner directly,
-so home only starts a step and reads the end. The places must dial one another, a prefix row for each peer at each
-place; in these examples only home dials them. Place $p$'s part of a step is the partition above, run over its own
-share, `*/n/m.partition(rshift() => {…})`.]
+[To be written: capped with `;`, a step's walks stay at the places that answer them, so the next step can start where
+they are. Each place then routes its own share by each walk's last vertex, straight to that vertex's owner, and home
+only starts a step and reads the end. The places dial one another (`{0,1}.move(//0).harvest()`); what remains is a plan
+that routes from a place rather than from home, and a walk that ends at several vertices, which one route cannot send
+whole.]
 
 ## The path algebra under a row partition
 
@@ -906,7 +905,12 @@ spelling on the wire is open in metatron today.]
   step, and the last moves every edge at every step.
 - Under a row partition, the entrywise operations of [[8]](#references) stay where the rows are, a traverse needs its
   right factor, and the transpose moves every edge.
-- [To be written: what is open: the shuffle between places, and counted arrows on the wire.]
+- The placement is the data set's own, stated in the route of the space that holds it, and the planner reads it: each
+  split is written as a plain product, `*g * *g` with its rows where they are, `*g.sum() * *g` with the whole graph
+  copied to the places, and a stream of edges times `*g` with each edge routed to its tail's owner, and `;` keeps a
+  step's results at the places that answer them.
+- [To be written: what is open: the shuffle between places, a copy at every place as a placement a route states, and
+  counted arrows on the wire.]
 
 # References
 
