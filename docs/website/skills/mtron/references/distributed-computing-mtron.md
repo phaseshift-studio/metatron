@@ -345,8 +345,10 @@ its parts, so the run floats. A key branch (`/data/g/{marko,josh}`) is split bef
 place, and a templated key is placed when it is read. An alias, a name bound to one auto reference
 (`g -> |!*/data/g`), is read as bound through the read's own scope walk (`variableStack.binding`, never fired), so an
 argument of the same name shadows it, and it plans as the read it names: `*g * *g` distributes as `*/data/g * */data/g`
-does. On the wire a sugar's queried uri is bracketed (`*</data/g?hop=0>.sum()`), as a bare query value reads on through
-a chain's dot. Pinned by the routed M rows of `AbstractDistributedComputingTest`.
+does. On the wire every queried uri is bracketed (`*</data/g?hop=0>.sum()`, `cut(<ws://localhost:1111?hop=0>,…)`, a
+reply's tag `@</V/0x4b845e73?hop=0>`), as a bare query value reads on through a chain's dot and a vid's `@`, and a vid
+reads no query bare; a human types a queried value bare. Pinned by the routed M rows of
+`AbstractDistributedComputingTest` and `ObjmtronSerializerTest`.
 `law_parts` done 2026-11-30 (`Parts`, run inside `law_shard` before its plan): a walk join whose argument reads a
 placed data set, and whose left side is not itself that read, is joined where the argument's parts live, each lane
 joining the part its place holds (`mult(*</data/g?hop=0>)`). One rec flowing in (`*g.sum() * *g.sum()`, A(Δ_p A)) is

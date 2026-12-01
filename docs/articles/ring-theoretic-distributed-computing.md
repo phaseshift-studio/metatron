@@ -146,8 +146,8 @@ is rewritten by `law_shard`, and `explain()` prints the code the machine runs:
 {1,2,3,4}.plus(1).sum().explain()>>format
 ```
 
-The `branch` is keyed by the two places. Each lane starts from its share of the seed, `{1,3}` or `{2,4}` (the members
-are dealt in turn), and runs the floatable run and the fold where it lands; `?hop=0` tells the peer not to plan the lane
+The `branch` is keyed by the two places. Each lane starts from its share of the seed, `{1,2}` or `{3,4}` (each member
+is dealt to the place its hash names), and runs the floatable run and the fold where it lands; `?hop=0` tells the peer not to plan the lane
 again. The `sum` after the `branch` is $C(r)$. A fold defined by a derivation recombines through the fold that defines
 it: each place counts its share, and home sums the counts.
 
