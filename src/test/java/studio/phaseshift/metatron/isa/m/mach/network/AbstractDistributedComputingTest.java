@@ -1500,22 +1500,33 @@ public abstract class AbstractDistributedComputingTest extends AbstractMetatronT
     /**
      * M ON A GRAPH PLACED BY VERTEX (Marko, 2026-12-01): the modern graph at g:, every element placed by its id at every
      * place (g:+ => hash(<//{1,2}>), the test peer boot), as a graph store keeps a vertex's out-edges with the vertex. So
-     * a place's rows of the adjacency matrix are the out-edges of the vertices it is hashed, Δ_p A, read where they are,
-     * and g:V/1 and g:person/1 name one vertex at one place. Every peer loads all of the graph, so a placed read keeps
-     * only the elements its place is hashed: the vertices once each, their out-edges once each. Each row: the expression
-     * % its answer.
+     * a place's rows of the adjacency matrix are the out-edges of the vertices it is hashed, Δ_p A, read where they are.
+     * g:V/1 and g:person/1 name one vertex at one place, its address written whole past the place (//1//g:V/1, the
+     * prefix path the place's door localizes), and a step read with its vertex runs there. Each row: the expression % its
+     * answer.
      */
-    @Disabled("placing a schemed address drops its scheme: //1 times g:V/1 is //1/V/1 (fURI#mult reads only the place's), so a place reads /V/1, which no space covers")
     @ParameterizedTest
     @CsvSource(delimiter = '%', value = {
             "*g:V/1.count()                % 1",
             "*g:person/1.count()           % 1",
-            "*g:V/+.count()                % 6",
-            "*g:V/+.outE().count()         % 6",
             "*g:V/1.out().count()          % 3",
-            "*g:V/+.out().out().count()    % 2",
     })
     void test_M_a_graph_placed_by_vertex(final String code, final String expected) {
+        named(NUMBERS, () -> checkCodeParseApply(LOG, code, expected));
+    }
+
+    /**
+     * M ON A GRAPH PLACED BY VERTEX, EACH ELEMENT ONCE: every place reads its own vertices and their out-edges, so the
+     * graph's vertices and edges are each read once, and a walk's next step runs where its vertex lives.
+     */
+    @Disabled("every test peer loads all of the modern graph, and a placed read answers its whole store, so each vertex is read once per place (12, not 6); and a vertex that traveled is a detached rec, which out() refuses as no graph element")
+    @ParameterizedTest
+    @CsvSource(delimiter = '%', value = {
+            "*g:V/+.count()                % 6",
+            "*g:V/+.outE().count()         % 6",
+            "*g:V/+.out().out().count()    % 2",
+    })
+    void test_M_a_graph_placed_by_vertex_reads_each_element_once(final String code, final String expected) {
         named(NUMBERS, () -> checkCodeParseApply(LOG, code, expected));
     }
 }

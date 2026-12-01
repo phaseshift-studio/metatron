@@ -232,8 +232,11 @@ public interface Space extends Addressable, Rec, Closeable {
          * answers for its entry (the address one segment below the prefix, so an entry and the fields under it are
          * placed together). The prefix itself and a pattern below it are read at every place the call names in its
          * first argument (a uri sum's terms, a lst's entries), one part each. A target is the place times the address,
-         * marked PLACED ({@code ?hop=0}) so its place serves it from its own store. No target: no call route covers the
-         * address, or the address is already placed.
+         * marked PLACED ({@code ?hop=0}) so its place serves it from its own store. AN ADDRESS WITH A SCHEME OF ITS OWN
+         * IS WRITTEN WHOLE PAST ITS PLACE (Marko, 2026-12-01): the product of paths reads only the place's scheme, so
+         * //1 times g:V/1 would be //1/V/1, which no space at the place covers; it is the prefix path //1//g:V/1, which
+         * the place's door localizes to g:V/1 ({@link fURI#localize()}). No target: no call route covers the address,
+         * or the address is already placed.
          */
         public static List<fURI> places(final Map<Uri, Obj> routes, final fURI vid) {
             if ("0".equals(vid.q(Tokens.HOP)))
@@ -248,7 +251,12 @@ public interface Space extends Addressable, Rec, Closeable {
                                 ? Stream.of(call.apply(uri(entry)).uriValue())
                                 : named.isLst() ? named.asLst().lstValue().stream().map(Obj::uriValue)
                                 : named.uriValue().hasBranches() ? named.uriValue().branches() : Stream.of(named.uriValue());
-                        return at.distinct().map(place -> place.mult(vid).q(Tokens.HOP, 0)).toList();
+                        return at.distinct().map(place -> (null == vid.scheme() || vid.hasHost() ? place.mult(vid)
+                                : fURI.of(place.b(), place.scheme(), place.host(), place.port(),
+                                Stream.concat(Stream.of("", "", vid.scheme() + ":" + (vid.path().isEmpty() ? "" : vid.path().getFirst())),
+                                        vid.path().stream().skip(1)).toList(),
+                                place.d().mult(vid.d()), place.poly(), vid.qMap(), place.templates()))
+                                .q(Tokens.HOP, 0)).toList();
                     })
                     .orElse(List.of());
         }

@@ -62,11 +62,13 @@ public class RoutedSpaceTest extends AbstractMetatronTest {
         Machine.current().network().registerPrefix(f("me"), f("ws://localhost:" + port));
         Machine.current().network().registerPrefix(f("notme"), f("ws://localhost:" + generatePort()));
         Machine.evaluate("memspace::[pattern=>/r/#,route=>[/r/f=></r/x>,/r/g=>hash(<//me>),/r/h=>hash(<//{me,notme}>)]]@/memory/space/r");
+        Machine.evaluate("memspace::[pattern=>g:#,route=>[g:+=>hash(<//me>)]]@/memory/space/g");
     }
 
     @AfterEach
     void unmount() {
         Machine.current().memory().removeSpace(f("/memory/space/r"));
+        Machine.current().memory().removeSpace(f("/memory/space/g"));
         Machine.current().network().unregisterPrefix(f("me"));
         Machine.current().network().unregisterPrefix(f("notme"));
         this.self.close();
@@ -116,6 +118,25 @@ public class RoutedSpaceTest extends AbstractMetatronTest {
             "5.to(</r/h/peter?hop=0>).map(*</r/h/peter?hop=0>)                 % 5",
     }, delimiter = '%')
     void testARouteOverAnUnservedPlaceRefusesItsKeys(final String mtron, final String answer) {
+        checkCodeParseApply(LOG, mtron.trim(), answer.trim());
+    }
+
+    /**
+     * AN ADDRESS WITH A SCHEME OF ITS OWN KEEPS IT AT ITS PLACE (Marko, 2026-12-01): g:+ => hash(<//me>) places g:V/1 at
+     * this machine, written whole past the place (//me//g:V/1), which the door localizes to g:V/1, so the key keeps its
+     * scheme: written and read through the route, read marked placed, and read by the prefix path, and a rec written at
+     * a placed prefix is read by its keys. The product of paths alone (//me times g:V/1) reads the place's scheme only,
+     * and sent /V/1, which no space covers. Each row: the expression % its answer.
+     */
+    @ParameterizedTest
+    @CsvSource(value = {
+            "5.to(<g:V/marko>).map(*g:V/marko)                                 % 5",
+            "5.to(<g:V/marko>).map(*<g:V/marko?hop=0>)                         % 5",
+            "5.to(<g:V/marko>).map(*//me//g:V/marko)                           % 5",
+            "5.to(<g:V/1>).map(*g:V/1)                                         % 5",
+            "[a=>1,b=>2].to(<g:E>).map(*g:E/b)                                 % 2",
+    }, delimiter = '%')
+    void testAnAddressWithASchemeKeepsItAtItsPlace(final String mtron, final String answer) {
         checkCodeParseApply(LOG, mtron.trim(), answer.trim());
     }
 

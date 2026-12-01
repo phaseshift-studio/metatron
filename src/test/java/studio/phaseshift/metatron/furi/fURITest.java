@@ -226,6 +226,24 @@ public class fURITest extends AbstractMetatronTest {
     }
 
     /**
+     * A PREFIX PATH LOCALIZES TO THE ADDRESS IT WRITES (Marko, 2026-12-01): {@code //host//g:V/1} hands its machine
+     * g:V/1 with its scheme its own, the address a space mounted at g:# takes, and not a path whose first segment holds
+     * the scheme, which printed alike and equaled no g: address. Each row: the address % the address its machine is
+     * handed.
+     */
+    @ParameterizedTest
+    @CsvSource(delimiter = '%', value = {
+            "//host//fs:README.txt      % fs:README.txt",
+            "//host//g:V/1?hop=0        % g:V/1?hop=0",
+            "//1//g:V                   % g:V",
+            "//host//fs:/a/b            % fs:/a/b",
+    })
+    public void testAPrefixPathLocalizesToTheAddressItWrites(final String address, final String local) {
+        assertEquals(f(local.trim()), f(address.trim()).localize());
+        assertEquals(f(local.trim()).scheme(), f(address.trim()).localize().scheme());
+    }
+
+    /**
      * AN EMPTY AUTHORITY UNDER THE OPERATIONS: its path stays absolute when extended or prepended (a lost root would
      * print file://a, a named host), it localizes to its path, it has no spelling without its scheme, and it names no
      * host, so it matches a pattern with none, as fs:///etc/hosts must reach the fs:# mounts.

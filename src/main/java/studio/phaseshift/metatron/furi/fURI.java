@@ -464,9 +464,13 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
         final List<fURI> factors = this.splitByAuthority();
         if (factors.size() > 1 && 0 == factors.getFirst().segmentLength())
             return factors.subList(1, factors.size()).stream().reduce(fURI::mult).orElseThrow();
-        // necessary for prefix paths like fs:README.txt. these are written //host//fs:README.txt and the // is stripped to enabled localization to prefix paths
-        if (this.path().size() > 2 && path().get(0).isEmpty() && path().get(1).isEmpty())
-            return fURI.of(this.b(), null, null, -1, this.path().subList(2, this.pathLength()), this.d(), this.poly(), this.qMap(), this.templates());
+        // A PREFIX PATH LOCALIZES TO THE ADDRESS IT WRITES (Marko, 2026-12-01): //host//fs:README.txt hands its machine
+        // fs:README.txt, and //1//g:V/1 hands it g:V/1, the scheme its own, so a space mounted at g:# takes it. Kept as
+        // a path, its first segment held the scheme (g:V), and the address equaled no g: address
+        if (this.path().size() > 2 && path().get(0).isEmpty() && path().get(1).isEmpty()) {
+            final fURI written = Singleton.f(String.join("/", this.path().subList(2, this.pathLength())));
+            return fURI.of(this.b(), written.scheme(), written.host(), written.port(), written.path(), this.d(), this.poly(), this.qMap(), this.templates());
+        }
         return fURI.of(this.b(), null, null, -1, this.path(), this.d(), this.poly(), this.qMap(), this.templates());
     }
 
