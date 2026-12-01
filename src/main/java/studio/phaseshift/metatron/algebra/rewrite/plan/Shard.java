@@ -435,10 +435,15 @@ public final class Shard {
         // a key a partition runs here. A literal seed is dealt when it is planned, each lane seeded with its part, and a
         // place dealt no member opens no lane; any other bag is dealt by the partition its run ships through, when it
         // runs. A copy and the run axis hand every lane the whole seed, and an owner reads its own part: neither deals
+        // A LITERAL IS DEALT OVER THE PLACES' NAMES (2026-12-01): a peer is hashed as this machine names it (//1, the name
+        // a route's hash(<//{0,1}>) places by), else by its authority, so the same literal is dealt alike on every run,
+        // where an authority's port changes with each peer that is started. A bag dealt when it runs hashes the
+        // authorities its lanes are keyed by
         final boolean deals = !runAxis && !copy && !addressed;
         final List<fURI> placed = new ArrayList<>(keys.size());
         for (final Map.Entry<fURI, Integer> key : keys)
-            placed.add(!BranchInst.home(key.getKey()) ? key.getKey()
+            placed.add(!BranchInst.home(key.getKey())
+                    ? (literal ? fURI.Singleton.f(Network.Helper.placeName(Machine.current().network(), key.getKey())) : key.getKey())
                     : fURI.Singleton.f(LOCAL).extend(String.valueOf(placed.stream().filter(place -> !place.hasHost()).count())));
         final Inst hash = instB(HASH_INST_TID, lst(lst(IntStream.range(0, keys.size())
                 .mapToObj(r -> (Obj) uri(placed.get(r)).c(cInt.of(keys.get(r).getValue()))).toList())));

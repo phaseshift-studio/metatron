@@ -343,8 +343,10 @@ public abstract class AbstractDistributedComputingTest extends AbstractMetatronT
     /**
      * THE NAMES A ROW SPELLS PEERS 1 AND 2 BY, bound around the row and unbound after it: an addressed row's owners
      * ({@link #NAMES}, {@code //east} and {@code //west}, every name {@code //+} sums) or a partition row's places
-     * ({@link #NUMBERS}). No other row binds them: a name is how a profile and a topology name a place, and the rows
-     * that assert those names expect this machine to name its peers nothing.
+     * ({@link #NUMBERS}), and a row whose literal is dealt: a literal is hashed over the places' names, the same on
+     * every run, where over their authorities a port changed with each peer started, and a row expecting a member in
+     * each lane failed on and off (Shard). No other row binds them: a name is how a profile and a topology name a
+     * place, and the rows that assert those names expect this machine to name its peers nothing.
      */
     private static void named(final List<fURI> names, final Runnable row) {
         for (int i = 1; i <= 2; i++)
@@ -482,7 +484,7 @@ public abstract class AbstractDistributedComputingTest extends AbstractMetatronT
             "{1,2,3,4,5,6}.is(gt(2)).is(lt(6)).sum()     % branch(start().is(gt(2)).is(lt(6)).sum(),start().is(gt(2)).is(lt(6)).sum()).sum() % 12",
     }, delimiter = '%')
     void test_D_parallel_fan_out(final String code, final String expectedRewriteForm, final String expectedResult) {
-        checkCodeRewrite(LOG, code, expectedRewriteForm, expectedResult, true);
+        named(NUMBERS, () -> checkCodeRewrite(LOG, code, expectedRewriteForm, expectedResult, true));
     }
 
     // ================================================================================================
@@ -634,7 +636,7 @@ public abstract class AbstractDistributedComputingTest extends AbstractMetatronT
             "5.{0,3}plus(1).{0,2}sum()                   % start().plus().sum()                                          % {5,6,7,8,26,26}",
     }, delimiter = '%')
     void test_H_redundant_shards(final String code, final String expectedRewriteForm, final String expectedResult) {
-        checkCodeRewrite(LOG, code, expectedRewriteForm, expectedResult, true);
+        named(NUMBERS, () -> checkCodeRewrite(LOG, code, expectedRewriteForm, expectedResult, true));
     }
 
     /**
@@ -735,7 +737,7 @@ public abstract class AbstractDistributedComputingTest extends AbstractMetatronT
             "{1,2,3,4}.group([mod(2)=>count{2}()])                       % start().group()                              % [1=>{2}2,0=>{2}2]",
     }, delimiter = '%')
     void test_G_J_a_keyed_mean_ships_per_key_books(final String code, final String expectedRewriteForm, final String expectedResult) {
-        checkCodeRewrite(LOG, code, expectedRewriteForm, expectedResult, true);
+        named(NUMBERS, () -> checkCodeRewrite(LOG, code, expectedRewriteForm, expectedResult, true));
     }
 
     // ================================================================================================
@@ -851,7 +853,7 @@ public abstract class AbstractDistributedComputingTest extends AbstractMetatronT
             "0.{1,6}plus(1).plus(10).sum().print(_).{1,6}plus(2).prod()      % branch().sum().print().partition().prod()                                        % 462307158495"
     }, delimiter = '%')
     void test_O_broadcast_constants(final String code, final String expectedRewriteForm, final String expectedResult) {
-        checkCodeRewrite(LOG, code, expectedRewriteForm, expectedResult, true);
+        named(NUMBERS, () -> checkCodeRewrite(LOG, code, expectedRewriteForm, expectedResult, true));
     }
 
     // ================================================================================================
@@ -1379,7 +1381,7 @@ public abstract class AbstractDistributedComputingTest extends AbstractMetatronT
             "{1,2,3,4,5}.plus(10).order(neg()).merge().plus(1).sum()     % branch(start().plus(10).order(),start().plus(10).order()).kmerge().merge().partition().sum()                                                  % 70",
     }, delimiter = '%')
     void test_order_recombines_with_or_without_a_selector(final String code, final String expectedRewriteForm, final String expectedResult) {
-        checkCodeRewrite(LOG, code, expectedRewriteForm, expectedResult, true);
+        named(NUMBERS, () -> checkCodeRewrite(LOG, code, expectedRewriteForm, expectedResult, true));
     }
 
     /**
