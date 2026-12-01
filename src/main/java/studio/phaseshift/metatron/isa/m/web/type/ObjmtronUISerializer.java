@@ -589,6 +589,7 @@ public class ObjmtronUISerializer extends ObjmtronSerializer {
     }
 
 
+    @Override
     public StringBuilder generateInst(final StringBuilder sb, final Inst inst, final int depth) {
         return this.generateInst(sb, inst, depth, true);
     }
@@ -602,34 +603,42 @@ public class ObjmtronUISerializer extends ObjmtronSerializer {
      * either way.
      */
     private StringBuilder generateInst(final StringBuilder sb, final Inst inst, final int depth, final boolean drawJavaBody) {
+        // the sugar forms and the bodyless ones are the plain writer's to draw, and its guarded
+        // door is the one that puts the instruction on the write chain
         if (inst.isNoObj() || null == inst.tid() || inst.tid().basePath().name().startsWith("auto") || inst.tid().basePath().equals(FROM_INST_TID)) {
             return super.generateInst(sb, inst, depth + 1);
         }
-        this.generateInstHead(sb, inst).append("(");
-        if (!inst.args().isEmpty()) {
-            // an instruction that no longer fits the line it is on breaks its arguments onto lines
-            // of their own: the first argument rides the opening paren and the rest line up under
-            // it, the same shape a wide rec or lst takes — a tool schema's docstring arguments are
-            // the wall this tames
-            final boolean nested = this.isNestedInst(sb, inst);
-            final int indent = nested ? this.lineWidth(sb) : 0;
-            final long count = inst.args().count();
-            final AtomicInteger counter = new AtomicInteger(0);
-            inst.args().elements().forEach(o -> {
-                final int index = counter.getAndIncrement();
-                if (nested && index > 0)
-                    sb.append("\n").append(" ".repeat(indent));
-                // the column the argument itself begins at: the arg column for every argument
-                // after the first, and the position just past the '(' for the first — which a
-                // rec argument breaks one level in from
-                this.renderInstArg(sb, depth + 1, this.lineWidth(sb), o);
-                if (index < count - 1)
-                    sb.append(",");
-            });
+        if (!this.beginWrite(inst))
+            return sb.append(this.writeNoObj(noobj()));
+        try {
+            this.generateInstHead(sb, inst).append("(");
+            final List<Obj> args = inst.args().elements().filter(o -> !this.skipped(o)).toList();
+            if (!args.isEmpty()) {
+                // an instruction that no longer fits the line it is on breaks its arguments onto lines
+                // of their own: the first argument rides the opening paren and the rest line up under
+                // it, the same shape a wide rec or lst takes — a tool schema's docstring arguments are
+                // the wall this tames
+                final boolean nested = this.isNestedInst(sb, inst);
+                final int indent = nested ? this.lineWidth(sb) : 0;
+                final AtomicInteger counter = new AtomicInteger(0);
+                args.forEach(o -> {
+                    final int index = counter.getAndIncrement();
+                    if (nested && index > 0)
+                        sb.append("\n").append(" ".repeat(indent));
+                    // the column the argument itself begins at: the arg column for every argument
+                    // after the first, and the position just past the '(' for the first — which a
+                    // rec argument breaks one level in from
+                    this.renderInstArg(sb, depth + 1, this.lineWidth(sb), o);
+                    if (index < args.size() - 1)
+                        sb.append(",");
+                });
+            }
+            sb.append(")");
+            this.writeInstBody(sb, inst, depth, drawJavaBody);
+            return cleanEnding(sb);
+        } finally {
+            this.endWrite();
         }
-        sb.append(")");
-        this.writeInstBody(sb, inst, depth, drawJavaBody);
-        return cleanEnding(sb);
     }
 
     /**
@@ -659,21 +668,24 @@ public class ObjmtronUISerializer extends ObjmtronSerializer {
         if (inst.isJavaFunction())
             return drawJavaBody ? sb.append("{<j>}") : sb;
         final Obj body = inst.getMtronFunctionObj();
-        final List<Inst> insts = body.isCode() ? body.asCode().codeValue() :
-                body.isObjInst() ? List.of(body.asInst()) : null;
+        // a body instruction that points back is left out whole (see SKIP_RECURSION): it is one
+        // step of the chain, and the chain still composes without it
+        final List<Inst> insts = (body.isCode() ? body.asCode().codeValue() :
+                body.isObjInst() ? List.of(body.asInst()) : null);
         if (null == insts)
             return sb.append("{").append(inst.f()).append("}");
-        if (insts.isEmpty())
+        final List<Inst> parts = insts.stream().filter(part -> !this.skipped(part)).toList();
+        if (parts.isEmpty())
             return sb.append("{}");
         final int indent = this.lineIndent(sb) + CODE_INDENT;
         final int width = this.codeLineWidth();
         // first try the whole body where it is: every instruction single-line and the '}' still
         // inside the width.  Whether that many instructions may share a line is the cap's call,
         // and it is made once the count is known.
-        final List<String> inline = new ArrayList<>(insts.size());
+        final List<String> inline = new ArrayList<>(parts.size());
         int column = this.lineWidth(sb) + 1;
         boolean fits = true;
-        for (final Inst part : insts) {
+        for (final Inst part : parts) {
             final String text = this.generateInstText(part, depth + 1, column);
             if (text.isEmpty())
                 continue;
@@ -697,8 +709,8 @@ public class ObjmtronUISerializer extends ObjmtronSerializer {
         sb.append("{\n").append(" ".repeat(indent));
         column = indent;
         int onLine = 0;
-        for (int i = 0; i < insts.size(); i++) {
-            final Inst part = insts.get(i);
+        for (int i = 0; i < parts.size(); i++) {
+            final Inst part = parts.get(i);
             int start = onLine == 0 ? indent : column;
             String text = this.generateInstText(part, depth + 1, start);
             // an instruction that draws nothing is not a compose boundary either: writing its
@@ -718,7 +730,7 @@ public class ObjmtronUISerializer extends ObjmtronSerializer {
             sb.append(text);
             column = this.endColumn(text, start);
             onLine++;
-            if (i < insts.size() - 1) {
+            if (i < parts.size() - 1) {
                 sb.append(".");
                 column++;
             }
@@ -1033,53 +1045,71 @@ public class ObjmtronUISerializer extends ObjmtronSerializer {
     }
 
     private StringBuilder generateLst(final StringBuilder sb, final Lst lst, final int depth, final int anchor) {
-        final int prefixFrom = this.lineWidth(sb);
-        this.handleTID(sb, lst, true);
-        if (lst.isEmpty()) {
-            sb.append("[,]");
-        } else {
-            final int lstClip = this.clipLst();
-            final boolean nested = this.isNested(lst);
-            sb.append("[");
-            // the first entry rides the opening bracket and the rest line up under it — unless
-            // that line has already run too wide to carry it (or the collection is itself nested
-            // inside a broken one), in which case the entries all take their own lines
-            final int entryColumn = this.lineWidth(sb);
-            final boolean carried = nested && this.carriesFirstEntry(depth, prefixFrom, entryColumn);
-            final int indent = nested ? this.entryIndent(sb, depth, anchor, carried) : 0;
-            // a member of a broken lst sits at that lst's own entry column; a member on an
-            // unbroken line sits on the line itself, which is the column it will break against
-            final int childDepth = nested ? depth + 1 : 0;
-            final int childAnchor = nested ? indent : this.lineIndent(sb);
-            if (lst.count() > lstClip) {
-                if (nested && !carried)
-                    sb.append("\n");
-                for (int i = 0; i < lstClip; i++) {
-                    if (nested && (i > 0 || !carried))
-                        sb.append(" ".repeat(indent));
-                    this.renderValue(sb, childDepth, childAnchor, lst.lstValue().get(i));
-                    sb.append(",");
-                    if (nested) sb.append("\n");
-                }
-                if (nested)
-                    sb.append(" ".repeat(indent));
-                sb.append("...(").append(lst.count() - lstClip).append(" more)]");
+        if (!this.beginWrite(lst))
+            return sb.append(this.writeNoObj(noobj()));
+        try {
+            final int prefixFrom = this.lineWidth(sb);
+            this.handleTID(sb, lst, true);
+            if (lst.isEmpty()) {
+                sb.append("[,]");
             } else {
-                if (nested && !carried)
-                    sb.append("\n");
-                final AtomicInteger counter = new AtomicInteger(0);
-                lst.jvm().forEach(v -> {
-                    if (nested && (counter.getAndIncrement() > 0 || !carried))
+                final int lstClip = this.clipLst();
+                final boolean nested = this.isNested(lst);
+                sb.append("[");
+                // measured before any layout newline: a lst whose members are all cycles still has
+                // to close as the empty lst, not as []
+                final int entriesFrom = sb.length();
+                // the first entry rides the opening bracket and the rest line up under it — unless
+                // that line has already run too wide to carry it (or the collection is itself nested
+                // inside a broken one), in which case the entries all take their own lines
+                final int entryColumn = this.lineWidth(sb);
+                final boolean carried = nested && this.carriesFirstEntry(depth, prefixFrom, entryColumn);
+                final int indent = nested ? this.entryIndent(sb, depth, anchor, carried) : 0;
+                // a member of a broken lst sits at that lst's own entry column; a member on an
+                // unbroken line sits on the line itself, which is the column it will break against
+                final int childDepth = nested ? depth + 1 : 0;
+                final int childAnchor = nested ? indent : this.lineIndent(sb);
+                if (lst.count() > lstClip) {
+                    if (nested && !carried)
+                        sb.append("\n");
+                    int written = 0;
+                    for (int i = 0; i < lstClip; i++) {
+                        final Obj member = lst.lstValue().get(i);
+                        // a member that points back is left out whole (see SKIP_RECURSION)
+                        if (this.skipped(member))
+                            continue;
+                        if (nested && (written++ > 0 || !carried))
+                            sb.append(" ".repeat(indent));
+                        this.renderValue(sb, childDepth, childAnchor, member);
+                        sb.append(",");
+                        if (nested) sb.append("\n");
+                    }
+                    if (nested && written > 0)
                         sb.append(" ".repeat(indent));
-                    this.renderValue(sb, childDepth, childAnchor, v);
-                    sb.append(",");
-                    if (nested) sb.append("\n");
-                });
-                this.cleanEnding(sb);
-                sb.append("]");
+                    sb.append("...(").append(lst.count() - lstClip).append(" more)]");
+                } else {
+                    if (nested && !carried)
+                        sb.append("\n");
+                    final AtomicInteger counter = new AtomicInteger(0);
+                    lst.jvm().forEach(v -> {
+                        if (this.skipped(v))
+                            return;
+                        if (nested && (counter.getAndIncrement() > 0 || !carried))
+                            sb.append(" ".repeat(indent));
+                        this.renderValue(sb, childDepth, childAnchor, v);
+                        sb.append(",");
+                        if (nested) sb.append("\n");
+                    });
+                    this.cleanEnding(sb);
+                    if (sb.length() == entriesFrom)
+                        sb.append(',');    // every member closed a cycle: the emptiest lst writes [,]
+                    sb.append("]");
+                }
             }
+            return this.handleVID(sb, lst);
+        } finally {
+            this.endWrite();
         }
-        return this.handleVID(sb, lst);
     }
 
 // ── Stream generation (objs) ─────────────────────────────────
@@ -1104,16 +1134,26 @@ public class ObjmtronUISerializer extends ObjmtronSerializer {
         // the plain writer's stream arm draws that value as noobj — so must this one
         if (objs.isNoObj())
             return sb.append(this.writeNoObj(noobj()));
-        sb.append("{");
-        final AtomicInteger counter = new AtomicInteger(0);
-        objs.stream().forEach(v -> {
-            if (counter.getAndIncrement() > 0)
-                sb.append(",");
-            // a stream draws on one line, so its members share the stream's own anchor: a member
-            // that breaks sees the column the stream sits at, not a level of its own
-            this.renderValue(sb, depth, anchor, v);
-        });
-        return sb.append("}");
+        if (!this.beginWrite(objs))
+            return sb.append(this.writeNoObj(noobj()));
+        try {
+            final List<Obj> members = objs.stream().filter(v -> !this.skipped(v)).toList();
+            // every member closed a cycle: a stream of no member is noobj, as an empty one is
+            if (members.isEmpty())
+                return sb.append(this.writeNoObj(noobj()));
+            sb.append("{");
+            final AtomicInteger counter = new AtomicInteger(0);
+            members.forEach(v -> {
+                if (counter.getAndIncrement() > 0)
+                    sb.append(",");
+                // a stream draws on one line, so its members share the stream's own anchor: a member
+                // that breaks sees the column the stream sits at, not a level of its own
+                this.renderValue(sb, depth, anchor, v);
+            });
+            return sb.append("}");
+        } finally {
+            this.endWrite();
+        }
     }
 
 // ── Rec generation (clipped, nested) ─────────────────────────
@@ -1127,63 +1167,78 @@ public class ObjmtronUISerializer extends ObjmtronSerializer {
     }
 
     private StringBuilder generateRec(final StringBuilder sb, final Rec rec, final int depth, final int anchor) {
-        final int prefixFrom = this.lineWidth(sb);
-        this.handleTID(sb, rec, true);
-        if (rec.isEmpty()) {
-            sb.append("[=>]");
-        } else {
-            final int recClip = this.clipRec();
-            final boolean nested = this.isNested(rec);
-            sb.append("[");
-            // the first entry rides the opening bracket and the rest line up under it — unless
-            // that line has already run too wide to carry it (or the rec is itself nested inside
-            // a broken one), in which case the entries all take their own lines
-            final int entryColumn = this.lineWidth(sb);
-            final boolean carried = nested && this.carriesFirstEntry(depth, prefixFrom, entryColumn);
-            final int indent = nested ? this.entryIndent(sb, depth, anchor, carried) : 0;
-            // a value of a broken rec sits at that rec's own entry column; a value on an unbroken
-            // line sits on the line itself, which is the column it will break against
-            final int childDepth = nested ? depth + 1 : 0;
-            final int childAnchor = nested ? indent : this.lineIndent(sb);
-            if (rec.count() > recClip) {
-                if (nested && !carried)
-                    sb.append("\n");
-                final AtomicInteger counter = new AtomicInteger(0);
-                rec.indexedStream().forEach(kv -> {
-                    final int index = counter.getAndIncrement();
-                    if (index < recClip) {
-                        if (nested && (index > 0 || !carried))
+        if (!this.beginWrite(rec))
+            return sb.append(this.writeNoObj(noobj()));
+        try {
+            final int prefixFrom = this.lineWidth(sb);
+            this.handleTID(sb, rec, true);
+            if (rec.isEmpty()) {
+                sb.append("[=>]");
+            } else {
+                final int recClip = this.clipRec();
+                final boolean nested = this.isNested(rec);
+                sb.append("[");
+                // measured before any layout newline: a rec whose entries are all cycles still has
+                // to close as the empty rec, not as []
+                final int entriesFrom = sb.length();
+                // the first entry rides the opening bracket and the rest line up under it — unless
+                // that line has already run too wide to carry it (or the rec is itself nested inside
+                // a broken one), in which case the entries all take their own lines
+                final int entryColumn = this.lineWidth(sb);
+                final boolean carried = nested && this.carriesFirstEntry(depth, prefixFrom, entryColumn);
+                final int indent = nested ? this.entryIndent(sb, depth, anchor, carried) : 0;
+                // a value of a broken rec sits at that rec's own entry column; a value on an unbroken
+                // line sits on the line itself, which is the column it will break against
+                final int childDepth = nested ? depth + 1 : 0;
+                final int childAnchor = nested ? indent : this.lineIndent(sb);
+                if (rec.count() > recClip) {
+                    if (nested && !carried)
+                        sb.append("\n");
+                    final AtomicInteger counter = new AtomicInteger(0);
+                    final AtomicInteger written = new AtomicInteger(0);
+                    rec.indexedStream().forEach(kv -> {
+                        // an entry that points back is left out whole (see SKIP_RECURSION), before
+                        // it takes a slot of the clip
+                        if (this.skipped(kv.jvm().get0()) || this.skipped(kv.jvm().get1()))
+                            return;
+                        final int index = counter.getAndIncrement();
+                        if (index < recClip) {
+                            written.incrementAndGet();
+                            if (nested && (index > 0 || !carried))
+                                sb.append(" ".repeat(indent));
+                            sb.append(this.write(kv.jvm().get0())).append("=>");
+                            this.renderValue(sb, childDepth, childAnchor, kv.jvm().get1());
+                            sb.append(",");
+                            if (nested) sb.append("\n");
+                        }
+                    });
+                    if (nested && written.get() > 0)
+                        sb.append(" ".repeat(indent));
+                    sb.append("...(").append(rec.count() - recClip).append(" more)]");
+                } else {
+                    if (nested && !carried)
+                        sb.append("\n");
+                    final AtomicInteger counter = new AtomicInteger(0);
+                    rec.jvm().forEach((k, v) -> {
+                        if (this.skipped(k) || this.skipped(v))
+                            return;
+                        if (nested && (counter.getAndIncrement() > 0 || !carried))
                             sb.append(" ".repeat(indent));
-                        sb.append(this.write(kv.jvm().get0())).append("=>");
-                        if (kv.jvm().get1() == rec)
-                            throw MTronException.of("prevented infinite recursion on nested rec: key %s", kv.jvm().get0());
-                        this.renderValue(sb, childDepth, childAnchor, kv.jvm().get1());
+                        sb.append(this.write(k)).append("=>");
+                        this.renderValue(sb, childDepth, childAnchor, v);
                         sb.append(",");
                         if (nested) sb.append("\n");
-                    }
-                });
-                if (nested)
-                    sb.append(" ".repeat(indent));
-                sb.append("...(").append(rec.count() - recClip).append(" more)]");
-            } else {
-                if (nested && !carried)
-                    sb.append("\n");
-                final AtomicInteger counter = new AtomicInteger(0);
-                rec.jvm().forEach((k, v) -> {
-                    if (nested && (counter.getAndIncrement() > 0 || !carried))
-                        sb.append(" ".repeat(indent));
-                    sb.append(this.write(k)).append("=>");
-                    if (v == rec)
-                        throw MTronException.of("prevented infinite recursion on nested rec: key %s", k);
-                    this.renderValue(sb, childDepth, childAnchor, v);
-                    sb.append(",");
-                    if (nested) sb.append("\n");
-                });
-                this.cleanEnding(sb);
-                sb.append("]");
+                    });
+                    this.cleanEnding(sb);
+                    if (sb.length() == entriesFrom)
+                        sb.append("=>");      // every field closed a cycle: the emptiest rec writes [=>]
+                    sb.append("]");
+                }
             }
+            return this.handleVID(sb, rec);
+        } finally {
+            this.endWrite();
         }
-        return this.handleVID(sb, rec);
     }
 
 // ── Value rendering (the nested path) ────────────────────────

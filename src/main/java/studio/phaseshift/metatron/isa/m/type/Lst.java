@@ -38,7 +38,7 @@ import java.util.stream.Stream;
 
 import static com.google.common.math.LongMath.saturatedAdd;
 import static com.google.common.math.LongMath.saturatedMultiply;
-import static studio.phaseshift.metatron.Tokens.*;
+import static studio.phaseshift.metatron.Tokens.LST_TID;
 import static studio.phaseshift.metatron.furi.fURI.Singleton;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.ALL;
 import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
@@ -104,6 +104,17 @@ public interface Lst extends Poly<Lst, List<Obj>> {
 
     default <OBJ extends Obj> Stream<OBJ> elements() {
         return (Stream) this.jvm().stream().map(e -> (null == e ? noobj() : e).autoResolve(this).c(c -> c.mult(this.c())));
+    }
+
+    @Override
+    default Obj pop() {
+        return this.lstValue().removeFirst();
+    }
+
+    @Override
+    default Lst push(final Obj obj) {
+        this.lstValue().add(obj);
+        return this;
     }
 
     @Override

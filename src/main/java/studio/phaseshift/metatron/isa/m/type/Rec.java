@@ -44,6 +44,7 @@ import static studio.phaseshift.metatron.isa.m.mInstSet.ID_INST_TID;
 import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
 import static studio.phaseshift.metatron.isa.m.type.ObjFactory.LOG;
 import static studio.phaseshift.metatron.isa.m.type.Poly.Helper.autoToggle;
+import static studio.phaseshift.metatron.isa.m.type.Rel.rel_noobj;
 import static studio.phaseshift.metatron.isa.m.type.impl.MInst.instB;
 import static studio.phaseshift.metatron.isa.m.type.impl.MLst.lst;
 import static studio.phaseshift.metatron.isa.m.type.impl.MObjs.objs;
@@ -62,6 +63,19 @@ public interface Rec extends Poly<Rec, Map<Obj, Obj>> {
 
     static Rec rec_noobj() {
         return REC_NOOBJ;
+    }
+
+    @Override
+    default Obj pop() {
+        final Map.Entry<Obj, Obj> entry = IteratorUtil.findFirst(this.recValue().entrySet().iterator()).orElse(null);
+        if (null == entry) return rel_noobj();
+        return rel(entry.getKey(), this.recValue().remove(entry.getKey()));
+    }
+
+    @Override
+    default Rec push(final Obj relation) {
+        this.recValue().put(relation.asRel().firstDirect(), relation.asRel().secondDirect());
+        return this;
     }
 
     @Override

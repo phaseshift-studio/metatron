@@ -157,7 +157,7 @@ public class webHelper {
                 locationUri = locationUri.segmentLength() > 0 ? locationUri : locationUri.segments(List.of("mtron"));
                 Console.LOCAL_INSTANCE.logger().none("\nsetting up remote console for {{g}}%s{{X}}\n", uri(locationUri));
                 final WebSocketRecClient client = new WebSocketRecClient(new WebSocketRec(mutableMap(uri(HOST), locationUri.toUri()), WS_CLIENT_TID, CommonUtil.mintShortUUID(f("/sys/web/ws"), true)));
-                Console.LOCAL_INSTANCE.input = instLambda((lhs2, inst2) -> client.jvm().get(uri("send_recv")).apply(inst2.arg(0)));
+                Console.LOCAL_INSTANCE.executor().input = instLambda((lhs2, inst2) -> client.jvm().get(uri("send_recv")).apply(inst2.arg(0)));
                 return location;
             } catch (final Exception e) {
                 throw MTronException.of(e);

@@ -63,6 +63,15 @@ public interface Poly<P extends Poly<P, J>, J> extends Obj {
 
     <O extends Obj> Stream<O> valueElements();
 
+
+    default <O extends Obj> O pop() {
+        return (O) noobj();
+    }
+
+    default Poly<?, ?> push(final Obj obj) {
+        return this;
+    }
+
     /// ////////////////////////////////////////////////////////////////////////////////////
 
     Poly<?, ?> zero();

@@ -19,160 +19,215 @@
 package studio.phaseshift.metatron.isa.m.sys.ui.console;
 
 import org.slf4j.event.Level;
-import studio.phaseshift.metatron.isa.m.mach.type.Machine;
+import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.isa.m.mach.type.Computer;
+import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.Typer;
-import studio.phaseshift.metatron.isa.m.mach.type.thread.AbstractThread;
-import studio.phaseshift.metatron.isa.m.mach.type.thread.FutureObj;
-import studio.phaseshift.metatron.isa.m.type.Call;
-import studio.phaseshift.metatron.isa.m.type.Code;
-import studio.phaseshift.metatron.isa.m.type.Inst;
-import studio.phaseshift.metatron.isa.m.type.Obj;
+import studio.phaseshift.metatron.isa.m.type.*;
 import studio.phaseshift.metatron.isa.m.type.impl.MCode;
+import studio.phaseshift.metatron.isa.m.type.impl.MRec;
 import studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer;
 import studio.phaseshift.metatron.util.MTronException;
 
 import java.util.List;
-import java.util.concurrent.atomic.AtomicReference;
 
 import static studio.phaseshift.metatron.Tokens.DEBUG;
-import static studio.phaseshift.metatron.isa.m.mInstSet.START_INST_TID;
+import static studio.phaseshift.metatron.Tokens.REC_TID;
 import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
-import static studio.phaseshift.metatron.isa.m.type.impl.MFail.fail;
-import static studio.phaseshift.metatron.isa.m.type.impl.MInst.instB;
 import static studio.phaseshift.metatron.isa.m.type.impl.MLst.lst;
+import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
+import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
 
 /**
- * The console's execution engine: takes one prompt line, parses its
- * segments at {@code end()} boundaries, runs each through a
- * {@link SwarmProcessor} (foreground, backgrounded on {@code alt}+b, or
- * through the console's input instruction), and streams the results back
- * through the console.
+ * The execution engine behind a prompt — or behind anything else that has code to run.
+ * No console in it: code is pushed onto {@link #queue}, a step runs the next unit and
+ * answers it — a value straight onto {@link #results}, a started machine as the step's
+ * handoff — and the consumer takes the answer with {@link #answer()}, committing a
+ * started machine back as its value with {@link #resolved(Obj)}.
  * <p>
- * The decision table for what happens when the console's own keys arrive
- * while a job runs lives on {@link ForegroundJobs} (see
- * {@link Console#foregroundStep}), and the prompt loop that feeds lines
- * here and reads {@code :human} replies is the console's read-side (see
- * {@link HumanBroker}).
+ * The ledger holds plain data only: a running machine is the one thing the doors cannot
+ * carry — its graph reaches out to the very spaces it runs in — so the ledger keeps the
+ * value a machine answers, never the machine itself.
+ * <p>
+ * A step runs a unit to the started-machine boundary and stops there.
+ * A bare value is not a program, so it is shown, not consumed.
+ * When a redirect target sits on {@link #input}, a unit is handed on to it as
+ * written, so nothing this machine compiled runs elsewhere.
+ * <p>
+ * The console is one consumer of it — the {@code <alt>}+{@code b} detach
+ * question, the join, the landing machine's perspective, and the status bar,
+ * panes and turns all live on the console side, in
+ * {@link Console#execute(String)}.
+ * <p>
+ * {@link #queue} and {@link #results} are append-only {@code Lst}s — ledgers,
+ * not channels: consumption advances a position, it never drains them, so a
+ * read of the rec (the {@code submit} and {@code result} doors) sees the whole
+ * history of what went in and what came out.
  */
-public final class Executor {
+public final class Executor extends MRec {
+    /**
+     * The code pushed in — one unit per prompt segment, in push order — kept
+     * for as long as the executor stands.
+     */
+    public final Lst queue = lst();
 
-    private final Console console;
+    /**
+     * The answers pushed out, in step order: for a machine unit the started
+     * machine itself (its answer to read when the consumer joins it),
+     * otherwise the value the unit answered — kept for as long as the executor stands.
+     */
+    public final Lst results = lst();
 
-    public Executor(final Console console) {
-        this.console = console;
+    /**
+     * The next unit on {@link #queue} a step has not yet taken.
+     */
+    private long queueAt = 0;
+
+    /**
+     * The next answer on {@link #results} a consumer has not yet taken.
+     */
+    private long resultAt = 0;
+
+    public Executor(final fURI vid) {
+        super(mutableMap(), REC_TID, vid);
+        this.recValue().put(uri("submit"), this.queue);
+        //this.recValue().put(uri("result"), this.results);
+    }
+
+    public Executor() {
+        this(null);
+    }
+
+    @Override
+    public <O extends Obj> O at(final Obj key) {
+        return (O) (key.equals(uri("result")) ? this.results : super.at(key));
+    }
+
+
+    /**
+     * The redirect target: a unit is applied on it rather than on a started
+     * machine when set.
+     */
+    public Inst input = noobj();
+
+    /**
+     * The step just taken — INFO ordinarily, WARN when a machine was started
+     * with dynamic inst resolution (a consumer that draws a status line can
+     * read the fact here).
+     */
+    private Level state = Level.INFO;
+
+    /**
+     * Push one parsed line onto the queue.  A code line goes on as its
+     * independently executable segments, split at {@code end()} boundaries; a
+     * bare instruction goes on as the one segment wrapping it; a bare value
+     * goes on as itself, which a step will show rather than run.
+     *
+     * @param line the parsed line, already resolved to a metatron value
+     */
+    public Executor push(final Obj line) {
+        if (null == line || line.isNoObj()) return this;
+        if (line.isCode()) {
+            for (final Code segment : ObjmtronSerializer.splitCodeAtEnd(line.asCode()))
+                this.queue.push(segment);
+        } else if (line.isInst()) {
+            this.queue.push(MCode.of(List.of(line.<Inst>as())));
+        } else {
+            this.queue.push(line);
+        }
+        return this;
     }
 
     /**
-     * Execute one prompt line: parse it, split it into independently
-     * executable segments at {@code end()} boundaries, and run each —
-     * chaining the result of one into the input of the next — until the
-     * line is exhausted, a job detaches to the background, or an error
-     * ends the turn.
-     *
-     * @param line the prompt line, already resolved to plain text
+     * @return true when a unit stands on the queue that a step has not yet taken
      */
-    public void execute(final String line) {
-        /// /////////////////////////////////////////////////////
-        final String fullInput = this.console.prefix + line + this.console.postfix;
-        if (fullInput.isBlank()) return;
+    public boolean ready() {
+        return this.queueAt < this.queue.count();
+    }
 
-        // 1. Parse the full input — the parser natively handles ; via end() sugar
-        final Obj parsed = ObjmtronSerializer.parse(fullInput);
-        if (null == parsed || parsed.isNoObj()) return;
-
-        // A BARE VALUE IS NOT A PROGRAM. `{2}1` is a multiplicity of 1: it must be shown, not
-        // consumed. Pushing it through the compiler/processor folds the coefficient (the test helper
-        // applies it directly — `parse(...).apply(noobj())` — which is why the suite and the console
-        // disagreed), so a value short-circuits here and prints as itself.
-        if (!parsed.isCode() && !parsed.isInst()) {
-            final Obj value = parsed.apply(noobj());
-            this.console.printResult(value);
-            this.console.promptTraceForFails(value);
-            return;
-        }
-
-        // 2. Split into independently executable segments at end() boundaries
-        final List<Code> segments;
-        if (parsed.isCode()) {
-            segments = ObjmtronSerializer.splitCodeAtEnd(parsed.asCode());
+    /**
+     * Run the next untaken unit:
+     *
+     * <ul>
+     * <li>a value — applied against {@code noobj}(); its answer is pushed.</li>
+     * <li>a unit with a redirect target — applied on the target; its answer
+     * is pushed.</li>
+     * <li>otherwise — compiled in the frame the thread stands in, started
+     * through the machine's processor, and the started machine is pushed.</li>
+     * </ul>
+     * <p>
+     * The unit stays on the ledger; the step advances past it. A step that
+     * throws has already advanced, so its unit is not retried.
+     * <p>
+     * Nothing here waits on the machine or on a person: joining, detaching and
+     * showing are the consumer's.
+     */
+    public void step() {
+        if (!this.ready()) return;
+        final Obj unit = this.queue.at((int) this.queueAt);
+        this.queueAt++;
+        this.state = Level.INFO;
+        final Obj answer;
+        if (!unit.isCode() && !unit.isInst()) {
+            // A BARE VALUE IS NOT A PROGRAM.  `{2}1` is a multiplicity of 1: it must be shown, not
+            // consumed.  Pushing it through the compiler/processor folds the coefficient (the test helper
+            // applies it directly — `parse(...).apply(noobj())` — which is why the suite and the console
+            // disagreed), so a value short-circuits here and answers as itself.
+            answer = unit.apply();
+        } else if (!this.input.isNoObj()) {
+            // A REDIRECTED LINE IS ITS DESTINATION'S TO COMPILE: it is handed on as written, so nothing this
+            // machine compiled (a cut aligned to its names, lanes planned over its peers) runs elsewhere.
+            answer = this.input.apply(unit);
         } else {
-            // Single expression (bare value or single instruction) — wrap as a one-instruction code
-            segments = List.of(MCode.of(List.of(
-                    parsed.isInst() ? parsed.as() : instB(START_INST_TID, lst(parsed)))));
-        }
-        if (segments.isEmpty()) return;
-
-        // 3. Execute each segment with its own SwarmProcessor. EACH STATEMENT STARTS FROM NOTHING (Marko, 2026-11-13):
-        // ';' answers noobj{0}, so a segment is resolved against noobj, as it runs, never against the last answer
-        boolean backgrounded = false;
-        for (final Code segment : segments) {
-            try {
-                final Level startLevel = this.console.getStatus().getState();
-                final AtomicReference<Obj> computeResult = new AtomicReference<>(noobj());
-                if (this.console.input.isNoObj()) {
-                    // WHERE THE THREAD STANDS. Not the console's vid: that RESOLVES (to the root's machine), so
-                    // accessMachine returns it and any fallback is dead code -- which is why seeding the fallback
-                    // with Machine.current() changed nothing. A prompt line must run in the frame of reference, or
-                    // a move cannot persist across lines: the console would keep asking where it started.
-                    // (The pane binding is the OUTPUT side -- console.getActivePane().machine(mach) below -- so
-                    // reading the perspective here does not steal it.)
-                    final Machine machine = Machine.current();
-                    // THE LINE IS COMPILED BEFORE ANYTHING READS ITS RESOLUTION, as the ws eval compiles a program: read
-                    // first, a tail's instructions, the landing machine's to resolve, were reported here
-                    final Code compiled = machine.compiler().apply(segment).asCode();
-                    final List<Inst> unresolved = Call.Helper.getUnresolvedInsts(compiled);
-                    if (!unresolved.isEmpty()) {
-                        if (Typer.Helper.codeResolve())
-                            throw MTronException.of("unable to fully resolve code. execution will require dynamic inst resolution for:\n\t%s", unresolved.stream().map(Obj::tid).toList());
-                        this.console.getStatus().setState(Level.WARN);
-                        segment.logger().status(DEBUG, "{{y}}dynamic resolution{{X}}: %s", unresolved.stream().map(i -> "{{b}}" + i.tid() + "{{y}}@" + i.vid() + "{{X}}").reduce("", (a, b) -> a + "," + b).substring(1));
-                    }
-                    final Computer mach = machine.processor().apply(compiled);
-                    //  final Consumer<Obj> defaultOnHalt = mach.onHalt(); // accumulate into HALTED
-                    // persist in HALTED collection
-                    //this.printResult(o);      // display
-                    //  mach.onHalt(defaultOnHalt::accept);
-                    // Track machine in both places for interruption
-                    this.console.machine = mach;
-                    if (this.console.getActivePane() != null) {
-                        this.console.getActivePane().machine(mach);
-                    }
-                    final FutureObj<Obj> future = mach.applyAsync();
-                    if (this.console.awaitForeground(mach, future, line)) {
-                        // <alt>+b — the machine keeps its own thread and keeps
-                        // running (widgets stay live); this turn is over.
-                        backgrounded = true;
-                    } else {
-                        computeResult.set(future.get());
-                        // THE SESSION ADOPTS WHERE THE WORK ENDED. The worker started where this thread stood and
-                        // published where it finished (ThreadExecutor carries the frame of reference both ways); a
-                        // prompt persists between statements, so it is the thing that must adopt it. Without this
-                        // the move is real but invisible here -- and with it, no console special-casing of results,
-                        // no auto_xxx hook: the boundary is the thread, and the session is this thread.
-                        if (mach instanceof AbstractThread worker && null != worker.landedPerspective())
-                            Machine.current(worker.landedPerspective());
-                    }
-                } else {
-                    // A REDIRECTED LINE IS ITS DESTINATION'S TO COMPILE: it is handed on as written, so nothing this
-                    // machine compiled (a cut aligned to its names, lanes planned over its peers) runs elsewhere
-                    computeResult.set(this.console.input.apply(segment));
-                }
-                computeResult.get().stream().forEach(this.console::printResult);
-                this.console.promptTraceForFails(computeResult.get());
-                this.console.getStatus().setState(startLevel);
-            } catch (final Exception e) {
-                final Obj failResult = fail(e);
-                this.console.printResult(failResult);
-                this.console.promptTraceForFails(failResult);
-            } finally {
-                Console.userMode.set(false);
-                if (this.console.getActivePane() != null)
-                    this.console.getActivePane().clearMachine();
-
+            // WHERE THE THREAD STANDS.  Not a vid: that RESOLVES (to the root's machine), so
+            // accessMachine returns it and any fallback is dead code -- which is why seeding the fallback
+            // with Machine.current() changed nothing.  A line must run in the frame of reference, or
+            // a move cannot persist across lines: the consumer would keep asking where it started.
+            final Machine machine = Machine.current();
+            final Code code = unit.asCode();
+            // THE LINE IS COMPILED BEFORE ANYTHING READS ITS RESOLUTION, as the ws eval compiles a program: read
+            // first, a tail's instructions, the landing machine's to resolve, were reported here.
+            final Code compiled = machine.compiler().apply(code).asCode();
+            final List<Inst> unresolved = Call.Helper.getUnresolvedInsts(compiled);
+            if (!unresolved.isEmpty()) {
+                if (Typer.Helper.codeResolve())
+                    throw MTronException.of("unable to fully resolve code. execution will require dynamic inst resolution for:\n\t%s", unresolved.stream().map(Obj::tid).toList());
+                this.state = Level.WARN;
+                code.logger().status(DEBUG, "{{y}}dynamic resolution{{X}}: %s", unresolved.stream().map(i -> "{{b}}" + i.tid() + "{{y}}@" + i.vid() + "{{X}}").reduce("", (a, b) -> a + "," + b).substring(1));
             }
-            // a detached job took the rest of this input to the background
-            if (backgrounded) break;
+            final Computer mach = machine.processor().apply(compiled);
+            mach.applyAsync();
+            answer = mach;
         }
+        this.results.push(answer);
+    }
+
+    /**
+     * The turn is over (a job was detached): whatever still stands on the
+     * queue does not run — the step advances past it instead of executing it,
+     * so the units stay on the ledger, visible on the rec, as the ones the
+     * turn left unrun.
+     */
+    public void clear() {
+        this.queueAt = this.queue.count();
+    }
+
+    /**
+     * Take the next answer the consumer has not yet taken — the step's
+     * answer, at the consumer's position on {@link #results} — and keep it
+     * on the ledger for a read of the rec.
+     *
+     * @return the answer, or {@code noobj()} once every answer has been taken
+     */
+    public Obj answer() {
+        if (this.resultAt >= this.results.count()) return noobj();
+        return this.results.at((int) this.resultAt++);
+    }
+
+    /**
+     * @return the level of the step just taken (see {@link #state})
+     */
+    public Level state() {
+        return this.state;
     }
 }

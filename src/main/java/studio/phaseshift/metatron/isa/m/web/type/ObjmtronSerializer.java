@@ -33,6 +33,7 @@ import studio.phaseshift.metatron.util.MTronException;
 
 import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -49,14 +50,17 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MStr.str;
 /**
  * The mtron string serializer: the de facto computer-to-computer format of the language.
  * <p>
- * This class is deliberately <em>not configurable</em> — there is one access point,
- * {@link #single()}, and everything it reads and writes is the one thing: mtron code.
+ * This class is deliberately <em>not configurable per instance</em> — there is one access point,
+ * {@link #single()}, and everything it reads and writes is the one thing: mtron code.  Its one
+ * global switch is {@link #SKIP_RECURSION}, which trades the round trip for an answer when a value
+ * holds itself (see {@link #beginWrite}).
  * The contract is
  * <ul>
  *   <li><b>every {@code write(obj)} yields legal mtron</b> — complete (no clipping of
  *       recs, lsts, str, bytes or fail messages), unindented, and parseable back to an
  *       equal obj, so a serialized value can travel — a database row, an http body, a
- *       message between spaces — and be read back without loss;</li>
+ *       message between spaces — and be read back without loss.  A value that holds itself
+ *       has no such text, so it is reported instead of written;</li>
  *   <li><b>every {@code read(data)} is parse-driven</b> — the same parser mtron itself
  *       uses, so what goes out on one machine comes back on any other;</li>
  *   <li>there are <b>no display concerns here</b> — no indentation, no clipping, no
@@ -215,7 +219,7 @@ public class ObjmtronSerializer extends AbstractObjSerializer<String> {
         String above = null;
         while (current != null) {
             final String msg = current.message() != null ? current.message() : "";
-            if (null == above || !(msg.length() > 0 && above.length() > msg.length() && above.contains(msg)))
+            if (null == above || !(!msg.isEmpty() && above.length() > msg.length() && above.contains(msg)))
                 // THE MESSAGE IS WRITTEN AS A STR, NOT AS RAW TEXT. A bracket is an OBJ slot in the grammar
                 // (m_fail parses [<obj>]...), so a diagnostic — "inst apply failure: a [value] unable to convert
                 // uri::T" — written raw was not mtron at all and the frame could not be read back: the fail left the
@@ -329,6 +333,110 @@ public class ObjmtronSerializer extends AbstractObjSerializer<String> {
         return handleIds(uri, wrapUri(uri.uriValue()));
     }
 
+    // ── Cycle guard ──────────────────────────────────────────────
+    // A writer descends into the values a poly holds, and a poly can reach itself: a mutable rec
+    // set to hold itself, two recs that hold each other, a lst whose member is the lst.  The value
+    // cannot be written at all, so without a guard the descent runs until the java stack overflows
+    // -- an error that names neither the value nor the writer.  Every writer that descends therefore
+    // puts the obj it is about to walk on a per-thread chain and takes it off when done; reaching an
+    // obj already on the chain is the cycle, reported with the chain that closed it.
+
+    /**
+     * Whether an obj that would close a recursion is LEFT OUT of the write instead of failing it.
+     * A rec that holds itself writes as {@code [a=>1]} rather than throwing, a lst drops the member
+     * that points back, and the entry that closes the cycle takes its key and comma with it, so the
+     * rest of the value is still written.
+     * <p>
+     * Off by default, because the plain serializer's contract is that what it writes reads back as
+     * the equal obj, and a skipped entry does not.  It is for the renderers that must produce an
+     * answer for a value no text can carry whole: a console echoing a mutable rec, a log line, a
+     * diagnostic.  What the write cannot show is simply absent from it.
+     * <p>
+     * A REL has no entry to drop — its two sides are the value — so a side that closes a cycle is
+     * written as the absent value ({@code noobj}), the one slot a path can end at.
+     */
+    public static volatile boolean SKIP_RECURSION = Boolean.getBoolean("mtron.serializer.skip-recursion");
+
+    /**
+     * The objs this instance is walking on this thread, outermost first.  It is an instance
+     * field, not a static: the UI serializer measures a poly by rendering it through the plain one
+     * (see {@code ObjmtronUISerializer#isNested}), and that render is one of its own — not a
+     * descent from the poly being drawn, so it must not see the drawer's chain.
+     * <p>
+     * Created on first use — a serializer is itself an obj, and building one can write it before
+     * its own fields are assigned — and assigned once: two threads may meet here on a first render,
+     * and a chain must be the same one when the push and the pop of a level are taken.
+     */
+    private volatile ThreadLocal<ArrayList<Obj>> writes;
+
+    private ArrayList<Obj> chain() {
+        ThreadLocal<ArrayList<Obj>> local = this.writes;
+        if (null == local) {
+            synchronized (this) {
+                local = this.writes;
+                if (null == local)
+                    this.writes = local = ThreadLocal.withInitial(ArrayList::new);
+            }
+        }
+        return local.get();
+    }
+
+    /**
+     * Put {@code obj} on this thread's chain, answering whether it may be written: {@code false}
+     * means it is already there, which is a cycle and never a value that is merely deep.
+     */
+    protected boolean beginWrite(final Obj obj) {
+        final ArrayList<Obj> chain = this.chain();
+        for (int i = 0; i < chain.size(); i++)
+            if (chain.get(i) == obj) {
+                if (SKIP_RECURSION)
+                    return false;
+                throw MTronException.of("prevented infinite recursion on %s", cycleText(chain, i));
+            }
+        chain.add(obj);
+        return true;
+    }
+
+    /**
+     * Take the obj written last off this thread's chain: its own values are done, so the next
+     * value at this level is a sibling that may hold the same obj again.
+     */
+    protected void endWrite() {
+        final ArrayList<Obj> chain = this.chain();
+        chain.remove(chain.size() - 1);
+    }
+
+    /**
+     * Whether {@code obj} is already being written above this point — the entry a skip leaves out.
+     * A member loop asks this BEFORE it writes the key or the separator, so a dropped value takes
+     * its whole entry with it and the text stays well formed.
+     */
+    protected boolean skipped(final Obj obj) {
+        if (!SKIP_RECURSION)
+            return false;
+        final ArrayList<Obj> chain = this.chain();
+        for (int i = 0; i < chain.size(); i++)
+            if (chain.get(i) == obj)
+                return true;
+        return false;
+    }
+
+    /**
+     * The chain from the repeated obj to the last one written, then the repeat — {@code rec::T ->
+     * lst::[..] -> rec::T} — named by type and address, never by the writer (which would descend
+     * again, mid-failure).
+     */
+    private static String cycleText(final List<Obj> chain, final int from) {
+        final StringBuilder sb = new StringBuilder();
+        for (int i = from; i <= chain.size(); i++) {
+            if (i > from) sb.append(" -> ");
+            final Obj obj = chain.get(i == chain.size() ? from : i);
+            sb.append(null == obj.tid() ? obj.getClass().getSimpleName() : obj.tid());
+            if (null != obj.vid()) sb.append('@').append(obj.vid());
+        }
+        return sb.toString();
+    }
+
     // ── Composite writers ────────────────────────────────────────
 
     @Override
@@ -338,28 +446,52 @@ public class ObjmtronSerializer extends AbstractObjSerializer<String> {
         if (lst.isEmpty()) {
             sb.append("[,]");
         } else {
-            // the full list, always: this output is data, and a clipped list is not the list
-            sb.append("[");
-            lst.jvm().forEach(v -> {
-                this.renderValue(sb, v);
-                sb.append(",");
-            });
-            this.cleanEnding(sb);
-            sb.append("]");
+            if (!this.beginWrite(lst))
+                return this.writeNoObj(noobj());
+            try {
+                // the full list, always: this output is data, and a clipped list is not the list
+                sb.append("[");
+                final int entriesFrom = sb.length();
+                lst.jvm().forEach(v -> {
+                    // a member that points back is left out, whole (see SKIP_RECURSION)
+                    if (this.skipped(v))
+                        return;
+                    this.renderValue(sb, v);
+                    sb.append(",");
+                });
+                this.cleanEnding(sb);
+                if (sb.length() == entriesFrom)
+                    sb.append(',');       // every member closed a cycle: the emptiest lst writes [,]
+                sb.append("]");
+            } finally {
+                this.endWrite();
+            }
         }
         return this.handleVID(sb, lst).toString();
     }
 
     @Override
     public String writeRel(final Rel rel) {
+        final Obj first = rel.jvm().get0();
+        final Obj second = rel.jvm().get1();
+        final boolean firstCyclic = this.skipped(first);
+        final boolean secondCyclic = this.skipped(second);
+        final boolean firstRel = !firstCyclic && first.isRel();
+        final boolean secondRel = !secondCyclic && second.isRel();
         final boolean relWrap = !rel.tid().equals(REL_TID);
-        final boolean firstRel = rel.jvm().get0().isRel();
-        final boolean secondRel = rel.jvm().get1().isRel();
         final StringBuilder sb = new StringBuilder();
-        if (relWrap) sb.append("(");
-        sb.append(firstRel ? "(" : "").append(this.write(rel.jvm().get0())).append(firstRel ? ")" : "");
-        sb.append("=>");
-        sb.append(secondRel ? "(" : "").append(this.write(rel.jvm().get1())).append(secondRel ? ")" : "");
+        if (!this.beginWrite(rel))
+            return this.writeNoObj(noobj());
+        try {
+            if (relWrap) sb.append("(");
+            // A REL HAS NO ENTRY TO DROP: when a side closes a cycle it is drawn as the absent
+            // value, the one slot a path can end at
+            sb.append(firstRel ? "(" : "").append(firstCyclic ? this.writeNoObj(noobj()) : this.write(first)).append(firstRel ? ")" : "");
+            sb.append("=>");
+            sb.append(secondRel ? "(" : "").append(secondCyclic ? this.writeNoObj(noobj()) : this.write(second)).append(secondRel ? ")" : "");
+        } finally {
+            this.endWrite();
+        }
         if (relWrap) sb.append(")");
         return handleIds(rel, this.cleanEnding(sb).toString());
     }
@@ -379,17 +511,28 @@ public class ObjmtronSerializer extends AbstractObjSerializer<String> {
         if (fields.isEmpty()) {
             sb.append("[=>]");
         } else {
-            sb.append("[");
-            // every data field, always: this output is data, and a clipped rec is not the rec
-            fields.forEach((k, v) -> {
-                if (v == rec)
-                    throw MTronException.of("prevented infinite recursion on nested rec: key %s", k);
-                sb.append(this.write(k)).append("=>");
-                this.renderValue(sb, v);
-                sb.append(",");
-            });
-            this.cleanEnding(sb);
-            sb.append("]");
+            if (!this.beginWrite(rec))
+                return this.writeNoObj(noobj());
+            try {
+                sb.append("[");
+                final int entriesFrom = sb.length();
+                // every data field, always: this output is data, and a clipped rec is not the rec
+                fields.forEach((k, v) -> {
+                    // an entry that points back is left out whole — its key, its arrow and its
+                    // comma with it — so the fields that remain still read as the value they are
+                    if (this.skipped(k) || this.skipped(v))
+                        return;
+                    sb.append(this.write(k)).append("=>");
+                    this.renderValue(sb, v);
+                    sb.append(",");
+                });
+                this.cleanEnding(sb);
+                if (sb.length() == entriesFrom)
+                    sb.append("=>");      // every field closed a cycle: the emptiest rec writes [=>]
+                sb.append("]");
+            } finally {
+                this.endWrite();
+            }
         }
         return this.handleVID(sb, rec).toString();
     }
@@ -488,6 +631,21 @@ public class ObjmtronSerializer extends AbstractObjSerializer<String> {
             sb.append(this.writeNoObj(noobj()));
             return sb;
         }
+        if (!this.beginWrite(inst))
+            return sb.append(this.writeNoObj(noobj()));
+        try {
+            return this.generateInstBody(sb, inst, depth);
+        } finally {
+            this.endWrite();
+        }
+    }
+
+    /**
+     * An instruction's text, without the cycle guard: {@link #generateInst} is its one guarded door.
+     * The UI writer's sugar branch delegates here rather than through the door, because the
+     * instruction it draws is already on the chain and a second push would read as a cycle.
+     */
+    protected StringBuilder generateInstBody(final StringBuilder sb, final Inst inst, final int depth) {
         // A SUGAR IS ITS INSTRUCTION WITH NO COEFFICIENT: *a, !*a, !@a and !a have no place to write a span or a point, so
         // an instruction carrying either ({2}*a, from{3}(a)) is written canonically, {2}from(a), where the head writes
         // both. Sugared, it read back as the bare instruction (the landing review of 6e7122f3d, Marko 2026-11-23)
@@ -525,7 +683,8 @@ public class ObjmtronSerializer extends AbstractObjSerializer<String> {
             }
             this.renderSugarArg(sb, depth + 1, inst.arg(0));
         } else {
-            final String internal = inst.args().elements()
+            final List<Obj> args = inst.args().elements().filter(o -> !this.skipped(o)).toList();
+            final String internal = args.stream()
                     .map(o -> {
                         final StringBuilder temp = new StringBuilder();
                         this.renderInstArg(temp, depth + 1, o);
@@ -537,7 +696,7 @@ public class ObjmtronSerializer extends AbstractObjSerializer<String> {
                     })
                     .reduce(",", (a, b) -> a + b + ",");
             sb.append(this.handleIds(inst, "(" +
-                    (inst.args().isEmpty() ? "" : internal.substring(1, internal.length() - 1)) + ")" + (inst.f() == null || inst.f().isLambda() ? "" : "{" + inst.f() + "}")));
+                    (args.isEmpty() ? "" : internal.substring(1, internal.length() - 1)) + ")" + (inst.f() == null || inst.f().isLambda() ? "" : "{" + inst.f() + "}")));
         }
         return this.cleanEnding(sb);
     }
@@ -549,7 +708,17 @@ public class ObjmtronSerializer extends AbstractObjSerializer<String> {
         // all, and nothing is no obj: an argument read reply(,<0x91cc5da9>), which the peer's parser refused
         if (code.jvm().isEmpty())
             return this.write(code.one().c(code.c()));
-        return IteratorUtil.stream(code.insts()).map(this::writeInst).reduce("", (a, b) -> a + "." + b).substring(1);
+        if (!this.beginWrite(code))
+            return this.writeNoObj(noobj());
+        try {
+            final List<Inst> insts = IteratorUtil.stream(code.insts()).filter(inst -> !this.skipped(inst)).toList();
+            // every instruction closed a cycle: the write is the unit, as a code of no instruction is
+            if (insts.isEmpty())
+                return this.write(code.one().c(code.c()));
+            return insts.stream().map(this::writeInst).reduce("", (a, b) -> a + "." + b).substring(1);
+        } finally {
+            this.endWrite();
+        }
     }
 
     @Override
@@ -560,8 +729,20 @@ public class ObjmtronSerializer extends AbstractObjSerializer<String> {
         // "Range [1, 0) out of bounds for length 0" for every value that held an empty objs.
         if (objs.isNoObj())
             return this.writeNoObj(noobj());
-        final String internal = IteratorUtil.stream(objs.jvm()).map(this::write).reduce("", (a, b) -> a + "," + b);
-        return "{" + this.cleanEnding(new StringBuilder(internal.substring(1))) + "}";
+        if (!this.beginWrite(objs))
+            return this.writeNoObj(noobj());
+        try {
+            final String internal = IteratorUtil.stream(objs.jvm())
+                    .filter(v -> !this.skipped(v))
+                    .map(this::write)
+                    .reduce("", (a, b) -> a + "," + b);
+            // every member closed a cycle: a stream of no member is noobj
+            if (internal.isEmpty())
+                return this.writeNoObj(noobj());
+            return "{" + this.cleanEnding(new StringBuilder(internal.substring(1))) + "}";
+        } finally {
+            this.endWrite();
+        }
     }
 
     @Override
@@ -571,7 +752,16 @@ public class ObjmtronSerializer extends AbstractObjSerializer<String> {
 
     @Override
     public String writeMonad(final StatefulMonad monad) {
-        return handleIds(monad, "M[" + this.write(monad.obj()) + "<=M=>" + this.write(monad.inst()));
+        if (!this.beginWrite(monad))
+            return this.writeNoObj(noobj());
+        try {
+            // a monad is its obj and its inst, with no entry to drop: a side that closes a cycle is
+            // drawn as the absent value, as a rel's side is
+            return handleIds(monad, "M[" + this.write(this.skipped(monad.obj()) ? noobj() : monad.obj())
+                    + "<=M=>" + this.write(this.skipped(monad.inst()) ? noobj() : monad.inst()));
+        } finally {
+            this.endWrite();
+        }
     }
 
     // ── Read ─────────────────────────────────────────────────────
@@ -750,29 +940,43 @@ public class ObjmtronSerializer extends AbstractObjSerializer<String> {
         else
             sb.append(this.writeUri(unpointed.toUri())).append('{').append(name.d()).append('}');
         sb.append("::T");
-        if (type.hasPredicate()) {
-            if (type.isIsaPredicate()) {
-                sb.append("[?");
-                // renderInstArg, not renderValue: it carries the depth so a nested type's predicate
-                // rec indents one level deeper than its parent (the same hook generateInst already
-                // uses for inst arguments).  Rendered into THIS buffer, not a fresh one, so the
-                // predicate's entries measure the column they actually sit at and line up under
-                // their first entry instead of breaking against column zero.
-                this.renderInstArg(sb, depth, type.isPredicateObj());
-                sb.append("]");
-            } else {
-                sb.append("[").append(type.predicate()).append("]");
+        // the predicate and the constructor are the only places a type descends into objs, so the
+        // guard belongs around them and not around a name that is written as text
+        if (type.hasPredicate() || type.hasConstructor()) {
+            // a predicate that closes a cycle leaves the type written by its name alone: there is
+            // no entry to drop inside a type, and the name is already on the buffer
+            if (!this.beginWrite(type))
+                return sb;
+            try {
+                if (type.hasPredicate()) {
+                    if (type.isIsaPredicate()) {
+                        if (!this.skipped(type.isPredicateObj())) {
+                            sb.append("[?");
+                            // renderInstArg, not renderValue: it carries the depth so a nested type's predicate
+                            // rec indents one level deeper than its parent (the same hook generateInst already
+                            // uses for inst arguments).  Rendered into THIS buffer, not a fresh one, so the
+                            // predicate's entries measure the column they actually sit at and line up under
+                            // their first entry instead of breaking against column zero.
+                            this.renderInstArg(sb, depth, type.isPredicateObj());
+                            sb.append("]");
+                        }
+                    } else {
+                        sb.append("[").append(type.predicate()).append("]");
+                    }
+                }
+                if (type.hasConstructor() && !this.skipped(type.constructor())) {
+                    if (!type.hasPredicate())
+                        sb.append("[]");
+                    sb.append("[");
+                    final StringBuilder temp = new StringBuilder();
+                    this.renderInstArg(temp, depth, type.constructor());
+                    this.cleanEnding(temp);
+                    sb.append(temp);
+                    sb.append("]");
+                }
+            } finally {
+                this.endWrite();
             }
-        }
-        if (type.hasConstructor()) {
-            if (!type.hasPredicate())
-                sb.append("[]");
-            sb.append("[");
-            final StringBuilder temp = new StringBuilder();
-            this.renderInstArg(temp, depth, type.constructor());
-            this.cleanEnding(temp);
-            sb.append(temp);
-            sb.append("]");
         }
         // nothing is written after the ::T but a name: the {n} that once followed it does not parse (mParser.m_type)
         if (type.hasVID() && !type.tid().basePath().equals(type.vid().basePath()))

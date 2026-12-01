@@ -43,7 +43,6 @@ import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
 import static studio.phaseshift.metatron.isa.m.type.impl.MInst.instC;
 import static studio.phaseshift.metatron.isa.m.type.impl.MLst.lst;
 import static studio.phaseshift.metatron.isa.m.type.impl.MObjs.objs;
-import static studio.phaseshift.metatron.isa.m.type.impl.MRec.rec;
 import static studio.phaseshift.metatron.isa.m.type.impl.MRel.rel;
 import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
@@ -136,8 +135,8 @@ public class variableStack extends AbstractSpace<Stack<Poly<?, ?>>> {
         // positions inside the value (0 => 1), because a value has no address
         return vid.isBranch()
                 ? objs(Space.Helper.unrollPoly(fURI.Singleton.empty(), rootFrame(), vid.qLess().resolve().asNode()).stream()
-                        .filter(id -> !id.obj().isNoObj())
-                        .map(id -> rel(id.furi().toUri(), id.obj())))
+                .filter(id -> !id.obj().isNoObj())
+                .map(id -> rel(id.furi().toUri(), id.obj())))
                 : fire ? rootFrame().at(vid.toUri()) : rootFrame().atDirect(vid.toUri());
     }
 
@@ -172,10 +171,10 @@ public class variableStack extends AbstractSpace<Stack<Poly<?, ?>>> {
         return this.sjvm().isEmpty() ? noobj() : this.sjvm().getFirst();
     }
 
-    public boolean pop() {
+    public Obj pop() {
         final Poly frame = this.sjvm().pop();
         LOG.trace("popped frame {{_&r}}off{{/r&/_}} stack: %s [{{y}}depth{{/y}}: %d]", frame, this.sjvm().size());
-        return true;
+        return frame;
     }
 
     public void push(final Poly frame) {

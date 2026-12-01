@@ -69,6 +69,7 @@ memspace::[
                lockq::[=>],
                analq::[=>],
                refq::[=>],
+               typeq::[=>],
                incrq::[=>]]]@<~/memory/space/usr/marko>;
 memspace::[
   pattern => </dev/#>,                                 

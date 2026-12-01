@@ -29,10 +29,10 @@ import org.jline.utils.InfoCmp;
 import org.jline.widget.Widgets;
 import org.slf4j.event.Level;
 import studio.phaseshift.metatron.BootLoader;
-import studio.phaseshift.metatron.isa.m.mach.type.processor.Tracer;
 import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.Typer;
+import studio.phaseshift.metatron.isa.m.mach.type.processor.Tracer;
 import studio.phaseshift.metatron.isa.m.sys.LogObj;
 import studio.phaseshift.metatron.isa.m.sys.ui.Border;
 import studio.phaseshift.metatron.isa.m.sys.ui.Stylable;
@@ -60,7 +60,6 @@ import static org.jline.keymap.KeyMap.*;
 import static studio.phaseshift.metatron.Tokens.*;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.ALL;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
-import static studio.phaseshift.metatron.isa.m.parser.mFluent.StartLess.auto_from_;
 import static studio.phaseshift.metatron.isa.m.sys.ui.uiInstSet.*;
 import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
 import static studio.phaseshift.metatron.isa.m.type.impl.MInst.instC;
@@ -96,7 +95,7 @@ public final class CommandPalette extends MRec {
     }
 
     public CommandPalette(final Console console) {
-        super(mutableMap(uri("console"), auto_from_(console.vid()).tryToInst()), COMMAND_PALETTE_TID, console.vid().extend("command_palette"));
+        super(mutableMap(), COMMAND_PALETTE_TID, null == console.vid() ? null : console.vid().extend("command_palette"));
         this.console = console;
 
         // ===== help =====
@@ -180,10 +179,10 @@ public final class CommandPalette extends MRec {
         // ===== redirect/input =====
         this.at("redirect/input", instLambda((lhs, inst) -> {
             if (lhs.isStr() && !lhs.strValue().isBlank()) {
-                this.console.input = ObjmtronSerializer.parse(lhs.strValue());
-                this.console.logger().info("redirecting console input to %s", this.console.input);
+                this.console.executor().input = ObjmtronSerializer.parse(lhs.strValue());
+                this.console.logger().info("redirecting console input to %s", this.console.executor().input);
             } else {
-                this.console.logger().info("console input currently redirected to %s", this.console.input);
+                this.console.logger().info("console input currently redirected to %s", this.console.executor().input);
             }
             return noobj();
         }), MUTABLE);

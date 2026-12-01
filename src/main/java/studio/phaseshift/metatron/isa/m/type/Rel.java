@@ -26,9 +26,9 @@ import java.util.function.BiFunction;
 import java.util.stream.Stream;
 
 import static studio.phaseshift.metatron.Tokens.REL_TID;
-import static studio.phaseshift.metatron.furi.fURI.Singleton.ALL;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
-import static studio.phaseshift.metatron.isa.m.mInstSet.*;
+import static studio.phaseshift.metatron.isa.m.mInstSet.A;
+import static studio.phaseshift.metatron.isa.m.mInstSet.ID_INST_TID;
 import static studio.phaseshift.metatron.isa.m.parser.mFluent.StartLess.split_;
 import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
 import static studio.phaseshift.metatron.isa.m.type.Poly.Helper.autoToggle;
@@ -129,6 +129,19 @@ public interface Rel extends Poly<Rel, Tuple.Pair<Obj, Obj>> {
     default <O extends Obj> O at(final Obj key) {
         return (O) (this.first().matches(key) ? this.second() : noobj());
     }*/
+
+    @Override
+    default Obj pop() {
+        final Obj value = this.second();
+        this.at(this.firstDirect(), noobj(), MUTABLE);
+        return value;
+    }
+
+    @Override
+    default Rel push(final Obj obj) {
+        this.at(this.firstDirect(), obj, MUTABLE);
+        return this;
+    }
 
     @Override
     default Rel at(final Obj first, final Obj second, final BiFunction operation) {

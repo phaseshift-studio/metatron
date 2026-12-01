@@ -24,10 +24,13 @@ import org.jline.reader.*;
 import org.jline.reader.impl.DefaultParser;
 import org.jline.terminal.Terminal;
 import org.jline.widget.Widgets;
+import org.slf4j.event.Level;
 import studio.phaseshift.metatron.BootLoader;
-import studio.phaseshift.metatron.isa.m.mach.type.processor.Tracer;
 import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.isa.m.mach.type.Computer;
+import studio.phaseshift.metatron.isa.m.mach.type.Machine;
+import studio.phaseshift.metatron.isa.m.mach.type.processor.Tracer;
+import studio.phaseshift.metatron.isa.m.mach.type.thread.AbstractThread;
 import studio.phaseshift.metatron.isa.m.mach.type.thread.CoreThread;
 import studio.phaseshift.metatron.isa.m.mach.type.thread.FutureObj;
 import studio.phaseshift.metatron.isa.m.sys.mSystem;
@@ -44,6 +47,7 @@ import studio.phaseshift.metatron.isa.m.type.*;
 import studio.phaseshift.metatron.isa.m.type.impl.MFail;
 import studio.phaseshift.metatron.isa.m.type.impl.MRec;
 import studio.phaseshift.metatron.isa.m.web.type.ObjSerializer;
+import studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer;
 import studio.phaseshift.metatron.isa.m.web.type.ObjmtronUISerializer;
 import studio.phaseshift.metatron.util.CommonUtil;
 import studio.phaseshift.metatron.util.IteratorUtil;
@@ -68,6 +72,7 @@ import static studio.phaseshift.metatron.isa.m.parser.mFluent.StartLess.auto_;
 import static studio.phaseshift.metatron.isa.m.sys.sysInstSet.SYS;
 import static studio.phaseshift.metatron.isa.m.sys.ui.uiInstSet.UI_CONSOLE_TID;
 import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
+import static studio.phaseshift.metatron.isa.m.type.impl.MFail.fail;
 import static studio.phaseshift.metatron.isa.m.type.impl.MInst.*;
 import static studio.phaseshift.metatron.isa.m.type.impl.MInt.jnt;
 import static studio.phaseshift.metatron.isa.m.type.impl.MLst.lst;
@@ -88,7 +93,6 @@ public class Console extends MRec implements Closeable, Runnable {
     public static final String MTRON_NANORC = "mtron.nanorc";
     public static Path HISTORY_FILE = Paths.get(".metatron.history");
     public Inst history = instA(f("dummy"));
-    public Inst input = noobj();
     public Inst output = noobj();
     public String prefix = "";
     public String postfix = "";
@@ -383,6 +387,8 @@ public class Console extends MRec implements Closeable, Runnable {
 
     public Console(final Rec options, final fURI vid) {
         super(options.jvm(), UI_CONSOLE_TID, vid);
+        this.executor = new Executor(vid == null ? null : vid.extend("executor"));
+        this.recValue().put(uri("executor"), this.executor);
         BootLoader.ONE_SHOT = false;
         Console.LOCAL_INSTANCE = this;
         try {
@@ -804,11 +810,15 @@ public class Console extends MRec implements Closeable, Runnable {
     private final MousePointer pointer = new MousePointer(this);
 
     /**
-     * The console's execution engine: one prompt line in, its segments
-     * parsed, each run through a machine, and the results streamed back
-     * to the console (see {@link Executor}).
+     * The console's execution engine: code pushed on, answers pushed out —
+     * the console consumes them in {@link #execute(String)}
+     * (see {@link Executor}).
      */
-    private final Executor executor = new Executor(this);
+    private final Executor executor;
+
+    public Executor executor() {
+        return this.executor;
+    }
 
     /**
      * Re-arm the pointer after a widget (re)gains focus — a wheel released
@@ -1581,8 +1591,74 @@ public class Console extends MRec implements Closeable, Runnable {
         pane.appendResult(result);
     }
 
+    /**
+     * The console's turn over one prompt line.
+     * <p>
+     * The line goes onto the executor's queue as parsed, and the console
+     * consumes the executor's answers one at a time:
+     * a value is shown, and a started machine is held —
+     * {@code <alt>}+{@code b} detaches it (see {@link ForegroundJobs}), a
+     * completed one is joined, and the session
+     * adopts where the work ended.
+     */
     protected void execute(final String line) {
-        this.executor.execute(line);
+        final String fullInput = this.prefix + line + this.postfix;
+        if (fullInput.isBlank()) return;
+        final Obj parsed = ObjmtronSerializer.parse(fullInput);
+        if (null == parsed || parsed.isNoObj()) return;
+        this.executor.push(parsed);
+        final Level startLevel = this.status.getState();
+        while (this.executor.ready()) {
+            boolean backgrounded = false;
+            try {
+                this.executor.step();
+                final Obj answer = this.executor.answer();
+                if (answer instanceof Computer mach) {
+                    // THE MACHINE ANSWER IS A JOB THE TURN WAITS ON: the bar carries the
+                    // step's fact (a start with dynamic resolution), and the console keeps
+                    // the machine so the repl's interrupt paths reach it.
+                    if (Level.WARN == this.executor.state())
+                        this.status.setState(Level.WARN);
+                    this.machine = mach;
+                    if (this.getActivePane() != null) {
+                        this.getActivePane().machine(mach);
+                    }
+                    if (this.awaitForeground(mach, mach.future(), line)) {
+                        // <alt>+b — the machine keeps its own thread and keeps
+                        // running (widgets stay live); this turn is over.
+                        backgrounded = true;
+                    } else {
+                        final Obj value = mach.future().get();
+                        // THE SESSION ADOPTS WHERE THE WORK ENDED. The worker started where this thread stood and
+                        // published where it finished (ThreadExecutor carries the frame of reference both ways); a
+                        // prompt persists between statements, so it is the thing that must adopt it. Without this
+                        // the move is real but invisible here -- and with it, no console special-casing of results,
+                        // no auto_xxx hook: the boundary is the thread, and the session is this thread.
+                        if (mach instanceof AbstractThread worker && null != worker.landedPerspective())
+                            Machine.current(worker.landedPerspective());
+                        value.stream().forEach(this::printResult);
+                        this.promptTraceForFails(value);
+                    }
+                } else {
+                    answer.stream().forEach(this::printResult);
+                    this.promptTraceForFails(answer);
+                }
+            } catch (final Exception e) {
+                final Obj failResult = fail(e);
+                this.printResult(failResult);
+                this.promptTraceForFails(failResult);
+            } finally {
+                Console.userMode.set(false);
+                if (this.getActivePane() != null)
+                    this.getActivePane().clearMachine();
+                this.status.setState(startLevel);
+            }
+            if (backgrounded) {
+                // the rest of this line's units die with the turn
+                this.executor.clear();
+                break;
+            }
+        }
     }
 
 
