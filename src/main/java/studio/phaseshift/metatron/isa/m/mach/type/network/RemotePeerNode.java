@@ -56,7 +56,6 @@ import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
 import static studio.phaseshift.metatron.isa.m.type.impl.MInt.jnt;
 import static studio.phaseshift.metatron.isa.m.type.impl.MRec.rec;
 import static studio.phaseshift.metatron.isa.m.type.impl.MRec.rec0;
-import static studio.phaseshift.metatron.isa.m.type.impl.MStr.str;
 import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 
 /**
@@ -197,7 +196,7 @@ public final class RemotePeerNode implements PeerNode {
 
     @Override
     public Obj script(final String line) {
-        return this.eval(str(line));
+        return this.eval(ObjmtronSerializer.parse(line));
     }
 
     /**
