@@ -1086,10 +1086,10 @@ mtron&gt; */data/g.sum()
     marko=&gt;{lop,josh,vadas}]
 mtron&gt; */data/g.sum().explain()&gt;&gt;format
 ==&gt;&quot;&quot;&quot;
-    op      dom        rng        args                                                        f    desc      c_dom  c_rng  c_out 
-    branch  A{?}::T    rec{*}::T  [cut(ws://localhost:1111?hop=0,from(/data/g?hop=0).sum()),  &lt;j&gt;  standard  {?}    {*}    {*}   
-                                   cut(ws://localhost:1112?hop=0,from(/data/g?hop=0).sum())]                                     
-    sum     rec{*}::T  rec::T                                                                 &lt;j&gt;  reducer   {*}    {1}    {1}   
+    op      dom        rng        args                                                     f    desc      c_dom  c_rng  c_out 
+    branch  A{?}::T    rec{*}::T  [cut(ws://localhost:1111?hop=0,*&lt;/data/g?hop=0&gt;.sum()),  &lt;j&gt;  standard  {?}    {*}    {*}   
+                                   cut(ws://localhost:1112?hop=0,*&lt;/data/g?hop=0&gt;.sum())]                                     
+    sum     rec{*}::T  rec::T                                                              &lt;j&gt;  reducer   {*}    {1}    {1}   
    
         ┌─►//0─{*}─{*}─{*}─┐
    {*}──┤                  ├─►//local─{*}─{1}
@@ -1108,9 +1108,9 @@ mtron&gt; *//1/data/g * *//0/data/g
 ==&gt;[=&gt;]
 mtron&gt; *//0/data/g.mult(*//1/data/g).explain()&gt;&gt;format
 ==&gt;&quot;&quot;&quot;
-    op      dom      rng      args                                                                    f    desc      c_dom  c_rng  c_out 
-    branch  A{?}::T  #{*}::T  [cut(ws://localhost:1111?hop=0,                                         &lt;j&gt;  standard  {?}    {*}    {*}   
-                                   from(/data/g?hop=0).mult(pure_from(ws://localhost:1112/data/g)))]                                     
+    op      dom      rng      args                                                                 f    desc      c_dom  c_rng  c_out 
+    branch  A{?}::T  #{*}::T  [cut(ws://localhost:1111?hop=0,                                      &lt;j&gt;  standard  {?}    {*}    {*}   
+                                   *&lt;/data/g?hop=0&gt;.mult(pure_from(ws://localhost:1112/data/g)))]                                     
    
    {*}────►//0─{*}─{*}─{*}───►//local─{*}
    &quot;&quot;&quot;
@@ -1147,12 +1147,12 @@ mtron&gt; *g * *g.sum()
 ==&gt;[marko=&gt;{josh=&gt;lop,josh=&gt;ripple}]
 mtron&gt; *g * *g.sum().explain()&gt;&gt;format
 ==&gt;&quot;&quot;&quot;
-    op      dom        rng        args                                                                                                                     f    desc      c_dom  c_rng  c_out 
-    branch  A{?}::T    rec{*}::T  [cut(ws://localhost:1111?hop=0,                                                                                          &lt;j&gt;  standard  {?}    {*}    {*}   
-                                       from(/data/g?hop=0).mult(pure_from(&lt;{ws://localhost:1111/data/g?hop=0,ws://localhost:1112/data/g?hop=0}&gt;)).sum()),                                     
-                                   cut(ws://localhost:1112?hop=0,                                                                                                                             
-                                       from(/data/g?hop=0).mult(pure_from(&lt;{ws://localhost:1111/data/g?hop=0,ws://localhost:1112/data/g?hop=0}&gt;)).sum())]                                     
-    sum     rec{*}::T  rec::T                                                                                                                              &lt;j&gt;  reducer   {*}    {1}    {1}   
+    op      dom        rng        args                                                                                                                  f    desc      c_dom  c_rng  c_out 
+    branch  A{?}::T    rec{*}::T  [cut(ws://localhost:1111?hop=0,                                                                                       &lt;j&gt;  standard  {?}    {*}    {*}   
+                                       *&lt;/data/g?hop=0&gt;.mult(pure_from(&lt;{ws://localhost:1111/data/g?hop=0,ws://localhost:1112/data/g?hop=0}&gt;)).sum()),                                     
+                                   cut(ws://localhost:1112?hop=0,                                                                                                                          
+                                       *&lt;/data/g?hop=0&gt;.mult(pure_from(&lt;{ws://localhost:1111/data/g?hop=0,ws://localhost:1112/data/g?hop=0}&gt;)).sum())]                                     
+    sum     rec{*}::T  rec::T                                                                                                                           &lt;j&gt;  reducer   {*}    {1}    {1}   
    
         ┌─►//0─{*}─{*}─{*}─{*}─┐
    {*}──┤                      ├─►//local─{*}─{1}
