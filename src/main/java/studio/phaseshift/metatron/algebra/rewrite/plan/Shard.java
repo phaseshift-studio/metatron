@@ -42,6 +42,7 @@ import static studio.phaseshift.metatron.isa.m.mInstSet.*;
 import static studio.phaseshift.metatron.algebra.Law.Helper.declares;
 import static studio.phaseshift.metatron.isa.m.mach.type.compiler.Rewriter.Helper.carriers;
 import static studio.phaseshift.metatron.isa.m.mach.type.compiler.Rewriter.Helper.contracts;
+import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
 import static studio.phaseshift.metatron.isa.m.type.impl.MCode.code;
 import static studio.phaseshift.metatron.isa.m.type.impl.MInst.instB;
 import static studio.phaseshift.metatron.isa.m.type.impl.MInt.jnt;
@@ -154,9 +155,14 @@ public final class Shard {
      * THE TERMS A READ NAMES: its address aligned as a read aligns it, each term of a root branch in turn
      * ({/a,//east/a} holds a name), and one that aligns to a sum is its terms. A PLACED DATA SET IS ITS PARTS (Marko,
      * 2026-11-30): a rooted address a function route places (route=>[/data/g=>hash(<//{0,1}>)]) names the parts its
-     * places hold, each marked placed (Space.Helper.parts), so it names its machines as an addressed read does.
+     * places hold, each marked placed (Space.Helper.parts), so it names its machines as an addressed read does. AN ALIAS
+     * READS WHAT IT NAMES (Marko, 2026-11-30): a name the machine binds to an auto reference, g -> |!*</data/g>, is read
+     * as bound, never fired (atDirect), and its read is the read of the address the reference names.
      */
-    private static List<fURI> terms(final Machine machine, final fURI written) {
+    private static List<fURI> terms(final Machine machine, final fURI read) {
+        final Obj bound = read.isRelative() && !read.hasScheme() ? machine.memory().stackBaseFrame().atDirect(uri(read)) : noobj();
+        final fURI written = bound.isObjCall() && 1 == bound.asCall().insts().size() && bound.asCall().insts().getFirst().isAutoFrom()
+                ? Obj.Helper.autoPointerVID(bound.asCall().insts().getFirst()) : read;
         final List<fURI> parts = written.hasHost() ? List.of() : Space.Helper.parts(written);
         return Machine.Helper.align(machine, parts.isEmpty() ? written : fURI.Helper.sum(parts.stream())).branches()
                 .flatMap(addressed -> Machine.Helper.align(machine, addressed).branches()).toList();

@@ -513,17 +513,20 @@ $$
 \mathbf{A}^{(t+1)} = \sum_{p} (\Delta_{p}\,\mathbf{A}^{(t)})\,\mathbf{A}.
 $$
 
-The plain product of the graph is this placement, and no branch or partition is written. The graph's read is the sum of
-its parts, so the planner sends each place a program that multiplies the part it holds by the whole graph. The program
-reads its part marked placed, `?hop=0`, so the place serves it from its own store, where a read of the whole would
-count each walk once per place. It reads the whole graph by its address, as `pure_from` of the parts aligned against
-this machine's prefix table, so the read means the same at every place, the place's own part included. The product is
-one rec per part, and the rows of the square sum at home:
+The plain product of the graph is this placement, and no branch or partition is written. Name the graph by its read:
+`g -> |!*/data/g` binds `g` to an auto reference, which reads `/data/g` wherever `g` is read, so the product is written
+as the core traversals wrote it, `*g * *g`, and the planner reads the alias as the address it names. The graph's read
+is the sum of its parts, so the planner sends each place a program that multiplies the part it holds by the whole
+graph. The program reads its part marked placed, `?hop=0`, so the place serves it from its own store, where a read of
+the whole would count each walk once per place. It reads the whole graph by its address, as `pure_from` of the parts
+aligned against this machine's prefix table, so the read means the same at every place, the place's own part included.
+The product is one rec per part, and the rows of the square sum at home:
 
 ```mtron_pre
-*/data/g * */data/g
-*/data/g * */data/g.sum()
-*/data/g * */data/g.sum().explain()>>format
+g -> |!*/data/g
+*g * *g
+*g * *g.sum()
+*g * *g.sum().explain()>>format
 ```
 
 Each product reads $\mathbf{A}$ where it lives, so an iterated power reads it again at every step. Copy $\mathbf{A}$ to

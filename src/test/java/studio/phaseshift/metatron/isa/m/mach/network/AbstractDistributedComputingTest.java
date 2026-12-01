@@ -1414,7 +1414,8 @@ public abstract class AbstractDistributedComputingTest extends AbstractMetatronT
      * gather every part and count each walk once per owner), and its right factor is the whole graph read by address,
      * pure_from of the aligned parts, peer 1 reading peer 2's part. The product is one rec per part, and sum() adds them
      * to g * g. A block times a block runs where the left one lives and reads the right one by address, and a keyed read
-     * is its one part, read at the place its key hashes to.
+     * is its one part, read at the place its key hashes to. An alias, a name bound to an auto reference (dg -> |!*</d/g>),
+     * plans as the read it names.
      */
     @Test
     void test_M_rows_stay_on_a_routed_graph() {
@@ -1441,6 +1442,21 @@ public abstract class AbstractDistributedComputingTest extends AbstractMetatronT
                 // whose seed is [=>]: an mcp peer answers a bare empty rec as noobj)
                 checkCodeParseApply(LOG, "*//2/d/g * */d/g.sum?rec<=rec{*}()", "[=>]");
                 checkCodeParseApply(LOG, "*/d/g/marko.count()", "3");
+                // AN ALIAS READS WHAT IT NAMES: a name bound to an auto reference plans as the address it names, so the
+                // alias's square is the routed graph's, placed; an alias of this machine's data stays home and one of an
+                // addressed read floats, as the reads they name do; a name bound to a value is no alias
+                Machine.evaluate(Machine.parse("dg -> |!*/d/g").asCode());
+                Machine.evaluate(Machine.parse("nd -> |!*/n/data").asCode());
+                Machine.evaluate(Machine.parse("n1 -> |!*//1/n/data").asCode());
+                Machine.evaluate(Machine.parse("dv -> 5").asCode());
+                checkCodeParseApply(LOG, "*dg * *dg.sum()", "[marko=>{(josh=>lop),(josh=>ripple)}]");
+                checkCodeParseApply(LOG, "*dg * *dg.sum().explain()>>format.has('pure_from').count()", "1");
+                checkCodeParseApply(LOG, "*dg * *dg.sum().explain()>>format.has('from.*/d/g[?]hop=0').count()", "1");
+                checkCodeParseApply(LOG, "{1,2,3,4}.plus(*nd.sum()).sum()", "70");
+                checkCodeParseApply(LOG, "{1,2,3,4}.plus(*nd.sum()).sum().explain()>>format.has('pure_from').count()", "0");
+                checkCodeParseApply(LOG, "{1,2,3,4}.plus(*n1.sum()).sum()", "454");
+                checkCodeParseApply(LOG, "{1,2,3,4}.plus(*n1.sum()).sum().explain()>>format.has('pure_from').count()", "1");
+                checkCodeParseApply(LOG, "{1,2}.plus(*dv).sum()", "13");
             } finally {
                 Machine.current().memory().removeSpace(f("/memory/space/d"));
             }
