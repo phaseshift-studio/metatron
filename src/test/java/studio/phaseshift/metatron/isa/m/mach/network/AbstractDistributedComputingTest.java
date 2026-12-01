@@ -1463,6 +1463,17 @@ public abstract class AbstractDistributedComputingTest extends AbstractMetatronT
                 checkCodeParseApply(LOG, "{1,2,3,4}.plus(*n1.sum()).sum()", "454");
                 checkCodeParseApply(LOG, "{1,2,3,4}.plus(*n1.sum()).sum().explain()>>format.has('pure_from').count()", "1");
                 checkCodeParseApply(LOG, "{1,2}.plus(*dv).sum()", "13");
+                // A PLACED ARGUMENT IS JOINED WHERE ITS PARTS LIVE (law_parts): the whole graph, one rec, is copied to each
+                // place, which joins it with the rows it owns, so the walks through josh are answered at josh's place,
+                // peer 1 (A(Δ_p A)); a stream of edges is routed, each to the place holding its end vertex's row
+                // ((AΔ_p)(Δ_p A)); and capped with ;, the walks stay at the place that answered them
+                checkCodeParseApply(LOG, "*/d/g.sum() * */d/g.sum()", "[marko=>{(josh=>lop),(josh=>ripple)}]");
+                checkCodeParseApply(LOG, "*/d/g.sum() * */d/g.sum().explain()>>format.has('mult[(][*]</d/g[?]hop=0>').count()", "1");
+                Machine.evaluate(Machine.parse("{[marko=>lop],[marko=>vadas],[marko=>josh],[josh=>lop],[josh=>ripple],[peter=>lop]}.to?rec{*}<=rec{*}(de)").asCode());
+                checkCodeParseApply(LOG, "*de * */d/g.sum()", "[marko=>{(josh=>lop),(josh=>ripple)}]");
+                checkCodeParseApply(LOG, "*de * */d/g.sum().explain()>>format.has('partition').count()", "1");
+                Machine.evaluate(Machine.parse("*/d/g.sum() * */d/g.to(/n/w2);").asCode());
+                checkCodeParseApply(LOG, "*//1/n/w2", "[marko=>{(josh=>lop),(josh=>ripple)}]");
             } finally {
                 Machine.current().memory().removeSpace(f("/memory/space/d"));
             }

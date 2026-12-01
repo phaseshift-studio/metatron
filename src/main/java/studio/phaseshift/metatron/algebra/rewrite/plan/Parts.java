@@ -1,0 +1,122 @@
+/*
+ * metatron: a distributed virtual machine and language
+ *  Copyright (C) 2025- PhaseShift Studio, LLC
+ *
+ * This program is free software: you can redistribute it and/or modify
+ *  it under the terms of the GNU Affero General Public License as published by
+ *  the Free Software Foundation, either version 3 of the License, or
+ *  (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ *  but WITHOUT ANY WARRANTY; without even the implied warranty of
+ *  MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ *  GNU Affero General Public License for more details.
+ *
+ * You should have received a copy of the GNU Affero General Public License
+ * along with this program.  If not, see <http://www.gnu.org/licenses/>.
+ */
+
+
+package studio.phaseshift.metatron.algebra.rewrite.plan;
+
+import studio.phaseshift.metatron.furi.fURI;
+import studio.phaseshift.metatron.isa.Space;
+import studio.phaseshift.metatron.isa.m.type.Code;
+import studio.phaseshift.metatron.isa.m.type.Inst;
+import studio.phaseshift.metatron.isa.m.type.InstSet;
+import studio.phaseshift.metatron.isa.m.type.Obj;
+
+import java.util.ArrayList;
+import java.util.List;
+
+import static studio.phaseshift.metatron.Tokens.HOP;
+import static studio.phaseshift.metatron.Tokens.REC_TID;
+import static studio.phaseshift.metatron.isa.m.mInstSet.*;
+import static studio.phaseshift.metatron.isa.m.mach.machInstSet.CUT_INST_TID;
+import static studio.phaseshift.metatron.isa.m.mach.type.compiler.Rewriter.Helper.contracts;
+import static studio.phaseshift.metatron.isa.m.type.impl.MCode.code;
+import static studio.phaseshift.metatron.isa.m.type.impl.MInst.instB;
+import static studio.phaseshift.metatron.isa.m.type.impl.MInt.jnt;
+import static studio.phaseshift.metatron.isa.m.type.impl.MLst.lst;
+import static studio.phaseshift.metatron.isa.m.type.impl.MObjs.objs;
+import static studio.phaseshift.metatron.isa.m.type.impl.MRec.rec;
+import static studio.phaseshift.metatron.isa.m.type.impl.MRel.rel;
+import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
+
+/**
+ * law_parts, A PLACED ARGUMENT IS JOINED WHERE ITS PARTS LIVE (Marko, 2026-11-30): a walk join whose argument reads a
+ * placed data set ({@code route=>[/data/g=>hash(<//{0,1}>)]}, or an alias of it), and whose left side is not itself
+ * placed, runs at the places that hold the argument's parts, each lane joining the part its place holds:
+ * <pre>
+ *   a.mult(*g).sum()   |-&gt;  a.branch(cut(&lt;//0?hop=0&gt;, mult(*&lt;/data/g?hop=0&gt;)), …).sum()
+ *   xs.mult(*g)        |-&gt;  xs.partition?&lt;=A{*}(rshift().hash(&lt;//{0,1}&gt;) =&gt; {&lt;//0?hop=0&gt; =&gt; mult(*&lt;/data/g?hop=0&gt;), …})
+ * </pre>
+ * ONE REC IS COPIED, A(Δ_p A): a matrix the join's left side is whole goes to every place, which joins it with the
+ * rows it owns, so each place answers the walks through its vertices, and the fold after the join (sum) adds them, as
+ * A·(B₀ + B₁) = A·B₀ + A·B₁. A STREAM IS ROUTED, (AΔ_p)(Δ_p A): each obj of a stream is a walk that ends at one vertex (an
+ * edge, a traverser at its vertex), so it is sent to the place the route places that vertex at, the route's own call
+ * keying the vertex as it keys the vertex's row (hash places a uri by its name), and joins only that place's part:
+ * each obj answers there what it answers at home. CAPPED WITH end() (;), the chain after the join runs in the lanes, so
+ * its results stay at the places and nothing comes home. A join whose left side is the placed data set's own read is
+ * law_shard's (rows stay where they are).
+ */
+public final class Parts {
+
+    private Parts() {
+    }
+
+    public static Code apply(final Code code) {
+        final List<Inst> insts = code.insts();
+        if (insts.stream().noneMatch(inst -> MULT_INST_TID.equals(inst.tid().basePath())))
+            return code;
+        final List<Inst> contracts = 2 > insts.size() ? List.of() : contracts(code);
+        for (int i = 1; i < insts.size() && i - 1 < contracts.size(); i++) {
+            final Inst join = insts.get(i);
+            final Inst flowing = contracts.get(i - 1);
+            if (!MULT_INST_TID.equals(join.tid().basePath()) || 1 != join.args().count() || null == flowing || !flowing.tid().hasRng()
+                    || (1 == i && null != placed(insts.getFirst())))
+                continue;
+            final fURI written = placed(join.arg(0));
+            final fURI carrier = flowing.rng().typeId();
+            if (null == written || !REC_TID.basePath().equals(carrier.basePath()))
+                continue;
+            final boolean one = carrier.c().isOne();
+            final boolean capped = END_INST_TID.equals(insts.getLast().tid().basePath());
+            if (one && !capped && (i + 1 == insts.size() || !SUM_INST_TID.equals(insts.get(i + 1).tid().basePath())))
+                continue;
+            final Obj call = Space.Helper.placement(written);
+            if (!one && !call.isCall())
+                continue;
+            final List<Obj> lanes = new ArrayList<>();
+            for (final fURI part : Space.Helper.places(written)) {
+                final List<Inst> lane = new ArrayList<>(List.of(instB(MULT_INST_TID, lst(instB(FROM_INST_TID, lst(uri(part.localize())))))));
+                if (capped)
+                    insts.subList(i + 1, insts.size() - 1).stream().map(Shard::raw).forEach(lane::add);
+                Shard.stampHop(lane, null);
+                final Obj place = uri(part.origin().q(HOP, jnt(0)));
+                lanes.add(one ? instB(CUT_INST_TID, lst(place, code(lane).tryToInst())) : rel(place, code(lane).tryToInst()));
+            }
+            final List<Inst> key = new ArrayList<>(List.of(instB(RSHIFT_INST_TID, lst())));
+            if (!one)
+                key.addAll(call.asCall().insts());
+            final List<Inst> parted = new ArrayList<>(insts.subList(0, i));
+            parted.add(one ? instB(BRANCH_INST_TID.dom(InstSet.A.maybe()), lst(lanes))
+                    : instB(PARTITION_INST_TID.dom(InstSet.A.maybeSome()), rec(code(key), objs(lanes))));
+            parted.addAll(capped ? List.of(insts.getLast()) : insts.subList(i + 1, insts.size()));
+            return code(parted);
+        }
+        return code;
+    }
+
+    /**
+     * The address a read names when it reads a placed data set, its parts at two places or more; null for any other.
+     */
+    private static fURI placed(final Obj read) {
+        final Inst from = read.isInst() ? read.asInst()
+                : read.isCode() && 1 == read.asCode().insts().size() ? read.asCode().insts().getFirst() : null;
+        if (null == from || !FROM_INST_TID.equals(from.tid().basePath()) || 1 != from.args().count() || !from.arg(0).isUri())
+            return null;
+        final fURI written = Shard.written(from.arg(0).uriValue());
+        return written.hasHost() || written.hasTemplates() || 2 > Space.Helper.places(written).size() ? null : written;
+    }
+}

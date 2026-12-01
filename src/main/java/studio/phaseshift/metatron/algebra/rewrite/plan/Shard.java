@@ -154,22 +154,28 @@ public final class Shard {
     }
 
     /**
+     * THE ADDRESS A READ NAMES. AN ALIAS READS WHAT IT NAMES (Marko, 2026-11-30): a name bound to one auto reference with
+     * no coefficient, g -> |!*</data/g>, is read as bound through the read's own scope walk (variableStack.binding), so
+     * an argument of the same name shadows it, and its read is the read of the address the reference names; any other
+     * read names its own address.
+     */
+    static fURI written(final fURI read) {
+        final Obj bound = read.isRelative() && !read.hasScheme() ? Memory.argStack().binding(read) : noobj();
+        final Inst alias = bound.isObjCall() && 1 == bound.asCall().insts().size() ? bound.asCall().insts().getFirst() : null;
+        return null != alias && alias.isAutoFrom() && alias.arg(0).isUri() && alias.tid().b().isOne()
+                && (null == alias.tid().d() || alias.tid().d().isOne()) ? alias.arg(0).uriValue() : read;
+    }
+
+    /**
      * THE TERMS A READ NAMES: its address aligned as a read aligns it, each term of a root branch in turn
      * ({/a,//east/a} holds a name), and one that aligns to a sum is its terms. A PLACED DATA SET IS ITS PARTS (Marko,
      * 2026-11-30): a rooted term a function route places (route=>[/data/g=>hash(<//{0,1}>)]) names the parts its places
      * hold, each marked placed (Space.Helper.places), so it names its machines as an addressed read does. A key branch is
      * split first, as a read splits it (/data/g/{marko,josh} is two keys, each at its own place), and a templated term
-     * is placed when it is read, never here. AN ALIAS READS WHAT IT NAMES (Marko, 2026-11-30): a name bound to one auto
-     * reference with no coefficient, g -> |!*</data/g>, is read as bound through the read's own scope walk
-     * (variableStack.binding), so an argument of the same name shadows it, and its read is the read of the address the
-     * reference names.
+     * is placed when it is read, never here; an alias is the address it names ({@link #written}).
      */
     private static List<fURI> terms(final Machine machine, final fURI read) {
-        final Obj bound = read.isRelative() && !read.hasScheme() ? Memory.argStack().binding(read) : noobj();
-        final Inst alias = bound.isObjCall() && 1 == bound.asCall().insts().size() ? bound.asCall().insts().getFirst() : null;
-        final fURI written = null != alias && alias.isAutoFrom() && alias.arg(0).isUri() && alias.tid().b().isOne()
-                && (null == alias.tid().d() || alias.tid().d().isOne()) ? alias.arg(0).uriValue() : read;
-        return Machine.Helper.align(machine, written).branches()
+        return Machine.Helper.align(machine, written(read)).branches()
                 .flatMap(addressed -> Machine.Helper.align(machine, addressed).branches())
                 .flatMap(term -> {
                     final List<fURI> parts = term.hasHost() || term.hasTemplates() ? List.of() : Space.Helper.places(term);

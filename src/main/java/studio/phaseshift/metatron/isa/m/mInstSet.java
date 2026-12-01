@@ -24,6 +24,7 @@ import studio.phaseshift.metatron.algebra.TheoryHelper;
 import studio.phaseshift.metatron.algebra.rewrite.RewriterBuilder;
 import studio.phaseshift.metatron.algebra.rewrite.plan.Bsp;
 import studio.phaseshift.metatron.algebra.rewrite.plan.PlanInterpreter;
+import studio.phaseshift.metatron.algebra.rewrite.plan.Parts;
 import studio.phaseshift.metatron.algebra.rewrite.plan.Shard;
 import studio.phaseshift.metatron.algebra.rewrite.plan.Topology;
 import studio.phaseshift.metatron.furi.c.cInt;
@@ -1708,9 +1709,12 @@ public class mInstSet extends AbstractInstSet {
                                             // A LANE CARRIES A READ ONLY AS ITS ADDRESS (Shard.pureReads, Marko, 2026-11-28):
                                             // the reads a plan may move are bound first, and a chain nothing distributes
                                             // keeps its own
-                                            final Code bound = Shard.pureReads(code);
+                                            // A PLACED ARGUMENT IS JOINED WHERE ITS PARTS LIVE (Parts, Marko, 2026-11-30),
+                                            // before the plan, which leaves the layout it lays down as written
+                                            final Code parted = Parts.apply(code);
+                                            final Code bound = Shard.pureReads(parted);
                                             final Code planned = PlanInterpreter.lower(PlanInterpreter.SHARD_PLAN, bound);
-                                            return planned.equals(bound) ? code : planned;
+                                            return planned.equals(bound) ? parted : planned;
                                         }),
                                 "the distribution kernel \\((a+b) \\cdot r = (a \\cdot r + b \\cdot r) \\cdot \\mathrm{combiner}(r)\\) (Thm 19): factor the seed bulk over the dialed peers, replicate the floatable run per factor with a local partial reduce, recombine the partials behind a barrier through the reducer's combiner -- computed, never declared: \\(\\Sigma\\) and \\(\\Pi\\) recombine through themselves, \\(\\mathrm{count}\\) through \\(\\Sigma\\), \\(\\mathrm{order}(s)\\) through \\(\\mathrm{kmerge}(s)\\), \\(\\mathrm{group}([k \\Rightarrow h])\\) pointwise through \\(\\Sigma\\) then \\(\\mathrm{combiner}(h)\\) per key, and \\(\\mathrm{mean}\\) through itself after its lift \\(\\ell\\), each lane answering its mean weighted by its count -- \\(\\{1,2,3\\}.f.\\mathrm{count} \\leadsto \\mathrm{branch}(a \\Rightarrow \\{1,3\\}.f.\\mathrm{count},\\ b \\Rightarrow \\{2\\}.f.\\mathrm{count}).\\Sigma\\)"))
 

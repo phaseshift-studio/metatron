@@ -347,6 +347,14 @@ place, and a templated key is placed when it is read. An alias, a name bound to 
 argument of the same name shadows it, and it plans as the read it names: `*g * *g` distributes as `*/data/g * */data/g`
 does. On the wire a sugar's queried uri is bracketed (`*</data/g?hop=0>.sum()`), as a bare query value reads on through
 a chain's dot. Pinned by the routed M rows of `AbstractDistributedComputingTest`.
+`law_parts` done 2026-11-30 (`Parts`, run inside `law_shard` before its plan): a walk join whose argument reads a
+placed data set, and whose left side is not itself that read, is joined where the argument's parts live, each lane
+joining the part its place holds (`mult(*</data/g?hop=0>)`). One rec flowing in (`*g.sum() * *g.sum()`, A(Δ_p A)) is
+copied to every place by a branch of cuts, and the sum after the join adds the places' walks; a stream flowing in
+(`*m * *g`, (AΔ_p)(Δ_p A)) is partitioned by `rshift()` and the route's own call, so each obj, a walk ending at one vertex,
+goes to the place that holds that vertex's row and answers there what it answers at home. Capped with `;`, the chain
+after the join runs in the lanes, so its results stay at the places. Pinned by the routed M rows of
+`AbstractDistributedComputingTest`.
 `X` done 2026-11-27 — `partition(p => {k => c, …})` routes each obj down the FIRST route its key admits, by the walk join
 of the rec algebra (`Rec#mult`): `p` keys each obj once, `[# => p(x)] * [k => v, …]` gives the routes that admit the key
 in written order, and the first is kept. `?` on a value admits its equal, on a type its instances, a guard what it

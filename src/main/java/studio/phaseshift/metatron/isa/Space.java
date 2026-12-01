@@ -238,11 +238,7 @@ public interface Space extends Addressable, Rec, Closeable {
         public static List<fURI> places(final Map<Uri, Obj> routes, final fURI vid) {
             if ("0".equals(vid.q(Tokens.HOP)))
                 return List.of();
-            return routes.entrySet().stream()
-                    .filter(route -> route.getValue().isInst() || route.getValue().isCode())
-                    // a pattern at the prefix's own depth or above it (/data/+, /#) lists the store, as any read does
-                    .filter(route -> vid.hasPrefix(route.getKey().uriValue()) && !vid.head(route.getKey().uriValue().segmentLength()).hasPattern())
-                    .max(Comparator.comparingInt((Map.Entry<Uri, Obj> route) -> route.getKey().uriValue().segmentLength()))
+            return placing(routes, vid)
                     .map(route -> {
                         final int depth = route.getKey().uriValue().segmentLength();
                         final fURI entry = vid.qLess().head(depth + 1);
@@ -255,6 +251,26 @@ public interface Space extends Addressable, Rec, Closeable {
                         return at.distinct().map(place -> place.mult(vid).q(Tokens.HOP, 0)).toList();
                     })
                     .orElse(List.of());
+        }
+
+        /**
+         * THE FUNCTION ROUTE THAT PLACES AN ADDRESS: the longest call route whose prefix holds it, a pattern at the
+         * prefix's own depth or above it (/data/+, /#) excepted, as that lists the store, as any read does.
+         */
+        private static Optional<Map.Entry<Uri, Obj>> placing(final Map<Uri, Obj> routes, final fURI vid) {
+            return routes.entrySet().stream()
+                    .filter(route -> route.getValue().isInst() || route.getValue().isCode())
+                    .filter(route -> vid.hasPrefix(route.getKey().uriValue()) && !vid.head(route.getKey().uriValue().segmentLength()).hasPattern())
+                    .max(Comparator.comparingInt((Map.Entry<Uri, Obj> route) -> route.getKey().uriValue().segmentLength()));
+        }
+
+        /**
+         * THE CALL THAT PLACES AN ADDRESS (Marko, 2026-11-30), asked of the space that holds it here: the placement a
+         * planner sends an obj by, to where its key lives (law_parts); noobj when no function route places it.
+         */
+        public static Obj placement(final fURI address) {
+            return Machine.current().memory().getSpaceFor(address) instanceof AbstractSpace<?> routed
+                    ? placing(routed.routes(), address).map(Map.Entry::getValue).orElse(noobj()) : noobj();
         }
 
         /**
