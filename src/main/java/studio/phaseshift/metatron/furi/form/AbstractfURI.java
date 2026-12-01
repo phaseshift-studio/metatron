@@ -698,8 +698,10 @@ public abstract class AbstractfURI implements fURI {
         if (prefix.hasPattern()) {
             fURI running = this;
             while (!running.isEmpty() && running.segmentLength() > 0) {
+                // running is this uri or a retraction of it, so a match is a prefix; a pattern running (this uri a
+                // pattern, /i/w2/+ under /i/+/+) is asked no further, as asking recursed on itself without end
                 if (running.bimatches(prefix))
-                    return this.hasPrefix(running);
+                    return running.hasPattern() || this.hasPrefix(running);
                 running = running.isBranch() ? running.asNode() : running.retract(1).asBranch();
             }
             return false;

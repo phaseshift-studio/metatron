@@ -1005,6 +1005,10 @@ public class fURITest extends AbstractMetatronTest {
             "a/b/c/d                    |  a/+      | true",
             "a/b/c/d                    |  a/d      | false",
             "a/b/c/d                    |  a/+/c    | true",
+            // a pattern under a pattern prefix is asked once, not recursed on without end (a route /i/+/+ read /i/w2/+)
+            "/i/w2/+                    |  /i/+/+   | true",
+            "/i/w2/+                    |  /i/+     | true",
+            "/i/w2/+                    |  /j/+/+   | false",
     }, delimiter = '|')
     public void testHasPrefix(final String a, final String b, final boolean hasPrefix) {
         LOG.debug("testing {{b}}%s{{X}} has prefix {{b}}%s{{X}} [expected: %s]", f(a), f(b), hasPrefix);

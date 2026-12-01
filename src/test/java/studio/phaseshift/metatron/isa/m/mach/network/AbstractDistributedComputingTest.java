@@ -243,6 +243,8 @@ public abstract class AbstractDistributedComputingTest extends AbstractMetatronT
                 MEM_SPACE_TID, f("/memory/space/d")), f("/memory/space/d"));
         memSpace.of(new MRec(mutableMap(uri(PATTERN), uri(f("g:#")), uri(ROUTE), rec(uri(f("g:+")), Machine.parse(PLACED_BY))),
                 MEM_SPACE_TID, f("/memory/space/g")), f("/memory/space/g"));
+        memSpace.of(new MRec(mutableMap(uri(PATTERN), uri(f("/i/#")), uri(ROUTE), rec(uri(f("/i/+/+")), Machine.parse(PLACED_BY))),
+                MEM_SPACE_TID, f("/memory/space/i")), f("/memory/space/i"));
         named(NUMBERS, () -> Stream.of(
                         "[marko=>{lop,vadas,josh},josh=>{lop,ripple},peter=>lop].to(</d/g>)",
                         "{[marko=>lop],[marko=>vadas],[marko=>josh],[josh=>lop],[josh=>ripple],[peter=>lop]}.to?rec{*}<=rec{*}(de)",
@@ -262,18 +264,19 @@ public abstract class AbstractDistributedComputingTest extends AbstractMetatronT
                         "*/d/c2 * */d/c.to(/d/c3);",
                         "*/d/c3 * */d/c.to(/d/c4);",
                         // THE SHUFFLE BETWEEN PLACES, IN THE CONVERSE: c's walks reversed, keyed by their ends, written
-                        // where their ends' rows are; then each place joins the converse of its rows with the reversed
-                        // walks it holds and writes the longer walks where their new ends' rows are, place to place
-                        "*/d/c.sum().converse().to(</d/w1>)",
-                        "branch(<//1> => start(*</d/c?hop=0>.converse()).mult(*</d/w1?hop=0>).to(/d/w2), <//2> => start(*</d/c?hop=0>.converse()).mult(*</d/w1?hop=0>).to(/d/w2))",
-                        "branch(<//1> => start(*</d/c?hop=0>.converse()).mult(*</d/w2?hop=0>).to(/d/w3), <//2> => start(*</d/c?hop=0>.converse()).mult(*</d/w2?hop=0>).to(/d/w3))")
+                        // to the inbox of each end's place (this machine the sender, 0); then each place drains every
+                        // sender's part of its inbox, sums it, joins the converse of its own rows with it, and writes
+                        // the longer walks to its own part of the next inbox, placed by their new ends, place to place
+                        "*/d/c.sum().converse().to(</i/w1/0>)",
+                        "branch(<//1> => start(*</d/c?hop=0>.converse()).mult(*</i/w1/+?hop=0>.sum?rec<=rec{*}()).to(</i/w2/1>), <//2> => start(*</d/c?hop=0>.converse()).mult(*</i/w1/+?hop=0>.sum?rec<=rec{*}()).to(</i/w2/2>))",
+                        "branch(<//1> => start(*</d/c?hop=0>.converse()).mult(*</i/w2/+?hop=0>.sum?rec<=rec{*}()).to(</i/w3/1>), <//2> => start(*</d/c?hop=0>.converse()).mult(*</i/w2/+?hop=0>.sum?rec<=rec{*}()).to(</i/w3/2>))")
                 .forEach(source -> Machine.evaluate(Machine.parse(source).asCode())));
     }
 
     @AfterAll
     static void stopPeers() {
         Machine.write(f("/n/data"), noobj());
-        Stream.of("/memory/space/d", "/memory/space/g").forEach(space -> Machine.current().memory().removeSpace(f(space)));
+        Stream.of("/memory/space/d", "/memory/space/g", "/memory/space/i").forEach(space -> Machine.current().memory().removeSpace(f(space)));
         for (final AutoCloseable client : clients)
             try {
                 client.close();
@@ -1546,8 +1549,8 @@ public abstract class AbstractDistributedComputingTest extends AbstractMetatronT
      */
     @ParameterizedTest
     @CsvSource(delimiter = '%', value = {
-            "*//1/d/w1/josh                        % marko",
-            "*//2/d/w2/ripple                      % josh=>marko",
+            "*//1/i/w1/0/josh                      % marko",
+            "*//2/i/w2/1/ripple                    % josh=>marko",
     })
     void test_M_the_shuffle_between_places_is_rows_stay_in_the_converse(final String code, final String expected) {
         named(NUMBERS, () -> checkCodeParseApply(LOG, code, expected));
@@ -1555,15 +1558,15 @@ public abstract class AbstractDistributedComputingTest extends AbstractMetatronT
 
     /**
      * M, THE SHUFFLE SUMS WHAT ARRIVES: reversed back, the walks the places hold are c's powers, every walk once. lop is
-     * the one end both places reach (josh => lop at //1, marko => lop and peter => lop at //2), so both write its reversed
-     * walks, and the place that holds lop's row must add them: (WA){-1} is a sum, and a write routed to an address that
-     * holds a part already adds to it.
+     * the one end both places reach (josh => lop at //1, marko => lop and peter => lop at //2), so both send it walks,
+     * each into its own part of lop's inbox, /i/w2/1/lop and /i/w2/2/lop: no two places write one address, and the place
+     * that holds lop's row sums its senders' parts when it drains its inbox. (WA){-1} is a sum, and so is the inbox. Each
+     * row drains every place's inbox where it is, as the next step would, and sums the places here.
      */
-    @Disabled("a routed write replaces what its address holds, so the second place's walks to lop overwrite the first's (ripple => marko => lop is lost from c's square); the shuffle's receiver must add what arrives")
     @ParameterizedTest
     @CsvSource(delimiter = '%', value = {
-            "*/d/w2.sum().converse()               % *cl * *cl.sum()",
-            "*/d/w3.sum().converse()               % *cl * *cl * *cl.sum()",
+            "branch(<//1> => *</i/w2/+?hop=0>.sum?rec<=rec{*}(), <//2> => *</i/w2/+?hop=0>.sum?rec<=rec{*}()).sum?rec<=rec{*}().converse()    % *cl * *cl.sum()",
+            "branch(<//1> => *</i/w3/+?hop=0>.sum?rec<=rec{*}(), <//2> => *</i/w3/+?hop=0>.sum?rec<=rec{*}()).sum?rec<=rec{*}().converse()    % *cl * *cl * *cl.sum()",
     })
     void test_M_the_shuffle_sums_what_arrives(final String code, final String expected) {
         named(NUMBERS, () -> checkCodeParseApply(LOG, code, expected));
