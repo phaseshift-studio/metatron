@@ -110,12 +110,28 @@ public interface LockQTest extends QProcTest {
     default void testLockQRelease() {
         this.attachQ(LOCKQ_TID);
         for (final String line : new String[]{
-                "$$/xyz/#?lockq -> noobj   % noobj",
+                "$$/xyz/#?lockq -> noobj   % [,]",
                 "$$/xyz/a -> 1              % 1"}) {
             final Obj resultObj = ObjmtronSerializer.parse(make(line.split("%")[0])).apply();
             final Obj expectedObj = ObjmtronSerializer.parse(make(line.split("%")[1])).apply();
             assertEquals(expectedObj, resultObj);
         }
+    }
+
+    /**
+     * A RELEASE DELETES NOTHING (Marko, 2026-11-30): it answers the locks still held over the address, so the layer does
+     * not go on to write noobj at the lock's pattern, which deleted every entry the lock covered.
+     */
+    @Test
+    default void testLockQReleaseKeepsTheData() {
+        this.attachQ(LOCKQ_TID);
+        final java.util.function.Function<String, Obj> apply = expression -> ObjmtronSerializer.parse(make(expression)).apply();
+        assertEquals(apply.apply("1"), apply.apply("$$/kept/a -> 1"));
+        assertFalse(apply.apply("$$/kept/#?lockq -> lock::[usr=>/usr/agent1]").isFail());
+        assertTrue(apply.apply("$$/kept/a -> 2").isFail());
+        assertFalse(apply.apply("$$/kept/#?lockq -> noobj").isFail());
+        assertEquals(apply.apply("1"), apply.apply("*$$/kept/a"));
+        assertEquals(apply.apply("2"), apply.apply("$$/kept/a -> 2"));
     }
 
     @Test

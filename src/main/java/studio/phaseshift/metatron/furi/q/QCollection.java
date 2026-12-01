@@ -1244,18 +1244,23 @@ public final class QCollection {
 
     public static QProc lockQ() {
         final Lst locks = lst(new ArrayList<>());
+        // the locks held over an address: what a read of ?lockq answers, and what a release answers
+        final java.util.function.Function<fURI, Obj> held = vid -> lst(locks.elements()
+                .filter(e -> vid.basePath().test(e.asRec().at(TARGET).uriValue())));
         return QProc.Helper.build(LOCKQ_TID, LOCKQ_PATTERN)
                 .obj(f(OBJ), locks)
                 // read: list the locks matching the read uri pattern
-                .preRead(vid -> lst(locks.elements()
-                        .filter(e -> vid.basePath().test(e.asRec().at(TARGET).uriValue()))))
+                .preRead(held::apply)
                 // write: ?lockq=lock::[usr=>...,expire=>...] registers; ?lockq=noobj releases
                 .preWrite((vid, obj) -> {
                     if (obj.isNoObj() || obj.isNone()) {
                         locks.lstValue().removeIf(existing ->
                                 vid.basePath().bimatches(existing.asRec().at(TARGET).uriValue()));
                         locks.logger().info("released lock on %s", vid.basePath());
-                        return noobj();
+                        // A RELEASE ANSWERS THE LOCKS STILL HELD (Marko, 2026-11-30): a noobj answer from a pre_write is
+                        // no answer (BaseQ), so the layer went on to write noobj at the lock's pattern, deleting every
+                        // entry the lock covered
+                        return held.apply(vid);
                     }
                     final Obj lock = obj.asRec().has(TARGET)
                             ? obj
