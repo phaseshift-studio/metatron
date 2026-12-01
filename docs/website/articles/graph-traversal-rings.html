@@ -1413,6 +1413,14 @@ mtron&gt; *looped * *looped
 <p>Drained, summed and reversed back, the inboxes are \(\mathbf{C}^{(2)}\), the square home computes from <code>looped</code>.
 The shuffle is the third split without home in the middle: a walk crosses the wire once per step, from the place that
 extends it to the place that owns its new end, and home sends each step its code and reads the end.</p>
+<p>A walk finds its place by its address alone. Figure 7 takes apart the address of one walk from the run above, the walk
+//0 writes into marko's inbox at step w2, as marko's place reads it. <code>//1</code> is the place, a name every place's prefix
+table holds; <code>/i</code> is the space whose pattern covers the path, the inbox; <code>w2</code> is the step, an inbox per step; <code>0</code> is
+the sender, the part of the inbox that //0 alone writes; <code>marko</code> is the end, which the route hashes to the place that
+owns marko's row; and <code>?hop=0</code> is the placed mark, which the place serves from its own store, keeping what hashes to
+it. The value is the walk itself, reversed: what is left of it past its end.</p>
+<!-- figure source: images/graph-traversal-rings/fig-07.tex (the PDF surface typesets it; the svg is its render) -->
+<p><img src="images/graph-traversal-rings/fig-07.svg" alt="figure 7" /></p>
 <h3>The path algebra under a row partition</h3>
 <p>Each operation of <a href="#references">[8]</a> either stays where the rows are or says what must move:</p>
 <table>
