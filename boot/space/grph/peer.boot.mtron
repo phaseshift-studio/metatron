@@ -13,10 +13,14 @@ import(/m/db/grph);
 mdns_discovery::[=>];
 fsspace::[pattern=>fs:#,
           route  => [fs: => <~>]]@~/memory/space/fs;
-[== in-memory work area ==]
+[== in-memory work area: every data set below /data placed by row, each row at the place its key hashes to ==]
 memspace::[pattern=>/data/#,
            q      => [incrq::[=>],subq::[=>],mimeq::[=>]],
-           route  => [/data/g => hash(<//{0,1}>)]]@~/memory/space/data;
+           route  => [/data/+ => hash(<//{0,1}>)]]@~/memory/space/data;
+[== the inboxes of a shuffle between places: /i/<step>/<sender>/<end>, each walk placed by its end, so the walks two
+     places send to one end land side by side and no two places write one address ==]
+memspace::[pattern=>/i/#,
+           route  => [/i/+/+ => hash(<//{0,1}>)]]@~/memory/space/i;
 [== the modern graph at g: ==]
 grphspace::[pattern => g:#,
             q       => [incrq::[=>],subq::[=>]],

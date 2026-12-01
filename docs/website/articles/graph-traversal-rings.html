@@ -1062,9 +1062,9 @@ mtron&gt; {0,1}.move(//1).harvest()
 </code></pre>
 <h3>A graph partitioned by its rows</h3>
 <p>Each place holds the rows of the vertices it owns, and which place owns a vertex is the graph's placement, stored in
-the route of the space that holds it. Every place boots the same memspace, its <code>/data/g</code> placed by <code>hash(&lt;//{0,1}&gt;)</code>,
-which sends a row to the place its key hashes to, and home mounts it too:</p>
-<pre><code class="language-mtron">mtron&gt; memspace::[pattern=&gt;/data/#,route=&gt;[/data/g=&gt;hash(&lt;//{0,1}&gt;)]]@~/memory/space/data
+the route of the space that holds it. Every place boots the same memspace, every data set below <code>/data</code> placed by
+<code>hash(&lt;//{0,1}&gt;)</code>, which sends a row to the place its key hashes to, and home mounts it too:</p>
+<pre><code class="language-mtron">mtron&gt; memspace::[pattern=&gt;/data/#,route=&gt;[/data/+=&gt;hash(&lt;//{0,1}&gt;)]]@~/memory/space/data
 </code></pre>
 <p>The graph is written once, at home, and each row goes whole to its place. A read of the graph is the sum of the reads
 of its parts, \(\mathrm{from}(g) = \mathrm{from}(p_{0}\,g) + \mathrm{from}(p_{1}\,g)\)
@@ -1168,9 +1168,58 @@ mtron&gt; *g * *g.sum().explain()&gt;&gt;format
     Σ(g·g) = Σₚ Σ((Δₚg)·g)
    &quot;&quot;&quot;
 </code></pre>
-<p>Each product reads \(\mathbf{A}\) where it lives, so an iterated power reads it again at every step. Copy \(\mathbf{A}\) to
-every place once instead, and every step after is local. Home sends each place a program and receives nothing until it
-reads the result, and the rows of \(\mathbf{A}^{(t)}\) are where the rows of \(\mathbf{A}\) are, at every \(t\):</p>
+<p>The law holds at every \(t\), so a power can be computed a step at a time and left where its rows are. The modern graph
+runs out of walks at the third step, \(\mathbf{A}^{(3)} = \mathbf{0}\). Give ripple an edge back to marko and the walks
+loop, so every power of
+\(\mathbf{C} = \mathbf{A} + \mathbf{e}_{\texttt{ripple}}\,\mathbf{e}_{\texttt{marko}}^{\top}\) has walks. Written below
+<code>/data</code>, its rows go to their places as the graph's did:</p>
+<pre><code class="language-mtron">mtron&gt; *modern + [ripple=&gt;marko].to(looped)
+==&gt;[marko=&gt;{lop,josh,vadas},
+    josh=&gt;{lop,ripple},
+    peter=&gt;lop,
+    ripple=&gt;marko]
+mtron&gt; *looped.to(/data/c)
+==&gt;[marko=&gt;{lop,josh,vadas},
+    josh=&gt;{lop,ripple},
+    peter=&gt;lop,
+    ripple=&gt;marko]
+mtron&gt; *//0/data/c
+==&gt;[ripple=&gt;marko,
+    peter=&gt;lop,
+    josh=&gt;{lop,ripple}]
+mtron&gt; *//1/data/c
+==&gt;[marko=&gt;{lop,josh,vadas}]
+</code></pre>
+<p>A step that ends with <code>;</code> answers nothing, so the planner ships it whole, its write and its end included: each place
+multiplies its rows of \(\mathbf{C}^{(t)}\) by \(\mathbf{C}\) and writes them below <code>/data</code>. The hash places a row by its
+key's name, alike in every data set, so the route keeps each row of \(\mathbf{C}^{(t+1)}\) at the place that computed
+it. Home starts each step, and no walk comes home:</p>
+<pre><code class="language-mtron">mtron&gt; */data/c * */data/c.to(/data/c2);
+mtron&gt; *//0/data/c2
+==&gt;[ripple=&gt;{marko=&gt;lop,marko=&gt;josh,marko=&gt;vadas},
+    josh=&gt;ripple=&gt;marko]
+mtron&gt; *//1/data/c2
+==&gt;[marko=&gt;{josh=&gt;lop,josh=&gt;ripple}]
+mtron&gt; */data/c2 * */data/c.to(/data/c3);
+mtron&gt; */data/c3 * */data/c.to(/data/c4);
+mtron&gt; *//0/data/c4
+==&gt;[ripple=&gt;marko=&gt;josh=&gt;ripple=&gt;marko,
+    josh=&gt;{ripple=&gt;marko=&gt;josh=&gt;lop,ripple=&gt;marko=&gt;josh=&gt;ripple}]
+mtron&gt; *//1/data/c4
+==&gt;[marko=&gt;{josh=&gt;ripple=&gt;marko=&gt;lop,josh=&gt;ripple=&gt;marko=&gt;josh,josh=&gt;ripple=&gt;marko=&gt;vadas}]
+mtron&gt; */data/c4.sum()
+==&gt;[ripple=&gt;marko=&gt;josh=&gt;ripple=&gt;marko,
+    josh=&gt;{ripple=&gt;marko=&gt;josh=&gt;lop,ripple=&gt;marko=&gt;josh=&gt;ripple},
+    marko=&gt;{josh=&gt;ripple=&gt;marko=&gt;lop,josh=&gt;ripple=&gt;marko=&gt;josh,josh=&gt;ripple=&gt;marko=&gt;vadas}]
+mtron&gt; *looped * *looped * *looped * *looped
+==&gt;[marko=&gt;{josh=&gt;ripple=&gt;marko=&gt;lop,josh=&gt;ripple=&gt;marko=&gt;josh,josh=&gt;ripple=&gt;marko=&gt;vadas},
+    josh=&gt;{ripple=&gt;marko=&gt;josh=&gt;lop,ripple=&gt;marko=&gt;josh=&gt;ripple},
+    ripple=&gt;marko=&gt;josh=&gt;ripple=&gt;marko]
+</code></pre>
+<p>The places' rows of \(\mathbf{C}^{(4)}\) sum to the power home computes from <code>looped</code>, the same graph as a value.</p>
+<p>Each step reads \(\mathbf{C}\) where it lives, so an iterated power reads its right factor again at every step. Copy
+the right factor to every place once instead, and every step after is local. With \(\mathbf{A}\) copied, home sends each
+place a program, and the rows of \(\mathbf{A}^{(t)}\) are where the rows of \(\mathbf{A}\) are, at every \(t\):</p>
 <!-- figure source: images/graph-traversal-rings/fig-03.tex (the PDF surface typesets it; the svg is its render) -->
 <p><img src="images/graph-traversal-rings/fig-03.svg" alt="figure 3" /></p>
 <pre><code class="language-mtron">mtron&gt; *modern.move(&lt;//0&gt;).to(/n/a)
@@ -1208,12 +1257,11 @@ mtron&gt; *//{0,1}/n/g2.sum()
 mtron&gt; *modern * *modern
 ==&gt;[marko=&gt;{josh=&gt;lop,josh=&gt;ripple}]
 </code></pre>
-<p>marko's walks through josh land at place 1, which owns marko's row; place 0's rows have no walks of length two. The
-modern graph has no walk of length three, \(\mathbf{A}^{(3)} = \mathbf{0}\), but a third step can multiply by any slice,
-and through the transpose it walks back along an edge. \(\mathbf{A}\,\mathbf{A}\,\mathbf{A}^{\top}\) asks who else made
-what marko's friend made, and $\Delta_{p}(\mathbf{A},\mathbf{A},\mathbf{A}^{\top}) =
-(\Delta_{p}\mathbf{A}^{(2)}),\mathbf{A}^{\top}$. Each place takes the converse of its own copy of \(\mathbf{A}\), so the
-step stays local:</p>
+<p>marko's walks through josh land at place 1, which owns marko's row; place 0's rows have no walks of length two. A
+third step can multiply by any slice, and through the transpose it walks back along an edge.
+\(\mathbf{A}\,\mathbf{A}\,\mathbf{A}^{\top}\) asks who else made what marko's friend made, and
+\(\Delta_{p}(\mathbf{A}\,\mathbf{A}\,\mathbf{A}^{\top}) = (\Delta_{p}\mathbf{A}^{(2)})\,\mathbf{A}^{\top}\). Each place
+takes the converse of its own copy of \(\mathbf{A}\), so the step stays local:</p>
 <pre><code class="language-mtron">mtron&gt; branch(&lt;//0&gt; =&gt; start(*/n/g2).mult(*/n/a.converse()).to(/n/g3), &lt;//1&gt; =&gt; start(*/n/g2).mult(*/n/a.converse()).to(/n/g3))
 ==&gt;[=&gt;]
 ==&gt;[marko=&gt;{josh=&gt;lop=&gt;marko,josh=&gt;lop=&gt;josh,josh=&gt;lop=&gt;peter,josh=&gt;ripple=&gt;josh}]
@@ -1308,13 +1356,63 @@ answers at home. An edge whose tail has no row, here every edge into software, j
 every edge and receives every lane's answer, so home is the shuffle at every step, and every edge crosses the wire
 twice: out to the place that owns its tail, and back as walks.</p>
 <h3>The shuffle between places</h3>
-<p>[To be written: capped with <code>;</code>, a step's walks stay at the places that answer them, so the next step can start where
-they are. Each place then routes its own share by each walk's last vertex, straight to that vertex's owner, and home
-only starts a step and reads the end. The places dial one another (<code>{0,1}.move(//0).harvest()</code>); what remains is a plan
-that routes from a place rather than from home, and a walk that ends at several vertices, which one route cannot send
-whole.]</p>
+<p>Capped with <code>;</code>, a step's walks stay at the places that answer them, and the next step starts where they are. A walk is
+extended at its last vertex, so the place that extends it is the owner of its end, while a route places a walk by its
+start. The converse exchanges the two. A rec's span \(\{-1\}\) reverses each of its walks and keys it by the vertex it
+ends at, so a walk with several ends becomes one walk per end:</p>
+<pre><code class="language-mtron">mtron&gt; [marko=&gt;{josh=&gt;lop,josh=&gt;ripple}]{-1}
+==&gt;[lop=&gt;josh=&gt;marko,ripple=&gt;josh=&gt;marko]
+</code></pre>
+<p>The product reverses with it:</p>
+<p>\[
+(\mathbf{W}\mathbf{A})^{\top} = \mathbf{A}^{\top}\,\mathbf{W}^{\top}
+= \sum_{p} (\Delta_{p}\mathbf{A})^{\top}\,(\Delta_{p}\mathbf{W}^{\top}).
+\]</p>
+<p>It is the third split once more, with each term at the place that holds both of its factors:
+\((\Delta_{p}\mathbf{A})^{\top}\) is the converse of \(p\)'s own rows, and \(\Delta_{p}\mathbf{W}^{\top}\) is the reversed
+walks that end at \(p\)'s vertices. Each place joins the two and sends the longer walks to the places that own their new
+ends, place to place, and home starts each step and reads the end.</p>
 <!-- figure source: images/graph-traversal-rings/fig-06.tex (the PDF surface typesets it; the svg is its render) -->
 <p><img src="images/graph-traversal-rings/fig-06.svg" alt="figure 6" /></p>
+<p>A step is one stage of two steps, as in message passing: a place drains its inbox, the walks the places sent it, and
+sends what it computes into the inboxes of the places that own the new ends. A place's inbox is kept apart from what
+it computes, and each sender writes its own part of each inbox, placed by the end: the walks two places send to one end
+land side by side, never over one another, and draining an inbox sums its senders' parts, the sum the product is.</p>
+<p>In mtron, the inboxes are the space below <code>/i</code>, a walk at <code>/i/&lt;step&gt;/&lt;sender&gt;/&lt;end&gt;</code> placed by its end (<code>/i/+/+</code>), every
+place booting the same memspace and home mounting it too. Home writes the walks of \(\mathbf{C}\), the looping graph of
+the powers above, reversed into the first inbox; each place's lane drains its part of an inbox with the rec's sum, joins
+the converse of its own rows with it, and writes the longer walks into its own part of the next inbox. A lane ends in
+<code>end()</code>, as a capped step does, so it answers nothing and no walk comes home:</p>
+<pre><code class="language-mtron">mtron&gt; memspace::[pattern=&gt;/i/#,route=&gt;[/i/+/+=&gt;hash(&lt;//{0,1}&gt;)]]@~/memory/space/i
+mtron&gt; */data/c.sum().converse().to(&lt;/i/w1/local&gt;)
+==&gt;[marko=&gt;ripple,
+    lop=&gt;{peter,josh,marko},
+    ripple=&gt;josh,
+    josh=&gt;marko,
+    vadas=&gt;marko]
+mtron&gt; branch(&lt;//0&gt; =&gt; start(*&lt;/data/c?hop=0&gt;.converse()).mult(*&lt;/i/w1/+?hop=0&gt;.sum?rec&lt;=rec{*}()).to(&lt;/i/w2/0&gt;).end(),
+              &lt;//1&gt; =&gt; start(*&lt;/data/c?hop=0&gt;.converse()).mult(*&lt;/i/w1/+?hop=0&gt;.sum?rec&lt;=rec{*}()).to(&lt;/i/w2/1&gt;).end())
+mtron&gt; *//0/i/w2/0
+==&gt;[ripple=&gt;josh=&gt;marko,lop=&gt;josh=&gt;marko]
+mtron&gt; *//0/i/w2/1
+==&gt;[vadas=&gt;marko=&gt;ripple,
+    josh=&gt;marko=&gt;ripple,
+    lop=&gt;marko=&gt;ripple]
+mtron&gt; *//1/i/w2/0
+==&gt;[marko=&gt;ripple=&gt;josh]
+mtron&gt; *//1/i/w2/1
+mtron&gt; branch(&lt;//0&gt; =&gt; *&lt;/i/w2/+?hop=0&gt;.sum?rec&lt;=rec{*}(), &lt;//1&gt; =&gt; *&lt;/i/w2/+?hop=0&gt;.sum?rec&lt;=rec{*}()).sum?rec&lt;=rec{*}().converse()
+==&gt;[marko=&gt;{josh=&gt;ripple,josh=&gt;lop},
+    ripple=&gt;{marko=&gt;lop,marko=&gt;vadas,marko=&gt;josh},
+    josh=&gt;ripple=&gt;marko]
+mtron&gt; *looped * *looped
+==&gt;[marko=&gt;{josh=&gt;lop,josh=&gt;ripple},
+    josh=&gt;ripple=&gt;marko,
+    ripple=&gt;{marko=&gt;lop,marko=&gt;josh,marko=&gt;vadas}]
+</code></pre>
+<p>Drained, summed and reversed back, the inboxes are \(\mathbf{C}^{(2)}\), the square home computes from <code>looped</code>.
+The shuffle is the third split without home in the middle: a walk crosses the wire once per step, from the place that
+extends it to the place that owns its new end, and home sends each step its code and reads the end.</p>
 <h3>The path algebra under a row partition</h3>
 <p>Each operation of <a href="#references">[8]</a> either stays where the rows are or says what must move:</p>
 <table>

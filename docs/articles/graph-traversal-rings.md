@@ -466,11 +466,11 @@ address it reads:
 ## A graph partitioned by its rows
 
 Each place holds the rows of the vertices it owns, and which place owns a vertex is the graph's placement, stored in
-the route of the space that holds it. Every place boots the same memspace, its `/data/g` placed by `hash(<//{0,1}>)`,
-which sends a row to the place its key hashes to, and home mounts it too:
+the route of the space that holds it. Every place boots the same memspace, every data set below `/data` placed by
+`hash(<//{0,1}>)`, which sends a row to the place its key hashes to, and home mounts it too:
 
 ```mtron_pre
-memspace::[pattern=>/data/#,route=>[/data/g=>hash(<//{0,1}>)]]@~/memory/space/data
+memspace::[pattern=>/data/#,route=>[/data/+=>hash(<//{0,1}>)]]@~/memory/space/data
 ```
 
 The graph is written once, at home, and each row goes whole to its place. A read of the graph is the sum of the reads
@@ -539,9 +539,41 @@ g -> |!*/data/g
 *g * *g.sum().explain()>>format
 ```
 
-Each product reads $\mathbf{A}$ where it lives, so an iterated power reads it again at every step. Copy $\mathbf{A}$ to
-every place once instead, and every step after is local. Home sends each place a program and receives nothing until it
-reads the result, and the rows of $\mathbf{A}^{(t)}$ are where the rows of $\mathbf{A}$ are, at every $t$:
+The law holds at every $t$, so a power can be computed a step at a time and left where its rows are. The modern graph
+runs out of walks at the third step, $\mathbf{A}^{(3)} = \mathbf{0}$. Give ripple an edge back to marko and the walks
+loop, so every power of
+$\mathbf{C} = \mathbf{A} + \mathbf{e}_{\texttt{ripple}}\,\mathbf{e}_{\texttt{marko}}^{\top}$ has walks. Written below
+`/data`, its rows go to their places as the graph's did:
+
+```mtron_pre
+*modern + [ripple=>marko].to(looped)
+*looped.to(/data/c)
+*//0/data/c
+*//1/data/c
+```
+
+A step that ends with `;` answers nothing, so the planner ships it whole, its write and its end included: each place
+multiplies its rows of $\mathbf{C}^{(t)}$ by $\mathbf{C}$ and writes them below `/data`. The hash places a row by its
+key's name, alike in every data set, so the route keeps each row of $\mathbf{C}^{(t+1)}$ at the place that computed
+it. Home starts each step, and no walk comes home:
+
+```mtron_pre
+*/data/c * */data/c.to(/data/c2);
+*//0/data/c2
+*//1/data/c2
+*/data/c2 * */data/c.to(/data/c3);
+*/data/c3 * */data/c.to(/data/c4);
+*//0/data/c4
+*//1/data/c4
+*/data/c4.sum()
+*looped * *looped * *looped * *looped
+```
+
+The places' rows of $\mathbf{C}^{(4)}$ sum to the power home computes from `looped`, the same graph as a value.
+
+Each step reads $\mathbf{C}$ where it lives, so an iterated power reads its right factor again at every step. Copy
+the right factor to every place once instead, and every step after is local. With $\mathbf{A}$ copied, home sends each
+place a program, and the rows of $\mathbf{A}^{(t)}$ are where the rows of $\mathbf{A}$ are, at every $t$:
 
 <!-- figure source: images/graph-traversal-rings/fig-03.tex (the PDF surface typesets it; the svg is its render) -->
 ![figure 3](images/graph-traversal-rings/fig-03.svg)
@@ -557,12 +589,11 @@ branch(<//0> => start(*//0/data/g).mult(*/n/a).to(/n/g2), <//1> => start(*//1/da
 *modern * *modern
 ```
 
-marko's walks through josh land at place 1, which owns marko's row; place 0's rows have no walks of length two. The
-modern graph has no walk of length three, $\mathbf{A}^{(3)} = \mathbf{0}$, but a third step can multiply by any slice,
-and through the transpose it walks back along an edge. $\mathbf{A}\,\mathbf{A}\,\mathbf{A}^{\top}$ asks who else made
-what marko's friend made, and $\Delta_{p}(\mathbf{A}\,\mathbf{A}\,\mathbf{A}^{\top}) =
-(\Delta_{p}\mathbf{A}^{(2)})\,\mathbf{A}^{\top}$. Each place takes the converse of its own copy of $\mathbf{A}$, so the
-step stays local:
+marko's walks through josh land at place 1, which owns marko's row; place 0's rows have no walks of length two. A
+third step can multiply by any slice, and through the transpose it walks back along an edge.
+$\mathbf{A}\,\mathbf{A}\,\mathbf{A}^{\top}$ asks who else made what marko's friend made, and
+$\Delta_{p}(\mathbf{A}\,\mathbf{A}\,\mathbf{A}^{\top}) = (\Delta_{p}\mathbf{A}^{(2)})\,\mathbf{A}^{\top}$. Each place
+takes the converse of its own copy of $\mathbf{A}$, so the step stays local:
 
 ```mtron_pre
 [MAXOUTPUT 5]branch(<//0> => start(*/n/g2).mult(*/n/a.converse()).to(/n/g3), <//1> => start(*/n/g2).mult(*/n/a.converse()).to(/n/g3))
@@ -638,14 +669,57 @@ twice: out to the place that owns its tail, and back as walks.
 
 ## The shuffle between places
 
-[To be written: capped with `;`, a step's walks stay at the places that answer them, so the next step can start where
-they are. Each place then routes its own share by each walk's last vertex, straight to that vertex's owner, and home
-only starts a step and reads the end. The places dial one another (`{0,1}.move(//0).harvest()`); what remains is a plan
-that routes from a place rather than from home, and a walk that ends at several vertices, which one route cannot send
-whole.]
+Capped with `;`, a step's walks stay at the places that answer them, and the next step starts where they are. A walk is
+extended at its last vertex, so the place that extends it is the owner of its end, while a route places a walk by its
+start. The converse exchanges the two. A rec's span $\{-1\}$ reverses each of its walks and keys it by the vertex it
+ends at, so a walk with several ends becomes one walk per end:
+
+```mtron_pre
+[marko=>{josh=>lop,josh=>ripple}]{-1}
+```
+
+The product reverses with it:
+
+$$
+(\mathbf{W}\mathbf{A})^{\top} = \mathbf{A}^{\top}\,\mathbf{W}^{\top}
+= \sum_{p} (\Delta_{p}\mathbf{A})^{\top}\,(\Delta_{p}\mathbf{W}^{\top}).
+$$
+
+It is the third split once more, with each term at the place that holds both of its factors:
+$(\Delta_{p}\mathbf{A})^{\top}$ is the converse of $p$'s own rows, and $\Delta_{p}\mathbf{W}^{\top}$ is the reversed
+walks that end at $p$'s vertices. Each place joins the two and sends the longer walks to the places that own their new
+ends, place to place, and home starts each step and reads the end.
 
 <!-- figure source: images/graph-traversal-rings/fig-06.tex (the PDF surface typesets it; the svg is its render) -->
 ![figure 6](images/graph-traversal-rings/fig-06.svg)
+
+A step is one stage of two steps, as in message passing: a place drains its inbox, the walks the places sent it, and
+sends what it computes into the inboxes of the places that own the new ends. A place's inbox is kept apart from what
+it computes, and each sender writes its own part of each inbox, placed by the end: the walks two places send to one end
+land side by side, never over one another, and draining an inbox sums its senders' parts, the sum the product is.
+
+In mtron, the inboxes are the space below `/i`, a walk at `/i/<step>/<sender>/<end>` placed by its end (`/i/+/+`), every
+place booting the same memspace and home mounting it too. Home writes the walks of $\mathbf{C}$, the looping graph of
+the powers above, reversed into the first inbox; each place's lane drains its part of an inbox with the rec's sum, joins
+the converse of its own rows with it, and writes the longer walks into its own part of the next inbox. A lane ends in
+`end()`, as a capped step does, so it answers nothing and no walk comes home:
+
+```mtron_pre
+memspace::[pattern=>/i/#,route=>[/i/+/+=>hash(<//{0,1}>)]]@~/memory/space/i
+*/data/c.sum().converse().to(</i/w1/local>)
+branch(<//0> => start(*</data/c?hop=0>.converse()).mult(*</i/w1/+?hop=0>.sum?rec<=rec{*}()).to(</i/w2/0>).end(), /
+       <//1> => start(*</data/c?hop=0>.converse()).mult(*</i/w1/+?hop=0>.sum?rec<=rec{*}()).to(</i/w2/1>).end())
+*//0/i/w2/0
+*//0/i/w2/1
+*//1/i/w2/0
+*//1/i/w2/1
+branch(<//0> => *</i/w2/+?hop=0>.sum?rec<=rec{*}(), <//1> => *</i/w2/+?hop=0>.sum?rec<=rec{*}()).sum?rec<=rec{*}().converse()
+*looped * *looped
+```
+
+Drained, summed and reversed back, the inboxes are $\mathbf{C}^{(2)}$, the square home computes from `looped`.
+The shuffle is the third split without home in the middle: a walk crosses the wire once per step, from the place that
+extends it to the place that owns its new end, and home sends each step its code and reads the end.
 
 ## The path algebra under a row partition
 
