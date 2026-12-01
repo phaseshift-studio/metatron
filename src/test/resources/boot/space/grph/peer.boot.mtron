@@ -1,0 +1,23 @@
+[== a test peer's boot (AbstractDistributedComputingTest): boot/space/grph/peer.boot.mtron's instruction sets and its
+     modern graph, plus the spaces the matrix rows read, mounted at every peer as the test machine mounts them, so a row
+     needs no setup of its own. Each data set is placed by hash(<//{1,2}>), the names the test machine calls peers 1
+     and 2 by; the peers name no //1 or //2, so an access that lost its placed mark is refused, never routed again. No
+     mdns_discovery: a test peer looks for no peer on the LAN. ==]
+import(/m/sys);
+import(/m/math,math);
+import(/m/math/cat,cat);
+import(/m/web,web);
+import(/m/db/grph);
+[== the graph traversal rings article's g, a row per key, each placed by its key's name ==]
+memspace::[pattern => /d/#,
+           route   => [/d/g => hash(<//{1,2}>)]]@~/memory/space/d;
+[== the modern graph, each element placed by its id: g:V/1 and g:person/1 name one vertex, and a vertex's out-edges
+     live with it. Every peer loads all of it, so a placed read keeps only what its place is hashed ==]
+grphspace::[pattern => g:#,
+            q       => [incrq::[=>],subq::[=>]],
+            schema  => !*/m/db/grph/schema/modern,
+            config  => [
+              dataset         => <org.apache.tinkerpop.gremlin.LoadGraphWith.GraphData.MODERN>,
+              <gremlin.graph> => <org.apache.tinkerpop.gremlin.tinkergraph.structure.TinkerGraph>],
+            route   => [g:  => <>,
+                        g:+ => hash(<//{1,2}>)]]@<~/memory/space/grph/g>;

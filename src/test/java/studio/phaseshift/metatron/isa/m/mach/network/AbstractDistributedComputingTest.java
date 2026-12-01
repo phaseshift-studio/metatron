@@ -41,11 +41,13 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.stream.IntStream;
+import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static studio.phaseshift.metatron.Tokens.*;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
+import static studio.phaseshift.metatron.isa.m.db.grph.grphInstSet.GRPH_ISA_TID;
 import static studio.phaseshift.metatron.isa.m.mInstSet.*;
 import static studio.phaseshift.metatron.isa.m.math.cat.catInstSet.CAT_ISA_TID;
 import static studio.phaseshift.metatron.isa.m.math.mathInstSet.MATH_ISA_TID;
@@ -187,15 +189,10 @@ public abstract class AbstractDistributedComputingTest extends AbstractMetatronT
     private static final List<AutoCloseable> clients = new ArrayList<>();
 
 
-    protected static void createPeers(final int node1, final int node2) {
-        final String bothNumbers = "{" + node1 + "," + node2 + "}";
-        final String harvestCode = "harvest?rec<=int{*}(uri{?}::T){spawn?uri<=int(<//localhost:${_}/${_}>,<//${_}>,*0).-<[host=>_].as(ws_client::T).barrier()>>host.>-[,].as(rec::T)}@harvest";
-        Machine.evaluate(harvestCode);
-        STATIC_LOG.warn(Machine.evaluate(String.format("%s.harvest(<boot/space/grph/peer.boot.mtron>)", bothNumbers)));
-        STATIC_LOG.warn(Machine.evaluate(String.format("%s.move(//%s).harvest()", bothNumbers, node1)));
-        STATIC_LOG.warn(Machine.evaluate(String.format("%s.move(//%s).harvest()", bothNumbers, node2)));
-        STATIC_LOG.warn(Machine.evaluate("*/network/prefix"));
-    }
+    /**
+     * the placement of every data set the matrix rows read, here and at each peer (the test peer boot)
+     */
+    private static final String PLACED_BY = "hash(<//{1,2}>)";
 
     /**
      * Fork the cluster, lay the dial graph over {@code over}, and dial peers 1 and 2 from here: the whole of a
@@ -217,7 +214,7 @@ public abstract class AbstractDistributedComputingTest extends AbstractMetatronT
         // no peer mounts the category: law_shard is /m's, so a lane with budget left is re-planned wherever it lands. Each
         // peer holds data of its own at /n/data, {i,10i,100i}, which the addressed rows (B, C) read where it lives, and
         // {i,10i} at /n/kv/i, which a co-located partition's lanes read where their keys live
-        cluster = builder.bootAll("boot/space/grph/peer.boot.mtron").interconnect().create();
+        cluster = builder.bootAll("src/test/resources/boot/space/grph/peer.boot.mtron").interconnect().create();
         for (int i = 1; i <= 3; i++) {
             cluster.node(i).script("{" + i + "," + (10 * i) + "," + (100 * i) + "}.to?<=int{*}(/n/data)");
             cluster.node(i).script("{" + i + "," + (10 * i) + "}.to?<=int{*}(/n/kv/" + i + ")");
@@ -227,11 +224,36 @@ public abstract class AbstractDistributedComputingTest extends AbstractMetatronT
         for (int i = 1; i <= 2; i++)
             clients.add(protocol.dial(i));
         STATIC_LOG.warn("clients: %s", clients);
+        // THE MATRIX ROWS' DATA (M): this machine mounts the spaces the peers boot with, each placed by PLACED_BY, and
+        // routes them as the peers do (it holds none of the data itself). The graph traversal rings article's g is written
+        // here once, each row going whole to the place its key's name hashes to: josh's to peer 1, marko's and peter's
+        // to peer 2, so marko's walks through josh cross places. de is its edges as a stream held here; dg, nd and n1
+        // are aliases of the routed graph, of this machine's data and of an addressed read, and dv a name bound to a
+        // value; ; leaves the walks through josh at josh's place, peer 1's /n/w2; and /n/g holds the article's blocks
+        // written by hand, marko's row at peer 1 and josh's and peter's at peer 2. The graph instruction set is mounted
+        // here for the steps a graph row writes (out(), outE()), as the peers mount it
+        InstSet.importInstSet(GRPH_ISA_TID);
+        memSpace.of(new MRec(mutableMap(uri(PATTERN), uri(f("/d/#")), uri(ROUTE), rec(uri(f("/d/g")), Machine.parse(PLACED_BY))),
+                MEM_SPACE_TID, f("/memory/space/d")), f("/memory/space/d"));
+        memSpace.of(new MRec(mutableMap(uri(PATTERN), uri(f("g:#")), uri(ROUTE), rec(uri(f("g:+")), Machine.parse(PLACED_BY))),
+                MEM_SPACE_TID, f("/memory/space/g")), f("/memory/space/g"));
+        named(NUMBERS, () -> Stream.of(
+                        "[marko=>{lop,vadas,josh},josh=>{lop,ripple},peter=>lop].to(</d/g>)",
+                        "{[marko=>lop],[marko=>vadas],[marko=>josh],[josh=>lop],[josh=>ripple],[peter=>lop]}.to?rec{*}<=rec{*}(de)",
+                        "dg -> |!*/d/g",
+                        "nd -> |!*/n/data",
+                        "n1 -> |!*//1/n/data",
+                        "dv -> 5",
+                        "*/d/g.sum() * */d/g.to(/n/w2);",
+                        "1.branch(//1 => start([marko=>{lop,josh,vadas}]).to(/n/g))",
+                        "1.branch(//2 => start([josh=>{lop,ripple},peter=>lop]).to(/n/g))")
+                .forEach(source -> Machine.evaluate(Machine.parse(source).asCode())));
     }
 
     @AfterAll
     static void stopPeers() {
         Machine.write(f("/n/data"), noobj());
+        Stream.of("/memory/space/d", "/memory/space/g").forEach(space -> Machine.current().memory().removeSpace(f(space)));
         for (final AutoCloseable client : clients)
             try {
                 client.close();
@@ -975,19 +997,18 @@ public abstract class AbstractDistributedComputingTest extends AbstractMetatronT
 
     /**
      * M(1), ROWS STAY WHERE THEY ARE (Marko, 2026-11-28): the graph traversal rings article's g sharded by its rows,
-     * marko's on peer 1 and josh's and peter's on peer 2, and the plain product of the addressed union, with no branch
-     * or partition written. Each place multiplies the block it holds by the whole, read by address (pure_from, its own
-     * block through its own door), and the squares of the blocks fold to g * g as this machine computes it.
+     * marko's on peer 1 and josh's and peter's on peer 2 (each block written at its place by startPeers, to /n/g), and
+     * the plain product of the addressed union, with no branch or partition written. Each place multiplies the block it
+     * holds by the whole, read by address (pure_from, its own block through its own door), and the squares of the blocks
+     * fold to g * g as this machine computes it. Each row: the expression % its answer.
      */
-    @Test
-    void test_M_rows_stay_where_they_are() {
-        named(NUMBERS, () -> {
-            checkCodeParseApply(LOG, "1.branch(//1 => start([marko=>{lop,josh,vadas}]).to(/n/g))", "[marko=>{lop,josh,vadas}]");
-            checkCodeParseApply(LOG, "1.branch(//2 => start([josh=>{lop,ripple},peter=>lop]).to(/n/g))", "[josh=>{lop,ripple},peter=>lop]");
-            final String square = "*//{1,2}/n/g * *//{1,2}/n/g";
-            checkCodeParseApply(LOG, square + ".sum?rec<=rec{*}()", "[marko=>{(josh=>lop),(josh=>ripple)}]");
-            checkCodeParseApply(LOG, square + ".sum?rec<=rec{*}().explain()>>format.has('pure_from').count()", "1");
-        });
+    @ParameterizedTest
+    @CsvSource(value = {
+            "*//{1,2}/n/g * *//{1,2}/n/g.sum?rec<=rec{*}()                                            % [marko=>{(josh=>lop),(josh=>ripple)}]",
+            "*//{1,2}/n/g * *//{1,2}/n/g.sum?rec<=rec{*}().explain()>>format.has('pure_from').count() % 1",
+    }, delimiter = '%')
+    void test_M_rows_stay_where_they_are(final String code, final String expected) {
+        named(NUMBERS, () -> checkCodeParseApply(LOG, code, expected));
     }
 
     /**
@@ -1407,89 +1428,94 @@ public abstract class AbstractDistributedComputingTest extends AbstractMetatronT
 
     /**
      * M(1) ON A ROUTED GRAPH, ROWS STAY WHERE THEY ARE (Marko, 2026-11-30): this machine and peers 1 and 2 mount the
-     * same memspace, its /d/g placed by hash(<//{1,2}>), and the graph traversal rings article's g is written here once,
-     * each row going whole to the place its key's name hashes to: josh's to peer 1, marko's and peter's to peer 2, so marko's
-     * walks through josh cross places. The plain product of the routed graph, with no branch or partition written, runs
-     * at the places: its seed is the graph's parts, each owner reading its own part (marked placed, or an owner would
-     * gather every part and count each walk once per owner), and its right factor is the whole graph read by address,
-     * pure_from of the aligned parts, peer 2 reading peer 1's part. The product is one rec per part, and sum() adds them
-     * to g * g. A block times a block runs where the left one lives and reads the right one by address, and a keyed read
-     * is its one part, read at the place its key hashes to. An alias, a name bound to an auto reference (dg -> |!*</d/g>),
-     * plans as the read it names.
+     * same memspace (the test peer boot), its /d/g placed by hash(<//{1,2}>), and the graph traversal rings article's g
+     * is written here once (startPeers), each row going whole to the place its key's name hashes to: josh's to peer 1,
+     * marko's and peter's to peer 2, so marko's walks through josh cross places. The plain product of the routed graph,
+     * with no branch or partition written, runs at the places: its seed is the graph's parts, each owner reading its own
+     * part (marked placed, or an owner would gather every part and count each walk once per owner), and its right factor
+     * is the whole graph read by address, pure_from of the aligned parts, peer 2 reading peer 1's part. The product is
+     * one rec per part, and sum() adds them to g * g. A block times a block runs where the left one lives and reads the
+     * right one by address, and a keyed read is its one part, read at the place its key hashes to. An alias, a name bound
+     * to an auto reference (dg -> |!*</d/g>), plans as the read it names. A placed argument is joined where its parts
+     * live (law_parts): the whole graph, one rec, is copied to each place, which joins it with the rows it owns
+     * (A(Δ_p A)); a stream of edges is routed, each to the place holding its end vertex's row ((AΔ_p)(Δ_p A)); and capped
+     * with ;, the walks stay at the place that answered them. explain()>>equation is the expression as written = the
+     * plan that runs. Each row: the expression % its answer.
      */
-    @Test
-    void test_M_rows_stay_on_a_routed_graph() {
-        final String route = "hash(<//{1,2}>)";
-        named(NUMBERS, () -> {
-            final Rec space = new MRec(mutableMap(uri(PATTERN), uri(f("/d/#")), uri(ROUTE), rec(uri(f("/d/g")), Machine.parse(route))),
-                    MEM_SPACE_TID, f("/memory/space/d"));
-            memSpace.of(space, f("/memory/space/d"));
-            try {
-                for (int i = 1; i <= 2; i++)
-                    checkEquality(LOG, jnt(1), cluster.node(i).eval(start_(space).count_()), true);
-                checkCodeParseApply(LOG, "[marko=>{lop,vadas,josh},josh=>{lop,ripple},peter=>lop].to(</d/g>).count()", "1");
-                checkCodeParseApply(LOG, "*//1/d/g", "[josh=>{lop,ripple}]");
-                checkCodeParseApply(LOG, "*//2/d/g", "[marko=>{lop,vadas,josh},peter=>lop]");
-                final String square = "*/d/g * */d/g.sum()";
-                checkCodeParseApply(LOG, square, "[marko=>{(josh=>lop),(josh=>ripple)}]");
-                checkCodeParseApply(LOG, square + ".explain()>>format.has('pure_from').count()", "1");
-                checkCodeParseApply(LOG, square + ".explain()>>format.has('</d/g[?]hop=0>').count()", "1");
-                // the places named by address read their parts too: each walk once, where an unplaced lane read counted
-                // marko's walks at both places, {2}(josh=>lop)
-                checkCodeParseApply(LOG, "*//{1,2}/d/g * *//{1,2}/d/g.sum()", "[marko=>{(josh=>lop),(josh=>ripple)}]");
-                checkCodeParseApply(LOG, "*//2/d/g * *//1/d/g", "[marko=>{(josh=>lop),(josh=>ripple)}]");
-                // peer 1's row, josh's, ends at software, so its rows of the square are the rec sum's zero (folded by the typed sum,
-                // whose seed is [=>]: an mcp peer answers a bare empty rec as noobj)
-                checkCodeParseApply(LOG, "*//1/d/g * */d/g.sum?rec<=rec{*}()", "[=>]");
-                checkCodeParseApply(LOG, "*/d/g/marko.count()", "3");
-                checkCodeParseApply(LOG, "*/d/g/marko.count().explain()>>format.has('</d/g/marko[?]hop=0>').count()", "1");
-                // a key branch is two keys, each read at its own place (hashed whole it named one place, and that lane
-                // read only the key it held), and a templated key is placed when it is read
-                checkCodeParseApply(LOG, "*</d/g/{marko,josh}>.count()", "5");
-                checkCodeParseApply(LOG, "*</d/g/{marko,josh}>.count().explain()>>format.has('</d/g/josh[?]hop=0>').count()", "1");
-                checkCodeParseApply(LOG, "{marko,josh}.map(*</d/g/${_}>).count()", "5");
-                // AN ALIAS READS WHAT IT NAMES: a name bound to an auto reference plans as the address it names, so the
-                // alias's square is the routed graph's, placed; an alias of this machine's data stays home and one of an
-                // addressed read floats, as the reads they name do; a name bound to a value is no alias
-                Machine.evaluate(Machine.parse("dg -> |!*/d/g").asCode());
-                Machine.evaluate(Machine.parse("nd -> |!*/n/data").asCode());
-                Machine.evaluate(Machine.parse("n1 -> |!*//1/n/data").asCode());
-                Machine.evaluate(Machine.parse("dv -> 5").asCode());
-                checkCodeParseApply(LOG, "*dg * *dg.sum()", "[marko=>{(josh=>lop),(josh=>ripple)}]");
-                checkCodeParseApply(LOG, "*dg * *dg.sum().explain()>>format.has('pure_from').count()", "1");
-                checkCodeParseApply(LOG, "*dg * *dg.sum().explain()>>format.has('</d/g[?]hop=0>').count()", "1");
-                checkCodeParseApply(LOG, "{1,2,3,4}.plus(*nd.sum()).sum()", "70");
-                checkCodeParseApply(LOG, "{1,2,3,4}.plus(*nd.sum()).sum().explain()>>format.has('pure_from').count()", "0");
-                checkCodeParseApply(LOG, "{1,2,3,4}.plus(*n1.sum()).sum()", "454");
-                checkCodeParseApply(LOG, "{1,2,3,4}.plus(*n1.sum()).sum().explain()>>format.has('pure_from').count()", "1");
-                checkCodeParseApply(LOG, "{1,2}.plus(*dv).sum()", "13");
-                // A PLACED ARGUMENT IS JOINED WHERE ITS PARTS LIVE (law_parts): the whole graph, one rec, is copied to each
-                // place, which joins it with the rows it owns, so the walks through josh are answered at josh's place,
-                // peer 1 (A(Δ_p A)); a stream of edges is routed, each to the place holding its end vertex's row
-                // ((AΔ_p)(Δ_p A)); and capped with ;, the walks stay at the place that answered them
-                checkCodeParseApply(LOG, "*/d/g.sum() * */d/g.sum()", "[marko=>{(josh=>lop),(josh=>ripple)}]");
-                checkCodeParseApply(LOG, "*/d/g.sum() * */d/g.sum().explain()>>format.has('mult[(][*]</d/g[?]hop=0>').count()", "1");
-                Machine.evaluate(Machine.parse("{[marko=>lop],[marko=>vadas],[marko=>josh],[josh=>lop],[josh=>ripple],[peter=>lop]}.to?rec{*}<=rec{*}(de)").asCode());
-                checkCodeParseApply(LOG, "*de * */d/g.sum()", "[marko=>{(josh=>lop),(josh=>ripple)}]");
-                checkCodeParseApply(LOG, "*de * */d/g.sum().explain()>>format.has('partition').count()", "1");
-                Machine.evaluate(Machine.parse("*/d/g.sum() * */d/g.to(/n/w2);").asCode());
-                checkCodeParseApply(LOG, "*//1/n/w2", "[marko=>{(josh=>lop),(josh=>ripple)}]");
-                // THE EQUATION A PLAN REALIZES (explain()>>equation): the expression as written = the plan that runs, a
-                // placed part Δₚg, the whole read by address g, rendered by >>format
-                checkCodeParseApply(LOG, "*/d/g * */d/g.sum().explain()>>equation", "'Σ(g·g) = Σₚ Σ((Δₚg)·g)'");
-                checkCodeParseApply(LOG, "*/d/g * */d/g.sum().explain()>>desc>>rewrite>>equation", "'Σ(g·g)'");
-                checkCodeParseApply(LOG, "*de * */d/g.sum().explain()>>equation", "'Σ(de·g) = Σₚ (de·Δₚ)·(Δₚg)'");
-                checkCodeParseApply(LOG, "*/d/g.sum() * */d/g.sum().explain()>>equation.has('^Σ[(]Σ[(]g[)]·g[)] = ').count()", "1");
-                checkCodeParseApply(LOG, "*/d/g * */d/g.sum().explain()>>format.has('Σ[(]g·g[)] = Σₚ').count()", "1");
-                // a block product is one lane, its place's term, each part indexed by the name the network calls its place
-                // (marko's row at //2, josh's at //1), never by the lane's position; a lone lane's fold sums what it
-                // answers; and the plan lays out a lane, so >>format renders the equation though the plan is x as written
-                checkCodeParseApply(LOG, "*//2/d/g * *//1/d/g.explain()>>equation", "'(Δ₂g)·(Δ₁g)'");
-                checkCodeParseApply(LOG, "*//2/d/g * *//1/d/g.sum().explain()>>equation", "'Σ((Δ₂g)·(Δ₁g))'");
-                checkCodeParseApply(LOG, "*//2/d/g * *//1/d/g.explain()>>format.has('[(]Δ₂g[)]·[(]Δ₁g[)]').count()", "1");
-            } finally {
-                Machine.current().memory().removeSpace(f("/memory/space/d"));
-            }
-        });
+    @ParameterizedTest
+    @CsvSource(quoteCharacter = '"', delimiter = '%', value = {
+            "*//1/d/g                                                                            % [josh=>{lop,ripple}]",
+            "*//2/d/g                                                                            % [marko=>{lop,vadas,josh},peter=>lop]",
+            "*/d/g * */d/g.sum()                                                                 % [marko=>{(josh=>lop),(josh=>ripple)}]",
+            "*/d/g * */d/g.sum().explain()>>format.has('pure_from').count()                      % 1",
+            "*/d/g * */d/g.sum().explain()>>format.has('</d/g[?]hop=0>').count()                 % 1",
+            // the places named by address read their parts too: each walk once, where an unplaced lane read counted
+            // marko's walks at both places, {2}(josh=>lop)
+            "*//{1,2}/d/g * *//{1,2}/d/g.sum()                                                   % [marko=>{(josh=>lop),(josh=>ripple)}]",
+            "*//2/d/g * *//1/d/g                                                                 % [marko=>{(josh=>lop),(josh=>ripple)}]",
+            // peer 1's row, josh's, ends at software, so its rows of the square are the rec sum's zero (folded by the
+            // typed sum, whose seed is [=>]: an mcp peer answers a bare empty rec as noobj)
+            "*//1/d/g * */d/g.sum?rec<=rec{*}()                                                  % [=>]",
+            "*/d/g/marko.count()                                                                 % 3",
+            "*/d/g/marko.count().explain()>>format.has('</d/g/marko[?]hop=0>').count()           % 1",
+            // a key branch is two keys, each read at its own place (hashed whole it named one place, and that lane read
+            // only the key it held), and a templated key is placed when it is read
+            "*</d/g/{marko,josh}>.count()                                                        % 5",
+            "*</d/g/{marko,josh}>.count().explain()>>format.has('</d/g/josh[?]hop=0>').count()   % 1",
+            "{marko,josh}.map(*</d/g/${_}>).count()                                              % 5",
+            // AN ALIAS READS WHAT IT NAMES: the alias's square is the routed graph's, placed; an alias of this machine's
+            // data stays home and one of an addressed read floats, as the reads they name do; a name bound to a value is
+            // no alias
+            "*dg * *dg.sum()                                                                     % [marko=>{(josh=>lop),(josh=>ripple)}]",
+            "*dg * *dg.sum().explain()>>format.has('pure_from').count()                          % 1",
+            "*dg * *dg.sum().explain()>>format.has('</d/g[?]hop=0>').count()                     % 1",
+            "{1,2,3,4}.plus(*nd.sum()).sum()                                                     % 70",
+            "{1,2,3,4}.plus(*nd.sum()).sum().explain()>>format.has('pure_from').count()          % 0",
+            "{1,2,3,4}.plus(*n1.sum()).sum()                                                     % 454",
+            "{1,2,3,4}.plus(*n1.sum()).sum().explain()>>format.has('pure_from').count()          % 1",
+            "{1,2}.plus(*dv).sum()                                                               % 13",
+            // A PLACED ARGUMENT IS JOINED WHERE ITS PARTS LIVE (law_parts)
+            "*/d/g.sum() * */d/g.sum()                                                           % [marko=>{(josh=>lop),(josh=>ripple)}]",
+            "*/d/g.sum() * */d/g.sum().explain()>>format.has('mult[(][*]</d/g[?]hop=0>').count() % 1",
+            "*de * */d/g.sum()                                                                   % [marko=>{(josh=>lop),(josh=>ripple)}]",
+            "*de * */d/g.sum().explain()>>format.has('partition').count()                        % 1",
+            "*//1/n/w2                                                                           % [marko=>{(josh=>lop),(josh=>ripple)}]",
+            // THE EQUATION A PLAN REALIZES: a placed part Δₚg, the whole read by address g, rendered by >>format; a block
+            // product is one lane, its place's term, each part indexed by the name the network calls its place (marko's
+            // row at //2, josh's at //1), never by the lane's position; a lone lane's fold sums what it answers; and the
+            // plan lays out a lane, so >>format renders the equation though the plan is x as written
+            "*/d/g * */d/g.sum().explain()>>equation                                             % 'Σ(g·g) = Σₚ Σ((Δₚg)·g)'",
+            "*/d/g * */d/g.sum().explain()>>desc>>rewrite>>equation                              % 'Σ(g·g)'",
+            "*de * */d/g.sum().explain()>>equation                                               % 'Σ(de·g) = Σₚ (de·Δₚ)·(Δₚg)'",
+            "*/d/g.sum() * */d/g.sum().explain()>>equation.has('^Σ[(]Σ[(]g[)]·g[)] = ').count()  % 1",
+            "*/d/g * */d/g.sum().explain()>>format.has('Σ[(]g·g[)] = Σₚ').count()                % 1",
+            "*//2/d/g * *//1/d/g.explain()>>equation                                             % '(Δ₂g)·(Δ₁g)'",
+            "*//2/d/g * *//1/d/g.sum().explain()>>equation                                       % 'Σ((Δ₂g)·(Δ₁g))'",
+            "*//2/d/g * *//1/d/g.explain()>>format.has('[(]Δ₂g[)]·[(]Δ₁g[)]').count()            % 1",
+    })
+    void test_M_rows_stay_on_a_routed_graph(final String code, final String expected) {
+        named(NUMBERS, () -> checkCodeParseApply(LOG, code, expected));
+    }
+
+    /**
+     * M ON A GRAPH PLACED BY VERTEX (Marko, 2026-12-01): the modern graph at g:, every element placed by its id at every
+     * place (g:+ => hash(<//{1,2}>), the test peer boot), as a graph store keeps a vertex's out-edges with the vertex. So
+     * a place's rows of the adjacency matrix are the out-edges of the vertices it is hashed, Δ_p A, read where they are,
+     * and g:V/1 and g:person/1 name one vertex at one place. Every peer loads all of the graph, so a placed read keeps
+     * only the elements its place is hashed: the vertices once each, their out-edges once each. Each row: the expression
+     * % its answer.
+     */
+    @Disabled("placing a schemed address drops its scheme: //1 times g:V/1 is //1/V/1 (fURI#mult reads only the place's), so a place reads /V/1, which no space covers")
+    @ParameterizedTest
+    @CsvSource(delimiter = '%', value = {
+            "*g:V/1.count()                % 1",
+            "*g:person/1.count()           % 1",
+            "*g:V/+.count()                % 6",
+            "*g:V/+.outE().count()         % 6",
+            "*g:V/1.out().count()          % 3",
+            "*g:V/+.out().out().count()    % 2",
+    })
+    void test_M_a_graph_placed_by_vertex(final String code, final String expected) {
+        named(NUMBERS, () -> checkCodeParseApply(LOG, code, expected));
     }
 }
