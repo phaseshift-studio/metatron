@@ -9,9 +9,10 @@ import(/m/math,math);
 import(/m/math/cat,cat);
 import(/m/web,web);
 import(/m/db/grph);
-[== the graph traversal rings article's g, a row per key, each placed by its key's name ==]
+[== the data sets below /d, the graph traversal rings article's g and the powers of a graph among them, a row per
+     key, each placed by its key's name ==]
 memspace::[pattern => /d/#,
-           route   => [/d/g => hash(<//{1,2}>)]]@~/memory/space/d;
+           route   => [/d/+ => hash(<//{1,2}>)]]@~/memory/space/d;
 [== the modern graph, each element placed by its id: g:V/1 and g:person/1 name one vertex, and a vertex's out-edges
      live with it. Every peer loads all of it, so a placed read keeps only what its place is hashed ==]
 grphspace::[pattern => g:#,

@@ -238,7 +238,7 @@ public abstract class AbstractDistributedComputingTest extends AbstractMetatronT
         // written by hand, marko's row at peer 1 and josh's and peter's at peer 2. The graph instruction set is mounted
         // here for the steps a graph row writes (out(), outE()), as the peers mount it
         InstSet.importInstSet(GRPH_ISA_TID);
-        memSpace.of(new MRec(mutableMap(uri(PATTERN), uri(f("/d/#")), uri(ROUTE), rec(uri(f("/d/g")), Machine.parse(PLACED_BY))),
+        memSpace.of(new MRec(mutableMap(uri(PATTERN), uri(f("/d/#")), uri(ROUTE), rec(uri(f("/d/+")), Machine.parse(PLACED_BY))),
                 MEM_SPACE_TID, f("/memory/space/d")), f("/memory/space/d"));
         memSpace.of(new MRec(mutableMap(uri(PATTERN), uri(f("g:#")), uri(ROUTE), rec(uri(f("g:+")), Machine.parse(PLACED_BY))),
                 MEM_SPACE_TID, f("/memory/space/g")), f("/memory/space/g"));
@@ -251,7 +251,15 @@ public abstract class AbstractDistributedComputingTest extends AbstractMetatronT
                         "dv -> 5",
                         "*/d/g.sum() * */d/g.to(/n/w2);",
                         "1.branch(//1 => start([marko=>{lop,josh,vadas}]).to(/n/g))",
-                        "1.branch(//2 => start([josh=>{lop,ripple},peter=>lop]).to(/n/g))")
+                        "1.branch(//2 => start([josh=>{lop,ripple},peter=>lop]).to(/n/g))",
+                        // THE POWERS OF A CYCLIC GRAPH (M): g and ripple => marko, placed by row as g is, and cl the same
+                        // graph as a value held here; each step multiplies the places' rows of the last power by c, capped
+                        // with ;, so every place writes its own rows of the next power and nothing comes home
+                        "[marko=>{lop,vadas,josh},josh=>{lop,ripple},peter=>lop,ripple=>marko].to(</d/c>)",
+                        "cl -> [marko=>{lop,vadas,josh},josh=>{lop,ripple},peter=>lop,ripple=>marko]",
+                        "*/d/c * */d/c.to(/d/c2);",
+                        "*/d/c2 * */d/c.to(/d/c3);",
+                        "*/d/c3 * */d/c.to(/d/c4);")
                 .forEach(source -> Machine.evaluate(Machine.parse(source).asCode())));
     }
 
@@ -1500,6 +1508,39 @@ public abstract class AbstractDistributedComputingTest extends AbstractMetatronT
     })
     void test_M_rows_stay_on_a_routed_graph(final String code, final String expected) {
         named(NUMBERS, () -> checkCodeParseApply(LOG, code, expected));
+    }
+
+    /**
+     * M, THE POWERS STAY WHERE THEIR ROWS ARE (Marko, 2026-12-01): (Δ_p A^(t)) A = Δ_p A^(t+1), so a place's rows of every
+     * power are where its rows of A are. c is g with ripple => marko, so its walks go on, and each step is a plain product
+     * of placed data capped with ; (startPeers): every place multiplies its rows of the last power by c, read by address,
+     * and writes its rows of the next where they are, the write in the lanes, and home only starts the step. Each power
+     * the places hold sums to the power as this machine computes it from cl, the same graph as a value, and a place's
+     * rows of A^(3) are its rows of A times A twice. Each row: the expression % its answer.
+     */
+    @ParameterizedTest
+    @CsvSource(delimiter = '%', value = {
+            "*/d/c2.sum()                          % *cl * *cl.sum()",
+            "*/d/c3.sum()                          % *cl * *cl * *cl.sum()",
+            "*/d/c4.sum()                          % *cl * *cl * *cl * *cl.sum()",
+            "*//1/d/c3.sum()                       % *//1/d/c * *cl * *cl.sum()",
+    })
+    void test_M_powers_stay_where_their_rows_are(final String code, final String expected) {
+        named(NUMBERS, () -> checkCodeParseApply(LOG, code, expected));
+    }
+
+    /**
+     * M, A STEP CAPPED WITH ; WRITES IN THE LANES (Marko, 2026-12-01): a product of placed data capped with ; ships its
+     * whole chain, the write included, so each place writes its rows of the next power where they are and home keeps
+     * only the cap, answering nothing. Uncapped, the write is an effect, which stays home and brings the walks there.
+     * Each row: the expression % its plan % its answer.
+     */
+    @ParameterizedTest
+    @CsvSource(delimiter = '%', value = {
+            "*/d/c * */d/c.to(/d/cx);     % branch().end()     % noobj",
+    })
+    void test_M_a_capped_step_writes_in_the_lanes(final String code, final String expectedRewriteForm, final String expectedResult) {
+        named(NUMBERS, () -> checkCodeRewrite(LOG, code, expectedRewriteForm, expectedResult, true));
     }
 
     /**
