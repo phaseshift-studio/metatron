@@ -174,17 +174,8 @@ mtron> {1,2,3}                                  [-- equivalent to {2,1,3} (unord
 ==>3
 mtron> {1,2,3}.isa({1,2,3})                     [-- wrong assumption: checks 1, then 2, then 3 against isa arg --]
 mtron> {1,2,3}.isa?int{*}<=int{*}({1,2,3})      [-- isa now a barrier and checks stream against stream --]
-==>1
-==>2
-==>3
 mtron> {1,2,3}.isa?int{*}<=int{*}({3,1,2})      [-- streams are unordered --]
-==>1
-==>2
-==>3
 mtron> {3,1,2,3}.isa?int{*}<=int{*}({1,{2}3,2}) [-- coefficients accounted for --]
-==>{2}3
-==>1
-==>2
 ```
 ---
 

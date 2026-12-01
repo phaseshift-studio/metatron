@@ -240,6 +240,7 @@ mtron> start(/a).rshift().rshift().rshift().explain()>>format
     rshift  uri::T       #{*}::T  [noobj]  <j>  scatter  {1}    {*}    {*}   
     rshift  A::T         B{*}::T           <j>  scatter  {1}    {*}    {*}   
     rshift  A::T         B{*}::T           <j>  scatter  {1}    {*}    {*}   
+    /a.rshift().rshift().rshift() = /a.rshift(noobj).rshift().rshift()
    """
 mtron> /a.>>.>>.>>.explain()>>format
 ==>"""
@@ -248,6 +249,7 @@ mtron> /a.>>.>>.>>.explain()>>format
     rshift  uri::T       #{*}::T  [noobj]  <j>  scatter  {1}    {*}    {*}   
     rshift  A::T         B{*}::T           <j>  scatter  {1}    {*}    {*}   
     rshift  A::T         B{*}::T           <j>  scatter  {1}    {*}    {*}   
+    /a.rshift().rshift().rshift() = /a.rshift(noobj).rshift().rshift()
    """
 ```
 Traversing the graph non-sugar'd vs sugar'd (`>>` = `rshift`):
@@ -510,7 +512,8 @@ The entry doc above is deliberately brief. These are the deep dives, keyed by ta
 
 **Not yet split out** (deep dives this entry doc points at, but which have no reference doc of their own):
 
-* `qprocs` -- the `?q` family as a whole: `?docq` (each instruction's own doc), `?incq` (auto-increment), `?hasq`,
+* `qprocs` -- the `?q` family as a whole: `?docq` (each instruction's own doc), `?incrq` (increment q-proc —
+  auto-increment), `?hasq`,
   `?statq` (address-level read/write heat), `?subq` (pubsub), `?asq` (an `as` instruction read as a property-graph
   edge: label `as`, outV its dom, inV its rng, and `?asq` the kinds of as-graph relation that edge participates in --
   `*as?nat<=int&asq`, narrowed by `?asq=[kind,...]`), and the fact that a qproc's data space is independent of

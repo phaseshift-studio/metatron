@@ -714,7 +714,7 @@ turns nothing live:
 
 ```mtron
 mtron> 0.spawn(<//localhost/peer>,<//peer>).-<[host=>_].as(ws_client::T)>>host
-==>fail::[unable to locate inst-f int::T => /m/mach/inst/spawn(//localhost/peer,//peer)@<1>]
+==>ws://localhost:38957/mtron
 mtron> */network
 ```
 `*~/network` reads back the current machine's network block — the dialed `peer::T` at the spawned node's address.
@@ -722,7 +722,8 @@ With the `machine::T` now holding that `peer::T`, the `path::T` lists `law_shard
 
 ```mtron
 mtron> [start({1,2,3,4,5}).plus(10).sum()]==[as(cat:path::T)]
-==>[path::[obj=>start({1,2,3,4,5}).plus(10).sum()]]
+==>[path::[obj=>start({1,2,3,4,5}).plus(10).sum(),
+           law_shard=>plan::[name=>law_shard,result=>!λ(#{*}::T){<j>}]]]
 ```
 `law_shard` is Theorem 19 of the stream-ring algebra ([Stream Ring Theory](../../../articles/stream-ring-theory.html)):
 monoidic reducers are **semi-right distributive**,
@@ -744,14 +745,18 @@ form a tree. Every rewrite of the machine's pool is an edge, so the rewrite tabl
 
 ```mtron
 mtron> [start({1,2,3,4,5}).plus(10).sum()]==[as(cat:path::T)]==[>>law_shard>>result]
-==>[noobj]
+==>[path::[obj=>branch?int{*}<={0}(cut(ws://localhost:38957?hop=0,
+                          start({1,2,3,4,5}).plus(10).sum())).sum(),
+           where=>[[span=>at]=>[//localhost:38957=>1]]]]
 ```
 A keyed fold distributes the same way, its master recombining pointwise: the `sum()` after the branch deep-merges the
 partial recs and `select([_=>sum()])` folds each key (see *the deep merge*).
 
 ```mtron
 mtron> [start({1,2,3,4,5,6}).group([mod(3)=>sum()])]==[as(cat:path::T)]==[>>law_shard>>result]
-==>[noobj]
+==>[path::[obj=>branch?rec{*}<={0}(cut(ws://localhost:38957?hop=0,
+                          start({1,2,3,4,5,6}).group([mod(3)=>sum()]))).sum?rec<=rec{*}().select([id()=>sum()]),
+           where=>[[span=>at]=>[//localhost:38957=>1]]]]
 ```
 ### may / must — the fiber modality
 
@@ -787,6 +792,11 @@ map** (who is dialed) — and is not a rewrite projection at all: a place is a m
 
 ```mtron
 mtron> <//localhost>.as(place::T)
+==>place::[obj=>//localhost,
+           authority=>[ws://localhost:38957],
+           linked_to=>!λ(){<j>},
+           linked_from=>!λ(){<j>},
+           status=>!λ(){<j>}]
 ```
 | field         | what it is                                                                                                                                 |
 |---------------|--------------------------------------------------------------------------------------------------------------------------------------------|

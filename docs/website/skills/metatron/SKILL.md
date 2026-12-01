@@ -15,10 +15,10 @@ snippet is sufficient for the spawned agent to execute mtron code.
 
 ```mtron
 mtron> ... [-- larger agent definition --]
-==>fail::[parse error at line 1, col 2:
+==>fail::[parse error at line 1, col 4:
      ... [-- larger agent definition --]
-      ^
-     expected an obj]
+        ^
+     unexpected end of source — the expression is incomplete]
 mtron> feature=>[
         tool_feature::[tool=>[!*eval]]
         ... [-- other features attached to agent --]

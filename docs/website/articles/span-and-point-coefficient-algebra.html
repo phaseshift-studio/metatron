@@ -1708,13 +1708,8 @@ mtron&gt; 1.isa(int{2}::T)
 mtron&gt; 1.isa(int::T)
 ==&gt;1
 mtron&gt; {1,2}.isa?&lt;=int{*}(int{2}::T)
-==&gt;1
-==&gt;2
 mtron&gt; {1,2,3}.isa?&lt;=int{*}(int{2}::T)
 mtron&gt; {1,2,3}.isa?&lt;=int{*}(int{2,5}::T)
-==&gt;1
-==&gt;2
-==&gt;3
 </code></pre>
 <p><code>isa</code> reads one object at a time unless a barrier, <code>{*}</code> on the dom, says the stream is one object:
 <code>{1,2}.isa?&lt;=int{*}(int{2}::T)</code> tests the stream's mass, so the dom coefficient is what a type measures — a stream of

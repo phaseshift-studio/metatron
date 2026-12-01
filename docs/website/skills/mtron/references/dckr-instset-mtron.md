@@ -409,7 +409,7 @@ mtron> *mydb:people/+.?[role=>developer]==[name=>_]           [-- all developer 
 ==>[name=>'stynx']
 mtron> *mydb:people/+.?[role=>developer]==[name=>_].explain() [-- sql rewrite usage     --]
 ==>/m/inst/explain/explanation::[
-    format=>!λ?str<=(){<j>},
+    format=>!inst(){<j>},
     desc=>[
      rng=><#>,
      insts=>2,
@@ -433,7 +433,8 @@ mtron> *mydb:people/+.?[role=>developer]==[name=>_].explain() [-- sql rewrite us
         form=>mapper,
         c_dom=>1,
         c_rng=>1,
-        ...(1 more)]]]],
+        ...(1 more)]],
+      equation=>'((+).isa([role=>developer])).selec...']],
     per_inst=>[
      [
       op=>sql_where,
@@ -451,7 +452,8 @@ mtron> *mydb:people/+.?[role=>developer]==[name=>_].explain() [-- sql rewrite us
       form=>mapper,
       c_dom=>1,
       c_rng=>1,
-      ...(1 more)]]]
+      ...(1 more)]],
+    equation=>'((+).isa([role=>developer])).selec...']
 mtron> *mydb:people/+.count()                                   [-- number of rows        --]
 ==>3
 mtron> *mydb:people/+.count().explain()                         [-- sql rewrite usage     --]
@@ -470,7 +472,8 @@ mtron> *mydb:people/+.count().explain()                         [-- sql rewrite 
                   form=>initial,
                   c_dom=>0,
                   c_rng=>1,
-                  ...(1 more)]]]],
+                  ...(1 more)]],
+      equation=>'(+).count()']],
     per_inst=>[[op=>sql_count,
                 rng=>int,
                 args=>[people/+],
@@ -478,7 +481,8 @@ mtron> *mydb:people/+.count().explain()                         [-- sql rewrite 
                 form=>initial,
                 c_dom=>0,
                 c_rng=>1,
-                ...(1 more)]]]
+                ...(1 more)]],
+    equation=>'(+).count()']
 ```
 ### step 5: The container sees the same data
 

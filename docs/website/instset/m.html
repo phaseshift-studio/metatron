@@ -537,10 +537,10 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
         <p class="instset-desc">the core instruction set of metatron containing the base types and useful instructions to manipulate them</p>
     </div>
     <div class="instset-masthead-meta">
-        <div class="instset-stats"><div class="instset-stat"><span class="instset-stat-n">52</span><span class="instset-stat-l">types</span></div><div class="instset-stat"><span class="instset-stat-n">373</span><span class="instset-stat-l">insts</span></div><div class="instset-stat"><span class="instset-stat-n">3</span><span class="instset-stat-l">spaces</span></div><div class="instset-stat"><span class="instset-stat-n">24</span><span class="instset-stat-l">rewrites</span></div></div>
+        <div class="instset-stats"><div class="instset-stat"><span class="instset-stat-n">52</span><span class="instset-stat-l">types</span></div><div class="instset-stat"><span class="instset-stat-n">369</span><span class="instset-stat-l">insts</span></div><div class="instset-stat"><span class="instset-stat-n">3</span><span class="instset-stat-l">spaces</span></div><div class="instset-stat"><span class="instset-stat-n">25</span><span class="instset-stat-l">rewrites</span></div></div>
         <div class="instset-meta-foot">
             <div class="instset-formats"><span class="instset-formats-label">skill:</span><a class="article-format" href="../skills/mtron/references/m-instset-mtron.html">html</a><a class="article-format" href="../skills/mtron/references/m-instset-mtron.md">md</a></div>
-            <span class="instset-built">built November 28, 2026</span>
+            <span class="instset-built">built November 30, 2026</span>
         </div>
     </div>
 </header><div class="instset-subnav" id="instset-subnav">
@@ -561,8 +561,7 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
                 <div id="flush-collapseOne" class="accordion-collapse collapse"
                     aria-labelledby="flush-headingOne" data-bs-parent="#accordionInstSet">
                     <div class="accordion-body">
-                        <pre><code>/m/instset::[pattern=&gt;/m/#,
-             q=&gt;[
+                        <pre><code>/m/instset::[q=&gt;[
               docq::[
                pattern=&gt;docq,
                pre_read=&gt;inst(uri::T){&lt;j&gt;},
@@ -574,309 +573,37 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
                pre_read=&gt;inst(uri::T){&lt;j&gt;},
                pre_write=&gt;inst(uri::T,#::T){&lt;j&gt;},
                obj=&gt;/m/instset::[q=&gt;[,]]]],
-             inst=&gt;[
-              as?bool&lt;=bool(bool::T){&lt;j&gt;},
-              as?bytes&lt;=bool(bytes::T){&lt;j&gt;},
-              as?int&lt;=bool(int::T){&lt;j&gt;},
-              as?real&lt;=bool(real::T){&lt;j&gt;},
-              as?bool&lt;=bytes(bool::T){&lt;j&gt;},
-              zero?int&lt;=int(){&lt;j&gt;},
-              one?int&lt;=int(){&lt;j&gt;},
-              neg?int&lt;=int(){&lt;j&gt;},
-              div?int&lt;=int(int::T){&lt;j&gt;},
-              pow?int&lt;=int(int::T){&lt;j&gt;},
-              mod?int&lt;=int(int::T){&lt;j&gt;},
-              mean?real{?}&lt;=int{*}(){&lt;j&gt;},
-              gt?bool&lt;=int(int::T){&lt;j&gt;},
-              gte?bool&lt;=int(int::T){&lt;j&gt;},
-              lt?bool&lt;=int(int::T){&lt;j&gt;},
-              lte?bool&lt;=int(int::T){&lt;j&gt;},
-              prod?int&lt;=int{*}(){&lt;j&gt;},
-              sum?int&lt;=int{*}(){&lt;j&gt;},
-              mult?int&lt;=int(int::T){&lt;j&gt;},
-              minus?int&lt;=int(int::T){&lt;j&gt;},
-              as?str&lt;=int(str::T){&lt;j&gt;},
-              plus?int&lt;=int(int::T){&lt;j&gt;},
-              gt?bool&lt;=real(real::T){&lt;j&gt;},
-              gte?bool&lt;=real(real::T){&lt;j&gt;},
-              lt?bool&lt;=real(real::T){&lt;j&gt;},
-              lte?bool&lt;=real(real::T){&lt;j&gt;},
-              neg?real&lt;=real(){&lt;j&gt;},
-              plus?real&lt;=real(real::T){&lt;j&gt;},
-              mult?real&lt;=real(real::T){&lt;j&gt;},
-              zero?real&lt;=real(){&lt;j&gt;},
-              one?real&lt;=real(){&lt;j&gt;},
-              inv?real&lt;=real(){&lt;j&gt;},
-              sum?real&lt;=real{*}(){&lt;j&gt;},
-              prod?real&lt;=real{*}(){&lt;j&gt;},
-              mean?real{?}&lt;=real{*}(){&lt;j&gt;},
-              pow?real&lt;=real(real::T){&lt;j&gt;},
-              div?real&lt;=real(real::T){&lt;j&gt;},
-              minus?real&lt;=real(real::T){&lt;j&gt;},
-              as?str&lt;=real(str::T){&lt;j&gt;},
-              as?rec&lt;=bool(rec::T){&lt;j&gt;},
-              zero?bool&lt;=bool(){&lt;j&gt;},
-              one?bool&lt;=bool(){&lt;j&gt;},
-              plus?bool&lt;=bool(bool::T){&lt;j&gt;},
-              mult?bool&lt;=bool(bool::T){&lt;j&gt;},
-              not?bool&lt;=bool(){&lt;j&gt;},
-              as?str&lt;=bool(str::T){&lt;j&gt;},
-              as?rec&lt;=bytes(rec::T){&lt;j&gt;},
-              zero?bytes&lt;=bytes(){&lt;j&gt;},
-              plus?bytes&lt;=bytes(bytes::T){&lt;j&gt;},
-              as?str&lt;=bytes(str::T){&lt;j&gt;},
-              as?rec&lt;=str(rec::T){&lt;j&gt;},
-              reverse?str&lt;=str(){&lt;j&gt;},
-              zero?str&lt;=str(){&lt;j&gt;},
-              gt?bool&lt;=str(str::T){&lt;j&gt;},
-              gte?bool&lt;=str(str::T){&lt;j&gt;},
-              lt?bool&lt;=str(str::T){&lt;j&gt;},
-              lte?bool&lt;=str(str::T){&lt;j&gt;},
-              plus?str&lt;=str(str::T){&lt;j&gt;},
-              sum?str&lt;=str{*}(str{?}::T){&lt;j&gt;},
-              ucase?str&lt;=str(){&lt;j&gt;},
-              lcase?str&lt;=str(){&lt;j&gt;},
-              as?bytes&lt;=str(bytes::T){&lt;j&gt;},
-              as?bool&lt;=str(bool::T){&lt;j&gt;},
-              as?int&lt;=str(int::T){&lt;j&gt;},
-              as?real&lt;=str(real::T){&lt;j&gt;},
-              as?uri&lt;=str(uri::T){&lt;j&gt;},
-              split?lst&lt;=str(str::T){&lt;j&gt;},
-              merge?str&lt;=str{*}(str::T){&lt;j&gt;},
-              as?rec&lt;=uri(rec::T){&lt;j&gt;},
-              merge?uri&lt;=uri{*}(uri::T){&lt;j&gt;},
-              split?uri{*}&lt;=uri(){&lt;j&gt;},
-              name?uri&lt;=uri(){&lt;j&gt;},
-              neg?uri&lt;=uri(){&lt;j&gt;},
-              minus?uri&lt;=uri(uri::T){&lt;j&gt;},
-              plus?uri{?}&lt;=uri(uri{?}::T){&lt;j&gt;},
-              mult?uri{?}&lt;=uri(uri{?}::T){&lt;j&gt;},
-              one?uri&lt;=uri(){&lt;j&gt;},
-              zero?uri&lt;=uri(){&lt;j&gt;},
-              sum?uri&lt;=uri{*}(){&lt;j&gt;},
-              prod?uri&lt;=uri{*}(){&lt;j&gt;},
-              path?uri&lt;=uri(uri::T){&lt;j&gt;},
-              q?uri&lt;=uri(rec::T){&lt;j&gt;},
-              uri:c?lst&lt;=uri(uri::T){&lt;j&gt;},
-              pow?uri&lt;=uri(int::T){&lt;j&gt;},
-              scheme?uri{?}&lt;=uri(){&lt;j&gt;},
-              scheme?uri&lt;=uri(uri::T){&lt;j&gt;},
-              host?uri{?}&lt;=uri(){&lt;j&gt;},
-              host?uri&lt;=uri(uri::T){&lt;j&gt;},
-              port?int{?}&lt;=uri(){&lt;j&gt;},
-              port?uri&lt;=uri(int::T){&lt;j&gt;},
-              select?uri&lt;=uri(rec::T){&lt;j&gt;},
-              as?lst&lt;=uri(lst::T){&lt;j&gt;},
-              as?str&lt;=uri(str::T){&lt;j&gt;},
-              as?lst&lt;=rel(lst::T){&lt;j&gt;},
-              as?rec&lt;=rel(rec::T){&lt;j&gt;},
-              merge?rec&lt;=rel{*}(rec::T){&lt;j&gt;},
-              split?rel&lt;=A(rel::T){&lt;j&gt;},
-              dom?&lt;=rel(){&lt;j&gt;},
-              rng?&lt;=rel(){&lt;j&gt;},
-              get?A{?}&lt;=rel(#::T){&lt;j&gt;},
-              select?rel{?}&lt;=rel(rel::T){&lt;j&gt;},
-              plus?rel{*}&lt;=rel(rel{*}::T){&lt;j&gt;},
-              mult?rel{*}&lt;=rel(rel{*}::T){&lt;j&gt;},
-              neg?rel&lt;=rel(){&lt;j&gt;},
-              converse?rel&lt;=rel(){&lt;j&gt;},
-              one?rel&lt;=rel(){&lt;j&gt;},
-              zero?rel&lt;=rel(){&lt;j&gt;},
-              zero?lst&lt;=lst(){&lt;j&gt;},
-              one?lst&lt;=lst(){&lt;j&gt;},
-              plus?lst&lt;=lst(lst{**}::T){&lt;j&gt;},
-              neg?lst&lt;=lst(){&lt;j&gt;},
-              minus?lst&lt;=lst(lst{**}::T){&lt;j&gt;},
-              mult?lst{?}&lt;=lst(lst{**}::T){&lt;j&gt;},
-              split?lst&lt;=A(lst::T){&lt;j&gt;},
-              merge?A{*}&lt;=lst[{**}A{*}](){&lt;j&gt;},
-              merge?uri&lt;=lst(uri::T){&lt;j&gt;},
-              merge?str&lt;=lst(str::T){&lt;j&gt;},
-              has?lst{?}&lt;=lst(#::T,#::T,#::T){&lt;j&gt;},
-              within?lst&lt;=lst(#{*}::T){&lt;j&gt;},
-              sum?lst&lt;=lst{*}(){&lt;j&gt;},
-              prod?lst&lt;=lst{*}(){&lt;j&gt;},
-              zip?lst&lt;=lst(A{+}::T){&lt;j&gt;},
-              select?B{*}&lt;=lst(A{+}::T){&lt;j&gt;},
-              select?lst{?}&lt;=lst(lst::T){&lt;j&gt;},
-              select?lst&lt;=lst(rec::T){&lt;j&gt;},
-              remove?A{*}&lt;=lst(int::T){&lt;j&gt;},
-              pow?lst&lt;=lst(int::T){&lt;j&gt;},
-              as?uri&lt;=lst(uri::T){&lt;j&gt;},
-              as?lst&lt;=lst(lst::T){&lt;j&gt;},
-              as?code&lt;=lst(code::T){&lt;j&gt;},
-              as?rec&lt;=lst(rec::T){&lt;j&gt;},
-              converse?rec&lt;=rec(){&lt;j&gt;},
-              as?rec&lt;=int(rec::T){&lt;j&gt;},
-              as?lst&lt;=rec(lst::T){&lt;j&gt;},
-              as?uri&lt;=rec(uri::T){&lt;j&gt;},
-              zero?rec&lt;=rec(){&lt;j&gt;},
-              one?rec&lt;=rec(){&lt;j&gt;},
-              reverse?rec&lt;=rec(){&lt;j&gt;},
-              has?rec{?}&lt;=rec(#::T,#::T){&lt;j&gt;},
-              has?rec{?}&lt;=rec(#::T){&lt;j&gt;},
-              get?A{*}&lt;=rec(uri::T){&lt;j&gt;},
-              split?rec&lt;=A(rec::T){&lt;j&gt;},
-              merge?rel{*}&lt;=rec(){&lt;j&gt;},
-              dom?A{*}&lt;=rec(){&lt;j&gt;},
-              rng?A{*}&lt;=rec(){&lt;j&gt;},
-              plus?rec&lt;=rec(rec{??}::T){&lt;j&gt;},
-              minus?rec&lt;=rec(rec::T){&lt;j&gt;},
-              neg?rec&lt;=rec(){&lt;j&gt;},
-              mult?rec&lt;=rec(rec{+}::T){&lt;j&gt;},
-              mplus?rec&lt;=rec(rec::T){&lt;j&gt;},
-              select?B{*}&lt;=rec(A{+}::T){&lt;j&gt;},
-              select?rec{?}&lt;=rec(rec::T){&lt;j&gt;},
-              within?rec&lt;=rec(#{*}::T){&lt;j&gt;},
-              sum?rec&lt;=rec{*}(){&lt;j&gt;},
-              as?rec&lt;=inst(rec::T){&lt;j&gt;},
-              as?lst&lt;=code(lst::T){&lt;j&gt;},
-              as?inst&lt;=code(inst::T){&lt;j&gt;},
-              compose?code&lt;=code(code::T){&lt;j&gt;},
-              update?code&lt;=code(rec::T){&lt;j&gt;},
-              end?{0}&lt;=code(){&lt;j&gt;},
-              id?code&lt;=code(){&lt;j&gt;},
-              neg?code&lt;=code(){&lt;j&gt;},
-              plus?code&lt;=code(code::T){&lt;j&gt;},
-              start?A{**}&lt;={0}(A{**}::T){&lt;j&gt;},
-              range?A{*}&lt;=A{*}(int::T,isa(int::T).else(1)){&lt;j&gt;},
-              kmerge?lst[{*}A{*}]&lt;=lst[{*}A{*}]{*}(#{?}::T){&lt;j&gt;},
-              not?bool&lt;=#(#{?}::T){&lt;j&gt;},
-              eq?bool&lt;=A(A::T){&lt;j&gt;},
-              neq?bool&lt;=A(A::T){&lt;j&gt;},
-              id?A&lt;=A(){&lt;j&gt;},
-              id?A{*}&lt;=A{*}(){&lt;j&gt;},
-              sup?A{?}&lt;=A{*}(#{?}::T){&lt;j&gt;},
-              inf?A{?}&lt;=A{*}(#{?}::T){&lt;j&gt;},
-              cc?int&lt;=A{*}(){&lt;j&gt;},
-              cc?A{**}&lt;=A(int::T){&lt;j&gt;},
-              map?B{*}&lt;=A{?}(B{*}::T){&lt;j&gt;},
-              branch?B{*}&lt;=A{?}(uri{*}::T=&gt;B{+}::T){&lt;j&gt;},
-              partition?B{*}&lt;=A{*}(uri::T=&gt;#{*}::T){&lt;j&gt;},
-              repeat?A{*}&lt;=A&amp;monad_out=+&amp;monad_in=+({?}esc=&gt;A{*}::T,
-                                                    code=&gt;A{*}::T,
-                                                    {?}until=&gt;bool::T,
-                                                    {?}emit=&gt;bool::T){&lt;j&gt;},
-              order?lst[{*}A{*}]&lt;=A{*}(#{?}::T){&lt;j&gt;},
-              group?rec&lt;=A{*}(rec::T){&lt;j&gt;},
-              swap?A&lt;=A(B::T){&lt;j&gt;},
-              *uri::T,
-              pure_from?B{*}&lt;=(uri::T){&lt;j&gt;},
-              hash?uri&lt;=#(#::T){&lt;j&gt;},
-              profile?/m/inst/profile/profiling&lt;=(){&lt;j&gt;},
-              isa?int{?}&lt;=int(#{**}::T){&lt;j&gt;},
-              isa?rec{?}&lt;=rec(#{**}::T){&lt;j&gt;},
-              isa?rel{?}&lt;=rel(#{**}::T){&lt;j&gt;},
-              isa?bool{?}&lt;=bool(#{**}::T){&lt;j&gt;},
-              isa?lst{?}&lt;=lst(#{**}::T){&lt;j&gt;},
-              isa?uri{?}&lt;=uri(#{**}::T){&lt;j&gt;},
-              isa?str{?}&lt;=str(#{**}::T){&lt;j&gt;},
-              isa?real{?}&lt;=real(#{**}::T){&lt;j&gt;},
-              isa?bytes{?}&lt;=bytes(#{**}::T){&lt;j&gt;},
-              isa?code{?}&lt;=code(#{**}::T){&lt;j&gt;},
-              isa?inst{?}&lt;=inst(#{**}::T){&lt;j&gt;},
-              as?bool&lt;=int(bool::T){&lt;j&gt;},
-              as?bytes&lt;=int(bytes::T){&lt;j&gt;},
-              as?real&lt;=int(real::T){&lt;j&gt;},
-              as?uri&lt;=int(uri::T){&lt;j&gt;},
-              as?int&lt;=real(int::T){&lt;j&gt;},
-              math?real&lt;=(str::T){&lt;j&gt;},
-              has?str{?}&lt;=str(str::T){&lt;j&gt;},
-              select?lst&lt;=str(str::T){&lt;j&gt;},
-              update?str&lt;=str(rec::T){&lt;j&gt;},
-              has?str{?}&lt;=str(rec::T){&lt;j&gt;},
-              as?int&lt;=uri(int::T){&lt;j&gt;},
-              as?uri&lt;=uri(uri::T){&lt;j&gt;},
-              has?uri{?}&lt;=uri(str::T){&lt;j&gt;},
-              has?uri{?}&lt;=uri(uri::T){&lt;j&gt;},
-              split?lst&lt;=uri(uri::T){&lt;j&gt;},
-              args?lst&lt;=inst(){&lt;j&gt;},
-              as?code&lt;=inst(code::T){&lt;j&gt;},
-              update?inst&lt;=inst(rec::T){&lt;j&gt;},
-              inactive?inst&lt;=inst(){&lt;j&gt;},
-              active?inst&lt;=inst(){&lt;j&gt;},
-              cause?fail{?}&lt;=fail(){&lt;j&gt;},
-              path?str&lt;=fail(){&lt;j&gt;},
-              reify?rec&lt;=fail(){&lt;j&gt;},
-              native?B{*}&lt;=A{?}(str::T){&lt;j&gt;},
-              union?A{?}&lt;=A(B::T,B{?}::T,B{?}::T,B{?}::T,B{?}::T,B{?}::T,B{?}::T,B{?}::T){&lt;j&gt;},
-              serialize?B&lt;=A(/m/web::T){&lt;j&gt;},
-              fork?A{*}&lt;=A{*}(#::T){&lt;j&gt;},
-              via?B&lt;=A(rel::T){&lt;j&gt;},
-              as?{0}&lt;=A(){&lt;j&gt;},
-              as?str&lt;=A(str::T){&lt;j&gt;},
-              as?B&lt;=A(#::T){&lt;j&gt;},
-              import?/m/space{*}&lt;=(uri::T,uri{?}::T){&lt;j&gt;},
-              dedup?A{*}&lt;=A{*}(){&lt;j&gt;},
-              barrier?A{*}&lt;=A{*}(uri::T){&lt;j&gt;},
-              barrier?A{*}&lt;=A{*}(){&lt;j&gt;},
-              as?B&lt;=A(B::T){&lt;j&gt;},
-              loop?int&lt;=A&amp;monad_in=state/loop(){&lt;j&gt;},
-              path?lst&lt;=A&amp;monad_in=state/path(){&lt;j&gt;},
-              !#{?}::T,
-              !*#{?}::T,
-              !@#{?}::T,
-              auto_to?#&lt;=(#::T),
-              catch?C{*}&lt;=A(B{*}::T){&lt;j&gt;},
-              end?{0}&lt;=#{**}(){&lt;j&gt;},
-              println?A{*}&lt;=A{?}(#{*}::T){&lt;j&gt;},
-              print?A{*}&lt;=A{?}(#{*}::T){&lt;j&gt;},
-              cascade(lst{?}::T){&lt;j&gt;},
-              at?B{*}&lt;=A{?}(uri::T){&lt;j&gt;},
-              and?bool&lt;=A(bool::T,
-                          bool::T,
-                          bool::T,
-                          bool::T,
-                          bool::T,
-                          bool::T,
-                          bool::T,
-                          bool::T){&lt;j&gt;},
-              or?bool&lt;=A(bool::T,
-                         bool::T,
-                         bool::T,
-                         bool::T,
-                         bool::T,
-                         bool::T,
-                         bool::T,
-                         bool::T){&lt;j&gt;},
-              apply?&lt;=#(#{?}::T){&lt;j&gt;},
-              filter?A{?}&lt;=A(#{?}::T){&lt;j&gt;},
-              side?A&lt;=A(#::T){&lt;j&gt;},
-              tid?uri&lt;=#(){&lt;j&gt;},
-              vid?uri{?}&lt;=A(){&lt;j&gt;},
-              vid?A&lt;=A(uri::T){&lt;j&gt;},
-              else?#{?}&lt;=(#{?}::T){&lt;j&gt;},
-              is?A{?}&lt;=A{?}(isa(bool::T).else(false)){&lt;j&gt;},
-              sorta?#{?}&lt;=#(#::T){&lt;j&gt;},
-              block?B{+}&lt;=A{?}(B{+}::T){&lt;j&gt;},
-              split?&lt;=#(#{+}::T){&lt;j&gt;},
-              split?lst&lt;=#(lst::T){&lt;j&gt;},
-              choose?rel{?}&lt;=#(rec::T){&lt;j&gt;},
-              merge?lst&lt;=A{*}(lst::T){&lt;j&gt;},
-              merge?&lt;=A{*}(#{*}::T){&lt;j&gt;},
-              merge?A{*}&lt;=A{*}(A{*}::T){&lt;j&gt;},
-              to?A{*}&lt;=A{?}(uri::T){&lt;j&gt;},
-              ref?#{**}&lt;=#(#{*}::T){&lt;j&gt;},
-              source?B{*}&lt;=A{?}(str::T){&lt;j&gt;},
-              type?#&lt;=#(){&lt;j&gt;},
-              throw?fail&lt;=#{*}(#{?}::T){&lt;j&gt;},
-              parent?#{?}&lt;=#(){&lt;j&gt;},
-              count?int&lt;=A{*}(){&lt;j&gt;},
-              skip?A{*}&lt;=A{*}(int::T){&lt;j&gt;},
-              take?A{*}&lt;=A{*}(int::T){&lt;j&gt;},
-              update?B{*}&lt;=A(B{*}::T){&lt;j&gt;},
-              explain?/m/inst/explain/explanation&lt;=(){&lt;j&gt;},
-              reify?rec&lt;=A(){&lt;j&gt;},
-              reduce?A&lt;=A{*}(#{?}::T){&lt;j&gt;},
-              eval?A{*}&lt;=code(uri::T){&lt;j&gt;},
-              parse(str::T){&lt;j&gt;},
-              rshift?B{*}&lt;=A(C{*}::T){&lt;j&gt;},
-              lshift?B{*}&lt;=A(C{*}::T){&lt;j&gt;},
-              save?#&lt;=#(){&lt;j&gt;},
-              ctor(),
-              lcd?#{?}&lt;=(#{*}::T){&lt;j&gt;},
-              as?str&lt;=docs(str::T){&lt;j&gt;}],
-             const=&gt;[,],
+             pattern=&gt;/m/#,
+             rewrite=&gt;[
+              /m/inst/rewrite/profile_analysis?code{?}&lt;=code&amp;zindex=1000(){&lt;j&gt;},
+              /m/inst/rewrite/theory_unit_removal?code{?}&lt;=code(){&lt;j&gt;},
+              /m/inst/rewrite/map_nest?code{?}&lt;=code([map(map(f::T))=&gt;map(f::T)]){&lt;j&gt;},
+              /m/inst/rewrite/form_map_unwrap?code{?}&lt;=code([map(f::T)=&gt;&lt;#&gt;::T@f]){&lt;j&gt;},
+              /m/inst/rewrite/law_involution?code{?}&lt;=code([op().op()=&gt;id()]){&lt;j&gt;},
+              /m/inst/rewrite/law_idempotent?code{?}&lt;=code([op().op()=&gt;op()]){&lt;j&gt;},
+              /m/inst/rewrite/law_monoidic?code{?}&lt;=code([op().op()=&gt;op()]){&lt;j&gt;},
+              /m/inst/rewrite/law_poset?code{?}&lt;=code([
+                                                       is(op(a::T)).is(op(b::T))=&gt;is(op(b::T)),
+                                                       is(op(b::T)).is(op(a::T))=&gt;is(op(b::T)),
+                                                       filter(op(a::T)).filter(op(b::T))=&gt;filter(op(b::T)),
+                                                       filter(op(b::T)).filter(op(a::T))=&gt;filter(op(b::T))]){&lt;j&gt;},
+              /m/inst/rewrite/law_absorbing?code{?}&lt;=code([{+}#?&lt;=#{*}({*}#::T).op()=&gt;op()]){&lt;j&gt;},
+              /m/inst/rewrite/else_after_count?code{?}&lt;=code([count().else(#::T)=&gt;count()]){&lt;j&gt;},
+              /m/inst/rewrite/range_skip_take?code{?}&lt;=code([range(i::T,n::T)=&gt;skip(i::T).take(n::T)]){&lt;j&gt;},
+              /m/inst/rewrite/inverse_cancellation?code{?}&lt;=code(){&lt;j&gt;},
+              /m/inst/rewrite/derivation_contraction?code{?}&lt;=code(){&lt;j&gt;},
+              /m/inst/rewrite/branch_factor?code{?}&lt;=code(){&lt;j&gt;},
+              /m/inst/rewrite/branch_collapse?code{?}&lt;=code(){&lt;j&gt;},
+              /m/inst/rewrite/branch_inline?code{?}&lt;=code(){&lt;j&gt;},
+              /m/inst/rewrite/split_merge_collapse?code{?}&lt;=code(){&lt;j&gt;},
+              /m/inst/rewrite/split_merge_left_factor?code{?}&lt;=code(){&lt;j&gt;},
+              /m/inst/rewrite/split_merge_right_factor?code{?}&lt;=code(){&lt;j&gt;},
+              /m/inst/rewrite/explain_analysis?code{?}&lt;=code&amp;zindex=1000(){&lt;j&gt;},
+              /m/inst/rewrite/explain_equation?code{?}&lt;=code(){&lt;j&gt;},
+              /m/inst/rewrite/explain_topology?code{?}&lt;=code(){&lt;j&gt;},
+              /m/inst/rewrite/pred_extract(){&lt;j&gt;},
+              /m/inst/rewrite/law_bsp?code{?}&lt;=code&amp;zindex=500&amp;pre=[/m/db/+/inst/rewrite](){&lt;j&gt;},
+              /m/inst/rewrite/law_shard?code{?}&lt;=code&amp;zindex=500&amp;pre=[/m/db/+/inst/rewrite](){&lt;j&gt;}],
              type=&gt;[
               &lt;#&gt;::T,
               bool::T,
@@ -992,7 +719,7 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
               lst::T[?[uri::T,&lt;#{*}&gt;::T]]@/m/qproc/subq/pub,
               rec::T[?[usr=&gt;uri::T]]@/m/qproc/lockq/lock,
               qproc::T[][ctor?analq&lt;=(#{*}::T){&lt;j&gt;}]@/m/qproc/analq,
-              qproc::T[][ctor?typeq&lt;=(){&lt;j&gt;}]@/m/qproc/typeq,
+              qproc::T[][ctor?typeq&lt;=(#{*}::T){&lt;j&gt;}]@/m/qproc/typeq,
               rec::T[?[
                {?}obj=&gt;&lt;#{*}&gt;::T,
                {?}dom=&gt;str::T,
@@ -1021,35 +748,307 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
               qproc::T[][ctor?lineq&lt;=(){&lt;j&gt;}]@/m/qproc/lineq,
               qproc::T[][ctor?mimeq&lt;=(){&lt;j&gt;}]@/m/qproc/mimeq,
               qproc::T[][ctor?lockq&lt;=(){&lt;j&gt;}]@/m/qproc/lockq],
-             rewrite=&gt;[
-              /m/inst/rewrite/profile_analysis?code{?}&lt;=code&amp;zindex=1000(){&lt;j&gt;},
-              /m/inst/rewrite/theory_unit_removal?code{?}&lt;=code(){&lt;j&gt;},
-              /m/inst/rewrite/map_nest?code{?}&lt;=code([map(map(f::T))=&gt;map(f::T)]){&lt;j&gt;},
-              /m/inst/rewrite/form_map_unwrap?code{?}&lt;=code([map(f::T)=&gt;&lt;#&gt;::T@f]){&lt;j&gt;},
-              /m/inst/rewrite/law_involution?code{?}&lt;=code([op().op()=&gt;id()]){&lt;j&gt;},
-              /m/inst/rewrite/law_idempotent?code{?}&lt;=code([op().op()=&gt;op()]){&lt;j&gt;},
-              /m/inst/rewrite/law_monoidic?code{?}&lt;=code([op().op()=&gt;op()]){&lt;j&gt;},
-              /m/inst/rewrite/law_poset?code{?}&lt;=code([
-                                                       is(op(a::T)).is(op(b::T))=&gt;is(op(b::T)),
-                                                       is(op(b::T)).is(op(a::T))=&gt;is(op(b::T)),
-                                                       filter(op(a::T)).filter(op(b::T))=&gt;filter(op(b::T)),
-                                                       filter(op(b::T)).filter(op(a::T))=&gt;filter(op(b::T))]){&lt;j&gt;},
-              /m/inst/rewrite/law_absorbing?code{?}&lt;=code([{+}#?&lt;=#{*}({*}#::T).op()=&gt;op()]){&lt;j&gt;},
-              /m/inst/rewrite/else_after_count?code{?}&lt;=code([count().else(#::T)=&gt;count()]){&lt;j&gt;},
-              /m/inst/rewrite/range_skip_take?code{?}&lt;=code([range(i::T,n::T)=&gt;skip(i::T).take(n::T)]){&lt;j&gt;},
-              /m/inst/rewrite/inverse_cancellation?code{?}&lt;=code(){&lt;j&gt;},
-              /m/inst/rewrite/derivation_contraction?code{?}&lt;=code(){&lt;j&gt;},
-              /m/inst/rewrite/branch_factor?code{?}&lt;=code(){&lt;j&gt;},
-              /m/inst/rewrite/branch_collapse?code{?}&lt;=code(){&lt;j&gt;},
-              /m/inst/rewrite/branch_inline?code{?}&lt;=code(){&lt;j&gt;},
-              /m/inst/rewrite/split_merge_collapse?code{?}&lt;=code(){&lt;j&gt;},
-              /m/inst/rewrite/split_merge_left_factor?code{?}&lt;=code(){&lt;j&gt;},
-              /m/inst/rewrite/split_merge_right_factor?code{?}&lt;=code(){&lt;j&gt;},
-              /m/inst/rewrite/explain_analysis?code{?}&lt;=code&amp;zindex=1000(){&lt;j&gt;},
-              /m/inst/rewrite/explain_topology?code{?}&lt;=code(){&lt;j&gt;},
-              /m/inst/rewrite/pred_extract(){&lt;j&gt;},
-              /m/inst/rewrite/law_bsp?code{?}&lt;=code&amp;zindex=500&amp;pre=[/m/db/+/inst/rewrite](){&lt;j&gt;},
-              /m/inst/rewrite/law_shard?code{?}&lt;=code&amp;zindex=500&amp;pre=[/m/db/+/inst/rewrite](){&lt;j&gt;}]]@/m</code></pre>
+             const=&gt;[,],
+             inst=&gt;[
+              as?bool&lt;=bool(bool::T){&lt;j&gt;},
+              as?bytes&lt;=bool(bytes::T){&lt;j&gt;},
+              as?int&lt;=bool(int::T){&lt;j&gt;},
+              as?real&lt;=bool(real::T){&lt;j&gt;},
+              as?bool&lt;=bytes(bool::T){&lt;j&gt;},
+              zero?int&lt;=int(){&lt;j&gt;},
+              one?int&lt;=int(){&lt;j&gt;},
+              neg?int&lt;=int(){&lt;j&gt;},
+              div?int&lt;=int(int::T){&lt;j&gt;},
+              pow?int&lt;=int(int::T){&lt;j&gt;},
+              mod?int&lt;=int(int::T){&lt;j&gt;},
+              mean?real{?}&lt;=int{*}(){&lt;j&gt;},
+              gt?bool&lt;=int(int::T){&lt;j&gt;},
+              gte?bool&lt;=int(int::T){&lt;j&gt;},
+              lt?bool&lt;=int(int::T){&lt;j&gt;},
+              lte?bool&lt;=int(int::T){&lt;j&gt;},
+              prod?int&lt;=int{*}(){&lt;j&gt;},
+              sum?int&lt;=int{*}(){&lt;j&gt;},
+              mult?int&lt;=int(int::T){&lt;j&gt;},
+              minus?int&lt;=int(int::T){&lt;j&gt;},
+              as?str&lt;=int(str::T){&lt;j&gt;},
+              plus?int&lt;=int(int::T){&lt;j&gt;},
+              gt?bool&lt;=real(real::T){&lt;j&gt;},
+              gte?bool&lt;=real(real::T){&lt;j&gt;},
+              lt?bool&lt;=real(real::T){&lt;j&gt;},
+              lte?bool&lt;=real(real::T){&lt;j&gt;},
+              neg?real&lt;=real(){&lt;j&gt;},
+              plus?real&lt;=real(real::T){&lt;j&gt;},
+              mult?real&lt;=real(real::T){&lt;j&gt;},
+              zero?real&lt;=real(){&lt;j&gt;},
+              one?real&lt;=real(){&lt;j&gt;},
+              inv?real&lt;=real(){&lt;j&gt;},
+              sum?real&lt;=real{*}(){&lt;j&gt;},
+              prod?real&lt;=real{*}(){&lt;j&gt;},
+              mean?real{?}&lt;=real{*}(){&lt;j&gt;},
+              pow?real&lt;=real(real::T){&lt;j&gt;},
+              div?real&lt;=real(real::T){&lt;j&gt;},
+              minus?real&lt;=real(real::T){&lt;j&gt;},
+              as?str&lt;=real(str::T){&lt;j&gt;},
+              as?rec&lt;=bool(rec::T){&lt;j&gt;},
+              zero?bool&lt;=bool(){&lt;j&gt;},
+              one?bool&lt;=bool(){&lt;j&gt;},
+              plus?bool&lt;=bool(bool::T){&lt;j&gt;},
+              mult?bool&lt;=bool(bool::T){&lt;j&gt;},
+              not?bool&lt;=bool(){&lt;j&gt;},
+              as?str&lt;=bool(str::T){&lt;j&gt;},
+              as?rec&lt;=bytes(rec::T){&lt;j&gt;},
+              zero?bytes&lt;=bytes(){&lt;j&gt;},
+              plus?bytes&lt;=bytes(bytes::T){&lt;j&gt;},
+              as?str&lt;=bytes(str::T){&lt;j&gt;},
+              as?rec&lt;=str(rec::T){&lt;j&gt;},
+              reverse?str&lt;=str(){&lt;j&gt;},
+              zero?str&lt;=str(){&lt;j&gt;},
+              gt?bool&lt;=str(str::T){&lt;j&gt;},
+              gte?bool&lt;=str(str::T){&lt;j&gt;},
+              lt?bool&lt;=str(str::T){&lt;j&gt;},
+              lte?bool&lt;=str(str::T){&lt;j&gt;},
+              plus?str&lt;=str(str::T){&lt;j&gt;},
+              sum?str&lt;=str{*}(str{?}::T){&lt;j&gt;},
+              ucase?str&lt;=str(){&lt;j&gt;},
+              lcase?str&lt;=str(){&lt;j&gt;},
+              as?bytes&lt;=str(bytes::T){&lt;j&gt;},
+              as?bool&lt;=str(bool::T){&lt;j&gt;},
+              as?int&lt;=str(int::T){&lt;j&gt;},
+              as?real&lt;=str(real::T){&lt;j&gt;},
+              as?uri&lt;=str(uri::T){&lt;j&gt;},
+              split?lst&lt;=str(str::T){&lt;j&gt;},
+              merge?str&lt;=str{*}(str::T){&lt;j&gt;},
+              as?rec&lt;=uri(rec::T){&lt;j&gt;},
+              merge?uri&lt;=uri{*}(uri::T){&lt;j&gt;},
+              split?uri{*}&lt;=uri(){&lt;j&gt;},
+              name?uri&lt;=uri(){&lt;j&gt;},
+              neg?uri&lt;=uri(){&lt;j&gt;},
+              minus?uri&lt;=uri(uri::T){&lt;j&gt;},
+              plus?uri{?}&lt;=uri(uri{?}::T){&lt;j&gt;},
+              mult?uri{?}&lt;=uri(uri{?}::T){&lt;j&gt;},
+              one?uri&lt;=uri(){&lt;j&gt;},
+              zero?uri&lt;=uri(){&lt;j&gt;},
+              sum?uri&lt;=uri{*}(){&lt;j&gt;},
+              prod?uri&lt;=uri{*}(){&lt;j&gt;},
+              path?uri&lt;=uri(uri::T){&lt;j&gt;},
+              q?uri&lt;=uri(rec::T){&lt;j&gt;},
+              uri:c?lst&lt;=uri(uri::T){&lt;j&gt;},
+              pow?uri&lt;=uri(int::T){&lt;j&gt;},
+              scheme?uri{?}&lt;=uri(){&lt;j&gt;},
+              scheme?uri&lt;=uri(uri::T){&lt;j&gt;},
+              host?uri{?}&lt;=uri(){&lt;j&gt;},
+              host?uri&lt;=uri(uri::T){&lt;j&gt;},
+              port?int{?}&lt;=uri(){&lt;j&gt;},
+              port?uri&lt;=uri(int::T){&lt;j&gt;},
+              select?uri&lt;=uri(rec::T){&lt;j&gt;},
+              as?lst&lt;=uri(lst::T){&lt;j&gt;},
+              as?str&lt;=uri(str::T){&lt;j&gt;},
+              as?lst&lt;=rel(lst::T){&lt;j&gt;},
+              as?rec&lt;=rel(rec::T){&lt;j&gt;},
+              merge?rec&lt;=rel{*}(rec::T){&lt;j&gt;},
+              split?rel&lt;=A(rel::T){&lt;j&gt;},
+              dom?&lt;=rel(){&lt;j&gt;},
+              rng?&lt;=rel(){&lt;j&gt;},
+              select?rel{?}&lt;=rel(rel::T){&lt;j&gt;},
+              plus?rel{*}&lt;=rel(rel{*}::T){&lt;j&gt;},
+              mult?rel{*}&lt;=rel(rel{*}::T){&lt;j&gt;},
+              neg?rel&lt;=rel(){&lt;j&gt;},
+              converse?rel&lt;=rel(){&lt;j&gt;},
+              one?rel&lt;=rel(){&lt;j&gt;},
+              zero?rel&lt;=rel(){&lt;j&gt;},
+              zero?lst&lt;=lst(){&lt;j&gt;},
+              one?lst&lt;=lst(){&lt;j&gt;},
+              plus?lst&lt;=lst(lst{**}::T){&lt;j&gt;},
+              neg?lst&lt;=lst(){&lt;j&gt;},
+              minus?lst&lt;=lst(lst{**}::T){&lt;j&gt;},
+              mult?lst{?}&lt;=lst(lst{**}::T){&lt;j&gt;},
+              split?lst&lt;=A(lst::T){&lt;j&gt;},
+              merge?A{*}&lt;=lst[{**}A{*}](){&lt;j&gt;},
+              merge?uri&lt;=lst(uri::T){&lt;j&gt;},
+              merge?str&lt;=lst(str::T){&lt;j&gt;},
+              has?lst{?}&lt;=lst(#::T,#::T,#::T){&lt;j&gt;},
+              within?lst&lt;=lst(#{*}::T){&lt;j&gt;},
+              sum?lst&lt;=lst{*}(){&lt;j&gt;},
+              prod?lst&lt;=lst{*}(){&lt;j&gt;},
+              zip?lst&lt;=lst(A{+}::T){&lt;j&gt;},
+              select?B{*}&lt;=lst(A{+}::T){&lt;j&gt;},
+              select?lst{?}&lt;=lst(lst::T){&lt;j&gt;},
+              select?lst&lt;=lst(rec::T){&lt;j&gt;},
+              remove?A{*}&lt;=lst(int::T){&lt;j&gt;},
+              pow?lst&lt;=lst(int::T){&lt;j&gt;},
+              as?uri&lt;=lst(uri::T){&lt;j&gt;},
+              as?lst&lt;=lst(lst::T){&lt;j&gt;},
+              as?code&lt;=lst(code::T){&lt;j&gt;},
+              as?rec&lt;=lst(rec::T){&lt;j&gt;},
+              converse?rec&lt;=rec(){&lt;j&gt;},
+              as?rec&lt;=int(rec::T){&lt;j&gt;},
+              as?lst&lt;=rec(lst::T){&lt;j&gt;},
+              as?uri&lt;=rec(uri::T){&lt;j&gt;},
+              zero?rec&lt;=rec(){&lt;j&gt;},
+              one?rec&lt;=rec(){&lt;j&gt;},
+              reverse?rec&lt;=rec(){&lt;j&gt;},
+              has?rec{?}&lt;=rec(#::T,#::T){&lt;j&gt;},
+              has?rec{?}&lt;=rec(#::T){&lt;j&gt;},
+              get?A{*}&lt;=rec(uri::T){&lt;j&gt;},
+              split?rec&lt;=A(rec::T){&lt;j&gt;},
+              merge?rel{*}&lt;=rec(){&lt;j&gt;},
+              dom?A{*}&lt;=rec(){&lt;j&gt;},
+              rng?A{*}&lt;=rec(){&lt;j&gt;},
+              plus?rec&lt;=rec(rec{??}::T){&lt;j&gt;},
+              minus?rec&lt;=rec(rec::T){&lt;j&gt;},
+              neg?rec&lt;=rec(){&lt;j&gt;},
+              mult?rec&lt;=rec(rec{+}::T){&lt;j&gt;},
+              mplus?rec&lt;=rec(rec::T){&lt;j&gt;},
+              select?B{*}&lt;=rec(A{+}::T){&lt;j&gt;},
+              select?rec{?}&lt;=rec(rec::T){&lt;j&gt;},
+              within?rec&lt;=rec(#{*}::T){&lt;j&gt;},
+              sum?rec&lt;=rec{*}(){&lt;j&gt;},
+              as?rec&lt;=inst(rec::T){&lt;j&gt;},
+              as?lst&lt;=code(lst::T){&lt;j&gt;},
+              as?inst&lt;=code(inst::T){&lt;j&gt;},
+              compose?code&lt;=code(code::T){&lt;j&gt;},
+              update?code&lt;=code(rec::T){&lt;j&gt;},
+              end?{0}&lt;=code(){&lt;j&gt;},
+              id?code&lt;=code(){&lt;j&gt;},
+              neg?code&lt;=code(){&lt;j&gt;},
+              plus?code&lt;=code(code::T){&lt;j&gt;},
+              start?A{**}&lt;={0}(A{**}::T){&lt;j&gt;},
+              filter?A{?}&lt;=A(#{?}::T){&lt;j&gt;},
+              is?A{?}&lt;=A{?}(bool::T){&lt;j&gt;},
+              dedup?A{**}&lt;=A{**}(){&lt;j&gt;},
+              range?A{*}&lt;=A{*}(int::T,isa(int::T).else(1)){&lt;j&gt;},
+              kmerge?lst[{*}A{*}]&lt;=lst[{*}A{*}]{*}(#{?}::T){&lt;j&gt;},
+              not?bool&lt;=#(#{?}::T){&lt;j&gt;},
+              eq?bool&lt;=A(A::T){&lt;j&gt;},
+              neq?bool&lt;=A(A::T){&lt;j&gt;},
+              id?A&lt;=A(){&lt;j&gt;},
+              id?A{*}&lt;=A{*}(){&lt;j&gt;},
+              sup?A{?}&lt;=A{*}(#{?}::T){&lt;j&gt;},
+              inf?A{?}&lt;=A{*}(#{?}::T){&lt;j&gt;},
+              cc?int&lt;=A{*}(){&lt;j&gt;},
+              cc?A{**}&lt;=A(int::T){&lt;j&gt;},
+              map?B{*}&lt;=A{?}(B{*}::T){&lt;j&gt;},
+              branch?B{*}&lt;=A{?}(uri{*}::T=&gt;B{+}::T){&lt;j&gt;},
+              partition?B{*}&lt;=A{*}(uri::T=&gt;#{*}::T){&lt;j&gt;},
+              repeat?A{*}&lt;=A&amp;monad_out=+&amp;monad_in=+({?}esc=&gt;A{*}::T,
+                                                    code=&gt;A{*}::T,
+                                                    {?}until=&gt;bool::T,
+                                                    {?}emit=&gt;bool::T){&lt;j&gt;},
+              order?lst[{*}A{*}]&lt;=A{*}(#{?}::T){&lt;j&gt;},
+              group?rec&lt;=A{*}(rec::T){&lt;j&gt;},
+              swap?A&lt;=A(B::T){&lt;j&gt;},
+              *uri::T,
+              pure_from?B{*}&lt;=(uri::T){&lt;j&gt;},
+              hash?uri&lt;=#(#::T){&lt;j&gt;},
+              profile?/m/inst/profile/profiling&lt;=(){&lt;j&gt;},
+              isa?int{?}&lt;=int(#{**}::T){&lt;j&gt;},
+              isa?rec{?}&lt;=rec(#{**}::T){&lt;j&gt;},
+              isa?rel{?}&lt;=rel(#{**}::T){&lt;j&gt;},
+              isa?bool{?}&lt;=bool(#{**}::T){&lt;j&gt;},
+              isa?lst{?}&lt;=lst(#{**}::T){&lt;j&gt;},
+              isa?uri{?}&lt;=uri(#{**}::T){&lt;j&gt;},
+              isa?str{?}&lt;=str(#{**}::T){&lt;j&gt;},
+              isa?real{?}&lt;=real(#{**}::T){&lt;j&gt;},
+              isa?bytes{?}&lt;=bytes(#{**}::T){&lt;j&gt;},
+              isa?code{?}&lt;=code(#{**}::T){&lt;j&gt;},
+              isa?inst{?}&lt;=inst(#{**}::T){&lt;j&gt;},
+              as?bool&lt;=int(bool::T){&lt;j&gt;},
+              as?bytes&lt;=int(bytes::T){&lt;j&gt;},
+              as?real&lt;=int(real::T){&lt;j&gt;},
+              as?uri&lt;=int(uri::T){&lt;j&gt;},
+              as?int&lt;=real(int::T){&lt;j&gt;},
+              math?real&lt;=(str::T){&lt;j&gt;},
+              has?str{?}&lt;=str(str::T){&lt;j&gt;},
+              select?lst&lt;=str(str::T){&lt;j&gt;},
+              update?str&lt;=str(rec::T){&lt;j&gt;},
+              has?str{?}&lt;=str(rec::T){&lt;j&gt;},
+              as?int&lt;=uri(int::T){&lt;j&gt;},
+              as?uri&lt;=uri(uri::T){&lt;j&gt;},
+              has?uri{?}&lt;=uri(str::T){&lt;j&gt;},
+              has?uri{?}&lt;=uri(uri::T){&lt;j&gt;},
+              split?lst&lt;=uri(uri::T){&lt;j&gt;},
+              args?lst&lt;=inst(){&lt;j&gt;},
+              as?code&lt;=inst(code::T){&lt;j&gt;},
+              update?inst&lt;=inst(rec::T){&lt;j&gt;},
+              inactive?inst&lt;=inst(){&lt;j&gt;},
+              active?inst&lt;=inst(){&lt;j&gt;},
+              cause?fail{?}&lt;=fail(){&lt;j&gt;},
+              path?str&lt;=fail(){&lt;j&gt;},
+              reify?rec&lt;=fail(){&lt;j&gt;},
+              native?B{*}&lt;=A{?}(str::T){&lt;j&gt;},
+              union?A{?}&lt;=A(B::T,B{?}::T,B{?}::T,B{?}::T,B{?}::T,B{?}::T,B{?}::T,B{?}::T){&lt;j&gt;},
+              serialize?B&lt;=A(/m/web::T){&lt;j&gt;},
+              fork?A{*}&lt;=A{*}(#::T){&lt;j&gt;},
+              as?{0}&lt;=A(){&lt;j&gt;},
+              as?str&lt;=A(str::T){&lt;j&gt;},
+              as?B&lt;=A(#::T){&lt;j&gt;},
+              import?/m/space{*}&lt;=(uri::T,uri{?}::T){&lt;j&gt;},
+              barrier?A{*}&lt;=A{*}(uri::T){&lt;j&gt;},
+              barrier?A{*}&lt;=A{*}(){&lt;j&gt;},
+              as?B&lt;=A(B::T){&lt;j&gt;},
+              loop?int&lt;=A&amp;monad_in=state/loop(){&lt;j&gt;},
+              path?lst&lt;=A&amp;monad_in=state/path(){&lt;j&gt;},
+              !#{?}::T,
+              !*#{?}::T,
+              !@#{?}::T,
+              auto_to?#&lt;=(#::T),
+              catch?C{*}&lt;=A(B{*}::T){&lt;j&gt;},
+              end?{0}&lt;=#{**}(){&lt;j&gt;},
+              println?A{*}&lt;=A{?}(#{*}::T){&lt;j&gt;},
+              print?A{*}&lt;=A{?}(#{*}::T){&lt;j&gt;},
+              cascade(lst{?}::T){&lt;j&gt;},
+              at?B{*}&lt;=A{?}(uri::T){&lt;j&gt;},
+              and?bool&lt;=A(bool::T,
+                          bool::T,
+                          bool::T,
+                          bool::T,
+                          bool::T,
+                          bool::T,
+                          bool::T,
+                          bool::T){&lt;j&gt;},
+              or?bool&lt;=A(bool::T,
+                         bool::T,
+                         bool::T,
+                         bool::T,
+                         bool::T,
+                         bool::T,
+                         bool::T,
+                         bool::T){&lt;j&gt;},
+              apply?&lt;=#(#{?}::T){&lt;j&gt;},
+              side?A&lt;=A(#::T){&lt;j&gt;},
+              tid?uri&lt;=#(){&lt;j&gt;},
+              vid?uri{?}&lt;=A(){&lt;j&gt;},
+              vid?A&lt;=A(uri::T){&lt;j&gt;},
+              else?#{?}&lt;=(#{?}::T){&lt;j&gt;},
+              sorta?#{?}&lt;=#(#::T){&lt;j&gt;},
+              block?B{+}&lt;=A{?}(B{+}::T){&lt;j&gt;},
+              split?&lt;=#(#{+}::T){&lt;j&gt;},
+              split?lst&lt;=#(lst::T){&lt;j&gt;},
+              choose?rel{?}&lt;=#(rec::T){&lt;j&gt;},
+              merge?lst&lt;=A{*}(lst::T){&lt;j&gt;},
+              merge?&lt;=A{*}(#{*}::T){&lt;j&gt;},
+              merge?A{*}&lt;=A{*}(A{*}::T){&lt;j&gt;},
+              to?A{*}&lt;=A{?}(uri::T){&lt;j&gt;},
+              ref?#{**}&lt;=#(#{*}::T){&lt;j&gt;},
+              source?B{*}&lt;=A{?}(str::T){&lt;j&gt;},
+              type?#&lt;=#(){&lt;j&gt;},
+              throw?fail&lt;=#{*}(#{?}::T){&lt;j&gt;},
+              parent?#{?}&lt;=#(){&lt;j&gt;},
+              count?int&lt;=A{*}(){&lt;j&gt;},
+              skip?A{*}&lt;=A{*}(int::T){&lt;j&gt;},
+              take?A{*}&lt;=A{*}(int::T){&lt;j&gt;},
+              update?B{*}&lt;=A(B{*}::T){&lt;j&gt;},
+              explain?/m/inst/explain/explanation&lt;=(){&lt;j&gt;},
+              reify?rec&lt;=A(){&lt;j&gt;},
+              reduce?A&lt;=A{*}(#{?}::T){&lt;j&gt;},
+              eval?A{*}&lt;=code(uri::T){&lt;j&gt;},
+              parse(str::T){&lt;j&gt;},
+              rshift?B{*}&lt;=A(C{*}::T){&lt;j&gt;},
+              lshift?B{*}&lt;=A(C{*}::T){&lt;j&gt;},
+              save?#&lt;=#(){&lt;j&gt;},
+              ctor(),
+              lcd?#{?}&lt;=(#{*}::T){&lt;j&gt;},
+              as?str&lt;=docs(str::T){&lt;j&gt;}]]@/m</code></pre>
                     </div>
                 </div>
             </div>
@@ -1573,9 +1572,6 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
 </a><a href="#__m__inst__uri:c" class="d-inline-flex justify-content-between align-items-center bg-dark text-light border border-secondary text-decoration-none px-2 py-1 me-1 mb-1" style="min-width:180px;font-size:0.8rem;">
     <span class="code" style="font-size:1.2rem;">uri:c</span>
     <span class="pill-label badge bg-success ms-2">I</span>
-</a><a href="#__m__inst__via" class="d-inline-flex justify-content-between align-items-center bg-dark text-light border border-secondary text-decoration-none px-2 py-1 me-1 mb-1" style="min-width:180px;font-size:0.8rem;">
-    <span class="code" style="font-size:1.2rem;">via</span>
-    <span class="pill-label badge bg-success ms-2">I</span>
 </a><a href="#__m__inst__vid" class="d-inline-flex justify-content-between align-items-center bg-dark text-light border border-secondary text-decoration-none px-2 py-1 me-1 mb-1" style="min-width:180px;font-size:0.8rem;">
     <span class="code" style="font-size:1.2rem;">vid</span>
     <span class="pill-label badge bg-success ms-2">I</span>
@@ -1608,6 +1604,9 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
     <span class="pill-label badge bg-warning text-dark ms-2">R</span>
 </a><a href="#__m__inst__rewrite__explain_analysis" class="d-inline-flex justify-content-between align-items-center bg-dark text-light border border-secondary text-decoration-none px-2 py-1 me-1 mb-1" style="min-width:180px;font-size:0.8rem;">
     <span class="code" style="font-size:1.2rem;">explain_analysis</span>
+    <span class="pill-label badge bg-warning text-dark ms-2">R</span>
+</a><a href="#__m__inst__rewrite__explain_equation" class="d-inline-flex justify-content-between align-items-center bg-dark text-light border border-secondary text-decoration-none px-2 py-1 me-1 mb-1" style="min-width:180px;font-size:0.8rem;">
+    <span class="code" style="font-size:1.2rem;">explain_equation</span>
     <span class="pill-label badge bg-warning text-dark ms-2">R</span>
 </a><a href="#__m__inst__rewrite__explain_topology" class="d-inline-flex justify-content-between align-items-center bg-dark text-light border border-secondary text-decoration-none px-2 py-1 me-1 mb-1" style="min-width:180px;font-size:0.8rem;">
     <span class="code" style="font-size:1.2rem;">explain_topology</span>
@@ -2039,6 +2038,7 @@ true.or(_,not(_))  [-- true -- ]</code></pre>
                      form=&gt;uri::T,
                      {?}c_dom=&gt;int::T,
                      {?}c_rng=&gt;int::T]],
+         {?}equation=&gt;str::T,
          {?}ext=&gt;rec::T]]@/m/inst/explain/explanation</code></pre></div>
     
     
@@ -2046,10 +2046,11 @@ true.or(_,not(_))  [-- true -- ]</code></pre>
     <p class="mb-0 text-light"> a structured explanation of a resolved expression produced by explain()</p>
 </div><div class="card-body py-2">
     <small class="text-muted fw-bold">args:</small>
-    <pre class="mb-0 text-bright" style="font-family:monospace;font-size:0.8em;">  <a href="#ext" class="text-light">ext</a> <span class="text-light">=&gt;</span> <a href="#"the explain extensions (Marko, 2026-11-20): rewrites beside explain_analysis, each writing its rec at ext__<name> (ext__topology) and appending that rec's format to this one's"" class="text-info">topology) and appending that rec&#39;s format to this one&#39;s&quot;</a>
-  <a href="#format" class="text-light">format</a> <span class="text-light">=&gt;</span> <a href="#'lazily constructed pretty-print format (the current text table) — a lazy inst, materialized interactively'" class="text-info">&#39;lazily constructed pretty-print format (the current text table) — a lazy inst, materialized interactively&#39;</a>
-  <a href="#per_inst" class="text-light">per_inst</a> <span class="text-light">=&gt;</span> <a href="#"lst of per-instruction stage recs (op__dom__rng__args__f__form__c_dom__c_rng) — args are the real objs, not their string renderings; f is the wrapped function ('<j>' = java__opaque)"" class="text-info">opaque)&quot;</a>
+    <pre class="mb-0 text-bright" style="font-family:monospace;font-size:0.8em;">  <a href="#format" class="text-light">format</a> <span class="text-light">=&gt;</span> <a href="#'lazily constructed pretty-print format (the current text table) — a lazy inst, materialized interactively'" class="text-info">&#39;lazily constructed pretty-print format (the current text table) — a lazy inst, materialized interactively&#39;</a>
   <a href="#desc" class="text-light">desc</a> <span class="text-light">=&gt;</span> <a href="#"expression-level metadata of the COMPILED chain: whole-expression dom__rng, inst count, and the rewrite chain — desc.rewrite is the SUBMITTED expression's explanation ({?}), which terminates the chain (noobj)"" class="text-info">rng, inst count, and the rewrite chain — desc.rewrite is the SUBMITTED expression&#39;s explanation ({?}), which terminates the chain (noobj)&quot;</a>
+  <a href="#equation" class="text-light">equation</a> <span class="text-light">=&gt;</span> <a href="#"the equation the chain realizes, in unicode (Marko, 2026-11-30): the expression as written = the plan that runs, Σ(g·g) = Σₚ Σ((Δₚg)·g); desc.rewrite's explanation holds the term as written alone"" class="text-info">&quot;the equation the chain realizes, in unicode (Marko, 2026-11-30): the expression as written = the plan that runs, Σ(g·g) = Σₚ Σ((Δₚg)·g); desc.rewrite&#39;s explanation holds the term as written alone&quot;</a>
+  <a href="#ext" class="text-light">ext</a> <span class="text-light">=&gt;</span> <a href="#"the explain extensions (Marko, 2026-11-20): rewrites beside explain_analysis, each writing its rec at ext__<name> (ext__topology) and appending that rec's format to this one's"" class="text-info">topology) and appending that rec&#39;s format to this one&#39;s&quot;</a>
+  <a href="#per_inst" class="text-light">per_inst</a> <span class="text-light">=&gt;</span> <a href="#"lst of per-instruction stage recs (op__dom__rng__args__f__form__c_dom__c_rng) — args are the real objs, not their string renderings; f is the wrapped function ('<j>' = java__opaque)"" class="text-info">opaque)&quot;</a>
 </pre>
 </div><div class="card-body border-top py-2">
     <small class="text-muted fw-bold">examples:</small>
@@ -2589,21 +2590,21 @@ cs:src/#?lockq -&gt; noobj                                             [-- relea
     <p class="mb-0 text-light"> a structured profile report produced by profile(); a distributed profile nests its places&#39; reports</p>
 </div><div class="card-body py-2">
     <small class="text-muted fw-bold">args:</small>
-    <pre class="mb-0 text-bright" style="font-family:monospace;font-size:0.8em;">  <a href="#apply" class="text-light">apply</a> <span class="text-light">=&gt;</span> <a href="#'processor sub-stages (split__apply__next)'" class="text-info">next)&#39;</a>
-  <a href="#rewrite" class="text-light">rewrite</a> <span class="text-light">=&gt;</span> <a href="#'per-rewrite-rule instruction reduction (rules + net total)'" class="text-info">&#39;per-rewrite-rule instruction reduction (rules + net total)&#39;</a>
-  <a href="#per_inst" class="text-light">per_inst</a> <span class="text-light">=&gt;</span> <a href="#'per-instruction monad__coefficient flow + time'" class="text-info">coefficient flow + time&#39;</a>
-  <a href="#level" class="text-light">level</a> <span class="text-light">=&gt;</span> <a href="#"per level below this report, the places' apply: count, min, max and total"" class="text-info">&quot;per level below this report, the places&#39; apply: count, min, max and total&quot;</a>
-  <a href="#resolve" class="text-light">resolve</a> <span class="text-light">=&gt;</span> <a href="#'resolve sub-stages (inst-resolve__generic-binding__inst-composition)'" class="text-info">inst-composition)&#39;</a>
-  <a href="#format" class="text-light">format</a> <span class="text-light">=&gt;</span> <a href="#'lazily constructed pretty print format'" class="text-info">&#39;lazily constructed pretty print format&#39;</a>
-  <a href="#flow" class="text-light">flow</a> <span class="text-light">=&gt;</span> <a href="#'bulk-compression flow (monads propagated vs coefficient sum)'" class="text-info">&#39;bulk-compression flow (monads propagated vs coefficient sum)&#39;</a>
-  <a href="#stage" class="text-light">stage</a> <span class="text-light">=&gt;</span> <a href="#'per-pipeline-stage min__max wall-clock timings (rewrite__resolve__apply)'" class="text-info">apply)&#39;</a>
-  <a href="#depth" class="text-light">depth</a> <span class="text-light">=&gt;</span> <a href="#'the levels of places below this report (a star is 1)'" class="text-info">&#39;the levels of places below this report (a star is 1)&#39;</a>
-  <a href="#place" class="text-light">place</a> <span class="text-light">=&gt;</span> <a href="#"a distributed profile's places: each lane's report, keyed by the place it was dealt to, named as the topology names it (____0, else ____host:port, ____local at home)"" class="text-info">local at home)&quot;</a>
-  <a href="#machine" class="text-light">machine</a> <span class="text-light">=&gt;</span> <a href="#'the machine the report was made on: its host, its vid and its process id'" class="text-info">&#39;the machine the report was made on: its host, its vid and its process id&#39;</a>
-  <a href="#path" class="text-light">path</a> <span class="text-light">=&gt;</span> <a href="#'the critical path: the slowest place at each level, from here down to a leaf'" class="text-info">&#39;the critical path: the slowest place at each level, from here down to a leaf&#39;</a>
-  <a href="#insts" class="text-light">insts</a> <span class="text-light">=&gt;</span> <a href="#'the resolved instruction count'" class="text-info">&#39;the resolved instruction count&#39;</a>
-  <a href="#leaf" class="text-light">leaf</a> <span class="text-light">=&gt;</span> <a href="#'the leaves below this report: how many (count), the objs their runs carried (c_sum) and their summed apply (time)'" class="text-info">&#39;the leaves below this report: how many (count), the objs their runs carried (c_sum) and their summed apply (time)&#39;</a>
+    <pre class="mb-0 text-bright" style="font-family:monospace;font-size:0.8em;">  <a href="#rewrite" class="text-light">rewrite</a> <span class="text-light">=&gt;</span> <a href="#'per-rewrite-rule instruction reduction (rules + net total)'" class="text-info">&#39;per-rewrite-rule instruction reduction (rules + net total)&#39;</a>
+  <a href="#apply" class="text-light">apply</a> <span class="text-light">=&gt;</span> <a href="#'processor sub-stages (split__apply__next)'" class="text-info">next)&#39;</a>
   <a href="#cache" class="text-light">cache</a> <span class="text-light">=&gt;</span> <a href="#'type-graph cache hit__miss__hit-rate'" class="text-info">hit-rate&#39;</a>
+  <a href="#leaf" class="text-light">leaf</a> <span class="text-light">=&gt;</span> <a href="#'the leaves below this report: how many (count), the objs their runs carried (c_sum) and their summed apply (time)'" class="text-info">&#39;the leaves below this report: how many (count), the objs their runs carried (c_sum) and their summed apply (time)&#39;</a>
+  <a href="#insts" class="text-light">insts</a> <span class="text-light">=&gt;</span> <a href="#'the resolved instruction count'" class="text-info">&#39;the resolved instruction count&#39;</a>
+  <a href="#path" class="text-light">path</a> <span class="text-light">=&gt;</span> <a href="#'the critical path: the slowest place at each level, from here down to a leaf'" class="text-info">&#39;the critical path: the slowest place at each level, from here down to a leaf&#39;</a>
+  <a href="#machine" class="text-light">machine</a> <span class="text-light">=&gt;</span> <a href="#'the machine the report was made on: its host, its vid and its process id'" class="text-info">&#39;the machine the report was made on: its host, its vid and its process id&#39;</a>
+  <a href="#place" class="text-light">place</a> <span class="text-light">=&gt;</span> <a href="#"a distributed profile's places: each lane's report, keyed by the place it was dealt to, named as the topology names it (____0, else ____host:port, ____local at home)"" class="text-info">local at home)&quot;</a>
+  <a href="#depth" class="text-light">depth</a> <span class="text-light">=&gt;</span> <a href="#'the levels of places below this report (a star is 1)'" class="text-info">&#39;the levels of places below this report (a star is 1)&#39;</a>
+  <a href="#stage" class="text-light">stage</a> <span class="text-light">=&gt;</span> <a href="#'per-pipeline-stage min__max wall-clock timings (rewrite__resolve__apply)'" class="text-info">apply)&#39;</a>
+  <a href="#flow" class="text-light">flow</a> <span class="text-light">=&gt;</span> <a href="#'bulk-compression flow (monads propagated vs coefficient sum)'" class="text-info">&#39;bulk-compression flow (monads propagated vs coefficient sum)&#39;</a>
+  <a href="#format" class="text-light">format</a> <span class="text-light">=&gt;</span> <a href="#'lazily constructed pretty print format'" class="text-info">&#39;lazily constructed pretty print format&#39;</a>
+  <a href="#resolve" class="text-light">resolve</a> <span class="text-light">=&gt;</span> <a href="#'resolve sub-stages (inst-resolve__generic-binding__inst-composition)'" class="text-info">inst-composition)&#39;</a>
+  <a href="#level" class="text-light">level</a> <span class="text-light">=&gt;</span> <a href="#"per level below this report, the places' apply: count, min, max and total"" class="text-info">&quot;per level below this report, the places&#39; apply: count, min, max and total&quot;</a>
+  <a href="#per_inst" class="text-light">per_inst</a> <span class="text-light">=&gt;</span> <a href="#'per-instruction monad__coefficient flow + time'" class="text-info">coefficient flow + time&#39;</a>
 </pre>
 </div><div class="card-body border-top py-2">
     <small class="text-muted fw-bold">examples:</small>
@@ -3112,7 +3113,7 @@ theory_form::add_monoid   [-- a one-op theory: the instruction family its op bin
         </span>
         <small class="text-muted code">/m/qproc/typeq</small>
     </div>
-    <div class="card-body p-2"><pre class="mb-0"><code class="language-mtron">qproc::T[][ctor?typeq&lt;=(){&lt;j&gt;}]@/m/qproc/typeq</code></pre></div>
+    <div class="card-body p-2"><pre class="mb-0"><code class="language-mtron">qproc::T[][ctor?typeq&lt;=(#{*}::T){&lt;j&gt;}]@/m/qproc/typeq</code></pre></div>
     
     <div class="card-body p-2 inherited-fields"><hr class="my-1" style="opacity:0.3;"><div class="mb-1 inherited-row"><span class="text-muted instset-doc-small-code me-1">↳</span><a href="#__m__qproc" class="code inherited-link">qproc::T</a> <code class="language-mtron inherited-code" style="white-space:pre-wrap">?[pattern=&gt;uri::T,
  {?}pre_write=&gt;inst::T,
@@ -3125,8 +3126,11 @@ theory_form::add_monoid   [-- a one-op theory: the instruction family its op bin
     <p class="mb-0 text-light"><span class="spec-chip spec-structural">structural</span> addr type constraint qproc</p>
 </div><div class="card-body border-top py-2">
     <small class="text-muted fw-bold">examples:</small>
-    <pre><code class="language-mtron" style="padding:0 0.75rem 0 !important">abc?typeq -&gt; int::T       [-- abc can only reference a single integer --]
-abc?typeq -&gt; &#39;not an int&#39; [-- yields a fail::T --]</code></pre>
+    <pre><code class="language-mtron" style="padding:0 0.75rem 0 !important">abc?typeq -&gt; int::T             [-- abc can only reference a single integer --]
+abc -&gt; &#39;not an int&#39;             [-- yields a fail::T --]
+abc?typeq -&gt; int{?}::T          [-- one integer or none: abc can be deleted --]
+abc?typeq -&gt; 324                [-- abc can only reference 324 --]
+/people/+?typeq -&gt; person::T    [-- every entry under /people is a person --]</code></pre>
 </div>
 </div><div class="card mb-3" id="__m__uri">
     <div class="card-header d-flex justify-content-between align-items-center py-2">
@@ -3257,7 +3261,7 @@ a/b/c/                           [-- relative/branch uri            --]
     
 </div>
 </div><div class="container-xxl mb-4" id="instructions">
-    <h3 class="text-primary mb-3">insts <span class="pill-label badge bg-success">373</span></h3>
+    <h3 class="text-primary mb-3">insts <span class="pill-label badge bg-success">369</span></h3>
     <p class="text-muted instset-doc-small-code" style="max-width:1100px;">
         An inst::T contributed by another instruction set is documented at the set that declared it.
     </p>
@@ -3269,7 +3273,7 @@ a/b/c/                           [-- relative/branch uri            --]
             placeholder="filter by keyword" autocomplete="off" spellcheck="false"
             aria-controls="instructions" aria-describedby="instset-inst-filter-count">
         <span id="instset-inst-filter-count" class="instset-inst-filter-count text-muted"
-            aria-live="polite" aria-atomic="true">showing 373 of 373</span>
+            aria-live="polite" aria-atomic="true">showing 369 of 369</span>
     </div>
 </div>
     <div class="card mb-3 instset-inst-card" id="__m__inst__active">
@@ -5694,12 +5698,12 @@ arguments are blocked, so a call is not computed here.
     <div class="card-header d-flex justify-content-between align-items-center py-2     text-light border-bottom border-secondary">
         <span>
             <span class="code text-primary fw-bold">dedup</span>
-            <span class="ms-1"><span class="instset-doc-small-code"><span class="code text-info">A{*}</span></span><span class="text-muted mx-1">=&gt;</span><span class="instset-doc-small-code"><span class="code text-success">A{*}</span></span></span>
+            <span class="ms-1"><span class="instset-doc-small-code"><span class="code text-info">A{**}</span></span><span class="text-muted mx-1">=&gt;</span><span class="instset-doc-small-code"><span class="code text-success">A{**}</span></span></span>
         </span>
         <small class="text-muted code">/m/inst/dedup</small>
     </div>
     <div class="card-body p-2"><div class="variant-row">
-<pre class="mb-1 clickable-signature" style="font-size:0.85rem;cursor:pointer;" onclick="document.getElementById('__m__inst__dedup-doc-0-tab').click();document.getElementById('__m__inst__dedup-doc-0').scrollIntoView({behavior:'smooth',block:'center'});"><code class="language-mtron">dedup?A{*}&lt;=A{*}(){&lt;j&gt;}</code></pre>
+<pre class="mb-1 clickable-signature" style="font-size:0.85rem;cursor:pointer;" onclick="document.getElementById('__m__inst__dedup-doc-0-tab').click();document.getElementById('__m__inst__dedup-doc-0').scrollIntoView({behavior:'smooth',block:'center'});"><code class="language-mtron">dedup?A{**}&lt;=A{**}(){&lt;j&gt;}</code></pre>
 
 </div>
 </div>
@@ -5707,7 +5711,7 @@ arguments are blocked, so a call is not computed here.
     <div class="card-body border-top py-2">
     <p class="mb-0 text-light"> a deduplication function \(f(x\{c\}) \mapsto x\{1\}\)</p>
 </div><div class="card-body py-2">
-    <pre class="mb-0 text-bright" style="font-family:monospace;font-size:0.8em;"><a href="#any objs" class="text-info">any objs</a> <span class="text-light">=&gt;</span> <a href="#the deduplicated objs" class="text-success">the deduplicated objs</a></pre>
+    <pre class="mb-0 text-bright" style="font-family:monospace;font-size:0.8em;"><a href="#a barrier of objs" class="text-info">a barrier of objs</a> <span class="text-light">=&gt;</span> <a href="#the deduplicated objs" class="text-success">the deduplicated objs</a></pre>
 </div>
 </div><div class="card mb-3 instset-inst-card" id="__m__inst__div">
     <div class="card-header d-flex justify-content-between align-items-center py-2     text-light border-bottom border-secondary">
@@ -6009,56 +6013,20 @@ from(abc)   [-- obj at abc non-sugar form             --]</code></pre>
     <div class="card-header d-flex justify-content-between align-items-center py-2     text-light border-bottom border-secondary">
         <span>
             <span class="code text-primary fw-bold">get</span>
-            <span class="ms-1"><span class="instset-doc-small-code"><a href="#__m__rel" data-bs-toggle="tooltip" title="domain" class="code text-info">rel</a></span><span class="text-muted mx-1">=&gt;</span><span class="instset-doc-small-code"><span class="code text-success">A{?}</span></span></span>
+            <span class="ms-1"><span class="instset-doc-small-code"><a href="#__m__rec" data-bs-toggle="tooltip" title="domain" class="code text-info">rec</a></span><span class="text-muted mx-1">=&gt;</span><span class="instset-doc-small-code"><span class="code text-success">A{*}</span></span></span>
         </span>
         <small class="text-muted code">/m/inst/get</small>
     </div>
     <div class="card-body p-2"><div class="variant-row">
-<pre class="mb-1 clickable-signature" style="font-size:0.85rem;cursor:pointer;" onclick="document.getElementById('__m__inst__get-doc-0-tab').click();document.getElementById('__m__inst__get-doc-0').scrollIntoView({behavior:'smooth',block:'center'});"><code class="language-mtron">get?A{?}&lt;=rel(#::T){&lt;j&gt;}</code></pre>
-<div class="declared-row"><span class="law-chip law-pure">pure<span class="chip-tip"><span class="chip-tip-name">pure</span><span class="chip-tip-desc">the effect axis: the result is a function of the lhs and args alone — no write, no print, no spawn. Declared, never inferred</span></span></span></div>
-</div>
-<div class="variant-row">
-<pre class="mb-1 clickable-signature" style="font-size:0.85rem;cursor:pointer;" onclick="document.getElementById('__m__inst__get-doc-1-tab').click();document.getElementById('__m__inst__get-doc-1').scrollIntoView({behavior:'smooth',block:'center'});"><code class="language-mtron">get?A{*}&lt;=rec(uri::T){&lt;j&gt;}</code></pre>
+<pre class="mb-1 clickable-signature" style="font-size:0.85rem;cursor:pointer;" onclick="document.getElementById('__m__inst__get-doc-0-tab').click();document.getElementById('__m__inst__get-doc-0').scrollIntoView({behavior:'smooth',block:'center'});"><code class="language-mtron">get?A{*}&lt;=rec(uri::T){&lt;j&gt;}</code></pre>
 <div class="declared-row"><span class="law-chip law-pure">pure<span class="chip-tip"><span class="chip-tip-name">pure</span><span class="chip-tip-desc">the effect axis: the result is a function of the lhs and args alone — no write, no print, no spawn. Declared, never inferred</span></span></span></div>
 </div>
 </div>
     
-    <div class="card-body border-top p-0">
-    <ul class="nav nav-pills p-2 bg-dark" id="__m__inst__get-pills" role="tablist">
-        <li class="nav-item disabled me-2">
-            <span class="nav-link disabled py-1 px-0 text-muted" style="font-size:0.75rem;">polymorph:</span>
-        </li>
-        <li class="nav-item" role="presentation">
-    <button class="nav-link py-1 px-2 active text-start h-100"
-        id="__m__inst__get-doc-0-tab" data-bs-toggle="pill" data-bs-target="#__m__inst__get-doc-0"
-        type="button" role="tab" aria-selected="true"
-        style="font-size:0.75rem;max-width:60px;">
-        <i class="bi bi-info-circle me-1"></i> 1
-    </button>
-</li><li class="nav-item" role="presentation">
-    <button class="nav-link py-1 px-2  text-start h-100"
-        id="__m__inst__get-doc-1-tab" data-bs-toggle="pill" data-bs-target="#__m__inst__get-doc-1"
-        type="button" role="tab" aria-selected="false"
-        style="font-size:0.75rem;max-width:60px;">
-        <i class="bi bi-info-circle me-1"></i> 2
-    </button>
-</li>
-    </ul>
-    <div class="tab-content" id="__m__inst__get-content">
-        <div class="tab-pane fade show active" id="__m__inst__get-doc-0" role="tabpanel" aria-labelledby="__m__inst__get-doc-0-tab">
-    <div class="card-body border-top py-2">
-    <p class="mb-0 text-light"> the end of the lhs rel at the argument key</p>
-</div><div class="card-body py-2">
-    <pre class="mb-0 text-bright" style="font-family:monospace;font-size:0.8em;"><a href="#a rel" class="text-info">a rel</a> <span class="text-light">=&gt;</span> <a href="#the end at the key, or noobj" class="text-success">the end at the key, or noobj</a></pre>
-</div>
-</div><div class="tab-pane fade " id="__m__inst__get-doc-1" role="tabpanel" aria-labelledby="__m__inst__get-doc-1-tab">
     <div class="card-body border-top py-2">
     <p class="mb-0 text-light"> read the value at the argument uri from each rec in the stream</p>
 </div><div class="card-body py-2">
     <pre class="mb-0 text-bright" style="font-family:monospace;font-size:0.8em;"><a href="#the lhs rec" class="text-info">the lhs rec</a> <span class="text-light">=&gt;</span> <a href="#the value at the uri for each rec" class="text-success">the value at the uri for each rec</a></pre>
-</div>
-</div>
-    </div>
 </div>
 </div><div class="card mb-3 instset-inst-card" id="__m__inst__group">
     <div class="card-header d-flex justify-content-between align-items-center py-2     text-light border-bottom border-secondary">
@@ -6405,9 +6373,9 @@ conditionally passes or drops an obj (dom_c = 1, rng_c = {0,1})</p>
     <pre class="mb-0 text-bright" style="font-family:monospace;font-size:0.8em;"><a href="#the obj to place" class="text-info">the obj to place</a> <span class="text-light">=&gt;</span> <a href="#one of the argument places" class="text-success">one of the argument places</a></pre>
 </div><div class="card-body border-top py-2">
     <small class="text-muted fw-bold">examples:</small>
-    <pre><code class="language-mtron" style="padding:0 0.75rem 0 !important">&#39;mtron&#39;.hash(&lt;//0&gt;)                [-- //0: one place holds everything --]
-&#39;metatron&#39;.hash(&lt;//{0,1}&gt;)         [-- //0 or //1: the same on every call and on every machine --]
-&#39;marko&#39;.hash([{2}&lt;//0&gt;,&lt;//1&gt;])     [-- //0 for two of every three objs: a weight is a place&#39;s share --]</code></pre>
+    <pre><code class="language-mtron" style="padding:0 0.75rem 0 !important">mtron.hash(&lt;//0&gt;)                [-- //0: one place holds everything --]
+metatron.hash(&lt;//{0,1}&gt;)         [-- //0 or //1: the same on every call and on every machine --]
+marko.hash([{2}&lt;//0&gt;,&lt;//1&gt;])     [-- //0 for two of every three objs: a weight is a place&#39;s share --]</code></pre>
 </div>
 </div><div class="card mb-3 instset-inst-card" id="__m__inst__host">
     <div class="card-header d-flex justify-content-between align-items-center py-2     text-light border-bottom border-secondary">
@@ -6478,11 +6446,11 @@ conditionally passes or drops an obj (dom_c = 1, rng_c = {0,1})</p>
 </div>
 <div class="variant-row">
 <pre class="mb-1 clickable-signature" style="font-size:0.85rem;cursor:pointer;" onclick="document.getElementById('__m__inst__id-doc-0-tab').click();document.getElementById('__m__inst__id-doc-0').scrollIntoView({behavior:'smooth',block:'center'});"><code class="language-mtron">id?A&lt;=A(){&lt;j&gt;}</code></pre>
-<div class="declared-row"><span class="law-chip law-pure">pure<span class="chip-tip"><span class="chip-tip-name">pure</span><span class="chip-tip-desc">the effect axis: the result is a function of the lhs and args alone — no write, no print, no spawn. Declared, never inferred</span></span></span><span class="law-chip law-idempotent">idempotent<span class="chip-tip"><span class="chip-tip-name">idempotent</span><span class="chip-tip-desc">\(f(f(x)) = f(x)\)</span></span></span><span class="law-chip law-involution">involution<span class="chip-tip"><span class="chip-tip-name">involution</span><span class="chip-tip-desc">self-inverse, period two — \(f(f(x)) = x\)</span></span></span><span class="law-chip law-unit">unit<span class="chip-tip"><span class="chip-tip-name">unit</span><span class="chip-tip-desc">the identity element — \(e \cdot x = x \cdot e = x\)</span></span></span><span class="law-chip law-commutative">commutative<span class="chip-tip"><span class="chip-tip-name">commutative</span><span class="chip-tip-desc">\(a \cdot b = b \cdot a\)</span></span></span><span class="text-muted instset-doc-small-code ms-2">inverse:</span> <a href="m.html#__m__inst__id" class="text-decoration-none text-reset"><pre class="d-inline mb-0 align-baseline mtron-inline"><code class="language-mtron">noobj</code></pre></a></div>
+<div class="declared-row"><span class="law-chip law-pure">pure<span class="chip-tip"><span class="chip-tip-name">pure</span><span class="chip-tip-desc">the effect axis: the result is a function of the lhs and args alone — no write, no print, no spawn. Declared, never inferred</span></span></span><span class="law-chip law-idempotent">idempotent<span class="chip-tip"><span class="chip-tip-name">idempotent</span><span class="chip-tip-desc">\(f(f(x)) = f(x)\)</span></span></span><span class="law-chip law-involution">involution<span class="chip-tip"><span class="chip-tip-name">involution</span><span class="chip-tip-desc">self-inverse, period two — \(f(f(x)) = x\)</span></span></span><span class="law-chip law-unit">unit<span class="chip-tip"><span class="chip-tip-name">unit</span><span class="chip-tip-desc">the identity element — \(e \cdot x = x \cdot e = x\)</span></span></span><span class="law-chip law-commutative">commutative<span class="chip-tip"><span class="chip-tip-name">commutative</span><span class="chip-tip-desc">\(a \cdot b = b \cdot a\)</span></span></span><span class="text-muted instset-doc-small-code ms-2">inverse:</span> <a href="m.html#__m__inst__id" class="text-decoration-none text-reset"><pre class="d-inline mb-0 align-baseline mtron-inline"><code class="language-mtron">/m/inst/id?rng=A&amp;dom=A&amp;args</code></pre></a></div>
 </div>
 <div class="variant-row">
 <pre class="mb-1 clickable-signature" style="font-size:0.85rem;cursor:pointer;" onclick="document.getElementById('__m__inst__id-doc-0-tab').click();document.getElementById('__m__inst__id-doc-0').scrollIntoView({behavior:'smooth',block:'center'});"><code class="language-mtron">id?A{*}&lt;=A{*}(){&lt;j&gt;}</code></pre>
-<div class="declared-row"><span class="law-chip law-pure">pure<span class="chip-tip"><span class="chip-tip-name">pure</span><span class="chip-tip-desc">the effect axis: the result is a function of the lhs and args alone — no write, no print, no spawn. Declared, never inferred</span></span></span><span class="law-chip law-idempotent">idempotent<span class="chip-tip"><span class="chip-tip-name">idempotent</span><span class="chip-tip-desc">\(f(f(x)) = f(x)\)</span></span></span><span class="law-chip law-involution">involution<span class="chip-tip"><span class="chip-tip-name">involution</span><span class="chip-tip-desc">self-inverse, period two — \(f(f(x)) = x\)</span></span></span><span class="law-chip law-unit">unit<span class="chip-tip"><span class="chip-tip-name">unit</span><span class="chip-tip-desc">the identity element — \(e \cdot x = x \cdot e = x\)</span></span></span><span class="law-chip law-commutative">commutative<span class="chip-tip"><span class="chip-tip-name">commutative</span><span class="chip-tip-desc">\(a \cdot b = b \cdot a\)</span></span></span><span class="text-muted instset-doc-small-code ms-2">inverse:</span> <a href="m.html#__m__inst__id" class="text-decoration-none text-reset"><pre class="d-inline mb-0 align-baseline mtron-inline"><code class="language-mtron">noobj</code></pre></a></div>
+<div class="declared-row"><span class="law-chip law-pure">pure<span class="chip-tip"><span class="chip-tip-name">pure</span><span class="chip-tip-desc">the effect axis: the result is a function of the lhs and args alone — no write, no print, no spawn. Declared, never inferred</span></span></span><span class="law-chip law-idempotent">idempotent<span class="chip-tip"><span class="chip-tip-name">idempotent</span><span class="chip-tip-desc">\(f(f(x)) = f(x)\)</span></span></span><span class="law-chip law-involution">involution<span class="chip-tip"><span class="chip-tip-name">involution</span><span class="chip-tip-desc">self-inverse, period two — \(f(f(x)) = x\)</span></span></span><span class="law-chip law-unit">unit<span class="chip-tip"><span class="chip-tip-name">unit</span><span class="chip-tip-desc">the identity element — \(e \cdot x = x \cdot e = x\)</span></span></span><span class="law-chip law-commutative">commutative<span class="chip-tip"><span class="chip-tip-name">commutative</span><span class="chip-tip-desc">\(a \cdot b = b \cdot a\)</span></span></span><span class="text-muted instset-doc-small-code ms-2">inverse:</span> <a href="m.html#__m__inst__id" class="text-decoration-none text-reset"><pre class="d-inline mb-0 align-baseline mtron-inline"><code class="language-mtron">/m/inst/id?rng=A{*}&amp;dom=A{*}&amp;args</code></pre></a></div>
 </div>
 </div>
     
@@ -6615,7 +6583,7 @@ conditionally passes or drops an obj (dom_c = 1, rng_c = {0,1})</p>
         <small class="text-muted code">/m/inst/is</small>
     </div>
     <div class="card-body p-2"><div class="variant-row">
-<pre class="mb-1 clickable-signature" style="font-size:0.85rem;cursor:pointer;" onclick="document.getElementById('__m__inst__is-doc-0-tab').click();document.getElementById('__m__inst__is-doc-0').scrollIntoView({behavior:'smooth',block:'center'});"><code class="language-mtron">is?A{?}&lt;=A{?}(isa(bool::T).else(false)){&lt;j&gt;}</code></pre>
+<pre class="mb-1 clickable-signature" style="font-size:0.85rem;cursor:pointer;" onclick="document.getElementById('__m__inst__is-doc-0-tab').click();document.getElementById('__m__inst__is-doc-0').scrollIntoView({behavior:'smooth',block:'center'});"><code class="language-mtron">is?A{?}&lt;=A{?}(bool::T){&lt;j&gt;}</code></pre>
 <div class="declared-row"><span class="law-chip law-partial">partial<span class="chip-tip"><span class="chip-tip-name">partial</span><span class="chip-tip-desc">pass-through or drop \(A \to A^{?}\) — the optional, zeroable lift of a value (\(\{0,1\}\))</span></span></span><span class="law-chip law-pure">pure<span class="chip-tip"><span class="chip-tip-name">pure</span><span class="chip-tip-desc">the effect axis: the result is a function of the lhs and args alone — no write, no print, no spawn. Declared, never inferred</span></span></span></div>
 </div>
 </div>
@@ -6635,47 +6603,47 @@ conditionally passes or drops an obj (dom_c = 1, rng_c = {0,1})</p>
     </div>
     <div class="card-body p-2"><div class="variant-row">
 <pre class="mb-1 clickable-signature" style="font-size:0.85rem;cursor:pointer;" onclick="document.getElementById('__m__inst__isa-doc-0-tab').click();document.getElementById('__m__inst__isa-doc-0').scrollIntoView({behavior:'smooth',block:'center'});"><code class="language-mtron">isa?int{?}&lt;=int(#{**}::T){&lt;j&gt;}</code></pre>
-<div class="declared-row"><span class="law-chip law-pure">pure<span class="chip-tip"><span class="chip-tip-name">pure</span><span class="chip-tip-desc">the effect axis: the result is a function of the lhs and args alone — no write, no print, no spawn. Declared, never inferred</span></span></span><span class="law-chip law-idempotent">idempotent<span class="chip-tip"><span class="chip-tip-name">idempotent</span><span class="chip-tip-desc">\(f(f(x)) = f(x)\)</span></span></span></div>
+<div class="declared-row"><span class="law-chip law-partial">partial<span class="chip-tip"><span class="chip-tip-name">partial</span><span class="chip-tip-desc">pass-through or drop \(A \to A^{?}\) — the optional, zeroable lift of a value (\(\{0,1\}\))</span></span></span><span class="law-chip law-pure">pure<span class="chip-tip"><span class="chip-tip-name">pure</span><span class="chip-tip-desc">the effect axis: the result is a function of the lhs and args alone — no write, no print, no spawn. Declared, never inferred</span></span></span><span class="law-chip law-idempotent">idempotent<span class="chip-tip"><span class="chip-tip-name">idempotent</span><span class="chip-tip-desc">\(f(f(x)) = f(x)\)</span></span></span></div>
 </div>
 <div class="variant-row">
 <pre class="mb-1 clickable-signature" style="font-size:0.85rem;cursor:pointer;" onclick="document.getElementById('__m__inst__isa-doc-1-tab').click();document.getElementById('__m__inst__isa-doc-1').scrollIntoView({behavior:'smooth',block:'center'});"><code class="language-mtron">isa?rec{?}&lt;=rec(#{**}::T){&lt;j&gt;}</code></pre>
-<div class="declared-row"><span class="law-chip law-pure">pure<span class="chip-tip"><span class="chip-tip-name">pure</span><span class="chip-tip-desc">the effect axis: the result is a function of the lhs and args alone — no write, no print, no spawn. Declared, never inferred</span></span></span><span class="law-chip law-idempotent">idempotent<span class="chip-tip"><span class="chip-tip-name">idempotent</span><span class="chip-tip-desc">\(f(f(x)) = f(x)\)</span></span></span></div>
+<div class="declared-row"><span class="law-chip law-partial">partial<span class="chip-tip"><span class="chip-tip-name">partial</span><span class="chip-tip-desc">pass-through or drop \(A \to A^{?}\) — the optional, zeroable lift of a value (\(\{0,1\}\))</span></span></span><span class="law-chip law-pure">pure<span class="chip-tip"><span class="chip-tip-name">pure</span><span class="chip-tip-desc">the effect axis: the result is a function of the lhs and args alone — no write, no print, no spawn. Declared, never inferred</span></span></span><span class="law-chip law-idempotent">idempotent<span class="chip-tip"><span class="chip-tip-name">idempotent</span><span class="chip-tip-desc">\(f(f(x)) = f(x)\)</span></span></span></div>
 </div>
 <div class="variant-row">
 <pre class="mb-1 clickable-signature" style="font-size:0.85rem;cursor:pointer;" onclick="document.getElementById('__m__inst__isa-doc-2-tab').click();document.getElementById('__m__inst__isa-doc-2').scrollIntoView({behavior:'smooth',block:'center'});"><code class="language-mtron">isa?rel{?}&lt;=rel(#{**}::T){&lt;j&gt;}</code></pre>
-<div class="declared-row"><span class="law-chip law-pure">pure<span class="chip-tip"><span class="chip-tip-name">pure</span><span class="chip-tip-desc">the effect axis: the result is a function of the lhs and args alone — no write, no print, no spawn. Declared, never inferred</span></span></span><span class="law-chip law-idempotent">idempotent<span class="chip-tip"><span class="chip-tip-name">idempotent</span><span class="chip-tip-desc">\(f(f(x)) = f(x)\)</span></span></span></div>
+<div class="declared-row"><span class="law-chip law-partial">partial<span class="chip-tip"><span class="chip-tip-name">partial</span><span class="chip-tip-desc">pass-through or drop \(A \to A^{?}\) — the optional, zeroable lift of a value (\(\{0,1\}\))</span></span></span><span class="law-chip law-pure">pure<span class="chip-tip"><span class="chip-tip-name">pure</span><span class="chip-tip-desc">the effect axis: the result is a function of the lhs and args alone — no write, no print, no spawn. Declared, never inferred</span></span></span><span class="law-chip law-idempotent">idempotent<span class="chip-tip"><span class="chip-tip-name">idempotent</span><span class="chip-tip-desc">\(f(f(x)) = f(x)\)</span></span></span></div>
 </div>
 <div class="variant-row">
 <pre class="mb-1 clickable-signature" style="font-size:0.85rem;cursor:pointer;" onclick="document.getElementById('__m__inst__isa-doc-3-tab').click();document.getElementById('__m__inst__isa-doc-3').scrollIntoView({behavior:'smooth',block:'center'});"><code class="language-mtron">isa?bool{?}&lt;=bool(#{**}::T){&lt;j&gt;}</code></pre>
-<div class="declared-row"><span class="law-chip law-pure">pure<span class="chip-tip"><span class="chip-tip-name">pure</span><span class="chip-tip-desc">the effect axis: the result is a function of the lhs and args alone — no write, no print, no spawn. Declared, never inferred</span></span></span><span class="law-chip law-idempotent">idempotent<span class="chip-tip"><span class="chip-tip-name">idempotent</span><span class="chip-tip-desc">\(f(f(x)) = f(x)\)</span></span></span></div>
+<div class="declared-row"><span class="law-chip law-partial">partial<span class="chip-tip"><span class="chip-tip-name">partial</span><span class="chip-tip-desc">pass-through or drop \(A \to A^{?}\) — the optional, zeroable lift of a value (\(\{0,1\}\))</span></span></span><span class="law-chip law-pure">pure<span class="chip-tip"><span class="chip-tip-name">pure</span><span class="chip-tip-desc">the effect axis: the result is a function of the lhs and args alone — no write, no print, no spawn. Declared, never inferred</span></span></span><span class="law-chip law-idempotent">idempotent<span class="chip-tip"><span class="chip-tip-name">idempotent</span><span class="chip-tip-desc">\(f(f(x)) = f(x)\)</span></span></span></div>
 </div>
 <div class="variant-row">
 <pre class="mb-1 clickable-signature" style="font-size:0.85rem;cursor:pointer;" onclick="document.getElementById('__m__inst__isa-doc-4-tab').click();document.getElementById('__m__inst__isa-doc-4').scrollIntoView({behavior:'smooth',block:'center'});"><code class="language-mtron">isa?lst{?}&lt;=lst(#{**}::T){&lt;j&gt;}</code></pre>
-<div class="declared-row"><span class="law-chip law-pure">pure<span class="chip-tip"><span class="chip-tip-name">pure</span><span class="chip-tip-desc">the effect axis: the result is a function of the lhs and args alone — no write, no print, no spawn. Declared, never inferred</span></span></span><span class="law-chip law-idempotent">idempotent<span class="chip-tip"><span class="chip-tip-name">idempotent</span><span class="chip-tip-desc">\(f(f(x)) = f(x)\)</span></span></span></div>
+<div class="declared-row"><span class="law-chip law-partial">partial<span class="chip-tip"><span class="chip-tip-name">partial</span><span class="chip-tip-desc">pass-through or drop \(A \to A^{?}\) — the optional, zeroable lift of a value (\(\{0,1\}\))</span></span></span><span class="law-chip law-pure">pure<span class="chip-tip"><span class="chip-tip-name">pure</span><span class="chip-tip-desc">the effect axis: the result is a function of the lhs and args alone — no write, no print, no spawn. Declared, never inferred</span></span></span><span class="law-chip law-idempotent">idempotent<span class="chip-tip"><span class="chip-tip-name">idempotent</span><span class="chip-tip-desc">\(f(f(x)) = f(x)\)</span></span></span></div>
 </div>
 <div class="variant-row">
 <pre class="mb-1 clickable-signature" style="font-size:0.85rem;cursor:pointer;" onclick="document.getElementById('__m__inst__isa-doc-5-tab').click();document.getElementById('__m__inst__isa-doc-5').scrollIntoView({behavior:'smooth',block:'center'});"><code class="language-mtron">isa?uri{?}&lt;=uri(#{**}::T){&lt;j&gt;}</code></pre>
-<div class="declared-row"><span class="law-chip law-pure">pure<span class="chip-tip"><span class="chip-tip-name">pure</span><span class="chip-tip-desc">the effect axis: the result is a function of the lhs and args alone — no write, no print, no spawn. Declared, never inferred</span></span></span><span class="law-chip law-idempotent">idempotent<span class="chip-tip"><span class="chip-tip-name">idempotent</span><span class="chip-tip-desc">\(f(f(x)) = f(x)\)</span></span></span></div>
+<div class="declared-row"><span class="law-chip law-partial">partial<span class="chip-tip"><span class="chip-tip-name">partial</span><span class="chip-tip-desc">pass-through or drop \(A \to A^{?}\) — the optional, zeroable lift of a value (\(\{0,1\}\))</span></span></span><span class="law-chip law-pure">pure<span class="chip-tip"><span class="chip-tip-name">pure</span><span class="chip-tip-desc">the effect axis: the result is a function of the lhs and args alone — no write, no print, no spawn. Declared, never inferred</span></span></span><span class="law-chip law-idempotent">idempotent<span class="chip-tip"><span class="chip-tip-name">idempotent</span><span class="chip-tip-desc">\(f(f(x)) = f(x)\)</span></span></span></div>
 </div>
 <div class="variant-row">
 <pre class="mb-1 clickable-signature" style="font-size:0.85rem;cursor:pointer;" onclick="document.getElementById('__m__inst__isa-doc-6-tab').click();document.getElementById('__m__inst__isa-doc-6').scrollIntoView({behavior:'smooth',block:'center'});"><code class="language-mtron">isa?str{?}&lt;=str(#{**}::T){&lt;j&gt;}</code></pre>
-<div class="declared-row"><span class="law-chip law-pure">pure<span class="chip-tip"><span class="chip-tip-name">pure</span><span class="chip-tip-desc">the effect axis: the result is a function of the lhs and args alone — no write, no print, no spawn. Declared, never inferred</span></span></span><span class="law-chip law-idempotent">idempotent<span class="chip-tip"><span class="chip-tip-name">idempotent</span><span class="chip-tip-desc">\(f(f(x)) = f(x)\)</span></span></span></div>
+<div class="declared-row"><span class="law-chip law-partial">partial<span class="chip-tip"><span class="chip-tip-name">partial</span><span class="chip-tip-desc">pass-through or drop \(A \to A^{?}\) — the optional, zeroable lift of a value (\(\{0,1\}\))</span></span></span><span class="law-chip law-pure">pure<span class="chip-tip"><span class="chip-tip-name">pure</span><span class="chip-tip-desc">the effect axis: the result is a function of the lhs and args alone — no write, no print, no spawn. Declared, never inferred</span></span></span><span class="law-chip law-idempotent">idempotent<span class="chip-tip"><span class="chip-tip-name">idempotent</span><span class="chip-tip-desc">\(f(f(x)) = f(x)\)</span></span></span></div>
 </div>
 <div class="variant-row">
 <pre class="mb-1 clickable-signature" style="font-size:0.85rem;cursor:pointer;" onclick="document.getElementById('__m__inst__isa-doc-7-tab').click();document.getElementById('__m__inst__isa-doc-7').scrollIntoView({behavior:'smooth',block:'center'});"><code class="language-mtron">isa?real{?}&lt;=real(#{**}::T){&lt;j&gt;}</code></pre>
-<div class="declared-row"><span class="law-chip law-pure">pure<span class="chip-tip"><span class="chip-tip-name">pure</span><span class="chip-tip-desc">the effect axis: the result is a function of the lhs and args alone — no write, no print, no spawn. Declared, never inferred</span></span></span><span class="law-chip law-idempotent">idempotent<span class="chip-tip"><span class="chip-tip-name">idempotent</span><span class="chip-tip-desc">\(f(f(x)) = f(x)\)</span></span></span></div>
+<div class="declared-row"><span class="law-chip law-partial">partial<span class="chip-tip"><span class="chip-tip-name">partial</span><span class="chip-tip-desc">pass-through or drop \(A \to A^{?}\) — the optional, zeroable lift of a value (\(\{0,1\}\))</span></span></span><span class="law-chip law-pure">pure<span class="chip-tip"><span class="chip-tip-name">pure</span><span class="chip-tip-desc">the effect axis: the result is a function of the lhs and args alone — no write, no print, no spawn. Declared, never inferred</span></span></span><span class="law-chip law-idempotent">idempotent<span class="chip-tip"><span class="chip-tip-name">idempotent</span><span class="chip-tip-desc">\(f(f(x)) = f(x)\)</span></span></span></div>
 </div>
 <div class="variant-row">
 <pre class="mb-1 clickable-signature" style="font-size:0.85rem;cursor:pointer;" onclick="document.getElementById('__m__inst__isa-doc-8-tab').click();document.getElementById('__m__inst__isa-doc-8').scrollIntoView({behavior:'smooth',block:'center'});"><code class="language-mtron">isa?bytes{?}&lt;=bytes(#{**}::T){&lt;j&gt;}</code></pre>
-<div class="declared-row"><span class="law-chip law-pure">pure<span class="chip-tip"><span class="chip-tip-name">pure</span><span class="chip-tip-desc">the effect axis: the result is a function of the lhs and args alone — no write, no print, no spawn. Declared, never inferred</span></span></span><span class="law-chip law-idempotent">idempotent<span class="chip-tip"><span class="chip-tip-name">idempotent</span><span class="chip-tip-desc">\(f(f(x)) = f(x)\)</span></span></span></div>
+<div class="declared-row"><span class="law-chip law-partial">partial<span class="chip-tip"><span class="chip-tip-name">partial</span><span class="chip-tip-desc">pass-through or drop \(A \to A^{?}\) — the optional, zeroable lift of a value (\(\{0,1\}\))</span></span></span><span class="law-chip law-pure">pure<span class="chip-tip"><span class="chip-tip-name">pure</span><span class="chip-tip-desc">the effect axis: the result is a function of the lhs and args alone — no write, no print, no spawn. Declared, never inferred</span></span></span><span class="law-chip law-idempotent">idempotent<span class="chip-tip"><span class="chip-tip-name">idempotent</span><span class="chip-tip-desc">\(f(f(x)) = f(x)\)</span></span></span></div>
 </div>
 <div class="variant-row">
 <pre class="mb-1 clickable-signature" style="font-size:0.85rem;cursor:pointer;" onclick="document.getElementById('__m__inst__isa-doc-9-tab').click();document.getElementById('__m__inst__isa-doc-9').scrollIntoView({behavior:'smooth',block:'center'});"><code class="language-mtron">isa?code{?}&lt;=code(#{**}::T){&lt;j&gt;}</code></pre>
-<div class="declared-row"><span class="law-chip law-pure">pure<span class="chip-tip"><span class="chip-tip-name">pure</span><span class="chip-tip-desc">the effect axis: the result is a function of the lhs and args alone — no write, no print, no spawn. Declared, never inferred</span></span></span><span class="law-chip law-idempotent">idempotent<span class="chip-tip"><span class="chip-tip-name">idempotent</span><span class="chip-tip-desc">\(f(f(x)) = f(x)\)</span></span></span></div>
+<div class="declared-row"><span class="law-chip law-partial">partial<span class="chip-tip"><span class="chip-tip-name">partial</span><span class="chip-tip-desc">pass-through or drop \(A \to A^{?}\) — the optional, zeroable lift of a value (\(\{0,1\}\))</span></span></span><span class="law-chip law-pure">pure<span class="chip-tip"><span class="chip-tip-name">pure</span><span class="chip-tip-desc">the effect axis: the result is a function of the lhs and args alone — no write, no print, no spawn. Declared, never inferred</span></span></span><span class="law-chip law-idempotent">idempotent<span class="chip-tip"><span class="chip-tip-name">idempotent</span><span class="chip-tip-desc">\(f(f(x)) = f(x)\)</span></span></span></div>
 </div>
 <div class="variant-row">
 <pre class="mb-1 clickable-signature" style="font-size:0.85rem;cursor:pointer;" onclick="document.getElementById('__m__inst__isa-doc-10-tab').click();document.getElementById('__m__inst__isa-doc-10').scrollIntoView({behavior:'smooth',block:'center'});"><code class="language-mtron">isa?inst{?}&lt;=inst(#{**}::T){&lt;j&gt;}</code></pre>
-<div class="declared-row"><span class="law-chip law-pure">pure<span class="chip-tip"><span class="chip-tip-name">pure</span><span class="chip-tip-desc">the effect axis: the result is a function of the lhs and args alone — no write, no print, no spawn. Declared, never inferred</span></span></span><span class="law-chip law-idempotent">idempotent<span class="chip-tip"><span class="chip-tip-name">idempotent</span><span class="chip-tip-desc">\(f(f(x)) = f(x)\)</span></span></span></div>
+<div class="declared-row"><span class="law-chip law-partial">partial<span class="chip-tip"><span class="chip-tip-name">partial</span><span class="chip-tip-desc">pass-through or drop \(A \to A^{?}\) — the optional, zeroable lift of a value (\(\{0,1\}\))</span></span></span><span class="law-chip law-pure">pure<span class="chip-tip"><span class="chip-tip-name">pure</span><span class="chip-tip-desc">the effect axis: the result is a function of the lhs and args alone — no write, no print, no spawn. Declared, never inferred</span></span></span><span class="law-chip law-idempotent">idempotent<span class="chip-tip"><span class="chip-tip-name">idempotent</span><span class="chip-tip-desc">\(f(f(x)) = f(x)\)</span></span></span></div>
 </div>
 </div>
     
@@ -6919,10 +6887,6 @@ conditionally passes or drops an obj (dom_c = 1, rng_c = {0,1})</p>
         <small class="text-muted code">/m/inst/kmerge</small>
     </div>
     <div class="card-body p-2"><div class="variant-row">
-<pre class="mb-1 clickable-signature" style="font-size:0.85rem;cursor:pointer;" onclick="document.getElementById('__m__inst__kmerge-doc-0-tab').click();document.getElementById('__m__inst__kmerge-doc-0').scrollIntoView({behavior:'smooth',block:'center'});"><code class="language-mtron">kmerge?lst[{*}A{*}]&lt;=lst[{*}A{*}]{*}(#{?}::T){&lt;j&gt;}</code></pre>
-<div class="declared-row"><span class="law-chip law-monoidic">monoidic<span class="chip-tip"><span class="chip-tip-name">monoidic</span><span class="chip-tip-desc">an associative binary operation with an identity — \((a \cdot b) \cdot c = a \cdot (b \cdot c)\), \(e \cdot a = a \cdot e = a\)</span></span></span><span class="law-chip law-commutative">commutative<span class="chip-tip"><span class="chip-tip-name">commutative</span><span class="chip-tip-desc">\(a \cdot b = b \cdot a\)</span></span></span><span class="law-chip law-causal">causal<span class="chip-tip"><span class="chip-tip-name">causal</span><span class="chip-tip-desc">the first n of the output depend only on the first n of each input — \(f(x_1, \dots, x_m)|_n = f(x_1|_n, \dots, x_m|_n)|_n\): a causal (non-anticipative) stream function, so a prefix kept after the fold may be kept in each part first</span></span></span><span class="law-chip law-pure">pure<span class="chip-tip"><span class="chip-tip-name">pure</span><span class="chip-tip-desc">the effect axis: the result is a function of the lhs and args alone — no write, no print, no spawn. Declared, never inferred</span></span></span></div>
-</div>
-<div class="variant-row">
 <pre class="mb-1 clickable-signature" style="font-size:0.85rem;cursor:pointer;" onclick="document.getElementById('__m__inst__kmerge-doc-0-tab').click();document.getElementById('__m__inst__kmerge-doc-0').scrollIntoView({behavior:'smooth',block:'center'});"><code class="language-mtron">kmerge?lst[{*}A{*}]&lt;=lst[{*}A{*}]{*}(#{?}::T){&lt;j&gt;}</code></pre>
 <div class="declared-row"><span class="law-chip law-monoidic">monoidic<span class="chip-tip"><span class="chip-tip-name">monoidic</span><span class="chip-tip-desc">an associative binary operation with an identity — \((a \cdot b) \cdot c = a \cdot (b \cdot c)\), \(e \cdot a = a \cdot e = a\)</span></span></span><span class="law-chip law-commutative">commutative<span class="chip-tip"><span class="chip-tip-name">commutative</span><span class="chip-tip-desc">\(a \cdot b = b \cdot a\)</span></span></span><span class="law-chip law-causal">causal<span class="chip-tip"><span class="chip-tip-name">causal</span><span class="chip-tip-desc">the first n of the output depend only on the first n of each input — \(f(x_1, \dots, x_m)|_n = f(x_1|_n, \dots, x_m|_n)|_n\): a causal (non-anticipative) stream function, so a prefix kept after the fold may be kept in each part first</span></span></span><span class="law-chip law-pure">pure<span class="chip-tip"><span class="chip-tip-name">pure</span><span class="chip-tip-desc">the effect axis: the result is a function of the lhs and args alone — no write, no print, no spawn. Declared, never inferred</span></span></span></div>
 </div>
@@ -9010,11 +8974,7 @@ every monad the run produced up to the marker is aggregated into one compressed 
     </div>
     <div class="card-body p-2"><div class="variant-row">
 <pre class="mb-1 clickable-signature" style="font-size:0.85rem;cursor:pointer;" onclick="document.getElementById('__m__inst__range-doc-0-tab').click();document.getElementById('__m__inst__range-doc-0').scrollIntoView({behavior:'smooth',block:'center'});"><code class="language-mtron">range?A{*}&lt;=A{*}(int::T,isa(int::T).else(1)){&lt;j&gt;}</code></pre>
-
-</div>
-<div class="variant-row">
-<pre class="mb-1 clickable-signature" style="font-size:0.85rem;cursor:pointer;" onclick="document.getElementById('__m__inst__range-doc-0-tab').click();document.getElementById('__m__inst__range-doc-0').scrollIntoView({behavior:'smooth',block:'center'});"><code class="language-mtron">range?A{*}&lt;=A{*}(int::T,isa(int::T).else(1)){&lt;j&gt;}</code></pre>
-
+<div class="declared-row"><span class="law-chip law-pure">pure<span class="chip-tip"><span class="chip-tip-name">pure</span><span class="chip-tip-desc">the effect axis: the result is a function of the lhs and args alone — no write, no print, no spawn. Declared, never inferred</span></span></span></div>
 </div>
 </div>
     
@@ -9125,10 +9085,10 @@ every monad the run produced up to the marker is aggregated into one compressed 
 </div><div class="card-body py-2">
     <small class="text-muted fw-bold">sig:</small>
     <pre class="mb-0 text-bright" style="font-family:monospace;font-size:0.8em;"><a href="#any obj" class="text-info">any obj</a> <span class="text-light">=&gt;</span> <a href="#the repeated application results" class="text-success">the repeated application results</a></pre><small class="text-muted fw-bold mt-2 d-block">args:</small>
-    <pre class="mb-0 text-bright" style="font-family:monospace;font-size:0.8em;">  <a href="#code" class="text-light">code</a> <span class="text-light">=&gt;</span> <a href="#'the code to repeat'" class="text-info">&#39;the code to repeat&#39;</a>
-  <a href="#{?}esc" class="text-light">{?}esc</a> <span class="text-light">=&gt;</span> <a href="#'the escape predicate'" class="text-info">&#39;the escape predicate&#39;</a>
+    <pre class="mb-0 text-bright" style="font-family:monospace;font-size:0.8em;">  <a href="#{?}emit" class="text-light">{?}emit</a> <span class="text-light">=&gt;</span> <a href="#'the emit predicate'" class="text-info">&#39;the emit predicate&#39;</a>
   <a href="#{?}until" class="text-light">{?}until</a> <span class="text-light">=&gt;</span> <a href="#'the exit predicate (true stops the loop)'" class="text-info">&#39;the exit predicate (true stops the loop)&#39;</a>
-  <a href="#{?}emit" class="text-light">{?}emit</a> <span class="text-light">=&gt;</span> <a href="#'the emit predicate'" class="text-info">&#39;the emit predicate&#39;</a>
+  <a href="#{?}esc" class="text-light">{?}esc</a> <span class="text-light">=&gt;</span> <a href="#'the escape predicate'" class="text-info">&#39;the escape predicate&#39;</a>
+  <a href="#code" class="text-light">code</a> <span class="text-light">=&gt;</span> <a href="#'the code to repeat'" class="text-info">&#39;the code to repeat&#39;</a>
 </pre>
 </div>
 </div><div class="card mb-3 instset-inst-card" id="__m__inst__reverse">
@@ -9903,7 +9863,7 @@ one-to-one obj transformation (dom_c = rng_c = 1)</p>
     </div>
     <div class="card-body p-2"><div class="variant-row">
 <pre class="mb-1 clickable-signature" style="font-size:0.85rem;cursor:pointer;" onclick="document.getElementById('__m__inst__swap-doc-0-tab').click();document.getElementById('__m__inst__swap-doc-0').scrollIntoView({behavior:'smooth',block:'center'});"><code class="language-mtron">swap?A&lt;=A(B::T){&lt;j&gt;}</code></pre>
-<div class="declared-row"><span class="law-chip law-involution">involution<span class="chip-tip"><span class="chip-tip-name">involution</span><span class="chip-tip-desc">self-inverse, period two — \(f(f(x)) = x\)</span></span></span><span class="law-chip law-pure">pure<span class="chip-tip"><span class="chip-tip-name">pure</span><span class="chip-tip-desc">the effect axis: the result is a function of the lhs and args alone — no write, no print, no spawn. Declared, never inferred</span></span></span><span class="text-muted instset-doc-small-code ms-2">inverse:</span> <a href="m.html#__m__inst__swap" class="text-decoration-none text-reset"><pre class="d-inline mb-0 align-baseline mtron-inline"><code class="language-mtron">noobj</code></pre></a></div>
+<div class="declared-row"><span class="law-chip law-involution">involution<span class="chip-tip"><span class="chip-tip-name">involution</span><span class="chip-tip-desc">self-inverse, period two — \(f(f(x)) = x\)</span></span></span><span class="law-chip law-pure">pure<span class="chip-tip"><span class="chip-tip-name">pure</span><span class="chip-tip-desc">the effect axis: the result is a function of the lhs and args alone — no write, no print, no spawn. Declared, never inferred</span></span></span><span class="text-muted instset-doc-small-code ms-2">inverse:</span> <a href="m.html#__m__inst__swap" class="text-decoration-none text-reset"><pre class="d-inline mb-0 align-baseline mtron-inline"><code class="language-mtron">swap?A&lt;=A(B::T){&lt;j&gt;}</code></pre></a></div>
 </div>
 </div>
     
@@ -10105,25 +10065,6 @@ nat::6.type()-&lt;[tid(),vid()] [-- [/m/int, nat] non-base types tids are the ty
     <p class="mb-0 text-light"> the coefficient bounds of the lhs uri</p>
 </div><div class="card-body py-2">
     <pre class="mb-0 text-bright" style="font-family:monospace;font-size:0.8em;"><a href="#the uri to read" class="text-info">the uri to read</a> <span class="text-light">=&gt;</span> <a href="#the lst of the coefficient's min and max" class="text-success">the lst of the coefficient&#39;s min and max</a></pre>
-</div>
-</div><div class="card mb-3 instset-inst-card" id="__m__inst__via">
-    <div class="card-header d-flex justify-content-between align-items-center py-2     text-light border-bottom border-secondary">
-        <span>
-            <span class="code text-primary fw-bold">via</span>
-            <span class="ms-1"><span class="instset-doc-small-code"><span class="code text-info">A</span></span><span class="text-muted mx-1">=&gt;</span><span class="instset-doc-small-code"><span class="code text-success">B</span></span></span>
-        </span>
-        <small class="text-muted code">/m/inst/via</small>
-    </div>
-    <div class="card-body p-2"><div class="variant-row">
-<pre class="mb-1 clickable-signature" style="font-size:0.85rem;cursor:pointer;" onclick="document.getElementById('__m__inst__via-doc-0-tab').click();document.getElementById('__m__inst__via-doc-0').scrollIntoView({behavior:'smooth',block:'center'});"><code class="language-mtron">via?B&lt;=A(rel::T){&lt;j&gt;}</code></pre>
-
-</div>
-</div>
-    
-    <div class="card-body border-top py-2">
-    <p class="mb-0 text-light"> a conversion function \(f(x) \mapsto x&#39;\): applies successive as_ conversions following the chain of types in the arg</p>
-</div><div class="card-body py-2">
-    <pre class="mb-0 text-bright" style="font-family:monospace;font-size:0.8em;"><a href="#any obj" class="text-info">any obj</a> <span class="text-light">=&gt;</span> <a href="#the lhs obj after the conversion chain" class="text-success">the lhs obj after the conversion chain</a></pre>
 </div>
 </div><div class="card mb-3 instset-inst-card" id="__m__inst__vid">
     <div class="card-header d-flex justify-content-between align-items-center py-2     text-light border-bottom border-secondary">
@@ -10456,7 +10397,7 @@ nat::6.type()-&lt;[tid(),vid()] [-- [/m/int, nat] non-base types tids are the ty
 </div>
 </div>
 </div><div class="container-xxl mb-4" id="rewrites">
-    <h3 class="text-primary mb-3">rewrites <span class="pill-label badge bg-warning text-dark">24</span></h3>
+    <h3 class="text-primary mb-3">rewrites <span class="pill-label badge bg-warning text-dark">25</span></h3>
     <div class="card mb-3" id="__m__inst__rewrite__branch_collapse">
     <div class="card-header d-flex justify-content-between align-items-center py-2">
         <span>
@@ -10546,6 +10487,21 @@ conditionally passes or drops an obj (dom_c = 1, rng_c = {0,1})</p>
     <div class="card-body p-2"><pre class="mb-0"><code class="language-mtron">/m/inst/rewrite/explain_analysis?code{?}&lt;=code&amp;zindex=1000(){&lt;j&gt;}</code></pre></div>
     <div class="card-body border-top py-2">
     <p class="mb-0 text-light"><span class="spec-chip spec-filter">filter</span> rewrites a().b().c().explain() to explain_analysis(a().b().c()), carrying trailing insts (e.g. &gt;&gt;format) — \(\mathrm{explain} \leadsto \mathrm{explain\_analysis}(\ldots)\), mirror of profile_analysis
+conditionally passes or drops an obj (dom_c = 1, rng_c = {0,1})</p>
+</div><div class="card-body py-2">
+    <pre class="mb-0 text-bright" style="font-family:monospace;font-size:0.8em;"><a href="#__m__code" class="text-info">code</a> <span class="text-light">=&gt;</span> <a href="#__m__code{?}" class="text-success">code{?}</a></pre>
+</div>
+</div><div class="card mb-3" id="__m__inst__rewrite__explain_equation">
+    <div class="card-header d-flex justify-content-between align-items-center py-2">
+        <span>
+            <span class="code text-warning fw-bold">explain_equation</span>
+            <span class="ms-1"><span class="instset-doc-small-code"><a href="#__m__code" data-bs-toggle="tooltip" title="domain" class="code text-info">code</a></span><span class="text-muted mx-1">=&gt;</span><span class="instset-doc-small-code"><a href="#__m__code{?}" data-bs-toggle="tooltip" title="maybe range" class="code text-success">code{?}</a></span></span>
+        </span>
+        <small class="text-muted code">/m/inst/rewrite/explain_equation?rng=/m/code{?}&amp;dom=/m/code&amp;args</small>
+    </div>
+    <div class="card-body p-2"><pre class="mb-0"><code class="language-mtron">/m/inst/rewrite/explain_equation?code{?}&lt;=code(){&lt;j&gt;}</code></pre></div>
+    <div class="card-body border-top py-2">
+    <p class="mb-0 text-light"><span class="spec-chip spec-filter">filter</span> an explain extension: the equation the chain realizes, in unicode, at explain()&gt;&gt;equation, the expression as written = the plan that runs (a place&#39;s part is Δ₁g, the whole read by address g, a layout&#39;s lanes Σₚ), the term as written at explain()&gt;&gt;desc&gt;&gt;rewrite&gt;&gt;equation, and rendered after explain()&gt;&gt;format&#39;s table when the plan lays out lanes or is not the expression as written
 conditionally passes or drops an obj (dom_c = 1, rng_c = {0,1})</p>
 </div><div class="card-body py-2">
     <pre class="mb-0 text-bright" style="font-family:monospace;font-size:0.8em;"><a href="#__m__code" class="text-info">code</a> <span class="text-light">=&gt;</span> <a href="#__m__code{?}" class="text-success">code{?}</a></pre>

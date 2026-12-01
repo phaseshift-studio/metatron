@@ -697,17 +697,8 @@ mtron&gt; name=&gt;'marko'=&gt;age=&gt;29.&gt;&gt;.&gt;&gt;.&gt;&gt;
 ==&gt;3
 mtron&gt; {1,2,3}.isa({1,2,3})                     [-- wrong assumption: checks 1, then 2, then 3 against isa arg --]
 mtron&gt; {1,2,3}.isa?int{*}&lt;=int{*}({1,2,3})      [-- isa now a barrier and checks stream against stream --]
-==&gt;1
-==&gt;2
-==&gt;3
 mtron&gt; {1,2,3}.isa?int{*}&lt;=int{*}({3,1,2})      [-- streams are unordered --]
-==&gt;1
-==&gt;2
-==&gt;3
 mtron&gt; {3,1,2,3}.isa?int{*}&lt;=int{*}({1,{2}3,2}) [-- coefficients accounted for --]
-==&gt;{2}3
-==&gt;1
-==&gt;2
 </code></pre>
 <hr />
 <h3>3. coefficients (count/multiplicity)</h3>

@@ -544,10 +544,10 @@ access to an mtron virtual machine. The <code>tool_feature::T</code> of the <cod
 instructions and MCP servers. A general purpose instruction is <code>eval?#{*}&lt;=#{?}(#::T)</code>. The following agent definition
 snippet is sufficient for the spawned agent to execute mtron code.</p>
 <pre><code class="language-mtron">mtron&gt; ... [-- larger agent definition --]
-==&gt;fail::[parse error at line 1, col 2:
+==&gt;fail::[parse error at line 1, col 4:
      ... [-- larger agent definition --]
-      ^
-     expected an obj]
+        ^
+     unexpected end of source — the expression is incomplete]
 mtron&gt; feature=&gt;[
         tool_feature::[tool=&gt;[!*eval]]
         ... [-- other features attached to agent --]

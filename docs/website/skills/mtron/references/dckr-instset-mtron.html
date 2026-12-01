@@ -850,7 +850,7 @@ mtron&gt; *mydb:people/+.?[role=&gt;developer]==[name=&gt;_]           [-- all d
 ==&gt;[name=&gt;'stynx']
 mtron&gt; *mydb:people/+.?[role=&gt;developer]==[name=&gt;_].explain() [-- sql rewrite usage     --]
 ==&gt;/m/inst/explain/explanation::[
-    format=&gt;!λ?str&lt;=(){&lt;j&gt;},
+    format=&gt;!inst(){&lt;j&gt;},
     desc=&gt;[
      rng=&gt;&lt;#&gt;,
      insts=&gt;2,
@@ -874,7 +874,8 @@ mtron&gt; *mydb:people/+.?[role=&gt;developer]==[name=&gt;_].explain() [-- sql r
         form=&gt;mapper,
         c_dom=&gt;1,
         c_rng=&gt;1,
-        ...(1 more)]]]],
+        ...(1 more)]],
+      equation=&gt;'((+).isa([role=&gt;developer])).selec...']],
     per_inst=&gt;[
      [
       op=&gt;sql_where,
@@ -892,7 +893,8 @@ mtron&gt; *mydb:people/+.?[role=&gt;developer]==[name=&gt;_].explain() [-- sql r
       form=&gt;mapper,
       c_dom=&gt;1,
       c_rng=&gt;1,
-      ...(1 more)]]]
+      ...(1 more)]],
+    equation=&gt;'((+).isa([role=&gt;developer])).selec...']
 mtron&gt; *mydb:people/+.count()                                   [-- number of rows        --]
 ==&gt;3
 mtron&gt; *mydb:people/+.count().explain()                         [-- sql rewrite usage     --]
@@ -911,7 +913,8 @@ mtron&gt; *mydb:people/+.count().explain()                         [-- sql rewri
                   form=&gt;initial,
                   c_dom=&gt;0,
                   c_rng=&gt;1,
-                  ...(1 more)]]]],
+                  ...(1 more)]],
+      equation=&gt;'(+).count()']],
     per_inst=&gt;[[op=&gt;sql_count,
                 rng=&gt;int,
                 args=&gt;[people/+],
@@ -919,7 +922,8 @@ mtron&gt; *mydb:people/+.count().explain()                         [-- sql rewri
                 form=&gt;initial,
                 c_dom=&gt;0,
                 c_rng=&gt;1,
-                ...(1 more)]]]
+                ...(1 more)]],
+    equation=&gt;'(+).count()']
 </code></pre>
 <h4>step 5: The container sees the same data</h4>
 <p>The Docker container has the database mounted at <code>/data/mydb.sqlite</code>. Any process inside the container can read and

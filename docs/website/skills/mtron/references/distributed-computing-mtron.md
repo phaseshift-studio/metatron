@@ -336,6 +336,25 @@ the fold ships over the bag it hands on. A read is untyped (`#`) on the planning
 at int and real) or a sum (a str sum is not commutative) over one stays home; `count` and `order` recombine through
 derivations that hold at any carrier. At the owner, the lane is compiled there, so a database space holding `/p` can
 take the fold natively (C's `native_count`). Pinned by the B and C rows of `AbstractDistributedComputingTest`.
+`B` over a PLACED DATA SET done 2026-11-30 (`Shard.terms`): a rooted read of an address a function route places
+(`route=>[/data/g=>hash(<//{0,1}>)]`, the same route mounted at every place) is the sum of the parts its places hold,
+so `*/data/g * */data/g.sum()` plans as an addressed seed does, one lane per place the route names. A lane reads its
+part marked placed, `*</data/g?hop=0>`, so the place serves it from its own store: an unmarked read there is the whole
+routed data set again, and each walk would count once per place. An argument that reads it binds to `pure_from` of
+its parts, so the run floats. A key branch (`/data/g/{marko,josh}`) is split before it is placed, each key at its own
+place, and a templated key is placed when it is read. An alias, a name bound to one auto reference
+(`g -> |!*/data/g`), is read as bound through the read's own scope walk (`variableStack.binding`, never fired), so an
+argument of the same name shadows it, and it plans as the read it names: `*g * *g` distributes as `*/data/g * */data/g`
+does. On the wire a sugar's queried uri is bracketed (`*</data/g?hop=0>.sum()`), as a bare query value reads on through
+a chain's dot. Pinned by the routed M rows of `AbstractDistributedComputingTest`.
+`law_parts` done 2026-11-30 (`Parts`, run inside `law_shard` before its plan): a walk join whose argument reads a
+placed data set, and whose left side is not itself that read, is joined where the argument's parts live, each lane
+joining the part its place holds (`mult(*</data/g?hop=0>)`). One rec flowing in (`*g.sum() * *g.sum()`, A(Δ_p A)) is
+copied to every place by a branch of cuts, and the sum after the join adds the places' walks; a stream flowing in
+(`*m * *g`, (AΔ_p)(Δ_p A)) is partitioned by `rshift()` and the route's own call, so each obj, a walk ending at one vertex,
+goes to the place that holds that vertex's row and answers there what it answers at home. Capped with `;`, the chain
+after the join runs in the lanes, so its results stay at the places. Pinned by the routed M rows of
+`AbstractDistributedComputingTest`.
 `X` done 2026-11-27 — `partition(p => {k => c, …})` routes each obj down the FIRST route its key admits, by the walk join
 of the rec algebra (`Rec#mult`): `p` keys each obj once, `[# => p(x)] * [k => v, …]` gives the routes that admit the key
 in written order, and the first is kept. `?` on a value admits its equal, on a type its instances, a guard what it
@@ -664,6 +683,18 @@ where `h` is the superstep's height, one when unstated, so a lane is `f?hop=0` u
     ▲  └─►//1─{0,3}─{0,3}─┘                │
     └──────────────────────────────────────┘
 ```
+
+- **The equation under the drawing.** `explain()>>equation` is the term the plan realizes, in unicode (`Equation`,
+  an explain extension as the topology is): the expression as written = the plan that runs, and
+  `explain()>>desc>>rewrite>>equation` the term as written. A read of one place's part is that part, `Δ₁g`, indexed
+  by the name the network calls the place; a read by address, or of every place's part, is the whole, `g`. A walk
+  join is `·` and a sum `Σ`. A layout's lanes are summed over the places, `Σₚ`, when they differ only in their place
+  (a lane's own part is its `Δₚ`), else written out place by place, and a lone lane is its place's term. A partition
+  by a walk's tail sends each place `x·Δₚ`, a deal `xₚ`. Over a graph routed by `hash(<//{0,1}>)`,
+  `*g * *g.sum()` reads `Σ(g·g) = Σₚ Σ((Δₚg)·g)` (each place joins its part with the whole and sums it, home sums
+  the places), and the block product `*//1/data/g * *//0/data/g`, one lane at place 1, reads `(Δ₁g)·(Δ₀g)`.
+  `>>format` renders the equation under the drawing when the plan lays out lanes or is not the expression as written.
+  An instruction with no symbol is written by its name. Pinned by `test_M_rows_stay_on_a_routed_graph`.
 
 - **The dom coefficient is the schedule.** `{1}` walks each monad on its own (asynchronous), `{*}` waits for the whole
   frontier (lock step). Not yet written: a bounded `{n}` will page it, the processor running and dumping pages of n as

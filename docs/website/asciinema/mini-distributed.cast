@@ -1,4 +1,4 @@
-{"version":3,"term":{"cols":110,"rows":32,"type":"xterm-256color"}}
+{"version":3,"term":{"cols":146,"rows":32,"type":"xterm-256color"}}
 # generated from mini-tutorials.md — edit the source, not this recording
 [0.35,"o","       "]
 [0.05,"o","["]
@@ -572,4 +572,4 @@
 [0.05,"o","a"]
 [0.05,"o","t"]
 [0.12,"o","\r\n"]
-[0.3,"o","==>\"\"\"\r\n    op     dom          rng        args                 f    desc     c_dom  c_rng  c_out \r\n    start  noobj{0}::T  int{8}::T  [{1,2,3,4,5,6,7,8}]  <j>  initial  {0}    {8}    {8}   \r\n    plus   int::T       int::T     [1]                  <j>  mapper   {1}    {1}    {8}   \r\n    sum    int{*}::T    int::T                          <j>  reducer  {*}    {1}    {1}   \r\n   \"\"\"\r\n"]
+[0.3,"o","==>\"\"\"\r\n    op      dom          rng        args                                                                     f    desc      c_dom  c_rng  c_out \r\n    branch  noobj{0}::T  int{*}::T  [cut(ws://localhost:1111?hop=0,start({1,2,3,4,5,6,7,8}).plus(1).sum())]  <j>  standard  {0}    {*}    {*}   \r\n    sum     int{*}::T    int::T                                                                              <j>  reducer   {*}    {1}    {1}   \r\n   \r\n   {8}────►//0─{8}─{8}─{1}───►//local─{1}─{1}\r\n    Σ({1,2,3,4,5,6,7,8}+1)\r\n   \"\"\"\r\n"]

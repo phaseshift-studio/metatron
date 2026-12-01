@@ -1,4 +1,4 @@
-{"version":3,"term":{"cols":111,"rows":30,"type":"xterm-256color"}}
+{"version":3,"term":{"cols":110,"rows":30,"type":"xterm-256color"}}
 # generated from mini-tutorials.md — edit the source, not this recording
 [0.35,"o","       "]
 [0.03,"o","["]
@@ -119,7 +119,7 @@
 [0.03,"o",">"]
 [0.03,"o","]"]
 [0.12,"o","\r\n"]
-[0.3,"o","==>[pattern=>ws://localhost:1111/mtron,\r\n    host=>ws://localhost:1111/mtron,\r\n   ...\r\n"]
+[0.3,"o","==>ws_client::[pattern=>ws://localhost:1111/mtron,\r\n               host=>ws://localhost:1111/mtron,\r\n   ...\r\n"]
 [0.2,"o","mtron> "]
 [0.03,"o","s"]
 [0.03,"o","p"]
@@ -211,7 +211,7 @@
 [0.03,"o",">"]
 [0.03,"o","]"]
 [0.12,"o","\r\n"]
-[0.3,"o","==>[pattern=>ws://localhost:1112/mtron,\r\n    host=>ws://localhost:1112/mtron,\r\n   ...\r\n"]
+[0.3,"o","==>ws_client::[pattern=>ws://localhost:1112/mtron,\r\n               host=>ws://localhost:1112/mtron,\r\n   ...\r\n"]
 [0.2,"o","       "]
 [0.03,"o","["]
 [0.03,"o","="]
@@ -322,7 +322,7 @@
 [0.03,"o","("]
 [0.03,"o",")"]
 [0.12,"o","\r\n"]
-[0.3,"o","==>fail::[inst apply failure: //0 is not reachable from /.: no peer is dialed at //0 (at /m/mach/inst/cut@2)]\r\n"]
+[0.3,"o","==>27\r\n"]
 [0.2,"o","       "]
 [0.03,"o","["]
 [0.03,"o","="]
@@ -390,4 +390,4 @@
 [0.03,"o","e"]
 [0.03,"o","d"]
 [0.12,"o","\r\n"]
-[0.3,"o","==>ERROR: /m/inst/from is not reachable from /.: no peer is dialed at //0\r\n"]
+[0.3,"o","==>10\r\n"]
