@@ -943,9 +943,11 @@ spelling on the wire is open in metatron today.]
 2. Rodriguez, M.A., Stynx, D.R., "[Ring Theoretic Distributed Computing](./ring-theoretic-distributed-computing.md)."
 3. Rodriguez, M.A., Stynx, D.R.,
    "[A Span and Point Coefficient Algebra for Stream Rings](./span-and-point-coefficient-algebra.md)."
-4. Rodriguez, M.A., Neubauer, P., "A Path Algebra for Multi-Relational Graphs," Proceedings of the 2nd International
+4. Rodriguez, M.A., Neubauer, P., "[A Path Algebra for Multi-Relational Graphs](https://arxiv.org/html/1011.0390),"
+   Proceedings of the 2nd International
    Workshop on Graph Data Management (GDM'11), IEEE ICDE Workshops, 2011.
-5. Rodriguez, M.A., "The Gremlin Graph Traversal Machine and Language," Proceedings of the 15th Symposium on Database
+5. Rodriguez, M.A., "[The Gremlin Graph Traversal Machine and Language](https://arxiv.org/html/1508.03843v1),"
+   Proceedings of the 15th Symposium on Database
    Programming Languages (DBPL), ACM, 2015.
 6. Kepner, J., Gilbert, J. (editors), "Graph Algorithms in the Language of Linear Algebra," SIAM, 2011.
 7. Malewicz, G., Austern, M.H., Bik, A.J.C., Dehnert, J.C., Horn, I., Leiser, N., Czajkowski, G., "Pregel: A System for

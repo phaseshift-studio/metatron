@@ -75,8 +75,9 @@ import java.util.regex.Pattern;
  * {@code -o docs/website/articles} receives the processed copies. The same pass then
  * renders the {@code articles} container {@code -o} resolves into: every {@code .md}
  * carrying YAML frontmatter becomes a sibling {@code .html} — frontmatter title and
- * subtitle, the theory stylesheet, and image sources left relative so the
- * {@code images/} tree beside it resolves.</p>
+ * subtitle (the subtitle linking the article's {@code .md} representation), the theory
+ * stylesheet, and image sources left relative so the {@code images/} tree beside it
+ * resolves.</p>
  *
  * @author Marko A. Rodriguez (http://markorodriguez.com)
  */
@@ -506,7 +507,14 @@ public class MarkdownRunner {
         page.append(header);
         page.append("    <div class=\"article-doc\">\n");
         page.append("        <h1 class=\"article-title mb-1\">").append(fm.name()).append("</h1>\n");
-        page.append("        <small class=\"article-subtitle\">").append(fm.description().replace("`", "").replaceAll("\\s+", " ").strip()).append("</small>\n");
+        // the description renders as the page's subtitle, and it carries the link to the
+        // markdown representation — the processed .md copy the markdown pass writes beside
+        // this page (and, on GitHub, the article's own source), so a reader can drop from
+        // the typeset surface to the plain one. The href is the .md name, not .html: the
+        // MD_HREF rewrite above only touches the body, never this chrome link.
+        page.append("        <small class=\"article-subtitle\">")
+                .append(fm.description().replace("`", "").replaceAll("\\s+", " ").strip())
+                .append(" <a href=\"").append(mdName).append("\">[markdown]</a></small>\n");
         // byline and citation come from the frontmatter, so an article body needs no
         // repeated title and no ad-hoc byline block of its own
         if (!fm.author().isBlank()) {

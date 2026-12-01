@@ -347,6 +347,12 @@ public class MarkdownRunnerTest {
         assertTrue(html.contains("class=\"article-title"), "article must carry the frontmatter h1 chrome: " + html);
         assertTrue(html.contains("<h1 class=\"article-title mb-1\">The Geometry of Data Is the Program</h1>"),
                 "the h1 must carry the frontmatter name: " + html);
+        // the description is the page's subtitle and it links the article's markdown
+        // representation — the .md copy the markdown pass writes beside the page
+        assertTrue(html.contains("<small class=\"article-subtitle\">"
+                        + "why a function's signature is the shape of the data it walks "
+                        + "<a href=\"geometry.md\">[markdown]</a></small>"),
+                "the subtitle must link the article's markdown representation: " + html);
         // author and citation are frontmatter chrome: the `|` byline keeps its two
         // lines, the folded `>` citation one, and neither is body prose
         assertTrue(html.contains("<div class=\"article-author\">Ada Lovelace<br>Countess of Lovelace</div>"),
