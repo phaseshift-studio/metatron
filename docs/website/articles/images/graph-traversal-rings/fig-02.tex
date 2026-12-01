@@ -1,0 +1,27 @@
+% rows stay where they are: each place multiplies its rows by the whole graph, reading the other place's rows by
+% address (pure_from); home sends the code and sums the rows of the square. What moves takes the site's --mred
+\begin{equation*}
+    \definecolor{lanecolor}{RGB}{122,37,24}%
+    \begin{tikzpicture}[
+        place/.style={draw, rounded corners=2pt, thick, font=\small\ttfamily, inner sep=1.5pt},
+        held/.style={font=\scriptsize\ttfamily, align=center},
+        data/.style={very thick, ->, >=stealth, color=lanecolor},
+        code/.style={thin, ->, >=stealth, dashed},
+        label/.style={font=\scriptsize, align=center, fill=white, fill opacity=0, text opacity=1},
+        note/.style={font=\small}
+    ]
+        \node[place] (home) at (4, 2.6) {local};
+        \node[place] (p0) at (0, 0) {//0};
+        \node[place] (p1) at (8, 0) {//1};
+        \draw[code] (home) to[out=60, in=120, looseness=7] node[label, above] {code, $t=4$} (home);
+        \node[held] at (0, -0.95) {$\Delta_{0}\mathbf{A}$\\josh$\Rightarrow$\{lop,ripple\}\\peter$\Rightarrow$lop};
+        \node[held] at (8, -0.8) {$\Delta_{1}\mathbf{A}$\\marko$\Rightarrow$\{lop,josh,vadas\}};
+        \node[held] at (4, 4.5) {$\mathbf{A}^{(2)} = \sum_{p}(\Delta_{p}\mathbf{A})\,\mathbf{A}$};
+        \draw[code] (home) to[bend left=12] node[label, right, pos=0.45] {code, $t=1$} (p0);
+        \draw[code] (home) to[bend right=12] node[label, left, pos=0.45] {code, $t=1$} (p1);
+        \draw[data] (p0) to[bend left=24] node[label, left, pos=0.5] {$t=3$: $(\Delta_{0}\mathbf{A})\mathbf{A}$} (home);
+        \draw[data] (p1) to[bend right=24] node[label, right, pos=0.5] {$t=3$: $(\Delta_{1}\mathbf{A})\mathbf{A}$} (home);
+        \draw[data] (p1) to[bend left=10] node[label, below] {$t=2$: $\Delta_{1}\mathbf{A}$, by address} (p0);
+        \draw[data] (p0) to[bend left=10] node[label, above] {$t=2$: $\Delta_{0}\mathbf{A}$, by address} (p1);
+    \end{tikzpicture}
+\end{equation*}

@@ -1,0 +1,26 @@
+% the shuffle between places, to be planned: each place routes its own walks by their last vertex straight to that
+% vertex's owner, and home only starts a step and reads the end
+\begin{equation*}
+    \definecolor{lanecolor}{RGB}{122,37,24}%
+    \begin{tikzpicture}[
+        place/.style={draw, rounded corners=2pt, thick, font=\small\ttfamily, inner sep=1.5pt},
+        held/.style={font=\scriptsize\ttfamily, align=center},
+        data/.style={very thick, ->, >=stealth, color=lanecolor},
+        code/.style={thin, ->, >=stealth, dashed},
+        label/.style={font=\scriptsize, align=center, fill=white, fill opacity=0, text opacity=1},
+        note/.style={font=\small}
+    ]
+        \node[place] (home) at (4, 2.6) {local};
+        \node[place] (p0) at (0, 0) {//0};
+        \node[place] (p1) at (8, 0) {//1};
+        \draw[code] (home) to[out=60, in=120, looseness=7] node[label, above] {code, $t=3$} (home);
+        \node[held] at (0, -0.95) {$\Delta_{0}\mathbf{A}$\\josh$\Rightarrow$\{lop,ripple\}\\peter$\Rightarrow$lop};
+        \node[held] at (8, -0.8) {$\Delta_{1}\mathbf{A}$\\marko$\Rightarrow$\{lop,josh,vadas\}};
+        \draw[code] (home) to[bend left=12] node[label, right, pos=0.45] {code, $t=1$} (p0);
+        \draw[code] (home) to[bend right=12] node[label, left, pos=0.45] {code, $t=1$} (p1);
+        \draw[data, dashed] (p0) to[bend left=10] node[label, above] {$t=2$: walks ending at //1's vertices} (p1);
+        \draw[data, dashed] (p1) to[bend left=10] node[label, below] {$t=2$: walks ending at //0's vertices} (p0);
+        \draw[data] (p0) to[bend left=24] node[label, left, pos=0.5] {$t=3$: the end} (home);
+        \draw[data] (p1) to[bend right=24] node[label, right, pos=0.5] {$t=3$: the end} (home);
+    \end{tikzpicture}
+\end{equation*}

@@ -529,6 +529,9 @@ the whole would count each walk once per place. It reads the whole graph by its 
 aligned against this machine's prefix table, so the read means the same at every place, the place's own part included.
 The product is one rec per part, and the rows of the square sum at home:
 
+<!-- figure source: images/graph-traversal-rings/fig-02.tex (the PDF surface typesets it; the svg is its render) -->
+![figure 2](images/graph-traversal-rings/fig-02.svg)
+
 ```mtron_pre
 g -> |!*/data/g
 *g * *g
@@ -539,6 +542,9 @@ g -> |!*/data/g
 Each product reads $\mathbf{A}$ where it lives, so an iterated power reads it again at every step. Copy $\mathbf{A}$ to
 every place once instead, and every step after is local. Home sends each place a program and receives nothing until it
 reads the result, and the rows of $\mathbf{A}^{(t)}$ are where the rows of $\mathbf{A}$ are, at every $t$:
+
+<!-- figure source: images/graph-traversal-rings/fig-03.tex (the PDF surface typesets it; the svg is its render) -->
+![figure 3](images/graph-traversal-rings/fig-03.svg)
 
 ```mtron_pre
 [MAXOUTPUT 5]*modern.move(<//0>).to(/n/a)
@@ -579,6 +585,9 @@ this placement, again with no branch written: the planner copies the rec to ever
 factor, each place joins it with the rows it owns, and the sum after the product adds the places' walks,
 $\mathbf{A}(\Delta_{0}\mathbf{A} + \Delta_{1}\mathbf{A}) = \mathbf{A}\Delta_{0}\mathbf{A} + \mathbf{A}\Delta_{1}\mathbf{A}$:
 
+<!-- figure source: images/graph-traversal-rings/fig-04.tex (the PDF surface typesets it; the svg is its render) -->
+![figure 4](images/graph-traversal-rings/fig-04.svg)
+
 ```mtron_pre
 *g.sum() * *g.sum()
 *g.sum() * *g.sum().explain()>>format
@@ -611,6 +620,9 @@ The third split sends each edge $i \Rightarrow l$ to the place that owns $l$, wh
 edges are a stream, each a walk of length one written as a rec, `[i=>l]`, a frontier of the traversal vector of
 [[8]](#references), kept at home:
 
+<!-- figure source: images/graph-traversal-rings/fig-05.tex (the PDF surface typesets it; the svg is its render) -->
+![figure 5](images/graph-traversal-rings/fig-05.svg)
+
 ```mtron_pre
 [MAXOUTPUT 5]{[marko=>lop],[marko=>vadas],[marko=>josh],[josh=>ripple],[josh=>lop],[peter=>lop]}.to?rec{*}<=rec{*}(m)
 *m * *g.sum()
@@ -631,6 +643,9 @@ they are. Each place then routes its own share by each walk's last vertex, strai
 only starts a step and reads the end. The places dial one another (`{0,1}.move(//0).harvest()`); what remains is a plan
 that routes from a place rather than from home, and a walk that ends at several vertices, which one route cannot send
 whole.]
+
+<!-- figure source: images/graph-traversal-rings/fig-06.tex (the PDF surface typesets it; the svg is its render) -->
+![figure 6](images/graph-traversal-rings/fig-06.svg)
 
 ## The path algebra under a row partition
 

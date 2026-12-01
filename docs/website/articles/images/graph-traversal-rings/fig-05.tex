@@ -1,0 +1,27 @@
+% home as the shuffle: home sends each edge to the place that owns its tail, the edges into a place's vertices, and
+% each place answers the walks through them: every edge crosses the wire twice
+\begin{equation*}
+    \definecolor{lanecolor}{RGB}{122,37,24}%
+    \begin{tikzpicture}[
+        place/.style={draw, rounded corners=2pt, thick, font=\small\ttfamily, inner sep=1.5pt},
+        held/.style={font=\scriptsize\ttfamily, align=center},
+        data/.style={very thick, ->, >=stealth, color=lanecolor},
+        code/.style={thin, ->, >=stealth, dashed},
+        label/.style={font=\scriptsize, align=center, fill=white, fill opacity=0, text opacity=1},
+        note/.style={font=\small}
+    ]
+        \node[place] (home) at (4, 2.6) {local};
+        \node[place] (p0) at (0, 0) {//0};
+        \node[place] (p1) at (8, 0) {//1};
+        \draw[code] (home) to[out=60, in=120, looseness=7] node[label, above] {code, $t=1, 4$} (home);
+        \draw[code] (home) to[bend left=22] node[label, right, pos=0.6] {code, $t=2$} (p0);
+        \draw[code] (home) to[bend right=22] node[label, left, pos=0.6] {code, $t=2$} (p1);
+        \node[held] at (0, -0.95) {$\Delta_{0}\mathbf{A}$\\josh$\Rightarrow$\{lop,ripple\}\\peter$\Rightarrow$lop};
+        \node[held] at (8, -0.8) {$\Delta_{1}\mathbf{A}$\\marko$\Rightarrow$\{lop,josh,vadas\}};
+        \node[held] at (4, 4.5) {the edges $\{[i \Rightarrow l]\}$};
+        \draw[data] (home) to[bend left=8] node[label, right, pos=0.45] {$t=2$: $\mathbf{A}\Delta_{0}$} (p0);
+        \draw[data] (home) to[bend right=8] node[label, left, pos=0.45] {$t=2$: $\mathbf{A}\Delta_{1}$} (p1);
+        \draw[data] (p0) to[bend left=22] node[label, left, pos=0.5] {$t=3$: $(\mathbf{A}\Delta_{0})(\Delta_{0}\mathbf{A})$} (home);
+        \draw[data] (p1) to[bend right=22] node[label, right, pos=0.5] {$t=3$: $(\mathbf{A}\Delta_{1})(\Delta_{1}\mathbf{A})$} (home);
+    \end{tikzpicture}
+\end{equation*}

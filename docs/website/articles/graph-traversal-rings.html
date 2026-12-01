@@ -539,13 +539,15 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
 <p><strong>DRAFT</strong>: This article is a scaffold. As of November 28, 2026, its sections are outlined and its examples run; the
 prose between them is to be written. The distributed sections start from a graph partitioned by rows and will grow
 toward full shuffles. The matrix notation follows the path algebra of <a href="#references">[8]</a> and the distribution notation
-follows <a href="./stream-ring-theory.html">[1]</a> and <a href="./ring-theoretic-distributed-computing.html">[2]</a>, so a reader can move between
+follows <a href="./stream-ring-theory.html">[1]</a> and <a href="./ring-theoretic-distributed-computing.html">[2]</a>, so a reader can move
+between
 them.</p>
 <h2>Introduction</h2>
 <p>[To be written: property graphs (TinkerPop's modern graph <a href="#references">[5]</a>), traversals on one machine and across
 many, and the correspondence between a graph and its adjacency matrix that the rest of the article makes exact.]</p>
 <p>A graph \(G = (V, E)\), \(E \subseteq (V \times V)\), with \(n = |V|\), is its adjacency matrix
-\(\mathbf{A} \in \{0,1\}^{n \times n}\), where \(\mathbf{A}_{i,j} = 1\) when \((i,j) \in E\) <a href="#references">[8]</a>. By the rules of
+\(\mathbf{A} \in \{0,1\}^{n \times n}\), where \(\mathbf{A}_{i,j} = 1\) when \((i,j) \in E\) <a href="#references">[8]</a>. By the rules
+of
 matrix multiplication,</p>
 <p>\[
 \mathbf{A}^{(t)}_{i,j} = \sum_{l \in V} \mathbf{A}^{(t-1)}_{i,l} \cdot \mathbf{A}_{l,j} \qquad t \geq 2,
@@ -558,8 +560,9 @@ only how many there are. metatron has both, as types.</p>
 <p>Figure 1 draws one traversal both ways. On the left, a traverser walks the modern graph,
 <code>g:V/1.out(knows).out(created)</code>: from marko along a <code>knows</code> edge to josh, and on along josh's <code>created</code> edges to ripple
 and lop. The rec algebra keeps those walks, josh included. On the right, the label slices multiply, <code>*knows * *created</code>,
-and the product sums over the join vertex, $\mathbf{Z}<em>{i,j} = \sum</em>{l} \mathcal{A}^{\texttt{knows}}<em>{i,l},
-\mathcal{A}^{\texttt{created}}</em>{l,j}$, so it keeps how many walks join each pair and forgets which. \(\varphi\), defined
+and the product sums over the join vertex,
+\(\mathbf{Z}_{i,j} = \sum_{l} \mathcal{A}^{\texttt{knows}}_{i,l}\, \mathcal{A}^{\texttt{created}}_{l,j}\), so it keeps how
+many walks join each pair and forgets which. \(\varphi\), defined
 below, maps the one onto the other.</p>
 <h3>Rings and distributivity</h3>
 <p>A ring \(\langle R, +, \cdot, 0, 1 \rangle\) is an abelian group under \(+\) and a monoid under \(\cdot\), tied by the two
@@ -588,10 +591,12 @@ owns, \(\mathbf{R}_{V_{p}} \circ \mathbf{A} = \Delta_{V_{p}}\,\mathbf{A}\). So
 <p>[To be written: semirings (walk counting lives in \(\mathbb{N}\), which has no additive inverses) against metatron's
 rings (the uri and rec rings declare <code>neg</code>), and why traversal only needs the semiring.]</p>
 <h2>Fundamental Types and their Algebras</h2>
-<p>Every type declares its algebra in its declarations, read at <code>?decq</code>: which instruction is its sum, which is its product,
+<p>Every type declares its algebra in its declarations, read at <code>?decq</code>: which instruction is its sum, which is its
+product,
 and what its zero and one are.</p>
 <p><strong>Zero is not noobj.</strong> In Stream Ring Theory <a href="./stream-ring-theory.html">[1]</a> the zero is a function, \(0(x) = \emptyset\),
-and in mtron it is <code>noobj</code>: it outputs nothing, so a chain that meets it stops before its next instruction runs. A type's
+and in mtron it is <code>noobj</code>: it outputs nothing, so a chain that meets it stops before its next instruction runs. A
+type's
 ring cannot name its zero as noobj itself, or \(0 + a\) would never be computed. Each type names its zero by a value that
 stands for nothing: uri's sentinel <code>&lt;noobj&gt;</code>, lst's <code>[noobj]</code> (the lst of a hole), and rec's empty <code>[=&gt;]</code>. rel's
 <code>noobj=&gt;noobj</code> is still read as noobj, which is what its ring's declaration waits on.</p>
@@ -684,7 +689,8 @@ mtron&gt; [a=&gt;b] + [b=&gt;c]
 mtron&gt; [a=&gt;b] * [b=&gt;c]
 ==&gt;[a=&gt;b=&gt;c]
 </code></pre>
-<p>The sum merges entries. The product is the <strong>walk join</strong>: an entry whose value is \(b\) extends by the entry keyed \(b\), and
+<p>The sum merges entries. The product is the <strong>walk join</strong>: an entry whose value is \(b\) extends by the entry keyed \(b\),
+and
 the join vertex stays in the walk, \([a \Rightarrow b] \cdot [b \Rightarrow c] = [a \Rightarrow b \Rightarrow c]\). The
 zero is the empty rec <code>[=&gt;]</code> and the one is <code>[id()=&gt;id()]</code>, the walk that goes nowhere, which the span <code>{0}</code> also
 answers. The inverse under \(+\) puts the \(-1\) point on every value, and the converse reverses every walk: the span <code>{-1}</code>
@@ -744,7 +750,8 @@ ring waits on its zero, which mtron reads as noobj, and on a sum that adds a who
 \varphi(R + S) = \varphi(R) + \varphi(S) \qquad
 \varphi(R \cdot S) = \varphi(R)\,\varphi(S)
 \]</p>
-<p>where \(\mathbf{E}_{i,j}\), the entry filter of <a href="#references">[8]</a>, is the matrix unit: $\mathbf{E}<em>{i,l},\mathbf{E}</em>{l,j}
+<p>where \(\mathbf{E}_{i,j}\), the entry filter of <a href="#references">[8]</a>, is the matrix
+unit: $\mathbf{E}<em>{i,l},\mathbf{E}</em>{l,j}
 = \mathbf{E}_{i,j}$ and \(\mathbf{E}_{i,l}\,\mathbf{E}_{l',j} = \mathbf{0}\) for \(l \neq l'\). A walk extends exactly when
 its last vertex is the next entry's key.</p>
 <table>
@@ -902,7 +909,7 @@ instead of their ends: the edges out of \(v\) are \(v\)'s row, the diagonal at \
 <code>path</code> is the walk itself, which the rec algebra keeps and \(\varphi\) forgets.</p>
 <table>
 <thead>
-<tr><th>motif</th><th>network, over the graph at <code>g:</code></th><th>matrix</th><th>algebra, over recs and rels</th></tr>
+<tr><th>motif</th><th>pointer chasing the graph at <code>g:</code></th><th>matrix</th><th>matrix operations over recs and rels</th></tr>
 </thead>
 <tbody>
 <tr><td><code>out(ℓ)</code></td><td><code>*g:V/1.out(knows)</code></td><td>\(\pi\,\mathcal{A}^{\ell}\)</td><td><code>(s=&gt;marko) * *knowsR</code></td></tr>
@@ -1134,6 +1141,8 @@ graph. The program reads its part marked placed, <code>?hop=0</code>, so the pla
 the whole would count each walk once per place. It reads the whole graph by its address, as <code>pure_from</code> of the parts
 aligned against this machine's prefix table, so the read means the same at every place, the place's own part included.
 The product is one rec per part, and the rows of the square sum at home:</p>
+<!-- figure source: images/graph-traversal-rings/fig-02.tex (the PDF surface typesets it; the svg is its render) -->
+<p><img src="images/graph-traversal-rings/fig-02.svg" alt="figure 2" /></p>
 <pre><code class="language-mtron">mtron&gt; g -&gt; |!*/data/g
 ==&gt;[peter=&gt;lop,josh=&gt;{lop,ripple}]
 ==&gt;[marko=&gt;{lop,josh,vadas}]
@@ -1159,6 +1168,8 @@ mtron&gt; *g * *g.sum().explain()&gt;&gt;format
 <p>Each product reads \(\mathbf{A}\) where it lives, so an iterated power reads it again at every step. Copy \(\mathbf{A}\) to
 every place once instead, and every step after is local. Home sends each place a program and receives nothing until it
 reads the result, and the rows of \(\mathbf{A}^{(t)}\) are where the rows of \(\mathbf{A}\) are, at every \(t\):</p>
+<!-- figure source: images/graph-traversal-rings/fig-03.tex (the PDF surface typesets it; the svg is its render) -->
+<p><img src="images/graph-traversal-rings/fig-03.svg" alt="figure 3" /></p>
 <pre><code class="language-mtron">mtron&gt; *modern.move(&lt;//0&gt;).to(/n/a)
 ==&gt;[marko=&gt;{lop,josh,vadas},
     josh=&gt;{lop,ripple},
@@ -1220,6 +1231,8 @@ walks whose middle vertex it owns. The whole graph is one rec, <code>*g.sum()</c
 this placement, again with no branch written: the planner copies the rec to every place that holds a part of the right
 factor, each place joins it with the rows it owns, and the sum after the product adds the places' walks,
 \(\mathbf{A}(\Delta_{0}\mathbf{A} + \Delta_{1}\mathbf{A}) = \mathbf{A}\Delta_{0}\mathbf{A} + \mathbf{A}\Delta_{1}\mathbf{A}\):</p>
+<!-- figure source: images/graph-traversal-rings/fig-04.tex (the PDF surface typesets it; the svg is its render) -->
+<p><img src="images/graph-traversal-rings/fig-04.svg" alt="figure 4" /></p>
 <pre><code class="language-mtron">mtron&gt; *g.sum() * *g.sum()
 ==&gt;[marko=&gt;{josh=&gt;lop,josh=&gt;ripple}]
 mtron&gt; *g.sum() * *g.sum().explain()&gt;&gt;format
@@ -1247,7 +1260,8 @@ mtron&gt; *//{0,1}/n/m2.sum()
 </code></pre>
 <p>The walks now land at place 0, which owns josh, the vertex they pass through; no walk passes through marko, so place 1
 has none. The whole graph is needed on the left. A place that composes only the other place's rows with its own
-computes the cross terms, \((\Delta_{1}\mathbf{A})(\Delta_{0}\mathbf{A})\) and \((\Delta_{0}\mathbf{A})(\Delta_{1}\mathbf{A})\),
+computes the cross terms, \((\Delta_{1}\mathbf{A})(\Delta_{0}\mathbf{A})\)
+and \((\Delta_{0}\mathbf{A})(\Delta_{1}\mathbf{A})\),
 and misses the walks that stay on one place, \((\Delta_{0}\mathbf{A})(\Delta_{0}\mathbf{A})\) and
 \((\Delta_{1}\mathbf{A})(\Delta_{1}\mathbf{A})\), which are zero in the modern graph and not in general.</p>
 <p>The walks land by their middle vertex, not their first, so they are not where a next step needs them:
@@ -1258,6 +1272,8 @@ them at every step.</p>
 <p>The third split sends each edge \(i \Rightarrow l\) to the place that owns \(l\), which composes it with its own rows. The
 edges are a stream, each a walk of length one written as a rec, <code>[i=&gt;l]</code>, a frontier of the traversal vector of
 <a href="#references">[8]</a>, kept at home:</p>
+<!-- figure source: images/graph-traversal-rings/fig-05.tex (the PDF surface typesets it; the svg is its render) -->
+<p><img src="images/graph-traversal-rings/fig-05.svg" alt="figure 5" /></p>
 <pre><code class="language-mtron">mtron&gt; {[marko=&gt;lop],[marko=&gt;vadas],[marko=&gt;josh],[josh=&gt;ripple],[josh=&gt;lop],[peter=&gt;lop]}.to?rec{*}&lt;=rec{*}(m)
 ==&gt;[marko=&gt;lop]
 ==&gt;[marko=&gt;vadas]
@@ -1291,6 +1307,8 @@ they are. Each place then routes its own share by each walk's last vertex, strai
 only starts a step and reads the end. The places dial one another (<code>{0,1}.move(//0).harvest()</code>); what remains is a plan
 that routes from a place rather than from home, and a walk that ends at several vertices, which one route cannot send
 whole.]</p>
+<!-- figure source: images/graph-traversal-rings/fig-06.tex (the PDF surface typesets it; the svg is its render) -->
+<p><img src="images/graph-traversal-rings/fig-06.svg" alt="figure 6" /></p>
 <h3>The path algebra under a row partition</h3>
 <p>Each operation of <a href="#references">[8]</a> either stays where the rows are or says what must move:</p>
 <table>
@@ -1315,7 +1333,8 @@ spelling on the wire is open in metatron today.]</p>
 <h2>Conclusion</h2>
 <p><strong>NOTES</strong>:</p>
 <ul>
-<li>A graph is a sum of its edges and a traversal is a product. uri::T layers paths into one, rec::T keeps walks, and a bag
+<li>A graph is a sum of its edges and a traversal is a product. uri::T layers paths into one, rec::T keeps walks, and a
+bag
 of rel::T counts them; \(\varphi\) maps the walks onto the counts, the path matrices of <a href="#references">[8]</a>.</li>
 <li>The unity splits into one diagonal per place, \(\mathbf{I} = \sum_{p} \Delta_{p}\), and putting it between the factors
 of a product places the product. \((\Delta_{p}\mathbf{A})\,\mathbf{A}\) keeps every power's rows where the rows of
