@@ -1011,8 +1011,11 @@ Drained, summed and reversed back, the inboxes are $\mathbf{C}^{(2)}$, the squar
 The shuffle is the third split without home in the middle: a walk crosses the wire once per step, from the place that
 extends it to the place that owns its new end, and home sends each step its code and reads the end.
 
-A walk finds its place by its address alone. Figure 7 takes apart the address of one walk from the run above, the walk
-//0 writes into marko's inbox at step w2, as marko's place reads it. `//1` is the place, a name every place's prefix
+The address is the protocol. A walk travels in no envelope, and no routing, matching or mailbox system is bolted on
+beside the language: each part of a walk's address is matched by what a place already has, a name in its prefix table,
+a space's pattern, a route's hash, its own store. That is the fURI machinery every read and every write in metatron
+goes through, so a walk finds its place by pure uri reference. Figure 7 takes apart the address of one walk from the run
+above, the walk //0 writes into marko's inbox at step w2, as marko's place reads it. `//1` is the place, a name every place's prefix
 table holds; `/i` is the space whose pattern covers the path, the inbox; `w2` is the step, an inbox per step; `0` is
 the sender, the part of the inbox that //0 alone writes; `marko` is the end, which the route hashes to the place that
 owns marko's row; and `?hop=0` is the placed mark, which the place serves from its own store, keeping what hashes to
