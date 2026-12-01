@@ -1560,7 +1560,12 @@ public class mParser {
     }
 
     public static Parser m_vid_postfix() {
-        return opt(seq(of('@'), m_furi(REDUCED_FURI_CHARS, true, false, false)).map(t -> pick(t, 1)), null);
+        // A BRACKETED VID READS ITS QUERY (Marko, 2026-12-01), as the > closes it: the writer brackets every uri that
+        // carries one (ObjmtronSerializer.requiresQuoting). A bare vid reads none, as a ? after it is the is sugar; a
+        // value and a type's name read theirs bare and bracketed alike
+        return opt(seq(of('@'), choice(
+                seq(of('<'), m_furi_internal(FULL_FURI_CHARS, true, false, true, true), of('>')).pick(1),
+                m_furi(REDUCED_FURI_CHARS, true, false, false))).map(t -> pick(t, 1)), null);
     }
 
     public static Parser m_fail() {

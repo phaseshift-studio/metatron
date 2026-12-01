@@ -98,6 +98,37 @@ public class ObjmtronSerializerTest extends AbstractSerializerTest<String> {
     }
 
     /**
+     * A URI THAT CARRIES A QUERY IS WRITTEN BRACKETED (Marko, 2026-12-01: "humans will see the < >, but not have to type
+     * them"). A bare query reads on to the next delimiter, so a vid after it was read into its last value:
+     * {@code /a?b=1@t} read back as the one uri {@code </a?b=1@t>}. And a vid reads no query bare, so a reply tagged with
+     * a placed address, {@code @/V/0x4b845e73?hop=0}, read back as the vid {@code /V/0x4b845e73} and an is sugar that
+     * failed at its {@code =}; bracketed, a vid reads its query. A counted arrow crosses the wire with its trip's tag on
+     * its last element, where the wire keeps a rel's (machInstSet.Helper.tagged). A uri that brackets for another reason
+     * as well (a dot) is bracketed once, a vid with no query stays bare, and a type's name brackets as a value does. Each
+     * row: what a human types % the wire.
+     */
+    @ParameterizedTest
+    @CsvSource(delimiter = '%', quoteCharacter = '`', value = {
+            "/a?b=1                                   % </a?b=1>",
+            "[x=>/a?b=1]                              % [x=></a?b=1>]",
+            "</a?b=1>@t                               % </a?b=1>@t",
+            "[x=></a?b=1>@t]                          % [x=></a?b=1>@t]",
+            "5@</V/0x4b845e73?hop=0>                  % 5@</V/0x4b845e73?hop=0>",
+            "[marko=>josh]@</t/0x4b845e73?hop=0>      % [marko=>josh]@</t/0x4b845e73?hop=0>",
+            "/a/b@</t/0x4b845e73?trip=3&hop=0>        % /a/b@</t/0x4b845e73?trip=3&hop=0>",
+            "{2}(marko=>josh@</t/0x4b845e73?hop=0>)   % {2}(marko=>josh@</t/0x4b845e73?hop=0>)",
+            "5@</a.b?hop=0>                           % 5@</a.b?hop=0>",
+            "5@/V/0x4b845e73                          % 5@/V/0x4b845e73",
+            "int?b=1::T                               % <int?b=1>::T",
+    })
+    void testAUriThatCarriesAQueryIsWrittenBracketed(final String typed, final String wire) {
+        final Obj value = ObjmtronSerializer.single().read(typed);
+        assertFalse(value.isFail() || value.isNoObj(), () -> "the row read as " + value + ": " + typed);
+        assertEquals(wire, ObjmtronSerializer.single().write(value));
+        idem(value);
+    }
+
+    /**
      * A URI THAT REALLY CARRIES AN {@code @} IS WRITTEN WRAPPED — the other half of the same rule: {@code @} is not a
      * bare-uri character (it is the vid separator), so the writer has to wrap such a value, and the wrapped form still
      * parses. User-info in an authority is the case that will need this for real.
@@ -269,7 +300,8 @@ public class ObjmtronSerializerTest extends AbstractSerializerTest<String> {
      * uri, and a bare query value reads on to the next delimiter, which a chain's dot is not, so a lane's placed read
      * written bare read back at its peer as the one address /r/g?hop=0./m/inst/sum(), and the peer placed it again.
      * Each sugar that ends at a uri keeps its sugar and brackets the query, wherever it is written; an address with no
-     * query stays bare, and so does a queried uri no sugar writes, an argument or a rec value, which , ] and ) end.
+     * query stays bare. Since 2026-12-01 every queried uri is written bracketed, an argument and a rec value too
+     * (testAUriThatCarriesAQueryIsWrittenBracketed), and reads back bare or bracketed alike.
      */
     @ParameterizedTest
     @CsvSource(value = {
@@ -287,8 +319,9 @@ public class ObjmtronSerializerTest extends AbstractSerializerTest<String> {
             "*</r/g?hop=0>                                % *</r/g?hop=0>",
             "*/r/g.sum()                                  % */r/g.",
             "start([op=>!*</m/inst/mult?rng=/m/int&dom=/m/int>,id=>1]) % op=>!*</m/inst/mult?rng=/m/int&dom=/m/int>,",
-            "start(</r/g?hop=0>).count()                  % start(/r/g?hop=0).",
-            "start([a=></r/g?hop=0>,b=>1])                % a=>/r/g?hop=0,",
+            "start(</r/g?hop=0>).count()                  % start(</r/g?hop=0>).",
+            "start([a=></r/g?hop=0>,b=>1])                % a=></r/g?hop=0>,",
+            "start(/r/g?hop=0).count()                    % start(</r/g?hop=0>).",
     }, delimiter = '%')
     void testAProgramIsWrittenAsItReadsBack(final String source, final String written) {
         final Obj parsed = ObjmtronSerializer.parse(source);

@@ -318,6 +318,11 @@ public class ObjmtronSerializer extends AbstractObjSerializer<String> {
                 // that really carries one is written wrapped, which keeps the postfix unambiguous
                 uriString.contains("@") ||
                 uriString.contains(".") ||
+                // A URI THAT CARRIES A QUERY (Marko, 2026-12-01): a bare query reads on to the next delimiter, so what
+                // follows it is read into its last value, a vid (/a?b=1@t read back as the one uri </a?b=1@t>) and,
+                // after a sugar, a chain's dot (*/r/g?hop=0.sum() as the address /r/g?hop=0.sum()), and a vid reads no
+                // query at all (mParser.m_vid_postfix). Only the writer brackets: a human types the bare uri
+                furi.hasQ() ||
                 // the bare word noobj is the stream's zero (noobj{0}), so the uri of a hole, {1}noobj, is <noobj>
                 NOOBJ_STRING.equals(uriString);
     }
@@ -655,13 +660,13 @@ public class ObjmtronSerializer extends AbstractObjSerializer<String> {
             this.renderInstArg(sb, depth + 1, inst.arg(0));
         } else if (sugar && inst.tid().basePath().equals(AUTO_FROM_INST_TID)) {
             sb.append("!*");
-            this.renderSugarArg(sb, depth + 1, inst.arg(0));
+            this.renderInstArg(sb, depth + 1, inst.arg(0));
         } else if (sugar && inst.tid().basePath().equals(AUTO_AT_INST_TID) && inst.arg(1).isNoObj()) {
             sb.append("!@");
-            this.renderSugarArg(sb, depth + 1, inst.arg(0));
+            this.renderInstArg(sb, depth + 1, inst.arg(0));
         } else if (sugar && inst.tid().basePath().equals(AUTO_INST_TID)) {
             sb.append("!");
-            this.renderSugarArg(sb, depth + 1, inst.arg(0));
+            this.renderInstArg(sb, depth + 1, inst.arg(0));
         } else if (sugar && inst.tid().basePath().equals(FROM_INST_TID)) {
             sb.append("*");
             // this was a bug in the serializer where coeffiicents for these sugar instructions were being dropped
@@ -681,7 +686,7 @@ public class ObjmtronSerializer extends AbstractObjSerializer<String> {
                     sb.append("{").append(inst.tid().dom().c()).append("}");
                 }
             }
-            this.renderSugarArg(sb, depth + 1, inst.arg(0));
+            this.renderInstArg(sb, depth + 1, inst.arg(0));
         } else {
             final List<Obj> args = inst.args().elements().filter(o -> !this.skipped(o)).toList();
             final String internal = args.stream()
@@ -823,17 +828,6 @@ public class ObjmtronSerializer extends AbstractObjSerializer<String> {
         }
     }
 
-    // A SUGAR ENDS AT ITS URI (Marko, 2026-11-30): *a, !*a, !@a and !a write their uri last, and a bare query value
-    // reads on to the next delimiter, which a chain's dot is not, so the placed read a lane ships, written bare, read back
-    // at its peer as the one address /r/g?hop=0./m/inst/sum(). A sugar's queried uri is written bracketed,
-    // *</r/g?hop=0>.sum(), as requiresQuoting brackets a uri that would misread; a rec value or an argument needs none,
-    // as , ] and ) end the query, and is written by renderInstArg
-    private StringBuilder renderSugarArg(final StringBuilder sb, final int depth, final Obj arg) {
-        return arg.isUri() && arg.uriValue().hasQ() && !requiresQuoting(arg.uriValue())
-                ? sb.append('<').append(this.writeUri(arg.asUri())).append('>')
-                : this.renderInstArg(sb, depth, arg);
-    }
-
     protected StringBuilder renderInstArg(final StringBuilder sb, final int depth, final Obj arg) {
         if (arg.isRec()) {
             sb.append(this.writeRec(arg.asRec()));
@@ -935,7 +929,7 @@ public class ObjmtronSerializer extends AbstractObjSerializer<String> {
         // grammar reads it there (<a/{b,c}{3}>::T parses, <a/{b,c}>{3}::T does not; after a query a trailing {3}
         // would read as the query value's point)
         final fURI unpointed = name.b(cInt.ONE()).d(cInt.ONE());
-        if (name.d().isOne() || requiresQuoting(unpointed) || !unpointed.qMap().isEmpty())
+        if (name.d().isOne() || requiresQuoting(unpointed))
             sb.append(this.writeUri(name.b(cInt.ONE()).toUri()));
         else
             sb.append(this.writeUri(unpointed.toUri())).append('{').append(name.d()).append('}');
