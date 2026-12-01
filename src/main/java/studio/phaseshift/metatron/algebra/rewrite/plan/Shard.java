@@ -27,6 +27,7 @@ import studio.phaseshift.metatron.furi.c.cInt;
 import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.isa.Space;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
+import studio.phaseshift.metatron.isa.m.mach.type.Memory;
 import studio.phaseshift.metatron.isa.m.mach.type.Network;
 import studio.phaseshift.metatron.isa.m.type.*;
 import studio.phaseshift.metatron.isa.m.type.impl.BranchInst;
@@ -117,9 +118,10 @@ public final class Shard {
      * A LANE CARRIES A READ ONLY AS ITS ADDRESS (Marko, 2026-11-28). from() is read where it runs, so a run whose
      * argument reads stays home. A read in an argument whose literal address names a machine, a //name this machine's
      * prefix table binds or a scheme and a host, each term of a sum alike, is the same read at every place once its
-     * names are this machine's, so the planner is handed pure_from of its aligned address and the run may float. The
-     * chain's own instructions keep their reads, as the source placement reads them, and a relative, rooted or routed
-     * address, or a name no row binds, stays from().
+     * names are this machine's, so the planner is handed pure_from of its aligned address and the run may float. So is a
+     * read of a placed data set, the sum of its parts, and an alias of either, the read it names (terms). The chain's own
+     * instructions keep their reads, as the source placement reads them, and any other relative or rooted address, or a
+     * name no row binds, stays from().
      */
     public static Code pureReads(final Code code) {
         return MCode.of(code.insts().stream().map(Shard::argsRead).toList(), code.tid(), code.vid());
@@ -154,18 +156,25 @@ public final class Shard {
     /**
      * THE TERMS A READ NAMES: its address aligned as a read aligns it, each term of a root branch in turn
      * ({/a,//east/a} holds a name), and one that aligns to a sum is its terms. A PLACED DATA SET IS ITS PARTS (Marko,
-     * 2026-11-30): a rooted address a function route places (route=>[/data/g=>hash(<//{0,1}>)]) names the parts its
-     * places hold, each marked placed (Space.Helper.parts), so it names its machines as an addressed read does. AN ALIAS
-     * READS WHAT IT NAMES (Marko, 2026-11-30): a name the machine binds to an auto reference, g -> |!*</data/g>, is read
-     * as bound, never fired (atDirect), and its read is the read of the address the reference names.
+     * 2026-11-30): a rooted term a function route places (route=>[/data/g=>hash(<//{0,1}>)]) names the parts its places
+     * hold, each marked placed (Space.Helper.places), so it names its machines as an addressed read does. A key branch is
+     * split first, as a read splits it (/data/g/{marko,josh} is two keys, each at its own place), and a templated term
+     * is placed when it is read, never here. AN ALIAS READS WHAT IT NAMES (Marko, 2026-11-30): a name bound to one auto
+     * reference with no coefficient, g -> |!*</data/g>, is read as bound through the read's own scope walk
+     * (variableStack.binding), so an argument of the same name shadows it, and its read is the read of the address the
+     * reference names.
      */
     private static List<fURI> terms(final Machine machine, final fURI read) {
-        final Obj bound = read.isRelative() && !read.hasScheme() ? machine.memory().stackBaseFrame().atDirect(uri(read)) : noobj();
-        final fURI written = bound.isObjCall() && 1 == bound.asCall().insts().size() && bound.asCall().insts().getFirst().isAutoFrom()
-                ? Obj.Helper.autoPointerVID(bound.asCall().insts().getFirst()) : read;
-        final List<fURI> parts = written.hasHost() ? List.of() : Space.Helper.parts(written);
-        return Machine.Helper.align(machine, parts.isEmpty() ? written : fURI.Helper.sum(parts.stream())).branches()
-                .flatMap(addressed -> Machine.Helper.align(machine, addressed).branches()).toList();
+        final Obj bound = read.isRelative() && !read.hasScheme() ? Memory.argStack().binding(read) : noobj();
+        final Inst alias = bound.isObjCall() && 1 == bound.asCall().insts().size() ? bound.asCall().insts().getFirst() : null;
+        final fURI written = null != alias && alias.isAutoFrom() && alias.arg(0).isUri() && alias.tid().b().isOne()
+                && (null == alias.tid().d() || alias.tid().d().isOne()) ? alias.arg(0).uriValue() : read;
+        return Machine.Helper.align(machine, written).branches()
+                .flatMap(addressed -> Machine.Helper.align(machine, addressed).branches())
+                .flatMap(term -> {
+                    final List<fURI> parts = term.hasHost() || term.hasTemplates() ? List.of() : Space.Helper.places(term);
+                    return parts.isEmpty() ? Stream.of(term) : parts.stream().flatMap(part -> Machine.Helper.align(machine, part).branches());
+                }).toList();
     }
 
     /**
@@ -184,7 +193,8 @@ public final class Shard {
 
     /**
      * The one body (§12.1): {@code apply(plan, env) = locate → resolve → emit}, over one immutable {@link Env}
-     * snapshot — nothing inside reads the machine. The chain is walked cut by cut, and each cut's run is emitted
+     * snapshot of the peers, and a read's terms are this machine's names for it (its prefix table, its spaces' routes
+     * and its bindings: {@link #terms}). The chain is walked cut by cut, and each cut's run is emitted
      * ({@link #emit}) or left as written.
      */
     public static Code apply(final Plan plan, final Code code, final Env env) {

@@ -108,12 +108,26 @@ public class variableStack extends AbstractSpace<Stack<Poly<?, ?>>> {
             final Obj obj = this.read(node);
             return obj.isNoObj() ? obj : rel(node.toUri(), obj);
         }
+        return this.read(vid, true);
+    }
+
+    /**
+     * THE BINDING A NAME READS, UNFIRED (Marko, 2026-11-30): the read's own scope walk, the frames innermost first and
+     * the machine's bindings last, each asked with atDirect, so an auto reference bound to the name comes back as bound
+     * rather than fired. A planner reads what a name stands for here, never through a read of its value.
+     */
+    public Obj binding(final fURI vid) {
+        return this.read(vid, false);
+    }
+
+    private Obj read(final fURI vid, final boolean fire) {
         for (int i = this.sjvm().size() - 2; i >= 0; i--) {
             final Poly<?, ?> layer = this.sjvm().get(i);
             if (vid.path().getFirst().equals(ARGS_FURI.toString()))
-                return vid.asNode().segmentLength() == 1 ? layer : layer.at(uri(vid.pretract(1)));
+                return vid.asNode().segmentLength() == 1 ? layer
+                        : fire ? layer.at(uri(vid.pretract(1))) : layer.atDirect(uri(vid.pretract(1)));
             final Uri index = vid.basePath().toUri();
-            final Obj o = layer.at(index);
+            final Obj o = fire ? layer.at(index) : layer.atDirect(index);
             if (!o.isNoObj())
                 return o;
         }
@@ -124,7 +138,7 @@ public class variableStack extends AbstractSpace<Stack<Poly<?, ?>>> {
                 ? objs(Space.Helper.unrollPoly(fURI.Singleton.empty(), rootFrame(), vid.qLess().resolve().asNode()).stream()
                         .filter(id -> !id.obj().isNoObj())
                         .map(id -> rel(id.furi().toUri(), id.obj())))
-                : rootFrame().at(vid.toUri());
+                : fire ? rootFrame().at(vid.toUri()) : rootFrame().atDirect(vid.toUri());
     }
 
     @Override

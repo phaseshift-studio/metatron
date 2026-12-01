@@ -336,6 +336,17 @@ the fold ships over the bag it hands on. A read is untyped (`#`) on the planning
 at int and real) or a sum (a str sum is not commutative) over one stays home; `count` and `order` recombine through
 derivations that hold at any carrier. At the owner, the lane is compiled there, so a database space holding `/p` can
 take the fold natively (C's `native_count`). Pinned by the B and C rows of `AbstractDistributedComputingTest`.
+`B` over a PLACED DATA SET done 2026-11-30 (`Shard.terms`): a rooted read of an address a function route places
+(`route=>[/data/g=>hash(<//{0,1}>)]`, the same route mounted at every place) is the sum of the parts its places hold,
+so `*/data/g * */data/g.sum()` plans as an addressed seed does, one lane per place the route names. A lane reads its
+part marked placed, `*</data/g?hop=0>`, so the place serves it from its own store: an unmarked read there is the whole
+routed data set again, and each walk would count once per place. An argument that reads it binds to `pure_from` of
+its parts, so the run floats. A key branch (`/data/g/{marko,josh}`) is split before it is placed, each key at its own
+place, and a templated key is placed when it is read. An alias, a name bound to one auto reference
+(`g -> |!*/data/g`), is read as bound through the read's own scope walk (`variableStack.binding`, never fired), so an
+argument of the same name shadows it, and it plans as the read it names: `*g * *g` distributes as `*/data/g * */data/g`
+does. On the wire a sugar's queried uri is bracketed (`*</data/g?hop=0>.sum()`), as a bare query value reads on through
+a chain's dot. Pinned by the routed M rows of `AbstractDistributedComputingTest`.
 `X` done 2026-11-27 — `partition(p => {k => c, …})` routes each obj down the FIRST route its key admits, by the walk join
 of the rec algebra (`Rec#mult`): `p` keys each obj once, `[# => p(x)] * [k => v, …]` gives the routes that admit the key
 in written order, and the first is kept. `?` on a value admits its equal, on a type its instances, a guard what it

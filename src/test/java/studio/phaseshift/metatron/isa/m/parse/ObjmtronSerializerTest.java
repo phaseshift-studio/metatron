@@ -262,9 +262,14 @@ public class ObjmtronSerializerTest extends AbstractSerializerTest<String> {
     }
 
     /**
-     * A REL ARGUMENT IS WRITTEN WRAPPED (Marko, 2026-11-27): the parser reads a bare a=>b in an argument as a keyed one,
-     * so a positional rel is written (a=>b), and the program reads back as written. A cut ships its lhs as start(lhs),
-     * so a rel lhs written bare reached a peer as a keyed call, and the lane ran on a uri. A keyed call stays bare.
+     * A PROGRAM IS WRITTEN AS IT READS BACK. A REL ARGUMENT IS WRITTEN WRAPPED (Marko, 2026-11-27): the parser reads a bare
+     * a=>b in an argument as a keyed one, so a positional rel is written (a=>b), and the program reads back as written. A
+     * cut ships its lhs as start(lhs), so a rel lhs written bare reached a peer as a keyed call, and the lane ran on a
+     * uri. A keyed call stays bare. A SUGAR'S QUERIED URI IS WRITTEN BRACKETED (Marko, 2026-11-30): a sugar ends at its
+     * uri, and a bare query value reads on to the next delimiter, which a chain's dot is not, so a lane's placed read
+     * written bare read back at its peer as the one address /r/g?hop=0./m/inst/sum(), and the peer placed it again.
+     * Each sugar that ends at a uri keeps its sugar and brackets the query, wherever it is written; an address with no
+     * query stays bare, and so does a queried uri no sugar writes, an argument or a rec value, which , ] and ) end.
      */
     @ParameterizedTest
     @CsvSource(value = {
@@ -273,34 +278,19 @@ public class ObjmtronSerializerTest extends AbstractSerializerTest<String> {
             "start((a=>b)).mult((b=>c))                   % mult((b=>c))",
             "start(1).plus(2).start((a=>b))               % start((a=>b))",
             "start(4).partition(mod(2) => {?0 => plus(1)}) % partition(/m/inst/mod(2)=>",
+            "*</r/g?hop=0>.sum()                          % *</r/g?hop=0>.",
+            "*</r/g?hop=0>.mult(*</r/g?hop=0>).sum()      % mult(*</r/g?hop=0>)",
+            "*</r/g?hop=0&incrq>.count()                  % *</r/g?",
+            "!*</a?x=1>.plus(1)                           % !*</a?x=1>.",
+            "!@</a?x=1>.plus(1)                           % !@</a?x=1>.",
+            "!</a?x=1>.plus(1)                            % !</a?x=1>.",
+            "*</r/g?hop=0>                                % *</r/g?hop=0>",
+            "*/r/g.sum()                                  % */r/g.",
+            "start([op=>!*</m/inst/mult?rng=/m/int&dom=/m/int>,id=>1]) % op=>!*</m/inst/mult?rng=/m/int&dom=/m/int>,",
+            "start(</r/g?hop=0>).count()                  % start(/r/g?hop=0).",
+            "start([a=></r/g?hop=0>,b=>1])                % a=>/r/g?hop=0,",
     }, delimiter = '%')
-    void testARelArgumentIsWrittenWrapped(final String source, final String written) {
-        final Obj parsed = ObjmtronSerializer.parse(source);
-        assertTrue(parsed.isCall() && !parsed.isNoObj(), () -> "the row parsed as " + parsed + ", not a program: " + source);
-        final Code code = parsed.asCode();
-        final String wire = ObjmtronSerializer.single().write(code);
-        assertTrue(wire.contains(written.trim()), () -> "written as " + written.trim() + ": " + wire);
-        idem(code);
-    }
-
-    /**
-     * A READ OF A QUERIED ADDRESS IS WRITTEN CANONICALLY (Marko, 2026-11-30): a sugar ends at its uri, and a bare query
-     * value reads on to the next delimiter, which a chain's dot is not. A lane reading its place's part ships
-     * *</r/g?hop=0>.sum(), which written bare read back at the peer as the one address /r/g?hop=0./m/inst/sum(), and the
-     * peer placed it again. Written from(/r/g?hop=0), the parenthesis ends the query, for each of the sugars that end at
-     * a uri, in an argument too; an address with no query keeps its sugar, and a query with nothing after it reads back.
-     */
-    @ParameterizedTest
-    @CsvSource(value = {
-            "*</r/g?hop=0>.sum()                        % from(/r/g?hop=0).",
-            "*</r/g?hop=0>.mult(*</r/g?hop=0>).sum()    % mult(/m/inst/from(/r/g?hop=0))",
-            "*</r/g?hop=0&incrq>.count()                % from(/r/g?",
-            "!*</a?x=1>.plus(1)                         % auto_from(/a?x=1).",
-            "!@</a?x=1>.plus(1)                         % auto_at(/a?x=1).",
-            "*</r/g?hop=0>                              % from(/r/g?hop=0)",
-            "*/r/g.sum()                                % */r/g.",
-    }, delimiter = '%')
-    void testAReadOfAQueriedAddressIsWrittenCanonically(final String source, final String written) {
+    void testAProgramIsWrittenAsItReadsBack(final String source, final String written) {
         final Obj parsed = ObjmtronSerializer.parse(source);
         assertTrue(parsed.isCall() && !parsed.isNoObj(), () -> "the row parsed as " + parsed + ", not a program: " + source);
         final Code code = parsed.asCode();

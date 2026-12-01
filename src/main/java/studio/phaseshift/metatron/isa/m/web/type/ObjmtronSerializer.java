@@ -490,24 +490,20 @@ public class ObjmtronSerializer extends AbstractObjSerializer<String> {
         }
         // A SUGAR IS ITS INSTRUCTION WITH NO COEFFICIENT: *a, !*a, !@a and !a have no place to write a span or a point, so
         // an instruction carrying either ({2}*a, from{3}(a)) is written canonically, {2}from(a), where the head writes
-        // both. Sugared, it read back as the bare instruction (the landing review of 6e7122f3d, Marko 2026-11-23). NOR A
-        // QUERY ON ITS URI: a sugar ends at its uri, and a bare query value reads on to the next delimiter, which a
-        // chain's dot is not, so the placed read a lane ships, *</r/g?hop=0>.sum(), read back as the one address
-        // /r/g?hop=0./m/inst/sum() (Marko, 2026-11-30). Written from(/r/g?hop=0), the parenthesis ends the query
-        final boolean sugar = null != inst.tid() && inst.tid().b().isOne() && (null == inst.tid().d() || inst.tid().d().isOne())
-                && !(inst.arg(0).isUri() && inst.arg(0).uriValue().hasQ());
+        // both. Sugared, it read back as the bare instruction (the landing review of 6e7122f3d, Marko 2026-11-23)
+        final boolean sugar = null != inst.tid() && inst.tid().b().isOne() && (null == inst.tid().d() || inst.tid().d().isOne());
         if (null == inst.tid()) {
             sb.append("inst");
             this.renderInstArg(sb, depth + 1, inst.arg(0));
         } else if (sugar && inst.tid().basePath().equals(AUTO_FROM_INST_TID)) {
             sb.append("!*");
-            this.renderInstArg(sb, depth + 1, inst.arg(0));
+            this.renderSugarArg(sb, depth + 1, inst.arg(0));
         } else if (sugar && inst.tid().basePath().equals(AUTO_AT_INST_TID) && inst.arg(1).isNoObj()) {
             sb.append("!@");
-            this.renderInstArg(sb, depth + 1, inst.arg(0));
+            this.renderSugarArg(sb, depth + 1, inst.arg(0));
         } else if (sugar && inst.tid().basePath().equals(AUTO_INST_TID)) {
             sb.append("!");
-            this.renderInstArg(sb, depth + 1, inst.arg(0));
+            this.renderSugarArg(sb, depth + 1, inst.arg(0));
         } else if (sugar && inst.tid().basePath().equals(FROM_INST_TID)) {
             sb.append("*");
             // this was a bug in the serializer where coeffiicents for these sugar instructions were being dropped
@@ -527,7 +523,7 @@ public class ObjmtronSerializer extends AbstractObjSerializer<String> {
                     sb.append("{").append(inst.tid().dom().c()).append("}");
                 }
             }
-            this.renderInstArg(sb, depth + 1, inst.arg(0));
+            this.renderSugarArg(sb, depth + 1, inst.arg(0));
         } else {
             final String internal = inst.args().elements()
                     .map(o -> {
@@ -635,6 +631,17 @@ public class ObjmtronSerializer extends AbstractObjSerializer<String> {
         } else {
             this.writeClip(sb, v);
         }
+    }
+
+    // A SUGAR ENDS AT ITS URI (Marko, 2026-11-30): *a, !*a, !@a and !a write their uri last, and a bare query value
+    // reads on to the next delimiter, which a chain's dot is not, so the placed read a lane ships, written bare, read back
+    // at its peer as the one address /r/g?hop=0./m/inst/sum(). A sugar's queried uri is written bracketed,
+    // *</r/g?hop=0>.sum(), as requiresQuoting brackets a uri that would misread; a rec value or an argument needs none,
+    // as , ] and ) end the query, and is written by renderInstArg
+    private StringBuilder renderSugarArg(final StringBuilder sb, final int depth, final Obj arg) {
+        return arg.isUri() && arg.uriValue().hasQ() && !requiresQuoting(arg.uriValue())
+                ? sb.append('<').append(this.writeUri(arg.asUri())).append('>')
+                : this.renderInstArg(sb, depth, arg);
     }
 
     protected StringBuilder renderInstArg(final StringBuilder sb, final int depth, final Obj arg) {

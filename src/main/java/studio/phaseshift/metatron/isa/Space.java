@@ -268,15 +268,16 @@ public interface Space extends Addressable, Rec, Closeable {
         public static fURI placed(final fURI address) {
             if (null != address.q(Tokens.HOP))
                 return address;
-            return parts(address.localize()).isEmpty() ? address : address.q(Tokens.HOP, "0");
+            return places(address.localize()).isEmpty() ? address : address.q(Tokens.HOP, "0");
         }
 
         /**
-         * THE PARTS OF A PLACED DATA SET (Marko, 2026-11-30): the targets a function route sends an access of this
-         * address to ({@link #places}), asked of the space that holds the address here, as the same route is mounted at
-         * every place. Each part is a place times the address, marked placed; none when no function route covers it.
+         * THE PARTS OF A PLACED DATA SET (Marko, 2026-11-30): where a function route sends an access of this one
+         * address ({@link #places(Map, fURI)}), asked of the space that holds the address here, as the same route is
+         * mounted at every place. Each part is a place times the address, marked placed; none when no function route
+         * covers it. A branch or a template is no one address: split it, or resolve it, first.
          */
-        public static List<fURI> parts(final fURI address) {
+        public static List<fURI> places(final fURI address) {
             return Machine.current().memory().getSpaceFor(address) instanceof AbstractSpace<?> routed
                     ? places(routed.routes(), address) : List.of();
         }

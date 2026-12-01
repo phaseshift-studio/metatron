@@ -1433,7 +1433,7 @@ public abstract class AbstractDistributedComputingTest extends AbstractMetatronT
                 final String square = "*/d/g * */d/g.sum()";
                 checkCodeParseApply(LOG, square, "[marko=>{(josh=>lop),(josh=>ripple)}]");
                 checkCodeParseApply(LOG, square + ".explain()>>format.has('pure_from').count()", "1");
-                checkCodeParseApply(LOG, square + ".explain()>>format.has('from.*/d/g[?]hop=0').count()", "1");
+                checkCodeParseApply(LOG, square + ".explain()>>format.has('</d/g[?]hop=0>').count()", "1");
                 // the places named by address read their parts too: each walk once, where an unplaced lane read counted
                 // marko's walks at both places, {2}(josh=>lop)
                 checkCodeParseApply(LOG, "*//{1,2}/d/g * *//{1,2}/d/g.sum()", "[marko=>{(josh=>lop),(josh=>ripple)}]");
@@ -1442,6 +1442,12 @@ public abstract class AbstractDistributedComputingTest extends AbstractMetatronT
                 // whose seed is [=>]: an mcp peer answers a bare empty rec as noobj)
                 checkCodeParseApply(LOG, "*//2/d/g * */d/g.sum?rec<=rec{*}()", "[=>]");
                 checkCodeParseApply(LOG, "*/d/g/marko.count()", "3");
+                checkCodeParseApply(LOG, "*/d/g/marko.count().explain()>>format.has('</d/g/marko[?]hop=0>').count()", "1");
+                // a key branch is two keys, each read at its own place (hashed whole it named one place, and that lane
+                // read only the key it held), and a templated key is placed when it is read
+                checkCodeParseApply(LOG, "*</d/g/{marko,josh}>.count()", "5");
+                checkCodeParseApply(LOG, "*</d/g/{marko,josh}>.count().explain()>>format.has('</d/g/josh[?]hop=0>').count()", "1");
+                checkCodeParseApply(LOG, "{marko,josh}.map(*</d/g/${_}>).count()", "5");
                 // AN ALIAS READS WHAT IT NAMES: a name bound to an auto reference plans as the address it names, so the
                 // alias's square is the routed graph's, placed; an alias of this machine's data stays home and one of an
                 // addressed read floats, as the reads they name do; a name bound to a value is no alias
@@ -1451,7 +1457,7 @@ public abstract class AbstractDistributedComputingTest extends AbstractMetatronT
                 Machine.evaluate(Machine.parse("dv -> 5").asCode());
                 checkCodeParseApply(LOG, "*dg * *dg.sum()", "[marko=>{(josh=>lop),(josh=>ripple)}]");
                 checkCodeParseApply(LOG, "*dg * *dg.sum().explain()>>format.has('pure_from').count()", "1");
-                checkCodeParseApply(LOG, "*dg * *dg.sum().explain()>>format.has('from.*/d/g[?]hop=0').count()", "1");
+                checkCodeParseApply(LOG, "*dg * *dg.sum().explain()>>format.has('</d/g[?]hop=0>').count()", "1");
                 checkCodeParseApply(LOG, "{1,2,3,4}.plus(*nd.sum()).sum()", "70");
                 checkCodeParseApply(LOG, "{1,2,3,4}.plus(*nd.sum()).sum().explain()>>format.has('pure_from').count()", "0");
                 checkCodeParseApply(LOG, "{1,2,3,4}.plus(*n1.sum()).sum()", "454");
