@@ -1042,53 +1042,83 @@ mtron&gt; {0,1}.harvest(&lt;boot/space/grph/peer.boot.mtron&gt;)
 ==&gt;[0=&gt;ws://localhost:1111/mtron,
     1=&gt;ws://localhost:1112/mtron]
 </code></pre>
-<p>Home dials both places, but neither place dials the other, and a read never dials. Each place harvests the other, which
-is already up, so it dials it and names it in its prefix table. A computation that reads by address assumes that every
-place it reaches can reach every address it reads:</p>
-<pre><code class="language-mtron">mtron&gt; branch(&lt;//0&gt; =&gt; {1}.harvest(&lt;boot/space/grph/peer.boot.mtron&gt;), &lt;//1&gt; =&gt; {0}.harvest(&lt;boot/space/grph/peer.boot.mtron&gt;))
-==&gt;[0=&gt;ws://localhost:1112/mtron]
-==&gt;[0=&gt;ws://localhost:1111/mtron]
+<p>Home dials both places, but neither place dials the other, and a read never dials. Each place harvests both, which are
+already up, so it dials them and names them in its prefix table, itself included, and <code>//0</code> and <code>//1</code> name the same
+machines at every place. A computation that reads by address assumes that every place it reaches can reach every
+address it reads:</p>
+<pre><code class="language-mtron">mtron&gt; {0,1}.move(//0).harvest()
+==&gt;[0=&gt;ws://localhost:1111/mtron,
+    1=&gt;ws://localhost:1112/mtron]
+mtron&gt; {0,1}.move(//1).harvest()
+==&gt;[0=&gt;ws://localhost:1111/mtron,
+    1=&gt;ws://localhost:1112/mtron]
 </code></pre>
 <h3>A graph partitioned by its rows</h3>
-<p>Each place holds the rows of the vertices it owns. In the modern graph, place 0 owns marko and place 1 owns josh and
-peter; lop, vadas and ripple have no out-edges, so no rows. \(\mathbf{A} = \Delta_{0}\mathbf{A} + \Delta_{1}\mathbf{A}\).
-A write to an address on a place puts each block there. An address whose terms name places is a sum, and reading it is
-the sum of the reads, \(\mathrm{from}(p_{0} + p_{1}) = \mathrm{from}(p_{0}) + \mathrm{from}(p_{1})\)
-<a href="./ring-theoretic-distributed-computing.html">[2]</a>. The stream of row blocks folds back into the graph under the rec's own
-sum:</p>
-<pre><code class="language-mtron">mtron&gt; //0/n/g -&gt; [marko=&gt;lop,marko=&gt;josh,marko=&gt;vadas]
-==&gt;[marko=&gt;{lop,josh,vadas}]
-mtron&gt; //1/n/g -&gt; [josh=&gt;lop,josh=&gt;ripple,peter=&gt;lop]
-==&gt;[josh=&gt;{lop,ripple},peter=&gt;lop]
-mtron&gt; *//{0,1}/n/g
-==&gt;[marko=&gt;{lop,josh,vadas}]
-==&gt;[josh=&gt;{lop,ripple},peter=&gt;lop]
-mtron&gt; *//{0,1}/n/g.sum()
+<p>Each place holds the rows of the vertices it owns, and which place owns a vertex is the graph's placement, stored in
+the route of the space that holds it. Every place boots the same memspace, its <code>/data/g</code> placed by <code>hash(&lt;//{0,1}&gt;)</code>,
+which sends a row to the place its key hashes to, and home mounts it too:</p>
+<pre><code class="language-mtron">mtron&gt; memspace::[pattern=&gt;/data/#,route=&gt;[/data/g=&gt;hash(&lt;//{0,1}&gt;)]]@~/memory/space/data
+</code></pre>
+<p>The graph is written once, at home, and each row goes whole to its place. A read of the graph is the sum of the reads
+of its parts, \(\mathrm{from}(g) = \mathrm{from}(p_{0}\,g) + \mathrm{from}(p_{1}\,g)\)
+<a href="./ring-theoretic-distributed-computing.html">[2]</a>, and a place's part is read at its address. The stream of row blocks
+folds back into the graph under the rec's own sum:</p>
+<pre><code class="language-mtron">mtron&gt; [marko=&gt;lop,marko=&gt;josh,marko=&gt;vadas,josh=&gt;lop,josh=&gt;ripple,peter=&gt;lop]@modern
+==&gt;[marko=&gt;{lop,josh,vadas},
+    josh=&gt;{lop,ripple},
+    peter=&gt;lop]@modern
+mtron&gt; *modern.to(/data/g)
 ==&gt;[marko=&gt;{lop,josh,vadas},
     josh=&gt;{lop,ripple},
     peter=&gt;lop]
-mtron&gt; *//{0,1}/n/g.sum().explain()&gt;&gt;format
+mtron&gt; */data/g
+==&gt;[peter=&gt;lop]
+==&gt;[josh=&gt;{lop,ripple},
+    marko=&gt;{lop,josh,vadas}]
+mtron&gt; *//0/data/g
+==&gt;[peter=&gt;lop]
+mtron&gt; *//1/data/g
+==&gt;[josh=&gt;{lop,ripple},
+    marko=&gt;{lop,josh,vadas}]
+mtron&gt; */data/g.sum()
+==&gt;[peter=&gt;lop,
+    josh=&gt;{lop,ripple},
+    marko=&gt;{lop,josh,vadas}]
+mtron&gt; */data/g.sum().explain()&gt;&gt;format
 ==&gt;&quot;&quot;&quot;
-    op    dom      rng      args             f    desc      c_dom  c_rng  c_out 
-    from  #{?}::T  #{*}::T  [&lt;//{0,1}/n/g&gt;]  &lt;j&gt;  standard  {?}    {*}    {*}   
-    sum   #{*}::T  #::T                      &lt;?&gt;  reducer   {*}    {1}    {1}   
+    op      dom        rng        args                                                        f    desc      c_dom  c_rng  c_out 
+    branch  A{?}::T    rec{*}::T  [cut(ws://localhost:1111?hop=0,from(/data/g?hop=0).sum()),  &lt;j&gt;  standard  {?}    {*}    {*}   
+                                   cut(ws://localhost:1112?hop=0,from(/data/g?hop=0).sum())]                                     
+    sum     rec{*}::T  rec::T                                                                 &lt;j&gt;  reducer   {*}    {1}    {1}   
+   
+        ┌─►//0─{*}─{*}─{*}─┐
+   {*}──┤                  ├─►//local─{*}─{1}
+        └─►//1─{*}─{*}─{*}─┘
    &quot;&quot;&quot;
 </code></pre>
-<p>The blocks multiply as they are read. \(\mathbf{A}^{(2)} = (\Delta_{0}\mathbf{A} + \Delta_{1}\mathbf{A})^{2}\) has four
-terms, and in the modern graph only one is not zero, \((\Delta_{0}\mathbf{A})(\Delta_{1}\mathbf{A})\): marko's walks
-through josh. In the other order the product is zero, as software points to no one. A product of two blocks runs where
-its left factor lives, and reads the right one by its address, so the first product runs at place 0:</p>
-<pre><code class="language-mtron">mtron&gt; *//0/n/g * *//1/n/g
-==&gt;[marko=&gt;{josh=&gt;lop,josh=&gt;ripple}]
-mtron&gt; *//1/n/g * *//0/n/g
+<p>The hash puts marko's row at place 0, and josh's and peter's at place 1; lop, vadas and ripple have no out-edges, so
+no rows. \(\mathbf{A} = \Delta_{0}\mathbf{A} + \Delta_{1}\mathbf{A}\). The blocks multiply as they are read.
+\(\mathbf{A}^{(2)} = (\Delta_{0}\mathbf{A} + \Delta_{1}\mathbf{A})^{2}\) has four terms, and in the modern graph only one
+is not zero, \((\Delta_{0}\mathbf{A})(\Delta_{1}\mathbf{A})\): marko's walks through josh. In the other order the product
+is zero, as software points to no one. A product of two blocks runs where its left factor lives, and reads the right
+one by its address, so the first product runs at place 0:</p>
+<pre><code class="language-mtron">mtron&gt; *//0/data/g * *//1/data/g
 ==&gt;[=&gt;]
-mtron&gt; *//0/n/g.mult(*//1/n/g).explain()&gt;&gt;format
+mtron&gt; *//1/data/g * *//0/data/g
+==&gt;[=&gt;]
+mtron&gt; *//0/data/g.mult(*//1/data/g).explain()&gt;&gt;format
 ==&gt;&quot;&quot;&quot;
-    op      dom      rng      args                                                                             f    desc      c_dom  c_rng  c_out 
-    branch  A{?}::T  #{*}::T  [cut(ws://localhost:1111?hop=0,*/n/g.mult(pure_from(ws://localhost:1112/n/g)))]  &lt;j&gt;  standard  {?}    {*}    {*}   
+    op      dom      rng      args                                                                    f    desc      c_dom  c_rng  c_out 
+    branch  A{?}::T  #{*}::T  [cut(ws://localhost:1111?hop=0,                                         &lt;j&gt;  standard  {?}    {*}    {*}   
+                                   from(/data/g?hop=0).mult(pure_from(ws://localhost:1112/data/g)))]                                     
    
    {*}────►//0─{*}─{*}─{*}───►//local─{*}
    &quot;&quot;&quot;
+</code></pre>
+<p>A block times the whole graph is its place's rows of the square. Place 1's rows end at software, so its rows of the
+square are the empty rec, the zero of the rec's sum:</p>
+<pre><code class="language-mtron">mtron&gt; *//1/data/g * */data/g
+==&gt;[marko=&gt;{josh=&gt;lop,josh=&gt;ripple}]
 </code></pre>
 <p>The placements below split the whole product three ways, and each keeps the blocks where they are.</p>
 <h3>Rows stay where they are: \((\Delta_{p}\mathbf{A})\,\mathbf{A}\)</h3>
@@ -1098,24 +1128,31 @@ mtron&gt; *//0/n/g.mult(*//1/n/g).explain()&gt;&gt;format
 \qquad\qquad
 \mathbf{A}^{(t+1)} = \sum_{p} (\Delta_{p}\,\mathbf{A}^{(t)})\,\mathbf{A}.
 \]</p>
-<p>The plain product of the stream of row blocks is this placement, and no branch or partition is written. Its left factor
-is read where each block lives, and the planner sends each place a program that multiplies the block it holds by the
-whole graph. The program reads the whole graph by its address, as <code>pure_from</code> of the address aligned against this
-machine's prefix table, so the read means the same at every place, the place's own block included. The rows of the
-square sum at home:</p>
-<pre><code class="language-mtron">mtron&gt; *//{0,1}/n/g * *//{0,1}/n/g
-==&gt;[marko=&gt;{josh=&gt;lop,josh=&gt;ripple}]
+<p>The plain product of the graph is this placement, and no branch or partition is written. Name the graph by its read:
+<code>g -&gt; |!*/data/g</code> binds <code>g</code> to an auto reference, which reads <code>/data/g</code> wherever <code>g</code> is read, so the product is written
+as the core traversals wrote it, <code>*g * *g</code>, and the planner reads the alias as the address it names. The graph's read
+is the sum of its parts, so the planner sends each place a program that multiplies the part it holds by the whole
+graph. The program reads its part marked placed, <code>?hop=0</code>, so the place serves it from its own store, where a read of
+the whole would count each walk once per place. It reads the whole graph by its address, as <code>pure_from</code> of the parts
+aligned against this machine's prefix table, so the read means the same at every place, the place's own part included.
+The product is one rec per part, and the rows of the square sum at home:</p>
+<pre><code class="language-mtron">mtron&gt; g -&gt; |!*/data/g
+==&gt;[peter=&gt;lop]
+==&gt;[josh=&gt;{lop,ripple},
+    marko=&gt;{lop,josh,vadas}]
+mtron&gt; *g * *g
 ==&gt;[=&gt;]
-mtron&gt; *//{0,1}/n/g * *//{0,1}/n/g.sum?rec&lt;=rec{*}()
 ==&gt;[marko=&gt;{josh=&gt;lop,josh=&gt;ripple}]
-mtron&gt; *//{0,1}/n/g * *//{0,1}/n/g.sum?rec&lt;=rec{*}().explain()&gt;&gt;format
+mtron&gt; *g * *g.sum()
+==&gt;[marko=&gt;{josh=&gt;lop,josh=&gt;ripple}]
+mtron&gt; *g * *g.sum().explain()&gt;&gt;format
 ==&gt;&quot;&quot;&quot;
-    op      dom        rng        args                                                                                     f    desc      c_dom  c_rng  c_out 
-    branch  A{?}::T    rec{*}::T  [cut(ws://localhost:1111?hop=0,                                                          &lt;j&gt;  standard  {?}    {*}    {*}   
-                                       */n/g.mult(pure_from(&lt;{ws://localhost:1111/n/g,ws://localhost:1112/n/g}&gt;)).sum()),                                     
-                                   cut(ws://localhost:1112?hop=0,                                                                                             
-                                       */n/g.mult(pure_from(&lt;{ws://localhost:1111/n/g,ws://localhost:1112/n/g}&gt;)).sum())]                                     
-    sum     rec{*}::T  rec::T                                                                                              &lt;j&gt;  reducer   {*}    {1}    {1}   
+    op      dom        rng        args                                                                                                                     f    desc      c_dom  c_rng  c_out 
+    branch  A{?}::T    rec{*}::T  [cut(ws://localhost:1111?hop=0,                                                                                          &lt;j&gt;  standard  {?}    {*}    {*}   
+                                       from(/data/g?hop=0).mult(pure_from(&lt;{ws://localhost:1111/data/g?hop=0,ws://localhost:1112/data/g?hop=0}&gt;)).sum()),                                     
+                                   cut(ws://localhost:1112?hop=0,                                                                                                                             
+                                       from(/data/g?hop=0).mult(pure_from(&lt;{ws://localhost:1111/data/g?hop=0,ws://localhost:1112/data/g?hop=0}&gt;)).sum())]                                     
+    sum     rec{*}::T  rec::T                                                                                                                              &lt;j&gt;  reducer   {*}    {1}    {1}   
    
         ┌─►//0─{*}─{*}─{*}─{*}─┐
    {*}──┤                      ├─►//local─{*}─{1}
@@ -1125,11 +1162,7 @@ mtron&gt; *//{0,1}/n/g * *//{0,1}/n/g.sum?rec&lt;=rec{*}().explain()&gt;&gt;form
 <p>Each product reads \(\mathbf{A}\) where it lives, so an iterated power reads it again at every step. Copy \(\mathbf{A}\) to
 every place once instead, and every step after is local. Home sends each place a program and receives nothing until it
 reads the result, and the rows of \(\mathbf{A}^{(t)}\) are where the rows of \(\mathbf{A}\) are, at every \(t\):</p>
-<pre><code class="language-mtron">mtron&gt; [marko=&gt;lop,marko=&gt;josh,marko=&gt;vadas,josh=&gt;lop,josh=&gt;ripple,peter=&gt;lop]@modern
-==&gt;[marko=&gt;{lop,josh,vadas},
-    josh=&gt;{lop,ripple},
-    peter=&gt;lop]@modern
-mtron&gt; *modern.move(&lt;//0&gt;).to(/n/a)
+<pre><code class="language-mtron">mtron&gt; *modern.move(&lt;//0&gt;).to(/n/a)
 ==&gt;[marko=&gt;{lop,josh,vadas},
     josh=&gt;{lop,ripple},
     peter=&gt;lop]
@@ -1143,21 +1176,21 @@ mtron&gt; *modern.move(&lt;//1&gt;).to(/n/a).explain()&gt;&gt;format
     from  #{?}::T    rec{*}::T  [modern]                        &lt;j&gt;  standard  {?}    {*}    {*}   
     cut   rec{*}::T  #{*}::T    [ws://localhost:1112,to(/n/a)]  &lt;j&gt;  gather    {*}    {*}    {*}   
    &quot;&quot;&quot;
-mtron&gt; branch(&lt;//0&gt; =&gt; start(*/n/g).mult(*/n/a).to(/n/g2), &lt;//1&gt; =&gt; start(*/n/g).mult(*/n/a).to(/n/g2))
-==&gt;[marko=&gt;{josh=&gt;lop,josh=&gt;ripple}]
+mtron&gt; branch(&lt;//0&gt; =&gt; start(*//0/data/g).mult(*/n/a).to(/n/g2), &lt;//1&gt; =&gt; start(*//1/data/g).mult(*/n/a).to(/n/g2))
 ==&gt;[=&gt;]
-mtron&gt; branch(&lt;//0&gt; =&gt; start(*/n/g).mult(*/n/a).to(/n/g2), &lt;//1&gt; =&gt; start(*/n/g).mult(*/n/a).to(/n/g2)).explain()&gt;&gt;format
+==&gt;[marko=&gt;{josh=&gt;lop,josh=&gt;ripple}]
+mtron&gt; branch(&lt;//0&gt; =&gt; start(*//0/data/g).mult(*/n/a).to(/n/g2), &lt;//1&gt; =&gt; start(*//1/data/g).mult(*/n/a).to(/n/g2)).explain()&gt;&gt;format
 ==&gt;&quot;&quot;&quot;
-    op      dom      rng      args                                                           f    desc      c_dom  c_rng  c_out 
-    branch  A{?}::T  #{*}::T  [cut(ws://localhost:1111,start(*/n/g).mult(*/n/a).to(/n/g2)),  &lt;j&gt;  standard  {?}    {*}    {*}   
-                               cut(ws://localhost:1112,start(*/n/g).mult(*/n/a).to(/n/g2))]                                     
+    op      dom      rng      args                                                                 f    desc      c_dom  c_rng  c_out 
+    branch  A{?}::T  #{*}::T  [cut(ws://localhost:1111,start(*//0/data/g).mult(*/n/a).to(/n/g2)),  &lt;j&gt;  standard  {?}    {*}    {*}   
+                               cut(ws://localhost:1112,start(*//1/data/g).mult(*/n/a).to(/n/g2))]                                     
    
         ┌─►//0─{*}─{*}─{*}─┐
    {*}──┤                  ├─►//local─{*}
         └─►//1─{*}─{*}─{*}─┘
    &quot;&quot;&quot;
 mtron&gt; *//0/n/g2
-==&gt;[marko=&gt;{josh=&gt;lop,josh=&gt;ripple}]
+==&gt;[=&gt;]
 mtron&gt; *//{0,1}/n/g2.sum()
 ==&gt;[marko=&gt;{josh=&gt;lop,josh=&gt;ripple}]
 mtron&gt; *modern * *modern
@@ -1170,10 +1203,10 @@ what marko's friend made, and $\Delta_{p}(\mathbf{A},\mathbf{A},\mathbf{A}^{\top
 (\Delta_{p}\mathbf{A}^{(2)}),\mathbf{A}^{\top}$. Each place takes the converse of its own copy of \(\mathbf{A}\), so the
 step stays local:</p>
 <pre><code class="language-mtron">mtron&gt; branch(&lt;//0&gt; =&gt; start(*/n/g2).mult(*/n/a.converse()).to(/n/g3), &lt;//1&gt; =&gt; start(*/n/g2).mult(*/n/a.converse()).to(/n/g3))
-==&gt;[marko=&gt;{josh=&gt;lop=&gt;marko,josh=&gt;lop=&gt;josh,josh=&gt;lop=&gt;peter,josh=&gt;ripple=&gt;josh}]
 ==&gt;[=&gt;]
-mtron&gt; *//0/n/g3
 ==&gt;[marko=&gt;{josh=&gt;lop=&gt;marko,josh=&gt;lop=&gt;josh,josh=&gt;lop=&gt;peter,josh=&gt;ripple=&gt;josh}]
+mtron&gt; *//0/n/g3
+==&gt;[=&gt;]
 mtron&gt; *//{0,1}/n/g3.sum()
 ==&gt;[marko=&gt;{josh=&gt;lop=&gt;marko,josh=&gt;lop=&gt;josh,josh=&gt;lop=&gt;peter,josh=&gt;ripple=&gt;josh}]
 mtron&gt; *modern.mult(*modern).mult(*modern.converse())
@@ -1186,18 +1219,18 @@ rels is a stream, and a stream handed to a <code>branch</code> reaches each lane
 <h3>Walks through a place: \(\mathbf{A}\,(\Delta_{p}\mathbf{A})\)</h3>
 <p>Left distributivity splits the other factor. Each place composes the whole graph with its own rows, which gives the
 walks whose middle vertex it owns:</p>
-<pre><code class="language-mtron">mtron&gt; branch(&lt;//0&gt; =&gt; start(*/n/a).mult(*/n/g).to(/n/m2), &lt;//1&gt; =&gt; start(*/n/a).mult(*/n/g).to(/n/m2))
+<pre><code class="language-mtron">mtron&gt; branch(&lt;//0&gt; =&gt; start(*/n/a).mult(*//0/data/g).to(/n/m2), &lt;//1&gt; =&gt; start(*/n/a).mult(*//1/data/g).to(/n/m2))
 ==&gt;[=&gt;]
 ==&gt;[marko=&gt;{josh=&gt;lop,josh=&gt;ripple}]
-mtron&gt; branch(&lt;//0&gt; =&gt; start(*/n/a).mult(*/n/g).to(/n/m2), &lt;//1&gt; =&gt; start(*/n/a).mult(*/n/g).to(/n/m2)).explain()&gt;&gt;format
+mtron&gt; branch(&lt;//0&gt; =&gt; start(*/n/a).mult(*//0/data/g).to(/n/m2), &lt;//1&gt; =&gt; start(*/n/a).mult(*//1/data/g).to(/n/m2)).explain()&gt;&gt;format
 ==&gt;&quot;&quot;&quot;
-    op      dom      rng      args                                                           f    desc      c_dom  c_rng  c_out 
-    branch  A{?}::T  #{*}::T  [cut(ws://localhost:1111,start(*/n/a).mult(*/n/g).to(/n/m2)),  &lt;j&gt;  standard  {?}    {*}    {*}   
-                               cut(ws://localhost:1112,start(*/n/a).mult(*/n/g).to(/n/m2))]                                     
+    op      dom      rng      args                                                                 f    desc      c_dom  c_rng  c_out 
+    branch  A{?}::T  #{*}::T  [cut(ws://localhost:1111,start(*/n/a).mult(*//0/data/g).to(/n/m2)),  &lt;j&gt;  standard  {?}    {*}    {*}   
+                               cut(ws://localhost:1112,start(*/n/a).mult(*//1/data/g).to(/n/m2))]                                     
    
-        ┌─►//0─{*}─{*}─{*}─┐
-   {*}──┤                  ├─►//local─{*}
-        └─►//1─{*}─{*}─{*}─┘
+        ┌─►//0─{*}────►//1─{*}─{*}───►//0─{*}─{*}─┐
+   {*}──┤                                         ├─►//local─{*}
+        └─►//1─{*}────►//0─{*}─{*}───►//1─{*}─{*}─┘
    &quot;&quot;&quot;
 mtron&gt; *//0/n/m2
 ==&gt;[=&gt;]
