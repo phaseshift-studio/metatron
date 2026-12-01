@@ -80,6 +80,9 @@ memspace::[
               lockq::[=>],
               refq::[=>],
               incrq::[=>]]]@<~/memory/space/dev>;
+ memspace::[pattern=>/data/#,
+            q      => [incrq::[=>],subq::[=>],mimeq::[=>]],
+            route  => [/data/g => hash(<//{0,1}>)]]@~/memory/space/data;
         [=====================]  
         [====== FILE SYS =====]
         [=====================]    
@@ -136,8 +139,8 @@ mqtt_server::[origin => <mqtt://0.0.0.0:1883>, q=>[analq::[=>]]]@~/network/web/m
   spawn a series of sibling jvms on current physical machine.
   make spawns ws_client::T peers.
 ==]
-harvest?rec<=int{*}(boot=>uri{?}::T,boot_args=>rec{?}::T){
-  spawn?uri<=int(<//localhost:${_ + 1111}/${_}>,<//${_}>,*boot,*boot_args).
+harvest?rec<=int{*}(uri{?}::T){
+  spawn?uri<=int(<//localhost:${_ + 1111}/${_}>,<//${_}>,*0).
     -<[host=>_].as(ws_client::T).barrier()>>host.>-[,].as(rec::T)}@harvest;
         [=====================]
         [======= DOCKER ======]

@@ -572,7 +572,11 @@ public class webInstSet extends AbstractInstSet {
                                         uri(TOOL).maybe(), rec(URI_TYPE, T(LLM_TOOL_TID)),
                                         uri(STATUS).maybe(), BOOL_TYPE))
                                 .constructor(instC(INST_CTOR_TID.dom(ALL.maybe()).rng(MCP_CLIENT_TID), lst(REC_TYPE),
-                                        (x, inst) -> new mcpClient(inst.arg(0).asRec().jvm(), MCP_CLIENT_TID, inst.arg(0).vid())))
+                                        (x, inst) -> {
+                                            final mcpClient client = new mcpClient(inst.arg(0).asRec().jvm(), MCP_CLIENT_TID, inst.arg(0).vid());
+                                            studio.phaseshift.metatron.isa.m.mach.type.Network.Helper.index(client);
+                                            return client;
+                                        }))
                                 .refinement("an mcp client type specification", "a connection to an existing mcp server", Map.of(
                                         uri(HOST).maybe(), "the mcp server endpoint (optional for stdio)",
                                         uri(TRANSPORT).maybe(), "specify the transport if host schema resolution isn't sufficient",
@@ -687,7 +691,9 @@ public class webInstSet extends AbstractInstSet {
                                 if (next.has(URL)) {
                                     next.jvm().put(uri(HOST), next.at(URL));
                                 }
-                                return new mcpClient(next.asRec().jvm(), MCP_CLIENT_TID, lhs.vid());
+                                final mcpClient client = new mcpClient(next.asRec().jvm(), MCP_CLIENT_TID, lhs.vid());
+                                studio.phaseshift.metatron.isa.m.mach.type.Network.Helper.index(client);
+                                return client;
                             }));
                         }), "import a json document as mcp client(s), merging command/args and env/headers", "*<mfs:conf/mcp.json>.as(mcp_client::T)   [-- an mcp client imported from the json document --]"),
                         docWrap(instC(AS_INST_TID.dom(LLM_SKILL_TID).rng(MCP_SERVER_TID), lst(MCP_SERVER_TYPE), (lhs, inst) -> mcpServer.of(lhs.<mSkill>as())),

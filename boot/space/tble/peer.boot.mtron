@@ -1,0 +1,6 @@
+[== a peer's boot for the single-space distributed tble test: the tble and math
+    instruction sets, so the workload a satellite is shipped can construct its
+    own tblespace (the tblespace constructor's Java function must be present,
+    which a bare satellite that imports over the wire does not carry). ==]
+import(/m/db/tble);
+import(/m/math);

@@ -30,6 +30,7 @@ import studio.phaseshift.metatron.isa.m.type.Rec;
 import studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 import studio.phaseshift.metatron.isa.m.mach.type.Network;
+import studio.phaseshift.metatron.isa.m.mach.type.network.PeerCluster;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -65,10 +66,8 @@ public class NetworkTest extends AbstractMetatronTest {
     @BeforeAll
     static void startPeers() throws Exception {
         // one peer, forked in its own JVM, holding $index/$index*10/$index*100 at /n/{a,b,c}
-        cluster = PeerCluster.of(1).seed(PeerCluster.DEFAULT_SEED_MATRIX).start();
-        // declare the roster (ws://localhost:PORT => its address) and dial the peer: Network.read/write dispatch
-        // through the ws_client the dial constructs
-        cluster.dial();
+        cluster = PeerCluster.build(1).wsServers().prefixesByPort().create();
+        cluster.script(1, "1.to(/n/a)", "10.to(/n/b)", "100.to(/n/c)", "'peer-1-store-probe'.to(/n/probe)");
     }
 
     @AfterAll
@@ -84,13 +83,13 @@ public class NetworkTest extends AbstractMetatronTest {
             "c  % 100", // $index * 100
     }, delimiter = '%')
     void testReadAcrossPeer(final String path, final int expected) {
-        final Obj value = Machine.read(cluster.prefix(1).extend(path));
+        final Obj value = Machine.read(cluster.node(1).authority().origin().extend(PeerCluster.ROOT).extend(path));
         assertEquals(jnt(expected), value, "a ws:// read dispatches to the peer's store");
     }
 
     @Test
     void testWriteAcrossPeer() {
-        final fURI vid = cluster.prefix(1).extend("d");
+        final fURI vid = cluster.node(1).authority().origin().extend(PeerCluster.ROOT).extend("d");
         Machine.write(vid, jnt(42));
         assertEquals(jnt(42), Machine.read(vid), "a ws:// write lands on the peer and reads back");
     }

@@ -21,6 +21,8 @@ package studio.phaseshift.metatron.isa.m.mach.network;
 import org.junit.jupiter.api.BeforeAll;
 import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.isa.m.ai.llm.type.mcp.mcpClient;
+import studio.phaseshift.metatron.isa.m.mach.type.Network;
+import studio.phaseshift.metatron.isa.m.mach.type.network.PeerCluster;
 import studio.phaseshift.metatron.isa.m.type.Obj;
 import studio.phaseshift.metatron.isa.m.type.impl.MRec;
 
@@ -46,7 +48,7 @@ public class DistributedComputingMcpTest extends AbstractDistributedComputingTes
         startPeers(new Protocol() {
             @Override
             public fURI endpoint(final int oneBased) {
-                return f("").scheme("ws").host("localhost").port(cluster.port(oneBased)).extend(f("/mcp"));
+                return cluster.node(oneBased).authority().origin().extend(f("/mcp"));
             }
 
             /**
@@ -64,8 +66,10 @@ public class DistributedComputingMcpTest extends AbstractDistributedComputingTes
              */
             @Override
             public AutoCloseable dial(final int oneBased) {
-                return new mcpClient(mutableMap(uri(HOST), uri(this.endpoint(oneBased))), MCP_CLIENT_TID, null);
+                final mcpClient client = new mcpClient(mutableMap(uri(HOST), uri(this.endpoint(oneBased))), MCP_CLIENT_TID, null);
+                Network.Helper.index(client);
+                return client;
             }
-        });
+        }, PeerCluster.build(3).mcpServers());
     }
 }

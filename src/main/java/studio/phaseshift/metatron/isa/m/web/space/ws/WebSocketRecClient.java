@@ -28,6 +28,8 @@ import studio.phaseshift.metatron.isa.m.type.Rec;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 import studio.phaseshift.metatron.isa.m.mach.type.Network;
 import studio.phaseshift.metatron.isa.m.mach.type.analyzer.Analyzer;
+import studio.phaseshift.metatron.isa.m.mach.type.network.Client;
+import studio.phaseshift.metatron.isa.m.mach.type.thread.FutureObj;
 import studio.phaseshift.metatron.isa.m.sys.ui.graphitty.Graphitty;
 import studio.phaseshift.metatron.isa.m.sys.ui.graphitty.GraphittyLogger;
 import studio.phaseshift.metatron.isa.m.web.type.MIME;
@@ -39,7 +41,9 @@ import java.util.Map;
 import java.util.concurrent.TimeUnit;
 
 import static studio.phaseshift.metatron.Tokens.*;
+import static studio.phaseshift.metatron.isa.m.parser.mFluent.StartLess.from_;
 import static studio.phaseshift.metatron.isa.m.parser.mFluent.StartLess.print_;
+import static studio.phaseshift.metatron.isa.m.parser.mFluent.StartLess.start_;
 import static studio.phaseshift.metatron.isa.m.type.impl.MStr.str;
 import static studio.phaseshift.metatron.isa.m.web.space.ws.wsServer.WS_CLIENT_TID;
 
@@ -51,7 +55,7 @@ import static studio.phaseshift.metatron.isa.m.web.space.ws.wsServer.WS_CLIENT_T
  *
  * @author Marko A. Rodriguez (http://markorodriguez.com)
  */
-public class WebSocketRecClient extends WebSocketClient implements Rec, Closeable, Network.Link {
+public class WebSocketRecClient extends WebSocketClient implements Rec, Closeable, Network.Link, Client {
 
     /**
      * how long a dial — the construction's, and every redial's — may take to open. The TCP connect is bounded by
@@ -263,6 +267,26 @@ public class WebSocketRecClient extends WebSocketClient implements Rec, Closeabl
 
     public Obj sendRecv(final Obj message) {
         return this.wsclient.sendRecv(message);
+    }
+
+    @Override
+    public Obj eval(final Obj code) {
+        return FutureObj.resolveFuture(this.sendRecv(code));
+    }
+
+    @Override
+    public Obj to(final Obj obj, final fURI address) {
+        return FutureObj.resolveFuture(this.sendRecv(start_(obj).to_(address.localize()).tryToInst()));
+    }
+
+    @Override
+    public Obj from(final fURI address) {
+        return FutureObj.resolveFuture(this.sendRecv(from_(address.localize()).tryToInst()));
+    }
+
+    @Override
+    public boolean isConnected() {
+        return this.connected();
     }
 
     @Override

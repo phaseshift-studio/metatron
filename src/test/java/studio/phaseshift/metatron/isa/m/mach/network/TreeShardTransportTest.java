@@ -27,6 +27,8 @@ import studio.phaseshift.metatron.AbstractMetatronTest;
 import studio.phaseshift.metatron.Training;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 import studio.phaseshift.metatron.isa.m.mach.type.Network;
+import studio.phaseshift.metatron.isa.m.mach.type.network.PeerCluster;
+import studio.phaseshift.metatron.isa.m.mach.type.network.RemotePeerNode;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.Typer;
 import studio.phaseshift.metatron.isa.m.math.cat.CatTheoryCompiler;
 import studio.phaseshift.metatron.isa.m.type.*;
@@ -83,12 +85,15 @@ public class TreeShardTransportTest extends AbstractMetatronTest {
         Typer.CHECKS.forEach(flag -> Typer.Helper.set(flag, Typer.defaultsOn(flag)));
         // the state belongs to the compiler stage, so it is set AFTER the compiler is installed
         // no peer mounts the category: law_shard is /m's, so a part re-plans wherever it lands on a bare peer
-        cluster = PeerCluster.of(3).seed(PeerCluster.DEFAULT_SEED_MATRIX, "import(/m/math)").start();
+        cluster = PeerCluster.build(3).wsServers().create();
+        cluster.scriptAll("import(/m/math)");
+        for (int i = 1; i <= 3; i++)
+            cluster.script(i, i + ".to(/n/a)", (10 * i) + ".to(/n/b)", (100 * i) + ".to(/n/c)", "'peer-" + i + "-store-probe'.to(/n/probe)");
         // THE MIDDLE OF THE TREE: peer 1 dials peers 2 and 3. A dial is construction, so it has to happen THERE. The
         // literal is parsed here, and this VM imports /m/web, so the parse builds (and dials) a client here too; what
         // ships is its data, ws_client::[host=>…], and peer 1 builds and dials its own from it.
-        for (int i = 2; i <= cluster.size(); i++)
-            cluster.transport(1).apply(ObjmtronSerializer.parse("ws_client::[host=><" + endpoint(i) + ">]"));
+        for (int i = 2; i <= cluster.nodes().size(); i++)
+            cluster.node(1).eval(ObjmtronSerializer.parse("ws_client::[host=><" + endpoint(i) + ">]"));
         // the construction registers its peer asynchronously -- wait (bounded) until peer 1 holds both
         for (int t = 0; t < 40 && !holdsChildren(); t++)
             Thread.sleep(250);
@@ -110,15 +115,15 @@ public class TreeShardTransportTest extends AbstractMetatronTest {
     }
 
     private static String endpoint(final int oneBased) {
-        return "ws://localhost:" + cluster.port(oneBased) + PeerCluster.MTRON_ROUTE;
+        return "ws://localhost:" + cluster.node(oneBased).authority().port() + RemotePeerNode.MTRON_ROUTE;
     }
 
     /**
      * whether peer 1's network holds a dialed peer for each of its two children
      */
     private static boolean holdsChildren() {
-        final String network = cluster.transport(1).apply(ObjmtronSerializer.parse("*/network")).toString();
-        return network.contains(String.valueOf(cluster.port(2))) && network.contains(String.valueOf(cluster.port(3)));
+        final String network = cluster.node(1).eval(ObjmtronSerializer.parse("*/network")).toString();
+        return network.contains(String.valueOf(cluster.node(2).authority().port())) && network.contains(String.valueOf(cluster.node(3).authority().port()));
     }
 
     /**
@@ -272,7 +277,7 @@ public class TreeShardTransportTest extends AbstractMetatronTest {
         checkEquality(LOG, bool(true), bool(format.isStr()), true);
         // EVERY PLACE IS NAMED AS THE TOPOLOGY NAMES ITS LANE (Marko, 2026-11-22), by the machine that dealt it: the
         // root's three peers and peer 1's two, //localhost:<port> each, and the format shows every one
-        final java.util.Set<String> peers = Stream.of(1, 2, 3).map(i -> "//localhost:" + cluster.port(i))
+        final java.util.Set<String> peers = Stream.of(1, 2, 3).map(i -> "//localhost:" + cluster.node(i).authority().port())
                 .collect(java.util.stream.Collectors.toSet());
         checkEquality(LOG, bool(true), bool(peers.equals(report.at(uri(PLACE)).asRec().<Rel>elements()
                 .map(place -> place.first().toString()).collect(java.util.stream.Collectors.toSet()))), true);
@@ -289,12 +294,12 @@ public class TreeShardTransportTest extends AbstractMetatronTest {
      */
     @Test
     void testInteriorNodeReplans() {
-        final String explain = cluster.transport(1)
-                .apply(ObjmtronSerializer.parse("start?hop=1({1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16}).plus(1).sum().explain()>>format")).toString();
+        final String explain = cluster.node(1)
+                .eval(ObjmtronSerializer.parse("start?hop=1({1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16}).plus(1).sum().explain()>>format")).toString();
         LOG.debug("interior node plan: %s", explain);
         assertTrue(explain.contains("branch"), "the interior node plans one branch: " + explain);
         assertTrue(explain.contains("?hop=0"), "each lane's fold states the last level: " + explain);
-        assertTrue(explain.contains(":" + cluster.port(2)) && explain.contains(":" + cluster.port(3)),
+        assertTrue(explain.contains(":" + cluster.node(2).authority().port()) && explain.contains(":" + cluster.node(3).authority().port()),
                 "keyed by peers 2 and 3: " + explain);
     }
 
@@ -317,7 +322,7 @@ public class TreeShardTransportTest extends AbstractMetatronTest {
         final Inst partition = repeat.arg(f(CODE), 1).asCall().insts().getFirst();
         assertEquals(PARTITION_INST_TID, partition.tid().basePath(), "the pass is a partition: " + master);
         final List<BranchInst.Lane> lanes = BranchInst.lanes(partition);
-        assertEquals(cluster.size(), lanes.size(), "one lane per peer this machine holds: " + master);
+        assertEquals(cluster.nodes().size(), lanes.size(), "one lane per peer this machine holds: " + master);
         // a lane is the cut its move compiles to, its budget on the cut's target (Marko, 2026-11-24)
         lanes.forEach(lane -> assertEquals("1", lane.place().q(HOP), "each lane carries a level left: " + lane));
         // a partition deals the frontier, so a lane's program is the floatable run alone (the part arrives at run time)

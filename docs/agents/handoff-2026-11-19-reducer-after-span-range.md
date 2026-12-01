@@ -4,6 +4,7 @@
 > after a span range"); this file keeps that write-up after the card expires, re-checked on main the next day. Git is
 > free in your own worktree and never on main: hand Marko the commit (message file written first, in `.docker-target/`,
 > ending `Co-Authored-By: @dr-stynx`) and the `merge --ff-only`. Build and test only on ginger
+>
 > (`METATRON_REMOTE_ENV=/home/killswitch/software/metatron/bin/test/metatron-remote.env bin/metatron-remote --host ginger.local build test -Dtest=…`),
 > one run at a time, focused classes, and never the full suite: Marko names the gate. Typer checks stay at the boot
 > default (everything but `code_resolve`).
@@ -21,10 +22,10 @@ Probed through MarkdownRunner on ginger, which compiles in production order, wit
 and two peers dialed by `harvest`. The setup block and the probe script are in
 `docs/agents/handoff-2026-11-19-distributed-casts.md`.
 
-| expression                                                     | answer           | correct |
-|----------------------------------------------------------------|------------------|---------|
-| `{1,2,3,4,5}.plus(1).sum().{0,3}plus(1).sum?hop=0()`            | `20, 21, 22, 23` | 86      |
-| `{1,2,3,4,5}.plus(1).sum().{0,3}plus?place=[local](1).sum()`    | `20, 21, 22, 23` | 86      |
+| expression                                                   | answer           | correct |
+|--------------------------------------------------------------|------------------|---------|
+| `{1,2,3,4,5}.plus(1).sum().{0,3}plus(1).sum?hop=0()`         | `20, 21, 22, 23` | 86      |
+| `{1,2,3,4,5}.plus(1).sum().{0,3}plus?place=[local](1).sum()` | `20, 21, 22, 23` | 86      |
 
 `explain()>>format` on either prints the cut's `branch` and `sum` typed correctly, then `{0,3}plus  #::T → #::T` at
 `c_rng {1}`, then `sum  #::T → #::T` at `c_dom {1}` with no `f` (`<?>`). The reducer is unbound.
@@ -45,7 +46,8 @@ the chain run through `Machine.current().compiler().rewriter()` and then `Transp
 - Marko's console compiled the same one-cut tail to `sum int{*}::T → int::T <j>` and answered 86. The 2026-11-19 docs
   probe, which compiles in production order too, still answered per obj, so compiler order alone does not explain the
   console's 86: find what else differs in his setup.
-- Live repro (from booger: `timeout 60 bin/wsplus -e '<expr>' 'ws://192.168.1.61:8555/mtron?out=application/x-mtron-ui'`,
+- Live repro (from booger:
+  `timeout 60 bin/wsplus -e '<expr>' 'ws://192.168.1.61:8555/mtron?out=application/x-mtron-ui'`,
   with peers dialed): `….{0,3}plus(1).sum?hop=0()` folds per obj, and `explain()>>format` shows `{0,3}plus` at
   `c_rng {1}`.
 
@@ -70,7 +72,7 @@ this bug.
 - That row passes as plain `sum?hop=0()`, with the barrier and its comment dropped.
 - A typing-level regression test pins the reducer's dom after a span range.
 - Both expressions in the table answer 86 in a docs probe.
-- The focused classes Marko names are green. `PlaceLaneTest`, `DistributedComputingTest` and `mInstSetTest` are the
+- The focused classes Marko names are green. `PlaceLaneTest`, `DistributedComputingWSTest` and `mInstSetTest` are the
   obvious candidates.
 
 ## Related

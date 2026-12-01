@@ -32,15 +32,15 @@ import static studio.phaseshift.metatron.Tokens.WS;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
 
 /**
- * A FORKED NODE LIVES NO LONGER THAN ITS PARENT. {@link PeerSpawn} reaps its nodes when a frame pops or the machine
+ * A FORKED NODE LIVES NO LONGER THAN ITS PARENT. {@link RemotePeerNode} reaps its nodes when a frame pops or the machine
  * closes, but a parent that died without reaping (a hard kill, a crash, a rebuild's restart) left its nodes serving
  * their ports and announcing themselves, and the next spawn at those ports collided. A node watches the pid its parent
- * names ({@link MachNode#PARENT}) and exits with it. A stand-in process plays the parent here, since the test VM cannot
+ * names ({@link RemotePeerNode#PARENT}) and exits with it. A stand-in process plays the parent here, since the test VM cannot
  * die mid-test.
  *
  * @author Marko A. Rodriguez (http://markorodriguez.com)
  */
-public class MachNodeTest extends AbstractMetatronTest {
+public class RemotePeerNodeTest extends AbstractMetatronTest {
 
     /**
      * The parent dies after the node is serving: the node exits through the watch (its line in the log, exit 0), and
@@ -51,9 +51,9 @@ public class MachNodeTest extends AbstractMetatronTest {
         final Process parent = new ProcessBuilder("sleep", "300").start();
         final fURI authority = f("").scheme(WS).host("localhost").port(generatePort()).extend(f("/reaped"));
         final Path log = Files.createTempFile("metatron-node-reap-", ".log");
-        final Process node = PeerSpawn.fork(authority, log, null, Rec.rec_noobj(), parent.pid());
+        final Process node = RemotePeerNode.fork(authority, log, null, Rec.rec_noobj(), parent.pid());
         try {
-            PeerSpawn.awaitReady(node, log, authority);
+            RemotePeerNode.awaitReady(node, log, authority);
             parent.destroy();
             assertTrue(node.waitFor(30, TimeUnit.SECONDS), "the node outlived its parent:\n" + Files.readString(log));
             assertEquals(0, node.exitValue(), "the watch exits cleanly:\n" + Files.readString(log));
@@ -76,14 +76,14 @@ public class MachNodeTest extends AbstractMetatronTest {
         parent.waitFor();
         final fURI authority = f("").scheme(WS).host("localhost").port(generatePort()).extend(f("/orphaned"));
         final Path log = Files.createTempFile("metatron-node-orphan-", ".log");
-        final Process node = PeerSpawn.fork(authority, log, null, Rec.rec_noobj(), parent.pid());
+        final Process node = RemotePeerNode.fork(authority, log, null, Rec.rec_noobj(), parent.pid());
         try {
             assertTrue(node.waitFor(30, TimeUnit.SECONDS),
                     "a node whose parent was gone kept running:\n" + Files.readString(log));
             assertEquals(0, node.exitValue(), "the watch exits cleanly:\n" + Files.readString(log));
             assertTrue(Files.readString(log).contains("node: parent " + parent.pid() + " exited"),
                     "the watch is what ended the node:\n" + Files.readString(log));
-            assertFalse(Files.readString(log).contains(MachNode.READY),
+            assertFalse(Files.readString(log).contains(RemotePeerNode.READY),
                     "the node served before it exited:\n" + Files.readString(log));
         } finally {
             node.destroyForcibly();

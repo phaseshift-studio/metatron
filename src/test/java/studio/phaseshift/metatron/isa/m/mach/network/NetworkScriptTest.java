@@ -35,6 +35,7 @@ import static studio.phaseshift.metatron.isa.m.mInstSet.EVAL_INST_TID;
 import static studio.phaseshift.metatron.isa.m.mInstSet.TO_INST_TID;
 import static studio.phaseshift.metatron.isa.m.type.impl.MFail.fail;
 import static studio.phaseshift.metatron.isa.m.type.impl.MInt.jnt;
+import static studio.phaseshift.metatron.isa.m.type.impl.MObjs.objs;
 import static studio.phaseshift.metatron.isa.m.type.impl.MRec.rec;
 import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
@@ -101,11 +102,6 @@ public abstract class NetworkScriptTest extends AbstractMetatronTest {
     protected static final fURI ROSTER_PATH = Network.ROOT_ROSTER;
 
     /**
-     * the detached cluster a script started, if any — closed after each script so no roster leaks onward
-     */
-    private PeerCluster cluster;
-
-    /**
      * the never-live peers a script dialed ({@code [DIAL_SILENT]}) — hung up after each script
      */
     private final java.util.List<fURI> silent = new java.util.ArrayList<>();
@@ -129,7 +125,13 @@ public abstract class NetworkScriptTest extends AbstractMetatronTest {
         // log a refusal, and that case is about the report, not the refusal.
         all.put("CLUSTER", args -> {
             this.closeCluster();
-            this.cluster = PeerCluster.detached(Integer.parseInt(args[0]), "/n", Integer.parseInt(args[1])).connect();
+            final int n = Integer.parseInt(args[0]);
+            final int basePort = Integer.parseInt(args[1]);
+            final Obj[] addresses = new Obj[n];
+            for (int i = 0; i < n; i++)
+                addresses[i] = uri("ws://localhost:" + (basePort + i) + "/mtron");
+            Machine.write(Network.ROOT_ROSTER, rec(mutableMap(uri(MACHINE),
+                    rec(mutableMap(uri("localhost"), rec(uri(MTRON), rec(uri(WS), objs(addresses))))))));
         });
         all.put("CLUSTER_CLOSE", args -> this.closeCluster());
         // KNOWLEDGE: an address row, INTO roster/machine — the roster is a container ([discover, machine]) and a
@@ -184,10 +186,6 @@ public abstract class NetworkScriptTest extends AbstractMetatronTest {
     }
 
     protected void closeCluster() {
-        if (null != this.cluster) {
-            this.cluster.close();
-            this.cluster = null;
-        }
         Machine.write(Network.ROOT_ROSTER, rec(mutableMap()));
     }
 

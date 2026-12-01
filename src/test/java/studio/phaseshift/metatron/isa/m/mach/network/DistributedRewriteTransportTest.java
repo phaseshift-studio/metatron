@@ -37,6 +37,8 @@ import studio.phaseshift.metatron.isa.m.type.Rec;
 import studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 import studio.phaseshift.metatron.isa.m.mach.type.Network;
+import studio.phaseshift.metatron.isa.m.mach.type.network.PeerCluster;
+import studio.phaseshift.metatron.isa.m.mach.type.network.RemotePeerNode;
 import studio.phaseshift.metatron.isa.m.mach.type.thread.FutureObj;
 import studio.phaseshift.metatron.isa.m.web.space.ws.WebSocketRec;
 import studio.phaseshift.metatron.isa.m.web.space.ws.WebSocketRecClient;
@@ -89,8 +91,8 @@ public class DistributedRewriteTransportTest extends AbstractMetatronTest {
         InstSet.importInstSet(f("/m/math"));
         Machine.current().compiler(CatTheoryCompiler.single());
         Typer.CHECKS.forEach(flag -> Typer.Helper.set(flag, Typer.defaultsOn(flag)));
-        cluster = PeerCluster.of(2).start();
-        for (int i = 1; i <= cluster.size(); i++)
+        cluster = PeerCluster.build(2).wsServers().create();
+        for (int i = 1; i <= cluster.nodes().size(); i++)
             clients.add(dial(i));
     }
 
@@ -112,7 +114,7 @@ public class DistributedRewriteTransportTest extends AbstractMetatronTest {
      */
     private static WebSocketRecClient dial(final int oneBased) {
         final WebSocketRec wsRec = new WebSocketRec(mutableMap(
-                uri(HOST), uri("ws://localhost:" + cluster.port(oneBased) + PeerCluster.MTRON_ROUTE),
+                uri(HOST), uri("ws://localhost:" + cluster.node(oneBased).authority().port() + RemotePeerNode.MTRON_ROUTE),
                 uri(IN), uri(MIME.MIMEType.APPLICATION_MTRON.value),
                 uri(OUT), uri(MIME.MIMEType.APPLICATION_MTRON.value)), WS_CLIENT_TID, null);
         final WebSocketRecClient client = new WebSocketRecClient(wsRec);

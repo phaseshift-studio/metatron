@@ -28,7 +28,6 @@ import studio.phaseshift.metatron.isa.m.web.type.MIME;
 import studio.phaseshift.metatron.isa.m.type.impl.TypeBuilder;
 
 import java.io.IOException;
-import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.time.Duration;
@@ -36,11 +35,8 @@ import java.util.Optional;
 
 import static studio.phaseshift.metatron.Tokens.*;
 import static studio.phaseshift.metatron.furi.q.QCollection.MIMEQ_PATTERN;
-import static studio.phaseshift.metatron.isa.m.mInstSet.FROM_INST_TID;
-import static studio.phaseshift.metatron.isa.m.mInstSet.TO_INST_TID;
 import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
 import static studio.phaseshift.metatron.isa.m.type.impl.MFail.fail;
-import static studio.phaseshift.metatron.isa.m.type.impl.MRec.rec;
 import static studio.phaseshift.metatron.isa.m.type.impl.MStr.str;
 import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 import static studio.phaseshift.metatron.isa.m.web.webInstSet.WEB_ISA_TID;
@@ -78,16 +74,7 @@ public final class httpClient {
             .tid(REC_TID)
             .vid(HTTP_CLIENT_TID)
             .constructor(socket -> {
-                final Obj host = socket.asRec().at(uri(HOST));
-                final Obj from = Network.Helper.override(FROM_INST_TID, (lhs, inst) -> get(inst.arg(0).uriValue()));
-                final Obj to = Network.Helper.override(TO_INST_TID, (lhs, inst) -> post(lhs, inst.arg(0).uriValue()));
-                // THE STATUS — a connectionless client holds no socket to ask, so it asks the server each time it is read:
-                // a bounded HEAD to the host it was built for. A wildcard host names no one server to ask, and is live.
-                final Obj status = Network.Helper.statusOf(() -> host.isUri() && (host.uriValue().hasPattern() || head(host.uriValue())));
-                final Obj client = rec(
-                        uri(HOST), host,
-                        uri(INST), rec(uri(FROM_INST_TID), from, uri(TO_INST_TID), to),
-                        uri(STATUS), status);
+                final HttpClient client = new HttpClient(socket.asRec().at(uri(HOST)));
                 Network.Helper.index(client);
                 return client;
             }).create();
@@ -167,7 +154,7 @@ public final class httpClient {
                     .POST(HttpRequest.BodyPublishers.ofByteArray(mime.toBytes(obj)))
                     .build();
             final HttpResponse<byte[]> response;
-            try (final HttpClient client = HttpClient.newHttpClient()) {
+            try (final java.net.http.HttpClient client = java.net.http.HttpClient.newHttpClient()) {
                 response = client.send(request, HttpResponse.BodyHandlers.ofByteArray());
             }
             return 2 == response.statusCode() / 100
@@ -182,8 +169,8 @@ public final class httpClient {
      * Is a server answering at {@code host}? ANY response is a live server (a 404 still answers); a refused or timed-out
      * connection is not.
      */
-    private static boolean head(final fURI host) {
-        try (final HttpClient client = HttpClient.newBuilder().connectTimeout(STATUS_TIMEOUT).build()) {
+    static boolean head(final fURI host) {
+        try (final java.net.http.HttpClient client = java.net.http.HttpClient.newBuilder().connectTimeout(STATUS_TIMEOUT).build()) {
             client.send(HttpRequest.newBuilder()
                             .uri(java.net.URI.create(host.toString()))
                             .method("HEAD", HttpRequest.BodyPublishers.noBody())

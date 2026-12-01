@@ -41,7 +41,7 @@ import studio.phaseshift.metatron.isa.m.mach.type.machine.BasicMachine;
 import studio.phaseshift.metatron.isa.m.mach.type.memory.BasicMemory;
 import studio.phaseshift.metatron.isa.m.mach.type.network.BasicNetwork;
 import studio.phaseshift.metatron.isa.m.mach.type.network.NetworkSupervisor;
-import studio.phaseshift.metatron.isa.m.mach.type.network.PeerSpawn;
+import studio.phaseshift.metatron.isa.m.mach.type.network.RemotePeerNode;
 import studio.phaseshift.metatron.isa.m.mach.type.processor.BasicSwarmComputer;
 import studio.phaseshift.metatron.isa.m.mach.type.processor.BasicSwarmProcessor;
 import studio.phaseshift.metatron.isa.m.mach.type.processor.Tracer;
@@ -1327,7 +1327,7 @@ public class machInstSet extends AbstractInstSet {
                                 .example("spawn(<//localhost/worker>, <//worker>, <boot/peer.mtron>)  [-- fork it, but boot it with the specified boot file --]")
                                 .example("spawn(<ws://worker:8555/worker>)                            [-- a remote authority: declared in the roster, nothing forked --]")
                                 .body((_, inst) -> {
-                                    final fURI spawn = PeerSpawn.spawn(inst.arg(0).uriValue(), inst.arg(2).isNoObj() ? null : inst.arg(2).uriValue(), inst.arg(3).orElse(Rec.rec_noobj()));
+                                    final fURI spawn = RemotePeerNode.spawn(inst.arg(0).uriValue(), inst.arg(2).isNoObj() ? null : inst.arg(2).uriValue(), inst.arg(3).orElse(Rec.rec_noobj()));
                                     if (!inst.arg(1).isNoObj())
                                         Machine.current().network().registerPrefix(inst.arg(1).uriValue(), spawn.origin());
                                     return uri(spawn);

@@ -30,7 +30,7 @@ import studio.phaseshift.metatron.isa.Space;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 import studio.phaseshift.metatron.isa.m.mach.type.machine.MachineSpace;
 import studio.phaseshift.metatron.isa.m.mach.type.Network;
-import studio.phaseshift.metatron.isa.m.mach.type.network.PeerSpawn;
+import studio.phaseshift.metatron.isa.m.mach.type.network.RemotePeerNode;
 import studio.phaseshift.metatron.isa.m.web.space.ws.WebSocketRec;
 import studio.phaseshift.metatron.isa.m.web.space.ws.WebSocketRecClient;
 import studio.phaseshift.metatron.isa.m.web.type.MIME;
@@ -156,16 +156,16 @@ public class NetworkBranchTest extends AbstractMetatronTest {
         try {
             final Machine child = Machine.current().push(f("spawn_reaper"));
             try {
-                checkEquality(LOG, uri(PeerSpawn.address(origin)), uri(PeerSpawn.spawn(origin.extend(f("/spawned")))), true);
-                PeerSpawn.spawn(origin.extend(f("/spawned")));
-                checkEquality(LOG, uri(PeerSpawn.address(origin)), listed(origin), true);
-                offline(PeerSpawn.address(origin));
+                checkEquality(LOG, uri(RemotePeerNode.address(origin)), uri(RemotePeerNode.spawn(origin.extend(f("/spawned")))), true);
+                RemotePeerNode.spawn(origin.extend(f("/spawned")));
+                checkEquality(LOG, uri(RemotePeerNode.address(origin)), listed(origin), true);
+                offline(RemotePeerNode.address(origin));
             } finally {
                 child.pop();
             }
             checkEquality(LOG, noobj(), listed(origin), true);
-            PeerSpawn.spawn(origin.extend(f("/spawned")));
-            checkEquality(LOG, uri(PeerSpawn.address(origin)), listed(origin), true);
+            RemotePeerNode.spawn(origin.extend(f("/spawned")));
+            checkEquality(LOG, uri(RemotePeerNode.address(origin)), listed(origin), true);
         } finally {
             Machine.write(Network.ROOT_ROSTER, declared);
         }
@@ -182,17 +182,17 @@ public class NetworkBranchTest extends AbstractMetatronTest {
         final fURI kept = f("").scheme(WS).host("203.0.113.9").port(generatePort());
         final fURI reaped = f("").scheme(WS).host("203.0.113.9").port(generatePort());
         try {
-            PeerSpawn.spawn(kept.extend(f("/spawned")));
+            RemotePeerNode.spawn(kept.extend(f("/spawned")));
             final Machine child = Machine.current().push(f("spawn_pair"));
             try {
-                PeerSpawn.spawn(reaped.extend(f("/spawned")));
-                assertEquals(Set.of(PeerSpawn.address(kept), PeerSpawn.address(reaped)),
+                RemotePeerNode.spawn(reaped.extend(f("/spawned")));
+                assertEquals(Set.of(RemotePeerNode.address(kept), RemotePeerNode.address(reaped)),
                         listed(kept).stream().map(Obj::uriValue).collect(Collectors.toSet()), "one row, both addresses");
-                offline(PeerSpawn.address(reaped));
+                offline(RemotePeerNode.address(reaped));
             } finally {
                 child.pop();
             }
-            checkEquality(LOG, uri(PeerSpawn.address(kept)), listed(kept), true);
+            checkEquality(LOG, uri(RemotePeerNode.address(kept)), listed(kept), true);
         } finally {
             Machine.write(Network.ROOT_ROSTER, declared);
         }
@@ -211,16 +211,16 @@ public class NetworkBranchTest extends AbstractMetatronTest {
         try {
             final Machine child = Machine.current().push(f("spawn_local"));
             try {
-                PeerSpawn.spawn(origin.extend(f("/spawned")));
+                RemotePeerNode.spawn(origin.extend(f("/spawned")));
                 for (int poll = 0; poll < 5; poll++) {
-                    assertTrue(PeerSpawn.alive(origin), "the node serves while its parent lives (poll " + poll + ")");
+                    assertTrue(RemotePeerNode.alive(origin), "the node serves while its parent lives (poll " + poll + ")");
                     Thread.sleep(200L);
                 }
-                Network.Helper.connect(Machine.current().network(), PeerSpawn.address(origin));
+                Network.Helper.connect(Machine.current().network(), RemotePeerNode.address(origin));
             } finally {
                 child.pop();
             }
-            assertFalse(PeerSpawn.alive(origin), "the pop of the frame that dialed it reaps the node");
+            assertFalse(RemotePeerNode.alive(origin), "the pop of the frame that dialed it reaps the node");
         } finally {
             Machine.write(Network.ROOT_ROSTER, declared);
         }
@@ -238,14 +238,14 @@ public class NetworkBranchTest extends AbstractMetatronTest {
         try {
             final Machine child = Machine.current().push(f("spawn_wiped"));
             try {
-                PeerSpawn.spawn(origin.extend(f("/spawned")));
-                offline(PeerSpawn.address(origin));
+                RemotePeerNode.spawn(origin.extend(f("/spawned")));
+                offline(RemotePeerNode.address(origin));
                 Machine.write(Network.ROOT_ROSTER.extend(MACHINE), noobj());
             } finally {
                 child.pop();
             }
-            PeerSpawn.spawn(origin.extend(f("/spawned")));
-            checkEquality(LOG, uri(PeerSpawn.address(origin)), listed(origin), true);
+            RemotePeerNode.spawn(origin.extend(f("/spawned")));
+            checkEquality(LOG, uri(RemotePeerNode.address(origin)), listed(origin), true);
         } finally {
             Machine.write(Network.ROOT_ROSTER, declared);
         }
@@ -262,9 +262,9 @@ public class NetworkBranchTest extends AbstractMetatronTest {
         try {
             final Machine child = Machine.current().push(f("spawn_wss"));
             try {
-                PeerSpawn.spawn(origin.extend(f("/spawned")));
-                checkEquality(LOG, uri(PeerSpawn.address(origin)), listed(origin), true);
-                offline(PeerSpawn.address(origin));
+                RemotePeerNode.spawn(origin.extend(f("/spawned")));
+                checkEquality(LOG, uri(RemotePeerNode.address(origin)), listed(origin), true);
+                offline(RemotePeerNode.address(origin));
             } finally {
                 child.pop();
             }
@@ -291,9 +291,9 @@ public class NetworkBranchTest extends AbstractMetatronTest {
         final fURI local = f("").host("localhost").port(generatePort());
         final fURI requested = (null == scheme ? local : local.scheme(scheme)).extend(f("/spawned"));
         if (null == resolved)
-            assertThrows(MTronException.class, () -> PeerSpawn.resolve(requested), why);
+            assertThrows(MTronException.class, () -> RemotePeerNode.resolve(requested), why);
         else
-            checkEquality(LOG, uri(local.scheme(resolved).extend(f("/spawned"))), uri(PeerSpawn.resolve(requested)), true);
+            checkEquality(LOG, uri(local.scheme(resolved).extend(f("/spawned"))), uri(RemotePeerNode.resolve(requested)), true);
     }
 
     /**

@@ -40,6 +40,7 @@ import static org.junit.jupiter.api.Assertions.*;
 import static studio.phaseshift.metatron.Tokens.*;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
 import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
+import static studio.phaseshift.metatron.isa.m.type.impl.MObjs.objs;
 import static studio.phaseshift.metatron.isa.m.type.impl.MRec.rec;
 import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
@@ -190,7 +191,9 @@ public class NetworkIdentityTest extends AbstractMetatronTest {
         final Network network = Machine.current().network();
         final fURI member = f(PEER).extend(f("ws://localhost:21001/n").pathEncoding());
         assertTrue(Network.Helper.peerAuthorities().isEmpty(), "nothing is declared yet: " + Network.Helper.peerAuthorities());
-        final PeerCluster cluster = PeerCluster.detached(2, "/n", 21001).connect();
+        final Obj[] addresses = { uri("ws://localhost:21001/mtron"), uri("ws://localhost:21002/mtron") };
+        Machine.write(Network.ROOT_ROSTER, rec(mutableMap(uri(MACHINE),
+                rec(mutableMap(uri("localhost"), rec(uri(MTRON), rec(uri(WS), objs(addresses))))))));
         try {
             assertTrue(Network.Helper.isPeer(network, f("ws://localhost:21001/usr/x")),
                     "a server the roster declares IS a peer this frame may dial");
@@ -205,7 +208,6 @@ public class NetworkIdentityTest extends AbstractMetatronTest {
                             .noneMatch(mine -> Network.Helper.sameService(mine, f("ws://localhost:21001"))),
                     "a declared peer is not mine: " + Network.Helper.authorities());
         } finally {
-            cluster.close();
             Machine.write(Network.ROOT_ROSTER, rec(mutableMap()));
             // the declared member leaves through the same door it came in by
             network.write(member, noobj());

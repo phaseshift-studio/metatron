@@ -24,8 +24,8 @@ spawn(<//localhost:1112/store>, <//1>); ws_client::[pattern=><ws://localhost:111
 ```
 
 The rendered `docs/website/asciinema/mini-distributed.cast` (rebuilt 2026-11-18 06:57) shows both peers answering
-their `ws_client` records, and then `{1,2,3,4,5,6,7,8}.plus(1).sum().explain()>>format` prints the serial plan
-(`start`, `plus`, `sum`) under the caption "branch, keyed by the two peers; each folds its own part".
+their `ws_client` records, and then `{1,2,3,4,5,6,7,8}.plus(1).sum().explain()>>format` prints the serial plan (`start`,
+`plus`, `sum`) under the caption "branch, keyed by the two peers; each folds its own part".
 
 ## What works
 
@@ -52,7 +52,7 @@ Without the cat import the plan stays serial even with the peers dialed.
 1. Find which difference matters: the dialing form (`ws_client::[pattern=>…]` vs `[host=>_].as(ws_client::T)`), the
    spawn's arity (two arguments vs `harvest`'s three), or the `barrier()`. A `ws_client` built with `host=>`
    self-registers into `/network/peer`, which is the set `law_shard`'s guard reads (see the class comment of
-   `DistributedComputingTest`); that is the likeliest cause.
+   `DistributedComputingWSTest`); that is the likeliest cause.
 2. Switch the casts' setup accordingly. Defining `harvest` (or calling it, if the docs boot gains it) is the likely
    choice; keep each cast's own caption lines.
 3. Re-render the casts and confirm that every cast's `explain()` output shows what its caption promises.
@@ -101,7 +101,7 @@ on. Only a fence at column 0 is evaluated.
   code without points (`id()` for `id{3}()`). Spans survive (`{0,2}plus(1)`). Keep point examples out of the casts until
   that is fixed.
 - **The suites compile differently from the docs.** Production `Compiler.apply` is parse → rewrite → resolve → type;
-  the suites' `CatTheoryCompiler` (test-only) resolves before it rewrites. A green `DistributedComputingTest` row does
+  the suites' `CatTheoryCompiler` (test-only) resolves before it rewrites. A green `DistributedComputingWSTest` row does
   not prove the cast; render it.
 - **`profile()>>format` after a seed partition** at the end of a chain answers a raw rec of profilings keyed by machine,
   which `>>format` does not lay out; after a span-run partition or a chain of cuts it formats one table.

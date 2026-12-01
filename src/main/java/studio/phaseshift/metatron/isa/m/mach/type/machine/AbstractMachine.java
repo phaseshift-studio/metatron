@@ -26,7 +26,7 @@ import studio.phaseshift.metatron.isa.m.type.impl.MRec;
 import studio.phaseshift.metatron.isa.m.mach.type.*;
 import studio.phaseshift.metatron.isa.m.mach.type.memory.BasicMemory;
 import studio.phaseshift.metatron.isa.m.mach.type.network.BasicNetwork;
-import studio.phaseshift.metatron.isa.m.mach.type.network.PeerSpawn;
+import studio.phaseshift.metatron.isa.m.mach.type.network.RemotePeerNode;
 import studio.phaseshift.metatron.isa.m.sys.ui.graphitty.Graphitty;
 import studio.phaseshift.metatron.isa.m.sys.ui.graphitty.GraphittyLogger;
 import studio.phaseshift.metatron.util.MTronException;
@@ -206,7 +206,7 @@ public abstract class AbstractMachine extends MRec implements Machine {
     public synchronized void close() {
         // BEFORE the ownership guard: a machine holding a spawned peer must release its process whether or not this
         // machine owns the memory index (a pushed child does not — its memory is a union over the parent's).
-        PeerSpawn.reap(this);
+        RemotePeerNode.reap(this);
         // A FRAME'S REACH ENDS WITH THE FRAME. The network level this machine OWNS -- a pushed child's NetworkUnion,
         // the root's at shutdown -- is closed: its supervision stops and every dial it made is hung up. Until this,
         // a pop retracted the child's LISTING (the level was discarded) while its sockets stayed open. Ownership is

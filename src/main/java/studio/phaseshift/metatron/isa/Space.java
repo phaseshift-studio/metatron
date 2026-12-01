@@ -24,7 +24,6 @@ import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 import studio.phaseshift.metatron.isa.m.mach.type.Memory;
 import studio.phaseshift.metatron.isa.m.mach.type.Network;
-import studio.phaseshift.metatron.isa.m.sys.ui.graphitty.Graphitty;
 import studio.phaseshift.metatron.isa.m.sys.ui.graphitty.GraphittyLogger;
 import studio.phaseshift.metatron.isa.m.type.*;
 import studio.phaseshift.metatron.util.CommonUtil;
@@ -613,13 +612,13 @@ public interface Space extends Addressable, Rec, Closeable {
                     .map(Poly.Helper::normal)
                     .filter(Obj::isPoly)
                     .forEach(poly -> poly.<Poly<?, ?>>as().indexedStream()
-                    .filter(slot -> null != slot.jvm().get1())
-                    .forEach(slot -> {
-                        final fURI key = f(slot.jvm().get0().jvm().toString());
-                        if (key.segmentLength() > 0)
-                            // the slot's value with the coefficient its rel carries (a bulked poly's multiplicity)
-                            offer(children, address.extend(key.head(1)), key.segmentLength() == 1 ? List.of(slot.secondDirect()) : List.of());
-                    }));
+                            .filter(slot -> null != slot.jvm().get1())
+                            .forEach(slot -> {
+                                final fURI key = f(slot.jvm().get0().jvm().toString());
+                                if (key.segmentLength() > 0)
+                                    // the slot's value with the coefficient its rel carries (a bulked poly's multiplicity)
+                                    offer(children, address.extend(key.head(1)), key.segmentLength() == 1 ? List.of(slot.secondDirect()) : List.of());
+                            }));
             if (children.isEmpty())
                 directReader.apply(address.extend(fURI.Singleton.ALL)).forEachRemaining(id -> {
                     if (runsThrough(address, id.furi()) && !id.furi().hasQ())
@@ -883,16 +882,6 @@ public interface Space extends Addressable, Rec, Closeable {
                     break;
             }
             return null;
-        }
-    }
-
-    final class SpaceType {
-
-        public static Set<Inst> insts() {
-            return new LinkedHashSet<>(List.of(
-                    //instC(SPLIT_INST_TID.dom(URI_TID).rng(LST_TID), lst(T(URI_TID)), (lhs, inst) -> lst(Arrays.stream(lhs.uriValue().toString().split(inst.arg(0).uriValue().toString())).map(MUri::uri))),
-                    //instC(CLOSE_INST_TID.dom(REC_TID).rng(NOOBJ_TID), lst(), (lhs, inst) -> Stream.of(noobj()).peek(o -> lhs.<Space>as().close()).findFirst().orElse(noobj()))
-            ));
         }
     }
 

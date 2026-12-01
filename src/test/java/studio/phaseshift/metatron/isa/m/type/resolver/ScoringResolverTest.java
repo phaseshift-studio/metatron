@@ -38,7 +38,7 @@ import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
 import static studio.phaseshift.metatron.isa.m.type.impl.MInt.jnt;
 
 /**
- * Test suite for {@link ScoringResolver} — the compiler's {@code scoring_resolver::T}, which
+ * Test suite for ScoringResolver — the compiler's {@code scoring_resolver::T}, which
  * owns both the whole-code threading stage and the per-instruction scoring strategy installed
  * as the test selector.
  * <p>

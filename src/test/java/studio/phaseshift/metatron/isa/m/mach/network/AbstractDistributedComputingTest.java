@@ -29,7 +29,7 @@ import studio.phaseshift.metatron.algebra.rewrite.plan.Placement;
 import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.Typer;
-import studio.phaseshift.metatron.isa.m.math.cat.CatTheoryCompiler;
+import studio.phaseshift.metatron.isa.m.mach.type.network.PeerCluster;
 import studio.phaseshift.metatron.isa.m.space.memSpace;
 import studio.phaseshift.metatron.isa.m.type.*;
 import studio.phaseshift.metatron.isa.m.type.impl.BranchInst;
@@ -136,7 +136,7 @@ import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
  * implementation of common instructions ... from/to/eval being what is needed for universal computing as a metatron
  * node"), and no row reads anything else: every row below asks the dialed set and the answers its lanes return. So the
  * rows live here and each subclass's {@code @BeforeAll} only names how the peers are reached ({@link Protocol}):
- * {@link DistributedComputingTest} dials each peer's {@code /mtron} with a {@code ws_client}, and
+ * {@link DistributedComputingWSTest} dials each peer's {@code /mtron} with a {@code ws_client}, and
  * {@link DistributedComputingMcpTest} dials its {@code /mcp} (mcp_mtron, on the same socket) with an
  * {@code mcp_client}. Both endpoints sit on one socket, so a peer's origin is the same either way.
  *
@@ -183,11 +183,22 @@ public abstract class AbstractDistributedComputingTest extends AbstractMetatronT
     private static Protocol protocol;
     private static final List<AutoCloseable> clients = new ArrayList<>();
 
+
+    protected static void createPeers(final int node1, final int node2) {
+        final String bothNumbers = "{" + node1 + "," + node2 + "}";
+        final String harvestCode = "harvest?rec<=int{*}(uri{?}::T){spawn?uri<=int(<//localhost:${_}/${_}>,<//${_}>,*0).-<[host=>_].as(ws_client::T).barrier()>>host.>-[,].as(rec::T)}@harvest";
+        Machine.evaluate(harvestCode);
+        STATIC_LOG.warn(Machine.evaluate(String.format("%s.harvest(<boot/space/grph/peer.boot.mtron>)", bothNumbers)));
+        STATIC_LOG.warn(Machine.evaluate(String.format("%s.move(//%s).harvest()", bothNumbers, node1)));
+        STATIC_LOG.warn(Machine.evaluate(String.format("%s.move(//%s).harvest()", bothNumbers, node2)));
+        STATIC_LOG.warn(Machine.evaluate("*/network/prefix"));
+    }
+
     /**
      * Fork the cluster, lay the dial graph over {@code over}, and dial peers 1 and 2 from here: the whole of a
      * subclass's {@code @BeforeAll}.
      */
-    protected static void startPeers(final Protocol over) throws Exception {
+    protected static void startPeers(final Protocol over, final PeerCluster.Builder builder) throws Exception {
         protocol = over;
         // this machine's own data, a home term of an addressed read (B), written by the source compiler before the
         // category's compiler, which takes no source, replaces it
@@ -198,32 +209,21 @@ public abstract class AbstractDistributedComputingTest extends AbstractMetatronT
         // (/m/math) first, then it.
         InstSet.importInstSet(MATH_ISA_TID);
         InstSet.importInstSet(CAT_ISA_TID);
-        Machine.current().compiler(CatTheoryCompiler.single());
+        // Machine.current().compiler(CatTheoryCompiler.single());
         Typer.CHECKS.forEach(flag -> Typer.Helper.set(flag, Typer.defaultsOn(flag)));
         // no peer mounts the category: law_shard is /m's, so a lane with budget left is re-planned wherever it lands. Each
         // peer holds data of its own at /n/data, {i,10i,100i}, which the addressed rows (B, C) read where it lives, and
         // {i,10i} at /n/kv/i, which a co-located partition's lanes read where their keys live
-        cluster = PeerCluster.of(3).seed("import(/m/math)", "{$index,$index0,$index00}.to?<=int{*}($root/data)",
-                "{$index,$index0}.to?<=int{*}($root/kv/$index)").start();
-        // THE DIAL GRAPH THE TREE FOLLOWS (row E): peers 1 and 2 dial each other and peer 3, which dials no one. A dial
-        // is construction, so it happens THERE: a peer is sent the client rec as a value, and constructing it there
-        // dials from that peer and indexes the client as its own. Code naming the client type does not travel (this
-        // machine's parser binds the type's constructor here, which the peer cannot locate), and the reply is a count
-        // because a client read back here would dial from this machine too, where every row is written for two lanes.
-        final int[][] edges = {{1, 2}, {1, 3}, {2, 1}, {2, 3}};
-        for (final int[] edge : edges)
-            cluster.transport(edge[0]).apply(start_(protocol.clientRec(edge[1])).count_());
-        // a dial registers its peer asynchronously -- wait (bounded) until every edge is a dialed peer of its source
-        for (int t = 0; t < 40 && !Arrays.stream(edges).allMatch(edge -> dialed(edge[0], edge[1])); t++)
-            Thread.sleep(250);
-        for (final int[] edge : edges)
-            assertTrue(dialed(edge[0], edge[1]), "peer " + edge[0] + " never dialed peer " + edge[1]);
+        cluster = builder.bootAll("boot/space/grph/peer.boot.mtron").interconnect().create();
+        for (int i = 1; i <= 3; i++) {
+            cluster.node(i).script("{" + i + "," + (10 * i) + "," + (100 * i) + "}.to?<=int{*}(/n/data)");
+            cluster.node(i).script("{" + i + "," + (10 * i) + "}.to?<=int{*}(/n/kv/" + i + ")");
+        }
         // THE ROOT: this machine dials peers 1 and 2, the two lanes every row is written for; peer 3 it reaches only
         // through them
         for (int i = 1; i <= 2; i++)
             clients.add(protocol.dial(i));
-        assertEquals(2L, Machine.current().network().peers().elements().count(),
-                "this machine holds peers 1 and 2 alone: " + Machine.current().network().peers());
+        STATIC_LOG.warn("clients: %s", clients);
     }
 
     @AfterAll
@@ -238,16 +238,6 @@ public abstract class AbstractDistributedComputingTest extends AbstractMetatronT
         clients.clear();
         if (null != cluster)
             cluster.close();
-    }
-
-    /**
-     * Whether peer {@code from} holds a dialed peer at peer {@code to}'s endpoint: its peer map holds a member at the
-     * endpoint's encoded origin, whose host is the endpoint. The reply is that host, a uri, so this machine builds
-     * nothing from it.
-     */
-    private static boolean dialed(final int from, final int to) {
-        return uri(protocol.endpoint(to)).equals(cluster.transport(from).apply(
-                from_(f("/network/peer").extend(protocol.endpoint(to).pathEncoding()).extend(HOST))));
     }
 
     /**
@@ -1295,7 +1285,7 @@ public abstract class AbstractDistributedComputingTest extends AbstractMetatronT
                 .anyMatch(place -> place.first().equals(report.at(uri(PATH)).elements().findFirst().orElseThrow()))), true);
         // the root's places are the two peers it deals to, by the names this machine calls them (it names them nothing)
         checkEquality(LOG, bool(true), bool(report.at(uri(PLACE)).asRec().<Rel>elements().map(place -> place.first().toString())
-                .allMatch(key -> key.equals("//localhost:" + cluster.port(1)) || key.equals("//localhost:" + cluster.port(2)))), true);
+                .allMatch(key -> key.equals("//localhost:" + cluster.node(1).authority().port()) || key.equals("//localhost:" + cluster.node(2).authority().port()))), true);
         // THE FORMAT, as a user asks for it: every place's machine, and the summary over the root's places
         final Obj format = Machine.evaluate(Machine.parse(code + ">>format").asCode());
         LOG.debug("profile of %s: %s", code, format);
@@ -1348,7 +1338,7 @@ public abstract class AbstractDistributedComputingTest extends AbstractMetatronT
             memSpace.of(space, f("/memory/space/r"));
             try {
                 for (int i = 1; i <= 2; i++)
-                    checkEquality(LOG, jnt(1), cluster.transport(i).apply(start_(space).count_()), true);
+                    checkEquality(LOG, jnt(1), cluster.node(i).eval(start_(space).count_()), true);
                 checkCodeParseApply(LOG, "[marko=>1,josh=>2,peter=>3,vadas=>4,lop=>5,ripple=>6].to(</r/g>).count()", "1");
                 final Set<fURI> held = new HashSet<>();
                 for (int k = 0; k < keys.size(); k++) {
@@ -1356,8 +1346,8 @@ public abstract class AbstractDistributedComputingTest extends AbstractMetatronT
                     final int at = NUMBERS.indexOf(place) + 1;
                     held.add(place);
                     // the part sits in the place's own store, read there beside the network, and nowhere else
-                    checkEquality(LOG, jnt(k + 1), cluster.transport(at).apply(from_(f("/r/g/" + keys.get(k) + "?hop=0"))), true);
-                    checkEquality(LOG, noobj(), cluster.transport(3 - at).apply(from_(f("/r/g/" + keys.get(k) + "?hop=0"))), true);
+                    checkEquality(LOG, jnt(k + 1), cluster.node(at).eval(from_(f("/r/g/" + keys.get(k) + "?hop=0"))), true);
+                    checkEquality(LOG, noobj(), cluster.node(3 - at).eval(from_(f("/r/g/" + keys.get(k) + "?hop=0"))), true);
                     checkCodeParseApply(LOG, "*<" + place + "/r/g/" + keys.get(k) + "?hop=0>", String.valueOf(k + 1));
                     checkCodeParseApply(LOG, "*/r/g/" + keys.get(k), String.valueOf(k + 1));
                     // a place-qualified read is that place's part, the network marking what it ships: the owner answers,

@@ -21,6 +21,7 @@ package studio.phaseshift.metatron.isa.m.mach.network;
 import org.junit.jupiter.api.BeforeAll;
 import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.isa.m.mach.type.Network;
+import studio.phaseshift.metatron.isa.m.mach.type.network.PeerCluster;
 import studio.phaseshift.metatron.isa.m.type.Obj;
 import studio.phaseshift.metatron.isa.m.web.space.ws.WebSocketRec;
 import studio.phaseshift.metatron.isa.m.web.space.ws.WebSocketRecClient;
@@ -38,14 +39,14 @@ import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
  *
  * @author Marko A. Rodriguez (http://markorodriguez.com)
  */
-public class DistributedComputingTest extends AbstractDistributedComputingTest {
+public class DistributedComputingWSTest extends AbstractDistributedComputingTest {
 
     @BeforeAll
     static void connect() throws Exception {
         startPeers(new Protocol() {
             @Override
             public fURI endpoint(final int oneBased) {
-                return cluster.dialURI(oneBased);
+                return cluster.node(oneBased).authority();
             }
 
             /**
@@ -69,6 +70,6 @@ public class DistributedComputingTest extends AbstractDistributedComputingTest {
                 Network.Helper.index(client);
                 return client;
             }
-        });
+        }, PeerCluster.build(3).wsServers());
     }
 }

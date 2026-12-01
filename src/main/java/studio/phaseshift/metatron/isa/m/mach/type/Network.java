@@ -22,8 +22,8 @@ import studio.phaseshift.metatron.BootLoader;
 import studio.phaseshift.metatron.furi.QProc;
 import studio.phaseshift.metatron.furi.c.cInt;
 import studio.phaseshift.metatron.furi.fURI;
-import studio.phaseshift.metatron.isa.Space;
 import studio.phaseshift.metatron.isa.Addressable;
+import studio.phaseshift.metatron.isa.Space;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.Binder;
 import studio.phaseshift.metatron.isa.m.mach.type.network.Listener;
 import studio.phaseshift.metatron.isa.m.mach.type.network.NetworkSupervisor;
@@ -1264,7 +1264,7 @@ public interface Network extends Addressable, Component.Prefix, Closeable {
             final Inst definition = Helper.nativeOf(user.tid().basePath());
             final Inst call = Machine.current().compiler().resolver().binder().apply(lhs, user, null == definition ? override : definition);
             return null == call
-                    ? fail("unable to bind %s to its definition at %s", user, lhs)
+                    ? fail("no network bound inst %s for lhs: %s", user, lhs)
                     : call.f(override.f()).apply(lhs);
         }
 

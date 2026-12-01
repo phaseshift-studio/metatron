@@ -35,6 +35,7 @@ import studio.phaseshift.metatron.isa.m.type.Obj;
 import studio.phaseshift.metatron.isa.m.type.Rec;
 import studio.phaseshift.metatron.isa.m.type.Str;
 import studio.phaseshift.metatron.isa.m.type.impl.MRec;
+import studio.phaseshift.metatron.isa.m.mach.type.network.Client;
 import studio.phaseshift.metatron.isa.m.sys.ui.graphitty.Graphitty;
 import studio.phaseshift.metatron.isa.m.sys.ui.graphitty.GraphittyLogger;
 import studio.phaseshift.metatron.isa.m.sys.type.ThreadExecutor;
@@ -71,11 +72,15 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 /*
  * @author Marko A. Rodriguez (http://markorodriguez.com)
  */
-public class mcpClient extends MRec implements AutoCloseable {
+public class mcpClient extends MRec implements AutoCloseable, Client {
 
     protected static final GraphittyLogger LOG = Graphitty.log(mcpClient.class);
 
     protected final McpClient client;
+    /**
+     * the eval_mtron tool's name, or null when the server declares none — the client then serves no eval, to or from
+     */
+    private final String evalName;
     /**
      * whether the owner closed this client — the retraction runs once
      */
@@ -197,7 +202,8 @@ public class mcpClient extends MRec implements AutoCloseable {
         // mcp layer's JSON, which turns a str into a uri and drops a type. A server without eval_mtron declares none of
         // them, and an inst_map entry for the same instruction wins.
         final String evalName = mTool.toolName(mcpMetatronBuilder.EVAL_MTRON_TID);
-        if (tools.at(f(evalName)).orElse(rec0()).at(uri(INST)).isObjInst()) {
+        this.evalName = tools.at(f(evalName)).orElse(rec0()).at(uri(INST)).isObjInst() ? evalName : null;
+        if (null != this.evalName) {
             final Obj eval = studio.phaseshift.metatron.isa.m.mach.type.Network.Helper.override(EVAL_INST_TID,
                     (lhs, inst) -> this.evalMtron(evalName, lhs));
             final Obj from = studio.phaseshift.metatron.isa.m.mach.type.Network.Helper.override(FROM_INST_TID,
@@ -218,7 +224,7 @@ public class mcpClient extends MRec implements AutoCloseable {
         // indexing is a BACKGROUND behavior upon successful construction: the connected client writes itself into
         // the network's index, as a space's constructor indexes into Memory. It runs AFTER the mini-instset is
         // declared, so the peer indexes the client's instruction overrides rather than an empty capability set.
-        studio.phaseshift.metatron.isa.m.mach.type.Network.Helper.index(this);
+        // studio.phaseshift.metatron.isa.m.mach.type.Network.Helper.index(this);
     }
 
     @Override
@@ -264,6 +270,37 @@ public class mcpClient extends MRec implements AutoCloseable {
                 ? answer.getAsString()
                 : result.resultText();
         return ScopedValue.where(Obj.Helper.SELF_VID, true).call(() -> ObjmtronSerializer.single().read(rendering));
+    }
+
+    @Override
+    public Obj eval(final Obj code) {
+        if (null == this.evalName)
+            throw MTronException.of("mcp client declares no eval: its server has no eval_mtron");
+        return this.evalMtron(this.evalName, code);
+    }
+
+    @Override
+    public Obj to(final Obj obj, final fURI address) {
+        if (null == this.evalName)
+            throw MTronException.of("mcp client declares no eval: its server has no eval_mtron");
+        return this.evalMtron(this.evalName, start_(obj).to_(address.localize().toUri()).tryToInst());
+    }
+
+    @Override
+    public Obj from(final fURI address) {
+        if (null == this.evalName)
+            throw MTronException.of("mcp client declares no eval: its server has no eval_mtron");
+        return this.evalMtron(this.evalName, from_(address.localize().toUri()).tryToInst());
+    }
+
+    @Override
+    public boolean isConnected() {
+        try {
+            this.client.checkHealth();
+            return true;
+        } catch (final Exception e) {
+            return false;
+        }
     }
 
     /**

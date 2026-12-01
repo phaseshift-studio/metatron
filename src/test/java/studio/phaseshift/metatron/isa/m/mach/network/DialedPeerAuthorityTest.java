@@ -29,6 +29,8 @@ import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.isa.m.type.Obj;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 import studio.phaseshift.metatron.isa.m.mach.type.Network;
+import studio.phaseshift.metatron.isa.m.mach.type.network.PeerCluster;
+import studio.phaseshift.metatron.isa.m.mach.type.network.RemotePeerNode;
 import studio.phaseshift.metatron.isa.m.web.space.ws.WebSocketRec;
 import studio.phaseshift.metatron.isa.m.web.space.ws.WebSocketRecClient;
 import studio.phaseshift.metatron.isa.m.web.type.MIME;
@@ -63,10 +65,11 @@ public class DialedPeerAuthorityTest extends AbstractMetatronTest {
     @BeforeAll
     static void startPeer() throws Exception {
         // one peer, forked in its own JVM, holding $index/$index*10/$index*100 at /n/{a,b,c}
-        cluster = PeerCluster.of(1).seed(PeerCluster.DEFAULT_SEED_MATRIX).start();
+        cluster = PeerCluster.build(1).wsServers().create();
+        cluster.script(1, "1.to(/n/a)", "10.to(/n/b)", "100.to(/n/c)", "'peer-1-store-probe'.to(/n/probe)");
         // dialed as a console dials: the ws_client constructor indexes a peer::T into /network/peer
         final WebSocketRec wsRec = new WebSocketRec(mutableMap(
-                uri(HOST), uri("ws://localhost:" + cluster.port(1) + PeerCluster.MTRON_ROUTE),
+                uri(HOST), uri("ws://localhost:" + cluster.node(1).authority().port() + RemotePeerNode.MTRON_ROUTE),
                 uri(IN), uri(MIME.MIMEType.APPLICATION_MTRON.value),
                 uri(OUT), uri(MIME.MIMEType.APPLICATION_MTRON.value)), WS_CLIENT_TID, null);
         client = new WebSocketRecClient(wsRec);
@@ -85,21 +88,21 @@ public class DialedPeerAuthorityTest extends AbstractMetatronTest {
      * this machine's own address for a peer path: the same path, no authority
      */
     private static fURI here(final String path) {
-        return f(cluster.root()).extend(path);
+        return f(PeerCluster.ROOT).extend(path);
     }
 
     /**
      * the peer's address for a path, as a console spells it: ws://host:port/root/path
      */
     private static fURI there(final String path) {
-        return cluster.prefix(1).extend(path);
+        return cluster.node(1).authority().origin().extend(PeerCluster.ROOT).extend(path);
     }
 
     /**
      * what the peer itself holds, asked over the cluster's own transport — one that has always shipped raw
      */
     private static Obj heldThere(final String path) {
-        return cluster.transport(1).apply(from_(here(path)).tryToInst());
+        return cluster.node(1).eval(from_(here(path)).tryToInst());
     }
 
     @Training.SkipTraining(reason = "the rows are store paths on a forked peer, not mtron expressions")
@@ -126,7 +129,7 @@ public class DialedPeerAuthorityTest extends AbstractMetatronTest {
         // the same path holds a different value on each side: only the peer's may come back
         Machine.write(here("e"), str("here"));
         try {
-            cluster.transport(1).apply(start_(str("there")).to_(here("e")).tryToInst());
+            cluster.node(1).eval(start_(str("there")).to_(here("e")).tryToInst());
             assertEquals(str("there"), Machine.read(there("e")),
                     "a ws:// read must answer the peer's value, never this machine's at the same path");
         } finally {

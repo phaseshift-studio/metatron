@@ -921,8 +921,6 @@ public class mInstSet extends AbstractInstSet {
                         Inst.InstType.insts().stream(),
                         Code.CodeType.insts().stream(),
                         Fail.FailType.insts().stream(),
-                        //  Objs.ObjsType.insts().stream(),
-                        SpaceType.insts().stream(),
                         ObjType.insts().stream(),
                         Stream.of(docWrap(instC(M_ISA_INST_TID.extend("save").dom(ALL).rng(ALL), lst(), (lhs, inst) -> lhs.save()),
                                         "persist the lhs obj at its own vid — a no-op when the lhs has no vid",

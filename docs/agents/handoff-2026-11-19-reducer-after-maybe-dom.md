@@ -4,6 +4,7 @@
 > generic instruction"); this file keeps that write-up after the card expires, re-checked on main the next day. Git is
 > free in your own worktree and never on main: hand Marko the commit (message file written first, in `.docker-target/`,
 > ending `Co-Authored-By: @dr-stynx`) and the `merge --ff-only`. Build and test only on ginger
+>
 > (`METATRON_REMOTE_ENV=/home/killswitch/software/metatron/bin/test/metatron-remote.env bin/metatron-remote --host ginger.local build test -Dtest=…`),
 > one run at a time; read the `Tests run:` lines, not the exit code. Run focused classes and never the full suite:
 > Marko names the gate. Typer checks stay at the boot default; never flip `PeerNode`'s typer or the boot profiles.
@@ -33,8 +34,10 @@ Probed through MarkdownRunner on ginger with no peers and no cat import. The pro
 - `appliesPerObject` (`Inst.java:861`) is `dom.c().isOne() && lhs.c().gt(cInt.ONE())`. A `{?}` dom passes neither
   test, so `A` stays unbound and the instruction's rng stays `A{?}`.
 - The reducer after it then compiles unbound and applies per obj at runtime.
-- The javadoc on `appliesPerObject` records the same bug, already fixed for one-obj doms (`{1,2,3}.side(plus(1)).sum()`).
-  Its regression rows are in `mInstSetTest` (lines 209–213) and `InstTest#testBindGenericsBulkLhs` (`InstTest.java:410`).
+- The javadoc on `appliesPerObject` records the same bug, already fixed for one-obj doms
+  (`{1,2,3}.side(plus(1)).sum()`).
+  Its regression rows are in `mInstSetTest` (lines 209–213) and `InstTest#testBindGenericsBulkLhs`
+  (`InstTest.java:410`).
 - Every `.dom(A.maybe(), …)` declaration is affected. Today there are 8 in `Obj.java` and 2 in `mInsts.java`; the card
   counted 18 in `Obj.java` before the instructions moved to `mInsts`. They include `is`, `to`, `map`, `at`, `move`,
   `stay`, `push`, `pop`, `block`, `native` and `source`; grep both files for the current list. `to` escapes only
@@ -53,7 +56,7 @@ Extend `appliesPerObject` to a `{?}` dom (`isOne() || isMaybe()`). Keep the `gt(
 - Regression rows sit beside `mInstSetTest`'s `side` rows, plus an `InstTest#testBindGenericsBulkLhs` row for
   `test?A{?}<=A{?}`.
 - The change reaches every `{?}`-dom instruction, so propose the focused classes and let Marko choose: `InstTest`,
-  `mInstSetTest`, `catInstSetTest`, `TypeTest`, `DistributedComputingTest`, `PlaceLaneTest`, and `GraphittyLoggerTest`
+  `mInstSetTest`, `catInstSetTest`, `TypeTest`, `DistributedComputingWSTest`, `PlaceLaneTest`, and `GraphittyLoggerTest`
   for `print`. Run the full suite only if he asks for it.
 
 ## Related

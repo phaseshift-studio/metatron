@@ -52,6 +52,6 @@ public class MariaDBMultiServerSingleSpaceTest extends AbstractMultiServerSingle
 
     @Override
     protected List<String> spaceImports() {
-        return List.of("import(/m/db/tble)");
+        return List.of("import(/m/db/tble)", "import(/m/math)");
     }
 }

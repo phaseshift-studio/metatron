@@ -553,6 +553,9 @@ public class mcp_mtronTest extends AbstractMcpMtronHandlerTest {
                 : f("").scheme("ws").host(this.wsHost).port(this.wsPort).extend(f("/mcp-mtron"));
         final fURI origin = host.origin();
         try (final mcpClient client = new mcpClient(CommonUtil.mutableMap(uri(HOST), uri(host)), MCP_CLIENT_TID, null)) {
+            // the client is a peer once indexed: the mtron mcp_client::T constructor indexes, a bare Java construction
+            // does not, so the test that treats it as a node indexes it
+            Network.Helper.index(client);
             // through the network's own lookup, which also checks the signature it accepts
             Stream.of(EVAL_INST_TID, FROM_INST_TID, TO_INST_TID).forEach(primitive ->
                     assertTrue(Network.Helper.overrideIn(client, primitive).isObjInst(),

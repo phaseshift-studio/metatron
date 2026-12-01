@@ -3,29 +3,35 @@
  *  Copyright (C) 2025- PhaseShift Studio, LLC
  *
  * This program is free software: you can redistribute it and/or modify
- * it under the terms of the GNU Affero General Public License as published by
- * the Free Software Foundation, either version 3 of the License, or
- * (at your option) any later version.
+ *  it under the terms of the GNU Affero General Public License as published by
+ *  the Free Software Foundation, either version 3 of the License, or
+ *  (at your option) any later version.
  *
  * This program is distributed in the hope that it will be useful,
- * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
- * GNU Affero General Public License for more details.
+ *  but WITHOUT ANY WARRANTY; without even the implied warranty of
+ *  MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ *  GNU Affero General Public License for more details.
  *
- * You should have received a copy of the GNU Affero General Public License
- * along with this program.  If not, see <http://www.gnu.org/licenses/>.
+ *  You should have received a copy of the GNU Affero General Public License
+ *  along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
 
 package studio.phaseshift.metatron.isa.m.mach.type.network;
 
+import studio.phaseshift.metatron.BootLoader;
 import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 import studio.phaseshift.metatron.isa.m.mach.type.Network;
+import studio.phaseshift.metatron.isa.m.space.memSpace;
 import studio.phaseshift.metatron.isa.m.sys.ui.graphitty.Graphitty;
 import studio.phaseshift.metatron.isa.m.sys.ui.graphitty.GraphittyLogger;
+import studio.phaseshift.metatron.isa.m.type.InstSet;
 import studio.phaseshift.metatron.isa.m.type.Obj;
 import studio.phaseshift.metatron.isa.m.type.Rec;
+import studio.phaseshift.metatron.isa.m.web.space.ws.handler.mtron_wsHandler;
+import studio.phaseshift.metatron.isa.m.web.space.ws.wsServer;
 import studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer;
+import studio.phaseshift.metatron.isa.m.web.type.mcpMetatronBuilder;
 import studio.phaseshift.metatron.util.MTronException;
 
 import java.io.File;
@@ -39,46 +45,60 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.TimeUnit;
+import java.util.function.Function;
 
 import static studio.phaseshift.metatron.Tokens.*;
+import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
 import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
 import static studio.phaseshift.metatron.isa.m.type.impl.MInt.jnt;
 import static studio.phaseshift.metatron.isa.m.type.impl.MRec.rec;
 import static studio.phaseshift.metatron.isa.m.type.impl.MRec.rec0;
+import static studio.phaseshift.metatron.isa.m.type.impl.MStr.str;
 import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 
 /**
- * SPAWNING A PEER: when an authority is still on this physical machine, the mtron instance that answers it is a real
- * OS process — forked here, declared in the {@code /network/roster} roster, and reaped with the machine that holds its
- * connection ({@link #reap}, from {@code pop()} and {@code close()}). A node also exits with the process that forked
- * it ({@link MachNode#PARENT}), so a parent that dies unreaped (a hard kill, a crash, a restart) leaves no node behind.
+ * A remote peer — one mtron instance in its own OS process — both the SPAWNER and the NODE. {@link #spawn} forks a JVM
+ * (whose entry point is {@link #main}), declares it in the {@code /network/roster} roster, and reaps it with the machine
+ * that holds its connection ({@link #reap}, from {@code pop()} and {@code close()}). The spawned node also exits with
+ * the process that forked it ({@link #PARENT}), so a parent that dies unreaped leaves no node behind.
  * <p>
- * THE MECHANISM HAS NO INSTRUCTION YET. It was the process half of a frame that stood in the peer and shipped every
- * code application made in it; that frame is gone (code reaches a peer by being shipped there in a {@code law_shard}
- * plan), and {@code push(<authority>)} is refused until spawning has an expression of its own.
+ * A separate process is the point: the child has its own {@code Router}, its own spaces, its own serializer state, and
+ * only a socket to the parent — which is exactly what makes an authority-routed read or write a real distributed act
+ * rather than an in-JVM alias. The parent reaches it through the roster, so the same authority dispatch that serves a
+ * declared peer serves a spawned one.
  * <p>
- * This is the production form of the test harness's {@code PeerCluster}/{@code PeerNode} pair. The invariants it
- * keeps are the ones that make an authority-routed read a real distributed act:
- * <ul>
- *   <li>the child is a separate JVM with its own {@code Router}, so nothing is shared but the socket;</li>
- *   <li>the parent waits for the child's {@link MachNode#READY} marker rather than guessing a sleep, and reports
- *       the child's own trace when it dies early or never arrives;</li>
- *   <li>the roster entry is what makes the authority known (its address; dialing it is what reaches it) —
- *       membership is declared, never emergent, so a push that failed to start its node leaves no address that
- *       quietly resolves locally.</li>
- * </ul>
+ * The process table ({@link #FORKED}) is the machine/OS boundary: a {@code java.lang.Process} is not an {@code Obj}, so
+ * it lives beside the object graph rather than inside it. Everything the node does is narrated to stdout, captured per
+ * node as its trace, and {@link #READY} is printed once it is serving — the parent polls for it rather than guessing a
+ * sleep.
  *
  * @author Marko A. Rodriguez (http://markorodriguez.com)
  */
-public final class PeerSpawn {
+public final class RemotePeerNode implements PeerNode {
+
+    /**
+     * printed once the node is serving, so {@link #awaitReady} can stop polling
+     */
+    public static final String READY = "MACH_READY";
+
+    /**
+     * the system property naming the pid of the process this node lives no longer than: {@link #spawn} sets it
+     */
+    public static final String PARENT = "metatron.node.parent";
+
+    /**
+     * the mtron_ws endpoint every node serves, and the route its roster address carries for the dial
+     */
+    public static final String MTRON_ROUTE = "/mtron";
 
     // A node boots in ~2-4s. 30s is generous headroom, and the difference matters: a starved container (no free
     // processes to fork) must FAIL LOUDLY AND FAST rather than look like a suite hung for three minutes per test.
     private static final long READY_TIMEOUT_MS = 30_000L;
 
-    private static final GraphittyLogger LOG = Graphitty.log(PeerSpawn.class);
+    private static final GraphittyLogger LOG = Graphitty.log(RemotePeerNode.class);
 
     /**
      * The process table: a spawned authority's key ({@code scheme://host:port}) to the OS process serving it.
@@ -93,8 +113,18 @@ public final class PeerSpawn {
      */
     private static final Set<fURI> DECLARED = ConcurrentHashMap.newKeySet();
 
-    private PeerSpawn() {
-        // static only
+    /**
+     * where this node answers — its dial uri, route included
+     */
+    private final fURI authority;
+    /**
+     * this JVM's line to the node: eval, to, from and liveness ship through it
+     */
+    private final Client client;
+
+    RemotePeerNode(final fURI authority, final Client client) {
+        this.authority = authority;
+        this.client = client;
     }
 
     /**
@@ -102,30 +132,21 @@ public final class PeerSpawn {
      * uri of its mtron endpoint. This is the process half only: the roster row is knowledge, and nothing here dials
      * the peer or builds anything that stands in it — reaching it is dialing that address.
      * <p>
-     * IDEMPOTENT BY ADDRESS: asking for an authority that is already declared FINDS the peer rather than forking a
-     * twin.
+     * IDEMPOTENT BY ADDRESS: asking for an authority that is already declared FINDS the peer rather than forking a twin.
      */
     public static fURI spawn(final fURI requested) {
         return spawn(requested, null, Rec.rec_noobj());
     }
 
     /**
-     * Fork (when the authority is local) and declare a peer, then hand back the address it was declared at — the dial
-     * uri of its mtron endpoint. This is the process half only: the roster row is knowledge, and nothing here dials
-     * the peer or builds anything that stands in it — reaching it is dialing that address.
-     * <p>
-     * IDEMPOTENT BY ADDRESS: asking for an authority that is already declared FINDS the peer rather than forking a
-     * twin.
+     * Fork (when the authority is local) and declare a peer, then hand back the address it was declared at.
      *
      * @param boot a boot file the forked node evaluates before it mounts its store and serves — the peer's own
-     *             instruction sets and spaces, so a category, an fsspace or a processor can be there from the start.
-     *             A relative path resolves against this process's working directory. Ignored for a remote authority
-     *             (nothing is forked) and for an address that is already declared (one node per address)
+     *             instruction sets and spaces. A relative path resolves against this process's working directory.
      */
     public static fURI spawn(final fURI requested, final fURI boot, final Rec bootArgs) {
         final fURI authority = resolve(requested);
         final fURI key = authority.origin();
-        // A PEER IS DECLARED ONCE. Hand back the address it already has.
         if (FORKED.containsKey(key) || DECLARED.contains(key))
             return address(authority);
         final boolean here = authority.isLoopbackHost();
@@ -151,11 +172,17 @@ public final class PeerSpawn {
             LOG.warn("{{g}}spawned{{/g}} node {{b}}%s{{/b}} [pid=%s][log=%s][boot=%s][boot/args=>%s]", key, jnt(pid), uri(log.toAbsolutePath().toString()), null == boot ? noobj() : uri(boot), bootArgs);
             return address;
         } catch (final IOException | RuntimeException e) {
-            // a half-spawned peer must leave nothing behind: no orphan process, and no roster entry claiming an
-            // address nothing serves
             cleanup(key);
             throw e instanceof RuntimeException runtime ? runtime : MTronException.of(e);
         }
+    }
+
+    /**
+     * Spawn a node and dial it: the handle this JVM holds for the remote, callable without a cluster.
+     */
+    public static RemotePeerNode spawn(final fURI requested, final fURI boot, final Rec bootArgs, final Function<fURI, Client> dial) {
+        final fURI authority = spawn(requested, boot, bootArgs);
+        return new RemotePeerNode(authority, dial.apply(authority));
     }
 
     /**
@@ -168,6 +195,11 @@ public final class PeerSpawn {
         return null != forked && forked.process().isAlive();
     }
 
+    @Override
+    public Obj script(final String line) {
+        return this.eval(str(line));
+    }
+
     /**
      * End a machine's spawned reach: destroy the processes forked for the connections it holds, retract the roster
      * entries declared for them. Idempotent, and a no-op for a machine whose connections were never spawned — so it
@@ -176,19 +208,10 @@ public final class PeerSpawn {
     public static void reap(final Machine machine) {
         if (null == machine)
             return;
-        // A machine whose network SLOT is its parent's shares the parent's reach — reaping those would destroy a
-        // connection the child never made. A pushed machine gets its own NetworkUnion level (Machine.push), so this
-        // covers the machines that do not: one read back from memory carrying a plain rec, or a frame built before
-        // the union is installed. Compare the SLOTS, not the resolved components: a slot the machine owns is its own
-        // even when the rec in it is plain.
         final Obj network = machine.atDirect(uri(NETWORK));
         final Obj parent = machine.parent();
         if (parent instanceof Machine parentMachine && network == parentMachine.atDirect(uri(NETWORK)))
             return;
-        // WHAT NAMES A PEER IS THE CONNECTION THE MACHINE HOLDS: network.peer is <service-uri> => peer::T, and each
-        // entry's `authority` is what keys the process table. NOT the machine's vid: that is a local path, so it
-        // carries no authority — an earlier version tested the VID for one, returned early, and left every forked
-        // node running.
         network.<Network>as().peers().jvm().values().stream()
                 .filter(Obj::isRec)
                 .map(connection -> connection.asRec().<Obj>atDirect(uri(ORIGIN)))
@@ -199,13 +222,10 @@ public final class PeerSpawn {
     /**
      * release everything a push for {@code key} established — safe to call whether or not any of it happened.
      */
-    private static void cleanup(final fURI key) {
+    static void cleanup(final fURI key) {
         reapForked(key);
         if (DECLARED.remove(key)) {
             synchronized (Network.ROOT_ROSTER) {
-                // TAKE BACK ONLY WHAT IS STILL LISTED: a table wiped since holds no count of it, and a take-back there would
-                // leave a sign that the next declaration of the origin cancels. The host's row may list other peers too, so
-                // the test is this peer's address under it
                 if (Machine.current().network().machines().jvm().entrySet().stream()
                         .filter(row -> row.getKey().isUri() && key.host().equals(row.getKey().uriValue().toString()))
                         .flatMap(row -> row.getValue().stream())
@@ -214,43 +234,32 @@ public final class PeerSpawn {
                             .minus(rec(uri(MACHINE), rec(uri(key.host()), rec(uri(MTRON), rec(uri(address(key).scheme()), uri(address(key))))))));
             }
         }
-
     }
 
     /**
-     * Where a spawned node answers: the dial uri of its {@code mtron_ws} endpoint. This is the value the roster
-     * stores — an address, knowledge only: a {@code ws_client} dialed at it is what reaches the node.
+     * Where a spawned node answers: the dial uri of its {@code mtron_ws} endpoint.
      */
     public static fURI address(final fURI authority) {
-        return authority.origin().extend(MachNode.MTRON_ROUTE);
+        return authority.origin().extend(MTRON_ROUTE);
     }
 
-
-    // ========================================================================
-    // the process
-    // ========================================================================
-
     /**
-     * @param parent the pid of the process the node lives no longer than ({@link MachNode#PARENT}): this one when
-     *               {@link #spawn} forks, a stand-in when a test plays the parent
+     * @param parent the pid of the process the node lives no longer than ({@link #PARENT}): this one when {@link #spawn}
+     *               forks, a stand-in when a test plays the parent
      */
     static Process fork(final fURI authority, final Path log, final fURI boot, final Rec bootArgs, final long parent) throws IOException {
         final List<String> command = new ArrayList<>();
         command.add(Paths.get(System.getProperty("java.home"), "bin", "java").toString());
-        // inherit only the VM flags the child cannot boot without — the parent's full arg list can carry agents
         for (final String arg : ManagementFactory.getRuntimeMXBean().getInputArguments())
             if (arg.startsWith("--add-opens") || arg.startsWith("--add-modules")
                     || arg.startsWith("--enable-native-access") || arg.startsWith("--sun-misc-unsafe-memory-access"))
                 command.add(arg);
-        command.add("-D" + MachNode.PARENT + "=" + parent);
+        command.add("-D" + PARENT + "=" + parent);
         command.add("-cp");
         command.add(System.getProperty("java.class.path"));
-        command.add(MachNode.class.getName());
+        command.add(RemotePeerNode.class.getName());
         command.add(String.valueOf(authority.port()));
-        // the node's namespace is the LOCALIZED path — what the parent sends over the wire, not the parent's spelling
         command.add(authority.localize().toString());
-        // THE BOOT FILE IS THE PEER'S OWN: the child evaluates it before it mounts its store, so the sets, spaces and
-        // processors it declares are the peer's from the start. Absent, the node boots bare (the default).
         if (null != boot)
             command.add(Path.of(boot.pathString()).toAbsolutePath().toString());
         if (bootArgs != null && !bootArgs.isNoObj())
@@ -268,7 +277,7 @@ public final class PeerSpawn {
         while (System.currentTimeMillis() < deadline) {
             if (!process.isAlive())
                 throw MTronException.of("node %s exited before it was ready:\n%s", authority.origin(), trace(log));
-            if (trace(log).contains(MachNode.READY))
+            if (trace(log).contains(READY))
                 return;
             try {
                 Thread.sleep(100L);
@@ -304,38 +313,24 @@ public final class PeerSpawn {
         }
     }
 
-    // ========================================================================
-    // addressing
-    // ========================================================================
-
     /**
-     * The authority this push will serve: its port when it named one, otherwise a free port — reflected in the
-     * handle's vid, which is the only way the caller learns where the node landed. A path is required, because the
-     * node's store is mounted there; a path-less authority would have to claim everything on the node, including
-     * the {@code /sys} it boots into.
-     */
-    /**
-     * The peer address this request will be served at: its port when it named one, otherwise a free port. Called
-     * BEFORE a frame's address is derived, because that address encodes the port.
+     * The peer address this request will be served at: its port when it named one, otherwise a free port.
      */
     public static fURI resolve(final fURI requested) {
-        // localize(), NOT basePath(): basePath() keeps the scheme and authority, so it would name the node's store
-        // `ws://host:port/worker/#` instead of `/worker/#`, and the node would answer nothing the parent sends.
         final String root = requested.localize().toString();
         if (root.isEmpty() || root.equals("/"))
             throw MTronException.of("spawn(%s) needs a namespace path: the node's store is mounted there", requested);
         final fURI scheme = null == requested.scheme() ? requested.scheme("ws") : requested;
-        // A FORKED NODE SERVES ws AND NOTHING ELSE (MachNode): a loopback authority asked for over another scheme would
-        // be declared, and listed, at an address nothing answers
+        // a forked node serves ws and nothing else: a loopback authority asked for over another scheme would be
+        // declared, and listed, at an address nothing answers
         if (scheme.isLoopbackHost() && !WS.equals(scheme.scheme()))
             throw MTronException.of("spawn(%s) forks a node that serves ws only, so a local authority is ws://", requested);
         return scheme.hasPort() ? scheme : scheme.port(freePort());
     }
 
     /**
-     * The <b>connection key</b> for an authority: {@code scheme://host:port} as a uri — the same service uri the
-     * roster is keyed by, and what a frame's {@code network.peer} map is keyed by. Derived rather than spelled so
-     * the two homes cannot drift.
+     * The connection key for an authority: {@code scheme://host:port} as a uri — the same service uri the roster is
+     * keyed by, and what a frame's {@code network.peer} map is keyed by.
      */
     public static Obj service(final fURI authority) {
         return uri(authority.origin());
@@ -347,6 +342,90 @@ public final class PeerSpawn {
         } catch (final IOException e) {
             throw MTronException.of(e);
         }
+    }
+
+    @Override
+    public fURI authority() {
+        return this.authority;
+    }
+
+    @Override
+    public Obj eval(final Obj code) {
+        return this.client.eval(code);
+    }
+
+    @Override
+    public Obj to(final Obj obj, final fURI address) {
+        return this.client.to(obj, address);
+    }
+
+    @Override
+    public Obj from(final fURI address) {
+        return this.client.from(address);
+    }
+
+    @Override
+    public boolean isConnected() {
+        return this.client.isConnected();
+    }
+
+    @Override
+    public void close() {
+        if (this.client instanceof AutoCloseable closeable)
+            try {
+                closeable.close();
+            } catch (final Exception ignored) {
+            }
+        cleanup(this.authority.origin());
+    }
+
+    public static void main(final String[] args) throws Exception {
+        // A NODE LIVES NO LONGER THAN ITS PARENT. The parent reaps its nodes when a frame pops or the machine closes,
+        // but a parent that dies without reaping leaves nothing to destroy this process. The parent names itself by pid.
+        final String parent = System.getProperty(PARENT);
+        if (null != parent)
+            ProcessHandle.of(Long.parseLong(parent))
+                    .map(ProcessHandle::onExit)
+                    .orElse(CompletableFuture.completedFuture(null))
+                    .thenRun(() -> {
+                        trace("node: parent %s exited, so this node exits", parent);
+                        System.exit(0);
+                    });
+        final int port = Integer.parseInt(args[0]);
+        final String root = args[1];
+        final String boot = args.length > 2 ? args[2] : null;
+        if (null != boot && !java.nio.file.Files.exists(java.nio.file.Path.of(boot)))
+            throw new IllegalStateException("boot file does not exist: " + boot);
+        BootLoader.BOOTING = true;
+        BootLoader.TESTING = true;
+        BootLoader.load(rec(uri("log"), uri("warn")));
+        InstSet.importInstSet(f("/m/web"));
+        if (null != boot) {
+            try {
+                Machine.Helper.evaluate(java.nio.file.Path.of(boot).toFile(), error -> {
+                    throw MTronException.of("boot file %s: %s", boot, error);
+                }).count();
+            } catch (final IOException e) {
+                throw MTronException.of(e);
+            }
+        }
+        trace("node: booted (root=%s, port=%d, boot=%s)", root, port, null == boot ? "-" : boot);
+        memSpace.of(rec(uri(PATTERN), uri(root + "/#")), f("/sys/space/mach/store"));
+        trace("node: store mounted at %s/#", root);
+        wsServer.serve(f("ws://0.0.0.0:" + port), rec(uri(MTRON_ROUTE), uri(mtron_wsHandler.WS_MTRON_HANDLER_TID.toString()),
+                uri("/mcp"), uri(mcpMetatronBuilder.MCP_MTRON_SERVER_TID.toString())));
+        trace("node: serving ws://0.0.0.0:%d%s", port, MTRON_ROUTE);
+        System.out.println(READY + " " + port);
+        System.out.flush();
+        Thread.currentThread().join();
+    }
+
+    /**
+     * a node trace line — stdout, which the parent captures per node
+     */
+    private static void trace(final String format, final Object... args) {
+        System.out.printf("[node] " + format + "%n", args);
+        System.out.flush();
     }
 
     private record Forked(Process process, Path log) {

@@ -30,7 +30,8 @@ import studio.phaseshift.metatron.isa.m.math.cat.CatTheoryCompiler;
 import studio.phaseshift.metatron.isa.m.type.InstSet;
 import studio.phaseshift.metatron.isa.m.type.Obj;
 import studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer;
-import studio.phaseshift.metatron.isa.m.mach.network.PeerCluster;
+import studio.phaseshift.metatron.isa.m.mach.type.network.PeerCluster;
+import studio.phaseshift.metatron.isa.m.mach.type.network.RemotePeerNode;
 import studio.phaseshift.metatron.isa.m.mach.type.Compiler;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 import studio.phaseshift.metatron.isa.m.mach.type.network.Listener;
@@ -92,14 +93,14 @@ public class mtron_wsHandlerEvaluationTest extends AbstractMetatronTest {
     @BeforeAll
     static void startEndpoints() throws Exception {
         // a forked peer serving mtron_ws at /mtron: the production compiler, across a real process boundary
-        cluster = PeerCluster.of(1).start();
+        cluster = PeerCluster.build(1).wsServers().create();
         // an in-JVM mtron_ws endpoint, for the compiler only this JVM can install
         InstSet.importInstSet(WEB_ISA_TID);
         localPort = generatePort();
         local = wsServer.of(rec(
                 uri(NAME), uri("evaluation-test"),
                 uri(ORIGIN), uri("ws://localhost:" + localPort),
-                uri(ROUTE), rec(uri(PeerCluster.MTRON_ROUTE), uri(WS_MTRON_HANDLER_TID.toString()))
+                uri(ROUTE), rec(uri(RemotePeerNode.MTRON_ROUTE), uri(WS_MTRON_HANDLER_TID.toString()))
         ));
     }
 
@@ -132,7 +133,7 @@ public class mtron_wsHandlerEvaluationTest extends AbstractMetatronTest {
             "{-1}5{4}                               % {-1}5{4}",
     }, delimiter = '%')
     void testAFrameIsEvaluatedOnce(final String code, final String expected) throws Exception {
-        this.checkAnswer(code, expected, ask("127.0.0.1", cluster.port(1), code));
+        this.checkAnswer(code, expected, ask("127.0.0.1", cluster.node(1).authority().port(), code));
     }
 
     @Training.SkipTraining(reason = "the rows of testAFrameIsEvaluatedOnce, under a test-only compiler")
@@ -168,8 +169,8 @@ public class mtron_wsHandlerEvaluationTest extends AbstractMetatronTest {
             "noobj                                  % noobj",
     }, delimiter = '%')
     void testAnIPv6ClientIsAnswered(final String code, final String expected) throws Exception {
-        assumeTrue(reachable("::1", cluster.port(1)), "the peer is not reachable over IPv6 loopback here");
-        this.checkAnswer(code, expected, ask("[::1]", cluster.port(1), code));
+        assumeTrue(reachable("::1", cluster.node(1).authority().port()), "the peer is not reachable over IPv6 loopback here");
+        this.checkAnswer(code, expected, ask("[::1]", cluster.node(1).authority().port(), code));
     }
 
     private static boolean reachable(final String host, final int port) {
@@ -241,7 +242,7 @@ public class mtron_wsHandlerEvaluationTest extends AbstractMetatronTest {
         final boolean checked = Typer.Helper.instDom();
         Typer.Helper.set(Typer.INST_DOM, true);
         final WebSocketRec wsRec = new WebSocketRec(mutableMap(
-                uri(HOST), uri("ws://127.0.0.1:" + cluster.port(1) + PeerCluster.MTRON_ROUTE),
+                uri(HOST), uri("ws://127.0.0.1:" + cluster.node(1).authority().port() + RemotePeerNode.MTRON_ROUTE),
                 uri(IN), uri(MIME.MIMEType.APPLICATION_MTRON.value),
                 uri(OUT), uri(MIME.MIMEType.APPLICATION_MTRON.value)), WS_CLIENT_TID, null);
         final WebSocketRecClient client = new WebSocketRecClient(wsRec);
@@ -399,7 +400,7 @@ public class mtron_wsHandlerEvaluationTest extends AbstractMetatronTest {
      */
     private RoundTripClient roundTripClient() {
         final WebSocketRec wsRec = new WebSocketRec(mutableMap(
-                uri(HOST), uri("ws://127.0.0.1:" + cluster.port(1) + PeerCluster.MTRON_ROUTE),
+                uri(HOST), uri("ws://127.0.0.1:" + cluster.node(1).authority().port() + RemotePeerNode.MTRON_ROUTE),
                 uri(IN), uri(MIME.MIMEType.APPLICATION_MTRON.value),
                 uri(OUT), uri(MIME.MIMEType.APPLICATION_MTRON.value)), WS_CLIENT_TID, null);
         return new RoundTripClient(wsRec, new WebSocketRecClient(wsRec));
@@ -426,7 +427,7 @@ public class mtron_wsHandlerEvaluationTest extends AbstractMetatronTest {
             "34                                     % 34",
     }, delimiter = '%')
     void testJsonAlwaysAnswers(final String code, final String expected) throws Exception {
-        assertEquals(expected, ask("127.0.0.1", cluster.port(1), "?out=application/json", code));
+        assertEquals(expected, ask("127.0.0.1", cluster.node(1).authority().port(), "?out=application/json", code));
     }
 
     /**
@@ -460,7 +461,7 @@ public class mtron_wsHandlerEvaluationTest extends AbstractMetatronTest {
         final HttpClient http = HttpClient.newHttpClient();
         try {
             final WebSocket socket = http.newWebSocketBuilder()
-                    .buildAsync(java.net.URI.create("ws://" + host + ":" + port + PeerCluster.MTRON_ROUTE + query), new WebSocket.Listener() {
+                    .buildAsync(java.net.URI.create("ws://" + host + ":" + port + RemotePeerNode.MTRON_ROUTE + query), new WebSocket.Listener() {
                         @Override
                         public CompletionStage<?> onText(final WebSocket webSocket, final CharSequence data, final boolean last) {
                             frame.append(data);

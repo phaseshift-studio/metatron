@@ -143,7 +143,7 @@ public class mdnsDiscovery extends MRec implements Closeable {
      * <p>
      * GUARDED BY THE ROSTER'S OWN ADDRESS ({@link Network#ROOT_ROSTER}), the one monitor every writer holds that reads,
      * merges and writes the roster back: this handler, whose JmDNS per local address hear one peer on several threads,
-     * and PeerSpawn. So no Java writer drops a row another wrote between its read and its write. A Java monitor binds
+     * and RemotePeerNode. So no Java writer drops a row another wrote between its read and its write. A Java monitor binds
      * only Java writers: an mtron write to the roster takes none, and one that lands between a read and its write is
      * dropped.
      */

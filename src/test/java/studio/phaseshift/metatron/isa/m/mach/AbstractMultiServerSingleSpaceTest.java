@@ -26,28 +26,27 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import studio.phaseshift.metatron.AbstractMetatronTest;
 import studio.phaseshift.metatron.Training;
-import studio.phaseshift.metatron.isa.m.mach.type.compiler.Typer;
 import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.isa.Space;
-import studio.phaseshift.metatron.isa.m.type.Code;
-import studio.phaseshift.metatron.isa.m.type.Obj;
-import studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer;
-import studio.phaseshift.metatron.isa.m.mach.network.PeerCluster;
 import studio.phaseshift.metatron.isa.m.mach.network.TransportRewriteHarness;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 import studio.phaseshift.metatron.isa.m.mach.type.Network;
+import studio.phaseshift.metatron.isa.m.mach.type.compiler.Typer;
+import studio.phaseshift.metatron.isa.m.mach.type.network.PeerCluster;
+import studio.phaseshift.metatron.isa.m.mach.type.network.RemotePeerNode;
+import studio.phaseshift.metatron.isa.m.type.Code;
+import studio.phaseshift.metatron.isa.m.type.Obj;
 import studio.phaseshift.metatron.isa.m.web.space.ws.WebSocketRec;
 import studio.phaseshift.metatron.isa.m.web.space.ws.WebSocketRecClient;
 import studio.phaseshift.metatron.isa.m.web.type.MIME;
+import studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer;
 
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
-import static studio.phaseshift.metatron.Tokens.HOST;
-import static studio.phaseshift.metatron.Tokens.IN;
-import static studio.phaseshift.metatron.Tokens.OUT;
+import static studio.phaseshift.metatron.Tokens.*;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
 import static studio.phaseshift.metatron.isa.m.parser.mFluent.StartLess.start_;
 import static studio.phaseshift.metatron.isa.m.parser.mFluent.StartLess.to_;
@@ -165,17 +164,19 @@ public abstract class AbstractMultiServerSingleSpaceTest extends AbstractMetatro
         // typing is not solved across distributed executions yet -- run type-check-free, as the satellites do
         Typer.CHECKS.forEach(flag -> Typer.Helper.set(flag, false));
         this.startBackend();
+        evaluate("import(/m/math)");
         spaceImports().forEach(AbstractMultiServerSingleSpaceTest::evaluate);
         // the master's own space, then every table -- all before any satellite exists
         this.space = evaluate(this.spaceSource() + "@" + DATA_VID);
         SEED.forEach(AbstractMultiServerSingleSpaceTest::evaluate);
         for (final String partition : PARTITIONS)
             evaluate("/usr/data/result/" + partition + " -> [total=>0]");
-        this.cluster = PeerCluster.of(PARTITIONS.size()).seed(spaceImports().toArray(String[]::new)).start();
-        for (int i = 1; i <= this.cluster.size(); i++) {
+        this.cluster = PeerCluster.build(PARTITIONS.size()).wsServers()
+                .bootAll("boot/space/tble/peer.boot.mtron").create();
+        for (int i = 1; i <= this.cluster.nodes().size(); i++) {
             // a satellite starts with NO space -- what makes the provenance check in testWorkload mean something
             checkEquality(LOG, jnt(0), TransportRewriteHarness.single(
-                    this.cluster.transport(i).apply(ObjmtronSerializer.parse("*" + DATA_VID + ".count()"))), true);
+                    this.cluster.node(i).eval(ObjmtronSerializer.parse("*" + DATA_VID + ".count()"))), true);
             this.clients.add(dial(this.cluster, i));
         }
     }
@@ -261,9 +262,9 @@ public abstract class AbstractMultiServerSingleSpaceTest extends AbstractMetatro
         // only if that satellite evaluated its workload -- otherwise the master computed and the satellites merely
         // echoed its results. A count comes back, never the space: parsing a reply evaluates it, and a space rec
         // evaluated here would construct a second space on the master.
-        for (int i = 1; i <= this.cluster.size(); i++)
+        for (int i = 1; i <= this.cluster.nodes().size(); i++)
             checkEquality(LOG, jnt(1), TransportRewriteHarness.single(
-                    this.cluster.transport(i).apply(ObjmtronSerializer.parse("*" + DATA_VID + ".count()"))), true);
+                    this.cluster.node(i).eval(ObjmtronSerializer.parse("*" + DATA_VID + ".count()"))), true);
         checkEquality(LOG, ObjmtronSerializer.parse(expected), results(), true);
     }
 
@@ -300,7 +301,7 @@ public abstract class AbstractMultiServerSingleSpaceTest extends AbstractMetatro
      * a satellite's service authority -- the key its dialed connection is held under, and the route a workload ships to
      */
     private static String satellite(final PeerCluster cluster, final int oneBased) {
-        return "ws://localhost:" + cluster.port(oneBased);
+        return "ws://localhost:" + cluster.node(oneBased).authority().port();
     }
 
     /**
@@ -309,7 +310,7 @@ public abstract class AbstractMultiServerSingleSpaceTest extends AbstractMetatro
      */
     private static WebSocketRecClient dial(final PeerCluster cluster, final int oneBased) {
         final WebSocketRec wsRec = new WebSocketRec(mutableMap(
-                uri(HOST), uri(satellite(cluster, oneBased) + PeerCluster.MTRON_ROUTE),
+                uri(HOST), uri(satellite(cluster, oneBased) + RemotePeerNode.MTRON_ROUTE),
                 uri(IN), uri(MIME.MIMEType.APPLICATION_MTRON.value),
                 uri(OUT), uri(MIME.MIMEType.APPLICATION_MTRON.value)), WS_CLIENT_TID, null);
         final WebSocketRecClient client = new WebSocketRecClient(wsRec);

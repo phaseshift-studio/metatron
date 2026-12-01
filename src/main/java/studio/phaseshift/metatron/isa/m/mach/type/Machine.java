@@ -33,7 +33,7 @@ import studio.phaseshift.metatron.isa.m.mach.type.memory.MemoryUnion;
 import studio.phaseshift.metatron.isa.m.mach.type.network.BasicNetwork;
 import studio.phaseshift.metatron.isa.m.mach.type.network.Listener;
 import studio.phaseshift.metatron.isa.m.mach.type.network.NetworkUnion;
-import studio.phaseshift.metatron.isa.m.mach.type.network.PeerSpawn;
+import studio.phaseshift.metatron.isa.m.mach.type.network.RemotePeerNode;
 import studio.phaseshift.metatron.isa.m.mach.type.processor.BasicSwarmProcessor;
 import studio.phaseshift.metatron.isa.m.sys.LogObj;
 import studio.phaseshift.metatron.isa.m.sys.ui.graphitty.GraphittyObjLogger;
@@ -449,7 +449,7 @@ public interface Machine extends Rec, AutoCloseable {
      * level — so it may descend from this one and execute within the process. An extension carrying a <b>HOST</b> is
      * refused, because it names a PEER: a network member with its own identity and lifetime, reached by dialing, not
      * by descending. The test is a host, not {@code hasAuthority()}, which also demands an explicit port. Code reaches
-     * a peer by being shipped there in a plan ({@code law_shard}); spawning that instance ({@link PeerSpawn}) is a
+     * a peer by being shipped there in a plan ({@code law_shard}); spawning that instance ({@link RemotePeerNode}) is a
      * mechanism still waiting for its instruction.
      */
     default Machine push(final fURI extension) {
@@ -563,7 +563,7 @@ public interface Machine extends Rec, AutoCloseable {
             return this;
         // A spawned peer's lifetime is its machine's: a process this machine forked is reaped with the machine (a
         // no-op for a machine that forked none).
-        PeerSpawn.reap(machine);
+        RemotePeerNode.reap(machine);
         final Obj parent = machine.parent();
         if (!(parent instanceof Machine parentMachine))
             return this;
