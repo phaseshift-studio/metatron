@@ -1057,6 +1057,23 @@ public abstract class AbstractDistributedComputingTest extends AbstractMetatronT
     }
 
     /**
+     * M, A COUNTED ARROW CROSSES THE WIRE WITH ITS COUNT (2026-12-01): a place whose walks meet twice answers a counted
+     * arrow, the rel algebra forgetting the join, and the arrow comes home tagged with its trip on its last end
+     * (machInstSet.Helper.tagged). first() and second() hand an end out scaled by the arrow's count, so an arrow tagged
+     * and untagged through them came home as {2}({4}marko=>{4}ripple). Place 1's rows of k·k·k^T, who else made what
+     * marko's friend made, reach josh twice, through lop and through ripple. Each row: the expression % its answer.
+     */
+    @ParameterizedTest
+    @CsvSource(delimiter = '%', value = {
+            "1.branch(//1 => start({marko=>josh,marko=>lop}).mult({josh=>ripple,lop=>ripple}))    % {2}(marko=>ripple)",
+            "1.branch(//1 => start({{2}(a=>b),{-1}(c=>d),(e=>f)}))                               % {{2}(a=>b),{-1}(c=>d),(e=>f)}",
+            "1.branch(//1 => start({marko=>lop,marko=>josh,marko=>vadas}).mult({marko=>lop,marko=>josh,marko=>vadas,josh=>lop,josh=>ripple,peter=>lop}).mult({lop=>marko,josh=>marko,vadas=>marko,lop=>josh,ripple=>josh,lop=>peter}))  % {marko=>marko,{2}(marko=>josh),marko=>peter}",
+    })
+    void test_M_a_counted_arrow_crosses_the_wire_with_its_count(final String code, final String expected) {
+        named(NUMBERS, () -> checkCodeParseApply(LOG, code, expected));
+    }
+
+    /**
      * X IS A LAYOUT ALREADY: its lanes are routed by their keys, so the planner leaves it as written, and the fold after
      * it stays home.
      */

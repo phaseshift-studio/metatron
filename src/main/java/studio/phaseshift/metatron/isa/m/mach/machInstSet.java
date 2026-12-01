@@ -1421,8 +1421,11 @@ public class machInstSet extends AbstractInstSet {
         private static Obj tagged(final Obj answer, final fURI tag) {
             if (answer.isObjs())
                 return objs(answer.stream().map(member -> tagged(member, tag)).toList());
+            // A COUNTED ARROW KEEPS ITS COUNT ON THE ARROW (2026-12-01): first() and second() hand an end out scaled by
+            // the arrow's count (Rel.firstDirect), so an arrow rebuilt from them and counted again counted its ends too,
+            // and {2}(marko=>ripple) came home as {2}({4}marko=>{4}ripple). It is rebuilt from its own ends
             if (answer.isRel())
-                return rel(answer.asRel().first(), tagged(answer.asRel().second(), tag)).c(answer.c());
+                return rel(answer.asRel().jvm().get0(), tagged(answer.asRel().jvm().get1(), tag)).c(answer.c());
             final Obj clone = answer.clone();
             return clone.selfVID(null == clone.vid() || !studio.phaseshift.metatron.util.CommonUtil.isHex(tag.name())
                     ? tag : clone.vid().extend(tag.toString()));

@@ -415,10 +415,11 @@ public interface WebSocketObj extends Rec, Closeable {
         if (reply.isObjs() && null == reply.vid())
             return objs(reply.stream().map(WebSocketObj::untagged).toList());
         if (reply.isRel() && null == reply.vid()) {
-            final Obj last = reply.asRel().second();
-            // ... and a bag there, its members tagged (machInstSet.Helper.tagged)
+            // ... and a bag there, its members tagged (machInstSet.Helper.tagged); a counted arrow is rebuilt from its own
+            // ends, which first() and second() hand out scaled by its count
+            final Obj last = reply.asRel().jvm().get1();
             return last.isRel() || last.isObjs() || (null != last.vid() && CommonUtil.isHex(last.vid().name()))
-                    ? rel(reply.asRel().first(), untagged(last)).c(reply.c()) : reply;
+                    ? rel(reply.asRel().jvm().get0(), untagged(last)).c(reply.c()) : reply;
         }
         final fURI vid = reply.vid();
         if (null == vid || !CommonUtil.isHex(vid.name()))
