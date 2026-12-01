@@ -176,4 +176,32 @@ public class DatetimeTypeTest extends AbstractInstSetTest {
                 "...and still decode to the same instant after being reparsed");
     }
 
+    /*
+     * A TYPE THAT ARRIVES AS TEXT STILL KEEPS ITS PREDICATE, and this one did not. The rendered form of a
+     * declared type states its predicate as a CONTRACT ADDRESS (`uri::T[/m/inst/pred?#{?}<=(<#{*}>::T)]@datetime`),
+     * never the java function behind it, so a type that crosses the wire -- a peer answering `import(/m/math)`
+     * with the set it mounted, every declared type in it -- came back to this machine as a name refined by an
+     * instruction nothing could run. The datetime name then held the function-less form, its predicate could not
+     * be resolved, and EVERY datetime was rejected by its own type:
+     *
+     *     <//2026.12:1/12/42/09/299?tz=+0000> is not a uri::T[/m/inst/pred?#{?}<=(<#{*}>::T)]@datetime
+     *
+     * which took down whatever the far-side call had to do next -- a peer's script, and (as this was found on) a
+     * datetime written from a peer's answer: a one-second-in-the-future lock expiry that fails to build reads as
+     * a lock that never blocks.
+     */
+    @Test
+    public void testParsedTypeLiteralKeepsTheRegisteredPredicate() {
+        final String rendered = Obj.Helper.objToString(DATETIME_TYPE);
+        LOG.debug("datetime type renders as {}", rendered);
+        ObjmtronSerializer.parse(rendered);
+        final Type resolved = MType.T(MATH_DATETIME_TID);
+        assertTrue(resolved.hasPredicate(),
+                "the datetime name must still resolve to a predicated type after its rendered form is parsed: " + resolved);
+        assertTrue(resolved.predicate().isInst() && resolved.predicate().asInst().hasf(),
+                "the datetime predicate must still carry the function that decides it: " + resolved.predicate());
+        assertFalse(mathInstSet.nowDatetime().isNoObj(),
+                "a datetime built after the type crossed the wire as text must still be a datetime");
+    }
+
 }

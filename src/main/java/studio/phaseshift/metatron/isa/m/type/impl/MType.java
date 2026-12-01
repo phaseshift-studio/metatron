@@ -196,6 +196,7 @@ public class MType extends MObj implements Type {
                         // the name first (`name -> noobj()`), which makes the next definition the first one.
                         // A name-only request (T(name), or X::T with no @name) is a REFERENCE, not a definition, so
                         // it keeps deriving freely below.
+                        boolean sameDeclaration = false;
                         if (null != tid && null != vid) {
                             // A DEFINING REQUEST THAT DIFFERS FROM THE REGISTERED TYPE IS A REDEFINITION, and the
                             // rule is to clear the name first: `name -> noobj()`, then redefine. DETECT it here and
@@ -205,7 +206,7 @@ public class MType extends MObj implements Type {
                             // THE SAME DECLARATION IS NOT A REDEFINITION: two parses of one declaration build
                             // different Call objects (the bodies are distinct lambdas), so object equality cannot
                             // tell them apart from a genuine change -- the RENDERED form can.
-                            final boolean sameDeclaration = String.valueOf(obj.asType().predicate()).equals(String.valueOf(predicate))
+                            sameDeclaration = String.valueOf(obj.asType().predicate()).equals(String.valueOf(predicate))
                                     && String.valueOf(obj.asType().constructor()).equals(String.valueOf(constructor));
                             if (!sameDeclaration) {
                                 LOG.warn("unable to redefine %s without first performing %s -> noobj", obj.asType().vid(), obj.asType().vid());
@@ -229,9 +230,20 @@ public class MType extends MObj implements Type {
                         final boolean useRequested = null != tid && null != vid;
                         final fURI derivedTID = (useRequested ? bigTID : obj.tid()).d(checkID.d());
                         final fURI derivedVID = useRequested ? bigVID : Type.Helper.instantiate(obj.vid(), checkID);
+                        // A TYPE THAT ARRIVES AS TEXT STILL KEEPS ITS PREDICATE. The rendered form of a declared type
+                        // states its predicate as the CONTRACT ADDRESS alone (`uri::T[/m/inst/pred?...]@datetime`), so
+                        // a request built by parsing that text -- a type read off the wire with its inst set, a
+                        // declaration written into a doc rec -- holds a predicate with no Java function behind it.
+                        // Taking it would leave the name refined by an instruction nothing can run, and every
+                        // instance of the type is then rejected: `nowDatetime()` died "is not a
+                        // uri::T[/m/inst/pred?#{?}<=(<#{*}>::T)]@datetime" as soon as a peer handed the math set back
+                        // over the socket. The rendering says it is the SAME declaration, so the REGISTERED predicate
+                        // and constructor -- the ones that carry their functions -- are what the request resolves to.
+                        final Call keptPredicate = sameDeclaration ? obj.asType().predicate() : predicate;
+                        final Call keptConstructor = sameDeclaration ? obj.asType().constructor() : constructor;
                         return checkPolyPoly(new MType(Tuple.Pair.with(
-                                null == predicate || predicate.isNoObj() ? obj.asType().predicate() : predicate,
-                                null == constructor || constructor.isNoObj() ? obj.asType().constructor() : constructor),
+                                null == keptPredicate || keptPredicate.isNoObj() ? obj.asType().predicate() : keptPredicate,
+                                null == keptConstructor || keptConstructor.isNoObj() ? obj.asType().constructor() : keptConstructor),
                                 derivedTID, derivedVID, useRequested && null != derivedVID && !derivedTID.equals(derivedVID)).as());
                     }
                 }
