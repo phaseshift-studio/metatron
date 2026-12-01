@@ -18,7 +18,7 @@ processes unified under one universal uri address space, processed by a distribu
 An **obj** is the core abstraction for all types and values. **inst** objs are composed with the ring operators `*`
 (serial concatenation) and `+` (parallel branching) into **code** objs. Every obj carries a **uri** address; a uri may
 reference a processor stack, local memory, the file system, a database, or — with the same granularity — a remote obj
-over http, or on another metatron machine in a cluster.
+via http, ws, mcp, mqtt, etc.
 
 | Language                                        | Runtime       | Version        |
 |-------------------------------------------------|---------------|----------------|
