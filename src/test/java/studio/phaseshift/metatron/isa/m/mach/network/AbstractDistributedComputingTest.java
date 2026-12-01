@@ -1516,21 +1516,22 @@ public abstract class AbstractDistributedComputingTest extends AbstractMetatronT
             "*g:person/1.count()           % 1",
             "*g:V/1.out().count()          % 3",
             // every peer holds all of the graph, and each names itself, so a placed read of the whole keeps the share
-            // its route places there: every vertex once
+            // its route places there: every vertex once, every edge once, and a walk the place folds into one traversal
+            // starts from its share, so every out-edge is walked once, with its vertex
             "*g:V/+.count()                % 6",
+            "*g:E/+.count()                % 6",
+            "*g:V/+.outE().count()         % 6",
     })
     void test_M_a_graph_placed_by_vertex(final String code, final String expected) {
         named(NUMBERS, () -> checkCodeParseApply(LOG, code, expected));
     }
 
     /**
-     * M ON A GRAPH PLACED BY VERTEX, A STEP RUNS ON ITS PLACE'S SHARE: every out-edge once, with its vertex, and a walk's
-     * next step where its vertex lives (marko's walks through josh).
+     * M ON A GRAPH PLACED BY VERTEX, A WALK'S NEXT STEP RUNS WHERE ITS VERTEX LIVES: marko's walks through josh.
      */
-    @Disabled("the graph space pushes V/+ and its steps into its own traversal, which reads its whole store rather than its share (outE() 12, not 6); and a vertex that traveled is a detached rec, which out() refuses as no graph element")
+    @Disabled("a vertex that traveled is a detached rec (person::[...]@g:V/1), which out() refuses as no graph element")
     @ParameterizedTest
     @CsvSource(delimiter = '%', value = {
-            "*g:V/+.outE().count()         % 6",
             "*g:V/+.out().out().count()    % 2",
     })
     void test_M_a_graph_placed_by_vertex_walks_where_its_vertices_live(final String code, final String expected) {

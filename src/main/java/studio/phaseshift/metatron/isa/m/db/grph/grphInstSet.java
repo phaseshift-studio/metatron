@@ -59,6 +59,7 @@ import java.util.*;
 import java.util.function.BiFunction;
 import java.util.function.BiPredicate;
 import java.util.function.Function;
+import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 import static studio.phaseshift.metatron.Tokens.*;
@@ -597,8 +598,28 @@ public class grphInstSet extends AbstractInstSet {
         return instC(GREMLIN_INST_TID.dom(NOOBJ_TID).rng(terminalType(run)).c(coefficiented),
                 lst(uri(seed), str(elementSeed(address) + "." + suffix)),
                 (_, inst) -> Machine.current().memory().getSpaceFor(inst.arg(0).uriValue()) instanceof grphSpace space
-                        ? runGremlin(space, inst.arg(1).strValue())
+                        ? runGremlin(space, shared(inst.arg(0).uriValue(), inst.arg(1).strValue()))
                         : fail(MTronException.of("a fused gremlin traversal needs a graph address, not %s", address)));
+    }
+
+    /**
+     * A PLACED SEED WALKS ITS PLACE'S SHARE (Marko, 2026-12-01): a wildcard seed read where its route placed it
+     * ({@code ?hop}) starts from the elements its place holds ({@link studio.phaseshift.metatron.isa.Space.Helper#share},
+     * read through the space), not every element its store holds, as a peer that loads the whole graph holds more than
+     * its share: {@code g.V().outE()} at //1 is {@code g.V(1,4).outE()}, and an empty share walks nothing
+     * ({@code g.V().limit(0)}), never {@code g.V()}'s every vertex. The share is collected before the walk, a routing
+     * barrier, and the walk answers what each element's own walk would: the share commutes with a step that stays at its
+     * element's place (Δ_p(V)·outE = Δ_p(V·outE), an edge living with its out-vertex).
+     */
+    private static String shared(final fURI seed, final String script) {
+        final String all = elementSeed(elementPath(seed));
+        if (!seed.hasQ(HOP) || !all.endsWith("()") || !script.startsWith(all))
+            return script;
+        final List<String> ids = Machine.read(seed).stream().filter(Obj::hasVID)
+                .map(element -> elementPath(element.vid()).entry()).toList();
+        return (ids.isEmpty() ? all + ".limit(0)"
+                : all.substring(0, all.length() - 1) + ids.stream().map(grphInstSet::idLiteral).collect(Collectors.joining(",")) + ")")
+                + script.substring(all.length());
     }
 
     /**
