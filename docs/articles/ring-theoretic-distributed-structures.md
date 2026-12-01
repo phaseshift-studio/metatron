@@ -218,6 +218,24 @@ A span is a power wherever it lands on a uri, not only where it is written: a co
 as `'a.b'{3}.as(uri::T)` does, yields `a.b/a.b/a.b`. A uri never holds a span it has not realized, so it is written as
 it reads.
 
+[To be written: the quotient, where cancellation lives. The converse is no inverse (Claim 3), and a negative point is
+the additive inverse: `<a/b/b/c> + <a/b/b/c{-1}>` is the zero, the point inside the brackets the path's own, where a
+point before them is the stream's multiplicity, `{-1}<a/b> + <a/b>` being $-1 \cdot (a\,b + a\,b)$. The multiplicative cancellation is the quotient
+`u << v`, which cancels a matching suffix segment by segment, `c` against `c`, `b` against `b`, `b` against `b`, `a`
+against `a`, and answers the zero on a mismatch. Extension followed by its quotient is the identity,
+$(u\,v)\,v^{-1} = u$. Paths with their quotients form the polycyclic monoid [[28]](#references), an inverse monoid with
+zero, not a group: the free group would keep `a/b/b/c << x/y` as a formal inverse path, while a quotient never invents
+an address [[5]](../tractatus/uri.html) and answers the zero, the algebra of a stack whose pops must match its pushes.
+The read is the same quotient on the left, $p^{-1}(p \cdot D) = D$ (Claim 4), and a parent step `..` is the quotient
+that does not name its segment.]
+
+```mtron_pre
+<a/b/b/c> << <a/b/b/c>
+<a/b/b/c> << <b/c>
+<a/b/b/c> << <b/x>
+<a/b/b/c>.mult(<x/y>) << <x/y>
+```
+
 **Directions.**
 
 - *Rank.* A product of branches is a rank-one tensor, and Claim 2 says when a sum of paths is one. The fewest
@@ -287,6 +305,12 @@ arrows. A space is the expanded form, each `uri => obj` one leaf, and a record t
 path is the module action $p \cdot (u \Rightarrow x) = (p\,u \Rightarrow x)$, which the tractatus's cascading
 resolution reads back [[5]](../tractatus/uri.html).]
 
+[To be written: the dilated triple [[27]](#references) as the running example. A triple $(s, p, o)$ is the path
+$s\,p\,o$, and its dilation $T_\tau$, the triples that contextualize it, is a structure at its leaf,
+$s\,p\,o \Rightarrow T_\tau$: the context sits below the triple's path, so `*/marko/knows/apepe/#` reads it, and each
+supplementary triple has a dilation of its own, so the structure nests. A named graph, the quad $(s, p, o, g)$, adds one
+more coordinate to the address, as a place does.]
+
 **Definition 5 (read).** The *read* of $D$ at a path $p$, the *subtree* of $D$ at $p$, and the *part* of $D$ below
 $p$ are
 
@@ -320,6 +344,11 @@ $$
 
 [To be written: the structure of a record reflects the structure of its address. The address that reads a record whole
 is its skeleton, factored.]
+
+[To be written: a read is an inner product. In the path basis, $\langle u, v\rangle$ is $1$ when $u = v$ and $0$
+otherwise, so a read extracts a coefficient, $D(p) = \langle p, D\rangle$, and reading a structure by a reference $H$
+is $\langle H, D\rangle = \sum_u H(u)\,D(u)$. The dilated triple's context comparison,
+$|H \cap T_x| > |H \cap T_y|$ [[27]](#references), compares two such reads.]
 
 **Claim 4 (reads are linear).** For structures $D, E$ and paths $p, q$: $(D + E)(p) = D(p) + E(p)$,
 $p^{-1}(D + E) = p^{-1}D + p^{-1}E$, $(pq)^{-1}D = q^{-1}(p^{-1}D)$, and $p^{-1}(p \cdot D) = D$.
@@ -456,6 +485,9 @@ projectors, each place holding a band of paths.]
   relation between addresses, and its blocks $\pi_i D \pi_j$ with $i \neq j$ hold the references from place $i$ to
   place $j$. Is the communication cost of a placement the mass of its off-diagonal blocks? Is the best placement then
   a minimum cut of the reference graph [16], approximated from its spectrum [17]?
+- [To be written: a triple and its dilation as one unit of placement. Factored, $s\,p\,o \cdot T_\tau$ is one object at
+  one place (Claim 8), and a dilation's arrows that cross places are the off-diagonal blocks above, its communication
+  cost [[27]](#references).]
 - *Overlapping shares.* The deal of [[4]](./ring-theoretic-distributed-computing.md) needs only
   $\sum_j \pi_j = 1$, while a placement needs orthogonality too. Shares that overlap are replication, and Claim 9
   states what it costs. What does a deal with overlapping shares compute?
@@ -667,6 +699,10 @@ pair they connect.
 - *A zero inside the type.* Today a sum of relations is a stream of relations, which leaves the type. The code ring
   names its zero as an instruction that outputs nothing. A relation's zero could be named the same way, keeping its
   sum inside the type.
+- [To be written: spreading activation [[27]](#references) is a sum over histories with decaying amplitudes,
+  $H \sum_{t} (\lambda\,r)^{t} = H\,(1 - \lambda\,r)^{-1}$, a closure (Claim 18) with a point $\lambda$ on each step; at
+  places it is the powers of graph traversal rings [[24]](#references), summed. A traverser that carries its walk as a
+  reference ranks its next step by $\langle \text{walk}, T_\tau\rangle$.]
 
 ## Lists
 
@@ -966,3 +1002,8 @@ what a program is: what happens at a moment, and the order of the moments.
     1961.
 26. Berstel, J., Reutenauer, C., "Noncommutative Rational Series with Applications," Encyclopedia of Mathematics and its
     Applications 137, Cambridge University Press, 2011.
+27. Rodriguez, M.A., Pepe, A., Shinavier, J., "[The Dilated Triple](https://arxiv.org/abs/1006.1080)," Emergent Web
+    Intelligence: Advanced Semantic Technologies, Advanced Information and Knowledge Processing, Springer, pages 3–16,
+    2010.
+28. Nivat, M., Perrot, J.-F., "Une généralisation du monoïde bicyclique," Comptes Rendus de l'Académie des Sciences de
+    Paris, Série A 271, pages 824–827, 1970.

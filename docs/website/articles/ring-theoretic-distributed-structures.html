@@ -717,6 +717,24 @@ root. A parent step <code>..</code> that the path cannot fold away has no conver
 A span is a power wherever it lands on a uri, not only where it is written: a computation that leaves a span on a uri,
 as <code>'a.b'{3}.as(uri::T)</code> does, yields <code>a.b/a.b/a.b</code>. A uri never holds a span it has not realized, so it is written as
 it reads.</p>
+<p>[To be written: the quotient, where cancellation lives. The converse is no inverse (Claim 3), and a negative point is
+the additive inverse: <code>&lt;a/b/b/c&gt; + &lt;a/b/b/c{-1}&gt;</code> is the zero, the point inside the brackets the path's own, where a
+point before them is the stream's multiplicity, <code>{-1}&lt;a/b&gt; + &lt;a/b&gt;</code> being \(-1 \cdot (a\,b + a\,b)\). The multiplicative cancellation is the quotient
+<code>u &lt;&lt; v</code>, which cancels a matching suffix segment by segment, <code>c</code> against <code>c</code>, <code>b</code> against <code>b</code>, <code>b</code> against <code>b</code>, <code>a</code>
+against <code>a</code>, and answers the zero on a mismatch. Extension followed by its quotient is the identity,
+\((u\,v)\,v^{-1} = u\). Paths with their quotients form the polycyclic monoid <a href="#references">[28]</a>, an inverse monoid with
+zero, not a group: the free group would keep <code>a/b/b/c &lt;&lt; x/y</code> as a formal inverse path, while a quotient never invents
+an address <a href="../tractatus/uri.html">[5]</a> and answers the zero, the algebra of a stack whose pops must match its pushes.
+The read is the same quotient on the left, \(p^{-1}(p \cdot D) = D\) (Claim 4), and a parent step <code>..</code> is the quotient
+that does not name its segment.]</p>
+<pre><code class="language-mtron">mtron&gt; &lt;a/b/b/c&gt; &lt;&lt; &lt;a/b/b/c&gt;
+==&gt;&lt;&gt;
+mtron&gt; &lt;a/b/b/c&gt; &lt;&lt; &lt;b/c&gt;
+==&gt;a/b
+mtron&gt; &lt;a/b/b/c&gt; &lt;&lt; &lt;b/x&gt;
+mtron&gt; &lt;a/b/b/c&gt;.mult(&lt;x/y&gt;) &lt;&lt; &lt;x/y&gt;
+==&gt;a/b/b/c
+</code></pre>
 <p><strong>Directions.</strong></p>
 <ul>
 <li><em>Rank.</em> A product of branches is a rank-one tensor, and Claim 2 says when a sum of paths is one. The fewest
@@ -783,6 +801,11 @@ polynomial in the segments whose coefficients are objects, \(u \Rightarrow x = u
 arrows. A space is the expanded form, each <code>uri =&gt; obj</code> one leaf, and a record the factored form. Writing a record at a
 path is the module action \(p \cdot (u \Rightarrow x) = (p\,u \Rightarrow x)\), which the tractatus's cascading
 resolution reads back <a href="../tractatus/uri.html">[5]</a>.]</p>
+<p>[To be written: the dilated triple <a href="#references">[27]</a> as the running example. A triple \((s, p, o)\) is the path
+\(s\,p\,o\), and its dilation \(T_\tau\), the triples that contextualize it, is a structure at its leaf,
+\(s\,p\,o \Rightarrow T_\tau\): the context sits below the triple's path, so <code>*/marko/knows/apepe/#</code> reads it, and each
+supplementary triple has a dilation of its own, so the structure nests. A named graph, the quad \((s, p, o, g)\), adds one
+more coordinate to the address, as a place does.]</p>
 <p><strong>Definition 5 (read).</strong> The <em>read</em> of \(D\) at a path \(p\), the <em>subtree</em> of \(D\) at \(p\), and the <em>part</em> of \(D\) below
 \(p\) are</p>
 <p>\[
@@ -810,6 +833,10 @@ first column.</p>
 \]</p>
 <p>[To be written: the structure of a record reflects the structure of its address. The address that reads a record whole
 is its skeleton, factored.]</p>
+<p>[To be written: a read is an inner product. In the path basis, \(\langle u, v\rangle\) is \(1\) when \(u = v\) and \(0\)
+otherwise, so a read extracts a coefficient, \(D(p) = \langle p, D\rangle\), and reading a structure by a reference \(H\)
+is \(\langle H, D\rangle = \sum_u H(u)\,D(u)\). The dilated triple's context comparison,
+\(|H \cap T_x| &gt; |H \cap T_y|\) <a href="#references">[27]</a>, compares two such reads.]</p>
 <p><strong>Claim 4 (reads are linear).</strong> For structures \(D, E\) and paths \(p, q\): \((D + E)(p) = D(p) + E(p)\),
 \(p^{-1}(D + E) = p^{-1}D + p^{-1}E\), \((pq)^{-1}D = q^{-1}(p^{-1}D)\), and \(p^{-1}(p \cdot D) = D\).</p>
 <!-- quarry: Theorem 2, with its live proof (referential distributivity through recs) -->
@@ -921,6 +948,9 @@ matrix is cut [8]. When the objects of a structure are themselves addresses, as 
 relation between addresses, and its blocks \(\pi_i D \pi_j\) with \(i \neq j\) hold the references from place \(i\) to
 place \(j\). Is the communication cost of a placement the mass of its off-diagonal blocks? Is the best placement then
 a minimum cut of the reference graph [16], approximated from its spectrum [17]?</li>
+<li>[To be written: a triple and its dilation as one unit of placement. Factored, \(s\,p\,o \cdot T_\tau\) is one object at
+one place (Claim 8), and a dilation's arrows that cross places are the off-diagonal blocks above, its communication
+cost <a href="#references">[27]</a>.]</li>
 <li><em>Overlapping shares.</em> The deal of <a href="./ring-theoretic-distributed-computing.html">[4]</a> needs only
 \(\sum_j \pi_j = 1\), while a placement needs orthogonality too. Shares that overlap are replication, and Claim 9
 states what it costs. What does a deal with overlapping shares compute?</li>
@@ -1111,6 +1141,10 @@ indexed sum of the next section.</li>
 <li><em>A zero inside the type.</em> Today a sum of relations is a stream of relations, which leaves the type. The code ring
 names its zero as an instruction that outputs nothing. A relation's zero could be named the same way, keeping its
 sum inside the type.</li>
+<li>[To be written: spreading activation <a href="#references">[27]</a> is a sum over histories with decaying amplitudes,
+\(H \sum_{t} (\lambda\,r)^{t} = H\,(1 - \lambda\,r)^{-1}\), a closure (Claim 18) with a point \(\lambda\) on each step; at
+places it is the powers of graph traversal rings <a href="#references">[24]</a>, summed. A traverser that carries its walk as a
+reference ranks its next step by \(\langle \text{walk}, T_\tau\rangle\).]</li>
 </ul>
 <h3>Lists</h3>
 <p>A list is a timeline: a moment, then the next. It adds as alternatives add, two timelines side by side, and it
@@ -1390,6 +1424,11 @@ Implementation (OSDI 2006), pages 205–218, 2006.</li>
 1961.</li>
 <li>Berstel, J., Reutenauer, C., &quot;Noncommutative Rational Series with Applications,&quot; Encyclopedia of Mathematics and its
 Applications 137, Cambridge University Press, 2011.</li>
+<li>Rodriguez, M.A., Pepe, A., Shinavier, J., &quot;<a href="https://arxiv.org/abs/1006.1080">The Dilated Triple</a>,&quot; Emergent Web
+Intelligence: Advanced Semantic Technologies, Advanced Information and Knowledge Processing, Springer, pages 3–16,
+2010.</li>
+<li>Nivat, M., Perrot, J.-F., &quot;Une généralisation du monoïde bicyclique,&quot; Comptes Rendus de l'Académie des Sciences de
+Paris, Série A 271, pages 824–827, 1970.</li>
 </ol>
 
     </div>
