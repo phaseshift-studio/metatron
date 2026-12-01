@@ -1,0 +1,173 @@
+/*
+ * metatron: a distributed virtual machine and language
+ *  Copyright (C) 2025- PhaseShift Studio, LLC
+ *
+ * This program is free software: you can redistribute it and/or modify
+ *  it under the terms of the GNU Affero General Public License as published by
+ *  the Free Software Foundation, either version 3 of the License, or
+ *  (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ *  but WITHOUT ANY WARRANTY; without even the implied warranty of
+ *  MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ *  GNU Affero General Public License for more details.
+ *
+ * You should have received a copy of the GNU Affero General Public License
+ * along with this program.  If not, see <http://www.gnu.org/licenses/>.
+ */
+
+
+package studio.phaseshift.metatron.algebra.rewrite.plan;
+
+import studio.phaseshift.metatron.furi.fURI;
+import studio.phaseshift.metatron.isa.m.mach.type.Machine;
+import studio.phaseshift.metatron.isa.m.mach.type.Network;
+import studio.phaseshift.metatron.isa.m.type.Code;
+import studio.phaseshift.metatron.isa.m.type.Inst;
+import studio.phaseshift.metatron.isa.m.type.Obj;
+import studio.phaseshift.metatron.isa.m.type.impl.BranchInst;
+
+import java.util.List;
+import java.util.stream.Collectors;
+
+import static studio.phaseshift.metatron.Tokens.HOP;
+import static studio.phaseshift.metatron.Tokens.LOCAL;
+import static studio.phaseshift.metatron.isa.m.mInstSet.*;
+
+/**
+ * THE EQUATION A PLAN REALIZES (Marko, 2026-11-30), in unicode: the term a code answers, read off its instructions. A
+ * read of one place's part is that part, {@code Δ₁g}, indexed by the name the network calls the place, and a read by
+ * address, or of several places' parts, is the whole, {@code g}; a walk join is {@code ·} and a sum {@code Σ}. A
+ * layout's lanes are summed over the places, {@code Σₚ}, when they differ only in their place (a lane's own part is
+ * its {@code Δₚ}), else written out place by place, and a lone lane is its place's term. The input a lane joins is the
+ * layout's: a branch copies it whole, a partition keyed by a walk's tail sends each place the walks that end at its
+ * vertices ({@code x·Δₚ}), and any other partition deals each place its share ({@code xₚ}). The sum after a layout
+ * is the fold that recombines its lanes at home. An instruction with no symbol is written by its name, so an equation
+ * never fails, it only grows less symbolic.
+ */
+public final class Equation {
+
+    private static final String SUBSCRIPTS = "₀₁₂₃₄₅₆₇₈₉";
+
+    private Equation() {
+    }
+
+    /**
+     * The term a code answers; empty when it cannot be read.
+     */
+    public static String of(final Code code) {
+        try {
+            return chain(code.insts(), "", "ₚ", null);
+        } catch (final RuntimeException e) {
+            return "";
+        }
+    }
+
+    /**
+     * A chain from {@code in}, inside a lane at the place {@code here} (none outside every lane), whose own part is
+     * written {@code Δ} with the index {@code p}.
+     */
+    private static String chain(final List<Inst> insts, final String in, final String p, final String here) {
+        String term = in;
+        for (int i = 0; i < insts.size(); i++) {
+            final Inst inst = insts.get(i);
+            final fURI op = inst.tid().basePath();
+            if (BRANCH_INST_TID.equals(op) || PARTITION_INST_TID.equals(op)) {
+                final boolean folded = i + 1 < insts.size() && SUM_INST_TID.equals(insts.get(i + 1).tid().basePath());
+                term = layout(inst, term, folded);
+                if (folded)
+                    i++;
+            } else
+                term = step(inst, term, p, here);
+        }
+        return term;
+    }
+
+    private static String step(final Inst inst, final String in, final String p, final String here) {
+        final fURI op = inst.tid().basePath();
+        final Obj arg = inst.args().isEmpty() ? null : inst.arg(0);
+        if ((FROM_INST_TID.equals(op) || PURE_FROM_INST_TID.equals(op)) && null != arg && arg.isUri()) {
+            final List<fURI> terms = arg.uriValue().branches().toList();
+            final String whole = terms.stream().map(term -> term.qLess().name()).distinct().collect(Collectors.joining("+"));
+            if (1 < terms.size())
+                return whole;
+            final String at = terms.getFirst().hasHost() ? place(terms.getFirst()) : null;
+            return null != at ? "Δ" + (at.equals(here) ? p : subscript(at)) + whole
+                    : "0".equals(terms.getFirst().q(HOP)) ? "Δ" + p + whole : whole;
+        }
+        if (START_INST_TID.equals(op) && null != arg)
+            return term(arg, p, here);
+        if (MULT_INST_TID.equals(op) && null != arg)
+            return group(in) + "·" + group(term(arg, p, here));
+        if (PLUS_INST_TID.equals(op) && null != arg)
+            return in + "+" + term(arg, p, here);
+        if (SUM_INST_TID.equals(op))
+            return "Σ(" + in + ")";
+        if (PROD_INST_TID.equals(op))
+            return "Π(" + in + ")";
+        final String args = inst.args().isEmpty() ? "" : inst.args().elements().map(a -> term(a, p, here)).collect(Collectors.joining(","));
+        return (in.isEmpty() ? "" : group(in) + ".") + op.name() + "(" + args + ")";
+    }
+
+    private static String term(final Obj obj, final String p, final String here) {
+        return obj.isCall() && !obj.isNoObj() ? chain(obj.asCall().insts(), "", p, here) : obj.toShortString();
+    }
+
+    /**
+     * A layout's lanes from {@code in}, and the sum after it ({@code folded}) recombining them at home: summed over
+     * the places when the lanes differ only in their place, else written out place by place. A lone lane's fold sums
+     * what it answers, which is that answer when the lane sums itself.
+     */
+    private static String layout(final Inst layout, final String in, final boolean folded) {
+        final List<BranchInst.Lane> lanes = BranchInst.lanes(layout);
+        if (lanes.isEmpty())
+            return (in.isEmpty() ? "" : group(in) + ".") + layout.tid().basePath().name() + "(…)";
+        final boolean partition = PARTITION_INST_TID.equals(layout.tid().basePath());
+        final boolean byTail = partition && layout.args().<Obj>elements().anyMatch(route -> route.isRel()
+                && route.asRel().first().isCall() && !route.asRel().first().asCall().insts().isEmpty()
+                && RSHIFT_INST_TID.equals(route.asRel().first().asCall().insts().getFirst().tid().basePath()));
+        // a layout inside a layout's input sums over another index
+        final String p = in.contains("ₚ") ? "ₖ" : "ₚ";
+        final List<String> placed = lanes.stream()
+                .map(lane -> lane(lane.program(), in, partition, byTail, subscript(place(lane.place())), place(lane.place()))).toList();
+        if (1 == lanes.size()) {
+            final List<Inst> program = lanes.getFirst().program();
+            final boolean summed = !program.isEmpty() && SUM_INST_TID.equals(program.getLast().tid().basePath());
+            return folded && !summed ? "Σ(" + placed.getFirst() + ")" : placed.getFirst();
+        }
+        final List<String> indexed = lanes.stream()
+                .map(lane -> lane(lane.program(), in, partition, byTail, p, place(lane.place()))).toList();
+        return 1 == indexed.stream().distinct().count() ? "Σ" + p + " " + indexed.getFirst() : String.join(" + ", placed);
+    }
+
+    private static String lane(final List<Inst> insts, final String in, final boolean partition, final boolean byTail,
+                               final String p, final String here) {
+        final fURI head = insts.isEmpty() ? null : insts.getFirst().tid().basePath();
+        final boolean seeded = FROM_INST_TID.equals(head) || PURE_FROM_INST_TID.equals(head) || START_INST_TID.equals(head);
+        final String input = seeded || in.isEmpty() ? "" : !partition ? in : byTail ? group(in) + "·Δ" + p : group(in) + p;
+        return chain(insts, input, p, here);
+    }
+
+    /**
+     * A place by the name the network calls it, as the topology draws it ({@code //1}): an address with no host, or a
+     * lane with no place, is home.
+     */
+    private static String place(final fURI address) {
+        final fURI written = null == address ? null : address.resolve().qLess();
+        return null == written || !written.hasHost() ? "//" + LOCAL : Network.Helper.placeName(Machine.current().network(), written);
+    }
+
+    /**
+     * A place's index: its name in subscript digits, or written {@code _{name}} when it is not a number.
+     */
+    private static String subscript(final String place) {
+        final String name = place.substring(2);
+        return name.matches("[0-9]+")
+                ? name.chars().mapToObj(c -> String.valueOf(SUBSCRIPTS.charAt(c - '0'))).collect(Collectors.joining())
+                : "_{" + name + "}";
+    }
+
+    private static String group(final String term) {
+        return term.isEmpty() || !(term.contains("·") || term.contains("+") || term.contains(" ") || term.startsWith("Δ")) ? term : "(" + term + ")";
+    }
+}

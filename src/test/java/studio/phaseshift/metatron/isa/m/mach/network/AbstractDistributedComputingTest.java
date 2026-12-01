@@ -1474,6 +1474,19 @@ public abstract class AbstractDistributedComputingTest extends AbstractMetatronT
                 checkCodeParseApply(LOG, "*de * */d/g.sum().explain()>>format.has('partition').count()", "1");
                 Machine.evaluate(Machine.parse("*/d/g.sum() * */d/g.to(/n/w2);").asCode());
                 checkCodeParseApply(LOG, "*//1/n/w2", "[marko=>{(josh=>lop),(josh=>ripple)}]");
+                // THE EQUATION A PLAN REALIZES (explain()>>equation): the expression as written = the plan that runs, a
+                // placed part Δₚg, the whole read by address g, rendered by >>format
+                checkCodeParseApply(LOG, "*/d/g * */d/g.sum().explain()>>equation", "'Σ(g·g) = Σₚ Σ((Δₚg)·g)'");
+                checkCodeParseApply(LOG, "*/d/g * */d/g.sum().explain()>>desc>>rewrite>>equation", "'Σ(g·g)'");
+                checkCodeParseApply(LOG, "*de * */d/g.sum().explain()>>equation", "'Σ(de·g) = Σₚ (de·Δₚ)·(Δₚg)'");
+                checkCodeParseApply(LOG, "*/d/g.sum() * */d/g.sum().explain()>>equation.has('^Σ[(]Σ[(]g[)]·g[)] = ').count()", "1");
+                checkCodeParseApply(LOG, "*/d/g * */d/g.sum().explain()>>format.has('Σ[(]g·g[)] = Σₚ').count()", "1");
+                // a block product is one lane, its place's term, each part indexed by the name the network calls its place
+                // (marko's row at //2, josh's at //1), never by the lane's position; a lone lane's fold sums what it
+                // answers; and the plan lays out a lane, so >>format renders the equation though the plan is x as written
+                checkCodeParseApply(LOG, "*//2/d/g * *//1/d/g.explain()>>equation", "'(Δ₂g)·(Δ₁g)'");
+                checkCodeParseApply(LOG, "*//2/d/g * *//1/d/g.sum().explain()>>equation", "'Σ((Δ₂g)·(Δ₁g))'");
+                checkCodeParseApply(LOG, "*//2/d/g * *//1/d/g.explain()>>format.has('[(]Δ₂g[)]·[(]Δ₁g[)]').count()", "1");
             } finally {
                 Machine.current().memory().removeSpace(f("/memory/space/d"));
             }

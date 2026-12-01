@@ -532,7 +532,7 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
 </script>
 <main class="container my-4 flex-grow-1">    <div class="article-doc">
         <h1 class="article-title mb-1">Graph Traversal Rings</h1>
-        <small class="article-subtitle">A graph is a sum of its edges and a traversal is a product of graphs. Three metatron types carry the algebra, uri::T, rec::T and rel::T, and distributivity is what lets a traversal be split across machines.</small>
+        <small class="article-subtitle">A graph is a sum of its edges and a traversal is a product of graphs. Three metatron types carry the algebra, uri::T, rec::T and rel::T, and distributivity is what lets a traversal be split across machines. <a href="graph-traversal-rings.md">[markdown]</a></small>
         <div class="article-author">Dr. Marko A. Rodriguez<br>Dr. Stynx</div>
     </div>
     <div class="article-body">
@@ -1099,6 +1099,7 @@ mtron&gt; */data/g.sum().explain()&gt;&gt;format
         ┌─►//0─{*}─{*}─{*}─┐
    {*}──┤                  ├─►//local─{*}─{1}
         └─►//1─{*}─{*}─{*}─┘
+    Σ(g) = Σₚ Σ(Δₚg)
    &quot;&quot;&quot;
 </code></pre>
 <p>The hash places a key by its name, so marko's row is at place 1, and josh's and peter's at place 0; lop, vadas and
@@ -1118,6 +1119,7 @@ mtron&gt; *//1/data/g.mult(*//0/data/g).explain()&gt;&gt;format
                                    *&lt;/data/g?hop=0&gt;.mult(pure_from(ws://localhost:1111/data/g)))]                                     
    
    {*}────►//1─{*}─{*}─{*}───►//local─{*}
+    (Δ₁g)·(Δ₀g)
    &quot;&quot;&quot;
 </code></pre>
 <p>A block times the whole graph is its place's rows of the square. Place 0's rows end at software, so its rows of the
@@ -1163,6 +1165,7 @@ mtron&gt; *g * *g.sum().explain()&gt;&gt;format
         ┌─►//0─{*}─{*}─{*}─{*}─┐
    {*}──┤                      ├─►//local─{*}─{1}
         └─►//1─{*}─{*}─{*}─{*}─┘
+    Σ(g·g) = Σₚ Σ((Δₚg)·g)
    &quot;&quot;&quot;
 </code></pre>
 <p>Each product reads \(\mathbf{A}\) where it lives, so an iterated power reads it again at every step. Copy \(\mathbf{A}\) to
@@ -1196,6 +1199,7 @@ mtron&gt; branch(&lt;//0&gt; =&gt; start(*//0/data/g).mult(*/n/a).to(/n/g2), &lt
         ┌─►//0─{*}─{*}─{*}─┐
    {*}──┤                  ├─►//local─{*}
         └─►//1─{*}─{*}─{*}─┘
+    Σₚ ((Δₚg)·a).to(/n/g2)
    &quot;&quot;&quot;
 mtron&gt; *//1/n/g2
 ==&gt;[marko=&gt;{josh=&gt;lop,josh=&gt;ripple}]
@@ -1247,6 +1251,7 @@ mtron&gt; *g.sum() * *g.sum().explain()&gt;&gt;format
             ┌─►//0─{1}─{1}─┐
    {*}─{1}──┤              ├─►//local─{2}─{*}
             └─►//1─{1}─{1}─┘
+    Σ(Σ(g)·g) = Σₚ Σ(g)·(Δₚg)
    &quot;&quot;&quot;
 </code></pre>
 <p>Capped with <code>;</code> (<code>end()</code>), the product answers nothing, so nothing comes home: each place keeps the walks it answers.</p>
@@ -1293,6 +1298,7 @@ mtron&gt; *m * *g.sum().explain()&gt;&gt;format
         ┌─►//0─{*}─{*}─┐
    {*}──┤              ├─►//local─{*}─{*}
         └─►//1─{*}─{*}─┘
+    Σ(m·g) = Σₚ (m·Δₚ)·(Δₚg)
    &quot;&quot;&quot;
 </code></pre>
 <p>A stream times the graph's read is this placement, and no partition is written. The planner routes each edge by its
@@ -1357,9 +1363,11 @@ of Cortez, pages 10–40, Mulegé, Baja California Sur, México, February 2019.<
 <li>Rodriguez, M.A., Stynx, D.R., &quot;<a href="./ring-theoretic-distributed-computing.html">Ring Theoretic Distributed Computing</a>.&quot;</li>
 <li>Rodriguez, M.A., Stynx, D.R.,
 &quot;<a href="./span-and-point-coefficient-algebra.html">A Span and Point Coefficient Algebra for Stream Rings</a>.&quot;</li>
-<li>Rodriguez, M.A., Neubauer, P., &quot;A Path Algebra for Multi-Relational Graphs,&quot; Proceedings of the 2nd International
+<li>Rodriguez, M.A., Neubauer, P., &quot;<a href="https://arxiv.org/html/1011.0390">A Path Algebra for Multi-Relational Graphs</a>,&quot;
+Proceedings of the 2nd International
 Workshop on Graph Data Management (GDM'11), IEEE ICDE Workshops, 2011.</li>
-<li>Rodriguez, M.A., &quot;The Gremlin Graph Traversal Machine and Language,&quot; Proceedings of the 15th Symposium on Database
+<li>Rodriguez, M.A., &quot;<a href="https://arxiv.org/html/1508.03843v1">The Gremlin Graph Traversal Machine and Language</a>,&quot;
+Proceedings of the 15th Symposium on Database
 Programming Languages (DBPL), ACM, 2015.</li>
 <li>Kepner, J., Gilbert, J. (editors), &quot;Graph Algorithms in the Language of Linear Algebra,&quot; SIAM, 2011.</li>
 <li>Malewicz, G., Austern, M.H., Bik, A.J.C., Dehnert, J.C., Horn, I., Leiser, N., Czajkowski, G., &quot;Pregel: A System for

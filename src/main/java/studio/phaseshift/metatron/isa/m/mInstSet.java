@@ -24,6 +24,7 @@ import studio.phaseshift.metatron.algebra.TheoryHelper;
 import studio.phaseshift.metatron.algebra.rewrite.RewriterBuilder;
 import studio.phaseshift.metatron.algebra.rewrite.plan.Bsp;
 import studio.phaseshift.metatron.algebra.rewrite.plan.PlanInterpreter;
+import studio.phaseshift.metatron.algebra.rewrite.plan.Equation;
 import studio.phaseshift.metatron.algebra.rewrite.plan.Parts;
 import studio.phaseshift.metatron.algebra.rewrite.plan.Shard;
 import studio.phaseshift.metatron.algebra.rewrite.plan.Topology;
@@ -606,10 +607,12 @@ public class mInstSet extends AbstractInstSet {
                             // omitted when the coefficient is unbounded below (cc's A.any()): such a range has no least count
                             uri(C_DOM).maybe().asUri(), INT_TYPE,
                             uri(C_RNG).maybe().asUri(), INT_TYPE)),
+                    uri(EQUATION).maybe().asUri(), STR_TYPE,
                     uri(EXT).maybe().asUri(), REC_TYPE), Map.of(
                     uri(FORMAT), "lazily constructed pretty-print format (the current text table) — a lazy inst, materialized interactively",
                     uri(DESC), "expression-level metadata of the COMPILED chain: whole-expression dom/rng, inst count, and the rewrite chain — desc.rewrite is the SUBMITTED expression's explanation ({?}), which terminates the chain (noobj)",
                     uri(PER_INST), "lst of per-instruction stage recs (op/dom/rng/args/f/form/c_dom/c_rng) — args are the real objs, not their string renderings; f is the wrapped function ('<j>' = java/opaque)",
+                    uri(EQUATION), "the equation the chain realizes, in unicode (Marko, 2026-11-30): the expression as written = the plan that runs, Σ(g·g) = Σₚ Σ((Δₚg)·g); desc.rewrite's explanation holds the term as written alone",
                     uri(EXT), "the explain extensions (Marko, 2026-11-20): rewrites beside explain_analysis, each writing its rec at ext/<name> (ext/topology) and appending that rec's format to this one's"))
             .desc("a structured explanation of a resolved expression produced by explain()")
             .example("1.plus(2).explain()>>desc>>rng     [-- int — the type flowing out of the expression --]")
@@ -1615,6 +1618,42 @@ public class mInstSet extends AbstractInstSet {
                         // through it: it writes its rec at ext/<name> and appends that rec's format to the explanation's.
                         // x.explain()>>ext/topology/format is this extension's view, x.explain()>>format the table with the
                         // view after it. A chain that fans out nowhere has no topology, and its explanation stays as it was.
+                        // THE EQUATION A PLAN REALIZES (Marko, 2026-11-30), an explain extension as explain_topology is: it
+                        // meets x.explain() before law_shard rewrites x (it keeps the default ?zindex, where explain_analysis
+                        // runs last), so it holds x as written. At run time it writes the equation on the explanation that
+                        // flows through: equation, x as written = the plan that runs; desc.rewrite's equation, x as written;
+                        // and >>format renders it after the table when the plan lays out lanes (where the topology draws
+                        // them), or is not x as written.
+                        docWrap(InstSet.Helper.rewriter(M_ISA_REWRITE_TID.extend("explain_equation"), code -> {
+                            final List<Inst> insts = code.insts();
+                            final fURI extension = EXPLAIN_INST_TID.extend(EQUATION);
+                            final int marker = IntStream.range(0, insts.size())
+                                    .filter(i -> EXPLAIN_INST_TID.equals(insts.get(i).tid().basePath())).findFirst().orElse(-1);
+                            if (0 >= marker || insts.stream().anyMatch(inst -> extension.equals(inst.tid().basePath())))
+                                return code;
+                            final List<Inst> asked = new ArrayList<>(insts.subList(0, marker));
+                            final List<Inst> extended = new ArrayList<>(insts);
+                            extended.add(marker + 1, instC(extension.dom(ALL.maybe()).rng(EXPLANATION_TID), lst(), (lhs, inst) -> {
+                                if (!lhs.isRec())
+                                    return lhs;
+                                final String written = Equation.of(MCode.of(new ArrayList<>(asked)));
+                                final Code plan = MCode.of(new ArrayList<>(asked)).rewrite().resolve(noobj());
+                                final String planned = Equation.of(plan);
+                                if (written.isEmpty() || planned.isEmpty())
+                                    return lhs;
+                                final String equation = written.equals(planned) ? written : written + " = " + planned;
+                                final String table = lhs.asRec().at(uri(FORMAT)).strValue();
+                                final Rec equated = lhs.asRec().at(f(EQUATION), str(equation), Poly.MUTABLE);
+                                final Rec explained = equated.at(uri(f(DESC).extend(REWRITE))).isRec()
+                                        ? equated.at(f(DESC).extend(REWRITE).extend(EQUATION), str(written), Poly.MUTABLE) : equated;
+                                return written.equals(planned) && plan.insts().stream().noneMatch(BranchInst::isLayout) ? explained
+                                        : explained.at(f(FORMAT), auto_(() -> str(table + " " + equation + "\n")), Poly.MUTABLE);
+                            }));
+                            return code.jvm(extended);
+                        }), "an explain extension: the equation the chain realizes, in unicode, at explain()>>equation, the "
+                                + "expression as written = the plan that runs (a place's part is Δ₁g, the whole read by address g, a "
+                                + "layout's lanes Σₚ), the term as written at explain()>>desc>>rewrite>>equation, and rendered after "
+                                + "explain()>>format's table when the plan lays out lanes or is not the expression as written"),
                         docWrap(InstSet.Helper.rewriter(M_ISA_REWRITE_TID.extend("explain_topology"), code -> {
                             final List<Inst> insts = code.insts();
                             final fURI extension = EXPLAIN_INST_TID.extend(EXT).extend(TOPOLOGY);

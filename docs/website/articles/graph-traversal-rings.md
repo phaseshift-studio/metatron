@@ -651,6 +651,7 @@ mtron> */data/g.sum().explain()>>format
         ┌─►//0─{*}─{*}─{*}─┐
    {*}──┤                  ├─►//local─{*}─{1}
         └─►//1─{*}─{*}─{*}─┘
+    Σ(g) = Σₚ Σ(Δₚg)
    """
 ```
 The hash places a key by its name, so marko's row is at place 1, and josh's and peter's at place 0; lop, vadas and
@@ -672,6 +673,7 @@ mtron> *//1/data/g.mult(*//0/data/g).explain()>>format
                                    *</data/g?hop=0>.mult(pure_from(ws://localhost:1111/data/g)))]                                     
    
    {*}────►//1─{*}─{*}─{*}───►//local─{*}
+    (Δ₁g)·(Δ₀g)
    """
 ```
 A block times the whole graph is its place's rows of the square. Place 0's rows end at software, so its rows of the
@@ -726,6 +728,7 @@ mtron> *g * *g.sum().explain()>>format
         ┌─►//0─{*}─{*}─{*}─{*}─┐
    {*}──┤                      ├─►//local─{*}─{1}
         └─►//1─{*}─{*}─{*}─{*}─┘
+    Σ(g·g) = Σₚ Σ((Δₚg)·g)
    """
 ```
 Each product reads $\mathbf{A}$ where it lives, so an iterated power reads it again at every step. Copy $\mathbf{A}$ to
@@ -762,6 +765,7 @@ mtron> branch(<//0> => start(*//0/data/g).mult(*/n/a).to(/n/g2), <//1> => start(
         ┌─►//0─{*}─{*}─{*}─┐
    {*}──┤                  ├─►//local─{*}
         └─►//1─{*}─{*}─{*}─┘
+    Σₚ ((Δₚg)·a).to(/n/g2)
    """
 mtron> *//1/n/g2
 ==>[marko=>{josh=>lop,josh=>ripple}]
@@ -820,6 +824,7 @@ mtron> *g.sum() * *g.sum().explain()>>format
             ┌─►//0─{1}─{1}─┐
    {*}─{1}──┤              ├─►//local─{2}─{*}
             └─►//1─{1}─{1}─┘
+    Σ(Σ(g)·g) = Σₚ Σ(g)·(Δₚg)
    """
 ```
 Capped with `;` (`end()`), the product answers nothing, so nothing comes home: each place keeps the walks it answers.
@@ -874,6 +879,7 @@ mtron> *m * *g.sum().explain()>>format
         ┌─►//0─{*}─{*}─┐
    {*}──┤              ├─►//local─{*}─{*}
         └─►//1─{*}─{*}─┘
+    Σ(m·g) = Σₚ (m·Δₚ)·(Δₚg)
    """
 ```
 A stream times the graph's read is this placement, and no partition is written. The planner routes each edge by its

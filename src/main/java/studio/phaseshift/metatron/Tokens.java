@@ -523,6 +523,7 @@ public final class Tokens {
     public static final String GENERIC_BINDING = "generic_binding";
     public static final String INST_COMPOSITION = "inst_composition";
     public static final String PER_INST = "per_inst";
+    public static final String EQUATION = "equation";
     public static final String C_IN = "c_in";
     public static final String C_OUT = "c_out";
     public static final String C_DOM = "c_dom";

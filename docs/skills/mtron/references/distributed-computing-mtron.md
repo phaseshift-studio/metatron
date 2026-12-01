@@ -684,6 +684,18 @@ where `h` is the superstep's height, one when unstated, so a lane is `f?hop=0` u
     └──────────────────────────────────────┘
 ```
 
+- **The equation under the drawing.** `explain()>>equation` is the term the plan realizes, in unicode (`Equation`,
+  an explain extension as the topology is): the expression as written = the plan that runs, and
+  `explain()>>desc>>rewrite>>equation` the term as written. A read of one place's part is that part, `Δ₁g`, indexed
+  by the name the network calls the place; a read by address, or of every place's part, is the whole, `g`. A walk
+  join is `·` and a sum `Σ`. A layout's lanes are summed over the places, `Σₚ`, when they differ only in their place
+  (a lane's own part is its `Δₚ`), else written out place by place, and a lone lane is its place's term. A partition
+  by a walk's tail sends each place `x·Δₚ`, a deal `xₚ`. Over a graph routed by `hash(<//{0,1}>)`,
+  `*g * *g.sum()` reads `Σ(g·g) = Σₚ Σ((Δₚg)·g)` (each place joins its part with the whole and sums it, home sums
+  the places), and the block product `*//1/data/g * *//0/data/g`, one lane at place 1, reads `(Δ₁g)·(Δ₀g)`.
+  `>>format` renders the equation under the drawing when the plan lays out lanes or is not the expression as written.
+  An instruction with no symbol is written by its name. Pinned by `test_M_rows_stay_on_a_routed_graph`.
+
 - **The dom coefficient is the schedule.** `{1}` walks each monad on its own (asynchronous), `{*}` waits for the whole
   frontier (lock step). Not yet written: a bounded `{n}` will page it, the processor running and dumping pages of n as
   a lazy barrier (Marko: the coroutine belongs to the processor, not to the instruction), once repeat's gate widens
