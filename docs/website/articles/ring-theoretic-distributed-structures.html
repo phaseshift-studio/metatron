@@ -745,6 +745,92 @@ acyclic graph: the minimal automaton of the structure's paths, whose states are 
 (the Myhill–Nerode theorem [13]). Is the minimal automaton the most shared layout, and how far is the sound sum from
 it?</li>
 </ul>
+<h3>The Amendments of a Uri</h3>
+<p>A uri is amended in more ways than any other value in metatron, and every amendment is one of three things: ring
+algebra on the address, a coordinate of the address, or something bound at its leaf.</p>
+<p>[To be written: the reading of the table, kind by kind. The three ways back, which are easily blurred: the quotient
+goes back and cancels, the converse walks the route reversed and never cancels, and the negation takes away in a sum.
+Which amendments are free to place apart (a sum, a branch, a host branch) and which colocate (a product, a factored
+branch). The two loci of a point, inside the brackets the ring's scalar and before them the stream's mass.]</p>
+<table>
+<thead>
+<tr><th>kind</th><th>spelling</th><th>example</th><th>what it amends</th><th>in the ring</th></tr>
+</thead>
+<tbody>
+<tr><td>path</td><td>concatenation</td><td><code>a/b/c</code></td><td>extends</td><td>the product, \(a\,b\,c\)</td></tr>
+<tr><td>path</td><td>branch</td><td><code>{a/b,c/d}</code></td><td>sums paths</td><td>the sum, \(a\,b + c\,d\)</td></tr>
+<tr><td>path</td><td>factored branch</td><td><code>a/{b,c}/d</code></td><td>a sum inside a path</td><td>distributivity, \(a\,(b + c)\,d\)</td></tr>
+<tr><td>path</td><td>empty uri</td><td><code>&lt;&gt;</code></td><td>no step</td><td>the unit \(\varepsilon\)</td></tr>
+<tr><td>path</td><td>the hole</td><td><code>&lt;noobj&gt;</code></td><td>nothing to reach</td><td>the zero</td></tr>
+<tr><td>path</td><td>absolute, relative</td><td><code>/a/b</code>, <code>a/b</code></td><td>the root, the variable stack</td><td>the root as a step</td></tr>
+<tr><td>path</td><td>own root</td><td><code>~/a</code></td><td>the machine's own address</td><td>the machine's coordinates</td></tr>
+<tr><td>path</td><td>trailing slash</td><td><code>a/b/</code></td><td>the relation <code>a/b =&gt; *a/b</code></td><td>a read of arrows</td></tr>
+<tr><td>coefficient</td><td>point inside</td><td><code>&lt;a/b{2}&gt;</code></td><td>the path's own count</td><td>the ring's scalar</td></tr>
+<tr><td>coefficient</td><td>point before</td><td><code>{2}&lt;a/b&gt;</code></td><td>the obj's mass</td><td>the stream's multiplicity</td></tr>
+<tr><td>coefficient</td><td>point on a segment</td><td><code>a/{2}b</code></td><td>a segment's count</td><td>a point on the whole path (Claim 1)</td></tr>
+<tr><td>coefficient</td><td>negative point</td><td><code>&lt;a/b{-1}&gt;</code></td><td>negation</td><td>the additive inverse</td></tr>
+<tr><td>coefficient</td><td>point on a term</td><td><code>/a/{b,{2}c}</code></td><td>one term's count</td><td>coefficientwise</td></tr>
+<tr><td>span</td><td>power</td><td><code>&lt;a/b&gt;{2}</code></td><td>repeats the path</td><td>\((a\,b)^2 = a\,b\,a\,b\)</td></tr>
+<tr><td>span</td><td>converse</td><td><code>&lt;a/b&gt;{-1}</code></td><td>reverses the path</td><td>the involution, \(b\,a\)</td></tr>
+<tr><td>span</td><td>zero span</td><td><code>&lt;a/b&gt;{0}</code></td><td>no repetition</td><td>the unit</td></tr>
+<tr><td>span</td><td>hosted converse</td><td><code>&lt;http://m.com/a/b&gt;{-1}</code></td><td>the path alone</td><td><code>http://m.com/b/a</code></td></tr>
+<tr><td>wildcard</td><td>one level</td><td><code>a/+</code></td><td>any one segment</td><td>\(a \sum_{\sigma} \sigma\)</td></tr>
+<tr><td>wildcard</td><td>any depth</td><td><code>a/#</code></td><td>any descendants</td><td>the star of <code>+</code></td></tr>
+<tr><td>quotient</td><td>go back</td><td><code>a/b/c &lt;&lt; b/c</code></td><td>cancels a matching suffix</td><td>a right quotient, the zero on a mismatch</td></tr>
+<tr><td>quotient</td><td>one step back</td><td><code>a/b/c &lt;&lt;</code>, <code>a/b/..</code></td><td>cancels the last step</td><td>the quotient that names no segment</td></tr>
+<tr><td>quotient</td><td>go forward</td><td><code>a/b &gt;&gt; c</code></td><td>extends onto a child that exists</td><td>a checked product</td></tr>
+<tr><td>coordinate</td><td>scheme</td><td><code>g:V/1</code></td><td>the space</td><td>a fiber</td></tr>
+<tr><td>coordinate</td><td>authority</td><td><code>//1/a/b</code></td><td>the place</td><td>the place coordinate</td></tr>
+<tr><td>coordinate</td><td>endpoint</td><td><code>ws://localhost:1111/mtron</code></td><td>a transport</td><td>a place's authority</td></tr>
+<tr><td>coordinate</td><td>host branch</td><td><code>//{0,1}/a</code></td><td>a sum of places</td><td>the sum over places</td></tr>
+<tr><td>coordinate</td><td>prefix path</td><td><code>//0//1/b</code></td><td>switches machines</td><td>a hop, <code>//0 * //1/b</code></td></tr>
+<tr><td>coordinate</td><td>a branch anywhere</td><td><code>&lt;{ws,http}://{hostA,hostB}/a/b&gt;</code></td><td>sums every coordinate</td><td>four addresses</td></tr>
+<tr><td>coordinate</td><td>host by address</td><td><code>//192.168.1.5/a</code></td><td>an IP literal</td><td>a place</td></tr>
+<tr><td>query</td><td>parameter</td><td><code>a/b?x=1</code></td><td>a named value</td><td>one canonical spelling</td></tr>
+<tr><td>query</td><td>placed mark</td><td><code>/data/g?hop=0</code></td><td>read the place's own share</td><td>\(\Delta_{\text{self}}\)</td></tr>
+<tr><td>query</td><td>tree budget</td><td><code>sum?hop=2()</code></td><td>plan two levels</td><td>the hop axis</td></tr>
+<tr><td>query</td><td>processors</td><td><code>a?docq</code>, <code>?incrq</code>, <code>?subq</code></td><td>attaches a processor</td><td> </td></tr>
+<tr><td>query</td><td>contract</td><td><code>plus?int&lt;=int</code></td><td>dom and rng</td><td><code>plus?rng=int&amp;dom=int</code></td></tr>
+<tr><td>query</td><td>arguments</td><td><code>plus?int&lt;=int(int)</code></td><td>the argument types</td><td><code>?args=</code></td></tr>
+<tr><td>type</td><td>a uri as a type</td><td><code>int::T</code></td><td>names a type</td><td>a tid</td></tr>
+<tr><td>type</td><td>type coefficients</td><td><code>{2}str{3}::T</code></td><td>a type's span and point</td><td><code>{span}type{point}::T</code></td></tr>
+<tr><td>type</td><td>generic</td><td><code>A</code>, <code>B</code></td><td>a type variable</td><td> </td></tr>
+<tr><td>type</td><td>poly type</td><td><code>lst[{2}str]</code></td><td>a poly's slots</td><td> </td></tr>
+<tr><td>binding</td><td>vid</td><td><code>5@a</code></td><td>an obj's address</td><td>reference meets referent</td></tr>
+<tr><td>binding</td><td>queried vid</td><td><code>5@&lt;/a?b=1&gt;</code></td><td>a vid that carries a query</td><td>written bracketed</td></tr>
+<tr><td>binding</td><td>template</td><td><code>&lt;//localhost:${_ + 1111}/${_}&gt;</code></td><td>a computed segment</td><td>evaluated where it is written</td></tr>
+<tr><td>binding</td><td>brackets</td><td><code>&lt;user@mail&gt;</code>, <code>&lt;/a?b=1&gt;</code></td><td>the locus of a coefficient</td><td>written around <code>@</code>, <code>.</code> and a query</td></tr>
+</tbody>
+</table>
+<pre><code class="language-mtron">mtron&gt; &lt;a/b&gt; * &lt;c/d&gt;
+==&gt;a/b/c/d
+mtron&gt; &lt;/a/b&gt; + &lt;/a/c&gt;
+==&gt;&lt;/a/{b,c}&gt;
+mtron&gt; &lt;/a/{{2}b,c}&gt;.-&lt;
+==&gt;&lt;/a/b{2}&gt;
+==&gt;/a/c
+mtron&gt; &lt;a/b&gt; + &lt;a/b{-1}&gt;
+==&gt;&lt;noobj&gt;
+mtron&gt; &lt;a/b&gt;{2}
+==&gt;a/b/a/b
+mtron&gt; &lt;a/b&gt;{-1}
+==&gt;b/a
+mtron&gt; &lt;a/b/b/c&gt; &lt;&lt; &lt;b/c&gt;
+==&gt;a/b
+mtron&gt; &lt;a/b/b/c&gt; &lt;&lt; &lt;b/x&gt;
+mtron&gt; &lt;//0&gt; * &lt;//1/b&gt;
+==&gt;//0//1/b
+mtron&gt; &lt;//0&gt;.mult(&lt;//1&gt;.plus(&lt;//2&gt;))
+==&gt;&lt;//0/{/1,/2}&gt;
+mtron&gt; &lt;//{0,1}/a&gt;.-&lt;
+==&gt;//0/a
+==&gt;//1/a
+mtron&gt; &lt;{ws,http}://{hostA,hostB}/a/b&gt;.-&lt;
+==&gt;ws://hostA/a/b
+==&gt;ws://hostB/a/b
+==&gt;http://hostA/a/b
+==&gt;http://hostB/a/b
+</code></pre>
 <h2>Structures and Reads</h2>
 <p><strong>Definition 4 (structure).</strong> Let \(X\) be the objects of <a href="./stream-ring-theory.html">[1]</a>. A <em>structure</em> is a finite
 sum of arrows from paths to objects,</p>

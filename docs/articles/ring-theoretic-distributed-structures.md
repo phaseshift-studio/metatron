@@ -246,6 +246,78 @@ that does not name its segment.]
   (the Myhill–Nerode theorem [13]). Is the minimal automaton the most shared layout, and how far is the sound sum from
   it?
 
+
+## The Amendments of a Uri
+
+A uri is amended in more ways than any other value in metatron, and every amendment is one of three things: ring
+algebra on the address, a coordinate of the address, or something bound at its leaf.
+
+[To be written: the reading of the table, kind by kind. The three ways back, which are easily blurred: the quotient
+goes back and cancels, the converse walks the route reversed and never cancels, and the negation takes away in a sum.
+Which amendments are free to place apart (a sum, a branch, a host branch) and which colocate (a product, a factored
+branch). The two loci of a point, inside the brackets the ring's scalar and before them the stream's mass.]
+
+| kind        | spelling           | example                            | what it amends                       | in the ring                                 |
+|-------------|--------------------|------------------------------------|--------------------------------------|---------------------------------------------|
+| path        | concatenation      | `a/b/c`                            | extends                              | the product, $a\,b\,c$                      |
+| path        | branch             | `{a/b,c/d}`                        | sums paths                           | the sum, $a\,b + c\,d$                      |
+| path        | factored branch    | `a/{b,c}/d`                        | a sum inside a path                  | distributivity, $a\,(b + c)\,d$             |
+| path        | empty uri          | `<>`                               | no step                              | the unit $\varepsilon$                      |
+| path        | the hole           | `<noobj>`                          | nothing to reach                     | the zero                                    |
+| path        | absolute, relative | `/a/b`, `a/b`                      | the root, the variable stack         | the root as a step                          |
+| path        | own root           | `~/a`                              | the machine's own address            | the machine's coordinates                   |
+| path        | trailing slash     | `a/b/`                             | the relation `a/b => *a/b`           | a read of arrows                            |
+| coefficient | point inside       | `<a/b{2}>`                         | the path's own count                 | the ring's scalar                           |
+| coefficient | point before       | `{2}<a/b>`                         | the obj's mass                       | the stream's multiplicity                   |
+| coefficient | point on a segment | `a/{2}b`                           | a segment's count                    | a point on the whole path (Claim 1)         |
+| coefficient | negative point     | `<a/b{-1}>`                        | negation                             | the additive inverse                        |
+| coefficient | point on a term    | `/a/{b,{2}c}`                      | one term's count                     | coefficientwise                             |
+| span        | power              | `<a/b>{2}`                         | repeats the path                     | $(a\,b)^2 = a\,b\,a\,b$                     |
+| span        | converse           | `<a/b>{-1}`                        | reverses the path                    | the involution, $b\,a$                      |
+| span        | zero span          | `<a/b>{0}`                         | no repetition                        | the unit                                    |
+| span        | hosted converse    | `<http://m.com/a/b>{-1}`           | the path alone                       | `http://m.com/b/a`                          |
+| wildcard    | one level          | `a/+`                              | any one segment                      | $a \sum_{\sigma} \sigma$                    |
+| wildcard    | any depth          | `a/#`                              | any descendants                      | the star of `+`                             |
+| quotient    | go back            | `a/b/c << b/c`                     | cancels a matching suffix            | a right quotient, the zero on a mismatch    |
+| quotient    | one step back      | `a/b/c <<`, `a/b/..`               | cancels the last step                | the quotient that names no segment          |
+| quotient    | go forward         | `a/b >> c`                         | extends onto a child that exists     | a checked product                           |
+| coordinate  | scheme             | `g:V/1`                            | the space                            | a fiber                                     |
+| coordinate  | authority          | `//1/a/b`                          | the place                            | the place coordinate                        |
+| coordinate  | endpoint           | `ws://localhost:1111/mtron`        | a transport                          | a place's authority                         |
+| coordinate  | host branch        | `//{0,1}/a`                        | a sum of places                      | the sum over places                         |
+| coordinate  | prefix path        | `//0//1/b`                         | switches machines                    | a hop, `//0 * //1/b`                        |
+| coordinate  | a branch anywhere  | `<{ws,http}://{hostA,hostB}/a/b>`  | sums every coordinate                | four addresses                              |
+| coordinate  | host by address    | `//192.168.1.5/a`                  | an IP literal                        | a place                                     |
+| query       | parameter          | `a/b?x=1`                          | a named value                        | one canonical spelling                      |
+| query       | placed mark        | `/data/g?hop=0`                    | read the place's own share           | $\Delta_{\text{self}}$                      |
+| query       | tree budget        | `sum?hop=2()`                      | plan two levels                      | the hop axis                                |
+| query       | processors         | `a?docq`, `?incrq`, `?subq`        | attaches a processor                 |                                             |
+| query       | contract           | `plus?int<=int`                    | dom and rng                          | `plus?rng=int&dom=int`                      |
+| query       | arguments          | `plus?int<=int(int)`               | the argument types                   | `?args=`                                    |
+| type        | a uri as a type    | `int::T`                           | names a type                         | a tid                                       |
+| type        | type coefficients  | `{2}str{3}::T`                     | a type's span and point              | `{span}type{point}::T`                      |
+| type        | generic            | `A`, `B`                           | a type variable                      |                                             |
+| type        | poly type          | `lst[{2}str]`                      | a poly's slots                       |                                             |
+| binding     | vid                | `5@a`                              | an obj's address                     | reference meets referent                    |
+| binding     | queried vid        | `5@</a?b=1>`                       | a vid that carries a query           | written bracketed                           |
+| binding     | template           | `<//localhost:${_ + 1111}/${_}>`   | a computed segment                   | evaluated where it is written               |
+| binding     | brackets           | `<user@mail>`, `</a?b=1>`          | the locus of a coefficient           | written around `@`, `.` and a query         |
+
+```mtron_pre
+<a/b> * <c/d>
+</a/b> + </a/c>
+</a/{{2}b,c}>.-<
+<a/b> + <a/b{-1}>
+<a/b>{2}
+<a/b>{-1}
+<a/b/b/c> << <b/c>
+<a/b/b/c> << <b/x>
+<//0> * <//1/b>
+<//0>.mult(<//1>.plus(<//2>))
+<//{0,1}/a>.-<
+<{ws,http}://{hostA,hostB}/a/b>.-<
+```
+
 # Structures and Reads
 
 **Definition 4 (structure).** Let $X$ be the objects of [[1]](./stream-ring-theory.md). A *structure* is a finite
