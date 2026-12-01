@@ -532,7 +532,7 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
 </script>
 <main class="container my-4 flex-grow-1">    <div class="article-doc">
         <h1 class="article-title mb-1">Ring Theoretic Distributed Structures</h1>
-        <small class="article-subtitle">A data structure is a term of a ring of references. Records extend it through space and lists through time, its layouts are the factorizations of the term, and the laws that distribute a program decide where its data may be split. <a href="ring-theoretic-distributed-structures.md">[markdown]</a></small>
+        <small class="article-subtitle">A data structure is an address with objects at its leaves, a term of a ring of references. A uri is the compressed form of a reference, records extend a structure through space and lists through time, its layouts are the factorizations of the term, and the laws that distribute a program decide where its data may be split. <a href="ring-theoretic-distributed-structures.md">[markdown]</a></small>
         <div class="article-author">Dr. Marko A. Rodriguez<br>Dr. Stynx</div>
     </div>
     <div class="article-body">
@@ -540,7 +540,8 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
 reference ring and its spans, record merge, join and spans, and the layout invariance of reads. The list ring
 (<em>Polys: Space and Time</em>) specifies the refactor in progress: its examples answer as the text states once it lands,
 and fail until then. The claims are stated precisely but not yet proven, and the notes marked <em>Directions</em>
-point to where the work goes next.</p>
+point to where the work goes next. As of December 1, 2026, the article is being re-scaffolded around its thesis, a
+structure is an address with objects at its leaves, and the threads that thesis adds are marked <em>To be written</em>.</p>
 <h2>Introduction</h2>
 <p>In Ring Theoretic Distributed Computing <a href="./ring-theoretic-distributed-computing.html">[4]</a>, a program is a term of the
 stream ring. Its \(+\) branches a stream into computations that share nothing, its \(\cdot\) composes them in series, and
@@ -548,6 +549,14 @@ distribution stops only where a reduce function contracts a stream. This article
 structure is a term of a ring of <em>references</em>, whose \(+\) branches an address into independent references and whose
 \(\cdot\) extends an address. The question a distributed store asks is the one a distributed program asks: where may the
 term be split?</p>
+<p>A structure is an address with objects at its leaves. Strip a structure of its objects and what remains is a
+reference, the address it answers to. A space stores that address leaf by leaf, each <code>uri =&gt; obj</code> one path ending at
+the object it points to, and a record stores it factored, its shared prefixes written once. Objects enter only at the
+leaves; everything above a leaf is address.</p>
+<p>[To be written: the thesis's three readings, each developed below. The uri is the compressed form of a reference, and
+distributivity is the codec between the factored and the expanded forms (<em>Compression</em>). A reference is a waveform
+whose paths are its basis and whose coefficients are amplitudes (<em>Compression</em>). The place is one more coordinate of the
+address, which a route computes from the leaf (<em>Placement</em>).]</p>
 <p>The answer is distributivity again. The record <code>[a=&gt;[b=&gt;1,c=&gt;2]]</code> stores two values under the paths \(a\,b\) and
 \(a\,c\), and as a term it is \(a \cdot (b + c)\): one address, \(a\), couples \(b\) and \(c\) into a single structure. The
 stream <code>{[a=&gt;[b=&gt;1]],[a=&gt;[c=&gt;2]]}</code> is the term \(a\,b + a\,c\): two structures that share nothing but the letter \(a\).
@@ -573,7 +582,7 @@ term and answer every read alike (Claim 5). Replication repeats a whole term, \(
 a fold over it answers as over the original only when the fold cannot count copies, that is, when it is idempotent
 (Claim 9). Either repetition is paid for at writes: a delete at \(a\) must reach every place that holds a term below
 \(a\) (Claim 12).</p>
-<p>The sections define the reference ring and its spans, structures and their reads, layouts, placements across machines,
+<p>The sections define the reference ring, its compression and its spans, structures and their reads, layouts, placements across machines,
 and writes and deletes. They then read the polys every program builds: records, which extend a structure through
 space, and lists, which extend it through time, and set both beside paths and programs. The last section sets the two
 articles side by side.</p>
@@ -631,6 +640,37 @@ coefficient on the whole path.</p>
 <!-- quarry: Proposition 2, with its live proof -->
 <p>In practice, a set of addresses is one factored uri exactly when it is a grid: <code>{a,b}/{c,d}</code> is the four paths \(ac\),
 \(ad\), \(bc\) and \(bd\), and any other set needs a sum of such grids.</p>
+<h3>Compression</h3>
+<p>A uri is the compressed form of a reference.</p>
+<p>[To be written, an outline:</p>
+<ul>
+<li><em>Factored and expanded.</em> A record's entries are a sum of products, the expanded form, and a uri with branches is a
+product of sums, the factored form. Distributivity converts one into the other, and both are one element of
+\(\mathcal{U}\).</li>
+<li><em>The criterion.</em> Claim 2 decides when a set of paths compresses to one uri: exactly when it is a grid. A sum that
+does not factor is what cannot be compressed.</li>
+<li><em>Wildcards.</em> <code>+</code> is the sum of every segment, a level in one symbol, and <code>#</code> its star, every depth, in the completion
+\(\mathcal{C}\langle\langle\Sigma\rangle\rangle\). With branches, <code>+</code> and <code>#</code>, a uri is a rational series
+<a href="#references">[25]</a>, <a href="#references">[26]</a>, which a finite weighted automaton generates, and the best compression of a
+reference is the smallest automaton that generates it.</li>
+<li><em>Time.</em> A read by a factored uri walks a shared prefix once, \((p\,q)^{-1}D = q^{-1}(p^{-1}D)\) (Claim 4).</li>
+<li><em>Colocation.</em> Compressing a name and colocating data are one factorization, read on the two sides of an arrow: a
+factored address names more with less, and a factored structure holds more in one object (Claim 8).]</li>
+</ul>
+<p>[To be written, the waveform reading:</p>
+<ul>
+<li>The paths are a basis of \(\mathcal{U}\), and a reference's unique expansion \(\sum_u c_u\,u\) is its spectrum; a
+factored uri is the compact waveform.</li>
+<li>Coefficients are amplitudes. They multiply along a path (Claim 1) and add across paths with the same ends, a sum over
+histories, and a negative point interferes.</li>
+<li>The converse is time reversal, and it conjugates a complex coefficient (Definition 3).</li>
+<li>Products are cheap factored, a juxtaposition, and sums cheap expanded, coefficientwise, as convolution and pointwise
+product trade places under a transform: store and read factored, expand to place.</li>
+<li>Where the analogy stops: paths form a free monoid, with no inverses (Claim 3) and so no characters.]</li>
+</ul>
+<pre><code class="language-mtron">mtron&gt; &lt;/a/{b,c}/d&gt; + {-1}&lt;/a/c/d&gt;
+==&gt;/a/b/d
+</code></pre>
 <h3>Spans</h3>
 <p>A coefficient written after a uri's brackets is a <em>span</em>, and a span is a power: the path repeated, end to end. A
 negative span runs the path backward.</p>
@@ -737,6 +777,12 @@ are structures too, and each one's addresses are paths:</p>
 <code>www.example.com</code>, so the path is the converse of the spelling (Definition 3). An edge of the graph ends at another
 vertex's address, so a traversal reads through a value into the structure again, which is the join of records
 (Definition 10). The definition does not tell them apart, and that is its purpose: one algebra for every space.</p>
+<p>[To be written: the thesis stated formally. Forgetting the objects maps a structure to its skeleton,
+\(\sigma(D) = \sum_i c_i\,u_i\), the reference it answers to. The objects enter only at the leaves, so a structure is a
+polynomial in the segments whose coefficients are objects, \(u \Rightarrow x = u \otimes x\), the tensor reading of
+arrows. A space is the expanded form, each <code>uri =&gt; obj</code> one leaf, and a record the factored form. Writing a record at a
+path is the module action \(p \cdot (u \Rightarrow x) = (p\,u \Rightarrow x)\), which the tractatus's cascading
+resolution reads back <a href="../tractatus/uri.html">[5]</a>.]</p>
 <p><strong>Definition 5 (read).</strong> The <em>read</em> of \(D\) at a path \(p\), the <em>subtree</em> of \(D\) at \(p\), and the <em>part</em> of \(D\) below
 \(p\) are</p>
 <p>\[
@@ -752,6 +798,18 @@ p^{-1}D = \sum_{u_i = p\,v_i} c_i\,(v_i \Rightarrow x_i),
 <p>The read is a lookup, the subtree is a change of directory to \(p\), and the part is everything below \(p\) with its
 address kept. A wildcard reads a whole level: on a matrix stored row by row, <code>*m/0/+</code> is the first row and <code>*m/+/0</code> the
 first column.</p>
+<p>A read by a factored address is the sum of the reads of its paths, and it walks their shared prefix once:</p>
+<pre><code class="language-mtron">mtron&gt; [a=&gt;[b=&gt;[c=&gt;1,d=&gt;2],e=&gt;4]].&gt;&gt;a/{b,e}
+==&gt;[c=&gt;1,d=&gt;2]
+==&gt;4
+</code></pre>
+<p>\[
+\begin{equation*}
+\big(a\,(b + e)\big)^{-1}D = (a\,b)^{-1}D + (a\,e)^{-1}D = (c \Rightarrow 1 + d \Rightarrow 2) + 4
+\end{equation*}
+\]</p>
+<p>[To be written: the structure of a record reflects the structure of its address. The address that reads a record whole
+is its skeleton, factored.]</p>
 <p><strong>Claim 4 (reads are linear).</strong> For structures \(D, E\) and paths \(p, q\): \((D + E)(p) = D(p) + E(p)\),
 \(p^{-1}(D + E) = p^{-1}D + p^{-1}E\), \((pq)^{-1}D = q^{-1}(p^{-1}D)\), and \(p^{-1}(p \cdot D) = D\).</p>
 <!-- quarry: Theorem 2, with its live proof (referential distributivity through recs) -->
@@ -847,6 +905,15 @@ over the sum of their reads answers as it would over \(D\) alone, for every \(R\
 <p><strong>Claim 10 (a point is a share).</strong> For \(n = n_1 + n_2\),
 \(n\,(p \Rightarrow x) = n_1\,(p \Rightarrow x) + n_2\,(p \Rightarrow x)\).</p>
 <!-- quarry: Proposition 4 -->
+<p>[To be written: the place as a coordinate of the address. A route is the rule that computes the place from the path,
+the hash of its leaf, so \(\pi_j\) keeps the fiber over place \(j\), and a placed read (<code>?hop=0</code>) reads inside one fiber.
+The address is the protocol: no envelope carries an arrow, and each part of its address is matched by what a place
+already has, a name in its prefix table, a space's pattern, a route's hash, its own store (<a href="#references">[24]</a>, figure
+7). The fiber bundle of a uri: locally an address is the product of its coordinates, but the place coordinate depends
+on the leaf, which is the twist. The prefix tables are its charts, whose transitions are identities when every place
+names the others alike, a flat bundle; a door's <code>localize()</code> projects an address onto the place's own coordinates; and
+a <code>?hop</code> tree nests the place coordinate, a tower of bundles. In the waveform reading the \(\pi_j\) are spectral
+projectors, each place holding a band of paths.]</p>
 <p><strong>Directions.</strong></p>
 <ul>
 <li><em>Peirce blocks.</em> A complete set of orthogonal idempotents cuts a ring into blocks \(e_i R\, e_j\), the way a block
@@ -857,7 +924,9 @@ a minimum cut of the reference graph [16], approximated from its spectrum [17]?<
 <li><em>Overlapping shares.</em> The deal of <a href="./ring-theoretic-distributed-computing.html">[4]</a> needs only
 \(\sum_j \pi_j = 1\), while a placement needs orthogonality too. Shares that overlap are replication, and Claim 9
 states what it costs. What does a deal with overlapping shares compute?</li>
-<li><em>Entry B.</em> <code>law_shard</code> does not yet lower Claim 7.</li>
+<li><em>Entry B.</em> <code>law_shard</code> lowers Claim 7 for an address that names its machines (<code>*//{0,1}/…</code>) and for a data set its
+space places by route, each part read where it lives <a href="#references">[24]</a>. A bag of rels is not yet placed by row:
+neither a route nor a placed read keys an arrow by its tail.</li>
 </ul>
 <h2>Writes and Deletes</h2>
 <p><strong>Definition 8 (writes).</strong> A <em>write</em> adds, \(D \mapsto D + E\). A <em>delete</em> at a path \(p\) removes the part below it,
@@ -1253,10 +1322,16 @@ splice, so that a list being a program not yet connected says that composition i
 <li><em>A module.</em> Programs act on data: a read, a fold, and a write are each a function applied to a structure. If
 structures form a module over the code ring, then the data shard identity is the computing shard identity acting
 through the module. &quot;Data and code compile alike&quot; would then be a theorem rather than an analogy.</li>
+<li>[To be written: rows for compression, a factored program running a shared prefix once beside a factored uri naming
+it once, and for the place as a coordinate, where the deal's hash and the route's hash are one function
+<a href="#references">[24]</a>.]</li>
 </ul>
 <h2>Conclusion</h2>
 <p><strong>NOTES</strong>:</p>
 <ul>
+<li>A structure is an address with objects at its leaves. A space writes it out leaf by leaf, <code>uri =&gt; obj</code>, a record
+factors it, and a uri is the compressed form of a reference: distributivity is the codec between the factored and the
+expanded forms.</li>
 <li>Data distributes by the same reading as programs. A structure is a term of the reference ring, \(+\) is independence
 and \(\cdot\) is dependence, and factoring colocates while expanding partitions.</li>
 <li>Every layout of a structure is a factorization of one term, so every read answers alike in every layout; only its
@@ -1268,8 +1343,9 @@ Merge, join, transpose, powers, and closures are the relational and graph
 operations, and a record's sum forgets its rows unless an address keeps them, which also colocates them.</li>
 <li>The list ring is the reference ring over objects. A list is a program not yet run, and the fold runs it.</li>
 <li>Lockstep, the slot sum, is space's sum read onto time: it belongs to records, not to lists.</li>
-<li>[To be written: what is open — a list in a brace, a sum that does not factor, spans on nested lists, and the
-tensor reading of arrows.]</li>
+<li>[To be written: what is open — a list in a brace, a sum that does not factor, spans on nested lists, the tensor
+reading of arrows, rational references and their smallest automata, the fiber bundle of a uri, and a span after a
+read that powers the value read.]</li>
 </ul>
 <h2>References</h2>
 <ol>
@@ -1309,6 +1385,11 @@ and Security of Distributed Systems (SSS 2011), Lecture Notes in Computer Scienc
 <li>Chang, F., Dean, J., Ghemawat, S., Hsieh, W.C., Wallach, D.A., Burrows, M., Chandra, T., Fikes, A., Gruber, R.E.,
 &quot;Bigtable: A Distributed Storage System for Structured Data,&quot; 7th USENIX Symposium on Operating Systems Design and
 Implementation (OSDI 2006), pages 205–218, 2006.</li>
+<li>Rodriguez, M.A., Dr. Stynx, &quot;<a href="./graph-traversal-rings.html">Graph Traversal Rings</a>.&quot;</li>
+<li>Schützenberger, M.P., &quot;On the Definition of a Family of Automata,&quot; Information and Control 4(2–3), pages 245–270,
+1961.</li>
+<li>Berstel, J., Reutenauer, C., &quot;Noncommutative Rational Series with Applications,&quot; Encyclopedia of Mathematics and its
+Applications 137, Cambridge University Press, 2011.</li>
 </ol>
 
     </div>
