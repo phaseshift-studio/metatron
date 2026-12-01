@@ -25,6 +25,7 @@ import studio.phaseshift.metatron.algebra.rewrite.*;
 import studio.phaseshift.metatron.algebra.rewrite.PlaceResolver.ResolvedPlace;
 import studio.phaseshift.metatron.furi.c.cInt;
 import studio.phaseshift.metatron.furi.fURI;
+import studio.phaseshift.metatron.isa.Space;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 import studio.phaseshift.metatron.isa.m.mach.type.Network;
 import studio.phaseshift.metatron.isa.m.type.*;
@@ -142,12 +143,23 @@ public final class Shard {
     private static Inst pureInst(final Inst inst) {
         if (FROM_INST_TID.equals(inst.tid().basePath()) && inst.args().isLst() && 1 == inst.args().asLst().lstValue().size()
                 && inst.arg(0).isUri()) {
-            final fURI aligned = Machine.Helper.align(Machine.current(), inst.arg(0).uriValue());
-            if ((aligned.hasBranches() ? aligned.branches() : Stream.of(aligned))
-                    .allMatch(term -> term.hasScheme() && term.hasHost() && 1 == term.splitByAuthority().size()))
-                return instB(PURE_FROM_INST_TID, lst(uri(aligned)));
+            final List<fURI> terms = terms(Machine.current(), inst.arg(0).uriValue());
+            if (terms.stream().allMatch(term -> term.hasScheme() && term.hasHost() && 1 == term.splitByAuthority().size()))
+                return instB(PURE_FROM_INST_TID, lst(uri(fURI.Helper.sum(terms.stream()))));
         }
         return argsRead(inst);
+    }
+
+    /**
+     * THE TERMS A READ NAMES: its address aligned as a read aligns it, each term of a root branch in turn
+     * ({/a,//east/a} holds a name), and one that aligns to a sum is its terms. A PLACED DATA SET IS ITS PARTS (Marko,
+     * 2026-11-30): a rooted address a function route places (route=>[/data/g=>hash(<//{0,1}>)]) names the parts its
+     * places hold, each marked placed (Space.Helper.parts), so it names its machines as an addressed read does.
+     */
+    private static List<fURI> terms(final Machine machine, final fURI written) {
+        final List<fURI> parts = written.hasHost() ? List.of() : Space.Helper.parts(written);
+        return Machine.Helper.align(machine, parts.isEmpty() ? written : fURI.Helper.sum(parts.stream())).branches()
+                .flatMap(addressed -> Machine.Helper.align(machine, addressed).branches()).toList();
     }
 
     /**
@@ -561,15 +573,17 @@ public final class Shard {
         final List<fURI> dialed = PlaceResolver.resolve(PlaceSet.peer(), env, route.inst()).stream().map(ResolvedPlace::authority).toList();
         final Machine machine = Machine.current();
         final Map<fURI, fURI> owners = new LinkedHashMap<>();
-        // each term of a root branch is aligned in turn ({/a,//east/a} holds a name), and one that aligns to a sum is
-        // its terms
-        for (final fURI term : Machine.Helper.align(machine, head.arg(0).uriValue()).branches()
-                .flatMap(written -> Machine.Helper.align(machine, written).branches()).toList()) {
+        // a seed that reads a placed data set (*/data/g under route=>[/data/g=>hash(<//{0,1}>)]) is owned by the places
+        // the route names, each reading its part
+        for (final fURI term : terms(machine, head.arg(0).uriValue())) {
             final fURI place = !term.hasHost() || Network.Helper.reachesSelf(term.origin(), env.authorities()) ? fURI.Singleton.f("~")
                     : dialed.stream().filter(origin -> Network.Helper.sameService(origin, term.origin())).findFirst().orElse(null);
             if (null == place)
                 return null;
-            owners.merge(place, term.localize(), fURI::plus);
+            // AN OWNER READS ITS OWN PART: the read is marked placed when a function route here places it
+            // (Space.Helper.placed), so an owner that mounts the same route serves its part from its own store rather
+            // than gathering every part again, which would count each walk once per owner
+            owners.merge(place, Space.Helper.placed(term).localize(), fURI::plus);
         }
         return owners.keySet().stream().allMatch(BranchInst::home) ? null : owners;
     }

@@ -490,8 +490,12 @@ public class ObjmtronSerializer extends AbstractObjSerializer<String> {
         }
         // A SUGAR IS ITS INSTRUCTION WITH NO COEFFICIENT: *a, !*a, !@a and !a have no place to write a span or a point, so
         // an instruction carrying either ({2}*a, from{3}(a)) is written canonically, {2}from(a), where the head writes
-        // both. Sugared, it read back as the bare instruction (the landing review of 6e7122f3d, Marko 2026-11-23)
-        final boolean sugar = null != inst.tid() && inst.tid().b().isOne() && (null == inst.tid().d() || inst.tid().d().isOne());
+        // both. Sugared, it read back as the bare instruction (the landing review of 6e7122f3d, Marko 2026-11-23). NOR A
+        // QUERY ON ITS URI: a sugar ends at its uri, and a bare query value reads on to the next delimiter, which a
+        // chain's dot is not, so the placed read a lane ships, *</r/g?hop=0>.sum(), read back as the one address
+        // /r/g?hop=0./m/inst/sum() (Marko, 2026-11-30). Written from(/r/g?hop=0), the parenthesis ends the query
+        final boolean sugar = null != inst.tid() && inst.tid().b().isOne() && (null == inst.tid().d() || inst.tid().d().isOne())
+                && !(inst.arg(0).isUri() && inst.arg(0).uriValue().hasQ());
         if (null == inst.tid()) {
             sb.append("inst");
             this.renderInstArg(sb, depth + 1, inst.arg(0));

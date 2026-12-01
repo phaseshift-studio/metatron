@@ -284,6 +284,32 @@ public class ObjmtronSerializerTest extends AbstractSerializerTest<String> {
     }
 
     /**
+     * A READ OF A QUERIED ADDRESS IS WRITTEN CANONICALLY (Marko, 2026-11-30): a sugar ends at its uri, and a bare query
+     * value reads on to the next delimiter, which a chain's dot is not. A lane reading its place's part ships
+     * *</r/g?hop=0>.sum(), which written bare read back at the peer as the one address /r/g?hop=0./m/inst/sum(), and the
+     * peer placed it again. Written from(/r/g?hop=0), the parenthesis ends the query, for each of the sugars that end at
+     * a uri, in an argument too; an address with no query keeps its sugar, and a query with nothing after it reads back.
+     */
+    @ParameterizedTest
+    @CsvSource(value = {
+            "*</r/g?hop=0>.sum()                        % from(/r/g?hop=0).",
+            "*</r/g?hop=0>.mult(*</r/g?hop=0>).sum()    % mult(/m/inst/from(/r/g?hop=0))",
+            "*</r/g?hop=0&incrq>.count()                % from(/r/g?",
+            "!*</a?x=1>.plus(1)                         % auto_from(/a?x=1).",
+            "!@</a?x=1>.plus(1)                         % auto_at(/a?x=1).",
+            "*</r/g?hop=0>                              % from(/r/g?hop=0)",
+            "*/r/g.sum()                                % */r/g.",
+    }, delimiter = '%')
+    void testAReadOfAQueriedAddressIsWrittenCanonically(final String source, final String written) {
+        final Obj parsed = ObjmtronSerializer.parse(source);
+        assertTrue(parsed.isCall() && !parsed.isNoObj(), () -> "the row parsed as " + parsed + ", not a program: " + source);
+        final Code code = parsed.asCode();
+        final String wire = ObjmtronSerializer.single().write(code);
+        assertTrue(wire.contains(written.trim()), () -> "written as " + written.trim() + ": " + wire);
+        idem(code);
+    }
+
+    /**
      * A VALUE KEEPS EVERY COEFFICIENT ACROSS THE WIRE, through the wire's own writer and reader: a point positive,
      * negative and ranged, a span curled on the value, both at once, on a str and on a uri; a point at a lst slot and a
      * span laid along one, a point in a rec value and on a whole lst; and a type's point, and the slot mass and slot run
