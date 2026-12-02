@@ -2040,7 +2040,7 @@ public final class mInsts {
                                         .tid(HASH_INST_TID, "the place among the argument places the lhs hashes to")
                                         .dom(ALL, "the obj to place")
                                         .rng(URI_TID, "one of the argument places")
-                                        .argLst(T(ALL), "the places: a sum of addresses (<//{0,1}>), each weighing one, or a lst of places weighted by their counts ([{2}<//a>,<//b>], //a twice //b's share)")
+                                        .argLst(T(ALL), "the places: a sum of addresses (<//{0,1}>), each weighing one, or a lst of places weighted by their counts ([{2}<//a>,<//b>], //a twice //b's share); a term may be a new prefix at its place (<//{0,1}/data/+>), scored by its place alone")
                                         .example("mtron.hash(<//0>)                [-- //0: one place holds everything --]")
                                         .example("metatron.hash(<//{0,1}>)         [-- //0 or //1: the same on every call and on every machine --]")
                                         .example("marko.hash([{2}<//0>,<//1>])     [-- //0 for two of every three objs: a weight is a place's share --]")
@@ -2057,10 +2057,13 @@ public final class mInsts {
                                             // place in every data set a route places by it (/data/g/marko and /data/g2/marko together),
                                             // and any other obj by its text
                                             final String key = lhs.isUri() ? lhs.uriValue().name() : lhs.c(cInt::one).toString();
+                                            // A TERM IS SCORED BY ITS PLACE (Marko, 2026-12-02): a route's term is a new prefix at a place
+                                            // (<//{0,1}/data/+>), so its path names where the key is written there and moves nothing: a key
+                                            // is placed alike by <//{0,1}> and by every data set's terms
                                             return uri(places.stream()
                                                     .max(Comparator.comparingDouble((final Map.Entry<fURI, Long> place) -> place.getValue() / -Math.log(((Hashing.murmur3_128().newHasher()
                                                             .putString(key, StandardCharsets.UTF_8)
-                                                            .putString(place.getKey().toString(), StandardCharsets.UTF_8)
+                                                            .putString((place.getKey().hasHost() ? place.getKey().origin() : place.getKey()).toString(), StandardCharsets.UTF_8)
                                                             .hash().asLong() >>> 11) + 0.5) / 0x1p53)))
                                                     .map(Map.Entry::getKey)
                                                     .orElseThrow(() -> MTronException.of("hash answers one of its places, and was given none: %s", arg)));

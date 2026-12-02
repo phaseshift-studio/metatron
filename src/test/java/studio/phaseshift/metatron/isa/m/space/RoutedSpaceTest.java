@@ -41,7 +41,7 @@ import static studio.phaseshift.metatron.isa.m.web.webInstSet.WEB_ISA_TID;
 import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
 
 /**
- * A ROUTE THAT IS A CALL PLACES ITS KEYS (Marko, 2026-11-28): {@code route=>[/r/g=>hash(<//me>)]} stores each key
+ * A ROUTE THAT IS A CALL PLACES ITS KEYS (Marko, 2026-11-28): {@code route=>[/r/g=>hash(<//me/r/g>)]} stores each key
  * below /r/g at the place the call answers for it, the same route mounted at every place. This machine listens, and is
  * named //me; //notme is a closed port, which no peer serves. Rendezvous hashing over {@code <//{me,notme}>} places
  * lop, kuppitz, stephen, marko, josh and ripple at //me, and peter and vadas at //notme, each by its name (the hash
@@ -61,7 +61,7 @@ public class RoutedSpaceTest extends AbstractMetatronTest {
         CommonUtil.sleepThread(500);
         Machine.current().network().registerPrefix(f("me"), f("ws://localhost:" + port));
         Machine.current().network().registerPrefix(f("notme"), f("ws://localhost:" + generatePort()));
-        Machine.evaluate("memspace::[pattern=>/r/#,route=>[/r/f=></r/x>,/r/g=>hash(<//me>),/r/h=>hash(<//{me,notme}>),/r/a=><//{me,notme}/r/a>,/r/b=><//me/r/b>]]@/memory/space/r");
+        Machine.evaluate("memspace::[pattern=>/r/#,route=>[/r/f=></r/x>,/r/g=>hash(<//me/r/g>),/r/h=>hash(<//{me,notme}/r/h>),/r/w/+=>hash(<//me/r/w/+>),/r/n=>hash(<//me/r/m>),/r/a=><//{me,notme}/r/a>,/r/b=><//me/r/b>]]@/memory/space/r");
         Machine.evaluate("memspace::[pattern=>g:#,route=>[g:+=>hash(<//me>)]]@/memory/space/g");
     }
 
@@ -90,6 +90,14 @@ public class RoutedSpaceTest extends AbstractMetatronTest {
             "[marko=>1,josh=>2].to(</r/g>).map(*//me/r/g)                      % [marko=>1,josh=>2]",
             "[marko=>[age=>29]].to(</r/g>).map(*/r/g/marko/age)                % 29",
             "29.to(</r/g/marko/age>).map(*</r/g/marko?hop=0>)                  % [age=>29]",
+            // a route maps prefix/postfix => new_prefix/postfix (Marko, 2026-12-02): a wildcard of the new prefix takes
+            // the segment the key's wildcard matched, and a new prefix may name the set otherwise at its place
+            "[marko=>1].to(</r/w/x>).map(*/r/w/x/marko)                        % 1",
+            "[marko=>1].to(</r/w/x>).map(*</r/w/x/marko?hop=0>)               % 1",
+            "[marko=>1].to(</r/w/x>).map(*</r/w/y/marko?hop=0>)               % noobj",
+            "5.to(</r/n/marko>).map(*</r/m/marko?hop=0>)                       % 5",
+            "5.to(</r/n/marko>).map(*/r/n/marko)                               % 5",
+            "5.to(</r/n/marko>).map(*</r/n/marko?hop=0>)                       % noobj",
     }, delimiter = '%')
     void testARouteToThisMachineStoresHere(final String mtron, final String answer) {
         checkCodeParseApply(LOG, mtron.trim(), answer.trim());

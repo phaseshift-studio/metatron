@@ -53,6 +53,11 @@ public class HashInstTest extends AbstractMetatronTest {
             "</k/3>.hash(<//{0,1,2}>)                                     % <//1>",
             "</k/3>.hash(<//{0,1}>)                                       % <//1>",
             "</k/8>.hash(<//{0,1,2}>)                                     % <//1>",
+            // a term is a new prefix at its place, scored by its place alone (Marko, 2026-12-02): its path moves nothing,
+            // so every data set places a key where <//{0,1,2}> does, and the answer is the term the key is written under
+            "</data/g/marko>.hash(<//{0,1,2}/data/+>)                     % <//2/data/+>",
+            "</data/g2/marko>.hash(<//{0,1,2}/r/g>)                       % <//2/r/g>",
+            "</data/g/peter>.hash(<//{0,1}/data/+>)                       % <//0/data/+>",
             // an obj's mass is not its identity: {3}x is placed where x is, and keeps its mass
             "{3}</k/3>.hash(<//{0,1,2}>)                                  % {3}<//1>",
             // a lst weighs each place by its count (Marko, 2026-11-28, the bias ?split carried): //0 takes two shares,

@@ -173,7 +173,7 @@ public final class Shard {
     /**
      * THE TERMS A READ NAMES: its address aligned as a read aligns it, each term of a root branch in turn
      * ({/a,//east/a} holds a name), and one that aligns to a sum is its terms. A PLACED DATA SET IS ITS PARTS (Marko,
-     * 2026-11-30): a rooted term a function route places (route=>[/data/g=>hash(<//{0,1}>)]) names the parts its places
+     * 2026-11-30): a rooted term a function route places (route=>[/data/g=>hash(<//{0,1}/data/g>)]) names the parts its places
      * hold, each marked placed (Space.Helper.places), so it names its machines as an addressed read does. A key branch is
      * split first, as a read splits it (/data/g/{marko,josh} is two keys, each at its own place), and a templated term
      * is placed when it is read, never here; an alias is the address it names ({@link #written}). A copy at every place
@@ -617,7 +617,7 @@ public final class Shard {
         final List<fURI> dialed = PlaceResolver.resolve(PlaceSet.peer(), env, route.inst()).stream().map(ResolvedPlace::authority).toList();
         final Machine machine = Machine.current();
         final Map<fURI, fURI> owners = new LinkedHashMap<>();
-        // a seed that reads a placed data set (*/data/g under route=>[/data/g=>hash(<//{0,1}>)]) is owned by the places
+        // a seed that reads a placed data set (*/data/g under route=>[/data/g=>hash(<//{0,1}/data/g>)]) is owned by the places
         // the route names, each reading its part
         for (final fURI term : terms(machine, head.arg(0).uriValue())) {
             final fURI place = !term.hasHost() || Network.Helper.reachesSelf(term.origin(), env.authorities()) ? fURI.Singleton.f("~")

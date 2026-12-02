@@ -239,11 +239,11 @@ public abstract class AbstractDistributedComputingTest extends AbstractMetatronT
         // written by hand, marko's row at peer 1 and josh's and peter's at peer 2. The graph instruction set is mounted
         // here for the steps a graph row writes (out(), outE()), as the peers mount it
         InstSet.importInstSet(GRPH_ISA_TID);
-        memSpace.of(new MRec(mutableMap(uri(PATTERN), uri(f("/d/#")), uri(ROUTE), rec(uri(f("/d/+")), Machine.parse(PLACED_BY))),
+        memSpace.of(new MRec(mutableMap(uri(PATTERN), uri(f("/d/#")), uri(ROUTE), rec(uri(f("/d/+")), Machine.parse("hash(<//{1,2}/d/+>)"))),
                 MEM_SPACE_TID, f("/memory/space/d")), f("/memory/space/d"));
         memSpace.of(new MRec(mutableMap(uri(PATTERN), uri(f("g:#")), uri(ROUTE), rec(uri(f("g:+")), Machine.parse(PLACED_BY))),
                 MEM_SPACE_TID, f("/memory/space/g")), f("/memory/space/g"));
-        memSpace.of(new MRec(mutableMap(uri(PATTERN), uri(f("/i/#")), uri(ROUTE), rec(uri(f("/i/+/+")), Machine.parse(PLACED_BY))),
+        memSpace.of(new MRec(mutableMap(uri(PATTERN), uri(f("/i/#")), uri(ROUTE), rec(uri(f("/i/+/+")), Machine.parse("hash(<//{1,2}/i/+/+>)"))),
                 MEM_SPACE_TID, f("/memory/space/i")), f("/memory/space/i"));
         named(NUMBERS, () -> Stream.of(
                         "[marko=>{lop,vadas,josh},josh=>{lop,ripple},peter=>lop].to(</d/g>)",
@@ -1396,7 +1396,7 @@ public abstract class AbstractDistributedComputingTest extends AbstractMetatronT
      */
     @Test
     void test_X_a_copy_at_every_place_is_read_once() {
-        final String route = "hash(<//{1,2}>)";
+        final String route = "hash(<//{1,2}/r/g>)";
         final List<String> keys = List.of("marko", "josh", "peter", "vadas", "lop", "ripple");
         named(NUMBERS, () -> {
             final Rec space = new MRec(mutableMap(uri(PATTERN), uri(f("/r/#")), uri(ROUTE),
@@ -1418,7 +1418,7 @@ public abstract class AbstractDistributedComputingTest extends AbstractMetatronT
                         + ".to(</r/g>).count()", "1");
                 checkEquality(LOG, Machine.parse(keys.stream()
                                 .map(key -> key + "=>josh=>" + (NUMBERS.getFirst().equals(Machine.evaluate(Machine.parse(
-                                        "</r/g/" + key + ">.hash(" + route + ")").asCode()).uriValue()) ? "peter" : "vadas"))
+                                        "</r/g/" + key + ">.hash(" + route + ")").asCode()).uriValue().origin()) ? "peter" : "vadas"))
                                 .collect(java.util.stream.Collectors.joining(",", "[", "]"))),
                         Machine.evaluate(Machine.parse("*/r/g * */r/a.sum()").asCode()), true);
             } finally {
@@ -1438,7 +1438,7 @@ public abstract class AbstractDistributedComputingTest extends AbstractMetatronT
      */
     @Test
     void test_X_a_routed_space_keeps_each_part_at_its_place() {
-        final String route = "hash(<//{1,2}>)";
+        final String route = "hash(<//{1,2}/r/g>)";
         final List<String> keys = List.of("marko", "josh", "peter", "vadas", "lop", "ripple");
         named(NUMBERS, () -> {
             // ONE SPACE AT EVERY PLACE: constructed here in Java (this machine's compiler takes no source), and sent to each
@@ -1452,7 +1452,7 @@ public abstract class AbstractDistributedComputingTest extends AbstractMetatronT
                 checkCodeParseApply(LOG, "[marko=>1,josh=>2,peter=>3,vadas=>4,lop=>5,ripple=>6].to(</r/g>).count()", "1");
                 final Set<fURI> held = new HashSet<>();
                 for (int k = 0; k < keys.size(); k++) {
-                    final fURI place = Machine.evaluate(Machine.parse("</r/g/" + keys.get(k) + ">.hash(" + route + ")").asCode()).uriValue();
+                    final fURI place = Machine.evaluate(Machine.parse("</r/g/" + keys.get(k) + ">.hash(" + route + ")").asCode()).uriValue().origin();
                     final int at = NUMBERS.indexOf(place) + 1;
                     held.add(place);
                     // the part sits in the place's own store, read there beside the network, and nowhere else
@@ -1467,7 +1467,7 @@ public abstract class AbstractDistributedComputingTest extends AbstractMetatronT
                 }
                 assertEquals(Set.copyOf(NUMBERS), held, "the keys reach both places");
                 // a place-qualified write is that place's part too: stored at its place, and read back through the route
-                final fURI marko = Machine.evaluate(Machine.parse("</r/g/marko>.hash(" + route + ")").asCode()).uriValue();
+                final fURI marko = Machine.evaluate(Machine.parse("</r/g/marko>.hash(" + route + ")").asCode()).uriValue().origin();
                 checkCodeParseApply(LOG, "7.to(<" + marko + "/r/g/marko>)", "7");
                 checkCodeParseApply(LOG, "*/r/g/marko", "7");
                 final Obj whole = Machine.evaluate(Machine.parse("*/r/g").asCode());
@@ -1488,7 +1488,7 @@ public abstract class AbstractDistributedComputingTest extends AbstractMetatronT
      */
     @Test
     void test_X_a_bag_is_written_whole_at_its_place() {
-        final String route = "hash(<//{1,2}>)";
+        final String route = "hash(<//{1,2}/r/g>)";
         named(NUMBERS, () -> {
             checkCodeParseApply(LOG, "//1/n/bag -> {lop,vadas,josh}", "{lop,vadas,josh}");
             checkCodeParseApply(LOG, "*//1/n/bag", "{lop,vadas,josh}");

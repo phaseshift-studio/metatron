@@ -575,7 +575,7 @@ public class mInstSet extends AbstractInstSet {
             .slots(Map.of(
                     uri(PATTERN), "the uri address region the space will manage",
                     uri(QPROC).maybe(), "query processors (qproc) that augment space capabilities",
-                    uri(ROUTE).maybe(), "a secondary router after global router for inter and intra-space redirects: an address substitutes its prefix, a call places the keys below it (/data/g=>hash(<//{0,1}>))",
+                    uri(ROUTE).maybe(), "a secondary router after global router for inter and intra-space redirects, mapping a prefix to new prefixes: an address substitutes its prefix, an address naming places keeps a copy at each (/data/a=><//{0,1}/data/a>), and a call places each key below it at the new prefix it answers (/data/+=>hash(<//{0,1}/data/+>))",
                     uri(SCHEME).maybe(), "an instset defining the type structure of the space objs",
                     uri(ON_CLOSE).maybe(), "an optional shutdown down hook"))
             .desc("storage systems structured as uri addressed objs")

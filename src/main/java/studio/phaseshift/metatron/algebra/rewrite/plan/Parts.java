@@ -45,7 +45,7 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 
 /**
  * law_parts, A PLACED ARGUMENT IS JOINED WHERE ITS PARTS LIVE (Marko, 2026-11-30): a walk join whose argument reads a
- * placed data set ({@code route=>[/data/g=>hash(<//{0,1}>)]}, or an alias of it), and whose left side is not itself
+ * placed data set ({@code route=>[/data/g=>hash(<//{0,1}/data/g>)]}, or an alias of it), and whose left side is not itself
  * placed, runs at the places that hold the argument's parts, each lane joining the part its place holds:
  * <pre>
  *   a.mult(*g).sum()   |-&gt;  a.branch(cut(&lt;//0?hop=0&gt;, mult(*&lt;/data/g?hop=0&gt;)), …).sum()

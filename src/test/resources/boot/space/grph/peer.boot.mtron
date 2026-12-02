@@ -12,11 +12,11 @@ import(/m/db/grph);
 [== the data sets below /d, the graph traversal rings article's g and the powers of a graph among them, a row per
      key, each placed by its key's name ==]
 memspace::[pattern => /d/#,
-           route   => [/d/+ => hash(<//{1,2}>)]]@~/memory/space/d;
+           route   => [/d/+ => hash(<//{1,2}/d/+>)]]@~/memory/space/d;
 [== the inboxes of a shuffle between places: /i/<step>/<sender>/<end>, each sender's walks placed by their end, so
      every sender's walks to one end land at that end's place, side by side, and no two places write one address ==]
 memspace::[pattern => /i/#,
-           route   => [/i/+/+ => hash(<//{1,2}>)]]@~/memory/space/i;
+           route   => [/i/+/+ => hash(<//{1,2}/i/+/+>)]]@~/memory/space/i;
 [== the modern graph, each element placed by its id: g:V/1 and g:person/1 name one vertex, and a vertex's out-edges
      live with it. Every peer loads all of it, so a placed read keeps only what its place is hashed ==]
 grphspace::[pattern => g:#,

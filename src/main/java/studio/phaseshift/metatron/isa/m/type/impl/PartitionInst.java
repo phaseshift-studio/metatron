@@ -215,10 +215,12 @@ public class PartitionInst extends MInst {
     private static boolean admits(final Obj key, final Obj obj) {
         if (key.isType())
             return obj.test(key);
-        // a value admits its equal, as ? on it does, a uri's count and query aside
+        // a value admits its equal, as ? on it does, a uri's count and query aside, and a hosted key the place it spells:
+        // an address at that place (//1/data/g, a route's new prefix) is there (Marko, 2026-12-02)
         if (!key.isObjCall())
             return key.isUri() && obj.isUri()
-                    ? obj.uriValue().one().qLess().equals(key.uriValue().one().qLess())
+                    ? (hosted(key) && obj.uriValue().hasHost() ? obj.uriValue().origin().equals(key.uriValue().origin())
+                    : obj.uriValue().one().qLess().equals(key.uriValue().one().qLess()))
                     : obj.c(cInt.ONE()).equals(key.c(cInt.ONE()));
         final Obj answer = key.apply(obj);
         return !answer.isNoObj() && !(selects(key) && answer.isBool() && !answer.boolValue());

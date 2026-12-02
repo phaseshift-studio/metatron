@@ -227,22 +227,19 @@ public interface Space extends Addressable, Rec, Closeable {
         }
 
         /**
-         * WHERE A ROUTE THAT IS A CALL SENDS AN ACCESS (Marko, 2026-11-28): a route whose value is an inst or a code is
-         * the PLACEMENT of the data set below its prefix, the same route mounted at every place
-         * ({@code route=>[/data/g=>hash(<//{0,1}>)]}). A KEYED address, below the prefix, is sent to the place the call
-         * answers for its entry (the address one segment below the prefix, so an entry and the fields under it are
-         * placed together). The prefix itself and a pattern below it are read at every place the call names in its
-         * first argument (a uri sum's terms, a lst's entries), one part each. A target is the place times the address,
-         * marked PLACED ({@code ?hop=0}) so its place serves it from its own store. AN ADDRESS WITH A SCHEME OF ITS OWN
-         * IS WRITTEN WHOLE PAST ITS PLACE (Marko, 2026-12-01): the product of paths reads only the place's scheme, so
-         * //1 times g:V/1 would be //1/V/1, which no space at the place covers; it is the prefix path //1//g:V/1, which
-         * the place's door localizes to g:V/1 ({@link fURI#localize()}). No target: no call route covers the address,
-         * or the address is already placed.
+         * WHERE A ROUTE SENDS AN ACCESS (Marko, 2026-11-28; a prefix mapper, 2026-12-02): a route maps prefix/postfix =>
+         * new_prefix/postfix, the same route mounted at every place, and its value names the new prefixes, a term at each
+         * place ({@link #mapped}). A ROUTE TO PLACES ({@link #copies}, {@code /data/a=><//{0,1}/data/a>}) keeps the whole
+         * data set at every term. A ROUTE THAT IS A CALL ({@code /data/+=>hash(<//{0,1}/data/+>)}) places each KEYED
+         * address, below the prefix, at the term the call answers for its entry (the address one segment below the
+         * prefix, so an entry and the fields under it are placed together); the prefix itself and a pattern below it are
+         * read at every term the call names in its first argument (a uri sum's terms, a lst's entries), one part each. A
+         * target is marked PLACED ({@code ?hop=0}) so its place serves it from its own store. No target: no route covers
+         * the address, or the address is already placed.
          * <p>
-         * A COPY AT EVERY PLACE (Marko, 2026-12-02): a route to places ({@link #copies}) keeps the whole data set at each
-         * place it names, so every address below its prefix is that address at each term, the route's prefix mapped.
          * Copies are written all and read one: a write reaches every term, and a read is served by one, this machine's
-         * own copy when it is a place, else the first, as the sum of the copies would count the set once per place.
+         * own copy when it is a place, read from its own store and never through the door, else the first, as the sum
+         * of the copies would count the set once per place. A call's parts are each read, and they sum to the whole.
          *
          * @param write whether the access writes, reaching every copy, or reads, served by one
          */
@@ -251,32 +248,45 @@ public interface Space extends Addressable, Rec, Closeable {
                 return List.of();
             return placing(routes, vid)
                     .map(route -> {
-                        final int depth = route.getKey().uriValue().segmentLength();
+                        final fURI key = route.getKey().uriValue();
+                        final int depth = key.segmentLength();
                         final fURI entry = vid.qLess().head(depth + 1);
-                        final Obj call = route.getValue();
-                        if (copies(call)) {
-                            // this machine's copy is its own store's, read and written here and never through the door,
-                            // where a machine that dialed itself would answer its own copy over the wire
-                            final fURI tail = vid.qLess().pretract(depth).asRelative();
-                            final List<fURI> copies = (call.uriValue().hasBranches() ? call.uriValue().branches() : Stream.of(call.uriValue()))
-                                    .map(term -> (tail.isEmpty() ? term : term.extend(tail)).q(vid.qMap()).q(Tokens.HOP, 0))
-                                    .map(copy -> Network.Helper.reachesSelf(Machine.Helper.align(Machine.current(), copy).origin()) ? copy.localize() : copy)
-                                    .toList();
-                            return write ? copies : List.of(copies.stream().filter(copy -> !copy.hasHost()).findFirst().orElse(copies.getFirst()));
-                        }
-                        final Obj named = (call.isInst() ? call.<Inst>as() : call.asCode().jvm().getLast()).arg(0);
-                        final Stream<fURI> at = vid.segmentLength() > depth && !entry.hasPattern()
-                                ? Stream.of(call.apply(uri(entry)).uriValue())
+                        final Obj value = route.getValue();
+                        final boolean copied = copies(value);
+                        final Obj named = copied ? value : (value.isInst() ? value.<Inst>as() : value.asCode().jvm().getLast()).arg(0);
+                        final Stream<fURI> prefixes = !copied && vid.segmentLength() > depth && !entry.hasPattern()
+                                ? Stream.of(value.apply(uri(entry)).uriValue())
                                 : named.isLst() ? named.asLst().lstValue().stream().map(Obj::uriValue)
                                 : named.uriValue().hasBranches() ? named.uriValue().branches() : Stream.of(named.uriValue());
-                        return at.distinct().map(place -> (null == vid.scheme() || vid.hasHost() ? place.mult(vid)
-                                : fURI.of(place.b(), place.scheme(), place.host(), place.port(),
-                                Stream.concat(Stream.of("", "", vid.scheme() + ":" + (vid.path().isEmpty() ? "" : vid.path().getFirst())),
-                                        vid.path().stream().skip(1)).toList(),
-                                place.d().mult(vid.d()), place.poly(), vid.qMap(), place.templates()))
-                                .q(Tokens.HOP, 0)).toList();
+                        final List<fURI> targets = prefixes.distinct().map(prefix -> mapped(key, prefix, vid).q(Tokens.HOP, 0))
+                                .map(target -> copied && Network.Helper.reachesSelf(Machine.Helper.align(Machine.current(), target).origin()) ? target.localize() : target)
+                                .toList();
+                        return !copied || write ? targets : List.of(targets.stream().filter(target -> !target.hasHost()).findFirst().orElse(targets.getFirst()));
                     })
                     .orElse(List.of());
+        }
+
+        /**
+         * AN ADDRESS AT ITS NEW PREFIX: the route's term, its wildcards bound to the segments the key's wildcards matched,
+         * in order, extended by the address below the key ({@code /data/+=>…<//1/data/+>} maps /data/g/marko to
+         * //1/data/g/marko). AN ADDRESS WITH A SCHEME OF ITS OWN IS WRITTEN WHOLE PAST ITS PLACE (Marko, 2026-12-01): a
+         * place holds g:V/1 under its scheme, not under a path, so it is the prefix path //1//g:V/1, which the place's
+         * door localizes to g:V/1 ({@link fURI#localize()}).
+         */
+        private static fURI mapped(final fURI key, final fURI prefix, final fURI vid) {
+            if (null != vid.scheme() && !vid.hasHost())
+                return fURI.of(prefix.b(), prefix.scheme(), prefix.host(), prefix.port(),
+                        Stream.concat(Stream.of("", "", vid.scheme() + ":" + (vid.path().isEmpty() ? "" : vid.path().getFirst())),
+                                vid.path().stream().skip(1)).toList(),
+                        prefix.d().mult(vid.d()), prefix.poly(), vid.qMap(), prefix.templates());
+            final List<String> keyed = key.segments();
+            final Iterator<String> matched = IntStream.range(0, keyed.size()).filter(i -> "+".equals(keyed.get(i)))
+                    .mapToObj(i -> vid.segments().get(i)).iterator();
+            fURI mapped = prefix.origin();
+            for (final String segment : prefix.segments())
+                mapped = mapped.extend("+".equals(segment) && matched.hasNext() ? matched.next() : segment);
+            final fURI tail = vid.qLess().pretract(keyed.size()).asRelative();
+            return (tail.isEmpty() ? mapped : mapped.extend(tail)).q(vid.qMap());
         }
 
         /**
