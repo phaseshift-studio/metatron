@@ -137,8 +137,12 @@ public class BootLoader implements Rec, Feature.SelfClone {
     public static final ThreadLocal<AbstractThread> CURRENT_THREAD = new ThreadLocal<>();
     /**
      * Keeps the main thread alive in headless mode (no console REPL to block it).
+     * Not final: reset per boot — the system thread parks here until {@link #close()} releases it, and the latch is a
+     * one-shot. A previous boot's countDown leaves it at zero, so a reboot in the same JVM (the test harness, the
+     * :reset loop) would let its system thread pass await() immediately and complete — writing RESULT/STATE into its
+     * rec — while load() is still writing that rec, racing {@code Rec.Helper.stripNone} over the same LinkedHashMap.
      */
-    private static final CountDownLatch SHUTDOWN_LATCH = new CountDownLatch(1);
+    private static CountDownLatch SHUTDOWN_LATCH = new CountDownLatch(1);
 
 
     static {
@@ -692,6 +696,10 @@ public class BootLoader implements Rec, Feature.SelfClone {
             /// WRITE THE BOOT ARGS TO THE ROUTER STACK
             Machine.write(f("boot/args"), args);
             Thread.currentThread().setName("metatron-main");
+            // a fresh latch per boot: the system thread parks on it until close() releases it, and the latch is a
+            // static one-shot — a previous boot's countDown left it at zero, so this boot's system thread would
+            // otherwise pass await() and complete while load() still writes it into /sys/thread/main.
+            SHUTDOWN_LATCH = new CountDownLatch(1);
             LOG.info("starting system thread");
             final CoreThread systemThread = docWrap(CoreThread.core(
                     instLambda(_ -> {
