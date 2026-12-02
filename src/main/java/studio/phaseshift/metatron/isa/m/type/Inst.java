@@ -909,7 +909,7 @@ public interface Inst extends Call {
         }
 
         /**
-         * Whether a one-obj domain ({@code {1}}) meets a bulk lhs ({@code c > 1}): the processor applies the inst to
+         * Whether a one-obj domain ({@code {1}}, or {@code {?}}, one or none) meets a bulk lhs ({@code c > 1}): the processor applies the inst to
          * the lhs one obj at a time (or once and multiplies, for a bulked obj), so the inst sees the lhs's ELEMENT
          * type. The domain gate ({@link #filterOnDomainAllowUnique}) and the generic binder ({@link #bindGenerics})
          * must agree on this. When only the gate admitted it, a generic {@code A => A} inst (side, filter, ...) right
@@ -921,9 +921,14 @@ public interface Inst extends Call {
          * inst after such a stream (a read emits {@code #{*}}) resolves when its objs arrive and their own types pick
          * the overload. Reading those ranges as bulk here commits at compile time against their declared element
          * type, and 2026-11-07 that broke 36 tests (fibered recs, an inst body's {@code *1.as(int::T)}).
+         * <p>
+         * A DOM OF ONE OR NONE IS ONE OBJ AT A TIME TOO (2026-12-02). A filter declares {@code A{?}} ({@code is}, and
+         * {@code map}, a mid-expression start), and the processor takes it one obj at a time as it takes a {@code {1}}
+         * dom. Read as no per-obj dom, {@code is}'s {@code A} went unbound after a bulk lhs, as {@code side}'s had:
+         * {@code {1,2,4}.is(gt(1)).sum()} answered {@code {2,4}}, the sum run once per obj.
          */
         public static boolean appliesPerObject(final Obj lhs, final Obj dom) {
-            return dom.c().isOne() && lhs.c().gt(cInt.ONE());
+            return (dom.c().isOne() || dom.c().isMaybe()) && lhs.c().gt(cInt.ONE());
         }
 
         /**

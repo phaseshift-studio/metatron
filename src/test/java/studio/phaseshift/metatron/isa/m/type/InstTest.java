@@ -291,6 +291,11 @@ public class InstTest extends AbstractObjTest {
             "int{?}::T     % test()                   % test?A<=A()                                  % null",
             "int{*}::T     % test()                   % test?A{*}<=A{*}()                            % test?int{*}<=int{*}()",
             "int{*}::T     % test()                   % test?A<=A{2}()                               % null",
+            //    ... a dom of one or none (a filter's A{?}) meets a bulk lhs one obj at a time too, and binds A to its
+            //    element type, so the fold after a filter takes the filter's objs whole, typed; a maybe lhs it holds as is ...
+            "int{2}::T     % test()                   % test?A{?}<=A{?}()                            % test?int{?}<=int{?}()",
+            "int{3}::T     % test().test()            % test?A{?}<=A{?}().test?A{*}<=A{*}()          % test?int{?}<=int{?}().test?int{*}<=int{*}()",
+            "int{?}::T     % test()                   % test?A{?}<=A{?}()                            % test?int{?}<=int{?}()",
             //    ... and a noobj lhs, which fits any dom (A then binds from the argument)
             "noobj       % test(3)                    % test?A<=A{?}(A::T)                           % test?int<=int{?}(int::T)",
             //    the rng keeps its own coefficient over what the generic names ({0} is noobj, whatever A is)
@@ -363,6 +368,12 @@ public class InstTest extends AbstractObjTest {
             "int{*}::T     % int{0,500}::T % false",
             "int{2}::T     % int{2}::T     % false",
             "int{*}::T     % int{?}::T     % false",
+            // a dom of one or none (a filter's A{?}) takes a bulk lhs one obj at a time, as a {1} dom does, and a stream
+            // that may be empty is still left to runtime
+            "int{2}::T     % int{?}::T     % true",
+            "int{1,7}::T   % int{?}::T     % true",
+            "int{?}::T     % int{?}::T     % false",
+            "int{0,500}::T % int{?}::T     % false",
     })
     public void testAppliesPerObject(final String lhs, final String dom, final boolean perObject) {
         assertEquals(perObject, Inst.Helper.appliesPerObject(ObjmtronSerializer.parse(lhs.trim()), ObjmtronSerializer.parse(dom.trim())));
@@ -484,6 +495,15 @@ public class InstTest extends AbstractObjTest {
             "{1,2,3}         % sum()                          % 6                % int",
             "{1,2,3,4,5}     % sum()                          % 15               % int",
             "{1,2,3}         % count()                        % 3                % int",
+
+            // --- a filter takes its stream one obj at a time, so the fold after it folds once, by the stream's type ---
+            "{1,2,4}         % is(gt(1)).sum()                % 6                % int",
+            "{1,2,4}         % is(gt(4)).sum()                % 0                % int",
+            "{1,2,4}         % is(gt(1)).is(lt(4)).sum()      % 2                % int",
+            "{1,2,4}         % is(gt(1)).plus(1).sum()        % 8                % int",
+            "{1,2,4}         % is(gt(1)).count()              % 2                % int",
+            "{1.5,2.5,4.0}   % is(gt(2.0)).sum()              % 6.5              % real",
+            "{[a=>1],[b=>2]} % is(true).sum()                 % [a=>1,b=>2]      % rec",
     })
     public void testChainTypePropagation(final String lhs, final String chain, final String expectedValue, final String expectedRng) {
         final Obj lhsObj = mParser.m_obj().parse(lhs.trim()).get();
@@ -575,6 +595,7 @@ public class InstTest extends AbstractObjTest {
             "1               % as(str::T).count()               % [int/str,str{*}/int]                    % 1",
             "{1,2,3}         % sum()                            % [int{*}/int,int/int]                    % 6",
             "{1,2,3,4,5}     % sum()                            % [int{*}/int]                            % 15",
+            "{1,2,4}         % is(gt(1)).sum()                  % [int{?}/int{?},int{*}/int]              % 6",
             "[1,2,3]         % >-.sum()                         % [lst/#{*},#{*}/#]                       % 6",
             "[1,2,3]         % >-?int{*}<=lst[int].sum()        % [lst[int]/int{*},int{*}/int]            % 6",
             "[1,2,3]         % >-?<=lst[int].sum()              % [lst[int]/int{*},int{*}/int]            % 6",

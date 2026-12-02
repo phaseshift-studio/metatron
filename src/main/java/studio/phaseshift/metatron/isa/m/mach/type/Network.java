@@ -1292,7 +1292,11 @@ public interface Network extends Addressable, Component.Prefix, Closeable {
          */
         public static Obj dispatch(final Inst override, final Inst user, final Obj lhs) {
             final Inst definition = Helper.nativeOf(user.tid().basePath());
-            final Inst call = Machine.current().compiler().resolver().binder().apply(lhs, user, null == definition ? override : definition);
+            // THE CALL'S OWN DOM AND RNG STEER ITS BINDING, as resolution's hints do (SpecificitySelector): a bag's
+            // to?A{*}<=A{*} binds the bag whole, where to's native A{?} takes one obj at a time (2026-12-02)
+            final Inst domed = null == definition || !user.tid().hasDom() ? definition : definition.dom(user.dom());
+            final Inst hinted = null == domed || !user.tid().hasRng() ? domed : domed.rng(user.rng());
+            final Inst call = Machine.current().compiler().resolver().binder().apply(lhs, user, null == hinted ? override : hinted);
             return null == call
                     ? fail("no network bound inst %s for lhs: %s", user, lhs)
                     : call.f(override.f()).apply(lhs);
