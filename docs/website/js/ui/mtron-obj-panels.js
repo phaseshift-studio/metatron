@@ -1757,7 +1757,8 @@ import { explanationModel, explainExtension, explainBadge } from './explain-flow
                 message.placeholder = "say something to " + (nameField.value || "the agent") + "…";
                 const send = node("button", "primary", "send");
                 send.type = "button";
-                send.addEventListener("click", async () => {
+                const submit = async () => {
+                    if (send.disabled) return;   /* a chat is already in flight */
                     const text = String(message.value || "").trim();
                     if (!text) return;
                     transcript.appendChild(node("div", "agent-said", text));
@@ -1782,6 +1783,14 @@ import { explanationModel, explainExtension, explainBadge } from './explain-flow
                     }
                     send.disabled = false;
                     transcript.scrollTop = transcript.scrollHeight;
+                };
+                send.addEventListener("click", submit);
+                /* Ctrl/Cmd+Enter sends; plain Enter is a newline (multi-line messages). */
+                message.addEventListener("keydown", (ev) => {
+                    if (ev.key === "Enter" && (ev.ctrlKey || ev.metaKey)) {
+                        ev.preventDefault();
+                        submit();
+                    }
                 });
                 compose.appendChild(message);
                 compose.appendChild(send);

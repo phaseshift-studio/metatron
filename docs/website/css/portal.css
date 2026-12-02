@@ -25,6 +25,7 @@
     --mono: ui-monospace, "SFMono-Regular", "JetBrains Mono", "Cascadia Mono", "Fira Code", Menlo, Consolas, monospace;
     --r: 10px;
     --row-h: 200px; /* one pinned-card row: a card with an explicit row span is this tall */
+    --wrap: 1320px; /* page width ceiling: wide enough for the console/ledger, short enough to keep a readable measure */
 }
 
 /* the slim red scrollbar from metatron.css (the dropdown / cast recipe): an
@@ -102,7 +103,7 @@ code {
 }
 
 .wrap {
-    width: min(1180px, 100% - 2.5rem);
+    width: min(var(--wrap), 100% - 2.5rem);
     margin: 0 auto;
 }
 
@@ -119,7 +120,7 @@ code {
 /* ── servers: the cluster's metatron machines as a tab strip ───────────
    a live tab is the active instance; the rest are greyed until clicked */
 .servers {
-    width: min(1180px, 100% - 2.5rem);
+    width: min(var(--wrap), 100% - 2.5rem);
     margin: 0 auto;
     display: flex;
     gap: .3rem;
@@ -205,7 +206,7 @@ code {
 }
 
 .topbar-inner {
-    width: min(1180px, 100% - 2.5rem);
+    width: min(var(--wrap), 100% - 2.5rem);
     margin: 0 auto;
     display: flex;
     align-items: flex-start;
@@ -3812,7 +3813,7 @@ footer .license {
 
 .page-encoding pre {
     width: 100%;
-    max-width: 1180px;
+    max-width: var(--wrap);
     margin: 0 auto;
     padding: .8rem 1rem;
     background: #070a0f;

@@ -99,7 +99,7 @@
         }
 
         .wrap {
-            width: min(1180px, 100% - 2.5rem);
+            width: min(var(--wrap, 1320px), 100% - 2.5rem); /* --wrap lives in /css/portal.css; this is the no-stylesheet fallback */
             margin: 0 auto;
         }
     </style>
