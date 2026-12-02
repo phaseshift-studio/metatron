@@ -791,37 +791,39 @@ public class mathInstSet extends AbstractInstSet {
                                 uri(OP), auto_from_(MULT_INST_TID.dom(INT_TID).rng(INT_TID)).tryToInst(),
                                 uri(ID), jnt(1)),
                         MONOID_THEORY_TID, null)))));
+        // THE IDENTITIES ARE ELEMENTS OF THE CARRIER: cmplx values, as cmplx's zero() and one() answer, not bare lsts, which
+        // the group laws (a + -a = 0, a·a⁻¹ = 1) would compare unequal to every sum and product (the algebra tester)
         TypeBuilder.declare(CMPLX_TYPE, Algebra.of(rec(mutableMap(
                 uri("field"), rec(mutableMap(
                                 uri(ADD), auto_from_(PLUS_INST_TID.dom(CMPLX_TID).rng(CMPLX_TID)).tryToInst(),
                                 uri(MUL), auto_from_(MULT_INST_TID.dom(CMPLX_TID).rng(CMPLX_TID)).tryToInst(),
-                                uri(Tokens.ZERO), lst(real(0.0), real(0.0)),
-                                uri(Tokens.ONE), lst(real(1.0), real(0.0)),
+                                uri(Tokens.ZERO), lst(real(0.0), real(0.0)).tid(CMPLX_TID),
+                                uri(Tokens.ONE), lst(real(1.0), real(0.0)).tid(CMPLX_TID),
                                 uri(INV), auto_from_(INV_INST_TID.dom(CMPLX_TID).rng(CMPLX_TID)).tryToInst()),
                         FIELD_THEORY_TID, null),
                 uri("ring"), rec(mutableMap(
                                 uri(ADD), auto_from_(PLUS_INST_TID.dom(CMPLX_TID).rng(CMPLX_TID)).tryToInst(),
                                 uri(MUL), auto_from_(MULT_INST_TID.dom(CMPLX_TID).rng(CMPLX_TID)).tryToInst(),
-                                uri(Tokens.ZERO), lst(real(0.0), real(0.0)),
-                                uri(Tokens.ONE), lst(real(1.0), real(0.0))),
+                                uri(Tokens.ZERO), lst(real(0.0), real(0.0)).tid(CMPLX_TID),
+                                uri(Tokens.ONE), lst(real(1.0), real(0.0)).tid(CMPLX_TID)),
                         RING_THEORY_TID, null),
                 uri("add_group"), rec(mutableMap(
                                 uri(OP), auto_from_(PLUS_INST_TID.dom(CMPLX_TID).rng(CMPLX_TID)).tryToInst(),
-                                uri(ID), lst(real(0.0), real(0.0)),
+                                uri(ID), lst(real(0.0), real(0.0)).tid(CMPLX_TID),
                                 uri(INV), auto_from_(NEG_INST_TID.dom(CMPLX_TID).rng(CMPLX_TID)).tryToInst()),
                         GROUP_THEORY_TID, null),
                 uri("mul_group"), rec(mutableMap(
                                 uri(OP), auto_from_(MULT_INST_TID.dom(CMPLX_TID).rng(CMPLX_TID)).tryToInst(),
-                                uri(ID), lst(real(1.0), real(0.0)),
+                                uri(ID), lst(real(1.0), real(0.0)).tid(CMPLX_TID),
                                 uri(INV), auto_from_(INV_INST_TID.dom(CMPLX_TID).rng(CMPLX_TID)).tryToInst()),
                         GROUP_THEORY_TID, null),
                 uri("add_monoid"), rec(mutableMap(
                                 uri(OP), auto_from_(PLUS_INST_TID.dom(CMPLX_TID).rng(CMPLX_TID)).tryToInst(),
-                                uri(ID), lst(real(0.0), real(0.0))),
+                                uri(ID), lst(real(0.0), real(0.0)).tid(CMPLX_TID)),
                         MONOID_THEORY_TID, null),
                 uri("mul_monoid"), rec(mutableMap(
                                 uri(OP), auto_from_(MULT_INST_TID.dom(CMPLX_TID).rng(CMPLX_TID)).tryToInst(),
-                                uri(ID), lst(real(1.0), real(0.0))),
+                                uri(ID), lst(real(1.0), real(0.0)).tid(CMPLX_TID)),
                         MONOID_THEORY_TID, null)))));
         // ONE IDENTITY PER ADDRESS FOR THE JVM'S LIFE: a type re-created on every mount gives the
         // same address two objects, and a type that closes over the old one (a rec slot, a role pointer)
