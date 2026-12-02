@@ -208,8 +208,8 @@ public class mcpMetatronBuilderConsoleTest extends AbstractMetatronTest {
         assertTrue(call(this.submitInst, uri(CODE), str("7.mult(")).isFail(), "a line that does not parse answers its parse fail");
         // both still stand in the stream, each with the answer that says what went wrong
         final Lst history = this.historyOf(4);
-        assertTrue(history.at(1).asRec().at(uri(OBJ)).isFail(), "the failed job's answer is its fail");
-        assertTrue(history.at(3).asRec().at(uri(OBJ)).isFail(), "the unparsed line's answer is its parse fail");
+        assertTrue(history.at(1).asRec().at(uri(OBJ)).isCaughtFail(), "the failed job's answer is its fail, caught");
+        assertTrue(history.at(3).asRec().at(uri(OBJ)).isCaughtFail(), "the unparsed line's answer is its parse fail, caught");
     }
 
     @Test

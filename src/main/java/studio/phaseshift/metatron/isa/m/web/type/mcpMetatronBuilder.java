@@ -53,6 +53,7 @@ import static studio.phaseshift.metatron.isa.m.mInstSet.MUTABLE;
 import static studio.phaseshift.metatron.isa.m.mInstSet.rec;
 import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
 import static studio.phaseshift.metatron.isa.m.type.impl.MFail.fail;
+import static studio.phaseshift.metatron.isa.m.type.impl.MFail.transientFail;
 import static studio.phaseshift.metatron.isa.m.type.impl.MInst.instC;
 import static studio.phaseshift.metatron.isa.m.type.impl.MInt.jnt;
 import static studio.phaseshift.metatron.isa.m.type.impl.MLst.lst;
@@ -330,7 +331,9 @@ public final class mcpMetatronBuilder {
                                     if (landed.isEmpty())
                                         return mimeRender(rec(uri(MACHINE), uri(job.vid()), uri(STATE), uri(RUN)), inst.arg(MIME_ARG, 3));
                                     final Obj value = landed.at(uri(OBJ));
-                                    return value.isFail() ? value : mimeRender(rec(uri(MACHINE), uri(job.vid()), uri(STATE), uri(STOP), uri(RESULT), value), inst.arg(MIME_ARG, 3));
+                                    // A FAILED JOB LANDED ITS FAIL CAUGHT, inert on the ledger: to the agent it is still this
+                                    // call's failure, answered as a fresh, unfiled fail of the same cause
+                                    return value.isCaughtFail() ? transientFail(value.jvm()) : mimeRender(rec(uri(MACHINE), uri(job.vid()), uri(STATE), uri(STOP), uri(RESULT), value), inst.arg(MIME_ARG, 3));
                                 } catch (final Exception e) {
                                     return fail(e);
                                 }
@@ -358,7 +361,7 @@ public final class mcpMetatronBuilder {
                                     final Rec landed = exec.answered(machine, 0);
                                     if (!landed.isEmpty()) {
                                         final Obj answer = landed.at(uri(OBJ));
-                                        return answer.isFail() ? answer : mimeRender(rec(uri(MACHINE), uri(machine), uri(STATE), uri(STOP), uri(RESULT), answer), inst.arg(MIME_ARG, 2));
+                                        return answer.isCaughtFail() ? transientFail(answer.jvm()) : mimeRender(rec(uri(MACHINE), uri(machine), uri(STATE), uri(STOP), uri(RESULT), answer), inst.arg(MIME_ARG, 2));
                                     }
                                     if (job instanceof Computer running)
                                         return mimeRender(rec(uri(MACHINE), uri(machine), uri(STATE), uri(RUN), uri(TIME), running.at(uri(TIME))), inst.arg(MIME_ARG, 2));

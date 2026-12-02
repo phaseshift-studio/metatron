@@ -27,7 +27,6 @@ import studio.phaseshift.metatron.isa.m.mach.type.thread.FutureObj;
 import studio.phaseshift.metatron.isa.m.math.mathInstSet;
 import studio.phaseshift.metatron.isa.m.type.*;
 import studio.phaseshift.metatron.isa.m.type.impl.MRec;
-import studio.phaseshift.metatron.isa.m.web.type.ObjmtronUISerializer;
 import studio.phaseshift.metatron.util.MTronException;
 
 import java.util.ArrayList;
@@ -230,20 +229,22 @@ public final class Executor extends MRec {
 
     /**
      * Land an answer: the next entry of the stream, naming the submit it answers and the machine that answered it, if
-     * one did. An answer the console cannot render lands as the fail that says why.
+     * one did. A fail lands CAUGHT (Marko, 2026-12-02): an obj the ledger's readers can interact with, not a poisoning
+     * fail. The submitter is handed the answer as it came.
+     * <p>
+     * NOTHING IS RENDERED HERE. A landing runs on whatever thread answered (a job's watcher, an agent's MCP call), and
+     * the console's renderer pages a render taller than the terminal through {@code less} on the console's own
+     * terminal: a render check here opened the pager under the person's prompt, which then read their keys and left
+     * its mouse reports ({@code <;68;2M}) in their input.
+     *
+     * @return the answer as it came, for the submitter
      */
     private synchronized Obj land(final long submit, final Obj answer, final Computer machine) {
-        Obj landed = answer;
-        try {
-            ObjmtronUISerializer.single().write(answer);
-        } catch (final Exception e) {
-            landed = fail(e);
-        }
         this.results.push(rec(uri(SEQ), jnt(this.seq++), uri(SUBMIT), jnt(submit),
                 uri(MACHINE), null == machine ? noobj() : uri(machine.vid()),
-                uri(OBJ), landed, uri(DATE), mathInstSet.nowDatetime()));
+                uri(OBJ), answer.isFail() ? answer.asFail().caught() : answer, uri(DATE), mathInstSet.nowDatetime()));
         this.notifyAll();
-        return landed;
+        return answer;
     }
 
     /**

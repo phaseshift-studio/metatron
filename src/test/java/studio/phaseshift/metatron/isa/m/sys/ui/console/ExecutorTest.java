@@ -120,8 +120,9 @@ public class ExecutorTest extends AbstractMetatronTest {
     void aLineThatDoesNotParseAnswersItsFailAndLandsIt() {
         final Executor executor = new Executor();
         final Obj answer = executor.submit(ObjmtronSerializer.parse("7.mult("), uri_noobj());
-        assertTrue(answer.isFail(), "a line that does not parse answers its parse fail: " + answer);
-        assertTrue(landed(executor, 1).getFirst().at(uri(OBJ)).isFail(), "and the fail lands like any answer");
+        assertTrue(answer.isUncaughtFail(), "the submitter is handed the parse fail as it came: " + answer);
+        assertTrue(landed(executor, 1).getFirst().at(uri(OBJ)).isCaughtFail(),
+                "the ledger holds it caught: an obj its readers can interact with, not a poisoning fail");
         assertEquals(1L, executor.queue.count(), "the line still stands on the submit ledger");
     }
 
@@ -140,9 +141,22 @@ public class ExecutorTest extends AbstractMetatronTest {
         assertEquals(List.of(0L, 1L, 2L, 3L), stream.stream().map(entry -> entry.at(uri(SEQ)).intValue()).toList(),
                 "the thrown line's fail took its place in the stream");
         checkEquality(this.LOG, stream.get(1).at(uri(SUBMIT)), jnt(0), true);
-        assertTrue(stream.get(1).at(uri(OBJ)).isFail(), "the fail landed as the thrown line's answer");
+        assertTrue(stream.get(1).at(uri(OBJ)).isCaughtFail(), "the fail landed, caught, as the thrown line's answer");
         checkEquality(this.LOG, stream.get(3).at(uri(SUBMIT)), jnt(2), true);
         checkEquality(this.LOG, stream.get(3).at(uri(OBJ)), jnt(8), true);
+    }
+
+    @Test
+    void aFailedJobsAnswerLandsCaught() {
+        // a job that fails as it runs answers its fail through its future; the watcher lands it caught
+        final Executor executor = new Executor();
+        final Obj answer = executor.submit(ObjmtronSerializer.parse("7.nosuchinst_zq()"), uri_noobj());
+        if (answer instanceof Computer job)
+            assertTrue(get(job.future()).isFail(), "the job answers its fail");
+        else
+            assertTrue(answer.isUncaughtFail(), "a line that cannot start answers its fail as it came: " + answer);
+        final Obj landed = landed(executor, 1).getFirst().at(uri(OBJ));
+        assertTrue(landed.isCaughtFail(), "the ledger holds the job's fail caught: " + landed);
     }
 
     @Test
