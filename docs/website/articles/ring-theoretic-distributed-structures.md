@@ -61,6 +61,9 @@ The sum is *independent*: $a\,b\,d$ may sit in a document store in Japan and $a\
 are one element of the ring, so a read of every leaf below $a$ answers $\{1, 2\}$ either way, only at a different cost
 in time and space [[5]](../tractatus/uri.html).
 
+A read cannot tell which of the two it reads, and the ambiguity is a feature: a store free to refold or expand its
+data behind every read can follow how that data is read, and only the cost changes.
+
 <!-- figure source: images/ring-theoretic-distributed-structures/fig-01.tex (the PDF surface typesets it; the svg is its render) -->
 ![figure 1](images/ring-theoretic-distributed-structures/fig-01.svg)
 

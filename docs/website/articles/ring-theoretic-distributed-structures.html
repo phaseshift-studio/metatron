@@ -580,6 +580,8 @@ what differs from both ends, <code>a/{b,c}/d</code>.</p>
 The sum is <em>independent</em>: \(a\,b\,d\) may sit in a document store in Japan and \(a\,c\,d\) in a file in Ohio. The two terms
 are one element of the ring, so a read of every leaf below \(a\) answers \(\{1, 2\}\) either way, only at a different cost
 in time and space <a href="../tractatus/uri.html">[5]</a>.</p>
+<p>A read cannot tell which of the two it reads, and the ambiguity is a feature: a store free to refold or expand its
+data behind every read can follow how that data is read, and only the cost changes.</p>
 <!-- figure source: images/ring-theoretic-distributed-structures/fig-01.tex (the PDF surface typesets it; the svg is its render) -->
 <p><img src="images/ring-theoretic-distributed-structures/fig-01.svg" alt="figure 1" /></p>
 <p>Factoring data colocates it, and expanding data partitions it, just as factoring a program shares work and expanding a
