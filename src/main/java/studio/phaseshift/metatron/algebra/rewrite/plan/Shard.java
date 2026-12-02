@@ -487,7 +487,16 @@ public final class Shard {
             if (addressed)
                 lane.add(instB(FROM_INST_TID, lst(uri(chain.owners().get(keys.get(r).getKey())))));
             for (int i = runIndex; i < stop; i++) {
-                final Inst inst = stated(insts.get(i), chain.contracts().get(i));
+                final Inst written = stated(insts.get(i), chain.contracts().get(i));
+                // A ROW THAT STAYS IS WRITTEN AT ITS PLACE (Marko, 2026-12-02: a write at a set's address replaces the whole
+                // set): an owner's run of products keeps its rows' keys, and a set placed as the seed's set is places them
+                // where the seed's rows are, so a lane writes its rows as its own place's part, marked placed, and never
+                // clears the parts the other lanes write
+                final Obj placement = addressed && TO_INST_TID.equals(written.tid().basePath()) && written.arg(0).isUri()
+                        && insts.subList(runIndex, i).stream().allMatch(step -> MULT_INST_TID.equals(step.tid().basePath()))
+                        ? Space.Helper.placement(written.arg(0).uriValue()) : noobj();
+                final Inst inst = !placement.isNoObj() && placement.equals(Space.Helper.placement(written(head.arg(0).uriValue())))
+                        ? written.args(lst(uri(written.arg(0).uriValue().q(HOP, 0)))) : written;
                 // a NARROWED span or point is a fresh instruction, never a clone: Inst.tid(fURI) clones (and the clone
                 // reads the vid, which recomputes a coefficient being rewritten out of it) — instB writes the tid.
                 final long[] share = runAxis ? exponents.get(r) : null;

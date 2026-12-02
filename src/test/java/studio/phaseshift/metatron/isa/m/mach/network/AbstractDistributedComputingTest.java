@@ -1489,7 +1489,7 @@ public abstract class AbstractDistributedComputingTest extends AbstractMetatronT
                 checkCodeParseApply(LOG, "7.to(<" + marko + "/r/g/marko>)", "7");
                 checkCodeParseApply(LOG, "*/r/g/marko", "7");
                 final Obj whole = Machine.evaluate(Machine.parse("*/r/g").asCode());
-                checkEquality(LOG, Machine.evaluate(Machine.parse("*//{1,2}/r/g").asCode()), whole, true);
+                checkEquality(LOG, Machine.evaluate(Machine.parse("*//{1,2}/r/g.sum()").asCode()), whole, true);
                 assertEquals(keys.size(), whole.stream().mapToLong(part -> part.asRec().elements().count()).sum());
             } finally {
                 Machine.current().memory().removeSpace(f("/memory/space/r"));

@@ -267,6 +267,38 @@ public interface Space extends Addressable, Rec, Closeable {
         }
 
         /**
+         * WHAT EACH PLACE IS WRITTEN (Marko, 2026-12-02: a route decides where a value is kept, never what it is): a write
+         * replaces the value at its address, so each place is written its share of the value, whole and in the shape
+         * written, replacing the part it held. A keyed address, or a set kept at one place, is written whole, and a copy
+         * at every place is each place's whole, each its own clone. A set written at its address over several places is
+         * split by its members' keys, a rec's entries by key and a bag's arrows, or a rel, by tail, each member at the
+         * place its entry's address is placed, and a place with none is written noobj, which clears its old part. A value
+         * with no keyed member (a number, noobj) and a pattern reach every place, each its own copy. No share: no route
+         * places the address.
+         */
+        public static Map<fURI, Obj> shares(final Map<Uri, Obj> routes, final fURI vid, final Obj obj) {
+            final List<fURI> targets = places(routes, vid, true);
+            final Map<fURI, Obj> shares = new LinkedHashMap<>();
+            final List<Obj> members = obj.isRec() ? obj.asRec().elements().map(Obj.class::cast).toList() : obj.stream().toList();
+            if (targets.size() < 2 || vid.hasPattern() || placing(routes, vid).map(route -> copies(route.getValue())).orElse(false)
+                    || members.isEmpty() || !members.stream().allMatch(member -> member.isRel() && member.asRel().first().isUri())) {
+                targets.forEach(target -> shares.put(target, targets.size() < 2 || obj.isNoObj() ? obj : Obj.Helper.deepClone(obj)));
+                return shares;
+            }
+            final Map<fURI, List<Obj>> placed = new LinkedHashMap<>();
+            for (final Obj member : members) {
+                final fURI key = member.asRel().first().uriValue();
+                placed.computeIfAbsent(places(routes, vid.extend(key), true).getFirst().qLess().retract(key.segmentLength()),
+                        at -> new ArrayList<>()).add(member);
+            }
+            targets.forEach(target -> {
+                final List<Obj> share = placed.getOrDefault(target.qLess(), List.of());
+                shares.put(target, share.isEmpty() ? noobj() : obj.isRec() ? rec(share.stream().map(Obj::asRel)) : objs(share));
+            });
+            return shares;
+        }
+
+        /**
          * AN ADDRESS AT ITS NEW PREFIX: the route's term, its wildcards bound to the segments the key's wildcards matched,
          * in order, extended by the address below the key ({@code /data/+=>…<//1/data/+>} maps /data/g/marko to
          * //1/data/g/marko). AN ADDRESS WITH A SCHEME OF ITS OWN IS WRITTEN WHOLE PAST ITS PLACE (Marko, 2026-12-01): a

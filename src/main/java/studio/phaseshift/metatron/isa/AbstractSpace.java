@@ -26,6 +26,7 @@ import studio.phaseshift.metatron.isa.m.sys.ui.graphitty.Graphitty;
 import studio.phaseshift.metatron.isa.m.sys.ui.graphitty.GraphittyLogger;
 import studio.phaseshift.metatron.isa.m.type.InstSet;
 import studio.phaseshift.metatron.isa.m.type.Obj;
+import studio.phaseshift.metatron.isa.m.type.Rec;
 import studio.phaseshift.metatron.isa.m.type.Uri;
 import studio.phaseshift.metatron.isa.m.type.impl.MRec;
 
@@ -72,8 +73,14 @@ public abstract class AbstractSpace<SJVM> extends MRec implements Space {
         // A ROUTE THAT IS A CALL PLACES WHAT IT COVERS (Space.Helper.places): an access placed elsewhere is read through
         // the door at its place, and the parts of a whole answer together, as the written sum of its places does
         final List<fURI> places = this.jvm().containsKey(ROUTE_KEY) ? Space.Helper.places(this.routes(), vid, false) : List.of();
-        if (!places.isEmpty())
-            return objs(places.stream().map(place -> Machine.read(Space.Helper.reach(place))).flatMap(Obj::stream));
+        // ... and a set read at its address is its places' parts folded back into the shape written (Marko, 2026-12-02:
+        // what comes out looks like what went in): recs join into the rec, and anything else, a bag's arrows, streams
+        if (!places.isEmpty()) {
+            final List<Obj> parts = places.stream().map(place -> Machine.read(Space.Helper.reach(place))).filter(part -> !part.isNoObj()).toList();
+            return parts.size() > 1 && parts.stream().allMatch(Obj::isRec)
+                    ? parts.stream().map(Obj::asRec).reduce(Rec::plus).orElseThrow()
+                    : objs(parts.stream().flatMap(Obj::stream));
+        }
         // ... and an access already placed (?hop=0) is this store's, the mark spent here: a store keys by the whole
         // address, and memSpace filed a write that kept it under another name
         final fURI address = vid.hasQ(HOP) ? vid.removeQ(HOP) : vid;
@@ -91,14 +98,12 @@ public abstract class AbstractSpace<SJVM> extends MRec implements Space {
 
     @Override
     public Obj write(final fURI vid, final Obj obj) {
-        // a write placed elsewhere is written at its place (see read). A rec at a prefix whose keys are placed apart is
-        // its entries, each written at its own (a rec at /data/g is its entries at /data/g/k); anything else written
-        // there, a delete or a pattern, reaches every part, each its own copy, and a refused part is never hidden
-        final List<fURI> places = this.jvm().containsKey(ROUTE_KEY) ? Space.Helper.places(this.routes(), vid, true) : List.of();
-        if (!places.isEmpty()) {
-            final List<Obj> failed = (places.size() > 1 && obj.isRec() && !vid.hasPattern()
-                    ? obj.asRec().elements().map(entry -> this.write(vid.extend(entry.first().uriValue()), entry.second()))
-                    : places.stream().map(place -> Machine.write(Space.Helper.reach(place), places.size() > 1 ? Obj.Helper.deepClone(obj) : obj)))
+        // A WRITE PLACED ELSEWHERE REPLACES ITS SHARES (Space.Helper.shares): each place is written its share of the value,
+        // whole and in the shape written, and a refused share is never hidden
+        final Map<fURI, Obj> shares = this.jvm().containsKey(ROUTE_KEY) ? Space.Helper.shares(this.routes(), vid, obj) : Map.of();
+        if (!shares.isEmpty()) {
+            final List<Obj> failed = shares.entrySet().stream()
+                    .map(share -> Machine.write(Space.Helper.reach(share.getKey()), share.getValue()))
                     .filter(Obj::isFail)
                     .toList();
             return failed.isEmpty() ? obj : objs(failed);

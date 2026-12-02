@@ -120,8 +120,10 @@ public class RoutedSpaceTest extends AbstractMetatronTest {
             "*/r/h/peter                                                       % <ERROR>",
             "5.to(</r/h/lop>).map(*//me/r/h)                                   % [lop=>5]",
             "5.to(</r/h/lop>).map(*/r/h)                                       % <ERROR>",
-            "[lop=>1,kuppitz=>2].to(</r/h>).map(*//me/r/h)                     % [lop=>1,kuppitz=>2]",
-            "[lop=>1,kuppitz=>2].to(</r/h>).map(*/r/h/kuppitz)                 % 2",
+            // a write at the set's address replaces the whole set, so it clears every place, and notme, unserved, refuses
+            // its clearing even when no key is placed there (Marko, 2026-12-02)
+            "[lop=>1,kuppitz=>2].to(</r/h>)                                    % <ERROR>",
+            "[lop=>1,kuppitz=>2].to(</r/h>).map(*//me/r/h)                     % <ERROR>",
             "[lop=>1,peter=>2].to(</r/h>)                                      % <ERROR>",
             "5.to(</r/h/peter?hop=0>).map(*</r/h/peter?hop=0>)                 % 5",
     }, delimiter = '%')
