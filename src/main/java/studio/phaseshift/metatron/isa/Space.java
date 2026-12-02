@@ -24,6 +24,7 @@ import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 import studio.phaseshift.metatron.isa.m.mach.type.Memory;
 import studio.phaseshift.metatron.isa.m.mach.type.Network;
+import studio.phaseshift.metatron.isa.m.mach.type.network.Signatures;
 import studio.phaseshift.metatron.isa.m.sys.ui.graphitty.GraphittyLogger;
 import studio.phaseshift.metatron.isa.m.type.*;
 import studio.phaseshift.metatron.util.CommonUtil;
@@ -187,7 +188,7 @@ public interface Space extends Addressable, Rec, Closeable {
             // /srv/mcp-api and stripped it to "-api", and an earlier, shorter target swallowed a later, more specific
             // one purely because the rec listed it first.
             return routes.entrySet().stream()
-                    .filter(e -> !e.getValue().isInst() && !e.getValue().isCode())
+                    .filter(e -> !e.getValue().isInst() && !e.getValue().isCode() && !copies(e.getValue()))
                     .map(e -> Map.entry(e.getValue().apply(vidURI).uriValue(), e.getKey()))
                     .filter(route -> vid.hasPrefix(route.getKey()))
                     .max(java.util.Comparator
@@ -209,7 +210,7 @@ public interface Space extends Addressable, Rec, Closeable {
             // apply may compute), the longest wins, and ties break by text so every run answers the same.
             // a route that is a call places its keys (places), and substitutes no prefix
             return routes.entrySet().stream()
-                    .filter(e -> !e.getValue().isInst() && !e.getValue().isCode())
+                    .filter(e -> !e.getValue().isInst() && !e.getValue().isCode() && !copies(e.getValue()))
                     .map(e -> Map.entry(e.getKey().apply(vidURI).uriValue(), e.getValue()))
                     .filter(route -> vid.hasPrefix(route.getKey()))
                     .max(java.util.Comparator
@@ -237,8 +238,15 @@ public interface Space extends Addressable, Rec, Closeable {
          * //1 times g:V/1 would be //1/V/1, which no space at the place covers; it is the prefix path //1//g:V/1, which
          * the place's door localizes to g:V/1 ({@link fURI#localize()}). No target: no call route covers the address,
          * or the address is already placed.
+         * <p>
+         * A COPY AT EVERY PLACE (Marko, 2026-12-02): a route to places ({@link #copies}) keeps the whole data set at each
+         * place it names, so every address below its prefix is that address at each term, the route's prefix mapped.
+         * Copies are written all and read one: a write reaches every term, and a read is served by one, this machine's
+         * own copy when it is a place, else the first, as the sum of the copies would count the set once per place.
+         *
+         * @param write whether the access writes, reaching every copy, or reads, served by one
          */
-        public static List<fURI> places(final Map<Uri, Obj> routes, final fURI vid) {
+        public static List<fURI> places(final Map<Uri, Obj> routes, final fURI vid, final boolean write) {
             if ("0".equals(vid.q(Tokens.HOP)))
                 return List.of();
             return placing(routes, vid)
@@ -246,6 +254,16 @@ public interface Space extends Addressable, Rec, Closeable {
                         final int depth = route.getKey().uriValue().segmentLength();
                         final fURI entry = vid.qLess().head(depth + 1);
                         final Obj call = route.getValue();
+                        if (copies(call)) {
+                            // this machine's copy is its own store's, read and written here and never through the door,
+                            // where a machine that dialed itself would answer its own copy over the wire
+                            final fURI tail = vid.qLess().pretract(depth).asRelative();
+                            final List<fURI> copies = (call.uriValue().hasBranches() ? call.uriValue().branches() : Stream.of(call.uriValue()))
+                                    .map(term -> (tail.isEmpty() ? term : term.extend(tail)).q(vid.qMap()).q(Tokens.HOP, 0))
+                                    .map(copy -> Network.Helper.reachesSelf(Machine.Helper.align(Machine.current(), copy).origin()) ? copy.localize() : copy)
+                                    .toList();
+                            return write ? copies : List.of(copies.stream().filter(copy -> !copy.hasHost()).findFirst().orElse(copies.getFirst()));
+                        }
                         final Obj named = (call.isInst() ? call.<Inst>as() : call.asCode().jvm().getLast()).arg(0);
                         final Stream<fURI> at = vid.segmentLength() > depth && !entry.hasPattern()
                                 ? Stream.of(call.apply(uri(entry)).uriValue())
@@ -262,7 +280,7 @@ public interface Space extends Addressable, Rec, Closeable {
         }
 
         /**
-         * THE SHARE A PLACE HOLDS (Marko, 2026-12-01), the converse of {@link #places(Map, fURI)}: a placed read of a
+         * THE SHARE A PLACE HOLDS (Marko, 2026-12-01), the converse of {@link #places(Map, fURI, boolean)}: a placed read of a
          * call route's prefix, or of a pattern below it, keeps the entries the call places at this machine, those whose
          * place reaches itself (Δ_self). A store may hold more than its share, as every peer that loads the whole graph
          * does, and a store that holds only its share keeps every entry. An entry's key is its own address, as a graph
@@ -273,6 +291,9 @@ public interface Space extends Addressable, Rec, Closeable {
         public static Obj share(final Map<Uri, Obj> routes, final fURI vid, final Obj read) {
             return placing(routes, vid)
                     .map(route -> {
+                        // a copy at every place is each place's whole
+                        if (copies(route.getValue()))
+                            return read;
                         final int depth = route.getKey().uriValue().segmentLength();
                         if (vid.segmentLength() > depth && !vid.qLess().head(depth + 1).hasPattern())
                             return read;
@@ -289,14 +310,27 @@ public interface Space extends Addressable, Rec, Closeable {
         }
 
         /**
-         * THE FUNCTION ROUTE THAT PLACES AN ADDRESS: the longest call route whose prefix holds it, a pattern at the
-         * prefix's own depth or above it (/data/+, /#) excepted, as that lists the store, as any read does.
+         * THE ROUTE THAT PLACES AN ADDRESS: the longest call route or route to places ({@link #copies}) whose prefix holds
+         * it, a pattern at the prefix's own depth or above it (/data/+, /#) excepted, as that lists the store, as any read
+         * does. At one depth a literal prefix is more specific than a pattern, so /data/a places its set past /data/+.
          */
         private static Optional<Map.Entry<Uri, Obj>> placing(final Map<Uri, Obj> routes, final fURI vid) {
             return routes.entrySet().stream()
-                    .filter(route -> route.getValue().isInst() || route.getValue().isCode())
+                    .filter(route -> route.getValue().isInst() || route.getValue().isCode() || copies(route.getValue()))
                     .filter(route -> vid.hasPrefix(route.getKey().uriValue()) && !vid.head(route.getKey().uriValue().segmentLength()).hasPattern())
-                    .max(Comparator.comparingInt((Map.Entry<Uri, Obj> route) -> route.getKey().uriValue().segmentLength()));
+                    .max(Comparator.comparingInt((Map.Entry<Uri, Obj> route) -> route.getKey().uriValue().segmentLength())
+                            .thenComparing(route -> !route.getKey().uriValue().hasPattern()));
+        }
+
+        /**
+         * A ROUTE TO PLACES (Marko, 2026-12-02): an address naming machines, every term with a host and a machine's
+         * scheme ({@code /data/a=><//{0,1}/data/a>}), keeps the whole data set below its prefix at each place it names,
+         * where a call places each key at the one place it answers. It substitutes no prefix: mapped at the door, a read
+         * would answer the sum of the copies.
+         */
+        private static boolean copies(final Obj route) {
+            return route.isUri() && (route.uriValue().hasBranches() ? route.uriValue().branches() : Stream.of(route.uriValue()))
+                    .allMatch(term -> term.hasHost() && (null == term.scheme() || null != Signatures.dialerOf(term.scheme())));
         }
 
         /**
@@ -324,13 +358,13 @@ public interface Space extends Addressable, Rec, Closeable {
 
         /**
          * THE PARTS OF A PLACED DATA SET (Marko, 2026-11-30): where a function route sends an access of this one
-         * address ({@link #places(Map, fURI)}), asked of the space that holds the address here, as the same route is
+         * address ({@link #places(Map, fURI, boolean)}), asked of the space that holds the address here, as the same route is
          * mounted at every place. Each part is a place times the address, marked placed; none when no function route
          * covers it. A branch or a template is no one address: split it, or resolve it, first.
          */
         public static List<fURI> places(final fURI address) {
             return Machine.current().memory().getSpaceFor(address) instanceof AbstractSpace<?> routed
-                    ? places(routed.routes(), address) : List.of();
+                    ? places(routed.routes(), address, false) : List.of();
         }
 
         /**

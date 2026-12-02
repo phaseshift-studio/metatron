@@ -71,7 +71,7 @@ public abstract class AbstractSpace<SJVM> extends MRec implements Space {
     public Obj read(final fURI vid) {
         // A ROUTE THAT IS A CALL PLACES WHAT IT COVERS (Space.Helper.places): an access placed elsewhere is read through
         // the door at its place, and the parts of a whole answer together, as the written sum of its places does
-        final List<fURI> places = this.jvm().containsKey(ROUTE_KEY) ? Space.Helper.places(this.routes(), vid) : List.of();
+        final List<fURI> places = this.jvm().containsKey(ROUTE_KEY) ? Space.Helper.places(this.routes(), vid, false) : List.of();
         if (!places.isEmpty())
             return objs(places.stream().map(place -> Machine.read(Space.Helper.reach(place))).flatMap(Obj::stream));
         // ... and an access already placed (?hop=0) is this store's, the mark spent here: a store keys by the whole
@@ -94,7 +94,7 @@ public abstract class AbstractSpace<SJVM> extends MRec implements Space {
         // a write placed elsewhere is written at its place (see read). A rec at a prefix whose keys are placed apart is
         // its entries, each written at its own (a rec at /data/g is its entries at /data/g/k); anything else written
         // there, a delete or a pattern, reaches every part, each its own copy, and a refused part is never hidden
-        final List<fURI> places = this.jvm().containsKey(ROUTE_KEY) ? Space.Helper.places(this.routes(), vid) : List.of();
+        final List<fURI> places = this.jvm().containsKey(ROUTE_KEY) ? Space.Helper.places(this.routes(), vid, true) : List.of();
         if (!places.isEmpty()) {
             final List<Obj> failed = (places.size() > 1 && obj.isRec() && !vid.hasPattern()
                     ? obj.asRec().elements().map(entry -> this.write(vid.extend(entry.first().uriValue()), entry.second()))

@@ -147,7 +147,10 @@ public final class Shard {
         if (FROM_INST_TID.equals(inst.tid().basePath()) && inst.args().isLst() && 1 == inst.args().asLst().lstValue().size()
                 && inst.arg(0).isUri()) {
             final List<fURI> terms = terms(Machine.current(), inst.arg(0).uriValue());
-            if (terms.stream().allMatch(term -> term.hasScheme() && term.hasHost() && 1 == term.splitByAuthority().size()))
+            // ... and a copy at every place reads the same wherever it is read, as its route states (Space.Helper.places):
+            // bound by its path, each lane reads its own place's copy
+            if (terms.stream().allMatch(term -> term.hasScheme() && term.hasHost() && 1 == term.splitByAuthority().size()
+                    || !term.hasHost() && Space.Helper.placement(term).isUri()))
                 return instB(PURE_FROM_INST_TID, lst(uri(fURI.Helper.sum(terms.stream()))));
         }
         return argsRead(inst);
@@ -172,12 +175,18 @@ public final class Shard {
      * 2026-11-30): a rooted term a function route places (route=>[/data/g=>hash(<//{0,1}>)]) names the parts its places
      * hold, each marked placed (Space.Helper.places), so it names its machines as an addressed read does. A key branch is
      * split first, as a read splits it (/data/g/{marko,josh} is two keys, each at its own place), and a templated term
-     * is placed when it is read, never here; an alias is the address it names ({@link #written}).
+     * is placed when it is read, never here; an alias is the address it names ({@link #written}). A copy at every place
+     * (a route to places) names no machine: it is read where the read runs.
      */
     private static List<fURI> terms(final Machine machine, final fURI read) {
         return Machine.Helper.align(machine, written(read)).branches()
                 .flatMap(addressed -> Machine.Helper.align(machine, addressed).branches())
                 .flatMap(term -> {
+                    // A COPY AT EVERY PLACE READS THE SAME WHEREVER A LANE RUNS (Marko, 2026-12-02): a term a route to
+                    // places covers stays as written, so each lane reads its own place's copy, where the one copy this
+                    // machine reads, bound here, would be read from every place
+                    if (!term.hasHost() && !term.hasTemplates() && Space.Helper.placement(term).isUri())
+                        return Stream.of(term);
                     final List<fURI> parts = term.hasHost() || term.hasTemplates() ? List.of() : Space.Helper.places(term);
                     return parts.isEmpty() ? Stream.of(term) : parts.stream().flatMap(part -> Machine.Helper.align(machine, part).branches());
                 }).toList();

@@ -1385,6 +1385,47 @@ public abstract class AbstractDistributedComputingTest extends AbstractMetatronT
     }
 
     /**
+     * A COPY AT EVERY PLACE (Marko, 2026-12-02): this machine and peers 1 and 2 mount the same memspace, its /r/a routed
+     * to {@code <//{1,2}/r/a>}, a route to places, and its /r/g placed by {@code hash(<//{1,2}>)}. Written once here,
+     * the whole of /r/a is stored at each place, read there beside the network. A read here is served by one copy, never
+     * the sum of the copies, while the sum of the places, written by the user, reads both. A LANE READS ITS OWN PLACE'S
+     * COPY: the copies are made to differ, peer 1's josh=>peter and peer 2's josh=>vadas. Every row of /r/g points at josh, so each row of the product ends where its place's copy says,
+     * where the one copy a plan bound at home would end every row at peer 1's.
+     */
+    @Test
+    void test_X_a_copy_at_every_place_is_read_once() {
+        final String route = "hash(<//{1,2}>)";
+        final List<String> keys = List.of("marko", "josh", "peter", "vadas", "lop", "ripple");
+        named(NUMBERS, () -> {
+            final Rec space = new MRec(mutableMap(uri(PATTERN), uri(f("/r/#")), uri(ROUTE),
+                    rec(uri(f("/r/g")), Machine.parse(route), uri(f("/r/a")), Machine.parse("<//{1,2}/r/a>"))),
+                    MEM_SPACE_TID, f("/memory/space/r"));
+            memSpace.of(space, f("/memory/space/r"));
+            try {
+                for (int i = 1; i <= 2; i++)
+                    checkEquality(LOG, jnt(1), cluster.node(i).eval(start_(space).count_()), true);
+                checkCodeParseApply(LOG, "[josh=>peter].to(</r/a>).count()", "1");
+                for (int i = 1; i <= 2; i++)
+                    checkEquality(LOG, Machine.parse("[josh=>peter]"),
+                            cluster.node(i).eval(from_(f("/r/a?hop=0"))), true);
+                checkCodeParseApply(LOG, "*/r/a", "[josh=>peter]");
+                checkCodeParseApply(LOG, "*/r/a/josh", "peter");
+                checkCodeParseApply(LOG, "*//{1,2}/r/a.count()", "2");
+                cluster.node(2).eval(start_(uri(f("/r/a/josh?hop=0"))).ref_(uri(f("vadas"))));
+                checkCodeParseApply(LOG, keys.stream().map(key -> key + "=>josh").collect(java.util.stream.Collectors.joining(",", "[", "]"))
+                        + ".to(</r/g>).count()", "1");
+                checkEquality(LOG, Machine.parse(keys.stream()
+                                .map(key -> key + "=>josh=>" + (NUMBERS.getFirst().equals(Machine.evaluate(Machine.parse(
+                                        "</r/g/" + key + ">.hash(" + route + ")").asCode()).uriValue()) ? "peter" : "vadas"))
+                                .collect(java.util.stream.Collectors.joining(",", "[", "]"))),
+                        Machine.evaluate(Machine.parse("*/r/g * */r/a.sum()").asCode()), true);
+            } finally {
+                Machine.current().memory().removeSpace(f("/memory/space/r"));
+            }
+        });
+    }
+
+    /**
      * A PLACED ACCESS KEEPS ITS MARK ON THE WIRE (Marko, 2026-11-28): this machine and peers 1 and 2 mount the same
      * memspace, its /r/g placed by hash(<//{1,2}>). A key written here is sent to the place the hash gives it marked
      * placed (?hop=0), and that place stores it as its part rather than routing it again; a keyless read here gathers

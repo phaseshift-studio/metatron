@@ -61,7 +61,7 @@ public class RoutedSpaceTest extends AbstractMetatronTest {
         CommonUtil.sleepThread(500);
         Machine.current().network().registerPrefix(f("me"), f("ws://localhost:" + port));
         Machine.current().network().registerPrefix(f("notme"), f("ws://localhost:" + generatePort()));
-        Machine.evaluate("memspace::[pattern=>/r/#,route=>[/r/f=></r/x>,/r/g=>hash(<//me>),/r/h=>hash(<//{me,notme}>)]]@/memory/space/r");
+        Machine.evaluate("memspace::[pattern=>/r/#,route=>[/r/f=></r/x>,/r/g=>hash(<//me>),/r/h=>hash(<//{me,notme}>),/r/a=><//{me,notme}/r/a>,/r/b=><//me/r/b>]]@/memory/space/r");
         Machine.evaluate("memspace::[pattern=>g:#,route=>[g:+=>hash(<//me>)]]@/memory/space/g");
     }
 
@@ -158,6 +158,40 @@ public class RoutedSpaceTest extends AbstractMetatronTest {
     }, delimiter = '%')
     void testAnAddressWithASchemeKeepsItAtItsPlace(final String mtron, final String answer) {
         checkCodeParseApply(LOG, mtron.trim(), answer.trim());
+    }
+
+    /**
+     * A COPY AT EVERY PLACE (Marko, 2026-12-02): a route to places, {@code /r/a=><//{me,notme}/r/a>}, keeps the whole set
+     * at each place it names. A write reaches every copy, so notme refuses it loudly; a read is served by one copy, this
+     * machine's own, so it never reaches notme, where a read of a call route's whole reaches every part and is refused
+     * ({@code *</r/h>} above). A route to one place, {@code /r/b=><//me/r/b>}, keeps its whole set there. Each row: the
+     * expression % its answer.
+     */
+    @ParameterizedTest
+    @CsvSource(value = {
+            "5.to(</r/b/marko>).map(*/r/b/marko)                               % 5",
+            "[marko=>1,josh=>2].to(</r/b>).map(*/r/b)                          % [marko=>1,josh=>2]",
+            "[marko=>1,josh=>2].to(</r/b>).map(*</r/b?hop=0>)                  % [marko=>1,josh=>2]",
+            "5.to(</r/a/marko>)                                                % <ERROR>",
+            "5.to(</r/a/marko?hop=0>).map(*/r/a/marko)                         % 5",
+            "5.to(</r/a/marko?hop=0>).map(*/r/a)                               % [marko=>5]",
+            "5.to(</r/a/marko?hop=0>).map(*//me/r/a/marko)                     % 5",
+    }, delimiter = '%')
+    void testACopyAtEveryPlaceIsWrittenAllAndReadOne(final String mtron, final String answer) {
+        checkCodeParseApply(LOG, mtron.trim(), answer.trim());
+    }
+
+    /**
+     * A ROUTE TO PLACES SUBSTITUTES NO PREFIX, and a planner sees one copy: mapped at the door, /r/a/x would be
+     * //{me,notme}/r/a/x, a sum read as both copies. A write reaches both copies, and a read, as a planner reads a placed
+     * set's parts, is served by one, so no plan sums the copies.
+     */
+    @Test
+    void testARouteToPlacesSubstitutesNoPrefix() {
+        final Space space = (Space) Machine.read(f("/memory/space/r"));
+        assertEquals(f("/r/a/x"), space.redirect(f("/r/a/x"), true));
+        assertEquals(2, Space.Helper.places(space.routes(), f("/r/a/x"), true).size());
+        assertEquals(1, Space.Helper.places(f("/r/a/x")).size());
     }
 
     /**

@@ -23,6 +23,7 @@ import studio.phaseshift.metatron.algebra.Law;
 import studio.phaseshift.metatron.furi.c.cInt;
 import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
+import studio.phaseshift.metatron.isa.Space;
 import studio.phaseshift.metatron.isa.m.mach.type.Network;
 import studio.phaseshift.metatron.isa.m.mach.type.analyzer.Analyzer;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.Typer;
@@ -2006,19 +2007,22 @@ public final class mInsts {
                                         .tid(PURE_FROM_INST_TID, "dereference an address that names its machine, the same on every machine")
                                         .dom(ALL.maybe(), "any obj")
                                         .rng(B.maybeSome(), "the obj stored at the address")
-                                        .argLst(URI_TYPE, "the address, a scheme and a host, each term of a sum alike")
+                                        .argLst(URI_TYPE, "the address, a scheme and a host, each term of a sum alike, or the path of a copy at every place")
                                         .example("pure_from(<ws://localhost:1111/data/g>)   [-- the obj at /data/g on the machine listening at ws://localhost:1111 --]")
                                         .body((lhs, inst) -> {
                                             final fURI address = inst.arg(0).uriValue();
                                             final List<fURI> terms = address.hasBranches() ? address.branches().toList() : List.of(address);
-                                            if (terms.stream().anyMatch(term -> !term.hasScheme() || !term.hasHost()))
+                                            // A COPY AT EVERY PLACE NAMES NO MACHINE AND READS THE SAME AT EVERY ONE (Marko, 2026-12-02):
+                                            // its route keeps the whole at each place (Space.Helper.places), so its path is read where the
+                                            // read runs, a place's own copy at a place
+                                            if (terms.stream().anyMatch(term -> (!term.hasScheme() || !term.hasHost()) && !Space.Helper.placement(term).isUri()))
                                                 throw MTronException.of("pure_from reads an address that names its machine, a scheme and a host: %s", address);
                                             // A MACHINE NO PEER SERVES IS NOT A READ OF NOTHING: a read never dials, so an address that is
                                             // neither this machine nor one a peer's from or eval answers fails here, as from() fails at
                                             // compile time, rather than answering noobj as a successful read of an empty address would
                                             final Machine machine = Machine.current();
                                             for (final fURI term : terms)
-                                                if (!Network.Helper.reachesSelf(term) && !Network.Helper.reach(machine, term.origin(), FROM_INST_TID).isObjInst()
+                                                if (term.hasHost() && !Network.Helper.reachesSelf(term) && !Network.Helper.reach(machine, term.origin(), FROM_INST_TID).isObjInst()
                                                         && !Network.Helper.reachable(machine, term.origin()))
                                                     throw Network.Helper.unreachable(machine, PURE_FROM_INST_TID, term.origin());
                                             return detached(Machine.read(address));
