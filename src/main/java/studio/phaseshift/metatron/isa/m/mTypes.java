@@ -289,13 +289,14 @@ public final class mTypes {
                                 uri(OP), auto_from_(MULT_INST_TID.dom(LST_TID).rng(LST_TID)).tryToInst(),
                                 uri(ID), lst()),
                         MONOID_THEORY_TID, null))));
-        // rel: a monoid under composition (MULT), (a=>b)·(b=>c) is a=>c, whose identity is the parametric unity
-        // id()=>id(), Rel's own one(). Arrows that do not meet compose to the zero, which absorbs. rel is a RING by
-        // design (Marko, 2026-11-28; Parametric Identities in Ring Theory, Definition 1), with NEG its additive inverse,
-        // the -1 point, and CONVERSE the flip; the ring's declaration waits on three things RelTest's validator refutes:
-        // the zero noobj=>noobj reads as noobj (Rel.isNoObj), so zero() + r never runs; PLUS maps over a sum instead of
-        // adding to it once (a relation is a stream, so plus wants the whole stream, rel{*}); and NEG's -1 point fails
-        // the typer's range check against rel
+        // rel: a monoid under composition (MULT), (a=>b)·(b=>c) is a=>c, bilinear in the middle, whose identity is the
+        // parametric unity id()=>id(), Rel's own one(). Arrows that do not meet compose to the zero, which absorbs. rel
+        // is a RING by design (Marko, 2026-11-28; Parametric Identities in Ring Theory, Definition 1): a relation is a
+        // stream of rels, PLUS adds its argument to the whole stream once (2026-12-01), NEG puts -1 on an arrow's point,
+        // and CONVERSE is the flip. The additive declarations wait on the zero alone: noobj=>noobj is no arrow (the
+        // zero-sink laws in RelTest), so a ?decq rec drops it as an identity and a memory slot deletes it as an
+        // operand. Making it a value (lst's [noobj]) would let add_group validate, and would print it where a sum
+        // or a missed composition now answers nothing
         declare(REL_TYPE, rec(mutableMap(
                 uri("mul_monoid"), rec(mutableMap(
                                 uri(OP), auto_from_(MULT_INST_TID.dom(REL_TID).rng(REL_TID)).tryToInst(),

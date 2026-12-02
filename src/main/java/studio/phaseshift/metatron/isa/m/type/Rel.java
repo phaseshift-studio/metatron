@@ -22,6 +22,7 @@ import studio.phaseshift.metatron.furi.c.cInt;
 import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.util.Tuple;
 
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -229,12 +230,17 @@ public interface Rel extends Poly<Rel, Tuple.Pair<Obj, Obj>> {
      * domain filters it and the argument's range is APPLIED to it: {@code (a=>b)·(c=>d)} is {@code a=>b.d}, one
      * arrow per object {@code d} yields, and nothing when {@code b} does not match {@code c}. A value range is a
      * constant, so arrows between values compose as they always have ({@code (1=>2)·(2=>3)} is {@code 1=>3}), and a
-     * code range consumes the join ({@code (a=>2)·(int=>plus(1))} is {@code a=>3}). When this arrow's range is code,
+     * code range consumes the join ({@code (a=>2)·(int::T=>plus(1))} is {@code a=>3}). When this arrow's range is code,
      * the join is still to come, so the composite defers this very step: its range runs the code, lifts each object
      * it yields into that object's own arrow, composes it with the argument, and reads the range —
      * {@code (a=>f)·(c=>d)} is {@code a=>f.-<(id()=>id()).mult((c=>d)).rng()}. Either way the join propagates
      * forward, and the product is the stream ring's composition: associative, with the unity id()=>id() and the zero
      * noobj=>noobj.
+     * <p>
+     * BILINEAR IN THE MIDDLE (Marko, 2026-12-01): a rel is a sum of its {@link Helper#arrows}, so every member of the
+     * join meets every member of the argument's domain, and a meeting counts by both members' counts and both
+     * arrows' points: {@code (a=>{b,c})·(b=>x)} is {@code a=>x}, {@code (a=>{2}b)·(b=>x)} is {@code {2}(a=>x)}. Arrows
+     * that do not meet compose to the zero.
      */
     default Obj mult(final Rel rhs) {
         if (this.isOne()) return rhs;
@@ -245,12 +251,18 @@ public interface Rel extends Poly<Rel, Tuple.Pair<Obj, Obj>> {
         if (join.isObjCall())
             return rel(domain, code(Stream.concat(join.asCall().insts().stream(),
                     split_(this.one()).mult_(rhs).rng_().insts().stream()).toList()));
-        if (!join.test(rhs.jvm().get0()))
-            return this.zero();
-        final Obj image = rhs.jvm().get1().apply(join);
-        if (image.isFail())
-            return image;
-        final List<Obj> arrows = image.stream().map(y -> (Obj) rel(domain, y)).toList();
+        final List<Obj> arrows = new ArrayList<>();
+        for (final Obj member : join.stream().toList()) {
+            for (final Obj pattern : rhs.jvm().get0().stream().toList()) {
+                if (!member.c(cInt.ONE()).test(pattern.c(cInt.ONE())))
+                    continue;
+                final Obj image = rhs.jvm().get1().apply(member.c(cInt.ONE()));
+                if (image.isFail())
+                    return image;
+                final cInt count = this.c().mult(rhs.c()).mult(member.c()).mult(pattern.c());
+                image.stream().forEach(y -> arrows.add(rel(domain, y).c(count)));
+            }
+        }
         return arrows.isEmpty() ? this.zero() : 1 == arrows.size() ? arrows.getFirst() : objs(arrows);
     }
 

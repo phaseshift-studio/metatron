@@ -871,26 +871,14 @@ public final class mInsts {
                         .body((lhs, inst) -> Poly.Helper.selectRelRecursion(lhs.asRel(), inst.arg(0).asRel(), false))
                         .law(Law.pure)
                         .create(),
-                InstBuilder.build().tid(PLUS_INST_TID, "sum the lhs rel and the argument: a relation, the stream of their arrows")
-                        .dom(REL_TID, "the lhs rel").rng(REL_TID.maybeSome(), "the sum, its arrows as a stream")
-                        .argLst(T(REL_TID.maybeSome()), "the rel or rels to add")
-                        .body((lhs, inst) -> {
-                            if (inst.arg(0).isObjs()) {
-                                // distributive addition: a + {b, c} = {a+b, a+c}
-                                return objs(inst.arg(0).stream().map(Obj::<Rel>as).map(rhs -> {
-                                    // the identity, directly, to avoid recursion
-                                    if (lhs.asRel().isZero()) return rhs;
-                                    if (rhs.isZero()) return lhs.asRel();
-                                    return (Rel) objs(lhs, rhs);
-                                }));
-                            } else {
-                                // the direct sum of two relations
-                                if (lhs.asRel().isZero()) return inst.arg(0);
-                                if (inst.arg(0).asRel().isZero()) return lhs.asRel();
-                                return objs(lhs.asRel(), inst.arg(0).asRel());
-                            }
-                        })
-                        .law(Law.pure)
+                // A RELATION IS A STREAM OF RELS (Marko, 2026-11-28), so the sum takes the whole lhs stream and adds the
+                // argument once: (x+y)+z is {x,y,z}, where a sum mapped over the lhs added z to x and to y. The zero, an
+                // arrow with no object at either end, is no arrow, so it adds nothing, and arrows that cancel leave nothing
+                InstBuilder.build().tid(PLUS_INST_TID, "sum the lhs relation and the argument: one stream of their rels, the argument added once")
+                        .dom(REL_TID.any(), "the lhs relation, its rels").rng(REL_TID.maybeSome(), "the sum, its rels as a stream")
+                        .argLst(T(REL_TID.any()), "the relation to add")
+                        .body((lhs, inst) -> objs(Stream.concat(lhs.stream(), inst.arg(0).stream())))
+                        .law(Law.commutative, Law.pure)
                         .create(),
                 InstBuilder.build().tid(MULT_INST_TID, "compose the lhs rel with the argument: (a=>b)·(b=>c) is a=>c")
                         .dom(REL_TID, "the lhs rel").rng(REL_TID.maybeSome(), "the composite, one arrow per object the join yields, the zero when the arrows do not meet")
@@ -919,7 +907,7 @@ public final class mInsts {
                         .law(Law.pure)
                         .create(),
                 InstBuilder.build().tid(NEG_INST_TID, "the additive inverse of the lhs rel: -1 on its point, so a rel and its inverse cancel in a sum")
-                        .dom(REL_TID, "a rel").rng(REL_TID, "the additive inverse")
+                        .dom(REL_TID.any(), "a rel, of any point").rng(REL_TID.any(), "the additive inverse, its point negated")
                         .argLst()
                         .body((lhs, _) -> lhs.asRel().neg())
                         .law(Law.involution, Law.pure)

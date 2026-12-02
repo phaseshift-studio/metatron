@@ -228,6 +228,35 @@ public class RelTest extends AbstractAlgebraTest {
         AbstractMetatronTest.checkCodeParseApply(LOG, code, expected);
     }
 
+    /**
+     * A relation is a stream of arrows (Marko, 2026-12-01): the sum adds its argument to the whole stream once, arrows
+     * and their inverses cancel to no arrow, and composition is bilinear in the middle, while arrows that do not meet
+     * compose to the zero, which is no arrow.
+     */
+    @ParameterizedTest
+    @CsvSource(value = {
+            "(a=>b).plus((c=>d)).plus((e=>f))                              % {a=>b,c=>d,e=>f}",
+            "(a=>b).plus((c=>d).plus((e=>f)))                              % {a=>b,c=>d,e=>f}",
+            "{(a=>b),(c=>d)}.plus((e=>f))                                  % {a=>b,c=>d,e=>f}",
+            "(a=>b).plus((a=>b))                                           % {2}(a=>b)",
+            "(a=>b).plus((a=>b).neg())                                     % noobj",
+            "(a=>b).neg().neg()                                            % a=>b",
+            "(a=>{b,c}) * (b=>x)                                           % a=>x",
+            "(a=>{2}b) * (b=>x)                                            % {2}(a=>x)",
+            "(a=>b) * ({b,c}=>x)                                           % a=>x",
+            "({a,c}=>{2}b) * (b=>x)                                        % {2}({a,c}=>x)",
+            "(a=>b) * {(b=>c),(b=>d)}                                      % {a=>c,a=>d}",
+            "(1=>2) * (3=>4)                                               % noobj",
+            "noobj * (a=>b)                                                % noobj",
+            "(a=>b) * noobj                                                % noobj",
+            "(noobj=>noobj) * (a=>b)                                       % noobj",
+            "{(a=>b),(c=>d)} * noobj                                       % noobj",
+            "(a=>b).mult(noobj)                                            % noobj",
+    }, delimiter = '%')
+    public void testRelSumAndComposition(final String code, final String expected) {
+        AbstractMetatronTest.checkCodeParseApply(LOG, code, expected);
+    }
+
     @Training.SkipTraining(
             reason = "2 of 16 rows are not the asserted 7: [(1=>2),7]>>0.lshift(<../1>) evaluates to a map/rshift rewrite call")
     @ParameterizedTest
