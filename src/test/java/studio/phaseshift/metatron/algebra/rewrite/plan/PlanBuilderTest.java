@@ -35,7 +35,6 @@ import java.util.List;
 import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.*;
-import static studio.phaseshift.metatron.Tokens.ARGS;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
 
 /**
@@ -325,8 +324,9 @@ public class PlanBuilderTest extends AbstractInstSetTest {
     /**
      * A LANE STEP STATES ITS TYPES (Marko, 2026-12-02: "type the post-parse code::T instructions, just don't rewrite
      * them"): a lane ships each step as written with the dom and rng its contract names, where they name a type, else
-     * the ones its caller wrote. Each row: the step as written % the contract
-     * home resolved it to (- for none) % the step a lane ships.
+     * the ones its caller wrote, and so does every instruction in its arguments, each against the argument the contract
+     * resolved in its place. Each row: the step as written % the contract home resolved it to (- for none) % the step a
+     * lane ships.
      */
     @ParameterizedTest
     @CsvSource(delimiter = '%', value = {
@@ -339,11 +339,17 @@ public class PlanBuilderTest extends AbstractInstSetTest {
             "is(gt(1))              % is?int{?}<=int{?}(gt(1)) % is?int{?}<=int{?}(gt(1))",
             "plus(1)                % plus?int<=int(1)        % plus?int<=int(1)",
             "{2}plus(1)             % plus?int<=int(1)        % {2}plus?int<=int(1)",
+            "plus(mult(2))          % plus?int<=int(mult?int<=int(2))                  % plus?int<=int(mult?int<=int(2))",
+            "plus(mult(2).plus(1))  % plus?int<=int(mult?int<=int(2).plus?int<=int(1)) % plus?int<=int(mult?int<=int(2).plus?int<=int(1))",
+            "plus(mult?int<=int(2)) % -                                                % plus(mult?int<=int(2))",
+            "plus(mult(2))          % plus?int<=int(mult(2).plus(1))                   % plus?int<=int(mult(2))",
+            "plus(mult(2))          % plus?int<=int(mult?A<=A(2))                      % plus?int<=int(mult(2))",
     })
     void testALaneStepStatesItsTypes(final String written, final String contract, final String shipped) {
         final Inst stated = Shard.stated(ObjmtronSerializer.parse(written.trim()),
                 "-".equals(contract.trim()) ? null : ObjmtronSerializer.parse(contract.trim()));
-        // minting an instruction signs its args into its tid (MInst.ARGS_IN_TID), so the args are no step's typing
-        assertEquals(ObjmtronSerializer.parse(shipped.trim()).<Inst>as().tid().removeQ(ARGS), stated.tid().removeQ(ARGS));
+        // minting an instruction signs its args into its tid (MInst.ARGS_IN_TID), which an instruction's text leaves out,
+        // so the step and every instruction in its arguments are compared as they read
+        assertEquals(ObjmtronSerializer.parse(shipped.trim()).toString(), stated.toString());
     }
 }

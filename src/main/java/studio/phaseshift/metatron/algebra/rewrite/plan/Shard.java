@@ -497,7 +497,7 @@ public final class Shard {
                         : inst);
             }
             if (0 <= cut)
-                lane.addAll(null == lifted ? List.of(unpointed(stated(insts.get(cut), chain.contracts().get(cut)))) : lifted.lane().stream().map(Shard::stated).toList());
+                lane.addAll(null == lifted ? List.of(unpointed(stated(insts.get(cut), chain.contracts().get(cut)))) : lifted.lane().stream().map(step -> stated(step, null)).toList());
             if (absorbs)
                 lane.add(stated(insts.get(cut + 1), chain.contracts().get(cut + 1)));
             if (profiling)
@@ -556,7 +556,7 @@ public final class Shard {
 
     /**
      * A POINT ON THE CUT IS A MULTIPLICITY OF ITS ANSWER: {@code r{d}} answers {@code {d}} copies of what {@code r} does,
-     * so {@code (a+b)·r{d} = {d}((a·r + b·r)·C)}. No lane carries it ({@link #unpointed}; {@link #raw} keeps it, and only
+     * so {@code (a+b)·r{d} = {d}((a·r + b·r)·C)}. No lane carries it ({@link #unpointed}; {@link #stated} keeps it, and only
      * a remote lane's text once dropped it, so a home lane folded with it twice), and home's combiner does. A
      * self-combining fold re-applies the cut as written, point and all; a derived or a lifted combiner is another
      * instruction, so the point moves onto its last: {@code count{2}()} recombines through {@code sum{2}()}, and
@@ -807,44 +807,45 @@ public final class Shard {
     }
 
     /**
-     * THE INSTRUCTION AS WRITTEN. A lane is compiled where it runs, so the program it carries holds nothing this
-     * machine bound: not the resolved signature (its dom, rng and args), not a bound function and not a position vid.
-     * What stays is the op address, the rest of the caller's query, the coefficient and the arguments. A lane step
-     * states its types again ({@link #stated(Inst, Inst)}).
-     */
-    static Inst raw(final Inst inst) {
-        final Poly args = inst.args().isRec()
-                ? rec(inst.args().asRec().elements().map(kv -> rel(kv.first(), rawArg(kv.second()))))
-                : lst(inst.args().elements().map(Shard::rawArg).toList());
-        return instB(inst.tid().removeQ(DOM).removeQ(RNG).removeQ(ARGS), args);
-    }
-
-    /**
-     * THE INSTRUCTION AS WRITTEN, STATING THE TYPES THIS MACHINE TYPED IT WITH ({@link Rewriter.Helper#typed}): a lane
-     * step carries the dom and rng its {@code contract} resolved to here, when they name a type, else the ones its caller
-     * wrote. Nothing is bound or rewritten, and the place compiles the step with its own instruction sets. A part with no
-     * objs folds the seed of the sum home recombines with, the empty rec, where untyped it folded the int overload's 0.
+     * THE INSTRUCTION AS WRITTEN, STATING THE TYPES THIS MACHINE TYPED IT WITH (Marko, 2026-12-02: "type the post-parse
+     * code::T instructions, just don't rewrite them"). A lane is compiled where it runs, so the program it carries holds
+     * nothing this machine bound: not the resolved args, not a bound function and not a position vid. What it states is
+     * the dom and rng its {@code contract} resolved to here, where they name a type ({@link Rewriter.Helper#typed}), else
+     * the ones its caller wrote, and so does every instruction in its arguments, each against the argument the contract
+     * resolved in its place, a code argument instruction for instruction. With no contract it is the instruction as
+     * written: a lift read off a declared derivation (J) keeps the domain its equation states, {@code split?<=int{*}},
+     * which gathers the lane's whole part where a bare {@code split} would take one member at a time, and a keyed lift's
+     * group holds it inside its rec, which rides untouched. A part with no objs folds the seed of the sum home
+     * recombines with, the empty rec, where untyped it folded the int overload's 0.
      */
     static Inst stated(final Inst inst, final Inst contract) {
-        return instB(Rewriter.Helper.typed(inst.tid().removeQ(ARGS), contract), raw(inst).args());
+        final Poly resolved = null == contract ? null : contract.args();
+        final Poly args;
+        if (inst.args().isRec()) {
+            final Map<Obj, Obj> keyed = null != resolved && resolved.isRec() ? resolved.asRec().recValue() : Map.of();
+            args = rec(inst.args().asRec().elements().map(kv -> rel(kv.first(), statedArg(kv.second(), keyed.get(kv.first())))));
+        } else {
+            final List<Obj> written = inst.args().elements().toList();
+            final List<Obj> placed = null != resolved && resolved.isLst() ? resolved.elements().toList() : List.of();
+            args = lst(IntStream.range(0, written.size())
+                    .mapToObj(k -> statedArg(written.get(k), k < placed.size() ? placed.get(k) : null)).toList());
+        }
+        return instB(Rewriter.Helper.typed(inst.tid().removeQ(ARGS), contract), args);
     }
 
     /**
-     * THE INSTRUCTION AS ITS EQUATION STATES IT: a lift read off a declared derivation (J) keeps the domain the equation
-     * states, which is part of what it means and nothing this machine bound: {@code split?<=int{*}} gathers the lane's
-     * whole part, where a bare {@code split} would take one member at a time. All else is {@link #raw}. A keyed lift's
-     * group holds the lift inside its rec, which raw leaves as it is, so {@code split?<=int{*}} rides inside each key's
-     * value untouched.
+     * AN ARGUMENT AS WRITTEN, its instructions stating the types of the ones {@code resolved} holds in their place, a
+     * code instruction for instruction when the two are as long; any other argument is as written.
      */
-    static Inst stated(final Inst inst) {
-        final Inst raw = raw(inst);
-        return inst.tid().hasDom() ? instB(raw.tid().dom(inst.tid().dom()), raw.args()) : raw;
-    }
-
-    private static Obj rawArg(final Obj arg) {
-        return arg.isObjInst() ? raw(arg.asInst())
-                : arg.isCode() ? code(arg.asCode().insts().stream().map(Shard::raw).toList())
-                : arg;
+    private static Obj statedArg(final Obj written, final Obj resolved) {
+        final List<Inst> insts = written.isObjInst() ? List.of(written.asInst()) : written.isCode() ? written.asCode().insts() : null;
+        if (null == insts)
+            return written;
+        final List<Inst> typed = null == resolved ? List.of() : resolved.isObjInst() ? List.of(resolved.asInst())
+                : resolved.isCode() ? resolved.asCode().insts() : List.of();
+        final List<Inst> stated = IntStream.range(0, insts.size())
+                .mapToObj(k -> stated(insts.get(k), typed.size() == insts.size() ? typed.get(k) : null)).toList();
+        return written.isObjInst() ? stated.getFirst() : code(stated);
     }
 
     /**

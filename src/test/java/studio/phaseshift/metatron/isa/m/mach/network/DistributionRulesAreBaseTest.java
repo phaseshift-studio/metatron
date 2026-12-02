@@ -162,6 +162,8 @@ public class DistributionRulesAreBaseTest extends AbstractMetatronTest {
         checkEquality(LOG, jnt(1), jnt(lanes.size()), true);
         assertEquals(SIBLING, lanes.getFirst().place().qLess(), "the dialed peer is the lane's place");
         assertEquals("0", lanes.getFirst().place().q(HOP), "the superstep's budget sits on the lane's place");
+        // the lane states the types this machine typed the pass with, resolved from the frontier's carrier
+        checkEquality(LOG, ObjmtronSerializer.parse("plus?int<=int(1)").asCode(), code(lanes.getFirst().program()), true);
         assertTrue(lanes.getFirst().program().stream().noneMatch(inst -> inst.tid().hasQ(HOP)),
                 "the lane's program states no budget: " + lanes.getFirst());
     }

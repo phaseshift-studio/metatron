@@ -301,6 +301,16 @@ public interface Rewriter extends Component {
         }
 
         /**
+         * The contract each instruction of {@code code} resolves to from {@code lhs}, index-aligned with
+         * {@code code.insts()}, all null when the probe cannot resolve it: the typing of a code that runs on a stream it
+         * does not seed, such as law_bsp's dealt pass, applied to the frontier its repeat is handed.
+         */
+        public static List<Inst> contracts(final Obj lhs, final Code code) {
+            final List<Inst> probed = probe(lhs, code);
+            return null == probed ? Collections.nCopies(code.insts().size(), null) : probed;
+        }
+
+        /**
          * AN INSTRUCTION AS WRITTEN, TYPED AS ITS CONTRACT TYPES IT (Marko, 2026-12-02: "type the post-parse code::T
          * instructions, just don't rewrite them"): {@code written}, with the dom and the rng of the contract this
          * machine's typing resolved the instruction to where they name a type ({@link #concrete}), and its own where

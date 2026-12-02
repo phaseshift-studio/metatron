@@ -24,9 +24,11 @@ import studio.phaseshift.metatron.algebra.rewrite.PlaceResolver;
 import studio.phaseshift.metatron.algebra.rewrite.PlaceResolver.ResolvedPlace;
 import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
+import studio.phaseshift.metatron.isa.m.mach.type.compiler.Rewriter;
 import studio.phaseshift.metatron.isa.m.type.*;
 
 import java.util.*;
+import java.util.stream.IntStream;
 import java.util.stream.Stream;
 
 import static studio.phaseshift.metatron.Tokens.*;
@@ -142,9 +144,13 @@ public final class Bsp {
         // A LANE IS A HOSTED KEY, which the partition compiles to the cut its move would (Law.nomadic, stage 2), its
         // budget on the cut's target; each peer weighs one in the hash that deals the frontier
         final List<fURI> places = peers.subList(0, (int) Math.min(peers.size(), arity));
+        // EACH LANE STATES THE TYPES THIS MACHINE TYPED f WITH, resolved from the carrier its pass is handed, as
+        // law_shard's lanes do (Shard.stated; Marko, 2026-12-02: "type the post-parse code::T instructions, just don't
+        // rewrite them")
+        final List<Inst> typing = Rewriter.Helper.contracts(carrier, code(f));
         final List<Obj> lanes = new ArrayList<>();
         for (final fURI peer : places) {
-            final List<Inst> lane = new ArrayList<>(f.stream().map(Shard::raw).toList());
+            final List<Inst> lane = new ArrayList<>(IntStream.range(0, f.size()).mapToObj(k -> Shard.stated(f.get(k), typing.get(k))).toList());
             Shard.stampHop(lane, null);
             lanes.add(rel(uri(peer.q(HOP, budget)), code(lane).tryToInst()));
         }
