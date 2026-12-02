@@ -1132,10 +1132,11 @@ mtron&gt; {0,1}.move(//1).harvest()
 </code></pre>
 <h3>A graph partitioned by its rows</h3>
 <p>Each place holds the rows of the vertices it owns, and which place owns a vertex is the graph's placement, stored in
-the route of the space that holds it. Every place boots the same memspace, every data set below <code>/data</code> placed by
-<code>hash(&lt;//{0,1}&gt;)</code>, which sends a row to the place its key hashes to, and home mounts it too. Its route for <code>/data/a</code>
-is a copy at every place, used below:</p>
-<pre><code class="language-mtron">mtron&gt; memspace::[pattern=&gt;/data/#,route=&gt;[/data/+=&gt;hash(&lt;//{0,1}&gt;),/data/a=&gt;&lt;//{0,1}/data/a&gt;]]@~/memory/space/data
+the route of the space that holds it. A route maps a prefix to new prefixes, one at each place, and every data set below
+<code>/data</code> is placed by <code>hash(&lt;//{0,1}/data/+&gt;)</code>, which sends a row to the one new prefix its key hashes to:
+<code>/data/g/marko</code> is written at <code>//1/data/g/marko</code>, the data set's <code>+</code> carried into the new prefix. Every place boots the
+same memspace, and home mounts it too. Its route for <code>/data/a</code> is a copy at every place, used below:</p>
+<pre><code class="language-mtron">mtron&gt; memspace::[pattern=&gt;/data/#,route=&gt;[/data/+=&gt;hash(&lt;//{0,1}/data/+&gt;),/data/a=&gt;&lt;//{0,1}/data/a&gt;]]@~/memory/space/data
 </code></pre>
 <p>The graph is written once, at home, and each row goes whole to its place. A read of the graph is the sum of the reads
 of its parts, \(\mathrm{from}(g) = \mathrm{from}(p_{0}\,g) + \mathrm{from}(p_{1}\,g)\)
@@ -1413,10 +1414,10 @@ mtron&gt; *m * *g.sum()
 ==&gt;[marko=&gt;{josh=&gt;lop,josh=&gt;ripple}]
 mtron&gt; *m * *g.sum().explain()&gt;&gt;format
 ==&gt;&quot;&quot;&quot;
-    op         dom        rng        args                                                                                                   f    desc      c_dom  c_rng  c_out 
-    from       #{?}::T    rec{*}::T  [m]                                                                                                    &lt;j&gt;  standard  {?}    {*}    {*}   
-    partition  rec{*}::T  #{*}::T    [rshift().hash(&lt;//{0,1}&gt;)=&gt;{&lt;//0?hop=0&gt;=&gt;mult(*&lt;/data/g?hop=0&gt;),&lt;//1?hop=0&gt;=&gt;mult(*&lt;/data/g?hop=0&gt;)}]  &lt;j&gt;  gather    {*}    {*}    {*}   
-    sum        #{*}::T    #::T                                                                                                              &lt;?&gt;  reducer   {*}    {1}    {1}   
+    op         dom        rng        args                                                                                                          f    desc      c_dom  c_rng  c_out 
+    from       #{?}::T    rec{*}::T  [m]                                                                                                           &lt;j&gt;  standard  {?}    {*}    {*}   
+    partition  rec{*}::T  #{*}::T    [rshift().hash(&lt;//{0,1}/data/+&gt;)=&gt;{&lt;//0?hop=0&gt;=&gt;mult(*&lt;/data/g?hop=0&gt;),&lt;//1?hop=0&gt;=&gt;mult(*&lt;/data/g?hop=0&gt;)}]  &lt;j&gt;  gather    {*}    {*}    {*}   
+    sum        #{*}::T    #::T                                                                                                                     &lt;?&gt;  reducer   {*}    {1}    {1}   
    
         ┌─►//0─{*}─{*}─┐
    {*}──┤              ├─►//local─{*}─{*}
@@ -1458,7 +1459,7 @@ place booting the same memspace and home mounting it too. Home writes the walks 
 the powers above, reversed into the first inbox; each place's lane drains its part of an inbox with the rec's sum, joins
 the converse of its own rows with it, and writes the longer walks into its own part of the next inbox. A lane ends in
 <code>end()</code>, as a capped step does, so it answers nothing and no walk comes home:</p>
-<pre><code class="language-mtron">mtron&gt; memspace::[pattern=&gt;/i/#,route=&gt;[/i/+/+=&gt;hash(&lt;//{0,1}&gt;)]]@~/memory/space/i
+<pre><code class="language-mtron">mtron&gt; memspace::[pattern=&gt;/i/#,route=&gt;[/i/+/+=&gt;hash(&lt;//{0,1}/i/+/+&gt;)]]@~/memory/space/i
 mtron&gt; */data/c.sum().converse().to(&lt;/i/w1/local&gt;)
 ==&gt;[marko=&gt;ripple,
     lop=&gt;{peter,josh,marko},

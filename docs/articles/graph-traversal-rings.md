@@ -515,12 +515,13 @@ address it reads:
 ## A graph partitioned by its rows
 
 Each place holds the rows of the vertices it owns, and which place owns a vertex is the graph's placement, stored in
-the route of the space that holds it. Every place boots the same memspace, every data set below `/data` placed by
-`hash(<//{0,1}>)`, which sends a row to the place its key hashes to, and home mounts it too. Its route for `/data/a`
-is a copy at every place, used below:
+the route of the space that holds it. A route maps a prefix to new prefixes, one at each place, and every data set below
+`/data` is placed by `hash(<//{0,1}/data/+>)`, which sends a row to the one new prefix its key hashes to:
+`/data/g/marko` is written at `//1/data/g/marko`, the data set's `+` carried into the new prefix. Every place boots the
+same memspace, and home mounts it too. Its route for `/data/a` is a copy at every place, used below:
 
 ```mtron_pre
-memspace::[pattern=>/data/#,route=>[/data/+=>hash(<//{0,1}>),/data/a=><//{0,1}/data/a>]]@~/memory/space/data
+memspace::[pattern=>/data/#,route=>[/data/+=>hash(<//{0,1}/data/+>),/data/a=><//{0,1}/data/a>]]@~/memory/space/data
 ```
 
 The graph is written once, at home, and each row goes whole to its place. A read of the graph is the sum of the reads
@@ -763,7 +764,7 @@ the converse of its own rows with it, and writes the longer walks into its own p
 `end()`, as a capped step does, so it answers nothing and no walk comes home:
 
 ```mtron_pre
-memspace::[pattern=>/i/#,route=>[/i/+/+=>hash(<//{0,1}>)]]@~/memory/space/i
+memspace::[pattern=>/i/#,route=>[/i/+/+=>hash(<//{0,1}/i/+/+>)]]@~/memory/space/i
 */data/c.sum().converse().to(</i/w1/local>)
 branch(<//0> => start(*</data/c?hop=0>.converse()).mult(*</i/w1/+?hop=0>.sum?rec<=rec{*}()).to(</i/w2/0>).end(), /
        <//1> => start(*</data/c?hop=0>.converse()).mult(*</i/w1/+?hop=0>.sum?rec<=rec{*}()).to(</i/w2/1>).end())
