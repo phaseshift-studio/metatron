@@ -19,12 +19,15 @@
 package studio.phaseshift.metatron.algebra.rewrite.plan;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import studio.phaseshift.metatron.algebra.Law;
 import studio.phaseshift.metatron.furi.c.cInt;
 import studio.phaseshift.metatron.isa.AbstractInstSetTest;
 import studio.phaseshift.metatron.isa.m.mach.machInstSet;
 import studio.phaseshift.metatron.isa.m.math.cat.catInstSet;
 import studio.phaseshift.metatron.isa.m.type.Code;
+import studio.phaseshift.metatron.isa.m.type.Inst;
 import studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer;
 import studio.phaseshift.metatron.util.MTronException;
 
@@ -32,6 +35,7 @@ import java.util.List;
 import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static studio.phaseshift.metatron.Tokens.ARGS;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
 
 /**
@@ -316,5 +320,30 @@ public class PlanBuilderTest extends AbstractInstSetTest {
         assertNull(move.cut());
         final Code code = ObjmtronSerializer.parse("start(5).plus(1)").asCode();
         assertEquals(code, PlanInterpreter.bind(move, code), "bind declines a target whose scheme no dialer resolves");
+    }
+
+    /**
+     * A LANE STEP STATES ITS TYPES (Marko, 2026-12-02: "type the post-parse code::T instructions, just don't rewrite
+     * them"): a lane ships each step as written with the dom and rng its contract names, where they name a type, else
+     * the ones its caller wrote. Each row: the step as written % the contract
+     * home resolved it to (- for none) % the step a lane ships.
+     */
+    @ParameterizedTest
+    @CsvSource(delimiter = '%', value = {
+            "sum()                  % sum?rec<=rec{*}()       % sum?rec<=rec{*}()",
+            "sum?rec<=rec{*}()      % -                       % sum?rec<=rec{*}()",
+            "sum?rec<=rec{*}()      % sum?A<=A{*}()           % sum?rec<=rec{*}()",
+            "sum?rec<=rec{*}()      % sum?#<=#{*}()           % sum?rec<=rec{*}()",
+            "sum()                  % sum?A<=A{*}()           % sum()",
+            "is(gt(1))              % is?A{?}<=A{?}(gt(1))    % is(gt(1))",
+            "is(gt(1))              % is?int{?}<=int{?}(gt(1)) % is?int{?}<=int{?}(gt(1))",
+            "plus(1)                % plus?int<=int(1)        % plus?int<=int(1)",
+            "{2}plus(1)             % plus?int<=int(1)        % {2}plus?int<=int(1)",
+    })
+    void testALaneStepStatesItsTypes(final String written, final String contract, final String shipped) {
+        final Inst stated = Shard.stated(ObjmtronSerializer.parse(written.trim()),
+                "-".equals(contract.trim()) ? null : ObjmtronSerializer.parse(contract.trim()));
+        // minting an instruction signs its args into its tid (MInst.ARGS_IN_TID), so the args are no step's typing
+        assertEquals(ObjmtronSerializer.parse(shipped.trim()).<Inst>as().tid().removeQ(ARGS), stated.tid().removeQ(ARGS));
     }
 }

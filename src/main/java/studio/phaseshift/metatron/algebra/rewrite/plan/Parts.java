@@ -90,8 +90,11 @@ public final class Parts {
             final List<Obj> lanes = new ArrayList<>();
             for (final fURI part : Space.Helper.places(written)) {
                 final List<Inst> lane = new ArrayList<>(List.of(instB(MULT_INST_TID, lst(instB(FROM_INST_TID, lst(uri(part.localize())))))));
+                // a capped join's chain runs in the lane, each step stating the types this machine typed it with, as a
+                // law_shard lane's do (Shard.stated)
                 if (capped)
-                    insts.subList(i + 1, insts.size() - 1).stream().map(Shard::raw).forEach(lane::add);
+                    for (int k = i + 1; k < insts.size() - 1; k++)
+                        lane.add(Shard.stated(insts.get(k), k < contracts.size() ? contracts.get(k) : null));
                 Shard.stampHop(lane, null);
                 final Obj place = uri(part.origin().q(HOP, jnt(0)));
                 lanes.add(one ? instB(CUT_INST_TID, lst(place, code(lane).tryToInst())) : rel(place, code(lane).tryToInst()));

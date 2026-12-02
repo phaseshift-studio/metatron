@@ -301,6 +301,19 @@ public interface Rewriter extends Component {
         }
 
         /**
+         * AN INSTRUCTION AS WRITTEN, TYPED AS ITS CONTRACT TYPES IT (Marko, 2026-12-02: "type the post-parse code::T
+         * instructions, just don't rewrite them"): {@code written}, with the dom and the rng of the contract this
+         * machine's typing resolved the instruction to where they name a type ({@link #concrete}), and its own where
+         * they do not. Code a machine ships is compiled where it lands, and what this states is the lhs type the place
+         * would otherwise read off its own objs: an empty part, or the empty stream a move hands on, has none to read, and
+         * its sum, untyped, folded the int overload's 0.
+         */
+        public static fURI typed(final fURI written, final Inst contract) {
+            final fURI domed = null == concrete(contract, true) ? written : written.dom(contract.tid().dom());
+            return null == concrete(contract, false) ? domed : domed.rng(contract.tid().rng());
+        }
+
+        /**
          * The carrier flowing into each instruction and the contract it resolves to, from one probe of the chain.
          */
         private record Typing(List<Type> carriers, List<Inst> contracts) {

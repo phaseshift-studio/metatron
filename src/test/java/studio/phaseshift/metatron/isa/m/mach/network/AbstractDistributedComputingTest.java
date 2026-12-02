@@ -247,6 +247,8 @@ public abstract class AbstractDistributedComputingTest extends AbstractMetatronT
                 MEM_SPACE_TID, f("/memory/space/i")), f("/memory/space/i"));
         named(NUMBERS, () -> Stream.of(
                         "[marko=>{lop,vadas,josh},josh=>{lop,ripple},peter=>lop].to(</d/g>)",
+                        // h holds marko's row alone, so its part at peer 1 is empty
+                        "[marko=>{josh=>lop}].to(</d/h>)",
                         "{[marko=>lop],[marko=>vadas],[marko=>josh],[josh=>lop],[josh=>ripple],[peter=>lop]}.to?rec{*}<=rec{*}(de)",
                         "dg -> |!*/d/g",
                         "nd -> |!*/n/data",
@@ -1532,6 +1534,8 @@ public abstract class AbstractDistributedComputingTest extends AbstractMetatronT
             "*/d/g * */d/g.sum()                                                                 % [marko=>{(josh=>lop),(josh=>ripple)}]",
             "*/d/g * */d/g.sum().explain()>>format.has('pure_from').count()                      % 1",
             "*/d/g * */d/g.sum().explain()>>format.has('</d/g[?]hop=0>').count()                 % 1",
+            // a lane's steps state the types this machine typed them with, its run step's as its fold's
+            "*/d/g * */d/g.sum().explain()>>format.has('mult[?]rec<=rec').count()                % 1",
             // the places named by address read their parts too: each walk once, where an unplaced lane read counted
             // marko's walks at both places, {2}(josh=>lop)
             "*//{1,2}/d/g * *//{1,2}/d/g.sum()                                                   % [marko=>{(josh=>lop),(josh=>ripple)}]",
@@ -1578,34 +1582,33 @@ public abstract class AbstractDistributedComputingTest extends AbstractMetatronT
             // THE CONVERSE OF A ROUTED READ INSIDE AN ARGUMENT (2026-12-02): the whole graph is read by address as
             // pure_from of its parts, and a converse after it is typed only when it runs, so mult binds by its lhs
             "*/d/g.mult(*/d/g.converse()).sum()                                                  % *de.sum().mult(*de.sum().converse())",
+            "*/d/g.mult(*/d/g.converse()).sum().explain()>>format.has('pure_from').count()       % 1",
     })
     void test_M_rows_stay_on_a_routed_graph(final String code, final String expected) {
         named(NUMBERS, () -> checkCodeParseApply(LOG, code, expected));
     }
 
     /**
-     * M, A PART WITH NO ROWS FOLDS ITS SEED (Marko, 2026-12-02): /d/h holds marko's row alone, so its part at //1 is
-     * empty. A lane ships its steps as written and typed as this machine typed them ("type the post-parse code::T
+     * M, A PART WITH NO ROWS FOLDS ITS SEED (Marko, 2026-12-02): /d/h holds marko's row alone (startPeers), so its part at
+     * //1 is empty. A lane ships its steps as written and typed as this machine typed them ("type the post-parse code::T
      * instructions, just don't rewrite them"), so //1 folds its part with the rec sum home recombines with, and an empty
      * part answers that sum's seed, the empty rec. Untyped, the empty lane resolved its sum from nothing, the int
      * overload by registration order, and home's rec sum refused its 0 ("unable to convert int::T to rec::T"); so did a
-     * sum the user typed, as a lane dropped the caller's own ?<= with the signature it was resolved to.
+     * sum the user typed, as a lane dropped the caller's own ?<= with the signature it was resolved to. Each row: the
+     * expression % its answer.
      */
-    @Test
-    void test_M_a_part_with_no_rows_folds_its_seed() {
-        named(NUMBERS, () -> {
-            try {
-                checkCodeParseApply(LOG, "[marko=>{josh=>lop}].to(</d/h>).count()", "1");
-                checkCodeParseApply(LOG, "*//1/d/h", "noobj");
-                checkCodeParseApply(LOG, "*//2/d/h", "[marko=>josh=>lop]");
-                checkCodeParseApply(LOG, "*/d/h.sum()", "[marko=>josh=>lop]");
-                checkCodeParseApply(LOG, "*/d/h.sum?rec<=rec{*}()", "[marko=>josh=>lop]");
-                checkCodeParseApply(LOG, "*/d/h.converse().sum()", "[lop=>josh=>marko]");
-                checkCodeParseApply(LOG, "*/d/h.sum().explain()>>format.has('sum[?]rec').count()", "1");
-            } finally {
-                Machine.write(f("/d/h"), noobj());
-            }
-        });
+    @ParameterizedTest
+    @CsvSource(delimiter = '%', value = {
+            "*//1/d/h                                                               % noobj",
+            "*//2/d/h                                                               % [marko=>josh=>lop]",
+            "*/d/h.sum()                                                            % [marko=>josh=>lop]",
+            "*/d/h.sum?rec<=rec{*}()                                                % [marko=>josh=>lop]",
+            "*/d/h.converse().sum()                                                 % [lop=>josh=>marko]",
+            "*/d/h.sum().explain()>>format.has('sum[?]rec<=rec').count()            % 1",
+            "*/d/h.converse().sum().explain()>>format.has('converse[?]rec').count() % 1",
+    })
+    void test_M_a_part_with_no_rows_folds_its_seed(final String code, final String expected) {
+        named(NUMBERS, () -> checkCodeParseApply(LOG, code, expected));
     }
 
     /**

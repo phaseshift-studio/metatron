@@ -29,13 +29,13 @@ import studio.phaseshift.metatron.isa.Space;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 import studio.phaseshift.metatron.isa.m.mach.type.Memory;
 import studio.phaseshift.metatron.isa.m.mach.type.Network;
+import studio.phaseshift.metatron.isa.m.mach.type.compiler.Rewriter;
 import studio.phaseshift.metatron.isa.m.type.*;
 import studio.phaseshift.metatron.isa.m.type.impl.BranchInst;
 import studio.phaseshift.metatron.isa.m.type.impl.MCode;
 import studio.phaseshift.metatron.util.MTronException;
 
 import java.util.*;
-import java.util.function.Predicate;
 import java.util.stream.IntStream;
 import java.util.stream.Stream;
 
@@ -487,7 +487,7 @@ public final class Shard {
             if (addressed)
                 lane.add(instB(FROM_INST_TID, lst(uri(chain.owners().get(keys.get(r).getKey())))));
             for (int i = runIndex; i < stop; i++) {
-                final Inst inst = raw(insts.get(i), chain.contracts().get(i));
+                final Inst inst = stated(insts.get(i), chain.contracts().get(i));
                 // a NARROWED span or point is a fresh instruction, never a clone: Inst.tid(fURI) clones (and the clone
                 // reads the vid, which recomputes a coefficient being rewritten out of it) — instB writes the tid.
                 final long[] share = runAxis ? exponents.get(r) : null;
@@ -497,9 +497,9 @@ public final class Shard {
                         : inst);
             }
             if (0 <= cut)
-                lane.addAll(null == lifted ? List.of(unpointed(raw(insts.get(cut), chain.contracts().get(cut)))) : lifted.lane().stream().map(Shard::stated).toList());
+                lane.addAll(null == lifted ? List.of(unpointed(stated(insts.get(cut), chain.contracts().get(cut)))) : lifted.lane().stream().map(Shard::stated).toList());
             if (absorbs)
-                lane.add(raw(insts.get(cut + 1), chain.contracts().get(cut + 1)));
+                lane.add(stated(insts.get(cut + 1), chain.contracts().get(cut + 1)));
             if (profiling)
                 lane.add(instB(PROFILE_INST_TID, lst()));
             final fURI place = keys.get(r).getKey();
@@ -809,8 +809,8 @@ public final class Shard {
     /**
      * THE INSTRUCTION AS WRITTEN. A lane is compiled where it runs, so the program it carries holds nothing this
      * machine bound: not the resolved signature (its dom, rng and args), not a bound function and not a position vid.
-     * What stays is the op address, the rest of the caller's query, the coefficient and the arguments. A lane step is
-     * typed again by {@link #raw(Inst, Inst)}.
+     * What stays is the op address, the rest of the caller's query, the coefficient and the arguments. A lane step
+     * states its types again ({@link #stated(Inst, Inst)}).
      */
     static Inst raw(final Inst inst) {
         final Poly args = inst.args().isRec()
@@ -820,22 +820,13 @@ public final class Shard {
     }
 
     /**
-     * THE INSTRUCTION AS WRITTEN, TYPED AS THIS MACHINE TYPED IT (Marko, 2026-12-02: "type the post-parse code::T
-     * instructions, just don't rewrite them"). A lane step carries the dom and rng its {@code contract} resolved to here,
-     * when they name a type, else the ones its caller wrote: the lhs type the place would otherwise read off its own
-     * objs. Nothing is bound or rewritten, and the place compiles the step with its own instruction sets. A part with no
-     * objs has no type to read: its sum, left untyped, folded the int overload's 0, which the rec sum home recombines
-     * with refused, and typed it folds that sum's own seed, the empty rec.
+     * THE INSTRUCTION AS WRITTEN, STATING THE TYPES THIS MACHINE TYPED IT WITH ({@link Rewriter.Helper#typed}): a lane
+     * step carries the dom and rng its {@code contract} resolved to here, when they name a type, else the ones its caller
+     * wrote. Nothing is bound or rewritten, and the place compiles the step with its own instruction sets. A part with no
+     * objs folds the seed of the sum home recombines with, the empty rec, where untyped it folded the int overload's 0.
      */
-    static Inst raw(final Inst inst, final Inst contract) {
-        final Inst raw = raw(inst);
-        final Predicate<fURI> names = type -> null != type && !type.basePath().isGeneric() && !fURI.Singleton.ALL.basePath().equals(type.basePath());
-        final fURI dom = null != contract && contract.tid().hasDom() && names.test(contract.tid().dom()) ? contract.tid().dom()
-                : inst.tid().hasDom() ? inst.tid().dom() : null;
-        final fURI rng = null != contract && contract.tid().hasRng() && names.test(contract.tid().rng()) ? contract.tid().rng()
-                : inst.tid().hasRng() ? inst.tid().rng() : null;
-        final fURI domed = null == dom ? raw.tid() : raw.tid().dom(dom);
-        return instB(null == rng ? domed : domed.rng(rng), raw.args());
+    static Inst stated(final Inst inst, final Inst contract) {
+        return instB(Rewriter.Helper.typed(inst.tid().removeQ(ARGS), contract), raw(inst).args());
     }
 
     /**
