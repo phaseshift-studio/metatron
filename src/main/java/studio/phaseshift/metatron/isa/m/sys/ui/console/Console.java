@@ -72,6 +72,7 @@ import static studio.phaseshift.metatron.isa.m.parser.mFluent.StartLess.auto_;
 import static studio.phaseshift.metatron.isa.m.sys.sysInstSet.SYS;
 import static studio.phaseshift.metatron.isa.m.sys.ui.uiInstSet.UI_CONSOLE_TID;
 import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
+import static studio.phaseshift.metatron.isa.m.type.Uri.uri_noobj;
 import static studio.phaseshift.metatron.isa.m.type.impl.MFail.fail;
 import static studio.phaseshift.metatron.isa.m.type.impl.MInst.*;
 import static studio.phaseshift.metatron.isa.m.type.impl.MInt.jnt;
@@ -1598,9 +1599,8 @@ public class Console extends MRec implements Closeable, Runnable {
     /**
      * The console's turn over one prompt line.
      * <p>
-     * The line goes onto the executor's queue as parsed, and the console
-     * consumes the executor's answers one at a time:
-     * a value is shown, and a started machine is held —
+     * The line is submitted to the executor as parsed, and the console shows
+     * its answer: a value is shown, and a started machine is held —
      * {@code <alt>}+{@code b} detaches it (see {@link ForegroundJobs}), a
      * completed one is joined, and the session
      * adopts where the work ended.
@@ -1610,58 +1610,47 @@ public class Console extends MRec implements Closeable, Runnable {
         if (fullInput.isBlank()) return;
         final Obj parsed = ObjmtronSerializer.parse(fullInput);
         if (null == parsed || parsed.isNoObj()) return;
-        this.executor.push(parsed);
         final Level startLevel = this.status.getState();
-        while (this.executor.ready()) {
-            boolean backgrounded = false;
-            try {
-                this.executor.step();
-                final Obj answer = this.executor.answer();
-                if (answer instanceof Computer mach) {
-                    // THE MACHINE ANSWER IS A JOB THE TURN WAITS ON: the bar carries the
-                    // step's fact (a start with dynamic resolution), and the console keeps
-                    // the machine so the repl's interrupt paths reach it.
-                    if (Level.WARN == this.executor.state())
-                        this.status.setState(Level.WARN);
-                    this.machine = mach;
-                    if (this.getActivePane() != null) {
-                        this.getActivePane().machine(mach);
-                    }
-                    if (this.awaitForeground(mach, mach.future(), line)) {
-                        // <alt>+b — the machine keeps its own thread and keeps
-                        // running (widgets stay live); this turn is over.
-                        backgrounded = true;
-                    } else {
-                        final Obj value = mach.future().get();
-                        // THE SESSION ADOPTS WHERE THE WORK ENDED. The worker started where this thread stood and
-                        // published where it finished (ThreadExecutor carries the frame of reference both ways); a
-                        // prompt persists between statements, so it is the thing that must adopt it. Without this
-                        // the move is real but invisible here -- and with it, no console special-casing of results,
-                        // no auto_xxx hook: the boundary is the thread, and the session is this thread.
-                        if (mach instanceof AbstractThread worker && null != worker.landedPerspective())
-                            Machine.current(worker.landedPerspective());
-                        value.stream().forEach(this::printResult);
-                        this.promptTraceForFails(value);
-                    }
-                } else {
-                    answer.stream().forEach(this::printResult);
-                    this.promptTraceForFails(answer);
+        try {
+            // ONE ACT (Executor.submit): an agent sharing this executor can neither run this line nor be handed its answer
+            final Obj answer = this.executor.submit(parsed, uri_noobj());
+            if (answer instanceof Computer mach) {
+                // THE MACHINE ANSWER IS A JOB THE TURN WAITS ON: the bar carries the
+                // submit's fact (a start with dynamic resolution), and the console keeps
+                // the machine so the repl's interrupt paths reach it.
+                if (Level.WARN == this.executor.state())
+                    this.status.setState(Level.WARN);
+                this.machine = mach;
+                if (this.getActivePane() != null) {
+                    this.getActivePane().machine(mach);
                 }
-            } catch (final Exception e) {
-                final Obj failResult = fail(e);
-                this.printResult(failResult);
-                this.promptTraceForFails(failResult);
-            } finally {
-                Console.userMode.set(false);
-                if (this.getActivePane() != null)
-                    this.getActivePane().clearMachine();
-                this.status.setState(startLevel);
+                // <alt>+b detaches it: the machine keeps its own thread and keeps running (widgets stay live), its
+                // answer lands on the executor's ledger when it halts, and this turn is over
+                if (!this.awaitForeground(mach, mach.future(), line)) {
+                    final Obj value = mach.future().get();
+                    // THE SESSION ADOPTS WHERE THE WORK ENDED. The worker started where this thread stood and
+                    // published where it finished (ThreadExecutor carries the frame of reference both ways); a
+                    // prompt persists between statements, so it is the thing that must adopt it. Without this
+                    // the move is real but invisible here -- and with it, no console special-casing of results,
+                    // no auto_xxx hook: the boundary is the thread, and the session is this thread.
+                    if (mach instanceof AbstractThread worker && null != worker.landedPerspective())
+                        Machine.current(worker.landedPerspective());
+                    value.stream().forEach(this::printResult);
+                    this.promptTraceForFails(value);
+                }
+            } else {
+                answer.stream().forEach(this::printResult);
+                this.promptTraceForFails(answer);
             }
-            if (backgrounded) {
-                // the rest of this line's units die with the turn
-                this.executor.clear();
-                break;
-            }
+        } catch (final Exception e) {
+            final Obj failResult = fail(e);
+            this.printResult(failResult);
+            this.promptTraceForFails(failResult);
+        } finally {
+            Console.userMode.set(false);
+            if (this.getActivePane() != null)
+                this.getActivePane().clearMachine();
+            this.status.setState(startLevel);
         }
     }
 

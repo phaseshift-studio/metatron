@@ -24,6 +24,7 @@ import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 import studio.phaseshift.metatron.isa.m.type.Obj;
 import studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer;
+import studio.phaseshift.metatron.util.CommonUtil;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -31,10 +32,15 @@ import java.util.List;
 import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static studio.phaseshift.metatron.Tokens.OBJ;
+import static studio.phaseshift.metatron.Tokens.RESULT;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
+import static studio.phaseshift.metatron.isa.m.type.impl.MInt.jnt;
 import static studio.phaseshift.metatron.isa.m.type.impl.MRec.rec;
+import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 
 /**
  * The executor stands on a console that stands in the machine's memory, and
@@ -84,6 +90,40 @@ public class ExecutorSerializationTest extends AbstractMetatronTest {
         } finally {
             closeConsole(console);
         }
+    }
+
+    @Test
+    void aJobThatReadsTheResultLedgerReadsOnlyWhatCameBefore() {
+        // */usr/marko/console/executor/result once failed with "prevented infinite recursion": the ledger held the live
+        // machine of that very read, whose answer was the ledger. The ledger now holds answers only, and a read of it
+        // never holds its own answer, which lands after the read
+        final Console console = this.aConsoleWithATurn();
+        try {
+            final Executor executor = console.executor();
+            awaitAnswers(executor, 1);
+            console.execute("*" + VID.extend("executor").extend("result"));
+            awaitAnswers(executor, 2);
+            final Obj ledger = executor.at(uri(RESULT));
+            assertDoesNotThrow(() -> ObjmtronSerializer.single().write(ledger), "the result ledger writes finitely");
+            final String[] cycle = new String[1];
+            walk(ledger, new HashMap<>(), new ArrayList<>(), cycle, new int[1]);
+            assertNull(cycle[0], "no cycle through the result ledger" + (null != cycle[0] ? " — found:\n" + cycle[0] : ""));
+            final Obj read = ledger.asLst().at(1).asRec().at(uri(OBJ));
+            assertEquals(1L, read.asLst().count(), "the read answered the ledger as it stood: the one answer before it");
+            checkEquality(this.LOG, read.asLst().at(0).asRec().at(uri(OBJ)), jnt(42), true);
+        } finally {
+            closeConsole(console);
+        }
+    }
+
+    /**
+     * Wait up to two seconds for {@code count} answers: a job's lands when it halts, on a thread of its own.
+     */
+    private static void awaitAnswers(final Executor executor, final long count) {
+        final long deadline = System.currentTimeMillis() + 2000;
+        while (executor.results.count() < count && System.currentTimeMillis() < deadline)
+            CommonUtil.sleepThread(10);
+        assertEquals(count, executor.results.count(), "every answer lands on the result ledger");
     }
 
     /**

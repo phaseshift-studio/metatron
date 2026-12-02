@@ -21,17 +21,17 @@ package studio.phaseshift.metatron.isa.m.sys.ui.console;
 import org.junit.jupiter.api.Test;
 import studio.phaseshift.metatron.AbstractMetatronTest;
 import studio.phaseshift.metatron.furi.fURI;
-import studio.phaseshift.metatron.isa.m.mach.type.Computer;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 import studio.phaseshift.metatron.isa.m.type.Lst;
 import studio.phaseshift.metatron.isa.m.type.Obj;
-import studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer;
-import studio.phaseshift.metatron.util.MTronException;
+import studio.phaseshift.metatron.util.CommonUtil;
 
-import java.util.concurrent.ExecutionException;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.*;
-import static studio.phaseshift.metatron.Tokens.OBJ;
+import static studio.phaseshift.metatron.Tokens.*;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
 import static studio.phaseshift.metatron.isa.m.type.impl.MInt.jnt;
 import static studio.phaseshift.metatron.isa.m.type.impl.MRec.rec;
@@ -48,34 +48,17 @@ public class ConsoleTest extends AbstractMetatronTest {
 
     private static final fURI VID = f("/sys/console_test");
 
-    /**
-     * Join a started machine's answer on the test thread; pass any other
-     * answer through as itself.
-     */
-    private static Obj answer(final Obj obj) {
-        final Obj value = obj.asRec().at(uri(OBJ));
-        if (!(value instanceof Computer mach))
-            return value;
-        try {
-            return mach.future().get();
-        } catch (final InterruptedException e) {
-            Thread.currentThread().interrupt();
-            throw MTronException.of("interrupted awaiting %s", mach);
-        } catch (final ExecutionException e) {
-            throw MTronException.of(e);
-        }
-    }
-
     @Test
     void theConsoleKeepsOneExecutorOnItsOwnRec() {
         final Console console = new Console(rec(), VID);
         try {
             final Executor executor = console.<Executor>at(uri("executor"));
             assertSame(console.executor(), executor, "the rec's executor is the console's own");
-            assertSame(executor.queue, executor.<Lst>at(uri("submit")),
-                    "the submit door is the ledger the console pushes onto");
-            assertSame(executor.results, executor.<Lst>at(uri("result")),
-                    "the result door is the ledger the console takes from");
+            // the doors read the ledgers as they stand: a copy, so what a job read stays what it read
+            assertEquals(executor.queue.lstValue(), executor.<Lst>at(uri("submit")).lstValue(),
+                    "the submit door reads the ledger the console submits onto");
+            assertEquals(executor.results.lstValue(), executor.<Lst>at(uri("result")).lstValue(),
+                    "the result door reads the ledger its answers land on");
         } finally {
             closeConsole(console);
         }
@@ -89,13 +72,20 @@ public class ConsoleTest extends AbstractMetatronTest {
             console.execute("2.plus(3)");
             console.execute("7");
             final Executor executor = console.executor();
-            assertEquals(3L, executor.queue.count(), "every executed unit stands on the submit ledger");
-            assertEquals(3L, executor.results.count(), "every answer stands on the result ledger");
-            assertEquals(3L, executor.at(uri("submit")).asLst().count(), "the submit door reads that same ledger ...");
-            assertEquals(3L, executor.at(uri("result")).asLst().count(), "... as does the result door");
-            checkEquality(this.LOG, answer(executor.results.at(0)), jnt(42), true);
-            checkEquality(this.LOG, answer(executor.results.at(1)), jnt(5), true);
-            checkEquality(this.LOG, executor.results.at(2).asRec().at(uri(OBJ)), jnt(7), true);
+            assertEquals(3L, executor.queue.count(), "every executed line stands on the submit ledger");
+            assertEquals(3L, executor.at(uri("submit")).asLst().count(), "the submit door reads that same ledger");
+            // a job's answer lands when it halts, on a thread of its own: wait for all three
+            final long deadline = System.currentTimeMillis() + 2000;
+            while (executor.results.count() < 3 && System.currentTimeMillis() < deadline)
+                CommonUtil.sleepThread(10);
+            assertEquals(3L, executor.at(uri("result")).asLst().count(), "every answer lands, read through the result door");
+            // each answer names the submit it answers, whatever order the jobs halted in
+            final Map<Obj, Obj> answers = new HashMap<>();
+            executor.results.lstValue().forEach(landed -> answers.put(landed.asRec().at(uri(SUBMIT)), landed.asRec().at(uri(OBJ))));
+            final List<Obj> submits = executor.queue.lstValue().stream().map(submit -> submit.asRec().<Obj>at(uri(SEQ))).toList();
+            checkEquality(this.LOG, answers.get(submits.get(0)), jnt(42), true);
+            checkEquality(this.LOG, answers.get(submits.get(1)), jnt(5), true);
+            checkEquality(this.LOG, answers.get(submits.get(2)), jnt(7), true);
         } finally {
             closeConsole(console);
         }
@@ -109,24 +99,6 @@ public class ConsoleTest extends AbstractMetatronTest {
             Machine.write(VID, console);
             final Obj read = Machine.read(VID.extend("executor"));
             checkEquality(this.LOG, read, console.executor(), true);
-        } finally {
-            closeConsole(console);
-        }
-    }
-
-    @Test
-    void aDetachedTurnLeavesTheRemainderOnTheLedgers() {
-        final Console console = new Console(rec(), VID);
-        try {
-            final Executor executor = console.executor();
-            executor.push(ObjmtronSerializer.parse("7.mult(6)"));
-            executor.push(ObjmtronSerializer.parse("2.plus(3)"));
-            executor.step();
-            executor.clear();
-            assertFalse(executor.ready(), "the detached line's remainder does not run");
-            assertEquals(2L, executor.queue.count(), "but it stays on the submit ledger ...");
-            assertEquals(2L, executor.<Lst>at(uri("submit")).count(), "... visible on the door");
-            assertEquals(1L, executor.results.count(), "and the unit that did run keeps its answer");
         } finally {
             closeConsole(console);
         }

@@ -26,17 +26,21 @@ import org.junit.jupiter.api.TestInstance;
 import org.junit.jupiter.api.parallel.Execution;
 import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.Isolated;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import studio.phaseshift.metatron.AbstractMetatronTest;
 import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.isa.m.ai.llm.type.mTool;
 import studio.phaseshift.metatron.isa.m.sys.ui.console.Console;
 import studio.phaseshift.metatron.isa.m.type.Inst;
 import studio.phaseshift.metatron.isa.m.type.InstSet;
+import studio.phaseshift.metatron.isa.m.type.Lst;
 import studio.phaseshift.metatron.isa.m.type.Obj;
 import studio.phaseshift.metatron.isa.m.type.Rec;
 import studio.phaseshift.metatron.util.CommonUtil;
 
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -49,13 +53,17 @@ import static studio.phaseshift.metatron.Tokens.MACHINE;
 import static studio.phaseshift.metatron.Tokens.MAX;
 import static studio.phaseshift.metatron.Tokens.NEXT;
 import static studio.phaseshift.metatron.Tokens.OBJ;
+import static studio.phaseshift.metatron.Tokens.RESULT;
 import static studio.phaseshift.metatron.Tokens.RUN;
 import static studio.phaseshift.metatron.Tokens.SEQ;
 import static studio.phaseshift.metatron.Tokens.STATE;
 import static studio.phaseshift.metatron.Tokens.STOP;
+import static studio.phaseshift.metatron.Tokens.SUBMIT;
+import static studio.phaseshift.metatron.Tokens.TIME;
 import static studio.phaseshift.metatron.Tokens.TOOL;
 import static studio.phaseshift.metatron.Tokens.USER;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
+import static studio.phaseshift.metatron.isa.m.sys.sysInstSet.SYS_ISA_TID;
 import static studio.phaseshift.metatron.isa.m.type.impl.MInt.jnt;
 import static studio.phaseshift.metatron.isa.m.type.impl.MRec.rec;
 import static studio.phaseshift.metatron.isa.m.type.impl.MStr.str;
@@ -64,7 +72,7 @@ import static studio.phaseshift.metatron.isa.m.web.webInstSet.WEB_ISA_TID;
 
 /**
  * The shared-console tools drive the console's own {@code Executor}, so an
- * agent submits, polls and reads the same ledger the console shows.  These
+ * agent submits, polls and reads the same stream the console shows.  These
  * tests exercise the direct tool-call path (the same schema-aware apply the
  * LC4j agent and the MCP server share) against a live console.
  */
@@ -87,12 +95,18 @@ public class mcpMetatronBuilderConsoleTest extends AbstractMetatronTest {
     @BeforeAll
     public void buildTools() {
         InstSet.importInstSet(WEB_ISA_TID);
+        // sleep() is /m/sys's: a job still running when it is looked at
+        InstSet.importInstSet(SYS_ISA_TID);
         final Map<Obj, Obj> jvm = mcpMetatronBuilder.build(new LinkedHashMap<>(), f("/test/mtool/console"));
         final Rec tools = jvm.get(uri(TOOL)).asRec();
-        this.submitInst = tools.at(uri(mTool.toolName(mcpMetatronBuilder.MCP_MTRON_SERVER_TID.extend("console_submit")))).asInst();
-        this.statusInst = tools.at(uri(mTool.toolName(mcpMetatronBuilder.MCP_MTRON_SERVER_TID.extend("console_job_status")))).asInst();
-        this.haltInst = tools.at(uri(mTool.toolName(mcpMetatronBuilder.MCP_MTRON_SERVER_TID.extend("console_halt")))).asInst();
-        this.historyInst = tools.at(uri(mTool.toolName(mcpMetatronBuilder.MCP_MTRON_SERVER_TID.extend("console_history")))).asInst();
+        this.submitInst = this.tool(tools, "console_submit");
+        this.statusInst = this.tool(tools, "console_job_status");
+        this.haltInst = this.tool(tools, "console_halt");
+        this.historyInst = this.tool(tools, "console_history");
+    }
+
+    private Inst tool(final Rec tools, final String name) {
+        return tools.at(uri(mTool.toolName(mcpMetatronBuilder.MCP_MTRON_SERVER_TID.extend(name)))).asInst();
     }
 
     @BeforeEach
@@ -107,59 +121,148 @@ public class mcpMetatronBuilderConsoleTest extends AbstractMetatronTest {
         closeConsole(this.console);
     }
 
-    @Test
-    public void submitStartsAJobStatusSettlesItHistoryReadsIt() {
-        final Obj submitObj = mTool.applyArguments(this.submitInst, rec(uri(CODE), str("7.mult(6)"), uri(mcpMetatronBuilder.MIME_ARG), JSON_MIME));
-        assertFalse(submitObj.isFail(), "submit should not fail: " + submitObj);
-        final Rec submit = submitObj.asRec();
-        checkEquality(this.LOG, submit.at(uri(STATE)), uri(RUN), true);
+    /**
+     * Call a tool as the MCP server does, with its args as key/value pairs, asking for the raw rec (application/json).
+     */
+    private static Obj call(final Inst tool, final Obj... kvs) {
+        final Map<Obj, Obj> args = new LinkedHashMap<>();
+        for (int i = 0; i < kvs.length; i = i + 2)
+            args.put(kvs[i], kvs[i + 1]);
+        args.put(uri(mcpMetatronBuilder.MIME_ARG), JSON_MIME);
+        return mTool.applyArguments(tool, rec(args));
+    }
 
-        final fURI machine = submit.at(uri(MACHINE)).uriValue();
+    /**
+     * The history once it holds {@code count} events: a job's answer lands when it halts, on a thread of its own.
+     */
+    private Lst historyOf(final long count) {
+        final long deadline = System.currentTimeMillis() + 2000;
+        Lst history = call(this.historyInst).asRec().at(uri(HISTORY)).asLst();
+        while (history.count() < count && System.currentTimeMillis() < deadline) {
+            CommonUtil.sleepThread(10);
+            history = call(this.historyInst).asRec().at(uri(HISTORY)).asLst();
+        }
+        assertEquals(count, history.count(), "every submit and every answer reads in the history");
+        return history;
+    }
 
-        // the machine settles — wait for the system executor to list it as ended
-        assertTrue(awaitsStopped(machine, 3000), "the job should settle");
-
-        final Rec status = mTool.applyArguments(this.statusInst, rec(uri(MACHINE), uri(machine), uri(mcpMetatronBuilder.MIME_ARG), JSON_MIME)).asRec();
-        checkEquality(this.LOG, status.at(uri(STATE)), uri(STOP), true);
-
-        // history interleaves the submit and result events
-        final Obj historyObj = mTool.applyArguments(this.historyInst, rec(uri(mcpMetatronBuilder.MIME_ARG), JSON_MIME));
-        assertFalse(historyObj.isFail(), "history should not fail: " + historyObj);
-        final Rec history = historyObj.asRec();
-        assertEquals(2L, history.at(uri(HISTORY)).asLst().count(), "one submit + one result event");
-        checkEquality(this.LOG, history.at(uri(NEXT)), jnt(2), true);
-        final Rec submitEvent = history.at(uri(HISTORY)).asLst().at(0).asRec();
-        final Rec resultEvent = history.at(uri(HISTORY)).asLst().at(1).asRec();
-        checkEquality(this.LOG, submitEvent.at(uri(USER)), uri(AGENT), true);
-        assertFalse(submitEvent.at(uri(CODE)).isNoObj(), "the submit event carries the code");
-        assertFalse(resultEvent.at(uri(OBJ)).isNoObj(), "the result event carries its obj");
+    /**
+     * Poll a job's status while it says run (a few seconds at most), and answer the first status that does not.
+     */
+    private Obj statusOnceHalted(final fURI machine, final long millis) {
+        final long deadline = System.currentTimeMillis() + millis;
+        Obj status = call(this.statusInst, uri(MACHINE), uri(machine));
+        while (!status.isFail() && uri(RUN).equals(status.asRec().at(uri(STATE))) && System.currentTimeMillis() < deadline) {
+            CommonUtil.sleepThread(50);
+            status = call(this.statusInst, uri(MACHINE), uri(machine));
+        }
+        return status;
     }
 
     @Test
-    public void haltStopsARunningJob() {
-        // an endless walk under a 3-second timeout keeps the machine running long enough to halt it
-        final Obj submitObj = mTool.applyArguments(this.submitInst, rec(uri(CODE), str("1.timeout({*}plus(0), millis::3000.0)"), uri(mcpMetatronBuilder.MIME_ARG), JSON_MIME));
+    public void aQuickJobAnswersAtSubmitAndTheHistoryReadsTheStream() {
+        final Obj submitObj = call(this.submitInst, uri(CODE), str("7.mult(6)"));
         assertFalse(submitObj.isFail(), "submit should not fail: " + submitObj);
-        final fURI machine = submitObj.asRec().at(uri(MACHINE)).uriValue();
-        CommonUtil.sleepThread(100); // let the machine start
+        final Rec submit = submitObj.asRec();
+        checkEquality(this.LOG, submit.at(uri(STATE)), uri(STOP), true);
+        checkEquality(this.LOG, submit.at(uri(RESULT)), jnt(42), true);
+        final Obj machine = submit.at(uri(MACHINE));
+        // the history reads as the console's stream: the agent's submit, then its answer naming that submit and machine
+        final Lst history = this.historyOf(2);
+        final Rec submitEvent = history.at(0).asRec();
+        final Rec answerEvent = history.at(1).asRec();
+        checkEquality(this.LOG, submitEvent.at(uri(USER)), uri(AGENT), true);
+        assertFalse(submitEvent.at(uri(CODE)).isNoObj(), "the submit event carries the code");
+        checkEquality(this.LOG, answerEvent.at(uri(OBJ)), jnt(42), true);
+        checkEquality(this.LOG, answerEvent.at(uri(SUBMIT)), submitEvent.at(uri(SEQ)), true);
+        checkEquality(this.LOG, answerEvent.at(uri(MACHINE)), machine, true);
+    }
 
-        final Rec halt = mTool.applyArguments(this.haltInst, rec(uri(MACHINE), uri(machine), uri(mcpMetatronBuilder.MIME_ARG), JSON_MIME)).asRec();
+    @Test
+    public void aSlowJobHandsBackItsTicketThenItsAnswer() {
+        // the submit waits 3 s for an answer, and this job takes 4: its machine comes back instead, the ticket to poll
+        final Rec ticket = call(this.submitInst, uri(CODE), str("1.sleep(millis::4000.0)")).asRec();
+        checkEquality(this.LOG, ticket.at(uri(STATE)), uri(RUN), true);
+        final fURI machine = ticket.at(uri(MACHINE)).uriValue();
+        final Rec running = call(this.statusInst, uri(MACHINE), uri(machine)).asRec();
+        checkEquality(this.LOG, running.at(uri(STATE)), uri(RUN), true);
+        assertFalse(running.at(uri(TIME)).isNoObj(), "a running job says when it started");
+        // once it halted, its status answers as a submit that waited would have: the answer
+        final Rec done = this.statusOnceHalted(machine, 3000).asRec();
+        checkEquality(this.LOG, done.at(uri(STATE)), uri(STOP), true);
+        checkEquality(this.LOG, done.at(uri(RESULT)), jnt(1), true);
+    }
+
+    @Test
+    public void haltStopsTheLiveJob() {
+        final long started = System.currentTimeMillis();
+        final Rec ticket = call(this.submitInst, uri(CODE), str("1.sleep(millis::30000.0)")).asRec();
+        checkEquality(this.LOG, ticket.at(uri(STATE)), uri(RUN), true);
+        final fURI machine = ticket.at(uri(MACHINE)).uriValue();
+        final Rec halt = call(this.haltInst, uri(MACHINE), uri(machine)).asRec();
         checkEquality(this.LOG, halt.at(uri(STATE)), uri(STOP), true);
+        // the live job stopped, not the copy the processor files at its address: a 30 s sleep did not run out
         assertTrue(awaitsStopped(machine, 2000), "the halted job should settle");
+        final Obj status = this.statusOnceHalted(machine, 2000);
+        assertTrue(status.isFail() || uri(STOP).equals(status.asRec().at(uri(STATE))), "a halted job no longer runs: " + status);
+        assertTrue(System.currentTimeMillis() - started < 10_000, "the halt cut the sleep short");
+        assertTrue(call(this.haltInst, uri(MACHINE), uri(machine)).isFail(), "a halted job has nothing left to halt");
+    }
+
+    @Test
+    public void aFailedJobAnswersItsFail() {
+        assertTrue(call(this.submitInst, uri(CODE), str("7.nosuchinst_zq()")).isFail(), "a job that fails answers its fail");
+        assertTrue(call(this.submitInst, uri(CODE), str("7.mult(")).isFail(), "a line that does not parse answers its parse fail");
+        // both still stand in the stream, each with the answer that says what went wrong
+        final Lst history = this.historyOf(4);
+        assertTrue(history.at(1).asRec().at(uri(OBJ)).isFail(), "the failed job's answer is its fail");
+        assertTrue(history.at(3).asRec().at(uri(OBJ)).isFail(), "the unparsed line's answer is its parse fail");
+    }
+
+    @Test
+    public void aJobThisConsoleNeverRanIsNoJob() {
+        final Obj never = uri("~/processor/computer/987654321");
+        assertTrue(call(this.statusInst, uri(MACHINE), never).isFail(), "no status for a job this console never ran");
+        assertTrue(call(this.haltInst, uri(MACHINE), never).isFail(), "no halt for a job this console never ran");
     }
 
     @Test
     public void historyHonoursTheSeqCursor() {
-        // two submissions → four events (submit + result each)
-        mTool.applyArguments(this.submitInst, rec(uri(CODE), str("1.plus(2)"), uri(mcpMetatronBuilder.MIME_ARG), JSON_MIME));
-        mTool.applyArguments(this.submitInst, rec(uri(CODE), str("3.plus(4)"), uri(mcpMetatronBuilder.MIME_ARG), JSON_MIME));
+        // two submissions: four events, each answer right after its submit
+        call(this.submitInst, uri(CODE), str("1.plus(2)"));
+        call(this.submitInst, uri(CODE), str("3.plus(4)"));
+        this.historyOf(4);
 
-        final Rec first = mTool.applyArguments(this.historyInst, rec(uri(SEQ), jnt(0), uri(MAX), jnt(2), uri(mcpMetatronBuilder.MIME_ARG), JSON_MIME)).asRec();
+        final Rec first = call(this.historyInst, uri(SEQ), jnt(0), uri(MAX), jnt(2)).asRec();
         assertEquals(2L, first.at(uri(HISTORY)).asLst().count(), "max=>2 clips the first page");
         checkEquality(this.LOG, first.at(uri(NEXT)), jnt(2), true);
+        checkEquality(this.LOG, first.at(uri(HISTORY)).asLst().at(1).asRec().at(uri(OBJ)), jnt(3), true);
 
-        final Rec rest = mTool.applyArguments(this.historyInst, rec(uri(SEQ), jnt(2), uri(mcpMetatronBuilder.MIME_ARG), JSON_MIME)).asRec();
+        final Rec rest = call(this.historyInst, uri(SEQ), jnt(2)).asRec();
         assertEquals(2L, rest.at(uri(HISTORY)).asLst().count(), "the second page holds the remaining events");
         checkEquality(this.LOG, rest.at(uri(NEXT)), jnt(4), true);
+        final Lst page = rest.at(uri(HISTORY)).asLst();
+        checkEquality(this.LOG, page.at(1).asRec().at(uri(SUBMIT)), page.at(0).asRec().at(uri(SEQ)), true);
+        checkEquality(this.LOG, page.at(1).asRec().at(uri(OBJ)), jnt(7), true);
+    }
+
+    @ParameterizedTest
+    @CsvSource(value = {
+            "console_submit     % code",
+            "console_job_status % machine",
+            "console_halt       % machine",
+            "console_history    % "
+    }, delimiter = '%')
+    void aConsoleToolRequiresOnlyItsRequiredArgs(final String tool, final String required) {
+        // the tools declare their optional args on the KEY (uri(USER).maybe()); the schema an MCP client reads must not
+        // ask for them, or a client fills them with "" (console: "" named no console at all)
+        final Inst inst = switch (tool) {
+            case "console_submit" -> this.submitInst;
+            case "console_job_status" -> this.statusInst;
+            case "console_halt" -> this.haltInst;
+            default -> this.historyInst;
+        };
+        assertEquals(null == required ? List.of() : List.of(required),
+                mTool.mtronInstToolSpecification(mTool.mtronInstToDocs(inst)).get0().parameters().required());
     }
 }

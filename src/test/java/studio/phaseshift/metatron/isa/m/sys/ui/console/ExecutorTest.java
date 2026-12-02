@@ -22,48 +22,59 @@ package studio.phaseshift.metatron.isa.m.sys.ui.console;
  * @author Marko A. Rodriguez (http://markorodriguez.com)
  */
 
+import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import studio.phaseshift.metatron.AbstractMetatronTest;
+import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.isa.m.mach.type.Computer;
 import studio.phaseshift.metatron.isa.m.mach.type.thread.FutureObj;
+import studio.phaseshift.metatron.isa.m.type.InstSet;
 import studio.phaseshift.metatron.isa.m.type.Obj;
+import studio.phaseshift.metatron.isa.m.type.Rec;
 import studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer;
+import studio.phaseshift.metatron.util.CommonUtil;
 import studio.phaseshift.metatron.util.MTronException;
 
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Comparator;
+import java.util.List;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ExecutionException;
+import java.util.stream.LongStream;
 
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertTrue;
-import static studio.phaseshift.metatron.Tokens.OBJ;
+import static org.junit.jupiter.api.Assertions.*;
+import static studio.phaseshift.metatron.Tokens.*;
+import static studio.phaseshift.metatron.isa.m.sys.sysInstSet.SYS_ISA_TID;
 import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
+import static studio.phaseshift.metatron.isa.m.type.Uri.uri_noobj;
 import static studio.phaseshift.metatron.isa.m.type.impl.MInst.instLambda;
 import static studio.phaseshift.metatron.isa.m.type.impl.MInt.jnt;
 import static studio.phaseshift.metatron.isa.m.type.impl.MStr.str;
 import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 
 /**
- * The console-free executor: code pushed on, answers pushed out.
- * A value unit answers as itself, a code unit answers as the started machine,
- * and a redirected unit goes on to its target — the console's join, detach and
- * display are not reachable from here.
+ * The console-free executor: a line is submitted and run as one act, and every answer lands on the result ledger.
+ * A value answers as itself, a code line as the started machine (whose own answer lands when it halts), and a
+ * redirected line goes on to its target. The console's join, detach and display are not reachable from here.
  */
 public class ExecutorTest extends AbstractMetatronTest {
 
+    @BeforeAll
+    public static void importSleep() {
+        // sleep() is /m/sys's: a job still running when it is looked at
+        InstSet.importInstSet(SYS_ISA_TID);
+    }
+
     /**
-     * Push one single-unit line, run its unit, and answer the answer
-     * — reading a started machine's result when the answer is one.
+     * Submit one line and answer its answer, joining a started machine.
      */
-    private Obj answerOf(final String line) {
-        final Executor executor = new Executor();
-        executor.push(ObjmtronSerializer.parse(line));
-        while (executor.ready())
-            executor.step();
-        final Obj answer = executor.results.pop().asRec().at(uri(OBJ));
-        if (answer instanceof Computer mach)
-            return get(mach.future());
-        return answer;
+    private static Obj answerOf(final String line) {
+        final Obj answer = new Executor().submit(ObjmtronSerializer.parse(line), uri_noobj());
+        return answer instanceof Computer mach ? get(mach.future()) : answer;
     }
 
     /**
@@ -80,50 +91,172 @@ public class ExecutorTest extends AbstractMetatronTest {
         }
     }
 
+    /**
+     * The result ledger once it holds {@code count} answers: a started machine's lands when it halts, on a thread of
+     * its own, so this waits for it (two seconds at most).
+     */
+    private static List<Rec> landed(final Executor executor, final long count) {
+        final long deadline = System.currentTimeMillis() + 2000;
+        while (executor.results.count() < count && System.currentTimeMillis() < deadline)
+            CommonUtil.sleepThread(10);
+        assertEquals(count, executor.results.count(), "every answer lands on the result ledger");
+        return executor.results.lstValue().stream().map(Obj::asRec).toList();
+    }
+
+    /**
+     * Both ledgers merged on their seq: the stream a console shows.
+     */
+    private static List<Rec> stream(final Executor executor) {
+        final List<Rec> stream = new ArrayList<>(executor.queue.lstValue().stream().map(Obj::asRec).toList());
+        stream.addAll(executor.results.lstValue().stream().map(Obj::asRec).toList());
+        stream.sort(Comparator.comparingLong(entry -> entry.at(uri(SEQ)).intValue()));
+        return stream;
+    }
+
     @ParameterizedTest
     @CsvSource(value = {
             "7            % 7",             // a bare value shows as itself, not consumed
-            "7.mult(6)    % 42",            // a code unit runs on a started machine
+            "7.mult(6)    % 42",            // a code line runs on a started machine
             "lst(1, 2, 3) % lst(1, 2, 3)"   // a bare instruction runs as its one segment
     }, delimiter = '%')
-    void aPushedUnitAnswers(final String line, final String expected) {
-        final Obj actual = this.answerOf(line);
-        final Obj expectedObj = ObjmtronSerializer.parse(expected).apply(noobj());
-        checkEquality(this.LOG, actual, expectedObj, true);
+    void aSubmittedLineAnswers(final String line, final String expected) {
+        checkEquality(this.LOG, answerOf(line), ObjmtronSerializer.parse(expected).apply(noobj()), true);
     }
 
     @Test
-    void aRedirectedUnitGoesOnToItsTarget() {
+    void aLineThatCannotRunAnswersItsFailAndLandsIt() {
+        final Executor executor = new Executor();
+        final Obj answer = executor.submit(ObjmtronSerializer.parse("7.mult("), uri_noobj());
+        assertTrue(answer.isFail(), "a line that does not parse answers its parse fail: " + answer);
+        assertTrue(landed(executor, 1).getFirst().at(uri(OBJ)).isFail(), "and the fail lands like any answer");
+        assertEquals(1L, executor.queue.count(), "the line still stands on the submit ledger");
+    }
+
+    @Test
+    void aRedirectedLineGoesOnToItsTarget() {
         final Executor executor = new Executor();
         executor.input = instLambda((lhs, inst) -> str("redirected"));
-        executor.push(ObjmtronSerializer.parse("7.mult(6)"));
-        executor.step();
-        final Obj answer = executor.results.pop().asRec().at(uri(OBJ));
-        checkEquality(this.LOG, answer, str("redirected"), true);
-        assertFalse(executor.ready(), "the unit was consumed by its target, not left queued for a machine");
+        checkEquality(this.LOG, executor.submit(ObjmtronSerializer.parse("7.mult(6)"), uri_noobj()), str("redirected"), true);
+        final Rec answer = landed(executor, 1).getFirst();
+        checkEquality(this.LOG, answer.at(uri(OBJ)), str("redirected"), true);
+        assertTrue(answer.at(uri(MACHINE)).isNoObj(), "the target answered it: no machine was started");
     }
 
     @Test
-    void answersComeOutInTheOrderUnitsWentIn() {
+    void aJobsAnswerLandsWhenItHaltsNeverTheMachine() {
         final Executor executor = new Executor();
-        executor.push(ObjmtronSerializer.parse("7.mult(6)"));
-        executor.push(ObjmtronSerializer.parse("2.plus(3)"));
-        assertTrue(executor.queue.count() >= 2, "each pushed line stands on the queue");
-        executor.step();
-        executor.step();
-        final Obj first = executor.results.pop().asRec().at(uri(OBJ));
-        final Obj second = executor.results.pop().asRec().at(uri(OBJ));
-        checkEquality(this.LOG, get(((Computer) first).future()), jnt(42), true);
-        checkEquality(this.LOG, get(((Computer) second).future()), jnt(5), true);
+        final Computer job = (Computer) executor.submit(ObjmtronSerializer.parse("1.sleep(millis::300.0).mult(42)"), uri_noobj());
+        assertSame(job, executor.running(job.vid()), "a running job is held live, by its vid");
+        assertEquals(0L, executor.results.count(), "a job still running has answered nothing");
+        final Rec answer = landed(executor, 1).getFirst();
+        checkEquality(this.LOG, answer.at(uri(OBJ)), jnt(42), true);
+        assertFalse(answer.at(uri(OBJ)) instanceof Computer, "the ledger holds the answer, never the machine");
+        checkEquality(this.LOG, answer.at(uri(MACHINE)), uri(job.vid()), true);
+        checkEquality(this.LOG, answer.at(uri(SUBMIT)), jnt(0), true);
+        // the job is let go in the same act its answer lands: always running or answered, never neither
+        assertNull(executor.running(job.vid()), "a halted job is let go once its answer landed");
     }
 
     @Test
-    void aDetachTurnDropsTheLineRemainder() {
+    void anAnswerIsAwaitedUntilItLands() throws InterruptedException {
         final Executor executor = new Executor();
-        executor.push(ObjmtronSerializer.parse("7.mult(6)"));
-        executor.push(ObjmtronSerializer.parse("2.plus(3)"));
-        executor.step();
-        executor.clear();
-        assertFalse(executor.ready(), "the remainder of a detached line does not run");
+        final Computer job = (Computer) executor.submit(ObjmtronSerializer.parse("1.sleep(millis::300.0).mult(42)"), uri_noobj());
+        assertNull(executor.answered(job.vid(), 0), "a job still running has landed no answer");
+        checkEquality(this.LOG, executor.answered(job.vid(), 2000), jnt(42), true);
+        assertEquals(1L, executor.results.count(), "whoever is handed the answer finds it on the ledger too");
+        assertNull(executor.answered(uri("~/processor/computer/987654321").uriValue(), 50), "a job this executor never ran never answers");
+    }
+
+    @Test
+    void theLedgersAreOneStreamInTheOrderThingsHappened() {
+        final Executor executor = new Executor();
+        executor.submit(jnt(7), uri("/usr/marko"));                                                                // 0, answered at 1
+        final Computer job = (Computer) executor.submit(ObjmtronSerializer.parse("1.sleep(millis::300.0)"), uri("/usr/claude")); // 2
+        executor.submit(jnt(8), uri("/usr/marko"));                                                                // 3, answered at 4
+        landed(executor, 3);                                                                                       // the job's: 5
+        final List<Rec> stream = stream(executor);
+        assertEquals(List.of(0L, 1L, 2L, 3L, 4L, 5L), stream.stream().map(entry -> entry.at(uri(SEQ)).intValue()).toList(),
+                "one count numbers every entry of both ledgers, each once");
+        assertEquals(List.of("submit", "answer", "submit", "submit", "answer", "answer"),
+                stream.stream().map(entry -> entry.at(uri(CODE)).isNoObj() ? "answer" : "submit").toList(),
+                "a turn reads submit then answer, and the slow job's answer lands after the line that came after it");
+        checkEquality(this.LOG, stream.get(4).at(uri(SUBMIT)), jnt(3), true);
+        checkEquality(this.LOG, stream.get(5).at(uri(SUBMIT)), jnt(2), true);
+        checkEquality(this.LOG, stream.get(5).at(uri(MACHINE)), uri(job.vid()), true);
+        checkEquality(this.LOG, stream.get(5).at(uri(OBJ)), jnt(1), true);
+        checkEquality(this.LOG, stream.get(2).at(uri(USER)), uri("/usr/claude"), true);
+    }
+
+    @Test
+    void theDoorsAnswerTheLedgersAsTheyStand() {
+        final Executor executor = new Executor();
+        executor.submit(jnt(7), uri_noobj());
+        final Obj submits = executor.at(uri(SUBMIT));
+        final Obj answers = executor.at(uri(RESULT));
+        executor.submit(jnt(8), uri_noobj());
+        assertEquals(1L, submits.asLst().count(), "what a reader read of the submits stays what it read");
+        assertEquals(1L, answers.asLst().count(), "what a reader read of the answers stays what it read");
+        assertEquals(2L, executor.at(uri(SUBMIT)).asLst().count(), "a later read sees the later submit");
+        assertEquals(2L, executor.at(uri(RESULT)).asLst().count(), "a later read sees the later answer");
+        assertNotSame(executor.results, executor.at(uri(RESULT)), "the door answers a copy, never the ledger itself");
+        assertNotSame(executor.queue, executor.at(uri(SUBMIT)), "the door answers a copy, never the ledger itself");
+    }
+
+    @Test
+    void twoSubmittersNeverCrossAnswers() throws InterruptedException {
+        // the console and an agent submit at once, each line a value that answers as itself: each submitter must be
+        // handed its own line's answer, and every answer must name the submit it answers
+        final Executor executor = new Executor();
+        final List<String> crossed = Collections.synchronizedList(new ArrayList<>());
+        final List<Thread> submitters = new ArrayList<>();
+        for (final long base : List.of(0L, 1000L))
+            submitters.add(Thread.ofPlatform().start(() -> {
+                for (long i = base; i < base + 200; i++) {
+                    final Obj answer = executor.submit(jnt(i), uri(0L == base ? "/usr/marko" : "/usr/claude"));
+                    if (!jnt(i).equals(answer))
+                        crossed.add(i + " was answered " + answer);
+                }
+            }));
+        for (final Thread submitter : submitters)
+            submitter.join();
+        assertEquals(List.of(), crossed, "no submitter is handed another's answer");
+        for (final Rec answer : landed(executor, 400)) {
+            final Rec submit = executor.queue.lstValue().stream().map(Obj::asRec)
+                    .filter(candidate -> candidate.at(uri(SEQ)).equals(answer.at(uri(SUBMIT))))
+                    .findFirst().orElseThrow();
+            assertEquals(submit.<Obj>at(uri(CODE)), answer.<Obj>at(uri(OBJ)), "an answer names the submit it answers");
+        }
+        assertEquals(LongStream.range(0, 800).boxed().toList(),
+                stream(executor).stream().map(entry -> entry.at(uri(SEQ)).intValue()).toList(),
+                "one count numbers all 800 entries, each once");
+    }
+
+    @Test
+    void twoSubmittersNeverCrossJobs() throws InterruptedException {
+        // the same race with started machines: each submitter is handed its own job, and each job's answer lands
+        // beside its own machine
+        final Executor executor = new Executor();
+        final Map<fURI, Long> jobs = new ConcurrentHashMap<>();
+        final List<String> crossed = Collections.synchronizedList(new ArrayList<>());
+        final List<Thread> submitters = new ArrayList<>();
+        for (final long base : List.of(0L, 1000L))
+            submitters.add(Thread.ofPlatform().start(() -> {
+                for (long i = base; i < base + 10; i++) {
+                    final Obj answer = executor.submit(ObjmtronSerializer.parse(i + ".plus(0)"), uri_noobj());
+                    if (!(answer instanceof Computer job)) {
+                        crossed.add(i + " started no job: " + answer);
+                        continue;
+                    }
+                    jobs.put(job.vid(), i);
+                    if (!jnt(i).equals(get(job.future())))
+                        crossed.add(i + "'s job answered " + get(job.future()));
+                }
+            }));
+        for (final Thread submitter : submitters)
+            submitter.join();
+        assertEquals(List.of(), crossed, "no submitter is handed another's job");
+        for (final Rec answer : landed(executor, 20))
+            assertEquals(jnt(jobs.get(answer.at(uri(MACHINE)).uriValue())), answer.<Obj>at(uri(OBJ)),
+                    "each job's answer lands beside its own machine");
     }
 }
