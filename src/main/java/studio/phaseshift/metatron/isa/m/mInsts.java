@@ -834,7 +834,7 @@ public final class mInsts {
                 // A STREAM OF RELS IS EXPANDED, A REC OF RELS COMPRESSED (Marko, 2026-12-01): the merge into a rec gathers
                 // the arrows, and the split below takes a rel back to them. The merge holds no monoidic claim: the
                 // argument's data arrows join every call, so partial merges recombined would count them twice
-                InstBuilder.build().tid(MERGE_INST_TID, "merge the lhs rels into the argument rec, gathered: a domain's ranges, then the domains whose ranges are equal")
+                InstBuilder.build().tid(MERGE_INST_TID, "merge the lhs rels into the argument rec, a domain's ranges gathered: rec's own sum of their arrows")
                         .dom(REL_TID.maybeSome(), "the rels to merge").rng(REC_TID, "the rec of their gathered arrows")
                         .argLst(T(REC_TID), "the rec the arrows merge into: an entry whose ends are each _ or # lays them out (_ keeps that end one obj, # gathers it), any other entry is data")
                         .body((lhs, inst) -> Rel.Helper.merge(lhs, inst.arg(0).asRec()))

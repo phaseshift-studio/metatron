@@ -366,8 +366,8 @@ Unwraps collections: `{1,2,3}>-`   # {1,2,3} (flattens coefficient barriers)
 {1,2}>-[3,4]                         [-- [1,2,3,4]  (the barrier joins into the existing lst) --]
 {1,2,3}>-1                           [-- {1,1,2,3}  (1 is added to the stream) --]
 [a=>1,b=>2]>-.>-[b=>2]              [-- [a=>1, b=>{2}2]  (the incoming 2 stacks under the existing 2 as a coefficient) --]
-{(a=>c),(b=>c)}>-[=>]               [-- [{a,b}=>c]  (a rec of rels gathers: a domain's ranges, then the domains whose ranges are equal) --]
-{(a=>c),(b=>c),(a=>d)}>-[_=>#]      [-- [a=>{c,d}, b=>c]  (a _/# entry lays the arrows out: _ keeps that end one obj, # gathers it) --]
+{(a=>c),(a=>d),(b=>c)}>-[=>]        [-- [a=>{c,d}, b=>c]  (a rec of rels gathers a domain's ranges: rec's own sum, [a=>c] + [a=>d] + [b=>c]) --]
+{(a=>c),(b=>c),(a=>d)}>-[#=>_]      [-- [{a,b}=>c, a=>d]  (a _/# entry lays the arrows out: _ keeps that end one obj, # gathers it) --]
 ```
 
 ### split (`-<`)

@@ -196,7 +196,7 @@ public class RelTest extends AbstractAlgebraTest {
     /**
      * A stream of rels is a relation's expanded form and a rec of rels its compressed one (Marko, 2026-12-01): the
      * bare split takes a rel to its arrows, and the merge into a rec gathers them, laid out by the argument's
-     * {@code _}/{@code #} entries or, with none, a domain's ranges first and then the domains whose ranges are equal.
+     * {@code _}/{@code #} entries or, with none, by domain: rec's own sum of the arrows, so the fold is additive.
      */
     @ParameterizedTest
     @CsvSource(value = {
@@ -208,21 +208,26 @@ public class RelTest extends AbstractAlgebraTest {
             "(a=>(b=>c))-<                                                 % a=>(b=>c)",
             "([1,2]=>c)-<                                                  % [1,2]=>c",
             "(a=>b).zero()-<                                               % noobj",
-            "{(a=>c),(b=>c)}>-[=>]                                         % [{a,b}=>c]",
+            "{(a=>c),(b=>c)}>-[=>]                                         % [a=>c,b=>c]",
+            "{(a=>c),(b=>c)}>-[=>]                                         % [a=>c] + [b=>c]",
+            "{{2}(a=>b),(a=>c)}>-[=>]                                      % [a=>{2}b] + [a=>c]",
+            "{(a=>{b,c}),{-1}(a=>b)}>-[=>]                                 % [a=>{b,c}] + [a=>{-1}b]",
+            "{(a=>b)}.is(eq((c=>d)))>-[=>]                                 % [=>]",
             "{(a=>c),(a=>d)}>-[=>]                                         % [a=>{c,d}]",
             "{(a=>c),(b=>d)}>-[=>]                                         % [a=>c,b=>d]",
-            "{(a=>c),(a=>d),(b=>c),(b=>d)}>-[=>]                           % [{a,b}=>{c,d}]",
+            "{(a=>c),(a=>d),(b=>c),(b=>d)}>-[=>]                           % [a=>{c,d},b=>{c,d}]",
             "{{2}(marko=>lop),(marko=>vadas),(josh=>lop)}>-[=>]            % [marko=>{{2}lop,vadas},josh=>lop]",
             "{(a=>{b,c}),{-1}(a=>b)}>-[=>]                                 % [a=>c]",
-            "({a,b}=>c)>-[=>]                                              % [{a,b}=>c]",
-            "{(a=>c)}>-[b=>c]                                              % [{a,b}=>c]",
+            "({a,b}=>c)>-[=>]                                              % [a=>c,b=>c]",
+            "({a,b}=>c)>-[#=>_]                                            % [{a,b}=>c]",
+            "{(a=>c)}>-[b=>c]                                              % [a=>c,b=>c]",
             "{(a=>c)}>-[b=>c,#=>_]                                         % [{a,b}=>c]",
             "{(a=>c),(b=>c),(a=>d)}>-[#=>_]                                % [{a,b}=>c,a=>d]",
             "{(a=>c),(b=>c),(a=>d)}>-[_=>#]                                % [a=>{c,d},b=>c]",
             "{(a=>b),(c=>b)}>-[#=>#]                                       % [{a,c}=>{2}b]",
             "{(a=>c),(b=>c)}>-[#=>_,_=>_]                                  % [{a,b}=>c,a=>c,b=>c]",
             "{(a=>c),(b=>c)}>-[=>]>-.split()                               % {a=>c,b=>c}",
-            "({a,b}=>{c,d}).split().merge([=>])                            % [{a,b}=>{c,d}]",
+            "({a,b}=>{c,d}).split().merge([=>])                            % [a=>{c,d},b=>{c,d}]",
     }, delimiter = '%')
     public void testRelSplitMerge(final String code, final String expected) {
         AbstractMetatronTest.checkCodeParseApply(LOG, code, expected);

@@ -372,18 +372,18 @@ public interface Rel extends Poly<Rel, Tuple.Pair<Obj, Obj>> {
          * the argument rec whose ends are each {@code _} or {@code #} is a LAYOUT: it keeps a {@code _} end one obj and
          * gathers a {@code #} end, so {@code [_=>#]} gathers a domain's ranges, {@code [#=>_]} a range's domains, and
          * {@code [#=>#]} answers the marginals ({@code {(a=>b),(c=>b)}} as {@code [{a,c}=>{2}b]}). A rec is a sum, so
-         * every layout lays the arrows out and the rec holds them all. With no layout, a domain's ranges gather and
-         * then the domains whose ranges are equal: {@code {(a=>c),(b=>c)}} is {@code [{a,b}=>c]}. Every other arrow of
-         * the argument is data, merged with the lhs's. A count rides on the gathered member, once:
-         * {@code {{2}(a=>b),(a=>c)}} is {@code [a=>{{2}b,c}]}.
+         * every layout lays the arrows out and the rec holds them all. With no layout, a domain's ranges gather, as
+         * {@code [_=>#]} gathers them: the fold is then rec's own sum of the arrows, {@code {x,y}>-[=>]} is
+         * {@code x>-[=>] + y>-[=>]}, and the empty bag folds to {@code [=>]} (Marko, 2026-12-01: tried, it is additive,
+         * where also gathering the domains of equal ranges was not). Every other arrow of the argument is data, merged
+         * with the lhs's. A count rides on the gathered member, once: {@code {{2}(a=>b),(a=>c)}} is
+         * {@code [a=>{{2}b,c}]}.
          */
         public static Obj merge(final Obj rels, final Rec into) {
             final Map<Boolean, List<Rel>> arg = into.elements().map(Obj::<Rel>as).flatMap(Helper::arrows).collect(Collectors.partitioningBy(arrow ->
                     Stream.of(arrow.jvm().get0(), arrow.jvm().get1()).allMatch(end -> Rec.Helper.isIdentity(end) || (end.isUri() && end.uriValue().equals(ALL)))));
             final List<Rel> arrows = Stream.concat(rels.stream().map(Obj::<Rel>as).flatMap(Helper::arrows), arg.get(false).stream()).toList();
-            final Stream<Rel> entries = arg.get(true).isEmpty() ?
-                    layout(arrows, true, false).collect(Collectors.groupingBy(entry -> entry.jvm().get1(), LinkedHashMap::new, Collectors.mapping(entry -> entry.jvm().get0(), Collectors.toList())))
-                            .entrySet().stream().map(gathered -> rel(objs(gathered.getValue().stream()), gathered.getKey())) :
+            final Stream<Rel> entries = arg.get(true).isEmpty() ? layout(arrows, true, false) :
                     arg.get(true).stream().flatMap(shape -> layout(arrows, Rec.Helper.isIdentity(shape.jvm().get0()), Rec.Helper.isIdentity(shape.jvm().get1())));
             return into.jvm(entries.collect(Collectors.toMap(entry -> entry.jvm().get0(), entry -> entry.jvm().get1(), Obj::append, LinkedHashMap::new)));
         }
