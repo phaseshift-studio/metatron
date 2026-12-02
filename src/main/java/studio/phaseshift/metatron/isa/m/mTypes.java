@@ -130,7 +130,8 @@ public final class mTypes {
     public static void declareAlgebras() {
         // int: a ring — an add_group (plus/neg) and a mul_monoid (mult/1, no mul_group: integer division
         // truncates, so 5.div(2).mult(2) is 4) — with the monoid constituents spelled out. Each key is a
-        // theory_form::T: a theory's own name, or add_/mul_ for the instruction family a one-op theory binds
+        // theory_form::T: a theory's own name, or add_/mul_ for the instruction family a one-op theory binds. And a
+        // poset ordered as itself: its order projection is id(), so the comparator reads the int (as real, str and bool)
         declare(INT_TYPE, rec(mutableMap(
                 uri("ring"), rec(mutableMap(
                                 uri(ADD), auto_from_(PLUS_INST_TID.dom(INT_TID).rng(INT_TID)).tryToInst(),
@@ -150,7 +151,10 @@ public final class mTypes {
                 uri("mul_monoid"), rec(mutableMap(
                                 uri(OP), auto_from_(MULT_INST_TID.dom(INT_TID).rng(INT_TID)).tryToInst(),
                                 uri(ID), jnt(1)),
-                        MONOID_THEORY_TID, null))));
+                        MONOID_THEORY_TID, null),
+                uri("poset"), rec(mutableMap(
+                                uri(ORDER), id_().tryToInst()),
+                        POSET_THEORY_TID, null))));
         // real: a field — a ring where the non-zero mult elements are a group (inv = 1/x); plus the constituents
         declare(REAL_TYPE, rec(mutableMap(
                 uri("field"), rec(mutableMap(
@@ -183,7 +187,10 @@ public final class mTypes {
                 uri("mul_monoid"), rec(mutableMap(
                                 uri(OP), auto_from_(MULT_INST_TID.dom(REAL_TID).rng(REAL_TID)).tryToInst(),
                                 uri(ID), real(1.0d)),
-                        MONOID_THEORY_TID, null))));
+                        MONOID_THEORY_TID, null),
+                uri("poset"), rec(mutableMap(
+                                uri(ORDER), id_().tryToInst()),
+                        POSET_THEORY_TID, null))));
         // bool: a Boolean algebra — or=join(PLUS), and=meet(MULT), not=complement — a complemented distributive
         // lattice and a rig (idempotent semiring) with bottom=false / top=true, with the monoid constituents spelled
         // out: a theory refines no other, so each structure a carrier models is its own instance
@@ -214,13 +221,20 @@ public final class mTypes {
                 uri("mul_monoid"), rec(mutableMap(
                                 uri(OP), auto_from_(MULT_INST_TID.dom(BOOL_TID).rng(BOOL_TID)).tryToInst(),
                                 uri(ID), bool(true)),
-                        MONOID_THEORY_TID, null))));
-        // str: a monoid under concatenation (PLUS), identity ""
+                        MONOID_THEORY_TID, null),
+                // the lattice's order, false below true
+                uri("poset"), rec(mutableMap(
+                                uri(ORDER), id_().tryToInst()),
+                        POSET_THEORY_TID, null))));
+        // str: a monoid under concatenation (PLUS), identity "", and a poset ordered as itself (lexicographic)
         declare(STR_TYPE, rec(mutableMap(
                 uri("add_monoid"), rec(mutableMap(
                                 uri(OP), auto_from_(PLUS_INST_TID.dom(STR_TID).rng(STR_TID)).tryToInst(),
                                 uri(ID), str("")),
-                        MONOID_THEORY_TID, null))));
+                        MONOID_THEORY_TID, null),
+                uri("poset"), rec(mutableMap(
+                                uri(ORDER), id_().tryToInst()),
+                        POSET_THEORY_TID, null))));
         // uri: the PATH RING. PLUS is the sum, a branch of addresses ({a/b,c/d}), MULT is extension (a/b·c/d is
         // a/b/c/d), the empty uri <> is the one, and the zero is {1}noobj, the uri of a hole (Uri.ZERO): it adds nothing
         // to a sum, a sum whose terms cancel answers it, and it absorbs an extension. It cannot be noobj, a zero

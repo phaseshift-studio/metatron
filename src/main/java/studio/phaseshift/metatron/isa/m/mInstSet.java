@@ -102,6 +102,7 @@ public class mInstSet extends AbstractInstSet {
     public static final fURI LATTICE_THEORY_TID = THEORY_TID.extend("lattice_theory");
     public static final fURI SEMILATTICE_THEORY_TID = THEORY_TID.extend("semilattice_theory");
     public static final fURI NEAR_RING_THEORY_TID = THEORY_TID.extend("near_ring_theory");
+    public static final fURI POSET_THEORY_TID = THEORY_TID.extend("poset_theory");
     public static final fURI THEORY_FORM_TID = M_ISA_TID.extend("theory_form");
 
     public static final Type INT_TYPE = mTypes.INT_TYPE;
@@ -317,6 +318,9 @@ public class mInstSet extends AbstractInstSet {
      *   <li>LATTICE / SEMILATTICE — join and meet are each an idempotent commutative monoid.</li>
      *   <li>NEAR_RING — one-sided distributivity only; its signature declares no identity and no inverse, and
      *       {@code semi_right_distributive} is an instruction claim about reducers (Thm 19), not an axiom (Thm 18).</li>
+     *   <li>POSET — {@code poset}: the carrier is ordered, and its comparisons are the order's. Its one role, {@code order},
+     *       is a projection, not an operation, so no operand equation tests the law (it reads uncheckable), and the
+     *       order it states, {@code x ≤ y ⇔ order(x) ≤ order(y)}, is reflexive and transitive by construction.</li>
      * </ul>
      */
     public static final Type THEORY_TYPE = TypeBuilder.build()
@@ -433,6 +437,17 @@ public class mInstSet extends AbstractInstSet {
                     uri(MUL), INST_TYPE,
                     uri(ZERO), ALL_TYPE,
                     uri(LAW).maybe(), laws(Law.monoidic, Law.left_distributive)))
+            .create();
+    // A TYPE STATES ITS ORDER ONCE (Marko, 2026-12-02): its order role is the projection the comparator reads
+    // (CommonUtil.ObjComparator), so gt/gte/lt/lte and order/kmerge/sup/inf compare any type that declares one, and a
+    // type that declares none cannot be compared. A projection that merges objs orders them as equals: two zones'
+    // spellings of one instant are each at least the other
+    public static final Type POSET_THEORY_TYPE = TypeBuilder.build()
+            .tid(THEORY_TID)
+            .vid(POSET_THEORY_TID, "the theory of partially ordered sets \\(\\langle P, \\leq \\rangle\\), the order stated by a projection into objs the comparator orders: \\(x \\leq y \\Leftrightarrow \\mathrm{order}(x) \\leq \\mathrm{order}(y)\\), with \\(\\mathrm{order} = \\mathrm{id}\\) for a carrier ordered as itself (int, real, str, bool)")
+            .isaPredicate(rec(
+                    uri(ORDER), INST_TYPE,
+                    uri(LAW).maybe(), laws(Law.poset)))
             .create();
 
     /*
@@ -558,7 +573,7 @@ public class mInstSet extends AbstractInstSet {
     public static final Type THEORY_FORM_TYPE = TypeBuilder.build()
             .tid(URI_TID)
             .vid(THEORY_FORM_TID)
-            .predicate(union_(Stream.of("ring", "field", "rig", "boolean", "lattice", "near_ring",
+            .predicate(union_(Stream.of("ring", "field", "rig", "boolean", "lattice", "near_ring", "poset",
                             "add_group", "mul_group", "add_monoid", "mul_monoid", "add_commutative_monoid",
                             "mul_commutative_monoid", "add_semilattice", "mul_semilattice", "free_groupoid")
                     .map(form -> (Obj) uri(form)).toList()).tryToInst())
@@ -787,7 +802,7 @@ public class mInstSet extends AbstractInstSet {
                                 "law::commutative      [-- a law: commutative is one of the union's labels --]",
                                 "law::not_a_law        [-- no law: the union names no such label          --]",
                                 "*/m/law/+             [-- every stored process law                       --]"),
-                        THEORY_TYPE, RING_THEORY_TYPE, GROUP_THEORY_TYPE, MONOID_THEORY_TYPE, COMMUTATIVE_MONOID_THEORY_TYPE, FIELD_THEORY_TYPE, RIG_THEORY_TYPE, BOOLEAN_THEORY_TYPE, LATTICE_THEORY_TYPE, SEMILATTICE_THEORY_TYPE, NEAR_RING_THEORY_TYPE,
+                        THEORY_TYPE, RING_THEORY_TYPE, GROUP_THEORY_TYPE, MONOID_THEORY_TYPE, COMMUTATIVE_MONOID_THEORY_TYPE, FIELD_THEORY_TYPE, RIG_THEORY_TYPE, BOOLEAN_THEORY_TYPE, LATTICE_THEORY_TYPE, SEMILATTICE_THEORY_TYPE, NEAR_RING_THEORY_TYPE, POSET_THEORY_TYPE,
                         docWrap(THEORY_FORM_TYPE, "a theory form — the key a type's theory block gives an instance: a theory's own name, or add_ or mul_ and a one-op theory's name; a union of uris",
                                 "theory_form::ring         [-- a theory with several op roles: its own name          --]",
                                 "theory_form::add_monoid   [-- a one-op theory: the instruction family its op binds  --]"),

@@ -26,17 +26,22 @@ import org.junit.jupiter.params.provider.CsvSource;
 import studio.phaseshift.metatron.AbstractMetatronTest;
 import studio.phaseshift.metatron.Tokens;
 import studio.phaseshift.metatron.Training;
+import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.furi.q.QCollection;
 import studio.phaseshift.metatron.isa.AbstractInstSetTest;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
+import studio.phaseshift.metatron.isa.m.mach.type.compiler.Selector;
 import studio.phaseshift.metatron.isa.m.space.memSpace;
+import studio.phaseshift.metatron.isa.m.type.Inst;
 import studio.phaseshift.metatron.isa.m.type.Obj;
 import studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static studio.phaseshift.metatron.Tokens.PATTERN;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
+import static studio.phaseshift.metatron.Tokens.M_ISA_INST_TID;
 import static studio.phaseshift.metatron.isa.m.mInstSet.URI_TYPE;
+import static studio.phaseshift.metatron.isa.m.type.impl.MInst.instB;
 import static studio.phaseshift.metatron.isa.m.math.mathInstSet.*;
 import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
 import static studio.phaseshift.metatron.isa.m.type.impl.MInt.jnt;
@@ -829,6 +834,90 @@ public class mathInstSetTest extends AbstractInstSetTest {
     }, delimiter = '%', quoteCharacter = '~')
     public void testDateTimeCode(final String code, final String expected) {
         AbstractMetatronTest.checkCodeParseApply(LOG, code, expected);
+    }
+
+    /**
+     * A DATETIME IS ORDERED BY ITS INSTANT (Marko, 2026-12-02): its ?decq declares a poset whose order projection is
+     * {@code as(int::T)}, the epoch millis, and every comparison reads it. As uri text the 10th sorts before the 9th
+     * (the day is the unpadded port), and fURI's compareTo, the order a uri's jvm offers, is a routing test that never
+     * reads the day or the zone. The instants, all December 2026: the 9th 10:00Z; the 10th 10:00Z; 23:00 on the 9th at
+     * -0700, which is 06:00 on the 10th UTC; the 10th 05:00Z; and one instant spelled in two zones, 17:00 on the 9th at
+     * -0700 and the 10th 00:00Z. A type that declares no order cannot be compared at all, and int, real, str and bool
+     * order as themselves.
+     */
+    @Training(instruction = "what does the mtron expression {{{code}}} evaluate to?", input = "{{{code}}}", output = "{{{expected}}}")
+    @ParameterizedTest
+    @CsvSource(value = {
+            // the 10th follows the 9th
+            "datetime::<//2026.12:10/10/00/00/000?tz=+0000>.gt(datetime::<//2026.12:9/10/00/00/000?tz=+0000>)    % true",
+            "datetime::<//2026.12:9/10/00/00/000?tz=+0000>.gt(datetime::<//2026.12:10/10/00/00/000?tz=+0000>)    % false",
+            "datetime::<//2026.12:9/10/00/00/000?tz=+0000>.lt(datetime::<//2026.12:10/10/00/00/000?tz=+0000>)    % true",
+            "datetime::<//2026.12:10/10/00/00/000?tz=+0000>.lte(datetime::<//2026.12:9/10/00/00/000?tz=+0000>)   % false",
+            "{datetime::<//2026.12:10/10/00/00/000?tz=+0000>,datetime::<//2026.12:9/10/00/00/000?tz=+0000>}.order()   % [datetime::<//2026.12:9/10/00/00/000?tz=+0000>,datetime::<//2026.12:10/10/00/00/000?tz=+0000>]",
+            // across zones: 23:00 on the 9th at -0700 is past 05:00 on the 10th UTC, and before 10:00
+            "datetime::<//2026.12:9/23/00/00/000?tz=-0700>.gt(datetime::<//2026.12:10/05/00/00/000?tz=+0000>)    % true",
+            "datetime::<//2026.12:9/23/00/00/000?tz=-0700>.lt(datetime::<//2026.12:10/10/00/00/000?tz=+0000>)    % true",
+            "{datetime::<//2026.12:10/10/00/00/000?tz=+0000>,datetime::<//2026.12:9/10/00/00/000?tz=+0000>,datetime::<//2026.12:9/23/00/00/000?tz=-0700>}.order()   % [datetime::<//2026.12:9/10/00/00/000?tz=+0000>,datetime::<//2026.12:9/23/00/00/000?tz=-0700>,datetime::<//2026.12:10/10/00/00/000?tz=+0000>]",
+            // one instant in two zones: each is at least the other, neither is past the other, and they stay two uris
+            "datetime::<//2026.12:9/17/00/00/000?tz=-0700>.gte(datetime::<//2026.12:10/00/00/00/000?tz=+0000>)   % true",
+            "datetime::<//2026.12:9/17/00/00/000?tz=-0700>.lte(datetime::<//2026.12:10/00/00/00/000?tz=+0000>)   % true",
+            "datetime::<//2026.12:9/17/00/00/000?tz=-0700>.gt(datetime::<//2026.12:10/00/00/00/000?tz=+0000>)    % false",
+            "datetime::<//2026.12:9/17/00/00/000?tz=-0700>.lt(datetime::<//2026.12:10/00/00/00/000?tz=+0000>)    % false",
+            "datetime::<//2026.12:9/17/00/00/000?tz=-0700>.eq(datetime::<//2026.12:10/00/00/00/000?tz=+0000>)    % false",
+            // sup and inf read the same order, and so does kmerge, the sharded sort's combiner: it merges sorted runs by it
+            "{datetime::<//2026.12:9/10/00/00/000?tz=+0000>,datetime::<//2026.12:10/10/00/00/000?tz=+0000>,datetime::<//2026.12:9/23/00/00/000?tz=-0700>}.sup()   % datetime::<//2026.12:10/10/00/00/000?tz=+0000>",
+            "{datetime::<//2026.12:10/10/00/00/000?tz=+0000>,datetime::<//2026.12:9/10/00/00/000?tz=+0000>,datetime::<//2026.12:9/23/00/00/000?tz=-0700>}.inf()   % datetime::<//2026.12:9/10/00/00/000?tz=+0000>",
+            "[[datetime::<//2026.12:9/10/00/00/000?tz=+0000>,datetime::<//2026.12:9/23/00/00/000?tz=-0700>],[datetime::<//2026.12:10/05/00/00/000?tz=+0000>,datetime::<//2026.12:10/10/00/00/000?tz=+0000>]].kmerge()   % [datetime::<//2026.12:9/10/00/00/000?tz=+0000>,datetime::<//2026.12:10/05/00/00/000?tz=+0000>,datetime::<//2026.12:9/23/00/00/000?tz=-0700>,datetime::<//2026.12:10/10/00/00/000?tz=+0000>]",
+            // a filter compares by it, and two filters on one comparison keep the stricter bound, either way round
+            "{datetime::<//2026.12:9/10/00/00/000?tz=+0000>,datetime::<//2026.12:10/10/00/00/000?tz=+0000>,datetime::<//2026.12:9/23/00/00/000?tz=-0700>}.is(gt(datetime::<//2026.12:10/05/00/00/000?tz=+0000>)).order()   % [datetime::<//2026.12:9/23/00/00/000?tz=-0700>,datetime::<//2026.12:10/10/00/00/000?tz=+0000>]",
+            "{datetime::<//2026.12:9/10/00/00/000?tz=+0000>,datetime::<//2026.12:10/10/00/00/000?tz=+0000>,datetime::<//2026.12:9/23/00/00/000?tz=-0700>}.is(gt(datetime::<//2026.12:9/10/00/00/000?tz=+0000>)).is(gt(datetime::<//2026.12:10/05/00/00/000?tz=+0000>)).order()   % [datetime::<//2026.12:9/23/00/00/000?tz=-0700>,datetime::<//2026.12:10/10/00/00/000?tz=+0000>]",
+            "{datetime::<//2026.12:9/10/00/00/000?tz=+0000>,datetime::<//2026.12:10/10/00/00/000?tz=+0000>,datetime::<//2026.12:9/23/00/00/000?tz=-0700>}.is(gt(datetime::<//2026.12:10/05/00/00/000?tz=+0000>)).is(gt(datetime::<//2026.12:9/10/00/00/000?tz=+0000>)).order()   % [datetime::<//2026.12:9/23/00/00/000?tz=-0700>,datetime::<//2026.12:10/10/00/00/000?tz=+0000>]",
+            // what a projection answers is ordered by its own type's order: these recs sort by the instants they log
+            "{[logged=>datetime::<//2026.12:10/10/00/00/000?tz=+0000>],[logged=>datetime::<//2026.12:9/23/00/00/000?tz=-0700>]}.order(>>logged)   % [[logged=>datetime::<//2026.12:9/23/00/00/000?tz=-0700>],[logged=>datetime::<//2026.12:10/10/00/00/000?tz=+0000>]]",
+            // a type that declares no order cannot be compared, whether compared, sorted or bounded, directly or projected
+            "<b>.gt(<a>)                                    % <ERROR>",
+            "{<b>,<a>}.order()                              % <ERROR>",
+            "{<b>,<a>}.sup()                                % <ERROR>",
+            "{[a=>2],[a=>1]}.order()                        % <ERROR>",
+            "{[a=><b>],[a=><a>]}.order(>>a)                 % <ERROR>",
+            // int, real, str and bool order as themselves; bool has no comparisons of its own, so it takes every type's
+            "true.gt(false)                                 % true",
+            "false.lt(true)                                 % true",
+            "{true,false}.order()                           % [false,true]",
+            "5.gt(2.plus(1))                                % true",
+            "{3,1,2}.is(gt(1)).order()                      % [2,3]",
+            "1.5.lt(2.5)                                    % true",
+            "'b'.gte('a')                                   % true",
+            "{'b','c','a'}.order()                          % ['a','b','c']",
+    }, delimiter = '%', quoteCharacter = '~')
+    public void testDateTimeOrder(final String code, final String expected) {
+        AbstractMetatronTest.checkCodeParseApply(LOG, code, expected);
+    }
+
+    /**
+     * THE CARRIERS' OWN COMPARISONS STILL WIN DISPATCH: every type that declares an order is compared by one generic
+     * comparison of each kind ({@code gt?bool<=A(A)}, …), and int, real and str keep their own, which the selector must
+     * keep choosing for their values. A value cannot tell the two apart (int's declared order is {@code id()}, so both
+     * answer alike), so each row reads the instruction dispatch resolves and compares its body with the one each
+     * overload registered. The datetime row is the control: no carrier comparison takes it, so the generic one does.
+     */
+    @Training.SkipTraining(reason = "asserts which registered overload a call resolves to, a Java question no mtron expression answers")
+    @ParameterizedTest
+    @CsvSource(value = {
+            "5                                              % gt  % 3                                              % /m/int",
+            "1.5                                            % lte % 2.5                                            % /m/real",
+            "'b'                                            % gte % 'a'                                            % /m/str",
+            "datetime::<//2026.12:10/10/00/00/000?tz=+0000> % lt  % datetime::<//2026.12:9/10/00/00/000?tz=+0000> % A",
+    }, delimiter = '%', quoteCharacter = '~')
+    public void testAComparisonDispatchesToItsCarriersOwnOverload(final String lhs, final String op, final String rhs, final String dom) {
+        final Obj value = ObjmtronSerializer.parse(lhs).apply();
+        final fURI operation = M_ISA_INST_TID.extend(op);
+        final Inst picked = Selector.Helper.resolve(value, instB(operation, lst(ObjmtronSerializer.parse(rhs).apply())));
+        final Inst declared = Machine.current().instset().insts().stream()
+                .filter(inst -> operation.equals(inst.tid().basePath()) && dom.equals(inst.tid().dom().toString()))
+                .findFirst()
+                .orElseThrow(() -> new AssertionError("no " + op + " is registered over " + dom));
+        assertSame(declared.f(), picked.f(), () -> lhs + "." + op + "(" + rhs + ") ran " + picked + ", not the overload over " + dom + ": " + declared);
     }
 
     @Test

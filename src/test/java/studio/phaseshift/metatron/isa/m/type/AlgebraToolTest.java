@@ -144,6 +144,27 @@ public class AlgebraToolTest extends AbstractMetatronTest {
     }
 
     /**
+     * A POSET CLAIM IS JUDGED OVER THE DECLARED ORDER (Marko, 2026-12-02) — an order is the type's, not an operation's,
+     * so the poset handler runs once: int's own comparisons are held to the order int declares ({@code id()}), and every
+     * equation it runs holds (reflexive, irreflexive, antisymmetric, the two converses, and faithful to the declared
+     * projection). A type that declares no order makes the claim an over-claim, named in {@code unchecked}.
+     */
+    @Test
+    public void aPosetClaimIsJudgedOverTheDeclaredOrder() {
+        final AlgebraTool.Report report = AlgebraTool.analyzeType(INT_TYPE, List.of(Law.poset));
+        assertTrue(report.ok(), "int's comparisons are its declared order's, got " + report.toRec());
+        assertEquals(8, report.holds().lstValue().size(),
+                "each of the eight equations the poset handler runs holds on int, got " + report.toRec());
+        assertTrue(laws(report.holds()).stream().allMatch(Law.poset.name()::equals),
+                "every verdict is the poset's, got " + report.toRec());
+        final AlgebraTool.Report undeclared = AlgebraTool.analyzeType(URI_TYPE, List.of(Law.poset));
+        assertFalse(undeclared.ok(), "uri declares no order, so a poset claim is an over-claim, got " + undeclared.toRec());
+        assertTrue(laws(undeclared.unchecked()).contains(Law.poset.name()),
+                "the unchecked claim names poset, got " + undeclared.toRec());
+        assertTrue(undeclared.failed().lstValue().isEmpty(), "an over-claim is not a failure, got " + undeclared.toRec());
+    }
+
+    /**
      * ONE INSTRUCTION AT A TIME — {@code analyzeTypeInst} checks the claims against exactly one operation of the
      * type, so the same law can be asked of the additive and the multiplicative side separately. int's {@code plus}
      * is a commutative monoid; str's concatenation is a monoid but not a commutative one.

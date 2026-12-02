@@ -232,6 +232,24 @@ public abstract class AbstractAlgebraTest extends AbstractObjTest {
         this.interpret(lhs, rhs);
     }
 
+    /**
+     * THE POSET TEMPLATE, WRITTEN OUT — the one-element equations the tool's poset handler runs over a carrier that
+     * declares an order ({@code a ≤ a}, {@code ¬ a < a}). The two-element ones (antisymmetry, the converses, and the
+     * comparisons' faithfulness to the declared projection) need the partner, which only the tool holds.
+     */
+    @ParameterizedTest
+    @CsvSource(value = {
+            "*a.lte(*a)   % true",
+            "*a.gte(*a)   % true",
+            "*a.lt(*a)    % false",
+            "*a.gt(*a)    % false",
+    }, delimiter = '%')
+    public void testPoset(final String lhs, final String rhs) {
+        assumeTrue(TheoryHelper.instances(this.carrier()).models(f("poset")),
+                () -> "carrier " + this.carrier().namedType() + " declares no poset");
+        this.interpret(lhs, rhs);
+    }
+
     ///
     /// parametric identities — the identity elements are instructions whose
     /// identity properties are realized at evaluation time, uniformly over

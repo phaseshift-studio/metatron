@@ -857,6 +857,9 @@ public class mathInstSet extends AbstractInstSet {
                         if (!dt.qMap().containsKey("tz")) return noobj();
                         return inst.arg(0);
                     })
+                    // ORDERED BY ITS INSTANT, the epoch millis: as uri text the 10th sorts before the 9th (the day is the
+                    // unpadded port), and two zones' spellings of one instant are each at least the other
+                    .poset(as_(INT_TYPE).tryToInst().asInst())
                     .create();
         this.jvm().putAll(mutableMap(
                 uri(PATTERN), uri(MATH_ISA_TID.extend(ALL)),

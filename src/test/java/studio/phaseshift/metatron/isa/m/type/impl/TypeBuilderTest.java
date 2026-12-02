@@ -158,6 +158,44 @@ public class TypeBuilderTest extends AbstractMetatronTest {
     }
 
     /**
+     * (c, continued) AN ORDER IS COMPOSED BESIDE THE OTHER ROLES (Marko, 2026-12-02): {@code poset(order)} adds a
+     * {@code poset} instance, typed by its theory, whose {@code order} role holds the projection as written (no
+     * {@code !*} pointer: it is applied to the obj, its arguments with it). It sits beside whatever the other roles
+     * compose, stands alone when they compose nothing, and an explicit algebra overrides it as it overrides them.
+     */
+    @Test
+    void testPosetComposesBesideTheOtherRoles() {
+        final Inst plus = instB(PLUS_INST_TID.dom(INT_TID).rng(INT_TID), lst(INT_TYPE));
+        final Inst reversed = instB(NEG_INST_TID, lst());
+        final Type monoid = TypeBuilder.build()
+                .tid(INT_TID)
+                .vid(TEST_NAMESPACE.extend("ranked_monoid"))
+                .add(plus).zero(jnt(0)).poset(reversed)
+                .create();
+        final Algebra monoidAlgebra = queuedAlgebra(monoid.vid());
+        assertTrue(monoidAlgebra.models(f("add_monoid")), "the other roles still compose their instance, got " + monoidAlgebra);
+        assertTrue(monoidAlgebra.models(f("poset")), "and the order composes a poset beside it, got " + monoidAlgebra);
+        final Rec poset = monoidAlgebra.theory(f("poset"));
+        assertEquals(POSET_THEORY_TID, poset.tid().basePath(), "the instance is typed by the theory it instantiates");
+        assertEquals(reversed, poset.<Obj>at(uri(ORDER)), "the order role holds the projection itself");
+        final Type ranked = TypeBuilder.build()
+                .tid(INT_TID)
+                .vid(TEST_NAMESPACE.extend("ranked"))
+                .poset(reversed)
+                .create();
+        final Algebra rankedAlgebra = queuedAlgebra(ranked.vid());
+        assertTrue(rankedAlgebra.models(f("poset")) && 1 == rankedAlgebra.jvm().size(),
+                "with no other role, the order is the whole algebra, got " + rankedAlgebra);
+        final Type explicit = TypeBuilder.build()
+                .tid(INT_TID)
+                .vid(TEST_NAMESPACE.extend("explicit_order"))
+                .poset(reversed)
+                .algebra(Algebra.of(rec(uri("ring"), rec(uri(ZERO), jnt(0)))))
+                .create();
+        assertFalse(queuedAlgebra(explicit.vid()).models(f("poset")), "an explicit algebra overrides the order too");
+    }
+
+    /**
      * (d) THE DRAIN PUBLISHES THE DECLARATION — after the owning set replays the log, the type is readable at its
      * address, its algebra is readable beside it through {@code ?decq}, and its documentation through {@code ?docq}.
      * The staged writes STAY staged: a declaration is not a one-shot, and a re-mounted set mounts a fresh space whose

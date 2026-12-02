@@ -73,7 +73,7 @@ import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
  * process laws: they name an algebraic <em>structure</em>, so they are theory types on {@code object::T}
  * ({@code monoid_theory::T}, {@code group_theory::T}, {@code ring_theory::T}, {@code field_theory::T},
  * {@code rig_theory::T}, {@code boolean_theory::T}, {@code lattice_theory::T},
- * {@code semilattice_theory::T}, {@code near_ring_theory::T}). The former provenance axis
+ * {@code semilattice_theory::T}, {@code near_ring_theory::T}, {@code poset_theory::T}). The former provenance axis
  * (syntactic/declared/semantic) is dropped too: an instruction set serves the declared process laws; the
  * rest are derived (syntactic) or computed (semantic) when wired.
  *

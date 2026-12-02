@@ -1598,6 +1598,46 @@ public final class mInsts {
                                         .body((lhs, inst) -> Inst.Helper.alignLHSType(lhs, inst.arg(0)).map(l -> !Objects.equals(l, inst.arg(0))).map(MBool::bool).orElse(BOOL_TRUE))
                                         .law(Law.pure)
                                         .create(),
+                                // THE ORDER A TYPE DECLARES (Marko, 2026-12-02): one comparison of each kind for every type,
+                                // read through the order projection its poset states in its ?decq (CommonUtil.ObjComparator).
+                                // int, real and str keep their own comparisons, which outrank these wherever they are admitted;
+                                // any other type is compared here, and one that declares no order fails
+                                InstBuilder.build()
+                                        .tid(GT_INST_TID)
+                                        .dom(A, "an obj whose type declares an order")
+                                        .rng(BOOL_TID, "true if the lhs is ordered after the rhs")
+                                        .argLst(T(A), "the rhs obj")
+                                        .desc("a comparison \\(f(x) \\mapsto x > \\mathtt{arg}_0\\) by the order the lhs's type declares: its poset's order projection of each side")
+                                        .body((lhs, inst) -> bool(Inst.Helper.alignLHSType(lhs, inst.arg(0)).filter(l -> CommonUtil.ObjComparator.single().compare(l, inst.arg(0)) > 0).isPresent()))
+                                        .law(Law.poset, Law.pure)
+                                        .create(),
+                                InstBuilder.build()
+                                        .tid(GTE_INST_TID)
+                                        .dom(A, "an obj whose type declares an order")
+                                        .rng(BOOL_TID, "true if the lhs is ordered at or after the rhs")
+                                        .argLst(T(A), "the rhs obj")
+                                        .desc("a comparison \\(f(x) \\mapsto x \\geq \\mathtt{arg}_0\\) by the order the lhs's type declares: its poset's order projection of each side")
+                                        .body((lhs, inst) -> bool(Inst.Helper.alignLHSType(lhs, inst.arg(0)).filter(l -> CommonUtil.ObjComparator.single().compare(l, inst.arg(0)) >= 0).isPresent()))
+                                        .law(Law.poset, Law.pure)
+                                        .create(),
+                                InstBuilder.build()
+                                        .tid(LT_INST_TID)
+                                        .dom(A, "an obj whose type declares an order")
+                                        .rng(BOOL_TID, "true if the lhs is ordered before the rhs")
+                                        .argLst(T(A), "the rhs obj")
+                                        .desc("a comparison \\(f(x) \\mapsto x < \\mathtt{arg}_0\\) by the order the lhs's type declares: its poset's order projection of each side")
+                                        .body((lhs, inst) -> bool(Inst.Helper.alignLHSType(lhs, inst.arg(0)).filter(l -> CommonUtil.ObjComparator.single().compare(l, inst.arg(0)) < 0).isPresent()))
+                                        .law(Law.poset, Law.pure)
+                                        .create(),
+                                InstBuilder.build()
+                                        .tid(LTE_INST_TID)
+                                        .dom(A, "an obj whose type declares an order")
+                                        .rng(BOOL_TID, "true if the lhs is ordered at or before the rhs")
+                                        .argLst(T(A), "the rhs obj")
+                                        .desc("a comparison \\(f(x) \\mapsto x \\leq \\mathtt{arg}_0\\) by the order the lhs's type declares: its poset's order projection of each side")
+                                        .body((lhs, inst) -> bool(Inst.Helper.alignLHSType(lhs, inst.arg(0)).filter(l -> CommonUtil.ObjComparator.single().compare(l, inst.arg(0)) <= 0).isPresent()))
+                                        .law(Law.poset, Law.pure)
+                                        .create(),
                                 InstBuilder.build()
                                         .tid(ID_INST_TID)
                                         .dom(A, "the lhs obj to pass to the rhs")

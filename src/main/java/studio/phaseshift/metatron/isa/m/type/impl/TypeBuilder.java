@@ -103,6 +103,7 @@ public final class TypeBuilder extends AbstractObjBuilder<TypeBuilder, Type> {
     private static final String ADD_GROUP = "add_group";
     private static final String ADD_MONOID = "add_monoid";
     private static final String MUL_MONOID = "mul_monoid";
+    private static final String POSET = "poset";
 
     /**
      * THE INSTRUCTIONS A TYPE DECLARED — the {@code .inst(...)} rows of every builder, keyed by the declaring type's
@@ -157,6 +158,11 @@ public final class TypeBuilder extends AbstractObjBuilder<TypeBuilder, Type> {
     private Inst inv;
     private Obj zero;
     private Obj one;
+
+    /**
+     * The ORDER role of the type's {@code poset} — see {@link #poset(Inst)}.
+     */
+    private Inst order;
 
     private TypeBuilder() {
     }
@@ -487,6 +493,19 @@ public final class TypeBuilder extends AbstractObjBuilder<TypeBuilder, Type> {
         return this;
     }
 
+    /**
+     * DECLARE the type's ORDER — a {@code poset} instance whose {@code order} role is the projection the comparator
+     * reads of an obj: {@code x ≤ y ⇔ order(x) ≤ order(y)}. {@code id()} orders a carrier as itself, and a datetime
+     * orders by {@code as(int::T)}, its epoch millis. gt/gte/lt/lte and order/kmerge/sup/inf compare through it, and a
+     * type that declares none cannot be compared. The role holds the projection itself, not a {@code !*} pointer as an
+     * operation role does: it is applied to the obj as written, its arguments with it. Composed beside the instance the
+     * other roles compose; an explicit {@link #algebra(Algebra)} overrides it as it overrides them.
+     */
+    public TypeBuilder poset(final Inst order) {
+        this.order = order;
+        return this;
+    }
+
     // ============================ the declared instructions ============================
 
     /**
@@ -550,7 +569,9 @@ public final class TypeBuilder extends AbstractObjBuilder<TypeBuilder, Type> {
                         this.slotDocs, this.description, this.examples.toArray(String[]::new));
                 PendingWrites.write(docAddress, doc);
             }
-            final Algebra declared = null == this.algebra ? this.composedAlgebra() : this.algebra;
+            final Algebra composed = null == this.order ? this.composedAlgebra() : Algebra.of(this.composedAlgebra())
+                    .with(uri(POSET).uriValue(), rec(mutableMap(uri(Tokens.ORDER), this.order), POSET_THEORY_TID, null));
+            final Algebra declared = null == this.algebra ? composed : this.algebra;
             if (null != declared)
                 PendingWrites.write(PendingWrites.decq(this.vid),
                         rec(mutableMap(uri(Tokens.OBJ), type, uri(Tokens.THEORY), declared), QCollection.DECS_TID, null));

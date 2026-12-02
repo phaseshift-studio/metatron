@@ -28,6 +28,7 @@ import studio.phaseshift.metatron.isa.m.mach.type.compiler.Typer;
 import studio.phaseshift.metatron.isa.m.type.*;
 import studio.phaseshift.metatron.isa.m.type.impl.MRec;
 import studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer;
+import studio.phaseshift.metatron.util.CommonUtil;
 
 import java.nio.ByteBuffer;
 import java.util.*;
@@ -80,7 +81,7 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
  *
  * <p>VERDICTS — {@code holds} (both sides equal), {@code failed} (they differ), {@code unchecked} (a role the law
  * needs is not declared for this operation — the over-claim case) and {@code uncheckable} (the law is about a
- * DIFFERENT SHAPE than this operation, or carries no runnable equation: {@code pure}, {@code poset}, …, or its
+ * DIFFERENT SHAPE than this operation, or carries no runnable equation: {@code pure}, {@code nomadic}, …, or its
  * probe pair is degenerate — see {@link #matches} and {@code AlgebraTool#degenerate}). {@code ok} is true iff no
  * claim failed and none was unchecked: neither an uncheckable claim nor a degenerate probe is a failure. A judged
  * claim records BOTH evaluated sides as {@code got=>[lhs-result, rhs-result]}, so a broken side is visible in the
@@ -196,12 +197,20 @@ public final class AlgebraTool {
      */
     public static Report analyzeType(final Type type, final List<Law> claimedLaws) {
         final List<Law> claimed = null == claimedLaws ? List.of() : claimedLaws;
+        // THE ORDER IS THE TYPE'S, NOT AN OPERATION'S (Marko, 2026-12-02): a poset claim is judged once, by the poset
+        // handler, over the order the type declares and the comparisons its values dispatch to; every other claim is
+        // judged per operation
+        final List<Report> reports = new ArrayList<>();
+        if (claimed.contains(Law.poset))
+            reports.add(report(type, null, claimed, poset(type)));
+        final List<Law> operational = claimed.stream().filter(law -> Law.poset != law).toList();
         final List<Op> ops = opsOf(type);
         if (ops.isEmpty()) {
             final List<Result> results = new ArrayList<>();
-            for (final Law law : claimed)
+            for (final Law law : operational)
                 results.add(Result.unchecked(law, OP, "the type declares no role-bearing operation"));
-            return report(type, null, claimed, results);
+            reports.add(report(type, null, claimed, results));
+            return merge(type, reports);
         }
         // COMMUTATIVITY IS THE INSTRUCTION'S OWN LAW (Marko, 2026-11-25): a type's claims are the laws of its theories,
         // and a commutative one is about the operation that declares it. Every operation's x·y = y·x is run, and its
@@ -212,14 +221,13 @@ public final class AlgebraTool {
         // judged on every operation and an over-claim is still exposed (str's concatenation). Asked of one operation
         // alone (analyzeTypeInst), the law is judged like any other
         final boolean declared = ops.stream().anyMatch(op -> Law.Helper.declares(op.inst(), type, Law.commutative));
-        final List<Report> reports = new ArrayList<>();
         for (final Op op : ops) {
-            if (!claimed.contains(Law.commutative)) {
-                reports.add(analyzeTypeInst(type, op.inst(), claimed));
+            if (!operational.contains(Law.commutative)) {
+                reports.add(analyzeTypeInst(type, op.inst(), operational));
                 continue;
             }
             final boolean declares = Law.Helper.declares(op.inst(), type, Law.commutative);
-            final List<Result> results = new ArrayList<>(check(type, op, claimed.stream().filter(law -> Law.commutative != law).toList()));
+            final List<Result> results = new ArrayList<>(check(type, op, operational.stream().filter(law -> Law.commutative != law).toList()));
             for (final Result commutes : check(type, op, List.of(Law.commutative))) {
                 if (Verdict.holds == commutes.verdict() && !declares)
                     LOG.warn("commutativity verified but %s doesn't declare commutativity", op.inst().tid());
@@ -811,6 +819,63 @@ public final class AlgebraTool {
         return List.of(evaluate(law, op.role(), lhs, rhs));
     }
 
+    /**
+     * THE POSET HANDLER (Marko, 2026-12-02) — a type states its order once, a {@code poset} whose {@code order} role is
+     * a projection, and the comparisons its values dispatch to (its own, or the generic ones that read that order) must
+     * BE that order. Judged on the probe {@code a} and its distinct partner {@code b}, as every law is:
+     * <ul>
+     *   <li>the order is declared at all: a poset claim with none is the over-claim, {@code unchecked};</li>
+     *   <li>{@code ≤} and {@code ≥} are reflexive, {@code <} and {@code >} irreflexive;</li>
+     *   <li>antisymmetric: two distinct elements are not each at most the other, {@code ¬(a ≤ b ∧ b ≤ a)};</li>
+     *   <li>each comparison is its converse's: {@code a < b = b > a} and {@code a ≤ b = b ≥ a};</li>
+     *   <li>FAITHFUL: the comparisons are the declared order's, {@code a < b = order(a) < order(b)}, the projection
+     *       compared as the comparator compares it. A carrier whose own comparisons outrank the generic ones (int,
+     *       real, str) is held to the order it declares, and an order that cannot compare the carrier's values
+     *       fails, where an equation that cannot be evaluated is elsewhere only uncheckable.</li>
+     * </ul>
+     */
+    private static List<Result> poset(final Type type) {
+        if (TheoryHelper.inst(type, mInstSet.POSET_THEORY_TID, ORDER).isNoObj())
+            return List.of(Result.unchecked(Law.poset, ORDER, "the type declares no order"));
+        final Obj probe = probe(type);
+        if (null == probe)
+            return List.of(Result.uncheckable(Law.poset, ORDER, "no probe"));
+        if (!Machine.loaded())
+            return List.of(Result.uncheckable(Law.poset, ORDER, "no machine to evaluate against"));
+        final Obj partner = partner(type, probe);
+        final String reason = degenerate(type, probe, partner);
+        if (null != reason)
+            return List.of(Result.uncheckable(Law.poset, ORDER, reason));
+        slot("a", probe);
+        slot("b", partner);
+        final String lt = mInstSet.LT_INST_TID.name();
+        final String lte = mInstSet.LTE_INST_TID.name();
+        final String gt = mInstSet.GT_INST_TID.name();
+        final String gte = mInstSet.GTE_INST_TID.name();
+        final String below = apply(lt, A, B);
+        final String declared = "order(" + A + ") < order(" + B + ")";
+        Result faithful;
+        try {
+            final Obj left = ObjmtronSerializer.parse(below).apply();
+            final Obj right = bool(CommonUtil.ObjComparator.single().compare(probe, partner) < 0);
+            faithful = equal(left, right)
+                    ? Result.holds(Law.poset, ORDER, below, declared, left, right)
+                    : Result.failed(Law.poset, ORDER, below, declared, left, right);
+        } catch (final Throwable e) {
+            faithful = new Result(Law.poset, ORDER, Verdict.failed, below, declared, null, null,
+                    "the declared order cannot compare the carrier's values: " + message(e));
+        }
+        return List.of(
+                evaluate(Law.poset, ORDER, apply(lte, A, A), "true"),
+                evaluate(Law.poset, ORDER, apply(gte, A, A), "true"),
+                evaluate(Law.poset, ORDER, apply(lt, A, A), "false"),
+                evaluate(Law.poset, ORDER, apply(gt, A, A), "false"),
+                evaluate(Law.poset, ORDER, apply(mInstSet.MULT_INST_TID.name(), apply(lte, A, B), apply(lte, B, A)), "false"),
+                evaluate(Law.poset, ORDER, below, apply(gt, B, A)),
+                evaluate(Law.poset, ORDER, apply(lte, A, B), apply(gte, B, A)),
+                faithful);
+    }
+
     private static Result notBinary(final Law law, final Op op) {
         return Result.uncheckable(law, op.role(), "the operation is not binary");
     }
@@ -824,7 +889,7 @@ public final class AlgebraTool {
             case nomadic -> "a declared machine change, not an equation";
             case floatable -> "a stream-ring coefficient law, not an operand equation";
             case blocked -> "a declared barrier, not an equation";
-            case poset -> "the type declares no order operation to compare";
+            case poset -> "an order is the type's, judged over its declared order by analyzeType, not over one instruction";
             case action -> "an action needs a monoid acting on the carrier, which no role declares";
             case magmadic -> "closure only — the law demands no equation";
             case causal -> "a prefix property over every truncation length, not a finite operand test";

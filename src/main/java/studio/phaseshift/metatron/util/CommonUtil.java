@@ -20,6 +20,7 @@ package studio.phaseshift.metatron.util;
 
 import org.apache.lucene.search.spell.LevenshteinDistance;
 import studio.phaseshift.metatron.BootLoader;
+import studio.phaseshift.metatron.algebra.TheoryHelper;
 import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 import studio.phaseshift.metatron.isa.m.sys.type.ThreadExecutor;
@@ -44,11 +45,15 @@ import java.util.stream.IntStream;
 import java.util.stream.Stream;
 
 import static studio.phaseshift.metatron.Tokens.LST_TID;
+import static studio.phaseshift.metatron.Tokens.ORDER;
 import static studio.phaseshift.metatron.Tokens.REC_TID;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
+import static studio.phaseshift.metatron.isa.m.mInstSet.ID_INST_TID;
+import static studio.phaseshift.metatron.isa.m.mInstSet.POSET_THEORY_TID;
 import static studio.phaseshift.metatron.isa.m.type.Rec.Helper.cleanMap;
 import static studio.phaseshift.metatron.isa.m.type.impl.MLst.lst;
 import static studio.phaseshift.metatron.isa.m.type.impl.MRec.rec;
+import static studio.phaseshift.metatron.isa.m.type.impl.MType.T;
 
 /*
  * @author Marko A. Rodriguez (http://markorodriguez.com)
@@ -1071,16 +1076,19 @@ public final class CommonUtil {
 
         @Override
         public int compare(final Obj o1, final Obj o2) {
-            final Object v1 = this.selector.apply(o1).jvm();
-            final Object v2 = this.selector.apply(o2).jvm();
-            if (!(v1 instanceof Comparable))
-                throw MTronException.of("selector %s does not return a comparable value for %s", this.selector, v1);
-            if (!(v2 instanceof Comparable))
-                throw MTronException.of("selector %s does not return a comparable value for %s", this.selector, v2);
-            return ((Comparable) v1).compareTo(v2);
+            // WHAT THE PROJECTION ANSWERS IS ORDERED AS ANY OBJ IS: by the order its type declares
+            return ObjComparator.single().compare(this.selector.apply(o1), this.selector.apply(o2));
         }
     }
 
+    /**
+     * THE ORDER A TYPE DECLARES (Marko, 2026-12-02): each obj is read through the projection its type's {@code poset}
+     * states in its {@code ?decq} (the {@code order} role), and the two readings are compared as the jvm values they
+     * are: {@code id()} for a carrier ordered as itself (int, real, str, bool), {@code as(int::T)} for a datetime, which
+     * orders by its instant whatever its zone. A type that declares no order cannot be compared, so a comparison or a
+     * sort of one fails rather than answer an order its values do not have (a uri's jvm is Comparable, and that
+     * compareTo is a routing test, not an order).
+     */
     public static class ObjComparator implements Comparator<Obj> {
 
         private static final ObjComparator INSTANCE = new ObjComparator();
@@ -1094,14 +1102,27 @@ public final class CommonUtil {
         }
 
         @Override
-        public int compare(Obj o1, Obj o2) {
-            final Object v1 = o1.jvm();
-            final Object v2 = o2.jvm();
+        public int compare(final Obj o1, final Obj o2) {
+            final Object v1 = ordered(o1).jvm();
+            final Object v2 = ordered(o2).jvm();
             if (!(v1 instanceof Comparable))
-                throw MTronException.of("%s is notcomparable", v1);
+                throw MTronException.of("%s is not comparable", v1);
             if (!(v2 instanceof Comparable))
                 throw MTronException.of("%s is not comparable", v2);
             return ((Comparable) v1).compareTo(v2);
+        }
+
+        /**
+         * The obj an obj is ordered by: its type's order projection applied to it. The type is read at its base path,
+         * as its declaration is keyed: a member of mass two ({@code int{2}::1}) is an int. {@code id()} answers the obj
+         * itself, so a carrier ordered as itself is read without running the projection.
+         */
+        private static Obj ordered(final Obj obj) {
+            final Type type = T(obj.tid().basePath());
+            final Inst order = TheoryHelper.inst(type, POSET_THEORY_TID, ORDER);
+            if (order.isNoObj())
+                throw MTronException.of("%s declares no order", type);
+            return ID_INST_TID.equals(order.tid().basePath()) ? obj : order.apply(obj);
         }
     }
 }
