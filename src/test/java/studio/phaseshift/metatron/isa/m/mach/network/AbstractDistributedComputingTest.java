@@ -898,7 +898,8 @@ public abstract class AbstractDistributedComputingTest extends AbstractMetatronT
      * them"). A move to a peer ships cut(<landing>, tail), and with nothing to hand on no start ships before it, so the
      * peer has no objs to type the tail by. Each tail instruction states the types this machine resolved, so a fold over
      * a stream emptied before the move folds its own seed at the peer, 0.0 for reals, where untyped it folded the int 0.
-     * Each row: the expression % its answer.
+     * Recs a step computed reach the peer as that many recs, never joined into one, and an emptied rec stream folds the
+     * rec seed [=>], on every transport. Each row: the expression % its answer.
      */
     @ParameterizedTest
     @CsvSource(delimiter = '%', value = {
@@ -906,6 +907,10 @@ public abstract class AbstractDistributedComputingTest extends AbstractMetatronT
             "{1.5,2.5}.is(gt(5.0)).move(<//1>).sum()              % 0.0",
             "{1.5,2.5}.is(gt(2.0)).move(<//2>).plus(1.0).sum()    % 3.5",
             "{1,2}.is(gt(5)).move(<//1>).sum()                    % 0",
+            "{[a=>1],[b=>2],[c=>3]}.move(<//1>).count()           % 3",
+            "{[a=>1],[b=>2],[c=>3]}.is(true).move(<//1>).count()  % 3",
+            "{[a=>1],[b=>2],[c=>3]}.plus([z=>9]).move(<//1>).count() % 3",
+            "{[a=>1],[b=>2],[c=>3]}.is(false).move(<//1>).sum()   % [=>]",
     })
     void test_T_a_moves_tail_ships_typed(final String code, final String expected) {
         named(NUMBERS, () -> checkCodeParseApply(LOG, code, expected));
