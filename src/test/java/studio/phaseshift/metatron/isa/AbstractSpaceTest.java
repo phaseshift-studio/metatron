@@ -650,19 +650,20 @@ public abstract class AbstractSpaceTest extends AbstractMetatronTest {
                 "noobj                                                                %  *$$/people/+.>>company.group([>>name => _])==[_=>count()]       % [\"Acme Corp\"=>3,\"Globex Inc LA\"=>1]",
                 // A REC BELOW A STORED VID (Marko, 2026-12-02: "that is like fundamental to metatron"): a clone (*) is
                 // updated off the graph and the stored rec holds, while an anchor (@) is updated where it is bound, the
-                // path past the stored rec's vid walking into that rec, whose read shows the change at every level. An
-                // update selects: [k=>v] changes a key the rec has and adds none, and +[k=>v] adds
+                // path past the stored rec's vid walking into that rec, whose read shows the change at every level. A
+                // direct update changes the keys the rec has and adds the keys it names, but not by a call on a missing key
                 "*$$/x/a >>= [e=>35]                                                  %  *$$/x/a                                                         % [b=>[c=>1,d=>2],e=>3]",
                 "@$$/x/a >>= [e=>35]                                                  %  *$$/x/a                                                         % [b=>[c=>1,d=>2],e=>35]",
-                "@$$/x/a >>= [bb=>35]                                                 %  *$$/x/a                                                         % [b=>[c=>1,d=>2],e=>35]",
-                "*$$/x/a >>= +[bb=>36]                                                %  *$$/x/a                                                         % [b=>[c=>1,d=>2],e=>35]",
-                "@$$/x/a >>= +[bb=>36]                                                %  *$$/x/a                                                         % [b=>[c=>1,d=>2],e=>35,bb=>36]",
+                "*$$/x/a >>= [bb=>36]                                                 %  *$$/x/a                                                         % [b=>[c=>1,d=>2],e=>35]",
+                "@$$/x/a >>= [bb=>36]                                                 %  *$$/x/a                                                         % [b=>[c=>1,d=>2],e=>35,bb=>36]",
+                "@$$/x/a >>= [zz=>+1]                                                 %  *$$/x/a                                                         % [b=>[c=>1,d=>2],e=>35,bb=>36]",
                 "*$$/x/a/b >>= [c=>10]                                                %  *$$/x/a/b                                                       % [c=>1,d=>2]",
                 "@$$/x/a/b >>= [c=>10]                                                %  *$$/x                                                           % [a=>[b=>[c=>10,d=>2],e=>35,bb=>36]]",
                 "@$$/x/a/b/c >>= 7                                                    %  *$$/x                                                           % [a=>[b=>[c=>7,d=>2],e=>35,bb=>36]]",
                 // ... and an update by a call computes against the rec where it is bound, the walk join here (Marko's rows)
                 "*$$/x/a/b >>= * [7=>3,2=>5]                                          %  *$$/x/a/b                                                       % [c=>7,d=>2]",
                 "@$$/x/a/b >>= * [7=>3,2=>5]                                          %  *$$/x/a/b                                                       % [c=>7=>3,d=>2=>5]",
+                "@$$/x/a/b >>= [1=>3,2=>5]                                            %  *$$/x/a/b                                                       % [c=>7=>3,d=>2=>5,1=>3,2=>5]",
                 // A FAILED UPDATE WRITES NOTHING (Marko, 2026-12-02): ints concatenated onto a lst[int{*}] land, and strs fail
                 // its type, which the update once answered with the unchanged lst, written back as a silent no-op
                 "@$$/ints >>= * [7,8]                                                 %  *$$/ints                                                        % lst[int{*}]::[1,2,3,4,6,7,8]",
@@ -1881,17 +1882,17 @@ public abstract class AbstractSpaceTest extends AbstractMetatronTest {
 
     static Stream<UpdateTestCase> provideRecWriteCases() {
         return Stream.of(
-                tc("M06", "SELECT: no match in empty LHS", s("$$/a06/b0->[=>]"), "@$$/a06/b0>>=[ca=>1]", "*$$/a06/b0", "[=>]", t("rec", "___")),
+                tc("M06", "ADD: a named field lands in an empty LHS", s("$$/a06/b0->[=>]"), "@$$/a06/b0>>=[ca=>1]", "*$$/a06/b0", "[ca=>1]", t("rec", "__A")),
                 tc("M07", "Merge rec: field replace", s("$$/a07/b0->[ca=>0,cb=>2]"), "@$$/a07/b0>>=[ca=>1]", "*$$/a07/b0==[ca=>_,cb=>_]", "[ca=>1,cb=>2]", t("rec", "C__")),
                 tc("M08", "Replace single field", s("$$/a08/b0->[ca=>0]"), "@$$/a08/b0>>=[ca=>1]", "*$$/a08/b0", "[ca=>1]", t("rec", "C__")),
                 tc("M09", "Compute field from existing", s("$$/a09/b0->[ca=>0]"), "@$$/a09/b0>>=[ca=>+1]", "*$$/a09/b0", "[ca=>1]", t("rec", "C__")),
                 tc("M10", "Field delete via none", s("$$/a10/b0->[ca=>0,cb=>2]"), "@$$/a10/b0>>=[ca=>none]", "*$$/a10/b0", "[cb=>2]", t("rec", "_R_")),
                 tc("M11", "Delete last field → empty rec", s("$$/a11/b0->[ca=>0]"), "@$$/a11/b0>>=[ca=>none]", "*$$/a11/b0", "[=>]", t("rec", "_R_")),
-                tc("M12a", "SELECT: RHS-only field dropped", s("$$/a120/b0->[ca=>0,cc=>3]"), "@$$/a120/b0>>=[ca=>1,cb=>2]", "*$$/a120/b0", "[ca=>1,cc=>3]", t("rec", "C__")),
+                tc("M12a", "ADD: an RHS-only field is added", s("$$/a120/b0->[ca=>0,cc=>3]"), "@$$/a120/b0>>=[ca=>1,cb=>2]", "*$$/a120/b0", "[ca=>1,cb=>2,cc=>3]", t("rec", "C_A")),
                 tc("M12b", "MERGE: + adds fields, overlap → Objs", s("$$/a121/b0->[ca=>0,cc=>3]"), "@$$/a121/b0>>=+[ca=>1,cb=>2]", "*$$/a121/b0==[ca=>_,cb=>_,cc=>_]", "[ca=>{0,1},cb=>2,cc=>3]", t("rec", "C_A")),
                 tc("M13", "String concat on field", s("$$/a13/b0->[cname=>'Alice']"), "@$$/a13/b0>>=[cname=>+' Specialist']", "*$$/a13/b0", "[cname=>'Alice Specialist']", t("rec", "C__")),
-                tc("M14", "SELECT: no match in empty LHS nested", s("$$/a14/b0->[=>]"), "@$$/a14/b0>>=[ca=>[cb=>1]]", "*$$/a14/b0", "[=>]", t("rec", "___")),
-                tc("M15a", "SELECT on sub-rec: no-op", s("$$/a150/b0->[ca=>[cc=>2]]"), "@$$/a150/b0>>=[ca=>[cb=>1]]", "*$$/a150/b0/ca", "[cc=>2]", t("rec", "___")),
+                tc("M14", "ADD: a named sub-rec lands in an empty LHS", s("$$/a14/b0->[=>]"), "@$$/a14/b0>>=[ca=>[cb=>1]]", "*$$/a14/b0", "[ca=>[cb=>1]]", t("rec", "__A")),
+                tc("M15a", "ADD: a field named in a sub-rec is added", s("$$/a150/b0->[ca=>[cc=>2]]"), "@$$/a150/b0>>=[ca=>[cb=>1]]", "*$$/a150/b0/ca", "[cb=>1,cc=>2]", t("rec", "__A")),
                 tc("M15b", "Merge sub-rec (+ prefix)", s("$$/a151/b0->[ca=>[cc=>2]]"), "@$$/a151/b0>>=[ca=>+[cb=>1]]", "*$$/a151/b0/ca==[cb=>_,cc=>_]", "[cb=>1,cc=>2]", t("rec", "__A")),
                 tc("M16", "Deep compute on nested leaf", s("$$/a16/b0->[ca=>[cb=>0]]"), "@$$/a16/b0>>=[ca=>[cb=>+1]]", "*$$/a16/b0/ca", "[cb=>1]", t("rec", "C__")),
                 tc("M17", "+ on sub-rec: overlap → Objs", s("$$/a17/b0->[ca=>[cb=>0,cc=>2]]"), "@$$/a17/b0>>=[ca=>+[cb=>+1]]", "*$$/a17/b0/ca==[cb=>_,cc=>_]", "[cb=>{0,plus(1)},cc=>2]", t("rec", "C_A")),
@@ -1908,9 +1909,9 @@ public abstract class AbstractSpaceTest extends AbstractMetatronTest {
                 tc("M21", "Compute nested field mono", s("$$/a21/b0->[ca=>41]"), "@$$/a21/b0/ca>>=+1", "*$$/a21/b0/ca", "42", t("nested", "C__")),
                 tc("M22", "Complex expr on nested field", s("$$/a22/b0->[ca=>10]"), "@$$/a22/b0/ca >>= (+ 12 * 2)", "*$$/a22/b0/ca", "44", t("nested", "C__")),
                 tc("M23", "Delete nested field via noobj", s("$$/a23/b0->[ca=>1,cb=>2]"), "@$$/a23/b0/ca>>=noobj", "*$$/a23/b0==[cb=>_]", "[cb=>2]", t("nested", "_R_")),
-                tc("M24", "SELECT on sub-rec via path: no-op", s("$$/a24/b0->[ca=>[cb=>0]]"), "@$$/a24/b0/ca>>=[cc=>1]", "*$$/a24/b0/ca", "[cb=>0]", t("nested", "___")),
+                tc("M24", "ADD: a field named on a sub-rec via its path", s("$$/a24/b0->[ca=>[cb=>0]]"), "@$$/a24/b0/ca>>=[cc=>1]", "*$$/a24/b0/ca", "[cb=>0,cc=>1]", t("nested", "__A")),
                 tc("M25", "Merge sub-rec via path (+ prefix)", s("$$/a25/b0->[ca=>[cb=>0]]"), "@$$/a25/b0/ca>>=+[cc=>1]", "*$$/a25/b0/ca==[cb=>_,cc=>_]", "[cb=>0,cc=>1]", t("nested", "__A")),
-                tc("M26", "SELECT deep sub-rec: no-op", s("$$/a26/b0->[ca=>[cb=>[cc=>0]]]"), "@$$/a26/b0/ca/cb>>=[cd=>1]", "*$$/a26/b0/ca/cb", "[cc=>0]", t("nested", "___")),
+                tc("M26", "ADD: a field named on a deep sub-rec", s("$$/a26/b0->[ca=>[cb=>[cc=>0]]]"), "@$$/a26/b0/ca/cb>>=[cd=>1]", "*$$/a26/b0/ca/cb", "[cc=>0,cd=>1]", t("nested", "__A")),
                 tc("M27", "Deep field compute (3 levels)", s("$$/a27/b0->[ca=>[cb=>41]]"), "@$$/a27/b0/ca/cb>>=+1", "*$$/a27/b0/ca/cb", "42", t("nested", "C__"))
         );
     }

@@ -370,6 +370,19 @@ public interface Poly<P extends Poly<P, J>, J> extends Obj {
                 return rhsValue;
 
             }));
+            // A DIRECT UPDATE ADDS WHAT IT NAMES (Marko, 2026-12-02: "let's do the @x >>= [not_there => 34]"): a key the rec
+            // lacks, named as a value, is put with its value, as a longer rhs grows a list. A pattern (+, #), a predicate
+            // or _ (calls) names no key, and a call on a missing key has nothing to apply to, so neither adds one; a rec
+            // named under a missing key is added as an update of the empty rec, so only what it names as values lands
+            rhs.jvm().forEach((rKey, rValue) -> {
+                final Obj key = rKey.c(cInt::one);
+                if (rhsApplied.containsKey(key) || rKey.isType() || rKey.isCall() || (rKey.isUri() && rKey.uriValue().hasPattern())
+                        || rValue.isCall() || rValue.isNoObj() || rValue.isNone())
+                    return;
+                final Obj added = rValue.isRec() ? updateRecRecursion(rec(), rValue.asRec(), operation) : rValue;
+                if (!added.isNoObj() && (!added.isRec() || !added.asRec().isEmpty()))
+                    rhsApplied.put(key, added);
+            });
             final Obj result = operation.apply(lhsClone, rhsApplied);
             return CommonUtil.orderIntRec(result, lhs).vid(lhs.vid()).tid(lhs.tid());
         }

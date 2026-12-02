@@ -1966,11 +1966,12 @@ public interface Obj extends PlatonicObj, Function<Obj, Obj>, Streamable<Obj>, I
                             .dom(A)
                             .rng(B.maybeSome())
                             .argLst(T(B.maybeSome()))
-                            .desc("selectively mutate a poly component or an entire mono")
+                            .desc("mutate a poly component or an entire mono: a key the rhs names is changed where the rec has it and added where it does not")
                             .example("@a >>= [b=>[c=>2]]      [-- [b=>[c=>2]]@a     --]")
                             .example("@a >>= [b=>[c=>+3]]     [-- [b=>[c=>5]]@a     --]")
                             .example("@a >>= [b=>+[c=>4]]     [-- [b=>[c=>{5,4}]]@a --]")
                             .example("@a >>= [b=>[c=>sum()]]  [-- [b=>[c=>9]]@a     --]")
+                            .example("@a >>= [d=>7]           [-- [b=>[c=>9],d=>7]@a --]")
                             .body((lhs, inst) -> {
                                 if (lhs.hasVID() && !inst.arg(0).isPoly() && !inst.arg(0).isCall())
                                     return Machine.write(lhs.vid(), inst.arg(0));

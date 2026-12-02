@@ -1490,8 +1490,8 @@ public class RecTest extends AbstractAlgebraTest {
             "[a=>1,b=>2] >>= [a=>+1]                           % [a=>2,b=>2]",
             "[a=>1,b=>2,c=>3] >>= [b=>+10]                     % [a=>1,b=>12,c=>3]",
             // RHS-only field dropped (SELECT semantics)
-            "[a=>1] >>= [b=>2]                                 % [a=>1]",
-            "[a=>1,b=>2] >>= [c=>3]                            % [a=>1,b=>2]",
+            "[a=>1] >>= [b=>2]                                 % [a=>1,b=>2]",
+            "[a=>1,b=>2] >>= [c=>3]                            % [a=>1,b=>2,c=>3]",
             // + prefix on RHS → merge bypasses SELECT
             "[a=>1] >>= +[b=>2]                                % [a=>1,b=>2]",
             "[a=>0] >>= +[a=>1]                                % [a=>{0,1}]",
@@ -1517,7 +1517,7 @@ public class RecTest extends AbstractAlgebraTest {
             // ── deep nesting ──
             "[a=>[b=>[c=>1,d=>2]]] >>= [a=>[b=>[c=>+1]]]         % [a=>[b=>[c=>2,d=>2]]]",
             "[a=>[b=>[c=>1,d=>2]]] >>= [a=>[b=>[c=>+1,d=>+10]]]  % [a=>[b=>[c=>2,d=>12]]]",
-            "[a=>[b=>[c=>1,d=>2]]] >>= [a=>[b=>[e=>3]]]          % [a=>[b=>[c=>1,d=>2]]]",
+            "[a=>[b=>[c=>1,d=>2]]] >>= [a=>[b=>[e=>3]]]          % [a=>[b=>[c=>1,d=>2,e=>3]]]",
             "[a=>[b=>[c=>1]]] >>= [a=>+[b=>[e=>3]]]              % [a=>[b=>[c=>1,e=>3]]]",
             "[a=>[b=>[c=>1]]] >>= [a=>[b=>+[e=>3]]]              % [a=>[b=>[c=>1,e=>3]]]",
     }, delimiter = '%')
