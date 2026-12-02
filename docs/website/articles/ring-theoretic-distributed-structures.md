@@ -282,7 +282,11 @@ mtron> <a/b/b/c>.mult(<x/y>) << <x/y>
 - *Sharing.* mtron factors out a common prefix and suffix. Factoring out every shared subtree instead gives a directed
   acyclic graph: the minimal automaton of the structure's paths, whose states are its distinct subtrees (the
   Myhill–Nerode theorem [13]). Is the minimal automaton the most shared layout, and how far is the sound sum from
-  it?
+  it? [To be written: `!*` makes that sharing explicit. Two leaves $b$ and $c$ that hold `!*<w>` have one quotient,
+  $b^{-1}D = c^{-1}D = w^{-1}D$, so they are one state, and $b\,W + c\,W = (b + c)\,W$ with $W = w^{-1}D$ stored
+  once: the right factoring a record cannot do by itself (Placement). Sharing is free for reads, not for writes. A
+  store may share two equal subtrees behind every read (Claim 5) but must copy them apart before a write to either,
+  while `!*` shares one identity, so a write at $w$ shows at both leaves.]
 
 ## The Many Referents of the Uri Reference
 
@@ -638,6 +642,53 @@ projectors, each place holding a band of paths.]
   address, and a step that crosses places ships its continuation to the data, which the target compiles where it
   lands.]
 
+[To be written, colocated, dislocated, disconnected: a walk reaches a part of a structure by pointer, by address, or
+not at all.
+
+- *Three levels.* Colocated parts are incident in memory, one object at one place walked by pointer, as
+  `[a=>[b=>[d=>1],c=>[d=>2]]]` is (Claim 8). Dislocated parts lie apart in memory and are walked by address:
+  $a\,b\,d + a\,c\,d$ at Japan and Ohio, one root across two places. Disconnected parts share no walk: with $c$'s
+  branch under another root, $a\,b\,d + y\,c\,d$ has no common left factor, and no read at $a$ reaches $2$ at any
+  cost. Disconnection is relative to a root, since $2$ still reads at $y\,c\,d$; only the walk from $a$ is missing.
+- *Reads wait on places.* A read or a delete at $p$ visits each place $j$ with $D_j(p) \neq 0$. Factored, the read at
+  $a$ is one visit; expanded, it waits on Japan and on Ohio, and so does a delete at $a$ (Claim 12). A read of the
+  whole across places also joins instants: a writer updates Japan and then Ohio, and a reader that reads Japan before
+  the first write and Ohio after the second holds a whole that never existed.
+- *Writes meet in objects.* The object is the unit of placement (Claim 8), so it is also the unit a write rewrites.
+  Overwrites at $a\,b\,d$ and $a\,c\,d$ touch disjoint paths and need no order between them (Claim 11), yet factored
+  they rewrite one record and take turns, while expanded they touch two objects and run apart.
+- *Space and time.* Colocation constrains space: the writers of the parts meet at one place, and a read of the whole
+  is one visit. Dislocation constrains time: a read of the whole waits on every place, and the writers of the parts
+  never meet. Disconnection constrains neither, because it relates nothing. This is [[29]](#references) read both
+  ways: what is read together in time is stored together in space, and what is stored apart in space is read
+  together only over time.
+- *`!*` glues.* An auto reference `!*<q>` held at $p$ replaces the leaf with the structure under $q$, so
+  $p^{-1}D = q^{-1}D$. Holding `!*</y/c>` at $a\,c$ makes the read at $a$ answer
+  $(b\,d \Rightarrow 1) + (c\,d \Rightarrow 2)$ again, the colocated record's answer, while $2$ stays at $y\,c\,d$:
+  one copy, two addresses. A disconnected part becomes a dislocated one without moving. Reads resolve `!*`, so the
+  same code runs on a record held inline and on one spread through `!*`: Claim 5 holds across the glue, and only the
+  cost differs, since each read crosses to $q$'s place. When $p$ and $q$ lie at different places, the glue is an
+  entry of an off-diagonal block (Directions, *Peirce blocks*).
+- *Three references, three levels.*
+
+  | reference | binds                                        | what it holds                       | level                |
+  |-----------|----------------------------------------------|-------------------------------------|----------------------|
+  | `*q`      | once, when it runs (by value)                | a copy, no longer the data          | disconnects          |
+  | `!*q`     | at every read (by name)                      | the address, followed on every read | dislocates           |
+  | `@q`      | to the defacto location (by value@reference) | a value whose writes go home        | colocates the writes |
+
+  `*` cuts, `!*` reconnects by address, and `@` names the one place where the object's writes meet, where data must
+  synchronize (Claim 11).
+- *Replication is colocation once per reader.* A copy beside each reader is read in place and paid for at writes,
+  since a delete must reach every copy (Claim 12), and it folds as the original only under an idempotent fold
+  (Claim 9).
+- *Factoring is a layout, gluing is a meaning.* A store may refold or expand behind every read (Claim 5), but it may
+  not glue on its own. A glue shares one identity, so a write under $q$ shows at $p$ too, and parts that are merely
+  equal stay apart for writes (Compression, *Sharing*).
+- *To run.* `/y/c -> [d=>2]` and `/a -> [b=>[d=>1],c=>!*</y/c>]`, then `*/a/c/d` answers `2`.
+- *Figure.* Figure 1's two layouts and a third beside them, $c$'s branch under $y$ and cut off from $a$, with the glue
+  $a\,c \to y\,c$ drawn as the arrow that reaches across.]
+
 **Directions.**
 
 - *Peirce blocks.* A complete set of orthogonal idempotents cuts a ring into blocks $e_i R\, e_j$, the way a block
@@ -655,6 +706,13 @@ projectors, each place holding a band of paths.]
   space places by route, each part read where it lives [[24]](#references). A bag of rels is not yet placed by row.
   The fold `>-[=>]` now keys a bag's arrows by their tail into one rec, and what remains is a routed write that places
   that rec's entries by row, untested end to end.
+- *Following the writes.* A store free to refold behind every read can follow its writes as well: factor what is read
+  whole and expand what is written in parts. Is the best layout a function of the read and write mix alone, and can a
+  store move between layouts while both run?
+- *Writes below a glue.* Does a write at $p\,r$, below a glue at $p$, land at $q\,r$ or cut the glue? Does a delete at
+  $p$ remove the glue and leave the data under $q$ (Claim 12)?
+- *The connection.* In the bundle of the place coordinate above, is `!*` the connection: the rule that carries the
+  fiber over one place into the fiber over another?
 
 # Writes and Deletes
 
@@ -1107,6 +1165,7 @@ what a program is: what happens at a moment, and the order of the moments.
 | synchronization | the cut, a reduce                                                       | the overwrite (Claim 11)                                                 |
 | identity        | the shard identity                                                      | the data shard identity (Claim 7)                                        |
 | partition       | the deal, $\sum_j \pi_j = 1$                                            | the placement, orthogonal idempotents                                    |
+| crossing        | the program sent to its data, entry B                                   | a reference across places, which every read follows (`!*`)               |
 | redundancy      | entry H                                                                 | replication needs idempotence (Claim 9)                                  |
 | invariance      | the answer at every hop and schedule                                    | every read in every layout (Claim 5)                                     |
 | converse        | the program run backward [[2]](./span-and-point-coefficient-algebra.md) | the path and the list reversed, the record transposed (Claims 3, 18, 21) |
