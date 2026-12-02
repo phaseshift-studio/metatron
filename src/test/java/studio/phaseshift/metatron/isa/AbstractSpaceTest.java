@@ -617,6 +617,8 @@ public abstract class AbstractSpaceTest extends AbstractMetatronTest {
             // --- companies (2 rows) — referenced via !*$$/people/X/company ---
             "$$/companies/101 -> [name=>'Acme Corp', city=>'NYC', employees=>50, public=>false]",
             "$$/companies/102 -> [name=>'Globex Inc', city=>'LA', employees=>200, public=>true]",
+            // --- a rec nested in a rec, for updates below a stored vid (Marko, 2026-12-02) ---
+            "$$/x -> [a=>[b=>[c=>1, d=>2], e=>3]]",
     })
     public void testMonoUpdate() {
         final String[] value = {
@@ -644,6 +646,21 @@ public abstract class AbstractSpaceTest extends AbstractMetatronTest {
                 "@<$$/people/+>.>>=[active=>not(_)]                                   %  *<$$/people/2>==[active=>_]                                     % [active=>false]",
                 "@<$$/companies/102>.>>=[name=> _ + ' ' + (<<.>>city)]                %  *<$$/companies/102/name>                                        % \"Globex Inc LA\"",
                 "noobj                                                                %  *$$/people/+.>>company.group([>>name => _])==[_=>count()]       % [\"Acme Corp\"=>3,\"Globex Inc LA\"=>1]",
+                // A REC BELOW A STORED VID (Marko, 2026-12-02: "that is like fundamental to metatron"): a clone (*) is
+                // updated off the graph and the stored rec holds, while an anchor (@) is updated where it is bound, the
+                // path past the stored rec's vid walking into that rec, whose read shows the change at every level. An
+                // update selects: [k=>v] changes a key the rec has and adds none, and +[k=>v] adds
+                "*$$/x/a >>= [e=>35]                                                  %  *$$/x/a                                                         % [b=>[c=>1,d=>2],e=>3]",
+                "@$$/x/a >>= [e=>35]                                                  %  *$$/x/a                                                         % [b=>[c=>1,d=>2],e=>35]",
+                "@$$/x/a >>= [bb=>35]                                                 %  *$$/x/a                                                         % [b=>[c=>1,d=>2],e=>35]",
+                "*$$/x/a >>= +[bb=>36]                                                %  *$$/x/a                                                         % [b=>[c=>1,d=>2],e=>35]",
+                "@$$/x/a >>= +[bb=>36]                                                %  *$$/x/a                                                         % [b=>[c=>1,d=>2],e=>35,bb=>36]",
+                "*$$/x/a/b >>= [c=>10]                                                %  *$$/x/a/b                                                       % [c=>1,d=>2]",
+                "@$$/x/a/b >>= [c=>10]                                                %  *$$/x                                                           % [a=>[b=>[c=>10,d=>2],e=>35,bb=>36]]",
+                "@$$/x/a/b/c >>= 7                                                    %  *$$/x                                                           % [a=>[b=>[c=>7,d=>2],e=>35,bb=>36]]",
+                // ... and an update by a call computes against the rec where it is bound, the walk join here (Marko's rows)
+                "*$$/x/a/b >>= * [7=>3,2=>5]                                          %  *$$/x/a/b                                                       % [c=>7,d=>2]",
+                "@$$/x/a/b >>= * [7=>3,2=>5]                                          %  *$$/x/a/b                                                       % [c=>7=>3,d=>2=>5]",
                 // TODO: write >>= update test cases
                 // Format: *$$/people/1 >>= [field=>newVal]   %   *$$/people/1/field   %   expectedValue
                 // Foreign-key dereference: !*$$/people/1/company reads the linked company record
