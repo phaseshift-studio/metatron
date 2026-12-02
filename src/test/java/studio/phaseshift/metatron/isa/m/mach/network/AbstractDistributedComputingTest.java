@@ -1581,6 +1581,12 @@ public abstract class AbstractDistributedComputingTest extends AbstractMetatronT
             "{1,2}.plus(*dv).sum()                                                               % 13",
             // A PLACED ARGUMENT IS JOINED WHERE ITS PARTS LIVE (law_parts)
             "*/d/g.sum() * */d/g.sum()                                                           % [marko=>{(josh=>lop),(josh=>ripple)}]",
+            // a placed set's product is one rec, its places' walks joined at home, and a step that does not distribute over
+            // that join reads the set at home, folded (Marko, 2026-12-02: "*g * *g shouldn't require sum()")
+            "*/d/g * */d/g                                                                       % [marko=>{(josh=>lop),(josh=>ripple)}]",
+            "*/d/g.sum() * */d/g                                                                 % [marko=>{(josh=>lop),(josh=>ripple)}]",
+            "*/d/g * */d/g.explain()>>format.has('sum +rec[{][*][}]::T +rec::T').count()           % 1",
+            "*/d/g.count()                                                                       % 1",
             "*/d/g.sum() * */d/g.sum().explain()>>format.has('mult[(][*]</d/g[?]hop=0>').count() % 1",
             "*de * */d/g.sum()                                                                   % [marko=>{(josh=>lop),(josh=>ripple)}]",
             "*de * */d/g.sum().explain()>>format.has('partition').count()                        % 1",

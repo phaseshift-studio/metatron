@@ -374,6 +374,18 @@ public final class Shard {
         final boolean addressed = owned && 1 == runIndex;
         if (owned && !addressed && Partition.Kind.OWNER == split.kind())
             return null;
+        // A PLACED SET IS ONE VALUE (Marko, 2026-12-02: "*g * *g shouldn't require sum()"): a read of its own address
+        // folds its parts under the rec's join, so its run splits over the parts only where every step distributes over
+        // that join (a keyed read is one part, the value whole, and a pattern's matches stream, so neither is held) -- a product
+        // on the right, (Σₚ Δₚ A)·B = Σₚ (Δₚ A)·B, a converse, (Σₚ Δₚ A)ᵀ = Σₚ (Δₚ A)ᵀ, a fold that recombines through
+        // the join (sum), and a capped write of each place's part. Any other step (count, a filter on the whole) reads
+        // the set at home, folded, where it answers what a set kept whole answers
+        final fURI set = addressed ? written(head.arg(0).uriValue()) : null;
+        final boolean folded = null != set && !set.hasHost() && !set.hasBranches() && !set.hasPattern()
+                && Space.Helper.placement(set).isCall() && 1 < Space.Helper.places(set).size();
+        if (folded && insts.subList(runIndex, 0 > cut ? end : cut + 1).stream()
+                .anyMatch(step -> !List.of(MULT_INST_TID, CONVERSE_INST_TID, SUM_INST_TID, TO_INST_TID, END_INST_TID).contains(step.tid().basePath())))
+            return null;
         final long seed = literal ? head.arg(0).stream().count() : Long.MAX_VALUE;
         final boolean one = literal ? 1 == seed : one(chain, runIndex);
         // THE RUN AXIS: a closed span range or a point in the run, factored when the seed is one obj. The unrolls a^[m,n]
@@ -557,6 +569,11 @@ public final class Shard {
             master.add(instB(PROFILE_COLLATE_TID, lst()));
             master.addAll(insts.subList(cut + 2, end));
         } else {
+            // ... and the lanes' parts of a placed set's product join at home into the one rec it is, as a sum after the
+            // product joined them when it was written (a capped run answers nothing, and a cut recombines its own)
+            if (folded && 0 > cut && !END_INST_TID.equals(insts.getLast().tid().basePath())
+                    && null != lane && REC_TID.basePath().equals(lane.basePath()))
+                master.add(instB(SUM_INST_TID.dom(lane.maybeSome()).rng(lane), lst()));
             master.addAll(combiner);
             master.addAll(insts.subList(0 > cut ? runEnd : cut + 1, end));
         }

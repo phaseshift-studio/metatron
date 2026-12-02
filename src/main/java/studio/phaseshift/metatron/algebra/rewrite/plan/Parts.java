@@ -82,8 +82,9 @@ public final class Parts {
                 continue;
             final boolean one = carrier.c().isOne();
             final boolean capped = END_INST_TID.equals(insts.getLast().tid().basePath());
-            if (one && !capped && (i + 1 == insts.size() || !SUM_INST_TID.equals(insts.get(i + 1).tid().basePath())))
-                continue;
+            // ONE REC TIMES A PLACED SET IS ONE REC (Marko, 2026-12-02: "*g * *g shouldn't require sum()"): the places' walks
+            // join at home, as the product joins them when the set is kept whole, unless a sum after it joins them already
+            final boolean joins = one && !capped && (i + 1 == insts.size() || !SUM_INST_TID.equals(insts.get(i + 1).tid().basePath()));
             final Obj call = Space.Helper.placement(written);
             if (!one && !call.isCall())
                 continue;
@@ -105,6 +106,8 @@ public final class Parts {
             final List<Inst> parted = new ArrayList<>(insts.subList(0, i));
             parted.add(one ? instB(BRANCH_INST_TID.dom(InstSet.A.maybe()), lst(lanes))
                     : instB(PARTITION_INST_TID.dom(InstSet.A.maybeSome()), rec(code(key), objs(lanes))));
+            if (joins)
+                parted.add(instB(SUM_INST_TID.dom(REC_TID.maybeSome()).rng(REC_TID), lst()));
             parted.addAll(capped ? List.of(insts.getLast()) : insts.subList(i + 1, insts.size()));
             return code(parted);
         }
