@@ -816,8 +816,13 @@ public interface Space extends Addressable, Rec, Closeable {
                 } else {
                     return IteratorUtil.stream(itty).map(base -> {
                         if (vid.isNode() || !obj.isPoly()) {
+                            // AN ADDRESS THAT REACHES A REC'S VID AND KEEPS GOING WALKS INTO THE REC (Marko, 2026-12-02): the
+                            // rec is responsible for its own internal addressing, and the segments past its vid are a key
+                            // of its own map, set there, Rec.at(<rest>, value, MUTABLE), as the list's cell is below. The
+                            // immutable at(<rest>, value) built the change through clone(jvm, tid, vid), which a thread
+                            // answers with itself, so </sys/thread/b/state> -> <pause> wrote the unchanged thread back
                             if (base.poly().isRec())
-                                Helper.resolveWrite(LOG, space, base.furi(), base.poly().asRec().at(uri(vid.removePrefix(base.furi())), obj), directWriter, directReader);
+                                Helper.resolveWrite(LOG, space, base.furi(), base.poly().asRec().at(uri(vid.removePrefix(base.furi())), obj, MUTABLE), directWriter, directReader);
                             else if (base.poly().isLst()) {
                                 // A deep write into a list is a POSITIONAL set, not an append: the
                                 // address names a cell inside the list (…/grid/0/1), and appending

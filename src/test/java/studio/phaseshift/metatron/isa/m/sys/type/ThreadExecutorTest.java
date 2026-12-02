@@ -487,6 +487,36 @@ public class ThreadExecutorTest extends AbstractMetatronTest {
     }
 
     /**
+     * A PATH PAST A THREAD'S VID WALKS INTO THE THREAD (Marko, 2026-12-02): a thread is a rec bound at its vid, and the
+     * segments past the vid are a key of its own map, so a write to /sys/thread/<vid>/state sets the state of the running
+     * thread itself, which parks after its pass. Written to the address ({@code -> }) or to the object ({@code >>=}),
+     * the pause reaches the same thread: its passes hold, and the object at its vid is still that thread. The walk-in
+     * once set the field on a copy, which a thread's clone answered with itself unchanged, so the thread kept counting.
+     */
+    @ParameterizedTest
+    @CsvSource(value = {
+            "walked_by_address % </sys/thread/walked_by_address/state> -> <pause>",
+            "walked_by_object  % @/sys/thread/walked_by_object/state >>= <pause>",
+    }, delimiter = '%')
+    void testAPathPastAThreadsVidWalksIntoTheThread(final String name, final String pause) throws Exception {
+        Machine.evaluate("0@passes_" + name.trim());
+        Machine.evaluate("virtual::[code => @passes_" + name.trim() + " + 1, loop => millis::5.0]@/sys/thread/" + name.trim());
+        final Obj thread = Machine.read(f("/sys/thread/" + name.trim()));
+        try {
+            Thread.sleep(50);
+            Machine.evaluate(pause.trim());
+            Thread.sleep(50);
+            final Obj held = Machine.evaluate("*passes_" + name.trim());
+            Thread.sleep(100);
+            checkEquality(LOG, held, Machine.evaluate("*passes_" + name.trim()), true);
+            assertEquals(uri(PAUSE), ((java.util.Map<?, ?>) thread.jvm()).get(uri(STATE)), "the running thread itself is paused");
+            assertTrue(thread == Machine.read(f("/sys/thread/" + name.trim())), "the object at the vid is still the running thread");
+        } finally {
+            ((VirtualThread) thread).stop();
+        }
+    }
+
+    /**
      * YIELDING COROUTINES TRADE THE TURN ON A PAUSE (thread.adoc, "Yielding Coroutines"): A and B point their yield at
      * each other, and a pause hands the turn to the partner. B pauses and parks, so A runs alone; A pauses, resumes B and
      * parks, so B runs alone; B pauses again, and the turn is A's again. Each turn is read off the threads' passes, never
