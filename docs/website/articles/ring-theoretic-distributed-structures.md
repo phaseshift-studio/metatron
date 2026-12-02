@@ -743,6 +743,11 @@ mtron> *x/a/b.as(rec::T)
   store move between layouts while both run?
 - *Writes below a glue.* Does a write at $p\,r$, below a glue at $p$, land at $q\,r$ or cut the glue? Does a delete at
   $p$ remove the glue and leave the data under $q$ (Claim 12)?
+- *Whose `c`.* A relative uri is relative to the machine whose processor runs the code. The record at `/usr/marko/data`
+  lies in a space every machine of the JVM shares, and its `!*c` glues to the `c` of whichever machine reads it: a
+  relative glue is scoped dynamically, while `!*<../b>` reads the record that holds it and is scoped lexically. A walk
+  shipped to another place resolves its relative glues there. Is a relative glue then a parameter of the structure,
+  which is one structure per machine that walks it?
 - *The connection.* In the bundle of the place coordinate above, is `!*` the connection: the rule that carries the
   fiber over one place into the fiber over another?
 

@@ -1203,6 +1203,11 @@ whole and expand what is written in parts. Is the best layout a function of the 
 store move between layouts while both run?</li>
 <li><em>Writes below a glue.</em> Does a write at \(p\,r\), below a glue at \(p\), land at \(q\,r\) or cut the glue? Does a delete at
 \(p\) remove the glue and leave the data under \(q\) (Claim 12)?</li>
+<li><em>Whose <code>c</code>.</em> A relative uri is relative to the machine whose processor runs the code. The record at <code>/usr/marko/data</code>
+lies in a space every machine of the JVM shares, and its <code>!*c</code> glues to the <code>c</code> of whichever machine reads it: a
+relative glue is scoped dynamically, while <code>!*&lt;../b&gt;</code> reads the record that holds it and is scoped lexically. A walk
+shipped to another place resolves its relative glues there. Is a relative glue then a parameter of the structure,
+which is one structure per machine that walks it?</li>
 <li><em>The connection.</em> In the bundle of the place coordinate above, is <code>!*</code> the connection: the rule that carries the
 fiber over one place into the fiber over another?</li>
 </ul>
