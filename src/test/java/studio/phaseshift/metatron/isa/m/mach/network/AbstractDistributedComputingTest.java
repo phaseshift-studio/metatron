@@ -1584,6 +1584,31 @@ public abstract class AbstractDistributedComputingTest extends AbstractMetatronT
     }
 
     /**
+     * M, A PART WITH NO ROWS FOLDS ITS SEED (Marko, 2026-12-02): /d/h holds marko's row alone, so its part at //1 is
+     * empty. A lane ships its steps as written and typed as this machine typed them ("type the post-parse code::T
+     * instructions, just don't rewrite them"), so //1 folds its part with the rec sum home recombines with, and an empty
+     * part answers that sum's seed, the empty rec. Untyped, the empty lane resolved its sum from nothing, the int
+     * overload by registration order, and home's rec sum refused its 0 ("unable to convert int::T to rec::T"); so did a
+     * sum the user typed, as a lane dropped the caller's own ?<= with the signature it was resolved to.
+     */
+    @Test
+    void test_M_a_part_with_no_rows_folds_its_seed() {
+        named(NUMBERS, () -> {
+            try {
+                checkCodeParseApply(LOG, "[marko=>{josh=>lop}].to(</d/h>).count()", "1");
+                checkCodeParseApply(LOG, "*//1/d/h", "noobj");
+                checkCodeParseApply(LOG, "*//2/d/h", "[marko=>josh=>lop]");
+                checkCodeParseApply(LOG, "*/d/h.sum()", "[marko=>josh=>lop]");
+                checkCodeParseApply(LOG, "*/d/h.sum?rec<=rec{*}()", "[marko=>josh=>lop]");
+                checkCodeParseApply(LOG, "*/d/h.converse().sum()", "[lop=>josh=>marko]");
+                checkCodeParseApply(LOG, "*/d/h.sum().explain()>>format.has('sum[?]rec').count()", "1");
+            } finally {
+                Machine.write(f("/d/h"), noobj());
+            }
+        });
+    }
+
+    /**
      * M, THE POWERS STAY WHERE THEIR ROWS ARE (Marko, 2026-12-01): (Δ_p A^(t)) A = Δ_p A^(t+1), so a place's rows of every
      * power are where its rows of A are. c is g with ripple => marko, so its walks go on, and each step is a plain product
      * of placed data capped with ; (startPeers): every place multiplies its rows of the last power by c, read by address,
