@@ -1547,7 +1547,8 @@ public final class mInsts {
                                             // sharded sort whose lanes were all dealt nothing answers what the sort held home answers
                                             if (lhs.isNoObj())
                                                 return lst();
-                                            final Comparator<Obj> cmp = inst.arg(0).isNoObj() ? CommonUtil.ObjComparator.single() : CommonUtil.ObjProjectionComparator.of(inst.arg(0));
+                                            // the declared order's ties go by written form, as order's do, so the merge sorts as the sort
+                                            final Comparator<Obj> cmp = inst.arg(0).isNoObj() ? CommonUtil.ObjComparator.single().thenComparing(Obj::toString) : CommonUtil.ObjProjectionComparator.of(inst.arg(0));
                                             final List<List<Obj>> streams = lhs.elements()
                                                     .map(o -> o.stream().flatMap(s -> s.<Obj>elements()).toList())
                                                     .toList();
@@ -1947,7 +1948,10 @@ public final class mInsts {
                                         // distinct obj once with its whole mass (equals that arrive apart, {1,2,3}.mult(0), sort as one
                                         // entry, not three), and equals share one index even where a projection's ties would sort them apart
                                         .body((lhs, inst) -> {
-                                            final Comparator<Obj> cmp = inst.arg(0).isNoObj() ? CommonUtil.ObjComparator.single() : CommonUtil.ObjProjectionComparator.of(inst.arg(0));
+                                            // A DECLARED ORDER MAY TIE TWO OBJS (two zones' spellings of one instant), and a tie must not
+                                            // fall to whichever came first: a bag has no first, and kmerge, the sharded sort's combiner,
+                                            // declares commutative. Its ties go by written form, as sup's and inf's do
+                                            final Comparator<Obj> cmp = inst.arg(0).isNoObj() ? CommonUtil.ObjComparator.single().thenComparing(Obj::toString) : CommonUtil.ObjProjectionComparator.of(inst.arg(0));
                                             return lst(objs(lhs.stream()).stream().sorted(cmp).toList());
                                         })
                                         .example("{3,1,2}.order()                            [-- [1,2,3] --]")

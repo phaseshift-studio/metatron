@@ -319,8 +319,9 @@ public class mInstSet extends AbstractInstSet {
      *   <li>NEAR_RING — one-sided distributivity only; its signature declares no identity and no inverse, and
      *       {@code semi_right_distributive} is an instruction claim about reducers (Thm 19), not an axiom (Thm 18).</li>
      *   <li>POSET — {@code poset}: the carrier is ordered, and its comparisons are the order's. Its one role, {@code order},
-     *       is a projection, not an operation, so no operand equation tests the law (it reads uncheckable), and the
-     *       order it states, {@code x ≤ y ⇔ order(x) ≤ order(y)}, is reflexive and transitive by construction.</li>
+     *       is a projection, not an operation, so the law is judged over the type (AlgebraTool's poset handler), never
+     *       over one instruction. The order it states, {@code x ≤ y ⇔ order(x) ≤ order(y)}, is a preorder whose ties
+     *       are what the projection merges, and its image is the partial order.</li>
      * </ul>
      */
     public static final Type THEORY_TYPE = TypeBuilder.build()

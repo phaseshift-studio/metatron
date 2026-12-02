@@ -191,9 +191,10 @@ public final class AlgebraTool {
 
     /**
      * Validate the CLAIMED laws against a type: every role-bearing operation the type declares is analyzed and
-     * the verdicts are unioned in declaration order. A type that declares no operation leaves every claim
-     * {@code unchecked} — a claim about an algebra that was never written is exactly the over-claim the tool
-     * exists to expose.
+     * the verdicts are unioned in declaration order. A type that declares no operation leaves every operation's
+     * claim {@code unchecked} — a claim about an algebra that was never written is exactly the over-claim the tool
+     * exists to expose. A {@code poset} claim is no operation's: it is judged once, over the order the type declares
+     * ({@link #poset}), whether or not the type declares an operation.
      */
     public static Report analyzeType(final Type type, final List<Law> claimedLaws) {
         final List<Law> claimed = null == claimedLaws ? List.of() : claimedLaws;
@@ -826,16 +827,22 @@ public final class AlgebraTool {
      * <ul>
      *   <li>the order is declared at all: a poset claim with none is the over-claim, {@code unchecked};</li>
      *   <li>{@code ≤} and {@code ≥} are reflexive, {@code <} and {@code >} irreflexive;</li>
-     *   <li>antisymmetric: two distinct elements are not each at most the other, {@code ¬(a ≤ b ∧ b ≤ a)};</li>
+     *   <li>antisymmetric over the order: two elements are each at most the other exactly when the declared order
+     *       ties them, {@code (a ≤ b ∧ b ≤ a) = (order(a) = order(b))}. A projection that merges objs (datetime's
+     *       two zones' spellings of one instant) orders a preorder whose ties are its merges, and its image is the
+     *       partial order;</li>
      *   <li>each comparison is its converse's: {@code a < b = b > a} and {@code a ≤ b = b ≥ a};</li>
-     *   <li>FAITHFUL: the comparisons are the declared order's, {@code a < b = order(a) < order(b)}, the projection
-     *       compared as the comparator compares it. A carrier whose own comparisons outrank the generic ones (int,
-     *       real, str) is held to the order it declares, and an order that cannot compare the carrier's values
-     *       fails, where an equation that cannot be evaluated is elsewhere only uncheckable.</li>
+     *   <li>FAITHFUL: the comparisons are the declared order's, {@code a < b = order(a) < order(b)}.</li>
      * </ul>
+     * The order's own verdicts (the right sides of the last and the antisymmetric equation) are the TYPE's declared
+     * projection compared as the comparator compares it ({@code CommonUtil.ObjProjectionComparator}), so a carrier
+     * whose own comparisons outrank the generic ones (int, real, str) is held to the order it declares. An order that
+     * cannot compare the carrier's values fails, where an equation that cannot be evaluated is elsewhere only
+     * uncheckable.
      */
     private static List<Result> poset(final Type type) {
-        if (TheoryHelper.inst(type, mInstSet.POSET_THEORY_TID, ORDER).isNoObj())
+        final Inst order = TheoryHelper.inst(type, mInstSet.POSET_THEORY_TID, ORDER);
+        if (order.isNoObj())
             return List.of(Result.unchecked(Law.poset, ORDER, "the type declares no order"));
         final Obj probe = probe(type);
         if (null == probe)
@@ -846,34 +853,28 @@ public final class AlgebraTool {
         final String reason = degenerate(type, probe, partner);
         if (null != reason)
             return List.of(Result.uncheckable(Law.poset, ORDER, reason));
+        final int against;
+        try {
+            against = CommonUtil.ObjProjectionComparator.of(order).compare(probe, partner);
+        } catch (final Throwable e) {
+            return List.of(new Result(Law.poset, ORDER, Verdict.failed, "order(" + A + ")", "order(" + B + ")", null, null,
+                    "the declared order cannot compare the carrier's values: " + message(e)));
+        }
         slot("a", probe);
         slot("b", partner);
         final String lt = mInstSet.LT_INST_TID.name();
         final String lte = mInstSet.LTE_INST_TID.name();
         final String gt = mInstSet.GT_INST_TID.name();
         final String gte = mInstSet.GTE_INST_TID.name();
-        final String below = apply(lt, A, B);
-        final String declared = "order(" + A + ") < order(" + B + ")";
-        Result faithful;
-        try {
-            final Obj left = ObjmtronSerializer.parse(below).apply();
-            final Obj right = bool(CommonUtil.ObjComparator.single().compare(probe, partner) < 0);
-            faithful = equal(left, right)
-                    ? Result.holds(Law.poset, ORDER, below, declared, left, right)
-                    : Result.failed(Law.poset, ORDER, below, declared, left, right);
-        } catch (final Throwable e) {
-            faithful = new Result(Law.poset, ORDER, Verdict.failed, below, declared, null, null,
-                    "the declared order cannot compare the carrier's values: " + message(e));
-        }
         return List.of(
                 evaluate(Law.poset, ORDER, apply(lte, A, A), "true"),
                 evaluate(Law.poset, ORDER, apply(gte, A, A), "true"),
                 evaluate(Law.poset, ORDER, apply(lt, A, A), "false"),
                 evaluate(Law.poset, ORDER, apply(gt, A, A), "false"),
-                evaluate(Law.poset, ORDER, apply(mInstSet.MULT_INST_TID.name(), apply(lte, A, B), apply(lte, B, A)), "false"),
-                evaluate(Law.poset, ORDER, below, apply(gt, B, A)),
+                evaluate(Law.poset, ORDER, apply(mInstSet.MULT_INST_TID.name(), apply(lte, A, B), apply(lte, B, A)), String.valueOf(0 == against)),
+                evaluate(Law.poset, ORDER, apply(lt, A, B), apply(gt, B, A)),
                 evaluate(Law.poset, ORDER, apply(lte, A, B), apply(gte, B, A)),
-                faithful);
+                evaluate(Law.poset, ORDER, apply(lt, A, B), String.valueOf(against < 0)));
     }
 
     private static Result notBinary(final Law law, final Op op) {

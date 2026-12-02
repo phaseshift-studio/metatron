@@ -1103,6 +1103,10 @@ public final class CommonUtil {
 
         @Override
         public int compare(final Obj o1, final Obj o2) {
+            // AN ORDER IS ONE TYPE'S: two carriers share none, though each may project to an int (a datetime's epoch
+            // millis is no int's peer)
+            if (!o1.tid().basePath().equals(o2.tid().basePath()))
+                throw MTronException.of("%s and %s share no order", T(o1.tid().basePath()), T(o2.tid().basePath()));
             final Object v1 = ordered(o1).jvm();
             final Object v2 = ordered(o2).jvm();
             if (!(v1 instanceof Comparable))

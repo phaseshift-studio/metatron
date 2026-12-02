@@ -124,6 +124,15 @@ datetime::<//2024.12:25/09/00/00/000?tz=-0500>>>{year,month,day}
 datetime::<//2024.12:25/09/00/00/000?tz=-0500>.as(rec::T)>>host
 ```
 
+#### order
+
+A datetime is ordered by its instant. Its `?decq` declares a `poset` whose `order` projection is `as(int::T)`, the
+epoch millis, so `gt`/`gte`/`lt`/`lte` compare instants, and `order()`, `kmerge()`, `sup()` and `inf()` sort by them.
+The 10th follows the 9th, although as text it sorts first (the day is the unpadded port), and two zones compare as the
+instants they name. Two spellings of one instant tie: each is `gte` and `lte` the other, neither is `gt` or `lt` it,
+`eq` still tells them apart, and a sort puts them in the order of their written form. A datetime and an int share no
+order, though a datetime's projection answers an int, so a bag holding both cannot be sorted.
+
 #### predicate validation
 
 The `datetime::T` predicate ensures base uri has:

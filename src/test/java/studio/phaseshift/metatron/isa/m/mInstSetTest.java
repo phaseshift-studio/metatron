@@ -138,6 +138,33 @@ public class mInstSetTest extends AbstractInstSetTest {
         AbstractMetatronTest.checkCodeParseApply(LOG, code, expected);
     }
 
+    /**
+     * A DECLARED ORDER COMPARES AND SORTS (Marko, 2026-12-02): int, real, str and bool declare a poset whose order
+     * projection is {@code id()}, so they order as themselves, and bool, with no comparisons of its own, takes the ones
+     * every type with a declared order gets. A type that declares no order (uri, rec) cannot be compared, whether
+     * compared, sorted or bounded, directly or through a projection, and two carriers share no order.
+     */
+    @ParameterizedTest
+    @CsvSource(value = {
+            "true.gt(false)                                 % true",
+            "false.lt(true)                                 % true",
+            "{true,false}.order()                           % [false,true]",
+            "5.gt(2.plus(1))                                % true",
+            "{3,1,2}.is(gt(1)).order()                      % [2,3]",
+            "1.5.lt(2.5)                                    % true",
+            "'b'.gte('a')                                   % true",
+            "{'b','c','a'}.order()                          % ['a','b','c']",
+            "<b>.gt(<a>)                                    % <ERROR>",
+            "{<b>,<a>}.order()                              % <ERROR>",
+            "{<b>,<a>}.sup()                                % <ERROR>",
+            "{[a=>2],[a=>1]}.order()                        % <ERROR>",
+            "{[a=><b>],[a=><a>]}.order(>>a)                 % <ERROR>",
+            "{1,'a'}.order()                                % <ERROR>",
+    }, delimiter = '%', quoteCharacter = '~')
+    public void testADeclaredOrderComparesAndSorts(final String code, final String expected) {
+        AbstractMetatronTest.checkCodeParseApply(LOG, code, expected);
+    }
+
 
     @Test
     public void testBareStartQProcParses() {
