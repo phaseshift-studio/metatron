@@ -885,10 +885,14 @@ public final class mInsts {
                 // THE BAG CARRIER, PARKED AND FAULTY (Marko, 2026-12-01: kept in main, commented out, until it resolves).
                 // The carrier is a bag of rels, a lone rel a bag of one: the sum takes the lhs bag whole and adds the
                 // argument's rels once, so (x+y)+z and x+(y+z) are both {x,y,z} and zero().plus(x) is x, the laws the ring
-                // declared in mTypes waits on. THE FAULT: any stream dom on rel's PLUS (rel{*}, rel{+}, rel{**}) stops rec's
-                // and lst's own plus from resolving (25 LstTest and 6 RecTest rows), and SpecificitySelector reading a
-                // rec's entries as evidence was ruled out as the cause. It returns with the gather-args rule commented out
-                // in Processor, which keeps a pointed lhs from weighting a computed argument
+                // declared in mTypes waits on. THE FAULT (traced 2026-12-01): a plus whose argument computes is bound at run
+                // time by Inst.resolve's fallback, which reads every definition of plus and gives the call the lhs's dom
+                // only when every definition's dom count equals the lhs's. A {*} here splits that vote for every plus, so
+                // rec's and lst's reached the executor unbound ("unable to determine inst function": 25 LstTest and 6
+                // RecTest rows); the selector is not on that path. Letting only the lhs's own kind vote cleared them but
+                // broke reductions (>-.sum() stopped reducing), since the fallback's lhs may be a type, a value or a
+                // gathered stream. It returns with the gather-args rule commented out in Processor, which keeps a pointed
+                // lhs from weighting a computed argument
                 // InstBuilder.build().tid(PLUS_INST_TID, "sum the lhs bag of rels and the argument: one bag of their rels, the argument added once")
                 //         .dom(REL_TID.any(), "the lhs bag of rels").rng(REL_TID.maybeSome(), "the sum, its rels as a bag")
                 //         .argLst(T(REL_TID.any()), "the relation to add")
