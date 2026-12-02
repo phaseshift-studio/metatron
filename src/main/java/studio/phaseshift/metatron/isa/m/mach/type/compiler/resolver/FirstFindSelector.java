@@ -76,25 +76,14 @@ public class FirstFindSelector extends MRec implements Selector {
                 .filter(Objects::nonNull)
                 .filter(i -> (i.args().isEmpty() && userInst.arg(0).isNoObj()) || i.args().isRec() || i.args().count() >= userInst.args().count())
                 .filter(i -> !lhs.isObjInst() || (i.dom().baseTypeID().equals(M_ISA_INST_TID)))
-                .map(i -> this.hint(Inst.Helper.unaddressed(i), userInst))
+                // the call's hints, the selectors' one rule, with no cast rebind (the first-match strategy has never
+                // applied one)
+                .map(i -> Selector.Helper.hint(Inst.Helper.unaddressed(i), userInst))
                 .filter(Objects::nonNull)
                 .map(hinted -> binder.apply(lhs, userInst, hinted))
                 .filter(Objects::nonNull)
                 .findFirst()
                 .orElse(null);
-    }
-
-    /**
-     * The first-match path's legacy hint: replace the candidate's dom/rng from the call, with no
-     * cast rebind (the first-match strategy has never applied one).
-     */
-    private Inst hint(final Inst candidate, final Inst userInst) {
-        // as in SpecificitySelector.hintReplace: a hint never stands in for a declared domain that refuses it
-        if (userInst.hasDom() && !Inst.Helper.admitsIgnoringCoefficient(candidate, userInst.dom()))
-            return null;
-        Inst hinted = userInst.hasDom() ? candidate.dom(userInst.dom()) : candidate;
-        hinted = userInst.hasRng() ? hinted.rng(userInst.rng()) : hinted;
-        return hinted;
     }
 
     private Stream<Obj> fetchCandidates(final Obj lhs, final Inst userInst) {

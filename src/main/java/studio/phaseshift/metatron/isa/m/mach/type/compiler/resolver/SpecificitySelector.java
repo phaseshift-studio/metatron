@@ -229,19 +229,15 @@ public class SpecificitySelector extends MRec implements Selector {
      * note), so the split is preserved and named here rather than hidden in a fast path.
      */
     private Inst hintReplace(final Inst candidate, final Inst userInst) {
-        // a hint may stand in for a compatible declared domain, never for one the definition refuses
-        // ("abc".band?int{?}<=str on an int band): such a candidate is not viable at all
-        if (userInst.hasDom() && !Inst.Helper.admitsIgnoringCoefficient(candidate, userInst.dom()))
-            return null;
         final Analyzer profile = Analyzer.PROFILE.get();
         final long t0 = Analyzer.Helper.start(profile);
-        Inst hinted = userInst.hasDom() ? candidate.dom(userInst.dom()) : candidate;
-        hinted = userInst.hasRng() ? hinted.rng(userInst.rng()) : hinted;
-        hinted = userInst.tid().basePath().equals(AS_INST_TID)
-                ? hinted.rng(userInst.arg(0).isNoObj() ? NOOBJ_TYPE : userInst.arg(0).asType())
-                : hinted;
+        // a hint may stand in for a compatible declared domain, never for one the definition refuses: such a candidate
+        // is not viable at all (Selector.Helper.hint answers null)
+        final Inst hinted = Selector.Helper.hint(candidate, userInst);
+        final Inst cast = null == hinted || !userInst.tid().basePath().equals(AS_INST_TID) ? hinted
+                : hinted.rng(userInst.arg(0).isNoObj() ? NOOBJ_TYPE : userInst.arg(0).asType());
         Analyzer.Helper.stop(profile, INST_RESOLVE_PROBE, t0);
-        return hinted;
+        return cast;
     }
 
     private boolean checkArgs(final Poly<?, ?> userInstArgs, final Poly<?, ?> instArgs) {

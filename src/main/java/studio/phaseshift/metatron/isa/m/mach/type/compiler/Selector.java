@@ -126,6 +126,20 @@ public interface Selector extends Component {
         }
 
         /**
+         * A CALL'S HINTS ON A CANDIDATE, the one shaping rule ({@link Binder} binds what it is handed shaped): the call's
+         * dom replaces the candidate's and its rng the candidate's, and a hint never stands in for a declared domain that
+         * refuses it ({@code "abc".band?int{?}<=str} on an int band), which leaves no candidate, null. The selectors shape
+         * every candidate by it, and {@link studio.phaseshift.metatron.isa.m.mach.type.Network.Helper#dispatch} the native
+         * definition a peer's override stands in for, so a bag's {@code to?A{*}<=A{*}} binds the bag whole.
+         */
+        public static Inst hint(final Inst candidate, final Inst user) {
+            if (user.hasDom() && !Inst.Helper.admitsIgnoringCoefficient(candidate, user.dom()))
+                return null;
+            final Inst domed = user.hasDom() ? candidate.dom(user.dom()) : candidate;
+            return user.hasRng() ? domed.rng(user.rng()) : domed;
+        }
+
+        /**
          * The f-bearing instruction {@code inst} refers to against {@code lhs}, or {@code inst} itself when it
          * already carries its function — on a bundle, its lift when it is about the bundle's fibers
          * ({@link FiberedRec.Helper#resolve}). A machine whose typer requires fully-resolved code refuses the escape:

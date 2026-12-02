@@ -25,6 +25,7 @@ import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.isa.Addressable;
 import studio.phaseshift.metatron.isa.Space;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.Binder;
+import studio.phaseshift.metatron.isa.m.mach.type.compiler.Selector;
 import studio.phaseshift.metatron.isa.m.mach.type.network.Listener;
 import studio.phaseshift.metatron.isa.m.mach.type.network.NetworkSupervisor;
 import studio.phaseshift.metatron.isa.m.mach.type.network.Signatures;
@@ -1286,17 +1287,17 @@ public interface Network extends Addressable, Component.Prefix, Closeable {
          * DISPATCH — {@code user}, the instruction as a program issues it ({@code from(<uri>)}, {@code to(<uri>)},
          * {@code eval?block(code)}), applied to {@code lhs} with the override's body. The call is the NATIVE one: the
          * user instruction bound to its native definition by the machine's {@link Binder}, exactly as resolution binds
-         * it (generics bound to the lhs, args resolved, the call's own q-procs carried) — and then f() is the one thing
-         * swapped. No argument is repacked and no seat moves, because the override has the signature of the instruction
-         * it replaces. An instruction nothing native declares binds to its override's own signature instead.
+         * it (the definition shaped by the call's own dom and rng, {@link Selector.Helper#hint}, its generics bound to the
+         * lhs, its args resolved, the call's own q-procs carried) — and then f() is swapped for the override's body. A
+         * bag's write, {@code to?A{*}<=A{*}}, binds the bag whole by its own dom, where {@code to}'s native {@code A{?}}
+         * takes one obj at a time (2026-12-02). No argument is repacked and no seat moves, because the override has the
+         * signature of the instruction it replaces. An instruction nothing native declares binds to its override's own
+         * signature instead.
          */
         public static Obj dispatch(final Inst override, final Inst user, final Obj lhs) {
             final Inst definition = Helper.nativeOf(user.tid().basePath());
-            // THE CALL'S OWN DOM AND RNG STEER ITS BINDING, as resolution's hints do (SpecificitySelector): a bag's
-            // to?A{*}<=A{*} binds the bag whole, where to's native A{?} takes one obj at a time (2026-12-02)
-            final Inst domed = null == definition || !user.tid().hasDom() ? definition : definition.dom(user.dom());
-            final Inst hinted = null == domed || !user.tid().hasRng() ? domed : domed.rng(user.rng());
-            final Inst call = Machine.current().compiler().resolver().binder().apply(lhs, user, null == hinted ? override : hinted);
+            final Inst hinted = null == definition ? override : Selector.Helper.hint(definition, user);
+            final Inst call = null == hinted ? null : Machine.current().compiler().resolver().binder().apply(lhs, user, hinted);
             return null == call
                     ? fail("no network bound inst %s for lhs: %s", user, lhs)
                     : call.f(override.f()).apply(lhs);

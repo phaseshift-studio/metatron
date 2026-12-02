@@ -925,10 +925,13 @@ public interface Inst extends Call {
          * A DOM OF ONE OR NONE IS ONE OBJ AT A TIME TOO (2026-12-02). A filter declares {@code A{?}} ({@code is}, and
          * {@code map}, a mid-expression start), and the processor takes it one obj at a time as it takes a {@code {1}}
          * dom. Read as no per-obj dom, {@code is}'s {@code A} went unbound after a bulk lhs, as {@code side}'s had:
-         * {@code {1,2,4}.is(gt(1)).sum()} answered {@code {2,4}}, the sum run once per obj.
+         * {@code {1,2,4}.is(gt(1)).sum()} answered {@code {2,4}}, the sum run once per obj. The domain gate runs on every
+         * resolve, so the dom's bounds are read, never compared with a minted {1} or {?}.
          */
         public static boolean appliesPerObject(final Obj lhs, final Obj dom) {
-            return (dom.c().isOne() || dom.c().isMaybe()) && lhs.c().gt(cInt.ONE());
+            final cInt c = dom.c();
+            return Long.valueOf(1L).equals(c.max()) && (Long.valueOf(1L).equals(c.min()) || Long.valueOf(0L).equals(c.min()))
+                    && lhs.c().gt(cInt.ONE());
         }
 
         /**
