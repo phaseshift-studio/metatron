@@ -1133,8 +1133,9 @@ mtron&gt; {0,1}.move(//1).harvest()
 <h3>A graph partitioned by its rows</h3>
 <p>Each place holds the rows of the vertices it owns, and which place owns a vertex is the graph's placement, stored in
 the route of the space that holds it. Every place boots the same memspace, every data set below <code>/data</code> placed by
-<code>hash(&lt;//{0,1}&gt;)</code>, which sends a row to the place its key hashes to, and home mounts it too:</p>
-<pre><code class="language-mtron">mtron&gt; memspace::[pattern=&gt;/data/#,route=&gt;[/data/+=&gt;hash(&lt;//{0,1}&gt;)]]@~/memory/space/data
+<code>hash(&lt;//{0,1}&gt;)</code>, which sends a row to the place its key hashes to, and home mounts it too. Its routes for <code>/data/a</code>
+and <code>/data/at</code> are copies at every place, used below:</p>
+<pre><code class="language-mtron">mtron&gt; memspace::[pattern=&gt;/data/#,route=&gt;[/data/+=&gt;hash(&lt;//{0,1}&gt;),/data/a=&gt;&lt;//{0,1}/data/a&gt;,/data/at=&gt;&lt;//{0,1}/data/at&gt;]]@~/memory/space/data
 </code></pre>
 <p>The graph is written once, at home, and each row goes whole to its place. A read of the graph is the sum of the reads
 of its parts, \(\mathrm{from}(g) = \mathrm{from}(p_{0}\,g) + \mathrm{from}(p_{1}\,g)\)
@@ -1288,41 +1289,48 @@ mtron&gt; *looped * *looped * *looped * *looped
 </code></pre>
 <p>The places' rows of \(\mathbf{C}^{(4)}\) sum to the power home computes from <code>looped</code>, the same graph as a value.</p>
 <p>Each step reads \(\mathbf{C}\) where it lives, so an iterated power reads its right factor again at every step. Copy
-the right factor to every place once instead, and every step after is local. With \(\mathbf{A}\) copied, home sends each
-place a program, and the rows of \(\mathbf{A}^{(t)}\) are where the rows of \(\mathbf{A}\) are, at every \(t\):</p>
+the right factor to every place once instead, and every step after is local. A copy at every place is a placement, as
+the hash is, and it is stated in the route: a route whose value is an address that names places,
+<code>/data/a =&gt; &lt;//{0,1}/data/a&gt;</code>, keeps the whole data set below its prefix at each place it names. A write reaches every
+copy, and a read is served by one, the reader's own when it is a place, as the sum of the copies would count each walk
+once per place. Written once at home, \(\mathbf{A}\) is at both places, and a read of it is one copy:</p>
+<pre><code class="language-mtron">mtron&gt; *modern.to(/data/a)
+==&gt;[marko=&gt;{lop,josh,vadas},
+    josh=&gt;{lop,ripple},
+    peter=&gt;lop]
+mtron&gt; *&lt;//0/data/a?hop=0&gt;
+==&gt;[peter=&gt;lop,
+    josh=&gt;{lop,ripple},
+    marko=&gt;{lop,josh,vadas}]
+mtron&gt; *&lt;//1/data/a?hop=0&gt;
+==&gt;[peter=&gt;lop,
+    josh=&gt;{lop,ripple},
+    marko=&gt;{lop,josh,vadas}]
+mtron&gt; */data/a
+==&gt;[peter=&gt;lop,
+    josh=&gt;{lop,ripple},
+    marko=&gt;{lop,josh,vadas}]
+</code></pre>
+<p>With \(\mathbf{A}\) copied, the plain product is the placement again: each place multiplies its rows by its own copy, and
+the rows of \(\mathbf{A}^{(t)}\) are where the rows of \(\mathbf{A}\) are, at every \(t\). The planner reads the route, and a
+read of a copy at every place names no place, so each lane reads <code>/data/a</code> where it runs:</p>
 <!-- figure source: images/graph-traversal-rings/fig-03.tex (the PDF surface typesets it; the svg is its render) -->
 <p><img src="images/graph-traversal-rings/fig-03.svg" alt="figure 3" /></p>
-<pre><code class="language-mtron">mtron&gt; *modern.move(&lt;//0&gt;).to(/n/a)
-==&gt;[marko=&gt;{lop,josh,vadas},
-    josh=&gt;{lop,ripple},
-    peter=&gt;lop]
-mtron&gt; *modern.move(&lt;//1&gt;).to(/n/a)
-==&gt;[marko=&gt;{lop,josh,vadas},
-    josh=&gt;{lop,ripple},
-    peter=&gt;lop]
-mtron&gt; *modern.move(&lt;//1&gt;).to(/n/a).explain()&gt;&gt;format
+<pre><code class="language-mtron">mtron&gt; */data/g * */data/a.explain()&gt;&gt;format
 ==&gt;&quot;&quot;&quot;
-    op    dom        rng        args                            f    desc      c_dom  c_rng  c_out 
-    from  #{?}::T    rec{*}::T  [modern]                        &lt;j&gt;  standard  {?}    {*}    {*}   
-    cut   rec{*}::T  #{*}::T    [ws://localhost:1112,to(/n/a)]  &lt;j&gt;  gather    {*}    {*}    {*}   
-   &quot;&quot;&quot;
-mtron&gt; branch(&lt;//0&gt; =&gt; start(*//0/data/g).mult(*/n/a).to(/n/g2), &lt;//1&gt; =&gt; start(*//1/data/g).mult(*/n/a).to(/n/g2))
-==&gt;[=&gt;]
-==&gt;[marko=&gt;{josh=&gt;lop,josh=&gt;ripple}]
-mtron&gt; branch(&lt;//0&gt; =&gt; start(*//0/data/g).mult(*/n/a).to(/n/g2), &lt;//1&gt; =&gt; start(*//1/data/g).mult(*/n/a).to(/n/g2)).explain()&gt;&gt;format
-==&gt;&quot;&quot;&quot;
-    op      dom      rng      args                                                                 f    desc      c_dom  c_rng  c_out 
-    branch  A{?}::T  #{*}::T  [cut(ws://localhost:1111,start(*//0/data/g).mult(*/n/a).to(/n/g2)),  &lt;j&gt;  standard  {?}    {*}    {*}   
-                               cut(ws://localhost:1112,start(*//1/data/g).mult(*/n/a).to(/n/g2))]                                     
+    op      dom      rng        args                                                                          f    desc      c_dom  c_rng  c_out 
+    branch  A{?}::T  rec{*}::T  [cut(&lt;ws://localhost:1111?hop=0&gt;,*&lt;/data/g?hop=0&gt;.mult(pure_from(/data/a))),  &lt;j&gt;  standard  {?}    {*}    {*}   
+                                 cut(&lt;ws://localhost:1112?hop=0&gt;,*&lt;/data/g?hop=0&gt;.mult(pure_from(/data/a)))]                                     
    
         ┌─►//0─{*}─{*}─{*}─┐
    {*}──┤                  ├─►//local─{*}
         └─►//1─{*}─{*}─{*}─┘
-    Σₚ ((Δₚg)·a).to(/n/g2)
+    g·a = Σₚ (Δₚg)·a
    &quot;&quot;&quot;
-mtron&gt; *//1/n/g2
+mtron&gt; */data/g * */data/a.to(/data/g2);
+mtron&gt; *//1/data/g2
 ==&gt;[marko=&gt;{josh=&gt;lop,josh=&gt;ripple}]
-mtron&gt; *//{0,1}/n/g2.sum()
+mtron&gt; *//{0,1}/data/g2.sum()
 ==&gt;[marko=&gt;{josh=&gt;lop,josh=&gt;ripple}]
 mtron&gt; *modern * *modern
 ==&gt;[marko=&gt;{josh=&gt;lop,josh=&gt;ripple}]
@@ -1330,23 +1338,23 @@ mtron&gt; *modern * *modern
 <p>marko's walks through josh land at place 1, which owns marko's row; place 0's rows have no walks of length two. A
 third step can multiply by any slice, and through the transpose it walks back along an edge.
 \(\mathbf{A}\,\mathbf{A}\,\mathbf{A}^{\top}\) asks who else made what marko's friend made, and
-\(\Delta_{p}(\mathbf{A}\,\mathbf{A}\,\mathbf{A}^{\top}) = (\Delta_{p}\mathbf{A}^{(2)})\,\mathbf{A}^{\top}\). Each place
-takes the converse of its own copy of \(\mathbf{A}\), so the step stays local:</p>
-<pre><code class="language-mtron">mtron&gt; branch(&lt;//0&gt; =&gt; start(*/n/g2).mult(*/n/a.converse()).to(/n/g3), &lt;//1&gt; =&gt; start(*/n/g2).mult(*/n/a.converse()).to(/n/g3))
-==&gt;[=&gt;]
+\(\Delta_{p}(\mathbf{A}\,\mathbf{A}\,\mathbf{A}^{\top}) = (\Delta_{p}\mathbf{A}^{(2)})\,\mathbf{A}^{\top}\). The
+transpose is copied to every place too, as the converse of a read inside an argument does not resolve, so the step is a
+plain product and stays local:</p>
+<pre><code class="language-mtron">mtron&gt; *modern.converse().to(/data/at)
+==&gt;[lop=&gt;{marko,josh,peter},
+    josh=&gt;marko,
+    vadas=&gt;marko,
+    ripple=&gt;josh]
+mtron&gt; */data/g2 * */data/at.to(/data/g3);
+mtron&gt; *//1/data/g3
 ==&gt;[marko=&gt;{josh=&gt;lop=&gt;marko,josh=&gt;lop=&gt;josh,josh=&gt;lop=&gt;peter,josh=&gt;ripple=&gt;josh}]
-mtron&gt; *//1/n/g3
-==&gt;[marko=&gt;{josh=&gt;lop=&gt;marko,josh=&gt;lop=&gt;josh,josh=&gt;lop=&gt;peter,josh=&gt;ripple=&gt;josh}]
-mtron&gt; *//{0,1}/n/g3.sum()
+mtron&gt; *//{0,1}/data/g3.sum()
 ==&gt;[marko=&gt;{josh=&gt;lop=&gt;marko,josh=&gt;lop=&gt;josh,josh=&gt;lop=&gt;peter,josh=&gt;ripple=&gt;josh}]
 mtron&gt; *modern.mult(*modern).mult(*modern.converse())
 ==&gt;[marko=&gt;{josh=&gt;lop=&gt;marko,josh=&gt;lop=&gt;josh,josh=&gt;lop=&gt;peter,josh=&gt;ripple=&gt;josh}]
 </code></pre>
-<p>The copy is a <code>move</code>: the computation goes to the place with the graph as its stream. A rec is one object, but a bag of
-rels is a stream, and a stream handed to a <code>branch</code> reaches each lane one object at a time. A lane that writes it with
-<code>to</code> keeps only the last, while <code>move</code> carries the stream whole to a barrier, <code>to?rel{*}&lt;=rel{*}</code>. The copy costs
-\(|E|\) at every place, once. Its lanes are written by hand: a copy at every place is no placement a route states yet,
-so the planner cannot know that <code>/n/a</code> reads the same wherever a lane runs.</p>
+<p>Each copy costs \(|E|\) at every place, once, and no step after ships it.</p>
 <h3>Walks through a place: \(\mathbf{A}\,(\Delta_{p}\mathbf{A})\)</h3>
 <p>Left distributivity splits the other factor. Each place composes the whole graph with its own rows, which gives the
 walks whose middle vertex it owns. The whole graph is one rec, <code>*g.sum()</code>, and multiplying it by the graph's read is
@@ -1561,13 +1569,13 @@ step, and the last moves every edge at every step.</li>
 right factor, and the transpose moves every edge.</li>
 <li>The placement is the data set's own, stated in the route of the space that holds it, and the planner reads it: each
 split is written as a plain product, <code>*g * *g</code> with its rows where they are, <code>*g.sum() * *g</code> with the whole graph
-copied to the places, and a stream of edges times <code>*g</code> with each edge routed to its tail's owner, and <code>;</code> keeps a
+copied to the places, <code>*/data/g * */data/a</code> with a copy at every place that a route states and each lane reads
+where it runs, and a stream of edges times <code>*g</code> with each edge routed to its tail's owner, and <code>;</code> keeps a
 step's results at the places that answer them.</li>
 <li>The shuffle between places is the row split in the converse: each place drains its inbox, joins it with the
 converse of its own rows, and sends the longer walks to the places that own their new ends, and a counted arrow
 crosses the wire with its count. What is open: the shuffle's lanes are written by hand, as the planner does not yet
-plan \((\mathbf{W}\mathbf{A})^{\top}\) from a plain product; a copy at every place is no placement a route states; and
-a bag of rels is not yet placed by row, as neither a route nor a place's share keys an arrow by its tail, and the
+plan \((\mathbf{W}\mathbf{A})^{\top}\) from a plain product; and a bag of rels is not yet placed by row, as neither a route nor a place's share keys an arrow by its tail, and the
 converse of a bag read inside an argument does not resolve, so the counts above are computed from copies.</li>
 </ul>
 <h2>References</h2>
