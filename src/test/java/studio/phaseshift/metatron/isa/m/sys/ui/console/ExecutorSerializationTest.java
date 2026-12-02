@@ -24,7 +24,6 @@ import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 import studio.phaseshift.metatron.isa.m.type.Obj;
 import studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer;
-import studio.phaseshift.metatron.util.CommonUtil;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -120,10 +119,7 @@ public class ExecutorSerializationTest extends AbstractMetatronTest {
      * Wait up to two seconds for {@code count} answers: a job's lands when it halts, on a thread of its own.
      */
     private static void awaitAnswers(final Executor executor, final long count) {
-        final long deadline = System.currentTimeMillis() + 2000;
-        while (executor.results.count() < count && System.currentTimeMillis() < deadline)
-            CommonUtil.sleepThread(10);
-        assertEquals(count, executor.results.count(), "every answer lands on the result ledger");
+        assertTrue(awaits(() -> executor.results.count() >= count, 2000), "every answer lands on the result ledger");
     }
 
     /**

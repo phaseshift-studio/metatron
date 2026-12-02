@@ -37,7 +37,6 @@ import studio.phaseshift.metatron.isa.m.type.InstSet;
 import studio.phaseshift.metatron.isa.m.type.Lst;
 import studio.phaseshift.metatron.isa.m.type.Obj;
 import studio.phaseshift.metatron.isa.m.type.Rec;
-import studio.phaseshift.metatron.util.CommonUtil;
 
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -48,6 +47,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static studio.phaseshift.metatron.Tokens.AGENT;
 import static studio.phaseshift.metatron.Tokens.CODE;
+import static studio.phaseshift.metatron.Tokens.CONSOLE;
 import static studio.phaseshift.metatron.Tokens.HISTORY;
 import static studio.phaseshift.metatron.Tokens.MACHINE;
 import static studio.phaseshift.metatron.Tokens.MAX;
@@ -136,27 +136,20 @@ public class mcpMetatronBuilderConsoleTest extends AbstractMetatronTest {
      * The history once it holds {@code count} events: a job's answer lands when it halts, on a thread of its own.
      */
     private Lst historyOf(final long count) {
-        final long deadline = System.currentTimeMillis() + 2000;
-        Lst history = call(this.historyInst).asRec().at(uri(HISTORY)).asLst();
-        while (history.count() < count && System.currentTimeMillis() < deadline) {
-            CommonUtil.sleepThread(10);
-            history = call(this.historyInst).asRec().at(uri(HISTORY)).asLst();
-        }
-        assertEquals(count, history.count(), "every submit and every answer reads in the history");
-        return history;
+        assertTrue(awaits(() -> call(this.historyInst).asRec().at(uri(HISTORY)).asLst().count() >= count, 2000),
+                "every submit and every answer reads in the history");
+        return call(this.historyInst).asRec().at(uri(HISTORY)).asLst();
     }
 
     /**
      * Poll a job's status while it says run (a few seconds at most), and answer the first status that does not.
      */
     private Obj statusOnceHalted(final fURI machine, final long millis) {
-        final long deadline = System.currentTimeMillis() + millis;
-        Obj status = call(this.statusInst, uri(MACHINE), uri(machine));
-        while (!status.isFail() && uri(RUN).equals(status.asRec().at(uri(STATE))) && System.currentTimeMillis() < deadline) {
-            CommonUtil.sleepThread(50);
-            status = call(this.statusInst, uri(MACHINE), uri(machine));
-        }
-        return status;
+        awaits(() -> {
+            final Obj status = call(this.statusInst, uri(MACHINE), uri(machine));
+            return status.isFail() || !uri(RUN).equals(status.asRec().at(uri(STATE)));
+        }, millis);
+        return call(this.statusInst, uri(MACHINE), uri(machine));
     }
 
     @Test
@@ -217,6 +210,30 @@ public class mcpMetatronBuilderConsoleTest extends AbstractMetatronTest {
         final Lst history = this.historyOf(4);
         assertTrue(history.at(1).asRec().at(uri(OBJ)).isFail(), "the failed job's answer is its fail");
         assertTrue(history.at(3).asRec().at(uri(OBJ)).isFail(), "the unparsed line's answer is its parse fail");
+    }
+
+    @Test
+    public void theConsoleArgNamesWhoseJobsStatusAndHaltReach() {
+        // the console built before this test is not the live one any more: a second console is. A job submitted to the
+        // first is reached by naming its console, and the live console, which never ran it, answers no job
+        final Console older = this.console;
+        final Console live = new Console(rec(), f("/sys/console_mcp_test_live_" + (VID_COUNTER++)));
+        live.executor().collab(true);
+        try {
+            final Obj first = uri(older.vid());
+            final Rec ticket = call(this.submitInst, uri(CODE), str("1.sleep(millis::30000.0)"), uri(CONSOLE), first).asRec();
+            checkEquality(this.LOG, ticket.at(uri(STATE)), uri(RUN), true);
+            final Obj machine = ticket.at(uri(MACHINE));
+            assertTrue(call(this.statusInst, uri(MACHINE), machine).isFail(), "the live console never ran it");
+            checkEquality(this.LOG, call(this.statusInst, uri(MACHINE), machine, uri(CONSOLE), first).asRec().at(uri(STATE)), uri(RUN), true);
+            assertTrue(call(this.haltInst, uri(MACHINE), machine).isFail(), "nor can the live console halt it");
+            checkEquality(this.LOG, call(this.haltInst, uri(MACHINE), machine, uri(CONSOLE), first).asRec().at(uri(STATE)), uri(STOP), true);
+        } finally {
+            // the consoles share one terminal and only the live one gives it back, so the older closes first, while the
+            // terminal stands, and the live one is left to @AfterEach
+            closeConsole(older);
+            this.console = live;
+        }
     }
 
     @Test

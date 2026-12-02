@@ -48,6 +48,7 @@ import java.util.*;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.function.BooleanSupplier;
 import java.util.function.Supplier;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -269,6 +270,20 @@ public abstract class AbstractMetatronTest {
             CommonUtil.sleepThread(10);
         }
         return false;
+    }
+
+    /**
+     * Wait up to {@code millis} for {@code condition} to hold, polling every 10 ms: for state another thread settles,
+     * such as an executor's answer, which lands when its job halts, on a thread of its own.
+     */
+    public static boolean awaits(final BooleanSupplier condition, final long millis) {
+        final long deadline = System.currentTimeMillis() + millis;
+        while (!condition.getAsBoolean()) {
+            if (System.currentTimeMillis() >= deadline)
+                return false;
+            CommonUtil.sleepThread(10);
+        }
+        return true;
     }
 
     /**

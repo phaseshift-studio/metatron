@@ -31,10 +31,10 @@ import studio.phaseshift.metatron.isa.m.web.type.ObjmtronUISerializer;
 import studio.phaseshift.metatron.util.MTronException;
 
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.concurrent.CancellationException;
 import java.util.concurrent.CopyOnWriteArrayList;
 
 import static studio.phaseshift.metatron.Tokens.*;
@@ -53,9 +53,10 @@ import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
  * every answer lands on the {@link #results} ledger.
  * <p>
  * THE LEDGERS ARE ONE STREAM IN TWO LISTS. Every entry takes the next {@code seq} of one count, so the submits and the
- * answers, merged on it, read in the order they happened: a turn reads submit then answer, and jobs that overlap read as
- * they overlapped, each answer naming the submit it answers ({@code submit}). Both are append-only: a read of the rec
- * (the {@code submit} and {@code result} doors) sees the whole history.
+ * answers, merged on it (the {@code history} door), read in the order they happened: an answer comes after its submit,
+ * each naming the submit it answers ({@code submit}), so a submitter that waits for the answer to land before its next
+ * line (console_submit does) reads submit then answer, and jobs that overlap read as they overlapped. Both are
+ * append-only: a read of the rec (the {@code submit}, {@code result} and {@code history} doors) sees the whole history.
  * <p>
  * The result ledger holds answers only, never a running machine: a machine's graph reaches out to the very spaces it
  * runs in, and a machine that read this ledger would hold itself. A value answers at once; a started machine answers
@@ -108,7 +109,8 @@ public final class Executor extends MRec {
 
     /**
      * The doors answer the ledgers AS THEY STAND, a copy: what a job read stays what it read, and it never holds the
-     * job's own answer, which lands after the read.
+     * job's own answer, which lands after the read. The {@code history} door is the stream itself: both ledgers merged
+     * on seq, copied under the executor's lock so no entry lands between the two.
      */
     @Override
     public <O extends Obj> O at(final Obj key) {
@@ -116,6 +118,13 @@ public final class Executor extends MRec {
             return (O) lst(new ArrayList<>(this.results.lstValue()));
         if (key.equals(uri(SUBMIT)))
             return (O) lst(new ArrayList<>(this.queue.lstValue()));
+        if (key.equals(uri(HISTORY)))
+            synchronized (this) {
+                final List<Obj> stream = new ArrayList<>(this.queue.lstValue());
+                stream.addAll(this.results.lstValue());
+                stream.sort(Comparator.comparingLong(entry -> entry.asRec().at(uri(SEQ)).intValue()));
+                return (O) lst(stream);
+            }
         return super.at(key);
     }
 
@@ -167,61 +176,56 @@ public final class Executor extends MRec {
         this.queue.push(rec(uri(SEQ), jnt(submit), uri(USER), null == user || user.isNoObj() ? this.defaultUser : user,
                 uri(CODE), line, uri(DATE), mathInstSet.nowDatetime()));
         this.state = Level.INFO;
-        Obj answer;
         try {
-            if (!line.isCode() && !line.isInst()) {
+            if (!line.isCode() && !line.isInst())
                 // A BARE VALUE IS NOT A PROGRAM.  `{2}1` is a multiplicity of 1: it must be shown, not
                 // consumed.  Pushing it through the compiler/processor folds the coefficient (the test helper
                 // applies it directly — `parse(...).apply(noobj())` — which is why the suite and the console
                 // disagreed), so a value short-circuits here and answers as itself.
-                answer = line.apply();
-            } else if (!this.input.isNoObj()) {
+                return this.land(submit, line.apply(), null);
+            if (!this.input.isNoObj())
                 // A REDIRECTED LINE IS ITS DESTINATION'S TO COMPILE: it is handed on as written, so nothing this
                 // machine compiled (a cut aligned to its names, lanes planned over its peers) runs elsewhere.
-                answer = this.input.apply(line);
-            } else {
-                // WHERE THE THREAD STANDS.  Not a vid: that RESOLVES (to the root's machine), so
-                // accessMachine returns it and any fallback is dead code -- which is why seeding the fallback
-                // with Machine.current() changed nothing.  A line must run in the frame of reference, or
-                // a move cannot persist across lines: the consumer would keep asking where it started.
-                final Machine machine = Machine.current();
-                final Code code = line.asCode();
-                // THE LINE IS COMPILED BEFORE ANYTHING READS ITS RESOLUTION, as the ws eval compiles a program: read
-                // first, a tail's instructions, the landing machine's to resolve, were reported here.
-                final Code compiled = machine.compiler().apply(code).asCode();
-                final List<Inst> unresolved = Call.Helper.getUnresolvedInsts(compiled);
-                if (!unresolved.isEmpty()) {
-                    if (Typer.Helper.codeResolve())
-                        throw MTronException.of("unable to fully resolve code. execution will require dynamic inst resolution for:\n\t%s", unresolved.stream().map(Obj::tid).toList());
-                    this.state = Level.WARN;
-                    code.logger().status(DEBUG, "{{y}}dynamic resolution{{X}}: %s", unresolved.stream().map(i -> "{{b}}" + i.tid() + "{{y}}@" + i.vid() + "{{X}}").reduce("", (a, b) -> a + "," + b).substring(1));
-                }
-                final Computer mach = machine.processor().apply(compiled);
-                this.running.put(mach.vid(), mach);
-                mach.applyAsync();
-                // THE MACHINE ANSWERS WHEN IT HALTS, on a thread of its own: whoever started it may detach it or never
-                // wait for it (an agent's slow job), and its answer still lands, after everything that landed first
-                FutureObj.async(instLambda((lhs, inst) -> {
-                    Obj halted;
-                    try {
-                        halted = mach.future().get();
-                    } catch (final CancellationException e) {
-                        halted = fail("%s was halted", mach.vid());
-                    } catch (final Exception e) {
-                        halted = fail(e);
-                    }
-                    synchronized (this) {
-                        this.land(submit, halted, mach);
-                        this.running.remove(mach.vid());
-                    }
-                    return noobj();
-                }));
-                return mach;
+                return this.land(submit, this.input.apply(line), null);
+            // WHERE THE THREAD STANDS.  Not a vid: that RESOLVES (to the root's machine), so
+            // accessMachine returns it and any fallback is dead code -- which is why seeding the fallback
+            // with Machine.current() changed nothing.  A line must run in the frame of reference, or
+            // a move cannot persist across lines: the consumer would keep asking where it started.
+            final Machine machine = Machine.current();
+            final Code code = line.asCode();
+            // THE LINE IS COMPILED BEFORE ANYTHING READS ITS RESOLUTION, as the ws eval compiles a program: read
+            // first, a tail's instructions, the landing machine's to resolve, were reported here.
+            final Code compiled = machine.compiler().apply(code).asCode();
+            final List<Inst> unresolved = Call.Helper.getUnresolvedInsts(compiled);
+            if (!unresolved.isEmpty()) {
+                if (Typer.Helper.codeResolve())
+                    throw MTronException.of("unable to fully resolve code. execution will require dynamic inst resolution for:\n\t%s", unresolved.stream().map(Obj::tid).toList());
+                this.state = Level.WARN;
+                code.logger().status(DEBUG, "{{y}}dynamic resolution{{X}}: %s", unresolved.stream().map(i -> "{{b}}" + i.tid() + "{{y}}@" + i.vid() + "{{X}}").reduce("", (a, b) -> a + "," + b).substring(1));
             }
+            final Computer mach = machine.processor().apply(compiled);
+            this.running.put(mach.vid(), mach);
+            mach.applyAsync();
+            // THE MACHINE ANSWERS WHEN IT HALTS, on a thread of its own: whoever started it may detach it or never
+            // wait for it (an agent's slow job), and its answer still lands, after everything that landed first
+            FutureObj.async(instLambda((lhs, inst) -> {
+                Obj halted;
+                try {
+                    halted = mach.future().get();
+                } catch (final Exception e) {
+                    // the fail that ended it: an interrupt (a halt), a cancel, a raise
+                    halted = fail(e);
+                }
+                synchronized (this) {
+                    this.land(submit, halted, mach);
+                    this.running.remove(mach.vid());
+                }
+                return noobj();
+            }));
+            return mach;
         } catch (final Exception e) {
-            answer = fail(e);
+            return this.land(submit, fail(e), null);
         }
-        return this.land(submit, answer, null);
     }
 
     /**
@@ -243,27 +247,30 @@ public final class Executor extends MRec {
     }
 
     /**
-     * @return the machine still running at {@code machine}, live — or null once it halted, its answer then on
-     * {@link #results}
+     * @return the machine still running at {@code machine}, live — or noobj once it halted (its answer then on
+     * {@link #results}), or when this executor never ran it
      */
-    public synchronized Computer running(final fURI machine) {
-        return this.running.get(machine);
+    public synchronized Obj running(final fURI machine) {
+        final Computer job = this.running.get(machine);
+        return null == job ? noobj() : job;
     }
 
     /**
-     * The answer the job at {@code machine} landed, waiting up to {@code millis} for it to land: whoever is handed it
-     * then finds it on the ledger too, and every later entry after it.
+     * The answer the job at {@code machine} landed, its ledger entry, waiting up to {@code millis} for it to land:
+     * whoever is handed it then finds it on the ledger too, and every later entry after it. The entry, not its obj, so a
+     * job that answered nothing has still landed.
      *
-     * @return the landed answer, or null when none landed in time (the job still runs, or this executor never ran it)
+     * @return the landed entry, or the empty rec when none landed in time (the job still runs, or this executor never
+     * ran it)
      */
-    public synchronized Obj answered(final fURI machine, final long millis) throws InterruptedException {
+    public synchronized Rec answered(final fURI machine, final long millis) throws InterruptedException {
         final long deadline = System.currentTimeMillis() + millis;
         while (true) {
-            final Obj landed = this.results.lstValue().stream().map(Obj::asRec)
+            final Rec landed = this.results.lstValue().stream().map(Obj::asRec)
                     .filter(answer -> uri(machine).equals(answer.at(uri(MACHINE))))
-                    .findFirst().map(answer -> answer.<Obj>at(uri(OBJ))).orElse(null);
+                    .findFirst().orElse(rec0());
             final long remaining = deadline - System.currentTimeMillis();
-            if (null != landed || remaining <= 0)
+            if (!landed.isEmpty() || remaining <= 0)
                 return landed;
             this.wait(remaining);
         }

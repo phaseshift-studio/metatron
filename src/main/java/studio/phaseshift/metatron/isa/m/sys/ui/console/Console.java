@@ -815,9 +815,9 @@ public class Console extends MRec implements Closeable, Runnable {
     private final MousePointer pointer = new MousePointer(this);
 
     /**
-     * The console's execution engine: code pushed on, answers pushed out —
-     * the console consumes them in {@link #execute(String)}
-     * (see {@link Executor}).
+     * The console's execution engine: a line is submitted to it and run as one
+     * act, and every answer lands on its ledgers; {@link #execute(String)}
+     * shows this console's own (see {@link Executor}).
      */
     private final Executor executor;
 
@@ -1612,13 +1612,19 @@ public class Console extends MRec implements Closeable, Runnable {
         if (null == parsed || parsed.isNoObj()) return;
         final Level startLevel = this.status.getState();
         try {
-            // ONE ACT (Executor.submit): an agent sharing this executor can neither run this line nor be handed its answer
-            final Obj answer = this.executor.submit(parsed, uri_noobj());
+            // ONE ACT (Executor.submit), its level read in the same act: an agent sharing this executor can neither run
+            // this line, nor be handed its answer, nor set the level this turn shows
+            final Obj answer;
+            final Level level;
+            synchronized (this.executor) {
+                answer = this.executor.submit(parsed, uri_noobj());
+                level = this.executor.state();
+            }
             if (answer instanceof Computer mach) {
                 // THE MACHINE ANSWER IS A JOB THE TURN WAITS ON: the bar carries the
                 // submit's fact (a start with dynamic resolution), and the console keeps
                 // the machine so the repl's interrupt paths reach it.
-                if (Level.WARN == this.executor.state())
+                if (Level.WARN == level)
                     this.status.setState(Level.WARN);
                 this.machine = mach;
                 if (this.getActivePane() != null) {

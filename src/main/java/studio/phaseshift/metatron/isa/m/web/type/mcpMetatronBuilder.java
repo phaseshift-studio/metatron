@@ -40,8 +40,6 @@ import studio.phaseshift.metatron.isa.m.type.impl.TypeBuilder;
 
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
-import java.util.ArrayList;
-import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -303,7 +301,7 @@ public final class mcpMetatronBuilder {
                     "find_inst(plus,int,int)",
                     "find_inst(plus?int<=int)"), MUTABLE);
 
-            // ── shared console: the agent and the console push to the same executor ──
+            // ── shared console: the agent and the console submit to the same executor ──
 
             // console_submit — run a job on the shared console's executor, as a line typed at its prompt is run. A job
             // that answers within SUBMIT_WAIT answers here; a slower one hands back its machine, the ticket to poll and halt.
@@ -328,10 +326,11 @@ public final class mcpMetatronBuilder {
                                     // MOST JOBS ANSWER QUICKLY (Marko, 2026-12-02): waiting SUBMIT_WAIT for the answer to land saves the
                                     // agent a status round trip, and a job still running then hands back its machine. Landed, not
                                     // merely computed: a history read next holds the answer, and the agent's next line comes after it
-                                    final Obj landed = exec.answered(job.vid(), SUBMIT_WAIT);
-                                    if (null == landed)
+                                    final Rec landed = exec.answered(job.vid(), SUBMIT_WAIT);
+                                    if (landed.isEmpty())
                                         return mimeRender(rec(uri(MACHINE), uri(job.vid()), uri(STATE), uri(RUN)), inst.arg(MIME_ARG, 3));
-                                    return landed.isFail() ? landed : mimeRender(rec(uri(MACHINE), uri(job.vid()), uri(STATE), uri(STOP), uri(RESULT), landed), inst.arg(MIME_ARG, 3));
+                                    final Obj value = landed.at(uri(OBJ));
+                                    return value.isFail() ? value : mimeRender(rec(uri(MACHINE), uri(job.vid()), uri(STATE), uri(STOP), uri(RESULT), value), inst.arg(MIME_ARG, 3));
                                 } catch (final Exception e) {
                                     return fail(e);
                                 }
@@ -355,12 +354,14 @@ public final class mcpMetatronBuilder {
                                     final fURI machine = inst.arg(MACHINE, 0).uriValue();
                                     // THE LIVE JOB READ FIRST: the executor lets a job go in the same act its answer lands, so a job
                                     // held here and not yet answered still runs, and one let go has answered
-                                    final Computer job = exec.running(machine);
-                                    final Obj answer = exec.answered(machine, 0);
-                                    if (null != answer)
+                                    final Obj job = exec.running(machine);
+                                    final Rec landed = exec.answered(machine, 0);
+                                    if (!landed.isEmpty()) {
+                                        final Obj answer = landed.at(uri(OBJ));
                                         return answer.isFail() ? answer : mimeRender(rec(uri(MACHINE), uri(machine), uri(STATE), uri(STOP), uri(RESULT), answer), inst.arg(MIME_ARG, 2));
-                                    if (null != job)
-                                        return mimeRender(rec(uri(MACHINE), uri(machine), uri(STATE), uri(RUN), uri(TIME), job.at(uri(TIME))), inst.arg(MIME_ARG, 2));
+                                    }
+                                    if (job instanceof Computer running)
+                                        return mimeRender(rec(uri(MACHINE), uri(machine), uri(STATE), uri(RUN), uri(TIME), running.at(uri(TIME))), inst.arg(MIME_ARG, 2));
                                     return fail("no job at %s on this console", machine);
                                 } catch (final Exception e) {
                                     return fail(e);
@@ -384,8 +385,8 @@ public final class mcpMetatronBuilder {
                                     final fURI machine = inst.arg(MACHINE, 0).uriValue();
                                     // THE LIVE JOB, never its address: the processor files a re-coded copy there once the run
                                     // starts, and stopping the copy stops nothing
-                                    final Computer job = exec.running(machine);
-                                    if (null == job) return fail("no running job at %s on this console", machine);
+                                    if (!(exec.running(machine) instanceof Computer job))
+                                        return fail("no running job at %s on this console", machine);
                                     job.stop();
                                     return mimeRender(rec(uri(MACHINE), uri(machine), uri(STATE), uri(STOP)), inst.arg(MIME_ARG, 2));
                                 } catch (final Exception e) {
@@ -410,27 +411,21 @@ public final class mcpMetatronBuilder {
                                     if (null == exec) return fail("no console to share — console_history needs a live console");
                                     final long skip = inst.arg(SEQ, 0).orElse(jnt(0)).intValue();
                                     final long take = inst.arg(MAX, 1).orElse(jnt(100)).intValue();
-                                    // THE TWO LEDGERS ARE ONE STREAM: every submit and answer took the next seq of one count, so
-                                    // merged on it they read in the order they happened, and a seq cursor neither skips nor
-                                    // repeats an entry. Both are copied under the executor's lock, so no entry lands between them.
-                                    final List<Obj> events;
-                                    synchronized (exec) {
-                                        events = new ArrayList<>(exec.queue.lstValue());
-                                        events.addAll(exec.results.lstValue());
-                                    }
-                                    events.sort(Comparator.comparingLong(event -> event.asRec().at(uri(SEQ)).intValue()));
+                                    // THE EXECUTOR'S STREAM (its history door): every submit and answer took the next seq of one
+                                    // count, so a seq cursor neither skips nor repeats an entry
+                                    final List<Obj> events = exec.at(uri(HISTORY)).asLst().lstValue();
                                     final int from = (int) Math.min(skip, events.size());
                                     final int to = (int) Math.min(events.size(), skip + take);
                                     return mimeRender(rec(uri(HISTORY), lst(events.subList(from, to).toArray(Obj[]::new)), uri(NEXT), jnt(to)), inst.arg(MIME_ARG, 3));
                                 } catch (final Exception e) {
                                     return fail(e);
                                 }
-                            }), "noobj lhs", "the submit and result events since seq, interleaved by date",
+                            }), "noobj lhs", "the submits and answers from seq on, in the order they happened",
                     Map.of(uri(SEQ).maybe(), "how many events to skip (default 0)",
                             uri(MAX).maybe(), "how many events to return at most (default 100)",
                             uri(CONSOLE).maybe(), "the console to read (default the live console)",
                             uri(MIME_ARG).maybe(), "result mime type (default application/x-mtron-ui)"),
-                    "return the shared console's submits and results, interleaved by date"), MUTABLE);
+                    "return the shared console's stream: its submits and answers, in the order they happened"), MUTABLE);
 
             // spawn_wsclient — create a websocket client
             tools.at(uri(mTool.toolName(toolTid("spawn_wsclient"))), docWrap(instC(

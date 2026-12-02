@@ -24,7 +24,6 @@ import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 import studio.phaseshift.metatron.isa.m.type.Lst;
 import studio.phaseshift.metatron.isa.m.type.Obj;
-import studio.phaseshift.metatron.util.CommonUtil;
 
 import java.util.HashMap;
 import java.util.List;
@@ -54,11 +53,17 @@ public class ConsoleTest extends AbstractMetatronTest {
         try {
             final Executor executor = console.<Executor>at(uri("executor"));
             assertSame(console.executor(), executor, "the rec's executor is the console's own");
-            // the doors read the ledgers as they stand: a copy, so what a job read stays what it read
-            assertEquals(executor.queue.lstValue(), executor.<Lst>at(uri("submit")).lstValue(),
-                    "the submit door reads the ledger the console submits onto");
-            assertEquals(executor.results.lstValue(), executor.<Lst>at(uri("result")).lstValue(),
-                    "the result door reads the ledger its answers land on");
+            console.execute("7");
+            // the doors read the ledgers as they stand: the submit door the line, the result door its answer
+            final Lst submits = executor.at(uri("submit"));
+            final Lst answers = executor.at(uri("result"));
+            assertEquals(1L, submits.count(), "the console's line stands on the submit ledger");
+            checkEquality(this.LOG, submits.lstValue().getFirst().asRec().at(uri(CODE)), jnt(7), true);
+            assertFalse(submits.lstValue().getFirst().asRec().at(uri(USER)).isNoObj(), "the line names who submitted it");
+            assertEquals(1L, answers.count(), "and its answer on the result ledger");
+            checkEquality(this.LOG, answers.lstValue().getFirst().asRec().at(uri(OBJ)), jnt(7), true);
+            checkEquality(this.LOG, answers.lstValue().getFirst().asRec().at(uri(SUBMIT)),
+                    submits.lstValue().getFirst().asRec().at(uri(SEQ)), true);
         } finally {
             closeConsole(console);
         }
@@ -75,9 +80,7 @@ public class ConsoleTest extends AbstractMetatronTest {
             assertEquals(3L, executor.queue.count(), "every executed line stands on the submit ledger");
             assertEquals(3L, executor.at(uri("submit")).asLst().count(), "the submit door reads that same ledger");
             // a job's answer lands when it halts, on a thread of its own: wait for all three
-            final long deadline = System.currentTimeMillis() + 2000;
-            while (executor.results.count() < 3 && System.currentTimeMillis() < deadline)
-                CommonUtil.sleepThread(10);
+            assertTrue(awaits(() -> executor.results.count() >= 3, 2000), "every answer lands");
             assertEquals(3L, executor.at(uri("result")).asLst().count(), "every answer lands, read through the result door");
             // each answer names the submit it answers, whatever order the jobs halted in
             final Map<Obj, Obj> answers = new HashMap<>();
