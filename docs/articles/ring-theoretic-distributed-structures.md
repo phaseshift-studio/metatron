@@ -52,7 +52,7 @@ Where may the term be split? Distributivity answers, as it does for a program:
 
 $$
 \begin{equation*}
-\underbrace{a \cdot (b\,d + c\,d)}_{\text{colocated}} \;=\; \underbrace{a\,b\,d + a\,c\,d}_{\text{placeable apart}}
+\underbrace{a \cdot (b\,d + c\,d)}_{\text{colocated}} \;=\; \underbrace{a\,b\,d + a\,c\,d}_{\text{dislocated}}
 \end{equation*}
 $$
 
