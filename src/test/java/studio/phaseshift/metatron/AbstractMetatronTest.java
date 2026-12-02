@@ -26,6 +26,7 @@ import studio.phaseshift.metatron.isa.Space;
 import studio.phaseshift.metatron.isa.m.mach.type.Component;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.Typer;
+import studio.phaseshift.metatron.isa.m.mach.type.thread.VirtualThread;
 import studio.phaseshift.metatron.isa.m.sys.type.ThreadExecutor;
 import studio.phaseshift.metatron.isa.m.sys.ui.console.Console;
 import studio.phaseshift.metatron.isa.m.sys.ui.graphitty.Graphitty;
@@ -46,6 +47,7 @@ import java.net.InetSocketAddress;
 import java.net.ServerSocket;
 import java.util.*;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.BooleanSupplier;
@@ -54,7 +56,9 @@ import java.util.function.Supplier;
 import static org.junit.jupiter.api.Assertions.*;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
 import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
+import static studio.phaseshift.metatron.isa.m.type.impl.MInst.instLambda;
 import static studio.phaseshift.metatron.isa.m.type.impl.MInt.jnt;
+import static studio.phaseshift.metatron.isa.m.type.impl.MObjs.objs;
 import static studio.phaseshift.metatron.isa.m.type.impl.MRec.rec;
 import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 import static studio.phaseshift.metatron.isa.m.type.impl.MCode.code;
@@ -605,6 +609,50 @@ public abstract class AbstractMetatronTest {
             assertEquals(a, b, Graphitty.string("failed %s != %s", a, b));
         else
             assertNotEquals(a, b, Graphitty.string("failed %s == %s", a, b));
+    }
+
+    /**
+     * WHAT AN EVALUATION ANSWERED, for a test that holds equivalent forms of one expression to one outcome (the compiler
+     * sweep, single machine and placed): the answer, its members stripped of the vids a read stamps on them, or that it
+     * failed (a fail or a throw, counted: a fold fails once, so three fails where one is due is the fold applied to each
+     * obj) or hung. Two outcomes are the same when both answered equal answers, or both failed as often, or both hung:
+     * what a fail says is no part of the comparison.
+     */
+    public record Outcome(Obj answer, String failure) {
+
+        /**
+         * An evaluation is stopped past this, and answers a hang.
+         */
+        public static final long TIME = 5_000L;
+
+        /**
+         * The outcome of {@code code} evaluated on a thread of its own, which is stopped past its time.
+         */
+        public static Outcome of(final String code) {
+            final VirtualThread thread = VirtualThread.virtual(instLambda(_ ->
+                    objs(Machine.parse(code).apply(noobj()).stream().toList())));
+            try {
+                final Obj answer = thread.applyAsync().get(TIME, TimeUnit.MILLISECONDS);
+                final long fails = answer.isFail() ? 1L : answer.isCall() ? 0L : answer.stream().filter(Obj::isFail).count();
+                if (0L < fails)
+                    return new Outcome(null, 1L == fails ? "fail" : "{" + fails + "}fail");
+                return new Outcome(answer.isCall() ? answer : objs(answer.stream().map(obj -> obj.vid(null)).toList()), null);
+            } catch (final TimeoutException e) {
+                thread.stop();
+                return new Outcome(null, "hang");
+            } catch (final Exception e) {
+                return new Outcome(null, "fail");
+            }
+        }
+
+        public boolean same(final Outcome other) {
+            return null == this.failure ? null == other.failure && this.answer.equals(other.answer) : this.failure.equals(other.failure);
+        }
+
+        @Override
+        public String toString() {
+            return null == this.failure ? String.valueOf(this.answer) : "<" + this.failure + ">";
+        }
     }
 
     public static void checkSpaceMutation(final GraphittyLogger LOG, final String stateCode, final String mutationCode, final Map<fURI, String> expected) {

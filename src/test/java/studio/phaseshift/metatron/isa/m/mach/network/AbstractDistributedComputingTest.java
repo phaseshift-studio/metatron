@@ -23,10 +23,12 @@ import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.MethodSource;
 import studio.phaseshift.metatron.AbstractMetatronTest;
 import studio.phaseshift.metatron.algebra.rewrite.plan.Hop;
 import studio.phaseshift.metatron.algebra.rewrite.plan.Placement;
 import studio.phaseshift.metatron.furi.fURI;
+import studio.phaseshift.metatron.isa.m.CompilerSweepTest;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.Typer;
 import studio.phaseshift.metatron.isa.m.mach.type.network.PeerCluster;
@@ -1245,6 +1247,40 @@ public abstract class AbstractDistributedComputingTest extends AbstractMetatronT
     }, delimiter = '%')
     void test_conservation_a_point_on_the_cut_answers_as_at_home(final String program, final String home) {
         conserved(program, home);
+    }
+
+    /**
+     * THE COMPILER SWEEP, PLACED (Marko, 2026-12-02): each {@link CompilerSweepTest} case over several members of a kind
+     * a lane recombines (int, real, rec) answers what its home twin answers, which states ?hop=0 on its start, in two
+     * forms: as written, which law_shard deals to the peers, and moved to peer 1 between the step and the fold, which
+     * ships the fold typed. A fail answers a fail and a hang a hang, and a case that answers otherwise names each form
+     * that did, with what it answered. A case that answers at home must distribute as written, or it compares home with
+     * home. A step that reads a JVM's path is left out: /usr/… is each JVM's own, so a lane reads its peer's.
+     */
+    static Stream<CompilerSweepTest.Case> placedSweep() {
+        return CompilerSweepTest.cases().filter(sweep -> !sweep.one() && !sweep.step().contains("*<")
+                && Set.of("int", "real", "rec").contains(sweep.kind().type()));
+    }
+
+    @ParameterizedTest
+    @MethodSource("placedSweep")
+    void test_conservation_every_form_of_a_sweep_case_answers_as_at_home(final CompilerSweepTest.Case sweep) {
+        named(NUMBERS, () -> {
+            final String fold = sweep.fold() + "()";
+            final Outcome home = Outcome.of(sweep.chain("start?hop=0(" + sweep.values() + ")", "", fold));
+            final List<String> otherwise = new ArrayList<>();
+            if (null == home.failure()) {
+                final Code planned = Machine.current().compiler().rewriter().apply(ObjmtronSerializer.parse(sweep.toString())).asCode();
+                if (!distributes(planned.insts()))
+                    otherwise.add("as written, it does not distribute: " + planned);
+            }
+            for (final String form : List.of(sweep.toString(), sweep.chain(sweep.values(), ".move(<" + NUMBERS.getFirst() + ">)", fold))) {
+                final Outcome outcome = Outcome.of(form);
+                if (!outcome.same(home))
+                    otherwise.add(form + " ==> " + outcome);
+            }
+            checkEquality(LOG, str(""), str(otherwise.isEmpty() ? "" : "at home ==> " + home + "\n  " + String.join("\n  ", otherwise)), true);
+        });
     }
 
     /**
