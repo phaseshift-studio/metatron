@@ -1,5 +1,13 @@
 # Handoff — a fold after a `{?}`-dom generic instruction folds each obj alone
 
+> **Done 2026-12-02** on `drstynx/metatron-type-checking-76171f` ("fix(resolve): a filter's {?} dom takes a bulk lhs
+> one obj at a time"): `appliesPerObject` reads a dom of one or none as per object, as the candidate fix below
+> proposed, and `{1,2,3,4}.is(gt(0)).sum()` answers 10 with no peers. Its regression rows sit beside `mInstSetTest`'s
+> `side` rows and in `InstTest` (`testBindGenericsBulkLhs`, `testGenericBinding`, `testAppliesPerObject`,
+> `testChainTypePropagation`). `Network.Helper.dispatch` had leaned on `to`'s `A{?}` staying unbound for a bag's write
+> (`to?A{*}<=A{*}`), and now shapes the native definition with the call's own dom first. The Related span-range
+> reducer was checked the same day: it answers 86 on the same branch.
+
 > Date: 2026-11-19. Main at `ea9e34099`. First proposed on 2026-11-18 as a session card ("Fix folds after a {?}-dom
 > generic instruction"); this file keeps that write-up after the card expires, re-checked on main the next day. Git is
 > free in your own worktree and never on main: hand Marko the commit (message file written first, in `.docker-target/`,

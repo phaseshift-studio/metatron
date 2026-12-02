@@ -137,9 +137,9 @@ one obj). Only a canonical (c = 1) type auto-registers (`MType` :48); `T()` of a
   compressed to c = 1, applied once, and multiplied by `lhs.c()` and the inst's c (`{3}5.plus(1)` = `{3}6`).
 - **Compile time** (`Resolver.Helper.resolveCode` :177): the token is the resolved rng (a filter's `{0,1}` trimmed) ×
   the inst's c, so after a per-object map the token has lost the upstream count (`.explain()` shows `c_dom`/`c_rng`).
-- `appliesPerObject` (`Inst.java` :676) = dom `{1}` and `lhs.c().gt(ONE)`: `{2}`, `{+}`, `{1,7}` are bulk; the
-  may-be-empty `{*}`, `{?}`, `{0,500}` defer to runtime. **Ruling 11-07: the deferral is load-bearing** — making it
-  range-aware broke 36 tests.
+- `appliesPerObject` (`Inst.java` :676) = dom `{1}` (or `{?}`, one or none, since 2026-12-02: a filter's `A{?}`) and
+  `lhs.c().gt(ONE)`: `{2}`, `{+}`, `{1,7}` are bulk; the may-be-empty `{*}`, `{?}`, `{0,500}` defer to runtime.
+  **Ruling 11-07: the deferral is load-bearing** — making it range-aware broke 36 tests.
 - `split` (`BasicSwarmComputer` :467) takes `dom.most()` when `obj.c().gte(dom.c())`, else everything. Since
   `11e50b25f` a `{2}` no longer "fills" a `{1,3}` batch (it used to take 3 and leave a `{-1}` anti-object:
   `{2,2}.prod?int<=int{1,3}()` gave `{8, fail::['negative exponent']}`; now 4).

@@ -858,7 +858,7 @@ its parts, so the run floats. A key branch (<code>/data/g/{marko,josh}</code>) i
 place, and a templated key is placed when it is read. An alias, a name bound to one auto reference
 (<code>g -&gt; |!*/data/g</code>), is read as bound through the read's own scope walk (<code>variableStack.binding</code>, never fired), so an
 argument of the same name shadows it, and it plans as the read it names: <code>*g * *g</code> distributes as <code>*/data/g * */data/g</code>
-does. On the wire every queried uri is bracketed (<code>*&lt;/data/g?hop=0&gt;.sum()</code>, <code>cut(&lt;ws://localhost:1111?hop=0&gt;,…)</code>, a
+does. On the wire every queried uri is bracketed (<code>*&lt;/data/g?hop=0&gt;.sum?rec&lt;=rec{*}()</code>, <code>cut(&lt;ws://localhost:1111?hop=0&gt;,…)</code>, a
 reply's tag <code>@&lt;/V/0x4b845e73?hop=0&gt;</code>), as a bare query value reads on through a chain's dot and a vid's <code>@</code>, and a vid
 reads no query bare; a human types a queried value bare. Pinned by the routed M rows of
 <code>AbstractDistributedComputingTest</code> and <code>ObjmtronSerializerTest</code>.
@@ -969,8 +969,10 @@ seed is computed, so the branch copies it to every lane (<code>branch?&lt;=T{*}&
 place is one lane, and a copy hands every lane the whole seed.</p>
 </li>
 <li>
-<p>A lane ships raw. The master's compiler never binds a lane; each is compiled where it runs (server side for a host,
-by that machine's compiler for a machine path).</p>
+<p>A lane ships typed, never bound or rewritten (Marko, 2026-12-02: &quot;type the post-parse code::T instructions, just
+don't rewrite them&quot;). The master's compiler never binds a lane; each is compiled where it runs (server side for a
+host, by that machine's compiler for a machine path), and each step states the dom and rng the master's typing
+resolved it to (<code>Shard.stated</code>), so a part with no objs folds the seed of the sum the master recombines with.</p>
 </li>
 </ul>
 <h4>A — homomorphism shard (<code>sum</code>, <code>prod</code>, <code>count</code>, <code>order(s)</code>, rec <code>sum</code>)</h4>
@@ -1051,7 +1053,7 @@ master:   branch?&lt;={0}&amp;split=part(&lt;p_1&gt; =&gt; start?hop=0(&lt;part_
 </code></pre>
 <p><code>mean</code> is no monoid (the mean of two means is not the mean of their union), so it has no combiner, and it recombines
 through <strong>itself after a lift</strong>. The lift <code>ℓ</code> summarizes a part as its mean weighted by its count: the split gathers
-the part (<code>?&lt;=int{*}</code>, which <code>Shard</code> keeps on the lane, where every other instruction is shipped raw), <code>cc(_&gt;&gt;1)</code> makes
+the part (<code>?&lt;=int{*}</code>, which <code>Shard</code> keeps on the lane as the equation states it), <code>cc(_&gt;&gt;1)</code> makes
 the count the coefficient, and <code>&gt;&gt;0</code> keeps the mean, the weight floating through the projection. A weighted mean
 averages to itself, so <code>mean</code> declares <code>mean ↦ ℓ·mean</code> beside itself (both overloads, int and real), and the lift is
 a self-combining fold, <code>(a+b)ℓ = (aℓ+bℓ)ℓ</code>, because the branch's merge adds the weights of equal summaries. Then

@@ -1,5 +1,11 @@
 # Handoff — a reducer after a span range held home folds each obj alone
 
+> **Checked 2026-12-02** on `drstynx/metatron-type-checking-76171f`: both expressions in the table answer 86 in a
+> two-peer probe (`DistributedComputingWSTest`'s cluster), the tail after the branch compiles bound (`{0,3}plus
+> int::T → int::T <j>`, then `sum int{*}::T → int::T <j>`), and `PlaceLaneTest`'s first row is plain `sum?hop=0()`, its
+> barrier and comment dropped. Which change fixed it was not bisected: the branch typed law_shard's lanes and read a
+> `{?}` dom per object the same day. Still owed: a typing-level row for the reducer's dom after a span range.
+
 > Date: 2026-11-19. Main at `ea9e34099`. First proposed on 2026-11-18 as a session card ("Fix reducer folding per obj
 > after a span range"); this file keeps that write-up after the card expires, re-checked on main the next day. Git is
 > free in your own worktree and never on main: hand Marko the commit (message file written first, in `.docker-target/`,
