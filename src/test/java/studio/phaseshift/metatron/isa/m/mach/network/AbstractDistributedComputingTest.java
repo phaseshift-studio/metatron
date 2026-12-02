@@ -891,6 +891,24 @@ public abstract class AbstractDistributedComputingTest extends AbstractMetatronT
         checkCodeRewrite(LOG, code, expectedRewriteForm, expectedResult, true);
     }
 
+    /**
+     * T, A MOVE'S TAIL SHIPS TYPED (Marko, 2026-12-02: "type the post-parse code::T instructions, just don't rewrite
+     * them"). A move to a peer ships cut(<landing>, tail), and with nothing to hand on no start ships before it, so the
+     * peer has no objs to type the tail by. Each tail instruction states the types this machine resolved, so a fold over
+     * a stream emptied before the move folds its own seed at the peer, 0.0 for reals, where untyped it folded the int 0.
+     * Each row: the expression % its answer.
+     */
+    @ParameterizedTest
+    @CsvSource(delimiter = '%', value = {
+            "{1.5,2.5}.move(<//1>).sum()                          % 4.0",
+            "{1.5,2.5}.is(gt(5.0)).move(<//1>).sum()              % 0.0",
+            "{1.5,2.5}.is(gt(2.0)).move(<//2>).plus(1.0).sum()    % 3.5",
+            "{1,2}.is(gt(5)).move(<//1>).sum()                    % 0",
+    })
+    void test_T_a_moves_tail_ships_typed(final String code, final String expected) {
+        named(NUMBERS, () -> checkCodeParseApply(LOG, code, expected));
+    }
+
     // ================================================================================================
     // W — embarrassingly parallel. No cut: the run floats to the end of the chain, so right distributivity
     // alone, (a+b)·f = a·f + b·f, is the whole law -- the map, filter and flatmap rings are right

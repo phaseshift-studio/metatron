@@ -213,6 +213,34 @@ public class MoveSeamsTest extends AbstractMetatronTest {
     }
 
     /**
+     * A MOVE'S TAIL SHIPS TYPED (Marko, 2026-12-02: "type the post-parse code::T instructions, just don't rewrite
+     * them"). The machine a move lands on compiles the tail, and reads its lhs type off the objs it is handed, so a stream
+     * the chain emptied before the move typed nothing there: a sum of reals or of recs folded the int overload's 0. The
+     * tail of a chain grounded in its seed now states the types this machine resolved, and its sum folds its own seed,
+     * at a machine of this server's tree and at a dialed peer alike. Each row: the expression % its answer.
+     */
+    @ParameterizedTest
+    @CsvSource(value = {
+            "{1.5,2.5}.move(<persist>).sum()                        % 4.0",
+            "{1.5,2.5}.is(gt(5.0)).move(<persist>).sum()            % 0.0",
+            "{1.5,2.5}.is(gt(2.0)).move(<persist>).plus(1.0).sum()  % 3.5",
+            "{[a=>1],[b=>2]}.is(false).move(<persist>).sum()        % [=>]",
+            "{1,2}.is(gt(5)).move(<persist>).sum()                  % 0",
+            "{1.5,2.5}.is(gt(5.0)).move(<loop://self>).sum()        % 0.0",
+    }, delimiter = '%')
+    void aMovesTailShipsTyped(final String mtron, final String answer) {
+        final Machine before = Machine.current();
+        Machine.current().push(f("persist"));
+        Machine.current(before);
+        try {
+            checkEquality(LOG, ObjmtronSerializer.parse(answer.trim()), Machine.evaluate(mtron.trim()), true);
+        } finally {
+            Machine.current(before);
+            Machine.Helper.evalAt(f("/persist"), () -> Machine.current().pop());
+        }
+    }
+
+    /**
      * EXPLAIN AND PROFILE ARE THE RETURN HOME (Marko, 2026-11-24): the stretch a machine change cuts off ends before
      * them, so an explain runs nothing (no machine is pushed, no move is made) and a profile times each run from where
      * the expression began. Either way the caller ends where it stood. Each row: the expression.

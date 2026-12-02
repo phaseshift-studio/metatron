@@ -35,16 +35,20 @@ import studio.phaseshift.metatron.isa.m.type.impl.BranchInst;
 import studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer;
 
 import java.util.List;
+import java.util.function.Function;
 import java.util.Set;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static studio.phaseshift.metatron.Tokens.ARGS;
 import static studio.phaseshift.metatron.Tokens.CODE;
+import static studio.phaseshift.metatron.Tokens.DOM;
 import static studio.phaseshift.metatron.Tokens.HOP;
 import static studio.phaseshift.metatron.Tokens.M_ISA_REWRITE_TID;
 import static studio.phaseshift.metatron.Tokens.PRE;
+import static studio.phaseshift.metatron.Tokens.RNG;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
 import static studio.phaseshift.metatron.isa.m.mInstSet.BRANCH_INST_TID;
 import static studio.phaseshift.metatron.isa.m.mInstSet.PARTITION_INST_TID;
@@ -56,6 +60,7 @@ import static studio.phaseshift.metatron.isa.m.mach.machInstSet.PUSH_INST_TID;
 import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
 import static studio.phaseshift.metatron.isa.m.type.impl.MBool.bool;
 import static studio.phaseshift.metatron.isa.m.type.impl.MCode.code;
+import static studio.phaseshift.metatron.isa.m.type.impl.MInst.instB;
 import static studio.phaseshift.metatron.isa.m.type.impl.MInt.jnt;
 import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 
@@ -165,25 +170,30 @@ public class DistributionRulesAreBaseTest extends AbstractMetatronTest {
      * A MACHINE CHANGE IS A COMPILATION BOUNDARY ({@code Law.nomadic}): the nomadic extractor cuts the chain at its
      * first move, push or pop, ahead of every rule, so neither law_shard nor law_bsp sees the tail. A move becomes the
      * cut to its target; a push or a pop stays and is followed by the cut to {@code ~}. The tail is the cut's argument,
-     * exactly as written, and is compiled where it lands. Each row: the chain % its compiled form's instructions before
-     * the cut % the cut's target.
+     * as written, and is compiled where it lands: no rule of this machine rewrites it, and each of its instructions
+     * states the dom and rng this machine's typing resolved it to, so the machine it lands on compiles it from the type of
+     * what it is handed, an empty stream included (Marko, 2026-12-02: "type the post-parse code::T instructions, just
+     * don't rewrite them"). Each row: the chain % its compiled form's instructions before the cut % the cut's target % the
+     * tail as it ships.
      */
     @ParameterizedTest
     @CsvSource(value = {
-            "{1,2,3,4}.move(<..>).plus(1).sum()                                % 1 % ..",
-            "{1,2,3,4}.move(<a>).plus(1).sum()                                 % 1 % a",
-            "{1,2,3,4}.push(<a>).plus(1).sum()                                 % 2 % ~",
-            "{1,2,3,4}.pop().plus(1).sum()                                     % 2 % ~",
-            "{1,2,3}.move(<a>).repeat?<=int{*}(code=>plus(1),until=>loop()?>3) % 1 % a",
+            "{1,2,3,4}.move(<..>).plus(1).sum()                                % 1 % .. % plus?int<=int(1).sum?int<=int{*}()",
+            "{1,2,3,4}.move(<a>).plus(1).sum()                                 % 1 % a  % plus?int<=int(1).sum?int<=int{*}()",
+            "{1,2,3,4}.push(<a>).plus(1).sum()                                 % 2 % ~  % plus?int<=int(1).sum?int<=int{*}()",
+            "{1,2,3,4}.pop().plus(1).sum()                                     % 2 % ~  % plus?int<=int(1).sum?int<=int{*}()",
+            "{1,2,3}.move(<a>).repeat?<=int{*}(code=>plus(1),until=>loop()?>3) % 1 % a  % repeat?<=int{*}(code=>plus(1),until=>loop()?>3)",
             // a bare move is a move up
-            "{1,2,3,4}.move().plus(1).sum()                                    % 1 % ..",
+            "{1,2,3,4}.move().plus(1).sum()                                    % 1 % .. % plus?int<=int(1).sum?int<=int{*}()",
             // the extractor runs first: a tail no rule of this machine has touched
-            "5.move(<a>).plus(0)                                               % 1 % a",
+            "5.move(<a>).plus(0)                                               % 1 % a  % plus?int<=int(0)",
             // a move to ~ is stay(), and a target computed when the move runs is not known here: the move stays
-            "{1,2,3,4}.move(<~>).plus(1).sum()                                 % 2 % ~",
-            "{1,2,3,4}.move(_).plus(1).sum()                                   % 2 % ~",
+            "{1,2,3,4}.move(<~>).plus(1).sum()                                 % 2 % ~  % plus?int<=int(1).sum?int<=int{*}()",
+            "{1,2,3,4}.move(_).plus(1).sum()                                   % 2 % ~  % plus?int<=int(1).sum?int<=int{*}()",
+            // a chain with no seed only guesses its types, so its tail ships as written
+            "move(<a>).plus(1).sum()                                           % 0 % a  % plus(1).sum()",
     }, delimiter = '%')
-    void testAMachineChangeCutsTheChainAsWritten(final String mtron, final int kept, final String target) {
+    void testAMachineChangeCutsTheChainAsWritten(final String mtron, final int kept, final String target, final String shipped) {
         Network.Helper.connect(Machine.current().network(), SIBLING);
         final Code written = ObjmtronSerializer.parse(mtron.trim()).asCode();
         final Code planned = planned(mtron.trim());
@@ -195,8 +205,12 @@ public class DistributionRulesAreBaseTest extends AbstractMetatronTest {
         final Inst cut = planned.insts().get(kept);
         checkEquality(LOG, uri(CUT_INST_TID), uri(cut.tid().basePath()), true);
         checkEquality(LOG, uri(target.trim()), cut.arg(0), true);
-        final Code tail = code(written.insts().subList(nomadic + 1, written.insts().size()));
-        checkEquality(LOG, tail.tryToInst(), cut.arg(1), true);
+        checkEquality(LOG, ObjmtronSerializer.parse(shipped.trim()).asCode().tryToInst(), cut.arg(1), true);
+        // AS WRITTEN: the types the tail states aside, it is the written tail, instruction for instruction
+        final Function<List<Inst>, Code> untyped = insts -> code(insts.stream()
+                .map(inst -> (Inst) instB(inst.tid().removeQ(DOM).removeQ(RNG).removeQ(ARGS), inst.args())).toList());
+        checkEquality(LOG, untyped.apply(written.insts().subList(nomadic + 1, written.insts().size())),
+                untyped.apply(cut.arg(1).asCall().insts()), true);
     }
 
     /**
@@ -277,10 +291,10 @@ public class DistributionRulesAreBaseTest extends AbstractMetatronTest {
      */
     @ParameterizedTest
     @CsvSource(value = {
-            "5.move(<a>).plus(1).explain()       % start(5).cut?<=int(<a>,plus(1)).explain()",
-            "5.move(<a>).plus(1).profile()       % start(5).cut?<=int(<a>,plus(1)).profile()",
-            "5.move(<a>).plus(1).explain()>>format % start(5).cut?<=int(<a>,plus(1)).explain()>>format",
-            "5.push(<a>).plus(1).explain()       % start(5).push(<a>).cut(<~>,plus(1)).explain()",
+            "5.move(<a>).plus(1).explain()       % start(5).cut?<=int(<a>,plus?int<=int(1)).explain()",
+            "5.move(<a>).plus(1).profile()       % start(5).cut?<=int(<a>,plus?int<=int(1)).profile()",
+            "5.move(<a>).plus(1).explain()>>format % start(5).cut?<=int(<a>,plus?int<=int(1)).explain()>>format",
+            "5.push(<a>).plus(1).explain()       % start(5).push(<a>).cut(<~>,plus?int<=int(1)).explain()",
             "5.move(<a>).explain()               % start(5).move(<a>).explain()",
             "5.cut(<a>,plus(1)).mult(2)          % start(5).cut(<a>,plus(1)).cut(<~>,mult(2))",
             "5.cut(<a>,plus(1)).explain()        % start(5).cut(<a>,plus(1)).explain()",
@@ -343,8 +357,8 @@ public class DistributionRulesAreBaseTest extends AbstractMetatronTest {
     @ParameterizedTest
     @CsvSource(value = {
             "5.{2}move(<..>).plus(1)                    % start(5).{2}move(<..>).cut(<~>,plus(1))",
-            "5.move{3}(<a>).plus(1)                     % start(5).move{3}(<a>).cut(<~>,plus(1))",
-            "5.move{3}(<loop://sibling:8555>).plus(1)   % start{3}(5).cut?<=int{3}(<loop://sibling:8555>,plus(1))",
+            "5.move{3}(<a>).plus(1)                     % start(5).move{3}(<a>).cut(<~>,plus?int<=int(1))",
+            "5.move{3}(<loop://sibling:8555>).plus(1)   % start{3}(5).cut?<=int{3}(<loop://sibling:8555>,plus?int<=int(1))",
             "5.{2}move(<loop://sibling:8555>).plus(1)   % start(5).cut?<=int(<loop://sibling:8555>,plus(1))",
     }, delimiter = '%')
     void testASpanWalksAndAPointMultiplies(final String mtron, final String extracted) {
@@ -355,7 +369,7 @@ public class DistributionRulesAreBaseTest extends AbstractMetatronTest {
     }
 
     /**
-     * law_shard plans the fold before a cut, and the cut follows with its tail as written.
+     * law_shard plans the fold before a cut, and the cut follows with its tail as written, typed.
      */
     @Test
     void testLawShardPlansTheFoldBeforeACut() {
@@ -363,7 +377,7 @@ public class DistributionRulesAreBaseTest extends AbstractMetatronTest {
         final Code planned = planned("{1,2,3,4}.plus(1).sum().move(<..>).plus(1)");
         final Inst cut = planned.insts().getLast();
         checkEquality(LOG, uri(CUT_INST_TID), uri(cut.tid().basePath()), true);
-        checkEquality(LOG, ObjmtronSerializer.parse("plus(1)").asCode().tryToInst(), cut.arg(1), true);
+        checkEquality(LOG, ObjmtronSerializer.parse("plus?int<=int(1)").asCode().tryToInst(), cut.arg(1), true);
         checkEquality(LOG, bool(true), branches(planned.insts().subList(0, planned.insts().size() - 1)), true);
     }
 

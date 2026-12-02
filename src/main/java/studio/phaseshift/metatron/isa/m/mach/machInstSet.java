@@ -1458,10 +1458,12 @@ public class machInstSet extends AbstractInstSet {
          * move instruction re-homes a thread inside this server and never leaves it, so only a cut reaches a peer, and
          * that cut's tail is empty. An instruction is matched by its base path, because the chain may arrive resolved
          * and a resolved tid carries its range and domain. The extractor stops at the
-         * first cut and returns the rest verbatim: the tail is a program, re-planned where it lands, so a nested move
+         * first cut and returns the rest as written: the tail is a program, re-planned where it lands, so a nested move
          * keeps its spelling and is resolved by the destination's own tables (aligning it here would bake this
-         * machine's denotation into a program meant to be re-homed). It runs ahead of every other instruction set's
-         * rules ({@code ?post=[/m]}), so no rule of this machine rewrites a tail it does not own.
+         * machine's denotation into a program meant to be re-homed). Only its types are this machine's: in a chain
+         * grounded in its seed or read, each tail instruction states the dom and rng this machine's typing resolved it
+         * to (Marko, 2026-12-02). It runs ahead of every other instruction set's rules ({@code ?post=[/m]}), so no rule
+         * of this machine rewrites a tail it does not own.
          * <p>
          * A PREFIXED TARGET IS ALIGNED BEFORE THE CUT, and the aligned form is what the cut carries:
          * {@code move(<self:/a>)} denotes a real authority, and the far side has never heard of this machine's names.
@@ -1508,12 +1510,22 @@ public class machInstSet extends AbstractInstSet {
                 if (i + 2 == end && CUT_INST_TID.equals(insts.get(i + 1).tid().basePath()))
                     return code;
                 final List<Inst> cut = new ArrayList<>(insts.subList(0, i));
-                // a tail of one instruction is that instruction, as the parser reads cut(<a>, plus(1)); a move that ends
-                // the chain has the EMPTY tail, the unit, which the cut ships as nothing to run (never the absent tail,
-                // noobj, the zero, which answers nothing)
+                // THE TAIL SHIPS TYPED, NEVER REWRITTEN (Marko, 2026-12-02: "type the post-parse code::T instructions,
+                // just don't rewrite them"): in a chain grounded in its own seed or read, each instruction of the tail
+                // states the dom and rng this machine's typing resolved it to (Rewriter.Helper.typed), so the machine it
+                // lands on compiles it from the type of what the move hands it, an empty stream included. A chain with
+                // no seed (a branch member, compiled without its lhs) only guesses its types, and ships as written.
+                // A tail of one instruction is that instruction, as the parser reads cut(<a>, plus(1)); a move that
+                // ends the chain has the EMPTY tail, the unit, which the cut ships as nothing to run (never the absent
+                // tail, noobj, the zero, which answers nothing)
+                final fURI head = insts.getFirst().tid().basePath();
+                final List<Inst> typing = last || !(START_INST_TID.equals(head) || FROM_INST_TID.equals(head)) ? null
+                        : Rewriter.Helper.contracts(code);
                 final Obj tail = last
                         ? code(new ArrayList<>())
-                        : code(new ArrayList<>(insts.subList(i + 1, end))).tryToInst();
+                        : code(new ArrayList<>(IntStream.range(i + 1, end)
+                        .mapToObj(k -> null == typing ? insts.get(k) : instB(Rewriter.Helper.typed(insts.get(k).tid(), typing.get(k)), insts.get(k).args()))
+                        .toList())).tryToInst();
                 // a move whose target is written: to a host it is always the cut, and to another place in this server's
                 // tree it is the cut when a tail follows. A move to ~ stays a move, as stay() is (it re-binds and
                 // publishes), and so does a move whose target is computed when it runs (move(_), move(*~/where))
