@@ -30,6 +30,8 @@ import studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Set;
+import java.util.TreeSet;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.function.Predicate;
 import java.util.regex.Pattern;
@@ -216,7 +218,9 @@ public final class AlgebraTester {
      * VERIFY every registered type, all failures named at once: the claims its declared theories entail, judged by
      * the tool over its two elements, then every template that is about it. A type that declares no theory instance,
      * an instance whose theory states no law battery, a claim that fails or that no declared role can check, a
-     * declaration of which nothing could be judged, and a template whose two sides differ each fail it.
+     * declaration of which nothing could be judged, and a template whose two sides differ each fail it. A type whose
+     * templates did not all run warns how many did, how many wait on its gap, and how many are not about it, naming
+     * the needs it lacks (a warning, as the tests log nothing quieter).
      */
     public void verify() {
         final List<String> failures = new ArrayList<>();
@@ -255,13 +259,21 @@ public final class AlgebraTester {
                     else if (report.holds().lstValue().isEmpty())
                         failures.add(type.namedType() + " declares " + claims + ", but nothing was judged (are its elements values of it?): " + report.toRec());
                 }
+                final List<String> waited = new ArrayList<>();
+                final List<String> unrelated = new ArrayList<>();
+                final Set<String> lacks = new TreeSet<>();
                 for (final String template : TEMPLATES) {
                     final String[] row = template.split("%");
-                    if (!Arrays.stream(row[2].trim().split(" +")).allMatch(need -> "-".equals(need)
-                            || instances.models(f(need)) || AlgebraTool.binds(type, M_ISA_INST_TID.extend(need))))
+                    final List<String> lacking = Arrays.stream(row[2].trim().split(" +")).filter(need -> !"-".equals(need)
+                            && !instances.models(f(need)) && !AlgebraTool.binds(type, M_ISA_INST_TID.extend(need))).toList();
+                    if (!lacking.isEmpty()) {
+                        unrelated.add(row[0].trim());
+                        lacks.addAll(lacking);
                         continue;
+                    }
                     if (waits.test(row[0].trim())) {
                         LOG.warn("%s: %s = %s waits on %s", type.namedType(), row[0].trim(), row[1].trim(), registration.gap());
+                        waited.add(row[0].trim());
                         continue;
                     }
                     machine.memory().write(f("a"), registration.sample());
@@ -274,6 +286,9 @@ public final class AlgebraTester {
                         failures.add(type.namedType() + ": " + row[0].trim() + " = " + row[1].trim() + " could not be evaluated: " + e.getMessage());
                     }
                 }
+                if (!waited.isEmpty() || !unrelated.isEmpty())
+                    LOG.warn("%s: %s of %s templates ran, %s wait on its gap, %s are not about it (it binds or models no %s)", type.namedType(),
+                            TEMPLATES.size() - waited.size() - unrelated.size(), TEMPLATES.size(), waited.size(), unrelated.size(), lacks);
             } finally {
                 machine.pop();
             }

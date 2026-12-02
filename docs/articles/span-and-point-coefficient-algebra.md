@@ -1186,7 +1186,7 @@ open range has no last unroll to sum: the generator's case.
 - Two coefficients, one per ring operation: the point iterates $+$, the span
   iterates $\cdot$, and stream ring theory's Theorem 6, $(ca)^n = c^n a^n$,
   binds them.
-- Every law here is pinned in metatron's `AbstractAlgebraTest` on nine carriers
+- Every law here is pinned in metatron's `AlgebraTester` on nine carriers
   and proved live in this article.
 - The rewriter applies two of them as normal forms: like terms sum their points (`branch_collapse`), and shared prefixes
   factor (`branch_factor`). The processor applies the second to every span: its walk is the factored form of its

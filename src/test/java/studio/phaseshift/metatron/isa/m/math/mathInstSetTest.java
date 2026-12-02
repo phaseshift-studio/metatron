@@ -98,9 +98,9 @@ public class mathInstSetTest extends AbstractInstSetTest {
     @CsvSource(value = {
             // addition / subtraction / multiplication / division
             "cmplx::[1.0,2.0] + cmplx::[-1.0,3.0]                  % cmplx::[0.0,5.0]",
-            // the complex sum folds from the complex zero: the sum of none is [0.0,0.0], never the empty lst
+            // the complex sum folds from the complex zero: the sum of none is cmplx::[0.0,0.0], never the empty lst
             "{cmplx::[1.0,2.0],cmplx::[3.0,4.0]}.sum()             % cmplx::[4.0,6.0]",
-            "{1,2}.?>5.sum?<=cmplx{*}()                            % [0.0,0.0]",
+            "{1,2}.?>5.sum?<=cmplx{*}()                            % cmplx::[0.0,0.0]",
             // and only a complex input reaches it: a refined domain outranks the int sum on evidence, never for an input
             // that says nothing (an inst body's last window {2,3}, a bag the type system reads as noobj)
             "{1,1,2,3}.inst?int<=int{2}(){ sum() }                 % {2,5}",
@@ -948,6 +948,17 @@ public class mathInstSetTest extends AbstractInstSetTest {
                 .register(DATETIME_TYPE, ObjmtronSerializer.parse("datetime::<//2026.12:9/10/00/00/000?tz=+0000>").apply(),
                         ObjmtronSerializer.parse("datetime::<//2026.12:10/10/00/00/000?tz=+0000>").apply())
                 .verify();
+    }
+
+    /**
+     * THE SUM OF NO COMPLEX NUMBERS IS THE COMPLEX ZERO, a cmplx value as the declared zero is, never the bare lst of two
+     * reals: the rows compare a lst by its members alone, so the seed's tid is pinned here, against the bare lst.
+     */
+    @Test
+    public void testTheEmptyComplexSumIsTheComplexZero() {
+        final Obj sum = ObjmtronSerializer.parse("{1,2}.?>5.sum?<=cmplx{*}()").apply();
+        AbstractMetatronTest.checkEquality(LOG, lst(real(0.0), real(0.0)).tid(CMPLX_TID), sum, true);
+        AbstractMetatronTest.checkEquality(LOG, lst(real(0.0), real(0.0)), sum, false);
     }
 
     @Test

@@ -25,18 +25,14 @@ import studio.phaseshift.metatron.AbstractMetatronTest;
 import studio.phaseshift.metatron.Training;
 import studio.phaseshift.metatron.isa.AbstractObjTest;
 
-
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
 import static studio.phaseshift.metatron.isa.m.type.impl.MStr.str;
-import static studio.phaseshift.metatron.isa.m.mInstSet.STR_TYPE;
 
 /*
  * @author Marko A. Rodriguez (http://markorodriguez.com)
  */
 public class StrTest extends AbstractObjTest {
-
-
 
     @ParameterizedTest
     @CsvSource(value = {

@@ -436,7 +436,7 @@ public class RecTest extends AbstractObjTest {
      * the first ends at an object the second's key meets, KEEPING the middle, so a walk is a right-nested rel. A range
      * is a value and is never run, code included; only a key acts. A rec range is a walk through each of its keys. The
      * identity arrow {@code [_=>_]} is the unity, term by term, and the empty rec is the zero. The ring laws themselves
-     * are checked by the inherited {@code declaredInstancesEntailTheirLaws}. Each row: the product % its walks.
+     * are verified by the {@code AlgebraTester} that mInstSetTest registers rec with. Each row: the product % its walks.
      */
     @ParameterizedTest
     @CsvSource(delimiter = '%', value = {

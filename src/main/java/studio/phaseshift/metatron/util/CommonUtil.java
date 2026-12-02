@@ -1104,29 +1104,32 @@ public final class CommonUtil {
         @Override
         public int compare(final Obj o1, final Obj o2) {
             // AN ORDER IS ONE TYPE'S: two carriers share none, though each may project to an int (a datetime's epoch
-            // millis is no int's peer)
+            // millis is no int's peer). The type is read at its base path, as its declaration is keyed: a member of
+            // mass two (int{2}::1) is an int
             if (!o1.tid().basePath().equals(o2.tid().basePath()))
                 throw MTronException.of("%s and %s share no order", T(o1.tid().basePath()), T(o2.tid().basePath()));
-            final Object v1 = ordered(o1).jvm();
-            final Object v2 = ordered(o2).jvm();
+            final Type type = T(o1.tid().basePath());
+            final Inst order = TheoryHelper.inst(type, POSET_THEORY_TID, ORDER);
+            if (order.isNoObj())
+                throw MTronException.of("%s declares no order", type);
+            return compare(order, o1, o2);
+        }
+
+        /**
+         * TWO OBJS UNDER ONE ORDER: the projection applied to each, once, and the two readings compared as the jvm values
+         * they are. {@code id()} answers the obj itself, so a carrier ordered as itself is read without running the
+         * projection. Once is the point: a projection may answer a value of the type it orders ({@code neg()} keeps an
+         * int refinement's tid), which a second reading would turn back.
+         */
+        public static int compare(final Inst order, final Obj o1, final Obj o2) {
+            final boolean id = ID_INST_TID.equals(order.tid().basePath());
+            final Object v1 = (id ? o1 : order.apply(o1)).jvm();
+            final Object v2 = (id ? o2 : order.apply(o2)).jvm();
             if (!(v1 instanceof Comparable))
                 throw MTronException.of("%s is not comparable", v1);
             if (!(v2 instanceof Comparable))
                 throw MTronException.of("%s is not comparable", v2);
             return ((Comparable) v1).compareTo(v2);
-        }
-
-        /**
-         * The obj an obj is ordered by: its type's order projection applied to it. The type is read at its base path,
-         * as its declaration is keyed: a member of mass two ({@code int{2}::1}) is an int. {@code id()} answers the obj
-         * itself, so a carrier ordered as itself is read without running the projection.
-         */
-        private static Obj ordered(final Obj obj) {
-            final Type type = T(obj.tid().basePath());
-            final Inst order = TheoryHelper.inst(type, POSET_THEORY_TID, ORDER);
-            if (order.isNoObj())
-                throw MTronException.of("%s declares no order", type);
-            return ID_INST_TID.equals(order.tid().basePath()) ? obj : order.apply(obj);
         }
     }
 }

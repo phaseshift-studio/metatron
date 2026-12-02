@@ -1212,7 +1212,7 @@ public class mathInstSet extends AbstractInstSet {
                                 .dom(CMPLX_TID.maybeSome(), "zero or more complex numbers")
                                 .rng(CMPLX_TID, "the complex sum")
                                 .argLst()
-                                .seed(lst(real(0.0), real(0.0)))
+                                .seed(lst(real(0.0), real(0.0)).tid(CMPLX_TID))
                                 .body((lhs, inst) -> lhs.stream().reduce(inst.seed(), (a, b) -> b.jvm(mutableList(
                                         real(a.asLst().at(0).asReal().realValue() + b.c().max() * b.asLst().at(0).asReal().realValue()),
                                         real(a.asLst().at(1).asReal().realValue() + b.c().max() * b.asLst().at(1).asReal().realValue()))).c(cInt::one)))

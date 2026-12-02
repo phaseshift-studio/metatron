@@ -46,7 +46,6 @@ import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
-import static studio.phaseshift.metatron.isa.m.mInstSet.LST_TYPE;
 import static studio.phaseshift.metatron.isa.m.parser.mFluent.StartLess.auto_from_;
 import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
 import static studio.phaseshift.metatron.isa.m.type.impl.MInt.jnt;
@@ -58,8 +57,6 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 
 
 public class LstTest extends AbstractObjTest {
-
-
 
     /// THE WORD RING (Marko, 2026-11-24 and 11-25; Claims 19 and 20 of ring-theoretic-distributed-structures.md): a lst
     /// is a word of objects, a timeline. It multiplies by concatenation, with the empty lst as its unity and [noobj], the

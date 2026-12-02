@@ -22,6 +22,7 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import studio.phaseshift.metatron.AbstractMetatronTest;
+import studio.phaseshift.metatron.algebra.AlgebraTester;
 import studio.phaseshift.metatron.algebra.AlgebraTool;
 import studio.phaseshift.metatron.algebra.Law;
 import studio.phaseshift.metatron.algebra.PendingWrites;
@@ -170,32 +171,42 @@ public class AlgebraToolTest extends AbstractMetatronTest {
     }
 
     /**
-     * AN UNFAITHFUL ORDER FAILS — two refinements whose declared orders their own comparisons do not keep, each
-     * registered with two values of itself (its address set in their tid). An int refinement that declares the
-     * reversal {@code neg()} is still compared by int's own {@code lt}, so the faithful equation fails, and only it. A
-     * uri refinement that declares {@code id()} hands the comparator a fURI, whose compareTo answers less in both
-     * directions, so antisymmetry and the two converses fail, while every element is still at most itself.
+     * AN UNFAITHFUL ORDER FAILS — refinements whose declared orders their own comparisons do not keep. An int refinement
+     * that declares the reversal {@code neg()} is still compared by int's own {@code lt}, so the faithful equation
+     * fails, and only it: registered with two values of itself (its address set in their tid, which {@code neg()}
+     * keeps, so the order must be read once), and registered with none, probed with int's own elements, which its
+     * nominal test admits (the path the typer's verify takes). A uri refinement that declares {@code id()} hands the
+     * comparator a fURI, whose compareTo answers less in both directions, so antisymmetry and the two converses fail,
+     * while every element is still at most itself. The algebra tester refuses such a declaration, naming it.
      */
     @Test
     public void anUnfaithfulOrderFails() {
         final fURI namespace = f("/m/algebratool");
         final fURI reversed = namespace.extend("reversed");
+        final fURI unregistered = namespace.extend("unregistered");
         final fURI loose = namespace.extend("loose");
         final Type reversedType = TypeBuilder.build().tid(INT_TID).vid(reversed).poset(instB(NEG_INST_TID, lst())).create();
+        final Type unregisteredType = TypeBuilder.build().tid(INT_TID).vid(unregistered).poset(instB(NEG_INST_TID, lst())).create();
         final Type looseType = TypeBuilder.build().tid(URI_TID).vid(loose).poset(instB(ID_INST_TID, lst())).create();
         PendingWrites.drainUnder(namespace);
         AlgebraTool.registerSample(reversed, jnt(23).tid(reversed), jnt(12).tid(reversed));
         AlgebraTool.registerSample(loose, uri(f("/a/b")).tid(loose), uri(f("/c/d")).tid(loose));
-        final AlgebraTool.Report unfaithful = AlgebraTool.analyzeType(reversedType, List.of(Law.poset));
-        assertEquals(1, unfaithful.failed().lstValue().size(), "int's own lt keeps int's order, not the declared reversal, got " + unfaithful.toRec());
-        assertEquals("*a.lt(*b)", unfaithful.failed().lstValue().getFirst().asRec().atDirect(uri(LHS)).strValue(),
-                "the failure is the faithful equation, got " + unfaithful.toRec());
-        assertEquals(7, unfaithful.holds().lstValue().size(), "the rest of the poset holds on int's own comparisons, got " + unfaithful.toRec());
+        for (final Type type : List.of(reversedType, unregisteredType)) {
+            final AlgebraTool.Report unfaithful = AlgebraTool.analyzeType(type, List.of(Law.poset));
+            assertEquals(List.of("*a.lt(*b) = true"), equations(unfaithful.failed()),
+                    "int's own lt keeps int's order, not the declared reversal, got " + unfaithful.toRec());
+            assertEquals(7, unfaithful.holds().lstValue().size(), "the rest of the poset holds on int's own comparisons, got " + unfaithful.toRec());
+        }
         final AlgebraTool.Report incomparable = AlgebraTool.analyzeType(looseType, List.of(Law.poset));
-        assertEquals(3, incomparable.failed().lstValue().size(),
+        assertEquals(List.of("*a.lte(*b).mult(*b.lte(*a)) = false", "*a.lt(*b) = *b.gt(*a)", "*a.lte(*b) = *b.gte(*a)"),
+                equations(incomparable.failed()),
                 "antisymmetry and both converses fail on a compareTo that answers less both ways, got " + incomparable.toRec());
         assertEquals(5, incomparable.holds().lstValue().size(),
                 "each element is at most itself, and the comparisons are the declared order's, got " + incomparable.toRec());
+        final AssertionError refused = assertThrows(AssertionError.class,
+                () -> new AlgebraTester().register(reversedType, jnt(23).tid(reversed), jnt(12).tid(reversed)).verify());
+        assertTrue(refused.getMessage().contains(reversedType.namedType()) && refused.getMessage().contains("*a.lt(*b)"),
+                "the tester names the type and the equation it fails, got " + refused.getMessage());
     }
 
     /**
@@ -326,6 +337,15 @@ public class AlgebraToolTest extends AbstractMetatronTest {
     private static List<String> laws(final Lst laws) {
         return laws.lstValue().stream()
                 .map(obj -> obj.asRec().atDirect(uri(LAW)).uriValue().name())
+                .toList();
+    }
+
+    /**
+     * The equations of a report's verdicts, {@code lhs = rhs}, in the order the tool ran them.
+     */
+    private static List<String> equations(final Lst results) {
+        return results.lstValue().stream()
+                .map(obj -> obj.asRec().atDirect(uri(LHS)).strValue() + " = " + obj.asRec().atDirect(uri(RHS)).strValue())
                 .toList();
     }
 }

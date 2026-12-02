@@ -24,16 +24,10 @@ import studio.phaseshift.metatron.AbstractMetatronTest;
 import studio.phaseshift.metatron.Training;
 import studio.phaseshift.metatron.isa.AbstractObjTest;
 
-
-import static studio.phaseshift.metatron.isa.m.type.impl.MReal.real;
-import static studio.phaseshift.metatron.isa.m.mInstSet.REAL_TYPE;
-
 /*
  * @author Marko A. Rodriguez (http://markorodriguez.com)
  */
 public class RealTest extends AbstractObjTest {
-
-
 
     @ParameterizedTest
     @CsvSource(value = {

@@ -24,12 +24,7 @@ import studio.phaseshift.metatron.AbstractMetatronTest;
 import studio.phaseshift.metatron.Training;
 import studio.phaseshift.metatron.isa.AbstractObjTest;
 
-import static studio.phaseshift.metatron.isa.m.mInstSet.INT_TYPE;
-import static studio.phaseshift.metatron.isa.m.type.impl.MInt.jnt;
-
 public class IntTest extends AbstractObjTest {
-
-
 
     @ParameterizedTest
     @CsvSource(value = {

@@ -839,14 +839,17 @@ public final class AlgebraTool {
      *   <li>each comparison is its converse's: {@code a < b = b > a} and {@code a ≤ b = b ≥ a};</li>
      *   <li>FAITHFUL: the comparisons are the declared order's, {@code a < b = order(a) < order(b)}.</li>
      * </ul>
-     * The order's own verdicts (the right sides of the last and the antisymmetric equation) are the comparator's over
-     * the two elements ({@code CommonUtil.ObjComparator}), which reads each through its type's declared projection,
-     * once: the elements are values of the type (registered so), so a type whose comparisons are not the generic ones
-     * (int's own, and a refinement of int's) is held to the order it declares. An order that cannot compare the type's
-     * values fails, where an equation that cannot be evaluated is elsewhere only uncheckable.
+     * The order's own verdicts (the right sides of the last and the antisymmetric equation) are THE TYPE'S declared
+     * projection applied once to each element as given, the readings compared as the comparator compares them
+     * ({@code CommonUtil.ObjComparator.compare(order, a, b)}): never the order of the elements' own type, which for a
+     * refinement probed with its base's elements is the base's, and never twice, which a projection that answers a
+     * value of the type would undo. So a type whose comparisons are not the generic ones (int's own, and a refinement
+     * of int's) is held to the order it declares. An order that cannot compare the type's values fails, where an
+     * equation that cannot be evaluated is elsewhere only uncheckable.
      */
     private static List<Result> poset(final Type type) {
-        if (TheoryHelper.inst(type, mInstSet.POSET_THEORY_TID, ORDER).isNoObj())
+        final Inst order = TheoryHelper.inst(type, mInstSet.POSET_THEORY_TID, ORDER);
+        if (order.isNoObj())
             return List.of(Result.unchecked(Law.poset, ORDER, "the type declares no order"));
         final Obj probe = probe(type);
         if (null == probe)
@@ -859,7 +862,7 @@ public final class AlgebraTool {
             return List.of(Result.uncheckable(Law.poset, ORDER, reason));
         final int against;
         try {
-            against = CommonUtil.ObjComparator.single().compare(probe, partner);
+            against = CommonUtil.ObjComparator.compare(order, probe, partner);
         } catch (final Throwable e) {
             return List.of(new Result(Law.poset, ORDER, Verdict.failed, "order(" + A + ")", "order(" + B + ")", null, null,
                     "the declared order cannot compare the carrier's values: " + message(e)));
@@ -1092,8 +1095,9 @@ public final class AlgebraTool {
     }
 
     /**
-     * The probe an operation of the type is applied to, by carrier tid. A REGISTERED sample wins; with none, the
-     * type's own declaration supplies one — the literal it binds under {@code zero} (then {@code one}/{@code id})
+     * The probe an operation of the type is applied to: one registered at the type's own address, else its carrier
+     * tid's, built in or registered; with none, the type's own declaration supplies one — the literal it binds under
+     * {@code zero} (then {@code one}/{@code id})
      * — so the tool answers for ANY mtron type, not only the eight base carriers whose samples are built in. A
      * type whose declaration names neither, or whose {@code zero}/{@code one} is not a value of the type, answers
      * {@code uncheckable "no probe"}: the algebra never said what element to try. {@code code} carries no scalar

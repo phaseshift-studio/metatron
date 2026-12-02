@@ -31,15 +31,12 @@ import studio.phaseshift.metatron.furi.fURI;
 import static org.junit.jupiter.api.Assertions.*;
 import static studio.phaseshift.metatron.Tokens.URI_TID;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
-import static studio.phaseshift.metatron.isa.m.mInstSet.URI_TYPE;
 import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 
 /*
  * @author Marko A. Rodriguez (http://markorodriguez.com)
  */
 public class UriTest extends AbstractObjTest {
-
-
 
     /**
      * EVERY URI THIS TEST MINTS GOES TO ITS WORD AND BACK (Marko, 2026-11-28): the lst a uri spells
