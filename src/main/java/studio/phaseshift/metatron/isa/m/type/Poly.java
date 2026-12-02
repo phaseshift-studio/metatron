@@ -471,13 +471,37 @@ public interface Poly<P extends Poly<P, J>, J> extends Obj {
             final List<Obj> values = lhs.lstValue();
             final Lst result = lst();
             boolean conforming = true;
-            for (int i = 0; i < Math.max(indices.size(), values.size()); i++) {
-                // an unfilled index is rendered as the type it wanted, an extra element as the value that has nowhere to go
-                final Obj declared = i < indices.size() ? indices.get(i) : noobj();
-                final Obj value = i < values.size() ? values.get(i) : noobj();
-                final boolean good = !declared.isNoObj() && (value.isNoObj() ? declared.c().isZeroable() : value.test(declared));
-                conforming &= good;
-                result.jvm().add(rel(good ? GOOD : FAIL, value.isNoObj() ? declared : value));
+            int v = 0;
+            for (final Type declared : indices) {
+                final Long spanMax = declared.tid().b().max();
+                final Long pointMax = declared.c().max();
+                if (null == spanMax || spanMax > 1 || null == pointMax || pointMax > 1) {
+                    // AN INDEX THAT ADMITS MANY ELEMENTS TAKES THE CONFORMING RUN (Marko, 2026-12-02): its span (the run,
+                    // {*}int) or its point (int{*}, which the bracket's predicate reads as every element an int), up to
+                    // the larger bound, and an index that admits none is unfilled when the run is empty. Paired one index
+                    // to one element, lst[int{*}]::[1,2,3,4,6,a,b,c] marked every int past the first
+                    final Long max = null == spanMax || null == pointMax ? null : Math.max(spanMax, pointMax);
+                    long taken = 0;
+                    while (v < values.size() && (null == max || taken < max) && values.get(v).test(declared)) {
+                        result.jvm().add(rel(GOOD, values.get(v++)));
+                        taken++;
+                    }
+                    if (0 == taken && !declared.c().isZeroable() && !Long.valueOf(0L).equals(declared.tid().b().min())) {
+                        conforming = false;
+                        result.jvm().add(rel(FAIL, declared));
+                    }
+                } else {
+                    // an unfilled index is rendered as the type it wanted, judged by its own coefficient
+                    final Obj value = v < values.size() ? values.get(v++) : noobj();
+                    final boolean good = value.isNoObj() ? declared.c().isZeroable() : value.test(declared);
+                    conforming &= good;
+                    result.jvm().add(rel(good ? GOOD : FAIL, value.isNoObj() ? declared : value));
+                }
+            }
+            // an extra element, the value that has nowhere to go
+            for (; v < values.size(); v++) {
+                conforming = false;
+                result.jvm().add(rel(FAIL, values.get(v)));
             }
             // EVERY INDEX CONFORMS while the value still failed, so the failure is the type's own predicates: the
             // index reading alone would show no X at all, so keep the predicate chain's reading too.
