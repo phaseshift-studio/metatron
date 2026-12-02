@@ -311,12 +311,18 @@ public interface Poly<P extends Poly<P, J>, J> extends Obj {
             final Obj result;
             if (lhs.isObjs() && rhs.isPoly())
                 result = objs(lhs.asObjs().elements()
-                        .map(e -> updateRecursion(e, rhs, operation).vid(e.vid()))
+                        .map(e -> {
+                            final Obj updated = updateRecursion(e, rhs, operation);
+                            return updated.isFail() ? updated : updated.vid(e.vid());
+                        })
                         .filter(e -> !e.isNoObj()));
             else if (lhs.isPoly() && (rhs.isPoly() || rhs.isObjCall()))
                 result = updatePolyRecursion(lhs.as(), rhs, operation);
             else
                 result = rhs.apply(lhs);
+            // A FAILED UPDATE IS ITS FAIL, never addressed: vid() writes what it addresses, so a fail re-vid'd here was stored
+            if (result.isFail())
+                return result;
             return (lhs.baseTypeID().basePath().equals(result.baseTypeID().basePath()) ? result.tid(lhs.tid().c(result.c())) : result).vid(lhs.vid());
         }
 
@@ -335,7 +341,9 @@ public interface Poly<P extends Poly<P, J>, J> extends Obj {
                 } else {*/
                 computed = rhs.apply(lhs);
                 //}
-                result = computed.isFail() ? lhs : computed;
+                // A FAILED COMPUTATION IS THE UPDATE'S ANSWER (Marko, 2026-12-02): answered with the lhs, the fail of a
+                // typed lst's concatenation (lst[int{*}] * [a,b,c]) was written back as a no-op and never seen
+                result = computed;
             } else if (lhs.isRec() && rhs.isRec())
                 result = updateRecRecursion(lhs.asRec(), rhs.asRec(), operation);
             else if (lhs.isLst() && rhs.isLst())

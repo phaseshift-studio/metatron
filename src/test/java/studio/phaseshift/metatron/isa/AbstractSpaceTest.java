@@ -619,6 +619,8 @@ public abstract class AbstractSpaceTest extends AbstractMetatronTest {
             "$$/companies/102 -> [name=>'Globex Inc', city=>'LA', employees=>200, public=>true]",
             // --- a rec nested in a rec, for updates below a stored vid (Marko, 2026-12-02) ---
             "$$/x -> [a=>[b=>[c=>1, d=>2], e=>3]]",
+            // --- a typed lst, whose update can fail its type ---
+            "$$/ints -> lst[int{*}]::[1,2,3,4,6]",
     })
     public void testMonoUpdate() {
         final String[] value = {
@@ -661,6 +663,10 @@ public abstract class AbstractSpaceTest extends AbstractMetatronTest {
                 // ... and an update by a call computes against the rec where it is bound, the walk join here (Marko's rows)
                 "*$$/x/a/b >>= * [7=>3,2=>5]                                          %  *$$/x/a/b                                                       % [c=>7,d=>2]",
                 "@$$/x/a/b >>= * [7=>3,2=>5]                                          %  *$$/x/a/b                                                       % [c=>7=>3,d=>2=>5]",
+                // A FAILED UPDATE WRITES NOTHING (Marko, 2026-12-02): ints concatenated onto a lst[int{*}] land, and strs fail
+                // its type, which the update once answered with the unchanged lst, written back as a silent no-op
+                "@$$/ints >>= * [7,8]                                                 %  *$$/ints                                                        % lst[int{*}]::[1,2,3,4,6,7,8]",
+                "@$$/ints >>= * [a,b,c]                                               %  *$$/ints                                                        % lst[int{*}]::[1,2,3,4,6,7,8]",
                 // TODO: write >>= update test cases
                 // Format: *$$/people/1 >>= [field=>newVal]   %   *$$/people/1/field   %   expectedValue
                 // Foreign-key dereference: !*$$/people/1/company reads the linked company record
@@ -696,6 +702,26 @@ public abstract class AbstractSpaceTest extends AbstractMetatronTest {
         } finally {
             Machine.current().memory().write(make("$$/#"), noobj());
         }
+    }
+
+    /**
+     * A FAILED UPDATE ANSWERS ITS FAIL (Marko, 2026-12-02): an update whose computation fails, a concatenation that fails a
+     * typed lst's type or a ref that is no write on a rec, answers the fail::T, where it once answered the unchanged lhs,
+     * a no-op no one saw. The update that holds its type still answers the new value. Each row: the update % its answer.
+     */
+    @ParameterizedTest
+    @TestData(value = {
+            "$$/ints -> lst[int{*}]::[1,2,3,4,6]",
+            "$$/rec -> [c=>1,d=>2]",
+    })
+    @CsvSource(value = {
+            "@$$/ints >>= * [a,b,c]     % <ERROR>",
+            "*$$/ints >>= * [a,b,c]     % <ERROR>",
+            "@$$/rec >>= ref([1=>3])    % <ERROR>",
+            "@$$/ints >>= * [7,8]       % lst[int{*}]::[1,2,3,4,6,7,8]",
+    }, delimiter = '%')
+    public void testAFailedUpdateAnswersItsFail(final String update, final String answer) {
+        checkCodeParseApply(LOG, make(update.trim()), make(answer.trim()));
     }
 
     @TestCategory.Read

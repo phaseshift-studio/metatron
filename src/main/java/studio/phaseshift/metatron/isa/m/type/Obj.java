@@ -1976,7 +1976,8 @@ public interface Obj extends PlatonicObj, Function<Obj, Obj>, Streamable<Obj>, I
                                     return Machine.write(lhs.vid(), inst.arg(0));
                                 final Obj detached = lhs.clone().selfVID(null);
                                 final Obj result = Poly.Helper.updateRecursion(detached, inst.arg(0), IMMUTABLE);
-                                if (lhs.hasVID())
+                                // a failed update answers its fail and writes nothing
+                                if (lhs.hasVID() && !result.isFail())
                                     Machine.write(lhs.vid(), result);
                                 return result;//.selfVID(lhs.vid());
                             })
