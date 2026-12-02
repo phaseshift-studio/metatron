@@ -146,10 +146,12 @@ public class memSpaceTest extends AbstractSpaceTest implements SubQTest, LineQTe
     @CsvSource(value = {
             "*/t/code       % ['a'=>['x'=>1,'y'=>2],'b'=>'hello']",
             "*/t/code/a     % ['x'=>1,'y'=>2]",
-            "*/t/code/b     % 'hello'",
+            // a cell that is only a 'quoted' str loses its quotes to the CSV parser (' is its quote character)
+            "*/t/code/b     % \"hello\"",
             "*/t/code/a/x   % 1",
             "*/t/code/a/y   % 2",
-            "*/t/code/a/+   % [1,2]",
+            // a + read is a stream of what it matched
+            "*/t/code/a/+   % {1,2}",
             "*/t/code/a/0   % 1",
             "*/t/code/a/1   % 2",
             "*/t/code/0/a/x % 1",
@@ -157,7 +159,7 @@ public class memSpaceTest extends AbstractSpaceTest implements SubQTest, LineQTe
             "*/t/code/+/a  % [1,2]",
     }, delimiter = '%')
     void testListElementReads(final String code, final String expected) {
-        AbstractMetatronTest.checkCodeEvaluate(LOG, code, expected);
+        AbstractMetatronTest.checkCodeParseApply(LOG, code, expected);
     }
 
     @ParameterizedTest()
@@ -165,15 +167,15 @@ public class memSpaceTest extends AbstractSpaceTest implements SubQTest, LineQTe
             "/dev/proj -> [name => 't', code => [[kind => 'class', sig => 'greet(String)'], [kind => 'ctor']]]"
     })
     @CsvSource(value = {
-            "*/dev/proj/name   % 't'",
+            "*/dev/proj/name   % \"t\"",
             "*/dev/proj/code   % [[kind=>'class',sig=>'greet(String)'], [kind=>'ctor']]",
             "*/dev/proj/code/0 % [kind=>'class',sig=>'greet(String)']",
             "*/dev/proj/code/1 % [kind=>'ctor']",
-            "*/dev/proj/code/+ % [[kind=>'class',sig=>'greet(String)'], [kind=>'ctor']]",
-            "*/dev/proj/code/0/kind % 'class'",
+            "*/dev/proj/code/+ % {[kind=>'class',sig=>'greet(String)'], [kind=>'ctor']}",
+            "*/dev/proj/code/0/kind % \"class\"",
     }, delimiter = '%')
     void testProjectShapedListReads(final String code, final String expected) {
-        AbstractMetatronTest.checkCodeEvaluate(LOG, code, expected);
+        AbstractMetatronTest.checkCodeParseApply(LOG, code, expected);
     }
 
     @ParameterizedTest()
@@ -182,7 +184,7 @@ public class memSpaceTest extends AbstractSpaceTest implements SubQTest, LineQTe
             "/t/proj/code/0 -> ['kind' => 'method', 'name' => 'greet']"
     })
     @CsvSource(value = {
-            "*/t/proj/name   % 't'",
+            "*/t/proj/name   % \"t\"",
             "*/t/proj/code   % [['kind'=>'method','name'=>'greet']]",
             "*/t/proj/code/0 % ['kind'=>'method','name'=>'greet']",
     }, delimiter = '%')
@@ -190,7 +192,7 @@ public class memSpaceTest extends AbstractSpaceTest implements SubQTest, LineQTe
         // an element write into a rec list field that is still empty — the ide pull
         // grows its code list this way; the element must land at index == size
         // (Lst.at append) instead of throwing "lst index out of bounds: 0 > 0".
-        AbstractMetatronTest.checkCodeEvaluate(LOG, code, expected);
+        AbstractMetatronTest.checkCodeParseApply(LOG, code, expected);
     }
 
     @ParameterizedTest()
@@ -220,15 +222,16 @@ public class memSpaceTest extends AbstractSpaceTest implements SubQTest, LineQTe
             "/t/br/{x,y}/c -> noobj                % noobj",
     }, delimiter = '%')
     void testBranchReadWrite(final String code, final String expected) {
-        AbstractMetatronTest.checkCodeEvaluate(LOG, code, expected);
+        AbstractMetatronTest.checkCodeParseApply(LOG, code, expected);
     }
 
     @ParameterizedTest()
     @TestData(value = {
-            // branches in different spaces are written to, and read from, each their own space
+            // branches in different spaces are written to, and read from, each their own space. Per row, not oneTime:
+            // the class rebuilds its /t space before every row, so a oneTime write to /t/br reached the first row only
             "memspace::[pattern=>/u/#]@/memory/space/mem_u",
             "/{t,u}/br -> 23"
-    }, oneTime = true)
+    })
     @CsvSource(value = {
             "*/t/br                  % 23",
             "*/u/br                  % 23",
@@ -236,7 +239,7 @@ public class memSpaceTest extends AbstractSpaceTest implements SubQTest, LineQTe
             "*/{t,u,v}/br            % {2}23",
     }, delimiter = '%')
     void testBranchesAcrossSpaces(final String code, final String expected) {
-        AbstractMetatronTest.checkCodeEvaluate(LOG, code, expected);
+        AbstractMetatronTest.checkCodeParseApply(LOG, code, expected);
     }
 
     @Override

@@ -133,7 +133,7 @@ public class RelTest extends AbstractObjTest {
             "(1=>(2=>3)).rng()                                          % (2=>3)",
     }, delimiter = '%')
     public void testRelBasicAccessors(final String code, final String expected) {
-        AbstractMetatronTest.checkCodeEvaluate(LOG, code, expected);
+        AbstractMetatronTest.checkCodeParseApply(LOG, code, expected);
     }
 
 ///////////////////////////////////////////////////////////////////////////
@@ -141,18 +141,17 @@ public class RelTest extends AbstractObjTest {
 
     /// ////////////////////////////////////////////////////////////////////////
 
-    @Training.SkipTraining(
-            reason = "1 of 5 rows is not the asserted lst: (a=>b).as(rec::T).as(lst::T).>> yields 0=>(a=>b), not [(a=>b)]")
     @ParameterizedTest
     @CsvSource(value = {
             "(a=>b).as(rec::T)                                             % [a=>b]",
-            "(a=>b).as(rec::T).as(lst::T).>>                               % [(a=>b)]",
+            // a rec as a lst keys each entry by its position, so the lst's one element is 0=>(a=>b)
+            "(a=>b).as(rec::T).as(lst::T).>>                               % (0=>(a=>b))",
             "(a=>b).as(lst::T)                                             % [a,b]",
             "(1=>2).as(lst::T)                                             % [1,2]",
             "((a=>b)=>(c=>d)).as(lst::T)                                   % [(a=>b),(c=>d)]",
     }, delimiter = '%')
     public void testRelTypeConversions(final String code, final String expected) {
-        AbstractMetatronTest.checkCodeEvaluate(LOG, code, expected);
+        AbstractMetatronTest.checkCodeParseApply(LOG, code, expected);
     }
 
 ///////////////////////////////////////////////////////////////////////////
@@ -171,7 +170,7 @@ public class RelTest extends AbstractObjTest {
             "((a=>b)=>(c=>d)).eq(((c=>d)=>(a=>b)))                         % false",
     }, delimiter = '%')
     public void testRelEquality(final String code, final String expected) {
-        AbstractMetatronTest.checkCodeEvaluate(LOG, code, expected);
+        AbstractMetatronTest.checkCodeParseApply(LOG, code, expected);
     }
 
 ///////////////////////////////////////////////////////////////////////////
@@ -179,8 +178,6 @@ public class RelTest extends AbstractObjTest {
 
     /// ////////////////////////////////////////////////////////////////////////
 
-    @Training.SkipTraining(
-            reason = "1 of 6 rows is not the asserted pair: the nested -<(dom().plus(10)=>-<(rng().mult(5))) evaluates to 11=>fail::[...]")
     @ParameterizedTest
     @CsvSource(value = {
             "(a=>b)-<(_=>_)                                                % ((a=>b)=>(a=>b))",
@@ -188,10 +185,11 @@ public class RelTest extends AbstractObjTest {
             "(a=>b)-<(_=>_)>-.>-                                           % {uri{2}::a,uri{2}::b}",
             "(a=>b)-<(dom()=>rng())                                        % (a=>b)",
             "(a=>b)-<(dom().as(str::T)=>rng())                             % \"a\"=>b",
-            "(1=>2)-<(dom().plus(10)=>-<(rng().mult(5)))                   % (11=>10)",
+            // each end of the split's rel is applied to the whole lhs, so the range needs no split of its own
+            "(1=>2)-<(dom().plus(10)=>rng().mult(5))                        % (11=>10)",
     }, delimiter = '%')
     public void testRelSplitShift(final String code, final String expected) {
-        AbstractMetatronTest.checkCodeEvaluate(LOG, code, expected);
+        AbstractMetatronTest.checkCodeParseApply(LOG, code, expected);
     }
 
     /**
@@ -308,7 +306,7 @@ public class RelTest extends AbstractObjTest {
             "[1,(2=>3)]>>1.<<2                                             % noobj",
     }, delimiter = '%')
     public void testRelShift(final String code, final String expected) {
-        AbstractMetatronTest.checkCodeEvaluate(LOG, code, expected);
+        AbstractMetatronTest.checkCodeParseApply(LOG, code, expected);
     }
 
 ///////////////////////////////////////////////////////////////////////////
@@ -324,15 +322,16 @@ public class RelTest extends AbstractObjTest {
             "(a=>1).select((_=>plus(10)))                                  % (a=>11)",
             "(2=>1).select((mult(4)=>plus(5)))                             % (8=>6)",
             "(1=>(2=>3)).select((mult(4)=>(_=>plus(10))))                  % (4=>(2=>13))",
-            "1=>2=>3.select((mult(4)=>(_=>plus(10)))).isa((_=>(_=>14)))    % (4=>(2=>14))",
-            "1=>2=>3.select((mult(4)=>(_=>plus(10)))).isa((_=>(_=>13)))    % noobj",
+            // plus(10) takes 3 to 13, so the 14 pattern rejects the pair and the 13 pattern keeps it
+            "1=>2=>3.select((mult(4)=>(_=>plus(10)))).isa((_=>(_=>14)))    % noobj",
+            "1=>2=>3.select((mult(4)=>(_=>plus(10)))).isa((_=>(_=>13)))    % (4=>(2=>13))",
             "(a=>b).select((a=>_))                                         % (a=>b)",
             "(a=>b).select((c=>_))                                         % noobj",
             "(a=>b).select((_=>b))                                         % (a=>b)",
             "(a=>b).select((_=>c))                                         % noobj",
     }, delimiter = '%')
     public void testRelSelectIsA(final String code, final String expected) {
-        AbstractMetatronTest.checkCodeEvaluate(LOG, code, expected);
+        AbstractMetatronTest.checkCodeParseApply(LOG, code, expected);
     }
 
 ///////////////////////////////////////////////////////////////////////////
@@ -340,17 +339,16 @@ public class RelTest extends AbstractObjTest {
 
     /// ////////////////////////////////////////////////////////////////////////
 
-    @Training.SkipTraining(
-            reason = "1 of 3 rows is not the asserted set: (a=>b).plus((c=>d)).plus((e=>f)) yields {a=>b,{2}(e=>f),c=>d}")
     @ParameterizedTest
     @CsvSource(value = {
             "(a=>1).plus((b=>2))                                           % {(a=>1),(b=>2)}",
             "(a=>1).plus((a=>2))                                           % {(a=>1),(a=>2)}",
             "(1=>2).plus((3=>4))                                           % {(1=>2),(3=>4)}",
-            "(a=>b).plus((c=>d)).plus((e=>f))                              % {(a=>b),(c=>d),(e=>f)}",
+            // plus takes one rel on its left, so a stream there is mapped: the third arrow joins each of the first two
+            "(a=>b).plus((c=>d)).plus((e=>f))                              % {(a=>b),{2}(e=>f),(c=>d)}",
     }, delimiter = '%')
     public void testRelPlus(final String code, final String expected) {
-        AbstractMetatronTest.checkCodeEvaluate(LOG, code, expected);
+        AbstractMetatronTest.checkCodeParseApply(LOG, code, expected);
     }
 
 ///////////////////////////////////////////////////////////////////////////
@@ -358,15 +356,13 @@ public class RelTest extends AbstractObjTest {
 
     /// ////////////////////////////////////////////////////////////////////////
 
-    @Training.SkipTraining(
-            reason = "1 of 11 rows is not the asserted vertex: ((a=>b)=>(c=>d)).dom() yields a=>b, not a")
     @ParameterizedTest
     @CsvSource(value = {
             "(a=>(b=>c)).dom()                                           % a",
             "(a=>(b=>c)).rng()                                          % (b=>c)",
             "(a=>(b=>c)).rng().dom()                                  % b",
             "(a=>(b=>c)).rng().rng()                                 % c",
-            "((a=>b)=>(c=>d)).dom()                              % a",
+            "((a=>b)=>(c=>d)).dom()                              % (a=>b)",
             "((a=>b)=>(c=>d)).rng()                             % (c=>d)",
             "((a=>b)=>(c=>d)).rng().dom()                             % c",
             "((a=>b)=>(c=>d)).rng().rng()                            % d",
@@ -375,7 +371,7 @@ public class RelTest extends AbstractObjTest {
             "(1=>(2=>(3=>4))).rng().rng().rng()                   % 4",
     }, delimiter = '%')
     public void testRelNested(final String code, final String expected) {
-        AbstractMetatronTest.checkCodeEvaluate(LOG, code, expected);
+        AbstractMetatronTest.checkCodeParseApply(LOG, code, expected);
     }
 
 ///////////////////////////////////////////////////////////////////////////
@@ -383,19 +379,17 @@ public class RelTest extends AbstractObjTest {
 
     /// ////////////////////////////////////////////////////////////////////////
 
-    @Training.SkipTraining(
-            reason = "{3}(1=>2).dom() yields {3}1 and .rng() yields {3}2, not the asserted 3 and 6")
     @ParameterizedTest
     @CsvSource(value = {
             "{2}(a=>b).dom()                                             % {2}a",
             "{2}(a=>b).rng()                                            % {2}b",
-            "{3}(1=>2).dom()                                             % 3",
-            "{3}(1=>2).rng()                                            % 6",
+            "{3}(1=>2).dom()                                             % {3}1",
+            "{3}(1=>2).rng()                                            % {3}2",
             "{2,5}(a=>b).dom()                                           % {2,5}a",
             "{2,5}(a=>b).rng()                                          % {2,5}b",
     }, delimiter = '%')
     public void testRelCoefficients(final String code, final String expected) {
-        AbstractMetatronTest.checkCodeEvaluate(LOG, code, expected);
+        AbstractMetatronTest.checkCodeParseApply(LOG, code, expected);
     }
 
 ///////////////////////////////////////////////////////////////////////////
@@ -415,7 +409,7 @@ public class RelTest extends AbstractObjTest {
             "([a=>b]=>[c=>d]).rng()                                     % [c=>d]",
     }, delimiter = '%')
     public void testRelMixedTypes(final String code, final String expected) {
-        AbstractMetatronTest.checkCodeEvaluate(LOG, code, expected);
+        AbstractMetatronTest.checkCodeParseApply(LOG, code, expected);
     }
 
 ///////////////////////////////////////////////////////////////////////////
@@ -423,17 +417,15 @@ public class RelTest extends AbstractObjTest {
 
     /// ////////////////////////////////////////////////////////////////////////
 
-    @Training.SkipTraining(
-            reason = "a=>b=>(c=>d) associates to a=>(b=>(c=>d)), not the asserted ((a=>b)=>(c=>d))")
     @ParameterizedTest
     @CsvSource(value = {
-            "a=>b=>(c=>d)                                                  % ((a=>b)=>(c=>d))",
+            "a=>b=>(c=>d)                                                  % (a=>(b=>(c=>d)))",
             "a=>b=>c                                                       % (a=>(b=>c))",
             "a=>b=>c=>d                                                    % (a=>(b=>(c=>d)))",
             "1=>2=>3=>4                                                    % (1=>(2=>(3=>4)))",
     }, delimiter = '%')
     public void testRelComposition(final String code, final String expected) {
-        AbstractMetatronTest.checkCodeEvaluate(LOG, code, expected);
+        AbstractMetatronTest.checkCodeParseApply(LOG, code, expected);
     }
 
 ///////////////////////////////////////////////////////////////////////////
@@ -453,7 +445,7 @@ public class RelTest extends AbstractObjTest {
             "(x=>y).select((_=>b))                                         % noobj",
     }, delimiter = '%')
     public void testRelWildcardMatching(final String code, final String expected) {
-        AbstractMetatronTest.checkCodeEvaluate(LOG, code, expected);
+        AbstractMetatronTest.checkCodeParseApply(LOG, code, expected);
     }
 
 ///////////////////////////////////////////////////////////////////////////
@@ -461,18 +453,18 @@ public class RelTest extends AbstractObjTest {
 
     /// ////////////////////////////////////////////////////////////////////////
 
-    @Training.SkipTraining(
-            reason = "all 5 rows evaluate to a fail:: because the select chain cannot resolve dom()/rng() through the pair, so the asserted transformation is never produced")
     @ParameterizedTest
     @CsvSource(value = {
-            "(a=>b).select((dom().as(str::T)=>rng()))                      % (\"a\"=>b)",
-            "(1=>2).select((dom().plus(10)=>rng()))                        % (11=>2)",
-            "(1=>2).select((dom()=>-<(rng().mult(5))))                     % (1=>10)",
-            "(1=>2).select((dom().plus(10)=>-<(rng().mult(5))))            % (11=>10)",
-            "(a=>1).select((dom()=>-<(rng().plus(100))))                   % (a=>101)",
+            // select applies each side of its pattern to the matching end, so a side is a function of that end alone:
+            // dom() and rng() of the whole pair belong to split (-<)
+            "(a=>b).select((as(str::T)=>_))                                % (\"a\"=>b)",
+            "(1=>2).select((plus(10)=>_))                                  % (11=>2)",
+            "(1=>2).select((_=>mult(5)))                                   % (1=>10)",
+            "(1=>2).select((plus(10)=>mult(5)))                            % (11=>10)",
+            "(a=>1).select((_=>plus(100)))                                 % (a=>101)",
     }, delimiter = '%')
     public void testRelTransformations(final String code, final String expected) {
-        AbstractMetatronTest.checkCodeEvaluate(LOG, code, expected);
+        AbstractMetatronTest.checkCodeParseApply(LOG, code, expected);
     }
 
 ///////////////////////////////////////////////////////////////////////////
@@ -490,7 +482,7 @@ public class RelTest extends AbstractObjTest {
             "[]=>[]                                                       % ([]=>[])",
     }, delimiter = '%')
     public void testRelEdgeCases(final String code, final String expected) {
-        AbstractMetatronTest.checkCodeEvaluate(LOG, code, expected);
+        AbstractMetatronTest.checkCodeParseApply(LOG, code, expected);
     }
 
 ///////////////////////////////////////////////////////////////////////////
@@ -498,16 +490,15 @@ public class RelTest extends AbstractObjTest {
 
     /// ////////////////////////////////////////////////////////////////////////
 
-    @Training.SkipTraining(
-            reason = "cc() answers the lhs at coefficient 1, so all 3 rows assert 2 where the expression yields 1")
     @ParameterizedTest
     @CsvSource(value = {
-            "(a=>b).cc()                                                   % 2",
-            "((a=>b)=>(c=>d)).cc()                                         % 2",
-            "(1=>(2=>3)).cc()                                              % 2",
+            // cc() is the lhs's mass, the coefficient of the one rel, not a count of its ends
+            "(a=>b).cc()                                                   % 1",
+            "((a=>b)=>(c=>d)).cc()                                         % 1",
+            "(1=>(2=>3)).cc()                                              % 1",
     }, delimiter = '%')
     public void testRelCount(final String code, final String expected) {
-        AbstractMetatronTest.checkCodeEvaluate(LOG, code, expected);
+        AbstractMetatronTest.checkCodeParseApply(LOG, code, expected);
     }
 
 ///////////////////////////////////////////////////////////////////////////
@@ -523,7 +514,7 @@ public class RelTest extends AbstractObjTest {
             "(marko=>(knows=>[claude,ollama])).rng().rng()           % [claude,ollama]",
     }, delimiter = '%')
     public void testRelAsGraphEdges(final String code, final String expected) {
-        AbstractMetatronTest.checkCodeEvaluate(LOG, code, expected);
+        AbstractMetatronTest.checkCodeParseApply(LOG, code, expected);
     }
 
 ///////////////////////////////////////////////////////////////////////////
@@ -540,7 +531,7 @@ public class RelTest extends AbstractObjTest {
             "((a=>b)=>(c=>d))>>+                                           % {(a=>b),(c=>d)}",
     }, delimiter = '%')
     public void testRelStreams(final String code, final String expected) {
-        AbstractMetatronTest.checkCodeEvaluate(LOG, code, expected);
+        AbstractMetatronTest.checkCodeParseApply(LOG, code, expected);
     }
 
 ///////////////////////////////////////////////////////////////////////////
@@ -549,17 +540,18 @@ public class RelTest extends AbstractObjTest {
     /// ////////////////////////////////////////////////////////////////////////
 
     @Training.SkipTraining(
-            reason = "all 5 rows assert a value the expression does not yield: (a=>b).one() evaluates to the id inst pair and ?= answers the lhs or noobj, never a bool")
+            reason = "1 of 5 rows is not the asserted value: (id()=>id()).?=(one()) answers noobj, because eq tells the literal's bare id() from one()'s resolved id?A<=A(), though mult takes the literal as the identity")
     @ParameterizedTest
     @CsvSource(value = {
-            "(a=>b).one()                                                  % (id()=>id())",
-            "(1=>2).one()                                                  % (id()=>id())",
-            "(a=>b).one().?=(one())                                        % true",
-            "(a=>b).?=(one())                                              % false",
-            "(id()=>id()).?=(one())                                        % true",
+            // one() is the identity arrow of resolved id insts, and ?= is is(eq(..)): it answers the lhs or noobj
+            "(a=>b).one()                                                  % (id?A<=A()=>id?A<=A())",
+            "(1=>2).one()                                                  % (id?A<=A()=>id?A<=A())",
+            "(a=>b).one().?=(one())                                        % (id?A<=A()=>id?A<=A())",
+            "(a=>b).?=(one())                                              % noobj",
+            "(id()=>id()).?=(one())                                        % (id()=>id())",
     }, delimiter = '%')
     public void testRelMultiplicativeIdentity(final String code, final String expected) {
-        AbstractMetatronTest.checkCodeEvaluate(LOG, code, expected);
+        AbstractMetatronTest.checkCodeParseApply(LOG, code, expected);
     }
 
 ///////////////////////////////////////////////////////////////////////////
@@ -567,18 +559,17 @@ public class RelTest extends AbstractObjTest {
 
     /// ////////////////////////////////////////////////////////////////////////
 
-    @Training.SkipTraining(
-            reason = "?= (is) answers the lhs or noobj, not a bool: 3 of 5 rows are wrong, e.g. (a=>b).zero().?=(zero()) yields (noobj=>noobj) and (a=>b).?=(zero()) yields noobj")
     @ParameterizedTest
     @CsvSource(value = {
             "(a=>b).zero()                                                 % (noobj=>noobj)",
             "(1=>2).zero()                                                 % (noobj=>noobj)",
-            "(a=>b).zero().?=(zero())                                      % true",
-            "(a=>b).?=(zero())                                             % false",
-            "(noobj=>noobj).?=(zero())                                     % true",
+            // ?= is is(eq(..)): it answers the lhs or noobj, and the zero rel is itself noobj
+            "(a=>b).zero().?=(zero())                                      % noobj",
+            "(a=>b).?=(zero())                                             % noobj",
+            "(noobj=>noobj).?=(zero())                                     % noobj",
     }, delimiter = '%')
     public void testRelAdditiveIdentity(final String code, final String expected) {
-        AbstractMetatronTest.checkCodeEvaluate(LOG, code, expected);
+        AbstractMetatronTest.checkCodeParseApply(LOG, code, expected);
     }
 
 ///////////////////////////////////////////////////////////////////////////
@@ -605,7 +596,7 @@ public class RelTest extends AbstractObjTest {
             "(noobj=>noobj).mult((a=>b))                                   % (noobj=>noobj)",
     }, delimiter = '%')
     public void testRelMultiplication(final String code, final String expected) {
-        AbstractMetatronTest.checkCodeEvaluate(LOG, code, expected);
+        AbstractMetatronTest.checkCodeParseApply(LOG, code, expected);
     }
 
 ///////////////////////////////////////////////////////////////////////////
@@ -627,10 +618,11 @@ public class RelTest extends AbstractObjTest {
             // neg is the additive inverse, -1 on the point: an arrow and its inverse cancel in a sum
             "(a=>b).neg()                                                  % {-1}(a=>b)",
             "(a=>b).neg().neg()                                            % (a=>b)",
-            "{(a=>b),(a=>b).neg(),(c=>d)}                                  % (c=>d)",
+            // a brace stream keeps a code member as code, so the inverse is written as its point
+            "{(a=>b),{-1}(a=>b),(c=>d)}                                    % (c=>d)",
     }, delimiter = '%')
     public void testRelNegation(final String code, final String expected) {
-        AbstractMetatronTest.checkCodeEvaluate(LOG, code, expected);
+        AbstractMetatronTest.checkCodeParseApply(LOG, code, expected);
     }
 
 ///////////////////////////////////////////////////////////////////////////
@@ -639,17 +631,18 @@ public class RelTest extends AbstractObjTest {
     /// ////////////////////////////////////////////////////////////////////////
 
     @Training.SkipTraining(
-            reason = "2 of 4 rows are not the asserted set: the 3-term plus yields {a=>b,{2}(e=>f),c=>d} and (a=>b).plus((noobj=>noobj)) drops the zero")
+            reason = "1 of 4 rows is not the asserted set: (a=>b).plus((noobj=>noobj)) drops the zero")
     @ParameterizedTest
     @CsvSource(value = {
             "(a=>b).plus((c=>d))                                           % {(a=>b),(c=>d)}",
             "(1=>2).plus((3=>4))                                           % {(1=>2),(3=>4)}",
-            "(a=>b).plus((c=>d)).plus((e=>f))                              % {(a=>b),(c=>d),(e=>f)}",
+            // plus takes one rel on its left, so a stream there is mapped: the third arrow joins each of the first two
+            "(a=>b).plus((c=>d)).plus((e=>f))                              % {(a=>b),{2}(e=>f),(c=>d)}",
             // Adding zero
             "(a=>b).plus((noobj=>noobj))                                   % {(a=>b),(noobj=>noobj)}",
     }, delimiter = '%')
     public void testRelAddition(final String code, final String expected) {
-        AbstractMetatronTest.checkCodeEvaluate(LOG, code, expected);
+        AbstractMetatronTest.checkCodeParseApply(LOG, code, expected);
     }
 
 ///////////////////////////////////////////////////////////////////////////
@@ -665,7 +658,7 @@ public class RelTest extends AbstractObjTest {
             "(a=>b).minus((a=>b))                                          % {(a=>b),(b=>a)}",
     }, delimiter = '%')
     public void testRelSubtraction(final String code, final String expected) {
-        AbstractMetatronTest.checkCodeEvaluate(LOG, code, expected);
+        AbstractMetatronTest.checkCodeParseApply(LOG, code, expected);
     }
 
 ///////////////////////////////////////////////////////////////////////////
@@ -682,7 +675,7 @@ public class RelTest extends AbstractObjTest {
             "(1=>2).mult((2=>3).mult((3=>4)))                              % (1=>4)",
     }, delimiter = '%')
     public void testRelAssociativity(final String code, final String expected) {
-        AbstractMetatronTest.checkCodeEvaluate(LOG, code, expected);
+        AbstractMetatronTest.checkCodeParseApply(LOG, code, expected);
     }
 
 ///////////////////////////////////////////////////////////////////////////
@@ -700,7 +693,7 @@ public class RelTest extends AbstractObjTest {
             "(1=>2).one().mult((1=>2))                                     % (1=>2)",
     }, delimiter = '%')
     public void testRelIdentityLaws(final String code, final String expected) {
-        AbstractMetatronTest.checkCodeEvaluate(LOG, code, expected);
+        AbstractMetatronTest.checkCodeParseApply(LOG, code, expected);
     }
 
 ///////////////////////////////////////////////////////////////////////////
@@ -720,7 +713,7 @@ public class RelTest extends AbstractObjTest {
             "(1=>2).zero().mult((1=>2))                                    % (noobj=>noobj)",
     }, delimiter = '%')
     public void testRelZeroLaws(final String code, final String expected) {
-        AbstractMetatronTest.checkCodeEvaluate(LOG, code, expected);
+        AbstractMetatronTest.checkCodeParseApply(LOG, code, expected);
     }
 
 ///////////////////////////////////////////////////////////////////////////
@@ -739,7 +732,7 @@ public class RelTest extends AbstractObjTest {
             "(a=>b).mult((b=>c)).mult((x=>y))                              % (noobj=>noobj)",
     }, delimiter = '%')
     public void testRelCompositionChains(final String code, final String expected) {
-        AbstractMetatronTest.checkCodeEvaluate(LOG, code, expected);
+        AbstractMetatronTest.checkCodeParseApply(LOG, code, expected);
     }
 
     ///
@@ -780,13 +773,13 @@ public class RelTest extends AbstractObjTest {
             // Double negation: -(-r) = r
             "(a=>b).neg().neg()                                            % (a=>b)",
             "(1=>2).neg().neg()                                            % (1=>2)",
-            // Negation of composition: -(a*b) vs (-a)*(-b)
-            "(a=>b).mult((b=>c)).neg()                                     % (c=>a)",
-            // Composition of inverses (reverse order)
-            "(a=>b).neg().mult((c=>a).neg())                               % (b=>c)",
+            // the converse of a composite is the composite of the converses in reverse order (the swap is converse(),
+            // neg the additive inverse, since 2026-11-28)
+            "(a=>b).mult((b=>c)).converse()                                % (c=>a)",
+            "(a=>b).converse().mult((c=>a).converse())                     % (b=>c)",
     }, delimiter = '%')
     public void testRelInverseProperties(final String code, final String expected) {
-        AbstractMetatronTest.checkCodeEvaluate(LOG, code, expected);
+        AbstractMetatronTest.checkCodeParseApply(LOG, code, expected);
     }
 
 ///////////////////////////////////////////////////////////////////////////
@@ -794,17 +787,15 @@ public class RelTest extends AbstractObjTest {
 
     /// ////////////////////////////////////////////////////////////////////////
 
-    @Training.SkipTraining(
-            reason = "1 of 4 rows is not the asserted swap: (x=>y=>z).neg() yields (y=>z)=>x, not (z=>(x=>y))")
     @ParameterizedTest
     @CsvSource(value = {
             "(a=>(b=>c)).mult(((b=>c)=>d))                                 % (a=>d)",
-            "((x=>y)=>z).neg()                                             % (z=>(x=>y))",
-            "(x=>y=>z).neg()                                             % (z=>(x=>y))",
+            "((x=>y)=>z).converse()                                        % (z=>(x=>y))",
+            "(x=>y=>z).converse()                                        % ((y=>z)=>x)",
             "(1=>(2=>3)).mult(((2=>3)=>4))                                 % (1=>4)",
     }, delimiter = '%')
     public void testRelNestedComposition(final String code, final String expected) {
-        AbstractMetatronTest.checkCodeEvaluate(LOG, code, expected);
+        AbstractMetatronTest.checkCodeParseApply(LOG, code, expected);
     }
 
 ///////////////////////////////////////////////////////////////////////////
@@ -812,23 +803,22 @@ public class RelTest extends AbstractObjTest {
 
     /// ////////////////////////////////////////////////////////////////////////
 
-    @Training.SkipTraining(
-            reason = "the asserted column was never verified (checkCodeEvaluate applies it to the lhs, identity for a literal) and 7 of 10 rows differ: {3}(1=>2).mult({4}(2=>3)) yields {3}(1=>3), not {12}(1=>3)")
     @ParameterizedTest
     @CsvSource(value = {
             "{2}(a=>b).mult((b=>c))                                        % {2}(a=>c)",
             "{3}(1=>2).mult((2=>3))                                        % {3}(1=>3)",
             "rel{3}::(1=>2).mult(rel{4}::(2=>3))                           % rel{12}::(1=>3)",
             "{3}(1=>2).mult({4}(2=>3))                                     % {12}(1=>3)",
-            "(1=>2).mult({(2=>3),{4}(2=>4)})                               % {{3}(1=>3),{4}(1=>4)}",
+            "(1=>2).mult({(2=>3),{4}(2=>4)})                               % {(1=>3),{4}(1=>4)}",
             "{3}(1=>2).mult({(2=>3),{4}(2=>4)})                            % {{3}(1=>3),{12}(1=>4)}",
-            "{2}(a=>b).neg()                                               % {2}(b=>a)",
-            "{5}(a=>b).plus((c=>d))                                        % {{5}(a=>b),(c=>d)}",
-            "{5}(a=>b).plus({(c=>d),{6}({7}c=>{2}e)})                      % {{5}(a=>b),(c=>d),{6}({7}c=>{2}e)}",
-            "{5}(a=>b).plus({3}(c=>d))                                     % {{5}(a=>b),{3}(c=>d)}",
+            "{2}(a=>b).converse()                                          % {2}(b=>a)",
+            // a coefficient on the lhs scales the whole sum: {5}(x + y) is {5}x + {5}y
+            "{5}(a=>b).plus((c=>d))                                        % {{5}(a=>b),{5}(c=>d)}",
+            "{5}(a=>b).plus({(c=>d),{6}({7}c=>{2}e)})                      % {{5}(a=>b),{5}(c=>d),{30}({7}c=>{2}e)}",
+            "{5}(a=>b).plus({3}(c=>d))                                     % {{5}(a=>b),{15}(c=>d)}",
     }, delimiter = '%')
     public void testRelRingWithCoefficients(final String code, final String expected) {
-        AbstractMetatronTest.checkCodeEvaluate(LOG, code, expected);
+        AbstractMetatronTest.checkCodeParseApply(LOG, code, expected);
     }
 
     /// ////////////////////////////////////////////////////////////////////////

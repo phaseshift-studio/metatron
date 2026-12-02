@@ -1698,7 +1698,8 @@ public class mInstSetTest extends AbstractInstSetTest {
             "1.and(gt(2),lt(5))                           % false",
             //"1.gt(2) & lt(5)                            % false",
             "1.gt(2) | lt(5)                              % true",
-            "{1,2,3,4,5}.and(gt(2))                       % {false,true,true,true,false}",
+            // and takes two to eight bools, so a lone predicate resolves no and
+            "{1,2,3,4,5}.and(gt(2))                       % <ERROR>",
             "{1,2,3,4,5}.and(gt(2),lt(5))                 % {false,false,true,true,false}",
             "{1,2,3,4,5}.and(gt(2),eq(3),lt(5))           % {false,false,true,false,false}",
             "1.is(and(gt(2),lt(5)))                       % noobj",
@@ -1710,7 +1711,7 @@ public class mInstSetTest extends AbstractInstSetTest {
             "{1,2,3,4,5}.is(and(gt(2),eq(3),lt(5)))       % 3",
     }, delimiter = '%')
     public void testAndOr(final String code, final String expected) throws Exception {
-        AbstractMetatronTest.checkCodeEvaluate(LOG, code, expected);
+        AbstractMetatronTest.checkCodeParseApply(LOG, code, expected);
     }
 
     /**
@@ -1729,7 +1730,7 @@ public class mInstSetTest extends AbstractInstSetTest {
             "1.map(7).map(8).map(9).map(10)  % 10",
     }, delimiter = '%')
     public void testObjAsFunction(final String code, final String expected) throws Exception {
-        AbstractMetatronTest.checkCodeEvaluate(LOG, code, expected);
+        AbstractMetatronTest.checkCodeParseApply(LOG, code, expected);
     }
 
     /**
@@ -1749,7 +1750,7 @@ public class mInstSetTest extends AbstractInstSetTest {
             "1.{-2}filter(gt(0))              % 1",
     }, delimiter = '%')
     public void testFilterConverse(final String code, final String expected) throws Exception {
-        AbstractMetatronTest.checkCodeEvaluate(LOG, code, expected);
+        AbstractMetatronTest.checkCodeParseApply(LOG, code, expected);
     }
 
     @Training(
@@ -1949,7 +1950,7 @@ public class mInstSetTest extends AbstractInstSetTest {
             "text/plain::'[d=>1]'.parse(_)                  % \"[d=>1]\"",
     }, delimiter = '%')
     public void testParse(final String code, final String expected) {
-        AbstractMetatronTest.checkCodeEvaluate(LOG, code, expected);
+        AbstractMetatronTest.checkCodeParseApply(LOG, code, expected);
     }
 }
     

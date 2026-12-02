@@ -44,7 +44,7 @@ public class variableStackTest extends AbstractMetatronTest {
             "*a             % 13",
     }, delimiter = '%')
     void testVariablePersistence(final String code, final String expected) {
-        checkCodeEvaluate(LOG, code, expected);
+        checkCodeParseApply(LOG, code, expected);
     }
 
     @ParameterizedTest
@@ -62,7 +62,7 @@ public class variableStackTest extends AbstractMetatronTest {
             "br/{a,b}/c -> 23                              % 23",
     }, delimiter = '%')
     void testBranchBindings(final String code, final String expected) {
-        checkCodeEvaluate(LOG, code, expected);
+        checkCodeParseApply(LOG, code, expected);
     }
 
     @Test

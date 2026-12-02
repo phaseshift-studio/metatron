@@ -550,28 +550,6 @@ public abstract class AbstractMetatronTest {
         assertEquals(matches, m);
     }
 
-    public static void checkCodeEvaluate(final GraphittyLogger LOG, final String lhs, final String expected) {
-        final Machine before = Machine.current();
-        final Obj a = ObjmtronSerializer.parse(lhs);
-        final Obj b = ObjmtronSerializer.parse(expected);
-        final Obj actual = Machine.Helper.evalAt(before, () -> b.apply(a));
-        LOG.debug("testing %s => %s [expected:%s]", a, b, actual);
-        if (!expected.trim().equals("<ERROR>")) {
-            boolean noFails = a.stream().noneMatch(Obj::isFail);
-            if (!noFails)
-                a.stream().map(f -> f.asFail().caught()).forEach(LOG::error);
-            assertTrue(noFails, "should not have failed");
-            assertTrue(actual.stream().noneMatch(Obj::isFail), "should not have failed");
-            assertEquals(b, actual);
-        } else {
-            final boolean fails = actual.stream().anyMatch(Obj::isFail);
-            if (!fails)
-                a.elements().forEach(LOG::error);
-            assertTrue(fails, "should have failed");
-        }
-
-    }
-
     public static void checkCodeEvaluate(final GraphittyLogger LOG, final String evaluate, final String fetchResult, final String expectedResult) {
         final Machine before = Machine.current();
         final Obj evaluation = Machine.Helper.evalAt(before, () -> ObjmtronSerializer.parse(evaluate).apply());
