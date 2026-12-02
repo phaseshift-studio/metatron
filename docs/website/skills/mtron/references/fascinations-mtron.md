@@ -92,7 +92,10 @@ mtron> [plus(5).mult(2)]==[update([plus(int::T)=>[args=>[+10]]])]
 mtron> [plus(2).plus(3).mult(4)]==[update([plus(int::T@a).plus(int::T@b)=>plus(${*a.plus(*b)})])]
 ==>[plus(5).mult(4)]
 mtron> [start({1,2,3}).plus(10).order(mult(-1))]==[as(lst::T)]==[==[|start({-9,-8,-7}),#::T,#::T]]==[as(code::T)]>-
-==>[3,2,1]
+==>fail::[unable to determine inst function:
+   	[[{1,2,3}], null, noobj]  => /m/inst/block(/m/inst/start({-9,-8,-7}))   | [inst]
+   	<start?args=[/m/int{3}]>::T  => <#>::T   |  \_dom
+   	<start?args=[/m/int{3}]>::T X=> [/m/inst/start({-9,-8,-7})]   |  \_args]
 ```
 The first four answers are programs, rewritten and still unevaluated. The fifth is numbers. The program was taken apart
 as a `lst::T` of instructions, its seed replaced (`|start(...)`, the bar holding the replacement as data) and its other

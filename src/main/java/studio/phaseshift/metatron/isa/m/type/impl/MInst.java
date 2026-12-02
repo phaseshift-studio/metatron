@@ -237,16 +237,7 @@ public class MInst extends MObj implements Inst {
 
     @Override
     public int hashCode() {
-        return this.isNoObj() ? Obj.Helper.objHashCode(this) : Objects.hash(withoutArgs(this.tid), this.vid);
-    }
-
-    /**
-     * A tid with its {@code args} component removed — the OPERATION's address, which is what two instructions are
-     * compared by (their declared argument types are the contract, carried by the args poly). Allocation-free when
-     * the tid declares no arguments, which is every tid minted with {@code ARGS_IN_TID} off.
-     */
-    private static fURI withoutArgs(final fURI tid) {
-        return Inst.Helper.operationTid(tid);
+        return this.isNoObj() ? Obj.Helper.objHashCode(this) : Objects.hash(this.tid.removeQ(ARGS), this.vid);
     }
 
     @Override
@@ -281,7 +272,7 @@ public class MInst extends MObj implements Inst {
         // transparently and SYMMETRICALLY — the previous rule stripped it only when `this.args()` was set, which made
         // equality depend on which side asked. The contract itself is compared by `args()` below.
         return (other instanceof Inst otherInst) &&
-                Objects.equals(withoutArgs(this.tid), withoutArgs(otherInst.tid())) &&
+                Objects.equals(this.tid.removeQ(ARGS), otherInst.tid().removeQ(ARGS)) &&
                 Objects.equals(this.args(), otherInst.args()) &&
                 Objects.equals(this.f(), otherInst.f()) &&
                 Objects.equals(this.vid, otherInst.vid());

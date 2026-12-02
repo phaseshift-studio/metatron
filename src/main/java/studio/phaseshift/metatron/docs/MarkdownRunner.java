@@ -384,11 +384,14 @@ public class MarkdownRunner {
         final String header = SiteChrome.header(depth, fm.name() + " · PhaseShift Studio", "");
         final String footer = SiteChrome.footer(depth);
 
-        final String body = HTMLMarkdownSerializer.toHTML(fm.body());
+        final String markdown = fm.body();
+        final MarkdownLegend.Spec legend = MarkdownLegend.spec(markdown);
+        final String body = HTMLMarkdownSerializer.toHTML(legend == null ? markdown : legend.markdown());
         final String bodyLinks = MD_HREF.matcher(body).replaceAll(mr ->
                 "href=\"" + mr.group(1) + ".html" + (mr.group(2) == null ? "" : mr.group(2)) + "\"");
         final String bodyShifted = shiftHeadingsDown(bodyLinks);
         final String bodyCasts = castEmbeds(bodyShifted, websiteRoot, depth);
+        final String bodyFinal = legend == null ? bodyCasts : MarkdownLegend.inject(bodyCasts, legend.params());
         final String pre = depth == null || depth.isEmpty() ? "" : depth + "/";
 
         final StringBuilder page = new StringBuilder();
@@ -399,7 +402,7 @@ public class MarkdownRunner {
         page.append("        <a href=\"").append(mdName).append("\" class=\"text-decoration-none text-light small\"><i class=\"bi bi-file-earmark-code me-1\"></i>").append(mdName).append("</a>\n");
         page.append("    </div>\n");
         page.append("    <div class=\"markdown-body\">\n");
-        page.append(bodyCasts);
+        page.append(bodyFinal);
         page.append("\n    </div>\n");
         // the loader is only fetched by pages that actually carry a recording
         if (bodyCasts.contains("asciinema-cast")) {
@@ -498,10 +501,13 @@ public class MarkdownRunner {
         final String header = SiteChrome.header(depth, fm.name() + " · PhaseShift Studio", articleExtraHead(depth));
         final String footer = SiteChrome.footer(depth);
 
-        final String body = HTMLMarkdownSerializer.toHTML(fm.body());
+        final String markdown = fm.body();
+        final MarkdownLegend.Spec legend = MarkdownLegend.spec(markdown);
+        final String body = HTMLMarkdownSerializer.toHTML(legend == null ? markdown : legend.markdown());
         final String bodyLinks = MD_HREF.matcher(body).replaceAll(mr ->
                 "href=\"" + mr.group(1) + ".html" + (mr.group(2) == null ? "" : mr.group(2)) + "\"");
         final String bodyShifted = shiftHeadingsDown(bodyLinks);
+        final String bodyFinal = legend == null ? bodyShifted : MarkdownLegend.inject(bodyShifted, legend.params());
 
         final StringBuilder page = new StringBuilder();
         page.append(header);
@@ -525,7 +531,7 @@ public class MarkdownRunner {
         }
         page.append("    </div>\n");
         page.append("    <div class=\"article-body\">\n");
-        page.append(bodyShifted);
+        page.append(bodyFinal);
         page.append("\n    </div>\n");
         page.append(footer);
 

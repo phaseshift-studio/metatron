@@ -537,10 +537,10 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
         <p class="instset-desc">the core instruction set of metatron containing the base types and useful instructions to manipulate them</p>
     </div>
     <div class="instset-masthead-meta">
-        <div class="instset-stats"><div class="instset-stat"><span class="instset-stat-n">52</span><span class="instset-stat-l">types</span></div><div class="instset-stat"><span class="instset-stat-n">369</span><span class="instset-stat-l">insts</span></div><div class="instset-stat"><span class="instset-stat-n">3</span><span class="instset-stat-l">spaces</span></div><div class="instset-stat"><span class="instset-stat-n">25</span><span class="instset-stat-l">rewrites</span></div></div>
+        <div class="instset-stats"><div class="instset-stat"><span class="instset-stat-n">52</span><span class="instset-stat-l">types</span></div><div class="instset-stat"><span class="instset-stat-n">372</span><span class="instset-stat-l">insts</span></div><div class="instset-stat"><span class="instset-stat-n">3</span><span class="instset-stat-l">spaces</span></div><div class="instset-stat"><span class="instset-stat-n">25</span><span class="instset-stat-l">rewrites</span></div></div>
         <div class="instset-meta-foot">
             <div class="instset-formats"><span class="instset-formats-label">skill:</span><a class="article-format" href="../skills/mtron/references/m-instset-mtron.html">html</a><a class="article-format" href="../skills/mtron/references/m-instset-mtron.md">md</a></div>
-            <span class="instset-built">built November 30, 2026</span>
+            <span class="instset-built">built December 2, 2026</span>
         </div>
     </div>
 </header><div class="instset-subnav" id="instset-subnav">
@@ -574,6 +574,309 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
                pre_write=&gt;inst(uri::T,#::T){&lt;j&gt;},
                obj=&gt;/m/instset::[q=&gt;[,]]]],
              pattern=&gt;/m/#,
+             const=&gt;[,],
+             inst=&gt;[
+              as?bool&lt;=bool(bool::T){&lt;j&gt;},
+              as?bytes&lt;=bool(bytes::T){&lt;j&gt;},
+              as?int&lt;=bool(int::T){&lt;j&gt;},
+              as?real&lt;=bool(real::T){&lt;j&gt;},
+              as?bool&lt;=bytes(bool::T){&lt;j&gt;},
+              zero?int&lt;=int(){&lt;j&gt;},
+              one?int&lt;=int(){&lt;j&gt;},
+              neg?int&lt;=int(){&lt;j&gt;},
+              div?int&lt;=int(int::T){&lt;j&gt;},
+              pow?int&lt;=int(int::T){&lt;j&gt;},
+              mod?int&lt;=int(int::T){&lt;j&gt;},
+              mean?real{?}&lt;=int{*}(){&lt;j&gt;},
+              gt?bool&lt;=int(int::T){&lt;j&gt;},
+              gte?bool&lt;=int(int::T){&lt;j&gt;},
+              lt?bool&lt;=int(int::T){&lt;j&gt;},
+              lte?bool&lt;=int(int::T){&lt;j&gt;},
+              prod?int&lt;=int{*}(){&lt;j&gt;},
+              sum?int&lt;=int{*}(){&lt;j&gt;},
+              mult?int&lt;=int(int::T){&lt;j&gt;},
+              minus?int&lt;=int(int::T){&lt;j&gt;},
+              as?str&lt;=int(str::T){&lt;j&gt;},
+              plus?int&lt;=int(int::T){&lt;j&gt;},
+              gt?bool&lt;=real(real::T){&lt;j&gt;},
+              gte?bool&lt;=real(real::T){&lt;j&gt;},
+              lt?bool&lt;=real(real::T){&lt;j&gt;},
+              lte?bool&lt;=real(real::T){&lt;j&gt;},
+              neg?real&lt;=real(){&lt;j&gt;},
+              plus?real&lt;=real(real::T){&lt;j&gt;},
+              mult?real&lt;=real(real::T){&lt;j&gt;},
+              zero?real&lt;=real(){&lt;j&gt;},
+              one?real&lt;=real(){&lt;j&gt;},
+              inv?real&lt;=real(){&lt;j&gt;},
+              sum?real&lt;=real{*}(){&lt;j&gt;},
+              prod?real&lt;=real{*}(){&lt;j&gt;},
+              mean?real{?}&lt;=real{*}(){&lt;j&gt;},
+              pow?real&lt;=real(real::T){&lt;j&gt;},
+              div?real&lt;=real(real::T){&lt;j&gt;},
+              minus?real&lt;=real(real::T){&lt;j&gt;},
+              as?str&lt;=real(str::T){&lt;j&gt;},
+              as?rec&lt;=bool(rec::T){&lt;j&gt;},
+              zero?bool&lt;=bool(){&lt;j&gt;},
+              one?bool&lt;=bool(){&lt;j&gt;},
+              plus?bool&lt;=bool(bool::T){&lt;j&gt;},
+              mult?bool&lt;=bool(bool::T){&lt;j&gt;},
+              not?bool&lt;=bool(){&lt;j&gt;},
+              as?str&lt;=bool(str::T){&lt;j&gt;},
+              as?rec&lt;=bytes(rec::T){&lt;j&gt;},
+              zero?bytes&lt;=bytes(){&lt;j&gt;},
+              plus?bytes&lt;=bytes(bytes::T){&lt;j&gt;},
+              as?str&lt;=bytes(str::T){&lt;j&gt;},
+              as?rec&lt;=str(rec::T){&lt;j&gt;},
+              reverse?str&lt;=str(){&lt;j&gt;},
+              zero?str&lt;=str(){&lt;j&gt;},
+              gt?bool&lt;=str(str::T){&lt;j&gt;},
+              gte?bool&lt;=str(str::T){&lt;j&gt;},
+              lt?bool&lt;=str(str::T){&lt;j&gt;},
+              lte?bool&lt;=str(str::T){&lt;j&gt;},
+              plus?str&lt;=str(str::T){&lt;j&gt;},
+              sum?str&lt;=str{*}(str{?}::T){&lt;j&gt;},
+              ucase?str&lt;=str(){&lt;j&gt;},
+              lcase?str&lt;=str(){&lt;j&gt;},
+              as?bytes&lt;=str(bytes::T){&lt;j&gt;},
+              as?bool&lt;=str(bool::T){&lt;j&gt;},
+              as?int&lt;=str(int::T){&lt;j&gt;},
+              as?real&lt;=str(real::T){&lt;j&gt;},
+              as?uri&lt;=str(uri::T){&lt;j&gt;},
+              split?lst&lt;=str(str::T){&lt;j&gt;},
+              merge?str&lt;=str{*}(str::T){&lt;j&gt;},
+              as?rec&lt;=uri(rec::T){&lt;j&gt;},
+              merge?uri&lt;=uri{*}(uri::T){&lt;j&gt;},
+              split?uri{*}&lt;=uri(){&lt;j&gt;},
+              name?uri&lt;=uri(){&lt;j&gt;},
+              neg?uri&lt;=uri(){&lt;j&gt;},
+              minus?uri&lt;=uri(uri::T){&lt;j&gt;},
+              plus?uri{?}&lt;=uri(uri{?}::T){&lt;j&gt;},
+              mult?uri{?}&lt;=uri(uri{**}::T){&lt;j&gt;},
+              one?uri&lt;=uri(){&lt;j&gt;},
+              zero?uri&lt;=uri(){&lt;j&gt;},
+              sum?uri&lt;=uri{*}(){&lt;j&gt;},
+              prod?uri&lt;=uri{*}(){&lt;j&gt;},
+              path?uri&lt;=uri(uri::T){&lt;j&gt;},
+              q?uri&lt;=uri(rec::T){&lt;j&gt;},
+              uri:c?lst&lt;=uri(uri::T){&lt;j&gt;},
+              pow?uri&lt;=uri(int::T){&lt;j&gt;},
+              scheme?uri{?}&lt;=uri(){&lt;j&gt;},
+              scheme?uri&lt;=uri(uri::T){&lt;j&gt;},
+              host?uri{?}&lt;=uri(){&lt;j&gt;},
+              host?uri&lt;=uri(uri::T){&lt;j&gt;},
+              port?int{?}&lt;=uri(){&lt;j&gt;},
+              port?uri&lt;=uri(int::T){&lt;j&gt;},
+              select?uri&lt;=uri(rec::T){&lt;j&gt;},
+              as?lst&lt;=uri(lst::T){&lt;j&gt;},
+              as?str&lt;=uri(str::T){&lt;j&gt;},
+              as?lst&lt;=rel(lst::T){&lt;j&gt;},
+              as?rec&lt;=rel(rec::T){&lt;j&gt;},
+              merge?rec&lt;=rel{*}(rec::T){&lt;j&gt;},
+              split?rel{*}&lt;=rel(){&lt;j&gt;},
+              split?rel&lt;=A(rel::T){&lt;j&gt;},
+              dom?&lt;=rel(){&lt;j&gt;},
+              rng?&lt;=rel(){&lt;j&gt;},
+              select?rel{?}&lt;=rel(rel::T){&lt;j&gt;},
+              plus?rel{*}&lt;=rel(rel{**}::T){&lt;j&gt;},
+              minus?rel{**}&lt;=rel(rel{**}::T){&lt;j&gt;},
+              mult?rel{*}&lt;=rel(rel{*}::T){&lt;j&gt;},
+              neg?rel{**}&lt;=rel(){&lt;j&gt;},
+              converse?rel&lt;=rel(){&lt;j&gt;},
+              one?rel&lt;=rel{?}(){&lt;j&gt;},
+              zero?rel&lt;=rel{?}(){&lt;j&gt;},
+              zero?lst&lt;=lst(){&lt;j&gt;},
+              one?lst&lt;=lst(){&lt;j&gt;},
+              plus?lst&lt;=lst(lst{**}::T){&lt;j&gt;},
+              neg?lst&lt;=lst(){&lt;j&gt;},
+              minus?lst&lt;=lst(lst{**}::T){&lt;j&gt;},
+              mult?lst{?}&lt;=lst(lst{**}::T){&lt;j&gt;},
+              split?lst&lt;=A(lst::T){&lt;j&gt;},
+              merge?A{*}&lt;=lst[{**}A{*}](){&lt;j&gt;},
+              merge?uri&lt;=lst(uri::T){&lt;j&gt;},
+              merge?str&lt;=lst(str::T){&lt;j&gt;},
+              has?lst{?}&lt;=lst(#::T,#::T,#::T){&lt;j&gt;},
+              within?lst&lt;=lst(#{*}::T){&lt;j&gt;},
+              sum?lst&lt;=lst{*}(){&lt;j&gt;},
+              prod?lst&lt;=lst{*}(){&lt;j&gt;},
+              zip?lst&lt;=lst(A{+}::T){&lt;j&gt;},
+              select?B{*}&lt;=lst(A{+}::T){&lt;j&gt;},
+              select?lst{?}&lt;=lst(lst::T){&lt;j&gt;},
+              select?lst&lt;=lst(rec::T){&lt;j&gt;},
+              remove?A{*}&lt;=lst(int::T){&lt;j&gt;},
+              pow?lst&lt;=lst(int::T){&lt;j&gt;},
+              as?uri&lt;=lst(uri::T){&lt;j&gt;},
+              as?lst&lt;=lst(lst::T){&lt;j&gt;},
+              as?code&lt;=lst(code::T){&lt;j&gt;},
+              as?rec&lt;=lst(rec::T){&lt;j&gt;},
+              converse?rec&lt;=rec(){&lt;j&gt;},
+              as?rec&lt;=int(rec::T){&lt;j&gt;},
+              as?lst&lt;=rec(lst::T){&lt;j&gt;},
+              as?uri&lt;=rec(uri::T){&lt;j&gt;},
+              zero?rec&lt;=rec(){&lt;j&gt;},
+              one?rec&lt;=rec(){&lt;j&gt;},
+              reverse?rec&lt;=rec(){&lt;j&gt;},
+              has?rec{?}&lt;=rec(#::T,#::T){&lt;j&gt;},
+              has?rec{?}&lt;=rec(#::T){&lt;j&gt;},
+              get?A{*}&lt;=rec(uri::T){&lt;j&gt;},
+              split?rec&lt;=A(rec::T){&lt;j&gt;},
+              merge?rel{*}&lt;=rec(){&lt;j&gt;},
+              dom?A{*}&lt;=rec(){&lt;j&gt;},
+              rng?A{*}&lt;=rec(){&lt;j&gt;},
+              plus?rec&lt;=rec(rec{??}::T){&lt;j&gt;},
+              minus?rec&lt;=rec(rec::T){&lt;j&gt;},
+              neg?rec&lt;=rec(){&lt;j&gt;},
+              mult?rec&lt;=rec(rec{+}::T){&lt;j&gt;},
+              mplus?rec&lt;=rec(rec::T){&lt;j&gt;},
+              select?B{*}&lt;=rec(A{+}::T){&lt;j&gt;},
+              select?rec{?}&lt;=rec(rec::T){&lt;j&gt;},
+              within?rec&lt;=rec(#{*}::T){&lt;j&gt;},
+              sum?rec&lt;=rec{*}(){&lt;j&gt;},
+              as?rec&lt;=inst(rec::T){&lt;j&gt;},
+              as?lst&lt;=code(lst::T){&lt;j&gt;},
+              as?inst&lt;=code(inst::T){&lt;j&gt;},
+              compose?code&lt;=code(code::T){&lt;j&gt;},
+              update?code&lt;=code(rec::T){&lt;j&gt;},
+              end?{0}&lt;=code(){&lt;j&gt;},
+              id?code&lt;=code(){&lt;j&gt;},
+              neg?code&lt;=code(){&lt;j&gt;},
+              plus?code&lt;=code(code::T){&lt;j&gt;},
+              start?A{**}&lt;={0}(A{**}::T){&lt;j&gt;},
+              block?B{+}&lt;=A{?}(B{+}::T){&lt;j&gt;},
+              else?#{?}&lt;=(#{?}::T){&lt;j&gt;},
+              filter?A{?}&lt;=A(#{?}::T){&lt;j&gt;},
+              is?A{?}&lt;=A{?}(bool::T){&lt;j&gt;},
+              dedup?A{**}&lt;=A{**}(){&lt;j&gt;},
+              range?A{*}&lt;=A{*}(int::T,isa(int::T).else(1)){&lt;j&gt;},
+              kmerge?lst[{*}A{*}]&lt;=lst[{*}A{*}]{*}(#{?}::T){&lt;j&gt;},
+              not?bool&lt;=#(#{?}::T){&lt;j&gt;},
+              eq?bool&lt;=A(A::T){&lt;j&gt;},
+              neq?bool&lt;=A(A::T){&lt;j&gt;},
+              id?A&lt;=A(){&lt;j&gt;},
+              id?A{*}&lt;=A{*}(){&lt;j&gt;},
+              sup?A{?}&lt;=A{*}(#{?}::T){&lt;j&gt;},
+              inf?A{?}&lt;=A{*}(#{?}::T){&lt;j&gt;},
+              cc?int&lt;=A{*}(){&lt;j&gt;},
+              cc?A{**}&lt;=A(int::T){&lt;j&gt;},
+              map?B{*}&lt;=A{?}(B{*}::T){&lt;j&gt;},
+              branch?B{*}&lt;=A{?}(uri{*}::T=&gt;B{+}::T){&lt;j&gt;},
+              partition?B{*}&lt;=A{*}(uri::T=&gt;#{*}::T){&lt;j&gt;},
+              repeat?A{*}&lt;=A&amp;monad_out=+&amp;monad_in=+({?}esc=&gt;A{*}::T,
+                                                    code=&gt;A{*}::T,
+                                                    {?}until=&gt;bool::T,
+                                                    {?}emit=&gt;bool::T){&lt;j&gt;},
+              order?lst[{*}A{*}]&lt;=A{*}(#{?}::T){&lt;j&gt;},
+              group?rec&lt;=A{*}(rec::T){&lt;j&gt;},
+              swap?A&lt;=A(B::T){&lt;j&gt;},
+              *uri::T,
+              pure_from?B{*}&lt;=(uri::T){&lt;j&gt;},
+              hash?uri&lt;=#(#::T){&lt;j&gt;},
+              profile?/m/inst/profile/profiling&lt;=(){&lt;j&gt;},
+              isa?int{?}&lt;=int(#{**}::T){&lt;j&gt;},
+              isa?rec{?}&lt;=rec(#{**}::T){&lt;j&gt;},
+              isa?rel{?}&lt;=rel(#{**}::T){&lt;j&gt;},
+              isa?bool{?}&lt;=bool(#{**}::T){&lt;j&gt;},
+              isa?lst{?}&lt;=lst(#{**}::T){&lt;j&gt;},
+              isa?uri{?}&lt;=uri(#{**}::T){&lt;j&gt;},
+              isa?str{?}&lt;=str(#{**}::T){&lt;j&gt;},
+              isa?real{?}&lt;=real(#{**}::T){&lt;j&gt;},
+              isa?bytes{?}&lt;=bytes(#{**}::T){&lt;j&gt;},
+              isa?code{?}&lt;=code(#{**}::T){&lt;j&gt;},
+              isa?inst{?}&lt;=inst(#{**}::T){&lt;j&gt;},
+              as?bool&lt;=int(bool::T){&lt;j&gt;},
+              as?bytes&lt;=int(bytes::T){&lt;j&gt;},
+              as?real&lt;=int(real::T){&lt;j&gt;},
+              as?uri&lt;=int(uri::T){&lt;j&gt;},
+              as?int&lt;=real(int::T){&lt;j&gt;},
+              math?real&lt;=(str::T){&lt;j&gt;},
+              has?str{?}&lt;=str(str::T){&lt;j&gt;},
+              select?lst&lt;=str(str::T){&lt;j&gt;},
+              update?str&lt;=str(rec::T){&lt;j&gt;},
+              has?str{?}&lt;=str(rec::T){&lt;j&gt;},
+              as?int&lt;=uri(int::T){&lt;j&gt;},
+              as?uri&lt;=uri(uri::T){&lt;j&gt;},
+              has?uri{?}&lt;=uri(str::T){&lt;j&gt;},
+              has?uri{?}&lt;=uri(uri::T){&lt;j&gt;},
+              split?lst&lt;=uri(uri::T){&lt;j&gt;},
+              args?lst&lt;=inst(){&lt;j&gt;},
+              as?code&lt;=inst(code::T){&lt;j&gt;},
+              update?inst&lt;=inst(rec::T){&lt;j&gt;},
+              inactive?inst&lt;=inst(){&lt;j&gt;},
+              active?inst&lt;=inst(){&lt;j&gt;},
+              cause?fail{?}&lt;=fail(){&lt;j&gt;},
+              path?str&lt;=fail(){&lt;j&gt;},
+              reify?rec&lt;=fail(){&lt;j&gt;},
+              native?B{*}&lt;=A{?}(str::T){&lt;j&gt;},
+              union?A{?}&lt;=A(B::T,B{?}::T,B{?}::T,B{?}::T,B{?}::T,B{?}::T,B{?}::T,B{?}::T){&lt;j&gt;},
+              serialize?B&lt;=A(/m/web::T){&lt;j&gt;},
+              fork?A{*}&lt;=A{*}(#::T){&lt;j&gt;},
+              as?{0}&lt;=A(){&lt;j&gt;},
+              as?str&lt;=A(str::T){&lt;j&gt;},
+              as?B&lt;=A(#::T){&lt;j&gt;},
+              import?/m/space{*}&lt;=(uri::T,uri{?}::T){&lt;j&gt;},
+              barrier?A{*}&lt;=A{*}(uri::T){&lt;j&gt;},
+              barrier?A{*}&lt;=A{*}(){&lt;j&gt;},
+              as?B&lt;=A(B::T){&lt;j&gt;},
+              loop?int&lt;=A&amp;monad_in=state/loop(){&lt;j&gt;},
+              path?lst&lt;=A&amp;monad_in=state/path(){&lt;j&gt;},
+              !#{?}::T,
+              !*#{?}::T,
+              !@#{?}::T,
+              auto_to?#&lt;=(#::T),
+              catch?C{*}&lt;=A(B{*}::T){&lt;j&gt;},
+              end?{0}&lt;=#{**}(){&lt;j&gt;},
+              println?A{*}&lt;=A{?}(#{*}::T){&lt;j&gt;},
+              print?A{*}&lt;=A{?}(#{*}::T){&lt;j&gt;},
+              cascade(lst{?}::T){&lt;j&gt;},
+              at?B{*}&lt;=A{?}(uri::T){&lt;j&gt;},
+              and?bool&lt;=A(bool::T,
+                          bool::T,
+                          bool::T,
+                          bool::T,
+                          bool::T,
+                          bool::T,
+                          bool::T,
+                          bool::T){&lt;j&gt;},
+              or?bool&lt;=A(bool::T,
+                         bool::T,
+                         bool::T,
+                         bool::T,
+                         bool::T,
+                         bool::T,
+                         bool::T,
+                         bool::T){&lt;j&gt;},
+              apply?&lt;=#(#{?}::T){&lt;j&gt;},
+              side?A&lt;=A(#::T){&lt;j&gt;},
+              tid?uri&lt;=#(){&lt;j&gt;},
+              vid?uri{?}&lt;=A(){&lt;j&gt;},
+              vid?A&lt;=A(uri::T){&lt;j&gt;},
+              sorta?#{?}&lt;=#(#::T){&lt;j&gt;},
+              split?&lt;=#(#{+}::T){&lt;j&gt;},
+              split?lst&lt;=#(lst::T){&lt;j&gt;},
+              choose?rel{?}&lt;=#(rec::T){&lt;j&gt;},
+              merge?lst&lt;=A{*}(lst::T){&lt;j&gt;},
+              merge?&lt;=A{*}(#{*}::T){&lt;j&gt;},
+              merge?A{*}&lt;=A{*}(A{*}::T){&lt;j&gt;},
+              to?A{*}&lt;=A{?}(uri::T){&lt;j&gt;},
+              ref?#{**}&lt;=#(#{*}::T){&lt;j&gt;},
+              source?B{*}&lt;=A{?}(str::T){&lt;j&gt;},
+              type?#&lt;=#(){&lt;j&gt;},
+              throw?fail&lt;=#{*}(#{?}::T){&lt;j&gt;},
+              parent?#{?}&lt;=#(){&lt;j&gt;},
+              count?int&lt;=A{*}(){&lt;j&gt;},
+              skip?A{*}&lt;=A{*}(int::T){&lt;j&gt;},
+              take?A{*}&lt;=A{*}(int::T){&lt;j&gt;},
+              update?B{*}&lt;=A(B{*}::T){&lt;j&gt;},
+              explain?/m/inst/explain/explanation&lt;=(){&lt;j&gt;},
+              reify?rec&lt;=A(){&lt;j&gt;},
+              reduce?A&lt;=A{*}(#{?}::T){&lt;j&gt;},
+              eval?A{*}&lt;=code(uri::T){&lt;j&gt;},
+              parse(str::T){&lt;j&gt;},
+              rshift?B{*}&lt;=A(C{*}::T){&lt;j&gt;},
+              lshift?B{*}&lt;=A(C{*}::T){&lt;j&gt;},
+              save?#&lt;=#(){&lt;j&gt;},
+              ctor(),
+              lcd?#{?}&lt;=(#{*}::T){&lt;j&gt;},
+              as?str&lt;=docs(str::T){&lt;j&gt;}],
              rewrite=&gt;[
               /m/inst/rewrite/profile_analysis?code{?}&lt;=code&amp;zindex=1000(){&lt;j&gt;},
               /m/inst/rewrite/theory_unit_removal?code{?}&lt;=code(){&lt;j&gt;},
@@ -747,308 +1050,7 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
               qproc::T[][ctor?refq&lt;=(){&lt;j&gt;}]@/m/qproc/refq,
               qproc::T[][ctor?lineq&lt;=(){&lt;j&gt;}]@/m/qproc/lineq,
               qproc::T[][ctor?mimeq&lt;=(){&lt;j&gt;}]@/m/qproc/mimeq,
-              qproc::T[][ctor?lockq&lt;=(){&lt;j&gt;}]@/m/qproc/lockq],
-             const=&gt;[,],
-             inst=&gt;[
-              as?bool&lt;=bool(bool::T){&lt;j&gt;},
-              as?bytes&lt;=bool(bytes::T){&lt;j&gt;},
-              as?int&lt;=bool(int::T){&lt;j&gt;},
-              as?real&lt;=bool(real::T){&lt;j&gt;},
-              as?bool&lt;=bytes(bool::T){&lt;j&gt;},
-              zero?int&lt;=int(){&lt;j&gt;},
-              one?int&lt;=int(){&lt;j&gt;},
-              neg?int&lt;=int(){&lt;j&gt;},
-              div?int&lt;=int(int::T){&lt;j&gt;},
-              pow?int&lt;=int(int::T){&lt;j&gt;},
-              mod?int&lt;=int(int::T){&lt;j&gt;},
-              mean?real{?}&lt;=int{*}(){&lt;j&gt;},
-              gt?bool&lt;=int(int::T){&lt;j&gt;},
-              gte?bool&lt;=int(int::T){&lt;j&gt;},
-              lt?bool&lt;=int(int::T){&lt;j&gt;},
-              lte?bool&lt;=int(int::T){&lt;j&gt;},
-              prod?int&lt;=int{*}(){&lt;j&gt;},
-              sum?int&lt;=int{*}(){&lt;j&gt;},
-              mult?int&lt;=int(int::T){&lt;j&gt;},
-              minus?int&lt;=int(int::T){&lt;j&gt;},
-              as?str&lt;=int(str::T){&lt;j&gt;},
-              plus?int&lt;=int(int::T){&lt;j&gt;},
-              gt?bool&lt;=real(real::T){&lt;j&gt;},
-              gte?bool&lt;=real(real::T){&lt;j&gt;},
-              lt?bool&lt;=real(real::T){&lt;j&gt;},
-              lte?bool&lt;=real(real::T){&lt;j&gt;},
-              neg?real&lt;=real(){&lt;j&gt;},
-              plus?real&lt;=real(real::T){&lt;j&gt;},
-              mult?real&lt;=real(real::T){&lt;j&gt;},
-              zero?real&lt;=real(){&lt;j&gt;},
-              one?real&lt;=real(){&lt;j&gt;},
-              inv?real&lt;=real(){&lt;j&gt;},
-              sum?real&lt;=real{*}(){&lt;j&gt;},
-              prod?real&lt;=real{*}(){&lt;j&gt;},
-              mean?real{?}&lt;=real{*}(){&lt;j&gt;},
-              pow?real&lt;=real(real::T){&lt;j&gt;},
-              div?real&lt;=real(real::T){&lt;j&gt;},
-              minus?real&lt;=real(real::T){&lt;j&gt;},
-              as?str&lt;=real(str::T){&lt;j&gt;},
-              as?rec&lt;=bool(rec::T){&lt;j&gt;},
-              zero?bool&lt;=bool(){&lt;j&gt;},
-              one?bool&lt;=bool(){&lt;j&gt;},
-              plus?bool&lt;=bool(bool::T){&lt;j&gt;},
-              mult?bool&lt;=bool(bool::T){&lt;j&gt;},
-              not?bool&lt;=bool(){&lt;j&gt;},
-              as?str&lt;=bool(str::T){&lt;j&gt;},
-              as?rec&lt;=bytes(rec::T){&lt;j&gt;},
-              zero?bytes&lt;=bytes(){&lt;j&gt;},
-              plus?bytes&lt;=bytes(bytes::T){&lt;j&gt;},
-              as?str&lt;=bytes(str::T){&lt;j&gt;},
-              as?rec&lt;=str(rec::T){&lt;j&gt;},
-              reverse?str&lt;=str(){&lt;j&gt;},
-              zero?str&lt;=str(){&lt;j&gt;},
-              gt?bool&lt;=str(str::T){&lt;j&gt;},
-              gte?bool&lt;=str(str::T){&lt;j&gt;},
-              lt?bool&lt;=str(str::T){&lt;j&gt;},
-              lte?bool&lt;=str(str::T){&lt;j&gt;},
-              plus?str&lt;=str(str::T){&lt;j&gt;},
-              sum?str&lt;=str{*}(str{?}::T){&lt;j&gt;},
-              ucase?str&lt;=str(){&lt;j&gt;},
-              lcase?str&lt;=str(){&lt;j&gt;},
-              as?bytes&lt;=str(bytes::T){&lt;j&gt;},
-              as?bool&lt;=str(bool::T){&lt;j&gt;},
-              as?int&lt;=str(int::T){&lt;j&gt;},
-              as?real&lt;=str(real::T){&lt;j&gt;},
-              as?uri&lt;=str(uri::T){&lt;j&gt;},
-              split?lst&lt;=str(str::T){&lt;j&gt;},
-              merge?str&lt;=str{*}(str::T){&lt;j&gt;},
-              as?rec&lt;=uri(rec::T){&lt;j&gt;},
-              merge?uri&lt;=uri{*}(uri::T){&lt;j&gt;},
-              split?uri{*}&lt;=uri(){&lt;j&gt;},
-              name?uri&lt;=uri(){&lt;j&gt;},
-              neg?uri&lt;=uri(){&lt;j&gt;},
-              minus?uri&lt;=uri(uri::T){&lt;j&gt;},
-              plus?uri{?}&lt;=uri(uri{?}::T){&lt;j&gt;},
-              mult?uri{?}&lt;=uri(uri{?}::T){&lt;j&gt;},
-              one?uri&lt;=uri(){&lt;j&gt;},
-              zero?uri&lt;=uri(){&lt;j&gt;},
-              sum?uri&lt;=uri{*}(){&lt;j&gt;},
-              prod?uri&lt;=uri{*}(){&lt;j&gt;},
-              path?uri&lt;=uri(uri::T){&lt;j&gt;},
-              q?uri&lt;=uri(rec::T){&lt;j&gt;},
-              uri:c?lst&lt;=uri(uri::T){&lt;j&gt;},
-              pow?uri&lt;=uri(int::T){&lt;j&gt;},
-              scheme?uri{?}&lt;=uri(){&lt;j&gt;},
-              scheme?uri&lt;=uri(uri::T){&lt;j&gt;},
-              host?uri{?}&lt;=uri(){&lt;j&gt;},
-              host?uri&lt;=uri(uri::T){&lt;j&gt;},
-              port?int{?}&lt;=uri(){&lt;j&gt;},
-              port?uri&lt;=uri(int::T){&lt;j&gt;},
-              select?uri&lt;=uri(rec::T){&lt;j&gt;},
-              as?lst&lt;=uri(lst::T){&lt;j&gt;},
-              as?str&lt;=uri(str::T){&lt;j&gt;},
-              as?lst&lt;=rel(lst::T){&lt;j&gt;},
-              as?rec&lt;=rel(rec::T){&lt;j&gt;},
-              merge?rec&lt;=rel{*}(rec::T){&lt;j&gt;},
-              split?rel&lt;=A(rel::T){&lt;j&gt;},
-              dom?&lt;=rel(){&lt;j&gt;},
-              rng?&lt;=rel(){&lt;j&gt;},
-              select?rel{?}&lt;=rel(rel::T){&lt;j&gt;},
-              plus?rel{*}&lt;=rel(rel{*}::T){&lt;j&gt;},
-              mult?rel{*}&lt;=rel(rel{*}::T){&lt;j&gt;},
-              neg?rel&lt;=rel(){&lt;j&gt;},
-              converse?rel&lt;=rel(){&lt;j&gt;},
-              one?rel&lt;=rel(){&lt;j&gt;},
-              zero?rel&lt;=rel(){&lt;j&gt;},
-              zero?lst&lt;=lst(){&lt;j&gt;},
-              one?lst&lt;=lst(){&lt;j&gt;},
-              plus?lst&lt;=lst(lst{**}::T){&lt;j&gt;},
-              neg?lst&lt;=lst(){&lt;j&gt;},
-              minus?lst&lt;=lst(lst{**}::T){&lt;j&gt;},
-              mult?lst{?}&lt;=lst(lst{**}::T){&lt;j&gt;},
-              split?lst&lt;=A(lst::T){&lt;j&gt;},
-              merge?A{*}&lt;=lst[{**}A{*}](){&lt;j&gt;},
-              merge?uri&lt;=lst(uri::T){&lt;j&gt;},
-              merge?str&lt;=lst(str::T){&lt;j&gt;},
-              has?lst{?}&lt;=lst(#::T,#::T,#::T){&lt;j&gt;},
-              within?lst&lt;=lst(#{*}::T){&lt;j&gt;},
-              sum?lst&lt;=lst{*}(){&lt;j&gt;},
-              prod?lst&lt;=lst{*}(){&lt;j&gt;},
-              zip?lst&lt;=lst(A{+}::T){&lt;j&gt;},
-              select?B{*}&lt;=lst(A{+}::T){&lt;j&gt;},
-              select?lst{?}&lt;=lst(lst::T){&lt;j&gt;},
-              select?lst&lt;=lst(rec::T){&lt;j&gt;},
-              remove?A{*}&lt;=lst(int::T){&lt;j&gt;},
-              pow?lst&lt;=lst(int::T){&lt;j&gt;},
-              as?uri&lt;=lst(uri::T){&lt;j&gt;},
-              as?lst&lt;=lst(lst::T){&lt;j&gt;},
-              as?code&lt;=lst(code::T){&lt;j&gt;},
-              as?rec&lt;=lst(rec::T){&lt;j&gt;},
-              converse?rec&lt;=rec(){&lt;j&gt;},
-              as?rec&lt;=int(rec::T){&lt;j&gt;},
-              as?lst&lt;=rec(lst::T){&lt;j&gt;},
-              as?uri&lt;=rec(uri::T){&lt;j&gt;},
-              zero?rec&lt;=rec(){&lt;j&gt;},
-              one?rec&lt;=rec(){&lt;j&gt;},
-              reverse?rec&lt;=rec(){&lt;j&gt;},
-              has?rec{?}&lt;=rec(#::T,#::T){&lt;j&gt;},
-              has?rec{?}&lt;=rec(#::T){&lt;j&gt;},
-              get?A{*}&lt;=rec(uri::T){&lt;j&gt;},
-              split?rec&lt;=A(rec::T){&lt;j&gt;},
-              merge?rel{*}&lt;=rec(){&lt;j&gt;},
-              dom?A{*}&lt;=rec(){&lt;j&gt;},
-              rng?A{*}&lt;=rec(){&lt;j&gt;},
-              plus?rec&lt;=rec(rec{??}::T){&lt;j&gt;},
-              minus?rec&lt;=rec(rec::T){&lt;j&gt;},
-              neg?rec&lt;=rec(){&lt;j&gt;},
-              mult?rec&lt;=rec(rec{+}::T){&lt;j&gt;},
-              mplus?rec&lt;=rec(rec::T){&lt;j&gt;},
-              select?B{*}&lt;=rec(A{+}::T){&lt;j&gt;},
-              select?rec{?}&lt;=rec(rec::T){&lt;j&gt;},
-              within?rec&lt;=rec(#{*}::T){&lt;j&gt;},
-              sum?rec&lt;=rec{*}(){&lt;j&gt;},
-              as?rec&lt;=inst(rec::T){&lt;j&gt;},
-              as?lst&lt;=code(lst::T){&lt;j&gt;},
-              as?inst&lt;=code(inst::T){&lt;j&gt;},
-              compose?code&lt;=code(code::T){&lt;j&gt;},
-              update?code&lt;=code(rec::T){&lt;j&gt;},
-              end?{0}&lt;=code(){&lt;j&gt;},
-              id?code&lt;=code(){&lt;j&gt;},
-              neg?code&lt;=code(){&lt;j&gt;},
-              plus?code&lt;=code(code::T){&lt;j&gt;},
-              start?A{**}&lt;={0}(A{**}::T){&lt;j&gt;},
-              filter?A{?}&lt;=A(#{?}::T){&lt;j&gt;},
-              is?A{?}&lt;=A{?}(bool::T){&lt;j&gt;},
-              dedup?A{**}&lt;=A{**}(){&lt;j&gt;},
-              range?A{*}&lt;=A{*}(int::T,isa(int::T).else(1)){&lt;j&gt;},
-              kmerge?lst[{*}A{*}]&lt;=lst[{*}A{*}]{*}(#{?}::T){&lt;j&gt;},
-              not?bool&lt;=#(#{?}::T){&lt;j&gt;},
-              eq?bool&lt;=A(A::T){&lt;j&gt;},
-              neq?bool&lt;=A(A::T){&lt;j&gt;},
-              id?A&lt;=A(){&lt;j&gt;},
-              id?A{*}&lt;=A{*}(){&lt;j&gt;},
-              sup?A{?}&lt;=A{*}(#{?}::T){&lt;j&gt;},
-              inf?A{?}&lt;=A{*}(#{?}::T){&lt;j&gt;},
-              cc?int&lt;=A{*}(){&lt;j&gt;},
-              cc?A{**}&lt;=A(int::T){&lt;j&gt;},
-              map?B{*}&lt;=A{?}(B{*}::T){&lt;j&gt;},
-              branch?B{*}&lt;=A{?}(uri{*}::T=&gt;B{+}::T){&lt;j&gt;},
-              partition?B{*}&lt;=A{*}(uri::T=&gt;#{*}::T){&lt;j&gt;},
-              repeat?A{*}&lt;=A&amp;monad_out=+&amp;monad_in=+({?}esc=&gt;A{*}::T,
-                                                    code=&gt;A{*}::T,
-                                                    {?}until=&gt;bool::T,
-                                                    {?}emit=&gt;bool::T){&lt;j&gt;},
-              order?lst[{*}A{*}]&lt;=A{*}(#{?}::T){&lt;j&gt;},
-              group?rec&lt;=A{*}(rec::T){&lt;j&gt;},
-              swap?A&lt;=A(B::T){&lt;j&gt;},
-              *uri::T,
-              pure_from?B{*}&lt;=(uri::T){&lt;j&gt;},
-              hash?uri&lt;=#(#::T){&lt;j&gt;},
-              profile?/m/inst/profile/profiling&lt;=(){&lt;j&gt;},
-              isa?int{?}&lt;=int(#{**}::T){&lt;j&gt;},
-              isa?rec{?}&lt;=rec(#{**}::T){&lt;j&gt;},
-              isa?rel{?}&lt;=rel(#{**}::T){&lt;j&gt;},
-              isa?bool{?}&lt;=bool(#{**}::T){&lt;j&gt;},
-              isa?lst{?}&lt;=lst(#{**}::T){&lt;j&gt;},
-              isa?uri{?}&lt;=uri(#{**}::T){&lt;j&gt;},
-              isa?str{?}&lt;=str(#{**}::T){&lt;j&gt;},
-              isa?real{?}&lt;=real(#{**}::T){&lt;j&gt;},
-              isa?bytes{?}&lt;=bytes(#{**}::T){&lt;j&gt;},
-              isa?code{?}&lt;=code(#{**}::T){&lt;j&gt;},
-              isa?inst{?}&lt;=inst(#{**}::T){&lt;j&gt;},
-              as?bool&lt;=int(bool::T){&lt;j&gt;},
-              as?bytes&lt;=int(bytes::T){&lt;j&gt;},
-              as?real&lt;=int(real::T){&lt;j&gt;},
-              as?uri&lt;=int(uri::T){&lt;j&gt;},
-              as?int&lt;=real(int::T){&lt;j&gt;},
-              math?real&lt;=(str::T){&lt;j&gt;},
-              has?str{?}&lt;=str(str::T){&lt;j&gt;},
-              select?lst&lt;=str(str::T){&lt;j&gt;},
-              update?str&lt;=str(rec::T){&lt;j&gt;},
-              has?str{?}&lt;=str(rec::T){&lt;j&gt;},
-              as?int&lt;=uri(int::T){&lt;j&gt;},
-              as?uri&lt;=uri(uri::T){&lt;j&gt;},
-              has?uri{?}&lt;=uri(str::T){&lt;j&gt;},
-              has?uri{?}&lt;=uri(uri::T){&lt;j&gt;},
-              split?lst&lt;=uri(uri::T){&lt;j&gt;},
-              args?lst&lt;=inst(){&lt;j&gt;},
-              as?code&lt;=inst(code::T){&lt;j&gt;},
-              update?inst&lt;=inst(rec::T){&lt;j&gt;},
-              inactive?inst&lt;=inst(){&lt;j&gt;},
-              active?inst&lt;=inst(){&lt;j&gt;},
-              cause?fail{?}&lt;=fail(){&lt;j&gt;},
-              path?str&lt;=fail(){&lt;j&gt;},
-              reify?rec&lt;=fail(){&lt;j&gt;},
-              native?B{*}&lt;=A{?}(str::T){&lt;j&gt;},
-              union?A{?}&lt;=A(B::T,B{?}::T,B{?}::T,B{?}::T,B{?}::T,B{?}::T,B{?}::T,B{?}::T){&lt;j&gt;},
-              serialize?B&lt;=A(/m/web::T){&lt;j&gt;},
-              fork?A{*}&lt;=A{*}(#::T){&lt;j&gt;},
-              as?{0}&lt;=A(){&lt;j&gt;},
-              as?str&lt;=A(str::T){&lt;j&gt;},
-              as?B&lt;=A(#::T){&lt;j&gt;},
-              import?/m/space{*}&lt;=(uri::T,uri{?}::T){&lt;j&gt;},
-              barrier?A{*}&lt;=A{*}(uri::T){&lt;j&gt;},
-              barrier?A{*}&lt;=A{*}(){&lt;j&gt;},
-              as?B&lt;=A(B::T){&lt;j&gt;},
-              loop?int&lt;=A&amp;monad_in=state/loop(){&lt;j&gt;},
-              path?lst&lt;=A&amp;monad_in=state/path(){&lt;j&gt;},
-              !#{?}::T,
-              !*#{?}::T,
-              !@#{?}::T,
-              auto_to?#&lt;=(#::T),
-              catch?C{*}&lt;=A(B{*}::T){&lt;j&gt;},
-              end?{0}&lt;=#{**}(){&lt;j&gt;},
-              println?A{*}&lt;=A{?}(#{*}::T){&lt;j&gt;},
-              print?A{*}&lt;=A{?}(#{*}::T){&lt;j&gt;},
-              cascade(lst{?}::T){&lt;j&gt;},
-              at?B{*}&lt;=A{?}(uri::T){&lt;j&gt;},
-              and?bool&lt;=A(bool::T,
-                          bool::T,
-                          bool::T,
-                          bool::T,
-                          bool::T,
-                          bool::T,
-                          bool::T,
-                          bool::T){&lt;j&gt;},
-              or?bool&lt;=A(bool::T,
-                         bool::T,
-                         bool::T,
-                         bool::T,
-                         bool::T,
-                         bool::T,
-                         bool::T,
-                         bool::T){&lt;j&gt;},
-              apply?&lt;=#(#{?}::T){&lt;j&gt;},
-              side?A&lt;=A(#::T){&lt;j&gt;},
-              tid?uri&lt;=#(){&lt;j&gt;},
-              vid?uri{?}&lt;=A(){&lt;j&gt;},
-              vid?A&lt;=A(uri::T){&lt;j&gt;},
-              else?#{?}&lt;=(#{?}::T){&lt;j&gt;},
-              sorta?#{?}&lt;=#(#::T){&lt;j&gt;},
-              block?B{+}&lt;=A{?}(B{+}::T){&lt;j&gt;},
-              split?&lt;=#(#{+}::T){&lt;j&gt;},
-              split?lst&lt;=#(lst::T){&lt;j&gt;},
-              choose?rel{?}&lt;=#(rec::T){&lt;j&gt;},
-              merge?lst&lt;=A{*}(lst::T){&lt;j&gt;},
-              merge?&lt;=A{*}(#{*}::T){&lt;j&gt;},
-              merge?A{*}&lt;=A{*}(A{*}::T){&lt;j&gt;},
-              to?A{*}&lt;=A{?}(uri::T){&lt;j&gt;},
-              ref?#{**}&lt;=#(#{*}::T){&lt;j&gt;},
-              source?B{*}&lt;=A{?}(str::T){&lt;j&gt;},
-              type?#&lt;=#(){&lt;j&gt;},
-              throw?fail&lt;=#{*}(#{?}::T){&lt;j&gt;},
-              parent?#{?}&lt;=#(){&lt;j&gt;},
-              count?int&lt;=A{*}(){&lt;j&gt;},
-              skip?A{*}&lt;=A{*}(int::T){&lt;j&gt;},
-              take?A{*}&lt;=A{*}(int::T){&lt;j&gt;},
-              update?B{*}&lt;=A(B{*}::T){&lt;j&gt;},
-              explain?/m/inst/explain/explanation&lt;=(){&lt;j&gt;},
-              reify?rec&lt;=A(){&lt;j&gt;},
-              reduce?A&lt;=A{*}(#{?}::T){&lt;j&gt;},
-              eval?A{*}&lt;=code(uri::T){&lt;j&gt;},
-              parse(str::T){&lt;j&gt;},
-              rshift?B{*}&lt;=A(C{*}::T){&lt;j&gt;},
-              lshift?B{*}&lt;=A(C{*}::T){&lt;j&gt;},
-              save?#&lt;=#(){&lt;j&gt;},
-              ctor(),
-              lcd?#{?}&lt;=(#{*}::T){&lt;j&gt;},
-              as?str&lt;=docs(str::T){&lt;j&gt;}]]@/m</code></pre>
+              qproc::T[][ctor?lockq&lt;=(){&lt;j&gt;}]@/m/qproc/lockq]]@/m</code></pre>
                     </div>
                 </div>
             </div>
@@ -1730,26 +1732,26 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
         <div class="tab-pane fade" id="algebra-__m__bool-mtron" role="tabpanel" aria-labelledby="algebra-__m__bool-mtron-tab"><pre class="algebra-mtron"><code class="language-mtron">object[bool]::[obj=&gt;bool::T,
                theory=&gt;[
                 boolean=&gt;boolean_theory::[
-                 or=&gt;!*/m/inst/plus?rng=/m/bool&amp;dom=/m/bool,
-                 and=&gt;!*/m/inst/mult?rng=/m/bool&amp;dom=/m/bool,
-                 not=&gt;!*/m/inst/not?rng=/m/bool&amp;dom=/m/bool,
+                 or=&gt;!*&lt;/m/inst/plus?rng=/m/bool&amp;dom=/m/bool&gt;,
+                 and=&gt;!*&lt;/m/inst/mult?rng=/m/bool&amp;dom=/m/bool&gt;,
+                 not=&gt;!*&lt;/m/inst/not?rng=/m/bool&amp;dom=/m/bool&gt;,
                  zero=&gt;false,
                  one=&gt;true],
                 rig=&gt;rig_theory::[
-                 add=&gt;!*/m/inst/plus?rng=/m/bool&amp;dom=/m/bool,
-                 mul=&gt;!*/m/inst/mult?rng=/m/bool&amp;dom=/m/bool,
+                 add=&gt;!*&lt;/m/inst/plus?rng=/m/bool&amp;dom=/m/bool&gt;,
+                 mul=&gt;!*&lt;/m/inst/mult?rng=/m/bool&amp;dom=/m/bool&gt;,
                  zero=&gt;false,
                  one=&gt;true],
                 lattice=&gt;lattice_theory::[
-                 meet=&gt;!*/m/inst/mult?rng=/m/bool&amp;dom=/m/bool,
-                 join=&gt;!*/m/inst/plus?rng=/m/bool&amp;dom=/m/bool,
+                 meet=&gt;!*&lt;/m/inst/mult?rng=/m/bool&amp;dom=/m/bool&gt;,
+                 join=&gt;!*&lt;/m/inst/plus?rng=/m/bool&amp;dom=/m/bool&gt;,
                  bottom=&gt;false,
                  top=&gt;true],
                 add_monoid=&gt;monoid_theory::[
-                 op=&gt;!*/m/inst/plus?rng=/m/bool&amp;dom=/m/bool,
+                 op=&gt;!*&lt;/m/inst/plus?rng=/m/bool&amp;dom=/m/bool&gt;,
                  id=&gt;false],
                 mul_monoid=&gt;monoid_theory::[
-                 op=&gt;!*/m/inst/mult?rng=/m/bool&amp;dom=/m/bool,
+                 op=&gt;!*&lt;/m/inst/mult?rng=/m/bool&amp;dom=/m/bool&gt;,
                  id=&gt;true]],
                morphed_to=&gt;!λ(){&lt;j&gt;},
                morphed_from=&gt;!λ(){&lt;j&gt;}]</code></pre></div>
@@ -1823,7 +1825,7 @@ true.or(_,not(_))  [-- true -- ]</code></pre>
         <div class="tab-pane fade show active" id="algebra-__m__bytes-theories" role="tabpanel" aria-labelledby="algebra-__m__bytes-theories-tab"><div class="algebra-theories"><div class="algebra-theory"><div class="algebra-theory-head"><a class="text-decoration-none" href="m.html#__m__theory__monoid_theory"><span class="theory-chip theory-add_monoid">add_monoid</span></a><a class="algebra-theory-type code" href="m.html#__m__theory__monoid_theory">monoid_theory</a><span class="algebra-theory-desc">the theory of monoids \(\langle M, \cdot, 1 \rangle\): \(m \cdot 1 = 1 \cdot m = m\) and \((m \cdot n) \cdot p = m \cdot (n \cdot p)\)</span></div><table class="algebra-roles"><tr><th class="algebra-role">op</th><td><a class="text-decoration-none" href="m.html#__m__inst__plus"><pre class="d-inline mb-0 align-baseline mtron-inline"><code class="language-mtron">plus()</code></pre></a></td></tr><tr><th class="algebra-role">id</th><td><span class="algebra-value">0x</span></td></tr></table></div></div></div>
         <div class="tab-pane fade" id="algebra-__m__bytes-mtron" role="tabpanel" aria-labelledby="algebra-__m__bytes-mtron-tab"><pre class="algebra-mtron"><code class="language-mtron">object[bytes]::[obj=&gt;bytes::T,
                 theory=&gt;[add_monoid=&gt;monoid_theory::[
-                 op=&gt;!*/m/inst/plus?rng=/m/bytes&amp;dom=/m/bytes,
+                 op=&gt;!*&lt;/m/inst/plus?rng=/m/bytes&amp;dom=/m/bytes&gt;,
                  id=&gt;0x]],
                 morphed_to=&gt;!λ(){&lt;j&gt;},
                 morphed_from=&gt;!λ(){&lt;j&gt;}]</code></pre></div>
@@ -1870,20 +1872,20 @@ true.or(_,not(_))  [-- true -- ]</code></pre>
         <div class="tab-pane fade" id="algebra-__m__code-mtron" role="tabpanel" aria-labelledby="algebra-__m__code-mtron-tab"><pre class="algebra-mtron"><code class="language-mtron">object[code]::[obj=&gt;code::T,
                theory=&gt;[
                 ring=&gt;ring_theory::[
-                 add=&gt;!*/m/inst/plus?rng=/m/code&amp;dom=/m/code,
-                 mul=&gt;!*/m/inst/compose?rng=/m/code&amp;dom=/m/code,
-                 zero=&gt;!*/m/inst/end?rng=/m/code{0}&amp;dom=/m/code,
-                 one=&gt;!*/m/inst/id?rng=/m/code&amp;dom=/m/code],
+                 add=&gt;!*&lt;/m/inst/plus?rng=/m/code&amp;dom=/m/code&gt;,
+                 mul=&gt;!*&lt;/m/inst/compose?rng=/m/code&amp;dom=/m/code&gt;,
+                 zero=&gt;!*&lt;/m/inst/end?rng=/m/code{0}&amp;dom=/m/code&gt;,
+                 one=&gt;!*&lt;/m/inst/id?rng=/m/code&amp;dom=/m/code&gt;],
                 add_group=&gt;group_theory::[
                  op=&gt;!*/m/inst/branch,
-                 id=&gt;!*/m/inst/end?rng=/m/code{0}&amp;dom=/m/code,
-                 inv=&gt;!*/m/inst/neg?rng=/m/code&amp;dom=/m/code],
+                 id=&gt;!*&lt;/m/inst/end?rng=/m/code{0}&amp;dom=/m/code&gt;,
+                 inv=&gt;!*&lt;/m/inst/neg?rng=/m/code&amp;dom=/m/code&gt;],
                 add_monoid=&gt;monoid_theory::[
                  op=&gt;!*/m/inst/branch,
-                 id=&gt;!*/m/inst/end?rng=/m/code{0}&amp;dom=/m/code],
+                 id=&gt;!*&lt;/m/inst/end?rng=/m/code{0}&amp;dom=/m/code&gt;],
                 mul_monoid=&gt;monoid_theory::[
-                 op=&gt;!*/m/inst/compose?rng=/m/code&amp;dom=/m/code,
-                 id=&gt;!*/m/inst/id?rng=/m/code&amp;dom=/m/code]],
+                 op=&gt;!*&lt;/m/inst/compose?rng=/m/code&amp;dom=/m/code&gt;,
+                 id=&gt;!*&lt;/m/inst/id?rng=/m/code&amp;dom=/m/code&gt;]],
                morphed_to=&gt;!λ(){&lt;j&gt;},
                morphed_from=&gt;!λ(){&lt;j&gt;}]</code></pre></div>
     </div>
@@ -2046,11 +2048,11 @@ true.or(_,not(_))  [-- true -- ]</code></pre>
     <p class="mb-0 text-light"> a structured explanation of a resolved expression produced by explain()</p>
 </div><div class="card-body py-2">
     <small class="text-muted fw-bold">args:</small>
-    <pre class="mb-0 text-bright" style="font-family:monospace;font-size:0.8em;">  <a href="#format" class="text-light">format</a> <span class="text-light">=&gt;</span> <a href="#'lazily constructed pretty-print format (the current text table) — a lazy inst, materialized interactively'" class="text-info">&#39;lazily constructed pretty-print format (the current text table) — a lazy inst, materialized interactively&#39;</a>
+    <pre class="mb-0 text-bright" style="font-family:monospace;font-size:0.8em;">  <a href="#ext" class="text-light">ext</a> <span class="text-light">=&gt;</span> <a href="#"the explain extensions (Marko, 2026-11-20): rewrites beside explain_analysis, each writing its rec at ext__<name> (ext__topology) and appending that rec's format to this one's"" class="text-info">topology) and appending that rec&#39;s format to this one&#39;s&quot;</a>
+  <a href="#per_inst" class="text-light">per_inst</a> <span class="text-light">=&gt;</span> <a href="#"lst of per-instruction stage recs (op__dom__rng__args__f__form__c_dom__c_rng) — args are the real objs, not their string renderings; f is the wrapped function ('<j>' = java__opaque)"" class="text-info">opaque)&quot;</a>
+  <a href="#format" class="text-light">format</a> <span class="text-light">=&gt;</span> <a href="#'lazily constructed pretty-print format (the current text table) — a lazy inst, materialized interactively'" class="text-info">&#39;lazily constructed pretty-print format (the current text table) — a lazy inst, materialized interactively&#39;</a>
   <a href="#desc" class="text-light">desc</a> <span class="text-light">=&gt;</span> <a href="#"expression-level metadata of the COMPILED chain: whole-expression dom__rng, inst count, and the rewrite chain — desc.rewrite is the SUBMITTED expression's explanation ({?}), which terminates the chain (noobj)"" class="text-info">rng, inst count, and the rewrite chain — desc.rewrite is the SUBMITTED expression&#39;s explanation ({?}), which terminates the chain (noobj)&quot;</a>
   <a href="#equation" class="text-light">equation</a> <span class="text-light">=&gt;</span> <a href="#"the equation the chain realizes, in unicode (Marko, 2026-11-30): the expression as written = the plan that runs, Σ(g·g) = Σₚ Σ((Δₚg)·g); desc.rewrite's explanation holds the term as written alone"" class="text-info">&quot;the equation the chain realizes, in unicode (Marko, 2026-11-30): the expression as written = the plan that runs, Σ(g·g) = Σₚ Σ((Δₚg)·g); desc.rewrite&#39;s explanation holds the term as written alone&quot;</a>
-  <a href="#ext" class="text-light">ext</a> <span class="text-light">=&gt;</span> <a href="#"the explain extensions (Marko, 2026-11-20): rewrites beside explain_analysis, each writing its rec at ext__<name> (ext__topology) and appending that rec's format to this one's"" class="text-info">topology) and appending that rec&#39;s format to this one&#39;s&quot;</a>
-  <a href="#per_inst" class="text-light">per_inst</a> <span class="text-light">=&gt;</span> <a href="#"lst of per-instruction stage recs (op__dom__rng__args__f__form__c_dom__c_rng) — args are the real objs, not their string renderings; f is the wrapped function ('<j>' = java__opaque)"" class="text-info">opaque)&quot;</a>
 </pre>
 </div><div class="card-body border-top py-2">
     <small class="text-muted fw-bold">examples:</small>
@@ -2222,19 +2224,19 @@ one-to-one obj transformation (dom_c = rng_c = 1)</p>
         <div class="tab-pane fade" id="algebra-__m__int-mtron" role="tabpanel" aria-labelledby="algebra-__m__int-mtron-tab"><pre class="algebra-mtron"><code class="language-mtron">object[int]::[obj=&gt;int::T,
               theory=&gt;[
                ring=&gt;ring_theory::[
-                add=&gt;!*/m/inst/plus?rng=/m/int&amp;dom=/m/int,
-                mul=&gt;!*/m/inst/mult?rng=/m/int&amp;dom=/m/int,
+                add=&gt;!*&lt;/m/inst/plus?rng=/m/int&amp;dom=/m/int&gt;,
+                mul=&gt;!*&lt;/m/inst/mult?rng=/m/int&amp;dom=/m/int&gt;,
                 zero=&gt;0,
                 one=&gt;1],
                add_group=&gt;group_theory::[
-                op=&gt;!*/m/inst/plus?rng=/m/int&amp;dom=/m/int,
+                op=&gt;!*&lt;/m/inst/plus?rng=/m/int&amp;dom=/m/int&gt;,
                 id=&gt;0,
-                inv=&gt;!*/m/inst/neg?rng=/m/int&amp;dom=/m/int],
+                inv=&gt;!*&lt;/m/inst/neg?rng=/m/int&amp;dom=/m/int&gt;],
                add_monoid=&gt;monoid_theory::[
-                op=&gt;!*/m/inst/plus?rng=/m/int&amp;dom=/m/int,
+                op=&gt;!*&lt;/m/inst/plus?rng=/m/int&amp;dom=/m/int&gt;,
                 id=&gt;0],
                mul_monoid=&gt;monoid_theory::[
-                op=&gt;!*/m/inst/mult?rng=/m/int&amp;dom=/m/int,
+                op=&gt;!*&lt;/m/inst/mult?rng=/m/int&amp;dom=/m/int&gt;,
                 id=&gt;1]],
               morphed_to=&gt;!λ(){&lt;j&gt;},
               morphed_from=&gt;!λ(){&lt;j&gt;}]</code></pre></div>
@@ -2394,22 +2396,22 @@ cs:src/#?lockq -&gt; noobj                                             [-- relea
         <div class="tab-pane fade" id="algebra-__m__lst-mtron" role="tabpanel" aria-labelledby="algebra-__m__lst-mtron-tab"><pre class="algebra-mtron"><code class="language-mtron">object[lst]::[obj=&gt;lst::T,
               theory=&gt;[
                ring=&gt;ring_theory::[
-                add=&gt;!*/m/inst/plus?rng=/m/lst&amp;dom=/m/lst,
-                mul=&gt;!*/m/inst/mult?rng=/m/lst&amp;dom=/m/lst,
+                add=&gt;!*&lt;/m/inst/plus?rng=/m/lst&amp;dom=/m/lst&gt;,
+                mul=&gt;!*&lt;/m/inst/mult?rng=/m/lst&amp;dom=/m/lst&gt;,
                 zero=&gt;[noobj],
                 one=&gt;[,]],
                add_group=&gt;group_theory::[
-                op=&gt;!*/m/inst/plus?rng=/m/lst&amp;dom=/m/lst,
+                op=&gt;!*&lt;/m/inst/plus?rng=/m/lst&amp;dom=/m/lst&gt;,
                 id=&gt;[noobj],
-                inv=&gt;!*/m/inst/neg?rng=/m/lst&amp;dom=/m/lst],
+                inv=&gt;!*&lt;/m/inst/neg?rng=/m/lst&amp;dom=/m/lst&gt;],
                add_monoid=&gt;monoid_theory::[
-                op=&gt;!*/m/inst/plus?rng=/m/lst&amp;dom=/m/lst,
+                op=&gt;!*&lt;/m/inst/plus?rng=/m/lst&amp;dom=/m/lst&gt;,
                 id=&gt;[noobj]],
                add_commutative_monoid=&gt;commutative_monoid_theory::[
-                op=&gt;!*/m/inst/plus?rng=/m/lst&amp;dom=/m/lst,
+                op=&gt;!*&lt;/m/inst/plus?rng=/m/lst&amp;dom=/m/lst&gt;,
                 id=&gt;[noobj]],
                mul_monoid=&gt;monoid_theory::[
-                op=&gt;!*/m/inst/mult?rng=/m/lst&amp;dom=/m/lst,
+                op=&gt;!*&lt;/m/inst/mult?rng=/m/lst&amp;dom=/m/lst&gt;,
                 id=&gt;[,]]],
               morphed_to=&gt;!λ(){&lt;j&gt;},
               morphed_from=&gt;!λ(){&lt;j&gt;}]</code></pre></div>
@@ -2590,7 +2592,13 @@ cs:src/#?lockq -&gt; noobj                                             [-- relea
     <p class="mb-0 text-light"> a structured profile report produced by profile(); a distributed profile nests its places&#39; reports</p>
 </div><div class="card-body py-2">
     <small class="text-muted fw-bold">args:</small>
-    <pre class="mb-0 text-bright" style="font-family:monospace;font-size:0.8em;">  <a href="#rewrite" class="text-light">rewrite</a> <span class="text-light">=&gt;</span> <a href="#'per-rewrite-rule instruction reduction (rules + net total)'" class="text-info">&#39;per-rewrite-rule instruction reduction (rules + net total)&#39;</a>
+    <pre class="mb-0 text-bright" style="font-family:monospace;font-size:0.8em;">  <a href="#stage" class="text-light">stage</a> <span class="text-light">=&gt;</span> <a href="#'per-pipeline-stage min__max wall-clock timings (rewrite__resolve__apply)'" class="text-info">apply)&#39;</a>
+  <a href="#flow" class="text-light">flow</a> <span class="text-light">=&gt;</span> <a href="#'bulk-compression flow (monads propagated vs coefficient sum)'" class="text-info">&#39;bulk-compression flow (monads propagated vs coefficient sum)&#39;</a>
+  <a href="#format" class="text-light">format</a> <span class="text-light">=&gt;</span> <a href="#'lazily constructed pretty print format'" class="text-info">&#39;lazily constructed pretty print format&#39;</a>
+  <a href="#resolve" class="text-light">resolve</a> <span class="text-light">=&gt;</span> <a href="#'resolve sub-stages (inst-resolve__generic-binding__inst-composition)'" class="text-info">inst-composition)&#39;</a>
+  <a href="#level" class="text-light">level</a> <span class="text-light">=&gt;</span> <a href="#"per level below this report, the places' apply: count, min, max and total"" class="text-info">&quot;per level below this report, the places&#39; apply: count, min, max and total&quot;</a>
+  <a href="#per_inst" class="text-light">per_inst</a> <span class="text-light">=&gt;</span> <a href="#'per-instruction monad__coefficient flow + time'" class="text-info">coefficient flow + time&#39;</a>
+  <a href="#rewrite" class="text-light">rewrite</a> <span class="text-light">=&gt;</span> <a href="#'per-rewrite-rule instruction reduction (rules + net total)'" class="text-info">&#39;per-rewrite-rule instruction reduction (rules + net total)&#39;</a>
   <a href="#apply" class="text-light">apply</a> <span class="text-light">=&gt;</span> <a href="#'processor sub-stages (split__apply__next)'" class="text-info">next)&#39;</a>
   <a href="#cache" class="text-light">cache</a> <span class="text-light">=&gt;</span> <a href="#'type-graph cache hit__miss__hit-rate'" class="text-info">hit-rate&#39;</a>
   <a href="#leaf" class="text-light">leaf</a> <span class="text-light">=&gt;</span> <a href="#'the leaves below this report: how many (count), the objs their runs carried (c_sum) and their summed apply (time)'" class="text-info">&#39;the leaves below this report: how many (count), the objs their runs carried (c_sum) and their summed apply (time)&#39;</a>
@@ -2599,12 +2607,6 @@ cs:src/#?lockq -&gt; noobj                                             [-- relea
   <a href="#machine" class="text-light">machine</a> <span class="text-light">=&gt;</span> <a href="#'the machine the report was made on: its host, its vid and its process id'" class="text-info">&#39;the machine the report was made on: its host, its vid and its process id&#39;</a>
   <a href="#place" class="text-light">place</a> <span class="text-light">=&gt;</span> <a href="#"a distributed profile's places: each lane's report, keyed by the place it was dealt to, named as the topology names it (____0, else ____host:port, ____local at home)"" class="text-info">local at home)&quot;</a>
   <a href="#depth" class="text-light">depth</a> <span class="text-light">=&gt;</span> <a href="#'the levels of places below this report (a star is 1)'" class="text-info">&#39;the levels of places below this report (a star is 1)&#39;</a>
-  <a href="#stage" class="text-light">stage</a> <span class="text-light">=&gt;</span> <a href="#'per-pipeline-stage min__max wall-clock timings (rewrite__resolve__apply)'" class="text-info">apply)&#39;</a>
-  <a href="#flow" class="text-light">flow</a> <span class="text-light">=&gt;</span> <a href="#'bulk-compression flow (monads propagated vs coefficient sum)'" class="text-info">&#39;bulk-compression flow (monads propagated vs coefficient sum)&#39;</a>
-  <a href="#format" class="text-light">format</a> <span class="text-light">=&gt;</span> <a href="#'lazily constructed pretty print format'" class="text-info">&#39;lazily constructed pretty print format&#39;</a>
-  <a href="#resolve" class="text-light">resolve</a> <span class="text-light">=&gt;</span> <a href="#'resolve sub-stages (inst-resolve__generic-binding__inst-composition)'" class="text-info">inst-composition)&#39;</a>
-  <a href="#level" class="text-light">level</a> <span class="text-light">=&gt;</span> <a href="#"per level below this report, the places' apply: count, min, max and total"" class="text-info">&quot;per level below this report, the places&#39; apply: count, min, max and total&quot;</a>
-  <a href="#per_inst" class="text-light">per_inst</a> <span class="text-light">=&gt;</span> <a href="#'per-instruction monad__coefficient flow + time'" class="text-info">coefficient flow + time&#39;</a>
 </pre>
 </div><div class="card-body border-top py-2">
     <small class="text-muted fw-bold">examples:</small>
@@ -2692,29 +2694,29 @@ qprocs must be attached to a space before use. a space&#39;s qprocs are accessib
         <div class="tab-pane fade" id="algebra-__m__real-mtron" role="tabpanel" aria-labelledby="algebra-__m__real-mtron-tab"><pre class="algebra-mtron"><code class="language-mtron">object[real]::[obj=&gt;real::T,
                theory=&gt;[
                 field=&gt;field_theory::[
-                 add=&gt;!*/m/inst/plus?rng=/m/real&amp;dom=/m/real,
-                 mul=&gt;!*/m/inst/mult?rng=/m/real&amp;dom=/m/real,
+                 add=&gt;!*&lt;/m/inst/plus?rng=/m/real&amp;dom=/m/real&gt;,
+                 mul=&gt;!*&lt;/m/inst/mult?rng=/m/real&amp;dom=/m/real&gt;,
                  zero=&gt;0.0,
                  one=&gt;1.0,
-                 inv=&gt;!*/m/inst/inv?rng=/m/real&amp;dom=/m/real],
+                 inv=&gt;!*&lt;/m/inst/inv?rng=/m/real&amp;dom=/m/real&gt;],
                 ring=&gt;ring_theory::[
-                 add=&gt;!*/m/inst/plus?rng=/m/real&amp;dom=/m/real,
-                 mul=&gt;!*/m/inst/mult?rng=/m/real&amp;dom=/m/real,
+                 add=&gt;!*&lt;/m/inst/plus?rng=/m/real&amp;dom=/m/real&gt;,
+                 mul=&gt;!*&lt;/m/inst/mult?rng=/m/real&amp;dom=/m/real&gt;,
                  zero=&gt;0.0,
                  one=&gt;1.0],
                 add_group=&gt;group_theory::[
-                 op=&gt;!*/m/inst/plus?rng=/m/real&amp;dom=/m/real,
+                 op=&gt;!*&lt;/m/inst/plus?rng=/m/real&amp;dom=/m/real&gt;,
                  id=&gt;0.0,
-                 inv=&gt;!*/m/inst/neg?rng=/m/real&amp;dom=/m/real],
+                 inv=&gt;!*&lt;/m/inst/neg?rng=/m/real&amp;dom=/m/real&gt;],
                 mul_group=&gt;group_theory::[
-                 op=&gt;!*/m/inst/mult?rng=/m/real&amp;dom=/m/real,
+                 op=&gt;!*&lt;/m/inst/mult?rng=/m/real&amp;dom=/m/real&gt;,
                  id=&gt;1.0,
-                 inv=&gt;!*/m/inst/inv?rng=/m/real&amp;dom=/m/real],
+                 inv=&gt;!*&lt;/m/inst/inv?rng=/m/real&amp;dom=/m/real&gt;],
                 add_monoid=&gt;monoid_theory::[
-                 op=&gt;!*/m/inst/plus?rng=/m/real&amp;dom=/m/real,
+                 op=&gt;!*&lt;/m/inst/plus?rng=/m/real&amp;dom=/m/real&gt;,
                  id=&gt;0.0],
                 mul_monoid=&gt;monoid_theory::[
-                 op=&gt;!*/m/inst/mult?rng=/m/real&amp;dom=/m/real,
+                 op=&gt;!*&lt;/m/inst/mult?rng=/m/real&amp;dom=/m/real&gt;,
                  id=&gt;1.0]],
                morphed_to=&gt;!λ(){&lt;j&gt;},
                morphed_from=&gt;!λ(){&lt;j&gt;}]</code></pre></div>
@@ -2762,22 +2764,22 @@ qprocs must be attached to a space before use. a space&#39;s qprocs are accessib
         <div class="tab-pane fade" id="algebra-__m__rec-mtron" role="tabpanel" aria-labelledby="algebra-__m__rec-mtron-tab"><pre class="algebra-mtron"><code class="language-mtron">object[rec]::[obj=&gt;rec::T,
               theory=&gt;[
                ring=&gt;ring_theory::[
-                add=&gt;!*/m/inst/plus?rng=/m/rec&amp;dom=/m/rec,
-                mul=&gt;!*/m/inst/mult?rng=/m/rec&amp;dom=/m/rec,
+                add=&gt;!*&lt;/m/inst/plus?rng=/m/rec&amp;dom=/m/rec&gt;,
+                mul=&gt;!*&lt;/m/inst/mult?rng=/m/rec&amp;dom=/m/rec&gt;,
                 zero=&gt;[=&gt;],
                 one=&gt;[id()=&gt;id()]],
                add_group=&gt;group_theory::[
-                op=&gt;!*/m/inst/plus?rng=/m/rec&amp;dom=/m/rec,
+                op=&gt;!*&lt;/m/inst/plus?rng=/m/rec&amp;dom=/m/rec&gt;,
                 id=&gt;[=&gt;],
-                inv=&gt;!*/m/inst/neg?rng=/m/rec&amp;dom=/m/rec],
+                inv=&gt;!*&lt;/m/inst/neg?rng=/m/rec&amp;dom=/m/rec&gt;],
                add_monoid=&gt;monoid_theory::[
-                op=&gt;!*/m/inst/plus?rng=/m/rec&amp;dom=/m/rec,
+                op=&gt;!*&lt;/m/inst/plus?rng=/m/rec&amp;dom=/m/rec&gt;,
                 id=&gt;[=&gt;]],
                add_commutative_monoid=&gt;commutative_monoid_theory::[
-                op=&gt;!*/m/inst/plus?rng=/m/rec&amp;dom=/m/rec,
+                op=&gt;!*&lt;/m/inst/plus?rng=/m/rec&amp;dom=/m/rec&gt;,
                 id=&gt;[=&gt;]],
                mul_monoid=&gt;monoid_theory::[
-                op=&gt;!*/m/inst/mult?rng=/m/rec&amp;dom=/m/rec,
+                op=&gt;!*&lt;/m/inst/mult?rng=/m/rec&amp;dom=/m/rec&gt;,
                 id=&gt;[id()=&gt;id()]]],
               morphed_to=&gt;!λ(){&lt;j&gt;},
               morphed_from=&gt;!λ(){&lt;j&gt;}]</code></pre></div>
@@ -2818,7 +2820,7 @@ qprocs must be attached to a space before use. a space&#39;s qprocs are accessib
     <div class="card-header d-flex justify-content-between align-items-center py-2">
         <span>
             <span class="code text-primary fw-bold">rel::T</span>
-            <span class="theory-chip theory-monoid">monoid<span class="chip-tip"><span class="chip-tip-name">monoid</span><span class="chip-tip-desc">the theory of monoids \(\langle M, \cdot, 1 \rangle\): \(m \cdot 1 = 1 \cdot m = m\) and \((m \cdot n) \cdot p = m \cdot (n \cdot p)\)</span><span class="chip-tip-roles">op = mult, id = id?A&lt;=A()=&gt;id?A&lt;=A()</span></span></span>
+            <span class="theory-chip theory-commutative_monoid">commutative_monoid<span class="chip-tip"><span class="chip-tip-name">commutative_monoid</span><span class="chip-tip-desc">the theory of commutative monoids \(\langle M, \cdot, 1 \rangle\): a monoid whose operation commutes, \(m \cdot n = n \cdot m\)</span><span class="chip-tip-roles">op = plus, id = zero</span></span></span><span class="theory-chip theory-group">group<span class="chip-tip"><span class="chip-tip-name">group</span><span class="chip-tip-desc">the theory of groups \(\langle G, \cdot, 1, {}^{-1} \rangle\): \(g \cdot g^{-1} = g^{-1} \cdot g = 1\)</span><span class="chip-tip-roles">op = plus, id = zero, inv = neg</span></span></span><span class="theory-chip theory-monoid">monoid<span class="chip-tip"><span class="chip-tip-name">monoid</span><span class="chip-tip-desc">the theory of monoids \(\langle M, \cdot, 1 \rangle\): \(m \cdot 1 = 1 \cdot m = m\) and \((m \cdot n) \cdot p = m \cdot (n \cdot p)\)</span><span class="chip-tip-roles">op = plus, id = zero</span></span></span><span class="theory-chip theory-ring">ring<span class="chip-tip"><span class="chip-tip-name">ring</span><span class="chip-tip-desc">the theory of rings \(\langle R, +, \cdot, 0, 1 \rangle\): \(+\) an abelian group, \(\cdot\) a monoid, distributive on both sides: \(a \cdot (b + c) = a \cdot b + a \cdot c\) and \((a + b) \cdot c = a \cdot c + b \cdot c\)</span><span class="chip-tip-roles">add = plus, mul = mult, zero = zero, one = id?A&lt;=A()=&gt;id?A&lt;=A()</span></span></span>
         </span>
         <small class="text-muted code">/m/rel</small>
     </div>
@@ -2841,11 +2843,27 @@ qprocs must be attached to a space before use. a space&#39;s qprocs are accessib
         </li>
     </ul>
     <div class="tab-content">
-        <div class="tab-pane fade show active" id="algebra-__m__rel-theories" role="tabpanel" aria-labelledby="algebra-__m__rel-theories-tab"><div class="algebra-theories"><div class="algebra-theory"><div class="algebra-theory-head"><a class="text-decoration-none" href="m.html#__m__theory__monoid_theory"><span class="theory-chip theory-mul_monoid">mul_monoid</span></a><a class="algebra-theory-type code" href="m.html#__m__theory__monoid_theory">monoid_theory</a><span class="algebra-theory-desc">the theory of monoids \(\langle M, \cdot, 1 \rangle\): \(m \cdot 1 = 1 \cdot m = m\) and \((m \cdot n) \cdot p = m \cdot (n \cdot p)\)</span></div><table class="algebra-roles"><tr><th class="algebra-role">op</th><td><a class="text-decoration-none" href="m.html#__m__inst__mult"><pre class="d-inline mb-0 align-baseline mtron-inline"><code class="language-mtron">mult()</code></pre></a></td></tr><tr><th class="algebra-role">id</th><td><span class="algebra-value">id?A&lt;=A()=&gt;id?A&lt;=A()</span></td></tr></table></div></div></div>
+        <div class="tab-pane fade show active" id="algebra-__m__rel-theories" role="tabpanel" aria-labelledby="algebra-__m__rel-theories-tab"><div class="algebra-theories"><div class="algebra-theory"><div class="algebra-theory-head"><a class="text-decoration-none" href="m.html#__m__theory__ring_theory"><span class="theory-chip theory-ring">ring</span></a><a class="algebra-theory-type code" href="m.html#__m__theory__ring_theory">ring_theory</a><span class="algebra-theory-desc">the theory of rings \(\langle R, +, \cdot, 0, 1 \rangle\): \(+\) an abelian group, \(\cdot\) a monoid, distributive on both sides: \(a \cdot (b + c) = a \cdot b + a \cdot c\) and \((a + b) \cdot c = a \cdot c + b \cdot c\)</span></div><table class="algebra-roles"><tr><th class="algebra-role">add</th><td><a class="text-decoration-none" href="m.html#__m__inst__plus"><pre class="d-inline mb-0 align-baseline mtron-inline"><code class="language-mtron">plus()</code></pre></a></td></tr><tr><th class="algebra-role">mul</th><td><a class="text-decoration-none" href="m.html#__m__inst__mult"><pre class="d-inline mb-0 align-baseline mtron-inline"><code class="language-mtron">mult()</code></pre></a></td></tr><tr><th class="algebra-role">zero</th><td><a class="text-decoration-none" href="m.html#__m__inst__zero"><pre class="d-inline mb-0 align-baseline mtron-inline"><code class="language-mtron">zero()</code></pre></a></td></tr><tr><th class="algebra-role">one</th><td><span class="algebra-value">id?A&lt;=A()=&gt;id?A&lt;=A()</span></td></tr></table></div><div class="algebra-theory"><div class="algebra-theory-head"><a class="text-decoration-none" href="m.html#__m__theory__group_theory"><span class="theory-chip theory-add_group">add_group</span></a><a class="algebra-theory-type code" href="m.html#__m__theory__group_theory">group_theory</a><span class="algebra-theory-desc">the theory of groups \(\langle G, \cdot, 1, {}^{-1} \rangle\): \(g \cdot g^{-1} = g^{-1} \cdot g = 1\)</span></div><table class="algebra-roles"><tr><th class="algebra-role">op</th><td><a class="text-decoration-none" href="m.html#__m__inst__plus"><pre class="d-inline mb-0 align-baseline mtron-inline"><code class="language-mtron">plus()</code></pre></a></td></tr><tr><th class="algebra-role">id</th><td><a class="text-decoration-none" href="m.html#__m__inst__zero"><pre class="d-inline mb-0 align-baseline mtron-inline"><code class="language-mtron">zero()</code></pre></a></td></tr><tr><th class="algebra-role">inv</th><td><a class="text-decoration-none" href="m.html#__m__inst__neg"><pre class="d-inline mb-0 align-baseline mtron-inline"><code class="language-mtron">neg()</code></pre></a></td></tr></table></div><div class="algebra-theory"><div class="algebra-theory-head"><a class="text-decoration-none" href="m.html#__m__theory__monoid_theory"><span class="theory-chip theory-add_monoid">add_monoid</span></a><a class="algebra-theory-type code" href="m.html#__m__theory__monoid_theory">monoid_theory</a><span class="algebra-theory-desc">the theory of monoids \(\langle M, \cdot, 1 \rangle\): \(m \cdot 1 = 1 \cdot m = m\) and \((m \cdot n) \cdot p = m \cdot (n \cdot p)\)</span></div><table class="algebra-roles"><tr><th class="algebra-role">op</th><td><a class="text-decoration-none" href="m.html#__m__inst__plus"><pre class="d-inline mb-0 align-baseline mtron-inline"><code class="language-mtron">plus()</code></pre></a></td></tr><tr><th class="algebra-role">id</th><td><a class="text-decoration-none" href="m.html#__m__inst__zero"><pre class="d-inline mb-0 align-baseline mtron-inline"><code class="language-mtron">zero()</code></pre></a></td></tr></table></div><div class="algebra-theory"><div class="algebra-theory-head"><a class="text-decoration-none" href="m.html#__m__theory__commutative_monoid_theory"><span class="theory-chip theory-add_commutative_monoid">add_commutative_monoid</span></a><a class="algebra-theory-type code" href="m.html#__m__theory__commutative_monoid_theory">commutative_monoid_theory</a><span class="algebra-theory-desc">the theory of commutative monoids \(\langle M, \cdot, 1 \rangle\): a monoid whose operation commutes, \(m \cdot n = n \cdot m\)</span></div><table class="algebra-roles"><tr><th class="algebra-role">op</th><td><a class="text-decoration-none" href="m.html#__m__inst__plus"><pre class="d-inline mb-0 align-baseline mtron-inline"><code class="language-mtron">plus()</code></pre></a></td></tr><tr><th class="algebra-role">id</th><td><a class="text-decoration-none" href="m.html#__m__inst__zero"><pre class="d-inline mb-0 align-baseline mtron-inline"><code class="language-mtron">zero()</code></pre></a></td></tr></table></div><div class="algebra-theory"><div class="algebra-theory-head"><a class="text-decoration-none" href="m.html#__m__theory__monoid_theory"><span class="theory-chip theory-mul_monoid">mul_monoid</span></a><a class="algebra-theory-type code" href="m.html#__m__theory__monoid_theory">monoid_theory</a><span class="algebra-theory-desc">the theory of monoids \(\langle M, \cdot, 1 \rangle\): \(m \cdot 1 = 1 \cdot m = m\) and \((m \cdot n) \cdot p = m \cdot (n \cdot p)\)</span></div><table class="algebra-roles"><tr><th class="algebra-role">op</th><td><a class="text-decoration-none" href="m.html#__m__inst__mult"><pre class="d-inline mb-0 align-baseline mtron-inline"><code class="language-mtron">mult()</code></pre></a></td></tr><tr><th class="algebra-role">id</th><td><span class="algebra-value">id?A&lt;=A()=&gt;id?A&lt;=A()</span></td></tr></table></div></div></div>
         <div class="tab-pane fade" id="algebra-__m__rel-mtron" role="tabpanel" aria-labelledby="algebra-__m__rel-mtron-tab"><pre class="algebra-mtron"><code class="language-mtron">object[rel]::[obj=&gt;rel::T,
-              theory=&gt;[mul_monoid=&gt;monoid_theory::[
-               op=&gt;!*/m/inst/mult?rng=/m/rel&amp;dom=/m/rel,
-               id=&gt;id?A&lt;=A()=&gt;id?A&lt;=A()]],
+              theory=&gt;[
+               ring=&gt;ring_theory::[
+                add=&gt;!*&lt;/m/inst/plus?rng=/m/rel&amp;dom=/m/rel&gt;,
+                mul=&gt;!*&lt;/m/inst/mult?rng=/m/rel&amp;dom=/m/rel&gt;,
+                zero=&gt;!*&lt;/m/inst/zero?rng=/m/rel&amp;dom=/m/rel&gt;,
+                one=&gt;id?A&lt;=A()=&gt;id?A&lt;=A()],
+               add_group=&gt;group_theory::[
+                op=&gt;!*&lt;/m/inst/plus?rng=/m/rel&amp;dom=/m/rel&gt;,
+                id=&gt;!*&lt;/m/inst/zero?rng=/m/rel&amp;dom=/m/rel&gt;,
+                inv=&gt;!*&lt;/m/inst/neg?rng=/m/rel&amp;dom=/m/rel&gt;],
+               add_monoid=&gt;monoid_theory::[
+                op=&gt;!*&lt;/m/inst/plus?rng=/m/rel&amp;dom=/m/rel&gt;,
+                id=&gt;!*&lt;/m/inst/zero?rng=/m/rel&amp;dom=/m/rel&gt;],
+               add_commutative_monoid=&gt;commutative_monoid_theory::[
+                op=&gt;!*&lt;/m/inst/plus?rng=/m/rel&amp;dom=/m/rel&gt;,
+                id=&gt;!*&lt;/m/inst/zero?rng=/m/rel&amp;dom=/m/rel&gt;],
+               mul_monoid=&gt;monoid_theory::[
+                op=&gt;!*&lt;/m/inst/mult?rng=/m/rel&amp;dom=/m/rel&gt;,
+                id=&gt;id?A&lt;=A()=&gt;id?A&lt;=A()]],
               morphed_to=&gt;!λ(){&lt;j&gt;},
               morphed_from=&gt;!λ(){&lt;j&gt;}]</code></pre></div>
     </div>
@@ -3014,7 +3032,7 @@ a=&gt;b=&gt;c=&gt;d&gt;&gt;.&gt;&gt;  [-- c=&gt;d           --]
         <div class="tab-pane fade show active" id="algebra-__m__str-theories" role="tabpanel" aria-labelledby="algebra-__m__str-theories-tab"><div class="algebra-theories"><div class="algebra-theory"><div class="algebra-theory-head"><a class="text-decoration-none" href="m.html#__m__theory__monoid_theory"><span class="theory-chip theory-add_monoid">add_monoid</span></a><a class="algebra-theory-type code" href="m.html#__m__theory__monoid_theory">monoid_theory</a><span class="algebra-theory-desc">the theory of monoids \(\langle M, \cdot, 1 \rangle\): \(m \cdot 1 = 1 \cdot m = m\) and \((m \cdot n) \cdot p = m \cdot (n \cdot p)\)</span></div><table class="algebra-roles"><tr><th class="algebra-role">op</th><td><a class="text-decoration-none" href="m.html#__m__inst__plus"><pre class="d-inline mb-0 align-baseline mtron-inline"><code class="language-mtron">plus()</code></pre></a></td></tr><tr><th class="algebra-role">id</th><td><span class="algebra-value">&#39;&#39;</span></td></tr></table></div></div></div>
         <div class="tab-pane fade" id="algebra-__m__str-mtron" role="tabpanel" aria-labelledby="algebra-__m__str-mtron-tab"><pre class="algebra-mtron"><code class="language-mtron">object[str]::[obj=&gt;str::T,
               theory=&gt;[add_monoid=&gt;monoid_theory::[
-               op=&gt;!*/m/inst/plus?rng=/m/str&amp;dom=/m/str,
+               op=&gt;!*&lt;/m/inst/plus?rng=/m/str&amp;dom=/m/str&gt;,
                id=&gt;&#39;&#39;]],
               morphed_to=&gt;!λ(){&lt;j&gt;},
               morphed_from=&gt;!λ(){&lt;j&gt;}]</code></pre></div>
@@ -3163,22 +3181,22 @@ abc?typeq -&gt; 324                [-- abc can only reference 324 --]
         <div class="tab-pane fade" id="algebra-__m__uri-mtron" role="tabpanel" aria-labelledby="algebra-__m__uri-mtron-tab"><pre class="algebra-mtron"><code class="language-mtron">object[uri]::[obj=&gt;uri::T,
               theory=&gt;[
                ring=&gt;ring_theory::[
-                add=&gt;!*/m/inst/plus?rng=/m/uri&amp;dom=/m/uri,
-                mul=&gt;!*/m/inst/mult?rng=/m/uri&amp;dom=/m/uri,
+                add=&gt;!*&lt;/m/inst/plus?rng=/m/uri&amp;dom=/m/uri&gt;,
+                mul=&gt;!*&lt;/m/inst/mult?rng=/m/uri&amp;dom=/m/uri&gt;,
                 zero=&gt;&lt;noobj&gt;,
                 one=&gt;&lt;&gt;],
                add_group=&gt;group_theory::[
-                op=&gt;!*/m/inst/plus?rng=/m/uri&amp;dom=/m/uri,
+                op=&gt;!*&lt;/m/inst/plus?rng=/m/uri&amp;dom=/m/uri&gt;,
                 id=&gt;&lt;noobj&gt;,
-                inv=&gt;!*/m/inst/neg?rng=/m/uri&amp;dom=/m/uri],
+                inv=&gt;!*&lt;/m/inst/neg?rng=/m/uri&amp;dom=/m/uri&gt;],
                add_monoid=&gt;monoid_theory::[
-                op=&gt;!*/m/inst/plus?rng=/m/uri&amp;dom=/m/uri,
+                op=&gt;!*&lt;/m/inst/plus?rng=/m/uri&amp;dom=/m/uri&gt;,
                 id=&gt;&lt;noobj&gt;],
                add_commutative_monoid=&gt;commutative_monoid_theory::[
-                op=&gt;!*/m/inst/plus?rng=/m/uri&amp;dom=/m/uri,
+                op=&gt;!*&lt;/m/inst/plus?rng=/m/uri&amp;dom=/m/uri&gt;,
                 id=&gt;&lt;noobj&gt;],
                mul_monoid=&gt;monoid_theory::[
-                op=&gt;!*/m/inst/mult?rng=/m/uri&amp;dom=/m/uri,
+                op=&gt;!*&lt;/m/inst/mult?rng=/m/uri&amp;dom=/m/uri&gt;,
                 id=&gt;&lt;&gt;]],
               morphed_to=&gt;!λ(){&lt;j&gt;},
               morphed_from=&gt;!λ(){&lt;j&gt;}]</code></pre></div>
@@ -3261,7 +3279,7 @@ a/b/c/                           [-- relative/branch uri            --]
     
 </div>
 </div><div class="container-xxl mb-4" id="instructions">
-    <h3 class="text-primary mb-3">insts <span class="pill-label badge bg-success">369</span></h3>
+    <h3 class="text-primary mb-3">insts <span class="pill-label badge bg-success">372</span></h3>
     <p class="text-muted instset-doc-small-code" style="max-width:1100px;">
         An inst::T contributed by another instruction set is documented at the set that declared it.
     </p>
@@ -3273,7 +3291,7 @@ a/b/c/                           [-- relative/branch uri            --]
             placeholder="filter by keyword" autocomplete="off" spellcheck="false"
             aria-controls="instructions" aria-describedby="instset-inst-filter-count">
         <span id="instset-inst-filter-count" class="instset-inst-filter-count text-muted"
-            aria-live="polite" aria-atomic="true">showing 369 of 369</span>
+            aria-live="polite" aria-atomic="true">showing 372 of 372</span>
     </div>
 </div>
     <div class="card mb-3 instset-inst-card" id="__m__inst__active">
@@ -5387,6 +5405,10 @@ retypes the obj&#39;s type/identity, not its value</p>
 <pre class="mb-1 clickable-signature" style="font-size:0.85rem;cursor:pointer;" onclick="document.getElementById('__m__inst__block-doc-0-tab').click();document.getElementById('__m__inst__block-doc-0').scrollIntoView({behavior:'smooth',block:'center'});"><code class="language-mtron">block?B{+}&lt;=A{?}(B{+}::T){&lt;j&gt;}</code></pre>
 
 </div>
+<div class="variant-row">
+<pre class="mb-1 clickable-signature" style="font-size:0.85rem;cursor:pointer;" onclick="document.getElementById('__m__inst__block-doc-0-tab').click();document.getElementById('__m__inst__block-doc-0').scrollIntoView({behavior:'smooth',block:'center'});"><code class="language-mtron">block?B{+}&lt;=A{?}(B{+}::T){&lt;j&gt;}</code></pre>
+
+</div>
 </div>
     
     <div class="card-body border-top py-2">
@@ -5853,7 +5875,7 @@ arguments are blocked, so a call is not computed here.
     </div>
     <div class="card-body p-2"><div class="variant-row">
 <pre class="mb-1 clickable-signature" style="font-size:0.85rem;cursor:pointer;" onclick="document.getElementById('__m__inst__else-doc-0-tab').click();document.getElementById('__m__inst__else-doc-0').scrollIntoView({behavior:'smooth',block:'center'});"><code class="language-mtron">else?#{?}&lt;=(#{?}::T){&lt;j&gt;}</code></pre>
-
+<div class="declared-row"><span class="law-chip law-pure">pure<span class="chip-tip"><span class="chip-tip-name">pure</span><span class="chip-tip-desc">the effect axis: the result is a function of the lhs and args alone — no write, no print, no spawn. Declared, never inferred</span></span></span></div>
 </div>
 </div>
     
@@ -7348,9 +7370,9 @@ conditionally passes or drops an obj (dom_c = 1, rng_c = {0,1})</p>
 </div>
 </div><div class="tab-pane fade " id="__m__inst__merge-doc-2" role="tabpanel" aria-labelledby="__m__inst__merge-doc-2-tab">
     <div class="card-body border-top py-2">
-    <p class="mb-0 text-light"> merge the lhs rels into the argument rec, each rel an entry, the values of a shared key appended</p>
+    <p class="mb-0 text-light"> merge the lhs rels into the argument rec, a domain&#39;s ranges gathered: rec&#39;s own sum of their arrows</p>
 </div><div class="card-body py-2">
-    <pre class="mb-0 text-bright" style="font-family:monospace;font-size:0.8em;"><a href="#the rels to merge" class="text-info">the rels to merge</a> <span class="text-light">=&gt;</span> <a href="#the rec of their entries" class="text-success">the rec of their entries</a></pre>
+    <pre class="mb-0 text-bright" style="font-family:monospace;font-size:0.8em;"><a href="#the rels to merge" class="text-info">the rels to merge</a> <span class="text-light">=&gt;</span> <a href="#the rec of their gathered arrows" class="text-success">the rec of their gathered arrows</a></pre>
 </div>
 </div><div class="tab-pane fade " id="__m__inst__merge-doc-3" role="tabpanel" aria-labelledby="__m__inst__merge-doc-3-tab">
     <div class="card-body border-top py-2">
@@ -7406,15 +7428,19 @@ conditionally passes or drops an obj (dom_c = 1, rng_c = {0,1})</p>
 <div class="declared-row"><span class="law-chip law-action">action<span class="chip-tip"><span class="chip-tip-name">action</span><span class="chip-tip-desc">a monoid/group acting on a carrier — \(f(gh)x = f(g)f(h)x\)</span></span></span><span class="law-chip law-pure">pure<span class="chip-tip"><span class="chip-tip-name">pure</span><span class="chip-tip-desc">the effect axis: the result is a function of the lhs and args alone — no write, no print, no spawn. Declared, never inferred</span></span></span><span class="text-muted instset-doc-small-code ms-2">inverse:</span> <a href="m.html#__m__inst__plus" class="text-decoration-none text-reset"><pre class="d-inline mb-0 align-baseline mtron-inline"><code class="language-mtron">plus?uri{?}&lt;=uri(uri{?}::T){&lt;j&gt;}</code></pre></a><span class="text-muted instset-doc-small-code ms-2">derivation:</span> <pre class="d-inline mb-0 align-baseline mtron-inline"><code class="language-mtron">minus(b::T)</code></pre><span class="mx-1 text-muted">≡</span><pre class="d-inline mb-0 align-baseline mtron-inline"><code class="language-mtron">plus(map(b::T).neg())</code></pre></div>
 </div>
 <div class="variant-row">
-<pre class="mb-1 clickable-signature" style="font-size:0.85rem;cursor:pointer;" onclick="document.getElementById('__m__inst__minus-doc-3-tab').click();document.getElementById('__m__inst__minus-doc-3').scrollIntoView({behavior:'smooth',block:'center'});"><code class="language-mtron">minus?lst&lt;=lst(lst{**}::T){&lt;j&gt;}</code></pre>
+<pre class="mb-1 clickable-signature" style="font-size:0.85rem;cursor:pointer;" onclick="document.getElementById('__m__inst__minus-doc-3-tab').click();document.getElementById('__m__inst__minus-doc-3').scrollIntoView({behavior:'smooth',block:'center'});"><code class="language-mtron">minus?rel{**}&lt;=rel(rel{**}::T){&lt;j&gt;}</code></pre>
 <div class="declared-row"><span class="law-chip law-pure">pure<span class="chip-tip"><span class="chip-tip-name">pure</span><span class="chip-tip-desc">the effect axis: the result is a function of the lhs and args alone — no write, no print, no spawn. Declared, never inferred</span></span></span></div>
 </div>
 <div class="variant-row">
-<pre class="mb-1 clickable-signature" style="font-size:0.85rem;cursor:pointer;" onclick="document.getElementById('__m__inst__minus-doc-4-tab').click();document.getElementById('__m__inst__minus-doc-4').scrollIntoView({behavior:'smooth',block:'center'});"><code class="language-mtron">minus?rec&lt;=rec(rec::T){&lt;j&gt;}</code></pre>
+<pre class="mb-1 clickable-signature" style="font-size:0.85rem;cursor:pointer;" onclick="document.getElementById('__m__inst__minus-doc-4-tab').click();document.getElementById('__m__inst__minus-doc-4').scrollIntoView({behavior:'smooth',block:'center'});"><code class="language-mtron">minus?lst&lt;=lst(lst{**}::T){&lt;j&gt;}</code></pre>
 <div class="declared-row"><span class="law-chip law-pure">pure<span class="chip-tip"><span class="chip-tip-name">pure</span><span class="chip-tip-desc">the effect axis: the result is a function of the lhs and args alone — no write, no print, no spawn. Declared, never inferred</span></span></span></div>
 </div>
 <div class="variant-row">
-<pre class="mb-1 clickable-signature" style="font-size:0.85rem;cursor:pointer;" onclick="document.getElementById('__m__inst__minus-doc-5-tab').click();document.getElementById('__m__inst__minus-doc-5').scrollIntoView({behavior:'smooth',block:'center'});"><code class="language-mtron">minus?cmplx&lt;=cmplx(cmplx::T){&lt;j&gt;}</code> <a href="m_math.html#defined-__m__inst__minus" class="badge bg-info text-decoration-none ms-1" title="defined by /m/math — documented there as well">defined by math</a></pre>
+<pre class="mb-1 clickable-signature" style="font-size:0.85rem;cursor:pointer;" onclick="document.getElementById('__m__inst__minus-doc-5-tab').click();document.getElementById('__m__inst__minus-doc-5').scrollIntoView({behavior:'smooth',block:'center'});"><code class="language-mtron">minus?rec&lt;=rec(rec::T){&lt;j&gt;}</code></pre>
+<div class="declared-row"><span class="law-chip law-pure">pure<span class="chip-tip"><span class="chip-tip-name">pure</span><span class="chip-tip-desc">the effect axis: the result is a function of the lhs and args alone — no write, no print, no spawn. Declared, never inferred</span></span></span></div>
+</div>
+<div class="variant-row">
+<pre class="mb-1 clickable-signature" style="font-size:0.85rem;cursor:pointer;" onclick="document.getElementById('__m__inst__minus-doc-6-tab').click();document.getElementById('__m__inst__minus-doc-6').scrollIntoView({behavior:'smooth',block:'center'});"><code class="language-mtron">minus?cmplx&lt;=cmplx(cmplx::T){&lt;j&gt;}</code> <a href="m_math.html#defined-__m__inst__minus" class="badge bg-info text-decoration-none ms-1" title="defined by /m/math — documented there as well">defined by math</a></pre>
 <div class="declared-row"><span class="law-chip law-action">action<span class="chip-tip"><span class="chip-tip-name">action</span><span class="chip-tip-desc">a monoid/group acting on a carrier — \(f(gh)x = f(g)f(h)x\)</span></span></span><span class="law-chip law-pure">pure<span class="chip-tip"><span class="chip-tip-name">pure</span><span class="chip-tip-desc">the effect axis: the result is a function of the lhs and args alone — no write, no print, no spawn. Declared, never inferred</span></span></span><span class="text-muted instset-doc-small-code ms-2">inverse:</span> <a href="m.html#__m__inst__plus" class="text-decoration-none text-reset"><pre class="d-inline mb-0 align-baseline mtron-inline"><code class="language-mtron">/m/inst/plus?rng=/m/math/cmplx&amp;dom=/m/math/cmplx</code></pre></a><span class="text-muted instset-doc-small-code ms-2">derivation:</span> <pre class="d-inline mb-0 align-baseline mtron-inline"><code class="language-mtron">minus(b::T)</code></pre><span class="mx-1 text-muted">≡</span><pre class="d-inline mb-0 align-baseline mtron-inline"><code class="language-mtron">plus(map(b::T).neg())</code></pre></div>
 </div>
 <div class="variant-row">
@@ -7422,7 +7448,7 @@ conditionally passes or drops an obj (dom_c = 1, rng_c = {0,1})</p>
 
 </div>
 <div class="variant-row">
-<pre class="mb-1 clickable-signature" style="font-size:0.85rem;cursor:pointer;" onclick="document.getElementById('__m__inst__minus-doc-6-tab').click();document.getElementById('__m__inst__minus-doc-6').scrollIntoView({behavior:'smooth',block:'center'});"><code class="language-mtron">minus?time&lt;=datetime(datetime::T){&lt;j&gt;}</code> <a href="m_math.html#defined-__m__inst__minus" class="badge bg-info text-decoration-none ms-1" title="defined by /m/math — documented there as well">defined by math</a></pre>
+<pre class="mb-1 clickable-signature" style="font-size:0.85rem;cursor:pointer;" onclick="document.getElementById('__m__inst__minus-doc-7-tab').click();document.getElementById('__m__inst__minus-doc-7').scrollIntoView({behavior:'smooth',block:'center'});"><code class="language-mtron">minus?time&lt;=datetime(datetime::T){&lt;j&gt;}</code> <a href="m_math.html#defined-__m__inst__minus" class="badge bg-info text-decoration-none ms-1" title="defined by /m/math — documented there as well">defined by math</a></pre>
 
 </div>
 </div>
@@ -7481,6 +7507,13 @@ conditionally passes or drops an obj (dom_c = 1, rng_c = {0,1})</p>
         style="font-size:0.75rem;max-width:60px;">
         <i class="bi bi-info-circle me-1"></i> 7
     </button>
+</li><li class="nav-item" role="presentation">
+    <button class="nav-link py-1 px-2  text-start h-100"
+        id="__m__inst__minus-doc-7-tab" data-bs-toggle="pill" data-bs-target="#__m__inst__minus-doc-7"
+        type="button" role="tab" aria-selected="false"
+        style="font-size:0.75rem;max-width:60px;">
+        <i class="bi bi-info-circle me-1"></i> 8
+    </button>
 </li>
     </ul>
     <div class="tab-content" id="__m__inst__minus-content">
@@ -7511,17 +7544,23 @@ one-to-one obj transformation (dom_c = rng_c = 1)</p>
 </div>
 </div><div class="tab-pane fade " id="__m__inst__minus-doc-3" role="tabpanel" aria-labelledby="__m__inst__minus-doc-3-tab">
     <div class="card-body border-top py-2">
+    <p class="mb-0 text-light"> subtract the argument relation from the lhs rel: the lhs plus the argument&#39;s additive inverse</p>
+</div><div class="card-body py-2">
+    <pre class="mb-0 text-bright" style="font-family:monospace;font-size:0.8em;"><a href="#the lhs rel" class="text-info">the lhs rel</a> <span class="text-light">=&gt;</span> <a href="#the difference, its rels as a stream" class="text-success">the difference, its rels as a stream</a></pre>
+</div>
+</div><div class="tab-pane fade " id="__m__inst__minus-doc-4" role="tabpanel" aria-labelledby="__m__inst__minus-doc-4-tab">
+    <div class="card-body border-top py-2">
     <p class="mb-0 text-light"> subtract the argument lst from the lhs lst in the word ring: the lhs plus the argument&#39;s additive inverse</p>
 </div><div class="card-body py-2">
     <pre class="mb-0 text-bright" style="font-family:monospace;font-size:0.8em;"><a href="#the lhs lst" class="text-info">the lhs lst</a> <span class="text-light">=&gt;</span> <a href="#the difference, the zero [noobj] when its words cancel" class="text-success">the difference, the zero [noobj] when its words cancel</a></pre>
 </div>
-</div><div class="tab-pane fade " id="__m__inst__minus-doc-4" role="tabpanel" aria-labelledby="__m__inst__minus-doc-4-tab">
+</div><div class="tab-pane fade " id="__m__inst__minus-doc-5" role="tabpanel" aria-labelledby="__m__inst__minus-doc-5-tab">
     <div class="card-body border-top py-2">
     <p class="mb-0 text-light"> deep merge the inverted argument rec into the lhs rec</p>
 </div><div class="card-body py-2">
     <pre class="mb-0 text-bright" style="font-family:monospace;font-size:0.8em;"><a href="#the lhs rec" class="text-info">the lhs rec</a> <span class="text-light">=&gt;</span> <a href="#the deep merge of the two opposing sign recs" class="text-success">the deep merge of the two opposing sign recs</a></pre>
 </div>
-</div><div class="tab-pane fade " id="__m__inst__minus-doc-5" role="tabpanel" aria-labelledby="__m__inst__minus-doc-5-tab">
+</div><div class="tab-pane fade " id="__m__inst__minus-doc-6" role="tabpanel" aria-labelledby="__m__inst__minus-doc-6-tab">
     <div class="card-body border-top py-2">
     <p class="mb-0 text-light"> complex subtraction: \((a+bi)-(c+di)=(a-c)+(b-d)i\)</p>
 </div><div class="card-body py-2">
@@ -7530,7 +7569,7 @@ one-to-one obj transformation (dom_c = rng_c = 1)</p>
     <small class="text-muted fw-bold">examples:</small>
     <pre><code class="language-mtron" style="padding:0 0.75rem 0 !important">cmplx::[4.0,6.0] - cmplx::[1.0,2.0]   [-- cmplx::[3.0,4.0] --]</code></pre>
 </div>
-</div><div class="tab-pane fade " id="__m__inst__minus-doc-6" role="tabpanel" aria-labelledby="__m__inst__minus-doc-6-tab">
+</div><div class="tab-pane fade " id="__m__inst__minus-doc-7" role="tabpanel" aria-labelledby="__m__inst__minus-doc-7-tab">
     <div class="card-body border-top py-2">
     <p class="mb-0 text-light"><span class="spec-chip spec-mapper">mapper</span> the elapsed duration between two datetimes, normalized to a readable time unit
 one-to-one obj transformation (dom_c = rng_c = 1)</p>
@@ -7605,7 +7644,7 @@ one-to-one obj transformation (dom_c = rng_c = 1)</p>
 <div class="declared-row"><span class="law-chip law-commutative">commutative<span class="chip-tip"><span class="chip-tip-name">commutative</span><span class="chip-tip-desc">\(a \cdot b = b \cdot a\)</span></span></span><span class="law-chip law-monoidic">monoidic<span class="chip-tip"><span class="chip-tip-name">monoidic</span><span class="chip-tip-desc">an associative binary operation with an identity — \((a \cdot b) \cdot c = a \cdot (b \cdot c)\), \(e \cdot a = a \cdot e = a\)</span></span></span><span class="law-chip law-idempotent">idempotent<span class="chip-tip"><span class="chip-tip-name">idempotent</span><span class="chip-tip-desc">\(f(f(x)) = f(x)\)</span></span></span><span class="law-chip law-pure">pure<span class="chip-tip"><span class="chip-tip-name">pure</span><span class="chip-tip-desc">the effect axis: the result is a function of the lhs and args alone — no write, no print, no spawn. Declared, never inferred</span></span></span></div>
 </div>
 <div class="variant-row">
-<pre class="mb-1 clickable-signature" style="font-size:0.85rem;cursor:pointer;" onclick="document.getElementById('__m__inst__mult-doc-3-tab').click();document.getElementById('__m__inst__mult-doc-3').scrollIntoView({behavior:'smooth',block:'center'});"><code class="language-mtron">mult?uri{?}&lt;=uri(uri{?}::T){&lt;j&gt;}</code></pre>
+<pre class="mb-1 clickable-signature" style="font-size:0.85rem;cursor:pointer;" onclick="document.getElementById('__m__inst__mult-doc-3-tab').click();document.getElementById('__m__inst__mult-doc-3').scrollIntoView({behavior:'smooth',block:'center'});"><code class="language-mtron">mult?uri{?}&lt;=uri(uri{**}::T){&lt;j&gt;}</code></pre>
 <div class="declared-row"><span class="law-chip law-monoidic">monoidic<span class="chip-tip"><span class="chip-tip-name">monoidic</span><span class="chip-tip-desc">an associative binary operation with an identity — \((a \cdot b) \cdot c = a \cdot (b \cdot c)\), \(e \cdot a = a \cdot e = a\)</span></span></span><span class="law-chip law-pure">pure<span class="chip-tip"><span class="chip-tip-name">pure</span><span class="chip-tip-desc">the effect axis: the result is a function of the lhs and args alone — no write, no print, no spawn. Declared, never inferred</span></span></span></div>
 </div>
 <div class="variant-row">
@@ -7803,8 +7842,8 @@ one-to-one obj transformation (dom_c = rng_c = 1)</p>
 <div class="declared-row"><span class="law-chip law-involution">involution<span class="chip-tip"><span class="chip-tip-name">involution</span><span class="chip-tip-desc">self-inverse, period two — \(f(f(x)) = x\)</span></span></span><span class="law-chip law-pure">pure<span class="chip-tip"><span class="chip-tip-name">pure</span><span class="chip-tip-desc">the effect axis: the result is a function of the lhs and args alone — no write, no print, no spawn. Declared, never inferred</span></span></span><span class="text-muted instset-doc-small-code ms-2">inverse:</span> <a href="m.html#__m__inst__neg" class="text-decoration-none text-reset"><pre class="d-inline mb-0 align-baseline mtron-inline"><code class="language-mtron">neg?uri&lt;=uri(){&lt;j&gt;}</code></pre></a></div>
 </div>
 <div class="variant-row">
-<pre class="mb-1 clickable-signature" style="font-size:0.85rem;cursor:pointer;" onclick="document.getElementById('__m__inst__neg-doc-3-tab').click();document.getElementById('__m__inst__neg-doc-3').scrollIntoView({behavior:'smooth',block:'center'});"><code class="language-mtron">neg?rel&lt;=rel(){&lt;j&gt;}</code></pre>
-<div class="declared-row"><span class="law-chip law-involution">involution<span class="chip-tip"><span class="chip-tip-name">involution</span><span class="chip-tip-desc">self-inverse, period two — \(f(f(x)) = x\)</span></span></span><span class="law-chip law-pure">pure<span class="chip-tip"><span class="chip-tip-name">pure</span><span class="chip-tip-desc">the effect axis: the result is a function of the lhs and args alone — no write, no print, no spawn. Declared, never inferred</span></span></span><span class="text-muted instset-doc-small-code ms-2">inverse:</span> <a href="m.html#__m__inst__neg" class="text-decoration-none text-reset"><pre class="d-inline mb-0 align-baseline mtron-inline"><code class="language-mtron">neg?rel&lt;=rel(){&lt;j&gt;}</code></pre></a></div>
+<pre class="mb-1 clickable-signature" style="font-size:0.85rem;cursor:pointer;" onclick="document.getElementById('__m__inst__neg-doc-3-tab').click();document.getElementById('__m__inst__neg-doc-3').scrollIntoView({behavior:'smooth',block:'center'});"><code class="language-mtron">neg?rel{**}&lt;=rel(){&lt;j&gt;}</code></pre>
+<div class="declared-row"><span class="law-chip law-involution">involution<span class="chip-tip"><span class="chip-tip-name">involution</span><span class="chip-tip-desc">self-inverse, period two — \(f(f(x)) = x\)</span></span></span><span class="law-chip law-pure">pure<span class="chip-tip"><span class="chip-tip-name">pure</span><span class="chip-tip-desc">the effect axis: the result is a function of the lhs and args alone — no write, no print, no spawn. Declared, never inferred</span></span></span><span class="text-muted instset-doc-small-code ms-2">inverse:</span> <a href="m.html#__m__inst__neg" class="text-decoration-none text-reset"><pre class="d-inline mb-0 align-baseline mtron-inline"><code class="language-mtron">neg?rel{**}&lt;=rel(){&lt;j&gt;}</code></pre></a></div>
 </div>
 <div class="variant-row">
 <pre class="mb-1 clickable-signature" style="font-size:0.85rem;cursor:pointer;" onclick="document.getElementById('__m__inst__neg-doc-4-tab').click();document.getElementById('__m__inst__neg-doc-4').scrollIntoView({behavior:'smooth',block:'center'});"><code class="language-mtron">neg?lst&lt;=lst(){&lt;j&gt;}</code></pre>
@@ -7910,7 +7949,7 @@ one-to-one obj transformation (dom_c = rng_c = 1)</p>
     <div class="card-body border-top py-2">
     <p class="mb-0 text-light"> the additive inverse of the lhs rel: -1 on its point, so a rel and its inverse cancel in a sum</p>
 </div><div class="card-body py-2">
-    <pre class="mb-0 text-bright" style="font-family:monospace;font-size:0.8em;"><a href="#a rel" class="text-info">a rel</a> <span class="text-light">=&gt;</span> <a href="#the additive inverse" class="text-success">the additive inverse</a></pre>
+    <pre class="mb-0 text-bright" style="font-family:monospace;font-size:0.8em;"><a href="#a rel" class="text-info">a rel</a> <span class="text-light">=&gt;</span> <a href="#the additive inverse, its point negated" class="text-success">the additive inverse, its point negated</a></pre>
 </div>
 </div><div class="tab-pane fade " id="__m__inst__neg-doc-4" role="tabpanel" aria-labelledby="__m__inst__neg-doc-4-tab">
     <div class="card-body border-top py-2">
@@ -8009,7 +8048,7 @@ one-to-one obj transformation (dom_c = rng_c = 1)</p>
 <div class="declared-row"><span class="law-chip law-pure">pure<span class="chip-tip"><span class="chip-tip-name">pure</span><span class="chip-tip-desc">the effect axis: the result is a function of the lhs and args alone — no write, no print, no spawn. Declared, never inferred</span></span></span><span class="law-chip law-idempotent">idempotent<span class="chip-tip"><span class="chip-tip-name">idempotent</span><span class="chip-tip-desc">\(f(f(x)) = f(x)\)</span></span></span><span class="law-chip law-unit">unit<span class="chip-tip"><span class="chip-tip-name">unit</span><span class="chip-tip-desc">the identity element — \(e \cdot x = x \cdot e = x\)</span></span></span></div>
 </div>
 <div class="variant-row">
-<pre class="mb-1 clickable-signature" style="font-size:0.85rem;cursor:pointer;" onclick="document.getElementById('__m__inst__one-doc-4-tab').click();document.getElementById('__m__inst__one-doc-4').scrollIntoView({behavior:'smooth',block:'center'});"><code class="language-mtron">one?rel&lt;=rel(){&lt;j&gt;}</code></pre>
+<pre class="mb-1 clickable-signature" style="font-size:0.85rem;cursor:pointer;" onclick="document.getElementById('__m__inst__one-doc-4-tab').click();document.getElementById('__m__inst__one-doc-4').scrollIntoView({behavior:'smooth',block:'center'});"><code class="language-mtron">one?rel&lt;=rel{?}(){&lt;j&gt;}</code></pre>
 <div class="declared-row"><span class="law-chip law-pure">pure<span class="chip-tip"><span class="chip-tip-name">pure</span><span class="chip-tip-desc">the effect axis: the result is a function of the lhs and args alone — no write, no print, no spawn. Declared, never inferred</span></span></span></div>
 </div>
 <div class="variant-row">
@@ -8118,7 +8157,7 @@ one-to-one obj transformation (dom_c = rng_c = 1)</p>
     <div class="card-body border-top py-2">
     <p class="mb-0 text-light"> the unity of the relation ring: id()=&gt;id(), the parametric diagonal</p>
 </div><div class="card-body py-2">
-    <pre class="mb-0 text-bright" style="font-family:monospace;font-size:0.8em;"><a href="#a rel" class="text-info">a rel</a> <span class="text-light">=&gt;</span> <a href="#the unity" class="text-success">the unity</a></pre>
+    <pre class="mb-0 text-bright" style="font-family:monospace;font-size:0.8em;"><a href="#a rel, the zero included: every element has a unity" class="text-info">a rel, the zero included: every element has a unity</a> <span class="text-light">=&gt;</span> <a href="#the unity" class="text-success">the unity</a></pre>
 </div>
 </div><div class="tab-pane fade " id="__m__inst__one-doc-5" role="tabpanel" aria-labelledby="__m__inst__one-doc-5-tab">
     <div class="card-body border-top py-2">
@@ -8368,8 +8407,8 @@ nothing.</p>
 <div class="declared-row"><span class="law-chip law-monoidic">monoidic<span class="chip-tip"><span class="chip-tip-name">monoidic</span><span class="chip-tip-desc">an associative binary operation with an identity — \((a \cdot b) \cdot c = a \cdot (b \cdot c)\), \(e \cdot a = a \cdot e = a\)</span></span></span><span class="law-chip law-commutative">commutative<span class="chip-tip"><span class="chip-tip-name">commutative</span><span class="chip-tip-desc">\(a \cdot b = b \cdot a\)</span></span></span><span class="law-chip law-pure">pure<span class="chip-tip"><span class="chip-tip-name">pure</span><span class="chip-tip-desc">the effect axis: the result is a function of the lhs and args alone — no write, no print, no spawn. Declared, never inferred</span></span></span><span class="text-muted instset-doc-small-code ms-2">inverse:</span> <a href="m.html#__m__inst__minus" class="text-decoration-none text-reset"><pre class="d-inline mb-0 align-baseline mtron-inline"><code class="language-mtron">minus?uri&lt;=uri(uri::T){&lt;j&gt;}</code></pre></a></div>
 </div>
 <div class="variant-row">
-<pre class="mb-1 clickable-signature" style="font-size:0.85rem;cursor:pointer;" onclick="document.getElementById('__m__inst__plus-doc-5-tab').click();document.getElementById('__m__inst__plus-doc-5').scrollIntoView({behavior:'smooth',block:'center'});"><code class="language-mtron">plus?rel{*}&lt;=rel(rel{*}::T){&lt;j&gt;}</code></pre>
-<div class="declared-row"><span class="law-chip law-pure">pure<span class="chip-tip"><span class="chip-tip-name">pure</span><span class="chip-tip-desc">the effect axis: the result is a function of the lhs and args alone — no write, no print, no spawn. Declared, never inferred</span></span></span></div>
+<pre class="mb-1 clickable-signature" style="font-size:0.85rem;cursor:pointer;" onclick="document.getElementById('__m__inst__plus-doc-5-tab').click();document.getElementById('__m__inst__plus-doc-5').scrollIntoView({behavior:'smooth',block:'center'});"><code class="language-mtron">plus?rel{*}&lt;=rel(rel{**}::T){&lt;j&gt;}</code></pre>
+<div class="declared-row"><span class="law-chip law-commutative">commutative<span class="chip-tip"><span class="chip-tip-name">commutative</span><span class="chip-tip-desc">\(a \cdot b = b \cdot a\)</span></span></span><span class="law-chip law-pure">pure<span class="chip-tip"><span class="chip-tip-name">pure</span><span class="chip-tip-desc">the effect axis: the result is a function of the lhs and args alone — no write, no print, no spawn. Declared, never inferred</span></span></span></div>
 </div>
 <div class="variant-row">
 <pre class="mb-1 clickable-signature" style="font-size:0.85rem;cursor:pointer;" onclick="document.getElementById('__m__inst__plus-doc-6-tab').click();document.getElementById('__m__inst__plus-doc-6').scrollIntoView({behavior:'smooth',block:'center'});"><code class="language-mtron">plus?lst&lt;=lst(lst{**}::T){&lt;j&gt;}</code></pre>
@@ -8552,9 +8591,9 @@ one-to-one obj transformation (dom_c = rng_c = 1)</p>
 </div>
 </div><div class="tab-pane fade " id="__m__inst__plus-doc-5" role="tabpanel" aria-labelledby="__m__inst__plus-doc-5-tab">
     <div class="card-body border-top py-2">
-    <p class="mb-0 text-light"> sum the lhs rel and the argument: a relation, the stream of their arrows</p>
+    <p class="mb-0 text-light"> sum the lhs rel and the argument: one stream of their rels, the argument added once</p>
 </div><div class="card-body py-2">
-    <pre class="mb-0 text-bright" style="font-family:monospace;font-size:0.8em;"><a href="#the lhs rel" class="text-info">the lhs rel</a> <span class="text-light">=&gt;</span> <a href="#the sum, its arrows as a stream" class="text-success">the sum, its arrows as a stream</a></pre>
+    <pre class="mb-0 text-bright" style="font-family:monospace;font-size:0.8em;"><a href="#the lhs rel" class="text-info">the lhs rel</a> <span class="text-light">=&gt;</span> <a href="#the sum, its rels as a stream" class="text-success">the sum, its rels as a stream</a></pre>
 </div>
 </div><div class="tab-pane fade " id="__m__inst__plus-doc-6" role="tabpanel" aria-labelledby="__m__inst__plus-doc-6-tab">
     <div class="card-body border-top py-2">
@@ -9085,10 +9124,10 @@ every monad the run produced up to the marker is aggregated into one compressed 
 </div><div class="card-body py-2">
     <small class="text-muted fw-bold">sig:</small>
     <pre class="mb-0 text-bright" style="font-family:monospace;font-size:0.8em;"><a href="#any obj" class="text-info">any obj</a> <span class="text-light">=&gt;</span> <a href="#the repeated application results" class="text-success">the repeated application results</a></pre><small class="text-muted fw-bold mt-2 d-block">args:</small>
-    <pre class="mb-0 text-bright" style="font-family:monospace;font-size:0.8em;">  <a href="#{?}emit" class="text-light">{?}emit</a> <span class="text-light">=&gt;</span> <a href="#'the emit predicate'" class="text-info">&#39;the emit predicate&#39;</a>
-  <a href="#{?}until" class="text-light">{?}until</a> <span class="text-light">=&gt;</span> <a href="#'the exit predicate (true stops the loop)'" class="text-info">&#39;the exit predicate (true stops the loop)&#39;</a>
+    <pre class="mb-0 text-bright" style="font-family:monospace;font-size:0.8em;">  <a href="#{?}until" class="text-light">{?}until</a> <span class="text-light">=&gt;</span> <a href="#'the exit predicate (true stops the loop)'" class="text-info">&#39;the exit predicate (true stops the loop)&#39;</a>
   <a href="#{?}esc" class="text-light">{?}esc</a> <span class="text-light">=&gt;</span> <a href="#'the escape predicate'" class="text-info">&#39;the escape predicate&#39;</a>
   <a href="#code" class="text-light">code</a> <span class="text-light">=&gt;</span> <a href="#'the code to repeat'" class="text-info">&#39;the code to repeat&#39;</a>
+  <a href="#{?}emit" class="text-light">{?}emit</a> <span class="text-light">=&gt;</span> <a href="#'the emit predicate'" class="text-info">&#39;the emit predicate&#39;</a>
 </pre>
 </div>
 </div><div class="card mb-3 instset-inst-card" id="__m__inst__reverse">
@@ -9575,7 +9614,11 @@ one-to-one obj transformation (dom_c = rng_c = 1)</p>
 <div class="declared-row"><span class="law-chip law-pure">pure<span class="chip-tip"><span class="chip-tip-name">pure</span><span class="chip-tip-desc">the effect axis: the result is a function of the lhs and args alone — no write, no print, no spawn. Declared, never inferred</span></span></span></div>
 </div>
 <div class="variant-row">
-<pre class="mb-1 clickable-signature" style="font-size:0.85rem;cursor:pointer;" onclick="document.getElementById('__m__inst__split-doc-2-tab').click();document.getElementById('__m__inst__split-doc-2').scrollIntoView({behavior:'smooth',block:'center'});"><code class="language-mtron">split?rel&lt;=A(rel::T){&lt;j&gt;}</code></pre>
+<pre class="mb-1 clickable-signature" style="font-size:0.85rem;cursor:pointer;" onclick="document.getElementById('__m__inst__split-doc-2-tab').click();document.getElementById('__m__inst__split-doc-2').scrollIntoView({behavior:'smooth',block:'center'});"><code class="language-mtron">split?rel{*}&lt;=rel(){&lt;j&gt;}</code></pre>
+<div class="declared-row"><span class="law-chip law-pure">pure<span class="chip-tip"><span class="chip-tip-name">pure</span><span class="chip-tip-desc">the effect axis: the result is a function of the lhs and args alone — no write, no print, no spawn. Declared, never inferred</span></span></span></div>
+</div>
+<div class="variant-row">
+<pre class="mb-1 clickable-signature" style="font-size:0.85rem;cursor:pointer;" onclick="document.getElementById('__m__inst__split-doc-3-tab').click();document.getElementById('__m__inst__split-doc-3').scrollIntoView({behavior:'smooth',block:'center'});"><code class="language-mtron">split?rel&lt;=A(rel::T){&lt;j&gt;}</code></pre>
 <div class="declared-row"><span class="law-chip law-pure">pure<span class="chip-tip"><span class="chip-tip-name">pure</span><span class="chip-tip-desc">the effect axis: the result is a function of the lhs and args alone — no write, no print, no spawn. Declared, never inferred</span></span></span></div>
 </div>
 <div class="variant-row">
@@ -9583,7 +9626,7 @@ one-to-one obj transformation (dom_c = rng_c = 1)</p>
 <div class="declared-row"><span class="law-chip law-pure">pure<span class="chip-tip"><span class="chip-tip-name">pure</span><span class="chip-tip-desc">the effect axis: the result is a function of the lhs and args alone — no write, no print, no spawn. Declared, never inferred</span></span></span></div>
 </div>
 <div class="variant-row">
-<pre class="mb-1 clickable-signature" style="font-size:0.85rem;cursor:pointer;" onclick="document.getElementById('__m__inst__split-doc-3-tab').click();document.getElementById('__m__inst__split-doc-3').scrollIntoView({behavior:'smooth',block:'center'});"><code class="language-mtron">split?rec&lt;=A(rec::T){&lt;j&gt;}</code></pre>
+<pre class="mb-1 clickable-signature" style="font-size:0.85rem;cursor:pointer;" onclick="document.getElementById('__m__inst__split-doc-4-tab').click();document.getElementById('__m__inst__split-doc-4').scrollIntoView({behavior:'smooth',block:'center'});"><code class="language-mtron">split?rec&lt;=A(rec::T){&lt;j&gt;}</code></pre>
 <div class="declared-row"><span class="law-chip law-pure">pure<span class="chip-tip"><span class="chip-tip-name">pure</span><span class="chip-tip-desc">the effect axis: the result is a function of the lhs and args alone — no write, no print, no spawn. Declared, never inferred</span></span></span></div>
 </div>
 <div class="variant-row">
@@ -9633,6 +9676,13 @@ one-to-one obj transformation (dom_c = rng_c = 1)</p>
         style="font-size:0.75rem;max-width:60px;">
         <i class="bi bi-info-circle me-1"></i> 4
     </button>
+</li><li class="nav-item" role="presentation">
+    <button class="nav-link py-1 px-2  text-start h-100"
+        id="__m__inst__split-doc-4-tab" data-bs-toggle="pill" data-bs-target="#__m__inst__split-doc-4"
+        type="button" role="tab" aria-selected="false"
+        style="font-size:0.75rem;max-width:60px;">
+        <i class="bi bi-info-circle me-1"></i> 5
+    </button>
 </li>
     </ul>
     <div class="tab-content" id="__m__inst__split-content">
@@ -9650,11 +9700,17 @@ one-to-one obj transformation (dom_c = rng_c = 1)</p>
 </div>
 </div><div class="tab-pane fade " id="__m__inst__split-doc-2" role="tabpanel" aria-labelledby="__m__inst__split-doc-2-tab">
     <div class="card-body border-top py-2">
+    <p class="mb-0 text-light"> split the lhs rel into its arrows, one per member of its domain and member of its range</p>
+</div><div class="card-body py-2">
+    <pre class="mb-0 text-bright" style="font-family:monospace;font-size:0.8em;"><a href="#a rel, either end a stream" class="text-info">a rel, either end a stream</a> <span class="text-light">=&gt;</span> <a href="#its arrows, each end one obj, counted by its members' counts" class="text-success">its arrows, each end one obj, counted by its members&#39; counts</a></pre>
+</div>
+</div><div class="tab-pane fade " id="__m__inst__split-doc-3" role="tabpanel" aria-labelledby="__m__inst__split-doc-3-tab">
+    <div class="card-body border-top py-2">
     <p class="mb-0 text-light"> split the lhs into a rel: the argument rel&#39;s two ends, each applied to the lhs</p>
 </div><div class="card-body py-2">
     <pre class="mb-0 text-bright" style="font-family:monospace;font-size:0.8em;"><a href="#the obj to split" class="text-info">the obj to split</a> <span class="text-light">=&gt;</span> <a href="#the rel of the two results" class="text-success">the rel of the two results</a></pre>
 </div>
-</div><div class="tab-pane fade " id="__m__inst__split-doc-3" role="tabpanel" aria-labelledby="__m__inst__split-doc-3-tab">
+</div><div class="tab-pane fade " id="__m__inst__split-doc-4" role="tabpanel" aria-labelledby="__m__inst__split-doc-4-tab">
     <div class="card-body border-top py-2">
     <p class="mb-0 text-light"> split the lhs through the argument rec&#39;s key and value code</p>
 </div><div class="card-body py-2">
@@ -10215,7 +10271,7 @@ nat::6.type()-&lt;[tid(),vid()] [-- [/m/int, nat] non-base types tids are the ty
 <div class="declared-row"><span class="law-chip law-unit">unit<span class="chip-tip"><span class="chip-tip-name">unit</span><span class="chip-tip-desc">the identity element — \(e \cdot x = x \cdot e = x\)</span></span></span><span class="law-chip law-idempotent">idempotent<span class="chip-tip"><span class="chip-tip-name">idempotent</span><span class="chip-tip-desc">\(f(f(x)) = f(x)\)</span></span></span><span class="law-chip law-pure">pure<span class="chip-tip"><span class="chip-tip-name">pure</span><span class="chip-tip-desc">the effect axis: the result is a function of the lhs and args alone — no write, no print, no spawn. Declared, never inferred</span></span></span></div>
 </div>
 <div class="variant-row">
-<pre class="mb-1 clickable-signature" style="font-size:0.85rem;cursor:pointer;" onclick="document.getElementById('__m__inst__zero-doc-6-tab').click();document.getElementById('__m__inst__zero-doc-6').scrollIntoView({behavior:'smooth',block:'center'});"><code class="language-mtron">zero?rel&lt;=rel(){&lt;j&gt;}</code></pre>
+<pre class="mb-1 clickable-signature" style="font-size:0.85rem;cursor:pointer;" onclick="document.getElementById('__m__inst__zero-doc-6-tab').click();document.getElementById('__m__inst__zero-doc-6').scrollIntoView({behavior:'smooth',block:'center'});"><code class="language-mtron">zero?rel&lt;=rel{?}(){&lt;j&gt;}</code></pre>
 <div class="declared-row"><span class="law-chip law-pure">pure<span class="chip-tip"><span class="chip-tip-name">pure</span><span class="chip-tip-desc">the effect axis: the result is a function of the lhs and args alone — no write, no print, no spawn. Declared, never inferred</span></span></span></div>
 </div>
 <div class="variant-row">
@@ -10350,7 +10406,7 @@ nat::6.type()-&lt;[tid(),vid()] [-- [/m/int, nat] non-base types tids are the ty
     <div class="card-body border-top py-2">
     <p class="mb-0 text-light"> the zero of the relation ring: noobj=&gt;noobj, the empty sum</p>
 </div><div class="card-body py-2">
-    <pre class="mb-0 text-bright" style="font-family:monospace;font-size:0.8em;"><a href="#a rel" class="text-info">a rel</a> <span class="text-light">=&gt;</span> <a href="#the zero" class="text-success">the zero</a></pre>
+    <pre class="mb-0 text-bright" style="font-family:monospace;font-size:0.8em;"><a href="#a rel, the zero included: every element has a zero" class="text-info">a rel, the zero included: every element has a zero</a> <span class="text-light">=&gt;</span> <a href="#the zero" class="text-success">the zero</a></pre>
 </div>
 </div><div class="tab-pane fade " id="__m__inst__zero-doc-7" role="tabpanel" aria-labelledby="__m__inst__zero-doc-7-tab">
     <div class="card-body border-top py-2">

@@ -124,6 +124,20 @@ public final class DocsUtil {
         return cut >= 0 ? leaf.substring(0, cut) : leaf;
     }
 
+    /**
+     * Derive a clean heading anchor id from its text — the shared slug both
+     * legends prefix with {@code sec-} ({@link LegendDocPreprocessor} for adoc,
+     * {@link MarkdownLegend} for markdown):
+     * {@code "type predicates (pred)" → "sec-type-predicates-pred"}.
+     */
+    public static String generateAnchorId(final String text) {
+        return "sec-" + text.toLowerCase()
+                .replaceAll("[^a-z0-9\\s-]", "")   // strip non-alnum except space/hyphen
+                .replaceAll("\\s+", "-")           // spaces → hyphens
+                .replaceAll("-{2,}", "-")          // collapse runs
+                .replaceAll("(^-|-$)", "");        // trim leading/trailing hyphens
+    }
+
     // ═══════════════════════════════════════════════════════════════════
     //  Frontmatter parsing (moved from MarkdownRunner)
     // ═══════════════════════════════════════════════════════════════════

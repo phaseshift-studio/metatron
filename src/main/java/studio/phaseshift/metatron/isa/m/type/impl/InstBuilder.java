@@ -120,6 +120,7 @@ public final class InstBuilder extends AbstractObjBuilder<InstBuilder, Inst> {
     private Inst.Form form;
     private fURI converse;
     private TriFunction<Triplet<Poly, Inst.f, Obj>, fURI, fURI, Inst> constructor;
+    private boolean blocking = false;
 
     private InstBuilder() {
     }
@@ -138,6 +139,11 @@ public final class InstBuilder extends AbstractObjBuilder<InstBuilder, Inst> {
 
     public InstBuilder dom(final fURI dom) {
         this.dom = dom;
+        return this;
+    }
+
+    public InstBuilder blocking() {
+        this.blocking = true;
         return this;
     }
 
@@ -331,6 +337,8 @@ public final class InstBuilder extends AbstractObjBuilder<InstBuilder, Inst> {
             DECLARED_FORMS.put(keyed.basePath(), this.form);
         else
             DECLARED_FORMS.put(keyed.basePath(), Inst.Form.of(inst));
+        if (this.blocking)
+            Inst.Helper.BLOCKING_INST.add(this.tid.basePath());
         return inst;
     }
 

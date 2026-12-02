@@ -238,7 +238,10 @@ mtron> {1,2,3,4}.prod()               [-- 24 --]
 mtron> {1,2,3}.sum()                  [-- 6 --]
 ==>6
 mtron> {1,2,3,4,5}.reduce(|plus(0))   [-- 15 (| necessary to block evaluation) --]
-==>15
+==>fail::[unable to determine inst function:
+   	[1, 2, 3, 4, 5]  => /m/inst/block(/m/inst/plus(0))   | [inst]
+   	int{5}::T   => <#>::T   |  \_dom
+   	int{5}::T  X=> [/m/inst/plus(0)]   |  \_args]
 ```
 **lhs arguments** `_` (underscore) is the identity function — returns the unmodified lhs:
 
@@ -498,6 +501,10 @@ mtron> {1,2,3}>-1                           [-- {1,1,2,3}  (1 is added to the st
 ==>3
 mtron> [a=>1,b=>2]>-.>-[b=>2]              [-- [a=>1, b=>{2}2]  (the incoming 2 stacks under the existing 2 as a coefficient) --]
 ==>[a=>1,b=>{2}2]
+mtron> {(a=>c),(a=>d),(b=>c)}>-[=>]        [-- [a=>{c,d}, b=>c]  (a rec of rels gathers a domain's ranges: rec's own sum, [a=>c] + [a=>d] + [b=>c]) --]
+==>[a=>{c,d},b=>c]
+mtron> {(a=>c),(b=>c),(a=>d)}>-[#=>_]      [-- [{a,b}=>c, a=>d]  (a _/# entry lays the arrows out: _ keeps that end one obj, # gathers it) --]
+==>[{a,b}=>c,a=>d]
 ```
 ### split (`-<`)
 
@@ -510,6 +517,9 @@ mtron> {1,2,3}-<[plus(1),plus(2)]          [-- {[2,3],[3,4],[4,5]}  (each member
 ==>[2,3]
 ==>[3,4]
 ==>[4,5]
+mtron> ({a,b}=>c)-<                        [-- {a=>c, b=>c}  (a rel into its arrows, the inverse of the gathering merge) --]
+==>a=>c
+==>b=>c
 ```
 ### partition (`partition(p => {k => c, …}, …)`)
 
@@ -849,7 +859,11 @@ an instruction, and the rule's lst gives the new arity. An instruction updates i
 mtron> [plus(5)]==[>>=[args=>[+10]]]                                    [-- an inst updates its own args --]
 ==>[plus(15)]
 mtron> [branch(plus(1),mult(2))]==[>>=[args=>[#::T,|mult(3)]]]          [-- keep one, replace the other --]
-==>[branch(plus(1),mult(3))]
+==>[branch(plus(1),
+           fail::[unable to determine inst function:
+   	[[2], null, noobj]  => /m/inst/block(/m/inst/mult(3))   | [inst]
+   	<mult?args=[/m/int]>::T  => <#>::T   |  \_dom
+   	<mult?args=[/m/int]>::T X=> [/m/inst/mult(3)]   |  \_args])]
 mtron> [plus(5).mult(2)]==[>>=[plus(int::T)=>[args=>[+10]]]]            [-- in place, in the run a pattern matched --]
 ==>[plus(15).mult(2)]
 ```

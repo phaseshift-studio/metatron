@@ -587,22 +587,17 @@ mtron&gt; memspace::[
 <div class="listingblock">
 <div class="content">
 <pre class="highlightjs highlight"><code class="language-mtron hljs" data-lang="mtron">mtron&gt; console::[=&gt;]@/usr/ui/console     ​1​
-==&gt;console::[menu=&gt;[console=&gt;console::[command_palette=&gt;/m/sys/ui/console/command_palette::[
-    console=&gt;!*/usr/ui/console,
-    help=&gt;inst?{0}&lt;=(){&lt;j&gt;},
-    redirect=&gt;[input=&gt;λ(){&lt;j&gt;}],
-    header=&gt;inst?{0}&lt;=(){&lt;j&gt;},
-    quit=&gt;inst?{0}&lt;=(){&lt;j&gt;},
-    reset=&gt;inst?{0}&lt;=(){&lt;j&gt;},
-    clear=&gt;inst?{0}&lt;=(){&lt;j&gt;},
-    ...(32 more)]@/usr/ui/console/command_palette],
-                    help=&gt;inst?{0}&lt;=(){&lt;j&gt;},
-                    redirect=&gt;[input=&gt;λ(){&lt;j&gt;}],
-                    header=&gt;inst?{0}&lt;=(){&lt;j&gt;},
-                    quit=&gt;inst?{0}&lt;=(){&lt;j&gt;},
-                    reset=&gt;inst?{0}&lt;=(){&lt;j&gt;},
-                    clear=&gt;inst?{0}&lt;=(){&lt;j&gt;},
-                    ...(32 more)]]@/usr/ui/console
+==&gt;console::[user=&gt;/usr/ui,
+             executor=&gt;[submit=&gt;[,]]@/usr/ui/console/executor,
+             menu=&gt;[
+              help=&gt;inst?{0}&lt;=(){&lt;j&gt;},
+              redirect=&gt;[input=&gt;λ(){&lt;j&gt;}],
+              header=&gt;inst?{0}&lt;=(){&lt;j&gt;},
+              quit=&gt;inst?{0}&lt;=(){&lt;j&gt;},
+              reset=&gt;inst?{0}&lt;=(){&lt;j&gt;},
+              clear=&gt;inst?{0}&lt;=(){&lt;j&gt;},
+              logger=&gt;inst?{0}&lt;=(){&lt;j&gt;},
+              ...(32 more)]]@/usr/ui/console
 mtron&gt; */usr/ui/console/pane/0     ​2​
 mtron&gt; /usr/ui/console/pane/0/out -&gt; 'printed at xyz'     ​3​
 ==&gt;'printed at xyz'</code></pre>

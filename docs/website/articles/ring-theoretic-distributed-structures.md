@@ -6,6 +6,8 @@ author: |
   Dr. Stynx
 ---
 
+[legend?align=right&right=10px&width=260px]
+
 **DRAFT**: This article is being developed alongside a refactor. As of December 1, 2026, metatron implements the
 reference ring and its spans, record merge, join and spans, the list ring, and the layout invariance of reads, and
 every example answers as the text states. The claims are stated precisely but not yet proven, and the notes marked
@@ -277,11 +279,13 @@ mtron> <a/b/b/c>.mult(<x/y>) << <x/y>
 **Directions.**
 
 - *Rank.* A product of branches is a rank-one tensor, and Claim 2 says when a sum of paths is one. The fewest
-  products that sum to a structure is its tensor rank, which is NP-hard to compute [[12]](#references). Is the most compact layout of
+  products that sum to a structure is its tensor rank, which is NP-hard to compute [[12]](#references). Is the most
+  compact layout of
   a structure a rank decomposition?
 - *Sharing.* mtron factors out a common prefix and suffix. Factoring out every shared subtree instead gives a directed
   acyclic graph: the minimal automaton of the structure's paths, whose states are its distinct subtrees (the
-  Myhill–Nerode theorem [[13]](#references)). Is the minimal automaton the most shared layout, and how far is the sound sum from
+  Myhill–Nerode theorem [[13]](#references)). Is the minimal automaton the most shared layout, and how far is the sound
+  sum from
   it? [To be written: `!*` makes that sharing explicit. Two leaves $b$ and $c$ that hold `!*<w>` have one quotient,
   $b^{-1}D = c^{-1}D = w^{-1}D$, so they are one state, and $b\,W + c\,W = (b + c)\,W$ with $W = w^{-1}D$ stored
   once: the right factoring a record cannot do by itself (Placement). Sharing is free for reads, not for writes. A
@@ -403,26 +407,26 @@ store, a wide-column store [[23]](#references), an object store, the domain name
 broker's topics (whose wildcards, `+` and `#`, metatron's paths borrow), a web service's resources, a time series, and a
 git repository are structures too, and each one's addresses are paths:
 
-| space                  | its arrows leave                                 | an arrow                                                |
-|------------------------|--------------------------------------------------|---------------------------------------------------------|
-| key-value store        | a flat key                                       | `/session_42 => 'marko'`                                |
-| document store         | a path into nested documents                     | `/people/marko/address/city => 'Santa Fe'`              |
-| file system            | directories, then a file's name                  | `/home/marko/todo.txt => 'sail south'`                  |
-| relational database    | a table, a row's key, a column                   | `/person/42/name => 'marko'`                            |
-| spreadsheet            | a sheet, a column, a row                         | `/budget/B/7 => 120.0`                                  |
-| HTML, XML              | nested tags, and each child's position           | `/html/body/div/0/p/2 => 'ahoy'`                        |
-| YAML, JSON, TOML       | nested keys and list indices                     | `/database/replicas/0/port => 5432`                     |
-| matrix, tensor         | one index per axis                               | `/m/0/2 => 7`                                           |
-| property graph         | a vertex, then a property or an edge's label     | `/g/V/1/knows => {/g/V/2,/g/V/4}`                       |
-| triple store (RDF)     | a subject, then a predicate                      | `/marko/knows => josh`                                  |
-| wide-column store      | a row key, a column family, a qualifier          | `/com.cnn.www/anchor/cnnsi.com => 'CNN'`                |
-| object store           | a bucket, then a key whose slashes it keeps flat | `/photos/2026/11/sunset.png => 0x89504E47`              |
-| domain name system     | its labels, read from the root                   | `/com/example/www => '203.0.113.7'`                     |
-| directory (LDAP)       | a distinguished name, read from the root         | `/com/example/people/marko/mail => 'marko@example.com'` |
-| message topics (MQTT)  | topic levels                                     | `/home/kitchen/temperature => 21.5`                     |
-| web resources (REST)   | collections and identifiers                      | `/users/42/orders/7/total => 19.99`                     |
-| time series            | a metric, a series, a timestamp                  | `/cpu/host1/1795564800 => 0.42`                         |
-| git repository         | a ref, or a commit and a path in its tree        | `/refs/heads/main => '4b472e6'`                         |
+| space                 | its arrows leave                                 | an arrow                                                |
+|-----------------------|--------------------------------------------------|---------------------------------------------------------|
+| key-value store       | a flat key                                       | `/session_42 => 'marko'`                                |
+| document store        | a path into nested documents                     | `/people/marko/address/city => 'Santa Fe'`              |
+| file system           | directories, then a file's name                  | `/home/marko/todo.txt => 'sail south'`                  |
+| relational database   | a table, a row's key, a column                   | `/person/42/name => 'marko'`                            |
+| spreadsheet           | a sheet, a column, a row                         | `/budget/B/7 => 120.0`                                  |
+| HTML, XML             | nested tags, and each child's position           | `/html/body/div/0/p/2 => 'ahoy'`                        |
+| YAML, JSON, TOML      | nested keys and list indices                     | `/database/replicas/0/port => 5432`                     |
+| matrix, tensor        | one index per axis                               | `/m/0/2 => 7`                                           |
+| property graph        | a vertex, then a property or an edge's label     | `/g/V/1/knows => {/g/V/2,/g/V/4}`                       |
+| triple store (RDF)    | a subject, then a predicate                      | `/marko/knows => josh`                                  |
+| wide-column store     | a row key, a column family, a qualifier          | `/com.cnn.www/anchor/cnnsi.com => 'CNN'`                |
+| object store          | a bucket, then a key whose slashes it keeps flat | `/photos/2026/11/sunset.png => 0x89504E47`              |
+| domain name system    | its labels, read from the root                   | `/com/example/www => '203.0.113.7'`                     |
+| directory (LDAP)      | a distinguished name, read from the root         | `/com/example/people/marko/mail => 'marko@example.com'` |
+| message topics (MQTT) | topic levels                                     | `/home/kitchen/temperature => 21.5`                     |
+| web resources (REST)  | collections and identifiers                      | `/users/42/orders/7/total => 19.99`                     |
+| time series           | a metric, a series, a timestamp                  | `/cpu/host1/1795564800 => 0.42`                         |
+| git repository        | a ref, or a commit and a path in its tree        | `/refs/heads/main => '4b472e6'`                         |
 
 Two of them spell their paths backward. A domain name and a distinguished name write the leaf first,
 `www.example.com`, so the path is the converse of the spelling (Definition 3). An edge of the graph ends at another
@@ -492,7 +496,8 @@ parts: each place answers for what it holds, and the answers add.
 
 **Directions.**
 
-- *Derivatives.* The subtree $p^{-1}D$ is a left quotient, Brzozowski's derivative [[6]](#references) taken by a whole path. His
+- *Derivatives.* The subtree $p^{-1}D$ is a left quotient, Brzozowski's derivative [[6]](#references) taken by a whole
+  path. His
   identity splits a language into its empty word plus each letter followed by its derivative. A structure splits the
   same way, $D = D_\varepsilon + \sum_{\sigma \in \Sigma} \sigma \cdot \sigma^{-1}D$, where $D_\varepsilon$ holds the
   arrows stored at the empty path, so a structure is determined by its reads. Is a layout a representation of a
@@ -626,14 +631,14 @@ projectors, each place holding a band of paths.]
   key that walks share belongs at the hashed depth.
 - *The memory hierarchy as the anatomy of a uri.* The post's table, re-read as address components:
 
-  | structure               | memory level       | in the address                                     |
-  |-------------------------|--------------------|----------------------------------------------------|
-  | id                      | register           | the vid                                            |
-  | property                | L1 cache           | an entry, `v/name`                                 |
-  | incidents               | L2/L3 cache        | the fold of arrows by tail, `[v=>{…}]`             |
-  | adjacents               | a block of RAM     | one step, `v/+`                                    |
-  | clique, cluster         | a page, a server   | a prefix subtree, and the segment a route hashes   |
-  | super cluster, filament | a rack, a center   | the authority, `//host:port`, a peer               |
+  | structure               | memory level     | in the address                                   |
+  |-------------------------|------------------|--------------------------------------------------|
+  | id                      | register         | the vid                                          |
+  | property                | L1 cache         | an entry, `v/name`                               |
+  | incidents               | L2/L3 cache      | the fold of arrows by tail, `[v=>{…}]`           |
+  | adjacents               | a block of RAM   | one step, `v/+`                                  |
+  | clique, cluster         | a page, a server | a prefix subtree, and the segment a route hashes |
+  | super cluster, filament | a rack, a center | the authority, `//host:port`, a peer             |
 
 - *Colocation is additive.* The fold of a bag of rels into a rec, `>-[=>]`, colocates the arrows of one tail, and it is
   rec's own sum: $\{x, y\}$ folds to the sum of the folds of $x$ and $y$, and the empty bag folds to `[=>]`. Partial
@@ -713,8 +718,7 @@ mtron> *x/a/b.as(rec::T)
   `*` cuts, `!*` reconnects by address, and `@` names the one place where the object's writes meet, where data must
   synchronize (Claim 11).
 - *Replication is colocation once per reader.* A copy beside each reader is read in place and paid for at writes,
-  since a delete must reach every copy (Claim 12), and it folds as the original only under an idempotent fold
-  (Claim 9).
+  since a delete must reach every copy (Claim 12), and it folds as the original only under an idempotent fold (Claim 9).
 - *Factoring is a layout, gluing is a meaning.* A store may refold or expand behind every read (Claim 5), but it may
   not glue on its own. A glue shares one identity, so a write under $q$ shows at $p$ too, and parts that are merely
   equal stay apart for writes (Compression, *Sharing*).
@@ -724,7 +728,8 @@ mtron> *x/a/b.as(rec::T)
 **Directions.**
 
 - *Peirce blocks.* A complete set of orthogonal idempotents cuts a ring into blocks $e_i R\, e_j$, the way a block
-  matrix is cut [[8]](#references). When the objects of a structure are themselves addresses, as references are, the structure is a
+  matrix is cut [[8]](#references). When the objects of a structure are themselves addresses, as references are, the
+  structure is a
   relation between addresses, and its blocks $\pi_i D \pi_j$ with $i \neq j$ hold the references from place $i$ to
   place $j$. Is the communication cost of a placement the mass of its off-diagonal blocks? Is the best placement then
   a minimum cut of the reference graph [[16]](#references), approximated from its spectrum [[17]](#references)?
@@ -789,14 +794,17 @@ $(1 \Rightarrow 1) - (k \Rightarrow k)$ is idempotent.
 **Directions.**
 
 - *Traces.* Two writes commute when they touch disjoint paths, or when both are sums. A log of writes, taken up to
-  swapping independent neighbors, is a Mazurkiewicz trace [[18]](#references). Do replicas converge exactly when they hold the same
+  swapping independent neighbors, is a Mazurkiewicz trace [[18]](#references). Do replicas converge exactly when they
+  hold the same
   trace? Is the coordination-free fragment exactly the additive one? That would be a data analogue of the CALM
   theorem [[19]](#references), with conflict-free replicated data types [[9]](#references) as its sums.
 - *Relational algebra.* A type is a predicate, and a predicate $P$ is a diagonal idempotent,
   $\Delta_P = \sum_{x \in P} (x \Rightarrow x)$. Composing with $\Delta_P$ selects, composing with $1 - \Delta_P$
-  deletes, composing with a bijection renames, and composing with a relation joins. Are Codd's operators [[7]](#references) the
+  deletes, composing with a bijection renames, and composing with a relation joins. Are Codd's
+  operators [[7]](#references) the
   relation ring acting on structures?
-- *Complement.* Tarski's algebra of relations [[20]](#references) has union, composition, converse, identity, and complement. The
+- *Complement.* Tarski's algebra of relations [[20]](#references) has union, composition, converse, identity, and
+  complement. The
   record ring of the next section has union, composition, identity, and the converse as its span $-1$ (Claim 18). The
   complement of a key, $(1 \Rightarrow 1) - (k \Rightarrow k)$, exists because the unity is parametric. Is the scar
   the missing complement?
@@ -1044,10 +1052,10 @@ mtron> {[1,plus(2),plus(3)],[1,mult(2),plus(5)]}>|
 ==>6
 ==>7
 mtron> [1,{plus(2),mult(2)},{plus(3),plus(5)}]>|
-==>6
 ==>5
-==>8
+==>6
 ==>7
+==>8
 ```
 These answer `6`; `{6,7}`, two timelines run as two programs; and `{6,5,8,7}`. The third has a branch at each step
 instead of two whole timelines, and its fold crosses them: $1 + 2 + 5$ and $1 \cdot 2 + 3$ are timelines neither list
@@ -1084,7 +1092,8 @@ $(a \oplus b) \otimes (c \oplus d) = (a \otimes c) \oplus (b \otimes d)$ wheneve
 
 **Claim 26 (lockstep is no sum).** The slot sum, read back as words, advances two lists slot against slot:
 $[x_1, \ldots, x_n] \oplus [x_1, \ldots, x_n] = 2^{n}\,[x_1, \ldots, x_n]$, where a sum doubles, and $u \oplus v$
-holds every timeline that crosses from $u$ to $v$ between slots. It is lockstep, the synchronous product of SCCS [[10]](#references),
+holds every timeline that crosses from $u$ to $v$ between slots. It is lockstep, the synchronous product of
+SCCS [[10]](#references),
 and it lives outside the list ring.
 
 Lockstep is the right sum for space and the wrong one for time. A record merges the values at a shared key because a
@@ -1119,7 +1128,8 @@ share an index, not a past, and superposing them by index reads time as space.
   polynomial in $t$: lists add slot by slot and multiply by convolution. mtron's slot product is this convolution with
   its terms ungrouped.
 - *Interleavings.* The free algebra carries a second product, the shuffle, which sums every interleaving of two words
-  that keeps each word's own order [[21]](#references). A sorted merge picks the one sorted interleaving of two sorted runs. Does
+  that keeps each word's own order [[21]](#references). A sorted merge picks the one sorted interleaving of two sorted
+  runs. Does
   `kmerge`, and with it the causal law of top-k in [[4]](./ring-theoretic-distributed-computing.md), live in the
   shuffle algebra?
 

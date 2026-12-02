@@ -338,51 +338,7 @@ public interface Inst extends Call {
     default boolean isBlocking() {
         if (this.tid().hasQ(BLOCK))
             return true;
-        final fURI base = this.tid().basePath();
-        return base.equals(BLOCK_INST_TID) ||
-                // these store thunks (callables) as args and apply them lazily in their
-                // function — they must be blocking so applyArgs does NOT eagerly apply them:
-                //   auto/auto_from/auto_at:  inst.arg(0).apply(lhs)  (lazy payload)
-                //   map:                     inst.arg(0).apply(lhs)  (x.map(f) = f(x))
-                //   select:                  rec arg whose VALUES are per-element projections
-                base.equals(AUTO_INST_TID) ||
-                base.equals(CUT_INST_TID) ||
-                base.equals(REPLY_INST_TID) ||
-                // the anchor stores the SHIPPED PROGRAM as arg(0) and evaluates it in its function: applying
-                // it here would evaluate the payload before the anchor could wrap its answer (and a second
-                // time after), which is the double apply the mtron frame handler documents
-                base.equals(AUTO_FROM_INST_TID) ||
-                base.equals(AUTO_AT_INST_TID) ||
-                // a profile's minted instruction carries the program it times as its argument and runs it itself, at
-                // home (profileTable): applied here, the program ran once more, untimed and unscoped, and a machine
-                // change in it left the caller in another machine
-                base.equals(PROFILE_ANALYSIS_TID) ||
-                base.equals(PROFILE_COLLATE_TID) ||
-                // higher order instructions are intended to have code that operates on lhs structures.
-                // thus, their args should not pre-process the structure (their args should operate in the inst body)
-                base.equals(MAP_INST_TID) ||
-                base.equals(FILTER_INST_TID) ||
-                base.equals(ORDER_INST_TID) ||
-                base.equals(KMERGE_INST_TID) ||
-                base.equals(ISA_INST_TID) ||
-                // args are projections and should operate in the inst body.
-                base.equals(SUP_INST_TID) ||
-                base.equals(INF_INST_TID) ||
-                base.equals(SELECT_INST_TID) ||
-                base.equals(FORK_INST_TID) ||
-                base.equals(UPDATE_INST_TID) ||
-                base.equals(GROUP_INST_TID) ||
-                ////////////////
-                base.equals(AS_INST_TID) ||
-                base.equals(WITHIN_INST_TID) ||
-                base.equals(SORTA_INST_TID) ||
-                base.equals(REPEAT_INST_TID) ||
-                base.equals(TIMEOUT_INST_TID) ||
-                base.equals(BRANCH_INST_TID) ||
-                // a partition applies its function to each member and runs its lanes itself
-                base.equals(PARTITION_INST_TID) ||
-                base.equals(ELSE_INST_TID) ||
-                base.equals(CATCH_INST_TID);
+        return Helper.BLOCKING_INST.contains(this.tid().basePath());
     }
 
     /**
@@ -648,6 +604,52 @@ public interface Inst extends Call {
     }
 
     final class Helper {
+
+        public static final Set<fURI> BLOCKING_INST = new HashSet<>(List.of(
+                BLOCK_INST_TID,
+                // these store thunks (callables) as args and apply them lazily in their
+                // function — they must be blocking so applyArgs does NOT eagerly apply them:
+                //   auto/auto_from/auto_at:  inst.arg(0).apply(lhs)  (lazy payload)
+                //   map:                     inst.arg(0).apply(lhs)  (x.map(f) = f(x))
+                //   select:                  rec arg whose VALUES are per-element projections
+                AUTO_INST_TID,
+                CUT_INST_TID,
+                REPLY_INST_TID,
+                // the anchor stores the SHIPPED PROGRAM as arg(0) and evaluates it in its function: applying
+                // it here would evaluate the payload before the anchor could wrap its answer (and a second
+                // time after), which is the double apply the mtron frame handler documents
+                AUTO_FROM_INST_TID,
+                AUTO_AT_INST_TID,
+                // a profile's minted instruction carries the program it times as its argument and runs it itself, at
+                // home (profileTable): applied here, the program ran once more, untimed and unscoped, and a machine
+                // change in it left the caller in another machine
+                PROFILE_ANALYSIS_TID,
+                PROFILE_COLLATE_TID,
+                // higher order instructions are intended to have code that operates on lhs structures.
+                // thus, their args should not pre-process the structure (their args should operate in the inst body)
+                MAP_INST_TID,
+                FILTER_INST_TID,
+                ORDER_INST_TID,
+                KMERGE_INST_TID,
+                ISA_INST_TID,
+                // args are projections and should operate in the inst body.
+                SUP_INST_TID,
+                INF_INST_TID,
+                SELECT_INST_TID,
+                FORK_INST_TID,
+                UPDATE_INST_TID,
+                GROUP_INST_TID,
+                ////////////////
+                AS_INST_TID,
+                WITHIN_INST_TID,
+                SORTA_INST_TID,
+                REPEAT_INST_TID,
+                TIMEOUT_INST_TID,
+                BRANCH_INST_TID,
+                // a partition applies its function to each member and runs its lanes itself
+                PARTITION_INST_TID,
+                ELSE_INST_TID,
+                CATCH_INST_TID));
 
         /**
          * Two chain elements are the same operation, whatever their operands — the guard for a law that

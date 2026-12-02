@@ -137,6 +137,49 @@ public class MarkdownRunnerTest {
         }
     }
 
+    @Test
+    public void testRenderedSiteFileOptsIntoLegend(@TempDir final Path tmp) throws IOException {
+        // A [legend] line opts the page into the floating toc and its heading anchors;
+        // a sibling without the flag gets neither.
+        final Path references = tmp.resolve("skills").resolve("mtron").resolve("references");
+        Files.createDirectories(references);
+        Files.writeString(references.resolve("guide.md"), """
+                ---
+                name: guide
+                description: legend opt-in probe
+                ---
+
+                [legend]
+
+                ## Setup
+
+                ## Teardown
+                """);
+        Files.writeString(references.resolve("plain.md"), """
+                ---
+                name: plain
+                description: no legend
+                ---
+
+                ## Setup
+                """);
+        final Path skillsDir = tmp.resolve("skills");
+
+        assertTrue(MarkdownRunner.renderSiteHtml(skillsDir) >= 1, "a new page must be written");
+        assertFalse(MarkdownRunner.renderSiteHtml(skillsDir) >= 1, "a second pass must write nothing (idempotent)");
+
+        final String guide = Files.readString(references.resolve("guide.html"));
+        final String plain = Files.readString(references.resolve("plain.html"));
+
+        assertTrue(guide.contains("<div class=\"legend-index\">"), "the [legend] flag injects the legend: " + guide);
+        assertTrue(guide.contains("<h3 id=\"sec-setup\">Setup</h3>"), "headings gain anchors: " + guide);
+        assertTrue(guide.contains("<a href=\"#sec-setup\">Setup</a>"), "the legend links the anchor: " + guide);
+        assertFalse(guide.contains("[legend]"), "the flag itself must not reach the page: " + guide);
+
+        assertFalse(plain.contains("legend-index"), "no flag, no legend: " + plain);
+        assertFalse(plain.contains("id=\"sec-"), "no flag, no auto anchors: " + plain);
+    }
+
     /**
      * The frontmatter value forms the skill docs actually write: a plain scalar on
      * one line, a plain scalar wrapped onto indented lines (which folds back to one

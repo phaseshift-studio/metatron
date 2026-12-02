@@ -618,46 +618,46 @@ and computes its cut/span/where without consulting the code below; the descent (
 
 ```mtron
 mtron> [start(5).plus(0).neg().neg()]==[as(cat:path::T)]==[as(cat:abstraction::T)]
-==>[abstraction::[obj=>[morphism[start?args=[/m/int]]::[
-                         name=>start,
-                         form=>initial,
-                         src=>!λ#(){<j>},
-                         trgt=>!λ#(){<j>},
-                         analysis=>!λ(){<j>},
-                         obj=>start(5)],
-                        morphism[plus?rng=int&dom=int&args=[/m/int]]::[
-                         name=>plus,
-                         form=>mapper,
-                         class=>[endo],
-                         src=>!λint(){<j>},
-                         trgt=>!λint(){<j>},
-                         analysis=>!λ(){<j>},
-                         obj=>plus(0),
-                         ...(1 more)],
-                        morphism[neg?rng=int&dom=int&args]::[
-                         name=>neg,
-                         form=>mapper,
-                         class=>[
-                          endo,
-                          iso,
-                          auto,
-                          section,
-                          retraction,
-                          mono,
-                          epi],
-                         src=>!λint(){<j>},
-                         trgt=>!λint(){<j>},
-                         analysis=>!λ(){<j>},
-                         obj=>neg(),
-                         ...(1 more)],
-                        morphism[neg?rng=int&dom=int&args]::[
-                         name=>neg,
-                         form=>mapper,
-                         class=>[
-                          endo,
-                          iso,
-                          auto,
-                          section,
+==>[abstraction::[obj=>[
+                   morphism[start?args=[/m/int]]::[
+                    name=>start,
+                    form=>initial,
+                    src=>!λ#(){<j>},
+                    trgt=>!λ#(){<j>},
+                    analysis=>!λ(){<j>},
+                    obj=>start(5)],
+                   morphism[plus?rng=int&dom=int&args=[/m/int]]::[
+                    name=>plus,
+                    form=>mapper,
+                    class=>[endo],
+                    src=>!λint(){<j>},
+                    trgt=>!λint(){<j>},
+                    analysis=>!λ(){<j>},
+                    obj=>plus(0),
+                    ...(1 more)],
+                   morphism[neg?rng=int&dom=int&args]::[
+                    name=>neg,
+                    form=>mapper,
+                    class=>[
+                     endo,
+                     iso,
+                     auto,
+                     section,
+                     retraction,
+                     mono,
+                     epi],
+                    src=>!λint(){<j>},
+                    trgt=>!λint(){<j>},
+                    analysis=>!λ(){<j>},
+                    obj=>neg(),
+                    ...(1 more)],
+                   morphism[neg?rng=int&dom=int&args]::[
+                    name=>neg,
+                    form=>mapper,
+                    class=>[
+                     endo,
+                     iso,
+                     auto,
    ...
 ```
 ### `plan::T` — a rewrite rule as a value
@@ -714,7 +714,7 @@ turns nothing live:
 
 ```mtron
 mtron> 0.spawn(<//localhost/peer>,<//peer>).-<[host=>_].as(ws_client::T)>>host
-==>ws://localhost:40429/mtron
+==>ws://localhost:37811/mtron
 mtron> */network
 ```
 `*~/network` reads back the current machine's network block — the dialed `peer::T` at the spawned node's address.
@@ -745,18 +745,18 @@ form a tree. Every rewrite of the machine's pool is an edge, so the rewrite tabl
 
 ```mtron
 mtron> [start({1,2,3,4,5}).plus(10).sum()]==[as(cat:path::T)]==[>>law_shard>>result]
-==>[path::[obj=>branch?int{*}<={0}(cut(<ws://localhost:40429?hop=0>,
+==>[path::[obj=>branch?int{*}<={0}(cut(<ws://localhost:37811?hop=0>,
                           start({1,2,3,4,5}).plus(10).sum())).sum(),
-           where=>[[span=>at]=>[//localhost:40429=>1]]]]
+           where=>[[span=>at]=>[//localhost:37811=>1]]]]
 ```
 A keyed fold distributes the same way, its master recombining pointwise: the `sum()` after the branch deep-merges the
 partial recs and `select([_=>sum()])` folds each key (see *the deep merge*).
 
 ```mtron
 mtron> [start({1,2,3,4,5,6}).group([mod(3)=>sum()])]==[as(cat:path::T)]==[>>law_shard>>result]
-==>[path::[obj=>branch?rec{*}<={0}(cut(<ws://localhost:40429?hop=0>,
+==>[path::[obj=>branch?rec{*}<={0}(cut(<ws://localhost:37811?hop=0>,
                           start({1,2,3,4,5,6}).group([mod(3)=>sum()]))).sum?rec<=rec{*}().select([id()=>sum()]),
-           where=>[[span=>at]=>[//localhost:40429=>1]]]]
+           where=>[[span=>at]=>[//localhost:37811=>1]]]]
 ```
 ### may / must — the fiber modality
 
@@ -793,7 +793,7 @@ map** (who is dialed) — and is not a rewrite projection at all: a place is a m
 ```mtron
 mtron> <//localhost>.as(place::T)
 ==>place::[obj=>//localhost,
-           authority=>[ws://localhost:40429],
+           authority=>[ws://localhost:37811],
            linked_to=>!λ(){<j>},
            linked_from=>!λ(){<j>},
            status=>!λ(){<j>}]

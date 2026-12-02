@@ -85,7 +85,7 @@ public final class LegendDocPreprocessor {
             final String text = collectMatcher.group(3).strip();
             final String anchor = existingAnchor != null
                     ? existingAnchor
-                    : generateAnchorId(text);
+                    : DocsUtil.generateAnchorId(text);
             headings.add(new Heading(anchor, text, level,
                     existingAnchor == null));
         }
@@ -137,18 +137,6 @@ public final class LegendDocPreprocessor {
         rewriteMatcher.appendTail(result);
 
         return result.toString();
-    }
-
-    /**
-     * Derive a clean anchor ID from heading text.
-     * {@code "type predicates (pred)" → "sec-type-predicates-pred"}
-     */
-    static String generateAnchorId(final String text) {
-        return "sec-" + text.toLowerCase()
-                .replaceAll("[^a-z0-9\\s-]", "")   // strip non-alnum except space/hyphen
-                .replaceAll("\\s+", "-")           // spaces → hyphens
-                .replaceAll("-{2,}", "-")          // collapse runs
-                .replaceAll("(^-|-$)", "");        // trim leading/trailing hyphens
     }
 
     // ── Internal data class ──────────────────────────────────────────

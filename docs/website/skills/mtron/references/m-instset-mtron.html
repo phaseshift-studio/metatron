@@ -752,7 +752,10 @@ mtron&gt; {1,2,3,4}.prod()               [-- 24 --]
 mtron&gt; {1,2,3}.sum()                  [-- 6 --]
 ==&gt;6
 mtron&gt; {1,2,3,4,5}.reduce(|plus(0))   [-- 15 (| necessary to block evaluation) --]
-==&gt;15
+==&gt;fail::[unable to determine inst function:
+   	[1, 2, 3, 4, 5]  =&gt; /m/inst/block(/m/inst/plus(0))   | [inst]
+   	int{5}::T   =&gt; &lt;#&gt;::T   |  \_dom
+   	int{5}::T  X=&gt; [/m/inst/plus(0)]   |  \_args]
 </code></pre>
 <p><strong>lhs arguments</strong> <code>_</code> (underscore) is the identity function — returns the unmodified lhs:</p>
 <pre><code class="language-mtron">mtron&gt; 1.plus(_)                   [-- 2 --]
@@ -967,6 +970,10 @@ mtron&gt; {1,2,3}&gt;-1                           [-- {1,1,2,3}  (1 is added to 
 ==&gt;3
 mtron&gt; [a=&gt;1,b=&gt;2]&gt;-.&gt;-[b=&gt;2]              [-- [a=&gt;1, b=&gt;{2}2]  (the incoming 2 stacks under the existing 2 as a coefficient) --]
 ==&gt;[a=&gt;1,b=&gt;{2}2]
+mtron&gt; {(a=&gt;c),(a=&gt;d),(b=&gt;c)}&gt;-[=&gt;]        [-- [a=&gt;{c,d}, b=&gt;c]  (a rec of rels gathers a domain's ranges: rec's own sum, [a=&gt;c] + [a=&gt;d] + [b=&gt;c]) --]
+==&gt;[a=&gt;{c,d},b=&gt;c]
+mtron&gt; {(a=&gt;c),(b=&gt;c),(a=&gt;d)}&gt;-[#=&gt;_]      [-- [{a,b}=&gt;c, a=&gt;d]  (a _/# entry lays the arrows out: _ keeps that end one obj, # gathers it) --]
+==&gt;[{a,b}=&gt;c,a=&gt;d]
 </code></pre>
 <h4>split (<code>-&lt;</code>)</h4>
 <p>Distributes elements:</p>
@@ -976,6 +983,9 @@ mtron&gt; {1,2,3}-&lt;[plus(1),plus(2)]          [-- {[2,3],[3,4],[4,5]}  (each 
 ==&gt;[2,3]
 ==&gt;[3,4]
 ==&gt;[4,5]
+mtron&gt; ({a,b}=&gt;c)-&lt;                        [-- {a=&gt;c, b=&gt;c}  (a rel into its arrows, the inverse of the gathering merge) --]
+==&gt;a=&gt;c
+==&gt;b=&gt;c
 </code></pre>
 <h4>partition (<code>partition(p =&gt; {k =&gt; c, …}, …)</code>)</h4>
 <p>Each member goes down the first route its key admits, where a branch sends it to every lane. The args are varargs of
@@ -1243,7 +1253,11 @@ an instruction, and the rule's lst gives the new arity. An instruction updates i
 <pre><code class="language-mtron">mtron&gt; [plus(5)]==[&gt;&gt;=[args=&gt;[+10]]]                                    [-- an inst updates its own args --]
 ==&gt;[plus(15)]
 mtron&gt; [branch(plus(1),mult(2))]==[&gt;&gt;=[args=&gt;[#::T,|mult(3)]]]          [-- keep one, replace the other --]
-==&gt;[branch(plus(1),mult(3))]
+==&gt;[branch(plus(1),
+           fail::[unable to determine inst function:
+   	[[2], null, noobj]  =&gt; /m/inst/block(/m/inst/mult(3))   | [inst]
+   	&lt;mult?args=[/m/int]&gt;::T  =&gt; &lt;#&gt;::T   |  \_dom
+   	&lt;mult?args=[/m/int]&gt;::T X=&gt; [/m/inst/mult(3)]   |  \_args])]
 mtron&gt; [plus(5).mult(2)]==[&gt;&gt;=[plus(int::T)=&gt;[args=&gt;[+10]]]]            [-- in place, in the run a pattern matched --]
 ==&gt;[plus(15).mult(2)]
 </code></pre>

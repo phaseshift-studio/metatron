@@ -1,0 +1,199 @@
+/*
+ * metatron: a distributed virtual machine and language
+ *  Copyright (C) 2025- PhaseShift Studio, LLC
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU Affero General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU Affero General Public License for more details.
+ *
+ * You should have received a copy of the GNU Affero General Public License
+ * along with this program.  If not, see <http://www.gnu.org/licenses/>.
+ */
+
+package studio.phaseshift.metatron.docs;
+
+import studio.phaseshift.metatron.furi.fURI;
+
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+
+import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
+
+/**
+ * The markdown counterpart of {@link LegendDocPreprocessor}: a standalone
+ * {@code [legend]} line in a markdown document opts that document into a
+ * floating {@code legend-index} table of contents, and its rendered
+ * {@code h2}–{@code h6} headings gain {@code id="sec-*"} anchors for the legend
+ * to link to.
+ *
+ * <p>Where {@link LegendDocPreprocessor} rewrites adoc source before
+ * Asciidoctor converts it, this runs on the HTML fragment {@link MarkdownRunner}
+ * already post-processes (after the heading shift that leaves the frontmatter
+ * title as the page's only {@code h1}). The flag is read from the raw markdown
+ * body and stripped before
+ * {@link studio.phaseshift.metatron.isa.m.web.parser.HTMLMarkdownSerializer}
+ * renders it, so it never reaches the page as a literal paragraph; the legend
+ * itself is prepended to the rendered body.
+ *
+ * <h3>Flag and parameters</h3>
+ * The flag is a whole line, optionally carrying query parameters:
+ * <pre>
+ * [legend]
+ * [legend?align=right&amp;right=10px]
+ * </pre>
+ * The directive is parsed as {@code legend?…} with {@link fURI}, so a query key
+ * is a legend knob. {@code align} names the float side ({@code left} /
+ * {@code right}); the four edges name margins — the spacing that keeps the text
+ * clear of the floated box ({@code right=10px} → {@code margin-right:10px}) — and
+ * every other key is emitted verbatim as a CSS declaration.
+ *
+ * <p>Because flexmark emits no heading ids, every {@code h2}–{@code h6} is
+ * anchored here (a heading that already carries an {@code id} — an author's raw
+ * HTML — is reused). The shared slug lives in {@link DocsUtil#generateAnchorId}.
+ *
+ * @author Marko A. Rodriguez (http://markorodriguez.com)
+ */
+public final class MarkdownLegend {
+
+    private MarkdownLegend() {
+    }
+
+    /** A standalone {@code [legend]} line — optionally {@code [legend?query]} — is the opt-in flag. */
+    private static final Pattern FLAG = Pattern.compile("(?m)^[ \\t]*\\[legend([^\\]]*)][ \\t]*\\R?");
+
+    /** A rendered heading after {@code MarkdownRunner}'s heading shift: {@code h2}–{@code h6}. */
+    private static final Pattern HEADING = Pattern.compile("<h([2-6])([^>]*)>(.*?)</h\\1>", Pattern.DOTALL);
+
+    /** An existing {@code id="…"} inside a heading's attribute tail. */
+    private static final Pattern ID = Pattern.compile("\\sid\\s*=\\s*\"([^\"]+)\"");
+
+    /**
+     * A parsed {@code [legend]} directive: the body with its flag line(s) removed,
+     * and the directive parsed as {@code legend?…} — its query keys are the knobs
+     * {@link #inject(String, fURI)} turns into the box's inline style.
+     */
+    public record Spec(String markdown, fURI params) {
+    }
+
+    /**
+     * Parse the flag out of a markdown body; null when no {@code [legend]} line is
+     * present. The params fURI is {@code legend} with any authored query attached,
+     * so {@code params.hasQ()} is true exactly when the flag carried parameters.
+     */
+    public static Spec spec(final String markdown) {
+        final Matcher m = FLAG.matcher(markdown);
+        if (!m.find()) return null;
+        final String query = m.group(1);
+        return new Spec(m.replaceAll(""), f("legend" + query));
+    }
+
+    /**
+     * Inject the legend into a rendered body fragment: every {@code h2}–{@code h6}
+     * that lacks an {@code id} gains one (deduplicated), and a
+     * {@code legend-index} box linking them is prepended. The box carries the
+     * inline style derived from {@code params} (see {@link #style(fURI)}). Returns
+     * the body unchanged when it holds no such headings.
+     */
+    public static String inject(final String html, final fURI params) {
+        final List<Heading> headings = new ArrayList<>();
+        final Set<String> used = new HashSet<>();
+        final Matcher matcher = HEADING.matcher(html);
+        final StringBuffer out = new StringBuffer();
+        while (matcher.find()) {
+            final String level = matcher.group(1);
+            final String attrs = matcher.group(2);
+            final String inner = matcher.group(3);
+            final String plain = inner.replaceAll("<[^>]+>", "").strip();
+            final String existing = existingId(attrs);
+            final String anchor = existing != null ? existing : uniqueAnchor(plain, used);
+            if (existing != null) {
+                used.add(anchor);
+                matcher.appendReplacement(out, Matcher.quoteReplacement(matcher.group(0)));
+            } else {
+                matcher.appendReplacement(out, Matcher.quoteReplacement(
+                        "<h" + level + " id=\"" + anchor + "\"" + attrs + ">" + inner + "</h" + level + ">"));
+            }
+            headings.add(new Heading(anchor, inner, level));
+        }
+        matcher.appendTail(out);
+
+        if (headings.isEmpty()) return html;
+
+        final String style = style(params);
+        final StringBuilder legend = new StringBuilder("<div class=\"legend-index\"");
+        if (!style.isEmpty()) legend.append(" style=\"").append(style).append('"');
+        legend.append(">\n<ul>\n");
+        for (final Heading h : headings) {
+            legend.append("<li class=\"legend-lvl-").append(h.level)
+                    .append("\"><a href=\"#").append(h.anchor).append("\">")
+                    .append(h.text).append("</a></li>\n");
+        }
+        legend.append("</ul>\n</div>\n").append(out);
+        return legend.toString();
+    }
+
+    /**
+     * The box's inline style from a flag's query. {@code align} names the float
+     * side ({@code float:left|right}); the four edges name margins — the spacing
+     * that keeps the text clear of the floated box — and every other key is a raw
+     * CSS declaration.
+     */
+    private static String style(final fURI params) {
+        if (params == null || !params.hasQ()) return "";
+        final StringBuilder style = new StringBuilder();
+        if (params.hasQ("align")) {
+            style.append("float:").append(params.qValue("align", String.class)).append(';');
+        }
+        for (final Map.Entry<String, String> kv : params.qMap().entrySet()) {
+            if ("align".equals(kv.getKey())) continue;
+            style.append(property(kv.getKey())).append(':').append(kv.getValue()).append(';');
+        }
+        return style.toString();
+    }
+
+    /**
+     * The CSS property a flag key names. A floated box's four edges are margins
+     * (spacing), not the positional offsets {@code right} etc. would be: a
+     * relatively-positioned offset shifts the box without reflowing the text that
+     * wraps it, so {@code right=10px} must become {@code margin-right:10px} to keep
+     * the text clear of a right-floated box.
+     */
+    private static String property(final String key) {
+        return switch (key) {
+            case "top", "right", "bottom", "left" -> "margin-" + key;
+            default -> key;
+        };
+    }
+
+    /**
+     * A {@code sec-*} anchor unique within the document: the slug of {@code text},
+     * with {@code -2}, {@code -3}, … appended when the slug is already taken.
+     */
+    private static String uniqueAnchor(final String text, final Set<String> used) {
+        final String base = DocsUtil.generateAnchorId(text);
+        String anchor = base;
+        for (int n = 2; !used.add(anchor); n++) {
+            anchor = base + "-" + n;
+        }
+        return anchor;
+    }
+
+    private static String existingId(final String attrs) {
+        final Matcher m = ID.matcher(attrs);
+        return m.find() ? m.group(1) : null;
+    }
+
+    private record Heading(String anchor, String text, String level) {
+    }
+}
