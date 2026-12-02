@@ -874,13 +874,34 @@ public final class mInsts {
                 // A RELATION IS A STREAM OF RELS (Marko, 2026-11-28): the sum is one stream of the lhs rel and the argument's
                 // rels, so an argument stream is added once, x+(y+z) is {x,y,z}, where it was added to x per rel. The zero,
                 // an arrow with no object at either end, is no arrow, so it adds nothing, and arrows that cancel leave
-                // nothing. The dom stays one rel: a gathering dom (rel{*}) would take (x+y)+z whole, but SpecificitySelector
-                // reads a rec's entries, which are rels, as evidence for it, and rec's and lst's plus stopped resolving
+                // nothing. The dom stays one rel: a gathering dom (rel{*}) would take (x+y)+z whole, but rec's and lst's
+                // plus stopped resolving (the bag carrier, commented out below)
                 InstBuilder.build().tid(PLUS_INST_TID, "sum the lhs rel and the argument: one stream of their rels, the argument added once")
                         .dom(REL_TID, "the lhs rel").rng(REL_TID.maybeSome(), "the sum, its rels as a stream")
                         .argLst(T(REL_TID.any()), "the relation to add")
                         .body((lhs, inst) -> objs(Stream.concat(lhs.stream(), inst.arg(0).stream())))
                         .law(Law.commutative, Law.pure)
+                        .create(),
+                // THE BAG CARRIER, PARKED AND FAULTY (Marko, 2026-12-01: kept in main, commented out, until it resolves).
+                // The carrier is a bag of rels, a lone rel a bag of one: the sum takes the lhs bag whole and adds the
+                // argument's rels once, so (x+y)+z and x+(y+z) are both {x,y,z} and zero().plus(x) is x, the laws the ring
+                // declared in mTypes waits on. THE FAULT: any stream dom on rel's PLUS (rel{*}, rel{+}, rel{**}) stops rec's
+                // and lst's own plus from resolving (25 LstTest and 6 RecTest rows), and SpecificitySelector reading a
+                // rec's entries as evidence was ruled out as the cause. It returns with the gather-args rule commented out
+                // in Processor, which keeps a pointed lhs from weighting a computed argument
+                // InstBuilder.build().tid(PLUS_INST_TID, "sum the lhs bag of rels and the argument: one bag of their rels, the argument added once")
+                //         .dom(REL_TID.any(), "the lhs bag of rels").rng(REL_TID.maybeSome(), "the sum, its rels as a bag")
+                //         .argLst(T(REL_TID.any()), "the relation to add")
+                //         .body((lhs, inst) -> objs(Stream.concat(lhs.stream(), inst.arg(0).stream())))
+                //         .law(Law.commutative, Law.pure)
+                //         .create(),
+                // the difference is the sum with the argument's additive inverse, x-y is x+(-y), its rels negated and added
+                // once. Its dom is one rel, as PLUS's is, until the bag carrier above resolves
+                InstBuilder.build().tid(MINUS_INST_TID, "subtract the argument relation from the lhs rel: the lhs plus the argument's additive inverse")
+                        .dom(REL_TID, "the lhs rel").rng(REL_TID.any(), "the difference, its rels as a stream")
+                        .argLst(T(REL_TID.any()), "the relation to subtract")
+                        .body((lhs, inst) -> objs(Stream.concat(lhs.stream(), inst.arg(0).stream().map(Obj::asRel).map(Rel::neg))))
+                        .law(Law.pure)
                         .create(),
                 InstBuilder.build().tid(MULT_INST_TID, "compose the lhs rel with the argument: (a=>b)·(b=>c) is a=>c")
                         .dom(REL_TID, "the lhs rel").rng(REL_TID.maybeSome(), "the composite, one arrow per object the join yields, the zero when the arrows do not meet")
@@ -922,13 +943,13 @@ public final class mInsts {
                         .law(Law.involution, Law.pure)
                         .create(),
                 InstBuilder.build().tid(ONE_INST_TID, "the unity of the relation ring: id()=>id(), the parametric diagonal")
-                        .dom(REL_TID, "a rel").rng(REL_TID, "the unity")
+                        .dom(REL_TID.maybe(), "a rel, the zero included: every element has a unity").rng(REL_TID, "the unity")
                         .argLst()
                         .body((lhs, _) -> lhs.asRel().one())
                         .law(Law.pure)
                         .create(),
                 InstBuilder.build().tid(ZERO_INST_TID, "the zero of the relation ring: noobj=>noobj, the empty sum")
-                        .dom(REL_TID, "a rel").rng(REL_TID, "the zero")
+                        .dom(REL_TID.maybe(), "a rel, the zero included: every element has a zero").rng(REL_TID, "the zero")
                         .argLst()
                         .body((lhs, _) -> lhs.asRel().zero())
                         .law(Law.pure)

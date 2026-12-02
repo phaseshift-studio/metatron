@@ -121,12 +121,11 @@ public final class AlgebraTool {
 
     /**
      * The operand slots the equations are rendered over — the same slots the algebra tests write a probe into
-     * before dereferencing {@code *a}. They are ordinary memory cells: a call rewrites them.
+     * before dereferencing {@code *a}. They are ordinary memory cells: a call rewrites them. An identity or a zero
+     * is read through {@link #operand}, which slots it at {@code d} or {@code z} when it is a value.
      */
     private static final String A = "*a";
     private static final String B = "*b";
-    private static final String D = "*d";
-    private static final String Z = "*z";
 
     /**
      * THE PROBES — keyed by CARRIER tid (a refinement finds its base's probe: {@code nat::T} answers with
@@ -696,16 +695,15 @@ public final class AlgebraTool {
                 final Obj identity = identity(type, op);
                 if (null == identity)
                     return List.of(Result.unchecked(law, ID, "the operation declares no identity"));
-                slot("d", identity);
-                return List.of(evaluate(law, op.role(), apply(op.name(), A, D), A));
+                return List.of(evaluate(law, op.role(), apply(op.name(), A, operand(type, "d", identity)), A));
             }
             case absorbing: {
                 if (!op.binary())
                     return List.of(notBinary(law, op));
                 if (null == roles.zero())
                     return List.of(Result.unchecked(law, ZERO, "the type declares no zero"));
-                slot("z", roles.zero());
-                return List.of(evaluate(law, op.role(), apply(op.name(), A, Z), Z));
+                final String zero = operand(type, "z", roles.zero());
+                return List.of(evaluate(law, op.role(), apply(op.name(), A, zero), zero));
             }
             case involution:
                 return involution(type, op, roles, law);
@@ -747,8 +745,7 @@ public final class AlgebraTool {
         final Obj identity = identity(type, op);
         if (null == identity)
             return List.of(Result.unchecked(law, ID, "the group operation declares no identity"));
-        slot("d", identity);
-        return List.of(evaluate(law, op.role(), apply(op.name(), A, call(bound.basePath().name(), A)), D));
+        return List.of(evaluate(law, op.role(), apply(op.name(), A, call(bound.basePath().name(), A)), operand(type, "d", identity)));
     }
 
     /**
@@ -783,10 +780,9 @@ public final class AlgebraTool {
         final Obj identity = identity(type, op);
         if (null == identity)
             return List.of(Result.unchecked(law, ID, "the operation declares no identity"));
-        slot("d", identity);
         return List.of(evaluate(law, op.role(),
                 apply(op.name(), A, call(bound.basePath().name(), A)),
-                call(bound.basePath().name(), D)));
+                call(bound.basePath().name(), operand(type, "d", identity))));
     }
 
     /**
@@ -923,6 +919,19 @@ public final class AlgebraTool {
 
     private static void slot(final String name, final Obj value) {
         Machine.current().memory().write(name, value);
+    }
+
+    /**
+     * THE OPERAND AN ELEMENT ROLE IS READ AS (Marko, 2026-12-01). A value is written to its slot and read back
+     * ({@code *d}). An OPERATION is a parametric identity (Parametric Identities in Ring Theory): the element is what it
+     * answers for the probe, {@code *a.zero()}. rel's zero is no arrow, which no slot holds and no rec keeps, so its
+     * algebra names {@code zero()}. code's elements are operations themselves, so its roles stay slotted.
+     */
+    private static String operand(final Type type, final String name, final Obj element) {
+        if (element.isInst() && !CODE_TID.basePath().equals(null == type.tid().basePath() ? type.tid() : type.tid().basePath()))
+            return call(element.asInst().tid().basePath().name(), A);
+        slot(name, element);
+        return "*" + name;
     }
 
     /**

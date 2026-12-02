@@ -289,15 +289,37 @@ public final class mTypes {
                                 uri(OP), auto_from_(MULT_INST_TID.dom(LST_TID).rng(LST_TID)).tryToInst(),
                                 uri(ID), lst()),
                         MONOID_THEORY_TID, null))));
-        // rel: a monoid under composition (MULT), (a=>b)·(b=>c) is a=>c, bilinear in the middle, whose identity is the
-        // parametric unity id()=>id(), Rel's own one(). Arrows that do not meet compose to the zero, which absorbs. rel
-        // is a RING by design (Marko, 2026-11-28; Parametric Identities in Ring Theory, Definition 1): a relation is a
-        // stream of rels, PLUS adds an argument stream once (2026-12-01), NEG puts -1 on an arrow's point,
-        // and CONVERSE is the flip. The additive declarations wait on the zero alone: noobj=>noobj is no arrow (the
-        // zero-sink laws in RelTest), so a ?decq rec drops it as an identity and a memory slot deletes it as an
-        // operand. Making it a value (lst's [noobj]) would let add_group validate, and would print it where a sum
-        // or a missed composition now answers nothing
+        // rel: a RING (Marko, 2026-11-28; Parametric Identities in Ring Theory, Definition 1). The carrier is a BAG of
+        // rels, a lone rel a bag of one (Marko, 2026-12-01), and a rel is bilinear in its ends ({a,b}=>c is
+        // (a=>c) + (b=>c)), so PLUS, which adds the argument's rels once, is the free abelian group on arrows, with NEG
+        // the -1 point. MULT, composition, (a=>b)·(b=>c) is a=>c, is bilinear in the middle: the matrix product, with
+        // the parametric unity id()=>id(), Rel's own one(), as its identity, and CONVERSE the flip. The zero is no
+        // arrow, the empty bag (noobj=>noobj reads as noobj, the zero-sink laws in RelTest), which no rec keeps and no
+        // slot holds, so it is stated as the operation that answers it, zero(): a parametric identity, as code states
+        // its zero as end(). Declared ahead of two gaps (Marko, 2026-12-01), named in LawCensusTest's ALLOWLIST: PLUS
+        // still takes one rel on the left, so a bag there adds the argument once per rel ((x+y)+z holds z twice), and
+        // a zero on the left answers nothing (zero().plus(x) is noobj). Both close when PLUS takes the lhs bag whole,
+        // which waits on resolution: a stream dom on rel's PLUS stopped rec's and lst's plus from resolving
         declare(REL_TYPE, rec(mutableMap(
+                uri("ring"), rec(mutableMap(
+                                uri(ADD), auto_from_(PLUS_INST_TID.dom(REL_TID).rng(REL_TID)).tryToInst(),
+                                uri(MUL), auto_from_(MULT_INST_TID.dom(REL_TID).rng(REL_TID)).tryToInst(),
+                                uri(Tokens.ZERO), auto_from_(ZERO_INST_TID.dom(REL_TID).rng(REL_TID)).tryToInst(),
+                                uri(Tokens.ONE), rel0().one()),
+                        RING_THEORY_TID, null),
+                uri("add_group"), rec(mutableMap(
+                                uri(OP), auto_from_(PLUS_INST_TID.dom(REL_TID).rng(REL_TID)).tryToInst(),
+                                uri(ID), auto_from_(ZERO_INST_TID.dom(REL_TID).rng(REL_TID)).tryToInst(),
+                                uri(INV), auto_from_(NEG_INST_TID.dom(REL_TID).rng(REL_TID)).tryToInst()),
+                        GROUP_THEORY_TID, null),
+                uri("add_monoid"), rec(mutableMap(
+                                uri(OP), auto_from_(PLUS_INST_TID.dom(REL_TID).rng(REL_TID)).tryToInst(),
+                                uri(ID), auto_from_(ZERO_INST_TID.dom(REL_TID).rng(REL_TID)).tryToInst()),
+                        MONOID_THEORY_TID, null),
+                uri("add_commutative_monoid"), rec(mutableMap(
+                                uri(OP), auto_from_(PLUS_INST_TID.dom(REL_TID).rng(REL_TID)).tryToInst(),
+                                uri(ID), auto_from_(ZERO_INST_TID.dom(REL_TID).rng(REL_TID)).tryToInst()),
+                        COMMUTATIVE_MONOID_THEORY_TID, null),
                 uri("mul_monoid"), rec(mutableMap(
                                 uri(OP), auto_from_(MULT_INST_TID.dom(REL_TID).rng(REL_TID)).tryToInst(),
                                 uri(ID), rel0().one()),

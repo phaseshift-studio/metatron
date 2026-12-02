@@ -259,6 +259,12 @@ public interface Processor extends Component {
                     }
                     final Inst cin1 = cinst;
                     final Obj clhs1 = clhs;
+                    // THE GATHER-ARGS RULE, PARKED WITH rel's BAG CARRIER (mInsts; Marko, 2026-12-01: kept, commented out).
+                    // A GATHER READS ITS ARGUMENTS ONCE: a barrier takes its lhs whole, so an argument computes against one
+                    // copy of it, never weighted by a lone obj's count. rel's bag sum would add *x once to {2}(a=>b), as it
+                    // adds it once to the stream {(a=>b),(c=>d)}; the body still reads the count. It returns with the bag
+                    // dom, and applyArgs below then reads argLhs where it reads clhs1:
+                    // final Obj argLhs = !clhs1.c().isOne() && cin1.isGather() ? clhs1.c(cInt.ONE()) : clhs1;
                     // A CALL THAT NAMES EVERY ARGUMENT KEYS ITS FRAME (Marko, 2026-11-08: names in any instruction): the
                     // body reads (plus(2)@a) as *a, as it reads (a=>plus(2)). The names are the arguments' own, read before
                     // they compute; the instruction's args stay positional for its function
