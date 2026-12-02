@@ -1254,8 +1254,12 @@ public interface Inst extends Call {
         }
 
         /**
-         * Check type compatibility, ignoring coefficient. Unbound generics match
-         * any type. Executor handles uniqueC() compression.
+         * Check type compatibility, ignoring coefficient. Unbound generics match any type, and so does {@code #}, the
+         * type that names none: an argument computed by a step left to run time ({@code converse()} after a read) is
+         * typed {@code #} until its objs arrive, so it is checked when it runs, as a generic is. Tested with its
+         * coefficient, {@code #{1}} refused a {@code rec{+}} slot that {@code #{*}} passed ({1} is within {+}), so the
+         * {@code mult(pure_from(…).converse())} law_shard writes bound no mult (2026-12-02). Executor handles uniqueC()
+         * compression.
          */
         private static boolean typeCompatibleIgnoreCoefficient(final Obj a, final Obj b) {
             if (a.isNoObj() || b.isNoObj()) return true;
@@ -1264,7 +1268,8 @@ public interface Inst extends Call {
             // typed values like nat::2.
             final fURI aId = Obj.Helper.specificTypeId(a);
             final fURI bId = Obj.Helper.specificTypeId(b);
-            if (aId.isGeneric() || bId.isGeneric()) return true;
+            if (aId.isGeneric() || bId.isGeneric() || ALL.basePath().equals(aId.basePath()) || ALL.basePath().equals(bId.basePath()))
+                return true;
             if (a.testByID(b) || b.testByID(a)) return true;
             if (a.c().within(b.c()) || b.c().within(a.c())) return a.test(b);
             final Obj aNorm = a.c(cInt.ONE());

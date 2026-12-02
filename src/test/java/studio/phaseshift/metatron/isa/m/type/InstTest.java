@@ -368,6 +368,35 @@ public class InstTest extends AbstractObjTest {
         assertEquals(perObject, Inst.Helper.appliesPerObject(ObjmtronSerializer.parse(lhs.trim()), ObjmtronSerializer.parse(dom.trim())));
     }
 
+    /**
+     * AN ARGUMENT TYPED ONLY AT RUN TIME BINDS ITS CALL BY THE LHS (2026-12-02). A step after a read is left to run time
+     * ({@code converse()} has an overload per type), so the argument code is typed {@code #}, and the argument check
+     * admits it as it admits a generic: the call binds the overload its lhs picks, and the argument is checked when it
+     * runs. pure_from, the read law_shard writes for from, binds as from does. An argument of a type the call's
+     * overloads refuse ({@code count()} answers an int) still leaves it unbound. Each row: the code % the dom of the call
+     * the code ends in, or - when it stays unbound.
+     */
+    @Training.SkipTraining(reason = "asserts the overload a call's compile binds (Code.resolve), a compile-time decision with no evaluated value")
+    @ParameterizedTest
+    @CsvSource(delimiter = '%', value = {
+            "[marko=>josh].mult(pure_from(<ws://localhost:1111/data/a>).converse())   % rec",
+            "[marko=>josh].mult(*</data/a>.converse())                                % rec",
+            "[marko=>josh].mult(pure_from(<ws://localhost:1111/data/a>))              % rec",
+            "(marko=>josh).mult(pure_from(<ws://localhost:1111/data/a>).converse())   % rel",
+            "[marko=>josh].plus(pure_from(<ws://localhost:1111/data/a>).converse())   % rec",
+            "5.mult(pure_from(<ws://localhost:1111/data/n>).neg())                    % int",
+            "[marko=>josh].mult(pure_from(<ws://localhost:1111/data/a>).count())      % -",
+    })
+    public void testAnArgumentTypedAtRunTimeBindsByItsLhs(final String code, final String dom) {
+        final Inst call = ObjmtronSerializer.parse(code.trim()).<Code>as().resolve(noobj()).insts().getLast();
+        if ("-".equals(dom.trim()))
+            assertFalse(call.hasf(), () -> "an argument no overload takes leaves the call unbound: " + call);
+        else {
+            assertTrue(call.hasf(), () -> "the call binds by its lhs: " + call);
+            assertEquals(dom.trim(), Obj.Helper.specificTypeId(call.dom()).name(), () -> "the overload its lhs picks: " + call);
+        }
+    }
+
     private static List<Inst> insts(final Obj code) {
         return code.isCode() ? code.asCode().insts() : List.of(code.asInst());
     }

@@ -1575,6 +1575,9 @@ public abstract class AbstractDistributedComputingTest extends AbstractMetatronT
             "*//2/d/g * *//1/d/g.explain()>>equation                                             % '(Δ₂g)·(Δ₁g)'",
             "*//2/d/g * *//1/d/g.sum().explain()>>equation                                       % 'Σ((Δ₂g)·(Δ₁g))'",
             "*//2/d/g * *//1/d/g.explain()>>format.has('[(]Δ₂g[)]·[(]Δ₁g[)]').count()            % 1",
+            // THE CONVERSE OF A ROUTED READ INSIDE AN ARGUMENT (2026-12-02): the whole graph is read by address as
+            // pure_from of its parts, and a converse after it is typed only when it runs, so mult binds by its lhs
+            "*/d/g.mult(*/d/g.converse()).sum()                                                  % *de.sum().mult(*de.sum().converse())",
     })
     void test_M_rows_stay_on_a_routed_graph(final String code, final String expected) {
         named(NUMBERS, () -> checkCodeParseApply(LOG, code, expected));
