@@ -272,7 +272,11 @@ public abstract class AbstractThread extends MRec implements mThread, Closeable,
                         break;
                     }
                     if (this.at(STATE).equals(uri(PAUSE))) {
-                        final Obj yieldTo = this.at(YIELD, noobj(), MUTABLE);
+                        // THE YIELD IS READ, never written: at(key, value, MUTABLE) WRITES its value at the key and answers
+                        // this thread, so at(YIELD, noobj(), MUTABLE) erased the partner and handed the pausing thread to
+                        // the resolver, and no pause ever resumed its partner (Marko, 2026-12-02). An !* pointer fires here,
+                        // so the partner arrives as the thread itself
+                        final Obj yieldTo = this.at(YIELD);
                         if (!yieldTo.isNoObj()) {
                             try {
                                 final AbstractThread partner = resolveYield(yieldTo);
@@ -407,9 +411,12 @@ public abstract class AbstractThread extends MRec implements mThread, Closeable,
     }
 
     /**
-     * Resolves a yield pointer (auto-from or plain URI) to the target AbstractThread.
+     * Resolves a yield pointer (auto-from or plain URI) to the target AbstractThread, or the partner itself, which an
+     * auto-from pointer ({@code !*<…>}) is by the time at() answers it.
      */
     private static AbstractThread resolveYield(final Obj yieldObj) {
+        if (yieldObj instanceof AbstractThread partner)
+            return partner;
         if (yieldObj.isUri()) {
             final Obj resolved = Machine.read(yieldObj.uriValue().qLess());
             if (resolved instanceof AbstractThread t)

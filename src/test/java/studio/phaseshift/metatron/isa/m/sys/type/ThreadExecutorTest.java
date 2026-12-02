@@ -44,6 +44,7 @@ import studio.phaseshift.metatron.util.CommonUtil;
 import java.util.Optional;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -483,6 +484,56 @@ public class ThreadExecutorTest extends AbstractMetatronTest {
 
         threadA.stop();
         threadB.stop();
+    }
+
+    /**
+     * YIELDING COROUTINES TRADE THE TURN ON A PAUSE (thread.adoc, "Yielding Coroutines"): A and B point their yield at
+     * each other, and a pause hands the turn to the partner. B pauses and parks, so A runs alone; A pauses, resumes B and
+     * parks, so B runs alone; B pauses again, and the turn is A's again. Each turn is read off the threads' passes, never
+     * their states alone: the parked thread's count holds while its partner's grows. The handoff is the pause's: nothing
+     * pauses a yielding thread after its pass, so the turns here are driven by the pauses. Read through at(), the yield
+     * is the partner thread itself, which the handoff once answered null for, so a pause resumed no one.
+     */
+    @Test
+    void testYieldCoroutinesTradeTheTurnOnAPause() throws Exception {
+        final AtomicInteger passesA = new AtomicInteger();
+        final AtomicInteger passesB = new AtomicInteger();
+        final VirtualThread threadA = VirtualThread.virtual(instLambda((lhs, inst) -> jnt(passesA.incrementAndGet())));
+        final VirtualThread threadB = VirtualThread.virtual(instLambda((lhs, inst) -> jnt(passesB.incrementAndGet())));
+        threadA.jvm().put(uri(LOOP), real(5.0d));
+        threadB.jvm().put(uri(LOOP), real(5.0d));
+        threadA.jvm().put(uri(YIELD), uri(threadB.vid()));
+        threadB.jvm().put(uri(YIELD), uri(threadA.vid()));
+        threadA.apply(noobj());
+        threadB.apply(noobj());
+        try {
+            Thread.sleep(50);
+            threadB.pause();
+            assertTurn(threadA, passesA, threadB, passesB);
+            threadA.pause();
+            assertTurn(threadB, passesB, threadA, passesA);
+            threadB.pause();
+            assertTurn(threadA, passesA, threadB, passesB);
+        } finally {
+            threadA.stop();
+            threadB.stop();
+        }
+    }
+
+    /**
+     * The turn is the running thread's: the pausing one finishes the pass it is in and parks, its partner resumed by the
+     * pause, and from then on only the running thread makes passes.
+     */
+    private static void assertTurn(final VirtualThread running, final AtomicInteger runningPasses,
+                                   final VirtualThread parked, final AtomicInteger parkedPasses) throws InterruptedException {
+        Thread.sleep(50);
+        final int held = parkedPasses.get();
+        final int before = runningPasses.get();
+        Thread.sleep(100);
+        assertEquals(uri(PAUSE), parked.at(uri(STATE)), "the paused partner parks");
+        assertEquals(uri(RUN), running.at(uri(STATE)), "the pause hands the turn to the partner");
+        assertEquals(held, parkedPasses.get(), "a parked thread makes no pass");
+        assertTrue(runningPasses.get() > before, "the thread with the turn keeps making passes");
     }
 
     @Test
