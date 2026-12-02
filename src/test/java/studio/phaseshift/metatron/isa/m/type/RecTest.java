@@ -26,7 +26,7 @@ import org.junit.jupiter.params.provider.CsvSource;
 import studio.phaseshift.metatron.AbstractMetatronTest;
 import studio.phaseshift.metatron.TestData;
 import studio.phaseshift.metatron.Training;
-import studio.phaseshift.metatron.algebra.AbstractAlgebraTest;
+import studio.phaseshift.metatron.isa.AbstractObjTest;
 import studio.phaseshift.metatron.algebra.AlgebraTool;
 import studio.phaseshift.metatron.algebra.Law;
 import studio.phaseshift.metatron.furi.c.cInt;
@@ -62,22 +62,16 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MRec.rec;
 import static studio.phaseshift.metatron.isa.m.type.impl.MStr.str;
 import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 
-public class RecTest extends AbstractAlgebraTest {
+public class RecTest extends AbstractObjTest {
 
     @AfterEach
     public void clearStack() {
         Machine.current().memory().stackBaseFrame().at(f("+"), uri(NOOBJ).c(cInt::zero), MUTABLE);
     }
 
-    @Override
-    protected Type carrier() {
-        return REC_TYPE;
-    }
-
     // one of the sample's ends is its own key (1=>a meets a=>1), so its products with itself hold walks and the
-    // inherited multiplicative rows compare walks, not [=>] with [=>]
-    @Override
-    protected Obj sample() {
+    // multiplicative rows compare walks, not [=>] with [=>] (mInstSetTest registers rec with this sample too)
+    private Obj sample() {
         return rec(uri("a"), jnt(1), uri("b"), jnt(2), uri("c"), jnt(3), jnt(1), uri("a"));
     }
 
@@ -674,7 +668,7 @@ public class RecTest extends AbstractAlgebraTest {
             "unit                 % [a=>1,b=>2,c=>3,1=>a]",
     })
     public void testTheRingIsJudgedOnWalks(final String law, final String walks) {
-        AlgebraTool.registerSample(REC_TYPE.tid(), this.sample());
+        AlgebraTool.registerSample(REC_TYPE.tid(), this.sample(), null);
         final Machine machine = Machine.current().push(f("rec_ring_walks_" + law));
         try {
             final List<Obj> held = AlgebraTool.analyzeType(REC_TYPE, List.of(Law.valueOf(law))).holds().<Obj>elements()
@@ -696,7 +690,7 @@ public class RecTest extends AbstractAlgebraTest {
      */
     @Test
     public void testTheWalkJoinIsJudgedNotCommuting() {
-        AlgebraTool.registerSample(REC_TYPE.tid(), this.sample());
+        AlgebraTool.registerSample(REC_TYPE.tid(), this.sample(), null);
         final Machine machine = Machine.current().push(f("rec_ring_commute"));
         try {
             final AlgebraTool.Report join = AlgebraTool.analyzeTypeInst(REC_TYPE, instB(MULT_INST_TID, lst()), List.of(Law.commutative));

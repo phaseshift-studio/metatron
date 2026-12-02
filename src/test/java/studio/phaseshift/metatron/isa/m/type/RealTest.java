@@ -22,7 +22,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import studio.phaseshift.metatron.AbstractMetatronTest;
 import studio.phaseshift.metatron.Training;
-import studio.phaseshift.metatron.algebra.AbstractAlgebraTest;
+import studio.phaseshift.metatron.isa.AbstractObjTest;
 
 
 import static studio.phaseshift.metatron.isa.m.type.impl.MReal.real;
@@ -31,17 +31,9 @@ import static studio.phaseshift.metatron.isa.m.mInstSet.REAL_TYPE;
 /*
  * @author Marko A. Rodriguez (http://markorodriguez.com)
  */
-public class RealTest extends AbstractAlgebraTest {
+public class RealTest extends AbstractObjTest {
 
-    @Override
-    protected Type carrier() {
-        return REAL_TYPE;
-    }
 
-    @Override
-    protected Obj sample() {
-        return real(23.5);
-    }
 
     @ParameterizedTest
     @CsvSource(value = {

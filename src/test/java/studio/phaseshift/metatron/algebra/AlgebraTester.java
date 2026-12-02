@@ -1,0 +1,283 @@
+/*
+ * metatron: a distributed virtual machine and language
+ *  Copyright (C) 2025- PhaseShift Studio, LLC
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU Affero General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU Affero General Public License for more details.
+ *
+ * You should have received a copy of the GNU Affero General Public License
+ * along with this program.  If not, see <http://www.gnu.org/licenses/>.
+ */
+
+package studio.phaseshift.metatron.algebra;
+
+import studio.phaseshift.metatron.furi.fURI;
+import studio.phaseshift.metatron.isa.m.mTypes;
+import studio.phaseshift.metatron.isa.m.mach.type.Machine;
+import studio.phaseshift.metatron.isa.m.sys.ui.graphitty.Graphitty;
+import studio.phaseshift.metatron.isa.m.sys.ui.graphitty.GraphittyLogger;
+import studio.phaseshift.metatron.isa.m.type.Obj;
+import studio.phaseshift.metatron.isa.m.type.Type;
+import studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer;
+
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
+import java.util.concurrent.atomic.AtomicLong;
+import java.util.function.Predicate;
+import java.util.regex.Pattern;
+
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static studio.phaseshift.metatron.Tokens.M_ISA_INST_TID;
+import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
+
+/**
+ * THE ALGEBRA TESTER (Marko, 2026-12-02) — what a type's own declaration says about it, tested. An instruction set's
+ * test registers the types it declares, each with two of its elements ({@link #register}), and {@link #verify}s them:
+ * no type needs a test class of its own, a refinement included ({@code nat}, {@code datetime}).
+ *
+ * <p>THE DECLARATION IS THE TRUTH. A type models a set of theory instances ({@code ?decq}: {@code ring => {add, mul,
+ * zero, one}, …}); each instance names its theory (the instance rec's tid), each theory states its LAW BATTERY in its
+ * own type ({@code mTypes.axiomsOf}), and their union is what the type must satisfy. The union goes to
+ * {@link AlgebraTool#analyzeType(Type, List)}, which tests every claim against every operation the type binds, over the
+ * registered elements, and answers in a report. The type is held to what it declares, so a theory added to a type is
+ * verified without touching Java.
+ *
+ * <p>THE TEMPLATES are human-readable INTERPRETATIONS of the equations the tool generates, kept because a reader can see
+ * the laws written out. Each runs with {@code *a} the registered sample wherever the type declares what the row needs.
+ */
+public final class AlgebraTester {
+
+    private static final GraphittyLogger LOG = Graphitty.log(AlgebraTester.class);
+
+    /**
+     * EVERY TYPE IS VERIFIED IN A MACHINE OF ITS OWN (Marko, 2026-11-11: push, run, pop). Its elements are written to
+     * {@code a} and {@code b}, and a fork's tests share its root, where one type's {@code a} would be every test's.
+     */
+    private static final AtomicLong MACHINES = new AtomicLong();
+
+    /**
+     * THE TEMPLATES, WRITTEN OUT — each row {@code lhs % rhs % needs}: what the type must declare for the row to be
+     * about it, the operations it binds ({@code plus}, {@code neg}) or the theory instances it models ({@code poset}),
+     * {@code -} for nothing.
+     */
+    private static final List<String> TEMPLATES = List.of(
+            // THE ADDITIVE GROUP: a + (-a) = 0, …
+            "*a.zero() + *a.zero()                                    % *a.zero()                                  % plus neg",
+            "*a.zero().plus(*a).plus(*a.plus(*a.zero()))              % *a.plus(*a)                                % plus neg",
+            "*a.zero().plus(*a)                                       % *a                                         % plus neg",
+            "*a.plus(*a.zero())                                       % *a                                         % plus neg",
+            "*a.plus(*a.neg())                                        % *a.zero()                                  % plus neg",
+            "*a.neg().plus(*a)                                        % *a.zero()                                  % plus neg",
+            "*a.minus(*a)                                             % *a.zero()                                  % plus neg",
+            "*a.zero().minus(*a)                                      % *a.neg()                                   % plus neg",
+            // THE MULTIPLICATIVE GROUP: a·a⁻¹ = 1, 1/a = a⁻¹, … (23.5·(1/23.5) is not exactly 1 in binary floating
+            // point, which the tool's numeric tolerance absorbs)
+            "*a.one().mult(*a.one())                                  % *a.one()                                   % mult inv",
+            "*a.one().mult(*a).mult(*a.mult(*a.one()))                % *a.mult(*a)                                % mult inv",
+            "*a.one().mult(*a)                                        % *a                                         % mult inv",
+            "*a.mult(*a.one())                                        % *a                                         % mult inv",
+            "*a.mult(*a.inv())                                        % *a.one()                                   % mult inv",
+            "*a.inv().mult(*a)                                        % *a.one()                                   % mult inv",
+            "*a.div(*a)                                               % *a.one()                                   % mult inv",
+            "*a.one().div(*a)                                         % *a.inv()                                   % mult inv",
+            // THE ADDITIVE MONOID: 0 + a = a = a + 0
+            "*a.zero().plus(*a.zero())                                % *a.zero()                                  % plus",
+            "*a.zero().plus(*a)                                       % *a                                         % plus",
+            "*a.plus(*a.zero())                                       % *a                                         % plus",
+            // THE MULTIPLICATIVE MONOID: 1·a = a = a·1
+            "*a.one().mult(*a.one())                                  % *a.one()                                   % mult",
+            "*a.one().mult(*a)                                        % *a                                         % mult",
+            "*a.mult(*a.one())                                        % *a                                         % mult",
+            // THE POSET's one-element equations (a ≤ a, ¬ a < a): its two-element ones (antisymmetry, the converses, and
+            // the comparisons' faithfulness to the declared projection) are the tool's, over the partner
+            "*a.lte(*a)                                               % true                                       % poset",
+            "*a.gte(*a)                                               % true                                       % poset",
+            "*a.lt(*a)                                                % false                                      % poset",
+            "*a.gt(*a)                                                % false                                      % poset",
+            // PARAMETRIC IDENTITIES: the identity elements are instructions whose identity properties are realized at
+            // evaluation time, uniformly over every element of the ring. one()/zero() do not depend on the element they
+            // are asked of (Reynolds' parametricity): one polymorphic instruction covers what would otherwise need an
+            // infinite enumeration (the universal diagonal relation for rel). The zero-on-the-left annihilator (0·a = 0)
+            // is pinned per type where it renders canonically: rel splits the top-level zero render (noobj vs
+            // noobj=>noobj), see RelTest.testRelZeroSink
+            "*a.one().zero()                                          % *a.zero()                                  % plus mult",
+            "*a.zero().one()                                          % *a.one()                                   % plus mult",
+            "*a.zero().zero()                                         % *a.zero()                                  % plus mult",
+            "*a.mult(*a).one()                                        % *a.one()                                   % plus mult",
+            "*a.mult(*a).zero()                                       % *a.zero()                                  % plus mult",
+            "*a.one().mult(*a.zero())                                 % *a.zero()                                  % plus mult",
+            "*a.mult(*a.zero())                                       % *a.zero()                                  % plus mult",
+            // COEFFICIENTS (Marko, 2026-11-10). A POINT, x{p}, is p of x at one address: a scalar on its element, the
+            // ring's +. A SPAN, {n}x, is x n times in a row, laid along an index axis: the ring's *. Each is tested on
+            // values (*a in a stream), instructions (id(), and a real operation where a law needs one) and types (what
+            // type() infers). THE POINT: points add across a sum, multiply along a chain, and are central, floating to
+            // any place in a chain (the floating coefficient theorem); a zero point annihilates. Two copies of an obj
+            // are one obj with point 2, and points add across a sum (a branch, the ring's +)
+            "*a.branch(id(),id())                                     % *a.id{2}()                                 % -",
+            "*a.branch(id{2}(),id{3}())                               % *a.id{5}()                                 % -",
+            "*a.id{1}()                                               % *a                                         % -",
+            // instructions: points multiply along a chain, commute, and float to any place in it
+            "*a.id{2}().id{3}()                                       % *a.id{6}()                                 % -",
+            "*a.id{2}().id{3}()                                       % *a.id{3}().id{2}()                         % -",
+            "*a.id{3}().id()                                          % *a.id().id{3}()                            % -",
+            "*a.plus{3}(*a)                                           % *a.plus(*a).id{3}()                        % plus",
+            "*a.id{3}().plus(*a)                                      % *a.plus{3}(*a)                             % plus",
+            "*a.id{0}()                                               % noobj                                      % -",
+            // types: the inferred type carries the point, and points multiply in it
+            "*a.id{2}().id{3}().type()                                % *a.id{6}().type()                          % -",
+            "*a.branch(id(),id()).type()                              % *a.id{2}().type()                          % -",
+            "*a.id().type()                                           % *a.type()                                  % -",
+            // THE SPAN: a run is its instruction repeated, {0} is no step at all, runs add along a chain, and a span
+            // stays on the instruction it is written on: spans are not central. A value is idempotent (v.v = v), so a
+            // value's run is the value. Read left to right and greedy (Marko), {2}*a is {2}from(a), the run
+            // from(a).from(a), not a point on the value
+            "*a.*a                                                    % *a                                         % -",
+            "*a.*a.*a                                                 % *a                                         % -",
+            "{2}*a                                                    % *a                                         % -",
+            "{2}*a                                                    % *a.*a                                      % -",
+            // instructions: {0} is no step, {1} is one, and runs add along a chain
+            "*a.{0}id()                                               % *a                                         % -",
+            "*a.{1}id()                                               % *a.id()                                    % -",
+            "*a.{0}plus(*a)                                           % *a                                         % plus",
+            "*a.{3}plus(*a)                                           % *a.plus(*a).plus(*a).plus(*a)              % plus",
+            "*a.{2}plus(*a).{3}plus(*a)                               % *a.{5}plus(*a)                             % plus",
+            // a span stays on its instruction
+            "*a.{2}plus(*a).mult(*a)                                  % *a.plus(*a).plus(*a).mult(*a)              % plus mult",
+            "*a.plus(*a).{2}mult(*a)                                  % *a.plus(*a).mult(*a).mult(*a)              % plus mult",
+            // types: the inferred type follows the run, and a run of the identity keeps the type
+            "*a.{2}plus(*a).type()                                    % *a.plus(*a).plus(*a).type()                % plus",
+            "*a.{3}id().type()                                        % *a.type()                                  % -",
+            "*a.{0}id().type()                                        % *a.type()                                  % -",
+            // THE POINT AND THE SPAN: a point is parallel, a span serial (Marko, 2026-11-17). {n}x{p} is p lanes of the
+            // n-step run, p·xⁿ, the point applied once, as map and a trailing id carry it, so {n}x{p} is {n}x.id{p}()
+            // and map{p}(x.….x). Only a run of a sum compounds, every step of it a branch: {n}branch(x,x) is 2ⁿxⁿ,
+            // Theorem 7's (cx)ⁿ = cⁿxⁿ. The point is applied once, on values and in the inferred type: lanes of a run,
+            // never a run of lanes
+            "*a.{2}id{3}()                                            % *a.id{3}()                                 % -",
+            "*a.{2}id{3}().type()                                     % *a.id{3}().type()                          % -",
+            "*a.{2}plus{3}(*a)                                        % *a.plus(*a).plus(*a).id{3}()               % plus",
+            "*a.{2}plus{3}(*a)                                        % *a.map{3}(plus(*a).plus(*a))               % plus",
+            // the point floats to the end of the run: on the run, on its last step, or on the spanned step, it is one
+            "*a.{2}id().id{3}()                                       % *a.id{3}()                                 % -",
+            "*a.plus(*a).plus{3}(*a)                                  % *a.plus(*a).plus(*a).id{3}()               % plus",
+            "*a.{3}id{2}()                                            % *a.id{2}()                                 % -",
+            "*a.{3}id{2}().type()                                     % *a.id{2}().type()                          % -",
+            "*a.branch({3}id(),{3}id())                               % *a.id{2}()                                 % -",
+            // a run of a sum compounds, every step of it a branch (Theorem 7)
+            "*a.{2}branch(id(),id())                                  % *a.id{4}()                                 % -",
+            "*a.{3}branch(id(),id())                                  % *a.id{8}()                                 % -",
+            // a zero run is the identity with its point kept, so a zero point annihilates whatever the span
+            "*a.{0}id{3}()                                            % *a.id{3}()                                 % -",
+            "*a.{0}plus{3}(*a)                                        % *a.id{3}()                                 % plus",
+            "*a.{0}id{0}()                                            % noobj                                      % -",
+            // a range takes the point on each of its runs, the zero run too
+            "*a.{0,1}plus{3}(*a)                                      % *a.branch(id(),plus(*a)).id{3}()           % plus",
+            // a span does not distribute over a branch: the square of a sum keeps its cross terms
+            "*a.{2}branch(plus(*a),id())                              % *a.branch(plus(*a).plus(*a),plus(*a),plus(*a),id())   % plus");
+
+    /**
+     * A type under test with the two of its elements its equations are written over, and the checks that wait on a
+     * named gap.
+     */
+    private record Registration(Type type, Obj sample, Obj partner, String gap, List<Pattern> waiting) {
+    }
+
+    private final List<Registration> registrations = new ArrayList<>();
+
+    /**
+     * REGISTER A TYPE with two of its elements: the sample every equation is written over ({@code *a}) and a distinct
+     * partner ({@code *b}), which a law over two operands needs (on a free monoid no term built from ONE element can
+     * falsify {@code a·b = b·a}). Both are values of the type: a refinement's carry its address in their tid.
+     */
+    public AlgebraTester register(final Type type, final Obj sample, final Obj partner) {
+        return this.register(type, sample, partner, null);
+    }
+
+    /**
+     * REGISTER A TYPE WHOSE DECLARATION RUNS AHEAD of what it can do: the GAP names what it waits on, and the checks
+     * that wait with it are the {@code waiting} regexes, found in a template's lhs, or in {@code ?decq} for the claims
+     * its declared theories entail. {@link #verify()} names every waiting check with its gap and holds the type to the
+     * rest, so a gap is never a silent skip.
+     */
+    public AlgebraTester register(final Type type, final Obj sample, final Obj partner, final String gap, final String... waiting) {
+        this.registrations.add(new Registration(type, sample, partner, gap, Arrays.stream(waiting).map(Pattern::compile).toList()));
+        return this;
+    }
+
+    /**
+     * VERIFY every registered type, all failures named at once: the claims its declared theories entail, judged by
+     * the tool over its two elements, then every template that is about it. A type that declares no theory instance,
+     * an instance whose theory states no law battery, a claim that fails or that no declared role can check, a
+     * declaration of which nothing could be judged, and a template whose two sides differ each fail it.
+     */
+    public void verify() {
+        final List<String> failures = new ArrayList<>();
+        for (final Registration registration : this.registrations) {
+            final Type type = registration.type();
+            final Algebra instances = TheoryHelper.instances(type);
+            if (instances.jvm().isEmpty()) {
+                failures.add(type.namedType() + " declares no theory instance in ?decq, so there is nothing to verify");
+                continue;
+            }
+            final List<Law> claims = new ArrayList<>();
+            final List<fURI> unbattered = new ArrayList<>();
+            for (final Obj instance : instances.jvm().values()) {
+                if (!instance.isRec())
+                    continue;
+                final fURI theory = null == instance.asRec().tid() ? null : instance.asRec().tid().basePath();
+                final List<Law> battery = mTypes.axiomsOf(theory);
+                if (battery.isEmpty())
+                    unbattered.add(theory);
+                battery.stream().filter(law -> !claims.contains(law)).forEach(claims::add);
+            }
+            if (!unbattered.isEmpty()) {
+                failures.add(type.namedType() + " declares instances whose theory declares no law battery: " + unbattered);
+                continue;
+            }
+            AlgebraTool.registerSample(type.vid(), registration.sample(), registration.partner());
+            final Predicate<String> waits = check -> registration.waiting().stream().anyMatch(regex -> regex.matcher(check).find());
+            final Machine machine = Machine.current().push(f("algebra_" + MACHINES.incrementAndGet()));
+            try {
+                if (waits.test("?decq"))
+                    LOG.warn("%s: the claims its theories entail, %s, wait on %s", type.namedType(), claims, registration.gap());
+                else {
+                    final AlgebraTool.Report report = AlgebraTool.analyzeType(type, claims);
+                    if (!report.ok())
+                        failures.add(type.namedType() + " fails its declared algebra " + claims + ": " + report.toRec());
+                    else if (report.holds().lstValue().isEmpty())
+                        failures.add(type.namedType() + " declares " + claims + ", but nothing was judged (are its elements values of it?): " + report.toRec());
+                }
+                for (final String template : TEMPLATES) {
+                    final String[] row = template.split("%");
+                    if (!Arrays.stream(row[2].trim().split(" +")).allMatch(need -> "-".equals(need)
+                            || instances.models(f(need)) || AlgebraTool.binds(type, M_ISA_INST_TID.extend(need))))
+                        continue;
+                    if (waits.test(row[0].trim())) {
+                        LOG.warn("%s: %s = %s waits on %s", type.namedType(), row[0].trim(), row[1].trim(), registration.gap());
+                        continue;
+                    }
+                    machine.memory().write(f("a"), registration.sample());
+                    try {
+                        final Obj left = ObjmtronSerializer.parse(row[0].trim()).apply();
+                        final Obj right = ObjmtronSerializer.parse(row[1].trim()).apply();
+                        if (!AlgebraTool.equal(left, right))
+                            failures.add(type.namedType() + ": " + row[0].trim() + " != " + row[1].trim() + " (got " + left + " and " + right + ")");
+                    } catch (final Throwable e) {
+                        failures.add(type.namedType() + ": " + row[0].trim() + " = " + row[1].trim() + " could not be evaluated: " + e.getMessage());
+                    }
+                }
+            } finally {
+                machine.pop();
+            }
+        }
+        assertTrue(failures.isEmpty(), () -> "types whose declared algebra does not hold:\n  " + String.join("\n  ", failures));
+    }
+}

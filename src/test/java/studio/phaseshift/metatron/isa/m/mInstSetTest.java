@@ -30,6 +30,7 @@ import studio.phaseshift.metatron.AbstractMetatronTest;
 import studio.phaseshift.metatron.TestData;
 import studio.phaseshift.metatron.TestReport;
 import studio.phaseshift.metatron.Training;
+import studio.phaseshift.metatron.algebra.AlgebraTester;
 import studio.phaseshift.metatron.algebra.Law;
 import studio.phaseshift.metatron.furi.QProc;
 import studio.phaseshift.metatron.furi.q.DocQTest;
@@ -42,12 +43,30 @@ import studio.phaseshift.metatron.isa.m.type.*;
 import studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer;
 import studio.phaseshift.metatron.util.Tuple;
 
+import java.nio.ByteBuffer;
 import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
+import static studio.phaseshift.metatron.isa.m.mTypes.BOOL_TYPE;
+import static studio.phaseshift.metatron.isa.m.mTypes.BYTES_TYPE;
+import static studio.phaseshift.metatron.isa.m.mTypes.INT_TYPE;
+import static studio.phaseshift.metatron.isa.m.mTypes.LST_TYPE;
+import static studio.phaseshift.metatron.isa.m.mTypes.REAL_TYPE;
+import static studio.phaseshift.metatron.isa.m.mTypes.REC_TYPE;
+import static studio.phaseshift.metatron.isa.m.mTypes.REL_TYPE;
+import static studio.phaseshift.metatron.isa.m.mTypes.STR_TYPE;
+import static studio.phaseshift.metatron.isa.m.mTypes.URI_TYPE;
 import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
+import static studio.phaseshift.metatron.isa.m.type.impl.MBool.bool;
+import static studio.phaseshift.metatron.isa.m.type.impl.MBytes.bytes;
 import static studio.phaseshift.metatron.isa.m.type.impl.MInt.jnt;
+import static studio.phaseshift.metatron.isa.m.type.impl.MLst.lst;
+import static studio.phaseshift.metatron.isa.m.type.impl.MReal.real;
+import static studio.phaseshift.metatron.isa.m.type.impl.MRec.rec;
+import static studio.phaseshift.metatron.isa.m.type.impl.MRel.rel;
+import static studio.phaseshift.metatron.isa.m.type.impl.MStr.str;
+import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 
 @TestReport
 public class mInstSetTest extends AbstractInstSetTest {
@@ -163,6 +182,34 @@ public class mInstSetTest extends AbstractInstSetTest {
     }, delimiter = '%', quoteCharacter = '~')
     public void testADeclaredOrderComparesAndSorts(final String code, final String expected) {
         AbstractMetatronTest.checkCodeParseApply(LOG, code, expected);
+    }
+
+    /**
+     * /m's TYPES HOLD THE ALGEBRAS THEY DECLARE (Marko, 2026-12-02): each is registered with two of its elements, and
+     * the tester holds it to its ?decq and runs the templates about it. uri is registered twice, its route form too.
+     * rel's ring is declared ahead of its sum (mTypes, 2026-12-01), so its declared claims and the templates that meet
+     * a zero or a negation on the left of a sum, or ask the one of a zero or of a product, wait on that gap, as
+     * LawCensusTest's ALLOWLIST records (the rows RelTest skipped when it inherited them).
+     */
+    @Test
+    public void testTheTypesHoldTheirDeclaredAlgebras() {
+        new AlgebraTester()
+                .register(INT_TYPE, jnt(23), jnt(12))
+                .register(REAL_TYPE, real(23.5), real(12.5))
+                .register(BOOL_TYPE, bool(true), bool(false))
+                .register(STR_TYPE, str("abc"), str("xyz"))
+                .register(BYTES_TYPE, bytes(ByteBuffer.wrap(new byte[]{1, 2, 3})), bytes(ByteBuffer.wrap(new byte[]{4, 5, 6})))
+                .register(URI_TYPE, UriTest.idem(f("/a/b")), UriTest.idem(f("/c/d")))
+                .register(URI_TYPE, UriTest.idem(f("//0/a//1/b")), UriTest.idem(f("/c/d")))
+                .register(LST_TYPE, lst(jnt(1), jnt(2), jnt(3)), lst(jnt(4), jnt(5), jnt(6)))
+                // one of the sample's ends is its own key (1=>a meets a=>1), so its products with itself hold walks, and
+                // the partner meets it, so the walk join is tested on walks, not on [=>] = [=>]
+                .register(REC_TYPE, rec(uri("a"), jnt(1), uri("b"), jnt(2), uri("c"), jnt(3), jnt(1), uri("a")), rec(jnt(1), uri("a"), jnt(2), uri("c")))
+                .register(REL_TYPE, rel(uri("a"), jnt(1)), rel(jnt(1), uri("a")),
+                        "the ring is declared ahead of its sum: a zero on the left of a sum answers nothing, and PLUS takes one rel on the left",
+                        "\\?decq", "\\*a\\.zero\\(\\)\\.one\\(\\)", "\\*a\\.mult\\(\\*a\\)\\.one\\(\\)",
+                        "\\*a\\.zero\\(\\)\\.(plus|minus)\\(\\*a\\)", "\\*a\\.neg\\(\\)\\.plus\\(\\*a\\)")
+                .verify();
     }
 
 

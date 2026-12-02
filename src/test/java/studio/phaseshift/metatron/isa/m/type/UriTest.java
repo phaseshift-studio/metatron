@@ -24,7 +24,7 @@ import org.junit.jupiter.params.provider.CsvSource;
 import studio.phaseshift.metatron.AbstractMetatronTest;
 import studio.phaseshift.metatron.TestData;
 import studio.phaseshift.metatron.Training;
-import studio.phaseshift.metatron.algebra.AbstractAlgebraTest;
+import studio.phaseshift.metatron.isa.AbstractObjTest;
 import studio.phaseshift.metatron.furi.c.cInt;
 import studio.phaseshift.metatron.furi.fURI;
 
@@ -37,17 +37,9 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 /*
  * @author Marko A. Rodriguez (http://markorodriguez.com)
  */
-public class UriTest extends AbstractAlgebraTest {
+public class UriTest extends AbstractObjTest {
 
-    @Override
-    protected Type carrier() {
-        return URI_TYPE;
-    }
 
-    @Override
-    protected Obj sample() {
-        return idem(f("/a/b"));
-    }
 
     /**
      * EVERY URI THIS TEST MINTS GOES TO ITS WORD AND BACK (Marko, 2026-11-28): the lst a uri spells

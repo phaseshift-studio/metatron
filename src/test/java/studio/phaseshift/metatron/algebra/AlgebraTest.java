@@ -46,7 +46,7 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
  *
  * <p>The fixture is the shape {@code TheoryHelper.instances} answers — theory-instance name to declaration rec, in
  * declaration order — modeled on int's declared ring: {@code ring => [zero => 0, one => 1]} and
- * {@code group => [op => plus, id => 0]}. A real block is read in the sibling {@code AbstractAlgebraTest} hierarchy;
+ * {@code group => [op => plus, id => 0]}. A real block is read by the sibling {@code AlgebraTester}, which instruction set tests register their types with;
  * here the block is written by hand so the order and the values under test are unambiguous.
  *
  * @author Marko A. Rodriguez (http://markorodriguez.com)

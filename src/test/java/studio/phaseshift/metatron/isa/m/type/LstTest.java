@@ -30,7 +30,7 @@ import org.junit.jupiter.params.provider.CsvSource;
 import studio.phaseshift.metatron.AbstractMetatronTest;
 import studio.phaseshift.metatron.TestData;
 import studio.phaseshift.metatron.Training;
-import studio.phaseshift.metatron.algebra.AbstractAlgebraTest;
+import studio.phaseshift.metatron.isa.AbstractObjTest;
 import studio.phaseshift.metatron.furi.c.cInt;
 import studio.phaseshift.metatron.isa.m.parser.mParser;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
@@ -57,17 +57,9 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MStr.str;
 import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 
 
-public class LstTest extends AbstractAlgebraTest {
+public class LstTest extends AbstractObjTest {
 
-    @Override
-    protected Type carrier() {
-        return LST_TYPE;
-    }
 
-    @Override
-    protected Obj sample() {
-        return lst(jnt(1), jnt(2), jnt(3));
-    }
 
     /// THE WORD RING (Marko, 2026-11-24 and 11-25; Claims 19 and 20 of ring-theoretic-distributed-structures.md): a lst
     /// is a word of objects, a timeline. It multiplies by concatenation, with the empty lst as its unity and [noobj], the

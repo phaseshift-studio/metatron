@@ -24,7 +24,10 @@ import org.junit.jupiter.api.Test;
 import studio.phaseshift.metatron.AbstractMetatronTest;
 import studio.phaseshift.metatron.algebra.AlgebraTool;
 import studio.phaseshift.metatron.algebra.Law;
+import studio.phaseshift.metatron.algebra.PendingWrites;
+import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
+import studio.phaseshift.metatron.isa.m.type.impl.TypeBuilder;
 
 import java.util.List;
 import java.util.concurrent.atomic.AtomicLong;
@@ -32,7 +35,9 @@ import java.util.concurrent.atomic.AtomicLong;
 import static org.junit.jupiter.api.Assertions.*;
 import static studio.phaseshift.metatron.Tokens.*;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
+import static studio.phaseshift.metatron.isa.m.mInstSet.ID_INST_TID;
 import static studio.phaseshift.metatron.isa.m.mInstSet.MULT_INST_TID;
+import static studio.phaseshift.metatron.isa.m.mInstSet.NEG_INST_TID;
 import static studio.phaseshift.metatron.isa.m.mInstSet.PLUS_INST_TID;
 import static studio.phaseshift.metatron.isa.m.mTypes.*;
 import static studio.phaseshift.metatron.isa.m.type.impl.MBool.bool;
@@ -165,6 +170,35 @@ public class AlgebraToolTest extends AbstractMetatronTest {
     }
 
     /**
+     * AN UNFAITHFUL ORDER FAILS — two refinements whose declared orders their own comparisons do not keep, each
+     * registered with two values of itself (its address set in their tid). An int refinement that declares the
+     * reversal {@code neg()} is still compared by int's own {@code lt}, so the faithful equation fails, and only it. A
+     * uri refinement that declares {@code id()} hands the comparator a fURI, whose compareTo answers less in both
+     * directions, so antisymmetry and the two converses fail, while every element is still at most itself.
+     */
+    @Test
+    public void anUnfaithfulOrderFails() {
+        final fURI namespace = f("/m/algebratool");
+        final fURI reversed = namespace.extend("reversed");
+        final fURI loose = namespace.extend("loose");
+        final Type reversedType = TypeBuilder.build().tid(INT_TID).vid(reversed).poset(instB(NEG_INST_TID, lst())).create();
+        final Type looseType = TypeBuilder.build().tid(URI_TID).vid(loose).poset(instB(ID_INST_TID, lst())).create();
+        PendingWrites.drainUnder(namespace);
+        AlgebraTool.registerSample(reversed, jnt(23).tid(reversed), jnt(12).tid(reversed));
+        AlgebraTool.registerSample(loose, uri(f("/a/b")).tid(loose), uri(f("/c/d")).tid(loose));
+        final AlgebraTool.Report unfaithful = AlgebraTool.analyzeType(reversedType, List.of(Law.poset));
+        assertEquals(1, unfaithful.failed().lstValue().size(), "int's own lt keeps int's order, not the declared reversal, got " + unfaithful.toRec());
+        assertEquals("*a.lt(*b)", unfaithful.failed().lstValue().getFirst().asRec().atDirect(uri(LHS)).strValue(),
+                "the failure is the faithful equation, got " + unfaithful.toRec());
+        assertEquals(7, unfaithful.holds().lstValue().size(), "the rest of the poset holds on int's own comparisons, got " + unfaithful.toRec());
+        final AlgebraTool.Report incomparable = AlgebraTool.analyzeType(looseType, List.of(Law.poset));
+        assertEquals(3, incomparable.failed().lstValue().size(),
+                "antisymmetry and both converses fail on a compareTo that answers less both ways, got " + incomparable.toRec());
+        assertEquals(5, incomparable.holds().lstValue().size(),
+                "each element is at most itself, and the comparisons are the declared order's, got " + incomparable.toRec());
+    }
+
+    /**
      * ONE INSTRUCTION AT A TIME — {@code analyzeTypeInst} checks the claims against exactly one operation of the
      * type, so the same law can be asked of the additive and the multiplicative side separately. int's {@code plus}
      * is a commutative monoid; str's concatenation is a monoid but not a commutative one.
@@ -208,12 +242,12 @@ public class AlgebraToolTest extends AbstractMetatronTest {
 
         // a str probe is not an int operand: the pair is refused, never compared
         final AlgebraTool.Report degenerate;
-        AlgebraTool.registerSample(INT_TID, str("23"));
+        AlgebraTool.registerSample(INT_TID, str("23"), null);
         try {
             degenerate = AlgebraTool.analyzeTypeInst(INT_TYPE, instB(PLUS_INST_TID, lst()),
                     List.of(Law.commutative));
         } finally {
-            AlgebraTool.registerSample(INT_TID, jnt(23)); // int's real sample (see IntTest#sample), restored for any test order
+            AlgebraTool.registerSample(INT_TID, jnt(23), null); // int's real sample (as mInstSetTest registers it), restored for any test order
         }
         assertTrue(degenerate.ok(), "a degenerate probe is uncheckable, not a failure, got " + degenerate.toRec());
         assertTrue(degenerate.holds().lstValue().isEmpty(),

@@ -65,10 +65,12 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
  * for every role-bearing operation the type declares and unions the reports; {@link #analyzeTypeInst(Type, Inst,
  * List)} checks the claims against that one instruction.
  *
- * <p>PROBES — the analyzers take no sample argument, so one is looked up by the type's CARRIER tid: the built-in
- * table, else a sample registered through {@link #registerSample(fURI, Obj)} (the values the type tests return
- * from {@code sample()}), else the type's OWN declared {@code zero}/{@code one} — so the tool answers for any
- * mtron type, and answers {@code uncheckable "no probe"} when the declaration names no element to try. THE SECOND
+ * <p>PROBES — the analyzers take no sample argument, so one is looked up: first by the type's OWN address, where a
+ * registration names a type and its two elements ({@link #registerSample(fURI, Obj, Obj)}, as the algebra tester
+ * registers every type it verifies: a refinement whose tid is a base type, datetime's uri, is probed with values of
+ * itself), then by its CARRIER tid, the built-in table, else the type's own declared {@code zero}/{@code one} — so
+ * the tool answers for any mtron type, and answers {@code uncheckable "no probe"} when nothing names an element to
+ * try. THE SECOND
  * OPERAND IS A SECOND, DISTINCT SAMPLE, not a derivation from the first: on a free monoid no term built from ONE
  * generator can falsify {@code a·b = b·a} (every {@code a^n} commutes with every {@code a^m}), so str's
  * concatenation — the canonical non-commutative claim — would be declared to hold if only one {@code "abc"}
@@ -129,28 +131,31 @@ public final class AlgebraTool {
     private static final String B = "*b";
 
     /**
-     * THE PROBES — keyed by CARRIER tid (a refinement finds its base's probe: {@code nat::T} answers with
-     * {@code int}'s 23), and exactly the operands the type tests return from {@code sample()}. Mutable through
-     * {@link #registerSample(fURI, Obj)}: a carrier this class does not name supplies its own probe, so the tool
-     * answers for ANY mtron type, not only the eight base carriers.
+     * THE PROBES — keyed by a type's address: the built-in table keys the base carriers by their tid, and a
+     * registration ({@link #registerSample(fURI, Obj, Obj)}) keys any type by its own vid, so a refinement whose tid
+     * is a base type (datetime's uri) is probed with values of itself, and one that registers none finds its base's.
+     * Mutable, so the tool answers for ANY mtron type, not only the base carriers.
      */
     private static final Map<fURI, Obj> SAMPLES = samples();
     /**
-     * THE SECOND OPERAND — a distinct, known-good element of the same carrier. See the class notes: a single
-     * generator cannot falsify a commutativity claim on a free monoid.
+     * THE SECOND OPERAND — a distinct, known-good element of the same carrier, keyed as {@link #SAMPLES} is. See the
+     * class notes: a single generator cannot falsify a commutativity claim on a free monoid.
      */
     private static final Map<fURI, Obj> PARTNERS = partners();
 
     /**
-     * REGISTER A CARRIER'S PROBE — the extension point a type test uses instead of a private map: the sample an
-     * equation's {@code *a} is written with. Keyed by the carrier's BASE path, the same key {@link #probe} reads,
-     * so a refinement's registration serves its base too. Null and {@code noobj} are ignored (they would be a
-     * probe that says nothing), which leaves the declaration's own zero/one in charge.
+     * REGISTER A TYPE'S TWO ELEMENTS — the sample an equation's {@code *a} is written with and its distinct partner,
+     * {@code *b}, keyed by the type's address (its vid), the key {@link #probe} and {@link #partner} read first. Null
+     * and {@code noobj} are ignored (an element that says nothing), which leaves what was there in charge.
      */
-    public static void registerSample(final fURI carrier, final Obj sample) {
-        if (null == carrier || null == sample || sample.isNoObj())
+    public static void registerSample(final fURI type, final Obj sample, final Obj partner) {
+        if (null == type)
             return;
-        SAMPLES.put(null == carrier.basePath() ? carrier : carrier.basePath(), sample);
+        final fURI key = null == type.basePath() ? type : type.basePath();
+        if (null != sample && !sample.isNoObj())
+            SAMPLES.put(key, sample);
+        if (null != partner && !partner.isNoObj())
+            PARTNERS.put(key, partner);
     }
 
     private static Map<fURI, Obj> samples() {
@@ -168,7 +173,7 @@ public final class AlgebraTool {
     }
 
     private static Map<fURI, Obj> partners() {
-        final Map<fURI, Obj> partners = new LinkedHashMap<>();
+        final Map<fURI, Obj> partners = new ConcurrentHashMap<>();
         partners.put(INT_TID.basePath(), jnt(12));
         partners.put(REAL_TID.basePath(), real(12.5d));
         partners.put(STR_TID.basePath(), str("xyz"));
@@ -184,7 +189,7 @@ public final class AlgebraTool {
         // is tested on arrows: a partner that meets neither end composes to noobj, and every check is noobj = noobj
         partners.put(REL_TID.basePath(), rel(jnt(1), uri("a")));
         partners.put(CODE_TID.basePath(), instB(mInstSet.END_INST_TID, lst()));
-        return Collections.unmodifiableMap(partners);
+        return partners;
     }
 
     /* ------------------------------------------------------------------ the public analyzers */
@@ -834,15 +839,14 @@ public final class AlgebraTool {
      *   <li>each comparison is its converse's: {@code a < b = b > a} and {@code a ≤ b = b ≥ a};</li>
      *   <li>FAITHFUL: the comparisons are the declared order's, {@code a < b = order(a) < order(b)}.</li>
      * </ul>
-     * The order's own verdicts (the right sides of the last and the antisymmetric equation) are the TYPE's declared
-     * projection compared as the comparator compares it ({@code CommonUtil.ObjProjectionComparator}), so a carrier
-     * whose own comparisons outrank the generic ones (int, real, str) is held to the order it declares. An order that
-     * cannot compare the carrier's values fails, where an equation that cannot be evaluated is elsewhere only
-     * uncheckable.
+     * The order's own verdicts (the right sides of the last and the antisymmetric equation) are the comparator's over
+     * the two elements ({@code CommonUtil.ObjComparator}), which reads each through its type's declared projection,
+     * once: the elements are values of the type (registered so), so a type whose comparisons are not the generic ones
+     * (int's own, and a refinement of int's) is held to the order it declares. An order that cannot compare the type's
+     * values fails, where an equation that cannot be evaluated is elsewhere only uncheckable.
      */
     private static List<Result> poset(final Type type) {
-        final Inst order = TheoryHelper.inst(type, mInstSet.POSET_THEORY_TID, ORDER);
-        if (order.isNoObj())
+        if (TheoryHelper.inst(type, mInstSet.POSET_THEORY_TID, ORDER).isNoObj())
             return List.of(Result.unchecked(Law.poset, ORDER, "the type declares no order"));
         final Obj probe = probe(type);
         if (null == probe)
@@ -855,7 +859,7 @@ public final class AlgebraTool {
             return List.of(Result.uncheckable(Law.poset, ORDER, reason));
         final int against;
         try {
-            against = CommonUtil.ObjProjectionComparator.of(order).compare(probe, partner);
+            against = CommonUtil.ObjComparator.single().compare(probe, partner);
         } catch (final Throwable e) {
             return List.of(new Result(Law.poset, ORDER, Verdict.failed, "order(" + A + ")", "order(" + B + ")", null, null,
                     "the declared order cannot compare the carrier's values: " + message(e)));
@@ -1081,7 +1085,10 @@ public final class AlgebraTool {
                 : (null == operand.tid().basePath() ? operand.tid() : operand.tid().basePath());
         if (null == value)
             return false;
-        return value.equals(carrier) || value.hasPrefix(carrier) || carrier.hasPrefix(value);
+        // a value of the type's own address is one of it too: a refinement keeps its base's tid in its type, not in
+        // its values (datetime::T's is uri, a datetime's is /m/math/datetime)
+        return value.equals(carrier) || value.hasPrefix(carrier) || carrier.hasPrefix(value)
+                || (null != type.vid() && value.equals(null == type.vid().basePath() ? type.vid() : type.vid().basePath()));
     }
 
     /**
@@ -1095,6 +1102,10 @@ public final class AlgebraTool {
     private static Obj probe(final Type type) {
         if (null == type || null == type.tid())
             return null;
+        // THE TYPE'S OWN ELEMENT FIRST: a refinement registered by its address is probed with a value of itself
+        final Obj own = null == type.vid() ? null : SAMPLES.get(null == type.vid().basePath() ? type.vid() : type.vid().basePath());
+        if (null != own)
+            return own;
         final fURI carrier = null == type.tid().basePath() ? type.tid() : type.tid().basePath();
         final Obj sample = SAMPLES.get(carrier);
         if (null != sample)
@@ -1146,6 +1157,9 @@ public final class AlgebraTool {
     private static Obj partner(final Type type, final Obj probe) {
         if (null == type || null == type.tid())
             return probe;
+        final Obj own = null == type.vid() ? null : PARTNERS.get(null == type.vid().basePath() ? type.vid() : type.vid().basePath());
+        if (null != own)
+            return own;
         final fURI carrier = null == type.tid().basePath() ? type.tid() : type.tid().basePath();
         final Obj partner = PARTNERS.get(carrier);
         return null == partner ? probe : partner;

@@ -23,7 +23,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import studio.phaseshift.metatron.AbstractMetatronTest;
 import studio.phaseshift.metatron.Training;
-import studio.phaseshift.metatron.algebra.AbstractAlgebraTest;
+import studio.phaseshift.metatron.isa.AbstractObjTest;
 
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -34,17 +34,9 @@ import static studio.phaseshift.metatron.isa.m.mInstSet.STR_TYPE;
 /*
  * @author Marko A. Rodriguez (http://markorodriguez.com)
  */
-public class StrTest extends AbstractAlgebraTest {
+public class StrTest extends AbstractObjTest {
 
-    @Override
-    protected Type carrier() {
-        return STR_TYPE;
-    }
 
-    @Override
-    protected Obj sample() {
-        return str("abc");
-    }
 
     @ParameterizedTest
     @CsvSource(value = {

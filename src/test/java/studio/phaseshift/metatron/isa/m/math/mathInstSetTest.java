@@ -26,6 +26,7 @@ import org.junit.jupiter.params.provider.CsvSource;
 import studio.phaseshift.metatron.AbstractMetatronTest;
 import studio.phaseshift.metatron.Tokens;
 import studio.phaseshift.metatron.Training;
+import studio.phaseshift.metatron.algebra.AlgebraTester;
 import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.furi.q.QCollection;
 import studio.phaseshift.metatron.isa.AbstractInstSetTest;
@@ -931,6 +932,22 @@ public class mathInstSetTest extends AbstractInstSetTest {
                 .findFirst()
                 .orElseThrow(() -> new AssertionError("no " + op + " is registered over " + dom));
         assertSame(declared.f(), picked.f(), () -> lhs + "." + op + "(" + rhs + ") ran " + picked + ", not the overload over " + dom + ": " + declared);
+    }
+
+    /**
+     * THE MATH TYPES HOLD THE ALGEBRAS THEY DECLARE (Marko, 2026-12-02): nat's rig and monoids, cmplx's field and the
+     * instances it spells out, and datetime's order, each registered with two of its elements, values of the type
+     * itself (a refinement's tid is its own address). cmplx's elements are dyadic, so its field's equations hold
+     * exactly in binary floating point: a lst of reals is compared structurally, without the tolerance a real gets.
+     */
+    @Test
+    public void testTheTypesHoldTheirDeclaredAlgebras() {
+        new AlgebraTester()
+                .register(NAT_TYPE, jnt(23).tid(NAT_TID), jnt(12).tid(NAT_TID))
+                .register(CMPLX_TYPE, lst(real(1.0), real(1.0)).tid(CMPLX_TID), lst(real(2.0), real(-1.0)).tid(CMPLX_TID))
+                .register(DATETIME_TYPE, ObjmtronSerializer.parse("datetime::<//2026.12:9/10/00/00/000?tz=+0000>").apply(),
+                        ObjmtronSerializer.parse("datetime::<//2026.12:10/10/00/00/000?tz=+0000>").apply())
+                .verify();
     }
 
     @Test

@@ -22,22 +22,14 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import studio.phaseshift.metatron.AbstractMetatronTest;
 import studio.phaseshift.metatron.Training;
-import studio.phaseshift.metatron.algebra.AbstractAlgebraTest;
+import studio.phaseshift.metatron.isa.AbstractObjTest;
 
 import static studio.phaseshift.metatron.isa.m.mInstSet.INT_TYPE;
 import static studio.phaseshift.metatron.isa.m.type.impl.MInt.jnt;
 
-public class IntTest extends AbstractAlgebraTest {
+public class IntTest extends AbstractObjTest {
 
-    @Override
-    protected Type carrier() {
-        return INT_TYPE;
-    }
 
-    @Override
-    protected Obj sample() {
-        return jnt(23);
-    }
 
     @ParameterizedTest
     @CsvSource(value = {

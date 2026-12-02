@@ -25,7 +25,7 @@ import studio.phaseshift.metatron.AbstractMetatronTest;
 import studio.phaseshift.metatron.SkipRegexTest;
 import studio.phaseshift.metatron.TestData;
 import studio.phaseshift.metatron.Training;
-import studio.phaseshift.metatron.algebra.AbstractAlgebraTest;
+import studio.phaseshift.metatron.isa.AbstractObjTest;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 import studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer;
 
@@ -41,39 +41,24 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
  * @author Marko A. Rodriguez (http://markorodriguez.com)
  */
 
+// rel::T's algebra is a RING (Marko, 2026-12-01). The carrier is a bag of rels, a lone rel a bag of one, and a rel is
+// bilinear in its ends, so plus, which adds its argument once, is the free abelian group on arrows, and composition is
+// the matrix product, with the parametric unity id()=>id(). The zero is no arrow: the empty stream, which no rec keeps
+// and no slot holds, so the declaration names it by the operation that answers it, zero(), and the analyzer reads it as
+// the probe's own zero (*a.zero()).
+//
 // THE RING IS DECLARED AHEAD OF ITS SUM (mTypes, Marko 2026-12-01), and each skip names the gap it waits on; none relaxes
 // a law. (1) A zero on the left of a sum answers nothing, and nothing can be asked of the zero, its one or a missed
 // composition's (testRelZeroSink). (2) A pointed rel on the left weights a computed argument by its point:
 // {-1}(a=>1).plus(*a) is {-2}(a=>1). (3) A bag on the left of a sum adds the argument once per rel. (2) and (3) close
 // with the bag carrier and the gather-args rule, commented out in mInsts and Processor; the derived contract fails on
-// all three, as LawCensusTest's ALLOWLIST records for /m/rel
+// all three, as LawCensusTest's ALLOWLIST records for /m/rel, and mInstSetTest's algebra registration of rel names the
+// same gaps for its declared claims and the templates
 @SkipRegexTest({
-        @SkipRegexTest.Skip(method = "testParametricIdentities", params = {"\\*a\\.zero\\(\\)\\.one\\(\\)"}),
-        @SkipRegexTest.Skip(method = "testParametricIdentities", params = {"\\*a\\.mult\\(\\*a\\)\\.one\\(\\)"}),
-        @SkipRegexTest.Skip(method = "testPlus(Group|Monoid)", params = {"\\*a\\.zero\\(\\)\\.(plus|minus)\\(\\*a\\)"}),
-        @SkipRegexTest.Skip(method = "testPlusGroup", params = {"\\*a\\.neg\\(\\)\\.plus\\(\\*a\\)"}),
-        @SkipRegexTest.Skip(method = "declaredInstancesEntailTheirLaws"),
         @SkipRegexTest.Skip(method = "testRelSumAndComposition", params = {"\\.plus\\(\\(c=>d\\)\\)\\.plus\\(", "^\\{\\(a=>b\\),\\(c=>d\\)\\}\\.plus\\("}),
         @SkipRegexTest.Skip(method = "testRelSumOfAComputedArgument", params = {"^\\{\\(a=>b\\),\\(c=>d\\)\\}\\.plus", "^\\{2\\}\\(a=>b\\)\\.plus", "\\.neg\\(\\)\\.plus\\(\\*x\\)", "\\.zero\\(\\)\\.minus"})
 })
-public class RelTest extends AbstractAlgebraTest {
-
-    @Override
-    protected Type carrier() {
-        return REL_TYPE;
-    }
-
-    /// rel::T's algebra is a RING (Marko, 2026-12-01). The carrier is a bag of rels, a lone rel a bag of one, and a rel
-    /// is bilinear in its ends, so plus, which adds its argument once, is the free abelian group on arrows, and
-    /// composition is the matrix product, with the parametric unity id()=>id(). The zero is no arrow: the empty
-    /// stream, which no rec keeps and no slot holds, so the declaration names it by the operation that answers it,
-    /// zero(), and the analyzer reads it as the probe's own zero (*a.zero()). The class's skips name the three gaps
-    /// the declaration runs ahead of.
-
-    @Override
-    protected Obj sample() {
-        return rel(uri("a"), jnt(1));
-    }
+public class RelTest extends AbstractObjTest {
 
 ///////////////////////////////////////////////////////////////////////////
 // BASIC CONSTRUCTION AND ACCESSORS
