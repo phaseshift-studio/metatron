@@ -18,14 +18,19 @@
 
 package studio.phaseshift.metatron.isa.m.type;
 
+import studio.phaseshift.metatron.furi.c.cInt;
 import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.util.Tuple;
 
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.function.BiFunction;
+import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 import static studio.phaseshift.metatron.Tokens.REL_TID;
+import static studio.phaseshift.metatron.furi.fURI.Singleton.ALL;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
 import static studio.phaseshift.metatron.isa.m.mInstSet.A;
 import static studio.phaseshift.metatron.isa.m.mInstSet.ID_INST_TID;
@@ -335,6 +340,51 @@ public interface Rel extends Poly<Rel, Tuple.Pair<Obj, Obj>> {
                 return lhs.asRel().second().asPoly().at(arg);
             }
             return noobj();
+        }
+
+        /**
+         * THE ARROWS OF A REL (Marko, 2026-12-01): a rel is bilinear in its ends, so {@code {a,b}=>c} is
+         * {@code (a=>c) + (b=>c)}. One rel per member of the domain and member of the range, each end one obj, the
+         * arrow counted by the two members' counts and its own point: {@code {2}(a=>{{3}b,c})} is {@code {6}(a=>b)}
+         * and {@code {2}(a=>c)}. A noobj end has no members, so the zero rel has no arrows. The ends are read raw
+         * ({@code jvm()}): {@code first()} and {@code second()} would scale them by the point a second time.
+         */
+        public static Stream<Rel> arrows(final Rel rel) {
+            return rel.jvm().get0().stream().flatMap(dom -> rel.jvm().get1().stream()
+                    .map(rng -> rel(dom.c(cInt.ONE()), rng.c(cInt.ONE()), rel.tid().c(c -> c.mult(dom.c()).mult(rng.c())), null)));
+        }
+
+        /**
+         * MERGE RELS INTO A REC (Marko, 2026-12-01): a stream of rels is a relation's expanded form and a rec of rels
+         * its compressed one, so a merge into a rec gathers. Every rel is split into its {@link #arrows}. An arrow of
+         * the argument rec whose ends are each {@code _} or {@code #} is a LAYOUT: it keeps a {@code _} end one obj and
+         * gathers a {@code #} end, so {@code [_=>#]} gathers a domain's ranges, {@code [#=>_]} a range's domains, and
+         * {@code [#=>#]} answers the marginals ({@code {(a=>b),(c=>b)}} as {@code [{a,c}=>{2}b]}). A rec is a sum, so
+         * every layout lays the arrows out and the rec holds them all. With no layout, a domain's ranges gather and
+         * then the domains whose ranges are equal: {@code {(a=>c),(b=>c)}} is {@code [{a,b}=>c]}. Every other arrow of
+         * the argument is data, merged with the lhs's. A count rides on the gathered member, once:
+         * {@code {{2}(a=>b),(a=>c)}} is {@code [a=>{{2}b,c}]}.
+         */
+        public static Obj merge(final Obj rels, final Rec into) {
+            final Map<Boolean, List<Rel>> arg = into.elements().map(Obj::<Rel>as).flatMap(Helper::arrows).collect(Collectors.partitioningBy(arrow ->
+                    Stream.of(arrow.jvm().get0(), arrow.jvm().get1()).allMatch(end -> Rec.Helper.isIdentity(end) || (end.isUri() && end.uriValue().equals(ALL)))));
+            final List<Rel> arrows = Stream.concat(rels.stream().map(Obj::<Rel>as).flatMap(Helper::arrows), arg.get(false).stream()).toList();
+            final Stream<Rel> entries = arg.get(true).isEmpty() ?
+                    layout(arrows, true, false).collect(Collectors.groupingBy(entry -> entry.jvm().get1(), LinkedHashMap::new, Collectors.mapping(entry -> entry.jvm().get0(), Collectors.toList())))
+                            .entrySet().stream().map(gathered -> rel(objs(gathered.getValue().stream()), gathered.getKey())) :
+                    arg.get(true).stream().flatMap(shape -> layout(arrows, Rec.Helper.isIdentity(shape.jvm().get0()), Rec.Helper.isIdentity(shape.jvm().get1())));
+            return into.jvm(entries.collect(Collectors.toMap(entry -> entry.jvm().get0(), entry -> entry.jvm().get1(), Obj::append, LinkedHashMap::new)));
+        }
+
+        /**
+         * the arrows laid out as a {@link #merge} layout orders: grouped by their one-obj ends, the members of a
+         * gathered end counted by their arrows
+         */
+        private static Stream<Rel> layout(final List<Rel> arrows, final boolean oneDom, final boolean oneRng) {
+            return arrows.stream().collect(Collectors.groupingBy(arrow -> List.of(oneDom ? arrow.jvm().get0() : noobj(), oneRng ? arrow.jvm().get1() : noobj()), LinkedHashMap::new, Collectors.toList()))
+                    .values().stream().map(group -> rel(
+                            oneDom ? group.getFirst().jvm().get0() : objs(group.stream().map(arrow -> arrow.jvm().get0().c(arrow.c()))),
+                            oneRng && !oneDom ? group.getFirst().jvm().get1() : objs(group.stream().map(arrow -> arrow.jvm().get1().c(arrow.c())))));
         }
     }
 

@@ -831,10 +831,20 @@ public final class mInsts {
                         .body((lhs, _) -> rec(lhs.asRel().jvm().get0(), lhs.asRel().jvm().get1()))
                         .law(Law.pure)
                         .create(),
-                InstBuilder.build().tid(MERGE_INST_TID, "merge the lhs rels into the argument rec, each rel an entry, the values of a shared key appended")
-                        .dom(REL_TID.maybeSome(), "the rels to merge").rng(REC_TID, "the rec of their entries")
-                        .argLst(T(REC_TID), "the rec the entries merge into")
-                        .body((lhs, inst) -> inst.arg(0).jvm(Stream.concat(lhs.stream().map(Obj::as), inst.arg(0).<Rec>as().elements().map(Obj::<Rel>as)).collect(Collectors.toMap(Rel::first, Rel::second, Obj::append, LinkedHashMap::new))))
+                // A STREAM OF RELS IS EXPANDED, A REC OF RELS COMPRESSED (Marko, 2026-12-01): the merge into a rec gathers
+                // the arrows, and the split below takes a rel back to them. The merge holds no monoidic claim: the
+                // argument's data arrows join every call, so partial merges recombined would count them twice
+                InstBuilder.build().tid(MERGE_INST_TID, "merge the lhs rels into the argument rec, gathered: a domain's ranges, then the domains whose ranges are equal")
+                        .dom(REL_TID.maybeSome(), "the rels to merge").rng(REC_TID, "the rec of their gathered arrows")
+                        .argLst(T(REC_TID), "the rec the arrows merge into: an entry whose ends are each _ or # lays them out (_ keeps that end one obj, # gathers it), any other entry is data")
+                        .body((lhs, inst) -> Rel.Helper.merge(lhs, inst.arg(0).asRec()))
+                        .law(Law.pure)
+                        .create(),
+                InstBuilder.build().tid(SPLIT_INST_TID, "split the lhs rel into its arrows, one per member of its domain and member of its range")
+                        .dom(REL_TID, "a rel, either end a stream").rng(REL_TID.maybeSome(), "its arrows, each end one obj, counted by its members' counts")
+                        .argLst()
+                        .body((lhs, _) -> objs(Rel.Helper.arrows(lhs.asRel()).map(Obj::as)))
+                        // the unfold of the merge's fold, as uri's split is: {a,b}=>c is (a=>c) + (b=>c)
                         .law(Law.pure)
                         .create(),
                 InstBuilder.build().tid(SPLIT_INST_TID, "split the lhs into a rel: the argument rel's two ends, each applied to the lhs")
