@@ -669,6 +669,39 @@ not at all.
   same code runs on a record held inline and on one spread through `!*`: Claim 5 holds across the glue, and only the
   cost differs, since each read crosses to $q$'s place. When $p$ and $q$ lie at different places, the glue is an
   entry of an off-diagonal block (Directions, *Peirce blocks*).
+
+In mtron, one walk crosses every scope a uri names. `x` is a variable on the machine's stack and holds a glue to
+`/usr/marko/data`, a path in a space the machines of the JVM share. The record stored there glues its key `a/b` to `c`,
+a variable on the stack again, and `c` glues to a page on the web. A `|` stores a glue unfired, as the record does for
+the glue it holds, though echoing the write of `c` already reads the page through it. The reads of `x` and `x/a` fire
+only the glues on their walk, and the cast at the end turns the page itself into mtron, a record:
+
+```mtron
+mtron> x -> |!*/usr/marko/data
+mtron> /usr/marko/data -> [a=>[b=>!*c]]
+==>[a=>[b=>!*c]]
+mtron> c -> |!*<http://markorodriguez.com>
+==>
+   html::"""<!DOCTYPE html>
+   <html lang="en"><head>
+   ...
+mtron> *x
+==>[a=>[b=>!*c]]
+mtron> *x/a
+==>[b=>!*c]
+mtron> *x/a/b.as(rec::T)
+==>[html=>[head=>[
+            title=>'Marko A. Rodriguez',
+            out=>[
+             [tag=>meta,charset=>'utf-8'],
+             [
+              tag=>meta,
+              http-equiv=>'X-UA-Compatible',
+              content=>'IE=edge'],
+             [
+              tag=>meta,
+   ...
+```
 - *Three references, three levels.*
 
   | reference | binds                                        | what it holds                       | level                |
@@ -685,7 +718,6 @@ not at all.
 - *Factoring is a layout, gluing is a meaning.* A store may refold or expand behind every read (Claim 5), but it may
   not glue on its own. A glue shares one identity, so a write under $q$ shows at $p$ too, and parts that are merely
   equal stay apart for writes (Compression, *Sharing*).
-- *To run.* `/y/c -> [d=>2]` and `/a -> [b=>[d=>1],c=>!*</y/c>]`, then `*/a/c/d` answers `2`.
 - *Figure.* Figure 1's two layouts and a third beside them, $c$'s branch under $y$ and cut off from $a$, with the glue
   $a\,c \to y\,c$ drawn as the arrow that reaches across.]
 

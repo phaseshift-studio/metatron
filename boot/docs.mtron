@@ -45,6 +45,21 @@ import(/m/web);
             script    => !*boot/script]@~/memory/space/fs;         
  fsspace::[pattern    => mtronfs:#,
            route      => [mtronfs:=><.metatron>]]@~/memory/space/mtronfs;
+memspace::[
+  pattern  => </usr/marko/#>,
+         q => [mintq::[=>],
+               docq::[=>],
+               subq::[=>],
+               mimeq::[=>],
+               lineq::[=>],
+               lockq::[=>],
+               analq::[=>],
+               refq::[=>],
+               typeq::[=>],
+               incrq::[=>]]]@<~/memory/space/usr/marko>;
+[== mount the web gateway: every http(s) read goes through these two clients ==]
+http_client::[host => <http://#>];
+http_client::[host => <https://#>];
            
 print(*boot/args/header)          
 
