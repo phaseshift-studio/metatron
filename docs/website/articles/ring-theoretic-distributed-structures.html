@@ -536,12 +536,11 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
         <div class="article-author">Dr. Marko A. Rodriguez<br>Dr. Stynx</div>
     </div>
     <div class="article-body">
-<p><strong>DRAFT</strong>: This article is being developed alongside a refactor. As of November 25, 2026, metatron implements the
-reference ring and its spans, record merge, join and spans, and the layout invariance of reads. The list ring (<em>Polys:
-Space and Time</em>) specifies the refactor in progress: its examples answer as the text states once it lands,
-and fail until then. The claims are stated precisely but not yet proven, and the notes marked <em>Directions</em>
-point to where the work goes next. As of December 1, 2026, the article is being re-scaffolded around its thesis, a
-structure is an address with objects at its leaves, and the threads that thesis adds are marked <em>To be written</em>.</p>
+<p><strong>DRAFT</strong>: This article is being developed alongside a refactor. As of December 1, 2026, metatron implements the
+reference ring and its spans, record merge, join and spans, the list ring, and the layout invariance of reads, and
+every example answers as the text states. The claims are stated precisely but not yet proven, and the notes marked
+<em>Directions</em> point to where the work goes next. The article is being re-scaffolded around its thesis, a structure is
+an address with objects at its leaves, and the threads that thesis adds are marked <em>To be written</em>.</p>
 <h2>Introduction</h2>
 <p>In Ring Theoretic Distributed Computing <a href="./ring-theoretic-distributed-computing.html">[4]</a>, a program is a term of the
 stream ring. Its \(+\) branches a stream into computations that share nothing, its \(\cdot\) composes them in series, and
@@ -550,13 +549,13 @@ structure is a term of a ring of <em>references</em>, whose \(+\) branches an ad
 \(\cdot\) extends an address. The question a distributed store asks is the one a distributed program asks: where may the
 term be split?</p>
 <p>A <strong>data structure</strong> is an address with objects at its leaves. Strip a structure of its objects and what remains is a
-reference, the address(es) it is laid across space as. Address_es_ because a data structure (being a structure) occupies
-multiple memory locations.</p>
+reference, the addresses over which it is laid out in space. Addresses, plural, because a structure occupies more than
+one memory location.</p>
 <pre><code class="language-mtron">[a=&gt;[b=&gt;[d=&gt;1],c=&gt;[d=&gt;2]]]    [== a nested rec w/ int leaves          ==]
  ↳ [a=&gt;[b=&gt;[d],c=&gt;[d]]]       [== a nested rec w/ noobj leaves        ==]
  ↳ a/{b/d,c/d}                [== a left factored branching uri path  ==]
  ↳ a/{b,c}/d                  [== a right factored branching uri path ==]
- ↳ {a/b/d,a/c/d}              [== two isolated uri paths              ==]               
+ ↳ {a/b/d,a/c/d}              [== two isolated uri paths              ==]
 </code></pre>
 <p>\[
 \begin{equation*}
@@ -584,7 +583,7 @@ in time and space <a href="../tractatus/uri.html">[5]</a>.</p>
 data behind every read can follow how that data is read, and only the cost changes.</p>
 <!-- figure source: images/ring-theoretic-distributed-structures/fig-01.tex (the PDF surface typesets it; the svg is its render) -->
 <p><img src="images/ring-theoretic-distributed-structures/fig-01.svg" alt="figure 1" /></p>
-<p>Factoring data colocates it, and expanding data partitions it, just as factoring a program shares work and expanding a
+<p>Factoring data colocates it, and expanding data dislocates it, just as factoring a program shares work and expanding a
 program parallelizes it. A reduce is where a program must synchronize, and an overwrite is where data must.</p>
 <p>What to colocate is an old question. A scalable graph store places its data so that what is read together in time is
 stored together in space, from a processor's registers through a page of disk and a server to a data center
@@ -600,10 +599,10 @@ term and answer every read alike (Claim 5). Replication repeats a whole term, \(
 a fold over it answers as over the original only when the fold cannot count copies, that is, when it is idempotent
 (Claim 9). Either repetition is paid for at writes: a delete at \(a\) must reach every place that holds a term below
 \(a\) (Claim 12).</p>
-<p>The sections define the reference ring, its compression and its spans, structures and their reads, layouts,
-placements across machines, and writes and deletes. They then read the polys every program builds: records, which
-extend a structure through space, and lists, which extend it through time, and set both beside paths and programs. The
-last section sets the two articles side by side.</p>
+<p>The sections define the reference ring, its compression, its spans and the many referents of a uri, structures and
+their reads, layouts, placements across machines, and writes and deletes. They then read the polys every program
+builds: records, which extend a structure through space, and lists, which extend it through time, and set both beside
+paths and programs. The last section sets the two articles side by side.</p>
 <h2>The Reference Ring</h2>
 <p><strong>Definition 1 (paths).</strong> Let \(\Sigma\) be a set of <em>segments</em>. A <em>path</em> is a word \(u = \sigma_1 \cdots \sigma_n\) over
 \(\Sigma\), and the empty word \(\varepsilon\) is the empty path. Paths multiply by concatenation, \(u \cdot v = uv\), so the
@@ -632,7 +631,7 @@ each first segment times one for each second, which the cross products confirm: 
 <p><strong>Proposition 1 (the reference ring).</strong> \(\langle\mathcal{U}, +, \cdot\rangle\) is a ring with zero \(0\) and unity
 \(\varepsilon\). Its \(\cdot\) distributes over \(+\) on both sides and is not commutative when \(\Sigma\) has two or more
 segments.</p>
-<p><em>Proof.</em> \(\mathcal{U}\) is the monoid ring of the free monoid \(\Sigma^*\) [8]. ◻</p>
+<p><em>Proof.</em> \(\mathcal{U}\) is the monoid ring of the free monoid \(\Sigma^*\) <a href="#references">[8]</a>. ◻</p>
 <p>The laws of the ring are the engineering of addresses. A branch inside a path is a factored sum: <code>a/{b,c}/d</code> stands for
 the two paths \(a\,b\,d\) and \(a\,c\,d\), written once. Paths that share a prefix and a suffix factor around what differs,
 \(a\,b\,d + a\,c\,d = a\,(b + c)\,d\); paths that share nothing stay whole; and extension distributes over a branch.</p>
@@ -686,6 +685,7 @@ histories, and a negative point interferes.</li>
 product trade places under a transform: store and read factored, expand to place.</li>
 <li>Where the analogy stops: paths form a free monoid, with no inverses (Claim 3) and so no characters.]</li>
 </ul>
+<p>A negative point interferes, taking one path out of a factored sum:</p>
 <pre><code class="language-mtron">mtron&gt; &lt;/a/{b,c}/d&gt; + {-1}&lt;/a/c/d&gt;
 ==&gt;/a/b/d
 </code></pre>
@@ -737,15 +737,14 @@ as <code>'a.b'{3}.as(uri::T)</code> does, yields <code>a.b/a.b/a.b</code>. A uri
 it reads.</p>
 <p>[To be written: the quotient, where cancellation lives. The converse is no inverse (Claim 3), and a negative point is
 the additive inverse: <code>&lt;a/b/b/c&gt; + &lt;a/b/b/c{-1}&gt;</code> is the zero, the point inside the brackets the path's own, where a
-point before them is the stream's multiplicity,
-<code>{-1}&lt;a/b&gt; + &lt;a/b&gt;</code> being \(-1 \cdot (a\,b + a\,b)\). The multiplicative cancellation is the quotient
-<code>u &lt;&lt; v</code>, which cancels a matching suffix segment by segment, <code>c</code> against <code>c</code>, <code>b</code> against <code>b</code>, <code>b</code> against <code>b</code>, <code>a</code>
-against <code>a</code>, and answers the zero on a mismatch. Extension followed by its quotient is the identity,
-\((u\,v)\,v^{-1} = u\). Paths with their quotients form the polycyclic monoid <a href="#references">[28]</a>, an inverse monoid with
-zero, not a group: the free group would keep <code>a/b/b/c &lt;&lt; x/y</code> as a formal inverse path, while a quotient never invents
-an address <a href="../tractatus/uri.html">[5]</a> and answers the zero, the algebra of a stack whose pops must match its pushes.
-The read is the same quotient on the left, \(p^{-1}(p \cdot D) = D\) (Claim 4), and a parent step <code>..</code> is the quotient
-that does not name its segment.]</p>
+point before them is the stream's multiplicity, <code>{-1}&lt;a/b&gt; + &lt;a/b&gt;</code> being \(-1 \cdot (a\,b + a\,b)\). The multiplicative
+cancellation is the quotient <code>u &lt;&lt; v</code>, which cancels a matching suffix segment by segment, <code>c</code> against <code>c</code>, <code>b</code> against
+<code>b</code>, <code>b</code> against <code>b</code>, <code>a</code> against <code>a</code>, and answers the zero on a mismatch. Extension followed by its quotient is the
+identity, \((u\,v)\,v^{-1} = u\). Paths with their quotients form the polycyclic monoid <a href="#references">[28]</a>, an inverse
+monoid with zero, not a group: the free group would keep <code>a/b/b/c &lt;&lt; x/y</code> as a formal inverse path, while a quotient
+never invents an address <a href="../tractatus/uri.html">[5]</a> and answers the zero, the algebra of a stack whose pops must
+match its pushes. The read is the same quotient on the left, \(p^{-1}(p \cdot D) = D\) (Claim 4), and a parent step <code>..</code>
+is the quotient that does not name its segment.]</p>
 <pre><code class="language-mtron">mtron&gt; &lt;a/b/b/c&gt; &lt;&lt; &lt;a/b/b/c&gt;
 ==&gt;&lt;&gt;
 mtron&gt; &lt;a/b/b/c&gt; &lt;&lt; &lt;b/c&gt;
@@ -757,11 +756,11 @@ mtron&gt; &lt;a/b/b/c&gt;.mult(&lt;x/y&gt;) &lt;&lt; &lt;x/y&gt;
 <p><strong>Directions.</strong></p>
 <ul>
 <li><em>Rank.</em> A product of branches is a rank-one tensor, and Claim 2 says when a sum of paths is one. The fewest
-products that sum to a structure is its tensor rank, which is NP-hard to compute [12]. Is the most compact layout of
+products that sum to a structure is its tensor rank, which is NP-hard to compute <a href="#references">[12]</a>. Is the most compact layout of
 a structure a rank decomposition?</li>
 <li><em>Sharing.</em> mtron factors out a common prefix and suffix. Factoring out every shared subtree instead gives a directed
 acyclic graph: the minimal automaton of the structure's paths, whose states are its distinct subtrees (the
-Myhill–Nerode theorem [13]). Is the minimal automaton the most shared layout, and how far is the sound sum from
+Myhill–Nerode theorem <a href="#references">[13]</a>). Is the minimal automaton the most shared layout, and how far is the sound sum from
 it? [To be written: <code>!*</code> makes that sharing explicit. Two leaves \(b\) and \(c\) that hold <code>!*&lt;w&gt;</code> have one quotient,
 \(b^{-1}D = c^{-1}D = w^{-1}D\), so they are one state, and \(b\,W + c\,W = (b + c)\,W\) with \(W = w^{-1}D\) stored
 once: the right factoring a record cannot do by itself (Placement). Sharing is free for reads, not for writes. A
@@ -875,9 +874,9 @@ arrows leave directory paths. So is every store that keeps objects at addresses.
 whose arrows leave a table, a row's key, and a column, and end at the cell where the row and the column cross. An HTML
 or XML page is one whose arrows leave its nested tags and each child's place among its siblings, and a YAML, JSON, or
 TOML file one whose arrows leave nested keys and list indices. A spreadsheet, a matrix, a property graph, a triple
-store, a wide-column store, an object store, the domain name system, a directory service, a message broker's topics
-(whose wildcards, <code>+</code> and <code>#</code>, metatron's paths borrow), a web service's resources, a time series, and a git repository
-are structures too, and each one's addresses are paths:</p>
+store, a wide-column store <a href="#references">[23]</a>, an object store, the domain name system, a directory service, a message
+broker's topics (whose wildcards, <code>+</code> and <code>#</code>, metatron's paths borrow), a web service's resources, a time series, and a
+git repository are structures too, and each one's addresses are paths:</p>
 <table>
 <thead>
 <tr><th>space</th><th>its arrows leave</th><th>an arrow</th></tr>
@@ -893,7 +892,7 @@ are structures too, and each one's addresses are paths:</p>
 <tr><td>matrix, tensor</td><td>one index per axis</td><td><code>/m/0/2 =&gt; 7</code></td></tr>
 <tr><td>property graph</td><td>a vertex, then a property or an edge's label</td><td><code>/g/V/1/knows =&gt; {/g/V/2,/g/V/4}</code></td></tr>
 <tr><td>triple store (RDF)</td><td>a subject, then a predicate</td><td><code>/marko/knows =&gt; josh</code></td></tr>
-<tr><td>wide-column store [23]</td><td>a row key, a column family, a qualifier</td><td><code>/com.cnn.www/anchor/cnnsi.com =&gt; 'CNN'</code></td></tr>
+<tr><td>wide-column store</td><td>a row key, a column family, a qualifier</td><td><code>/com.cnn.www/anchor/cnnsi.com =&gt; 'CNN'</code></td></tr>
 <tr><td>object store</td><td>a bucket, then a key whose slashes it keeps flat</td><td><code>/photos/2026/11/sunset.png =&gt; 0x89504E47</code></td></tr>
 <tr><td>domain name system</td><td>its labels, read from the root</td><td><code>/com/example/www =&gt; '203.0.113.7'</code></td></tr>
 <tr><td>directory (LDAP)</td><td>a distinguished name, read from the root</td><td><code>/com/example/people/marko/mail =&gt; 'marko@example.com'</code></td></tr>
@@ -940,7 +939,7 @@ first column.</p>
 </code></pre>
 <p>\[
 \begin{equation*}
-\big(a\,(b + e)\big)^{-1}D = (a\,b)^{-1}D + (a\,e)^{-1}D = (c \Rightarrow 1 + d \Rightarrow 2) + 4
+\big(a\,(b + e)\big)^{-1}D = (a\,b)^{-1}D + (a\,e)^{-1}D = \big((c \Rightarrow 1) + (d \Rightarrow 2)\big) + 4
 \end{equation*}
 \]</p>
 <p>[To be written: the structure of a record reflects the structure of its address. The address that reads a record whole
@@ -956,11 +955,11 @@ is \(\langle H, D\rangle = \sum_u H(u)\,D(u)\). The dilated triple's context com
 parts: each place answers for what it holds, and the answers add.</p>
 <p><strong>Directions.</strong></p>
 <ul>
-<li><em>Derivatives.</em> The subtree \(p^{-1}D\) is a left quotient, Brzozowski's derivative [6] taken by a whole path. His
+<li><em>Derivatives.</em> The subtree \(p^{-1}D\) is a left quotient, Brzozowski's derivative <a href="#references">[6]</a> taken by a whole path. His
 identity splits a language into its empty word plus each letter followed by its derivative. A structure splits the
 same way, \(D = D_\varepsilon + \sum_{\sigma \in \Sigma} \sigma \cdot \sigma^{-1}D\), where \(D_\varepsilon\) holds the
 arrows stored at the empty path, so a structure is determined by its reads. Is a layout a representation of a
-coalgebra, and is the equivalence of layouts bisimulation [14]?</li>
+coalgebra, and is the equivalence of layouts bisimulation <a href="#references">[14]</a>?</li>
 <li><em>A fundamental theorem.</em> Extension undoes a read, \(p^{-1}(p \cdot D) = D\). A read undoes extension up to the rest of
 the structure, \(p \cdot p^{-1}D = \pi_p(D)\). Is there a calculus of data in which writes integrate what reads
 differentiate?</li>
@@ -1010,12 +1009,12 @@ partition of the instruction set as the floatable runs and the cuts of
 <li><em>Cost.</em> A read's cost accumulates along a path, and a planner keeps the cheapest layout. A factorization is priced
 by evaluating it in the tropical semiring \(\langle \mathbb{R} \cup \{\infty\}, \min, + \rangle\). Choosing the
 cheapest factorization of a term generalizes choosing the cheapest parenthesization of a matrix chain, which dynamic
-programming solves [15].</li>
+programming solves <a href="#references">[15]</a>.</li>
 </ul>
 <h2>Placement</h2>
 <p><strong>Definition 7 (placement).</strong> A <em>placement</em> of a structure \(D\) over places \(1, \ldots, k\) assigns each object of a
 layout to one place. Place \(j\) holds \(D_j\), so \(D = D_1 + \cdots + D_k\). The maps \(\pi_j\) that keep each place's
-arrows form a complete set of orthogonal idempotents [8]:</p>
+arrows form a complete set of orthogonal idempotents <a href="#references">[8]</a>:</p>
 <p>\[
 \begin{equation*}
 \pi_1 + \cdots + \pi_k = 1, \qquad \pi_i\,\pi_j = 0 \;\; (i \neq j), \qquad \pi_j^2 = \pi_j.
@@ -1184,10 +1183,10 @@ equal stay apart for writes (Compression, <em>Sharing</em>).</p>
 <p><strong>Directions.</strong></p>
 <ul>
 <li><em>Peirce blocks.</em> A complete set of orthogonal idempotents cuts a ring into blocks \(e_i R\, e_j\), the way a block
-matrix is cut [8]. When the objects of a structure are themselves addresses, as references are, the structure is a
+matrix is cut <a href="#references">[8]</a>. When the objects of a structure are themselves addresses, as references are, the structure is a
 relation between addresses, and its blocks \(\pi_i D \pi_j\) with \(i \neq j\) hold the references from place \(i\) to
 place \(j\). Is the communication cost of a placement the mass of its off-diagonal blocks? Is the best placement then
-a minimum cut of the reference graph [16], approximated from its spectrum [17]?</li>
+a minimum cut of the reference graph <a href="#references">[16]</a>, approximated from its spectrum <a href="#references">[17]</a>?</li>
 <li>[To be written: a triple and its dilation as one unit of placement. Factored, \(s\,p\,o \cdot T_\tau\) is one object at
 one place (Claim 8), and a dilation's arrows that cross places are the off-diagonal blocks above, its communication
 cost <a href="#references">[27]</a>.]</li>
@@ -1219,7 +1218,7 @@ fiber over one place into the fiber over another?</li>
 \(\omega_{p,y} \circ \omega_{p,x} = \omega_{p,y}\), so the order of two overwrites decides the result.</p>
 <!-- quarry: Theorem 7, with its live proof (plus in either order; update keeps the last) -->
 <p>Writes that are sums need no coordination: replicas that receive them in any order agree, which is the reading of
-conflict-free replicated data types as sums [9]. Two overwrites racing on one path need an order.</p>
+conflict-free replicated data types as sums <a href="#references">[9]</a>. Two overwrites racing on one path need an order.</p>
 <p><strong>Claim 12 (two ways to delete).</strong> A delete distributes over a placement,
 \(\delta_p(D_1 + \cdots + D_k) = \delta_p(D_1) + \cdots + \delta_p(D_k)\), and needs to know nothing about what it
 removes. A subtraction \(D - c\,(p \Rightarrow x)\) removes an arrow only when it knows the arrow.</p>
@@ -1237,14 +1236,14 @@ record, and writing it changes nothing.</p>
 <p><strong>Directions.</strong></p>
 <ul>
 <li><em>Traces.</em> Two writes commute when they touch disjoint paths, or when both are sums. A log of writes, taken up to
-swapping independent neighbors, is a Mazurkiewicz trace [18]. Do replicas converge exactly when they hold the same
+swapping independent neighbors, is a Mazurkiewicz trace <a href="#references">[18]</a>. Do replicas converge exactly when they hold the same
 trace? Is the coordination-free fragment exactly the additive one? That would be a data analogue of the CALM
-theorem [19], with conflict-free replicated data types [9] as its sums.</li>
+theorem <a href="#references">[19]</a>, with conflict-free replicated data types <a href="#references">[9]</a> as its sums.</li>
 <li><em>Relational algebra.</em> A type is a predicate, and a predicate \(P\) is a diagonal idempotent,
 \(\Delta_P = \sum_{x \in P} (x \Rightarrow x)\). Composing with \(\Delta_P\) selects, composing with \(1 - \Delta_P\)
-deletes, composing with a bijection renames, and composing with a relation joins. Are Codd's operators [7] the
+deletes, composing with a bijection renames, and composing with a relation joins. Are Codd's operators <a href="#references">[7]</a> the
 relation ring acting on structures?</li>
-<li><em>Complement.</em> Tarski's algebra of relations [20] has union, composition, converse, identity, and complement. The
+<li><em>Complement.</em> Tarski's algebra of relations <a href="#references">[20]</a> has union, composition, converse, identity, and complement. The
 record ring of the next section has union, composition, identity, and the converse as its span \(-1\) (Claim 18). The
 complement of a key, \((1 \Rightarrow 1) - (k \Rightarrow k)\), exists because the unity is parametric. Is the scar
 the missing complement?</li>
@@ -1264,10 +1263,9 @@ poly's operations read a variable only by equality or a predicate (Claim 27). A 
 its own value is a polynomial in segments (Definition 2).</p>
 </blockquote>
 <p>A record and a list are the polys that collect, and every program builds both. They extend a structure in two
-directions. A
-record extends it through <em>space</em>. It is a branch of arrows out of its keys, so its comma is a \(+\), and two records
-superpose wherever their keys meet. A list extends it through <em>time</em>. It is a word of objects, so its comma is a
-\(\cdot\): a timeline whose moments follow one another. In both, \(+\) branches and \(\cdot\) composes.</p>
+directions. A record extends it through <em>space</em>. It is a branch of arrows out of its keys, so its comma is a \(+\), and
+two records superpose wherever their keys meet. A list extends it through <em>time</em>. It is a word of objects, so its comma
+is a \(\cdot\): a timeline whose moments follow one another. In both, \(+\) branches and \(\cdot\) composes.</p>
 <p>In both, too, the operations rearrange structure only. A poly compares what it holds, by equality or by a
 predicate, and never applies its contents' own operations: adding two lists of numbers never adds a number. The
 contents' operations enter at one place, where a poly is run as a program (Claim 22).</p>
@@ -1307,20 +1305,19 @@ of the value it reached.</p>
 \]</p>
 <p>where \([\,b \vDash h\,]\) is \(1\) when the second record holds \(h\) at \(b\)'s address (the key, a path through it, or a
 stored pattern \(b\) matches, read as every read is, in any layout), or when \(h\) is a program or a type that answers
-\(b\), and \(0\) otherwise. The join keeps the middle: its product is the walk
-\(a \Rightarrow b \Rightarrow r\). The range \(r\) is a value, a program included, and is never run, so
-<code>[a=&gt;5] * [_=&gt;plus(1)]</code> is <code>[a=&gt;5=&gt;plus(1)]</code>. A span is the object's, so <code>&lt;b&gt;{5}</code> is the one object <code>b/b/b/b/b</code>,
-and only a key equal to it, or a pattern it matches, meets it. As \(\Rightarrow\) nests to the right, a walk ends at its
-innermost range and the join splices there, and a record held at a key is the walks through its keys (Definition 9). The
-join extends bilinearly to records, a point multiplying onto the joined walk. A predicate's test
-is a filter: it keeps or drops an arrow, and never counts it.</p>
+\(b\), and \(0\) otherwise. The join keeps the middle: its product is the walk \(a \Rightarrow b \Rightarrow r\). The range
+\(r\) is a value, a program included, and is never run, so <code>[a=&gt;5] * [_=&gt;plus(1)]</code> is <code>[a=&gt;5=&gt;plus(1)]</code>. A span is the
+object's, so <code>&lt;b&gt;{5}</code> is the one object <code>b/b/b/b/b</code>, and only a key equal to it, or a pattern it matches, meets it. As
+\(\Rightarrow\) nests to the right, a walk ends at its innermost range and the join splices there, and a record held at a
+key is the walks through its keys (Definition 9). The join extends bilinearly to records, a point multiplying onto the
+joined walk. A predicate's test is a filter: it keeps or drops an arrow, and never counts it.</p>
 <p><strong>Claim 16 (the record ring).</strong> Records in merge's normal form (no empty record held at a key, a key's records merged
-into one) form a ring under merge and join, with the empty record \([\Rightarrow]\) as zero
-and the parametric unity \(1 \Rightarrow 1\) of <a href="./parametric-identities-in-ring-theory.html">[3]</a> as unity (<code>[_=&gt;_]</code>,
-the walk of length zero at every object). On records whose keys and ranges are values it is the path algebra of the
-graph their arrows draw, and contracting each walk to its endpoints maps it onto the ring of finitely supported
-matrices over the objects with the parametric unity adjoined, the join onto the matrix product. A key that is a
-predicate \(P\) is the diagonal idempotent \(\Delta_P\) followed by the arrow's head.</p>
+into one) form a ring under merge and join, with the empty record \([\Rightarrow]\) as zero and the parametric unity
+\(1 \Rightarrow 1\) of <a href="./parametric-identities-in-ring-theory.html">[3]</a> as unity (<code>[_=&gt;_]</code>, the walk of length zero at
+every object). On records whose keys and ranges are values it is the path algebra of the graph their arrows draw, and
+contracting each walk to its endpoints maps it onto the ring of finitely supported matrices over the objects with the
+parametric unity adjoined, the join onto the matrix product. A key that is a predicate \(P\) is the diagonal idempotent
+\(\Delta_P\) followed by the arrow's head.</p>
 <p>A database engineer has met this ring under other names. A record is a sparse matrix, or a two-column table, and the
 join is the relational join of the first record's values with the second's keys, keeping the joined column, with
 bag semantics: two routes through different middles are two walks, and projecting to the outer columns, the
@@ -1335,8 +1332,7 @@ mtron&gt; [a=&gt;b,a=&gt;c] * [b=&gt;e,c=&gt;e]
 </code></pre>
 <p>These answer <code>[a=&gt;b=&gt;e,c=&gt;d=&gt;f]</code>; <code>[1=&gt;2=&gt;3]</code>, since <code>2</code> satisfies the predicate <code>?&gt;1</code> and stays as the middle; and
 <code>[a=&gt;{b=&gt;e,c=&gt;e}]</code>, the two routes from <code>a</code> to <code>e</code>, which contract to <code>[a=&gt;{2}e]</code>. A record negates arrow by arrow, with
-the point on the value, <code>[a=&gt;b].neg()</code> is <code>[a=&gt;{-1}b]</code>: a point on both
-ends of an arrow would cancel itself.</p>
+the point on the value, <code>[a=&gt;b].neg()</code> is <code>[a=&gt;{-1}b]</code>: a point on both ends of an arrow would cancel itself.</p>
 <p><strong>Claim 17 (a record's sum forgets its rows).</strong> Merge adds arrows at their keys and keeps no record of which arrows
 arrived together: if \(r'\) and \(s'\) exchange the values of \(r\) and \(s\) at a shared key, then \(r + s = r' + s'\). Arrows
 stay together only below a shared address, as in \((p \Rightarrow r) + (q \Rightarrow s)\), and the address that keeps
@@ -1346,9 +1342,10 @@ them together also colocates them (Claim 8).</p>
 mtron&gt; [name=&gt;marko,age=&gt;32] + [name=&gt;josh,age=&gt;29]
 ==&gt;[name=&gt;{marko,josh},age=&gt;{32,29}]
 </code></pre>
-<p>Both answer <code>[name=&gt;{marko,josh},age=&gt;{29,32}]</code>: which name went with which age is gone. In space an address is all a
-value has, so this is right. Two records stay two rows only when they are filed under two row keys, the primary key of
-a table, and that key is also what keeps each row in one place.</p>
+<p>Both answer the same record, <code>[name=&gt;{marko,josh},age=&gt;{29,32}]</code> (the second prints its ages as <code>{32,29}</code>, an order a
+sum does not keep): which name went with which age is gone. In space an address is all a value has, so this is right.
+Two records stay two rows only when they are filed under two row keys, the primary key of a table, and that key is also
+what keeps each row in one place.</p>
 <p><strong>Claim 18 (the record converse).</strong> The converse of a record transposes its arrows,
 \(\big(\sum_i (k_i \Rightarrow v_i)\big)^{\smile} = \sum_i (v_i \Rightarrow k_i)\), an involution that reverses joins.
 A record's span is its power under the join: \(r^{2}\) reaches two arrows away, \(r^{0}\) is the unity, and \(r^{-1}\) is
@@ -1393,9 +1390,10 @@ and the join reads its argument by address, as every read does (Claim 5), so its
 <li><em>Matrices.</em> The relation ring is the ring of finitely supported matrices, so the matrix multiplication of entry M in
 <a href="./ring-theoretic-distributed-computing.html">[4]</a> is composition in this ring, and that entry's addressed union is the
 indexed sum of the next section.</li>
-<li><em>A zero inside the type.</em> Today a sum of relations is a stream of relations, which leaves the type. The code ring
-names its zero as an instruction that outputs nothing. A relation's zero could be named the same way, keeping its
-sum inside the type.</li>
+<li><em>A zero inside the type.</em> Settled: a sum of relations is a bag of relations, and the bag is the carrier, a bag of
+one being a bag. Its zero is the empty bag, <code>noobj</code>, which annihilates composition on both sides, and the fold
+<code>&gt;-[=&gt;]</code> sends a bag into the record ring's sum (<em>Placement</em>). So far mtron declares only rel's multiplicative
+monoid.</li>
 <li>[To be written: spreading activation <a href="#references">[27]</a> is a sum over histories with decaying amplitudes,
 \(H \sum_{t} (\lambda\,r)^{t} = H\,(1 - \lambda\,r)^{-1}\), a closure (Claim 18) with a point \(\lambda\) on each step; at
 places it is the powers of graph traversal rings <a href="#references">[24]</a>, summed. A traverser that carries its walk as a
@@ -1411,9 +1409,8 @@ branch holds sub-paths: \([x, \{[a,b], c\}, y] = x\,(a\,b + c)\,y\). A stream of
 of a list reverses its letters, and its span is its power (Definition 3).</p>
 <p><strong>Claim 19 (the list ring).</strong> Lists form the free algebra \(\mathcal{C}\langle X\rangle\), a ring with zero \(0\), the
 list of one hole <code>[noobj]</code> through which no word runs, and unity \([\,,]\): the reference ring over objects instead of
-segments. A list multiplies by concatenation and adds as a
-path adds, factoring out a common prefix and suffix, \([a,b,c] + [a,d,c] = [a,\{b,d\},c]\), as
-\(a\,b\,c + a\,d\,c = a\,(b + d)\,c\).</p>
+segments. A list multiplies by concatenation and adds as a path adds, factoring out a common prefix and suffix,
+\([a,b,c] + [a,d,c] = [a,\{b,d\},c]\), as \(a\,b\,c + a\,d\,c = a\,(b + d)\,c\).</p>
 <!-- quarry: Theorem 12; its live proof runs on uris -->
 <p>A list and a uri are one algebra over two alphabets: a uri is a word of segments, a list a word of objects. What holds
 for paths holds for lists: rectangular factors (Claim 2), points along a path (Claim 1), and the converse (Claim 3).</p>
@@ -1468,7 +1465,7 @@ mtron&gt; [1,{plus(2),mult(2)},{plus(3),plus(5)}]&gt;|
 ==&gt;8
 ==&gt;7
 </code></pre>
-<p>These answer <code>6</code>; <code>{6,7}</code>, two timelines run as two programs; and <code>{6,8,5,7}</code>. The third has a branch at each step
+<p>These answer <code>6</code>; <code>{6,7}</code>, two timelines run as two programs; and <code>{6,5,8,7}</code>. The third has a branch at each step
 instead of two whole timelines, and its fold crosses them: \(1 + 2 + 5\) and \(1 \cdot 2 + 3\) are timelines neither list
 held (Claim 26).</p>
 <p>Written to a space, a list is laid out by its positions, as a matrix's rows are in <em>Layouts</em>: its moments become
@@ -1493,7 +1490,7 @@ they form no ring, and \(\otimes\) distributes over \(\oplus\) on neither side. 
 <!-- quarry: Theorem 13, with the Clifford-monoid and well-definedness clauses -->
 <p><strong>Claim 26 (lockstep is no sum).</strong> The slot sum, read back as words, advances two lists slot against slot:
 \([x_1, \ldots, x_n] \oplus [x_1, \ldots, x_n] = 2^{n}\,[x_1, \ldots, x_n]\), where a sum doubles, and \(u \oplus v\)
-holds every timeline that crosses from \(u\) to \(v\) between slots. It is lockstep, the synchronous product of SCCS [10],
+holds every timeline that crosses from \(u\) to \(v\) between slots. It is lockstep, the synchronous product of SCCS <a href="#references">[10]</a>,
 and it lives outside the list ring.</p>
 <p>Lockstep is the right sum for space and the wrong one for time. A record merges the values at a shared key because a
 key is an address (Claim 17). A moment's address is the history that reaches it: slot \(i\) of \(u\) and slot \(i\) of \(v\)
@@ -1515,8 +1512,7 @@ the uri of a hole (<code>{1}noobj</code>), is. It adds nothing to a sum, a sum w
 <code>&lt;/a/b/c&gt; + &lt;/a/{-1}b/c&gt;</code> is <code>&lt;noobj&gt;</code>, and it absorbs a product on either side. A point on any segment negates
 its term, so the ring's inverses are in the points. Only the uri written <code>noobj</code> alone is the hole: a path through
 a segment named noobj is an address. A record can name it, so mtron declares the reference ring, its additive group
-and its
-monoids.</li>
+and its monoids.</li>
 <li><em>Spans on nested lists.</em> The span after an inner list's bracket is that list's power, so <code>[[1,2]{2}]</code> is
 <code>[[1,2,1,2]]</code>, and the outer list's span repeats it, <code>[[1,2]]{2}</code> is <code>[[1,2],[1,2]]</code>. Is the bracket the span
 follows always the one whose ring takes the power?</li>
@@ -1527,7 +1523,7 @@ it follow lists?</li>
 polynomial in \(t\): lists add slot by slot and multiply by convolution. mtron's slot product is this convolution with
 its terms ungrouped.</li>
 <li><em>Interleavings.</em> The free algebra carries a second product, the shuffle, which sums every interleaving of two words
-that keeps each word's own order [21]. A sorted merge picks the one sorted interleaving of two sorted runs. Does
+that keeps each word's own order <a href="#references">[21]</a>. A sorted merge picks the one sorted interleaving of two sorted runs. Does
 <code>kmerge</code>, and with it the causal law of top-k in <a href="./ring-theoretic-distributed-computing.html">[4]</a>, live in the
 shuffle algebra?</li>
 </ul>
@@ -1624,19 +1620,19 @@ it once, and for the place as a coordinate, where the deal's hash and the route'
 factors it, and a uri is the compressed form of a reference: distributivity is the codec between the factored and the
 expanded forms.</li>
 <li>Data distributes by the same reading as programs. A structure is a term of the reference ring, \(+\) is independence
-and \(\cdot\) is dependence, and factoring colocates while expanding partitions.</li>
+and \(\cdot\) is dependence, and factoring colocates while expanding dislocates.</li>
 <li>Every layout of a structure is a factorization of one term, so every read answers alike in every layout; only its
 cost changes.</li>
 <li>Records extend a structure through space and lists through time. Their \(+\) superposes and their \(\cdot\) composes,
 and their converse, the span \(-1\), transposes a record and reverses a list or a path.</li>
 <li>The record ring is the path algebra of its keys' graph, and contracting its walks maps it onto the matrix ring.
-Merge, join, transpose, powers, and closures are the relational and graph
-operations, and a record's sum forgets its rows unless an address keeps them, which also colocates them.</li>
+Merge, join, transpose, powers, and closures are the relational and graph operations, and a record's sum forgets its
+rows unless an address keeps them, which also colocates them.</li>
 <li>The list ring is the reference ring over objects. A list is a program not yet run, and the fold runs it.</li>
 <li>Lockstep, the slot sum, is space's sum read onto time: it belongs to records, not to lists.</li>
-<li>[To be written: what is open — a list in a brace, a sum that does not factor, spans on nested lists, the tensor
-reading of arrows, rational references and their smallest automata, the fiber bundle of a uri, and a span after a
-read that powers the value read.]</li>
+<li>[To be written: what is open — spans on nested lists, the tensor reading of arrows, rational references and their
+smallest automata, the fiber bundle of a uri, writes below a glue, and a span after a read that powers the value
+read.]</li>
 </ul>
 <h2>References</h2>
 <ol>
