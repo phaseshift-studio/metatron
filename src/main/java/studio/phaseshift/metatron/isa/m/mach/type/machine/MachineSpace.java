@@ -304,6 +304,17 @@ public final class MachineSpace extends memSpace {
             if (segments.size() == this.depth + 3 && Set.of(REWRITE, INST, TYPE, CONST).contains(segments.get(this.depth + 1)))
                 return this.owner.instset().write(f(String.join("/", segments.subList(this.depth + 1, segments.size()))), obj);
         }
+        // A PUSHED MACHINE IS ITS OWN ENTRY at its vid, the root's registration of it (Machine.push), never a key of the
+        // machine registered above it (Marko, 2026-12-02): folded in by the rec walk-in (Space.Helper.resolveWrite),
+        // every push and pop rewrote and re-typed the whole parent (machine::T) under every concurrent push and pop. So
+        // at an address that is none of this machine's own parts, a machine written is stored there as itself, and a
+        // delete deletes that entry, or nothing when it is gone
+        final fURI address = vid.qLess().resolve();
+        if ((obj instanceof Machine || obj.isNoObj()) && !address.hasScheme() && !address.hasHost() && !this.covers(vid))
+            return QProc.Layer.write(this, vid, obj, () -> {
+                this.directWriter().apply(vid.resolve(), obj);
+                return obj;
+            });
         // a component is the machine's own rec, so its write folds there — through the COMPONENT's own rec, which is
         // the object the machine holds (writing the machine rec itself would re-type the whole machine). The compiler
         // holds the typer's state; the processor indexes its computers and holds the fail stacks, written through the

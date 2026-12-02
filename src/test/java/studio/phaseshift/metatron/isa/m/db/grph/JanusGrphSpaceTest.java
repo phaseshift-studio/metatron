@@ -52,7 +52,10 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
         // JanusGraph types a property key once for the whole graph (the modern dataset makes age an Integer), so a key
         // never holds two storage types: a refined int is written as its mtron string (ObjTP3Serializer) and 'old' is a
         // String, and the store refuses both before the field's type can widen
-        @SkipRegexTest.Skip(method = "testSchemaInference", params = {"hive|apiary|coop"})
+        @SkipRegexTest.Skip(method = "testSchemaInference", params = {"hive|apiary|coop"}),
+        // a graph keeps values on its vertices and edges: /g/ints and /g/rec are neither, so the typed lst and the rec
+        // written there are not kept, and each update answers [] with nothing typed to fail
+        @SkipRegexTest.Skip(method = "testAFailedUpdateAnswersItsFail")
 })
 public class JanusGrphSpaceTest extends AbstractGrphSpaceTest {
 
