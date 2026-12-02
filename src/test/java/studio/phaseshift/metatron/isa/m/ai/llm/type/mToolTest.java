@@ -28,6 +28,7 @@ import static studio.phaseshift.metatron.furi.q.QCollection.Docs.doc;
 import static studio.phaseshift.metatron.isa.m.ai.llm.llmInstSet.LLM_CHAT_FEATURE_TID;
 import static studio.phaseshift.metatron.isa.m.ai.llm.llmInstSet.LLM_TOOL_TID;
 import static studio.phaseshift.metatron.isa.m.mInstSet.STR_TYPE;
+import static studio.phaseshift.metatron.isa.m.mInstSet.URI_TYPE;
 import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
 import static studio.phaseshift.metatron.isa.m.type.impl.MInst.instC;
 import static studio.phaseshift.metatron.isa.m.type.impl.MInst.instLambda;
@@ -96,6 +97,21 @@ public class mToolTest extends AbstractMetatronTest {
         assertTrue(spec.parameters().properties().containsKey("query"), "named arg becomes a property");
         assertTrue(spec.parameters().properties().containsKey("lhs"), "the inst dom becomes the lhs property");
         assertEquals(List.of("query"), spec.parameters().required(), "required args are marked; optional dom is not");
+    }
+
+    @Test
+    public void testAnArgIsOptionalWhenItsKeyOrItsValueIsZeroable() {
+        // the MCP tools declare an optional arg on its KEY (uri(USER).maybe()); a value type may say it too (URI_TYPE.maybe())
+        final Inst inst = instC(TOOL_TID.dom(STR_TID.maybe()).rng(STR_TID),
+                rec(uri("query"), STR_TYPE,
+                        uri("user").maybe().asUri(), URI_TYPE,
+                        uri("mime"), URI_TYPE.maybe()),
+                (lhs, i) -> str("result:" + i.arg(0)));
+        final ToolSpecification spec = mTool.mtronInstToolSpecification(doc(inst, "<dom>", "<rng>",
+                Map.of(uri("query"), "the query string", uri("user"), "who asks", uri("mime"), "the answer's mime"), "a test tool")).get0();
+        assertTrue(spec.parameters().properties().keySet().containsAll(List.of("query", "user", "mime")), "every arg is a property");
+        assertEquals(List.of("query"), spec.parameters().required(),
+                "a maybe key (user) and a maybe value (mime) are optional; only query is required");
     }
 
     @Test

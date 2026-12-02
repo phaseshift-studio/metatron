@@ -185,7 +185,9 @@ public class mTool extends MRec {
                 final Obj desc = doc.args().at(kv.first());
                 parameters.addProperty(kv.first().uriValue().basePath().toString(),
                         objToSchema(kv.second().type(), Type.Helper.polyTypePredicateObj(kv.second().type()), desc.isNoObj() ? "<no description>" : desc.strValue()));
-                if (!kv.second().c().isZeroable())
+                // an arg is optional when its KEY may be absent (uri(USER).maybe(), the form the tools declare) or its
+                // VALUE may be noobj (URI_TYPE.maybe()): either way the call stands without it
+                if (!kv.first().c().isZeroable() && !kv.second().c().isZeroable())
                     required.add(kv.first().uriValue().basePath().toString());
             });
         } else {
