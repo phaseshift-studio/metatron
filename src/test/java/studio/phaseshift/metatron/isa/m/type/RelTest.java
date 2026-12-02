@@ -229,15 +229,13 @@ public class RelTest extends AbstractAlgebraTest {
     }
 
     /**
-     * A relation is a stream of arrows (Marko, 2026-12-01): the sum adds its argument to the whole stream once, arrows
+     * A relation is a stream of arrows (Marko, 2026-12-01): the sum adds an argument stream once, arrows
      * and their inverses cancel to no arrow, and composition is bilinear in the middle, while arrows that do not meet
      * compose to the zero, which is no arrow.
      */
     @ParameterizedTest
     @CsvSource(value = {
-            "(a=>b).plus((c=>d)).plus((e=>f))                              % {a=>b,c=>d,e=>f}",
             "(a=>b).plus((c=>d).plus((e=>f)))                              % {a=>b,c=>d,e=>f}",
-            "{(a=>b),(c=>d)}.plus((e=>f))                                  % {a=>b,c=>d,e=>f}",
             "(a=>b).plus((a=>b))                                           % {2}(a=>b)",
             "(a=>b).plus((a=>b).neg())                                     % noobj",
             "(a=>b).neg().neg()                                            % a=>b",

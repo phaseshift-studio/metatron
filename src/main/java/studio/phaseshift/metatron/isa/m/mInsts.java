@@ -871,11 +871,13 @@ public final class mInsts {
                         .body((lhs, inst) -> Poly.Helper.selectRelRecursion(lhs.asRel(), inst.arg(0).asRel(), false))
                         .law(Law.pure)
                         .create(),
-                // A RELATION IS A STREAM OF RELS (Marko, 2026-11-28), so the sum takes the whole lhs stream and adds the
-                // argument once: (x+y)+z is {x,y,z}, where a sum mapped over the lhs added z to x and to y. The zero, an
-                // arrow with no object at either end, is no arrow, so it adds nothing, and arrows that cancel leave nothing
-                InstBuilder.build().tid(PLUS_INST_TID, "sum the lhs relation and the argument: one stream of their rels, the argument added once")
-                        .dom(REL_TID.any(), "the lhs relation, its rels").rng(REL_TID.maybeSome(), "the sum, its rels as a stream")
+                // A RELATION IS A STREAM OF RELS (Marko, 2026-11-28): the sum is one stream of the lhs rel and the argument's
+                // rels, so an argument stream is added once, x+(y+z) is {x,y,z}, where it was added to x per rel. The zero,
+                // an arrow with no object at either end, is no arrow, so it adds nothing, and arrows that cancel leave
+                // nothing. The dom stays one rel: a gathering dom (rel{*}) would take (x+y)+z whole, but SpecificitySelector
+                // reads a rec's entries, which are rels, as evidence for it, and rec's and lst's plus stopped resolving
+                InstBuilder.build().tid(PLUS_INST_TID, "sum the lhs rel and the argument: one stream of their rels, the argument added once")
+                        .dom(REL_TID, "the lhs rel").rng(REL_TID.maybeSome(), "the sum, its rels as a stream")
                         .argLst(T(REL_TID.any()), "the relation to add")
                         .body((lhs, inst) -> objs(Stream.concat(lhs.stream(), inst.arg(0).stream())))
                         .law(Law.commutative, Law.pure)
@@ -907,7 +909,7 @@ public final class mInsts {
                         .law(Law.pure)
                         .create(),
                 InstBuilder.build().tid(NEG_INST_TID, "the additive inverse of the lhs rel: -1 on its point, so a rel and its inverse cancel in a sum")
-                        .dom(REL_TID.any(), "a rel, of any point").rng(REL_TID.any(), "the additive inverse, its point negated")
+                        .dom(REL_TID, "a rel").rng(REL_TID.any(), "the additive inverse, its point negated")
                         .argLst()
                         .body((lhs, _) -> lhs.asRel().neg())
                         .law(Law.involution, Law.pure)

@@ -292,7 +292,7 @@ public final class mTypes {
         // rel: a monoid under composition (MULT), (a=>b)·(b=>c) is a=>c, bilinear in the middle, whose identity is the
         // parametric unity id()=>id(), Rel's own one(). Arrows that do not meet compose to the zero, which absorbs. rel
         // is a RING by design (Marko, 2026-11-28; Parametric Identities in Ring Theory, Definition 1): a relation is a
-        // stream of rels, PLUS adds its argument to the whole stream once (2026-12-01), NEG puts -1 on an arrow's point,
+        // stream of rels, PLUS adds an argument stream once (2026-12-01), NEG puts -1 on an arrow's point,
         // and CONVERSE is the flip. The additive declarations wait on the zero alone: noobj=>noobj is no arrow (the
         // zero-sink laws in RelTest), so a ?decq rec drops it as an identity and a memory slot deletes it as an
         // operand. Making it a value (lst's [noobj]) would let add_group validate, and would print it where a sum
