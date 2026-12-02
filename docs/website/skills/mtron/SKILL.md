@@ -358,10 +358,7 @@ mtron> {1,2,3}.is(gt(1))
 mtron> [a=>1,b=>2,c=>3]==[a=>+10]
 ==>[a=>11]
 mtron> {1,2,3,4}.reduce(|plus(0))
-==>fail::[unable to determine inst function:
-   	[1, 2, 3, 4]  => /m/inst/block(/m/inst/plus(0))   | [inst]
-   	int{4}::T   => <#>::T   |  \_dom
-   	int{4}::T  X=> [/m/inst/plus(0)]   |  \_args]
+==>10
 mtron> {1,2,3,4}.sum()             [-- shorthand for the above --]
 ==>10
 mtron> {1,2,3,4}.prod()            [-- product instead of sum --]

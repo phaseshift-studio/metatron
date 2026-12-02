@@ -157,12 +157,19 @@ The style is a key like any other, so a widget's look is set by writing one:
 
 ```mtron
 mtron> @/usr/uidoc/panel >>= [style=>[anchor=>top_left,width=>20,foreground=>'']]
-==>panel_widget::[title=>'note',
+==>panel_widget::[style=>style::[
+                   border=>'┌;┐;└;┘;│;│;─;─;┬;┴;├;┤',
+                   anchor=>top_left,
+                   width=>20,
+                   foreground=>''],
+                  title=>'note',
                   body=>'alpha
-   beta',
-                  style=>style::[border=>'┌;┐;└;┘;│;│;─;─;┬;┴;├;┤']]
+   beta']
 mtron> */usr/uidoc/panel/style
-==>style::[border=>'┌;┐;└;┘;│;│;─;─;┬;┴;├;┤']
+==>style::[border=>'┌;┐;└;┘;│;│;─;─;┬;┴;├;┤',
+           anchor=>top_left,
+           width=>20,
+           foreground=>'']
 ```
 ## rendering a widget inline
 

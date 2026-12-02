@@ -174,8 +174,17 @@ mtron> {1,2,3}                                  [-- equivalent to {2,1,3} (unord
 ==>3
 mtron> {1,2,3}.isa({1,2,3})                     [-- wrong assumption: checks 1, then 2, then 3 against isa arg --]
 mtron> {1,2,3}.isa?int{*}<=int{*}({1,2,3})      [-- isa now a barrier and checks stream against stream --]
+==>1
+==>2
+==>3
 mtron> {1,2,3}.isa?int{*}<=int{*}({3,1,2})      [-- streams are unordered --]
+==>1
+==>2
+==>3
 mtron> {3,1,2,3}.isa?int{*}<=int{*}({1,{2}3,2}) [-- coefficients accounted for --]
+==>{2}3
+==>1
+==>2
 ```
 ---
 
@@ -238,10 +247,7 @@ mtron> {1,2,3,4}.prod()               [-- 24 --]
 mtron> {1,2,3}.sum()                  [-- 6 --]
 ==>6
 mtron> {1,2,3,4,5}.reduce(|plus(0))   [-- 15 (| necessary to block evaluation) --]
-==>fail::[unable to determine inst function:
-   	[1, 2, 3, 4, 5]  => /m/inst/block(/m/inst/plus(0))   | [inst]
-   	int{5}::T   => <#>::T   |  \_dom
-   	int{5}::T  X=> [/m/inst/plus(0)]   |  \_args]
+==>15
 ```
 **lhs arguments** `_` (underscore) is the identity function — returns the unmodified lhs:
 
@@ -859,11 +865,7 @@ an instruction, and the rule's lst gives the new arity. An instruction updates i
 mtron> [plus(5)]==[>>=[args=>[+10]]]                                    [-- an inst updates its own args --]
 ==>[plus(15)]
 mtron> [branch(plus(1),mult(2))]==[>>=[args=>[#::T,|mult(3)]]]          [-- keep one, replace the other --]
-==>[branch(plus(1),
-           fail::[unable to determine inst function:
-   	[[2], null, noobj]  => /m/inst/block(/m/inst/mult(3))   | [inst]
-   	<mult?args=[/m/int]>::T  => <#>::T   |  \_dom
-   	<mult?args=[/m/int]>::T X=> [/m/inst/mult(3)]   |  \_args])]
+==>[branch(plus(1),mult(3))]
 mtron> [plus(5).mult(2)]==[>>=[plus(int::T)=>[args=>[+10]]]]            [-- in place, in the run a pattern matched --]
 ==>[plus(15).mult(2)]
 ```

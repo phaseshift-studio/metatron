@@ -593,7 +593,10 @@ T(..., myVID, ...);                    // create fresh
 <li><code>.predicate(Call)</code> — raw predicate</li>
 <li><code>.isaPredicate(Obj)</code> — shorthand for <code>?[...]</code> structural predicates</li>
 <li><code>.constructor(Call)</code> — value constructor (for value types)</li>
-<li><code>.zero(Obj)</code> / <code>.one(Obj)</code> / <code>.plus(Inst)</code> / <code>.mult(Inst)</code> — ring operations</li>
+<li><code>.zero(Obj)</code> / <code>.one(Obj)</code> / <code>.add(Inst)</code> / <code>.mul(Inst)</code> / <code>.inv(Inst)</code> — ring operations</li>
+<li><code>.poset(Inst)</code> — the type's order: a <code>poset</code> instance whose <code>order</code> role is the projection the comparator reads
+(<code>id()</code> for a carrier ordered as itself, <code>as(int::T)</code> for <code>datetime</code>). <code>gt</code>/<code>gte</code>/<code>lt</code>/<code>lte</code> and
+<code>order</code>/<code>kmerge</code>/<code>sup</code>/<code>inf</code> compare through it, and a type that declares no order cannot be compared</li>
 <li><code>.inst(fURI, Poly, BiFunction)</code> — register a custom instruction</li>
 <li><code>.create()</code> — build and register</li>
 </ul>

@@ -1708,8 +1708,11 @@ mtron&gt; 1.isa(int{2}::T)
 mtron&gt; 1.isa(int::T)
 ==&gt;1
 mtron&gt; {1,2}.isa?&lt;=int{*}(int{2}::T)
+==&gt;fail::[isa rhs does not match inst range: expected /m/int{?} (got [1, 2]) : /m/inst/isa?/m/int{?}&lt;=/m/int{*}(int{2}::T)@&lt;1&gt;]@/processor/fail/2
 mtron&gt; {1,2,3}.isa?&lt;=int{*}(int{2}::T)
+==&gt;fail::[isa rhs does not match inst range: expected /m/int{?} (got [1, 2]) : /m/inst/isa?/m/int{?}&lt;=/m/int{*}(int{2}::T)@&lt;1&gt;]@/processor/fail/4
 mtron&gt; {1,2,3}.isa?&lt;=int{*}(int{2,5}::T)
+==&gt;fail::[isa rhs does not match inst range: expected /m/int{?} (got [1, 2]) : /m/inst/isa?/m/int{?}&lt;=/m/int{*}(int{2,5}::T)@&lt;1&gt;]@/processor/fail/6
 </code></pre>
 <p><code>isa</code> reads one object at a time unless a barrier, <code>{*}</code> on the dom, says the stream is one object:
 <code>{1,2}.isa?&lt;=int{*}(int{2}::T)</code> tests the stream's mass, so the dom coefficient is what a type measures — a stream of
@@ -1724,7 +1727,7 @@ open range has no last unroll to sum: the generator's case.</p>
 <li>Two coefficients, one per ring operation: the point iterates \(+\), the span
 iterates \(\cdot\), and stream ring theory's Theorem 6, \((ca)^n = c^n a^n\),
 binds them.</li>
-<li>Every law here is pinned in metatron's <code>AbstractAlgebraTest</code> on nine carriers
+<li>Every law here is pinned in metatron's <code>AlgebraTester</code> on nine carriers
 and proved live in this article.</li>
 <li>The rewriter applies two of them as normal forms: like terms sum their points (<code>branch_collapse</code>), and shared prefixes
 factor (<code>branch_factor</code>). The processor applies the second to every span: its walk is the factored form of its

@@ -673,12 +673,19 @@ mtron&gt; */usr/uidoc/panel/body
 </code></pre>
 <p>The style is a key like any other, so a widget's look is set by writing one:</p>
 <pre><code class="language-mtron">mtron&gt; @/usr/uidoc/panel &gt;&gt;= [style=&gt;[anchor=&gt;top_left,width=&gt;20,foreground=&gt;'']]
-==&gt;panel_widget::[title=&gt;'note',
+==&gt;panel_widget::[style=&gt;style::[
+                   border=&gt;'┌;┐;└;┘;│;│;─;─;┬;┴;├;┤',
+                   anchor=&gt;top_left,
+                   width=&gt;20,
+                   foreground=&gt;''],
+                  title=&gt;'note',
                   body=&gt;'alpha
-   beta',
-                  style=&gt;style::[border=&gt;'┌;┐;└;┘;│;│;─;─;┬;┴;├;┤']]
+   beta']
 mtron&gt; */usr/uidoc/panel/style
-==&gt;style::[border=&gt;'┌;┐;└;┘;│;│;─;─;┬;┴;├;┤']
+==&gt;style::[border=&gt;'┌;┐;└;┘;│;│;─;─;┬;┴;├;┤',
+           anchor=&gt;top_left,
+           width=&gt;20,
+           foreground=&gt;'']
 </code></pre>
 <h3>rendering a widget inline</h3>
 <p>A widget renders wherever a <code>str::T</code> fits, by casting it through the widget's own <code>as?str&lt;=widget</code> inst:</p>

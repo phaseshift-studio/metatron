@@ -743,7 +743,7 @@ theorem is the naturality of \(f\) as a transformation of the identity functor o
 instruction parametric. <code>id()</code> is parametric because its body never inspects its object. Theorem 3 holds of the term.
 Only in a calculus without type inspection, such as System F, does it hold of the type alone.</p>
 <p>Neither parametric identity depends on the relation it is asked of. <code>one()</code> answers the same arrow for a relation
-between strs as for a relation between ints, and so does <code>zero()</code>. metatron's <code>AbstractAlgebraTest</code> pins this
+between strs as for a relation between ints, and so does <code>zero()</code>. metatron's <code>AlgebraTester</code> pins this
 independence from the element as the parametric law of every carrier with a sum and a product.</p>
 <p><strong>Live proof.</strong> The unity asked of a relation between strs is the unity of a relation between ints,
 \((1 \Rightarrow 1) \cdot (2 \Rightarrow 3) = 2 \Rightarrow 3\), and the zero asked of it counts nothing.</p>
@@ -812,7 +812,7 @@ implementation differs from type to type, \(1_{\mathbb{Z}}\), \(1_{\mathbb{R}}\)
 Strachey's sense [3], while the term is one. This is the polymorphism of type classes [8], whose translation types it
 as \(\mathrm{one} : \forall A.\, \mathrm{Monoid}(A) \to A\), a function of the monoid structure that the operand
 supplies. Its correctness is therefore not a free theorem but the unit law of each type, which is what metatron's
-<code>AbstractAlgebraTest</code> checks carrier by carrier. The two kinds nest: in a lst of arrows, \(\mathrm{one}\) meets an arrow
+<code>AlgebraTester</code> checks carrier by carrier. The two kinds nest: in a lst of arrows, \(\mathrm{one}\) meets an arrow
 and becomes \(1 \Rightarrow 1\), the one parametric in the operand handing over to the one parametric in the type.</p>
 <p>As a product that yields no object is no slot, a lst of arrows multiplies as a relation:
 \([a \Rightarrow 2, b \Rightarrow 3] \cdot [2 \Rightarrow x, 3 \Rightarrow y] = [a \Rightarrow x, b \Rightarrow y]\), the

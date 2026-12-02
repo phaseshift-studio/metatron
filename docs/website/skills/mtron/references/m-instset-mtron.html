@@ -697,8 +697,17 @@ mtron&gt; name=&gt;'marko'=&gt;age=&gt;29.&gt;&gt;.&gt;&gt;.&gt;&gt;
 ==&gt;3
 mtron&gt; {1,2,3}.isa({1,2,3})                     [-- wrong assumption: checks 1, then 2, then 3 against isa arg --]
 mtron&gt; {1,2,3}.isa?int{*}&lt;=int{*}({1,2,3})      [-- isa now a barrier and checks stream against stream --]
+==&gt;1
+==&gt;2
+==&gt;3
 mtron&gt; {1,2,3}.isa?int{*}&lt;=int{*}({3,1,2})      [-- streams are unordered --]
+==&gt;1
+==&gt;2
+==&gt;3
 mtron&gt; {3,1,2,3}.isa?int{*}&lt;=int{*}({1,{2}3,2}) [-- coefficients accounted for --]
+==&gt;{2}3
+==&gt;1
+==&gt;2
 </code></pre>
 <hr />
 <h3>3. coefficients (count/multiplicity)</h3>
@@ -752,10 +761,7 @@ mtron&gt; {1,2,3,4}.prod()               [-- 24 --]
 mtron&gt; {1,2,3}.sum()                  [-- 6 --]
 ==&gt;6
 mtron&gt; {1,2,3,4,5}.reduce(|plus(0))   [-- 15 (| necessary to block evaluation) --]
-==&gt;fail::[unable to determine inst function:
-   	[1, 2, 3, 4, 5]  =&gt; /m/inst/block(/m/inst/plus(0))   | [inst]
-   	int{5}::T   =&gt; &lt;#&gt;::T   |  \_dom
-   	int{5}::T  X=&gt; [/m/inst/plus(0)]   |  \_args]
+==&gt;15
 </code></pre>
 <p><strong>lhs arguments</strong> <code>_</code> (underscore) is the identity function — returns the unmodified lhs:</p>
 <pre><code class="language-mtron">mtron&gt; 1.plus(_)                   [-- 2 --]
@@ -1253,11 +1259,7 @@ an instruction, and the rule's lst gives the new arity. An instruction updates i
 <pre><code class="language-mtron">mtron&gt; [plus(5)]==[&gt;&gt;=[args=&gt;[+10]]]                                    [-- an inst updates its own args --]
 ==&gt;[plus(15)]
 mtron&gt; [branch(plus(1),mult(2))]==[&gt;&gt;=[args=&gt;[#::T,|mult(3)]]]          [-- keep one, replace the other --]
-==&gt;[branch(plus(1),
-           fail::[unable to determine inst function:
-   	[[2], null, noobj]  =&gt; /m/inst/block(/m/inst/mult(3))   | [inst]
-   	&lt;mult?args=[/m/int]&gt;::T  =&gt; &lt;#&gt;::T   |  \_dom
-   	&lt;mult?args=[/m/int]&gt;::T X=&gt; [/m/inst/mult(3)]   |  \_args])]
+==&gt;[branch(plus(1),mult(3))]
 mtron&gt; [plus(5).mult(2)]==[&gt;&gt;=[plus(int::T)=&gt;[args=&gt;[+10]]]]            [-- in place, in the run a pattern matched --]
 ==&gt;[plus(15).mult(2)]
 </code></pre>

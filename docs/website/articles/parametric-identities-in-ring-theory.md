@@ -247,7 +247,7 @@ instruction parametric. `id()` is parametric because its body never inspects its
 Only in a calculus without type inspection, such as System F, does it hold of the type alone.
 
 Neither parametric identity depends on the relation it is asked of. `one()` answers the same arrow for a relation
-between strs as for a relation between ints, and so does `zero()`. metatron's `AbstractAlgebraTest` pins this
+between strs as for a relation between ints, and so does `zero()`. metatron's `AlgebraTester` pins this
 independence from the element as the parametric law of every carrier with a sum and a product.
 
 **Live proof.** The unity asked of a relation between strs is the unity of a relation between ints,
@@ -329,7 +329,7 @@ implementation differs from type to type, $1_{\mathbb{Z}}$, $1_{\mathbb{R}}$, $\
 Strachey's sense [3], while the term is one. This is the polymorphism of type classes [8], whose translation types it
 as $\mathrm{one} : \forall A.\, \mathrm{Monoid}(A) \to A$, a function of the monoid structure that the operand
 supplies. Its correctness is therefore not a free theorem but the unit law of each type, which is what metatron's
-`AbstractAlgebraTest` checks carrier by carrier. The two kinds nest: in a lst of arrows, $\mathrm{one}$ meets an arrow
+`AlgebraTester` checks carrier by carrier. The two kinds nest: in a lst of arrows, $\mathrm{one}$ meets an arrow
 and becomes $1 \Rightarrow 1$, the one parametric in the operand handing over to the one parametric in the type.
 
 As a product that yields no object is no slot, a lst of arrows multiplies as a relation:

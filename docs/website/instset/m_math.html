@@ -950,28 +950,28 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
                  field=&gt;field_theory::[
                   add=&gt;!*&lt;/m/inst/plus?rng=/m/math/cmplx&amp;dom=/m/math/cmplx&gt;,
                   mul=&gt;!*&lt;/m/inst/mult?rng=/m/math/cmplx&amp;dom=/m/math/cmplx&gt;,
-                  zero=&gt;[0.0,0.0],
-                  one=&gt;[1.0,0.0],
+                  zero=&gt;cmplx::[0.0,0.0],
+                  one=&gt;cmplx::[1.0,0.0],
                   inv=&gt;!*&lt;/m/inst/inv?rng=/m/math/cmplx&amp;dom=/m/math/cmplx&gt;],
                  ring=&gt;ring_theory::[
                   add=&gt;!*&lt;/m/inst/plus?rng=/m/math/cmplx&amp;dom=/m/math/cmplx&gt;,
                   mul=&gt;!*&lt;/m/inst/mult?rng=/m/math/cmplx&amp;dom=/m/math/cmplx&gt;,
-                  zero=&gt;[0.0,0.0],
-                  one=&gt;[1.0,0.0]],
+                  zero=&gt;cmplx::[0.0,0.0],
+                  one=&gt;cmplx::[1.0,0.0]],
                  add_group=&gt;group_theory::[
                   op=&gt;!*&lt;/m/inst/plus?rng=/m/math/cmplx&amp;dom=/m/math/cmplx&gt;,
-                  id=&gt;[0.0,0.0],
+                  id=&gt;cmplx::[0.0,0.0],
                   inv=&gt;!*&lt;/m/inst/neg?rng=/m/math/cmplx&amp;dom=/m/math/cmplx&gt;],
                  mul_group=&gt;group_theory::[
                   op=&gt;!*&lt;/m/inst/mult?rng=/m/math/cmplx&amp;dom=/m/math/cmplx&gt;,
-                  id=&gt;[1.0,0.0],
+                  id=&gt;cmplx::[1.0,0.0],
                   inv=&gt;!*&lt;/m/inst/inv?rng=/m/math/cmplx&amp;dom=/m/math/cmplx&gt;],
                  add_monoid=&gt;monoid_theory::[
                   op=&gt;!*&lt;/m/inst/plus?rng=/m/math/cmplx&amp;dom=/m/math/cmplx&gt;,
-                  id=&gt;[0.0,0.0]],
+                  id=&gt;cmplx::[0.0,0.0]],
                  mul_monoid=&gt;monoid_theory::[
                   op=&gt;!*&lt;/m/inst/mult?rng=/m/math/cmplx&amp;dom=/m/math/cmplx&gt;,
-                  id=&gt;[1.0,0.0]]],
+                  id=&gt;cmplx::[1.0,0.0]]],
                 morphed_to=&gt;!λ(){&lt;j&gt;},
                 morphed_from=&gt;!λ(){&lt;j&gt;}]</code></pre></div>
     </div>
@@ -1013,12 +1013,37 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
     <div class="card-header d-flex justify-content-between align-items-center py-2">
         <span>
             <span class="code text-primary fw-bold">datetime::T</span>
-            <span class="ms-2">refines <a href="m.html#__m__uri" class="text-decoration-none text-reset"><pre class="d-inline mb-0 align-baseline mtron-inline"><code class="language-mtron">/m/uri::T</code></pre></a></span>
+            <span class="ms-2">refines <a href="m.html#__m__uri" class="text-decoration-none text-reset"><pre class="d-inline mb-0 align-baseline mtron-inline"><code class="language-mtron">/m/uri::T</code></pre></a></span><span class="theory-chip theory-poset">poset<span class="chip-tip"><span class="chip-tip-name">poset</span><span class="chip-tip-desc">the theory of partially ordered sets \(\langle P, \leq \rangle\), the order stated by a projection into objs the comparator orders: \(x \leq y \Leftrightarrow \mathrm{order}(x) \leq \mathrm{order}(y)\), with \(\mathrm{order} = \mathrm{id}\) for a carrier ordered as itself (int, real, str, bool)</span><span class="chip-tip-roles">order = as</span></span></span>
         </span>
         <small class="text-muted code">/m/math/datetime</small>
     </div>
     <div class="card-body p-2"><pre class="mb-0"><code class="language-mtron">uri::T[/m/inst/pred?#{?}&lt;=(&lt;#{*}&gt;::T)]@/m/math/datetime</code></pre></div>
-    
+    <div class="card-body py-2">
+    <button type="button" class="law-chip theory-chip algebra-open" onclick="document.getElementById('algebra-__m__math__datetime').showModal();" title="show the whole algebra">algebra</button>
+</div>
+<dialog class="algebra-dialog" id="algebra-__m__math__datetime" aria-label="datetime::T algebra" onclick="if (event.target === this) this.close();">
+    <div class="algebra-dialog-head">
+        <span class="code text-primary">datetime::T algebra</span>
+        <button type="button" class="btn-close btn-close-white" onclick="this.closest('dialog').close();" aria-label="close"></button>
+    </div>
+    <div class="algebra-tabs">
+    <ul class="nav nav-tabs" role="tablist">
+        <li class="nav-item" role="presentation">
+            <button class="nav-link active" id="algebra-__m__math__datetime-theories-tab" data-bs-toggle="tab" data-bs-target="#algebra-__m__math__datetime-theories" type="button" role="tab" aria-controls="algebra-__m__math__datetime-theories" aria-selected="true">theory</button>
+        </li>
+        <li class="nav-item" role="presentation">
+            <button class="nav-link" id="algebra-__m__math__datetime-mtron-tab" data-bs-toggle="tab" data-bs-target="#algebra-__m__math__datetime-mtron" type="button" role="tab" aria-controls="algebra-__m__math__datetime-mtron" aria-selected="false">mtron</button>
+        </li>
+    </ul>
+    <div class="tab-content">
+        <div class="tab-pane fade show active" id="algebra-__m__math__datetime-theories" role="tabpanel" aria-labelledby="algebra-__m__math__datetime-theories-tab"><div class="algebra-theories"><div class="algebra-theory"><div class="algebra-theory-head"><a class="text-decoration-none" href="m.html#__m__theory__poset_theory"><span class="theory-chip theory-poset">poset</span></a><a class="algebra-theory-type code" href="m.html#__m__theory__poset_theory">poset_theory</a><span class="algebra-theory-desc">the theory of partially ordered sets \(\langle P, \leq \rangle\), the order stated by a projection into objs the comparator orders: \(x \leq y \Leftrightarrow \mathrm{order}(x) \leq \mathrm{order}(y)\), with \(\mathrm{order} = \mathrm{id}\) for a carrier ordered as itself (int, real, str, bool)</span></div><table class="algebra-roles"><tr><th class="algebra-role">order</th><td><a class="text-decoration-none" href="m.html#__m__inst__as"><pre class="d-inline mb-0 align-baseline mtron-inline"><code class="language-mtron">as()</code></pre></a></td></tr></table></div></div></div>
+        <div class="tab-pane fade" id="algebra-__m__math__datetime-mtron" role="tabpanel" aria-labelledby="algebra-__m__math__datetime-mtron-tab"><pre class="algebra-mtron"><code class="language-mtron">object[datetime]::[obj=&gt;uri::T[/m/inst/pred?#{?}&lt;=(&lt;#{*}&gt;::T)]@/m/math/datetime,
+                   theory=&gt;[poset=&gt;poset_theory::[order=&gt;as(int::T)]],
+                   morphed_to=&gt;!λ(){&lt;j&gt;},
+                   morphed_from=&gt;!λ(){&lt;j&gt;}]</code></pre></div>
+    </div>
+</div>
+</dialog>
     
     <div class="card-body border-top py-2">
     <p class="mb-0 text-light"> a datetime as uri: &lt;//yyyy.MM:dd/HH/mm/ss/SSS?tz=+-HHmm&gt;</p>

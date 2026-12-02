@@ -1,4 +1,4 @@
-{"version":3,"term":{"cols":138,"rows":32,"type":"xterm-256color"}}
+{"version":3,"term":{"cols":131,"rows":32,"type":"xterm-256color"}}
 # generated from mini-tutorials.md — edit the source, not this recording
 [0.35,"o","       "]
 [0.03,"o","["]
@@ -472,4 +472,4 @@
 [0.03,"o","a"]
 [0.03,"o","t"]
 [0.12,"o","\r\n"]
-[0.3,"o","==>\"\"\"\r\n    op      dom          rng        args                                                             f    desc      c_dom  c_rng  c_out \r\n    branch  noobj{0}::T  int{*}::T  [cut(<ws://localhost:1111?hop=0>,start(0).{0,6}plus(1).sum()),   <j>  standard  {0}    {*}    {*}   \r\n                                     cut(<ws://localhost:1112?hop=0>,start(0).{7,10}plus(1).sum())]                                     \r\n    sum     int{*}::T    int::T                                                                      <j>  reducer   {*}    {1}    {1}   \r\n   \r\n        ┌─►//0─{1}─{7}─{1}─┐\r\n   {1}──┤                  ├─►//local─{2}─{1}\r\n        └─►//1─{1}─{4}─{1}─┘\r\n    Σ(0+1) = Σₚ Σ(0+1)\r\n   \"\"\"\r\n"]
+[0.3,"o","==>\"\"\"\r\n    op      dom          rng        args                                                      f    desc      c_dom  c_rng  c_out \r\n    branch  noobj{0}::T  int{*}::T  [cut(<ws://localhost:1111?hop=0>,                         <j>  standard  {0}    {*}    {*}   \r\n                                         start(0).{0,6}plus?int<=int(1).sum?int<=int{*}()),                                      \r\n                                     cut(<ws://localhost:1112?hop=0>,                                                            \r\n                                         start(0).{7,10}plus?int<=int(1).sum?int<=int{*}())]                                     \r\n    sum     int{*}::T    int::T                                                               <j>  reducer   {*}    {1}    {1}   \r\n   \r\n        ┌─►//0─{1}─{7}─{1}─┐\r\n   {1}──┤                  ├─►//local─{2}─{1}\r\n        └─►//1─{1}─{4}─{1}─┘\r\n    Σ(0+1) = Σₚ Σ(0+1)\r\n   \"\"\"\r\n"]

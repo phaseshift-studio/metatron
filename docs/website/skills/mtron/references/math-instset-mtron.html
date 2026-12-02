@@ -605,7 +605,7 @@ under <code>/m/math/+</code> and available via the standard type resolution syst
 </table>
 <h5>construction</h5>
 <pre><code class="language-mtron">mtron&gt; datetime_now()
-==&gt;datetime::&lt;//2026.12:2/03/08/58/441?tz=-0700&gt;
+==&gt;datetime::&lt;//2026.12:2/16/54/59/739?tz=-0700&gt;
 mtron&gt; [host=&gt;&lt;2024.12&gt;,port=&gt;25,path=&gt;[&lt;&gt;,&lt;09&gt;,&lt;00&gt;,&lt;00&gt;,&lt;000&gt;],
         c=&gt;[min=&gt;1,max=&gt;1],q=&gt;[tz=&gt;'-0500']].as(uri::T).as(datetime::T)
 ==&gt;datetime::&lt;//2024.12:25/09/00/00/000?tz=-0500&gt;
@@ -653,6 +653,13 @@ mtron&gt; datetime::&lt;//2024.12:25/09/00/00/000?tz=-0500&gt;&gt;&gt;tz
 mtron&gt; datetime::&lt;//2024.12:25/09/00/00/000?tz=-0500&gt;.as(rec::T)&gt;&gt;host
 ==&gt;&lt;2024.12&gt;
 </code></pre>
+<h5>order</h5>
+<p>A datetime is ordered by its instant. Its <code>?decq</code> declares a <code>poset</code> whose <code>order</code> projection is <code>as(int::T)</code>, the
+epoch millis, so <code>gt</code>/<code>gte</code>/<code>lt</code>/<code>lte</code> compare instants, and <code>order()</code>, <code>kmerge()</code>, <code>sup()</code> and <code>inf()</code> sort by them.
+The 10th follows the 9th, although as text it sorts first (the day is the unpadded port), and two zones compare as the
+instants they name. Two spellings of one instant tie: each is <code>gte</code> and <code>lte</code> the other, neither is <code>gt</code> or <code>lt</code> it,
+<code>eq</code> still tells them apart, and a sort puts them in the order of their written form. A datetime and an int share no
+order, though a datetime's projection answers an int, so a bag holding both cannot be sorted.</p>
 <h5>predicate validation</h5>
 <p>The <code>datetime::T</code> predicate ensures base uri has:</p>
 <ul>

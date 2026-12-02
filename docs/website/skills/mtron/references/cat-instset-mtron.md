@@ -62,7 +62,8 @@ mtron> int::T.as(object::T)
                    id=>0],
                   mul_monoid=>monoid_theory::[
                    op=>!*</m/inst/mult?rng=/m/int&dom=/m/int>,
-                   id=>1]],
+                   id=>1],
+                  poset=>poset_theory::[order=>id()]],
                  morphed_to=>!λ(){<j>},
                  morphed_from=>!λ(){<j>}]
 ```
@@ -125,6 +126,7 @@ instance carries: the roles are its fields, the rules what to do with them. The 
 | `lattice_theory`     | `meet`, `join`, `bottom`, `top`    | $\langle L, \sqcap, \sqcup, \bot, \top \rangle$: every pair of elements has a meet and a join, bounded by $\bot$ and $\top$                                                                      |
 | `semilattice_theory` | `op`, `id`                         | $\langle S, \sqcup, 0 \rangle$: an idempotent commutative monoid (one side of a lattice)                                                                                                         |
 | `near_ring_theory`   | `add`, `mul`, `zero`               | $\langle N, +, \cdot, 0 \rangle$: $+$ a group, $\cdot$ a semigroup, one-sided distributivity, no multiplicative $1$                                                                              |
+| `poset_theory`       | `order`                            | $\langle P, \leq \rangle$ stated by a projection the comparator orders, $x \leq y \Leftrightarrow \mathrm{order}(x) \leq \mathrm{order}(y)$: `id()` for int, real, str and bool, `as(int::T)` for datetime. The role holds the projection itself, not a `!*` pointer |
 
 ## the second lift — insts as morphisms (`morphism::T`)
 
@@ -714,7 +716,7 @@ turns nothing live:
 
 ```mtron
 mtron> 0.spawn(<//localhost/peer>,<//peer>).-<[host=>_].as(ws_client::T)>>host
-==>ws://localhost:43455/mtron
+==>ws://localhost:44167/mtron
 mtron> */network
 ```
 `*~/network` reads back the current machine's network block — the dialed `peer::T` at the spawned node's address.
@@ -745,18 +747,18 @@ form a tree. Every rewrite of the machine's pool is an edge, so the rewrite tabl
 
 ```mtron
 mtron> [start({1,2,3,4,5}).plus(10).sum()]==[as(cat:path::T)]==[>>law_shard>>result]
-==>[path::[obj=>branch?int{*}<={0}(cut(<ws://localhost:43455?hop=0>,
+==>[path::[obj=>branch?int{*}<={0}(cut(<ws://localhost:44167?hop=0>,
                           start({1,2,3,4,5}).plus?int<=int(10).sum?int<=int{*}())).sum(),
-           where=>[[span=>at]=>[//localhost:43455=>1]]]]
+           where=>[[span=>at]=>[//localhost:44167=>1]]]]
 ```
 A keyed fold distributes the same way, its master recombining pointwise: the `sum()` after the branch deep-merges the
 partial recs and `select([_=>sum()])` folds each key (see *the deep merge*).
 
 ```mtron
 mtron> [start({1,2,3,4,5,6}).group([mod(3)=>sum()])]==[as(cat:path::T)]==[>>law_shard>>result]
-==>[path::[obj=>branch?rec{*}<={0}(cut(<ws://localhost:43455?hop=0>,
+==>[path::[obj=>branch?rec{*}<={0}(cut(<ws://localhost:44167?hop=0>,
                           start({1,2,3,4,5,6}).group?rec<=int{*}([mod(3)=>sum()]))).sum?rec<=rec{*}().select([id()=>sum()]),
-           where=>[[span=>at]=>[//localhost:43455=>1]]]]
+           where=>[[span=>at]=>[//localhost:44167=>1]]]]
 ```
 ### may / must — the fiber modality
 
@@ -793,7 +795,7 @@ map** (who is dialed) — and is not a rewrite projection at all: a place is a m
 ```mtron
 mtron> <//localhost>.as(place::T)
 ==>place::[obj=>//localhost,
-           authority=>[ws://localhost:43455],
+           authority=>[ws://localhost:44167],
            linked_to=>!λ(){<j>},
            linked_from=>!λ(){<j>},
            status=>!λ(){<j>}]

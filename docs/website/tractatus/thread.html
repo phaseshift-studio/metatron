@@ -713,9 +713,9 @@ core::[code=&gt;expensive_computation]            [-- &lt;3&gt; --]</code></pre>
 <pre class="highlightjs highlight"><code class="language-mtron hljs" data-lang="mtron">mtron&gt; */sys/thread/executor/run
 ==&gt;[,]
 mtron&gt; */sys/thread/executor/stop
-==&gt;[!*/sys/thread/4d703d39,
+==&gt;[!*/sys/thread/578d9a93,
     !*/sys/thread/main,
-    !*/sys/thread/7af635ac]
+    !*/sys/thread/40b27a9f]
 mtron&gt; */sys/thread/executor/stop/+/source
 ==&gt;analyzer{2}::[analysis=&gt;!λ(#{*}::T){&lt;j&gt;},mute=&gt;!λ(#{*}::T){&lt;j&gt;}]
 mtron&gt; */sys/thread/executor/stop/+/source/source</code></pre>
@@ -723,88 +723,178 @@ mtron&gt; */sys/thread/executor/stop/+/source/source</code></pre>
 </div>
 <h4 id="sec-yielding-coroutines" class="discrete">Yielding Coroutines</h4>
 <div class="paragraph">
-<p>A thread with <code>yield&#8658;!*/sys/thread/&lt;vid&gt;</code> forms a cooperative pair. When one pauses, it auto-resumes the other. Both threads must exist before their yield pointers can reference each other — construct the partner paused first, then link them:</p>
+<p>A thread with <code>yield&#8658;!*/sys/thread/&lt;vid&gt;</code> forms a cooperative pair with the thread it points at, and a pause hands
+the turn over. A thread that pauses finishes the pass it is in, resumes its partner, and parks, so who pauses decides
+how the pair takes turns. A yield pointer is read only when its thread pauses, so each thread is built pointing at its
+partner, the first at one that does not exist yet.</p>
+</div>
+<div class="paragraph">
+<p><strong>Turns handed from outside.</strong> The two threads loop side by side until one of them is paused. Pausing <strong>B</strong> parks it,
+and <strong>A</strong> has the turn alone; pausing <strong>A</strong> resumes <strong>B</strong>, and <strong>A</strong> parks.</p>
 </div>
 <div class="listingblock">
 <div class="content">
 <pre class="highlightjs highlight"><code class="language-mtron hljs" data-lang="mtron">mtron&gt; ""@ab     ​1​
 ==&gt;''@ab
 mtron&gt; virtual::[code  =&gt; @ab + 'B',
-                 loop  =&gt; second::1.0,
-                 state =&gt; pause]@/sys/thread/b     ​3​
+                 loop  =&gt; millis::50.0,
+                 yield =&gt; !*/sys/thread/a]@/sys/thread/b     ​2​
 ==&gt;virtual::[code=&gt;at(ab).plus('B'),
-             loop=&gt;second::1.0,
-             state=&gt;run,
+             loop=&gt;millis::50.0,
+             yield=&gt;!*/sys/thread/a,
              source=&gt;!*/sys/thread/main,
              rhs=&gt;!λawait(){&lt;j&gt;},
              lhs=&gt;noobj,
-             time=&gt;datetime::&lt;//2026.12:2/03/07/15/389?tz=-0700&gt;,
-             ...(1 more)]@/sys/thread/b
+             state=&gt;run,
+             ...(2 more)]@/sys/thread/b
 mtron&gt; virtual::[code  =&gt; @ab + 'A',
-                 loop  =&gt; second::1.0,
-                 yield =&gt; !*/sys/thread/b]@/sys/thread/a     ​4​
+                 loop  =&gt; millis::50.0,
+                 yield =&gt; !*/sys/thread/b]@/sys/thread/a     ​3​
 ==&gt;virtual::[code=&gt;at(ab).plus('A'),
-             loop=&gt;second::1.0,
+             loop=&gt;millis::50.0,
              yield=&gt;!*/sys/thread/b,
              source=&gt;!*/sys/thread/main,
              rhs=&gt;!λawait(){&lt;j&gt;},
              lhs=&gt;noobj,
              state=&gt;run,
              ...(2 more)]@/sys/thread/a
-mtron&gt; @/sys/thread/b &gt;&gt;= +[yield =&gt; !*/sys/thread/a]     ​5​
+mtron&gt; */sys/thread/b.pause()     ​4​
 ==&gt;virtual::[code=&gt;at(ab).plus('B'),
-             loop=&gt;second::1.0,
-             state=&gt;run,
+             loop=&gt;millis::50.0,
+             yield=&gt;!*/sys/thread/a,
              source=&gt;!*/sys/thread/main,
              rhs=&gt;!λawait(){&lt;j&gt;},
-             time=&gt;datetime::&lt;//2026.12:2/03/07/15/389?tz=-0700&gt;,
-             runtime=&gt;!λ(){&lt;j&gt;},
-             ...(2 more)]@/sys/thread/b
-mtron&gt; sleep(second::5.0)</code></pre>
-</div>
-</div>
-<div class="listingblock">
-<div class="content">
-<pre class="highlightjs highlight"><code class="language-mtron hljs" data-lang="mtron">*/sys/thread/b.stop()
-*/sys/thread/a.stop()</code></pre>
-</div>
-</div>
-<div class="admonitionblock note">
-<table>
-<tr>
-<td class="icon">
-<i class="fa icon-note" title="Note"></i>
-</td>
-<td class="content">
-shown for reference — thread control instructions (<code>stop</code>/<code>pause</code>/<code>resume</code>) are not currently dispatchable from the mtron surface on a thread read from the space; see <code>TRACTATUS-LOSS-NOTES.md</code>.
-</td>
-</tr>
-</table>
-</div>
-<div class="listingblock">
-<div class="content">
-<pre class="highlightjs highlight"><code class="language-mtron hljs" data-lang="mtron">mtron&gt; *ab
-==&gt;'BABABABABABA'</code></pre>
+             lhs=&gt;noobj,
+             state=&gt;pause,
+             ...(3 more)]@/sys/thread/b
+mtron&gt; sleep(millis::300.0)
+mtron&gt; */sys/thread/a/state
+==&gt;run
+mtron&gt; */sys/thread/b/state
+==&gt;pause
+mtron&gt; */sys/thread/a.pause()     ​5​
+==&gt;virtual::[code=&gt;at(ab).plus('A'),
+             loop=&gt;millis::50.0,
+             yield=&gt;!*/sys/thread/b,
+             source=&gt;!*/sys/thread/main,
+             rhs=&gt;!λawait(){&lt;j&gt;},
+             lhs=&gt;noobj,
+             state=&gt;pause,
+             ...(3 more)]@/sys/thread/a
+mtron&gt; sleep(millis::300.0)
+mtron&gt; */sys/thread/a/state
+==&gt;pause
+mtron&gt; */sys/thread/b/state
+==&gt;run
+mtron&gt; *ab     ​6​
+==&gt;'BABAAAAAAABBBBB'
+mtron&gt; */sys/thread/a.stop()
+==&gt;virtual::[code=&gt;at(ab).plus('A'),
+             loop=&gt;millis::50.0,
+             yield=&gt;!*/sys/thread/b,
+             source=&gt;!*/sys/thread/main,
+             rhs=&gt;!λawait(){&lt;j&gt;},
+             lhs=&gt;noobj,
+             state=&gt;stop,
+             ...(3 more)]@/sys/thread/a
+mtron&gt; */sys/thread/b.stop()
+==&gt;virtual::[code=&gt;at(ab).plus('B'),
+             loop=&gt;millis::50.0,
+             yield=&gt;!*/sys/thread/a,
+             source=&gt;!*/sys/thread/main,
+             rhs=&gt;!λawait(){&lt;j&gt;},
+             lhs=&gt;noobj,
+             state=&gt;stop,
+             ...(3 more)]@/sys/thread/b</code></pre>
 </div>
 </div>
 <div class="colist arabic">
 <table>
 <tr>
 <td><i class="conum" data-value="1"></i><b>1</b></td>
-<td>partner <strong>B</strong> starts paused</td>
+<td>a <code>str::T</code> the threads append their letters to</td>
 </tr>
 <tr>
 <td><i class="conum" data-value="2"></i><b>2</b></td>
-<td>initiator <strong>A</strong> points to <strong>B</strong>, begins running</td>
+<td><strong>B</strong> loops, appending <code>B</code>, its yield pointed at <strong>A</strong>, which does not exist yet</td>
 </tr>
 <tr>
 <td><i class="conum" data-value="3"></i><b>3</b></td>
-<td>direct <strong>B</strong> yield at <strong>A</strong> — the pair is now linked</td>
+<td><strong>A</strong> loops, appending <code>A</code>, its yield pointed at <strong>B</strong>: the pair is linked</td>
+</tr>
+<tr>
+<td><i class="conum" data-value="4"></i><b>4</b></td>
+<td><strong>B</strong> pauses: it parks, and <strong>A</strong> runs alone</td>
+</tr>
+<tr>
+<td><i class="conum" data-value="5"></i><b>5</b></td>
+<td><strong>A</strong> pauses: its pause resumes <strong>B</strong>, and <strong>A</strong> parks</td>
+</tr>
+<tr>
+<td><i class="conum" data-value="6"></i><b>6</b></td>
+<td>both letters while both ran, a run of <code>A</code> while <strong>B</strong> was parked, then a run of <code>B</code></td>
 </tr>
 </table>
 </div>
 <div class="paragraph">
-<p><strong>A</strong> appends <code>A</code> to the <code>str@ab</code>, pauses, yields to <strong>B</strong>. <strong>B</strong> appends <code>B</code> to the same <code>str::T</code>, pauses, then yields to <strong>A</strong>. The two trade turns executing their <code>code</code>, where one full cycle completes approximately every 2 seconds.</p>
+<p><strong>Turns handed from inside.</strong> A thread whose code pauses itself yields after every pass, so the pair alternates
+strictly, one step each, as coroutines do. Each pass appends the thread&#8217;s letter and then, mapped onto the append,
+pauses the thread that ran it; the pause resumes the partner, which does the same in turn.</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-mtron hljs" data-lang="mtron">mtron&gt; ""@cd     ​1​
+==&gt;''@cd
+mtron&gt; virtual::[code  =&gt; @cd + 'D'.map(*/sys/thread/d.pause()),
+                 loop  =&gt; millis::10.0,
+                 yield =&gt; !*/sys/thread/c]@/sys/thread/d     ​2​
+==&gt;virtual::[code=&gt;at(cd).plus('D').map(*/sys/thread/d.pause()),
+             loop=&gt;millis::10.0,
+             yield=&gt;!*/sys/thread/c,
+             source=&gt;!*/sys/thread/main,
+             rhs=&gt;!λawait(){&lt;j&gt;},
+             lhs=&gt;noobj,
+             state=&gt;run,
+             ...(2 more)]@/sys/thread/d
+mtron&gt; virtual::[code  =&gt; @cd + 'C'.map(*/sys/thread/c.pause()),
+                 loop  =&gt; millis::10.0,
+                 yield =&gt; !*/sys/thread/d]@/sys/thread/c     ​3​
+==&gt;virtual::[code=&gt;at(cd).plus('C').map(*/sys/thread/c.pause()),
+             loop=&gt;millis::10.0,
+             yield=&gt;!*/sys/thread/d,
+             source=&gt;!*/sys/thread/main,
+             rhs=&gt;!λawait(){&lt;j&gt;},
+             lhs=&gt;noobj,
+             state=&gt;run,
+             ...(2 more)]@/sys/thread/c
+mtron&gt; sleep(millis::200.0)
+mtron&gt; *cd     ​4​
+==&gt;'DCDCDCD'
+mtron&gt; */sys/thread/c.stop()
+==&gt;ERROR: prevented infinite recursion on /m/mach/thread/virtual@/sys/thread/c -&gt; /m/mach/thread/virtual@/sys/thread/c
+mtron&gt; */sys/thread/d.stop()
+==&gt;ERROR: prevented infinite recursion on /m/mach/thread/virtual@/sys/thread/d -&gt; /m/mach/thread/virtual@/sys/thread/d</code></pre>
+</div>
+</div>
+<div class="colist arabic">
+<table>
+<tr>
+<td><i class="conum" data-value="1"></i><b>1</b></td>
+<td>a <code>str::T</code> the pair appends to</td>
+</tr>
+<tr>
+<td><i class="conum" data-value="2"></i><b>2</b></td>
+<td><strong>D</strong> appends <code>D</code> and pauses itself; its partner does not exist yet, so its first pause resumes no one</td>
+</tr>
+<tr>
+<td><i class="conum" data-value="3"></i><b>3</b></td>
+<td><strong>C</strong> appends <code>C</code> and pauses itself, which resumes <strong>D</strong>: from here on, every pause hands the turn to the partner</td>
+</tr>
+<tr>
+<td><i class="conum" data-value="4"></i><b>4</b></td>
+<td>one letter each, in turn</td>
+</tr>
+</table>
 </div>
 <h4 id="sec-pausing-and-resuming" class="discrete">Pausing and Resuming</h4>
 <div class="paragraph">
@@ -812,27 +902,60 @@ shown for reference — thread control instructions (<code>stop</code>/<code>pau
 </div>
 <div class="listingblock">
 <div class="content">
-<pre class="highlightjs highlight"><code class="language-mtron hljs" data-lang="mtron">virtual::[code=&gt;print('.'),loop=&gt;second::2.5]@/sys/thread/example  [-- &lt;1&gt; --]
-*/sys/thread/example.pause()                                       [-- &lt;2&gt; --]
-*/sys/thread/example/state                                         [-- &lt;3&gt; --]
-*/sys/thread/example.resume()                                      [-- &lt;4&gt; --]
-*/sys/thread/example/state                                         [-- &lt;5&gt; --]</code></pre>
+<pre class="highlightjs highlight"><code class="language-mtron hljs" data-lang="mtron">mtron&gt; virtual::[code=&gt;print('.'),loop=&gt;second::2.5]@/sys/thread/example     ​1​
+==&gt;virtual::[code=&gt;print('.'),
+             loop=&gt;second::2.5,
+             source=&gt;!*/sys/thread/main,
+             rhs=&gt;!λawait(){&lt;j&gt;},
+             lhs=&gt;noobj,
+             state=&gt;run,
+             time=&gt;datetime::&lt;//2026.12:2/16/53/36/246?tz=-0700&gt;,
+             ...(1 more)]@/sys/thread/example
+mtron&gt; */sys/thread/example.pause()     ​2​
+==&gt;virtual::[code=&gt;print('.'),
+             loop=&gt;second::2.5,
+             source=&gt;!*/sys/thread/main,
+             rhs=&gt;!λawait(){&lt;j&gt;},
+             lhs=&gt;noobj,
+             state=&gt;pause,
+             time=&gt;datetime::&lt;//2026.12:2/16/53/36/246?tz=-0700&gt;,
+             ...(2 more)]@/sys/thread/example
+mtron&gt; */sys/thread/example/state     ​3​
+==&gt;pause
+mtron&gt; */sys/thread/example.resume()     ​4​
+==&gt;virtual::[code=&gt;print('.'),
+             loop=&gt;second::2.5,
+             source=&gt;!*/sys/thread/main,
+             rhs=&gt;!λawait(){&lt;j&gt;},
+             lhs=&gt;noobj,
+             state=&gt;run,
+             time=&gt;datetime::&lt;//2026.12:2/16/53/36/246?tz=-0700&gt;,
+             ...(2 more)]@/sys/thread/example
+mtron&gt; */sys/thread/example/state     ​5​
+==&gt;run</code></pre>
 </div>
 </div>
-<div class="admonitionblock note">
+<div class="colist arabic">
 <table>
 <tr>
-<td class="icon">
-<i class="fa icon-note" title="Note"></i>
-</td>
-<td class="content">
-shown for reference — thread control instructions (<code>stop</code>/<code>pause</code>/<code>resume</code>) are not currently dispatchable from the mtron surface on a thread read from the space (<code>fail::[unable to locate inst-f &#8230;&#8203;]</code> for every probed form); the instructions themselves exist and are driven by the Java test suite; see <code>TRACTATUS-LOSS-NOTES.md</code>.
-&lt;1&gt; Create a simple looping virtual thread
-&lt;2&gt; Pause the simple looping virtual thread
-&lt;3&gt; Check the state of the simple looping virtual thread
-&lt;4&gt; Resume the simple looping virtual thread
-&lt;5&gt; Check the state of the simple looping virtual thread
-</td>
+<td><i class="conum" data-value="1"></i><b>1</b></td>
+<td>Create a simple looping virtual thread</td>
+</tr>
+<tr>
+<td><i class="conum" data-value="2"></i><b>2</b></td>
+<td>Pause the simple looping virtual thread</td>
+</tr>
+<tr>
+<td><i class="conum" data-value="3"></i><b>3</b></td>
+<td>Check the state of the simple looping virtual thread</td>
+</tr>
+<tr>
+<td><i class="conum" data-value="4"></i><b>4</b></td>
+<td>Resume the simple looping virtual thread</td>
+</tr>
+<tr>
+<td><i class="conum" data-value="5"></i><b>5</b></td>
+<td>Check the state of the simple looping virtual thread</td>
 </tr>
 </table>
 </div>
@@ -850,7 +973,7 @@ shown for reference — thread control instructions (<code>stop</code>/<code>pau
           rhs=&gt;!λawait(){&lt;j&gt;},
           lhs=&gt;noobj,
           state=&gt;stop,
-          time=&gt;datetime::&lt;//2026.12:2/03/06/57/297?tz=-0700&gt;,
+          time=&gt;datetime::&lt;//2026.12:2/16/53/20/737?tz=-0700&gt;,
           runtime=&gt;!λ(){&lt;j&gt;},
           result=&gt;noobj]@/sys/thread/main
 mtron&gt; */sys/thread/main?docq
@@ -859,7 +982,7 @@ mtron&gt; */sys/thread/main?docq
            rhs=&gt;!λawait(){&lt;j&gt;},
            lhs=&gt;noobj,
            state=&gt;stop,
-           time=&gt;datetime::&lt;//2026.12:2/03/06/57/297?tz=-0700&gt;,
+           time=&gt;datetime::&lt;//2026.12:2/16/53/20/737?tz=-0700&gt;,
            runtime=&gt;!λ(){&lt;j&gt;},
            result=&gt;noobj]@/sys/thread/main,
           desc=&gt;'this root thread waits till all ch...']</code></pre>
