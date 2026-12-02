@@ -52,11 +52,14 @@ import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
 import static studio.phaseshift.metatron.isa.m.mInstSet.*;
 import static studio.phaseshift.metatron.isa.m.math.cat.catInstSet.CAT_ISA_TID;
 import static studio.phaseshift.metatron.isa.m.math.mathInstSet.MATH_ISA_TID;
+import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
+import static studio.phaseshift.metatron.isa.m.type.impl.MBool.bool;
 import static studio.phaseshift.metatron.isa.m.type.impl.MCode.code;
 import static studio.phaseshift.metatron.isa.m.type.impl.MInst.instB;
 import static studio.phaseshift.metatron.isa.m.type.impl.MInt.jnt;
 import static studio.phaseshift.metatron.isa.m.type.impl.MLst.lst;
 import static studio.phaseshift.metatron.isa.m.type.impl.MRec.rec;
+import static studio.phaseshift.metatron.isa.m.type.impl.MStr.str;
 
 /**
  * {@code ?place} AT THE EMITTER (C5 of {@code distributed-qparams-implementation.md}): the place set a fold states —
@@ -715,6 +718,25 @@ public class PlaceLaneTest extends AbstractMetatronTest {
         final Code emitted = lower(homeAndPeer(), source);
         assertEquals(shipped, branches(emitted).size(), "the runs that ship: " + emitted);
         checkEquality(LOG, jnt(expected), evaluate(emitted).clone().selfVID(null), true);
+    }
+
+    /**
+     * A FOLD AFTER A SPAN RANGE HELD HOME IS TYPED BY THE RUN (the 11-19 span-range handoff): behind the branch a shipped
+     * run answers through, the tail's last fold compiles bound, a gather of the run's type, where it once compiled with no
+     * dom and folded each obj alone ({20,21,22,23} for 86). Each row: the chain % the dom its last fold compiles to.
+     */
+    @ParameterizedTest
+    @CsvSource(value = {
+            "start({1,2,3,4,5}).plus(1).sum().{0,3}plus(1).sum?hop=0()          % /m/int{*}",
+            "start({1,2,3,4,5}).plus(1).sum().{0,3}plus?place=[local](1).sum()  % /m/int{*}",
+            "start({1.5,2.5}).plus(1.0).sum().{0,3}plus(1.0).sum?hop=0()        % /m/real{*}",
+    }, delimiter = '%')
+    void testAFoldAfterASpanRangeIsTypedByTheRun(final String source, final String dom) {
+        connectAll();
+        final Code compiled = lower(homeAndPeer(), source).resolve(noobj());
+        final Inst fold = compiled.insts().getLast();
+        checkEquality(LOG, bool(true), bool(fold.hasf()), true);
+        checkEquality(LOG, str(dom.trim()), str(Obj.Helper.specificTypeId(fold.dom()).one() + "{" + fold.dom().c() + "}"), true);
     }
 
     /**
