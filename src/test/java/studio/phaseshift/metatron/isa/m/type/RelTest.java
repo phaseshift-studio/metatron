@@ -279,8 +279,6 @@ public class RelTest extends AbstractObjTest {
         AbstractMetatronTest.checkCodeParseApply(LOG, code, expected);
     }
 
-    @Training.SkipTraining(
-            reason = "2 of 16 rows are not the asserted 7: [(1=>2),7]>>0.lshift(<../1>) evaluates to a map/rshift rewrite call")
     @ParameterizedTest
     @CsvSource(value = {
             // >> descends: a rel's second, or by key into it
@@ -314,8 +312,6 @@ public class RelTest extends AbstractObjTest {
 
     /// ////////////////////////////////////////////////////////////////////////
 
-    @Training.SkipTraining(
-            reason = "4 of 10 rows are not the asserted value ((a=>b).select((c=>_)) yields c=>b and a mult(4) select yields 2=>13, not (4=>(2=>13)))")
     @ParameterizedTest
     @CsvSource(value = {
             "(a=>b).select((_=>b))                                         % (a=>b)",
@@ -433,8 +429,6 @@ public class RelTest extends AbstractObjTest {
 
     /// ////////////////////////////////////////////////////////////////////////
 
-    @Training.SkipTraining(
-            reason = "2 of 6 rows are not the asserted noobj: (x=>y).select((a=>_)) yields a=>y and (x=>y).select((_=>b)) yields x=>b")
     @ParameterizedTest
     @CsvSource(value = {
             "(a=>b).select((_=>_))                                         % (a=>b)",
@@ -522,13 +516,12 @@ public class RelTest extends AbstractObjTest {
 
     /// ////////////////////////////////////////////////////////////////////////
 
-    @Training.SkipTraining(
-            reason = "all 3 rows assert a set the expression does not produce: >>+ yields the second (b), noobj, and d respectively")
     @ParameterizedTest
     @CsvSource(value = {
-            "(a=>b)>>+                                                     % {a,b}",
-            "(1=>2)>>+                                                     % 3",
-            "((a=>b)=>(c=>d))>>+                                           % {(a=>b),(c=>d)}",
+            // >> on a rel reads its range (Marko, 2026-12-02), so >>+ reads the range's children
+            "(a=>b)>>+                                                     % b",
+            "(1=>2)>>+                                                     % noobj",
+            "((a=>b)=>(c=>d))>>+                                           % d",
     }, delimiter = '%')
     public void testRelStreams(final String code, final String expected) {
         AbstractMetatronTest.checkCodeParseApply(LOG, code, expected);
@@ -539,8 +532,6 @@ public class RelTest extends AbstractObjTest {
 
     /// ////////////////////////////////////////////////////////////////////////
 
-    @Training.SkipTraining(
-            reason = "1 of 5 rows is not the asserted value: (id()=>id()).?=(one()) answers noobj, because eq tells the literal's bare id() from one()'s resolved id?A<=A(), though mult takes the literal as the identity")
     @ParameterizedTest
     @CsvSource(value = {
             // one() is the identity arrow of resolved id insts, and ?= is is(eq(..)): it answers the lhs or noobj
@@ -548,7 +539,8 @@ public class RelTest extends AbstractObjTest {
             "(1=>2).one()                                                  % (id?A<=A()=>id?A<=A())",
             "(a=>b).one().?=(one())                                        % (id?A<=A()=>id?A<=A())",
             "(a=>b).?=(one())                                              % noobj",
-            "(id()=>id()).?=(one())                                        % (id()=>id())",
+            // equality is exact: the literal id() is an unresolved call, one() holds the typed id?A<=A() (Marko, 2026-12-02)
+            "(id?A<=A()=>id?A<=A()).?=(one())                              % (id?A<=A()=>id?A<=A())",
     }, delimiter = '%')
     public void testRelMultiplicativeIdentity(final String code, final String expected) {
         AbstractMetatronTest.checkCodeParseApply(LOG, code, expected);

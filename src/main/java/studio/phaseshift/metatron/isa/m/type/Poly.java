@@ -26,6 +26,7 @@ import studio.phaseshift.metatron.util.*;
 import java.util.*;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.BiFunction;
+import java.util.function.BinaryOperator;
 import java.util.function.Function;
 import java.util.stream.IntStream;
 import java.util.stream.Stream;
@@ -239,18 +240,31 @@ public interface Poly<P extends Poly<P, J>, J> extends Obj {
             return result;
         }
 
-        public static Object selectRelRecursionRaw(final Rel lhs, final Rel rhs, final BiFunction<Poly<?, ?>, Poly<?, ?>, Obj> polyRecursion) {
-            final Obj newFirst = rhs.jvm().get0().apply(lhs.first());
-            final Obj newSecond = rhs.jvm().get1().apply(lhs.second());
-            if (lhs.second().isPoly() && newSecond.isPoly())
-                return polyRecursion.apply(lhs.second().as(), newSecond.as());
-            else
-                return Tuple.Pair.with(newFirst, newSecond);
+        /**
+         * A REL PATTERN ACTS ON BOTH ENDS AND KEEPS BOTH: each end of the pattern meets the matching end of the lhs, by
+         * recursion where both are polys and by {@code leaf} otherwise. A poly range once answered its recursion alone,
+         * so {@code (1=>(2=>3)).select((mult(4)=>(_=>plus(10))))} lost its domain to {@code 2=>13}.
+         */
+        public static Tuple.Pair<Obj, Obj> selectRelRecursionRaw(final Rel lhs, final Rel rhs, final BiFunction<Poly<?, ?>, Poly<?, ?>, Obj> polyRecursion, final BinaryOperator<Obj> leaf) {
+            final BinaryOperator<Obj> end = (value, pattern) -> value.isPoly() && pattern.isPoly() ?
+                    polyRecursion.apply(value.as(), pattern.as()) : leaf.apply(value, pattern);
+            return Tuple.Pair.with(end.apply(lhs.first(), rhs.jvm().get0()), end.apply(lhs.second(), rhs.jvm().get1()));
         }
 
+        /**
+         * A SELECT MATCHES (Marko, 2026-12-02): an end of the pattern that is code or a type is applied to the matching
+         * end, while a constant end is a match, keeping the end it equals, so {@code (a=>b).select((c=>_))} is noobj.
+         * An end that comes to nothing selects nothing: the answer is the selected rel, or noobj.
+         */
         public static Obj selectRelRecursion(final Rel lhs, final Rel rhs, final boolean verify) {
-            final Object result = selectRelRecursionRaw(lhs, rhs, (a, b) -> selectPolyRecursion(a.as(), b.as(), verify));
-            return result instanceof Obj ? (Obj) result : rel(((Tuple.Pair<Obj, Obj>) result).get0(), ((Tuple.Pair<Obj, Obj>) result).get1());
+            final Tuple.Pair<Obj, Obj> ends = selectRelRecursionRaw(lhs, rhs, (a, b) -> selectPolyRecursion(a.as(), b.as(), verify),
+                    (value, pattern) -> pattern.isCall() || pattern.isType() ? pattern.apply(value) : value.test(pattern) ? value : noobj());
+            if (ends.get0().isNoObj() || ends.get1().isNoObj()) {
+                if (verify)
+                    throw ProjectionFailureException.instance();
+                return noobj();
+            }
+            return rel(ends.get0(), ends.get1());
         }
 
         public static Obj selectRecRecursion(final Rec lhs, final Rec rhs, final boolean verify) {
@@ -419,8 +433,9 @@ public interface Poly<P extends Poly<P, J>, J> extends Obj {
         }
 
         private static Obj updateRelRecursion(final Rel lhs, final Rel rhs, BiFunction<Poly<?, ?>, Object, Poly<?, ?>> operation) {
-            final Object result = Poly.Helper.selectRelRecursionRaw(lhs, rhs, (a, b) -> updatePolyRecursion(a.as(), b.as(), operation));
-            return result instanceof Obj ? (Obj) result : operation.apply(lhs, result);
+            // an update writes: a constant end replaces the end it meets, as a rec update's constant value does
+            return operation.apply(lhs, Poly.Helper.selectRelRecursionRaw(lhs, rhs, (a, b) -> updatePolyRecursion(a.as(), b.as(), operation),
+                    (value, pattern) -> pattern.apply(value)));
         }
 
         /// ///////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////

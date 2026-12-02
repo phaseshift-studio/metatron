@@ -2115,7 +2115,7 @@ public interface Obj extends PlatonicObj, Function<Obj, Obj>, Streamable<Obj>, I
                                     return lhs.parent();
                                 if (arg.isUri() && arg.uriValue().segments(0, "").equals(".."))
                                     return arg.uriValue().segmentLength() > 1
-                                            ? auto_(map_(lhs.parent()).rshift_(arg.uriValue().pretract(1).toUri())).tryToInst()
+                                            ? rshift_(arg.uriValue().pretract(1).toUri()).tryToInst().apply(lhs.parent())
                                             : lhs.parent();
                                 return noobj();
                             })

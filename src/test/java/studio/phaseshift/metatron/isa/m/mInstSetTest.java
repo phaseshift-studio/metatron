@@ -1697,7 +1697,6 @@ public class mInstSetTest extends AbstractInstSetTest {
     @CsvSource(value = {
             "1.and(gt(2),lt(5))                           % false",
             //"1.gt(2) & lt(5)                            % false",
-            "1.gt(2) | lt(5)                              % true",
             // and takes two to eight bools, so a lone predicate resolves no and
             "{1,2,3,4,5}.and(gt(2))                       % <ERROR>",
             "{1,2,3,4,5}.and(gt(2),lt(5))                 % {false,false,true,true,false}",

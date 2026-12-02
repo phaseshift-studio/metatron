@@ -195,6 +195,30 @@ public class memSpaceTest extends AbstractSpaceTest implements SubQTest, LineQTe
         AbstractMetatronTest.checkCodeParseApply(LOG, code, expected);
     }
 
+    /**
+     * A WRITE PAST A LST'S END GROWS IT (Marko, 2026-12-02): the positions between hold noobj, the holes a lst keeps at
+     * its ordinals; a noobj written past the end deletes nothing, and a negative index counts from the end and fails before
+     * the start.
+     */
+    @ParameterizedTest()
+    @TestData(value = {
+            "/t/gap -> [1]",
+            "/t/gap/3 -> 4",
+            "/t/gap/9 -> noobj",
+            "/t/neg -> [5,6,7]",
+            "/t/neg/-1 -> 8",
+    })
+    @CsvSource(value = {
+            "*/t/gap        % [1,noobj,noobj,4]",
+            "*/t/gap/3      % 4",
+            "*/t/gap/1      % noobj",
+            "*/t/neg        % [5,6,8]",
+            "/t/neg/-4 -> 9               % <ERROR>",
+    }, delimiter = '%')
+    void testLstWritePastTheEnd(final String code, final String expected) {
+        AbstractMetatronTest.checkCodeParseApply(LOG, code, expected);
+    }
+
     @ParameterizedTest()
     @TestData(value = {
             // A BRANCH URI IS A SUM OF ADDRESSES (Marko, 2026-11-10), n uris read and written in parallel (2026-11-13):

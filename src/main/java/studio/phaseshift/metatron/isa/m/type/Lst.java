@@ -136,9 +136,15 @@ public interface Lst extends Poly<Lst, List<Obj>> {
         if (key.isInt()) {
             final int keyIndex = key.intValue().intValue();
             final int effectiveIdx = keyIndex < 0 ? this.jvm().size() + keyIndex : keyIndex;
-            if (effectiveIdx < 0 || effectiveIdx >= this.jvm().size())
+            if (effectiveIdx < 0)
                 throw MTronException.of("lst index out of bounds: %d > %d", Math.abs(keyIndex), this.jvm().size());
+            // A WRITE PAST THE END GROWS THE LST (Marko, 2026-12-02): the positions between hold noobj, the holes a lst
+            // keeps at its ordinals, so index == size appends. A noobj written past the end deletes nothing
+            if (effectiveIdx >= this.jvm().size() && value.isNoObj())
+                return this;
             final ArrayList<Obj> newList = new ArrayList<>(this.lstValue());
+            while (newList.size() <= effectiveIdx)
+                newList.add(noobj());
             if (value.isNoObj())
                 newList.remove(effectiveIdx);
             else
