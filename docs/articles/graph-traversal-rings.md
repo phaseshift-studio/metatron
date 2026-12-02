@@ -85,10 +85,10 @@ and what its zero and one are.
 
 **Zero is not noobj.** In Stream Ring Theory [[1]](./stream-ring-theory.md) the zero is a function, $0(x) = \emptyset$,
 and in mtron it is `noobj`: it outputs nothing, so a chain that meets it stops before its next instruction runs. A
-type's
-ring cannot name its zero as noobj itself, or $0 + a$ would never be computed. Each type names its zero by a value that
-stands for nothing: uri's sentinel `<noobj>`, lst's `[noobj]` (the lst of a hole), and rec's empty `[=>]`. rel's
-`noobj=>noobj` is still read as noobj, which is what its ring's declaration waits on.
+type's ring cannot name its zero as noobj itself, or $0 + a$ would never be computed. Each type names its zero by a
+value that stands for nothing: uri's sentinel `<noobj>`, lst's `[noobj]` (the lst of a hole), and rec's empty `[=>]`.
+rel has no such value. Its zero is no arrow at all, the empty bag, so its declaration names the zero by the operation
+that answers it, `zero()`, and a sum with that zero on its left is still never computed (*rel::T: relations*).
 
 **A ring has one inverse under each operation.** Under $+$ the inverse is the $-1$ point, the coefficient that cancels.
 Under $\cdot$ a type may have a *converse*, the span $-1$: a path reversed, a walk reversed, an arrow flipped. The
@@ -99,7 +99,7 @@ $(r\,s)^{\smile} = s^{\smile}\,r^{\smile}$ [[3]](./span-and-point-coefficient-al
 |----------|----------------|----------------|------------------------------|----------------------------------------|
 | `uri::T` | `<noobj>`      | `<>`           | `/a/b.neg()`, `</a/b{-1}>`   | `</a/b>{-1}`, `b/a/`                   |
 | `rec::T` | `[=>]`         | `[id()=>id()]` | `[a=>b].neg()`, `[a=>{-1}b]` | `[a=>{b,c}].converse()`, `[b=>a,c=>a]` |
-| `rel::T` | `noobj=>noobj` | `id()=>id()`   | `(a=>b).neg()`, `{-1}(a=>b)` | `(a=>b).converse()`, `b=>a`            |
+| `rel::T` | `zero()`       | `id()=>id()`   | `(a=>b).neg()`, `{-1}(a=>b)` | `(a=>b).converse()`, `b=>a`            |
 
 ## uri::T: paths
 
@@ -171,7 +171,7 @@ $(a \Rightarrow b) \cdot (b \Rightarrow c) = a \Rightarrow c$, distributes over 
 
 The unity is the diagonal $\Delta_{X} = \sum_{x \in X} (x \Rightarrow x)$, which no finite sum holds when $X$ is
 infinite. The parametric unity `id()=>id()` is that diagonal as one arrow, with the identity instruction at both ends
-[[9]](./parametric-identities-in-ring-theory.md). The zero is `noobj=>noobj`, the empty sum, which prints nothing and
+[[9]](./parametric-identities-in-ring-theory.md). The zero is no arrow, the empty bag, which prints nothing and
 counts as nothing. The $-1$ point cancels an arrow in a sum. The converse flips it, and composes back to the identity at
 the arrow's ends, $(a \Rightarrow b) \cdot (a \Rightarrow b)^{\smile} = a \Rightarrow a$:
 
@@ -185,8 +185,48 @@ the arrow's ends, $(a \Rightarrow b) \cdot (a \Rightarrow b)^{\smile} = a \Right
 (a=>b).mult((a=>b).converse())
 ```
 
-[To be written: the declaration of the relation ring. Today `*rel?decq` names the multiplicative monoid alone, and the
-ring waits on its zero, which mtron reads as noobj, and on a sum that adds a whole relation at once.]
+`*rel?decq` declares the ring itself, as `*uri?decq` and `*rec?decq` do: `ring`, `add_group`, `add_monoid` and
+`add_commutative_monoid` beside the `mul_monoid` it once declared alone. Its `add` is `plus`, its `inv` is `neg`, its
+`mul` is composition and its `one` the parametric unity, while its `zero` points at the `zero` instruction rather than
+holding a value: no arrow is no value, so no record could keep it as an entry, and the declaration names it by the
+operation that answers it, as the parametric unity names the diagonal [[9]](./parametric-identities-in-ring-theory.md).
+The declaration runs ahead of the sum in three places, and mtron's tests record each one: a sum with the zero on its
+left answers nothing, as *Zero is not noobj* warns; an arrow with a point on the left of a sum weights a computed
+argument by that point; and a bag on the left of a sum adds the argument once per arrow, so $(x + y) + z$ holds $z$
+twice. All three close when the sum takes its left bag whole.
+
+**Relations are graphs.** Read on a graph, each law of the relation ring is a fact about traversal.
+
+- *An arrow is an edge, and a relation is a graph.* The arrow $i \Rightarrow j$ is the edge from $i$ to $j$, the matrix
+  unit $\mathbf{E}_{i,j}$, and a bag of arrows is the graph they draw, $\mathbf{A} = \sum_{(i,j) \in E} \mathbf{E}_{i,j}$,
+  a coefficient counting parallel edges.
+- *The sum is the union of edge multisets.* Two graphs on one vertex set add entry by entry, $\mathbf{A} + \mathbf{B}$,
+  and an edge with the point $-1$ cancels its twin, so the sum is the free abelian group on edges.
+- *The product is a step.* $(\mathbf{A}\mathbf{B})_{i,j} = \sum_{l} \mathbf{A}_{i,l}\,\mathbf{B}_{l,j}$ is one arrow
+  $i \Rightarrow j$ for each walk that takes an edge of $\mathbf{A}$ and then an edge of $\mathbf{B}$, counted in the
+  coefficient, its middle vertex forgotten. Edges that do not meet compose to nothing: a walk that reaches a vertex
+  with no next edge ends there, and the zero absorbs a product on either side.
+- *A branched arrow is a biclique.* A rel is bilinear in its ends, so `{a,b}=>{c,d}` is the four edges from
+  $\{a, b\}$ to $\{c, d\}$, the rank-one block $(\mathbf{e}_{a} + \mathbf{e}_{b})(\mathbf{e}_{c} + \mathbf{e}_{d})^{\top}$
+  of the adjacency matrix. Composition is bilinear in the middle, so it distributes over the branches, and two blocks
+  that meet at a hub compose to the block between their outer ends.
+- *The unity and the converse.* The unity `id()=>id()` is the graph with a loop at every vertex, $\mathbf{I}$, and the
+  converse reverses every edge, the transpose $\mathbf{A}^{\top}$.
+- *Split and merge.* `-<` expands a factored relation into its edges, an edge list, and `>-[=>]` folds a bag of edges
+  into a record keyed by tail, an adjacency list. The fold is rec's own sum, so adjacency lists folded at each place
+  merge into the whole graph's.
+
+```mtron_pre
+({a,b}=>{c,d})-<
+({a,b}=>c) * (c=>{d,e})
+(a=>b).mult((c=>d)).count()
+{(a=>b),(a=>c),(b=>c)}>-[=>]
+{(a=>b),(a=>c),(b=>c)}>-[#=>_]
+```
+
+These answer the biclique's four edges; the block from $\{a, b\}$ to $\{d, e\}$ through the hub $c$, written as the two
+factored arrows `{a,b}=>d` and `{a,b}=>e`; `0`, since $b$ is not $c$ and the walk ends; the adjacency list
+`[a=>{b,c},b=>c]`; and the same graph keyed by head, each head under the branch of its tails, `[a=>b,{a,b}=>c]`.
 
 ## From walks to matrices
 
@@ -207,7 +247,7 @@ its last vertex is the next entry's key.
 |-----------------------|--------------------|---------------|----------------|----------------|--------------------|
 | `uri::T`              | branch, `/a/{b,d}` | concatenation | `<noobj>`      | `<>`           | is the path        |
 | `rec::T`              | entry merge        | walk join     | `[=>]`         | `[id()=>id()]` | kept               |
-| `rel::T`, in a stream | bag                | composition   | `noobj=>noobj` | `id()=>id()`   | forgotten, counted |
+| `rel::T`, in a stream | bag                | composition   | `zero()`       | `id()=>id()`   | forgotten, counted |
 
 [To be written: $\varphi$ as the homomorphism from rec::T's walks to the rel bags, and a figure of one graph seen three
 ways (paths, walks, matrix).]
@@ -224,6 +264,15 @@ bag of rels are the matrix, and the barrier `?rel{*}<=rel{*}` writes the whole b
 ```mtron_pre
 [a=>b,a=>c,a=>d,b=>c,b=>d,c=>a,c=>d]@g
 {a=>b,a=>c,a=>d,b=>c,b=>d,c=>a,c=>d}.to?rel{*}<=rel{*}(k)
+```
+
+Folding the bag into a record makes the sentence an equation. Folded by tail, the bag `k` is the record `g`, and
+folded by head it is the graph's in-adjacency, each head under the branch of its tails. The fold by tail builds the
+rows of $\mathbf{A}$, which are the unit a row partition places (*A graph partitioned by its rows*):
+
+```mtron_pre
+*k>-[=>]
+*k>-[#=>_]
 ```
 
 ## Powers are walks of a length
