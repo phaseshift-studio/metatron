@@ -89,45 +89,71 @@ core::[code=>expensive_computation]            [-- <3> --]
 [discrete]
 ==== Yielding Coroutines
 
-A thread with `yield=>!*/sys/thread/<vid>` forms a cooperative pair. When one pauses, it auto-resumes the other. Both threads must exist before their yield pointers can reference each other — construct the partner paused first, then link them:
+A thread with `yield=>!*/sys/thread/<vid>` forms a cooperative pair with the thread it points at, and a pause hands
+the turn over. A thread that pauses finishes the pass it is in, resumes its partner, and parks, so who pauses decides
+how the pair takes turns. A yield pointer is read only when its thread pauses, so each thread is built pointing at its
+partner, the first at one that does not exist yet.
+
+*Turns handed from outside.* The two threads loop side by side until one of them is paused. Pausing **B** parks it,
+and **A** has the turn alone; pausing **A** resumes **B**, and **A** parks.
 
 [mtron]
 ----
-""@ab                                                      [-- <1> --]
-virtual::[code  => @ab + 'B',                              /
-          loop  => second::1.0,                            /
-          state => pause]@/sys/thread/b                    [-- <3> --]
-virtual::[code  => @ab + 'A',                              /
-          loop  => second::1.0,                            /
-          yield => !*/sys/thread/b]@/sys/thread/a          [-- <4> --]
-@/sys/thread/b >>= +[yield => !*/sys/thread/a]             [-- <5> --]
-sleep(second::5.0)
-----
-
-[source,mtron]
-----
-*/sys/thread/b.stop()
+""@ab                                                                [-- <1> --]
+virtual::[code  => @ab + 'B',                                        /
+          loop  => millis::50.0,                                     /
+          yield => !*/sys/thread/a]@/sys/thread/b                    [-- <2> --]
+virtual::[code  => @ab + 'A',                                        /
+          loop  => millis::50.0,                                     /
+          yield => !*/sys/thread/b]@/sys/thread/a                    [-- <3> --]
+*/sys/thread/b.pause()                                               [-- <4> --]
+sleep(millis::300.0)
+*/sys/thread/a/state
+*/sys/thread/b/state
+*/sys/thread/a.pause()                                               [-- <5> --]
+sleep(millis::300.0)
+*/sys/thread/a/state
+*/sys/thread/b/state
+*ab                                                                  [-- <6> --]
 */sys/thread/a.stop()
+*/sys/thread/b.stop()
 ----
+<1> a `str::T` the threads append their letters to
+<2> **B** loops, appending `B`, its yield pointed at **A**, which does not exist yet
+<3> **A** loops, appending `A`, its yield pointed at **B**: the pair is linked
+<4> **B** pauses: it parks, and **A** runs alone
+<5> **A** pauses: its pause resumes **B**, and **A** parks
+<6> both letters while both ran, a run of `A` while **B** was parked, then a run of `B`
 
-NOTE: shown for reference — thread control instructions (`stop`/`pause`/`resume`) are not currently dispatchable from the mtron surface on a thread read from the space; see `TRACTATUS-LOSS-NOTES.md`.
+*Turns handed from inside.* A thread whose code pauses itself yields after every pass, so the pair alternates
+strictly, one step each, as coroutines do. Each pass appends the thread's letter and then, mapped onto the append,
+pauses the thread that ran it; the pause resumes the partner, which does the same in turn.
 
 [mtron]
 ----
-*ab
+""@cd                                                                [-- <1> --]
+virtual::[code  => @cd + 'D'.map(*/sys/thread/d.pause()),            /
+          loop  => millis::10.0,                                     /
+          yield => !*/sys/thread/c]@/sys/thread/d                    [-- <2> --]
+virtual::[code  => @cd + 'C'.map(*/sys/thread/c.pause()),            /
+          loop  => millis::10.0,                                     /
+          yield => !*/sys/thread/d]@/sys/thread/c                    [-- <3> --]
+sleep(millis::200.0)
+*cd                                                                  [-- <4> --]
+*/sys/thread/c.stop()
+*/sys/thread/d.stop()
 ----
-<1> partner **B** starts paused
-<2> initiator **A** points to **B**, begins running
-<3> direct **B** yield at **A** — the pair is now linked
-
-**A** appends `A` to the `str@ab`, pauses, yields to **B**. **B** appends `B` to the same `str::T`, pauses, then yields to **A**. The two trade turns executing their `code`, where one full cycle completes approximately every 2 seconds.
+<1> a `str::T` the pair appends to
+<2> **D** appends `D` and pauses itself; its partner does not exist yet, so its first pause resumes no one
+<3> **C** appends `C` and pauses itself, which resumes **D**: from here on, every pause hands the turn to the partner
+<4> one letter each, in turn
 
 [discrete]
 ==== Pausing and Resuming
 
 Any looping thread can be paused mid-execution. The current cycle always completes first.
 
-[source,mtron]
+[mtron]
 ----
 virtual::[code=>print('.'),loop=>second::2.5]@/sys/thread/example  [-- <1> --]
 */sys/thread/example.pause()                                       [-- <2> --]
@@ -136,7 +162,6 @@ virtual::[code=>print('.'),loop=>second::2.5]@/sys/thread/example  [-- <1> --]
 */sys/thread/example/state                                         [-- <5> --]
 ----
 
-NOTE: shown for reference — thread control instructions (`stop`/`pause`/`resume`) are not currently dispatchable from the mtron surface on a thread read from the space (`fail::[unable to locate inst-f ...]` for every probed form); the instructions themselves exist and are driven by the Java test suite; see `TRACTATUS-LOSS-NOTES.md`.
 <1> Create a simple looping virtual thread
 <2> Pause the simple looping virtual thread
 <3> Check the state of the simple looping virtual thread
