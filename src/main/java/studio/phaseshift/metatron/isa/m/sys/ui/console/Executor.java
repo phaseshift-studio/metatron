@@ -122,6 +122,16 @@ public final class Executor extends MRec {
     private Level state = Level.INFO;
 
     /**
+     * Whether an agent may submit through the shared console — off until the console turns it on.
+     */
+    private boolean collab = false;
+
+    /**
+     * The max pending units the queue holds before it refuses — -1 is unbounded.
+     */
+    private long queueSize = -1;
+
+    /**
      * Push one parsed line onto the queue as a single unit, tagged as the
      * console's default user.
      *
@@ -250,5 +260,35 @@ public final class Executor extends MRec {
      */
     public Level state() {
         return this.state;
+    }
+
+    /**
+     * @return whether an agent may submit through the shared console
+     */
+    public boolean collab() {
+        return this.collab;
+    }
+
+    /**
+     * Set whether an agent may submit through the shared console.
+     */
+    public Executor collab(final boolean collab) {
+        this.collab = collab;
+        return this;
+    }
+
+    /**
+     * @return the max pending units the queue holds (-1 is unbounded)
+     */
+    public long queueSize() {
+        return this.queueSize;
+    }
+
+    /**
+     * Set the max pending units the queue holds before it refuses (-1 is unbounded).
+     */
+    public Executor queueSize(final long queueSize) {
+        this.queueSize = queueSize;
+        return this;
     }
 }

@@ -314,6 +314,7 @@ public final class mcpMetatronBuilder {
                                 try {
                                     final Executor exec = executor(inst.arg(CONSOLE, 2));
                                     if (null == exec) return fail("no console to share — console_submit needs a live console");
+                                    if (!exec.collab()) return fail("console collab is off — turn it on with :collab on");
                                     // parse the code string here, as the console parses a line: a code::T arg would be
                                     // auto-applied on read, handing the executor the answer instead of the program
                                     final Obj code = ObjmtronSerializer.parse(inst.arg(CODE, 0).strValue());

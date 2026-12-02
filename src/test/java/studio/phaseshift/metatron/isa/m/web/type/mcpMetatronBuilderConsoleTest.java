@@ -98,6 +98,8 @@ public class mcpMetatronBuilderConsoleTest extends AbstractMetatronTest {
     @BeforeEach
     public void freshConsole() {
         this.console = new Console(rec(), f("/sys/console_mcp_test_" + (VID_COUNTER++)));
+        // collab defaults off; the shared-console tools need it on to submit
+        this.console.executor().collab(true);
     }
 
     @AfterEach

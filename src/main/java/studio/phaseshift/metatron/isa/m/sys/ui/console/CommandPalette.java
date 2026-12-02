@@ -66,6 +66,8 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MInst.instC;
 import static studio.phaseshift.metatron.isa.m.type.impl.MInst.instLambda;
 import static studio.phaseshift.metatron.isa.m.type.impl.MInt.jnt;
 import static studio.phaseshift.metatron.isa.m.type.impl.MLst.lst;
+import static studio.phaseshift.metatron.isa.m.type.impl.MObjs.objs;
+import static studio.phaseshift.metatron.isa.m.type.impl.MRec.rec;
 import static studio.phaseshift.metatron.isa.m.type.impl.MStr.str;
 import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
@@ -114,6 +116,7 @@ public final class CommandPalette extends MRec {
                     .addRow(List.of(kc("<ctrl>+q") + "  " + cc(":quit"), "exit the console"))
                     .addRow(List.of(cc(":reset"), "reboot the metatron vm"))
                     .addRow(List.of(cc(":clear"), "clear the console"))
+                    .addRow(List.of(cc(":collab [on|off|size]"), "shared-console status, on/off, and queue size"))
                     .addRow(List.of(cc(":header [name]"), "print random or named metatron header"))
                     .addRow(List.of(cc(":logger [level] [pane]"), "show or set log level and target pane"))
                     .addRow(List.of(cc(":redirect/input [inst]"), "redirect console input via inst (noobj for default)"))
@@ -298,6 +301,43 @@ public final class CommandPalette extends MRec {
         // ===== state =====
         this.at("state", instC(M_ISA_INST_TID.dom(ALL.maybe()).rng(NOOBJ_TID), lst(), (lhs, inst) -> {
             console.getStatus().setState(Level.valueOf(lhs.isStr() ? lhs.strValue().toUpperCase() : ""));
+            return noobj();
+        }), MUTABLE);
+
+        // ===== collab =====
+        this.at("collab", instC(M_ISA_INST_TID.dom(ALL.maybe()).rng(ALL.maybe()), lst(), (lhs, inst) -> {
+            final Executor executor = this.console.executor();
+            final String arg = lhs.isStr() ? lhs.strValue().trim() : "";
+            if (arg.isEmpty()) {
+                // the shared-console ledger: how many were submitted, answered, and by whom
+                final long submit = executor.queue.count();
+                final long response = executor.results.count();
+                final Set<Obj> users = new LinkedHashSet<>();
+                for (long i = 0; i < submit; i++) {
+                    final Obj user = executor.queue.at((int) i).asRec().at(uri(USER));
+                    if (!user.isNoObj()) users.add(user);
+                }
+                return rec(uri(SUBMIT), jnt(submit), uri(RESPONSE), jnt(response), uri(USER), objs(users.toArray(Obj[]::new)));
+            }
+            switch (arg.toLowerCase()) {
+                case "off" -> {
+                    executor.collab(false);
+                    this.console.logger().info("console collab no longer active");
+                }
+                case "on" -> {
+                    executor.collab(true);
+                    this.console.logger().info("console collab now active");
+                }
+                default -> {
+                    try {
+                        final long size = Long.parseLong(arg);
+                        executor.queueSize(size);
+                        this.console.logger().info("console collab executor queue size set to %d", size);
+                    } catch (final NumberFormatException e) {
+                        this.console.logger().error(":collab expects on, off, or a queue size — got '%s'", arg);
+                    }
+                }
+            }
             return noobj();
         }), MUTABLE);
 
