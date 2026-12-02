@@ -31,6 +31,7 @@ import studio.phaseshift.metatron.util.MTronException;
 import java.util.concurrent.ExecutionException;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static studio.phaseshift.metatron.Tokens.OBJ;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
 import static studio.phaseshift.metatron.isa.m.type.impl.MInt.jnt;
 import static studio.phaseshift.metatron.isa.m.type.impl.MRec.rec;
@@ -52,8 +53,9 @@ public class ConsoleTest extends AbstractMetatronTest {
      * answer through as itself.
      */
     private static Obj answer(final Obj obj) {
-        if (!(obj instanceof Computer mach))
-            return obj;
+        final Obj value = obj.asRec().at(uri(OBJ));
+        if (!(value instanceof Computer mach))
+            return value;
         try {
             return mach.future().get();
         } catch (final InterruptedException e) {
@@ -93,7 +95,7 @@ public class ConsoleTest extends AbstractMetatronTest {
             assertEquals(3L, executor.at(uri("result")).asLst().count(), "... as does the result door");
             checkEquality(this.LOG, answer(executor.results.at(0)), jnt(42), true);
             checkEquality(this.LOG, answer(executor.results.at(1)), jnt(5), true);
-            checkEquality(this.LOG, executor.results.at(2), jnt(7), true);
+            checkEquality(this.LOG, executor.results.at(2).asRec().at(uri(OBJ)), jnt(7), true);
         } finally {
             closeConsole(console);
         }

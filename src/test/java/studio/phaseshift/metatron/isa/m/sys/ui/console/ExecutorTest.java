@@ -36,10 +36,12 @@ import java.util.concurrent.ExecutionException;
 
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static studio.phaseshift.metatron.Tokens.OBJ;
 import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
 import static studio.phaseshift.metatron.isa.m.type.impl.MInst.instLambda;
 import static studio.phaseshift.metatron.isa.m.type.impl.MInt.jnt;
 import static studio.phaseshift.metatron.isa.m.type.impl.MStr.str;
+import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 
 /**
  * The console-free executor: code pushed on, answers pushed out.
@@ -58,7 +60,7 @@ public class ExecutorTest extends AbstractMetatronTest {
         executor.push(ObjmtronSerializer.parse(line));
         while (executor.ready())
             executor.step();
-        final Obj answer = executor.results.pop();
+        final Obj answer = executor.results.pop().asRec().at(uri(OBJ));
         if (answer instanceof Computer mach)
             return get(mach.future());
         return answer;
@@ -96,7 +98,7 @@ public class ExecutorTest extends AbstractMetatronTest {
         executor.input = instLambda((lhs, inst) -> str("redirected"));
         executor.push(ObjmtronSerializer.parse("7.mult(6)"));
         executor.step();
-        final Obj answer = executor.results.pop();
+        final Obj answer = executor.results.pop().asRec().at(uri(OBJ));
         checkEquality(this.LOG, answer, str("redirected"), true);
         assertFalse(executor.ready(), "the unit was consumed by its target, not left queued for a machine");
     }
@@ -109,8 +111,8 @@ public class ExecutorTest extends AbstractMetatronTest {
         assertTrue(executor.queue.count() >= 2, "each pushed line stands on the queue");
         executor.step();
         executor.step();
-        final Obj first = executor.results.pop();
-        final Obj second = executor.results.pop();
+        final Obj first = executor.results.pop().asRec().at(uri(OBJ));
+        final Obj second = executor.results.pop().asRec().at(uri(OBJ));
         checkEquality(this.LOG, get(((Computer) first).future()), jnt(42), true);
         checkEquality(this.LOG, get(((Computer) second).future()), jnt(5), true);
     }

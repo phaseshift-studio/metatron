@@ -92,6 +92,8 @@ public final class Tokens {
     public static final String ANTHROPIC = "anthropic";
     public static final String OLLAMA = "ollama";
     public static final String RESULT = "result";
+    public static final String SUBMIT = "submit";
+    public static final String DATE = "date";
     public static final String MACHINE = "machine";
     public static final String JSON = "json";
     public static final String PANEL = "panel";
@@ -105,6 +107,7 @@ public final class Tokens {
     public static final String OPEN = "open";
     public static final String CLOSED = "closed";
     public static final String CONCEPT = "concept";
+    public static final String CONSOLE = "console";
     public static final String MESSAGE_STACK = "message_stack";
     public static final String PENDING_MESSAGES = "pending_messages";
     public static final String CLIP = "clip";

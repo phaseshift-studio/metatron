@@ -26,7 +26,7 @@ import studio.phaseshift.metatron.isa.m.mach.type.compiler.Typer;
 import studio.phaseshift.metatron.isa.m.math.mathInstSet;
 import studio.phaseshift.metatron.isa.m.type.*;
 import studio.phaseshift.metatron.isa.m.type.impl.MRec;
-import studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer;
+import studio.phaseshift.metatron.isa.m.web.type.ObjmtronUISerializer;
 import studio.phaseshift.metatron.util.MTronException;
 
 import java.util.List;
@@ -34,6 +34,7 @@ import java.util.List;
 import static studio.phaseshift.metatron.Tokens.*;
 import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
 import static studio.phaseshift.metatron.isa.m.type.Uri.uri_noobj;
+import static studio.phaseshift.metatron.isa.m.type.impl.MFail.fail;
 import static studio.phaseshift.metatron.isa.m.type.impl.MLst.lst;
 import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
@@ -93,7 +94,7 @@ public final class Executor extends MRec {
     public Executor(final fURI defaultUser, final fURI vid) {
         super(mutableMap(), REC_TID, vid);
         this.recValue().put(uri("submit"), this.queue);
-        //this.recValue().put(uri("result"), this.results);
+        // this.recValue().put(uri("result"), this.results);
         this.defaultUser = null == defaultUser ? uri_noobj() : uri(defaultUser);
     }
 
@@ -121,32 +122,37 @@ public final class Executor extends MRec {
     private Level state = Level.INFO;
 
     /**
-     * Push one parsed line onto the queue.  A code line goes on as its
-     * independently executable segments, split at {@code end()} boundaries; a
-     * bare instruction goes on as the one segment wrapping it; a bare value
-     * goes on as itself, which a step will show rather than run.
+     * Push one parsed line onto the queue as a single unit, tagged as the
+     * console's default user.
      *
      * @param line the parsed line, already resolved to a metatron value
      */
-    public Executor push(final Obj line) {
+    public synchronized Executor push(final Obj line) {
+        return this.push(line, this.defaultUser);
+    }
+
+    /**
+     * Push one parsed line onto the queue tagged as {@code user} — the shared
+     * console's way for an agent (via MCP) to mark its own submissions apart
+     * from the console's.
+     *
+     * @param line the parsed line, already resolved to a metatron value
+     * @param user who submits it; a noobj tags it as the console's default user
+     */
+    public synchronized Executor push(final Obj line, final Uri user) {
         if (null == line || line.isNoObj()) return this;
-        if (false && line.isCall()) {
-            for (final Code segment : ObjmtronSerializer.splitCodeAtEnd(line.asCall().asCode()))
-                this.queue.push(segment);
-        } else {
-            this.queue.push(makeSubmission(this.defaultUser, line));
-        }
+        this.queue.push(makeSubmission(null == user || user.isNoObj() ? this.defaultUser : user, line));
         return this;
     }
 
     private Rec makeSubmission(final Uri user, final Obj submit) {
-        return rec(uri(USER), user, uri(CODE), submit, uri(TIME), mathInstSet.nowDatetime());
+        return rec(uri(USER), user, uri(CODE), submit, uri(DATE), mathInstSet.nowDatetime());
     }
 
     /**
      * @return true when a unit stands on the queue that a step has not yet taken
      */
-    public boolean ready() {
+    public synchronized boolean ready() {
         return this.queueAt < this.queue.count();
     }
 
@@ -167,7 +173,7 @@ public final class Executor extends MRec {
      * Nothing here waits on the machine or on a person: joining, detaching and
      * showing are the consumer's.
      */
-    public void step() {
+    public synchronized void step() {
         if (!this.ready()) return;
         final Obj unit = this.queue.at((int) this.queueAt).asRec().at(CODE);
         this.queueAt++;
@@ -204,7 +210,10 @@ public final class Executor extends MRec {
             mach.applyAsync();
             answer = mach;
         }
-        this.results.push(answer);
+        // the result event is the answer wrapped with the moment it was produced, so the submit and result
+        // ledgers read as one date-ordered stream (`<executor>/+/+` ordered by `date`), the console's own view
+        final Rec resultRec = rec(mutableMap(uri(OBJ), answer, uri(DATE), mathInstSet.nowDatetime()));
+        this.results.push(resultRec);
     }
 
     /**
@@ -213,7 +222,7 @@ public final class Executor extends MRec {
      * so the units stay on the ledger, visible on the rec, as the ones the
      * turn left unrun.
      */
-    public void clear() {
+    public synchronized void clear() {
         this.queueAt = this.queue.count();
     }
 
@@ -224,9 +233,16 @@ public final class Executor extends MRec {
      *
      * @return the answer, or {@code noobj()} once every answer has been taken
      */
-    public Obj answer() {
+    public synchronized Obj answer() {
         if (this.resultAt >= this.results.count()) return noobj();
-        return this.results.at((int) this.resultAt++);
+        // the ledger holds the wrapped result event (obj + date); the consumer takes the obj it wrapped
+        final Obj r = this.results.at((int) this.resultAt++).asRec().at(uri(OBJ));
+        try {
+            ObjmtronUISerializer.single().write(r);
+            return r;
+        } catch (final Exception e) {
+            return fail(e);
+        }
     }
 
     /**

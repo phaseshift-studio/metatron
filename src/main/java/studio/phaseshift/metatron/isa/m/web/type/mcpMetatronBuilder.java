@@ -22,12 +22,18 @@ import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.isa.Space;
 import studio.phaseshift.metatron.isa.m.ai.llm.type.mSkill;
 import studio.phaseshift.metatron.isa.m.ai.llm.type.mTool;
+import studio.phaseshift.metatron.isa.m.type.Lst;
 import studio.phaseshift.metatron.isa.m.type.Obj;
 import studio.phaseshift.metatron.isa.m.type.Rec;
 import studio.phaseshift.metatron.isa.m.type.Type;
+import studio.phaseshift.metatron.isa.m.type.Uri;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
+import studio.phaseshift.metatron.isa.m.mach.type.thread.mThread;
 import studio.phaseshift.metatron.isa.m.mach.type.analyzer.Analyzer;
 import studio.phaseshift.metatron.isa.m.mach.type.Memory;
+import studio.phaseshift.metatron.isa.m.sys.ui.console.Console;
+import studio.phaseshift.metatron.isa.m.sys.ui.console.Executor;
+import studio.phaseshift.metatron.isa.m.sys.type.ThreadExecutor;
 import studio.phaseshift.metatron.isa.m.sys.ui.graphitty.Graphitty;
 import studio.phaseshift.metatron.isa.m.sys.ui.graphitty.GraphittyLogger;
 import studio.phaseshift.metatron.isa.m.web.space.ws.WebSocketRec;
@@ -37,9 +43,11 @@ import studio.phaseshift.metatron.isa.m.type.impl.TypeBuilder;
 
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 
 import static studio.phaseshift.metatron.Tokens.*;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.ALL;
@@ -117,6 +125,33 @@ public final class mcpMetatronBuilder {
      */
     private static fURI toolTid(final String name) {
         return MCP_MTRON_SERVER_TID.extend(name);
+    }
+
+    /**
+     * The shared console's executor — the console named by an explicit
+     * {@code console} arg, else the live console of this process.  The submit,
+     * status and history tools are nothing without it: {@code null} says there
+     * is no console to share.
+     */
+    private static Executor executor(final Obj console) {
+        final fURI vid = console.isNoObj()
+                ? (null == Console.LOCAL_INSTANCE ? null : Console.LOCAL_INSTANCE.vid())
+                : console.uriValue();
+        if (null == vid) return null;
+        final Obj exec = Machine.read(vid.extend("executor"));
+        return exec instanceof Executor e ? e : null;
+    }
+
+    /**
+     * Render a tool's answer through the caller's {@code mime} — a JSON mime answers the value
+     * itself, anything else renders through its own serializer as a str. The shared-console tools
+     * default to {@code application/x-mtron-ui}, the console's own markup.
+     */
+    private static Obj mimeRender(final Obj result, final Obj mimeArg) {
+        final MIME.MIMEType mime = MIME.MIMEType.of(
+                mimeArg.orElse(uri(MIME.MIMEType.APPLICATION_MTRON_UI.value)).uriValue().toString(),
+                MIME.MIMEType.APPLICATION_MTRON_UI);
+        return mime.isJson() ? result : str(new String(mime.serializer().outputBytes(result).array(), StandardCharsets.UTF_8));
     }
 
     // ========================================
@@ -264,6 +299,127 @@ public final class mcpMetatronBuilder {
                     "returns a lst of all instruction pattern matches w/ documentation",
                     "find_inst(plus,int,int)",
                     "find_inst(plus?int<=int)"), MUTABLE);
+
+            // ── shared console: the agent and the console push to the same executor ──
+
+            // console_submit — push a job onto the shared console's executor and start it; the
+            // answer is the job's machine handle, so both the console and the agent can watch it.
+            tools.at(uri(mTool.toolName(toolTid("console_submit"))), docWrap(instC(
+                            toolTid("console_submit").dom(ALL.maybe()).rng(ALL.maybeSome()),
+                            rec(uri(CODE), STR_TYPE,
+                                    uri(USER).maybe(), URI_TYPE,
+                                    uri(CONSOLE).maybe(), URI_TYPE,
+                                    uri(MIME_ARG).maybe().asUri(), MIME_OBJ_TYPE),
+                            (lhs, inst) -> {
+                                try {
+                                    final Executor exec = executor(inst.arg(CONSOLE, 2));
+                                    if (null == exec) return fail("no console to share — console_submit needs a live console");
+                                    // parse the code string here, as the console parses a line: a code::T arg would be
+                                    // auto-applied on read, handing the executor the answer instead of the program
+                                    final Obj code = ObjmtronSerializer.parse(inst.arg(CODE, 0).strValue());
+                                    if (null == code || code.isNoObj()) return fail("unparseable mtron code");
+                                    final Uri user = inst.arg(USER, 1).orElse(uri(AGENT)).asUri();
+                                    final Obj answer;
+                                    synchronized (exec) {
+                                        exec.push(code, user);
+                                        exec.step();
+                                        answer = exec.answer();
+                                    }
+                                    if (answer instanceof mThread mach)
+                                        return mimeRender(rec(uri(MACHINE), uri(mach.vid()), uri(STATE), uri(RUN)), inst.arg(MIME_ARG, 3));
+                                    return mimeRender(rec(uri(STATE), uri(STOP), uri(RESULT), answer), inst.arg(MIME_ARG, 3));
+                                } catch (final Exception e) {
+                                    return fail(e);
+                                }
+                            }), "noobj lhs", "the started job's machine vid, or the value when no machine was started",
+                    Map.of(uri(CODE), "mtron code to run on the shared console",
+                            uri(USER).maybe(), "who is submitting (default agent)",
+                            uri(CONSOLE).maybe(), "the console to share (default the live console)",
+                            uri(MIME_ARG).maybe(), "result mime type (default application/x-mtron-ui)"),
+                    "submit a job to the shared console's executor and return its machine handle"), MUTABLE);
+
+            // console_job_status — is a submitted job still running? read its state and result.
+            tools.at(uri(mTool.toolName(toolTid("console_job_status"))), docWrap(instC(
+                            toolTid("console_job_status").dom(ALL.maybe()).rng(ALL.maybeSome()),
+                            rec(uri(MACHINE), URI_TYPE,
+                                    uri(MIME_ARG).maybe().asUri(), MIME_OBJ_TYPE),
+                            (lhs, inst) -> {
+                                try {
+                                    final fURI machine = inst.arg(MACHINE, 0).uriValue();
+                                    // the system executor's run list is the authoritative "still running" —
+                                    // a read-back of the machine's rec answers the state it was written with
+                                    final boolean running = ThreadExecutor.instance().at(uri(RUN)).asLst().lstValue().stream()
+                                            .map(Obj.Helper::getAutoPointer).flatMap(Optional::stream).anyMatch(machine::equals);
+                                    final Obj job = Machine.read(machine);
+                                    final Obj time = job.isRec() ? job.asRec().at(uri(TIME)) : noobj();
+                                    return mimeRender(rec(uri(MACHINE), uri(machine),
+                                            uri(STATE), running ? uri(RUN) : uri(STOP),
+                                            uri(TIME), time), inst.arg(MIME_ARG, 1));
+                                } catch (final Exception e) {
+                                    return fail(e);
+                                }
+                            }), "noobj lhs", "the job's state (run or stop) and when it started",
+                    Map.of(uri(MACHINE), "the machine vid returned by console_submit",
+                            uri(MIME_ARG).maybe(), "result mime type (default application/x-mtron-ui)"),
+                    "check whether a submitted job is still running"), MUTABLE);
+
+            // console_halt — stop a submitted job that is still running.
+            tools.at(uri(mTool.toolName(toolTid("console_halt"))), docWrap(instC(
+                            toolTid("console_halt").dom(ALL.maybe()).rng(ALL.maybeSome()),
+                            rec(uri(MACHINE), URI_TYPE,
+                                    uri(MIME_ARG).maybe().asUri(), MIME_OBJ_TYPE),
+                            (lhs, inst) -> {
+                                try {
+                                    final fURI machine = inst.arg(MACHINE, 0).uriValue();
+                                    final Obj thread = Machine.read(machine);
+                                    if (thread instanceof mThread t)
+                                        t.stop();
+                                    return mimeRender(rec(uri(MACHINE), uri(machine), uri(STATE), uri(STOP)), inst.arg(MIME_ARG, 1));
+                                } catch (final Exception e) {
+                                    return fail(e);
+                                }
+                            }), "noobj lhs", "the machine vid, now stopped",
+                    Map.of(uri(MACHINE), "the machine vid returned by console_submit",
+                            uri(MIME_ARG).maybe(), "result mime type (default application/x-mtron-ui)"),
+                    "halt a submitted job"), MUTABLE);
+
+            // console_history — the shared console's submissions and answers since the agent last looked.
+            tools.at(uri(mTool.toolName(toolTid("console_history"))), docWrap(instC(
+                            toolTid("console_history").dom(ALL.maybe()).rng(ALL.maybeSome()),
+                            rec(uri(SEQ).maybe().asUri(), INT_TYPE,
+                                    uri(MAX).maybe().asUri(), INT_TYPE,
+                                    uri(CONSOLE).maybe().asUri(), URI_TYPE,
+                                    uri(MIME_ARG).maybe().asUri(), MIME_OBJ_TYPE),
+                            (lhs, inst) -> {
+                                try {
+                                    final Executor exec = executor(inst.arg(CONSOLE, 2));
+                                    if (null == exec) return fail("no console to share — console_history needs a live console");
+                                    final long skip = inst.arg(SEQ, 0).orElse(jnt(0)).intValue();
+                                    final long take = inst.arg(MAX, 1).orElse(jnt(100)).intValue();
+                                    // the submit and result events live on the executor's own ledgers; interleave them
+                                    // and order by their date, so submits and results read as one stream
+                                    final Lst queue = exec.at(uri(SUBMIT)).asLst();
+                                    final Lst results = exec.at(uri(RESULT)).asLst();
+                                    final List<Obj> events = new ArrayList<>();
+                                    final long n = queue.count();
+                                    for (long i = 0; i < n; i++) {
+                                        events.add(queue.at((int) i));
+                                        if (i < results.count()) events.add(results.at((int) i));
+                                    }
+                                    events.sort((a, b) -> a.asRec().at(uri(DATE)).toString().compareTo(b.asRec().at(uri(DATE)).toString()));
+                                    final int from = (int) Math.min(skip, events.size());
+                                    final int to = (int) Math.min(events.size(), skip + take);
+                                    return mimeRender(rec(uri(HISTORY), lst(events.subList(from, to).toArray(Obj[]::new)), uri(NEXT), jnt(to)), inst.arg(MIME_ARG, 3));
+                                } catch (final Exception e) {
+                                    return fail(e);
+                                }
+                            }), "noobj lhs", "the submit and result events since seq, interleaved by date",
+                    Map.of(uri(SEQ).maybe(), "how many events to skip (default 0)",
+                            uri(MAX).maybe(), "how many events to return at most (default 100)",
+                            uri(CONSOLE).maybe(), "the console to read (default the live console)",
+                            uri(MIME_ARG).maybe(), "result mime type (default application/x-mtron-ui)"),
+                    "return the shared console's submits and results, interleaved by date"), MUTABLE);
+
             // spawn_wsclient — create a websocket client
             tools.at(uri(mTool.toolName(toolTid("spawn_wsclient"))), docWrap(instC(
                             toolTid("spawn_wsclient").dom(ALL.maybe()).rng(WS_CLIENT_TID),
