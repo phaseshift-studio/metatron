@@ -685,11 +685,11 @@ mtron> {0,1}.move(//1).harvest()
 
 Each place holds the rows of the vertices it owns, and which place owns a vertex is the graph's placement, stored in
 the route of the space that holds it. Every place boots the same memspace, every data set below `/data` placed by
-`hash(<//{0,1}>)`, which sends a row to the place its key hashes to, and home mounts it too. Its routes for `/data/a`
-and `/data/at` are copies at every place, used below:
+`hash(<//{0,1}>)`, which sends a row to the place its key hashes to, and home mounts it too. Its route for `/data/a`
+is a copy at every place, used below:
 
 ```mtron
-mtron> memspace::[pattern=>/data/#,route=>[/data/+=>hash(<//{0,1}>),/data/a=><//{0,1}/data/a>,/data/at=><//{0,1}/data/at>]]@~/memory/space/data
+mtron> memspace::[pattern=>/data/#,route=>[/data/+=>hash(<//{0,1}>),/data/a=><//{0,1}/data/a>]]@~/memory/space/data
 ```
 The graph is written once, at home, and each row goes whole to its place. A read of the graph is the sum of the reads
 of its parts, $\mathrm{from}(g) = \mathrm{from}(p_{0}\,g) + \mathrm{from}(p_{1}\,g)$
@@ -718,14 +718,14 @@ mtron> */data/g.sum()
     marko=>{lop,josh,vadas}]
 mtron> */data/g.sum().explain()>>format
 ==>"""
-    op      dom        rng        args                                                       f    desc      c_dom  c_rng  c_out 
-    branch  A{?}::T    rec{*}::T  [cut(<ws://localhost:1111?hop=0>,*</data/g?hop=0>.sum()),  <j>  standard  {?}    {*}    {*}   
-                                   cut(<ws://localhost:1112?hop=0>,*</data/g?hop=0>.sum())]                                     
-    sum     rec{*}::T  rec::T                                                                <j>  reducer   {*}    {1}    {1}   
+    op      dom        rng        args                                                                   f    desc      c_dom  c_rng  c_out 
+    branch  A{?}::T    rec{*}::T  [cut(<ws://localhost:1111?hop=0>,*</data/g?hop=0>.sum?rec<=rec{*}()),  <j>  standard  {?}    {*}    {*}   
+                                   cut(<ws://localhost:1112?hop=0>,*</data/g?hop=0>.sum?rec<=rec{*}())]                                     
+    sum     rec{*}::T  rec::T                                                                            <j>  reducer   {*}    {1}    {1}   
    
-        ┌─►//0─{*}─{*}─{*}─┐
-   {*}──┤                  ├─►//local─{*}─{1}
-        └─►//1─{*}─{*}─{*}─┘
+        ┌─►//0─{*}─{*}─{1}─┐
+   {*}──┤                  ├─►//local─{2}─{1}
+        └─►//1─{*}─{*}─{1}─┘
     Σ(g) = Σₚ Σ(Δₚg)
    """
 ```
@@ -793,16 +793,16 @@ mtron> *g * *g.sum()
 ==>[marko=>{josh=>lop,josh=>ripple}]
 mtron> *g * *g.sum().explain()>>format
 ==>"""
-    op      dom        rng        args                                                                                                                  f    desc      c_dom  c_rng  c_out 
-    branch  A{?}::T    rec{*}::T  [cut(<ws://localhost:1111?hop=0>,                                                                                     <j>  standard  {?}    {*}    {*}   
-                                       *</data/g?hop=0>.mult(pure_from(<{ws://localhost:1111/data/g?hop=0,ws://localhost:1112/data/g?hop=0}>)).sum()),                                     
-                                   cut(<ws://localhost:1112?hop=0>,                                                                                                                        
-                                       *</data/g?hop=0>.mult(pure_from(<{ws://localhost:1111/data/g?hop=0,ws://localhost:1112/data/g?hop=0}>)).sum())]                                     
-    sum     rec{*}::T  rec::T                                                                                                                           <j>  reducer   {*}    {1}    {1}   
+    op      dom        rng        args                                                                                                                                       f    desc      c_dom  c_rng  c_out 
+    branch  A{?}::T    rec{*}::T  [cut(<ws://localhost:1111?hop=0>,                                                                                                          <j>  standard  {?}    {*}    {*}   
+                                       *</data/g?hop=0>.mult?rec<=rec(pure_from(<{ws://localhost:1111/data/g?hop=0,ws://localhost:1112/data/g?hop=0}>)).sum?rec<=rec{*}()),                                     
+                                   cut(<ws://localhost:1112?hop=0>,                                                                                                                                             
+                                       *</data/g?hop=0>.mult?rec<=rec(pure_from(<{ws://localhost:1111/data/g?hop=0,ws://localhost:1112/data/g?hop=0}>)).sum?rec<=rec{*}())]                                     
+    sum     rec{*}::T  rec::T                                                                                                                                                <j>  reducer   {*}    {1}    {1}   
    
-        ┌─►//0─{*}─{*}─{*}─{*}─┐
-   {*}──┤                      ├─►//local─{*}─{1}
-        └─►//1─{*}─{*}─{*}─{*}─┘
+        ┌─►//0─{*}─{*}─{*}─{1}─┐
+   {*}──┤                      ├─►//local─{2}─{1}
+        └─►//1─{*}─{*}─{*}─{1}─┘
     Σ(g·g) = Σₚ Σ((Δₚg)·g)
    """
 ```
@@ -895,9 +895,11 @@ read of a copy at every place names no place, so each lane reads `/data/a` where
 ```mtron
 mtron> */data/g * */data/a.explain()>>format
 ==>"""
-    op      dom      rng        args                                                                          f    desc      c_dom  c_rng  c_out 
-    branch  A{?}::T  rec{*}::T  [cut(<ws://localhost:1111?hop=0>,*</data/g?hop=0>.mult(pure_from(/data/a))),  <j>  standard  {?}    {*}    {*}   
-                                 cut(<ws://localhost:1112?hop=0>,*</data/g?hop=0>.mult(pure_from(/data/a)))]                                     
+    op      dom      rng        args                                                       f    desc      c_dom  c_rng  c_out 
+    branch  A{?}::T  rec{*}::T  [cut(<ws://localhost:1111?hop=0>,                          <j>  standard  {?}    {*}    {*}   
+                                     *</data/g?hop=0>.mult?rec<=rec(pure_from(/data/a))),                                     
+                                 cut(<ws://localhost:1112?hop=0>,                                                             
+                                     *</data/g?hop=0>.mult?rec<=rec(pure_from(/data/a)))]                                     
    
         ┌─►//0─{*}─{*}─{*}─┐
    {*}──┤                  ├─►//local─{*}
@@ -907,7 +909,7 @@ mtron> */data/g * */data/a.explain()>>format
 mtron> */data/g * */data/a.to(/data/g2);
 mtron> *//1/data/g2
 ==>[marko=>{josh=>lop,josh=>ripple}]
-mtron> *//{0,1}/data/g2.sum()
+mtron> */data/g2.sum()
 ==>[marko=>{josh=>lop,josh=>ripple}]
 mtron> *modern * *modern
 ==>[marko=>{josh=>lop,josh=>ripple}]
@@ -916,20 +918,15 @@ marko's walks through josh land at place 1, which owns marko's row; place 0's ro
 third step can multiply by any slice, and through the transpose it walks back along an edge.
 $\mathbf{A}\,\mathbf{A}\,\mathbf{A}^{\top}$ asks who else made what marko's friend made, and
 $\Delta_{p}(\mathbf{A}\,\mathbf{A}\,\mathbf{A}^{\top}) = (\Delta_{p}\mathbf{A}^{(2)})\,\mathbf{A}^{\top}$. The
-transpose is copied to every place too, as the converse of a read inside an argument does not resolve, so the step is a
-plain product and stays local:
+transpose is the converse of the copy of $\mathbf{A}$ each place holds, taken in the product's argument where the step
+runs, so the step stays local:
 
 ```mtron
-mtron> *modern.converse().to(/data/at)
-==>[lop=>{marko,josh,peter},
-    josh=>marko,
-    vadas=>marko,
-    ripple=>josh]
-mtron> */data/g2 * */data/at.to(/data/g3);
+mtron> */data/g2.mult(*/data/a.converse()).to(/data/g3);
 mtron> *//1/data/g3
-==>[marko=>{josh=>lop=>marko,josh=>lop=>josh,josh=>lop=>peter,josh=>ripple=>josh}]
-mtron> *//{0,1}/data/g3.sum()
-==>[marko=>{josh=>lop=>marko,josh=>lop=>josh,josh=>lop=>peter,josh=>ripple=>josh}]
+==>[marko=>{josh=>lop=>peter,josh=>lop=>josh,josh=>lop=>marko,josh=>ripple=>josh}]
+mtron> */data/g3.sum()
+==>[marko=>{josh=>lop=>peter,josh=>lop=>josh,josh=>lop=>marko,josh=>ripple=>josh}]
 mtron> *modern.mult(*modern).mult(*modern.converse())
 ==>[marko=>{josh=>lop=>marko,josh=>lop=>josh,josh=>lop=>peter,josh=>ripple=>josh}]
 ```
@@ -1138,8 +1135,8 @@ $\mathbf{A}\,\mathbf{A}\,\mathbf{A}^{\top}$ walks from marko to josh twice, thro
 place answers one arrow counted twice, $\{2\}(\texttt{marko} \Rightarrow \texttt{josh})$. The arrow crosses the wire
 with its count, and with the tag of the trip that asked for it on its last end.
 
-As $\mathbf{A}$ was, the bag is copied to every place, with its converse, and each place keeps its own rows with the
-route's placement, `rshift().hash(<//{0,1}>)`, the place an arrow's tail hashes to:
+As $\mathbf{A}$ was, the bag is copied to every place, and each place keeps its own rows with the route's placement,
+`rshift().hash(<//{0,1}>)`, the place an arrow's tail hashes to, and takes the transpose as the converse of its copy:
 
 ```mtron
 mtron> {marko=>lop,marko=>josh,marko=>vadas,josh=>lop,josh=>ripple,peter=>lop}.to?rel{*}<=rel{*}(modernR)
@@ -1148,12 +1145,8 @@ mtron> *modernR.move(<//0>).to?rel{*}<=rel{*}(/n/k)
 ...
 mtron> *modernR.move(<//1>).to?rel{*}<=rel{*}(/n/k)
 ...
-mtron> *modernR.converse().move(<//0>).to?rel{*}<=rel{*}(/n/kt)
-...
-mtron> *modernR.converse().move(<//1>).to?rel{*}<=rel{*}(/n/kt)
-...
-mtron> branch(<//0> => start(*/n/k).is(rshift().hash(<//{0,1}>).eq(<//0>)).mult(*/n/k).mult(*/n/kt),
-              <//1> => start(*/n/k).is(rshift().hash(<//{0,1}>).eq(<//1>)).mult(*/n/k).mult(*/n/kt))
+mtron> branch(<//0> => start(*/n/k).is(rshift().hash(<//{0,1}>).eq(<//0>)).mult(*/n/k).mult(*/n/k.converse()),
+              <//1> => start(*/n/k).is(rshift().hash(<//{0,1}>).eq(<//1>)).mult(*/n/k).mult(*/n/k.converse()))
 ==>marko=>marko
 ==>{2}(marko=>josh)
 ==>marko=>peter
@@ -1187,8 +1180,8 @@ length three. The rows are the counts home computes from the whole bag.
 - The shuffle between places is the row split in the converse: each place drains its inbox, joins it with the
   converse of its own rows, and sends the longer walks to the places that own their new ends, and a counted arrow
   crosses the wire with its count. What is open: the shuffle's lanes are written by hand, as the planner does not yet
-  plan $(\mathbf{W}\mathbf{A})^{\top}$ from a plain product; and a bag of rels is not yet placed by row, as neither a route nor a place's share keys an arrow by its tail, and the
-  converse of a bag read inside an argument does not resolve, so the counts above are computed from copies.
+  plan $(\mathbf{W}\mathbf{A})^{\top}$ from a plain product; and a bag of rels is not yet placed by row, as neither a
+  route nor a place's share keys an arrow by its tail, so the counts above are computed from copies.
 
 # References
 

@@ -516,11 +516,11 @@ address it reads:
 
 Each place holds the rows of the vertices it owns, and which place owns a vertex is the graph's placement, stored in
 the route of the space that holds it. Every place boots the same memspace, every data set below `/data` placed by
-`hash(<//{0,1}>)`, which sends a row to the place its key hashes to, and home mounts it too. Its routes for `/data/a`
-and `/data/at` are copies at every place, used below:
+`hash(<//{0,1}>)`, which sends a row to the place its key hashes to, and home mounts it too. Its route for `/data/a`
+is a copy at every place, used below:
 
 ```mtron_pre
-memspace::[pattern=>/data/#,route=>[/data/+=>hash(<//{0,1}>),/data/a=><//{0,1}/data/a>,/data/at=><//{0,1}/data/at>]]@~/memory/space/data
+memspace::[pattern=>/data/#,route=>[/data/+=>hash(<//{0,1}>),/data/a=><//{0,1}/data/a>]]@~/memory/space/data
 ```
 
 The graph is written once, at home, and each row goes whole to its place. A read of the graph is the sum of the reads
@@ -646,7 +646,7 @@ read of a copy at every place names no place, so each lane reads `/data/a` where
 */data/g * */data/a.explain()>>format
 */data/g * */data/a.to(/data/g2);
 *//1/data/g2
-*//{0,1}/data/g2.sum()
+*/data/g2.sum()
 *modern * *modern
 ```
 
@@ -654,14 +654,13 @@ marko's walks through josh land at place 1, which owns marko's row; place 0's ro
 third step can multiply by any slice, and through the transpose it walks back along an edge.
 $\mathbf{A}\,\mathbf{A}\,\mathbf{A}^{\top}$ asks who else made what marko's friend made, and
 $\Delta_{p}(\mathbf{A}\,\mathbf{A}\,\mathbf{A}^{\top}) = (\Delta_{p}\mathbf{A}^{(2)})\,\mathbf{A}^{\top}$. The
-transpose is copied to every place too, as the converse of a read inside an argument does not resolve, so the step is a
-plain product and stays local:
+transpose is the converse of the copy of $\mathbf{A}$ each place holds, taken in the product's argument where the step
+runs, so the step stays local:
 
 ```mtron_pre
-*modern.converse().to(/data/at)
-*/data/g2 * */data/at.to(/data/g3);
+*/data/g2.mult(*/data/a.converse()).to(/data/g3);
 *//1/data/g3
-*//{0,1}/data/g3.sum()
+*/data/g3.sum()
 *modern.mult(*modern).mult(*modern.converse())
 ```
 
@@ -823,17 +822,15 @@ $\mathbf{A}\,\mathbf{A}\,\mathbf{A}^{\top}$ walks from marko to josh twice, thro
 place answers one arrow counted twice, $\{2\}(\texttt{marko} \Rightarrow \texttt{josh})$. The arrow crosses the wire
 with its count, and with the tag of the trip that asked for it on its last end.
 
-As $\mathbf{A}$ was, the bag is copied to every place, with its converse, and each place keeps its own rows with the
-route's placement, `rshift().hash(<//{0,1}>)`, the place an arrow's tail hashes to:
+As $\mathbf{A}$ was, the bag is copied to every place, and each place keeps its own rows with the route's placement,
+`rshift().hash(<//{0,1}>)`, the place an arrow's tail hashes to, and takes the transpose as the converse of its copy:
 
 ```mtron_pre
 [NO_OUTPUT]{marko=>lop,marko=>josh,marko=>vadas,josh=>lop,josh=>ripple,peter=>lop}.to?rel{*}<=rel{*}(modernR)
 [NO_OUTPUT]*modernR.move(<//0>).to?rel{*}<=rel{*}(/n/k)
 [NO_OUTPUT]*modernR.move(<//1>).to?rel{*}<=rel{*}(/n/k)
-[NO_OUTPUT]*modernR.converse().move(<//0>).to?rel{*}<=rel{*}(/n/kt)
-[NO_OUTPUT]*modernR.converse().move(<//1>).to?rel{*}<=rel{*}(/n/kt)
-branch(<//0> => start(*/n/k).is(rshift().hash(<//{0,1}>).eq(<//0>)).mult(*/n/k).mult(*/n/kt), /
-       <//1> => start(*/n/k).is(rshift().hash(<//{0,1}>).eq(<//1>)).mult(*/n/k).mult(*/n/kt))
+branch(<//0> => start(*/n/k).is(rshift().hash(<//{0,1}>).eq(<//0>)).mult(*/n/k).mult(*/n/k.converse()), /
+       <//1> => start(*/n/k).is(rshift().hash(<//{0,1}>).eq(<//1>)).mult(*/n/k).mult(*/n/k.converse()))
 *modernR.mult(*modernR).mult(*modernR.converse())
 ```
 
@@ -862,8 +859,8 @@ length three. The rows are the counts home computes from the whole bag.
 - The shuffle between places is the row split in the converse: each place drains its inbox, joins it with the
   converse of its own rows, and sends the longer walks to the places that own their new ends, and a counted arrow
   crosses the wire with its count. What is open: the shuffle's lanes are written by hand, as the planner does not yet
-  plan $(\mathbf{W}\mathbf{A})^{\top}$ from a plain product; and a bag of rels is not yet placed by row, as neither a route nor a place's share keys an arrow by its tail, and the
-  converse of a bag read inside an argument does not resolve, so the counts above are computed from copies.
+  plan $(\mathbf{W}\mathbf{A})^{\top}$ from a plain product; and a bag of rels is not yet placed by row, as neither a
+  route nor a place's share keys an arrow by its tail, so the counts above are computed from copies.
 
 # References
 
