@@ -1212,7 +1212,8 @@ is the sum of its parts, so the planner sends each place a program that multipli
 graph. The program reads its part marked placed, <code>?hop=0</code>, so the place serves it from its own store, where a read of
 the whole would count each walk once per place. It reads the whole graph by its address, as <code>pure_from</code> of the parts
 aligned against this machine's prefix table, so the read means the same at every place, the place's own part included.
-The product is one rec per part, and the rows of the square sum at home:</p>
+Each place answers its rows of the square, and the rows join at home into one rec, the square the product answers
+when the graph is kept whole, so no sum is written:</p>
 <!-- figure source: images/graph-traversal-rings/fig-02.tex (the PDF surface typesets it; the svg is its render) -->
 <p><img src="images/graph-traversal-rings/fig-02.svg" alt="figure 2" /></p>
 <pre><code class="language-mtron">mtron&gt; g -&gt; |!*/data/g
@@ -1220,25 +1221,25 @@ The product is one rec per part, and the rows of the square sum at home:</p>
     peter=&gt;lop,
     marko=&gt;{lop,josh,vadas}]
 mtron&gt; *g * *g
-==&gt;[=&gt;]
 ==&gt;[marko=&gt;{josh=&gt;lop,josh=&gt;ripple}]
-mtron&gt; *g * *g.sum()
-==&gt;[marko=&gt;{josh=&gt;lop,josh=&gt;ripple}]
-mtron&gt; *g * *g.sum().explain()&gt;&gt;format
+mtron&gt; *g * *g.explain()&gt;&gt;format
 ==&gt;&quot;&quot;&quot;
-    op      dom        rng        args                                                                                                                                       f    desc      c_dom  c_rng  c_out 
-    branch  A{?}::T    rec{*}::T  [cut(&lt;ws://localhost:1111?hop=0&gt;,                                                                                                          &lt;j&gt;  standard  {?}    {*}    {*}   
-                                       *&lt;/data/g?hop=0&gt;.mult?rec&lt;=rec(pure_from(&lt;{ws://localhost:1111/data/g?hop=0,ws://localhost:1112/data/g?hop=0}&gt;)).sum?rec&lt;=rec{*}()),                                     
-                                   cut(&lt;ws://localhost:1112?hop=0&gt;,                                                                                                                                             
-                                       *&lt;/data/g?hop=0&gt;.mult?rec&lt;=rec(pure_from(&lt;{ws://localhost:1111/data/g?hop=0,ws://localhost:1112/data/g?hop=0}&gt;)).sum?rec&lt;=rec{*}())]                                     
-    sum     rec{*}::T  rec::T                                                                                                                                                &lt;j&gt;  reducer   {*}    {1}    {1}   
+    op      dom        rng        args                                                                                                                              f    desc      c_dom  c_rng  c_out 
+    branch  A{?}::T    rec{*}::T  [cut(&lt;ws://localhost:1111?hop=0&gt;,                                                                                                 &lt;j&gt;  standard  {?}    {*}    {*}   
+                                       *&lt;/data/g?hop=0&gt;.mult?rec&lt;=rec(pure_from?&lt;=rec{?}(&lt;{ws://localhost:1111/data/g?hop=0,ws://localhost:1112/data/g?hop=0}&gt;))),                                     
+                                   cut(&lt;ws://localhost:1112?hop=0&gt;,                                                                                                                                    
+                                       *&lt;/data/g?hop=0&gt;.mult?rec&lt;=rec(pure_from?&lt;=rec{?}(&lt;{ws://localhost:1111/data/g?hop=0,ws://localhost:1112/data/g?hop=0}&gt;)))]                                     
+    sum     rec{*}::T  rec::T                                                                                                                                       &lt;j&gt;  reducer   {*}    {1}    {1}   
    
-        ┌─►//0─{*}─{*}─{*}─{1}─┐
-   {*}──┤                      ├─►//local─{2}─{1}
-        └─►//1─{*}─{*}─{*}─{1}─┘
-    Σ(g·g) = Σₚ Σ((Δₚg)·g)
+        ┌─►//0─{*}─{*}─{*}─┐
+   {*}──┤                  ├─►//local─{*}─{1}
+        └─►//1─{*}─{*}─{*}─┘
+    g·g = Σₚ (Δₚg)·g
    &quot;&quot;&quot;
 </code></pre>
+<p>A step that does not distribute over that join, <code>count</code> of the set or a filter on it as a whole, reads the set at home,
+folded, where it answers what a set kept whole answers: <code>*g.count()</code> is 1, the graph being one rec, not one per
+place.</p>
 <p>The law holds at every \(t\), so a power can be computed a step at a time and left where its rows are. The modern graph
 runs out of walks at the third step, \(\mathbf{A}^{(3)} = \mathbf{0}\). Give ripple an edge back to marko and the walks
 loop, so every power of
@@ -1318,14 +1319,15 @@ read of a copy at every place names no place, so each lane reads <code>/data/a</
 <p><img src="images/graph-traversal-rings/fig-03.svg" alt="figure 3" /></p>
 <pre><code class="language-mtron">mtron&gt; */data/g * */data/a.explain()&gt;&gt;format
 ==&gt;&quot;&quot;&quot;
-    op      dom      rng        args                                                       f    desc      c_dom  c_rng  c_out 
-    branch  A{?}::T  rec{*}::T  [cut(&lt;ws://localhost:1111?hop=0&gt;,                          &lt;j&gt;  standard  {?}    {*}    {*}   
-                                     *&lt;/data/g?hop=0&gt;.mult?rec&lt;=rec(pure_from(/data/a))),                                     
-                                 cut(&lt;ws://localhost:1112?hop=0&gt;,                                                             
-                                     *&lt;/data/g?hop=0&gt;.mult?rec&lt;=rec(pure_from(/data/a)))]                                     
+    op      dom        rng        args                                                                f    desc      c_dom  c_rng  c_out 
+    branch  A{?}::T    rec{*}::T  [cut(&lt;ws://localhost:1111?hop=0&gt;,                                   &lt;j&gt;  standard  {?}    {*}    {*}   
+                                       *&lt;/data/g?hop=0&gt;.mult?rec&lt;=rec(pure_from?&lt;=rec{?}(/data/a))),                                     
+                                   cut(&lt;ws://localhost:1112?hop=0&gt;,                                                                      
+                                       *&lt;/data/g?hop=0&gt;.mult?rec&lt;=rec(pure_from?&lt;=rec{?}(/data/a)))]                                     
+    sum     rec{*}::T  rec::T                                                                         &lt;j&gt;  reducer   {*}    {1}    {1}   
    
         ┌─►//0─{*}─{*}─{*}─┐
-   {*}──┤                  ├─►//local─{*}
+   {*}──┤                  ├─►//local─{*}─{1}
         └─►//1─{*}─{*}─{*}─┘
     g·a = Σₚ (Δₚg)·a
    &quot;&quot;&quot;
