@@ -400,12 +400,21 @@ public class InstTest extends AbstractObjTest {
     })
     public void testAnArgumentTypedAtRunTimeBindsByItsLhs(final String code, final String dom) {
         final Inst call = ObjmtronSerializer.parse(code.trim()).<Code>as().resolve(noobj()).insts().getLast();
-        if ("-".equals(dom.trim()))
-            assertFalse(call.hasf(), () -> "an argument no overload takes leaves the call unbound: " + call);
-        else {
-            assertTrue(call.hasf(), () -> "the call binds by its lhs: " + call);
-            assertEquals(dom.trim(), Obj.Helper.specificTypeId(call.dom()).name(), () -> "the overload its lhs picks: " + call);
-        }
+        assertEquals(dom.trim(), call.hasf() ? Obj.Helper.specificTypeId(call.dom()).name() : "-", () -> "the overload its lhs picks: " + call);
+    }
+
+    /**
+     * ... AND IS CHECKED WHEN IT RUNS: the argument's objs meet the contract the lhs picked. The read of e is typed only
+     * once e is written, which this very chain does, so its converse is left to run time, and the rec product joins the
+     * rec it computes and fails on an int. Each row: the code % its answer.
+     */
+    @ParameterizedTest
+    @CsvSource(delimiter = '%', value = {
+            "[lop=>josh].to(e).map([marko=>josh]).mult(map(*e).converse())   % [marko=>josh=>lop]",
+            "5.to(e).map([marko=>josh]).mult(map(*e).neg())                   % <ERROR>",
+    })
+    public void testAnArgumentTypedAtRunTimeIsCheckedWhenItRuns(final String code, final String expected) {
+        checkCodeParseApply(LOG, code, expected);
     }
 
     private static List<Inst> insts(final Obj code) {
@@ -445,6 +454,7 @@ public class InstTest extends AbstractObjTest {
             "{1,2,3}           % test(2)          % test?A<=A(A::T)           % test?int<=int(int::T)",
             "{3}'hello'        % test()           % test?A<=A()               % test?str<=str()",
             "{2}true           % test()           % test?A{?}<=A()            % test?bool{?}<=bool()",
+            "{1,2,4}           % test()           % test?A{?}<=A{?}()         % test?int{?}<=int{?}()",
             "{1,2}             % test()           % test?bool<=A()            % test?bool<=int()",
     })
     public void testBindGenericsBulkLhs(final String lhs, final String def, final String spec, final String resolution) {
@@ -504,6 +514,8 @@ public class InstTest extends AbstractObjTest {
             "{1,2,4}         % is(gt(1)).count()              % 2                % int",
             "{1.5,2.5,4.0}   % is(gt(2.0)).sum()              % 6.5              % real",
             "{[a=>1],[b=>2]} % is(true).sum()                 % [a=>1,b=>2]      % rec",
+            "{1,2,4}         % map(5).sum()                   % 15               % int",
+            "{1,2,4}         % to(x).sum()                    % 7                % int",
     })
     public void testChainTypePropagation(final String lhs, final String chain, final String expectedValue, final String expectedRng) {
         final Obj lhsObj = mParser.m_obj().parse(lhs.trim()).get();

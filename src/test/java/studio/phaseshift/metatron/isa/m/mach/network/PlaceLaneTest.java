@@ -698,14 +698,14 @@ public class PlaceLaneTest extends AbstractMetatronTest {
      * A RUN STATES ITS OWN AXES, AND ONE THAT STATES NONE KEEPS THOSE OF THE RUN BEFORE IT — a statement governs from
      * where it stands onward. {@code ?hop=0} on the last fold keeps only that run home, though its span range or its
      * computed prefix would otherwise ship it; at the head, or on the first fold, it reaches every run after it, so
-     * nothing ships. The first row's fold states its barrier ({@code sum?int<=int{*}}) only as a WORKAROUND, until the
-     * tail-fold bug is fixed (Marko, 2026-11-18): behind a keyed branch, a reducer after a span range that stays home
-     * folds each obj alone and answers 20 here, typer checks on or off. Each row: the chain % how many runs ship % its
-     * value.
+     * nothing ships. Behind a keyed branch, a reducer after a span range that stays home once folded each obj alone and
+     * answered 20 here, typer checks on or off (Marko, 2026-11-18: a bug), and the first row stated its barrier
+     * ({@code sum?int<=int{*}}) as a workaround until it answered 86 unaided (2026-12-02). Each row: the chain % how
+     * many runs ship % its value.
      */
     @ParameterizedTest
     @CsvSource(value = {
-            "start({1,2,3,4,5}).plus(1).sum().{0,3}plus(1).sum?int<=int{*}&hop=0()                            % 1 % 86",
+            "start({1,2,3,4,5}).plus(1).sum().{0,3}plus(1).sum?hop=0()                                        % 1 % 86",
             "start({1,2,3}).plus(1).sum().repeat(code=>+1,until=>loop().?>20,emit=>true).plus(10).sum?hop=0() % 1 % 649",
             "start?hop=0({1,2,3,4,5}).plus(1).sum().{0,3}plus(1).sum()                                       % 0 % 86",
             "start({1,2,3,4,5}).plus(1).sum?hop=0().{0,3}plus(1).sum()                                       % 0 % 86",

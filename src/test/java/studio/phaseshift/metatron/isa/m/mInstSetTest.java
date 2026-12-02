@@ -368,6 +368,14 @@ public class mInstSetTest extends AbstractInstSetTest {
             "{\"a\",\"b\"}.side(plus(\"c\")).sum()                                          % \"ab\"",
             "{1,2,3,4}.filter(gt(2)).sum()                                                  % 7",
             "{1,2,3,4}.filter(gt(2)).side(plus(1)).sum()                                    % 7",
+            // ... and so does a generic one-or-none inst (is, map: dom A{?}), which the processor takes one obj at a time
+            // too (2026-12-02): {1,2,3,4}.is(gt(0)).sum() answered {1,2,3,4}, and over nothing, noobj for the seed
+            "{1,2,3,4}.is(gt(0)).sum()                                                      % 10",
+            "{1,2,3,4}.is(gt(2)).sum()                                                      % 7",
+            "{1,2,3,4}.is(gt(9)).sum()                                                      % 0",
+            "{1.0,2.0}.is(gt(5.0)).sum()                                                    % 0.0",
+            "{1,2,3,4}.map(5).sum()                                                         % 20",
+            "{1,2,3,4}.is(gt(2)).side(plus(1)).count()                                      % 2",
             "{1,2,3}.vid(abc).sum()                                                         % 6",
             // a noobj argument is no true, and a noobj lhs is no obj to keep: is answers noobj either way
             "3.is(false)                                                                    % noobj",
