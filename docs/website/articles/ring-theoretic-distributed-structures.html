@@ -561,47 +561,47 @@ multiple memory locations.</p>
 <p>\[
 \begin{equation*}
 \begin{array}{lclll}
-\{a/b/c,a/c/d\} &amp;=&amp; a/\{b,c\}/d &amp;&amp; \\ (a \cdot b \cdot d) + (a \cdot c \cdot d)  &amp;=&amp; a(b+c)d \\
+\{a/b/d,a/c/d\} &amp;=&amp; a/\{b,c\}/d &amp;&amp; \\ (a \cdot b \cdot d) + (a \cdot c \cdot d)  &amp;=&amp; a(b+c)d \\
 \end{array}
 \end{equation*}
 \]</p>
-<p>A <strong>memory space</strong> stores an address leaf by leaf, each <code>uri =&gt; obj</code> one path ending at
-the object it points to, and a record stores it factored, its shared prefixes written once. Objects enter only at the
-leaves; everything above a leaf is address.</p>
-<p>[To be written: the thesis's three readings, each developed below. The uri is the compressed form of a reference, and
-distributivity is the codec between the factored and the expanded forms (<em>Compression</em>). A reference is a waveform
-whose paths are its basis and whose coefficients are amplitudes (<em>Compression</em>). The place is one more coordinate of the
-address, which a route computes from the leaf (<em>Placement</em>).]</p>
-<p>The answer is distributivity again. The record <code>[a=&gt;[b=&gt;1,c=&gt;2]]</code> stores two values under the paths \(a\,b\) and
-\(a\,c\), and as a term it is \(a \cdot (b + c)\): one address, \(a\), couples \(b\) and \(c\) into a single structure. The
-stream <code>{[a=&gt;[b=&gt;1]],[a=&gt;[c=&gt;2]]}</code> is the term \(a\,b + a\,c\): two structures that share nothing but the letter \(a\).
-Distributivity makes the two terms equal, so the two structures answer every read alike, yet they are stored
-differently. The product is a <em>dependent</em> relationship: whatever holds \(a\) holds \(b\) and \(c\) with it. The sum is
-<em>independent</em>: \(a\,b\) may sit in a document store in Japan and \(a\,c\) in a file in Ohio, and a read of every child of
-\(a\) still answers \(\{1, 2\}\), only at a different cost in time and space <a href="../tractatus/uri.html">[5]</a>.</p>
+<p>A <strong>memory space</strong> stores a structure expanded, leaf by leaf: one <code>uri =&gt; obj</code> per path, <code>a/b/d =&gt; 1</code> and
+<code>a/c/d =&gt; 2</code>. A record stores it factored, its shared prefix written once: <code>[a=&gt;[b=&gt;[d=&gt;1],c=&gt;[d=&gt;2]]]</code> writes \(a\) one
+time for both leaves. Only the bare address factors on both sides. Objects enter at the leaves, so two paths that end at
+different objects cannot share their suffix while they hold them. Stripped of \(1\) and \(2\), the reference factors around
+what differs from both ends, <code>a/{b,c}/d</code>.</p>
+<p>Where may the term be split? Distributivity answers, as it does for a program:</p>
 <p>\[
 \begin{equation*}
-\underbrace{a \cdot (b + c)}_{\text{colocated}} \;=\; \underbrace{a\,b + a\,c}_{\text{placeable apart}}
+\underbrace{a \cdot (b\,d + c\,d)}_{\text{colocated}} \;=\; \underbrace{a\,b\,d + a\,c\,d}_{\text{placeable apart}}
 \end{equation*}
 \]</p>
+<p>The product is a <em>dependent</em> relationship: the record is one object, and whatever holds \(a\) holds both leaves with it.
+The sum is <em>independent</em>: \(a\,b\,d\) may sit in a document store in Japan and \(a\,c\,d\) in a file in Ohio. The two terms
+are one element of the ring, so a read of every leaf below \(a\) answers \(\{1, 2\}\) either way, only at a different cost
+in time and space <a href="../tractatus/uri.html">[5]</a>.</p>
 <!-- figure source: images/ring-theoretic-distributed-structures/fig-01.tex (the PDF surface typesets it; the svg is its render) -->
 <p><img src="images/ring-theoretic-distributed-structures/fig-01.svg" alt="figure 1" /></p>
 <p>Factoring data colocates it, and expanding data partitions it, just as factoring a program shares work and expanding a
 program parallelizes it. A reduce is where a program must synchronize, and an overwrite is where data must.</p>
-<p>Expanding repeats the address the two values share: \(a\) is written once in \(a \cdot (b + c)\) and twice in
-\(a\,b + a\,c\), once in each summand, so that each summand is whole wherever it is put. Database practice calls this
-<em>denormalization</em>: data repeated so that each part can be read where it lies, without a join that reaches the others.
-Distributed stores denormalize for that reason, and the ring tells the free repetition from the costly one.
+<p>What to colocate is an old question. A scalable graph store places its data so that what is read together in time is
+stored together in space, from a processor's registers through a page of disk and a server to a data center
+<a href="#references">[29]</a>. The uri makes that principle an identity. <code>a/b/d</code> is the walk that reads \(1\) and the place where
+\(1\) is stored, so walks that share a prefix share a place, and factoring their addresses colocates exactly what one
+walk reads.</p>
+<p>Expanding repeats the address the two leaves share: \(a\) is written once in \(a \cdot (b\,d + c\,d)\) and twice in
+\(a\,b\,d + a\,c\,d\), once in each summand, so that each summand is whole wherever it is put. Database practice calls
+this <em>denormalization</em>: data repeated so that each part can be read where it lies, without a join that reaches the
+others. Distributed stores denormalize for that reason, and the ring tells the free repetition from the costly one.
 Distributivity repeats a factor, never a value. Each of \(1\) and \(2\) is still stored once, so the two layouts are one
 term and answer every read alike (Claim 5). Replication repeats a whole term, \(x + x = 2\,x\), which is another term:
 a fold over it answers as over the original only when the fold cannot count copies, that is, when it is idempotent
 (Claim 9). Either repetition is paid for at writes: a delete at \(a\) must reach every place that holds a term below
 \(a\) (Claim 12).</p>
-<p>The sections define the reference ring, its compression and its spans, structures and their reads, layouts, placements
-across machines,
-and writes and deletes. They then read the polys every program builds: records, which extend a structure through
-space, and lists, which extend it through time, and set both beside paths and programs. The last section sets the two
-articles side by side.</p>
+<p>The sections define the reference ring, its compression and its spans, structures and their reads, layouts,
+placements across machines, and writes and deletes. They then read the polys every program builds: records, which
+extend a structure through space, and lists, which extend it through time, and set both beside paths and programs. The
+last section sets the two articles side by side.</p>
 <h2>The Reference Ring</h2>
 <p><strong>Definition 1 (paths).</strong> Let \(\Sigma\) be a set of <em>segments</em>. A <em>path</em> is a word \(u = \sigma_1 \cdots \sigma_n\) over
 \(\Sigma\), and the empty word \(\varepsilon\) is the empty path. Paths multiply by concatenation, \(u \cdot v = uv\), so the
@@ -1027,9 +1027,9 @@ shard.</p>
 equivalent layout with the two objects \(p \cdot E\) and \(p \cdot F\) admits every placement of the first, and also
 those that hold the two apart.</p>
 <!-- quarry: Theorem 5 -->
-<p>The object is the unit of placement, so the product in a term is what keeps data together. <code>[a=&gt;[b=&gt;1,c=&gt;2]]</code> is one
-object and lives at one place. Its expansion is two objects that a placement may send to two continents, and every
-read of the pair answers as before (Claim 5).</p>
+<p>The object is the unit of placement, so the product in a term is what keeps data together.
+<code>[a=&gt;[b=&gt;[d=&gt;1],c=&gt;[d=&gt;2]]]</code> is one object and lives at one place. Its expansion is two objects that a placement may
+send to two continents, and every read of the pair answers as before (Claim 5).</p>
 <p><strong>Claim 9 (replication needs idempotence).</strong> Suppose two places hold a common part \(R\). A commutative monoid fold
 over the sum of their reads answers as it would over \(D\) alone, for every \(R\), if and only if it is idempotent,
 \(x \oplus x = x\).</p>
@@ -1047,6 +1047,45 @@ on the leaf, which is the twist. The prefix tables are its charts, whose transit
 names the others alike, a flat bundle; a door's <code>localize()</code> projects an address onto the place's own coordinates; and
 a <code>?hop</code> tree nests the place coordinate, a tower of bundles. In the waveform reading the \(\pi_j\) are spectral
 projectors, each place holding a band of paths.]</p>
+<p>[To be written, co-retrieval is colocation <a href="#references">[29]</a>:</p>
+<ul>
+<li>
+<p><em>The walk is the place.</em> A uri is read two ways at once: <code>a/b/d</code> is the walk that retrieves \(1\) and the address where
+\(1\) is stored. Address data by the walk that reads it, and what is retrieved together is stored together by
+construction. The &quot;non-random morphism between logical and physical adjacency&quot; a scalable store needs is the route.</p>
+</li>
+<li>
+<p><em>The hashed segment is the cluster boundary.</em> A route hashes one segment of the path. Below that segment the subtree
+is one fiber and stays together; across siblings the placement is uniform. So colocation is a schema decision: the
+key that walks share belongs at the hashed depth.</p>
+</li>
+<li>
+<p><em>The memory hierarchy as the anatomy of a uri.</em> The post's table, re-read as address components:</p>
+<table>
+<thead>
+<tr><th>structure</th><th>memory level</th><th>in the address</th></tr>
+</thead>
+<tbody>
+<tr><td>id</td><td>register</td><td>the vid</td></tr>
+<tr><td>property</td><td>L1 cache</td><td>an entry, <code>v/name</code></td></tr>
+<tr><td>incidents</td><td>L2/L3 cache</td><td>the fold of arrows by tail, <code>[v=&gt;{…}]</code></td></tr>
+<tr><td>adjacents</td><td>a block of RAM</td><td>one step, <code>v/+</code></td></tr>
+<tr><td>clique, cluster</td><td>a page, a server</td><td>a prefix subtree, and the segment a route hashes</td></tr>
+<tr><td>super cluster, filament</td><td>a rack, a center</td><td>the authority, <code>//host:port</code>, a peer</td></tr>
+</tbody>
+</table>
+</li>
+<li>
+<p><em>Colocation is additive.</em> The fold of a bag of rels into a rec, <code>&gt;-[=&gt;]</code>, colocates the arrows of one tail, and it is
+rec's own sum: \(\{x, y\}\) folds to the sum of the folds of \(x\) and \(y\), and the empty bag folds to <code>[=&gt;]</code>. Partial
+colocations made at each place therefore recombine exactly, which is Claim 7's combiner for a fold of arrows.</p>
+</li>
+<li>
+<p><em>The process carries its place.</em> The post ends with data hauled to a fixed processor. A traverser is a process at an
+address, and a step that crosses places ships its continuation to the data, which the target compiles where it
+lands.]</p>
+</li>
+</ul>
 <p><strong>Directions.</strong></p>
 <ul>
 <li><em>Peirce blocks.</em> A complete set of orthogonal idempotents cuts a ring into blocks \(e_i R\, e_j\), the way a block
@@ -1061,8 +1100,9 @@ cost <a href="#references">[27]</a>.]</li>
 \(\sum_j \pi_j = 1\), while a placement needs orthogonality too. Shares that overlap are replication, and Claim 9
 states what it costs. What does a deal with overlapping shares compute?</li>
 <li><em>Entry B.</em> <code>law_shard</code> lowers Claim 7 for an address that names its machines (<code>*//{0,1}/…</code>) and for a data set its
-space places by route, each part read where it lives <a href="#references">[24]</a>. A bag of rels is not yet placed by row:
-neither a route nor a placed read keys an arrow by its tail.</li>
+space places by route, each part read where it lives <a href="#references">[24]</a>. A bag of rels is not yet placed by row.
+The fold <code>&gt;-[=&gt;]</code> now keys a bag's arrows by their tail into one rec, and what remains is a routed write that places
+that rec's entries by row, untested end to end.</li>
 </ul>
 <h2>Writes and Deletes</h2>
 <p><strong>Definition 8 (writes).</strong> A <em>write</em> adds, \(D \mapsto D + E\). A <em>delete</em> at a path \(p\) removes the part below it,
@@ -1538,6 +1578,9 @@ Intelligence: Advanced Semantic Technologies, Advanced Information and Knowledge
 2010.</li>
 <li>Nivat, M., Perrot, J.-F., &quot;Une généralisation du monoïde bicyclique,&quot; Comptes Rendus de l'Académie des Sciences de
 Paris, Série A 271, pages 824–827, 1970.</li>
+<li>Rodriguez, M.A., &quot;<a href="https://thinkaurelius.wordpress.com/2013/07/22/scalable-graph-computing-der-gekrummte-graph/">Scalable Graph Computing: Der Gekrümmte
+Graph</a>,&quot; Aurelius,
+July 22, 2013.</li>
 </ol>
 
     </div>

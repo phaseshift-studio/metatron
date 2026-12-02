@@ -7,33 +7,41 @@
   place/.style={draw, dashed, rounded corners=4pt},
   note/.style={font=\scriptsize}
 ]
-% colocated: a.(b + c), one object at one place
-\draw[place] (-0.6,-1.5) rectangle (2.95,1.5);
+% colocated: a.(b d + c d), the record [a=>[b=>[d=>1],c=>[d=>2]]], one object at one place
+\draw[place] (-0.6,-1.5) rectangle (3.95,1.5);
 \node[note, anchor=north west] at (-0.55,1.45) {one place};
 \node[seg] (a) at (0,0) {$a$};
-\node[seg] (b) at (1.6,0.75) {$b$};
-\node[seg] (c) at (1.6,-0.75) {$c$};
+\node[seg] (b) at (1.35,0.75) {$b$};
+\node[seg] (c) at (1.35,-0.75) {$c$};
+\node[seg] (d1) at (2.7,0.75) {$d$};
+\node[seg] (d2) at (2.7,-0.75) {$d$};
 \draw[hop] (a) -- (b);
 \draw[hop] (a) -- (c);
-\node[note, anchor=west] at (b.east) {$\Rightarrow 1$};
-\node[note, anchor=west] at (c.east) {$\Rightarrow 2$};
-\node at (1.18,-2.35) {$a \cdot (b + c)$};
+\draw[hop] (b) -- (d1);
+\draw[hop] (c) -- (d2);
+\node[note, anchor=west] at (d1.east) {$\Rightarrow 1$};
+\node[note, anchor=west] at (d2.east) {$\Rightarrow 2$};
+\node at (1.6,-2.35) {$a \cdot (b\,d + c\,d)$};
 % expanding and factoring
-\draw[hop] (3.35,0.3) -- node[note, above] {expand} (5.1,0.3);
-\draw[hop] (5.1,-0.3) -- node[note, below] {factor} (3.35,-0.3);
-% placeable apart: a b + a c, two objects that two places may hold
-\draw[place] (5.5,0.2) rectangle (9.05,1.8);
-\node[note, anchor=north west] at (5.55,1.75) {Japan};
-\node[copy] (a1) at (6.1,0.9) {$a$};
-\node[seg] (b1) at (7.7,0.9) {$b$};
+\draw[hop] (4.35,0.3) -- node[note, above] {expand} (6.1,0.3);
+\draw[hop] (6.1,-0.3) -- node[note, below] {factor} (4.35,-0.3);
+% placeable apart: a b d + a c d, two objects that two places may hold
+\draw[place] (6.5,0.2) rectangle (11.05,1.8);
+\node[note, anchor=north west] at (6.55,1.75) {Japan};
+\node[copy] (a1) at (7.1,0.9) {$a$};
+\node[seg] (b1) at (8.45,0.9) {$b$};
+\node[seg] (d3) at (9.8,0.9) {$d$};
 \draw[hop] (a1) -- (b1);
-\node[note, anchor=west] at (b1.east) {$\Rightarrow 1$};
-\draw[place] (5.5,-1.8) rectangle (9.05,-0.2);
-\node[note, anchor=north west] at (5.55,-0.25) {Ohio};
-\node[copy] (a2) at (6.1,-1.1) {$a$};
-\node[seg] (c2) at (7.7,-1.1) {$c$};
+\draw[hop] (b1) -- (d3);
+\node[note, anchor=west] at (d3.east) {$\Rightarrow 1$};
+\draw[place] (6.5,-1.8) rectangle (11.05,-0.2);
+\node[note, anchor=north west] at (6.55,-0.25) {Ohio};
+\node[copy] (a2) at (7.1,-1.1) {$a$};
+\node[seg] (c2) at (8.45,-1.1) {$c$};
+\node[seg] (d4) at (9.8,-1.1) {$d$};
 \draw[hop] (a2) -- (c2);
-\node[note, anchor=west] at (c2.east) {$\Rightarrow 2$};
-\node at (7.28,-2.35) {$a\,b + a\,c$};
+\draw[hop] (c2) -- (d4);
+\node[note, anchor=west] at (d4.east) {$\Rightarrow 2$};
+\node at (8.78,-2.35) {$a\,b\,d + a\,c\,d$};
 \end{tikzpicture}
 \end{equation*}
