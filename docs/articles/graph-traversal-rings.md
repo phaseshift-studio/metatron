@@ -524,10 +524,11 @@ same memspace, and home mounts it too. Its route for `/data/a` is a copy at ever
 memspace::[pattern=>/data/#,route=>[/data/+=>hash(<//{0,1}/data/+>),/data/a=><//{0,1}/data/a>]]@~/memory/space/data
 ```
 
-The graph is written once, at home, and each row goes whole to its place. A read of the graph is the sum of the reads
-of its parts, $\mathrm{from}(g) = \mathrm{from}(p_{0}\,g) + \mathrm{from}(p_{1}\,g)$
-[[2]](./ring-theoretic-distributed-computing.md), and a place's part is read at its address. The stream of row blocks
-folds back into the graph under the rec's own sum:
+The graph is written once, at home, and each place is written its share, the rows whose keys hash to it, replacing the
+part it held. A route decides where a value is kept, never what it is: a read of the graph is the sum of the reads of
+its parts under the rec's own sum, $\mathrm{from}(g) = \mathrm{from}(p_{0}\,g) + \mathrm{from}(p_{1}\,g)$
+[[2]](./ring-theoretic-distributed-computing.md), so it answers the graph as it was written, and a place's part is read
+at its address. A planned sum reads the parts where they are and adds them at home:
 
 ```mtron_pre
 [marko=>lop,marko=>josh,marko=>vadas,josh=>lop,josh=>ripple,peter=>lop]@modern
@@ -535,7 +536,6 @@ folds back into the graph under the rec's own sum:
 */data/g
 *//0/data/g
 *//1/data/g
-*/data/g.sum()
 */data/g.sum().explain()>>format
 ```
 

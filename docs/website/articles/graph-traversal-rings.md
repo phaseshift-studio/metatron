@@ -692,10 +692,11 @@ same memspace, and home mounts it too. Its route for `/data/a` is a copy at ever
 ```mtron
 mtron> memspace::[pattern=>/data/#,route=>[/data/+=>hash(<//{0,1}/data/+>),/data/a=><//{0,1}/data/a>]]@~/memory/space/data
 ```
-The graph is written once, at home, and each row goes whole to its place. A read of the graph is the sum of the reads
-of its parts, $\mathrm{from}(g) = \mathrm{from}(p_{0}\,g) + \mathrm{from}(p_{1}\,g)$
-[[2]](./ring-theoretic-distributed-computing.md), and a place's part is read at its address. The stream of row blocks
-folds back into the graph under the rec's own sum:
+The graph is written once, at home, and each place is written its share, the rows whose keys hash to it, replacing the
+part it held. A route decides where a value is kept, never what it is: a read of the graph is the sum of the reads of
+its parts under the rec's own sum, $\mathrm{from}(g) = \mathrm{from}(p_{0}\,g) + \mathrm{from}(p_{1}\,g)$
+[[2]](./ring-theoretic-distributed-computing.md), so it answers the graph as it was written, and a place's part is read
+at its address. A planned sum reads the parts where they are and adds them at home:
 
 ```mtron
 mtron> [marko=>lop,marko=>josh,marko=>vadas,josh=>lop,josh=>ripple,peter=>lop]@modern
@@ -707,16 +708,13 @@ mtron> *modern.to(/data/g)
     josh=>{lop,ripple},
     peter=>lop]
 mtron> */data/g
-==>[peter=>lop,josh=>{lop,ripple}]
-==>[marko=>{lop,josh,vadas}]
+==>[josh=>{lop,ripple},
+    peter=>lop,
+    marko=>{lop,josh,vadas}]
 mtron> *//0/data/g
-==>[peter=>lop,josh=>{lop,ripple}]
+==>[josh=>{lop,ripple},peter=>lop]
 mtron> *//1/data/g
 ==>[marko=>{lop,josh,vadas}]
-mtron> */data/g.sum()
-==>[peter=>lop,
-    josh=>{lop,ripple},
-    marko=>{lop,josh,vadas}]
 mtron> */data/g.sum().explain()>>format
 ==>"""
     op      dom        rng        args                                                                   f    desc      c_dom  c_rng  c_out 
@@ -785,8 +783,9 @@ The product is one rec per part, and the rows of the square sum at home:
 
 ```mtron
 mtron> g -> |!*/data/g
-==>[peter=>lop,josh=>{lop,ripple}]
-==>[marko=>{lop,josh,vadas}]
+==>[josh=>{lop,ripple},
+    peter=>lop,
+    marko=>{lop,josh,vadas}]
 mtron> *g * *g
 ==>[=>]
 ==>[marko=>{josh=>lop,josh=>ripple}]
@@ -825,9 +824,9 @@ mtron> *looped.to(/data/c)
     peter=>lop,
     ripple=>marko]
 mtron> *//0/data/c
-==>[ripple=>marko,
+==>[josh=>{lop,ripple},
     peter=>lop,
-    josh=>{lop,ripple}]
+    ripple=>marko]
 mtron> *//1/data/c
 ==>[marko=>{lop,josh,vadas}]
 ```
@@ -839,20 +838,20 @@ it. Home starts each step, and no walk comes home:
 ```mtron
 mtron> */data/c * */data/c.to(/data/c2);
 mtron> *//0/data/c2
-==>[ripple=>{marko=>lop,marko=>josh,marko=>vadas},
-    josh=>ripple=>marko]
+==>[josh=>ripple=>marko,
+    ripple=>{marko=>lop,marko=>josh,marko=>vadas}]
 mtron> *//1/data/c2
 ==>[marko=>{josh=>lop,josh=>ripple}]
 mtron> */data/c2 * */data/c.to(/data/c3);
 mtron> */data/c3 * */data/c.to(/data/c4);
 mtron> *//0/data/c4
-==>[ripple=>marko=>josh=>ripple=>marko,
-    josh=>{ripple=>marko=>josh=>lop,ripple=>marko=>josh=>ripple}]
+==>[josh=>{ripple=>marko=>josh=>lop,ripple=>marko=>josh=>ripple},
+    ripple=>marko=>josh=>ripple=>marko]
 mtron> *//1/data/c4
 ==>[marko=>{josh=>ripple=>marko=>lop,josh=>ripple=>marko=>josh,josh=>ripple=>marko=>vadas}]
 mtron> */data/c4.sum()
-==>[ripple=>marko=>josh=>ripple=>marko,
-    josh=>{ripple=>marko=>josh=>lop,ripple=>marko=>josh=>ripple},
+==>[josh=>{ripple=>marko=>josh=>lop,ripple=>marko=>josh=>ripple},
+    ripple=>marko=>josh=>ripple=>marko,
     marko=>{josh=>ripple=>marko=>lop,josh=>ripple=>marko=>josh,josh=>ripple=>marko=>vadas}]
 mtron> *looped * *looped * *looped * *looped
 ==>[marko=>{josh=>ripple=>marko=>lop,josh=>ripple=>marko=>josh,josh=>ripple=>marko=>vadas},
@@ -874,17 +873,17 @@ mtron> *modern.to(/data/a)
     josh=>{lop,ripple},
     peter=>lop]
 mtron> *<//0/data/a?hop=0>
-==>[peter=>lop,
+==>[marko=>{lop,josh,vadas},
     josh=>{lop,ripple},
-    marko=>{lop,josh,vadas}]
+    peter=>lop]
 mtron> *<//1/data/a?hop=0>
-==>[peter=>lop,
+==>[marko=>{lop,josh,vadas},
     josh=>{lop,ripple},
-    marko=>{lop,josh,vadas}]
+    peter=>lop]
 mtron> */data/a
-==>[peter=>lop,
+==>[marko=>{lop,josh,vadas},
     josh=>{lop,ripple},
-    marko=>{lop,josh,vadas}]
+    peter=>lop]
 ```
 With $\mathbf{A}$ copied, the plain product is the placement again: each place multiplies its rows by its own copy, and
 the rows of $\mathbf{A}^{(t)}$ are where the rows of $\mathbf{A}$ are, at every $t$. The planner reads the route, and a
@@ -925,9 +924,9 @@ runs, so the step stays local:
 ```mtron
 mtron> */data/g2.mult(*/data/a.converse()).to(/data/g3);
 mtron> *//1/data/g3
-==>[marko=>{josh=>lop=>peter,josh=>lop=>josh,josh=>lop=>marko,josh=>ripple=>josh}]
+==>[marko=>{josh=>lop=>marko,josh=>lop=>josh,josh=>lop=>peter,josh=>ripple=>josh}]
 mtron> */data/g3.sum()
-==>[marko=>{josh=>lop=>peter,josh=>lop=>josh,josh=>lop=>marko,josh=>ripple=>josh}]
+==>[marko=>{josh=>lop=>marko,josh=>lop=>josh,josh=>lop=>peter,josh=>ripple=>josh}]
 mtron> *modern.mult(*modern).mult(*modern.converse())
 ==>[marko=>{josh=>lop=>marko,josh=>lop=>josh,josh=>lop=>peter,josh=>ripple=>josh}]
 ```
@@ -1064,25 +1063,25 @@ the converse of its own rows with it, and writes the longer walks into its own p
 ```mtron
 mtron> memspace::[pattern=>/i/#,route=>[/i/+/+=>hash(<//{0,1}/i/+/+>)]]@~/memory/space/i
 mtron> */data/c.sum().converse().to(</i/w1/local>)
-==>[marko=>ripple,
-    lop=>{peter,josh,marko},
+==>[lop=>{josh,peter,marko},
     ripple=>josh,
+    marko=>ripple,
     josh=>marko,
     vadas=>marko]
 mtron> branch(<//0> => start(*</data/c?hop=0>.converse()).mult(*</i/w1/+?hop=0>.sum?rec<=rec{*}()).to(</i/w2/0>).end(),
               <//1> => start(*</data/c?hop=0>.converse()).mult(*</i/w1/+?hop=0>.sum?rec<=rec{*}()).to(</i/w2/1>).end())
 mtron> *//0/i/w2/0
-==>[ripple=>josh=>marko,lop=>josh=>marko]
+==>[lop=>josh=>marko,ripple=>josh=>marko]
 mtron> *//0/i/w2/1
-==>[vadas=>marko=>ripple,
+==>[lop=>marko=>ripple,
     josh=>marko=>ripple,
-    lop=>marko=>ripple]
+    vadas=>marko=>ripple]
 mtron> *//1/i/w2/0
 ==>[marko=>ripple=>josh]
 mtron> *//1/i/w2/1
 mtron> branch(<//0> => *</i/w2/+?hop=0>.sum?rec<=rec{*}(), <//1> => *</i/w2/+?hop=0>.sum?rec<=rec{*}()).sum?rec<=rec{*}().converse()
-==>[marko=>{josh=>ripple,josh=>lop},
-    ripple=>{marko=>lop,marko=>vadas,marko=>josh},
+==>[marko=>{josh=>lop,josh=>ripple},
+    ripple=>{marko=>lop,marko=>josh,marko=>vadas},
     josh=>ripple=>marko]
 mtron> *looped * *looped
 ==>[marko=>{josh=>lop,josh=>ripple},
