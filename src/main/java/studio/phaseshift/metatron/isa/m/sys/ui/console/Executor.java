@@ -30,13 +30,18 @@ import studio.phaseshift.metatron.isa.m.type.impl.MRec;
 import studio.phaseshift.metatron.util.MTronException;
 
 import java.util.ArrayList;
+import java.util.Collection;
+import java.util.Collections;
 import java.util.Comparator;
 import java.util.HashMap;
+import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.CopyOnWriteArrayList;
 
 import static studio.phaseshift.metatron.Tokens.*;
+import static studio.phaseshift.metatron.isa.m.parser.mFluent.StartLess.auto_from_;
 import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
 import static studio.phaseshift.metatron.isa.m.type.Uri.uri_noobj;
 import static studio.phaseshift.metatron.isa.m.type.impl.MFail.fail;
@@ -96,10 +101,17 @@ public final class Executor extends MRec {
      */
     private long seq = 0;
 
+    /**
+     * The console's address space, {@code <console>/#} (the executor stands at {@code <console>/executor}): an answer
+     * whose vid lies in it lands as a pointer to that vid, never a copy (see {@link #land}). Null without a vid.
+     */
+    private final fURI console;
+
     public Executor(final fURI defaultUser, final fURI vid) {
         super(mutableMap(), REC_TID, vid);
         this.recValue().put(uri(SUBMIT), this.queue);
         this.defaultUser = null == defaultUser ? uri_noobj() : uri(defaultUser);
+        this.console = null == vid ? null : vid.retract(1).extend("#");
     }
 
     public Executor() {
@@ -107,24 +119,33 @@ public final class Executor extends MRec {
     }
 
     /**
-     * The doors answer the ledgers AS THEY STAND, a copy: what a job read stays what it read, and it never holds the
-     * job's own answer, which lands after the read. The {@code history} door is the stream itself: both ledgers merged
-     * on seq, copied under the executor's lock so no entry lands between the two.
+     * The doors answer the ledgers AS THEY STAND, a copy: what a reader read stays what it read, and it never holds
+     * the answer of the job that read it, which lands after the read. The {@code history} door is the stream itself:
+     * both ledgers merged on seq, copied under the executor's lock so no entry lands between the two.
      */
     @Override
     public <O extends Obj> O at(final Obj key) {
         if (key.equals(uri(RESULT)))
-            return (O) lst(new ArrayList<>(this.results.lstValue()));
+            return (O) this.door(RESULT, new ArrayList<>(this.results.lstValue()));
         if (key.equals(uri(SUBMIT)))
-            return (O) lst(new ArrayList<>(this.queue.lstValue()));
+            return (O) this.door(SUBMIT, new ArrayList<>(this.queue.lstValue()));
         if (key.equals(uri(HISTORY)))
             synchronized (this) {
                 final List<Obj> stream = new ArrayList<>(this.queue.lstValue());
                 stream.addAll(this.results.lstValue());
                 stream.sort(Comparator.comparingLong(entry -> entry.asRec().at(uri(SEQ)).intValue()));
-                return (O) lst(stream);
+                return (O) this.door(HISTORY, stream);
             }
         return super.at(key);
+    }
+
+    /**
+     * A door's copy, carrying the door's address as its vid: stamped, never written (a write would file the copy at
+     * the door), so a job that answers a door read lands as a pointer to the door (see {@link #land}).
+     */
+    private Lst door(final String key, final List<Obj> entries) {
+        final Lst copy = lst(entries);
+        return null == this.vid() ? copy : (Lst) copy.selfVID(this.vid().extend(key));
     }
 
 
@@ -229,8 +250,16 @@ public final class Executor extends MRec {
 
     /**
      * Land an answer: the next entry of the stream, naming the submit it answers and the machine that answered it, if
-     * one did. A fail lands CAUGHT (Marko, 2026-12-02): an obj the ledger's readers can interact with, not a poisoning
-     * fail. The submitter is handed the answer as it came.
+     * one did. The submitter is handed the answer as it came; the ledger holds (Marko, 2026-12-02):
+     * <ul>
+     * <li>a fail CAUGHT: an obj the ledger's readers can interact with, not a poisoning fail;</li>
+     * <li>an answer read from the console's own space (the console, this executor, its doors) as a LAZY POINTER to
+     * where it was read: a copy would nest every earlier read of the console in every later one, so k reads of a door
+     * rendered 2<sup>k</sup> times over, and a read of the executor would keep changing after it landed. An {@code @}
+     * read anchors, so its vid says where it lives ({@code <console>/#}); a {@code *} read clones, so its vid is gone
+     * and {@link #readOf} finds the place by Java identity;</li>
+     * <li>anything else as itself.</li>
+     * </ul>
      * <p>
      * NOTHING IS RENDERED HERE. A landing runs on whatever thread answered (a job's watcher, an agent's MCP call), and
      * the console's renderer pages a render taller than the terminal through {@code less} on the console's own
@@ -240,11 +269,46 @@ public final class Executor extends MRec {
      * @return the answer as it came, for the submitter
      */
     private synchronized Obj land(final long submit, final Obj answer, final Computer machine) {
+        // where in the console the answer was read, if it was: an @ read keeps its vid, a * read is found by identity
+        final fURI read = answer.isFail() ? null
+                : null != this.console && null != answer.vid() && answer.vid().test(this.console) ? answer.vid()
+                : this.readOf(answer);
+        final Obj landed = answer.isFail() ? answer.asFail().caught()
+                : null != read ? auto_from_(read).tryToInst()
+                : answer;
         this.results.push(rec(uri(SEQ), jnt(this.seq++), uri(SUBMIT), jnt(submit),
                 uri(MACHINE), null == machine ? noobj() : uri(machine.vid()),
-                uri(OBJ), answer.isFail() ? answer.asFail().caught() : answer, uri(DATE), mathInstSet.nowDatetime()));
+                uri(OBJ), landed, uri(DATE), mathInstSet.nowDatetime()));
         this.notifyAll();
         return answer;
+    }
+
+    /**
+     * WHERE IN THE CONSOLE A {@code *} READ WAS TAKEN, by Java identity, or null. The read cloned what it read, so the
+     * answer is never the console's own obj and carries no vid to test; but the clone is shallow and shares the
+     * console's own parts. A read of the console holds this executor, a read of the executor holds its ledgers, and a
+     * read of a door holds the ledgers' entries: the submit door's, the result door's, or both (the history door).
+     */
+    private fURI readOf(final Obj answer) {
+        if (null == this.vid())
+            return null;
+        final Collection<?> parts = answer.jvm() instanceof Map<?, ?> map ? map.values()
+                : answer.jvm() instanceof List<?> list ? list : List.of();
+        if (parts.isEmpty())
+            return null;
+        if (parts.stream().anyMatch(part -> part == this))
+            return this.vid().retract(1);
+        if (parts.stream().anyMatch(part -> part == this.queue || part == this.results))
+            return this.vid();
+        final Set<Object> submits = Collections.newSetFromMap(new IdentityHashMap<>());
+        submits.addAll(this.queue.lstValue());
+        final Set<Object> answers = Collections.newSetFromMap(new IdentityHashMap<>());
+        answers.addAll(this.results.lstValue());
+        if (parts.stream().allMatch(submits::contains))
+            return this.vid().extend(SUBMIT);
+        if (parts.stream().allMatch(answers::contains))
+            return this.vid().extend(RESULT);
+        return parts.stream().allMatch(part -> submits.contains(part) || answers.contains(part)) ? this.vid().extend(HISTORY) : null;
     }
 
     /**

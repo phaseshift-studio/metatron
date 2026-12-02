@@ -23,6 +23,7 @@ import studio.phaseshift.metatron.AbstractMetatronTest;
 import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 import studio.phaseshift.metatron.isa.m.type.Obj;
+import studio.phaseshift.metatron.isa.m.type.Rec;
 import studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer;
 
 import java.util.ArrayList;
@@ -37,6 +38,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static studio.phaseshift.metatron.Tokens.OBJ;
 import static studio.phaseshift.metatron.Tokens.RESULT;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
+import static studio.phaseshift.metatron.isa.m.parser.mFluent.StartLess.auto_from_;
 import static studio.phaseshift.metatron.isa.m.type.impl.MInt.jnt;
 import static studio.phaseshift.metatron.isa.m.type.impl.MRec.rec;
 import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
@@ -92,24 +94,37 @@ public class ExecutorSerializationTest extends AbstractMetatronTest {
     }
 
     @Test
-    void aJobThatReadsTheResultLedgerReadsOnlyWhatCameBefore() {
+    void aJobThatReadsTheConsoleLandsAPointerNeverACopy() {
         // */usr/marko/console/executor/result once failed with "prevented infinite recursion": the ledger held the live
-        // machine of that very read, whose answer was the ledger. The ledger now holds answers only, and a read of it
-        // never holds its own answer, which lands after the read
+        // machine of that very read, whose answer was the ledger. With answers only, a copy still nested every earlier
+        // read in every later one (k reads rendered 2^k times over). An answer that lives in the console's space now
+        // lands as a lazy pointer to where it lives, so repeated reads stay one level deep
         final Console console = this.aConsoleWithATurn();
         try {
             final Executor executor = console.executor();
             awaitAnswers(executor, 1);
-            console.execute("*" + VID.extend("executor").extend("result"));
-            awaitAnswers(executor, 2);
+            final fURI door = VID.extend("executor").extend("result");
+            // a * read clones what it reads, so each place below is found by Java identity, not by a vid
+            for (int read = 0; read < 3; read++)
+                console.execute("*" + door);
+            console.execute("*" + VID.extend("executor"));
+            console.execute("*" + VID);
+            console.execute("*" + VID.extend("executor").extend("history"));
+            awaitAnswers(executor, 7);
+            final List<Rec> answers = executor.results.lstValue().stream().map(Obj::asRec).toList();
+            checkEquality(this.LOG, answers.get(0).at(uri(OBJ)), jnt(42), true);
+            for (int read = 1; read <= 3; read++)
+                checkEquality(this.LOG, answers.get(read).atDirect(uri(OBJ)), auto_from_(door).tryToInst(), true);
+            checkEquality(this.LOG, answers.get(4).atDirect(uri(OBJ)), auto_from_(VID.extend("executor")).tryToInst(), true);
+            checkEquality(this.LOG, answers.get(5).atDirect(uri(OBJ)), auto_from_(VID).tryToInst(), true);
+            checkEquality(this.LOG, answers.get(6).atDirect(uri(OBJ)), auto_from_(VID.extend("executor").extend("history")).tryToInst(), true);
+            // the whole ledger writes, finitely and flat: one entry per answer, none nested in another
             final Obj ledger = executor.at(uri(RESULT));
-            assertDoesNotThrow(() -> ObjmtronSerializer.single().write(ledger), "the result ledger writes finitely");
+            final String written = ObjmtronSerializer.single().write(ledger);
+            assertEquals(7, written.split("seq=>", -1).length - 1, "every answer's entry, and no nested copy of one:\n" + written);
             final String[] cycle = new String[1];
             walk(ledger, new HashMap<>(), new ArrayList<>(), cycle, new int[1]);
             assertNull(cycle[0], "no cycle through the result ledger" + (null != cycle[0] ? " — found:\n" + cycle[0] : ""));
-            final Obj read = ledger.asLst().at(1).asRec().at(uri(OBJ));
-            assertEquals(1L, read.asLst().count(), "the read answered the ledger as it stood: the one answer before it");
-            checkEquality(this.LOG, read.asLst().at(0).asRec().at(uri(OBJ)), jnt(42), true);
         } finally {
             closeConsole(console);
         }
