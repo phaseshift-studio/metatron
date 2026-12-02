@@ -439,9 +439,8 @@ public interface Inst extends Call {
             query.putAll(bound.tid().qMap());
             return bound.tid(bound.tid().q(query));
         }
-        // find all other insts of the same name
-        // if they all have the same domain coefficient as the lhs obj,
-        // then that can be hard coded into the compilation
+        // find all other insts of the same name: a domain coefficient they all share can be hard coded into the
+        // compilation (ONE GRAIN, STATED, below)
         Obj resolved2 = Machine.read(this.tid());
         // re-typed and re-argued below: an unaddressed copy, or the re-typed definition writes itself back
         if (resolved2.isObjInst()) {
@@ -452,7 +451,17 @@ public interface Inst extends Call {
                 return noobj();
         }
         final List<cInt> uniqueDomains = resolved2.stream().map(v -> v.tid().dom().c()).distinct().toList();
-        final Inst domainInst = (uniqueDomains.size() == 1 && uniqueDomains.getFirst().equals(lhs.tid().c())) ? this.dom(lhs.type()) : this;
+        // ONE GRAIN, STATED (2026-12-02): a grain equal to the lhs's coefficient is hard coded as the lhs's type, as it
+        // always was, and a call that states no dom now also takes the grain wherever it admits the lhs's coefficient.
+        // The walk types an obj, not its stream (a filter hands on A{?} cut to A), and an unstated dom reads as one obj
+        // at a time, so after a filter a fold no overload took folded each obj alone: *<x>.is(true).sum() answered x's
+        // members, over nothing nothing, and {'a','bb'}.prod() failed twice. The new rule never replaces a dom the call
+        // states (sum?<=int{2} sums pairs), and an lhs of nothing, a nested code compiled before it is fed, takes none
+        final cInt grain = 1 == uniqueDomains.size() ? uniqueDomains.getFirst() : null;
+        final cInt count = lhs.tid().c();
+        final Inst domainInst = null == grain ? this
+                : grain.equals(count) ? this.dom(lhs.type())
+                : !this.hasDom() && !count.isZero() && grain.contains(count) ? this.dom(lhs.type().c(grain).asType()) : this;
         this.logger().trace("performing runtime resolution of %s => %s", lhs, domainInst);
         resolved2 = domainInst.hasDomOrRng() ? resolved2.tid(domainInst.tid()) : resolved2;
         // the call's own query rides onto the definition read here, the definition's keys winning — set on a COPY
