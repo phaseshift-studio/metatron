@@ -7,8 +7,8 @@ author: |
 ---
 
 **DRAFT**: This article is being developed alongside a refactor. As of November 25, 2026, metatron implements the
-reference ring and its spans, record merge, join and spans, and the layout invariance of reads. The list ring
-(*Polys: Space and Time*) specifies the refactor in progress: its examples answer as the text states once it lands,
+reference ring and its spans, record merge, join and spans, and the layout invariance of reads. The list ring (*Polys:
+Space and Time*) specifies the refactor in progress: its examples answer as the text states once it lands,
 and fail until then. The claims are stated precisely but not yet proven, and the notes marked *Directions*
 point to where the work goes next. As of December 1, 2026, the article is being re-scaffolded around its thesis, a
 structure is an address with objects at its leaves, and the threads that thesis adds are marked *To be written*.
@@ -22,8 +22,27 @@ structure is a term of a ring of *references*, whose $+$ branches an address int
 $\cdot$ extends an address. The question a distributed store asks is the one a distributed program asks: where may the
 term be split?
 
-A structure is an address with objects at its leaves. Strip a structure of its objects and what remains is a
-reference, the address it answers to. A space stores that address leaf by leaf, each `uri => obj` one path ending at
+A **data structure** is an address with objects at its leaves. Strip a structure of its objects and what remains is a
+reference, the address(es) it is laid across space as. Address_es_ because a data structure (being a structure) occupies
+multiple memory locations.
+
+```mtron
+[a=>[b=>[d=>1],c=>[d=>2]]]    [== a nested rec w/ int leaves          ==]
+ ↳ [a=>[b=>[d],c=>[d]]]       [== a nested rec w/ noobj leaves        ==]
+ ↳ a/{b/d,c/d}                [== a left factored branching uri path  ==]
+ ↳ a/{b,c}/d                  [== a right factored branching uri path ==]
+ ↳ {a/b/d,a/c/d}              [== two isolated uri paths              ==]               
+```
+
+$$
+\begin{equation*}
+\begin{array}{lclll}
+\{a/b/d,a/c/d\} &=& a/\{b,c\}/d && \\ (a \cdot b \cdot d) + (a \cdot c \cdot d)  &=& a(b+c)d \\
+\end{array}
+\end{equation*}
+$$
+
+A **memory space** stores an address leaf by leaf, each `uri => obj` one path ending at
 the object it points to, and a record stores it factored, its shared prefixes written once. Objects enter only at the
 leaves; everything above a leaf is address.
 
@@ -62,7 +81,8 @@ a fold over it answers as over the original only when the fold cannot count copi
 (Claim 9). Either repetition is paid for at writes: a delete at $a$ must reach every place that holds a term below
 $a$ (Claim 12).
 
-The sections define the reference ring, its compression and its spans, structures and their reads, layouts, placements across machines,
+The sections define the reference ring, its compression and its spans, structures and their reads, layouts, placements
+across machines,
 and writes and deletes. They then read the polys every program builds: records, which extend a structure through
 space, and lists, which extend it through time, and set both beside paths and programs. The last section sets the two
 articles side by side.
@@ -142,6 +162,7 @@ $ad$, $bc$ and $bd$, and any other set needs a sum of such grids.
 A uri is the compressed form of a reference.
 
 [To be written, an outline:
+
 - *Factored and expanded.* A record's entries are a sum of products, the expanded form, and a uri with branches is a
   product of sums, the factored form. Distributivity converts one into the other, and both are one element of
   $\mathcal{U}$.
@@ -156,6 +177,7 @@ A uri is the compressed form of a reference.
   factored address names more with less, and a factored structure holds more in one object (Claim 8).]
 
 [To be written, the waveform reading:
+
 - The paths are a basis of $\mathcal{U}$, and a reference's unique expansion $\sum_u c_u\,u$ is its spectrum; a
   factored uri is the compact waveform.
 - Coefficients are amplitudes. They multiply along a path (Claim 1) and add across paths with the same ends, a sum over
@@ -220,7 +242,8 @@ it reads.
 
 [To be written: the quotient, where cancellation lives. The converse is no inverse (Claim 3), and a negative point is
 the additive inverse: `<a/b/b/c> + <a/b/b/c{-1}>` is the zero, the point inside the brackets the path's own, where a
-point before them is the stream's multiplicity, `{-1}<a/b> + <a/b>` being $-1 \cdot (a\,b + a\,b)$. The multiplicative cancellation is the quotient
+point before them is the stream's multiplicity,
+`{-1}<a/b> + <a/b>` being $-1 \cdot (a\,b + a\,b)$. The multiplicative cancellation is the quotient
 `u << v`, which cancels a matching suffix segment by segment, `c` against `c`, `b` against `b`, `b` against `b`, `a`
 against `a`, and answers the zero on a mismatch. Extension followed by its quotient is the identity,
 $(u\,v)\,v^{-1} = u$. Paths with their quotients form the polycyclic monoid [[28]](#references), an inverse monoid with
@@ -242,10 +265,9 @@ that does not name its segment.]
   products that sum to a structure is its tensor rank, which is NP-hard to compute [12]. Is the most compact layout of
   a structure a rank decomposition?
 - *Sharing.* mtron factors out a common prefix and suffix. Factoring out every shared subtree instead gives a directed
-  acyclic graph: the minimal automaton of the structure's paths, whose states are its distinct subtrees
-  (the Myhill–Nerode theorem [13]). Is the minimal automaton the most shared layout, and how far is the sound sum from
+  acyclic graph: the minimal automaton of the structure's paths, whose states are its distinct subtrees (the
+  Myhill–Nerode theorem [13]). Is the minimal automaton the most shared layout, and how far is the sound sum from
   it?
-
 
 ## The Many Referents of the Uri Reference
 
@@ -260,51 +282,51 @@ Which amendments are free to place apart (a sum, a branch, a host branch) and wh
 branch). The two loci of a point, inside the brackets the ring's scalar and before them the stream's mass. Each
 component of the package is a projection onto its referent, which is the fiber bundle of a uri (*Placement*).]
 
-| kind        | spelling           | example                            | what it amends                       | in the ring                                 |
-|-------------|--------------------|------------------------------------|--------------------------------------|---------------------------------------------|
-| path        | concatenation      | `a/b/c`                            | extends                              | the product, $a\,b\,c$                      |
-| path        | branch             | `{a/b,c/d}`                        | sums paths                           | the sum, $a\,b + c\,d$                      |
-| path        | factored branch    | `a/{b,c}/d`                        | a sum inside a path                  | distributivity, $a\,(b + c)\,d$             |
-| path        | empty uri          | `<>`                               | no step                              | the unit $\varepsilon$                      |
-| path        | the hole           | `<noobj>`                          | nothing to reach                     | the zero                                    |
-| path        | absolute, relative | `/a/b`, `a/b`                      | the root, the variable stack         | the root as a step                          |
-| path        | own root           | `~/a`                              | the machine's own address            | the machine's coordinates                   |
-| path        | trailing slash     | `a/b/`                             | the relation `a/b => *a/b`           | a read of arrows                            |
-| coefficient | point inside       | `<a/b{2}>`                         | the path's own count                 | the ring's scalar                           |
-| coefficient | point before       | `{2}<a/b>`                         | the obj's mass                       | the stream's multiplicity                   |
-| coefficient | point on a segment | `a/{2}b`                           | a segment's count                    | a point on the whole path (Claim 1)         |
-| coefficient | negative point     | `<a/b{-1}>`                        | negation                             | the additive inverse                        |
-| coefficient | point on a term    | `/a/{b,{2}c}`                      | one term's count                     | coefficientwise                             |
-| span        | power              | `<a/b>{2}`                         | repeats the path                     | $(a\,b)^2 = a\,b\,a\,b$                     |
-| span        | converse           | `<a/b>{-1}`                        | reverses the path                    | the involution, $b\,a$                      |
-| span        | zero span          | `<a/b>{0}`                         | no repetition                        | the unit                                    |
-| span        | hosted converse    | `<http://m.com/a/b>{-1}`           | the path alone                       | `http://m.com/b/a`                          |
-| wildcard    | one level          | `a/+`                              | any one segment                      | $a \sum_{\sigma} \sigma$                    |
-| wildcard    | any depth          | `a/#`                              | any descendants                      | the star of `+`                             |
-| quotient    | go back            | `a/b/c << b/c`                     | cancels a matching suffix            | a right quotient, the zero on a mismatch    |
-| quotient    | one step back      | `a/b/c <<`, `a/b/..`               | cancels the last step                | the quotient that names no segment          |
-| quotient    | go forward         | `a/b >> c`                         | extends onto a child that exists     | a checked product                           |
-| coordinate  | scheme             | `g:V/1`                            | the space                            | a fiber                                     |
-| coordinate  | authority          | `//1/a/b`                          | the place                            | the place coordinate                        |
-| coordinate  | endpoint           | `ws://localhost:1111/mtron`        | a transport                          | a place's authority                         |
-| coordinate  | host branch        | `//{0,1}/a`                        | a sum of places                      | the sum over places                         |
-| coordinate  | prefix path        | `//0//1/b`                         | switches machines                    | a hop, `//0 * //1/b`                        |
-| coordinate  | a branch anywhere  | `<{ws,http}://{hostA,hostB}/a/b>`  | sums every coordinate                | four addresses                              |
-| coordinate  | host by address    | `//192.168.1.5/a`                  | an IP literal                        | a place                                     |
-| query       | parameter          | `a/b?x=1`                          | a named value                        | one canonical spelling                      |
-| query       | placed mark        | `/data/g?hop=0`                    | read the place's own share           | $\Delta_{\text{self}}$                      |
-| query       | tree budget        | `sum?hop=2()`                      | plan two levels                      | the hop axis                                |
-| query       | processors         | `a?docq`, `?incrq`, `?subq`        | attaches a processor                 |                                             |
-| query       | contract           | `plus?int<=int`                    | dom and rng                          | `plus?rng=int&dom=int`                      |
-| query       | arguments          | `plus?int<=int(int)`               | the argument types                   | `?args=`                                    |
-| type        | a uri as a type    | `int::T`                           | names a type                         | a tid                                       |
-| type        | type coefficients  | `{2}str{3}::T`                     | a type's span and point              | `{span}type{point}::T`                      |
-| type        | generic            | `A`, `B`                           | a type variable                      |                                             |
-| type        | poly type          | `lst[{2}str]`                      | a poly's slots                       |                                             |
-| binding     | vid                | `5@a`                              | an obj's address                     | reference meets referent                    |
-| binding     | queried vid        | `5@</a?b=1>`                       | a vid that carries a query           | written bracketed                           |
-| binding     | template           | `<//localhost:${_ + 1111}/${_}>`   | a computed segment                   | evaluated where it is written               |
-| binding     | brackets           | `<user@mail>`, `</a?b=1>`          | the locus of a coefficient           | written around `@`, `.` and a query         |
+| kind        | spelling           | example                           | what it amends                   | in the ring                              |
+|-------------|--------------------|-----------------------------------|----------------------------------|------------------------------------------|
+| path        | concatenation      | `a/b/c`                           | extends                          | the product, $a\,b\,c$                   |
+| path        | branch             | `{a/b,c/d}`                       | sums paths                       | the sum, $a\,b + c\,d$                   |
+| path        | factored branch    | `a/{b,c}/d`                       | a sum inside a path              | distributivity, $a\,(b + c)\,d$          |
+| path        | empty uri          | `<>`                              | no step                          | the unit $\varepsilon$                   |
+| path        | the hole           | `<noobj>`                         | nothing to reach                 | the zero                                 |
+| path        | absolute, relative | `/a/b`, `a/b`                     | the root, the variable stack     | the root as a step                       |
+| path        | own root           | `~/a`                             | the machine's own address        | the machine's coordinates                |
+| path        | trailing slash     | `a/b/`                            | the relation `a/b => *a/b`       | a read of arrows                         |
+| coefficient | point inside       | `<a/b{2}>`                        | the path's own count             | the ring's scalar                        |
+| coefficient | point before       | `{2}<a/b>`                        | the obj's mass                   | the stream's multiplicity                |
+| coefficient | point on a segment | `a/{2}b`                          | a segment's count                | a point on the whole path (Claim 1)      |
+| coefficient | negative point     | `<a/b{-1}>`                       | negation                         | the additive inverse                     |
+| coefficient | point on a term    | `/a/{b,{2}c}`                     | one term's count                 | coefficientwise                          |
+| span        | power              | `<a/b>{2}`                        | repeats the path                 | $(a\,b)^2 = a\,b\,a\,b$                  |
+| span        | converse           | `<a/b>{-1}`                       | reverses the path                | the involution, $b\,a$                   |
+| span        | zero span          | `<a/b>{0}`                        | no repetition                    | the unit                                 |
+| span        | hosted converse    | `<http://m.com/a/b>{-1}`          | the path alone                   | `http://m.com/b/a`                       |
+| wildcard    | one level          | `a/+`                             | any one segment                  | $a \sum_{\sigma} \sigma$                 |
+| wildcard    | any depth          | `a/#`                             | any descendants                  | the star of `+`                          |
+| quotient    | go back            | `a/b/c << b/c`                    | cancels a matching suffix        | a right quotient, the zero on a mismatch |
+| quotient    | one step back      | `a/b/c <<`, `a/b/..`              | cancels the last step            | the quotient that names no segment       |
+| quotient    | go forward         | `a/b >> c`                        | extends onto a child that exists | a checked product                        |
+| coordinate  | scheme             | `g:V/1`                           | the space                        | a fiber                                  |
+| coordinate  | authority          | `//1/a/b`                         | the place                        | the place coordinate                     |
+| coordinate  | endpoint           | `ws://localhost:1111/mtron`       | a transport                      | a place's authority                      |
+| coordinate  | host branch        | `//{0,1}/a`                       | a sum of places                  | the sum over places                      |
+| coordinate  | prefix path        | `//0//1/b`                        | switches machines                | a hop, `//0 * //1/b`                     |
+| coordinate  | a branch anywhere  | `<{ws,http}://{hostA,hostB}/a/b>` | sums every coordinate            | four addresses                           |
+| coordinate  | host by address    | `//192.168.1.5/a`                 | an IP literal                    | a place                                  |
+| query       | parameter          | `a/b?x=1`                         | a named value                    | one canonical spelling                   |
+| query       | placed mark        | `/data/g?hop=0`                   | read the place's own share       | $\Delta_{\text{self}}$                   |
+| query       | tree budget        | `sum?hop=2()`                     | plan two levels                  | the hop axis                             |
+| query       | processors         | `a?docq`, `?incrq`, `?subq`       | attaches a processor             |                                          |
+| query       | contract           | `plus?int<=int`                   | dom and rng                      | `plus?rng=int&dom=int`                   |
+| query       | arguments          | `plus?int<=int(int)`              | the argument types               | `?args=`                                 |
+| type        | a uri as a type    | `int::T`                          | names a type                     | a tid                                    |
+| type        | type coefficients  | `{2}str{3}::T`                    | a type's span and point          | `{span}type{point}::T`                   |
+| type        | generic            | `A`, `B`                          | a type variable                  |                                          |
+| type        | poly type          | `lst[{2}str]`                     | a poly's slots                   |                                          |
+| binding     | vid                | `5@a`                             | an obj's address                 | reference meets referent                 |
+| binding     | queried vid        | `5@</a?b=1>`                      | a vid that carries a query       | written bracketed                        |
+| binding     | template           | `<//localhost:${_ + 1111}/${_}>`  | a computed segment               | evaluated where it is written            |
+| binding     | brackets           | `<user@mail>`, `</a?b=1>`         | the locus of a coefficient       | written around `@`, `.` and a query      |
 
 ```mtron_pre
 <a/b> * <c/d>
@@ -678,8 +700,7 @@ of the value it reached.
 **Definition 10 (join).** For arrows $a \Rightarrow b$ and $h \Rightarrow r$,
 
 $$
-\begin{equation*}
-(a \Rightarrow b) \cdot (h \Rightarrow r) = [\,b \vDash h\,]\;\big(a \Rightarrow (b \Rightarrow r)\big),
+\begin{equation*} (a \Rightarrow b) \cdot (h \Rightarrow r) = [\,b \vDash h\,]\;\big(a \Rightarrow (b \Rightarrow r)\big),
 \end{equation*}
 $$
 
@@ -689,8 +710,8 @@ $b$, and $0$ otherwise. The join keeps the middle: its product is the walk
 $a \Rightarrow b \Rightarrow r$. The range $r$ is a value, a program included, and is never run, so
 `[a=>5] * [_=>plus(1)]` is `[a=>5=>plus(1)]`. A span is the object's, so `<b>{5}` is the one object `b/b/b/b/b`,
 and only a key equal to it, or a pattern it matches, meets it. As $\Rightarrow$ nests to the right, a walk ends at its
-innermost range and the join splices there, and a record held at a key is the walks through its keys
-(Definition 9). The join extends bilinearly to records, a point multiplying onto the joined walk. A predicate's test
+innermost range and the join splices there, and a record held at a key is the walks through its keys (Definition 9). The
+join extends bilinearly to records, a point multiplying onto the joined walk. A predicate's test
 is a filter: it keeps or drops an arrow, and never counts it.
 
 **Claim 16 (the record ring).** Records in merge's normal form (no empty record held at a key, a key's records merged
@@ -698,12 +719,14 @@ into one) form a ring under merge and join, with the empty record $[\Rightarrow]
 and the parametric unity $1 \Rightarrow 1$ of [[3]](./parametric-identities-in-ring-theory.md) as unity (`[_=>_]`,
 the walk of length zero at every object). On records whose keys and ranges are values it is the path algebra of the
 graph their arrows draw, and contracting each walk to its endpoints maps it onto the ring of finitely supported
-matrices over the objects with the parametric unity adjoined, the join onto the matrix product. A key that is a predicate $P$ is the diagonal idempotent $\Delta_P$ followed by the arrow's head.
+matrices over the objects with the parametric unity adjoined, the join onto the matrix product. A key that is a
+predicate $P$ is the diagonal idempotent $\Delta_P$ followed by the arrow's head.
 
 A database engineer has met this ring under other names. A record is a sparse matrix, or a two-column table, and the
 join is the relational join of the first record's values with the second's keys, keeping the joined column, with
 bag semantics: two routes through different middles are two walks, and projecting to the outer columns, the
-contraction, counts them in the coefficient of $a \Rightarrow e$. A predicate key is a `WHERE` clause, and the unity is the table that maps everything to itself.
+contraction, counts them in the coefficient of $a \Rightarrow e$. A predicate key is a `WHERE` clause, and the unity is
+the table that maps everything to itself.
 
 ```mtron_pre
 [a=>b,c=>d] * [b=>e,d=>f]
@@ -712,7 +735,8 @@ contraction, counts them in the coefficient of $a \Rightarrow e$. A predicate ke
 ```
 
 These answer `[a=>b=>e,c=>d=>f]`; `[1=>2=>3]`, since `2` satisfies the predicate `?>1` and stays as the middle; and
-`[a=>{b=>e,c=>e}]`, the two routes from `a` to `e`, which contract to `[a=>{2}e]`. A record negates arrow by arrow, with the point on the value, `[a=>b].neg()` is `[a=>{-1}b]`: a point on both
+`[a=>{b=>e,c=>e}]`, the two routes from `a` to `e`, which contract to `[a=>{2}e]`. A record negates arrow by arrow, with
+the point on the value, `[a=>b].neg()` is `[a=>{-1}b]`: a point on both
 ends of an arrow would cancel itself.
 
 **Claim 17 (a record's sum forgets its rows).** Merge adds arrows at their keys and keeps no record of which arrows
@@ -749,15 +773,15 @@ where the relation is acyclic.
 These answer `[b=>a]`, `[a=>b=>c]`, and `[a=>{b,b=>c},b=>c]`, every walk the arrows draw, which contract to every
 pair they connect.
 
-| record                                   | relational and graph practice                       |
-|------------------------------------------|-----------------------------------------------------|
-| merge, $r + s$                           | multimap put, bag union                             |
-| join, $r \cdot s$                        | equi-join of $r$'s values with $s$'s keys, joined column kept |
-| predicate key, $\Delta_P$                | `WHERE` on the key                                  |
-| transpose, $r^{-1}$                      | inverted index                                      |
-| power, $r^{n}$                           | $n$-hop traversal                                   |
-| closure, $r^{[1,\infty)}$                | transitive closure, reachability                    |
-| complement, $(1 \Rightarrow 1) - \Delta_P$ | delete the keys in $P$ (Claim 14)                   |
+| record                                     | relational and graph practice                                 |
+|--------------------------------------------|---------------------------------------------------------------|
+| merge, $r + s$                             | multimap put, bag union                                       |
+| join, $r \cdot s$                          | equi-join of $r$'s values with $s$'s keys, joined column kept |
+| predicate key, $\Delta_P$                  | `WHERE` on the key                                            |
+| transpose, $r^{-1}$                        | inverted index                                                |
+| power, $r^{n}$                             | $n$-hop traversal                                             |
+| closure, $r^{[1,\infty)}$                  | transitive closure, reachability                              |
+| complement, $(1 \Rightarrow 1) - \Delta_P$ | delete the keys in $P$ (Claim 14)                             |
 
 **Directions.**
 
@@ -909,7 +933,8 @@ share an index, not a past, and superposing them by index reads time as space.
   the uri of a hole (`{1}noobj`), is. It adds nothing to a sum, a sum whose terms cancel answers it,
   `</a/b/c> + </a/{-1}b/c>` is `<noobj>`, and it absorbs a product on either side. A point on any segment negates
   its term, so the ring's inverses are in the points. Only the uri written `noobj` alone is the hole: a path through
-  a segment named noobj is an address. A record can name it, so mtron declares the reference ring, its additive group and its
+  a segment named noobj is an address. A record can name it, so mtron declares the reference ring, its additive group
+  and its
   monoids.
 - *Spans on nested lists.* The span after an inner list's bracket is that list's power, so `[[1,2]{2}]` is
   `[[1,2,1,2]]`, and the outer list's span repeats it, `[[1,2]]{2}` is `[[1,2],[1,2]]`. Is the bracket the span
@@ -952,14 +977,14 @@ following one thing with another for its $\cdot$, and a converse for its span $-
 tests where two pieces meet.
 
 |                         | list (time)   | path          | record (space)            | program [[4]](./ring-theoretic-distributed-computing.md) |
-|-------------------------|---------------|---------------|---------------------------|---------------------------------------------------|
-| its comma               | $\cdot$       | $\cdot$ (`/`) | $+$                       | $\cdot$ (`.`)                                     |
-| $+$                     | branch        | branch        | merge                     | branch                                            |
-| $\cdot$                 | concatenation | extension     | join                      | composition                                       |
-| tested at the joint     | nothing       | nothing       | the value against the key | the range against the domain                      |
-| zero                    | $0$           | $0$           | $[\Rightarrow]$           | the step that answers nothing                     |
-| unity                   | $[\,,]$       | $\varepsilon$ | $1 \Rightarrow 1$         | the identity                                      |
-| converse, the span $-1$ | reversal      | reversal      | transpose                 | the program run backward                          |
+|-------------------------|---------------|---------------|---------------------------|----------------------------------------------------------|
+| its comma               | $\cdot$       | $\cdot$ (`/`) | $+$                       | $\cdot$ (`.`)                                            |
+| $+$                     | branch        | branch        | merge                     | branch                                                   |
+| $\cdot$                 | concatenation | extension     | join                      | composition                                              |
+| tested at the joint     | nothing       | nothing       | the value against the key | the range against the domain                             |
+| zero                    | $0$           | $0$           | $[\Rightarrow]$           | the step that answers nothing                            |
+| unity                   | $[\,,]$       | $\varepsilon$ | $1 \Rightarrow 1$         | the identity                                             |
+| converse, the span $-1$ | reversal      | reversal      | transpose                 | the program run backward                                 |
 
 **Claim 28 (records are steps).** An arrow is a guarded step, $(k \Rightarrow v) \mapsto \mathrm{is}(k) \cdot v$:
 keep what equals or satisfies $k$, then answer $v$. This maps the record ring into the stream ring, merge to branch
@@ -990,18 +1015,18 @@ what a program is: what happens at a moment, and the order of the moments.
 
 # The Mirror
 
-| | Distributed Computing [[4]](./ring-theoretic-distributed-computing.md) | Distributed Structures |
-|---|---|---|
-| term | a program in the stream ring | a structure in the reference ring |
-| $+$ | branch: placement is free | branch: placement is free |
-| $\cdot$ | composition in series | extension, which colocates (Claim 8) |
-| linear part | the floatable run | the read (Claim 4) |
-| synchronization | the cut, a reduce | the overwrite (Claim 11) |
-| identity | the shard identity | the data shard identity (Claim 7) |
-| partition | the deal, $\sum_j \pi_j = 1$ | the placement, orthogonal idempotents |
-| redundancy | entry H | replication needs idempotence (Claim 9) |
-| invariance | the answer at every hop and schedule | every read in every layout (Claim 5) |
-| converse | the program run backward [[2]](./span-and-point-coefficient-algebra.md) | the path and the list reversed, the record transposed (Claims 3, 18, 21) |
+|                 | Distributed Computing [[4]](./ring-theoretic-distributed-computing.md)  | Distributed Structures                                                   |
+|-----------------|-------------------------------------------------------------------------|--------------------------------------------------------------------------|
+| term            | a program in the stream ring                                            | a structure in the reference ring                                        |
+| $+$             | branch: placement is free                                               | branch: placement is free                                                |
+| $\cdot$         | composition in series                                                   | extension, which colocates (Claim 8)                                     |
+| linear part     | the floatable run                                                       | the read (Claim 4)                                                       |
+| synchronization | the cut, a reduce                                                       | the overwrite (Claim 11)                                                 |
+| identity        | the shard identity                                                      | the data shard identity (Claim 7)                                        |
+| partition       | the deal, $\sum_j \pi_j = 1$                                            | the placement, orthogonal idempotents                                    |
+| redundancy      | entry H                                                                 | replication needs idempotence (Claim 9)                                  |
+| invariance      | the answer at every hop and schedule                                    | every read in every layout (Claim 5)                                     |
+| converse        | the program run backward [[2]](./span-and-point-coefficient-algebra.md) | the path and the list reversed, the record transposed (Claims 3, 18, 21) |
 
 **Directions.**
 
