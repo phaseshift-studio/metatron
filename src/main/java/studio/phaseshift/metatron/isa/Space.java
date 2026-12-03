@@ -38,6 +38,7 @@ import java.util.function.BiConsumer;
 import java.util.function.BiFunction;
 import java.util.function.Function;
 import java.util.function.Supplier;
+import java.util.function.UnaryOperator;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 import java.util.stream.Stream;
@@ -277,14 +278,20 @@ public interface Space extends Addressable, Rec, Closeable {
          * place its entry's address is placed, and a place with none is written noobj, which clears its old part. A value
          * with no keyed member (a number, noobj) and a pattern reach every place, each its own copy. No share: no route
          * places the address.
+         * <p>
+         * A KEYED VALUE WRITTEN AT ITS BRANCH IS A MERGE (resolveWrite), not a replacement: each place is written its keys
+         * at its branch, and a place with none is not written, so it keeps what it holds.
          */
         public static Map<fURI, Obj> shares(final Map<Uri, Obj> routes, final fURI vid, final Obj obj) {
             final List<fURI> targets = places(routes, vid, true);
             final Map<fURI, Obj> shares = new LinkedHashMap<>();
+            // a keyed value written at its branch is laid out there at each place, a merge (resolveWrite)
+            final boolean merges = vid.isBranch() && keyed(obj);
+            final UnaryOperator<fURI> written = target -> merges ? target.qLess().asBranch().q(target.qMap()) : target;
             final List<Obj> members = obj.isRec() ? obj.asRec().elements().map(Obj.class::cast).toList() : obj.stream().toList();
             if (targets.size() < 2 || vid.hasPattern() || placing(routes, vid).map(route -> copies(route.getValue())).orElse(false)
                     || members.isEmpty() || !members.stream().allMatch(member -> member.isRel() && member.asRel().first().isUri())) {
-                targets.forEach(target -> shares.put(target, targets.size() < 2 || obj.isNoObj() ? obj : Obj.Helper.deepClone(obj)));
+                targets.forEach(target -> shares.put(written.apply(target), targets.size() < 2 || obj.isNoObj() ? obj : Obj.Helper.deepClone(obj)));
                 return shares;
             }
             final Map<fURI, List<Obj>> placed = new LinkedHashMap<>();
@@ -293,9 +300,11 @@ public interface Space extends Addressable, Rec, Closeable {
                 placed.computeIfAbsent(places(routes, vid.extend(key), true).getFirst().qLess().retract(key.segmentLength()),
                         at -> new ArrayList<>()).add(member);
             }
+            // ... and a merge leaves a place it writes no key to as it is
             targets.forEach(target -> {
                 final List<Obj> share = placed.getOrDefault(target.qLess(), List.of());
-                shares.put(target, share.isEmpty() ? noobj() : obj.isRec() ? rec(share.stream().map(Obj::asRel)) : objs(share));
+                if (!merges || !share.isEmpty())
+                    shares.put(written.apply(target), share.isEmpty() ? noobj() : obj.isRec() ? rec(share.stream().map(Obj::asRel)) : objs(share));
             });
             return shares;
         }
@@ -384,6 +393,17 @@ public interface Space extends Addressable, Rec, Closeable {
         public static Obj placement(final fURI address) {
             return Machine.current().memory().getSpaceFor(address) instanceof AbstractSpace<?> routed
                     ? placing(routed.routes(), address).map(Map.Entry::getValue).orElse(noobj()) : noobj();
+        }
+
+        /**
+         * THE PLACES A HASH DEALS OVER, EACH WITH ITS WEIGHT (Marko, 2026-11-28: a lst weighs each place by its count): a
+         * sum's terms weigh one, and a lst's entries their counts. hash() deals by them, and law_parts reads two routes'
+         * calls by them to tell whether the two place a key alike
+         */
+        public static List<Map.Entry<fURI, Long>> weighted(final Obj places) {
+            return places.isLst()
+                    ? places.asLst().lstValue().stream().map(place -> Map.entry(place.uriValue(), null == place.c().min() ? 0L : place.c().min())).toList()
+                    : (places.uriValue().hasBranches() ? places.uriValue().branches() : Stream.of(places.uriValue())).map(place -> Map.entry(place, 1L)).toList();
         }
 
         /**
@@ -623,6 +643,23 @@ public interface Space extends Addressable, Rec, Closeable {
         }
 
         /**
+         * whether a value is keyed, its parts the addresses below it: a rec by its keys, and a rel or a bag of rels by their
+         * tails (a lst, a keyless bag and a mono are no such value). Only a bag is asked for its members: asking every value
+         * written at a branch for its stream turned DistributedComputingWSTest's tree reduction red, the cause untraced
+         */
+        private static boolean keyed(final Obj obj) {
+            return obj.isRec() || obj.isRel() || obj.isObjs() && obj.stream().allMatch(Obj::isRel);
+        }
+
+        /**
+         * the path a key names below its holder: a uri its own, and any other obj the segment its value spells (the int
+         * key 0 is the segment 0), as a rec's key and a rel's tail are read, written and listed
+         */
+        private static fURI keyPath(final Obj key) {
+            return key.isUri() ? key.uriValue() : f(key.jvm().toString());
+        }
+
+        /**
          * what a poly holds at a relative address. A rec's KEY IS A PATH, whatever obj it is (the int key 0 is the segment
          * 0), compared segment by segment and LITERALLY: a wildcard in a key is a segment of the layout, never a query.
          * Every key that meets the rest adds, as in Rec.at: the key that is the rest; each key the rest runs through, the
@@ -638,14 +675,6 @@ public interface Space extends Addressable, Rec, Closeable {
          * stops at what the layout holds: no auto_from fires and no wildcard key matches deeper, or a key like
          * {@code http/#} would answer every address below it, without end, and the keys it runs through parent nothing.
          */
-        /**
-         * the path a key names below its holder: a uri its own, and any other obj the segment its value spells (the int
-         * key 0 is the segment 0), as a rec's key and a rel's tail are read, written and listed
-         */
-        private static fURI keyPath(final Obj key) {
-            return key.isUri() ? key.uriValue() : f(key.jvm().toString());
-        }
-
         private static Obj within(final Poly<?, ?> poly, final fURI rest, final boolean walk) {
             if (poly.isRec() || poly.isRel()) {
                 // A READ IS LINEAR, as Rec.at's is: the key that is the rest, each key the rest runs through (the rest
@@ -704,16 +733,31 @@ public interface Space extends Addressable, Rec, Closeable {
         }
 
         /**
-         * a store's entries below an address nested into one rec by their paths, a shallower entry first so a deeper one
-         * nests below it, replacing a value there: a store's listing may hold views of one datum at several levels (a
-         * document and its fields), and the views collapse to one. On a store of terms this drops a value with entries
-         * below it (n/m/r -> 1 and n/m/r/s -> 2 read *n/m as [r=>[s=>2]], where the rule is [r=>{1,[s=>2]}]: open, as
-         * {@link #valueAt} says); the stored objs are never mutated (each step answers a new rec)
+         * a store's entries below an address nested into one rec by their paths, a shallower entry first so a deeper
+         * one nests below it, replacing a value there: a store's listing may hold views of one datum at several levels
+         * (a document and its fields), and the views collapse to one. On a store of terms this drops a value with
+         * entries below it (n/m/r -> 1 and n/m/r/s -> 2 read *n/m as [r=>[s=>2]], where the rule is [r=>{1,[s=>2]}]:
+         * open, as {@link #valueAt} says). A lst is the exception: no part of it is named, so an entry a name places
+         * below it is a term, and the terms at the lst's address are added beside it once the views are nested ({@code
+         * x -> [1,2,3]} and {@code x/y -> 7} read as {@code [x=>{[1,2,3],[y=>7]}]}). The stored objs are never mutated
+         * (each step answers a new rec)
          */
         public static Obj nest(final List<IdObj> entries) {
             Rec tree = rec();
-            for (final IdObj entry : entries.stream().sorted(Comparator.comparingInt(entry -> entry.furi().segmentLength())).toList())
-                tree = tree.at(uri(entry.furi()), entry.obj());
+            final Map<fURI, List<Obj>> beside = new LinkedHashMap<>();
+            for (final IdObj entry : entries.stream().sorted(Comparator.comparingInt(entry -> entry.furi().segmentLength())).toList()) {
+                final Rec held = tree;
+                final fURI path = entry.furi();
+                final int at = IntStream.range(1, path.segmentLength())
+                        .filter(k -> held.atDirect(uri(path.head(k))).isLst() && !CommonUtil.isInt(path.segments().get(k)))
+                        .findFirst().orElse(0);
+                if (0 == at)
+                    tree = tree.at(uri(path), entry.obj());
+                else
+                    beside.computeIfAbsent(path.head(at), lst -> new ArrayList<>()).add(rec().at(uri(path.pretract(at)), entry.obj()));
+            }
+            for (final Map.Entry<fURI, List<Obj>> terms : beside.entrySet())
+                tree = tree.at(uri(terms.getKey()), Poly.Helper.added(Stream.concat(Stream.of(tree.<Obj>atDirect(uri(terms.getKey()))), terms.getValue().stream()).toList()));
             return tree.isEmpty() ? noobj() : tree;
         }
 
@@ -855,6 +899,29 @@ public interface Space extends Addressable, Rec, Closeable {
             //     obj = obj.apply();
             //  }
 
+            // A KEYED VALUE WRITTEN AT A BRANCH IS LAID OUT BELOW IT: a rec's entries, and a rel's or a bag's arrows by
+            // their tails, each written at its own address, so what the value does not name below the branch is kept --
+            // a merge, where a write at the node replaces. Places that write one set's parts, an inbox each sender writes
+            // its own keys of, write them so and never over one another. Arrows that share a tail are written there
+            // together, and the value at a key is written whole there unless it is plain keyed data, laid out likewise
+            if (vid.isBranch() && keyed(obj)) {
+                final Map<fURI, List<Obj>> below = new LinkedHashMap<>();
+                (obj.isRec() ? obj.asRec().elements().map(Obj.class::cast) : obj.stream()).forEach(arrow ->
+                        below.computeIfAbsent(keyPath(arrow.asRel().first()), key -> new ArrayList<>()).add(arrow.asRel().secondDirect()));
+                below.forEach((key, values) -> {
+                    final Obj value = 1 == values.size() ? values.getFirst() : objs(values);
+                    final fURI at = vid.extend(key).asNode();
+                    // a value below is laid out in turn only as plain data, which its addresses read back as written: a
+                    // value of a named type or a live one (person::[..], a space) is kept whole, as is one with a
+                    // wildcard key, which is a segment of a layout and never an address to write at (within)
+                    final boolean plain = keyed(value)
+                            && value.stream().allMatch(term -> (term.isRec() ? Tokens.REC_TID : Tokens.REL_TID).basePath().equals(term.tid().basePath()))
+                            && (value.isRec() ? value.asRec().elements().map(Obj.class::cast) : value.stream())
+                            .noneMatch(arrow -> keyPath(arrow.asRel().first()).hasPattern());
+                    Helper.resolveWrite(LOG, space, plain ? at.asBranch() : at, value, directWriter, directReader);
+                });
+                return obj;
+            }
             // A WRITE ASKS ONLY WHETHER SOMETHING IS STORED AT ITS ADDRESS, never what (Marko, 2026-11-21): the value is
             // not taken, so a store that answers that without reading (fsSpace, by the file's name) reads nothing to be
             // written over or deleted -- one that decodes in its exact read (tble, grph) still does. A store holding
@@ -867,10 +934,6 @@ public interface Space extends Addressable, Rec, Closeable {
                 if (!itty.hasNext()) {
                     if (vid.isNode() || !obj.isPoly()) {
                         return directWriter.apply(vid.resolve(), obj);
-                    } else if (obj.isRec()) { // branch
-                        obj.recValue().forEach((key, value) -> {
-                            Helper.resolveWrite(LOG, space, vid.extend(key.uriValue()), value, directWriter, directReader);
-                        });
                     } else if (obj.isLst()) {
                         for (int i = 0; i < obj.lstValue().size(); i++) { // branch
                             Helper.resolveWrite(LOG, space, vid.extend(String.valueOf(i)), obj.lstValue().get(i), directWriter, directReader);
@@ -937,16 +1000,8 @@ public interface Space extends Addressable, Rec, Closeable {
                                 return directWriter.apply(vid, obj);
                             }
                         } else if (base.poly().isRec()) {
-                            if (obj.isRec()) {
-                                obj.recValue()
-                                        .entrySet()
-                                        .stream()
-                                        .filter(kv -> !kv.getValue().isNoObj())
-                                        .forEach(kv -> Helper.resolveWrite(LOG, space, kv.getKey().uriValue(), kv.getValue(), directWriter, directReader));
-                            } else {
-                                writeComplete(obj, base.poly());
-                                return directWriter.apply(vid, obj);
-                            }
+                            writeComplete(obj, base.poly());
+                            return directWriter.apply(vid, obj);
                         } else if (base.poly().isLst()) {
                             Lst newLst = base.poly().asLst().at(uri(vid.removePrefix(base.furi()).pretract(1)), obj, Lst.IMMUTABLE);
                             Helper.resolveWrite(LOG, space, vid, newLst, directWriter, directReader);

@@ -125,6 +125,10 @@ public class RoutedSpaceTest extends AbstractMetatronTest {
             "[lop=>1,kuppitz=>2].to(</r/h>)                                    % <ERROR>",
             "[lop=>1,kuppitz=>2].to(</r/h>).map(*//me/r/h)                     % <ERROR>",
             "[lop=>1,peter=>2].to(</r/h>)                                      % <ERROR>",
+            // a rec written at the set's BRANCH is a merge: each place is written its own keys, so notme, given none, is
+            // not written and refuses nothing, while a key placed there is still refused
+            "[lop=>1,kuppitz=>2].to(</r/h/>).map(*//me/r/h)                    % [lop=>1,kuppitz=>2]",
+            "[lop=>1,peter=>2].to(</r/h/>)                                     % <ERROR>",
             "5.to(</r/h/peter?hop=0>).map(*</r/h/peter?hop=0>)                 % 5",
     }, delimiter = '%')
     void testARouteOverAnUnservedPlaceRefusesItsKeys(final String mtron, final String answer) {

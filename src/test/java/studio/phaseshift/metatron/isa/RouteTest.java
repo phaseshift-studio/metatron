@@ -96,6 +96,10 @@ public interface RouteTest {
             // a keyed write is its key's alone, the rest of the set kept
             "$$/r/g -> [marko=>1,josh=>2,peter=>3,vadas=>4]                     % $$/r/g/marko -> 7            % *$$/r/g",
             "$$/r/g/marko -> 7                                                  %                              % *$$/r/g/marko",
+            // a keyed value written at the branch is a merge, at every place it is placed: written at two places, the keys it
+            // names and the rest it keeps read as they do at one (mInstSetTest's /zm rows pin the merge itself)
+            "$$/r/g -> [marko=>1,josh=>2,peter=>3]                              % $$/r/g/ -> [josh=>4,vadas=>5] % *$$/r/g",
+            "$$/r/g/ -> [lop=>(josh=>marko)]                                    % $$/r/g/ -> [lop=>(marko=>ripple)] % *$$/r/g",
     }, delimiter = '%')
     default void testARouteHandsBackWhatItWasGiven(final String first, final String then, final String read) {
         this.atTwoPlaces(() -> {

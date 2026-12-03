@@ -1251,6 +1251,25 @@ public class mInstSetTest extends AbstractInstSetTest {
             "/zz -> [1,2,3]                % /zz -> [1,2,3]                  % /zz/5/       % noobj",
             // an address that holds nothing itself relates to the entries written below it, nested into a rec
             "/zdir -> noobj                % /zdir/ -> [a=>1,b=>2]           % /zdir/       % [/zdir=>[a=>1,b=>2]]>-",
+            // A KEYED VALUE WRITTEN AT A BRANCH IS LAID OUT BELOW IT, A MERGE: the keys it names are written, the rest
+            // kept, a rec held at a key merged likewise, and a rel's or a bag's arrows laid out by tail, so two writers
+            // of one key's arrows both land; a lst is written whole, and a write at the node replaces
+            "/zm1 -> [a=>1,b=>2]           % /zm1/ -> [b=>3,c=>4]            % /zm1         % [a=>1,b=>3,c=>4]",
+            "/zm2 -> noobj                 % /zm2/ -> [a=>[x=>1]]; /zm2/ -> [a=>[y=>2]]                % /zm2     % [a=>[x=>1,y=>2]]",
+            "/zm3 -> noobj                 % /zm3/ -> [lop=>(josh=>marko)]; /zm3/ -> [lop=>(marko=>ripple)] % /zm3/lop % [josh=>marko,marko=>ripple]",
+            "/zm4 -> noobj                 % /zm4/ -> [lop=>{josh=>marko,peter=>marko}]               % /zm4/lop % [josh=>marko,peter=>marko]",
+            "/zm5 -> noobj                 % /zm5/ -> [a=>[1,2],b=>3]; /zm5/ -> [a=>[9]]               % /zm5     % [a=>[9],b=>3]",
+            "/zm6 -> noobj                 % /zm6/ -> [a=>1,b=>2]; /zm6 -> [c=>3]                      % /zm6     % [c=>3]",
+            // no part of a lst is named, so an entry a name places below it is a term, and a read above it keeps both
+            "/zm7 -> noobj                 % /zm7/x -> [1,2,3]; /zm7/x/y -> 7                         % /zm7     % [x=>{[1,2,3],[y=>7]}]",
+            "/zm8 -> noobj                 % /zm8/x -> [1,2,3]; /zm8/x/y -> 7; /zm8/x/z -> 8          % /zm8     % [x=>{[1,2,3],[y=>7,z=>8]}]",
+            "/zm9 -> noobj                 % /zm9/x -> [1,2,3]; /zm9/x/y/w -> 7; /zm9/x/0 -> 9        % /zm9     % [x=>{[9,2,3],[y=>[w=>7]]}]",
+            // a value below a key is laid out in turn only as plain data: a value of a named type keeps its type whole,
+            // and a wildcard key is a segment of a layout, never an address to write at
+            "zm10 -> rec::T@zm10; /zm10 -> noobj % /zm10/ -> [a=>zm10::[name=>marko]]                % /zm10/a  % zm10::[name=>marko]",
+            "/zm11 -> noobj                % /zm11/ -> [web=>[http/#=>9]]                            % /zm11/web % [http/#=>9]",
+            // a rec written at a key of a held rec is that key's value
+            "/zm12 -> [a=>1,b=>2]          % /zm12/a -> [c=>3]                                       % /zm12    % [a=>[c=>3],b=>2]",
     }, delimiter = '%')
     public void testPolySpace(final String stateCode, final String mutationCode, final String vid, final String expected) {
         super.checkSpaceMutation(LOG, stateCode, mutationCode, Map.of(f(vid), expected));

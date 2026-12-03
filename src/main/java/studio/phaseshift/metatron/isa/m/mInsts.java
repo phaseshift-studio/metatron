@@ -2092,9 +2092,7 @@ public final class mInsts {
                                             // A PLACE AND ITS WEIGHT: a sum's terms weigh one, and a lst's entries weigh their counts, the
                                             // notation of the bias a branch's ?split once carried; a share below one is no place
                                             final Obj arg = inst.arg(0);
-                                            final List<Map.Entry<fURI, Long>> places = arg.isLst()
-                                                    ? arg.asLst().lstValue().stream().map(place -> Map.entry(place.uriValue(), null == place.c().min() ? 0L : place.c().min())).toList()
-                                                    : (arg.uriValue().hasBranches() ? arg.uriValue().branches() : Stream.of(arg.uriValue())).map(place -> Map.entry(place, 1L)).toList();
+                                            final List<Map.Entry<fURI, Long>> places = Space.Helper.weighted(arg);
                                             if (places.stream().anyMatch(place -> place.getValue() < 1L))
                                                 throw MTronException.of("hash weighs each place by a count of at least one: %s", arg);
                                             // A URI IS PLACED BY ITS NAME (Marko, 2026-11-30), its last segment, so a key lands at one
