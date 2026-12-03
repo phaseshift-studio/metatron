@@ -410,7 +410,6 @@ public class tbleSpace extends AbstractDataPathSpace<Connection> implements Sche
     @Override
     public BiFunction<fURI, Obj, Obj> directWriter() {
         return (pattern, obj) -> {
-            fURI aligned = null;
             try {
                 if (pattern.hasPattern()) {
                     // Wildcard write: expand to matching keys, write to each -- a level's interior node (noobj: a
@@ -420,7 +419,7 @@ public class tbleSpace extends AbstractDataPathSpace<Connection> implements Sche
                             .toList()
                             .forEach(kv -> this.write(kv.furi(), obj));
                 } else {
-                    aligned = Space.Helper.routeFromSpace(pattern, this.routes());
+                    final fURI aligned = Space.Helper.routeFromSpace(pattern, this.routes());
 
                     // Lazy table discovery — the table paths below need the real tables.
                     // Collections that can't map to SQL tables (kv/msg) skip the catalog walk entirely.
@@ -474,10 +473,11 @@ public class tbleSpace extends AbstractDataPathSpace<Connection> implements Sche
             } catch (final SQLException e) {
                 throw MTronException.of(e);
             }
-            // Attach the actual write location as the object's VID so the
-            // caller can discover where the object was stored (important
-            // for auto-increment and routed writes).
-            return obj.vid(pattern.hasPattern() ? obj.vid() : aligned);
+            // A WRITE ANSWERS WHAT IT WROTE, ITS VID UNTOUCHED (2026-12-02, the space sweep): no caller reads a vid here
+            // (AbstractSpace.write answers the obj it was handed), and setting one saves the obj at it -- the store's own
+            // relative path (kv/test/x), which is the machine's variable stack, so every kv write also landed there, and
+            // a write below a lst stored there threw (Lst.at parsing a name as an index)
+            return obj;
         };
     }
 
