@@ -956,13 +956,15 @@ public class mathInstSetTest extends AbstractInstSetTest {
     /**
      * A TYPE THAT DECLARES NOTHING HAS THE ALGEBRA ON ITS PATH (Marko, 2026-12-02): time refines real and declares
      * nothing, and second refines time and declares nothing either (its constructor is a normalization), so both read
-     * real's declaration and sort by real's order. nat declares its own, and two units still share no order.
+     * real's declaration and sort by real's order. nat declares its own, its order among it, and two units still share
+     * no order.
      */
     @ParameterizedTest
     @CsvSource(value = {
             "*/m/math/time?decq.eq(*/m/real?decq)                  % true",
             "*/m/math/time/second?decq.eq(*/m/real?decq)           % true",
             "*/m/math/nat?decq.eq(*/m/int?decq)                    % false",
+            "{nat::3,nat::1,nat::2}.order()                        % [nat::1,nat::2,nat::3]",
             "{second::3.0,second::1.0,second::2.0}.order()         % [second::1.0,second::2.0,second::3.0]",
             "{minute::3.0,minute::1.0}.order()                     % [minute::1.0,minute::3.0]",
             "{second::3.0,minute::1.0}.order()                     % <ERROR>",

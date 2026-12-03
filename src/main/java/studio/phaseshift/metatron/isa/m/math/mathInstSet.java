@@ -790,7 +790,9 @@ public class mathInstSet extends AbstractInstSet {
                 uri("mul_monoid"), rec(mutableMap(
                                 uri(OP), auto_from_(MULT_INST_TID.dom(INT_TID).rng(INT_TID)).tryToInst(),
                                 uri(ID), jnt(1)),
-                        MONOID_THEORY_TID, null)))));
+                        MONOID_THEORY_TID, null),
+                // a nat is ordered as an int is: its own declaration replaces int's, so it states the order too
+                uri("poset"), rec(mutableMap(uri(ORDER), id_().tryToInst()), POSET_THEORY_TID, null)))));
         // THE IDENTITIES ARE ELEMENTS OF THE CARRIER: cmplx values, as cmplx's zero() and one() answer, not bare lsts, which
         // the group laws (a + -a = 0, a·a⁻¹ = 1) would compare unequal to every sum and product (the algebra tester)
         TypeBuilder.declare(CMPLX_TYPE, Algebra.of(rec(mutableMap(
