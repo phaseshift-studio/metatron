@@ -320,23 +320,29 @@ public interface Typer extends Component {
          * {@link #admitted} sorts by, never one the best outranks (Marko, 2026-12-02: {@code *as?datetime<=uri} answered
          * {@code as?uri<=uri} too, admitted as uri lies on datetime's path, but outranked by the exact contract). The
          * door takes the cut ({@code Machine.read}), over whatever answered: memory's most specific claimant or the
-         * instset's union, each of which answers every contract the dom admits. A read with no concrete dom is unranked
-         * and answered whole, and a candidate that is not a contract always passes.
+         * instset's union, each of which answers every contract the dom admits. A ranking is ONE family's, so only a
+         * read that names one family is cut: a patterned name ({@code /m/inst/+}, {@code /m/inst/#}) reads every family
+         * at once, and the category's morphed_to and the console's completion read it whole. A read with no concrete dom
+         * is unranked and answered whole too, an answer with fewer than two contracts has nothing to rank, and a
+         * candidate that is not a contract always passes. A node read answers its contracts bare, a branch read as
+         * rels (address => contract).
          */
         public static List<Obj> winners(final List<Obj> candidates, final fURI pattern) {
-            final Type queriedDom = pattern.hasDom() ? T(pattern.dom()) : null;
+            if (!pattern.hasDom() || pattern.hasPattern())
+                return candidates;
+            final List<Inst> contracts = candidates.stream()
+                    .map(candidate -> pattern.isNode() ? candidate : candidate.asRel().second())
+                    .filter(Obj::isObjInst)
+                    .map(Obj::asInst)
+                    .toList();
+            final Type queriedDom = contracts.size() < 2 ? null : T(pattern.dom());
             if (null == queriedDom || queriedDom.isGeneric())
                 return candidates;
             final Comparator<Inst> rank = rank(pattern, queriedDom, pattern.hasRng() ? T(pattern.rng()) : null);
-            final Inst best = candidates.stream()
-                    .map(candidate -> candidate.isRel() ? candidate.asRel().second() : candidate)
-                    .filter(Obj::isObjInst)
-                    .map(Obj::asInst)
-                    .min(rank)
-                    .orElse(null);
-            return null == best ? candidates : candidates.stream()
+            final Inst best = contracts.stream().min(rank).orElseThrow();
+            return candidates.stream()
                     .filter(candidate -> {
-                        final Obj contract = candidate.isRel() ? candidate.asRel().second() : candidate;
+                        final Obj contract = pattern.isNode() ? candidate : candidate.asRel().second();
                         return !contract.isObjInst() || 0 == rank.compare(best, contract.asInst());
                     })
                     .toList();

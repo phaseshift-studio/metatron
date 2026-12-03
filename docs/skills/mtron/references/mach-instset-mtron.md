@@ -92,10 +92,11 @@ alongside, so `plus` is a family rather than a slot.
 
 A read is a query, and its dom/rng are type constraints. A candidate $c$ is admitted by a query domain $d$ iff
 $d \preceq \mathrm{dom}(c)$, where $\preceq$ is refinement: `*plus?nat<=nat` answers the `int` contract, since
-$\mathit{nat} \preceq \mathit{int} \preceq \#$, while `*plus` answers the family. A query that names a domain ranks the
-candidates over the whole union (an exact range first, then distance along the refinement path, on the domain and then
-the range) and answers the winners alone: `*as?datetime<=uri` answers datetime's cast, and uri's own `as?uri<=uri`,
-which datetime's path admits, is outranked and not answered. A short name is resolved by data memory
+$\mathit{nat} \preceq \mathit{int} \preceq \#$, while `*plus` answers the family. A query that names one instruction
+and a domain ranks its candidates over the whole union (an exact range first, then distance along the refinement path,
+on the domain and then the range) and answers the winners alone: `*as?datetime<=uri` answers datetime's cast, and uri's
+own `as?uri<=uri`, which datetime's path admits, is outranked and not answered. A patterned name (`*/m/inst/+?dom=int`)
+reads every family, and a ranking is one family's, so it is answered whole. A short name is resolved by data memory
 (`plus` → `/m/inst/plus`), after which instruction memory answers the address.
 
 <!-- figure source: assets/tikz/mach-instset.tex — white ink on transparent (the site theme is dark); edit there, re-render with the tikz MCP server, drop the PNG in assets/ -->

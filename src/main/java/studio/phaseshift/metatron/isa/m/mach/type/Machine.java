@@ -23,9 +23,9 @@ import studio.phaseshift.metatron.furi.QProc;
 import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.isa.Space;
 import studio.phaseshift.metatron.isa.m.mach.machInstSet;
-import studio.phaseshift.metatron.isa.m.mach.type.compiler.Typer;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.BasicCompiler;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.Parser;
+import studio.phaseshift.metatron.isa.m.mach.type.compiler.Typer;
 import studio.phaseshift.metatron.isa.m.mach.type.instset.BasicInstSet;
 import studio.phaseshift.metatron.isa.m.mach.type.machine.AbstractMachine;
 import studio.phaseshift.metatron.isa.m.mach.type.machine.MachineSpace;
@@ -223,14 +223,14 @@ public interface Machine extends Rec, AutoCloseable {
         if (!inMemory.isNoObj())
             read = inMemory;
         else {
-        // ... AND A READ READS INSTRUCTION MEMORY. A read is the language's ONE way in, so it answers from the
-        // machine's own instset when data memory has nothing: that is where an instruction, a type or a declared
-        // name comes from once it is not also mounted as a space, and it is what makes a local declaration shadow an
-        // import. Fetched through here, NOT by a caller reaching for instset() directly — a selector may do that as
-        // an optimization, but the way instructions are fetched is this read.
-        // It is asked on a MISS rather than before memory because an ISA read scans that ISA's tables and walks the
-        // machine chain, and every read in the VM comes through this method; memory's lookup already answers each
-        // library's own jurisdiction, so this union read is what answers the rest (a frame's own level).
+            // ... AND A READ READS INSTRUCTION MEMORY. A read is the language's ONE way in, so it answers from the
+            // machine's own instset when data memory has nothing: that is where an instruction, a type or a declared
+            // name comes from once it is not also mounted as a space, and it is what makes a local declaration shadow
+            // an import. Fetched through here, NOT by a caller reaching for instset() directly — a selector may do
+            // that as an optimization, but the way instructions are fetched is this read.
+            // It is asked on a MISS rather than before memory because an ISA read scans that ISA's tables and walks the
+            // machine chain, and every read in the VM comes through this method; memory's lookup already answers each
+            // library's own jurisdiction, so this union read is what answers the rest (a frame's own level).
             if (Helper.isReadingInstructionMemory())
                 return noobj();
             Helper.readingInstructionMemory(true);
@@ -247,8 +247,9 @@ public interface Machine extends Rec, AutoCloseable {
         }
         // A CONTRACT READ ANSWERS ITS WINNERS (Marko, 2026-12-02: "the ultimate gatekeeper for all data access by uri").
         // Memory's most specific claimant and the instset's union both answer every contract a dom admits, ranked; the
-        // door answers those the best ties with, so *as?datetime<=uri is datetime's cast alone, never uri's own as well
-        return name.hasDom() ? objs(Typer.Helper.winners(read.stream().toList(), name)) : read;
+        // door answers those the best ties with, so *as?datetime<=uri is datetime's cast alone, never uri's own as well.
+        // A ranking is one family's: a patterned name (/m/inst/+) is answered whole (Typer.Helper.winners)
+        return name.hasDom() && !name.hasPattern() ? objs(Typer.Helper.winners(read.stream().toList(), name)) : read;
     }
 
     static Obj read(final String vid) {

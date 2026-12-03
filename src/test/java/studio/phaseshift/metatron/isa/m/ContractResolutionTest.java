@@ -19,9 +19,11 @@
 package studio.phaseshift.metatron.isa.m;
 
 import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import studio.phaseshift.metatron.isa.AbstractObjTest;
+import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 import studio.phaseshift.metatron.isa.m.type.Inst;
 import studio.phaseshift.metatron.isa.m.type.InstSet;
 import studio.phaseshift.metatron.isa.m.type.Obj;
@@ -29,6 +31,7 @@ import studio.phaseshift.metatron.isa.m.type.Obj;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
 import static studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer.parse;
 
@@ -80,5 +83,20 @@ public class ContractResolutionTest extends AbstractObjTest {
         assertEquals(1, resolved.size(), why + ", got " + resolved);
         assertEquals(f(dom), resolved.getFirst().asInst().tid().dom(), why);
         assertEquals(f(rng), resolved.getFirst().asInst().tid().rng(), why);
+    }
+
+    /**
+     * A PATTERNED READ IS ANSWERED WHOLE: {@code /m/inst/+} names every family at once, and a ranking is one family's, so
+     * int's own contracts answer beside the ones int reaches up its path (a root or generic dom), as the category's
+     * morphed_to and the console's completion read them.
+     */
+    @Test
+    void testAPatternedReadAnswersEveryFamilyWhole() {
+        final List<Inst> contracts = Machine.read(f("/m/inst/+").dom(f("/m/int"))).stream()
+                .filter(Obj::isObjInst).map(Obj::asInst).toList();
+        assertTrue(contracts.stream().anyMatch(contract -> f("/m/int").equals(contract.tid().dom())),
+                "int's own contracts answer, got " + contracts);
+        assertTrue(contracts.stream().anyMatch(contract -> !f("/m/int").equals(contract.tid().dom())),
+                "and so do the contracts int reaches up its path, got " + contracts);
     }
 }
