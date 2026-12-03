@@ -1384,10 +1384,20 @@ public class mParser {
     }
 
     public static Parser m_furi_inst_dom_rng() {
-        return seq(
-                opt(m_furi(REDUCED_FURI_CHARS, true, true, false), null),
+        // A SIDE MAY BE A COEFFICIENT ALONE (Marko, 2026-12-03): its type is the unstated one, #, in that amount, so
+        // ?<={*}(…) is a barrier and ?<={2,3}(…) takes two or three, and {0} stays the zero type, so ?{0}<=str(…) is a
+        // terminal and ?int{*}<={0}(…) an initial. Alone, with no <=, a coefficient is the dom: ?{*}(…), ?{5}(…). It
+        // must be followed by the args or the next query key, so a uri's ?{2}int::T stays the isa it was
+        final Parser side = choice(m_furi(REDUCED_FURI_CHARS, true, true, false),
+                m_furi_coefficient().map(c -> coefficientOrOne(c).isZero() ? NOOBJ : ALL.p(coefficientOrOne(c))));
+        return choice(seq(
+                opt(side, null),
                 of("<=").trim(),
-                opt(m_furi(REDUCED_FURI_CHARS, true, true, false), null))
+                opt(side, null)),
+                seq(m_furi_coefficient(), anyOf("(&").and()).map(t -> {
+                    final cInt c = coefficientOrOne(pick(t, 0));
+                    return Arrays.asList(null, "<=", c.isZero() ? NOOBJ : ALL.p(c));
+                }))
                 .map(t -> {
                     String domrng = "";
                     final fURI dom = pick(t, 2);

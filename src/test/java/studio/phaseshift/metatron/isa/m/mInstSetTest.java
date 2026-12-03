@@ -1090,6 +1090,33 @@ public class mInstSetTest extends AbstractInstSetTest {
         AbstractMetatronTest.checkCodeParseApply(LOG, code, expected);
     }
 
+    @ParameterizedTest
+    @CsvSource(value = {
+            // A SIGNATURE SIDE MAY BE A COEFFICIENT ALONE (Marko, 2026-12-03): the unstated type, #, in that amount, and
+            // alone with no <= it is the dom. {0} stays the zero type
+            "[inst?<={*}(){ _ }]==[tid()]                       % [</m/inst?dom=#{*}&args>]",
+            "[inst?{2,3}(){ _ }]==[tid()]                       % [</m/inst?dom=#{2,3}&args>]",
+            "[inst?<={*}(){ _ }]==[tid()]                       % [inst?<=#{*}(){ _ }]==[tid()]",
+            "[inst?{*}(){ _ }]==[tid()]                         % [inst?<=#{*}(){ _ }]==[tid()]",
+            "[inst?{2,3}(){ _ }]==[tid()]                       % [inst?<=#{2,3}(){ _ }]==[tid()]",
+            "[inst?{5}(){ _ }]==[tid()]                         % [inst?<=#{5}(){ _ }]==[tid()]",
+            "[inst?{*}<={*}(){ _ }]==[tid()]                    % [inst?#{*}<=#{*}(){ _ }]==[tid()]",
+            "[inst?int{*}<={*}(){ _ }]==[tid()]                 % [inst?int{*}<=#{*}(){ _ }]==[tid()]",
+            "[inst?{0}(){ _ }]==[tid()]                         % [inst?<={0}(){ _ }]==[tid()]",
+            "[inst?{0}<=str(){ _ }]==[tid()]                    % [inst?{0}<=str(){ _ }]==[tid()]",
+            // a coefficient dom is a barrier: the body meets the whole stream, where an unstated dom meets each member
+            "{1,2,3}.inst?<={*}(){ count() }                    % 3",
+            "{1,2,3}.inst?{*}(){ count() }                      % 3",
+            "{1,2,3}.inst?int<={*}(){ count() }                 % 3",
+            "{1,2,3}.inst?{1,5}(){ count() }                    % 3",
+            "{1,2,3}.inst(){ count() }                          % {3}1",
+            // the isa sugar after a value keeps its span: ?{2}int::T is no signature
+            "1?{2}int::T                                        % 1",
+    }, delimiter = '%')
+    public void testSignatureCoefficients(final String code, final String expected) {
+        AbstractMetatronTest.checkCodeParseApply(LOG, code, expected);
+    }
+
 
     @Training(instruction = "what does the mtron expression {{{code}}} evaluate to?", input = "{{{code}}}", output = "{{{expected}}}")
     @ParameterizedTest
