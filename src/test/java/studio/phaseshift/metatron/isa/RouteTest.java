@@ -22,6 +22,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import studio.phaseshift.metatron.AbstractMetatronTest;
+import studio.phaseshift.metatron.AbstractMetatronTest.Outcome;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 import studio.phaseshift.metatron.isa.m.mach.type.network.Listener;
 import studio.phaseshift.metatron.isa.m.sys.ui.graphitty.Graphitty;
@@ -37,6 +38,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.function.Supplier;
 
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static studio.phaseshift.metatron.Tokens.*;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
 import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
@@ -97,10 +99,15 @@ public interface RouteTest {
     }, delimiter = '%')
     default void testARouteHandsBackWhatItWasGiven(final String first, final String then, final String read) {
         this.atTwoPlaces(() -> {
-            final List<Obj> muted = this.run(false, first, then, read);
-            final List<Obj> distributed = this.run(true, first, then, read);
-            AbstractMetatronTest.checkEquality(ROUTE_LOG, muted.getFirst(), distributed.getFirst(), true);
-            AbstractMetatronTest.checkEquality(ROUTE_LOG, muted.getLast(), distributed.getLast(), true);
+            final List<Outcome> muted = this.run(false, first, then, read);
+            final List<Outcome> distributed = this.run(true, first, then, read);
+            // every row answers muted, so two fails or two hangs are never taken for agreement
+            assertTrue(null == muted.getFirst().failure() && null == muted.getLast().failure(),
+                    () -> "muted, the write answered " + muted.getFirst() + " and the read " + muted.getLast());
+            assertTrue(muted.getFirst().same(distributed.getFirst()),
+                    () -> "the write answered " + muted.getFirst() + " muted, " + distributed.getFirst() + " distributed");
+            assertTrue(muted.getLast().same(distributed.getLast()),
+                    () -> "the read answered " + muted.getLast() + " muted, " + distributed.getLast() + " distributed");
             return null;
         });
     }
@@ -145,14 +152,13 @@ public interface RouteTest {
     }
 
     /**
-     * one run of a row: what the last write returned and what the read returned
+     * one run of a row, each step compiled and run as a user's program is: the outcome of the last write and of the read
      */
-    private List<Obj> run(final boolean distributed, final String first, final String then, final String read) {
+    private List<Outcome> run(final boolean distributed, final String first, final String then, final String read) {
         return this.routed(distributed, () -> {
-            Obj wrote = Machine.evaluate(this.make(first));
-            if (null != then)
-                wrote = Machine.evaluate(this.make(then));
-            return List.of(wrote, Machine.evaluate(this.make(read)));
+            final Outcome wrote = Outcome.of(() -> Machine.evaluate(this.make(first)));
+            return List.of(null == then ? wrote : Outcome.of(() -> Machine.evaluate(this.make(then))),
+                    Outcome.of(() -> Machine.evaluate(this.make(read))));
         });
     }
 
