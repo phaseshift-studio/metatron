@@ -720,19 +720,19 @@ public class catInstSetTest extends AbstractInstSetTest {
     }
 
     /**
-     * STRICT LAW RESOLUTION — an instruction's CLAIM follows the type path, a type's ALGEBRA does not.
+     * LAW RESOLUTION — an instruction's CLAIM follows the type path through dispatch, and a type's ALGEBRA follows it
+     * through {@code ?decq} (Marko, 2026-12-02: a rewrite uses as much information as the declarations hold).
      * {@code nat} runs int's {@code plus} (so its claim, process laws and derivation included, is inherited), but nat
      * declares a {@code rig}, so no additive inverse is derived there and nothing may cancel; int's multiplicative
      * side is a monoid, so no multiplicative inverse is declared either — the relation between {@code div} and
      * {@code mult} is div's own derivation (the division algorithm), a fact about truncating division rather than
-     * about the algebra. A type that declares no algebra ({@code imperial}) gets no claim at
-     * all — it computes through its implementation and licenses no rewrite. This is the switch
-     * {@link Law.Helper#declared(fURI, Type)} makes.
+     * about the algebra. A refinement of int that declares nothing reads int's declaration, so int's add_group derives
+     * its inverse. {@code imperial}'s own {@code plus} declares no claim, so it licenses no rewrite whatever its
+     * algebra. This is the switch {@link Law.Helper#declared(fURI, Type)} makes.
      * <p>
-     * THIS TEST PINS THE STRICT POLICY. {@code Law.Helper.algebraFor} keeps the inheriting body ({@code inherit})
-     * compiled beside the strict one; if you flip that switch, flip these assertions with it (nat's plus then
-     * inherits int's inverse, and imperial's plus inherits real's) — the failure is the signal that the policy
-     * changed, not a bug.
+     * THIS TEST PINS THE POLICY. {@code Law.Helper.algebraFor} keeps the contract's body ({@code byContract})
+     * compiled beside the operand's; flipped, nat's plus inherits int's inverse and these assertions fail — the
+     * failure is the signal that the policy changed, not a bug.
      */
     @Test
     void testStrictLawResolution() {
@@ -761,6 +761,13 @@ public class catInstSetTest extends AbstractInstSetTest {
                 "imperial's own plus declares no laws, so it has no row and licenses nothing");
         assertEquals(TheoryHelper.instances(T(f("real"))).jvm().keySet(), TheoryHelper.instances(T(f("imperial"))).jvm().keySet(),
                 "imperial declares no algebra, so it models real's, the first declaration on its path");
+        // a refinement of int that declares nothing reads int's declaration through its path, so int's add_group
+        // derives the inverse its plus cancels with (before the walk it derived none, and licensed no cancellation)
+        final fURI tally = f("/m/catlaw/tally");
+        TypeBuilder.build().tid(INT_TID).vid(tally).create();
+        PendingWrites.drainUnder(f("/m/catlaw"));
+        assertNotNull(TheoryHelper.roleAddress(Law.Helper.declared(PLUS_INST_TID.basePath(), T(tally)), INVERSE),
+                "a refinement that declares nothing gets int's inverse through its path");
         assertFalse(TheoryHelper.instances(nat).jvm().isEmpty(), "nat models a rig (it declares one)");
     }
 

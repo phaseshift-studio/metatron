@@ -247,9 +247,10 @@ process laws):
 
 ## the declared rewrites — laws as rules
 
-Everything above is also the rewriter's input. A rule fires only when the operand's type **declares** the law that
-the rule consumes, and the category is the rewrite table: an algebra registered on a type licenses the rules of that
-type, and a type that models no such structure is left unchanged.
+Everything above is also the rewriter's input. A rule fires only when the operand's `?decq` **declares** the law that
+the rule consumes: the type's own declaration, or, when it declares nothing, the first declaration on its path. The
+category is the rewrite table: an algebra registered on a type licenses the rules of that type and of every type below
+it that declares nothing, and a type that models no such structure is left unchanged.
 
 The declared laws split into two rewrite directions, and both were already **latent in the stream-ring algebra**
 ([Stream Ring Theory](../../../articles/stream-ring-theory.html)). **Time** — the *optimization* direction — rewrites

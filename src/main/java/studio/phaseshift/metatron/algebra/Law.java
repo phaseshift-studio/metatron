@@ -489,9 +489,10 @@ public enum Law {
          * THE DECLARATION OF THE OBJ DISPATCH SELECTS ({@link Typer.Helper#deduceTypeInst}): a generic's laws hold for every
          * instantiation that runs its body, a specialization answers with its own, and a refined operand gets the laws of
          * the body it runs. The answer's {@code obj} is that contract, so its tid is the address a rewrite retypes an
-         * unresolved chain instruction with (its coefficient shape made legible). The INVERSE is the OPERAND's algebra and
-         * never inherits ({@link #algebraFor}): nat's rig subtracts int's add_group. When dispatch names no contract, the
-         * op's generic claim answers; {@code noobjRec} when nothing declares the op.
+         * unresolved chain instruction with (its coefficient shape made legible). The INVERSE is the OPERAND's algebra, as
+         * its {@code ?decq} answers it ({@link #algebraFor}): nat's rig subtracts int's add_group, and a type that declares
+         * nothing answers with the first declaration on its path. When dispatch names no contract, the op's generic claim
+         * answers; {@code noobjRec} when nothing declares the op.
          */
         public static Rec declared(final fURI op, final Type operand) {
             if (null == op || null == op.basePath())
@@ -804,8 +805,9 @@ public enum Law {
                 return null;
             if (declares(entry, Law.involution))
                 return tid;
-            // THE ALGEBRA IS THE OPERAND'S, NEVER THE CONTRACT'S: a type models exactly what it declares, so an
-            // operand that declares none (or a rig where int declares a ring) derives no inverse here
+            // THE ALGEBRA IS THE OPERAND'S, NEVER THE CONTRACT'S: a type models what its ?decq answers, its own
+            // declaration or the first on its path, so an operand whose answer has no group (a rig where int declares a
+            // ring, or nothing on the path) derives no inverse here
             if (null == algebra || null == algebra.vid())
                 return null;
             final fURI carrier = algebra.vid().basePath();
@@ -893,8 +895,8 @@ public enum Law {
 
         /**
          * The declaration as the OPERAND's algebra answers it: its inverse replaced when that algebra derives one, the
-         * declared retraction kept when it does not, and the declaration itself when the two agree. Strictly the
-         * operand's — see {@link #declared(fURI, Type)}.
+         * declared retraction kept when it does not, and the declaration itself when the two agree. The operand's
+         * algebra as its {@code ?decq} answers it — see {@link #declared(fURI, Type)}.
          * <p>
          * THE INVERSE IS DIRECTIONAL, AND IT HAS THREE SOURCES in this order:
          * <ol>
@@ -935,19 +937,23 @@ public enum Law {
 
         /**
          * WHICH TYPE'S ALGEBRA ANSWERS FOR AN OPERAND — THE ONE POLICY SWITCH. The policy is the single call on the last
-         * line of the body: {@link #strict} (active), {@link #inherit}, or {@link #byContract}. All three are real,
-         * compiled methods rather than commented-out bodies on purpose — a comment block holding a method is one
-         * unbalanced fence away from a broken build (flipping it by hand did break this file), while a compiled
-         * alternative is type-checked on every build no matter which one the switch selects.
+         * line of the body: the operand itself (active), or {@link #byContract}. Both are real, compiled alternatives
+         * rather than a commented-out body on purpose — a comment block holding a method is one unbalanced fence away
+         * from a broken build (flipping it by hand did break this file), while a compiled alternative is type-checked on
+         * every build no matter which one the switch selects.
          * <p>
-         * WHAT THE CHOICE MOVES, measured 2026-10-27 with the suite under both live bodies: the observable answers of
-         * {@code strict} and {@code inherit} were identical (162 tests green either way), because a type that declares
-         * a block ({@code nat}'s {@code rig}) is answered by its own block in both policies, and a type that declares
-         * none ({@code imperial}) is stopped earlier, at the CLAIM — its {@code plus?imperial} contract declares no
-         * {@code ?decq} claim, so {@link #declared(fURI, Type)} answers noobjRec before an algebra is ever read. The
-         * policy becomes load-bearing when a type has claims but no block: once delegation ({@code law => int}) lands,
-         * or the claim read learns to fall back to an ancestor's claim. {@link #byContract} is the loosest body and the
-         * only one that differs today: it hands {@code nat} int's ring, which
+         * THE OPERAND, AS ITS {@code ?decq} ANSWERS IT (Marko, 2026-12-02: a rewrite uses as much information as the
+         * declarations hold): its own declaration, and when it declares nothing, the first declaration on its path, which
+         * the store's read walks (QCollection.decQ). A type that declares a block answers with it ({@code nat}'s
+         * {@code rig} subtracts {@code int}'s {@code add_group}), and one that declares nothing licenses what its path
+         * declares. That is exact for a refinement with no predicate on the way (grams has real's field); for a structural
+         * refinement it licenses laws its partial operations may break, which its run-time check catches and a rewrite
+         * does not, so such a type declares its own algebra to license less. The STRICT body (the operand's own
+         * declaration only) and the INHERIT body (a walk of its own through TheoryHelper) gave way to the store's one
+         * walk. A type whose contract declares no claim ({@code imperial}'s own {@code plus}) is still stopped at the
+         * CLAIM, before any algebra is read.
+         * <p>
+         * {@link #byContract} is the loosest body: it hands {@code nat} int's ring, which
          * {@code catInstSetTest#testStrictLawResolution} flags.
          *
          * @param operand  the type being operated on
@@ -955,40 +961,6 @@ public enum Law {
          * @return the type whose algebra answers for it
          */
         private static Type algebraFor(final Type operand, final fURI contract) {
-            return strict(operand);
-        }
-
-        /**
-         * STRICT — the operand's own declaration, and nothing else. A type models exactly what it declares, so
-         * {@code nat}'s {@code rig} <em>subtracts</em> {@code int}'s {@code add_group}, and a type that declares no
-         * algebra licenses no rewrite. This is the policy {@link #declared(fURI, Type)} documents.
-         */
-        private static Type strict(final Type operand) {
-            return operand;
-        }
-
-        /**
-         * INHERIT — the non-strict policy: the nearest ancestor that DECLARES a block answers, so a type that says
-         * nothing borrows its base's algebra ({@code age} would get int's ring, a bare refinement of real would get
-         * real's field). Convenient for throwaway types, and unsound wherever a refinement <em>narrows</em> the
-         * structure: {@code nat} must subtract {@code int}'s {@code add_group}, and no walk can express a subtraction.
-         * A type that does declare (nat's rig) is unaffected — the walk stops at the operand itself.
-         * <p>
-         * The walk has the shape of {@link Type#pathIncludes(Type)}: a base type ends it, the root is never asked, and
-         * when no ancestor declares anything the operand answers (which declares nothing either, so the policies agree).
-         */
-        private static Type inherit(final Type operand) {
-            if (null == operand || null == operand.vid())
-                return operand;
-            Type type = operand;
-            int hops = 0;
-            while (null != type && hops++ < 256) {
-                if (!TheoryHelper.instances(type).jvm().isEmpty())
-                    return type;
-                if (type.isBaseType() || type.isRootType())
-                    break;
-                type = type.parentType();
-            }
             return operand;
         }
 
