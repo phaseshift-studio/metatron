@@ -534,6 +534,25 @@ public class mcp_mtronTest extends AbstractMcpMtronHandlerTest {
     }
 
     /**
+     * EVAL_MTRON IS LISTED WITH ITS DOCS: a client's tools/list carries the tool's description and its code argument's,
+     * over both transports. Its docs are filed under its tid, so a tid no space covers (its bare tool name, once) filed
+     * them nowhere, and the list answered "<no description>" and the argument's type in place of its description.
+     */
+    @ParameterizedTest
+    @CsvSource(value = {"http", "ws"}, delimiter = '%')
+    public void testEvalMtronIsListedWithItsDocs(final String transport) {
+        final fURI host = "http".equals(transport)
+                ? f(baseUrl()).extend(f("/mcp"))
+                : f("").scheme("ws").host(this.wsHost).port(this.wsPort).extend(f("/mcp-mtron"));
+        try (final mcpClient client = new mcpClient(CommonUtil.mutableMap(uri(HOST), uri(host)), MCP_CLIENT_TID, null)) {
+            final var spec = client.client().listTools().stream()
+                    .filter(tool -> tool.name().equals(mTool.toolName(EVAL_MTRON_TID))).findFirst().orElseThrow();
+            assertEquals("returns the result of evaluating the provided mtron expression", spec.description(), transport + ": " + spec);
+            assertTrue(spec.parameters().toString().contains("mtron code to evaluate"), transport + ": " + spec.parameters());
+        }
+    }
+
+    /**
      * EVAL_MTRON RUNS ITS CODE AS A PROGRAM: through a live client, each program answers what it answers here. Applied
      * as the tool's argument, in its args rec, a stream of recs came back joined into one rec, a fold of nothing
      * answered noobj where its seed is due, and a str program expanded its own template against nothing. Each row: the

@@ -200,9 +200,11 @@ public final class mcpMetatronBuilder {
                             }), "noobj lhs", "the memory fragment by vid which can then be walked with >>",
                     Map.of(uri("memory_vid"), "the vid of the memory to read"),
                     "(experimental) returns the result of reading the provided memory"), MUTABLE);
-            // eval_mtron — the foundational tool: evaluate metatron expressions
+            // eval_mtron — the foundational tool: evaluate metatron expressions. Its tid is its address, as every tool's
+            // is: named by its bare tool name, no space covered it, docWrap filed its docs nowhere, and every client
+            // listed it with "<no description>"
             tools.at(uri(mTool.toolName(EVAL_MTRON_TID)), docWrap(instC(
-                            f(mTool.toolName(EVAL_MTRON_TID)).dom(ALL.maybe()).rng(ALL.maybeSome()).addQ(BLOCK),
+                            EVAL_MTRON_TID.dom(ALL.maybe()).rng(ALL.maybeSome()).addQ(BLOCK),
                             rec(uri(CODE), STR_TYPE, uri(MIME_ARG).maybe().asUri(), MIME_OBJ_TYPE), (lhs, inst) -> {
                                 // THE PROGRAM IS MTRON TEXT, read here as mtron_wsHandler reads a frame (Machine.parse, then
                                 // run once on the lhs): JSON only carries the str, it never reads the program. The tool
