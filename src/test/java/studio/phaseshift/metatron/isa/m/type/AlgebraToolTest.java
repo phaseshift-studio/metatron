@@ -29,6 +29,7 @@ import studio.phaseshift.metatron.algebra.PendingWrites;
 import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 import studio.phaseshift.metatron.isa.m.type.impl.TypeBuilder;
+import studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer;
 
 import java.util.List;
 import java.util.concurrent.atomic.AtomicLong;
@@ -236,6 +237,17 @@ public class AlgebraToolTest extends AbstractMetatronTest {
                         entry.asRec().atDirect(uri(GOT)).asLst().lstValue().getFirst().toString().contains("-23 is not a")),
                 "the failing side is the fail neg answered, naming the value that left the type, got " + report.toRec());
         assertTrue(report.uncheckable().lstValue().isEmpty(), "nothing is left uncheckable, got " + report.toRec());
+    }
+
+    /**
+     * A ONE-OFF TYPE READS ITS PARENT'S ALGEBRA (Marko, 2026-12-02): a type bound by a relative name has no stable
+     * address (the frame's stack answers its name with the binding), so unless its frame declared one for it, it reads its
+     * nearest addressed ancestor's declaration, and sorts by that order.
+     */
+    @Test
+    public void aOneOffTypeReadsItsParentsAlgebra() {
+        ObjmtronSerializer.parse("real::T@grams").apply();
+        checkCodeParseApply(LOG, "{grams::61.5,grams::57.25}.order()", "[grams::57.25,grams::61.5]");
     }
 
     /**

@@ -20,7 +20,6 @@ package studio.phaseshift.metatron.algebra;
 
 import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.furi.q.QCollection;
-import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 import studio.phaseshift.metatron.isa.m.type.Inst;
 import studio.phaseshift.metatron.isa.m.type.Obj;
 import studio.phaseshift.metatron.isa.m.type.Rec;
@@ -53,6 +52,10 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
  * <pre>
  *   type  →  law  →  instance(name)  →  role(role)  →  inst | value
  * </pre>
+ *
+ * <p>PHASING OUT (Marko, 2026-12-02: "TheoryHelper should slowly go away. We should just read decq directly"). Its
+ * methods delegate to the declaration a type reads ({@link QCollection#declaration}, a {@code ?decq} read), and new code
+ * reads that directly; the callers move off this class as the codebase is refactored.</p>
  *
  * @author Marko A. Rodriguez (http://markorodriguez.com)
  */
@@ -146,23 +149,22 @@ public class TheoryHelper extends MRec {
      * algebraic structure. This is the enumeration a law-driven rewrite walks.
      */
     public static Algebra instances(final Type type) {
-        // THE DECLARED ALGEBRA, READ LEANLY: the theory facet of the type's ?decq (one Machine.read), not the categorical
-        // lift (an object::T with its lazy incidence) that only the category instset builds. A type with no address, or
-        // one that declares nothing, answers the empty algebra — never a fail, so a law query declines rather than crashing.
-        if (null == type.vid())
-            return Algebra.empty();
-        final fURI key = type.vid().basePath();
-        final Memo cached = ALGEBRAS.get(key);
+        // THE DECLARED ALGEBRA, READ LEANLY: the theory facet of the declaration the type reads (QCollection.declaration:
+        // its own ?decq, or for a one-off type its frame declared nothing for, its nearest addressed ancestor's), not the
+        // categorical lift (an object::T with its lazy incidence) that only the category instset builds. A type whose
+        // path declares nothing answers the empty algebra — never a fail, so a law query declines rather than crashing.
+        final fURI key = null == type.vid() ? null : type.vid().basePath();
+        final Memo cached = null == key ? null : ALGEBRAS.get(key);
         if (null != cached)
             return cached.algebra();
         final long written = WRITES.get();
-        final Obj declared = Machine.read(type.vid().addQ(QCollection.DECQ));
+        final Obj declared = QCollection.declaration(type);
         final boolean spaceAnswered = declared.isRec();
         final Obj theory = spaceAnswered ? declared.asRec().atDirect(uri(THEORY)) : noobj();
         final Algebra algebra = theory.isRec() ? Algebra.of(theory.asRec()) : Algebra.empty();
         // a relative vid names a machine's own type (two machines may each declare an `a`), so only an absolute one is
         // memoized; and a read a declaration write overlapped is not, or it could restore what that write evicted
-        if (memoizable(algebra, spaceAnswered) && key.isAbsolute() && written == WRITES.get()) {
+        if (null != key && memoizable(algebra, spaceAnswered) && key.isAbsolute() && written == WRITES.get()) {
             // a declaration whose obj does not name this type may be an ancestor's: a type that declares nothing reads the
             // first declaration on its path (QCollection.decQ), so a declaration landing anywhere on it must drop this one
             final Obj declarer = declared.asRec().atDirect(uri(OBJ));

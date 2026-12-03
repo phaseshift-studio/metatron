@@ -998,6 +998,25 @@ public final class QCollection {
     }
 
     /**
+     * THE DECLARATION A TYPE READS — the {@code decs::T} its {@code ?decq} answers (its own, or the first on its
+     * path: {@link #decQ}), else noobj. A frame's stack answers a relative name with its binding, never through the
+     * q-procs it hosts, so a one-off type (one a frame binds by a relative name, or one with no name) has its path
+     * walked here: its own declaration if its frame wrote one, else its parent's (Marko, 2026-12-02: an algebra worth
+     * writing is written at a stable address), up to the first absolute address, whose read walks the rest. The walk
+     * ends where decQ's does: at a base type, at the root, and at a parent whose path returns to the type.
+     */
+    public static Obj declaration(final Type type) {
+        final Obj declared = null == type.vid() || type.isRootType() ? noobj() : Machine.read(type.vid().addQ(DECQ));
+        if (declared.isRec() && !declared.isType())
+            return declared;
+        final Type parent = type.parentType();
+        return (null != type.vid() && type.vid().isAbsolute())
+                || type.isBaseType() || parent.isRootType() || parent.pathIncludes(type)
+                ? noobj()
+                : declaration(parent);
+    }
+
+    /**
      * The {@code ?decq} query processor — one unregistered sub-space holding {@code address => declaration rec},
      * routed by {@label DECQ} on write and read. Mirror of {@link #docQ()}: {@code preWrite} strips the q and
      * stores the block under the plain address; {@code preRead} strips it again and answers the block.
