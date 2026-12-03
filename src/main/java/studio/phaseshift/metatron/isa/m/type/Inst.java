@@ -278,8 +278,9 @@ public interface Inst extends Call {
      * <ul>
      *   <li>it names a contract that declares its laws beside itself ({@code ?decq}): pure exactly when that contract
      *       declares {@code pure}, and a Java body is opaque, so its purity is only ever declared;</li>
-     *   <li>it declares nothing and has an mtron body: pure when that body is, because a composition of pure
-     *       instructions is pure;</li>
+     *   <li>it has an mtron body: pure when that body is, because a composition of pure instructions is pure. An
+     *       instruction made of instructions is deduced, never declared (Marko, 2026-12-03), so a body that writes is
+     *       not pure whatever its ?law= says;</li>
      *   <li>it names no contract (a bare instruction, before resolution): pure when every contract its op declares is,
      *       since dispatch may land on any of them; an undeclared op fails closed.</li>
      * </ul>
@@ -291,8 +292,8 @@ public interface Inst extends Call {
         final Rec declared = Law.Helper.lawsOf(this.tid());
         final Obj body = this.getMtronFunctionObj();
         // noobj is a call too (the code ring's zero) and has no body of its own, so only a body that is there is read
-        final boolean itself = !declared.isNoObj() ? Law.Helper.declares(declared, Law.pure)
-                : !body.isNoObj() && body.isCall() ? body.<Call>as().isPure()
+        final boolean itself = !body.isNoObj() && body.isCall() ? body.<Call>as().isPure()
+                : !declared.isNoObj() ? Law.Helper.declares(declared, Law.pure)
                 : Law.Helper.declaresAtEveryContract(this.tid(), Law.pure);
         return itself && this.args().elements().allMatch(Helper::isPure);
     }
@@ -1095,7 +1096,8 @@ public interface Inst extends Call {
                 return callArgs;
             final Poly<?, ?> declared = definition.args();
             if (declared.isRec()) {
-                if (!callArgs.isRec())
+                // an open-keyed declaration (uri::T => int::T) names the shape of the caller's keys, never a key set
+                if (!callArgs.isRec() || isOpenArgs(declared))
                     return callArgs;
                 final Map<Obj, Obj> bound = new LinkedHashMap<>(callArgs.asRec().recValue());
                 declared.asRec().elements().filter(row -> row.second().isType()).forEach(row -> {
@@ -1113,32 +1115,36 @@ public interface Inst extends Call {
                 return callArgs;
             final List<Obj> slots = declared.lstValue();
             final List<Obj> given = callArgs.lstValue();
+            // A SLOT TAKES BETWEEN ITS SPAN'S BOUNDS: a value or a plain type one, {n}T n, a range {m,n}T from m to n.
+            // Every slot first takes its minimum, and what the call gives beyond the minimums goes to the slots left to
+            // right, each up to its maximum, so a range never takes what a later slot needs
+            final long[] min = new long[slots.size()];
+            final long[] max = new long[slots.size()];
+            for (int i = 0; i < slots.size(); i++) {
+                final cInt span = slots.get(i).isType() ? slots.get(i).tid().s() : cInt.ONE();
+                min[i] = null == span.min() ? 0L : Math.max(0L, span.min());
+                max[i] = null == span.max() ? Long.MAX_VALUE : span.max();
+            }
+            long spare = given.size() - Arrays.stream(min).sum();
             final List<Obj> laid = new ArrayList<>();
             int next = 0;
             for (int i = 0; i < slots.size(); i++) {
                 final Obj slot = slots.get(i);
-                if (!slot.isType()) {
-                    laid.add(next < given.size() ? given.get(next++) : noobj());
-                    continue;
-                }
-                final cInt span = slot.tid().s();
-                final Obj type = slot.tid(slot.tid().s(null));
-                final long after = slots.subList(i + 1, slots.size()).stream().filter(s -> !s.isType() || s.tid().s().isExact()).count();
-                // an exact slot takes one arg; a range takes what the slots after it leave, within its bounds
-                final long take = span.isExact() ? 1 : Math.max(0L, given.size() - next - after);
-                if (!span.isExact() && ((null != span.min() && take < span.min()) || (null != span.max() && take > span.max())))
-                    return lst(List.of(fail("%s takes %s %s, given %s args", definition.tid().basePath().name(), span, type, given.size())));
-                for (long t = 0; t < take; t++) {
-                    if (next >= given.size()) {
-                        laid.add(type);
-                        continue;
-                    }
-                    final Obj value = given.get(next++);
-                    laid.add(value.isObjCall() || value.test(type) ? value : fail("%s is not a %s (arg %s)", value, type, laid.size()));
+                final long extra = Math.max(0L, Math.min(spare, max[i] - min[i]));
+                spare -= extra;
+                final Obj type = slot.isType() ? slot.tid(slot.tid().s(null)) : slot;
+                for (long t = 0; t < min[i] + extra; t++) {
+                    if (next < given.size()) {
+                        final Obj value = given.get(next++);
+                        laid.add(!slot.isType() || value.isObjCall() || value.test(type) ? value : fail("%s is not a %s (arg %s)", value, type, laid.size()));
+                    } else
+                        // an empty slot: an optional type ({?}) is nothing, a type is the lhs (applyArgs applies it)
+                        laid.add(!slot.isType() || type.c().isZeroable() ? noobj() : type);
                 }
             }
             if (next < given.size())
-                return lst(List.of(fail("%s takes %s args, given %s", definition.tid().basePath().name(), slots.size(), given.size())));
+                return lst(List.of(fail("%s takes at most %s args, given %s", definition.tid().basePath().name(),
+                        Arrays.stream(max).sum(), given.size())));
             return lst(laid);
         }
 
@@ -1194,7 +1200,8 @@ public interface Inst extends Call {
          * @return false only when nothing, a literal zero or a missing argument, would fill a slot that takes something
          */
         public static boolean argsFillSlots(final Inst definition, final Inst userInst) {
-            if (!definition.args().isLst() || !userInst.args().isLst())
+            // a body written in mtron lays its call against its own signature (contract): an empty slot there is the lhs's
+            if (!definition.args().isLst() || !userInst.args().isLst() || (definition.hasf() && !definition.f().isLambda()))
                 return true;
             final List<Obj> slots = definition.args().lstValue();
             final List<Obj> given = userInst.args().lstValue();

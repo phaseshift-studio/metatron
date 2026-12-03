@@ -24,6 +24,7 @@ import studio.phaseshift.metatron.util.MTronException;
 import studio.phaseshift.metatron.util.TriFunction;
 import studio.phaseshift.metatron.furi.q.QCollection;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
+import studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.Typer;
 import studio.phaseshift.metatron.isa.m.type.*;
 import studio.phaseshift.metatron.isa.m.type.impl.InstBuilder;
@@ -691,11 +692,16 @@ public enum Law {
             if (null == instTid)
                 return noobjRec();
             // A LAW WRITTEN ON THE INSTRUCTION (Marko, 2026-12-03): inst?law=[pure,involution](…){…}@bob claims its laws
-            // where it is written, as a java instruction claims them in its ?decq, so an instruction defined in mtron is
-            // read for them like any other
-            if (instTid.hasQ(LAW))
-                return declaredEntry(rec(uri(LAW), lst(Arrays.stream(instTid.q(LAW).replaceAll("[\\[\\]\\s]", "").split(","))
-                        .filter(law -> !law.isEmpty()).map(law -> (Obj) uri(law)).toList())));
+            // where it is written, as a java instruction claims them in its ?decq. Only an instruction defined in mtron
+            // (tid /m/inst) is read so: a java instruction's claims are its ?decq's, so to?law=[pure](…) claims nothing
+            if (instTid.hasQ(LAW) && M_ISA_INST_TID.equals(instTid.basePath())) {
+                final Obj laws = ObjmtronSerializer.parse(instTid.q(LAW));
+                laws.<Obj>stream().flatMap(Obj::<Obj>stream).map(Obj::lstValue).flatMap(List::stream).forEach(law -> {
+                    if (Arrays.stream(Law.values()).noneMatch(known -> known.name().equals(law.uriValue().name())))
+                        throw MTronException.of("%s is no law (the laws are %s): %s", law, Arrays.toString(Law.values()), instTid);
+                });
+                return declaredEntry(rec(uri(LAW), laws));
+            }
             final fURI operation = Inst.Helper.operationTid(instTid);
             final Obj stored = Machine.read(PendingWrites.decq(operation));
             final Obj claimant = stored.isRec() ? stored.asRec().atDirect(uri(OBJ)) : noobj();

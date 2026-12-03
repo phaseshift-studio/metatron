@@ -1144,6 +1144,19 @@ public class mInstSetTest extends AbstractInstSetTest {
             "inst({0,2}int::T){ *args }@bob; 5.bob(1,2,3)                           % <ERROR>",
             "inst({0,2}int::T){ *args }@bob; 5.bob(\"a\")                           % <ERROR>",
             "inst({*}int::T){ *args }@bob; 5.bob(1,2,3)                             % [1,2,3]",
+            // a slot takes between its span's bounds, each first its minimum, so a range never takes what a later slot needs
+            "inst({2}int::T){ *0 + *1 }@bob; 5.bob(1,2)                             % 3",
+            "inst({0,2}int::T,{1,2}int::T){ *args }@bob; 5.bob(1,2)                 % [1,2]",
+            "inst({0,2}int::T,str::T){ *args }@bob; 5.bob(\"a\")                    % [\"a\"]",
+            "inst({0,2}int::T,str::T){ *args }@bob; 5.bob(1,2,\"a\")                % [1,2,\"a\"]",
+            "inst({0,2}int::T,str::T){ *args }@bob; 5.bob(1,2,3,\"a\")              % <ERROR>",
+            // an empty slot is the lhs, an empty optional slot nothing ({0,1}.move(//0).harvest() calls with none)
+            "inst(int::T){ *0 }@bob; 5.bob()                                        % 5",
+            "inst(uri{?}::T){ *0.count() }@bob; 5.bob()                             % 0",
+            // an open-keyed declaration names the shape of the caller's keys, never a key set
+            "inst(uri::T=>int::T){ *args }@bob; 5.bob(a=>1,b=>2)                    % [a=>1,b=>2]",
+            // a coefficient after a group is no body: (3){2} is no instruction, and a group takes no coefficient
+            "(3){2}                                                                 % <ERROR>",
             // the sugar (args){body} is inst(args){body}, and stores as it does
             "(a=>int::T){ +*a }@blah3; 1.blah3(2)                                   % 3",
             "(a=>int::T){ +*a }@blah3; 1.blah3(\"x\")                               % <ERROR>",
@@ -1153,18 +1166,23 @@ public class mInstSetTest extends AbstractInstSetTest {
     }
 
     /**
-     * A LAW WRITTEN ON THE INSTRUCTION IS ITS CLAIM (Marko, 2026-12-03): inst?law=[pure,involution](…){…} declares its
-     * laws where it is written. A declared law is taken at its word, so a body that writes is pure when it says so, and
-     * the same body undeclared is read for its purity (and writes, so is not pure).
+     * A LAW WRITTEN ON THE INSTRUCTION IS ITS CLAIM (Marko, 2026-12-03): inst?law=[involution](…){…} declares the laws its
+     * code cannot state. Purity it can: an instruction made of instructions is pure when they all are, deduced and never
+     * declared, so a body that writes is not pure whatever it claims (and a body that reads *x is not either: from() is
+     * read where it runs). A java instruction's claims are its ?decq's, so a
+     * law query on one claims nothing, and a name that is no law is refused.
      */
     @Test
     public void testALawWrittenOnTheInstructionIsItsClaim() {
-        final Inst declared = ObjmtronSerializer.parse("inst?law=[pure,involution](x=>int::T){ *x.to(/sys/tmp/law) }").asCode().insts().getFirst();
-        final Inst undeclared = ObjmtronSerializer.parse("inst(x=>int::T){ *x.to(/sys/tmp/law) }").asCode().insts().getFirst();
-        assertTrue(declared.isPure(), "a declared pure is taken at its word: " + declared);
-        assertFalse(undeclared.isPure(), "an undeclared body that writes is not pure: " + undeclared);
-        assertTrue(Law.Helper.declares(declared.tid(), Law.involution), "every law the tid names is claimed");
-        assertFalse(Law.Helper.declares(declared.tid(), Law.idempotent), "and no law it does not name");
+        final Inst writes = ObjmtronSerializer.parse("inst?law=[pure,involution](x=>int::T){ *x.to(/sys/tmp/law) }").asCode().insts().getFirst();
+        final Inst computes = ObjmtronSerializer.parse("inst?law=[involution](){ plus(1).mult(2) }").asCode().insts().getFirst();
+        final Inst java = ObjmtronSerializer.parse("to?law=[pure](/sys/tmp/law)").asCode().insts().getFirst();
+        AbstractMetatronTest.checkEquality(LOG, bool(false), bool(writes.isPure()), true);
+        AbstractMetatronTest.checkEquality(LOG, bool(true), bool(computes.isPure()), true);
+        AbstractMetatronTest.checkEquality(LOG, bool(true), bool(Law.Helper.declares(writes.tid(), Law.involution)), true);
+        AbstractMetatronTest.checkEquality(LOG, bool(false), bool(Law.Helper.declares(writes.tid(), Law.idempotent)), true);
+        AbstractMetatronTest.checkEquality(LOG, bool(false), bool(java.isPure()), true);
+        assertThrows(RuntimeException.class, () -> Law.Helper.lawsOf(ObjmtronSerializer.parse("inst?law=[pur](){ _ }").asCode().insts().getFirst().tid()));
     }
 
 

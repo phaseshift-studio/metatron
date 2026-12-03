@@ -136,7 +136,7 @@ public interface Processor extends Component {
                                     // zero, so many -> int{*}::T@many wrote nothing
                                     if (!arg.isObjCall() && !isTemplateExpansion &&
                                             ((arg.isType() && r.isNoObj()) || !r.test(arg))) {
-                                        if (contract && arg.isType())
+                                        if (contract && arg.isType() && !arg.c().isZeroable())
                                             throw MTronException.of("%s is not a %s", lhs, arg);
                                         return arg;
                                     }
