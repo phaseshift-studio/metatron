@@ -1,7 +1,8 @@
 % a uri's parts on a place: the walk //0 sends into marko's inbox at step 2, its address read part by part, and what of
 % the place each part latches on to: the place's name in the prefix table, the space whose pattern covers the path, the
-% inbox of the step, the sender's own part of it, the route's hash of the end, which names the place that owns the end's
-% row, and the placed mark, which the place serves from its own store
+% inbox of the step, the route's hash of the end, which names the place that owns the end's row, the route's hash of the
+% sender, which names the one place that writes the sender's key below the end, and the placed mark, which the place
+% serves from its own store
 \begin{equation*}
     \definecolor{lanecolor}{RGB}{122,37,24}%
     \begin{tikzpicture}[
@@ -20,16 +21,15 @@
         \node[font=\scriptsize, anchor=north east] at (16.25, 7.22) {a place, and what it exposes};
         \node[part, text width=3.35cm] (names) at (0.25, 6.6) {names\\//0 $\Rightarrow$ ws://localhost:1111\\//1 $\Rightarrow$ ws://localhost:1112};
         \draw[rounded corners=2pt] (3.85, 3.2) rectangle (8.6, 6.6);
-        \node[head] at (3.9, 6.57) {\texttt{/i/\#}, the inbox:\\a part per step and sender};
+        \node[head] at (3.9, 6.57) {\texttt{/i/\#}, the inbox:\\a step's walks, by end, sender};
         \draw (4.0, 3.35) rectangle (5.45, 5.75);
         \node[stepname] (w1) at (4.05, 3.38) {w1};
-        \node[slot, text width=1.2cm] at (4.07, 5.67) {local\\marko $\Rightarrow$\\ripple};
+        \node[slot, text width=1.2cm] at (4.07, 5.67) {marko $\Rightarrow$\\ripple};
         \draw (5.6, 3.35) rectangle (8.45, 5.75);
         \node[stepname] (w2) at (5.65, 3.38) {w2};
-        \node[slot, text width=1.85cm] (zero) at (5.67, 5.67) {0\\marko $\Rightarrow$\\ripple$\Rightarrow$josh};
-        \node[slot, text width=0.45cm] (one) at (7.75, 5.67) {1\\~\\~};
+        \node[slot, text width=2.55cm] (sender) at (5.67, 5.67) {marko\\ripple $\Rightarrow$ josh};
         \node[part, text width=3.6cm] (data) at (8.85, 6.6) {/data/\#, its rows\\c/marko $\Rightarrow$ \{lop,josh,vadas\}};
-        \node[part, text width=3.6cm] (routes) at (8.85, 5.45) {routes\\/data/+ $\Rightarrow$ hash(<//\{0,1\}>)\\/i/+/+ $\;\,\Rightarrow$ hash(<//\{0,1\}>)\\hash(marko) = //1, the\\place that owns marko};
+        \node[part, text width=3.6cm] (routes) at (8.85, 5.45) {routes\\/data/+ $\Rightarrow$ hash(<//\{0,1\}>)\\/i/+ $\quad\;\;\Rightarrow$ hash(<//\{0,1\}>)\\hash(marko) = //1,\\\ \ the end's place\\hash(ripple) = //0,\\\ \ its only writer};
         \node[part, text width=3.2cm] (share) at (12.95, 6.6) {?hop=0, its share\\read from its own store,\\keeping what hashes here};
         % the walk's address, read part by part
         \draw[box] (1.2, 0) rectangle (15.4, 1.95);
@@ -37,24 +37,24 @@
         \node[cell] (c1) at (2.0, 1.35) {//1};
         \node[cell] (c2) at (c1.east) {/i};
         \node[cell] (c3) at (c2.east) {/w2};
-        \node[cell] (c4) at (c3.east) {/0};
-        \node[cell] (c5) at (c4.east) {/marko};
+        \node[cell] (c4) at (c3.east) {/marko};
+        \node[cell] (c5) at (c4.east) {/ripple};
         \node[cell] (c6) at (c5.east) {?hop=0};
         \node[font=\small, anchor=west] (to) at ([xshift=4pt]c6.east) {$\Rightarrow$};
-        \node[cell, minimum width=0pt] (v) at ([xshift=4pt]to.east) {ripple$\Rightarrow$josh};
+        \node[cell, minimum width=0pt] (v) at ([xshift=4pt]to.east) {josh};
         \node[role] at (c1.south) {place};
         \node[role] at (c2.south) {space};
         \node[role] at (c3.south) {step};
-        \node[role] at (c4.south) {sender};
-        \node[role] at (c5.south) {end};
+        \node[role] at (c4.south) {end};
+        \node[role] at (c5.south) {sender};
         \node[role] at (c6.south) {placed};
         \node[role] at (v.south) {the walk, reversed};
         % each part latches on to the place
         \draw[latch] (c1.north) to[out=90, in=-90] (names.south);
         \draw[latch] (c2.north) to[out=90, in=-90] (4.33, 3.2);
         \draw[latch] (c3.north) to[out=90, in=-90] (w2.south);
-        \draw[latch] (c4.north) to[out=95, in=-90] (zero.south);
-        \draw[latch] (c5.north) to[out=80, in=-90] (routes.south);
+        \draw[latch] (c4.north) to[out=75, in=-90] ([xshift=-1.4cm]routes.south);
+        \draw[latch] (c5.north) to[out=80, in=-90] ([xshift=-0.4cm]routes.south);
         \draw[latch] (c6.north) to[out=70, in=-90] (share.south);
     \end{tikzpicture}
 \end{equation*}

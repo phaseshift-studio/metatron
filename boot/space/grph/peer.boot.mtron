@@ -19,10 +19,11 @@ memspace::[pattern=>/data/#,
            q      => [incrq::[=>],subq::[=>],mimeq::[=>]],
            route  => [/data/+  => hash(<//{0,1}/data/+>),
                       /data/a  => <//{0,1}/data/a>]]@~/memory/space/data;
-[== the inboxes of a shuffle between places: /i/<step>/<sender>/<end>, each walk placed by its end, so the walks two
-     places send to one end land side by side and no two places write one address ==]
+[== the inboxes of a shuffle between places: /i/<step>/<end>/<sender>, each walk placed by the vertex it ends at and
+     kept below the vertex that sent it, so a place writes only the keys of the vertices it owns and none writes over
+     another ==]
 memspace::[pattern=>/i/#,
-           route  => [/i/+/+ => hash(<//{0,1}/i/+/+>)]]@~/memory/space/i;
+           route  => [/i/+ => hash(<//{0,1}/i/+>)]]@~/memory/space/i;
 [== the modern graph at g: ==]
 grphspace::[pattern => g:#,
             q       => [incrq::[=>],subq::[=>]],

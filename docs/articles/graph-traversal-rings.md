@@ -755,42 +755,45 @@ ends, place to place, and home starts each step and reads the end.
 ![figure 6](images/graph-traversal-rings/fig-06.svg)
 
 A step is one stage of two steps, as in message passing: a place drains its inbox, the walks the places sent it, and
-sends what it computes into the inboxes of the places that own the new ends. A place's inbox is kept apart from what
-it computes, and each sender writes its own part of each inbox, placed by the end: the walks two places send to one end
-land side by side, never over one another, and draining an inbox sums its senders' parts, the sum the product is.
+sends what it computes into the inboxes of the places that own the new ends. Each walk is written below its new end and
+the vertex that sent it, the vertex whose row extended it. A sender vertex is extended only at the place that owns it, so
+no two places write one address, and the walks two places send to one end land side by side under it. Read, a step's
+inbox is its reversed walks, $\mathbf{W}^{\top}$, keyed by their ends and then by their senders.
 
-In mtron, the inboxes are the space below `/i`, a walk at `/i/<step>/<sender>/<end>` placed by its end (`/i/+/+`), every
-place booting the same memspace and home mounting it too. Home writes the walks of $\mathbf{C}$, the looping graph of
-the powers above, reversed into the first inbox; each place's lane drains its part of an inbox with the rec's sum, joins
-the converse of its own rows with it, and writes the longer walks into its own part of the next inbox. A lane ends in
-`end()`, as a capped step does, so it answers nothing and no walk comes home:
+In mtron, the inboxes are the space below `/i`, a walk at `/i/<step>/<end>/<sender>` placed by its end (`/i/+`), every
+place booting the same memspace and home mounting it too. A rec written at an address that ends in `/` is laid out
+below it, a merge: each key is written at its own address and what the rec does not name is kept, where a write at the
+address itself replaces it. Home writes the walks of $\mathbf{C}$, the looping graph of the powers above, reversed into
+the first inbox. A step is then the plain product of the rows' converse with the inbox, and no branch is written: the
+converse keys each of a place's rows by its tail, a vertex the place owns, and the inbox is hashed over the same places,
+so the planner runs each place's converse against its own part of the inbox. Capped with `;`, each place writes the
+longer walks into the next inbox, below their new ends, and no walk comes home:
 
 ```mtron_pre
-memspace::[pattern=>/i/#,route=>[/i/+/+=>hash(<//{0,1}/i/+/+>)]]@~/memory/space/i
-*/data/c.converse().to(</i/w1/local>)
-branch(<//0> => start(*</data/c?hop=0>.converse()).mult(*</i/w1/+?hop=0>.sum?rec<=rec{*}()).to(</i/w2/0>).end(), /
-       <//1> => start(*</data/c?hop=0>.converse()).mult(*</i/w1/+?hop=0>.sum?rec<=rec{*}()).to(</i/w2/1>).end())
-*//0/i/w2/0
-*//0/i/w2/1
-*//1/i/w2/0
-*//1/i/w2/1
-branch(<//0> => *</i/w2/+?hop=0>.sum?rec<=rec{*}(), <//1> => *</i/w2/+?hop=0>.sum?rec<=rec{*}()).sum?rec<=rec{*}().converse()
+memspace::[pattern=>/i/#,route=>[/i/+=>hash(<//{0,1}/i/+>)]]@~/memory/space/i
+*/data/c.converse().to(</i/w1/>)
+*/data/c.converse() * */i/w1.explain()>>format
+*/data/c.converse() * */i/w1.to(</i/w2/>);
+*//0/i/w2
+*//1/i/w2
+*/i/w2.converse()
 *looped * *looped
 ```
 
-Drained, summed and reversed back, the inboxes are $\mathbf{C}^{(2)}$, the square home computes from `looped`.
-The shuffle is the third split without home in the middle: a walk crosses the wire once per step, from the place that
-extends it to the place that owns its new end, and home sends each step its code and reads the end.
+Read and reversed back, the inbox is $\mathbf{C}^{(2)}$, the square home computes from `looped`. The shuffle is the third
+split without home in the middle: a walk crosses the wire once per step, from the place that extends it to the place
+that owns its new end, and home sends each step its code and reads the end.
 
 The address is the protocol. A walk travels in no envelope, and no routing, matching or mailbox system is bolted on
 beside the language: each part of a walk's address is matched by what a place already has, a name in its prefix table,
 a space's pattern, a route's hash, its own store. That is the fURI machinery every read and every write in metatron
 goes through, so a walk finds its place by pure uri reference. Figure 7 takes apart the address of one walk from the run
-above, the walk //0 writes into marko's inbox at step w2, as marko's place reads it. `//1` is the place, a name every place's prefix
-table holds; `/i` is the space whose pattern covers the path, the inbox; `w2` is the step, an inbox per step; `0` is
-the sender, the part of the inbox that //0 alone writes; `marko` is the end, which the route hashes to the place that
-owns marko's row; and `?hop=0` is the placed mark, which the place serves from its own store, keeping what hashes to
-it. The value is the walk itself, reversed: what is left of it past its end.
+above, the walk //0 writes into marko's inbox at step w2, as marko's place reads it. `//1` is the place, a name every
+place's prefix table holds; `/i` is the space whose pattern covers the path, the inbox; `w2` is the step, an inbox per
+step; `marko` is the end, which the route hashes to the place that owns marko's row; `ripple` is the sender, the vertex
+whose row extended the walk, which only its own place, //0, writes below; and `?hop=0` is the placed mark, which the
+place serves from its own store, keeping what hashes to it. The value is the walk itself, reversed: what is left of it
+past its sender.
 
 <!-- figure source: images/graph-traversal-rings/fig-07.tex (the PDF surface typesets it; the svg is its render) -->
 ![figure 7](images/graph-traversal-rings/fig-07.svg)
@@ -862,10 +865,10 @@ length three. The rows are the counts home computes from the whole bag.
   where it runs, and a stream of edges times `*g` with each edge routed to its tail's owner, and `;` keeps a
   step's results at the places that answer them.
 - The shuffle between places is the row split in the converse: each place drains its inbox, joins it with the
-  converse of its own rows, and sends the longer walks to the places that own their new ends, and a counted arrow
-  crosses the wire with its count. What is open: the shuffle's lanes are written by hand, as the planner does not yet
-  plan $(\mathbf{W}\mathbf{A})^{\top}$ from a plain product; and a bag of rels is not yet placed by row, as neither a
-  route nor a place's share keys an arrow by its tail, so the counts above are computed from copies.
+  converse of its own rows, and sends the longer walks to the places that own their new ends, each written below its
+  end and the vertex that sent it, so no two places write one address, and a counted arrow crosses the wire with its
+  count. Both are plain products the planner places: the converse of rows placed as the inbox is joined where the rows
+  are, and a bag of rels is placed by its arrows' tails, as a rec is by its keys.
 
 # References
 
