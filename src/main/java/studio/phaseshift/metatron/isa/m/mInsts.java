@@ -2021,24 +2021,41 @@ public final class mInsts {
                                 InstBuilder.build() // SWAP — swap(lhs, g) = g(lhs): the lhs becomes the inst's lhs, the inst's lhs becomes its arg
                                         .tid(SWAP_INST_TID)
                                         .dom(A, "the lhs to swap for the swap arg")
-                                        .rng(A, "the result of applying the swap arg to the lhs")
+                                        .rng(ALL.maybeSome(), "the result of applying the swap arg to the lhs")
                                         .argLst(T(B), "a obj to make the lhs")
                                         .desc("""
-                                                takes the swap argument and makes it the lhs obj.
-                                                if the argument is an inst, then the original lhs becomes the inst arg and the inst arg becomes the lhs.
+                                                takes the swap argument and makes it the lhs obj (sugar'd ^, which blocks the inst for you).
+                                                if the argument is an inst, then the original lhs becomes the inst's first arg and that arg becomes the lhs.
                                                 if an inst arg is wanted for the swap application, then it must be blocked (|) so as to delay its evaluation.""")
                                         // if an inst arg is double blocked, then the inst arg is treated as a value and applied to the original lhs obj.
                                         .example("abc.mult(xyz)             [-- abc/xyz --]")
                                         .example("abc.swap(|mult(xyz))      [-- xyz/abc --]")
+                                        .example("abc.^mult(xyz)            [-- xyz/abc --]")
+                                        .example("1.^plus({10,20})          [-- {11,21} --]")
                                         .example("|-<[_,_].swap(6)          [-- [6,6]   --]")
                                         // AN INVOLUTION ON CODE: swap(swap(c)) = c, so the operation is its own inverse (its `inverse`
                                         // is itself) and it is pure — a code value in, a code value out, nothing written.
                                         .law(Law.involution, Law.pure)
                                         .inverse(SWAP_INST_TID)
                                         .body((lhs, inst) -> {
-                                            final boolean swapInstArg = inst.arg(0).isCall() && !inst.arg(0).asCall().insts().getFirst().tid().basePath().equals(BLOCK_INST_TID);
-                                            final Obj newLHS = swapInstArg ? inst.arg(0).asCall().insts().getFirst().arg(0) : inst.arg(0);
-                                            return swapInstArg ? inst.arg(0).asCall().insts().getFirst().args(lst(lhs)).apply(newLHS) : lhs.apply(newLHS);
+                                            final Obj arg = inst.arg(0);
+                                            if (!arg.isCall() || arg.asCall().insts().getFirst().tid().basePath().equals(BLOCK_INST_TID))
+                                                return lhs.apply(arg);
+                                            // x.swap(|f(y,z).g()) is x.map(y).f(x,z).g(): the operands f would have seen, transposed. y is
+                                            // evaluated against x as any arg is (x.^mult(^mult(b)) is b/x/x), the args and insts after f
+                                            // stay, and the code runs in the machine, so a stream y is emitted member by member as each
+                                            // inst's dom asks, never handed to f as one bag. With no arg to trade places with, x.^f() is x.f()
+                                            final List<Inst> insts = new ArrayList<>(arg.asCall().insts());
+                                            final Inst first = insts.getFirst();
+                                            if (!first.args().isEmpty()) {
+                                                // named args (inst(x=>int::T){…}) trade the first one's value and keep its name
+                                                final Poly<?, ?> args = first.args();
+                                                insts.set(0, first.args(args.isRec()
+                                                        ? rec(Stream.concat(args.<Rel>elements().limit(1).map(named -> rel(named.first(), lhs)), args.<Rel>elements().skip(1)))
+                                                        : lst(Stream.concat(Stream.of(lhs), args.<Obj>elements().skip(1)).toList())));
+                                                insts.addFirst(map_(first.arg(0)).tryToInst().asInst());
+                                            }
+                                            return Machine.evaluate(noobj(), Code.wrapStart(lhs, MCode.of(insts)));
                                         })
                                         .create(),
                                 docWrap(InstBuilder.build()

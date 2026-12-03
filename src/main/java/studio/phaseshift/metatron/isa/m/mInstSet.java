@@ -2553,6 +2553,7 @@ public class mInstSet extends AbstractInstSet {
                 Sugar.prefix("!@", List.of(AUTO_AT_INST_TID), 1),
                 Sugar.prefix("@", List.of(AT_INST_TID), 1),
                 Sugar.prefix("|", List.of(BLOCK_INST_TID), 1),
+                Sugar.prefix("^", List.of(SWAP_INST_TID, BLOCK_INST_TID), 1),
                 Sugar.wrap("_/", "\\_", List.of(WITHIN_INST_TID), 1),
                 // Sugar.wrap("=", "=>", List.of(AS_INST_TID), 1),  // TODO: gut
                 Sugar.prefix("_", List.of(ID_INST_TID), 0),

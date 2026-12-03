@@ -19,7 +19,7 @@ color red "\{\?\}"
 ### int
 color yellow "(0)|(-?[1-9][0-9]*)"
 # common sugars
-color green "[.:;,+|=!\%@#]" "<<" ">>" "<=" "=>" "->" ">-" "-<"
+color green "[.:;,+|=!\%@#^]" "<<" ">>" "<=" "=>" "->" ">-" "-<"
 color yellow "[*]"
 ### real
 icolor yellow "(([1-9][0-9]+)|0+)\.[0-9]+(E[-+]?[0-9]+)?"

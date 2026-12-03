@@ -666,6 +666,28 @@ mtron> |(plus(30)).map(20)      [-- 20   (the barrier is not evaluated by map) -
 mtron> |(plus(30)).swap(20)     [-- 50   (swap applies the barrier's lhs) --]
 ==>50
 ```
+### swap (`^`)
+
+`swap` transposes the lhs and an instruction's first argument: `x.swap(|f(y))` is `y.f(x)`, the opposite product. `^`
+is that swap with the block written for you, and like `|` it takes the next element only. The argument that becomes the
+lhs is emitted as the instruction's domain asks, so a stream there runs member by member, or whole for a stream domain.
+
+```mtron
+mtron> 'a'.^plus('b')           [-- 'ba'      (the opposite of 'a'.plus('b')) --]
+==>'ba'
+mtron> a.^mult(x)               [-- x/a --]
+==>x/a
+mtron> 1.^plus(2).mult(3)       [-- 9         (^ binds plus(2) alone) --]
+==>9
+mtron> a.^^mult(x)              [-- a/x       (an involution) --]
+==>a/x
+mtron> 1.^plus({10,20})         [-- {11,21}   (the stream is emitted) --]
+==>11
+==>21
+mtron> 1.^range({5,6,7,8},2)    [-- {6,7}     (the args after the first stay) --]
+==>6
+==>7
+```
 ---
 
 ## 14. update (`>>=`)
@@ -931,6 +953,7 @@ nothing, so it defines no type. So:
 | `>-`      | `merge()`        | flatten / merge barrier  |
 | `-<`      | `split()`        | distribute into branches |
 | `\|`      | `block()`        | block/prevent evaluation |
+| `^`       | `swap(block())`  | swap lhs and first arg   |
 | `_/...\_` | `within()`       | structural within-block  |
 | `.`       | `.plus(1)`       | dot-instruction call     |
 | `=>`      | `rel()`          | key → value relation     |

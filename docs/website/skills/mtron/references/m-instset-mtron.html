@@ -1113,6 +1113,25 @@ mtron&gt; {1,2,3,4,5}.skip(2).take(2)   [-- {3,4} --]
 mtron&gt; |(plus(30)).swap(20)     [-- 50   (swap applies the barrier's lhs) --]
 ==&gt;50
 </code></pre>
+<h4>swap (<code>^</code>)</h4>
+<p><code>swap</code> transposes the lhs and an instruction's first argument: <code>x.swap(|f(y))</code> is <code>y.f(x)</code>, the opposite product. <code>^</code>
+is that swap with the block written for you, and like <code>|</code> it takes the next element only. The argument that becomes the
+lhs is emitted as the instruction's domain asks, so a stream there runs member by member, or whole for a stream domain.</p>
+<pre><code class="language-mtron">mtron&gt; 'a'.^plus('b')           [-- 'ba'      (the opposite of 'a'.plus('b')) --]
+==&gt;'ba'
+mtron&gt; a.^mult(x)               [-- x/a --]
+==&gt;x/a
+mtron&gt; 1.^plus(2).mult(3)       [-- 9         (^ binds plus(2) alone) --]
+==&gt;9
+mtron&gt; a.^^mult(x)              [-- a/x       (an involution) --]
+==&gt;a/x
+mtron&gt; 1.^plus({10,20})         [-- {11,21}   (the stream is emitted) --]
+==&gt;11
+==&gt;21
+mtron&gt; 1.^range({5,6,7,8},2)    [-- {6,7}     (the args after the first stay) --]
+==&gt;6
+==&gt;7
+</code></pre>
 <hr />
 <h3>14. update (<code>&gt;&gt;=</code>)</h3>
 <p>Modifies a value at a uri address (or on stack if not addressed):</p>
@@ -1327,6 +1346,7 @@ and die there; in one shared machine their definitions collide.</li>
 <tr><td><code>&gt;-</code></td><td><code>merge()</code></td><td>flatten / merge barrier</td></tr>
 <tr><td><code>-&lt;</code></td><td><code>split()</code></td><td>distribute into branches</td></tr>
 <tr><td><code>\|</code></td><td><code>block()</code></td><td>block/prevent evaluation</td></tr>
+<tr><td><code>^</code></td><td><code>swap(block())</code></td><td>swap lhs and first arg</td></tr>
 <tr><td><code>_/...\_</code></td><td><code>within()</code></td><td>structural within-block</td></tr>
 <tr><td><code>.</code></td><td><code>.plus(1)</code></td><td>dot-instruction call</td></tr>
 <tr><td><code>=&gt;</code></td><td><code>rel()</code></td><td>key → value relation</td></tr>

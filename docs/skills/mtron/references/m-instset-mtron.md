@@ -477,6 +477,21 @@ Delays evaluation — wraps in a monadic barrier:
 |(plus(30)).swap(20)     [-- 50   (swap applies the barrier's lhs) --]
 ```
 
+### swap (`^`)
+
+`swap` transposes the lhs and an instruction's first argument: `x.swap(|f(y))` is `y.f(x)`, the opposite product. `^`
+is that swap with the block written for you, and like `|` it takes the next element only. The argument that becomes the
+lhs is emitted as the instruction's domain asks, so a stream there runs member by member, or whole for a stream domain.
+
+```mtron_pre
+'a'.^plus('b')           [-- 'ba'      (the opposite of 'a'.plus('b')) --]
+a.^mult(x)               [-- x/a --]
+1.^plus(2).mult(3)       [-- 9         (^ binds plus(2) alone) --]
+a.^^mult(x)              [-- a/x       (an involution) --]
+1.^plus({10,20})         [-- {11,21}   (the stream is emitted) --]
+1.^range({5,6,7,8},2)    [-- {6,7}     (the args after the first stay) --]
+```
+
 ---
 
 ## 14. update (`>>=`)
@@ -712,6 +727,7 @@ nothing, so it defines no type. So:
 | `>-`      | `merge()`        | flatten / merge barrier  |
 | `-<`      | `split()`        | distribute into branches |
 | `\|`      | `block()`        | block/prevent evaluation |
+| `^`       | `swap(block())`  | swap lhs and first arg   |
 | `_/...\_` | `within()`       | structural within-block  |
 | `.`       | `.plus(1)`       | dot-instruction call     |
 | `=>`      | `rel()`          | key → value relation     |
