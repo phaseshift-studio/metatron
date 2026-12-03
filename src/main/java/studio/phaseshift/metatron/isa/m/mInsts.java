@@ -2080,7 +2080,7 @@ public final class mInsts {
                                         "any obj", "the obj referred to by the arg uri", Map.of(jnt(0), "the uri to dereference"), "dereferences a uri to an obj (sugar'd *)",
                                         "*abc        [-- obj at abc                            --]",
                                         "abc.*_      [-- obj at abc via dynamic arg generation --]",
-                                        "c.*ab${_}   [-- obj at abc via uri template parameter --]",
+                                        "c.*<ab${_}> [-- obj at abc via uri template parameter --]",
                                         "from(abc)   [-- obj at abc non-sugar form             --]"),
                                 // A READ THAT ANSWERS THE SAME ON EVERY MACHINE (Marko, 2026-11-28). from() is read where it runs: a
                                 // relative uri names that machine's variable stack, a rooted one its spaces, a //name a row of its prefix
