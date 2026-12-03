@@ -693,7 +693,6 @@ mtron> a.^mult(x)               [-- x/a --]
 mtron> 1.^plus(2).mult(3)       [-- 9         (^ binds plus(2) alone) --]
 ==>9
 mtron> a.^^mult(x)              [-- a/x       (an involution) --]
-==>a/x
 mtron> 1.^plus({10,20})         [-- {11,21}   (the stream is emitted) --]
 ==>11
 ==>21

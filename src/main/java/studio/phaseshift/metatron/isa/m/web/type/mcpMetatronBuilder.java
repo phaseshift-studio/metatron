@@ -329,7 +329,7 @@ public final class mcpMetatronBuilder {
                                     final Obj code = ObjmtronSerializer.parse(inst.arg(CODE, 0).strValue());
                                     if (null == code || code.isNoObj()) return fail("unparseable mtron code");
                                     Console.LOCAL_INSTANCE.write(Console.LOCAL_INSTANCE.prompt());
-                                    Console.LOCAL_INSTANCE.write(Highlighter.line(ObjmtronUISerializer.unlinked().write(code) + "\n"));
+                                    Console.LOCAL_INSTANCE.write(Highlighter.line(ObjmtronUISerializer.blackWhite().write(code) + "\n"));
                                     final Obj answer = exec.submit(code, inst.arg(USER, 1).orElse(uri(AGENT)).asUri());
                                     if (!(answer instanceof Computer job))
                                         return answer.isFail() ? answer : mimeRender(rec(uri(STATE), uri(STOP), uri(RESULT), answer), inst.arg(MIME_ARG, 3));
@@ -341,7 +341,7 @@ public final class mcpMetatronBuilder {
                                         return mimeRender(rec(uri(MACHINE), uri(job.vid()), uri(STATE), uri(RUN)), inst.arg(MIME_ARG, 3));
                                     final Obj value = landed.at(uri(OBJ));
                                     Console.LOCAL_INSTANCE.printResult(value);
-                                    Console.LOCAL_INSTANCE.write("\n");
+                                    //Console.LOCAL_INSTANCE.write("\n");
                                     // A FAILED JOB LANDED ITS FAIL CAUGHT, inert on the ledger: to the agent it is still this
                                     // call's failure, answered as a fresh, unfiled fail of the same cause
                                     return value.isCaughtFail() ? transientFail(value.jvm()) : mimeRender(rec(uri(MACHINE), uri(job.vid()), uri(STATE), uri(STOP), uri(RESULT), value), inst.arg(MIME_ARG, 3));

@@ -439,10 +439,10 @@ mtron> 6.plus(3.neg())
 mtron> 6.0.mult(2.0.inv())
 ==>3.0
 mtron> {1,2,3,4}.inst(_,+1,+2){ map(*0).plus(*1).plus(*2) }
-==>fail{4}::[unable to determine inst function:
-   	[[0], null, noobj]  => /m/inst/plus?<=/m/inst/from?args=[/m/int](*1)@<2>   | [inst]
-   	<from?args=[/m/int]>::T  => <from?args=[/m/int]>::T   |  \_dom
-   	<from?args=[/m/int]>::T X=> [*1]   |  \_args]
+==>6
+==>9
+==>12
+==>15
 ```
 **A worked compression.** One expression, four of the rules above firing, and the whole chain collapses from eight
 operations to two. `explain()>>format` prints the *compiled* code — the op, its dom/rng, its arg and its coefficient
@@ -729,7 +729,7 @@ turns nothing live:
 
 ```mtron
 mtron> 0.spawn(<//localhost/peer>,<//peer>).-<[host=>_].as(ws_client::T)>>host
-==>ws://localhost:40285/mtron
+==>ws://localhost:46433/mtron
 mtron> */network
 ```
 `*~/network` reads back the current machine's network block — the dialed `peer::T` at the spawned node's address.
@@ -760,18 +760,18 @@ form a tree. Every rewrite of the machine's pool is an edge, so the rewrite tabl
 
 ```mtron
 mtron> [start({1,2,3,4,5}).plus(10).sum()]==[as(cat:path::T)]==[>>law_shard>>result]
-==>[path::[obj=>branch?int{*}<={0}(cut(<ws://localhost:40285?hop=0>,
+==>[path::[obj=>branch?int{*}<={0}(cut(<ws://localhost:46433?hop=0>,
                           start({1,2,3,4,5}).plus?int<=int(10).sum?int<=int{*}())).sum(),
-           where=>[[span=>at]=>[//localhost:40285=>1]]]]
+           where=>[[span=>at]=>[//localhost:46433=>1]]]]
 ```
 A keyed fold distributes the same way, its master recombining pointwise: the `sum()` after the branch deep-merges the
 partial recs and `select([_=>sum()])` folds each key (see *the deep merge*).
 
 ```mtron
 mtron> [start({1,2,3,4,5,6}).group([mod(3)=>sum()])]==[as(cat:path::T)]==[>>law_shard>>result]
-==>[path::[obj=>branch?rec{*}<={0}(cut(<ws://localhost:40285?hop=0>,
+==>[path::[obj=>branch?rec{*}<={0}(cut(<ws://localhost:46433?hop=0>,
                           start({1,2,3,4,5,6}).group?rec<=int{*}([mod(3)=>sum()]))).sum?rec<=rec{*}().select([id()=>sum()]),
-           where=>[[span=>at]=>[//localhost:40285=>1]]]]
+           where=>[[span=>at]=>[//localhost:46433=>1]]]]
 ```
 ### may / must — the fiber modality
 
@@ -808,7 +808,7 @@ map** (who is dialed) — and is not a rewrite projection at all: a place is a m
 ```mtron
 mtron> <//localhost>.as(place::T)
 ==>place::[obj=>//localhost,
-           authority=>[ws://localhost:40285],
+           authority=>[ws://localhost:46433],
            linked_to=>!λ(){<j>},
            linked_from=>!λ(){<j>},
            status=>!λ(){<j>}]
