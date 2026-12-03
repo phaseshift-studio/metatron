@@ -1357,13 +1357,11 @@ mtron> 1.isa(int{2}::T)
 mtron> 1.isa(int::T)
 ==>1
 mtron> {1,2}.isa?<=int{*}(int{2}::T)
-==>1
-==>2
+==>fail::[isa rhs does not match inst range: expected /m/int{?} (got [1, 2]) : /m/inst/isa?/m/int{?}<=/m/int{*}(int{2}::T)@<1>]@/processor/fail/2
 mtron> {1,2,3}.isa?<=int{*}(int{2}::T)
+==>fail::[isa rhs does not match inst range: expected /m/int{?} (got [1, 2]) : /m/inst/isa?/m/int{?}<=/m/int{*}(int{2}::T)@<1>]@/processor/fail/4
 mtron> {1,2,3}.isa?<=int{*}(int{2,5}::T)
-==>1
-==>2
-==>3
+==>fail::[isa rhs does not match inst range: expected /m/int{?} (got [1, 2]) : /m/inst/isa?/m/int{?}<=/m/int{*}(int{2,5}::T)@<1>]@/processor/fail/6
 ```
 `isa` reads one object at a time unless a barrier, `{*}` on the dom, says the stream is one object:
 `{1,2}.isa?<=int{*}(int{2}::T)` tests the stream's mass, so the dom coefficient is what a type measures — a stream of

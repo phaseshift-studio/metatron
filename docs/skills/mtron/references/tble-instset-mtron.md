@@ -39,9 +39,9 @@ is what makes a `_?incrq` write assign its own key (see *keys the database assig
 
 ## types
 
-| type           | vid                                  | tid        | meaning                                                             |
-|----------------|--------------------------------------|------------|---------------------------------------------------------------------|
-| `tblespace::T` | `/m/db/tble/space/tblespace`            | `space::T` | a JDBC database as a space; isa `rec[host=>uri::T,driver=>uri::T]`  |
+| type           | vid                                      | tid        | meaning                                                             |
+|----------------|------------------------------------------|------------|---------------------------------------------------------------------|
+| `tblespace::T` | `/m/db/tble/space/tblespace`             | `space::T` | a JDBC database as a space; isa `rec[host=>uri::T,driver=>uri::T]`  |
 | table types    | `~/memory/space/<space>/instset/<table>` | `rec::T`   | one per discovered table, published into the space's schema instset |
 
 ```mtron_pre
@@ -51,16 +51,16 @@ is what makes a `_?incrq` write assign its own key (see *keys the database assig
 
 ## configuration
 
-| key          | type     | meaning                                                                                                              |
-|--------------|----------|----------------------------------------------------------------------------------------------------------------------|
-| `pattern`    | `uri::T` | the uri subtree this space owns — `tbledoc:#`                                                                        |
-| `host`       | `uri::T` | the JDBC url **without** its `jdbc:` prefix: `<sqlite:/tmp/x.db>`, `<postgresql://host:5432/db?user=..&password=..>` |
-| `driver`     | `uri::T` | the JDBC driver class — `<org.sqlite.JDBC>`, `<org.postgresql.Driver>`, `<org.mariadb.jdbc.Driver>`                  |
-| `route`      | `rec::T` | scheme → path inside the space: `[tbledoc: => <>]` strips the scheme; a value can point a subtree elsewhere          |
-| `q`          | `rec::T` | query processors — `incrq::[=>]` for `_?incrq` key assignment, `docq` to document tables (above)                     |
+| key          | type     | meaning                                                                                                                                                                               |
+|--------------|----------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `pattern`    | `uri::T` | the uri subtree this space owns — `tbledoc:#`                                                                                                                                         |
+| `host`       | `uri::T` | the JDBC url **without** its `jdbc:` prefix: `<sqlite:/tmp/x.db>`, `<postgresql://host:5432/db?user=..&password=..>`                                                                  |
+| `driver`     | `uri::T` | the JDBC driver class — `<org.sqlite.JDBC>`, `<org.postgresql.Driver>`, `<org.mariadb.jdbc.Driver>`                                                                                   |
+| `route`      | `rec::T` | scheme → path inside the space: `[tbledoc: => <>]` strips the scheme; a value can point a subtree elsewhere                                                                           |
+| `q`          | `rec::T` | query processors — `incrq::[=>]` for `_?incrq` key assignment, `docq` to document tables (above)                                                                                      |
 | `infer`      | `rec::T` | how inferred tables are typed: `required=>false` makes every column `{?}`, `widen=>false` refuses a row the inferred type does not hold, `discover=>eager` types every table at mount |
-| `serializer` | `uri::T` | the serializer the key/value side uses; defaults to mtron's own                                                      |
-| `table`      | `lst::T` | **deprecated and ignored** — table mapping is always on (older boot files still carry `table => [,]`)                |
+| `serializer` | `uri::T` | the serializer the key/value side uses; defaults to mtron's own                                                                                                                       |
+| `table`      | `lst::T` | **deprecated and ignored** — table mapping is always on (older boot files still carry `table => [,]`)                                                                                 |
 
 Two practical notes: sqlite will not create the parent directory of the database file, so it must already exist; and
 mariadb/mysql hosts carry their credentials in the uri. A space may also be built by the ctor alone —
@@ -139,8 +139,8 @@ same expression over a `memspace` stays in mtron.
 *tbledoc:person/+.skip(1)               [-- ... OFFSET 1 --]
 ```
 
-| rewrite                  | mtron                                   | sql                                                 |
-|--------------------------|-----------------------------------------|-----------------------------------------------------|
+| rewrite                  | mtron                                 | sql                                                 |
+|--------------------------|---------------------------------------|-----------------------------------------------------|
 | `sql_where`              | `*db:table/+/+.?[col=>pred]`          | `SELECT * ... WHERE`                                |
 | `sql_where_count`        | `*db:table/+/+.?[col=>pred].count()`  | `SELECT COUNT(*) ... WHERE`                         |
 | `sql_where_order`        | `...?[..].order(select(col))`         | `... WHERE ... ORDER BY`                            |
@@ -148,17 +148,17 @@ same expression over a `memspace` stays in mtron.
 | `sql_where_limit`        | `...?[..].take(n)`                    | `... WHERE ... LIMIT n`                             |
 | `sql_where_offset`       | `...?[..].skip(n)`                    | `... WHERE ... OFFSET n`                            |
 | `sql_where_offset_limit` | `...?[..].skip(m).take(n)`            | `... WHERE ... LIMIT n OFFSET m`                    |
-| `sql_select`             | `*db:table/+/+.==[col=>_]`              | `SELECT col ...`                                    |
-| `sql_order`              | `*db:table/+/+.order(select(col))`      | `... ORDER BY col`                                  |
-| `sql_distinct`           | `*db:table/+/+.dedup(select(col))`      | `SELECT DISTINCT col ...`                           |
-| `sql_count`              | `*db:table/+/+.count()`                 | `SELECT COUNT(*)`                                   |
-| `sql_sum`                | `*db:table/+/col.sum()`                 | `SELECT SUM(col)`                                   |
-| `sql_mean`               | `*db:table/+/col.mean()`                | `SELECT AVG(col)`                                   |
-| `sql_limit`              | `*db:table/+/+.take(n)`                 | `... LIMIT n`                                       |
-| `sql_offset`             | `*db:table/+/+.skip(n)`                 | `... OFFSET n`                                      |
-| `sql_offset_limit`       | `*db:table/+/+.skip(m).take(n)`         | `... LIMIT n OFFSET m`                              |
-| `kv_count`               | `*db:kv/+.count()`                      | `SELECT COUNT(*) FROM kv_store WHERE furi LIKE ...` |
-| `kv_limit`               | `*db:kv/+.take(n)`                      | `... LIMIT n` (broken on the typed schema — below)  |
+| `sql_select`             | `*db:table/+/+.==[col=>_]`            | `SELECT col ...`                                    |
+| `sql_order`              | `*db:table/+/+.order(select(col))`    | `... ORDER BY col`                                  |
+| `sql_distinct`           | `*db:table/+/+.dedup(select(col))`    | `SELECT DISTINCT col ...`                           |
+| `sql_count`              | `*db:table/+/+.count()`               | `SELECT COUNT(*)`                                   |
+| `sql_sum`                | `*db:table/+/col.sum()`               | `SELECT SUM(col)`                                   |
+| `sql_mean`               | `*db:table/+/col.mean()`              | `SELECT AVG(col)`                                   |
+| `sql_limit`              | `*db:table/+/+.take(n)`               | `... LIMIT n`                                       |
+| `sql_offset`             | `*db:table/+/+.skip(n)`               | `... OFFSET n`                                      |
+| `sql_offset_limit`       | `*db:table/+/+.skip(m).take(n)`       | `... LIMIT n OFFSET m`                              |
+| `kv_count`               | `*db:kv/+.count()`                    | `SELECT COUNT(*) FROM kv_store WHERE furi LIKE ...` |
+| `kv_limit`               | `*db:kv/+.take(n)`                    | `... LIMIT n` (broken on the typed schema — below)  |
 
 The instset prints that list itself, and each rewrite documents its own before/after code:
 
@@ -177,7 +177,8 @@ of these is a deliberate fall-back, not a silent downgrade — `explain()` shows
 * **the collection is not a real table** — a `kv_store` path (see `kv_count`/`kv_limit` above) or a wildcard collection.
   `where`/`count`/`take` match only a collection that the discovered schema actually holds, so the key/value rules
   handle the kv form and nothing else pushes down.
-* **the read is not a plain row multiplicity** — `count()` after a field or an extension (e.g. `*db:table/+/name.count()`
+* **the read is not a plain row multiplicity** — `count()` after a field or an extension (e.g.
+  `*db:table/+/name.count()`
   is a count of *distinct names*, i.e. `SELECT COUNT(name)`) does not match the row-count rule; it is a different
   question, not a missed optimization.
 
@@ -304,34 +305,6 @@ tblespace::[pattern => tbledoc:#,/
 
 Unmount before re-mounting the same scheme under a different configuration: while a space is mounted it owns its
 pattern, and reads of an unmounted scheme fall through to the router's catch-all rather than failing loudly.
-
-## not available yet
-
-* **`.explain()` on a rewritten read fails.** The rewrite replaces the code with a rewrite inst
-  (`/m/db/tble/inst/rewrite/sql_count`) that is not itself callable, so explaining a `count()` read fails.
-  Ask the rewrite instead — `*/m/db/tble?docq` prints the family, and each entry documents its own before/after code:
-
-```mtron
-*tbledoc:person/+.count().explain()    [-- fails: the rewrite inst is not callable --]
-```
-
-* **`kv_limit` is broken on the typed key/value schema.** `*tbledoc:kv/+.take(n)` compiles to
-  `SELECT furi, obj FROM kv_store WHERE ...` and sqlite answers *no such column: obj*. `kv_count`
-  (`*tbledoc:kv/+.count()`)
-  is fine.
-
-```mtron
-*tbledoc:kv/+.take(1)                  [-- fail:: SQLITE_ERROR ... no such column: obj --]
-```
-
-* **`>>{col}` is a drain, not a projection.** `*tbledoc:person/+>>{name,age}` yields the field *values* as a flat
-  stream, not recs. The projection rewrite is `==[col=>_]` (`sql_select`).
-
-* **the docs runner doubles a `_?incrq` row.** In a live VM session one `_?incrq` write inserts one row, and the
-  assigned
-  key stamps onto the vid. Evaluated by the docs runner — which evaluates with type checking disabled — the same write
-  lands *two* rows, and the vid it returns is the second key, so the key list above reads `1, 3, 2, 4` rather than
-  `1, 2`. The idiom is the same either way; the doubling is a runner-context artifact, not a misconfiguration.
 
 ## see also
 

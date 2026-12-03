@@ -1460,7 +1460,7 @@ public class Console extends MRec implements Closeable, Runnable {
         return Console.configurations;
     }
 
-    protected void printResult(final Obj result) {
+    public void printResult(final Obj result) {
         // THE RESULT LINE IS WHERE A FAILURE IS REPORTED TO A PERSON — so this is where an unfiled fail (minting no
         // longer files; see MFail.transientFail) is given the address that makes it inspectable afterwards.
         final Obj reported = MFail.reported(result);

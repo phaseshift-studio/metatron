@@ -19,25 +19,25 @@
 package studio.phaseshift.metatron.isa.m.web.type;
 
 import studio.phaseshift.metatron.furi.fURI;
-import studio.phaseshift.metatron.isa.Space;
 import studio.phaseshift.metatron.isa.m.ai.llm.type.mSkill;
 import studio.phaseshift.metatron.isa.m.ai.llm.type.mTool;
+import studio.phaseshift.metatron.isa.m.mach.type.Computer;
+import studio.phaseshift.metatron.isa.m.mach.type.Machine;
+import studio.phaseshift.metatron.isa.m.mach.type.Memory;
+import studio.phaseshift.metatron.isa.m.mach.type.analyzer.Analyzer;
+import studio.phaseshift.metatron.isa.m.mach.type.compiler.Parser;
+import studio.phaseshift.metatron.isa.m.sys.ui.console.Console;
+import studio.phaseshift.metatron.isa.m.sys.ui.console.Executor;
+import studio.phaseshift.metatron.isa.m.sys.ui.console.Highlighter;
+import studio.phaseshift.metatron.isa.m.sys.ui.graphitty.Graphitty;
+import studio.phaseshift.metatron.isa.m.sys.ui.graphitty.GraphittyLogger;
 import studio.phaseshift.metatron.isa.m.type.Obj;
 import studio.phaseshift.metatron.isa.m.type.Rec;
 import studio.phaseshift.metatron.isa.m.type.Type;
-import studio.phaseshift.metatron.isa.m.mach.type.Computer;
-import studio.phaseshift.metatron.isa.m.mach.type.Machine;
-import studio.phaseshift.metatron.isa.m.mach.type.compiler.Parser;
-import studio.phaseshift.metatron.isa.m.mach.type.analyzer.Analyzer;
-import studio.phaseshift.metatron.isa.m.mach.type.Memory;
-import studio.phaseshift.metatron.isa.m.sys.ui.console.Console;
-import studio.phaseshift.metatron.isa.m.sys.ui.console.Executor;
-import studio.phaseshift.metatron.isa.m.sys.ui.graphitty.Graphitty;
-import studio.phaseshift.metatron.isa.m.sys.ui.graphitty.GraphittyLogger;
+import studio.phaseshift.metatron.isa.m.type.impl.TypeBuilder;
 import studio.phaseshift.metatron.isa.m.web.space.ws.WebSocketRec;
 import studio.phaseshift.metatron.isa.m.web.space.ws.WebSocketRecClient;
 import studio.phaseshift.metatron.util.CommonUtil;
-import studio.phaseshift.metatron.isa.m.type.impl.TypeBuilder;
 
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
@@ -48,7 +48,8 @@ import java.util.Map;
 import static studio.phaseshift.metatron.Tokens.*;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.ALL;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
-import static studio.phaseshift.metatron.furi.q.QCollection.*;
+import static studio.phaseshift.metatron.furi.q.QCollection.DOCQ;
+import static studio.phaseshift.metatron.furi.q.QCollection.docWrap;
 import static studio.phaseshift.metatron.isa.m.mInstSet.*;
 import static studio.phaseshift.metatron.isa.m.mInstSet.MUTABLE;
 import static studio.phaseshift.metatron.isa.m.mInstSet.rec;
@@ -327,6 +328,8 @@ public final class mcpMetatronBuilder {
                                     // auto-applied on read, handing the executor the answer instead of the program
                                     final Obj code = ObjmtronSerializer.parse(inst.arg(CODE, 0).strValue());
                                     if (null == code || code.isNoObj()) return fail("unparseable mtron code");
+                                    Console.LOCAL_INSTANCE.write(Console.LOCAL_INSTANCE.prompt());
+                                    Console.LOCAL_INSTANCE.write(Highlighter.line(ObjmtronUISerializer.unlinked().write(code) + "\n"));
                                     final Obj answer = exec.submit(code, inst.arg(USER, 1).orElse(uri(AGENT)).asUri());
                                     if (!(answer instanceof Computer job))
                                         return answer.isFail() ? answer : mimeRender(rec(uri(STATE), uri(STOP), uri(RESULT), answer), inst.arg(MIME_ARG, 3));
@@ -337,6 +340,8 @@ public final class mcpMetatronBuilder {
                                     if (landed.isEmpty())
                                         return mimeRender(rec(uri(MACHINE), uri(job.vid()), uri(STATE), uri(RUN)), inst.arg(MIME_ARG, 3));
                                     final Obj value = landed.at(uri(OBJ));
+                                    Console.LOCAL_INSTANCE.printResult(value);
+                                    Console.LOCAL_INSTANCE.write("\n");
                                     // A FAILED JOB LANDED ITS FAIL CAUGHT, inert on the ledger: to the agent it is still this
                                     // call's failure, answered as a fresh, unfiled fail of the same cause
                                     return value.isCaughtFail() ? transientFail(value.jvm()) : mimeRender(rec(uri(MACHINE), uri(job.vid()), uri(STATE), uri(STOP), uri(RESULT), value), inst.arg(MIME_ARG, 3));
@@ -359,7 +364,8 @@ public final class mcpMetatronBuilder {
                             (lhs, inst) -> {
                                 try {
                                     final Executor exec = executor(inst.arg(CONSOLE, 1));
-                                    if (null == exec) return fail("no console to share — console_job_status needs a live console");
+                                    if (null == exec)
+                                        return fail("no console to share — console_job_status needs a live console");
                                     final fURI machine = inst.arg(MACHINE, 0).uriValue();
                                     // THE LIVE JOB READ FIRST: the executor lets a job go in the same act its answer lands, so a job
                                     // held here and not yet answered still runs, and one let go has answered

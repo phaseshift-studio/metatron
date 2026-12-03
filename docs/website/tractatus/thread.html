@@ -718,9 +718,9 @@ core::[code=&gt;expensive_computation]            [-- &lt;3&gt; --]</code></pre>
 <pre class="highlightjs highlight"><code class="language-mtron hljs" data-lang="mtron">mtron&gt; */sys/thread/executor/run
 ==&gt;[,]
 mtron&gt; */sys/thread/executor/stop
-==&gt;[!*/sys/thread/6300c70f,
+==&gt;[!*/sys/thread/4cacef56,
     !*/sys/thread/main,
-    !*/sys/thread/4dee2117]
+    !*/sys/thread/83b98d08]
 mtron&gt; */sys/thread/executor/stop/+/source
 ==&gt;analyzer{2}::[analysis=&gt;!λ(#{*}::T){&lt;j&gt;},mute=&gt;!λ(#{*}::T){&lt;j&gt;}]
 mtron&gt; */sys/thread/executor/stop/+/source/source</code></pre>
@@ -874,7 +874,7 @@ mtron&gt; virtual::[code  =&gt; @cd + 'C'.map(*/sys/thread/c.pause()),
              ...(2 more)]@/sys/thread/c
 mtron&gt; sleep(millis::200.0)
 mtron&gt; *cd     ​4​
-==&gt;'DCDCDC'
+==&gt;'DCDCDCD'
 mtron&gt; */sys/thread/c.stop()
 ==&gt;ERROR: prevented infinite recursion on /m/mach/thread/virtual@/sys/thread/c -&gt; /m/mach/thread/virtual@/sys/thread/c
 mtron&gt; */sys/thread/d.stop()
@@ -908,7 +908,14 @@ mtron&gt; */sys/thread/d.stop()
 <div class="listingblock">
 <div class="content">
 <pre class="highlightjs highlight"><code class="language-mtron hljs" data-lang="mtron">mtron&gt; virtual::[code=&gt;print('.'),loop=&gt;second::2.5]@/sys/thread/example     ​1​
-==&gt;ERROR: fail [LinkedHashMap$LinkedHashIterator&lt;1024&gt;]
+==&gt;virtual::[code=&gt;print('.'),
+             loop=&gt;second::2.5,
+             source=&gt;!*/sys/thread/main,
+             rhs=&gt;!λawait(){&lt;j&gt;},
+             lhs=&gt;noobj,
+             state=&gt;run,
+             time=&gt;datetime::&lt;//2026.12:3/06/07/06/267?tz=-0700&gt;,
+             ...(1 more)]@/sys/thread/example
 mtron&gt; */sys/thread/example.pause()     ​2​
 ==&gt;virtual::[code=&gt;print('.'),
              loop=&gt;second::2.5,
@@ -916,7 +923,7 @@ mtron&gt; */sys/thread/example.pause()     ​2​
              rhs=&gt;!λawait(){&lt;j&gt;},
              lhs=&gt;noobj,
              state=&gt;pause,
-             time=&gt;datetime::&lt;//2026.12:3/00/00/18/990?tz=-0700&gt;,
+             time=&gt;datetime::&lt;//2026.12:3/06/07/06/267?tz=-0700&gt;,
              ...(2 more)]@/sys/thread/example
 mtron&gt; */sys/thread/example/state     ​3​
 ==&gt;pause
@@ -927,7 +934,7 @@ mtron&gt; */sys/thread/example.resume()     ​4​
              rhs=&gt;!λawait(){&lt;j&gt;},
              lhs=&gt;noobj,
              state=&gt;run,
-             time=&gt;datetime::&lt;//2026.12:3/00/00/18/990?tz=-0700&gt;,
+             time=&gt;datetime::&lt;//2026.12:3/06/07/06/267?tz=-0700&gt;,
              ...(2 more)]@/sys/thread/example
 mtron&gt; */sys/thread/example/state     ​5​
 ==&gt;run</code></pre>
@@ -971,7 +978,7 @@ mtron&gt; */sys/thread/example/state     ​5​
           rhs=&gt;!λawait(){&lt;j&gt;},
           lhs=&gt;noobj,
           state=&gt;stop,
-          time=&gt;datetime::&lt;//2026.12:2/23/59/59/887?tz=-0700&gt;,
+          time=&gt;datetime::&lt;//2026.12:3/06/06/51/913?tz=-0700&gt;,
           runtime=&gt;!λ(){&lt;j&gt;},
           result=&gt;noobj]@/sys/thread/main
 mtron&gt; */sys/thread/main?docq
@@ -980,7 +987,7 @@ mtron&gt; */sys/thread/main?docq
            rhs=&gt;!λawait(){&lt;j&gt;},
            lhs=&gt;noobj,
            state=&gt;stop,
-           time=&gt;datetime::&lt;//2026.12:2/23/59/59/887?tz=-0700&gt;,
+           time=&gt;datetime::&lt;//2026.12:3/06/06/51/913?tz=-0700&gt;,
            runtime=&gt;!λ(){&lt;j&gt;},
            result=&gt;noobj]@/sys/thread/main,
           desc=&gt;'this root thread waits till all ch...']</code></pre>
