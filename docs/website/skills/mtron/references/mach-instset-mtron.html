@@ -634,9 +634,12 @@ and collects candidates per identity: an identity a nearer level answered is sha
 alongside, so <code>plus</code> is a family rather than a slot.</p>
 <p>A read is a query, and its dom/rng are type constraints. A candidate \(c\) is admitted by a query domain \(d\) iff
 \(d \preceq \mathrm{dom}(c)\), where \(\preceq\) is refinement: <code>*plus?nat&lt;=nat</code> answers the <code>int</code> contract, since
-\(\mathit{nat} \preceq \mathit{int} \preceq \#\), while <code>*plus</code> answers the family. A query that names a domain ranks the
-candidates by distance along the refinement path. A short name is resolved by data memory (<code>plus</code> → <code>/m/inst/plus</code>),
-after which instruction memory answers the address.</p>
+\(\mathit{nat} \preceq \mathit{int} \preceq \#\), while <code>*plus</code> answers the family. A query that names one instruction
+and a domain ranks its candidates over the whole union (an exact range first, then distance along the refinement path,
+on the domain and then the range) and answers the winners alone: <code>*as?datetime&lt;=uri</code> answers datetime's cast, and uri's
+own <code>as?uri&lt;=uri</code>, which datetime's path admits, is outranked and not answered. A patterned name (<code>*/m/inst/+?dom=int</code>)
+reads every family, and a ranking is one family's, so it is answered whole. A short name is resolved by data memory
+(<code>plus</code> → <code>/m/inst/plus</code>), after which instruction memory answers the address.</p>
 <!-- figure source: assets/tikz/mach-instset.tex — white ink on transparent (the site theme is dark); edit there, re-render with the tikz MCP server, drop the PNG in assets/ -->
 <img src="../assets/mach-instset.png" alt="one machine, two memories, one read, drawn as two boxes headed by their types, memory::T and instset::T. An instruction set joins the machine twice: the machine::T vertex sends membership (solid) into instset::T and registration (dashed) into memory::T. memory::T does two things, one row each — a value at an address (/usr/marko/age, value, 29) and a route (the name plus, route, the address /m/inst/plus) — and a dotted line carries that same address across the gap into instset::T. There the query ?nat<=nat admits the int contract (drawn solid) while the address's other candidates, real and str, sit dotted inside a group bracket labeled off nat's path, because the query's domain only reaches down nat's path. Beneath both boxes one read runs — mtron's *id, then network, then memory, then instset (on a miss) — with dotted lines tying each hop to the box it asks." width="100%" style="margin:0.3em 0 0 0"/>
 <h3>compiler</h3>
@@ -676,6 +679,18 @@ after which instruction memory answers the address.</p>
 code; every later stage maps <code>code::T</code> to <code>code::T</code>.</p>
 <pre><code class="language-mtron">mtron&gt; compiler::[parser=&gt;mtron_parser::[=&gt;]]
 mtron&gt; compiler::[rewriter=&gt;fixpoint_rewriter::[max=&gt;3]]
+</code></pre>
+<p>The typer also answers two questions about a type's algebra, as calls to its entries.
+<code>~/compiler/typer/verify(T,[laws])</code> judges the laws <code>T</code> claims over its elements, and <code>~/compiler/typer/audit(T)</code>
+reports where <code>T</code>'s algebra comes from: <code>obj</code>, the type that declared the algebra <code>T</code> reads (<code>T</code> itself, an ancestor, or
+<code>noobj</code> when nothing on its path declares one; a one-off type, bound by a relative name, reads its parent's);
+<code>theory</code>, the names of that declaration's instances; <code>structural</code>, whether a predicate stands between <code>T</code> and that
+declaration, so that <code>T</code>'s operations can leave it while a rewrite still uses the laws; and <code>order</code>, whether <code>T</code> can be
+compared. Audited over an instruction set's types, it is the report of what each of them is missing.</p>
+<pre><code class="language-mtron">mtron&gt; ~/compiler/typer/audit(int::T)&gt;&gt;structural
+==&gt;false
+mtron&gt; ~/compiler/typer/audit(int::T)&gt;&gt;order
+==&gt;true
 </code></pre>
 <h4>a machine's compiler</h4>
 <p>Every machine owns its compiler, and both compile-time and run-time resolution use the current machine's resolver. A
@@ -901,13 +916,13 @@ analysis, pulled on demand (the mtron form of a recording rule):</p>
      {?}state=&gt;union(stop,run,pause),
      ...(1 more)]]@/m/mach/thread,
           args=&gt;[
-           {?}time=&gt;'the datetime::T when the thread wa...',
-           {?}loop=&gt;'delay to repeat code evaluation (d...',
-           {?}timeout=&gt;'how long a read of rhs waits for t...',
            {?}state=&gt;'current state of the thread',
            {?}result=&gt;'the last result produced by the th...',
            {?}runtime=&gt;&quot;computes the thread's current runn...&quot;,
-           code=&gt;&quot;the thread's executing code&quot;],
+           code=&gt;&quot;the thread's executing code&quot;,
+           {?}time=&gt;'the datetime::T when the thread wa...',
+           {?}loop=&gt;'delay to repeat code evaluation (d...',
+           {?}timeout=&gt;'how long a read of rhs waits for t...'],
           desc=&gt;'the thread base type']
 </code></pre>
 <table>

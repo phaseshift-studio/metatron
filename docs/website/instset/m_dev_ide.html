@@ -658,7 +658,7 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
     <div class="card-header d-flex justify-content-between align-items-center py-2">
         <span>
             <span class="code text-primary fw-bold">java::T</span>
-            <span class="ms-2">refines <a href="m.html#__m__rec" class="text-decoration-none text-reset"><pre class="d-inline mb-0 align-baseline mtron-inline"><code class="language-mtron">/m/rec::T</code></pre></a></span>
+            <span class="ms-2">refines <a href="m.html#__m__rec" class="text-decoration-none text-reset"><pre class="d-inline mb-0 align-baseline mtron-inline"><code class="language-mtron">/m/rec::T</code></pre></a></span><span class="theory-chip theory-commutative_monoid">commutative_monoid<span class="chip-tip"><span class="chip-tip-name">commutative_monoid</span><span class="chip-tip-desc">the theory of commutative monoids \(\langle M, \cdot, 1 \rangle\): a monoid whose operation commutes, \(m \cdot n = n \cdot m\)</span><span class="chip-tip-roles">op = plus, id = [=&gt;]</span></span></span><span class="theory-chip theory-group">group<span class="chip-tip"><span class="chip-tip-name">group</span><span class="chip-tip-desc">the theory of groups \(\langle G, \cdot, 1, {}^{-1} \rangle\): \(g \cdot g^{-1} = g^{-1} \cdot g = 1\)</span><span class="chip-tip-roles">op = plus, id = [=&gt;], inv = neg</span></span></span><span class="theory-chip theory-monoid">monoid<span class="chip-tip"><span class="chip-tip-name">monoid</span><span class="chip-tip-desc">the theory of monoids \(\langle M, \cdot, 1 \rangle\): \(m \cdot 1 = 1 \cdot m = m\) and \((m \cdot n) \cdot p = m \cdot (n \cdot p)\)</span><span class="chip-tip-roles">op = plus, id = [=&gt;]</span></span></span><span class="theory-chip theory-ring">ring<span class="chip-tip"><span class="chip-tip-name">ring</span><span class="chip-tip-desc">the theory of rings \(\langle R, +, \cdot, 0, 1 \rangle\): \(+\) an abelian group, \(\cdot\) a monoid, distributive on both sides: \(a \cdot (b + c) = a \cdot b + a \cdot c\) and \((a + b) \cdot c = a \cdot c + b \cdot c\)</span><span class="chip-tip-roles">add = plus, mul = mult, zero = [=&gt;], one = [id()=&gt;id()]</span></span></span>
         </span>
         <small class="text-muted code">/m/dev/ide/java</small>
     </div>
@@ -667,7 +667,55 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
          {?}imports=&gt;lst::T,
          {?}preamble=&gt;str::T,
          {?}postscript=&gt;str::T]]@/m/dev/ide/java</code></pre></div>
-    
+    <div class="card-body py-2">
+    <button type="button" class="law-chip theory-chip algebra-open" onclick="document.getElementById('algebra-__m__dev__ide__java').showModal();" title="show the whole algebra">algebra</button>
+</div>
+<dialog class="algebra-dialog" id="algebra-__m__dev__ide__java" aria-label="java::T algebra" onclick="if (event.target === this) this.close();">
+    <div class="algebra-dialog-head">
+        <span class="code text-primary">java::T algebra</span>
+        <button type="button" class="btn-close btn-close-white" onclick="this.closest('dialog').close();" aria-label="close"></button>
+    </div>
+    <div class="algebra-tabs">
+    <ul class="nav nav-tabs" role="tablist">
+        <li class="nav-item" role="presentation">
+            <button class="nav-link active" id="algebra-__m__dev__ide__java-theories-tab" data-bs-toggle="tab" data-bs-target="#algebra-__m__dev__ide__java-theories" type="button" role="tab" aria-controls="algebra-__m__dev__ide__java-theories" aria-selected="true">theory</button>
+        </li>
+        <li class="nav-item" role="presentation">
+            <button class="nav-link" id="algebra-__m__dev__ide__java-mtron-tab" data-bs-toggle="tab" data-bs-target="#algebra-__m__dev__ide__java-mtron" type="button" role="tab" aria-controls="algebra-__m__dev__ide__java-mtron" aria-selected="false">mtron</button>
+        </li>
+    </ul>
+    <div class="tab-content">
+        <div class="tab-pane fade show active" id="algebra-__m__dev__ide__java-theories" role="tabpanel" aria-labelledby="algebra-__m__dev__ide__java-theories-tab"><div class="algebra-theories"><div class="algebra-theory"><div class="algebra-theory-head"><a class="text-decoration-none" href="m.html#__m__theory__ring_theory"><span class="theory-chip theory-ring">ring</span></a><a class="algebra-theory-type code" href="m.html#__m__theory__ring_theory">ring_theory</a><span class="algebra-theory-desc">the theory of rings \(\langle R, +, \cdot, 0, 1 \rangle\): \(+\) an abelian group, \(\cdot\) a monoid, distributive on both sides: \(a \cdot (b + c) = a \cdot b + a \cdot c\) and \((a + b) \cdot c = a \cdot c + b \cdot c\)</span></div><table class="algebra-roles"><tr><th class="algebra-role">add</th><td><a class="text-decoration-none" href="m.html#__m__inst__plus"><pre class="d-inline mb-0 align-baseline mtron-inline"><code class="language-mtron">plus()</code></pre></a></td></tr><tr><th class="algebra-role">mul</th><td><a class="text-decoration-none" href="m.html#__m__inst__mult"><pre class="d-inline mb-0 align-baseline mtron-inline"><code class="language-mtron">mult()</code></pre></a></td></tr><tr><th class="algebra-role">zero</th><td><span class="algebra-value">[=&gt;]</span></td></tr><tr><th class="algebra-role">one</th><td><span class="algebra-value">[id()=&gt;id()]</span></td></tr></table></div><div class="algebra-theory"><div class="algebra-theory-head"><a class="text-decoration-none" href="m.html#__m__theory__group_theory"><span class="theory-chip theory-add_group">add_group</span></a><a class="algebra-theory-type code" href="m.html#__m__theory__group_theory">group_theory</a><span class="algebra-theory-desc">the theory of groups \(\langle G, \cdot, 1, {}^{-1} \rangle\): \(g \cdot g^{-1} = g^{-1} \cdot g = 1\)</span></div><table class="algebra-roles"><tr><th class="algebra-role">op</th><td><a class="text-decoration-none" href="m.html#__m__inst__plus"><pre class="d-inline mb-0 align-baseline mtron-inline"><code class="language-mtron">plus()</code></pre></a></td></tr><tr><th class="algebra-role">id</th><td><span class="algebra-value">[=&gt;]</span></td></tr><tr><th class="algebra-role">inv</th><td><a class="text-decoration-none" href="m.html#__m__inst__neg"><pre class="d-inline mb-0 align-baseline mtron-inline"><code class="language-mtron">neg()</code></pre></a></td></tr></table></div><div class="algebra-theory"><div class="algebra-theory-head"><a class="text-decoration-none" href="m.html#__m__theory__monoid_theory"><span class="theory-chip theory-add_monoid">add_monoid</span></a><a class="algebra-theory-type code" href="m.html#__m__theory__monoid_theory">monoid_theory</a><span class="algebra-theory-desc">the theory of monoids \(\langle M, \cdot, 1 \rangle\): \(m \cdot 1 = 1 \cdot m = m\) and \((m \cdot n) \cdot p = m \cdot (n \cdot p)\)</span></div><table class="algebra-roles"><tr><th class="algebra-role">op</th><td><a class="text-decoration-none" href="m.html#__m__inst__plus"><pre class="d-inline mb-0 align-baseline mtron-inline"><code class="language-mtron">plus()</code></pre></a></td></tr><tr><th class="algebra-role">id</th><td><span class="algebra-value">[=&gt;]</span></td></tr></table></div><div class="algebra-theory"><div class="algebra-theory-head"><a class="text-decoration-none" href="m.html#__m__theory__commutative_monoid_theory"><span class="theory-chip theory-add_commutative_monoid">add_commutative_monoid</span></a><a class="algebra-theory-type code" href="m.html#__m__theory__commutative_monoid_theory">commutative_monoid_theory</a><span class="algebra-theory-desc">the theory of commutative monoids \(\langle M, \cdot, 1 \rangle\): a monoid whose operation commutes, \(m \cdot n = n \cdot m\)</span></div><table class="algebra-roles"><tr><th class="algebra-role">op</th><td><a class="text-decoration-none" href="m.html#__m__inst__plus"><pre class="d-inline mb-0 align-baseline mtron-inline"><code class="language-mtron">plus()</code></pre></a></td></tr><tr><th class="algebra-role">id</th><td><span class="algebra-value">[=&gt;]</span></td></tr></table></div><div class="algebra-theory"><div class="algebra-theory-head"><a class="text-decoration-none" href="m.html#__m__theory__monoid_theory"><span class="theory-chip theory-mul_monoid">mul_monoid</span></a><a class="algebra-theory-type code" href="m.html#__m__theory__monoid_theory">monoid_theory</a><span class="algebra-theory-desc">the theory of monoids \(\langle M, \cdot, 1 \rangle\): \(m \cdot 1 = 1 \cdot m = m\) and \((m \cdot n) \cdot p = m \cdot (n \cdot p)\)</span></div><table class="algebra-roles"><tr><th class="algebra-role">op</th><td><a class="text-decoration-none" href="m.html#__m__inst__mult"><pre class="d-inline mb-0 align-baseline mtron-inline"><code class="language-mtron">mult()</code></pre></a></td></tr><tr><th class="algebra-role">id</th><td><span class="algebra-value">[id()=&gt;id()]</span></td></tr></table></div></div></div>
+        <div class="tab-pane fade" id="algebra-__m__dev__ide__java-mtron" role="tabpanel" aria-labelledby="algebra-__m__dev__ide__java-mtron-tab"><pre class="algebra-mtron"><code class="language-mtron">object[java]::[obj=&gt;rec::T[?[
+  classes=&gt;[&lt;#&gt;::T=&gt;lst::T],
+  {?}package=&gt;str::T,
+  {?}imports=&gt;lst::T,
+  {?}preamble=&gt;str::T,
+  {?}postscript=&gt;str::T]]@/m/dev/ide/java,
+               theory=&gt;[
+                ring=&gt;ring_theory::[
+                 add=&gt;!*&lt;/m/inst/plus?rng=/m/rec&amp;dom=/m/rec&gt;,
+                 mul=&gt;!*&lt;/m/inst/mult?rng=/m/rec&amp;dom=/m/rec&gt;,
+                 zero=&gt;[=&gt;],
+                 one=&gt;[id()=&gt;id()]],
+                add_group=&gt;group_theory::[
+                 op=&gt;!*&lt;/m/inst/plus?rng=/m/rec&amp;dom=/m/rec&gt;,
+                 id=&gt;[=&gt;],
+                 inv=&gt;!*&lt;/m/inst/neg?rng=/m/rec&amp;dom=/m/rec&gt;],
+                add_monoid=&gt;monoid_theory::[
+                 op=&gt;!*&lt;/m/inst/plus?rng=/m/rec&amp;dom=/m/rec&gt;,
+                 id=&gt;[=&gt;]],
+                add_commutative_monoid=&gt;commutative_monoid_theory::[
+                 op=&gt;!*&lt;/m/inst/plus?rng=/m/rec&amp;dom=/m/rec&gt;,
+                 id=&gt;[=&gt;]],
+                mul_monoid=&gt;monoid_theory::[
+                 op=&gt;!*&lt;/m/inst/mult?rng=/m/rec&amp;dom=/m/rec&gt;,
+                 id=&gt;[id()=&gt;id()]]],
+               morphed_to=&gt;!λ(){&lt;j&gt;},
+               morphed_from=&gt;!λ(){&lt;j&gt;}]</code></pre></div>
+    </div>
+</div>
+</dialog>
     
     <div class="card-body border-top py-2">
     <p class="mb-0 text-light"><span class="spec-chip spec-structural">structural</span> a coarse rec encoding of a java source file optimized for semantic editing</p>
@@ -688,7 +736,7 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
     <div class="card-header d-flex justify-content-between align-items-center py-2">
         <span>
             <span class="code text-primary fw-bold">project::T</span>
-            <span class="ms-2">refines <a href="m.html#__m__rec" class="text-decoration-none text-reset"><pre class="d-inline mb-0 align-baseline mtron-inline"><code class="language-mtron">/m/rec::T</code></pre></a></span>
+            <span class="ms-2">refines <a href="m.html#__m__rec" class="text-decoration-none text-reset"><pre class="d-inline mb-0 align-baseline mtron-inline"><code class="language-mtron">/m/rec::T</code></pre></a></span><span class="theory-chip theory-commutative_monoid">commutative_monoid<span class="chip-tip"><span class="chip-tip-name">commutative_monoid</span><span class="chip-tip-desc">the theory of commutative monoids \(\langle M, \cdot, 1 \rangle\): a monoid whose operation commutes, \(m \cdot n = n \cdot m\)</span><span class="chip-tip-roles">op = plus, id = [=&gt;]</span></span></span><span class="theory-chip theory-group">group<span class="chip-tip"><span class="chip-tip-name">group</span><span class="chip-tip-desc">the theory of groups \(\langle G, \cdot, 1, {}^{-1} \rangle\): \(g \cdot g^{-1} = g^{-1} \cdot g = 1\)</span><span class="chip-tip-roles">op = plus, id = [=&gt;], inv = neg</span></span></span><span class="theory-chip theory-monoid">monoid<span class="chip-tip"><span class="chip-tip-name">monoid</span><span class="chip-tip-desc">the theory of monoids \(\langle M, \cdot, 1 \rangle\): \(m \cdot 1 = 1 \cdot m = m\) and \((m \cdot n) \cdot p = m \cdot (n \cdot p)\)</span><span class="chip-tip-roles">op = plus, id = [=&gt;]</span></span></span><span class="theory-chip theory-ring">ring<span class="chip-tip"><span class="chip-tip-name">ring</span><span class="chip-tip-desc">the theory of rings \(\langle R, +, \cdot, 0, 1 \rangle\): \(+\) an abelian group, \(\cdot\) a monoid, distributive on both sides: \(a \cdot (b + c) = a \cdot b + a \cdot c\) and \((a + b) \cdot c = a \cdot c + b \cdot c\)</span><span class="chip-tip-roles">add = plus, mul = mult, zero = [=&gt;], one = [id()=&gt;id()]</span></span></span>
         </span>
         <small class="text-muted code">/m/dev/ide/project</small>
     </div>
@@ -702,7 +750,60 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
                                        {?}result=&gt;str{*}::T,
                                        {?}error=&gt;{?}[fail{?}::T]]]@/m/dev/ide/result],
          {?}code=&gt;&lt;#&gt;::T]]@/m/dev/ide/project</code></pre></div>
-    
+    <div class="card-body py-2">
+    <button type="button" class="law-chip theory-chip algebra-open" onclick="document.getElementById('algebra-__m__dev__ide__project').showModal();" title="show the whole algebra">algebra</button>
+</div>
+<dialog class="algebra-dialog" id="algebra-__m__dev__ide__project" aria-label="project::T algebra" onclick="if (event.target === this) this.close();">
+    <div class="algebra-dialog-head">
+        <span class="code text-primary">project::T algebra</span>
+        <button type="button" class="btn-close btn-close-white" onclick="this.closest('dialog').close();" aria-label="close"></button>
+    </div>
+    <div class="algebra-tabs">
+    <ul class="nav nav-tabs" role="tablist">
+        <li class="nav-item" role="presentation">
+            <button class="nav-link active" id="algebra-__m__dev__ide__project-theories-tab" data-bs-toggle="tab" data-bs-target="#algebra-__m__dev__ide__project-theories" type="button" role="tab" aria-controls="algebra-__m__dev__ide__project-theories" aria-selected="true">theory</button>
+        </li>
+        <li class="nav-item" role="presentation">
+            <button class="nav-link" id="algebra-__m__dev__ide__project-mtron-tab" data-bs-toggle="tab" data-bs-target="#algebra-__m__dev__ide__project-mtron" type="button" role="tab" aria-controls="algebra-__m__dev__ide__project-mtron" aria-selected="false">mtron</button>
+        </li>
+    </ul>
+    <div class="tab-content">
+        <div class="tab-pane fade show active" id="algebra-__m__dev__ide__project-theories" role="tabpanel" aria-labelledby="algebra-__m__dev__ide__project-theories-tab"><div class="algebra-theories"><div class="algebra-theory"><div class="algebra-theory-head"><a class="text-decoration-none" href="m.html#__m__theory__ring_theory"><span class="theory-chip theory-ring">ring</span></a><a class="algebra-theory-type code" href="m.html#__m__theory__ring_theory">ring_theory</a><span class="algebra-theory-desc">the theory of rings \(\langle R, +, \cdot, 0, 1 \rangle\): \(+\) an abelian group, \(\cdot\) a monoid, distributive on both sides: \(a \cdot (b + c) = a \cdot b + a \cdot c\) and \((a + b) \cdot c = a \cdot c + b \cdot c\)</span></div><table class="algebra-roles"><tr><th class="algebra-role">add</th><td><a class="text-decoration-none" href="m.html#__m__inst__plus"><pre class="d-inline mb-0 align-baseline mtron-inline"><code class="language-mtron">plus()</code></pre></a></td></tr><tr><th class="algebra-role">mul</th><td><a class="text-decoration-none" href="m.html#__m__inst__mult"><pre class="d-inline mb-0 align-baseline mtron-inline"><code class="language-mtron">mult()</code></pre></a></td></tr><tr><th class="algebra-role">zero</th><td><span class="algebra-value">[=&gt;]</span></td></tr><tr><th class="algebra-role">one</th><td><span class="algebra-value">[id()=&gt;id()]</span></td></tr></table></div><div class="algebra-theory"><div class="algebra-theory-head"><a class="text-decoration-none" href="m.html#__m__theory__group_theory"><span class="theory-chip theory-add_group">add_group</span></a><a class="algebra-theory-type code" href="m.html#__m__theory__group_theory">group_theory</a><span class="algebra-theory-desc">the theory of groups \(\langle G, \cdot, 1, {}^{-1} \rangle\): \(g \cdot g^{-1} = g^{-1} \cdot g = 1\)</span></div><table class="algebra-roles"><tr><th class="algebra-role">op</th><td><a class="text-decoration-none" href="m.html#__m__inst__plus"><pre class="d-inline mb-0 align-baseline mtron-inline"><code class="language-mtron">plus()</code></pre></a></td></tr><tr><th class="algebra-role">id</th><td><span class="algebra-value">[=&gt;]</span></td></tr><tr><th class="algebra-role">inv</th><td><a class="text-decoration-none" href="m.html#__m__inst__neg"><pre class="d-inline mb-0 align-baseline mtron-inline"><code class="language-mtron">neg()</code></pre></a></td></tr></table></div><div class="algebra-theory"><div class="algebra-theory-head"><a class="text-decoration-none" href="m.html#__m__theory__monoid_theory"><span class="theory-chip theory-add_monoid">add_monoid</span></a><a class="algebra-theory-type code" href="m.html#__m__theory__monoid_theory">monoid_theory</a><span class="algebra-theory-desc">the theory of monoids \(\langle M, \cdot, 1 \rangle\): \(m \cdot 1 = 1 \cdot m = m\) and \((m \cdot n) \cdot p = m \cdot (n \cdot p)\)</span></div><table class="algebra-roles"><tr><th class="algebra-role">op</th><td><a class="text-decoration-none" href="m.html#__m__inst__plus"><pre class="d-inline mb-0 align-baseline mtron-inline"><code class="language-mtron">plus()</code></pre></a></td></tr><tr><th class="algebra-role">id</th><td><span class="algebra-value">[=&gt;]</span></td></tr></table></div><div class="algebra-theory"><div class="algebra-theory-head"><a class="text-decoration-none" href="m.html#__m__theory__commutative_monoid_theory"><span class="theory-chip theory-add_commutative_monoid">add_commutative_monoid</span></a><a class="algebra-theory-type code" href="m.html#__m__theory__commutative_monoid_theory">commutative_monoid_theory</a><span class="algebra-theory-desc">the theory of commutative monoids \(\langle M, \cdot, 1 \rangle\): a monoid whose operation commutes, \(m \cdot n = n \cdot m\)</span></div><table class="algebra-roles"><tr><th class="algebra-role">op</th><td><a class="text-decoration-none" href="m.html#__m__inst__plus"><pre class="d-inline mb-0 align-baseline mtron-inline"><code class="language-mtron">plus()</code></pre></a></td></tr><tr><th class="algebra-role">id</th><td><span class="algebra-value">[=&gt;]</span></td></tr></table></div><div class="algebra-theory"><div class="algebra-theory-head"><a class="text-decoration-none" href="m.html#__m__theory__monoid_theory"><span class="theory-chip theory-mul_monoid">mul_monoid</span></a><a class="algebra-theory-type code" href="m.html#__m__theory__monoid_theory">monoid_theory</a><span class="algebra-theory-desc">the theory of monoids \(\langle M, \cdot, 1 \rangle\): \(m \cdot 1 = 1 \cdot m = m\) and \((m \cdot n) \cdot p = m \cdot (n \cdot p)\)</span></div><table class="algebra-roles"><tr><th class="algebra-role">op</th><td><a class="text-decoration-none" href="m.html#__m__inst__mult"><pre class="d-inline mb-0 align-baseline mtron-inline"><code class="language-mtron">mult()</code></pre></a></td></tr><tr><th class="algebra-role">id</th><td><span class="algebra-value">[id()=&gt;id()]</span></td></tr></table></div></div></div>
+        <div class="tab-pane fade" id="algebra-__m__dev__ide__project-mtron" role="tabpanel" aria-labelledby="algebra-__m__dev__ide__project-mtron-tab"><pre class="algebra-mtron"><code class="language-mtron">object[project]::[obj=&gt;rec::T[?[
+  root=&gt;uri::T,
+  {?}name=&gt;str::T,
+  {?}desc=&gt;str::T,
+  {?}command=&gt;[uri::T=&gt;rec::T[?[status=&gt;union(success,error,halted),
+                                runtime=&gt;!*/m/math/time,
+                                {?}command=&gt;str::T,
+                                {?}project=&gt;project::T,
+                                {?}result=&gt;str{*}::T,
+                                {?}error=&gt;{?}[fail{?}::T]]]@/m/dev/ide/result],
+  {?}code=&gt;&lt;#&gt;::T]]@/m/dev/ide/project,
+                  theory=&gt;[
+                   ring=&gt;ring_theory::[
+                    add=&gt;!*&lt;/m/inst/plus?rng=/m/rec&amp;dom=/m/rec&gt;,
+                    mul=&gt;!*&lt;/m/inst/mult?rng=/m/rec&amp;dom=/m/rec&gt;,
+                    zero=&gt;[=&gt;],
+                    one=&gt;[id()=&gt;id()]],
+                   add_group=&gt;group_theory::[
+                    op=&gt;!*&lt;/m/inst/plus?rng=/m/rec&amp;dom=/m/rec&gt;,
+                    id=&gt;[=&gt;],
+                    inv=&gt;!*&lt;/m/inst/neg?rng=/m/rec&amp;dom=/m/rec&gt;],
+                   add_monoid=&gt;monoid_theory::[
+                    op=&gt;!*&lt;/m/inst/plus?rng=/m/rec&amp;dom=/m/rec&gt;,
+                    id=&gt;[=&gt;]],
+                   add_commutative_monoid=&gt;commutative_monoid_theory::[
+                    op=&gt;!*&lt;/m/inst/plus?rng=/m/rec&amp;dom=/m/rec&gt;,
+                    id=&gt;[=&gt;]],
+                   mul_monoid=&gt;monoid_theory::[
+                    op=&gt;!*&lt;/m/inst/mult?rng=/m/rec&amp;dom=/m/rec&gt;,
+                    id=&gt;[id()=&gt;id()]]],
+                  morphed_to=&gt;!λ(){&lt;j&gt;},
+                  morphed_from=&gt;!λ(){&lt;j&gt;}]</code></pre></div>
+    </div>
+</div>
+</dialog>
     
     <div class="card-body border-top py-2">
     <p class="mb-0 text-light"><span class="spec-chip spec-structural">structural</span> the project descriptor (the pom.xml of a metatron ide) — a project.mtron file at the project root</p>
@@ -714,7 +815,7 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
     <div class="card-header d-flex justify-content-between align-items-center py-2">
         <span>
             <span class="code text-primary fw-bold">result::T</span>
-            <span class="ms-2">refines <a href="m.html#__m__rec" class="text-decoration-none text-reset"><pre class="d-inline mb-0 align-baseline mtron-inline"><code class="language-mtron">/m/rec::T</code></pre></a></span>
+            <span class="ms-2">refines <a href="m.html#__m__rec" class="text-decoration-none text-reset"><pre class="d-inline mb-0 align-baseline mtron-inline"><code class="language-mtron">/m/rec::T</code></pre></a></span><span class="theory-chip theory-commutative_monoid">commutative_monoid<span class="chip-tip"><span class="chip-tip-name">commutative_monoid</span><span class="chip-tip-desc">the theory of commutative monoids \(\langle M, \cdot, 1 \rangle\): a monoid whose operation commutes, \(m \cdot n = n \cdot m\)</span><span class="chip-tip-roles">op = plus, id = [=&gt;]</span></span></span><span class="theory-chip theory-group">group<span class="chip-tip"><span class="chip-tip-name">group</span><span class="chip-tip-desc">the theory of groups \(\langle G, \cdot, 1, {}^{-1} \rangle\): \(g \cdot g^{-1} = g^{-1} \cdot g = 1\)</span><span class="chip-tip-roles">op = plus, id = [=&gt;], inv = neg</span></span></span><span class="theory-chip theory-monoid">monoid<span class="chip-tip"><span class="chip-tip-name">monoid</span><span class="chip-tip-desc">the theory of monoids \(\langle M, \cdot, 1 \rangle\): \(m \cdot 1 = 1 \cdot m = m\) and \((m \cdot n) \cdot p = m \cdot (n \cdot p)\)</span><span class="chip-tip-roles">op = plus, id = [=&gt;]</span></span></span><span class="theory-chip theory-ring">ring<span class="chip-tip"><span class="chip-tip-name">ring</span><span class="chip-tip-desc">the theory of rings \(\langle R, +, \cdot, 0, 1 \rangle\): \(+\) an abelian group, \(\cdot\) a monoid, distributive on both sides: \(a \cdot (b + c) = a \cdot b + a \cdot c\) and \((a + b) \cdot c = a \cdot c + b \cdot c\)</span><span class="chip-tip-roles">add = plus, mul = mult, zero = [=&gt;], one = [id()=&gt;id()]</span></span></span>
         </span>
         <small class="text-muted code">/m/dev/ide/result</small>
     </div>
@@ -724,7 +825,56 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
          {?}project=&gt;project::T,
          {?}result=&gt;str{*}::T,
          {?}error=&gt;{?}[fail{?}::T]]]@/m/dev/ide/result</code></pre></div>
-    
+    <div class="card-body py-2">
+    <button type="button" class="law-chip theory-chip algebra-open" onclick="document.getElementById('algebra-__m__dev__ide__result').showModal();" title="show the whole algebra">algebra</button>
+</div>
+<dialog class="algebra-dialog" id="algebra-__m__dev__ide__result" aria-label="result::T algebra" onclick="if (event.target === this) this.close();">
+    <div class="algebra-dialog-head">
+        <span class="code text-primary">result::T algebra</span>
+        <button type="button" class="btn-close btn-close-white" onclick="this.closest('dialog').close();" aria-label="close"></button>
+    </div>
+    <div class="algebra-tabs">
+    <ul class="nav nav-tabs" role="tablist">
+        <li class="nav-item" role="presentation">
+            <button class="nav-link active" id="algebra-__m__dev__ide__result-theories-tab" data-bs-toggle="tab" data-bs-target="#algebra-__m__dev__ide__result-theories" type="button" role="tab" aria-controls="algebra-__m__dev__ide__result-theories" aria-selected="true">theory</button>
+        </li>
+        <li class="nav-item" role="presentation">
+            <button class="nav-link" id="algebra-__m__dev__ide__result-mtron-tab" data-bs-toggle="tab" data-bs-target="#algebra-__m__dev__ide__result-mtron" type="button" role="tab" aria-controls="algebra-__m__dev__ide__result-mtron" aria-selected="false">mtron</button>
+        </li>
+    </ul>
+    <div class="tab-content">
+        <div class="tab-pane fade show active" id="algebra-__m__dev__ide__result-theories" role="tabpanel" aria-labelledby="algebra-__m__dev__ide__result-theories-tab"><div class="algebra-theories"><div class="algebra-theory"><div class="algebra-theory-head"><a class="text-decoration-none" href="m.html#__m__theory__ring_theory"><span class="theory-chip theory-ring">ring</span></a><a class="algebra-theory-type code" href="m.html#__m__theory__ring_theory">ring_theory</a><span class="algebra-theory-desc">the theory of rings \(\langle R, +, \cdot, 0, 1 \rangle\): \(+\) an abelian group, \(\cdot\) a monoid, distributive on both sides: \(a \cdot (b + c) = a \cdot b + a \cdot c\) and \((a + b) \cdot c = a \cdot c + b \cdot c\)</span></div><table class="algebra-roles"><tr><th class="algebra-role">add</th><td><a class="text-decoration-none" href="m.html#__m__inst__plus"><pre class="d-inline mb-0 align-baseline mtron-inline"><code class="language-mtron">plus()</code></pre></a></td></tr><tr><th class="algebra-role">mul</th><td><a class="text-decoration-none" href="m.html#__m__inst__mult"><pre class="d-inline mb-0 align-baseline mtron-inline"><code class="language-mtron">mult()</code></pre></a></td></tr><tr><th class="algebra-role">zero</th><td><span class="algebra-value">[=&gt;]</span></td></tr><tr><th class="algebra-role">one</th><td><span class="algebra-value">[id()=&gt;id()]</span></td></tr></table></div><div class="algebra-theory"><div class="algebra-theory-head"><a class="text-decoration-none" href="m.html#__m__theory__group_theory"><span class="theory-chip theory-add_group">add_group</span></a><a class="algebra-theory-type code" href="m.html#__m__theory__group_theory">group_theory</a><span class="algebra-theory-desc">the theory of groups \(\langle G, \cdot, 1, {}^{-1} \rangle\): \(g \cdot g^{-1} = g^{-1} \cdot g = 1\)</span></div><table class="algebra-roles"><tr><th class="algebra-role">op</th><td><a class="text-decoration-none" href="m.html#__m__inst__plus"><pre class="d-inline mb-0 align-baseline mtron-inline"><code class="language-mtron">plus()</code></pre></a></td></tr><tr><th class="algebra-role">id</th><td><span class="algebra-value">[=&gt;]</span></td></tr><tr><th class="algebra-role">inv</th><td><a class="text-decoration-none" href="m.html#__m__inst__neg"><pre class="d-inline mb-0 align-baseline mtron-inline"><code class="language-mtron">neg()</code></pre></a></td></tr></table></div><div class="algebra-theory"><div class="algebra-theory-head"><a class="text-decoration-none" href="m.html#__m__theory__monoid_theory"><span class="theory-chip theory-add_monoid">add_monoid</span></a><a class="algebra-theory-type code" href="m.html#__m__theory__monoid_theory">monoid_theory</a><span class="algebra-theory-desc">the theory of monoids \(\langle M, \cdot, 1 \rangle\): \(m \cdot 1 = 1 \cdot m = m\) and \((m \cdot n) \cdot p = m \cdot (n \cdot p)\)</span></div><table class="algebra-roles"><tr><th class="algebra-role">op</th><td><a class="text-decoration-none" href="m.html#__m__inst__plus"><pre class="d-inline mb-0 align-baseline mtron-inline"><code class="language-mtron">plus()</code></pre></a></td></tr><tr><th class="algebra-role">id</th><td><span class="algebra-value">[=&gt;]</span></td></tr></table></div><div class="algebra-theory"><div class="algebra-theory-head"><a class="text-decoration-none" href="m.html#__m__theory__commutative_monoid_theory"><span class="theory-chip theory-add_commutative_monoid">add_commutative_monoid</span></a><a class="algebra-theory-type code" href="m.html#__m__theory__commutative_monoid_theory">commutative_monoid_theory</a><span class="algebra-theory-desc">the theory of commutative monoids \(\langle M, \cdot, 1 \rangle\): a monoid whose operation commutes, \(m \cdot n = n \cdot m\)</span></div><table class="algebra-roles"><tr><th class="algebra-role">op</th><td><a class="text-decoration-none" href="m.html#__m__inst__plus"><pre class="d-inline mb-0 align-baseline mtron-inline"><code class="language-mtron">plus()</code></pre></a></td></tr><tr><th class="algebra-role">id</th><td><span class="algebra-value">[=&gt;]</span></td></tr></table></div><div class="algebra-theory"><div class="algebra-theory-head"><a class="text-decoration-none" href="m.html#__m__theory__monoid_theory"><span class="theory-chip theory-mul_monoid">mul_monoid</span></a><a class="algebra-theory-type code" href="m.html#__m__theory__monoid_theory">monoid_theory</a><span class="algebra-theory-desc">the theory of monoids \(\langle M, \cdot, 1 \rangle\): \(m \cdot 1 = 1 \cdot m = m\) and \((m \cdot n) \cdot p = m \cdot (n \cdot p)\)</span></div><table class="algebra-roles"><tr><th class="algebra-role">op</th><td><a class="text-decoration-none" href="m.html#__m__inst__mult"><pre class="d-inline mb-0 align-baseline mtron-inline"><code class="language-mtron">mult()</code></pre></a></td></tr><tr><th class="algebra-role">id</th><td><span class="algebra-value">[id()=&gt;id()]</span></td></tr></table></div></div></div>
+        <div class="tab-pane fade" id="algebra-__m__dev__ide__result-mtron" role="tabpanel" aria-labelledby="algebra-__m__dev__ide__result-mtron-tab"><pre class="algebra-mtron"><code class="language-mtron">object[result]::[obj=&gt;rec::T[?[
+  status=&gt;union(success,error,halted),
+  runtime=&gt;!*/m/math/time,
+  {?}command=&gt;str::T,
+  {?}project=&gt;project::T,
+  {?}result=&gt;str{*}::T,
+  {?}error=&gt;{?}[fail{?}::T]]]@/m/dev/ide/result,
+                 theory=&gt;[
+                  ring=&gt;ring_theory::[
+                   add=&gt;!*&lt;/m/inst/plus?rng=/m/rec&amp;dom=/m/rec&gt;,
+                   mul=&gt;!*&lt;/m/inst/mult?rng=/m/rec&amp;dom=/m/rec&gt;,
+                   zero=&gt;[=&gt;],
+                   one=&gt;[id()=&gt;id()]],
+                  add_group=&gt;group_theory::[
+                   op=&gt;!*&lt;/m/inst/plus?rng=/m/rec&amp;dom=/m/rec&gt;,
+                   id=&gt;[=&gt;],
+                   inv=&gt;!*&lt;/m/inst/neg?rng=/m/rec&amp;dom=/m/rec&gt;],
+                  add_monoid=&gt;monoid_theory::[
+                   op=&gt;!*&lt;/m/inst/plus?rng=/m/rec&amp;dom=/m/rec&gt;,
+                   id=&gt;[=&gt;]],
+                  add_commutative_monoid=&gt;commutative_monoid_theory::[
+                   op=&gt;!*&lt;/m/inst/plus?rng=/m/rec&amp;dom=/m/rec&gt;,
+                   id=&gt;[=&gt;]],
+                  mul_monoid=&gt;monoid_theory::[
+                   op=&gt;!*&lt;/m/inst/mult?rng=/m/rec&amp;dom=/m/rec&gt;,
+                   id=&gt;[id()=&gt;id()]]],
+                 morphed_to=&gt;!λ(){&lt;j&gt;},
+                 morphed_from=&gt;!λ(){&lt;j&gt;}]</code></pre></div>
+    </div>
+</div>
+</dialog>
     
     <div class="card-body border-top py-2">
     <p class="mb-0 text-light"><span class="spec-chip spec-structural">structural</span> the standardized build/test/status outcome — rec::T with a union status verdict</p>

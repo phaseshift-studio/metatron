@@ -534,9 +534,10 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
 <div class="legend-index">
 <ul>
 <li class="legend-lvl-3"><a href="#sec-install" onclick="var t=document.getElementById('sec-install');if(t){var c=t.closest('.collapse');if(c&&!c.classList.contains('show')){var bs=bootstrap.Collapse.getInstance(c)||new bootstrap.Collapse(c,{toggle:false});bs.show();c.addEventListener('shown.bs.collapse',function f(){c.removeEventListener('shown.bs.collapse',f);t.scrollIntoView({behavior:'smooth',block:'start'});});}else{t.scrollIntoView({behavior:'smooth',block:'start'});}}return false;">Install</a></li>
-<li class="legend-lvl-3"><a href="#sec-basic-concepts" onclick="var t=document.getElementById('sec-basic-concepts');if(t){var c=t.closest('.collapse');if(c&&!c.classList.contains('show')){var bs=bootstrap.Collapse.getInstance(c)||new bootstrap.Collapse(c,{toggle:false});bs.show();c.addEventListener('shown.bs.collapse',function f(){c.removeEventListener('shown.bs.collapse',f);t.scrollIntoView({behavior:'smooth',block:'start'});});}else{t.scrollIntoView({behavior:'smooth',block:'start'});}}return false;">Basic Concepts</a></li>
-<li class="legend-lvl-3"><a href="#sec-the-console" onclick="var t=document.getElementById('sec-the-console');if(t){var c=t.closest('.collapse');if(c&&!c.classList.contains('show')){var bs=bootstrap.Collapse.getInstance(c)||new bootstrap.Collapse(c,{toggle:false});bs.show();c.addEventListener('shown.bs.collapse',function f(){c.removeEventListener('shown.bs.collapse',f);t.scrollIntoView({behavior:'smooth',block:'start'});});}else{t.scrollIntoView({behavior:'smooth',block:'start'});}}return false;">The console</a></li>
-<li class="legend-lvl-3"><a href="#sec-where-next" onclick="var t=document.getElementById('sec-where-next');if(t){var c=t.closest('.collapse');if(c&&!c.classList.contains('show')){var bs=bootstrap.Collapse.getInstance(c)||new bootstrap.Collapse(c,{toggle:false});bs.show();c.addEventListener('shown.bs.collapse',function f(){c.removeEventListener('shown.bs.collapse',f);t.scrollIntoView({behavior:'smooth',block:'start'});});}else{t.scrollIntoView({behavior:'smooth',block:'start'});}}return false;">Where next</a></li>
+<li class="legend-lvl-3"><a href="#sec-the-concept-of-a-ring" onclick="var t=document.getElementById('sec-the-concept-of-a-ring');if(t){var c=t.closest('.collapse');if(c&&!c.classList.contains('show')){var bs=bootstrap.Collapse.getInstance(c)||new bootstrap.Collapse(c,{toggle:false});bs.show();c.addEventListener('shown.bs.collapse',function f(){c.removeEventListener('shown.bs.collapse',f);t.scrollIntoView({behavior:'smooth',block:'start'});});}else{t.scrollIntoView({behavior:'smooth',block:'start'});}}return false;">The Concept of a Ring</a></li>
+<li class="legend-lvl-3"><a href="#sec-the-concept-of-a-monad" onclick="var t=document.getElementById('sec-the-concept-of-a-monad');if(t){var c=t.closest('.collapse');if(c&&!c.classList.contains('show')){var bs=bootstrap.Collapse.getInstance(c)||new bootstrap.Collapse(c,{toggle:false});bs.show();c.addEventListener('shown.bs.collapse',function f(){c.removeEventListener('shown.bs.collapse',f);t.scrollIntoView({behavior:'smooth',block:'start'});});}else{t.scrollIntoView({behavior:'smooth',block:'start'});}}return false;">The Concept of a Monad</a></li>
+<li class="legend-lvl-3"><a href="#sec-the-console" onclick="var t=document.getElementById('sec-the-console');if(t){var c=t.closest('.collapse');if(c&&!c.classList.contains('show')){var bs=bootstrap.Collapse.getInstance(c)||new bootstrap.Collapse(c,{toggle:false});bs.show();c.addEventListener('shown.bs.collapse',function f(){c.removeEventListener('shown.bs.collapse',f);t.scrollIntoView({behavior:'smooth',block:'start'});});}else{t.scrollIntoView({behavior:'smooth',block:'start'});}}return false;">The Console</a></li>
+<li class="legend-lvl-3"><a href="#sec-references" onclick="var t=document.getElementById('sec-references');if(t){var c=t.closest('.collapse');if(c&&!c.classList.contains('show')){var bs=bootstrap.Collapse.getInstance(c)||new bootstrap.Collapse(c,{toggle:false});bs.show();c.addEventListener('shown.bs.collapse',function f(){c.removeEventListener('shown.bs.collapse',f);t.scrollIntoView({behavior:'smooth',block:'start'});});}else{t.scrollIntoView({behavior:'smooth',block:'start'});}}return false;">References</a></li>
 </ul>
 </div>
 <img src="images/metatron-character-ansi.png" width="350px" style="float:right; margin:10px;"></a>
@@ -597,29 +598,85 @@ There is much to fathom within the wonderful world of metatron.</p>
 METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</code></pre>
 </div>
 </div>
-<h3 id="sec-basic-concepts" class="discrete">Basic Concepts</h3>
+<h3 id="sec-the-concept-of-a-ring" class="discrete">The Concept of a Ring</h3>
 <div class="paragraph">
 <p>metatron evaluates mtron.
 A one-off expression runs with <code>-e</code>.</p>
 </div>
 <div class="listingblock">
 <div class="content">
-<pre class="highlight"><code class="language-mtron" data-lang="mtron">$ bin/metatron -e "1-&lt;[+2,+3]"
-[3,4]</code></pre>
+<pre class="highlight"><code class="language-mtron" data-lang="mtron">$ bin/metatron -e "1.+2.{+3,+4}.+5"</code></pre>
 </div>
 </div>
 <div class="paragraph">
-<p><code>1-&lt;[&#8230;&#8203;]</code> reads one object and applies two instructions to it, branching the one into two results — hence <code>[3,4]</code>.
-Everything in mtron is built from two operators:
-<code>*</code> composes instructions and <code>+</code> branches them.</p>
+<p>In mtron, instructions are composed in series using <code>.</code> (×) operator, and stacked parallel to one another using the <code>{,}</code> () operator.
+An algebraic structure with `×` and `` defined such that they, in relation to each other, obey the axioms of ring theory, then the structure is called a ring.</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlight"><code class="language-mtron" data-lang="mtron">mtron&gt; 1.{+2+3,+2+4}.+5    [== a*(b+c)*d = (ab+ac)*d ==]
+==&gt;11
+==&gt;12
+mtron&gt; 1.{+2+3+5,+2+4+5}   [== (ab+ac)*d = (abd+acd) ==]
+==&gt;11
+==&gt;12</code></pre>
+</div>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p>mtron&#8217;s <code>code::T</code> is a ring.</p>
+</li>
+<li>
+<p>mtron&#8217;s data structures <code>lst::T</code>, <code>rec::T</code>, and <code>rel::T</code> are each rings and their aggregation forms a ring.</p>
+</li>
+<li>
+<p>mtron&#8217;s distributed computing layout algorithm is possible because the code and the data form rings.</p>
+</li>
+<li>
+<p>mtron&#8217;s execution <code>machine::T</code> is the tensor product of two rings, which itself is a ring.</p>
+</li>
+<li>
+<p>mtron&#8217;s <code>rewriter::T</code> is ring.</p>
+</li>
+<li>
+<p>mtron&#8217;s address space&#8201;&#8212;&#8201;the furi (functional uri)&#8201;&#8212;&#8201;is a ring.</p>
+</li>
+</ul>
 </div>
 <div class="paragraph">
-<p>The same two operators describe a running program: the code is a graph of instructions, and a <strong>monad</strong> walks it, carrying the current value — forking wherever the code branches.</p>
+<p>This one abstract structure exists throughout metatron that.
+While its all 1s and 0s, it&#8217;s also all <code>×</code> and <code>+</code>.</p>
+</div>
+<h3 id="sec-the-concept-of-a-monad" class="discrete">The Concept of a Monad</h3>
+<div class="paragraph">
+<p>Imagine the integer <code>int::6</code>.
+Wrap it in a container called a <code>monad::T</code>.
+That monad now has a reference to <code>6</code>.
+Now place that monad at the start of an instruction sequenced called <code>code::T</code>.
+Now that monad has a reference to its current <code>inst::T</code> (namely <code>start()</code>).
+Now let the monad run.
+It leaves start, and goes into <code>plus(1)</code>.
+That turns it&#8217;s obj to <code>7</code> and now its instruction pointer is at <code>plus(<em>)</code>. <code></em></code> is an instruction and thus, before evaluting plus, it goes into the arguments of plus to resolve it to <code>plus(7)</code>.
+Then it applys itself to <code>plus(7)</code> and is now the monad references <code>14</code>.
+A <code>split()</code> causes the monad to copy clone itself across all the branches of the split.
+The branches are encoded as elements of a <code>lst::T</code>.
+So one copy goes to <code>mult(2)</code> to have its obj reference become <code>28</code> and the other goes to <code>neg()</code> to have its object become <code>-14</code>.
+Now, those two branched monads were simply resolving the argument of split and now split emits a monad with an obj reference of <code>lst::[28,-14]</code> and an instruction reference of <code>merge()</code>. <code>merge()</code> drains the <code>lst::T</code> and <code>sum()</code> adds the values to yield a single monad with an obj of <code>14</code>.
+The monad has halted, the computation has completed, and the result is <code>14</code>.</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlight"><code class="language-mtron" data-lang="mtron">mtron&gt; start(6).plus(1).plus(id()).split([mult(2),neg()]).merge().sum()
+==&gt;14
+mtron&gt; 6 + 1 + _ -&lt;[ * 2, neg()]&gt;-.sum()
+==&gt;14</code></pre>
+</div>
 </div>
 <div class="text-center my-4">
   <img src="images/dataflow.svg" alt="" class="img-fluid" />
 </div>
-<h3 id="sec-the-console" class="discrete">The console</h3>
+<h3 id="sec-the-console" class="discrete">The Console</h3>
 <div class="paragraph">
 <p>For interactive use, the console is a REPL with syntax highlighting, step-through compilation, and type checking.</p>
 </div>
@@ -630,13 +687,19 @@ mtron&gt;</code></pre>
 </div>
 </div>
 <div class="paragraph">
-<p>A few expressions to try:</p>
+<p>A collection of bizarre looking expressions are presented below.
+Each can be extended with <code>explain()&gt;&gt;format</code> to see the compilation.
+For an interactive compilation, type the expression in the console and hit <kbd>Tab</kbd>.</p>
 </div>
 <div class="listingblock">
 <div class="content">
-<pre class="highlight"><code class="language-mtron" data-lang="mtron">1 + 2
+<pre class="highlight"><code class="language-mtron" data-lang="mtron">1+2
+[{2}45,{-2}45]&gt;-
+[{2}3{4}]
 1-&lt;[_,+2,*5]&gt;-.sum()
-[a=&gt;1,b=&gt;[c=&gt;[5,6,7]]]&gt;&gt;b/c/1</code></pre>
+[a=&gt;1,b=&gt;[c=&gt;[5,6,7]]]&gt;&gt;b/c/1
+[a=&gt;[b=&gt;2,c=&gt;2]]&gt;&gt;=?rec{*}&lt;=[a=&gt;[_=&gt;+4]]==[_=&gt;&gt;-]&gt;-.-&lt;?&lt;=lst[#{4}][&gt;&gt;.&gt;-]&gt;-.?int{+}::T
+[a=&gt;[b=&gt;2,c=&gt;2]]&gt;&gt;=?rec{*}&lt;=[a=&gt;[_=&gt;+4]]==[_=&gt;&gt;-]&gt;-.-&lt;?&lt;=lst[#{4}][&gt;&gt;.&gt;-]&gt;-.?int{+}::T.explain()&gt;&gt;format</code></pre>
 </div>
 </div>
 <div class="paragraph">
@@ -647,7 +710,7 @@ mtron&gt;</code></pre>
 <pre class="highlight"><code class="language-bash" data-lang="bash">$ bin/metatron "[boot=&gt;start.mtron,log=&gt;info]"</code></pre>
 </div>
 </div>
-<h3 id="sec-where-next" class="discrete">Where next</h3>
+<h3 id="sec-references" class="discrete">References</h3>
 <div class="ulist">
 <ul>
 <li>

@@ -128,6 +128,18 @@ instance carries: the roles are its fields, the rules what to do with them. The 
 | `near_ring_theory`   | `add`, `mul`, `zero`               | $\langle N, +, \cdot, 0 \rangle$: $+$ a group, $\cdot$ a semigroup, one-sided distributivity, no multiplicative $1$                                                                              |
 | `poset_theory`       | `order`                            | $\langle P, \leq \rangle$ stated by a projection the comparator orders, $x \leq y \Leftrightarrow \mathrm{order}(x) \leq \mathrm{order}(y)$: `id()` for int, real, str and bool, `as(int::T)` for datetime. The role holds the projection itself, not a `!*` pointer |
 
+A type that declares nothing has the algebra on its path. Its `?decq` answers the first declaration on its path to the
+root, the path instruction admission walks (`second → time → real`, and past a predicate as admission walks past one),
+unchanged, so its `obj` names the type that declared it: `*/m/math/time/second?decq` answers real's, `obj=>real::T`.
+Declaring a `?decq` of its own is how a type says its algebra differs (nat declares a `rig` over int's operations), and
+it replaces the inherited one; writing an inherited declaration back stores nothing.
+
+A one-off type, one a frame binds by a relative name (`real::T@grams`), has its parent's algebra as well: `order()`,
+the law rewrites and `~/compiler/typer/audit(T)` read it through the same walk. Its own `?decq` is not that read: a frame
+answers a relative name with its binding, so `*grams?decq` is `grams` itself. An algebra worth declaring is declared at
+a stable, absolute address. (An unnamed refinement is named by its tid, so `int::T[?>0]` reads int's declaration as int
+does.)
+
 ## the second lift — insts as morphisms (`morphism::T`)
 
 ```mtron
@@ -291,9 +303,10 @@ mtron> |plus?int<=int(int::T).as(morphism::T)>>law
 
 ## the declared rewrites — laws as rules
 
-Everything above is also the rewriter's input. A rule fires only when the operand's type **declares** the law that
-the rule consumes, and the category is the rewrite table: an algebra registered on a type licenses the rules of that
-type, and a type that models no such structure is left unchanged.
+Everything above is also the rewriter's input. A rule fires only when the operand's `?decq` **declares** the law that
+the rule consumes: the type's own declaration, or, when it declares nothing, the first declaration on its path. The
+category is the rewrite table: an algebra registered on a type licenses the rules of that type and of every type below
+it that declares nothing, and a type that models no such structure is left unchanged.
 
 The declared laws split into two rewrite directions, and both were already **latent in the stream-ring algebra**
 ([Stream Ring Theory](../../../articles/stream-ring-theory.html)). **Time** — the *optimization* direction — rewrites
@@ -716,7 +729,7 @@ turns nothing live:
 
 ```mtron
 mtron> 0.spawn(<//localhost/peer>,<//peer>).-<[host=>_].as(ws_client::T)>>host
-==>ws://localhost:44167/mtron
+==>ws://localhost:37267/mtron
 mtron> */network
 ```
 `*~/network` reads back the current machine's network block — the dialed `peer::T` at the spawned node's address.
@@ -747,18 +760,18 @@ form a tree. Every rewrite of the machine's pool is an edge, so the rewrite tabl
 
 ```mtron
 mtron> [start({1,2,3,4,5}).plus(10).sum()]==[as(cat:path::T)]==[>>law_shard>>result]
-==>[path::[obj=>branch?int{*}<={0}(cut(<ws://localhost:44167?hop=0>,
+==>[path::[obj=>branch?int{*}<={0}(cut(<ws://localhost:37267?hop=0>,
                           start({1,2,3,4,5}).plus?int<=int(10).sum?int<=int{*}())).sum(),
-           where=>[[span=>at]=>[//localhost:44167=>1]]]]
+           where=>[[span=>at]=>[//localhost:37267=>1]]]]
 ```
 A keyed fold distributes the same way, its master recombining pointwise: the `sum()` after the branch deep-merges the
 partial recs and `select([_=>sum()])` folds each key (see *the deep merge*).
 
 ```mtron
 mtron> [start({1,2,3,4,5,6}).group([mod(3)=>sum()])]==[as(cat:path::T)]==[>>law_shard>>result]
-==>[path::[obj=>branch?rec{*}<={0}(cut(<ws://localhost:44167?hop=0>,
+==>[path::[obj=>branch?rec{*}<={0}(cut(<ws://localhost:37267?hop=0>,
                           start({1,2,3,4,5,6}).group?rec<=int{*}([mod(3)=>sum()]))).sum?rec<=rec{*}().select([id()=>sum()]),
-           where=>[[span=>at]=>[//localhost:44167=>1]]]]
+           where=>[[span=>at]=>[//localhost:37267=>1]]]]
 ```
 ### may / must — the fiber modality
 
@@ -795,7 +808,7 @@ map** (who is dialed) — and is not a rewrite projection at all: a place is a m
 ```mtron
 mtron> <//localhost>.as(place::T)
 ==>place::[obj=>//localhost,
-           authority=>[ws://localhost:44167],
+           authority=>[ws://localhost:37267],
            linked_to=>!λ(){<j>},
            linked_from=>!λ(){<j>},
            status=>!λ(){<j>}]

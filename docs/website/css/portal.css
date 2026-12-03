@@ -2417,6 +2417,7 @@ dialog.save-as.open-page {
 }
 
 /* ── memory panel — registered spaces accordion ────────── */
+/* a space is a plain block now (no accordion): vid + q-procs on one line, route below */
 .memory-space {
     border-top: 1px solid var(--line);
 }
@@ -2426,20 +2427,88 @@ dialog.save-as.open-page {
 }
 
 .memory-space-head {
-    list-style: none;
-    cursor: pointer;
-    padding: .25rem .2rem;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: .2rem .5rem;
+    padding: .28rem .2rem .08rem;
     color: var(--fg);
     font: 12px/1.5 ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
-    user-select: none;
 }
 
-.memory-space-head::-webkit-details-marker {
-    display: none;
+/* the vid stays on its own line; the q-proc pills are what wrap below it */
+.memory-space-vid {
+    color: var(--mred);
+    font-size: 10.5px;
+    letter-spacing: .05em;
+    white-space: nowrap;
+    flex-shrink: 0;
+}
+
+.memory-q-row {
+    display: inline-flex;
+    flex-wrap: wrap;
+    gap: .2rem;
+}
+
+/* the q-proc pill matches the network panel's [out]/[in] tag (a bordered tittle) */
+.memory-q {
+    color: var(--faint);
+    font-size: 9px;
+    letter-spacing: .04em;
+    border: 1px solid var(--line);
+    border-radius: 3px;
+    padding: 0 .25rem;
+    background: none;
+    cursor: pointer;
+}
+
+.memory-q:hover {
+    color: var(--mred);
+    border-color: var(--mred);
+}
+
+.memory-route-row {
+    display: flex;
+    align-items: baseline;
+    gap: .5rem;
+    padding: 0 .2rem .32rem 1.1rem;
+}
+
+.memory-route-label {
+    color: var(--faint);
+    font-size: 10.5px;
+    letter-spacing: .05em;
+}
+
+.memory-route {
+    display: inline-flex;
+    flex-wrap: wrap;
+    column-gap: .7rem;
+    row-gap: .1rem;
+    font-size: 11px;
+    line-height: 1.35;
+}
+
+.memory-route-entry {
+    white-space: nowrap;
+}
+
+.memory-route-k {
+    color: var(--dim);
+}
+
+.memory-route-arrow {
+    color: var(--faint);
+    margin: 0 .3rem;
+}
+
+.memory-route-v {
+    color: var(--fg);
 }
 
 /* A PARENT MACHINE'S MEMORY, folded: a closed accordion per ancestor (/a/b/c sees
-   /a/b, /a, /). it reuses the space head's chevron and reads lazily on first open. */
+   /a/b, /a, /). it reuses the space head's row and reads lazily on first open. */
 .memory-parent { border-top: 1px solid var(--line); }
 
 .memory-parent-head {
@@ -2448,7 +2517,11 @@ dialog.save-as.open-page {
     gap: .35rem;
     padding-left: 0;
     color: var(--dim);
+    cursor: pointer;
+    list-style: none;
 }
+
+.memory-parent-head::-webkit-details-marker { display: none; }
 
 .memory-parent-head::before { content: "▸ "; }
 
@@ -2461,30 +2534,6 @@ dialog.save-as.open-page {
 .memory-parent[open] > .memory-parent-head .memory-parent-name { color: var(--fg); }
 
 .memory-parent-body { padding-left: .8rem; }
-
-.memory-space-head::before {
-    content: "▸ ";
-    color: var(--faint);
-}
-
-.memory-space[open] > .memory-space-head::before {
-    content: "▾ ";
-}
-
-.memory-space-head:hover {
-    color: var(--red-hi);
-}
-
-.memory-space-body {
-    padding: .1rem 0 .4rem 1.1rem;
-}
-
-.memory-space-code {
-    margin: 0;
-    white-space: pre-wrap;
-    overflow-wrap: anywhere;
-    font: 12px/1.55 ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
-}
 
 
 .btn {

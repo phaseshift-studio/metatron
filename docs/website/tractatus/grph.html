@@ -1029,7 +1029,7 @@ mtron&gt; @g:V/1&gt;&gt;=+[address=&gt;[
              home=&gt;[city=&gt;'santa fe',state=&gt;NM],
              work=&gt;!*&lt;../home&gt;]]
 mtron&gt; *g:V/1/address/home/city     ​3​
-==&gt;{2}'santa fe'
+==&gt;'santa fe'
 ==&gt;none</code></pre>
 </div>
 </div>
@@ -1152,11 +1152,11 @@ To unify these two contrasting perspectives, metatron capitalizes on each&#8217;
 <td class="tableblock halign-left valign-top"><div class="content"><div class="listingblock">
 <div class="content">
 <pre class="highlightjs highlight"><code class="language-mtron hljs" data-lang="mtron">mtron&gt; *g:V/1     ​1​
-==&gt;person::[address/work/city=&gt;{'nomansland',none},
-            address/home/city=&gt;{'santa fe',none},
-            address=&gt;[
+==&gt;person::[mtron:address=&gt;[
              home=&gt;[city=&gt;'santa fe',state=&gt;NM],
              work=&gt;!*&lt;../home&gt;],
+            address/work/city=&gt;{'nomansland',none},
+            address/home/city=&gt;{'santa fe',none},
             name=&gt;'marko',
             age=&gt;29]
 mtron&gt; *acme:customers/357     ​2​

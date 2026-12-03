@@ -2022,49 +2022,115 @@ import { explanationModel, explainExtension, explainBadge } from './explain-flow
        reads the space obj and lays its key/value fields out as an objTree. */
     function memoryPanel(env, api) {
         const box = node("div", "mpanel memory-panel");
+        const evalMtron = (api && api.mtron) || (() => Promise.resolve(""));
         const evalJson = (api && api.evalJson) || (() => Promise.resolve(null));
-        const evalPretty = (api && api.eval) || (() => Promise.resolve(""));
-        const strip = (t) => String(t == null ? "" : t).replace(/\u001b\[[0-9;?]*[ -/]*[@-~]/g, "").trim();
         const declared = String((env && env.vid) || "/memory");
         const dynamic = declared.charAt(0) === "~";
         let frame = (api && api.currentFrame) ? api.currentFrame() : null;
 
-        /* one space: a native details accordion, lazy-reading its pretty form */
-        function space(vid) {
-            const details = document.createElement("details");
-            details.className = "memory-space";
-            const summary = document.createElement("summary");
-            summary.className = "memory-space-head";
-            summary.textContent = vid;
-            details.appendChild(summary);
-            const body = node("div", "memory-space-body");
-            body.appendChild(spinner("reading space…"));
-            details.appendChild(body);
+        /* PlatonicObj -> plain JS, exactly as the network panel reads its own data:
+           x-mtron keeps the tids and rec structure that JSON would flatten. */
+        const plain = (obj) => {
+            if (obj == null) return undefined;
+            if (typeof obj !== "object") return obj;
+            if (obj.isNoObj && obj.isNoObj()) return null;
+            if (obj.isUri && obj.isUri()) return obj.js.toString();
+            if (obj.isStr && obj.isStr()) return obj.js;
+            if (obj.isInt && obj.isInt()) return obj.js;
+            if (obj.isReal && obj.isReal()) return obj.js;
+            if (obj.isBool && obj.isBool()) return obj.js;
+            if (obj.isLst && obj.isLst()) return obj.js.map(plain);
+            if (obj.isRec && obj.isRec()) {
+                const rec = {};
+                for (const [key, value] of obj.js) rec[key.toString()] = plain(value);
+                return rec;
+            }
+            /* a code / inst carries its structure in `.js`; render it as its mtron text */
+            try { return write(obj); } catch (ignored) { return obj.js; }
+        };
 
-            let loaded = false;
-            details.addEventListener("toggle", () => {
-                if (!details.open || loaded) return;
-                loaded = true;
-                (async () => {
-                    try {
-                        const text = await evalPretty("*<" + vid + ">");
-                        const clean = strip(text);
-                        body.textContent = "";
-                        if (!clean || clean === "noobj" || /^fail::/.test(clean)) {
-                            body.appendChild(node("div", "mpanel-empty", "noobj"));
-                            return;
-                        }
-                        const code = node("pre", "memory-space-code", "");
-                        if (api && api.paint) api.paint(code, clean, "mtron");
-                        else code.textContent = clean;
-                        body.appendChild(code);
-                    } catch (problem) {
-                        body.textContent = "";
-                        body.appendChild(node("div", "mpanel-empty", String(problem && problem.message ? problem.message : problem)));
-                    }
-                })();
+        /* one space, projected to a parse-friendly rec: {q => [tids], route => {k=>v}}.
+           the projection drops the q-procs' inst bodies (their `<j>` Java closures), which
+           the structural x-mtron serializer would otherwise carry and hang on. the q-proc
+           name is the tid's last segment (`/m/qproc/incrq` -> `incrq`). read with the mtron
+           parser, never JSON. */
+        async function readSpace(vid) {
+            const text = String((await evalMtron("*<" + vid + ">.==[q => >-.tid()>-[,], route => __]")) || "").trim();
+            if (!text) return null;
+            try {
+                return plain(parse(text));
+            } catch (ignored) {
+                return null;
+            }
+        }
+
+        const show = (v) => {
+            if (v == null) return "";
+            if (typeof v === "string") return v;
+            try { return JSON.stringify(v); } catch (ignored) { return String(v); }
+        };
+
+        /* a q-proc is a pill; clickable later, inert for now */
+        function qButton(name) {
+            const b = node("button", "memory-q", String(name));
+            b.type = "button";
+            b.title = String(name);
+            return b;
+        }
+
+        /* the routing table: key => value */
+        function routeTable(route) {
+            const wrap = node("span", "memory-route");
+            const entries = route && typeof route === "object" && !Array.isArray(route)
+                ? Object.entries(route) : [];
+            if (!entries.length) {
+                wrap.appendChild(node("span", "mpanel-empty", "—"));
+                return wrap;
+            }
+            entries.forEach(([key, value]) => {
+                const entry = node("span", "memory-route-entry");
+                entry.appendChild(node("span", "memory-route-k", String(key)));
+                entry.appendChild(node("span", "memory-route-arrow", "=>"));
+                entry.appendChild(node("span", "memory-route-v", show(value)));
+                wrap.appendChild(entry);
             });
-            return details;
+            return wrap;
+        }
+
+        /* one space, tabulated: vid + its q-procs on the first line, its route below */
+        function spaceRow(vid, data) {
+            const block = node("div", "memory-space");
+            const head = node("div", "memory-space-head");
+            head.appendChild(node("span", "memory-space-vid", String(vid == null ? "" : vid)));
+            const qs = node("span", "memory-q-row");
+            /* `q` is already the projected tids (`/m/qproc/incrq`), so the name is the
+               last path segment */
+            const tids = (data && Array.isArray(data.q)) ? data.q : [];
+            tids.forEach((tid) => {
+                const name = String(tid == null ? "" : tid).split("/").pop();
+                if (name) qs.appendChild(qButton(name));
+            });
+            head.appendChild(qs);
+            block.appendChild(head);
+            const routeRow = node("div", "memory-route-row");
+            routeRow.appendChild(node("span", "memory-route-label", "route"));
+            routeRow.appendChild(routeTable(data && data.route));
+            block.appendChild(routeRow);
+            return block;
+        }
+
+        /* read + render the spaces of one memory level into `into` */
+        async function renderLevel(mem, into) {
+            const raw = await evalJson("*<" + mem + ">>>space.>>.vid()");
+            const list = raw == null ? [] : (Array.isArray(raw) ? raw : [raw]);
+            const vids = list.map((v) => String(v)).filter((v) => v && v !== "noobj").sort();
+            const rows = await Promise.all(vids.map((vid) => readSpace(vid)));
+            into.textContent = "";  // replace the "reading spaces…" spinner with the table
+            if (!vids.length) {
+                into.appendChild(node("div", "mpanel-empty", "no registered spaces"));
+                return;
+            }
+            rows.forEach((data, i) => into.appendChild(spaceRow(vids[i], data)));
         }
 
         async function loadSpaces() {
@@ -2072,20 +2138,9 @@ import { explanationModel, explainExtension, explainBadge } from './explain-flow
             box.textContent = "";
             box.appendChild(spinner("reading spaces…"));
             try {
-                const raw = await evalJson("*<" + mem + ">>>space.>>.vid()");
-                /* one space answers a single uri (a bare string in JSON), several answer
-                   a list/objs (an array) — normalize both to a list of vid strings */
-                const list = raw == null ? [] : (Array.isArray(raw) ? raw : [raw]);
-                const vids = list.map((v) => String(v)).filter((v) => v && v !== "noobj");
-                box.textContent = "";
-                if (!vids.length) {
-                    box.appendChild(node("div", "mpanel-empty", "no registered spaces"));
-                    return;
-                }
-                vids.sort();
-                vids.forEach((vid) => box.appendChild(space(vid)));
+                await renderLevel(mem, box);
                 /* A CHILD MACHINE READS ITS ANCESTORS' MEMORY: /a/b/c sees /a/b, /a
-                   and /. one CLOSED accordion per ancestor, read lazily on first open
+                   and /. one closed accordion per ancestor, read lazily on first open
                    (so opening the panel costs the one read the current level needs). */
                 const here = String(mem).replace(/\/memory$/, "") || "/";
                 const ancestors = [];
@@ -2111,17 +2166,7 @@ import { explanationModel, explainExtension, explainBadge } from './explain-flow
                         body.textContent = "";
                         body.appendChild(spinner("reading spaces…"));
                         try {
-                            const raw = await evalJson("*<" + (ancestor === "/" ? "" : ancestor)
-                                + "/memory>>>space.>>.vid()");
-                            const list = raw == null ? [] : (Array.isArray(raw) ? raw : [raw]);
-                            const parentVids = list.map((v) => String(v))
-                                .filter((v) => v && v !== "noobj").sort();
-                            body.textContent = "";
-                            if (!parentVids.length) {
-                                body.appendChild(node("div", "mpanel-empty", "no registered spaces"));
-                                return;
-                            }
-                            parentVids.forEach((vid) => body.appendChild(space(vid)));
+                            await renderLevel((ancestor === "/" ? "" : ancestor) + "/memory", body);
                         } catch (problem) {
                             body.textContent = "";
                             body.appendChild(node("div", "mpanel-empty",
@@ -2156,7 +2201,8 @@ import { explanationModel, explainExtension, explainBadge } from './explain-flow
     /* the web surfaces: the server obj's own route table, not a probe. the obj's
        origin/host is a bind wildcard, so the live host is read from /network/host;
        each route row's target is a metatron address — click it to resolve (read)
-       the object it serves; a globe beside it resolves the route as an http url. */
+       the object it serves, and a mark beside it names the route's own endpoint
+       (an http route opens it as a link, a ws route copies the socket address). */
     async function resolveHost(api, value) {
         try {
             const raw = await api.evalJson("*/network/host");
@@ -2171,7 +2217,7 @@ import { explanationModel, explainExtension, explainBadge } from './explain-flow
         return null;
     }
 
-    async function routePanel(title, value, api, httpResolve) {
+    async function routePanel(title, value, api, transport) {
         const box = node("div", "mpanel");
         const head = node("div", "mpanel-head");
         head.appendChild(node("span", "mpanel-k", title));
@@ -2179,9 +2225,16 @@ import { explanationModel, explainExtension, explainBadge } from './explain-flow
         head.appendChild(host);
         box.appendChild(head);
 
-        /* the host is read once up front so the globes are real links with an href */
+        /* the host is read once up front so each route's endpoint mark is a real url */
         const hostUri = (api && api.evalJson) ? await resolveHost(api, value) : null;
         if (hostUri) host.textContent = hostUri.toString();
+
+        /* the transport names the client an endpoint is reached with. an http route is
+           a url the browser can follow (globe → open in a tab); a ws route is a socket
+           address the browser cannot navigate, so its trailing mark copies it instead. */
+        const isWs = transport === "ws";
+        const scheme = isWs ? "ws" : "http";
+        const defaultPort = isWs ? 8555 : 8777;
 
         const routes = value && value.route && typeof value.route === "object" ? value.route : {};
         const paths = Object.keys(routes);
@@ -2201,14 +2254,21 @@ import { explanationModel, explainExtension, explainBadge } from './explain-flow
         const mcpHandler = (path, target) => {
             const text = target == null ? "" : String(target);
             if (!/^mcp/i.test(text) && !/^\/mcp/.test(path)) return null;
-            const authority = String((api && api.instance) || "").replace(/^[a-z]+:\/\//i, "").split("/")[0];
-            const hostName = authority.split(":")[0];
-            const port = hostUri && hostUri.port && hostUri.port > 0
-                ? hostUri.port
-                : (httpResolve ? 8777 : 8555);
-            const scheme = httpResolve ? "http" : "ws";
-            if (!hostName) return null;
-            return "mcp_client::[host=><" + scheme + "://" + hostName + ":" + port + path + ">]";
+            /* the mcp_client is built ON this machine (api.mtron) and dials this machine's
+               own mcp listener, so the host is the loopback — never the browser's location
+               (an alias like `local`) nor the machine's own name, which the listener may
+               not be reachable at. the port is the transport's own (8777 http, 8555 ws). */
+            return "mcp_client::[host=><" + scheme + "://localhost:" + defaultPort + path + ">]";
+        };
+
+        /* AN MTRON HANDLER OPENS THE REPL, NOT THE HANDLER'S OWN ADDRESS: the value of a
+           route like `/mtron => mtron_ws` names the mtron protocol over ws — the page's
+           own console is what drives it, so the row opens the console. the bare handler
+           symbol is not an address, so reading it would answer noobj. */
+        const mtronHandler = (path, target) => {
+            const text = target == null ? "" : String(target);
+            if (!/^mtron/i.test(text) && !/^\/mtron/.test(path)) return null;
+            return "/m/sys/ui/console";
         };
 
         paths.forEach((path) => {
@@ -2217,7 +2277,9 @@ import { explanationModel, explainExtension, explainBadge } from './explain-flow
             const v = node("span", "mpanel-v");
             const target = routes[path];
             const text = target == null ? "" : String(target);
+            const endpoint = hostUri ? hostUri.origin().scheme(scheme).port(defaultPort).extend(path).toString() : null;
             const client = mcpHandler(path, target);
+            const repl = client ? null : mtronHandler(path, target);
             if (client) {
                 const button = toElement(f(text), () => {
                     if (api && api.open) api.open({
@@ -2231,6 +2293,16 @@ import { explanationModel, explainExtension, explainBadge } from './explain-flow
                 button.textContent = brief(target);
                 button.title = "open an mcp client of " + path + " to drive this server";
                 v.appendChild(button);
+            } else if (repl) {
+                const button = node("button", "route-target", brief(target));
+                button.type = "button";
+                button.title = "open the mtron repl for " + path + (endpoint ? " (" + endpoint + ")" : "");
+                button.addEventListener("click", (ev) => {
+                    ev.preventDefault();
+                    ev.stopPropagation();
+                    if (api && api.open) api.open({tid: repl, vid: null, raw: "", shortTid: "console"});
+                });
+                v.appendChild(button);
             } else if (text) {
                 const button = toElement(f(text), openTarget, "route-target");
                 button.textContent = brief(target);
@@ -2238,18 +2310,42 @@ import { explanationModel, explainExtension, explainBadge } from './explain-flow
             } else {
                 v.textContent = brief(target);
             }
-            if (httpResolve && hostUri) {
-                /* a real <a> so the browser treats it as a link — right-click →
-                   open in new tab, middle-click, native navigation. the host's own
-                   name path is dropped (origin) before the route path is joined */
-                const url = hostUri.origin().scheme("http").port(8777).extend(path).toString();
-                const globe = node("a", "route-globe", "\u{1F310}");
-                globe.href = url;
-                globe.target = "_blank";
-                globe.rel = "noopener noreferrer";
-                globe.title = url;
-                globe.setAttribute("aria-label", "open " + path + " over http");
-                v.appendChild(globe);
+            if (endpoint) {
+                if (isWs) {
+                    /* a ws:// url cannot be navigated, so the trailing mark copies it
+                       (for bin/wsplus or another mtron client) instead of opening it */
+                    const copy = node("button", "route-globe", "\u{1F4CB}");
+                    copy.type = "button";
+                    copy.title = "copy ws address: " + endpoint;
+                    copy.setAttribute("aria-label", "copy " + path + " ws address");
+                    copy.addEventListener("click", async (ev) => {
+                        ev.preventDefault();
+                        ev.stopPropagation();
+                        try {
+                            await navigator.clipboard.writeText(endpoint);
+                            copy.textContent = "\u2713";
+                            copy.title = "copied " + endpoint;
+                        } catch (ignored) {
+                            copy.title = "clipboard unavailable";
+                        }
+                        setTimeout(() => {
+                            copy.textContent = "\u{1F4CB}";
+                            copy.title = "copy ws address: " + endpoint;
+                        }, 1200);
+                    });
+                    v.appendChild(copy);
+                } else {
+                    /* a real <a> so the browser treats it as a link — right-click →
+                       open in new tab, middle-click, native navigation. the host's own
+                       name path is dropped (origin) before the route path is joined */
+                    const globe = node("a", "route-globe", "\u{1F310}");
+                    globe.href = endpoint;
+                    globe.target = "_blank";
+                    globe.rel = "noopener noreferrer";
+                    globe.title = endpoint;
+                    globe.setAttribute("aria-label", "open " + path + " over http");
+                    v.appendChild(globe);
+                }
             }
             row.appendChild(v);
             box.appendChild(row);
@@ -2258,11 +2354,11 @@ import { explanationModel, explainExtension, explainBadge } from './explain-flow
     }
 
     register("/m/web/http/http_server", async function (env, api) {
-        return routePanel("http_server", await api.json(), api, true);
+        return routePanel("http_server", await api.json(), api, "http");
     });
 
     register("/m/web/ws/ws_server", async function (env, api) {
-        return routePanel("ws_server", await api.json(), api);
+        return routePanel("ws_server", await api.json(), api, "ws");
     });
 
     /* THE CONSOLE IS ONE ELEMENT WITH ONE OWNER. #console-card is the page's live
@@ -2777,13 +2873,15 @@ import { explanationModel, explainExtension, explainBadge } from './explain-flow
         box.appendChild(head);
         /* A TOOL IS CALLED THROUGH THE CLIENT'S ADDRESS (docs/skills: mcp_client tool
            invocation is `/usr/ai/mcp/a/tool/<name>/inst(args)`), so a client that only
-           exists as an expression is written to one address, once, on the first call —
-           the same write the docs create it with (`mcp_client::[…]@/usr/ai/mcp/<name>`). */
+           exists as an expression is written to one address, once, on the first call.
+           The write is a REFERENCE (`.to(<uri>)`): `@` only anchors a value to a name
+           and writes nothing, so `…@/usr/ai/mcp/<name>` left the address empty and the
+           first call answered `unable to locate inst-f`. */
         const connect = async () => {
             if (address) return address;
             const name = String(host || "client").replace(/^[a-z]+:\/\//i, "").replace(/[^A-Za-z0-9.]+/g, "-");
             address = "/usr/ai/mcp/" + name;
-            await api.mtron(source + "@" + address);
+            await api.mtron(source + ".to(" + address + ")");
             head.querySelector(".mcp-title").textContent = address;
             return address;
         };
@@ -2833,11 +2931,16 @@ import { explanationModel, explainExtension, explainBadge } from './explain-flow
             form.addEventListener("submit", async (ev) => {
                 ev.preventDefault();
                 /* a tool's instruction declares NAMED arguments (the parameter rec the
-                   server announced), so the call passes them by name: p => value */
+                   server announced), so the call passes them by name. each value ships as
+                   its mtron TEXT: `code=>'1.plus(2)'`, a quoted str the tool re-reads as a
+                   program — a bare `1.plus(2)` would desugar into an inst chain, not the
+                   str the tool's code parameter takes. */
+                const literal = (value) => "'" + String(value).replace(/\\/g, "\\\\").replace(/'/g, "\\'")
+                    .replace(/\n/g, "\\n").replace(/\r/g, "\\r") + "'";
                 const named = names
                     .map((param) => [param, String(inputs.get(param).value).trim()])
                     .filter(([, value]) => value !== "")
-                    .map(([param, value]) => param + "=>" + value);
+                    .map(([param, value]) => param + "=>" + literal(value));
                 /* the tool is applied ON the client's path — the client is only a transport */
                 answer.hidden = false;
                 answer.textContent = "calling " + name + " …";
@@ -2845,7 +2948,7 @@ import { explanationModel, explainExtension, explainBadge } from './explain-flow
                     const where = await connect();
                     const expr = where + "/tool/" + name + "/inst(" + named.join(",") + ")";
                     const text = String((await api.mtron(expr)) || "").trim();
-                    answer.textContent = text || "(no answer)";
+                    highlightCode(answer, text || "(no answer)");
                 } catch (problem) {
                     answer.textContent = "fail: " + (problem && problem.message ? problem.message : problem);
                 }

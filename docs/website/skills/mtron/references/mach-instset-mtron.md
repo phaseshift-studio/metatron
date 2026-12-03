@@ -109,9 +109,12 @@ alongside, so `plus` is a family rather than a slot.
 
 A read is a query, and its dom/rng are type constraints. A candidate $c$ is admitted by a query domain $d$ iff
 $d \preceq \mathrm{dom}(c)$, where $\preceq$ is refinement: `*plus?nat<=nat` answers the `int` contract, since
-$\mathit{nat} \preceq \mathit{int} \preceq \#$, while `*plus` answers the family. A query that names a domain ranks the
-candidates by distance along the refinement path. A short name is resolved by data memory (`plus` → `/m/inst/plus`),
-after which instruction memory answers the address.
+$\mathit{nat} \preceq \mathit{int} \preceq \#$, while `*plus` answers the family. A query that names one instruction
+and a domain ranks its candidates over the whole union (an exact range first, then distance along the refinement path,
+on the domain and then the range) and answers the winners alone: `*as?datetime<=uri` answers datetime's cast, and uri's
+own `as?uri<=uri`, which datetime's path admits, is outranked and not answered. A patterned name (`*/m/inst/+?dom=int`)
+reads every family, and a ranking is one family's, so it is answered whole. A short name is resolved by data memory
+(`plus` → `/m/inst/plus`), after which instruction memory answers the address.
 
 <!-- figure source: assets/tikz/mach-instset.tex — white ink on transparent (the site theme is dark); edit there, re-render with the tikz MCP server, drop the PNG in assets/ -->
 <img src="../assets/mach-instset.png" alt="one machine, two memories, one read, drawn as two boxes headed by their types, memory::T and instset::T. An instruction set joins the machine twice: the machine::T vertex sends membership (solid) into instset::T and registration (dashed) into memory::T. memory::T does two things, one row each — a value at an address (/usr/marko/age, value, 29) and a route (the name plus, route, the address /m/inst/plus) — and a dotted line carries that same address across the gap into instset::T. There the query ?nat<=nat admits the int contract (drawn solid) while the address's other candidates, real and str, sit dotted inside a group bracket labeled off nat's path, because the query's domain only reaches down nat's path. Beneath both boxes one read runs — mtron's *id, then network, then memory, then instset (on a miss) — with dotted lines tying each hop to the box it asks." width="100%" style="margin:0.3em 0 0 0"/>
@@ -156,6 +159,20 @@ code; every later stage maps `code::T` to `code::T`.
 ```mtron
 mtron> compiler::[parser=>mtron_parser::[=>]]
 mtron> compiler::[rewriter=>fixpoint_rewriter::[max=>3]]
+```
+The typer also answers two questions about a type's algebra, as calls to its entries.
+`~/compiler/typer/verify(T,[laws])` judges the laws `T` claims over its elements, and `~/compiler/typer/audit(T)`
+reports where `T`'s algebra comes from: `obj`, the type that declared the algebra `T` reads (`T` itself, an ancestor, or
+`noobj` when nothing on its path declares one; a one-off type, bound by a relative name, reads its parent's);
+`theory`, the names of that declaration's instances; `structural`, whether a predicate stands between `T` and that
+declaration, so that `T`'s operations can leave it while a rewrite still uses the laws; and `order`, whether `T` can be
+compared. Audited over an instruction set's types, it is the report of what each of them is missing.
+
+```mtron
+mtron> ~/compiler/typer/audit(int::T)>>structural
+==>false
+mtron> ~/compiler/typer/audit(int::T)>>order
+==>true
 ```
 ### a machine's compiler
 
@@ -405,13 +422,13 @@ mtron> */m/mach/thread?docq
      {?}state=>union(stop,run,pause),
      ...(1 more)]]@/m/mach/thread,
           args=>[
-           {?}time=>'the datetime::T when the thread wa...',
-           {?}loop=>'delay to repeat code evaluation (d...',
-           {?}timeout=>'how long a read of rhs waits for t...',
            {?}state=>'current state of the thread',
            {?}result=>'the last result produced by the th...',
            {?}runtime=>"computes the thread's current runn...",
-           code=>"the thread's executing code"],
+           code=>"the thread's executing code",
+           {?}time=>'the datetime::T when the thread wa...',
+           {?}loop=>'delay to repeat code evaluation (d...',
+           {?}timeout=>'how long a read of rhs waits for t...'],
           desc=>'the thread base type']
 ```
 | key       | value                                        |

@@ -46,12 +46,12 @@ The structural `rec::T` DOM tree is opt-in.
 
 [mtron]
 ----
-html::T                                                              [-- <1> --]
-*<http://phaseshift.studio/splash.html>                              [-- <2> --]
-*<http://phaseshift.studio/splash.html>.as(rec::T)                   [-- <3> --]
-*<http://phaseshift.studio/splash.html>.as(rec::T)/html/head/title   [-- <4> --]
-*<http://phaseshift.studio/splash.html?mimeq=application/x-mtron>    [-- <5> --]
-*<http://phaseshift.studio/splash.html>.as(rec::T)                   [-- <6> --]
+html::T                                                                [-- <1> --]
+*<http://phaseshift.studio/splash.html>                                [-- <2> --]
+*<http://phaseshift.studio/splash.html>.as(rec::T)                     [-- <3> --]
+*<http://phaseshift.studio/splash.html>.as(rec::T)>>html/head/title    [-- <4> --]
+*<http://phaseshift.studio/splash.html?mimeq=application/x-mtron>      [-- <5> --]
+*<http://phaseshift.studio/splash.html>.as(rec::T)                     [-- <6> --]
 ----
 
 <1> `html::T` refines `str::T` — a typed string with predicate validation.
@@ -75,8 +75,7 @@ The http://ollama.com/[Ollama] endpoint will serve to demonstrate how to leverag
 ----
 [MAXOUTPUT 5] *<http://localhost:11434>                                      [-- <1> --]
 [MAXOUTPUT 5] *<http://localhost:11434/api/tags>                             [-- <2> --]
-[MAXOUTPUT 5] *<http://localhost:11434/api/tags?mimeq=application/x-mtron>   [-- <3> --]
-[MAXOUTPUT 5] *<http://localhost:11434/api/tags>.as(rec::T)                  [-- <4> --]
+[MAXOUTPUT 8] *<http://localhost:11434/api/tags?mimeq=application/x-mtron>   [-- <3> --]
 ----
 
 <1> Ollama is up and running.

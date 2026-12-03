@@ -78,22 +78,59 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d
 ----
 
 [discrete]
-=== Basic Concepts
+=== The Concept of a Ring
 
 metatron evaluates mtron.
 A one-off expression runs with `-e`.
 
 [source,mtron]
 ----
-$ bin/metatron -e "1-<[+2,+3]"
-[3,4]
+$ bin/metatron -e "1.+2.{+3,+4}.+5"
+
 ----
 
-`1-<[...]` reads one object and applies two instructions to it, branching the one into two results — hence `[3,4]`.
-Everything in mtron is built from two operators:
-`*` composes instructions and `+` branches them.
+In mtron, instructions are composed in series using `.` (×) operator, and stacked parallel to one another using the `{,}` (+) operator.
+An algebraic structure with `×` and `+` defined such that they, in relation to each other, obey the axioms of ring theory, then the structure is called a ring.
 
-The same two operators describe a running program: the code is a graph of instructions, and a **monad** walks it, carrying the current value — forking wherever the code branches.
+[mtron]
+----
+1.{+2+3,+2+4}.+5    [== a*(b+c)*d = (ab+ac)*d ==]
+1.{+2+3+5,+2+4+5}   [== (ab+ac)*d = (abd+acd) ==]
+----
+
+* mtron's `code::T` is a ring.
+* mtron's data structures `lst::T`, `rec::T`, and `rel::T` are each rings and their aggregation forms a ring.
+* mtron's distributed computing layout algorithm is possible because the code and the data form rings.
+* mtron's execution `machine::T` is the tensor product of two rings, which itself is a ring.
+* mtron's `rewriter::T` is ring.
+* mtron's address space -- the furi (functional uri) -- is a ring.
+
+This one abstract structure exists throughout metatron that.
+While its all 1s and 0s, it's also all `×` and `+`.
+
+[discrete]
+=== The Concept of a Monad
+
+Imagine the integer `int::6`.
+Wrap it in a container called a `monad::T`.
+That monad now has a reference to `6`.
+Now place that monad at the start of an instruction sequenced called `code::T`.
+Now that monad has a reference to its current `inst::T` (namely `start()`).
+Now let the monad run.
+It leaves start, and goes into `plus(1)`.
+That turns it's obj to `7` and now its instruction pointer is at `plus(_)`. `_` is an instruction and thus, before evaluting plus, it goes into the arguments of plus to resolve it to `plus(7)`.
+Then it applys itself to `plus(7)` and is now the monad references `14`.
+A `split()` causes the monad to copy clone itself across all the branches of the split.
+The branches are encoded as elements of a `lst::T`.
+So one copy goes to `mult(2)` to have its obj reference become `28` and the other goes to `neg()` to have its object become `-14`.
+Now, those two branched monads were simply resolving the argument of split and now split emits a monad with an obj reference of `lst::[28,-14]` and an instruction reference of `merge()`. `merge()` drains the `lst::T` and `sum()` adds the values to yield a single monad with an obj of `14`.
+The monad has halted, the computation has completed, and the result is `14`.
+
+[mtron]
+----
+start(6).plus(1).plus(id()).split([mult(2),neg()]).merge().sum()
+6 + 1 + _ -<[ * 2, neg()]>-.sum()
+----
 
 ++++
 <div class="text-center my-4">
@@ -102,7 +139,7 @@ The same two operators describe a running program: the code is a graph of instru
 ++++
 
 [discrete]
-=== The console
+=== The Console
 
 For interactive use, the console is a REPL with syntax highlighting, step-through compilation, and type checking.
 
@@ -112,13 +149,19 @@ $ bin/metatron
 mtron>
 ----
 
-A few expressions to try:
+A collection of bizarre looking expressions are presented below.
+Each can be extended with `explain()>>format` to see the compilation.
+For an interactive compilation, type the expression in the console and hit kbd:[Tab].
 
 [source,mtron]
 ----
-1 + 2
+1+2
+[{2}45,{-2}45]>-
+[{2}3{4}]
 1-<[_,+2,*5]>-.sum()
 [a=>1,b=>[c=>[5,6,7]]]>>b/c/1
+[a=>[b=>2,c=>2]]>>=?rec{*}<=[a=>[_=>+4]]==[_=>>-]>-.-<?<=lst[#{4}][>>.>-]>-.?int{+}::T
+[a=>[b=>2,c=>2]]>>=?rec{*}<=[a=>[_=>+4]]==[_=>>-]>-.-<?<=lst[#{4}][>>.>-]>-.?int{+}::T.explain()>>format
 ----
 
 To boot a headless instance from a boot file, pass it at startup.
@@ -129,7 +172,7 @@ $ bin/metatron "[boot=>start.mtron,log=>info]"
 ----
 
 [discrete]
-=== Where next
+=== References
 
 * link:tractatus/index.html[The tractatus] — chapters on the language and the machine.
 Begin with link:tractatus/ring.html[ring],

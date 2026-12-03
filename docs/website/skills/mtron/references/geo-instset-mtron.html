@@ -743,8 +743,9 @@ only where the laws license it, so <strong>an undeclared instruction is one the 
 </tbody>
 </table>
 <p>A geometry is not a ring, a monoid or a lattice: there is no <code>plus</code> of two geometries, so the family declares no
-carrier algebra: no geo type's <code>?decq</code> carries a <code>theory</code>. The measures are homomorphisms <strong>to</strong> the reals, not
-operations on geometries.</p>
+carrier algebra of its own. A geo type that declares nothing reads the first declaration on its path, and a geometry
+refines <code>lst</code>, so its <code>?decq</code> answers lst's word ring; no geo instruction is an operation of it on geometries. The
+measures are homomorphisms <strong>to</strong> the reals, not operations on geometries.</p>
 <h3>pushdown</h3>
 <p>The instructions are for spaces that have <strong>no</strong> spatial support. One that does — PostGIS behind <code>/m/db/tble</code>, a
 document store's geo operator, a graph database's predicate — should answer <code>from(&lt;path&gt;).geo:inside(&lt;polygon&gt;)</code> with an

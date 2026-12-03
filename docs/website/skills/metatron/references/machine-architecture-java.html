@@ -656,7 +656,8 @@ family rather than a slot. Import order breaks ties.</li>
 <p>Writes reach only the own structure, which is what makes a shared library safe to import from many machines. And a
 read of the vocabulary is a <strong>schema query</strong> — dom/rng admission down the refinement lattice, ranked
 closest-to-the-token — reached through <code>Machine.read</code>: a caller reaching for <code>instset()</code> directly is an optimization of
-that read, never the door.</p>
+that read, never the door. The door answers less: a read that names one family and a dom answers only the contracts
+tied with the best, where <code>instset()</code> answers every contract the dom admits.</p>
 <h3>Peer supervision — the network's index kept true</h3>
 <p><code>index</code> and <code>drop</code> are the network's adjoint pair; supervision keeps the map honest between them. The ruling
 (2026-10-21): <strong>only the owner's hang-up removes a peer</strong> — whatever the far side does is a failure, redialed in place.

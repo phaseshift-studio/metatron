@@ -136,7 +136,8 @@ and that whole stack over the enclosing machine's ISA. Two things about how the 
 Writes reach only the own structure, which is what makes a shared library safe to import from many machines. And a
 read of the vocabulary is a **schema query** — dom/rng admission down the refinement lattice, ranked
 closest-to-the-token — reached through `Machine.read`: a caller reaching for `instset()` directly is an optimization of
-that read, never the door.
+that read, never the door. The door answers less: a read that names one family and a dom answers only the contracts
+tied with the best, where `instset()` answers every contract the dom admits.
 
 ## Peer supervision — the network's index kept true
 
