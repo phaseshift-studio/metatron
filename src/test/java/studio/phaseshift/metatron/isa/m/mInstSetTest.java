@@ -1620,46 +1620,47 @@ public class mInstSetTest extends AbstractInstSetTest {
             "[plus(2)]>-.swap(8)                                                       % 10",
             "[plus(2).plus(2)]==[as(inst::T)]>-.swap(8)                                % 12",
             "[plus(2).plus(2)]==[as(lst::T)]==[as(code::T)]==[as(inst::T)]>-.swap(1)   % 5",
-            // ^ IS swap OF THE BLOCKED NEXT INST: x.^f(y) is y.f(x), the opposite product (Marko, 2026-12-03)
+            // ^ IS swap OF THE BLOCKED NEXT INST: x.^f(y) is y.f(x), the opposite product (Marko, 2026-12-03). The expected
+            // side of a row is evaluated, so most rows state the transposition itself
+            "\"a\".^plus(\"b\")                             % \"b\".plus(\"a\")",
             "\"a\".^plus(\"b\")                             % \"ba\"",
-            "\"a\".plus(\"b\")                              % \"ab\"",
-            "a.^mult(x)                                   % x/a",
+            "a.^mult(x)                                   % x.mult(a)",
             "a/b.^mult(c)                                 % c/a/b",
             "{a,b,c}.^mult(x)                             % {x/a,x/b,x/c}",
             "1.^plus(2).mult(3)                           % 9",
-            "a.^^mult(x)                                  % a/x",
+            "a.^^mult(x)                                  % a.mult(x)",
             // an inst with no arg has nothing to trade places with, so its opposite is itself
             "1.^_                                         % 1",
             "{1,2}.^_                                     % {1,2}",
             "a.^_.^mult(x)                                % x/a",
             // as an arg, ^ runs against the lhs like any arg: the arg of 1.plus(^plus(2)) is 2.plus(1)
-            "1.plus(^plus(2))                             % 4",
+            "1.plus(^plus(2))                             % 1.plus(2.plus(1))",
             "a.mult(^mult(x))                             % a/x/a",
-            "a.mult(mult(x))                              % a/a/x",
             // under ^, an inst arg is still evaluated against the lhs, and the operands f would have seen trade places
+            "a.^mult(^mult(b))                            % a.^mult(b).mult(a)",
             "a.^mult(^mult(b))                            % b/a/a",
-            "a.^mult(mult(b))                             % a/b/a",
-            "[a].^mult({[b],[c],[d]})                     % {[b,a],[c,a],[d,a]}",
-            "{[b],[c],[d]}.mult([a])                      % {[b,a],[c,a],[d,a]}",
+            "a.^mult(mult(b))                             % a.mult(b).mult(a)",
+            "[a].^mult({[b],[c],[d]})                     % {[b],[c],[d]}.mult([a])",
             // a named arg trades its value and keeps its name: 10.^inst(x=>3){…} is 3.inst(x=>10){…}
-            "10.^inst(x=>int::T){ *x + 5 }                % 15",
-            "10.inst(x=>int::T){ *x + 5 }                 % 15",
+            "10.^inst(x=>3){ minus(*x) }                  % 3.inst(x=>10){ minus(*x) }",
             "10.^inst(x=>3){ minus(*x) }                  % -7",
-            "10.inst(x=>3){ minus(*x) }                   % 7",
+            "10.^inst(x=>int::T){ *x + 5 }                % 15",
             // only the first named arg trades: y=>str::T still binds the lhs, which is no str, so *y is noobj
             "10.^inst(x=>int::T,y=>str::T){ *x.as(str::T) + *y.as(str::T) }   % \"10\"",
-            "10.inst(x=>int::T,y=>str::T){ *x.as(str::T) + *y.as(str::T) }    % \"10\"",
-            "10.^inst(x=>3,y=>'a'){ *x.as(str::T) + *y.as(str::T) }           % \"10a\"",
-            "10.inst(x=>3,y=>'a'){ *x.as(str::T) + *y.as(str::T) }            % \"3a\"",            // the swapped-in lhs is emitted as each inst's dom asks: per member, or whole for a stream dom
-            "1.^plus({10,20})                             % {11,21}",
+            "10.^inst(x=>3,y=>'a'){ *x.as(str::T) + *y.as(str::T) }           % 3.inst(x=>10,y=>'a'){ *x.as(str::T) + *y.as(str::T) }",
+            // the swapped-in lhs is emitted as each inst's dom asks: per member, or whole for a stream dom
+            "1.^plus({10,20})                             % {10,20}.plus(1)",
             "{1,2}.^plus({10,20})                         % {11,21,12,22}",
             "1.^minus({10,20})                            % {9,19}",
             "1.^plus({10,20}).count()                     % 2",
             "1.swap(|(plus({10,20}).count()))             % 2",
             // the lhs takes the first arg's place, and the args and insts after it stay
-            "1.^range({5,6,7,8},2)                        % {6,7}",
-            "{5,6,7,8}.range(1,2)                         % {6,7}",
+            "1.^range({5,6,7,8},2)                        % {5,6,7,8}.range(1,2)",
             "a.swap(|(mult(x).mult(y)))                   % x/a/y",
+            // a first arg that computes nothing leaves the swap nothing to run on, as noobj.plus(1) is nothing, and a
+            // named arg's type that rejects the swapped-in lhs binds nothing
+            "1.^plus(*/absent/value)                      % noobj",
+            "\"a\".^inst(x=>int::T){ *x + 5 }               % noobj",
     }, delimiter = '%')
     public void testSwap(final String code, final String expected) throws Exception {
         AbstractMetatronTest.checkCodeParseApply(LOG, code, expected);

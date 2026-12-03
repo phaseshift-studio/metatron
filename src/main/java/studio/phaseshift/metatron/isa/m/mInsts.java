@@ -2055,7 +2055,7 @@ public final class mInsts {
                                                         : lst(Stream.concat(Stream.of(lhs), args.<Obj>elements().skip(1)).toList())));
                                                 insts.addFirst(map_(first.arg(0)).tryToInst().asInst());
                                             }
-                                            return Machine.evaluate(noobj(), Code.wrapStart(lhs, MCode.of(insts)));
+                                            return MCode.of(insts).apply(lhs);
                                         })
                                         .create(),
                                 docWrap(InstBuilder.build()
