@@ -100,8 +100,8 @@ public class TinkerGrphSpaceTest extends AbstractGrphSpaceTest implements SweepT
     }
 
     /**
-     * a rec written at /g/V/&lt;id&gt; becomes a vertex whose id the graph mints, so nothing reads back at the address
-     * written (an open design question, 2026-12-02)
+     * a vertex is a rec of properties, so a rel, a bag, a lst or a mono written at /g/V/&lt;id&gt; is refused; of the rec's
+     * cells, the whole vertex reads [=>] in the sweep and its # listing names # keys (both open, 2026-12-02)
      */
     @Override
     public boolean conforms() {

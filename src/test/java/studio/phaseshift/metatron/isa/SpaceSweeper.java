@@ -140,7 +140,8 @@ public final class SpaceSweeper {
         final List<Cell> cells = new ArrayList<>();
         for (final Shape shape : shapes)
             for (final Column column : COLUMNS) {
-                final fURI x = base.extend("sweep" + cells.size());
+                // a fresh address is a number, which a graph takes as a vertex id, past the ids the test graph holds
+                final fURI x = base.extend(String.valueOf(1000 + cells.size()));
                 final List<Outcome> acts = column.acts().stream()
                         .map(act -> {
                             final Outcome outcome = Outcome.of(() -> Machine.evaluate(act.apply(x, shape)));
