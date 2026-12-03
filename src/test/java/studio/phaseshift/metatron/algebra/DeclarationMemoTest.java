@@ -39,6 +39,7 @@ import java.util.stream.Collectors;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static studio.phaseshift.metatron.Tokens.*;
+import static studio.phaseshift.metatron.furi.fURI.Singleton.ALL;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
 import static studio.phaseshift.metatron.furi.q.QCollection.DECQ;
 import static studio.phaseshift.metatron.furi.q.QCollection.DECS_TID;
@@ -196,14 +197,44 @@ public class DeclarationMemoTest extends AbstractMetatronTest {
             Machine.write(parchment.addQ(DECQ), noobj());
             Machine.write(parchment.addQ(DECQ), declared);
             assertEquals(intTheory.asRec().jvm().keySet(), instances(folio), "a read written back stored no copy to shadow the parchment");
+            // ... but a declaration that differs from the inherited one lands, whatever type its obj names
+            Machine.write(folio.addQ(DECQ), rec(mutableMap(uri(OBJ), T(parchment), uri(THEORY), boolTheory), DECS_TID, null));
+            assertEquals(boolTheory.asRec().jvm().keySet(), instances(folio), "a declaration that is not the inherited one is stored");
+            Machine.write(folio.addQ(DECQ), noobj());
+            assertEquals(intTheory.asRec().jvm().keySet(), instances(quire), "the quire's memo holds the parchment's, inherited");
             Machine.write(folio.addQ(DECQ), rec(mutableMap(uri(OBJ), T(folio), uri(THEORY), boolTheory), DECS_TID, null));
             assertEquals(Machine.read(folio.addQ(DECQ)), Machine.read(quire.addQ(DECQ)), "the quire's path meets the folio's own first");
-            assertEquals(boolTheory.asRec().jvm().keySet(), instances(quire), "and the memo follows it");
+            assertEquals(boolTheory.asRec().jvm().keySet(), instances(quire), "and the folio's write dropped the quire's inherited memo");
         } finally {
             Machine.write(folio.addQ(DECQ), noobj());
             Machine.write(parchment.addQ(DECQ), noobj());
         }
         assertEquals(Machine.read(INT_TID.addQ(DECQ)), Machine.read(quire.addQ(DECQ)), "with nothing declared on the way, int answers");
+    }
+
+    /**
+     * THE WALK ENDS: a type refining the root reads no declaration (never the root's own address, a wildcard: its ?decq
+     * read falls through to the type itself, as an undeclared read of a type does), and two types refining each other
+     * end the walk at the cycle, where each step of it is a read that would never return.
+     */
+    @Test
+    public void theWalkEndsAtTheRootAndAtACycle() {
+        final fURI loose = f("/ledgerwick/loose");
+        final fURI yin = f("/ledgerwick/yin");
+        final fURI yang = f("/ledgerwick/yang");
+        TypeBuilder.build().tid(ALL).vid(loose).create();
+        TypeBuilder.build().tid(yin).vid(yang).create();
+        TypeBuilder.build().tid(yang).vid(yin).create();
+        PendingWrites.drainUnder(f("/ledgerwick"));
+        assertTrue(T(yin).pathIncludes(T(yang)) && T(yang).pathIncludes(T(yin)), "yin and yang refine each other");
+        final Obj rooted = Machine.read(loose.addQ(DECQ));
+        assertFalse(rooted.stream().anyMatch(Obj::isRec), "a type refining the root reads no declaration (never the root's wildcard), got " + rooted);
+        assertTrue(instances(loose).isEmpty(), "so it models no algebra");
+        for (final fURI side : List.of(yang, yin)) {
+            final Obj cycled = Machine.read(side.addQ(DECQ));
+            assertFalse(cycled.stream().anyMatch(Obj::isRec), "a cycle on the path ends the walk, from either side, got " + cycled);
+            assertTrue(instances(side).isEmpty(), "and neither side models an algebra");
+        }
     }
 
     @Test

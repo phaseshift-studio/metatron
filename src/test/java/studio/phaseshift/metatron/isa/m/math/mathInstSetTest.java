@@ -974,6 +974,16 @@ public class mathInstSetTest extends AbstractInstSetTest {
     }
 
     /**
+     * TWO UNITS SHARE NO ORDER: a second and a minute each have one (real's, the first on their paths), but not one they
+     * share, so the order refuses the pair for that reason, never for having none.
+     */
+    @Test
+    public void testTwoUnitsShareNoOrder() {
+        final Obj mixed = ObjmtronSerializer.parse("{second::3.0,minute::1.0}.order()").apply();
+        assertTrue(mixed.toString().contains("share no order"), "a second and a minute are refused for sharing no order, got " + mixed);
+    }
+
+    /**
      * THE SUM OF NO COMPLEX NUMBERS IS THE COMPLEX ZERO, a cmplx value as the declared zero is, never the bare lst of two
      * reals: the rows compare a lst by its members alone, so the seed's tid is pinned here, against the bare lst.
      */

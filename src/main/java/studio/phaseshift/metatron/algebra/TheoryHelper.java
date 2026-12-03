@@ -31,7 +31,6 @@ import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
-import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicLong;
 
@@ -153,9 +152,9 @@ public class TheoryHelper extends MRec {
         if (null == type.vid())
             return Algebra.empty();
         final fURI key = type.vid().basePath();
-        final Algebra cached = ALGEBRAS.get(key);
+        final Memo cached = ALGEBRAS.get(key);
         if (null != cached)
-            return cached;
+            return cached.algebra();
         final long written = WRITES.get();
         final Obj declared = Machine.read(type.vid().addQ(QCollection.DECQ));
         final boolean spaceAnswered = declared.isRec();
@@ -167,9 +166,12 @@ public class TheoryHelper extends MRec {
             // a declaration whose obj does not name this type may be an ancestor's: a type that declares nothing reads the
             // first declaration on its path (QCollection.decQ), so a declaration landing anywhere on it must drop this one
             final Obj declarer = declared.asRec().atDirect(uri(OBJ));
-            if (!declarer.isType() || null == declarer.asType().vid() || !key.equals(declarer.asType().vid().basePath()))
-                INHERITED.add(key);
-            ALGEBRAS.putIfAbsent(key, algebra);
+            final Memo memo = new Memo(algebra,
+                    !declarer.isType() || null == declarer.asType().vid() || !key.equals(declarer.asType().vid().basePath()));
+            ALGEBRAS.putIfAbsent(key, memo);
+            // a declaration that landed between the check and the put evicted before the put: take the put back
+            if (written != WRITES.get())
+                ALGEBRAS.remove(key, memo);
         }
         return algebra;
     }
@@ -177,14 +179,16 @@ public class TheoryHelper extends MRec {
     /**
      * THE ALGEBRA MEMO, keyed by the type's VID base path (two refinements of one base share a tid, so a tid key would
      * answer one's algebra for the other). Kept current by the {@code ?decq} write hook ({@link #evict}): a declaration
-     * drops its type's entry before the write returns.
+     * drops its type's entry, and every entry a type inherited, before the write returns.
      */
-    private static final Map<fURI, Algebra> ALGEBRAS = new ConcurrentHashMap<>();
+    private static final Map<fURI, Memo> ALGEBRAS = new ConcurrentHashMap<>();
+
     /**
-     * The memoized types whose algebra an ancestor declared: a declaration's write cannot tell whose path it lies on,
-     * so every write drops them, and each reads its path again.
+     * A memoized algebra, and whether the type took it from an ancestor's declaration: a declaration's write cannot tell
+     * whose path it lies on, so every write drops the inherited ones, and each reads its path again.
      */
-    private static final Set<fURI> INHERITED = ConcurrentHashMap.newKeySet();
+    private record Memo(Algebra algebra, boolean inherited) {
+    }
 
     /**
      * The count of declarations written, so a read that one overlapped does not memoize.
@@ -193,15 +197,13 @@ public class TheoryHelper extends MRec {
 
     /**
      * A {@code ?decq} DECLARATION LANDED at {@code address} ({@code QCollection.EVICT}): its type's memoized algebra is
-     * dropped, and a read already in flight will not memoize what it saw before.
+     * dropped, so is every algebra a type inherited (the declaration may lie on its path), and a read already in flight
+     * will not memoize what it saw before.
      */
     public static void evict(final fURI address) {
         WRITES.incrementAndGet();
         ALGEBRAS.remove(address.basePath());
-        for (final fURI inherited : INHERITED) {
-            INHERITED.remove(inherited);
-            ALGEBRAS.remove(inherited);
-        }
+        ALGEBRAS.values().removeIf(Memo::inherited);
     }
 
     /**
@@ -210,7 +212,6 @@ public class TheoryHelper extends MRec {
      */
     public static void reset() {
         ALGEBRAS.clear();
-        INHERITED.clear();
     }
 
     /**

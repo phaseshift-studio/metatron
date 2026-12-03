@@ -54,7 +54,8 @@ import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
 /**
  * Contract for spaces that host the {@code decQ} QProc — a declaration (the process laws, inverse and derivation an
  * instruction or type claims) is written beside its address at {@code ?decq} and read back through the same q, so any
- * space that hosts {@code decQ} must answer the round trip, answer {@code noobj} for the undeclared, and key the store
+ * space that hosts {@code decQ} must answer the round trip, answer {@code noobj} for an undeclared address that names no
+ * type (a type that declares nothing answers the first declaration on its path, QCollection.decQ), and key the store
  * by the OPERATION address (an instruction's tid with its {@code args} component removed).
  */
 public interface DecQTest extends QProcTest {
@@ -98,7 +99,8 @@ public interface DecQTest extends QProcTest {
     }
 
     /**
-     * An address that declared nothing answers {@code noobj}, never the value that lives at the bare address.
+     * An address that declared nothing, and is no type, answers {@code noobj}, never the value that lives at the bare
+     * address.
      */
     @TestCategory.Read
     @Test

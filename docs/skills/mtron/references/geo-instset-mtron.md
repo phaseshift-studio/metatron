@@ -179,8 +179,9 @@ only where the laws license it, so **an undeclared instruction is one the optimi
 | `geo:area`, `geo:length`                        | `pure`, `blocked`               | measured here, not floatable to a native operator                                |
 
 A geometry is not a ring, a monoid or a lattice: there is no `plus` of two geometries, so the family declares no
-carrier algebra: no geo type's `?decq` carries a `theory`. The measures are homomorphisms **to** the reals, not
-operations on geometries.
+carrier algebra of its own. A geo type that declares nothing reads the first declaration on its path, and a geometry
+refines `lst`, so its `?decq` answers lst's word ring; no geo instruction is an operation of it on geometries. The
+measures are homomorphisms **to** the reals, not operations on geometries.
 
 ## pushdown
 

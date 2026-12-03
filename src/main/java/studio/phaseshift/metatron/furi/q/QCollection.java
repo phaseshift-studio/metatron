@@ -1057,12 +1057,18 @@ public final class QCollection {
                             // never the queried spelling (B or int) — one scope per rec. A consumer wanting the
                             // specialized inst has the inst read, which binds
                             decl = declarations.read(Inst.Helper.operationTid(declared.asInst().tid()));
-                        else if (declared.isType() && !declared.asType().isBaseType() && !declared.asType().isRootType())
+                        else if (declared.isType()) {
                             // A TYPE THAT DECLARES NOTHING HAS ITS PARENT'S ALGEBRA (Marko, 2026-12-02): the read walks
                             // the type's path to the root (second -> time -> real), the path instruction admission
                             // walks, and answers the first declaration on it unchanged, its obj naming the type that
-                            // declared it. A base type ends the path, and the walk with it
-                            decl = Machine.read(declared.asType().parentType().vid().addQ(DECQ));
+                            // declared it. A base type ends the path, the root declares nothing, and a parent whose own
+                            // path returns to the type ends it too: parentType() can resolve a type back to itself
+                            // (Type.predicateStack), and each step of this walk is a read
+                            final Type type = declared.asType();
+                            final Type parent = type.parentType();
+                            if (!type.isBaseType() && !parent.isRootType() && null != parent.vid() && !parent.pathIncludes(type))
+                                decl = Machine.read(parent.vid().addQ(DECQ));
+                        }
                     }
                     return decl;                                                // noobj, never the inst
                 })

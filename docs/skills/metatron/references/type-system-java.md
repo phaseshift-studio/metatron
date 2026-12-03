@@ -76,7 +76,8 @@ Key builder methods:
 - `.zero(Obj)` / `.one(Obj)` / `.add(Inst)` / `.mul(Inst)` / `.inv(Inst)` — ring operations
 - `.poset(Inst)` — the type's order: a `poset` instance whose `order` role is the projection the comparator reads
   (`id()` for a carrier ordered as itself, `as(int::T)` for `datetime`). `gt`/`gte`/`lt`/`lte` and
-  `order`/`kmerge`/`sup`/`inf` compare through it, and a type that declares no order cannot be compared
+  `order`/`kmerge`/`sup`/`inf` compare through it, and a type with no order on its path (its own, or the first an
+  ancestor declares) cannot be compared
 - `.inst(fURI, Poly, BiFunction)` — register a custom instruction
 - `.create()` — build and register
 
