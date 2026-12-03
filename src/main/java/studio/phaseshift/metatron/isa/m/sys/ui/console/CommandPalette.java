@@ -780,16 +780,31 @@ public final class CommandPalette extends MRec {
     private static final int NETWORK_PANEL_HEIGHT = 20;
 
     /**
-     * Open the network panel as a floating widget — the status bar's wire gauge ({@code ↓ ↑}) calls this. The
-     * size is the panel's natural size capped by the terminal, so a small window still gets a panel that fits; its
-     * row budget is the box's interior, so the panel fills the viewport instead of leaving rows unused.
+     * Open or close the network panel — the status bar's wire gauge ({@code ↓ ↑}) calls this. A click opens it as
+     * a floating widget, and a second click closes it, as the agent glyph opens and closes the shared console's
+     * panel. The size is the panel's natural size capped by the terminal, so a small window still gets a panel that
+     * fits; its row budget is the box's interior, so the panel fills the viewport instead of leaving rows unused.
      * <p>
-     * THE PANEL LIVES AT AN ADDRESS — {@code console.vid()/status} — so a second click is the SAME widget, not a
-     * second one: the fresh instance replaces the previous representation (and the previous rec, being the same
-     * place, is where its geometry and policy persist). That address is also how mtron controls the panel in view:
-     * {@code @<console>/status >>= [paused=>true]} freezes it, {@code >>= [max=>20]} resizes its row budget.
+     * THE PANEL LIVES AT AN ADDRESS — {@code console.vid()/status} — so the click that closes it finds it there, and
+     * the next one opens it in the same place (its rec, at that address, is where its geometry and policy persist).
+     * That address is also how mtron controls the panel in view: {@code @<console>/status >>= [paused=>true]}
+     * freezes it, {@code >>= [max=>20]} resizes its row budget.
      */
-    public static void showNetworkPanel() {
+    public static void toggleNetworkPanel() {
+        final Console console = Console.LOCAL_INSTANCE;
+        final fURI vid = null == console ? null : console.vid().extend(STATUS);
+        // ONE REPRESENTATION PER ADDRESS: a panel floating at the status address is the one in view, so the click
+        // closes it (it repaints only while one floats, so nothing is left running)
+        if (null != console && null != vid) {
+            final var open = console.getFloatingWidgets().stream()
+                    .filter(floating -> floating instanceof Obj obj && vid.equals(obj.vid()))
+                    .toList();
+            if (!open.isEmpty()) {
+                open.forEach(console.getFloatingSurface()::remove);
+                console.getFloatingSurface().render();
+                return;
+            }
+        }
         final Terminal terminal = Console.getTerminal();
         final int terminalWidth = null == terminal || terminal.getWidth() <= 0
                 ? NETWORK_PANEL_WIDTH + 2 : terminal.getWidth();
@@ -800,19 +815,10 @@ public final class CommandPalette extends MRec {
         final Stylable.Style<AccordionWidget> style = Stylable.Style.empty();
         style.floatAt(FloatingSurface.Anchor.TOP_RIGHT, width, 0, 0);
         style.height(height);
-        final Console console = Console.LOCAL_INSTANCE;
-        final fURI vid = null == console ? null : console.vid().extend(STATUS);
         final NetworkPanelTool panel = new NetworkPanelTool(
                 mutableMap(uri(MAX), jnt(10), uri(STYLE), style), UI_NETWORK_PANEL_TID, vid);
         // the accordion draws one title row and one bottom border, so its body budget is the interior
         panel.max(Math.max(1, height - 2));
-        // one representation per address: drop the instance still floating there before the fresh one takes its
-        // place (the surface also replaces by anchor, but the ADDRESS is the identity that makes a re-click — and
-        // an mtron write — reach the one panel in view)
-        if (null != console && null != vid)
-            for (final var floating : List.copyOf(console.getFloatingWidgets()))
-                if (floating instanceof Obj obj && vid.equals(obj.vid()))
-                    console.getFloatingSurface().remove(floating);
         panel.run();
     }
 

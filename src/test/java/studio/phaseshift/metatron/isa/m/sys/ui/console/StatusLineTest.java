@@ -277,7 +277,7 @@ public class StatusLineTest extends AbstractMetatronTest {
     /**
      * THE SECOND SEGMENT IS THE WIRE: clicking the net gauge floats the network panel at the top-right, sized to the
      * terminal — its natural 100x15 when the terminal allows it — with a row budget that fills the box. A second
-     * click re-floats it at the same anchor, which the surface replaces rather than stacking.
+     * click closes it, as the agent glyph closes its panel, and a third opens it again at the same address.
      */
     @Test
     void shouldOpenTheNetworkPanelFromTheNetSegment() {
@@ -306,10 +306,13 @@ public class StatusLineTest extends AbstractMetatronTest {
             assertTrue(StatusLine.history().contains("still here"),
                     "writing the panel's rec at the status address does not disturb the banner");
             assertTrue(console.clickAt(row, 6), "the gauge answers again");
-            assertEquals(1, console.getFloatingWidgets().size(), "a re-click replaces the panel, it does not stack");
+            assertTrue(console.getFloatingWidgets().stream().noneMatch(w -> w instanceof NetworkPanelTool),
+                    "a second click closes the panel: " + console.getFloatingWidgets());
+            assertTrue(console.clickAt(row, 6), "and a third");
+            assertEquals(1, console.getFloatingWidgets().size(), "opens it again, one panel, never stacked");
             assertEquals(console.vid().extend(STATUS),
                     ((NetworkPanelTool) console.getFloatingWidgets().getFirst()).vid(),
-                    "the re-float is the same address, not a second widget");
+                    "at the same address, not a second widget");
         } finally {
             console.getFloatingSurface().clear();
             closeConsole(console);

@@ -140,7 +140,7 @@ public class StatusLine implements Runnable, AutoCloseable {
         this.addWidget(f("net"), () -> netMarkup(getForegroundColor(), getBackgroundColor(),
                 Analyzer.Helper.analysis(Machine.current().network().analyzer())));
         // the wire is the panel's subject, so the gauge is the pointer's way in
-        this.onSegment("net", CommandPalette::showNetworkPanel);
+        this.onSegment("net", CommandPalette::toggleNetworkPanel);
         // THE TIME THE CURRENT EVALUATION IS TAKING — the stopwatch the console has always shown, not a wall
         // clock: it sits at the last job's duration between jobs and climbs while one runs, and that is the fact
         // this widget exists for (a clock is on the terminal's own status line, or the user's shell).
