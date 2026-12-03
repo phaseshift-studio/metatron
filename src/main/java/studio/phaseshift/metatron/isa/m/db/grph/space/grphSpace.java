@@ -363,6 +363,11 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MType.T;
      // =========================================================================
 
      /**
+      * the edge directions a path below a vertex walks (VertexRec.at), so none of them names a property of it
+      */
+     private static final Set<String> DIRECTIONS = Set.of("OUT", "IN", "BOTH");
+
+     /**
       * THE ID AN ENTRY NAMES, as reads and writes look a vertex up alike: the modern graph loads Integer ids, so a number
       * that fits an int is one, and a larger one (JanusGraph's) stays a Long. A Long lookup misses an Integer id, and the
       * write path made one: an update of {@code /g/V/1} added a vertex and left vertex 1 as it was.
@@ -640,6 +645,14 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MType.T;
                      this.writeFlat(rel, noobj());
                      return noobj();
                  }
+                 // a property below a vertex is deleted as it is written: the vertex is rewritten without it
+                 final DataPath property = DataPath.withoutDB(rel);
+                 if (property.hasField() && null != property.entry() && CommonUtil.isInt(property.entry())
+                         && !"E".equals(property.collection()) && !this.isEdgeLabel(property.collection())
+                         && !DIRECTIONS.contains(property.field().toUpperCase())) {
+                     this.writeStructured(rel, obj);
+                     return noobj();
+                 }
                  this.read(pattern).stream().forEach(e -> {
                      LOG.debug("deleting element %s", e.vid());
                      if (e instanceof VertexRec vertexToDrop) {
@@ -826,10 +839,16 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MType.T;
          }
          final Object id = coerceId(dp.entry());
          final Vertex existing = IteratorUtil.stream(this.sjvm.V(id)).findFirst().orElse(null);
+         // AN ADDRESS NAMES A VERTEX BY ITS LABEL TOO (2026-12-02): /g/software/1 is no address of marko, a person, so a
+         // write there is refused, never laid over him
+         if (null != existing && !"V".equals(dp.collection()) && !existing.label().equals(dp.collection()))
+             throw MTronException.of("vertex %s is a %s, not a %s: %s is not its address", dp.entry(), existing.label(), dp.collection(), relativePath);
          // A WRITE BELOW A VERTEX IS ONE OF ITS PROPERTIES (Marko, 2026-12-02: a keyed value's parts lie below it): the
          // vertex's properties, that one set and the rest kept, are written as the vertex. An edge is added with addE
-         if (dp.hasField() && (null == existing || "OUT".equalsIgnoreCase(dp.field()) || "IN".equalsIgnoreCase(dp.field())))
-             throw MTronException.of("%s names no property of a vertex: a vertex is written whole, and an edge with addE", relativePath);
+         if (dp.hasField() && DIRECTIONS.contains(dp.field().toUpperCase()))
+             throw MTronException.of("an edge is added with addE, not written at %s", relativePath);
+         if (dp.hasField() && null == existing)
+             throw MTronException.of("no vertex is at %s/%s to hold %s", dp.collection(), dp.entry(), relativePath);
          final Map<Obj, Obj> properties = new LinkedHashMap<>();
          if (dp.hasField())
              new ElementMap<>(existing).forEach((key, value) -> properties.put(uri(key.uriValue().name()), value));
@@ -844,16 +863,24 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MType.T;
                  : written.asRec().jvm().containsKey(grphInstSet.LABEL) ? written.asRec().jvm().get(grphInstSet.LABEL).uriValue().toString()
                  : written.tid().name();
          // A REC WRITTEN AT A VERTEX IS ITS PROPERTIES (Marko, 2026-12-02: V/1 -> rec overwrites all properties and adds
-         // the rec's): the vertex's properties are dropped and the rec's set, its edges kept, as a write replaces what its
-         // address holds. A vertex not there is created at the address's id, so it reads back where it was written; the
-         // graph's own id is asked for at V/_?incrq (grphIncrQ). A graph that mints its own ids (a remote one) mints one
-         // here too, as it always has. What the label's type is asked to hold is the rec
+         // the rec's): the vertex's properties are the rec's, its edges kept, as a write replaces what its address holds.
+         // A vertex not there is created at the address's id, so it reads back where it was written; the graph's own id is
+         // asked for at V/_?incrq (grphIncrQ). A graph that mints its own ids (a remote one) mints one here too, as it
+         // always has. What the label's type is asked to hold is the rec
          final Map<Obj, Obj> record = new LinkedHashMap<>();
          written.asRec().jvm().forEach((key, value) -> {
              if (!key.equals(grphInstSet.LABEL) && !value.isNoObj() && !value.isNone() && !value.isAuto())
                  record.put(key, value);
          });
          SchemaSpace.Helper.admit(this, label, rec(record));
+         // every property is named and converted before the vertex is touched, a poly under its mtron: key as ElementMap
+         // keeps one, so a key no property is named by is refused with the vertex as it was
+         final Map<String, Object> stored = new LinkedHashMap<>();
+         record.forEach((key, value) -> {
+             if (!key.isUri())
+                 throw MTronException.of("a vertex property is named by a uri, not %s: %s", key, relativePath);
+             stored.put((value.isPoly() ? key.uriValue().scheme("mtron") : key.uriValue()).toString(), ObjTP3Serializer.tp3Value(value));
+         });
          try {
              // Promote parked flat entries before the first vertex of a new label.
              if (null == existing && !this.isVertexLabel(label))
@@ -861,10 +888,11 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MType.T;
              final Vertex vertex = null != existing ? existing
                      : this.supportsUserSuppliedIds ? this.sjvm.addV(label).property(org.apache.tinkerpop.gremlin.structure.T.id, id).next()
                      : this.sjvm.addV(label).next();
+             // the rec's properties are set before the ones it lacks are dropped, so a refusal on the way never empties it
+             stored.forEach((key, value) -> this.sjvm.V(vertex.id()).property(key, value).next());
              if (null != existing)
-                 this.sjvm.V(id).properties().drop().iterate();
-             record.forEach((key, value) -> this.sjvm.V(vertex.id())
-                     .property(key.uriValue().toString(), ObjTP3Serializer.tp3Value(value)).next());
+                 existing.keys().stream().filter(key -> !stored.containsKey(key)).toList()
+                         .forEach(key -> this.sjvm.V(vertex.id()).properties(key).drop().iterate());
              this.at(AUTO_TX).ifPresent(x -> {
                  if (x.boolValue())
                      this.sjvm.tx().commit();

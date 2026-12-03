@@ -19,6 +19,7 @@
 package studio.phaseshift.metatron.isa;
 
 import org.junit.jupiter.api.Test;
+import studio.phaseshift.metatron.AbstractMetatronTest.Outcome;
 import studio.phaseshift.metatron.furi.fURI;
 
 import java.io.IOException;
@@ -68,13 +69,13 @@ public interface SweepTest {
     default void testTheSweepOfThisSpace() throws IOException {
         final List<SpaceSweeper.Cell> cells = SpaceSweeper.sweep(this.sweepBase(), SpaceSweeper.SHAPES, this.sleepBetweenReads());
         final String table = SpaceSweeper.table(cells);
+        final List<SpaceSweeper.Cell> off = this.conforms() ? SpaceSweeper.offSpec(cells) : List.of();
+        final List<Outcome> cleanup = SpaceSweeper.clean(cells);
         final Path file = Path.of("target", "space-sweep", this.getClass().getSimpleName() + ".md");
         Files.createDirectories(file.getParent());
         Files.writeString(file, table);
         assertFalse(table.contains("<hang>"), table);
-        if (this.conforms()) {
-            final List<String> off = SpaceSweeper.offSpec(cells);
-            assertTrue(off.isEmpty(), () -> "cells off the spec:\n" + String.join("\n", off) + "\n" + table);
-        }
+        assertTrue(cleanup.stream().noneMatch(outcome -> "hang".equals(outcome.failure())), "a delete after the sweep hung");
+        assertTrue(off.isEmpty(), () -> "cells off the spec:\n" + String.join("\n", off.stream().map(SpaceSweeper.Cell::toString).toList()) + "\n" + table);
     }
 }

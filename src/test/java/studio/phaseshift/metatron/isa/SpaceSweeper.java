@@ -37,8 +37,9 @@ import java.util.stream.Stream;
  * back whole, by a key and as the listing of x and below; a key rewritten and a new key y written below x, each read
  * back whole and listed; the value replaced, then read by the key; the value deleted, then listed; a new key y written
  * below x and x deleted, then x read. Each act is compiled and run as a user's program is. A cell is the first act
- * that failed or hung, else the last act's answer, so a fail or a hang is a cell and never ends the sweep, and x and
- * everything below it are deleted after each column.
+ * that failed or hung, else the last act's answer, so a fail or a hang is a cell and never ends the sweep. Every x and
+ * everything below it are deleted by {@link #clean} once the cells are read, so an answer that is a live view of what
+ * is stored (a graph's vertex rec) is read before what it views is gone.
  * <p>
  * The base must not lie inside a poly stored at or above it: a write below a poly is the poly's own addressing, never
  * the space's, so a store that outlives a test is swept in a namespace no other test writes.
@@ -122,6 +123,10 @@ public final class SpaceSweeper {
      * a cell of the sweep: its shape, its column's header, the fresh address its acts were made at, and its outcome
      */
     public record Cell(Shape shape, String column, fURI x, Outcome outcome) {
+        @Override
+        public String toString() {
+            return this.shape.name() + " / " + this.column + ": " + this.outcome;
+        }
     }
 
     /**
@@ -150,27 +155,32 @@ public final class SpaceSweeper {
                             return outcome;
                         })
                         .toList();
-                final List<Outcome> cleanup = Stream.of("<" + x.extend("#") + "> -> noobj", "<" + x + "> -> noobj")
-                        .map(code -> Outcome.of(() -> Machine.evaluate(code)))
-                        .toList();
                 cells.add(new Cell(shape, column.header(), x, acts.stream()
                         .filter(outcome -> null != outcome.failure())
                         .findFirst()
-                        .or(() -> cleanup.stream().filter(outcome -> "hang".equals(outcome.failure())).findFirst())
                         .orElse(acts.getLast())));
             }
         return cells;
     }
 
     /**
-     * the cells whose outcome is not the spec's, each named by its shape and column
+     * the cells whose outcome is not the spec's
      */
-    public static List<String> offSpec(final List<Cell> cells) {
+    public static List<Cell> offSpec(final List<Cell> cells) {
         final List<String> columns = columns();
         return cells.stream()
                 .filter(cell -> !Outcome.of(() -> Machine.evaluate(SPEC.get(cell.shape().name()).get(columns.indexOf(cell.column()))
                         .replace("$x", cell.x().toString()))).same(cell.outcome()))
-                .map(cell -> cell.shape().name() + " / " + cell.column() + ": " + cell.outcome())
+                .toList();
+    }
+
+    /**
+     * every cell's x and everything below it deleted, the deletes' outcomes answered, so a hang among them is seen
+     */
+    public static List<Outcome> clean(final List<Cell> cells) {
+        return cells.stream()
+                .flatMap(cell -> Stream.of("<" + cell.x().extend("#") + "> -> noobj", "<" + cell.x() + "> -> noobj"))
+                .map(code -> Outcome.of(() -> Machine.evaluate(code)))
                 .toList();
     }
 

@@ -31,6 +31,7 @@ import studio.phaseshift.metatron.SkipRegexTest;
 import studio.phaseshift.metatron.furi.c.cInt;
 import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.furi.q.QCollection;
+import studio.phaseshift.metatron.isa.SpaceSweeper;
 import studio.phaseshift.metatron.isa.SweepTest;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 import studio.phaseshift.metatron.isa.m.type.Code;
@@ -44,6 +45,7 @@ import studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer;
 
 import java.math.BigInteger;
 import java.util.Arrays;
+import java.util.List;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Predicate;
@@ -101,7 +103,7 @@ public class TinkerGrphSpaceTest extends AbstractGrphSpaceTest implements SweepT
 
     /**
      * a vertex is a rec of properties, so a rel, a bag, a lst or a mono written at /g/V/&lt;id&gt; is refused; of the rec's
-     * cells, the whole vertex reads [=>] in the sweep and its # listing names # keys (both open, 2026-12-02)
+     * cells, only its # listing differs, naming # keys (open, 2026-12-02)
      */
     @Override
     public boolean conforms() {
@@ -572,22 +574,46 @@ public class TinkerGrphSpaceTest extends AbstractGrphSpaceTest implements SweepT
             "/g/V/_?incrq -> person::[name=>'gremlin',age=>10]                           % */g/V/+.?[name=>'gremlin'].count()    % 1",
             "/g/V/1/age -> 30                                                            % */g/V/1/age                           % 30",
             "/g/V/1/age -> 30                                                            % */g/V/1/name                          % \"marko\"",
-            "/g/V/1/age -> 'old'                                                         % */g/V/1/age                           % <ERROR>",
-            "/g/V/999/age -> 3                                                           % */g/V/999                             % <ERROR>",
-            "/g/V/1/OUT/knows -> 5                                                       % */g/V/1/OUT/+.count()                 % <ERROR>",
+            "/g/V/1/likes -> food; /g/V/1/likes -> noobj                                 % */g/V/1/likes                         % noobj",
+            "/g/V/1/address -> [city=>'santa fe']                                        % */g/V/1/address/city                  % \"santa fe\"",
+            "/g/V/1/address -> [city=>'santa fe']                                        % */g/V/1/city                          % noobj",
+            "/g/V/1/address/city -> 'santa fe'                                           % */g/V/1/address/city                  % \"santa fe\"",
+            "/g/V/1/age -> [years=>30]                                                   % */g/V/1/age                           % <ERROR>",
+            "/g/V/999/address -> [city=>'santa fe']                                      % */g/V/999                             % <ERROR>",
+            "/g/V/1/OUT/knows -> [weight=>0.5]                                           % */g/V/1/OUT/+.count()                 % <ERROR>",
+            "/g/V/1/BOTH -> [weight=>0.5]                                                % */g/V/1/OUT/+.count()                 % <ERROR>",
     }, delimiter = '%')
     void testARecWrittenAtAVertexIsItsProperties(final String write, final String read, final String answer) {
         AbstractMetatronTest.checkCodeEvaluate(LOG, write, read, answer);
     }
 
     /**
-     * A WRITE THE TYPE REFUSES LEAVES THE VERTEX AS IT WAS: the rec is held to the label's type before the vertex's
-     * properties are dropped, so a person with no name is refused and marko keeps his.
+     * A REFUSED WRITE LEAVES THE VERTEX AS IT WAS: the rec is held to the label's type, its keys named and its values
+     * converted, before the vertex is touched, so a person with no name, a key that is no uri and an address whose label
+     * is not the vertex's (/g/software/1 for marko, a person) are refused, and marko keeps his name.
+     */
+    @ParameterizedTest
+    @CsvSource(value = {
+            "/g/V/1 -> [age=>30]",
+            "/g/V/1 -> [1=>'one',name=>'dr.marko',age=>30]",
+            "/g/software/1 -> [name=>'gremlin',lang=>'java']",
+    }, delimiter = '%')
+    void testARefusedWriteLeavesTheVertex(final String write) {
+        AbstractMetatronTest.checkCodeEvaluate(LOG, write, "*/g/V/1/age", "<ERROR>");
+        AbstractMetatronTest.checkCodeParseApply(LOG, "*/g/V/1/name", "'marko'");
+    }
+
+    /**
+     * THE GRAPH SWEEP'S REC ROW HOLDS THE SPEC BUT FOR ITS LISTING (2026-12-02): a vertex is written, read whole and by a
+     * key, has a property rewritten and one added, is replaced and is deleted as memspace's rec is; its # listing names
+     * # keys beside the properties (open)
      */
     @Test
-    void testAWriteTheTypeRefusesLeavesTheVertex() {
-        AbstractMetatronTest.checkCodeEvaluate(LOG, "/g/V/1 -> [age=>30]", "*/g/V/1/age", "<ERROR>");
-        AbstractMetatronTest.checkCodeParseApply(LOG, "*/g/V/1/name", "'marko'");
+    void testTheSweepsRecRowHoldsTheSpecButForItsListing() {
+        final List<SpaceSweeper.Cell> cells = SpaceSweeper.sweep(f("/g/V"), List.of(SpaceSweeper.SHAPES.getFirst()), 0);
+        final List<String> off = SpaceSweeper.offSpec(cells).stream().map(SpaceSweeper.Cell::column).toList();
+        SpaceSweeper.clean(cells);
+        assertEquals(List.of("*x/#/", "x/k -> 9, *x/#/", "x/y -> 7, *x/#/"), off);
     }
 
     /** The adjacency step names a fused run may carry — used to prove none survives the fusion. */

@@ -44,12 +44,13 @@ public class SpaceSweeperTest extends AbstractMetatronTest {
         try {
             final List<SpaceSweeper.Cell> cells = SpaceSweeper.sweep(f("/sweep"), SpaceSweeper.SHAPES, 0);
             final String table = SpaceSweeper.table(cells);
+            final List<SpaceSweeper.Cell> off = SpaceSweeper.offSpec(cells);
+            SpaceSweeper.clean(cells);
             LOG.info("the sweep of memspace:\n%s", table);
             final Path file = Path.of("target", "space-sweep", "memspace.md");
             Files.createDirectories(file.getParent());
             Files.writeString(file, table);
-            final List<String> off = SpaceSweeper.offSpec(cells);
-            assertTrue(off.isEmpty(), () -> "cells off the spec:\n" + String.join("\n", off) + "\n" + table);
+            assertTrue(off.isEmpty(), () -> "cells off the spec:\n" + String.join("\n", off.stream().map(SpaceSweeper.Cell::toString).toList()) + "\n" + table);
         } finally {
             Machine.current().memory().removeSpace(f("/memory/space/sweep"));
         }
