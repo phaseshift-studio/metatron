@@ -39,6 +39,7 @@ import studio.phaseshift.metatron.util.Tuple;
 import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
 import java.util.*;
+import java.util.function.BiFunction;
 import java.util.function.UnaryOperator;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
@@ -1407,11 +1408,30 @@ public final class mInsts {
      * {@code code::T}'s operations: composition, the branch, and the two conversions.
      */
     public static Set<Inst> code_insts() {
+        // CODE MOVES ONTO A LST'S AXIS BY THIS CAST (Marko, 2026-12-03): an instruction's span is laid along code, so
+        // the cast lays its run out as the steps it compresses, {2}plus(1) as [plus(1),plus(1)] and {-2}plus(1) as two
+        // converse steps, the point once on the first (a point floats along the run, {n}a{c} being c·aⁿ). A range is a
+        // sum of runs, no one word, so it stays one slot. A lone inst is the code of its one step, so it casts alike
+        final BiFunction<Obj, Inst, Obj> steps = (lhs, _) -> lst(lhs.asCall().insts().stream().flatMap(step -> {
+            final cInt span = step.tid().b();
+            if (span.isOne() || !span.isExact() || null == span.min())
+                return Stream.<Obj>of(step);
+            final Inst run = step.tid(step.tid().b(span.min() < 0L ? cInt.ANTIONE() : null)).asInst();
+            final Inst bare = run.tid(run.tid().d(null)).asInst();
+            return Stream.<Obj>concat(Stream.of(run), Stream.generate(() -> (Obj) bare))
+                    .limit(Typer.Helper.unfolds(Typer.UNFOLD_LST, Math.abs(span.min())));
+        }).toList()).c(c -> c.mult(lhs.c()));
         return new LinkedHashSet<>(List.of(
-                InstBuilder.build().tid(AS_INST_TID, "convert a code into the lst of its insts")
+                InstBuilder.build().tid(AS_INST_TID, "convert a code into the lst of its insts, each exact span laid out as the steps of its run")
                         .dom(CODE_TID, "the code to convert").rng(LST_TID, "the code's insts as a lst")
                         .argLst(LST_TYPE, "the lst type that receives the insts")
-                        .body((lhs, _) -> lst(lhs.asCode().codeValue().stream().map(Obj::<Obj>as).toList()).c(c -> c.mult(lhs.c())))
+                        .body(steps)
+                        .law(Law.pure)
+                        .create(),
+                InstBuilder.build().tid(AS_INST_TID, "convert an inst into the lst of its steps, an exact span laid out as the steps of its run")
+                        .dom(INST_TID, "the inst to convert").rng(LST_TID, "the inst's steps as a lst")
+                        .argLst(LST_TYPE, "the lst type that receives the steps")
+                        .body(steps)
                         .law(Law.pure)
                         .create(),
                 InstBuilder.build().tid(AS_INST_TID, "convert a code into the single inst that applies it")

@@ -1632,6 +1632,17 @@ public class mInstSetTest extends AbstractInstSetTest {
             "[plus(2)]==[tid()]                                               % [/m/inst/plus?args=[/m/int]]",
             "[plus(2).plus(2)]==[as(lst::T)]                                  % [[plus(2),plus(2)]]",
             "[plus(2).plus(2)]==[as(lst::T)]==[as(code::T)]                   % [plus(2).plus(2)]",
+            // an instruction's span is laid along code, so the cast lays its run out as the steps it compresses: the
+            // point once, a negative span as converse steps, and a range, a sum of runs, as one slot (Marko, 2026-12-03)
+            "[mult(3).{2}plus(1)]==[as(lst::T)]                               % [[mult(3),plus(1),plus(1)]]",
+            "[{2}plus(1).mult(3)]==[as(lst::T)]                               % [[plus(1),plus(1),mult(3)]]",
+            "[mult(3).{2}plus{5}(1)]==[as(lst::T)]                            % [[mult(3),plus{5}(1),plus(1)]]",
+            "[mult(3).{-2}plus(1)]==[as(lst::T)]                              % [[mult(3),{-1}plus(1),{-1}plus(1)]]",
+            "[mult(3).{0,2}plus(1)]==[as(lst::T)]                             % [[mult(3),{0,2}plus(1)]]",
+            "[plus(2)]==[as(lst::T)]                                          % [[plus(2)]]",
+            "[mult(3).{2}plus(1)]==[as(inst::T)]>-.swap(1)                    % 5",
+            "[mult(3).{2}plus(1)]==[as(lst::T)]==[as(code::T)]==[as(inst::T)]>-.swap(1)  % 5",
+            "[mult(3).{-2}plus(1)]==[as(lst::T)]==[as(code::T)]==[as(inst::T)]>-.swap(1) % 1",
             "[plus(2).plus(2)]==[as(inst::T)]                                 % [/m/inst?rng=#&dom=#(){/m/inst/plus(2)./m/inst/plus(2)}]",
             "[plus(2).plus(2)]==[as(inst::T)]==[swap(4)]                      % [8]",
             "[*</usr/data/${*workload/xyz}/+>.count()]==[as(lst::T)]          % [[*</usr/data/${*workload/xyz}/+>,count()]]",
