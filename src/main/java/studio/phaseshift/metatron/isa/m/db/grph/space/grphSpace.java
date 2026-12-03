@@ -824,22 +824,33 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MType.T;
              this.writeFlat(relativePath, obj);
              return;
          }
-         if (!obj.isRec())
-             throw MTronException.of("graph vertex requires a Rec; cannot promote %s", obj.type());
-         final Vertex existing = IteratorUtil.stream(this.sjvm.V(coerceId(dp.entry()))).findFirst().orElse(null);
+         final Object id = coerceId(dp.entry());
+         final Vertex existing = IteratorUtil.stream(this.sjvm.V(id)).findFirst().orElse(null);
+         // A WRITE BELOW A VERTEX IS ONE OF ITS PROPERTIES (Marko, 2026-12-02: a keyed value's parts lie below it): the
+         // vertex's properties, that one set and the rest kept, are written as the vertex. An edge is added with addE
+         if (dp.hasField() && (null == existing || "OUT".equalsIgnoreCase(dp.field()) || "IN".equalsIgnoreCase(dp.field())))
+             throw MTronException.of("%s names no property of a vertex: a vertex is written whole, and an edge with addE", relativePath);
+         final Map<Obj, Obj> properties = new LinkedHashMap<>();
+         if (dp.hasField())
+             new ElementMap<>(existing).forEach((key, value) -> properties.put(uri(key.uriValue().name()), value));
+         final Obj written = dp.hasField()
+                 ? rec(properties).at(uri(dp.hasExtension() ? f(dp.field()).extend(dp.extension()) : f(dp.field())), obj)
+                 : obj;
+         if (!written.isRec())
+             throw MTronException.of("graph vertex requires a Rec; cannot promote %s", written.type());
          // a vertex keeps its label; a new one takes its collection's, else the rec's LABEL, else its type's name
          final String label = null != existing ? existing.label()
                  : !"V".equals(dp.collection()) ? dp.collection()
-                 : obj.asRec().jvm().containsKey(grphInstSet.LABEL) ? obj.asRec().jvm().get(grphInstSet.LABEL).uriValue().toString()
-                 : obj.tid().name();
-         // A WRITE MERGES INTO THE VERTEX: what its label's type is asked to hold is the vertex as the write leaves it
+                 : written.asRec().jvm().containsKey(grphInstSet.LABEL) ? written.asRec().jvm().get(grphInstSet.LABEL).uriValue().toString()
+                 : written.tid().name();
+         // A REC WRITTEN AT A VERTEX IS ITS PROPERTIES (Marko, 2026-12-02: V/1 -> rec overwrites all properties and adds
+         // the rec's): the vertex's properties are dropped and the rec's set, its edges kept, as a write replaces what its
+         // address holds. A vertex not there is created at the address's id, so it reads back where it was written; the
+         // graph's own id is asked for at V/_?incrq (grphIncrQ). A graph that mints its own ids (a remote one) mints one
+         // here too, as it always has. What the label's type is asked to hold is the rec
          final Map<Obj, Obj> record = new LinkedHashMap<>();
-         if (null != existing)
-             new ElementMap<>(existing).forEach((key, value) -> record.put(uri(key.uriValue().name()), value));
-         obj.asRec().jvm().forEach((key, value) -> {
-             if (value.isNoObj() || value.isNone())
-                 record.remove(key);
-             else if (!key.equals(grphInstSet.LABEL) && !value.isAuto())
+         written.asRec().jvm().forEach((key, value) -> {
+             if (!key.equals(grphInstSet.LABEL) && !value.isNoObj() && !value.isNone() && !value.isAuto())
                  record.put(key, value);
          });
          SchemaSpace.Helper.admit(this, label, rec(record));
@@ -847,18 +858,13 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MType.T;
              // Promote parked flat entries before the first vertex of a new label.
              if (null == existing && !this.isVertexLabel(label))
                  this.migrateFlatToStructured(label);
-             final Vertex vertex = null != existing ? existing : this.sjvm.addV(label).next();
-             obj.asRec().jvm().entrySet().stream()
-                     .filter(e -> !e.getKey().equals(grphInstSet.LABEL))
-                     .forEach(e -> {
-                         final Obj value = e.getValue();
-                         if (value.isNoObj() || value.isNone()) {
-                             this.sjvm.V(vertex.id()).properties(e.getKey().uriValue().toString()).drop().toList();
-                         } else if (!value.isAuto()) {
-                             this.sjvm.V(vertex.id()).property(
-                                     e.getKey().uriValue().toString(), ObjTP3Serializer.tp3Value(value)).next();
-                         }
-                     });
+             final Vertex vertex = null != existing ? existing
+                     : this.supportsUserSuppliedIds ? this.sjvm.addV(label).property(org.apache.tinkerpop.gremlin.structure.T.id, id).next()
+                     : this.sjvm.addV(label).next();
+             if (null != existing)
+                 this.sjvm.V(id).properties().drop().iterate();
+             record.forEach((key, value) -> this.sjvm.V(vertex.id())
+                     .property(key.uriValue().toString(), ObjTP3Serializer.tp3Value(value)).next());
              this.at(AUTO_TX).ifPresent(x -> {
                  if (x.boolValue())
                      this.sjvm.tx().commit();

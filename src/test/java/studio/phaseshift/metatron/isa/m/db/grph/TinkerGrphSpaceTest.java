@@ -553,6 +553,43 @@ public class TinkerGrphSpaceTest extends AbstractGrphSpaceTest implements SweepT
         assertTrue(flagged.get(), "the thread is still interrupted after it");
     }
 
+    /**
+     * A REC WRITTEN AT A VERTEX IS ITS PROPERTIES (Marko, 2026-12-02: "V/1 -> rec overwrites all properties and adds the
+     * rec's"): the vertex's properties are the rec's alone, its label and its edges kept, and a vertex not there is
+     * created at the address's id, so it reads back where it was written. The graph's own id is asked for at V/_?incrq.
+     * A write below a vertex is one of its properties, the rest kept, and the label's type holds either write whole: a
+     * person is a name and an age. Each row is {@code write % read % answer}.
+     */
+    @ParameterizedTest
+    @CsvSource(value = {
+            "/g/V/1 -> person::[name=>'dr.marko',age=>30]                                % */g/V/1/name                          % \"dr.marko\"",
+            "/g/V/1 -> person::[name=>'dr.marko',age=>30]                                % */g/V/1/OUT/+.count()                 % 3",
+            "/g/V/1 -> [name=>'dr.marko',age=>30]                                        % */g/person/+.count()                  % 4",
+            "/g/V/1/likes -> food; /g/V/1 -> person::[name=>'marko',age=>29]             % */g/V/1/likes                         % noobj",
+            "/g/V/100 -> person::[name=>'stynx',age=>33]                                 % */g/V/100/age                         % 33",
+            "/g/V/100 -> person::[name=>'stynx',age=>33]                                 % */g/V/+.count()                       % 7",
+            "/g/person/101 -> [name=>'kit',age=>2]                                       % */g/person/101/name                   % \"kit\"",
+            "/g/V/_?incrq -> person::[name=>'gremlin',age=>10]                           % */g/V/+.?[name=>'gremlin'].count()    % 1",
+            "/g/V/1/age -> 30                                                            % */g/V/1/age                           % 30",
+            "/g/V/1/age -> 30                                                            % */g/V/1/name                          % \"marko\"",
+            "/g/V/1/age -> 'old'                                                         % */g/V/1/age                           % <ERROR>",
+            "/g/V/999/age -> 3                                                           % */g/V/999                             % <ERROR>",
+            "/g/V/1/OUT/knows -> 5                                                       % */g/V/1/OUT/+.count()                 % <ERROR>",
+    }, delimiter = '%')
+    void testARecWrittenAtAVertexIsItsProperties(final String write, final String read, final String answer) {
+        AbstractMetatronTest.checkCodeEvaluate(LOG, write, read, answer);
+    }
+
+    /**
+     * A WRITE THE TYPE REFUSES LEAVES THE VERTEX AS IT WAS: the rec is held to the label's type before the vertex's
+     * properties are dropped, so a person with no name is refused and marko keeps his.
+     */
+    @Test
+    void testAWriteTheTypeRefusesLeavesTheVertex() {
+        AbstractMetatronTest.checkCodeEvaluate(LOG, "/g/V/1 -> [age=>30]", "*/g/V/1/age", "<ERROR>");
+        AbstractMetatronTest.checkCodeParseApply(LOG, "*/g/V/1/name", "'marko'");
+    }
+
     /** The adjacency step names a fused run may carry — used to prove none survives the fusion. */
     private static boolean isAdjacencyName(final String name) {
         return switch (name) {
