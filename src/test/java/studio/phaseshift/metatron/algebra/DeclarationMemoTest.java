@@ -27,6 +27,7 @@ import studio.phaseshift.metatron.isa.m.type.Code;
 import studio.phaseshift.metatron.isa.m.type.Inst;
 import studio.phaseshift.metatron.isa.m.type.Obj;
 import studio.phaseshift.metatron.isa.m.type.Rec;
+import studio.phaseshift.metatron.isa.m.type.impl.TypeBuilder;
 import studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer;
 
 import java.util.LinkedHashMap;
@@ -42,7 +43,10 @@ import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
 import static studio.phaseshift.metatron.furi.q.QCollection.DECQ;
 import static studio.phaseshift.metatron.furi.q.QCollection.DECS_TID;
 import static studio.phaseshift.metatron.isa.m.mInstSet.MOD_INST_TID;
+import static studio.phaseshift.metatron.isa.m.parser.mFluent.StartLess.gte_;
+import static studio.phaseshift.metatron.isa.m.parser.mFluent.StartLess.is_;
 import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
+import static studio.phaseshift.metatron.isa.m.type.impl.MInt.jnt;
 import static studio.phaseshift.metatron.isa.m.type.impl.MRec.rec;
 import static studio.phaseshift.metatron.isa.m.type.impl.MStr.str;
 import static studio.phaseshift.metatron.isa.m.type.impl.MType.T;
@@ -159,6 +163,47 @@ public class DeclarationMemoTest extends AbstractMetatronTest {
             Machine.write(vellum.addQ(DECQ), noobj());
         }
         assertEquals(intTheory.asRec().jvm().keySet(), instances(INT_TID), "int's own algebra is untouched");
+    }
+
+    /**
+     * A TYPE THAT DECLARES NOTHING HAS THE ALGEBRA ON ITS PATH (Marko, 2026-12-02): its {@code ?decq} answers the first
+     * declaration on its path to the root, unchanged (its obj names the declarer), past a predicate as instruction
+     * admission walks past one. The memo follows a re-declaration anywhere on the path, a read written back stores
+     * nothing, and a declaration of the type's own is met first. With nothing declared on the way, the base type answers.
+     */
+    @Test
+    public void aTypeThatDeclaresNothingReadsTheFirstDeclarationOnItsPath() {
+        final fURI parchment = f("/ledgerwick/parchment");
+        final fURI folio = parchment.extend("folio");
+        final fURI quire = folio.extend("quire");
+        TypeBuilder.build().tid(INT_TID).vid(parchment).create();
+        TypeBuilder.build().tid(parchment).vid(folio).create();
+        TypeBuilder.build().tid(folio).vid(quire).predicate(is_(gte_(jnt(0))).tryToInst()).create();
+        PendingWrites.drainUnder(f("/ledgerwick"));
+        final Obj intTheory = theoryOf(INT_TID);
+        final Obj boolTheory = theoryOf(BOOL_TID);
+        try {
+            Machine.write(parchment.addQ(DECQ), rec(mutableMap(uri(OBJ), T(parchment), uri(THEORY), intTheory), DECS_TID, null));
+            final Obj declared = Machine.read(parchment.addQ(DECQ));
+            assertEquals(declared, Machine.read(folio.addQ(DECQ)), "the folio reads its parent's declaration, unchanged");
+            assertEquals(declared, Machine.read(quire.addQ(DECQ)), "and the quire its grandparent's, past its own predicate");
+            assertEquals(intTheory.asRec().jvm().keySet(), instances(quire), "the algebra read (and memoized) is the parchment's");
+            Machine.write(parchment.addQ(DECQ), noobj());
+            Machine.write(parchment.addQ(DECQ), rec(mutableMap(uri(OBJ), T(parchment), uri(THEORY), boolTheory), DECS_TID, null));
+            assertEquals(boolTheory.asRec().jvm().keySet(), instances(quire), "a re-declaration on the path reaches the memo");
+            // the folio's read written back declares nothing: the folio still follows the parchment
+            Machine.write(folio.addQ(DECQ), Machine.read(folio.addQ(DECQ)));
+            Machine.write(parchment.addQ(DECQ), noobj());
+            Machine.write(parchment.addQ(DECQ), declared);
+            assertEquals(intTheory.asRec().jvm().keySet(), instances(folio), "a read written back stored no copy to shadow the parchment");
+            Machine.write(folio.addQ(DECQ), rec(mutableMap(uri(OBJ), T(folio), uri(THEORY), boolTheory), DECS_TID, null));
+            assertEquals(Machine.read(folio.addQ(DECQ)), Machine.read(quire.addQ(DECQ)), "the quire's path meets the folio's own first");
+            assertEquals(boolTheory.asRec().jvm().keySet(), instances(quire), "and the memo follows it");
+        } finally {
+            Machine.write(folio.addQ(DECQ), noobj());
+            Machine.write(parchment.addQ(DECQ), noobj());
+        }
+        assertEquals(Machine.read(INT_TID.addQ(DECQ)), Machine.read(quire.addQ(DECQ)), "with nothing declared on the way, int answers");
     }
 
     @Test

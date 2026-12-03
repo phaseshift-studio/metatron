@@ -1017,6 +1017,13 @@ public final class QCollection {
                     // test was most of the cost of every such re-write (measured 2026-11-08, ~270 µs a write)
                     if (obj.equals(declarations.read(address)))
                         return obj;
+                    // A READ WRITTEN BACK DECLARES NOTHING (AGENTS.md §6): a type that declares nothing reads the first
+                    // declaration on its path (preRead), and storing that copy would shadow the ancestor's for good. Only
+                    // a declaration whose obj is another type can be one, so only it is read against
+                    final Obj named = obj.isRec() ? obj.asRec().atDirect(uri(OBJ)) : noobj();
+                    if (named.isType() && null != named.asType().vid() && declarations.read(address).isNoObj()
+                            && !address.basePath().equals(named.asType().vid().basePath()) && obj.equals(Machine.read(vidBig)))
+                        return obj;
                     // a declaration is about an obj: only a decs::T is stored (noobj, the override, clears it)
                     if (!obj.isNoObj() && !obj.test(DECS_TYPE))
                         return fail(MTronException.of("%s is not a decs::T declaration", obj));
@@ -1050,6 +1057,12 @@ public final class QCollection {
                             // never the queried spelling (B or int) — one scope per rec. A consumer wanting the
                             // specialized inst has the inst read, which binds
                             decl = declarations.read(Inst.Helper.operationTid(declared.asInst().tid()));
+                        else if (declared.isType() && !declared.asType().isBaseType() && !declared.asType().isRootType())
+                            // A TYPE THAT DECLARES NOTHING HAS ITS PARENT'S ALGEBRA (Marko, 2026-12-02): the read walks
+                            // the type's path to the root (second -> time -> real), the path instruction admission
+                            // walks, and answers the first declaration on it unchanged, its obj naming the type that
+                            // declared it. A base type ends the path, and the walk with it
+                            decl = Machine.read(declared.asType().parentType().vid().addQ(DECQ));
                     }
                     return decl;                                                // noobj, never the inst
                 })

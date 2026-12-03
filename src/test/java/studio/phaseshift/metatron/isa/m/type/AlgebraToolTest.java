@@ -41,6 +41,8 @@ import static studio.phaseshift.metatron.isa.m.mInstSet.MULT_INST_TID;
 import static studio.phaseshift.metatron.isa.m.mInstSet.NEG_INST_TID;
 import static studio.phaseshift.metatron.isa.m.mInstSet.PLUS_INST_TID;
 import static studio.phaseshift.metatron.isa.m.mTypes.*;
+import static studio.phaseshift.metatron.isa.m.parser.mFluent.StartLess.gte_;
+import static studio.phaseshift.metatron.isa.m.parser.mFluent.StartLess.is_;
 import static studio.phaseshift.metatron.isa.m.type.impl.MBool.bool;
 import static studio.phaseshift.metatron.isa.m.type.impl.MInst.instB;
 import static studio.phaseshift.metatron.isa.m.type.impl.MInt.jnt;
@@ -207,6 +209,33 @@ public class AlgebraToolTest extends AbstractMetatronTest {
                 () -> new AlgebraTester().register(reversedType, jnt(23).tid(reversed), jnt(12).tid(reversed)).verify());
         assertTrue(refused.getMessage().contains(reversedType.namedType()) && refused.getMessage().contains("*a.lt(*b)"),
                 "the tester names the type and the equation it fails, got " + refused.getMessage());
+    }
+
+    /**
+     * AN OPERATION THAT LEAVES THE TYPE FAILS ITS CLAIM (Marko, 2026-12-02) — a structural type is enforced at run time,
+     * so int's neg on a value of {@code int[?>=0]} answers a fail ({@code -23} is no such value), the side of the
+     * equation that ran it is that fail, and an add_group declared with neg as its inverse fails, never uncheckable. Its
+     * {@code neg().neg()} holds all the same: law_involution cancels the pair before it runs, licensed by int's neg, the
+     * contract the type's values dispatch to.
+     */
+    @Test
+    public void anOperationThatLeavesTheTypeFailsItsClaim() {
+        final fURI namespace = f("/m/algebratool");
+        final fURI natural = namespace.extend("natural");
+        final Type naturalType = TypeBuilder.build().tid(INT_TID).vid(natural)
+                .predicate(is_(gte_(jnt(0))).tryToInst())
+                .add(instB(PLUS_INST_TID.dom(INT_TID).rng(INT_TID), lst()))
+                .zero(jnt(0))
+                .inv(instB(NEG_INST_TID.dom(INT_TID).rng(INT_TID), lst()))
+                .create();
+        PendingWrites.drainUnder(namespace);
+        AlgebraTool.registerSample(natural, jnt(23).tid(natural), jnt(12).tid(natural));
+        final AlgebraTool.Report report = AlgebraTool.analyzeType(naturalType, List.of(Law.involution));
+        assertFalse(report.ok(), "neg leaves int[?>=0], so the declared group is no algebra of the type, got " + report.toRec());
+        assertTrue(report.failed().lstValue().stream().anyMatch(entry ->
+                        entry.asRec().atDirect(uri(GOT)).asLst().lstValue().getFirst().toString().contains("-23 is not a")),
+                "the failing side is the fail neg answered, naming the value that left the type, got " + report.toRec());
+        assertTrue(report.uncheckable().lstValue().isEmpty(), "nothing is left uncheckable, got " + report.toRec());
     }
 
     /**

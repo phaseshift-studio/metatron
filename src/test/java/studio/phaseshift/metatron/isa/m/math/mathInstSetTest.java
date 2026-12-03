@@ -939,6 +939,7 @@ public class mathInstSetTest extends AbstractInstSetTest {
      * instances it spells out, and datetime's order, each registered with two of its elements, values of the type
      * itself (a refinement's tid is its own address). cmplx's elements are dyadic, so its field's equations hold
      * exactly in binary floating point: a lst of reals is compared structurally, without the tolerance a real gets.
+     * time and second declare nothing, so they are held to real's declaration, the first on their path.
      */
     @Test
     public void testTheTypesHoldTheirDeclaredAlgebras() {
@@ -947,7 +948,27 @@ public class mathInstSetTest extends AbstractInstSetTest {
                 .register(CMPLX_TYPE, lst(real(1.0), real(1.0)).tid(CMPLX_TID), lst(real(2.0), real(-1.0)).tid(CMPLX_TID))
                 .register(DATETIME_TYPE, ObjmtronSerializer.parse("datetime::<//2026.12:9/10/00/00/000?tz=+0000>").apply(),
                         ObjmtronSerializer.parse("datetime::<//2026.12:10/10/00/00/000?tz=+0000>").apply())
+                .register(TIME_TYPE, real(23.5).tid(MATH_TIME_TID), real(12.5).tid(MATH_TIME_TID))
+                .register(SECOND_TYPE, real(23.5).tid(MATH_SECOND_TID), real(12.5).tid(MATH_SECOND_TID))
                 .verify();
+    }
+
+    /**
+     * A TYPE THAT DECLARES NOTHING HAS THE ALGEBRA ON ITS PATH (Marko, 2026-12-02): time refines real and declares
+     * nothing, and second refines time and declares nothing either (its constructor is a normalization), so both read
+     * real's declaration and sort by real's order. nat declares its own, and two units still share no order.
+     */
+    @ParameterizedTest
+    @CsvSource(value = {
+            "*/m/math/time?decq.eq(*/m/real?decq)                  % true",
+            "*/m/math/time/second?decq.eq(*/m/real?decq)           % true",
+            "*/m/math/nat?decq.eq(*/m/int?decq)                    % false",
+            "{second::3.0,second::1.0,second::2.0}.order()         % [second::1.0,second::2.0,second::3.0]",
+            "{minute::3.0,minute::1.0}.order()                     % [minute::1.0,minute::3.0]",
+            "{second::3.0,minute::1.0}.order()                     % <ERROR>",
+    }, delimiter = '%')
+    public void testAUnitHasTheAlgebraOnItsPath(final String code, final String expected) {
+        AbstractMetatronTest.checkCodeParseApply(LOG, code, expected);
     }
 
     /**

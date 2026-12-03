@@ -754,10 +754,13 @@ public class catInstSetTest extends AbstractInstSetTest {
         assertFalse(divOnNat.isNoObj(), "nat's div lands on the int contract");
         assertNull(TheoryHelper.roleAddress(divOnNat, INVERSE), "truncating division is nobody's inverse");
 
-        // no algebra declared, no claim to license a rewrite: imperial has its own plus contract but no laws declared
+        // no claim declared, none to license a rewrite: imperial has its own plus contract but no laws declared for it.
+        // As a type it declares no algebra either, so it models real's, the first declaration on its path (Marko,
+        // 2026-12-02: a type that declares nothing reads its path, imperial -> real)
         assertTrue(Law.Helper.declared(PLUS_INST_TID.basePath(), T(f("imperial"))).isNoObj(),
-                "imperial declares no algebra, so its plus has no row and licenses nothing");
-        assertTrue(TheoryHelper.instances(T(f("imperial"))).jvm().isEmpty(), "imperial models no theory");
+                "imperial's own plus declares no laws, so it has no row and licenses nothing");
+        assertEquals(TheoryHelper.instances(T(f("real"))).jvm().keySet(), TheoryHelper.instances(T(f("imperial"))).jvm().keySet(),
+                "imperial declares no algebra, so it models real's, the first declaration on its path");
         assertFalse(TheoryHelper.instances(nat).jvm().isEmpty(), "nat models a rig (it declares one)");
     }
 

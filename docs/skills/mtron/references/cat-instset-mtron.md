@@ -89,6 +89,12 @@ instance carries: the roles are its fields, the rules what to do with them. The 
 | `near_ring_theory`   | `add`, `mul`, `zero`               | $\langle N, +, \cdot, 0 \rangle$: $+$ a group, $\cdot$ a semigroup, one-sided distributivity, no multiplicative $1$                                                                              |
 | `poset_theory`       | `order`                            | $\langle P, \leq \rangle$ stated by a projection the comparator orders, $x \leq y \Leftrightarrow \mathrm{order}(x) \leq \mathrm{order}(y)$: `id()` for int, real, str and bool, `as(int::T)` for datetime. The role holds the projection itself, not a `!*` pointer |
 
+A type that declares nothing has the algebra on its path. Its `?decq` answers the first declaration on its path to the
+root, the path instruction admission walks (`second → time → real`, and past a predicate as admission walks past one),
+unchanged, so its `obj` names the type that declared it: `*/m/math/time/second?decq` answers real's, `obj=>real::T`.
+Declaring a `?decq` of its own is how a type says its algebra differs (nat declares a `rig` over int's operations), and
+it replaces the inherited one; writing an inherited declaration back stores nothing.
+
 ## the second lift — insts as morphisms (`morphism::T`)
 
 ```mtron_pre

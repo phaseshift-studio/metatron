@@ -31,6 +31,7 @@ import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicLong;
 
@@ -162,8 +163,14 @@ public class TheoryHelper extends MRec {
         final Algebra algebra = theory.isRec() ? Algebra.of(theory.asRec()) : Algebra.empty();
         // a relative vid names a machine's own type (two machines may each declare an `a`), so only an absolute one is
         // memoized; and a read a declaration write overlapped is not, or it could restore what that write evicted
-        if (memoizable(algebra, spaceAnswered) && key.isAbsolute() && written == WRITES.get())
+        if (memoizable(algebra, spaceAnswered) && key.isAbsolute() && written == WRITES.get()) {
+            // a declaration whose obj does not name this type may be an ancestor's: a type that declares nothing reads the
+            // first declaration on its path (QCollection.decQ), so a declaration landing anywhere on it must drop this one
+            final Obj declarer = declared.asRec().atDirect(uri(OBJ));
+            if (!declarer.isType() || null == declarer.asType().vid() || !key.equals(declarer.asType().vid().basePath()))
+                INHERITED.add(key);
             ALGEBRAS.putIfAbsent(key, algebra);
+        }
         return algebra;
     }
 
@@ -173,6 +180,11 @@ public class TheoryHelper extends MRec {
      * drops its type's entry before the write returns.
      */
     private static final Map<fURI, Algebra> ALGEBRAS = new ConcurrentHashMap<>();
+    /**
+     * The memoized types whose algebra an ancestor declared: a declaration's write cannot tell whose path it lies on,
+     * so every write drops them, and each reads its path again.
+     */
+    private static final Set<fURI> INHERITED = ConcurrentHashMap.newKeySet();
 
     /**
      * The count of declarations written, so a read that one overlapped does not memoize.
@@ -186,6 +198,10 @@ public class TheoryHelper extends MRec {
     public static void evict(final fURI address) {
         WRITES.incrementAndGet();
         ALGEBRAS.remove(address.basePath());
+        for (final fURI inherited : INHERITED) {
+            INHERITED.remove(inherited);
+            ALGEBRAS.remove(inherited);
+        }
     }
 
     /**
@@ -194,6 +210,7 @@ public class TheoryHelper extends MRec {
      */
     public static void reset() {
         ALGEBRAS.clear();
+        INHERITED.clear();
     }
 
     /**
