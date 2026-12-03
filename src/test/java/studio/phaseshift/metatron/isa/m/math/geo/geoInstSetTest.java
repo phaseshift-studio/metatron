@@ -66,7 +66,9 @@ public class geoInstSetTest extends AbstractInstSetTest {
      */
     @ParameterizedTest
     @CsvSource(value = {
+            "~/compiler/typer/audit(geometry::T)>>obj.vid()    % /m/lst",
             "~/compiler/typer/audit(geometry::T)>>structural   % false",
+            "~/compiler/typer/audit(point::T)>>obj.vid()       % /m/lst",
             "~/compiler/typer/audit(point::T)>>structural      % true",
     }, delimiter = '%')
     public void testTheAuditOfTheGeoTypes(final String code, final String expected) {

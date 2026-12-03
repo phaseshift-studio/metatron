@@ -95,6 +95,12 @@ unchanged, so its `obj` names the type that declared it: `*/m/math/time/second?d
 Declaring a `?decq` of its own is how a type says its algebra differs (nat declares a `rig` over int's operations), and
 it replaces the inherited one; writing an inherited declaration back stores nothing.
 
+A one-off type, one a frame binds by a relative name (`real::T@grams`), has its parent's algebra as well: `order()`,
+the law rewrites and `~/compiler/typer/audit(T)` read it through the same walk. Its own `?decq` is not that read: a frame
+answers a relative name with its binding, so `*grams?decq` is `grams` itself. An algebra worth declaring is declared at
+a stable, absolute address. (An unnamed refinement is named by its tid, so `int::T[?>0]` reads int's declaration as int
+does.)
+
 ## the second lift — insts as morphisms (`morphism::T`)
 
 ```mtron_pre

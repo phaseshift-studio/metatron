@@ -34,7 +34,6 @@ import studio.phaseshift.metatron.util.CommonUtil;
 import java.nio.ByteBuffer;
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
-import java.util.stream.Stream;
 
 import static studio.phaseshift.metatron.Tokens.*;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
@@ -44,9 +43,11 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MBytes.bytes;
 import static studio.phaseshift.metatron.isa.m.type.impl.MInst.instB;
 import static studio.phaseshift.metatron.isa.m.type.impl.MInt.jnt;
 import static studio.phaseshift.metatron.isa.m.type.impl.MLst.lst;
+import static studio.phaseshift.metatron.isa.m.type.impl.MRec.rec0;
 import static studio.phaseshift.metatron.isa.m.type.impl.MReal.real;
 import static studio.phaseshift.metatron.isa.m.type.impl.MRel.rel;
 import static studio.phaseshift.metatron.isa.m.type.impl.MStr.str;
+import static studio.phaseshift.metatron.isa.m.type.impl.MType.T;
 import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 
 /**
@@ -202,37 +203,33 @@ public final class AlgebraTool {
      * ({@code QCollection.decQ}), and what that means for it. The report is a rec:
      * <ul>
      *   <li>{@code type} — the type audited;</li>
-     *   <li>{@code obj} — the type whose declaration its {@code ?decq} answers: itself, an ancestor, or noobj when nothing
-     *       on its path declares one;</li>
-     *   <li>{@code theory} — the theory instances that declaration names;</li>
+     *   <li>{@code obj} — the obj of the declaration the type reads, which names the type that declared it: itself, an
+     *       ancestor, or noobj when nothing on its path declares one. The store does not check that name against the
+     *       address, so a declaration that names another type is reported as that type's;</li>
+     *   <li>{@code theory} — the names of that declaration's theory instances;</li>
      *   <li>{@code structural} — whether a predicate stands between the type and that declaration, its own included. Its
      *       operations can then leave it, so the laws it reads hold only where they stay inside, while a rewrite uses them
      *       all the same: such a type declares its own algebra to license less;</li>
-     *   <li>{@code order} — whether it can be compared: a {@code poset} among the instances.</li>
+     *   <li>{@code order} — whether it can be compared: the order role {@code ObjComparator} reads.</li>
      * </ul>
-     * A one-off type with no absolute address reads its nearest addressed ancestor's ({@link QCollection#declaration}).
-     * An instruction set's types are audited one at a time ({@code instset.types()}), which is the report of what each
-     * of them is missing.
+     * A one-off type, bound by a relative name, reads its parent's ({@link QCollection#declaration}); an unnamed
+     * refinement is named by its tid, and reads that type's. An instruction set's types are audited one at a time
+     * ({@code instset.types()}), which is the report of what each of them is missing.
      */
     public static Rec audit(final Type type) {
-        final Obj declared = QCollection.declaration(type);
-        final Obj declarer = declared.isRec() ? declared.asRec().atDirect(uri(OBJ)) : noobj();
-        final Obj theory = declared.isRec() ? declared.asRec().atDirect(uri(THEORY)) : noobj();
-        final fURI from = declarer.isType() && null != declarer.asType().vid() ? declarer.asType().vid().basePath() : null;
-        // the path from the type up to its declarer, bounded as every parent walk is (a parent can resolve back to its
-        // child), and the declarer itself excluded: its own predicate is the declaration's business, not the inheritance
-        final boolean structural = null != from && Stream.iterate(type, Type::parentType).limit(256)
-                .takeWhile(step -> null == step.vid() || !from.equals(step.vid().basePath()))
-                .anyMatch(Type::hasPredicate);
-        final boolean ordered = theory.isRec() && theory.asRec().jvm().values().stream()
-                .anyMatch(instance -> instance.isRec() && null != instance.tid() && mInstSet.POSET_THEORY_TID.equals(instance.tid().basePath()));
-        final List<Obj> instances = theory.isRec() ? new ArrayList<>(theory.asRec().jvm().keySet()) : new ArrayList<>();
+        final Rec declared = QCollection.declaration(type).orElse(rec0());
+        final Obj declarer = declared.atDirect(uri(OBJ));
+        // the declarer lies on the type's path, so the type's predicate stack is the larger exactly when a predicate
+        // stands between them. The declarer is read again at its address: a declaration made by address (TypeBuilder's
+        // declare) names a bare pointer to its type, which carries no predicate
+        final boolean structural = declarer.isType() && null != declarer.asType().vid()
+                && type.predicateStack().size() > T(declarer.asType().vid()).predicateStack().size();
         final Map<Obj, Obj> report = new LinkedHashMap<>();
         report.put(uri(TYPE), type);
         report.put(uri(OBJ), declarer);
-        report.put(uri(THEORY), lst(instances));
+        report.put(uri(THEORY), lst(new ArrayList<>(declared.atDirect(uri(THEORY)).orElse(rec0()).jvm().keySet())));
         report.put(uri(STRUCTURAL), bool(structural));
-        report.put(uri(ORDER), bool(ordered));
+        report.put(uri(ORDER), bool(!TheoryHelper.inst(type, mInstSet.POSET_THEORY_TID, ORDER).isNoObj()));
         return MRec.rec(report);
     }
 

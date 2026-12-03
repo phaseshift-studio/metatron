@@ -356,7 +356,7 @@ can later become a finer realization than true/false):
 
 ```
 typer::[check=>[code_resolve=>false, inst_rng=>true, inst_dom=>true, type_pred=>true, obj_write=>true],
-        unfold=>[uri=>100, lst=>100, rec=>100], verify=>…]
+        unfold=>[uri=>100, lst=>100, rec=>100], verify=>…, audit=>…]
 ```
 
 The boot default is every point on except `code_resolve`; a boot profile names only the points it overrides

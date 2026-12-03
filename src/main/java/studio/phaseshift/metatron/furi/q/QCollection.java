@@ -999,15 +999,17 @@ public final class QCollection {
 
     /**
      * THE DECLARATION A TYPE READS — the {@code decs::T} its {@code ?decq} answers (its own, or the first on its
-     * path: {@link #decQ}), else noobj. A frame's stack answers a relative name with its binding, never through the
-     * q-procs it hosts, so a one-off type (one a frame binds by a relative name, or one with no name) has its path
-     * walked here: its own declaration if its frame wrote one, else its parent's (Marko, 2026-12-02: an algebra worth
-     * writing is written at a stable address), up to the first absolute address, whose read walks the rest. The walk
-     * ends where decQ's does: at a base type, at the root, and at a parent whose path returns to the type.
+     * path: {@link #decQ}), else noobj. A frame's stack reads a relative name in its frames and never runs the q-procs
+     * it hosts, so a one-off type's own {@code ?decq} answers its binding (the type itself), or a declaration its frame
+     * wrote under that key. A one-off type (one a frame binds by a relative name, or one with no name) therefore has its
+     * path walked here: its own declaration if its frame wrote one, else its parent's (Marko, 2026-12-02: an algebra
+     * worth writing is written at a stable address), up to the first absolute address, whose read walks the rest
+     * through this same method. The walk ends at a base type, at the root, and at a parent whose path returns to the
+     * type.
      */
     public static Obj declaration(final Type type) {
         final Obj declared = null == type.vid() || type.isRootType() ? noobj() : Machine.read(type.vid().addQ(DECQ));
-        if (declared.isRec() && !declared.isType())
+        if (declared.isRec())
             return declared;
         final Type parent = type.parentType();
         return (null != type.vid() && type.vid().isAbsolute())
@@ -1082,11 +1084,13 @@ public final class QCollection {
                             // walks, and answers the first declaration on it unchanged, its obj naming the type that
                             // declared it. A base type ends the path, the root declares nothing, and a parent whose own
                             // path returns to the type ends it too: parentType() can resolve a type back to itself
-                            // (Type.predicateStack), and each step of this walk is a read
+                            // (Type.predicateStack), and each step of this walk is a read. The parent is read through
+                            // declaration(), the one walk, so a parent a frame binds by a relative name (whose own
+                            // ?decq answers its binding) is walked past as well
                             final Type type = declared.asType();
                             final Type parent = type.parentType();
                             if (!type.isBaseType() && !parent.isRootType() && null != parent.vid() && !parent.pathIncludes(type))
-                                decl = Machine.read(parent.vid().addQ(DECQ));
+                                decl = declaration(parent);
                         }
                     }
                     return decl;                                                // noobj, never the inst

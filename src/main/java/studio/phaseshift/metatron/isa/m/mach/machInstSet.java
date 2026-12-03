@@ -599,6 +599,8 @@ public class machInstSet extends AbstractInstSet {
                                         typically use many stages when designing code and once stable,
                                         remove stages accordingly for increased performance.
                                         beside them, the unfold bounds: how many copies a span may unfold into.
+                                        and two questions about a type's algebra: verify(T,[laws]) judges the laws
+                                        T claims, and audit(T) reports where T's algebra comes from.
                                         """)
                                 // every slot is optional: a BasicTyper is checked against this type while its rec is
                                 // still empty (MObj's constructor), and an absent point reads the boot default
@@ -615,7 +617,7 @@ public class machInstSet extends AbstractInstSet {
                                         uri(Typer.CHECK), "the type-check points: inst_dom (lhs matches the instruction domain), inst_rng (rhs matches its range), type_pred (a value matches its type predicate), obj_write (a value matches its type on a space write), code_resolve (only fully resolved code executes)",
                                         uri(Typer.UNFOLD), "the most copies a span unfolds into, 100 each by default, and a span past its bound fails: uri (a uri's path: <a>{n}, pow(n), a span a uri takes from its lhs), lst (the copies laid along a lst axis: [5{n}], an argument list, a lst's power: [1,2]{n}, pow(n), {n}[a].prod(), and the copies of a lst's own letters it holds that the words a sum or as(uri::T) expands it into come to, a range's powers together), rec (the powers a rec's span joins, and the copies of its walks a power, or a range's sum, holds: [a=>b]{n}, a range's powers, {+}'s closure)"))
 
-                                // the typer fills in its rec (check, unfold, verify), so it gets a copy, never the caller's
+                                // the typer fills in its rec (check, unfold, verify, audit), so it gets a copy, never the caller's
                                 .constructor(arg -> new BasicTyper(mutableMap(arg.asRec().jvm()), MACH_TYPER_TID, arg.vid()))
                                 .create(),
                         // memory — a machine's address space: its relative bindings are the rec itself, and its

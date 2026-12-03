@@ -130,10 +130,11 @@ compiler::[parser=>mtron_parser::[=>]]
 compiler::[rewriter=>fixpoint_rewriter::[max=>3]]
 ```
 
-The typer also answers two questions about a type's algebra, as calls to its entries. `~/compiler/typer/verify(T,[laws])`
-judges the laws `T` claims over its elements, and `~/compiler/typer/audit(T)` reports where `T`'s algebra comes from:
-`obj`, the type that declared the algebra `T` reads (`T` itself, an ancestor, or `noobj` when nothing on its path
-declares one; a one-off type, named relatively or not at all, reads its parent's); `theory`, that declaration's instances; `structural`, whether a predicate stands between `T` and that
+The typer also answers two questions about a type's algebra, as calls to its entries.
+`~/compiler/typer/verify(T,[laws])` judges the laws `T` claims over its elements, and `~/compiler/typer/audit(T)`
+reports where `T`'s algebra comes from: `obj`, the type that declared the algebra `T` reads (`T` itself, an ancestor, or
+`noobj` when nothing on its path declares one; a one-off type, bound by a relative name, reads its parent's);
+`theory`, the names of that declaration's instances; `structural`, whether a predicate stands between `T` and that
 declaration, so that `T`'s operations can leave it while a rewrite still uses the laws; and `order`, whether `T` can be
 compared. Audited over an instruction set's types, it is the report of what each of them is missing.
 

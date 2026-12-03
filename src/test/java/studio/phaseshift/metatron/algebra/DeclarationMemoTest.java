@@ -215,7 +215,9 @@ public class DeclarationMemoTest extends AbstractMetatronTest {
     /**
      * THE WALK ENDS: a type refining the root reads no declaration (never the root's own address, a wildcard: its ?decq
      * read falls through to the type itself, as an undeclared read of a type does), and two types refining each other
-     * end the walk at the cycle, where each step of it is a read that would never return.
+     * end the walk at the cycle, where each step of it is a read that would never return. Two ONE-OFF types refining each
+     * other end it too: their own ?decq reads answer their bindings, so only QCollection.declaration's own guard meets
+     * that cycle, and without it the walk recurses until the stack dies.
      */
     @Test
     public void theWalkEndsAtTheRootAndAtACycle() {
@@ -235,6 +237,14 @@ public class DeclarationMemoTest extends AbstractMetatronTest {
             assertFalse(cycled.stream().anyMatch(Obj::isRec), "a cycle on the path ends the walk, from either side, got " + cycled);
             assertTrue(instances(side).isEmpty(), "and neither side models an algebra");
         }
+        // dusk refines real, dawn refines dusk, and dusk is bound again to refine dawn: a cycle in this frame
+        ObjmtronSerializer.parse("real::T@dusk").apply();
+        ObjmtronSerializer.parse("dusk::T@dawn").apply();
+        ObjmtronSerializer.parse("dawn::T@dusk").apply();
+        assertTrue(T(f("dusk")).pathIncludes(T(f("dawn"))), "dusk refines dawn");
+        assertTrue(T(f("dawn")).pathIncludes(T(f("dusk"))), "and dawn refines dusk");
+        for (final fURI side : List.of(f("dusk"), f("dawn")))
+            assertTrue(instances(side).isEmpty(), "a cycle of one-off types ends the walk, from either side");
     }
 
     @Test

@@ -26,6 +26,7 @@ import studio.phaseshift.metatron.algebra.AlgebraTester;
 import studio.phaseshift.metatron.algebra.AlgebraTool;
 import studio.phaseshift.metatron.algebra.Law;
 import studio.phaseshift.metatron.algebra.PendingWrites;
+import studio.phaseshift.metatron.algebra.TheoryHelper;
 import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 import studio.phaseshift.metatron.isa.m.type.impl.TypeBuilder;
@@ -254,10 +255,12 @@ public class AlgebraToolTest extends AbstractMetatronTest {
         final fURI ordered = namespace.extend("ordered");
         final fURI grams = namespace.extend("grams");
         final fURI age = namespace.extend("age");
+        final fURI elder = namespace.extend("elder");
         final fURI anything = namespace.extend("anything");
         TypeBuilder.build().tid(INT_TID).vid(ordered).poset(instB(ID_INST_TID, lst())).create();
         TypeBuilder.build().tid(REAL_TID).vid(grams).create();
         TypeBuilder.build().tid(INT_TID).vid(age).predicate(is_(lt_(jnt(120))).tryToInst()).create();
+        TypeBuilder.build().tid(age).vid(elder).create();
         TypeBuilder.build().tid(ALL).vid(anything).create();
         PendingWrites.drainUnder(namespace);
         final Rec own = AlgebraTool.audit(T(ordered));
@@ -271,9 +274,22 @@ public class AlgebraToolTest extends AbstractMetatronTest {
         final Rec across = AlgebraTool.audit(T(age));
         assertEquals(INT_TID, across.atDirect(uri(OBJ)).asType().vid().basePath(), "an age reads int's declaration, got " + across);
         assertEquals(bool(true), across.atDirect(uri(STRUCTURAL)), "across its own predicate: its operations can leave it, got " + across);
+        final Rec above = AlgebraTool.audit(T(elder));
+        assertEquals(INT_TID, above.atDirect(uri(OBJ)).asType().vid().basePath(), "an elder reads int's declaration through age, got " + above);
+        assertEquals(bool(true), above.atDirect(uri(STRUCTURAL)), "across age's predicate, though it carries none of its own, got " + above);
+        // an unnamed refinement is named by its tid (int::T[?>=0] is an int), so it reads int's declaration as int does.
+        // It is structural all the same: its own predicate stands between it and that declaration, though both carry
+        // the name int, so a walk that stops at the declarer's name stops at once and misses it
+        final Type positive = TypeBuilder.build().tid(INT_TID).predicate(is_(gte_(jnt(0))).tryToInst()).create();
+        assertEquals(INT_TID, positive.vid().basePath(), "an unnamed refinement is named by its tid");
+        assertEquals(TheoryHelper.instances(T(INT_TID)).jvm().keySet(), TheoryHelper.instances(positive).jvm().keySet(),
+                "so it models int's algebra");
+        final Rec unnamed = AlgebraTool.audit(positive);
+        assertEquals(INT_TID, unnamed.atDirect(uri(OBJ)).asType().vid().basePath(), "its audit names int's declaration, got " + unnamed);
+        assertEquals(bool(true), unnamed.atDirect(uri(STRUCTURAL)), "across its own predicate, got " + unnamed);
         final Rec none = AlgebraTool.audit(T(anything));
-        assertTrue(none.atDirect(uri(OBJ)).isNoObj() && none.atDirect(uri(THEORY)).asLst().lstValue().isEmpty(),
-                "a type refining the root reads no declaration, got " + none);
+        assertTrue(none.atDirect(uri(OBJ)).isNoObj(), "a type refining the root reads no declaration, got " + none);
+        assertTrue(none.atDirect(uri(THEORY)).asLst().lstValue().isEmpty(), "so it names no instances, got " + none);
         assertEquals(bool(false), none.atDirect(uri(ORDER)), "so it cannot be compared, got " + none);
         final Obj asked = ObjmtronSerializer.parse("~/compiler/typer/audit(int::T)").apply();
         assertEquals(INT_TID, asked.asRec().atDirect(uri(OBJ)).asType().vid().basePath(), "the typer answers the same report, got " + asked);
@@ -288,6 +304,12 @@ public class AlgebraToolTest extends AbstractMetatronTest {
     public void aOneOffTypeReadsItsParentsAlgebra() {
         ObjmtronSerializer.parse("real::T@grams").apply();
         checkCodeParseApply(LOG, "{grams::61.5,grams::57.25}.order()", "[grams::57.25,grams::61.5]");
+        // ... and an addressed type refining it reads through it: its own ?decq walk steps past the one-off as
+        // QCollection.declaration does (a ?decq read of the one-off itself answers its binding)
+        final fURI kilo = f("/m/algebratool/kilo");
+        TypeBuilder.build().tid(f("grams")).vid(kilo).create();
+        PendingWrites.drainUnder(f("/m/algebratool"));
+        checkCodeParseApply(LOG, "~/compiler/typer/audit(/m/algebratool/kilo::T)>>obj.vid()", "/m/real");
         final Obj audited = ObjmtronSerializer.parse("~/compiler/typer/audit(grams::T)").apply();
         assertEquals(REAL_TID, audited.asRec().atDirect(uri(OBJ)).asType().vid().basePath(),
                 "a one-off type's audit names its parent's declaration, got " + audited);
