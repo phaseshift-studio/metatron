@@ -86,6 +86,7 @@ public class WebSocketRecClient extends WebSocketClient implements Rec, Closeabl
      * {@link #close()}, and that close is the redial's, not the owner's
      */
     private volatile Thread redialer = null;
+    private volatile Thread dialer = null;
     private final Object redialLock = new Object();
 
     public WebSocketRecClient(final WebSocketRec wsclient) {
@@ -100,12 +101,15 @@ public class WebSocketRecClient extends WebSocketClient implements Rec, Closeabl
             this.wsclient.at(ON_MESSAGE, /*mtron_wsHandler.mtron_on_message(wsclient), MUTABLE);*/ print_(str("received ${_}")).tryToInst(), MUTABLE);
         }
         try {
+            this.dialer = Thread.currentThread();
             if (this.connectBlocking(CONNECT_TIMEOUT_MS, TimeUnit.MILLISECONDS)) {
                 LOG.debug("{{y}}%s {{g}}<=> {{y}}%s{{X}} opened", this.wsclient.getThisVID(), this.wsclient.getOtherVID());
                 return;
             }
         } catch (final Exception e) {
             LOG.error(MTronException.of(e));
+        } finally {
+            this.dialer = null;
         }
         // a dial that did not take is not a ws_client yet -- and not a lost cause either: once indexed it is a
         // supervised link, redialed until the far side answers, and the first redial that opens restores the type
@@ -117,9 +121,11 @@ public class WebSocketRecClient extends WebSocketClient implements Rec, Closeabl
     public void close() {
         // NOTE: this override is the real close path for a client -- CommonUtil.close(client) lands here, not
         // on WebSocketObj.close(), since this class implements Rec/Closeable rather than WebSocketObj.
-        // THE REDIAL'S OWN TEARDOWN IS NOT A HANG-UP: reconnect() closes the dead connection through this method
-        // before it dials again. A close from anywhere else is the owner's.
-        if (Thread.currentThread() == this.redialer) {
+        // THE DIAL'S OWN TEARDOWN IS NOT A HANG-UP: connectBlocking() resets a dial that did not take through this
+        // method (reset -> closeBlocking -> close), and reconnect() closes the dead connection the same way before it
+        // dials again. Counted as the owner's, a first dial that failed was retracted by the supervisor's next tick
+        // instead of redialed. A close from anywhere else is the owner's.
+        if (Thread.currentThread() == this.redialer || Thread.currentThread() == this.dialer) {
             this.closeConnectionOnly();
             return;
         }
