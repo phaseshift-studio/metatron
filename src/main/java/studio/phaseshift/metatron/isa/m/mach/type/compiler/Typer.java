@@ -312,10 +312,45 @@ public interface Typer extends Component {
                             (queriedRng.pathIncludes(i.rng()) && !i.rng().isRootType() && !i.rng().isGeneric()));
             return genericDom || null == queriedDom ?
                     candidates :
-                    candidates.sorted(Comparator
-                            .comparingInt((Inst i) -> pattern.hasRng() && i.rng().vidOrTid().test(pattern.rng()) ? 0 : 1)
-                            .thenComparingInt(i -> queriedDom.pathTo(i.dom()))
-                            .thenComparingInt(i -> null == queriedRng ? 0 : queriedRng.pathTo(i.rng())));
+                    candidates.sorted(rank(pattern, queriedDom, queriedRng));
+        }
+
+        /**
+         * WHAT A READ OF A CONTRACT'S ADDRESS ANSWERS — the admitted contracts tied with the best one under the ranking
+         * {@link #admitted} sorts by, never one the best outranks (Marko, 2026-12-02: {@code *as?datetime<=uri} answered
+         * {@code as?uri<=uri} too, admitted as uri lies on datetime's path, but outranked by the exact contract). The
+         * door takes the cut ({@code Machine.read}), over whatever answered: memory's most specific claimant or the
+         * instset's union, each of which answers every contract the dom admits. A read with no concrete dom is unranked
+         * and answered whole, and a candidate that is not a contract always passes.
+         */
+        public static List<Obj> winners(final List<Obj> candidates, final fURI pattern) {
+            final Type queriedDom = pattern.hasDom() ? T(pattern.dom()) : null;
+            if (null == queriedDom || queriedDom.isGeneric())
+                return candidates;
+            final Comparator<Inst> rank = rank(pattern, queriedDom, pattern.hasRng() ? T(pattern.rng()) : null);
+            final Inst best = candidates.stream()
+                    .map(candidate -> candidate.isRel() ? candidate.asRel().second() : candidate)
+                    .filter(Obj::isObjInst)
+                    .map(Obj::asInst)
+                    .min(rank)
+                    .orElse(null);
+            return null == best ? candidates : candidates.stream()
+                    .filter(candidate -> {
+                        final Obj contract = candidate.isRel() ? candidate.asRel().second() : candidate;
+                        return !contract.isObjInst() || 0 == rank.compare(best, contract.asInst());
+                    })
+                    .toList();
+        }
+
+        /**
+         * THE RANKING of a contract read with a concrete dom: an exact rng match first (that is what {@code ?rng=} asks
+         * for), then closest-to-the-token on the dom axis, then on the rng axis.
+         */
+        private static Comparator<Inst> rank(final fURI pattern, final Type queriedDom, final Type queriedRng) {
+            return Comparator
+                    .comparingInt((Inst i) -> pattern.hasRng() && i.rng().vidOrTid().test(pattern.rng()) ? 0 : 1)
+                    .thenComparingInt(i -> queriedDom.pathTo(i.dom()))
+                    .thenComparingInt(i -> null == queriedRng ? 0 : queriedRng.pathTo(i.rng()));
         }
 
         /**

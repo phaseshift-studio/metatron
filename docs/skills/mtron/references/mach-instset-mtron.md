@@ -93,8 +93,10 @@ alongside, so `plus` is a family rather than a slot.
 A read is a query, and its dom/rng are type constraints. A candidate $c$ is admitted by a query domain $d$ iff
 $d \preceq \mathrm{dom}(c)$, where $\preceq$ is refinement: `*plus?nat<=nat` answers the `int` contract, since
 $\mathit{nat} \preceq \mathit{int} \preceq \#$, while `*plus` answers the family. A query that names a domain ranks the
-candidates by distance along the refinement path. A short name is resolved by data memory (`plus` → `/m/inst/plus`),
-after which instruction memory answers the address.
+candidates over the whole union (an exact range first, then distance along the refinement path, on the domain and then
+the range) and answers the winners alone: `*as?datetime<=uri` answers datetime's cast, and uri's own `as?uri<=uri`,
+which datetime's path admits, is outranked and not answered. A short name is resolved by data memory
+(`plus` → `/m/inst/plus`), after which instruction memory answers the address.
 
 <!-- figure source: assets/tikz/mach-instset.tex — white ink on transparent (the site theme is dark); edit there, re-render with the tikz MCP server, drop the PNG in assets/ -->
 <img src="../assets/mach-instset.png" alt="one machine, two memories, one read, drawn as two boxes headed by their types, memory::T and instset::T. An instruction set joins the machine twice: the machine::T vertex sends membership (solid) into instset::T and registration (dashed) into memory::T. memory::T does two things, one row each — a value at an address (/usr/marko/age, value, 29) and a route (the name plus, route, the address /m/inst/plus) — and a dotted line carries that same address across the gap into instset::T. There the query ?nat<=nat admits the int contract (drawn solid) while the address's other candidates, real and str, sit dotted inside a group bracket labeled off nat's path, because the query's domain only reaches down nat's path. Beneath both boxes one read runs — mtron's *id, then network, then memory, then instset (on a miss) — with dotted lines tying each hop to the box it asks." width="100%" style="margin:0.3em 0 0 0"/>

@@ -63,4 +63,22 @@ public class ContractResolutionTest extends AbstractObjTest {
         assertEquals(f("/m/int"), contract.tid().dom(), why);
         assertEquals(f("/m/int"), contract.tid().rng(), why);
     }
+
+    /**
+     * A READ ANSWERS THE WINNER, NEVER A CONTRACT IT OUTRANKS (Marko, 2026-12-02): the candidates are gathered from
+     * every set of the union (datetime's cast is the math set's, uri's own is /m's), and the ranking is taken over all
+     * of them. {@code as?uri<=uri} is admitted for {@code as?datetime<=uri}, as uri lies on datetime's path, and the
+     * exact contract outranks it; int's own comparison outranks the generic one every declared order shares.
+     */
+    @ParameterizedTest
+    @CsvSource(value = {
+            "*as?datetime<=uri % /m/uri % /m/math/datetime % the exact rng outranks uri's own cast, which datetime's path admits",
+            "*gt?bool<=int     % /m/int % /m/bool          % int's own comparison outranks the generic one",
+    }, delimiter = '%')
+    void testAReadAnswersOnlyTheWinningContract(final String read, final String dom, final String rng, final String why) {
+        final List<Obj> resolved = parse(read).apply().stream().toList();
+        assertEquals(1, resolved.size(), why + ", got " + resolved);
+        assertEquals(f(dom), resolved.getFirst().asInst().tid().dom(), why);
+        assertEquals(f(rng), resolved.getFirst().asInst().tid().rng(), why);
+    }
 }
