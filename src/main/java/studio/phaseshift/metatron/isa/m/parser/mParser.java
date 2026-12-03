@@ -481,8 +481,8 @@ public class mParser {
 
     /**
      * A ZERO SPAN WITH NO AXIS IS id() (Marko, 2026-11-16): {@code {0}f} is f to the zero, the identity, and its point
-     * stays (Marko, 2026-11-17): {@code {0}f{c}} is {@code c·f⁰}, {@code id{c}()}. On an axis the same zero lays no slot
-     * (Marko, 2026-11-20), which {@link Lst.Helper#laid} does, so this applies only where nothing lays.
+     * stays (Marko, 2026-11-17): {@code {0}f{c}} is {@code c·f⁰}, {@code id{c}()}. An instruction's span is its own,
+     * laid along code (Marko, 2026-12-03), so the same holds on a lst's axis: {@code [{0}plus(1)]} is {@code [id()]}.
      */
     private static Obj zeroSpanIsId(final Obj obj) {
         return obj instanceof Inst inst && inst.tid().s().isZero() ? instB(ID_INST_TID.p(inst.tid().p()), lst()) : obj;
@@ -1749,7 +1749,7 @@ public class mParser {
                     // is id() (Marko, 2026-11-16): {0}plus(1) is plus(1) to the zero, the identity. The point stays
                     // (Marko, 2026-11-17): {0}plus{3}(1) is c·f⁰, id{3}(), and {0}plus{0}(1) is the zero
                     final List<Object> elements = mParser.<List<Object>>pick(t, 1).stream()
-                            .map(e -> e instanceof Inst inst && inst.tid().s().isZero() ? instB(ID_INST_TID.p(inst.tid().p()), lst()) : e)
+                            .map(e -> e instanceof Obj obj ? zeroSpanIsId(obj) : e)
                             .toList();
                     return elements.size() == 1 ? elements.getFirst() : new MCode((List) startAfterEnd(elements
                             .stream()

@@ -1640,6 +1640,12 @@ public class mInstSetTest extends AbstractInstSetTest {
             "[mult(3).{-2}plus(1)]==[as(lst::T)]                              % [[mult(3),{-1}plus(1),{-1}plus(1)]]",
             "[mult(3).{0,2}plus(1)]==[as(lst::T)]                             % [[mult(3),{0,2}plus(1)]]",
             "[plus(2)]==[as(lst::T)]                                          % [[plus(2)]]",
+            // a pointed inst flowing as data is copies: the cast meets one, and the point rides on its answer, once.
+            // Inside a code the point is the step's own, and stays on it
+            "[plus{3}(2)]==[as(lst::T)]                                       % [{3}[plus(2)]]",
+            "[mult{2}(3).{2}plus(1)]==[as(lst::T)]                            % [[mult{2}(3),plus(1),plus(1)]]",
+            // a span lays up to the typer's unfold bound for a lst (past it the slot answers a caught fail)
+            "[mult(3).{99}plus(1)]==[as(lst::T)].merge().merge().count()      % 100",
             "[mult(3).{2}plus(1)]==[as(inst::T)]>-.swap(1)                    % 5",
             "[mult(3).{2}plus(1)]==[as(lst::T)]==[as(code::T)]==[as(inst::T)]>-.swap(1)  % 5",
             "[mult(3).{-2}plus(1)]==[as(lst::T)]==[as(code::T)]==[as(inst::T)]>-.swap(1) % 1",

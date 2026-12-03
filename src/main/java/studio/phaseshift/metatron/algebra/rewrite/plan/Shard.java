@@ -581,8 +581,8 @@ public final class Shard {
     }
 
     /**
-     * A POINT ON THE CUT IS A MULTIPLICITY OF ITS ANSWER: {@code r{d}} answers {@code {d}} copies of what {@code r} does,
-     * so {@code (a+b)·r{d} = {d}((a·r + b·r)·C)}. No lane carries it ({@link #unpointed}; {@link #stated} keeps it, and only
+     * A POINT ON THE CUT IS A MULTIPLICITY OF ITS ANSWER: {@code r{c}} answers {@code {c}} copies of what {@code r} does,
+     * so {@code (a+b)·r{c} = {c}((a·r + b·r)·C)}. No lane carries it ({@link #unpointed}; {@link #stated} keeps it, and only
      * a remote lane's text once dropped it, so a home lane folded with it twice), and home's combiner does. A
      * self-combining fold re-applies the cut as written, point and all; a derived or a lifted combiner is another
      * instruction, so the point moves onto its last: {@code count{2}()} recombines through {@code sum{2}()}, and

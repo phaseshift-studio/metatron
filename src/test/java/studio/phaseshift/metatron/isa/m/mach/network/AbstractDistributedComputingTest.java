@@ -793,7 +793,7 @@ public abstract class AbstractDistributedComputingTest extends AbstractMetatronT
             "{1,2,3,4,5}.order(neg())==[_]{4}==[mult(-1)]{4}.order(neg())==[_]{2} % branch().kmerge(neg()).select().select().order(neg()).select() % [[-5,-4,-3,-2]]",
             // a select that MAPS is no projection: pushed into the lanes it would add 1 twice, so it stays home
             "{2,1,4,3}.order()==[plus(1)]{2}                 % branch().kmerge().select()                                           % [2,3]",
-            // k = 0 keeps nothing: on an axis a zero span lays no slot, so the pattern is empty, and it stays home
+            // k = 0 keeps nothing: the lst's zero power lays no slot, so the pattern is empty, and it stays home
             "{2,1,4,3}.order()==[_]{0}                  % branch().kmerge().select()                                           % [,]",
             // ...and an empty bag ships as any bag does: no lane is dealt a member, and kmerge of no runs is the empty lst,
             // what the same sort answers held home (order of nothing is [,]). A place hash deals no member opens no lane,
@@ -1241,7 +1241,7 @@ public abstract class AbstractDistributedComputingTest extends AbstractMetatronT
     }
 
     /**
-     * A POINT ON THE CUT IS CONSERVED (the landing review, 2026-11-22): {@code r{d}} answers {@code {d}} copies of
+     * A POINT ON THE CUT IS CONSERVED (the landing review, 2026-11-22): {@code r{c}} answers {@code {c}} copies of
      * {@code r}'s answer, so no lane carries the point and home's combiner does. A self-combining fold re-applies the
      * cut as written; a derived combiner ({@code count ↦ sum}) and a lifted one ({@code mean}) take the point onto
      * their own last instruction. Sharded, {@code count{2}()} answered 4 and {@code mean{2}()} 2.5, where home

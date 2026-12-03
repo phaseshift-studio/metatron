@@ -279,7 +279,7 @@ public abstract class AbstractSerializerTest<T> extends AbstractMetatronTest {
         }
         // THE WHOLE TID, not its base path: basePath() drops a type's own brackets, so a lst type's slot mass
         // (lst[{2}int]) and slot run (lst[int{2}]) fingerprinted alike, as a bare lst
-        nodes.add((null == obj.tid() ? "tid=null" : obj.tid() + "{b=" + obj.tid().s() + ",d=" + obj.tid().p() + "}")
+        nodes.add((null == obj.tid() ? "tid=null" : obj.tid() + "{s=" + obj.tid().s() + ",p=" + obj.tid().p() + "}")
                 + (obj.hasVID() ? "@" + obj.vid() : ""));
         if (obj.isCode())
             obj.asCode().insts().forEach(inst -> nodes(inst, nodes));

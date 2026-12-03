@@ -578,7 +578,7 @@ when its keys are blind to mass (<code>group([cc()=&gt;…])</code> stays home);
 fold of such folds lifts per key (<code>Law.Helper.pointwiseLift</code>): lanes run <code>group([k ⇒ ℓ])</code>, and home runs
 <code>sum()==[_=&gt;r]</code>. <code>Law.Helper.lifted</code> answers both as a <code>Lift(lane, home)</code>.</li>
 </ul>
-<p>A point on the cut is a multiplicity of its answer, <code>(a+b)·r{d} = {d}((a·r + b·r)·C)</code>: no lane carries it, and
+<p>A point on the cut is a multiplicity of its answer, <code>(a+b)·r{c} = {c}((a·r + b·r)·C)</code>: no lane carries it, and
 home's combiner does, so <code>count{2}()</code> recombines through <code>sum{2}()</code> and <code>mean{2}()</code> through <code>mean{2}()</code>. A span on
 the cut (<code>{2}count()</code>, the cut run again over its own answer) and a point or span on a group's value stay home.</p>
 <p><code>Shard</code> extends a cut over a select that keeps a prefix (<code>==[_]{k}</code>) when the combiner declares <code>causal</code>, so the

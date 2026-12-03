@@ -1405,14 +1405,16 @@ public final class mInsts {
     }
 
     /**
-     * {@code code::T}'s operations: composition, the branch, and the two conversions.
+     * {@code code::T}'s operations: composition, the branch, and the conversions, with the cast of a lone inst to the lst
+     * of its steps beside the code's.
      */
     public static Set<Inst> code_insts() {
         // CODE MOVES ONTO A LST'S AXIS BY THIS CAST (Marko, 2026-12-03): an instruction's span is laid along code, so
         // the cast lays its run out as the steps it compresses, {2}plus(1) as [plus(1),plus(1)] and {-2}plus(1) as two
         // converse steps, the point once on the first (a point floats along the run, {n}a{c} being c·aⁿ). A range is a
-        // sum of runs, no one word, so it stays one slot. A lone inst is the code of its one step, so it casts alike
-        final BiFunction<Obj, Inst, Obj> steps = (lhs, _) -> lst(lhs.asCall().insts().stream().flatMap(step -> {
+        // sum of runs, no one word, so it stays one slot. A lone inst is the code of its one step, so it casts as that
+        // code, whose coefficient is one: its own point stays on its step and is not counted again on the lst
+        final BiFunction<Obj, Inst, Obj> steps = (lhs, _) -> lst(lhs.asCode().codeValue().stream().flatMap(step -> {
             final cInt span = step.tid().s();
             if (span.isOne() || !span.isExact() || null == span.min())
                 return Stream.<Obj>of(step);
@@ -1431,7 +1433,7 @@ public final class mInsts {
                 InstBuilder.build().tid(AS_INST_TID, "convert an inst into the lst of its steps, an exact span laid out as the steps of its run")
                         .dom(INST_TID, "the inst to convert").rng(LST_TID, "the inst's steps as a lst")
                         .argLst(LST_TYPE, "the lst type that receives the steps")
-                        .body(steps)
+                        .body((lhs, inst) -> steps.apply(MCode.code(List.of(lhs.asInst())), inst))
                         .law(Law.pure)
                         .create(),
                 InstBuilder.build().tid(AS_INST_TID, "convert a code into the single inst that applies it")
@@ -1506,7 +1508,8 @@ public final class mInsts {
     }
 
     /**
-     * {@code code::T}'s operations: composition, the branch, and the two conversions.
+     * {@code code::T}'s operations: composition, the branch, and the conversions, with the cast of a lone inst to the lst
+     * of its steps beside the code's.
      */
     public static Set<Inst> objs_insts() {
         return Stream.concat(Stream.of(

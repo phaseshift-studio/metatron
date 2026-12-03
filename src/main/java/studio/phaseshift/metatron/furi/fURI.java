@@ -1577,25 +1577,25 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
             // the root's one blank is both its absolute and its directory marker: as a path among paths it is both
             final List<List<String>> paths = terms.stream().map(term -> List.of("").equals(term.path()) ? List.of("", "") : term.path()).toList();
             final List<String> first = paths.getFirst();
-            final int p = sharedPrefix(paths);
-            final int s = sharedSuffix(paths, p);
+            final int prefix = sharedPrefix(paths);
+            final int suffix = sharedSuffix(paths, prefix);
             final boolean shared = 1 == terms.stream().map(fURI::p).distinct().count();
             final List<Tuple.Pair<List<String>, cInt>> middles = IntStream.range(0, terms.size())
-                    .mapToObj(i -> Tuple.Pair.with(paths.get(i).subList(p, paths.get(i).size() - s), shared ? cInt.ONE() : terms.get(i).p()))
+                    .mapToObj(i -> Tuple.Pair.with(paths.get(i).subList(prefix, paths.get(i).size() - suffix), shared ? cInt.ONE() : terms.get(i).p()))
                     .sorted(Comparator.comparing((Tuple.Pair<List<String>, cInt> middle) -> String.join("/", middle.get0())).thenComparingInt(middle -> middle.get0().size()))
                     .toList();
-            final String head = String.join("/", first.subList(0, p));
-            final String tail = String.join("/", first.subList(first.size() - s, first.size()));
+            final String head = String.join("/", first.subList(0, prefix));
+            final String tail = String.join("/", first.subList(first.size() - suffix, first.size()));
             final boolean empty = middles.stream().anyMatch(middle -> middle.get0().isEmpty());
             final boolean numeric = Singleton.COEFFICIENT_BODY_PATTERN.matcher(middles.stream()
                     .map(middle -> element(String.join("/", middle.get0()), middle.get1(), false)).collect(Collectors.joining(","))).matches();
             final boolean leading = (empty || numeric) && !head.isEmpty();
-            final boolean trailing = empty && !leading && 0 < s;
+            final boolean trailing = empty && !leading && 0 < suffix;
             final String branch = middles.stream()
                     .map(middle -> element(middle.get0().isEmpty() ? "" : (leading ? "/" : "") + String.join("/", middle.get0()) + (trailing ? "/" : ""),
                             middle.get1(), numeric && !leading && !trailing))
                     .collect(Collectors.joining(",", "{", "}"));
-            final String path = (0 < p ? head + (leading ? "" : "/") : "") + branch + (0 < s ? (trailing ? "" : "/") + tail : "");
+            final String path = (0 < prefix ? head + (leading ? "" : "/") : "") + branch + (0 < suffix ? (trailing ? "" : "/") + tail : "");
             return terms.getFirst().path(Singleton.f(path).path()).p(shared ? terms.getFirst().p() : cInt.ONE());
         }
 

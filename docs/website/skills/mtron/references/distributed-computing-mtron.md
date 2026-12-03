@@ -53,7 +53,7 @@ leaves out, a fold that recombines through itself after a lift:
   fold of such folds lifts per key (`Law.Helper.pointwiseLift`): lanes run `group([k ⇒ ℓ])`, and home runs
   `sum()==[_=>r]`. `Law.Helper.lifted` answers both as a `Lift(lane, home)`.
 
-A point on the cut is a multiplicity of its answer, `(a+b)·r{d} = {d}((a·r + b·r)·C)`: no lane carries it, and
+A point on the cut is a multiplicity of its answer, `(a+b)·r{c} = {c}((a·r + b·r)·C)`: no lane carries it, and
 home's combiner does, so `count{2}()` recombines through `sum{2}()` and `mean{2}()` through `mean{2}()`. A span on
 the cut (`{2}count()`, the cut run again over its own answer) and a point or span on a group's value stay home.
 
