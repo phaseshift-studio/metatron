@@ -45,6 +45,7 @@ import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.furi.q.QCollection;
 import studio.phaseshift.metatron.isa.SchemaSpaceTestContract;
 import studio.phaseshift.metatron.isa.Space;
+import studio.phaseshift.metatron.isa.SweepTest;
 import studio.phaseshift.metatron.isa.m.db.dcmnt.schema.storage.ObjBSONSerializer;
 import studio.phaseshift.metatron.isa.m.db.dcmnt.space.dcmntSpace;
 import studio.phaseshift.metatron.isa.m.db.dcmnt.space.dcmntSpaceSubQ;
@@ -123,7 +124,7 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
         @SkipRegexTest.Skip(method = "testAFailedUpdateAnswersItsFail", params = {"\\* \\[a,b,c\\]"})
 })
 @TestReport
-public class dcmntSpaceTest extends AbstractDataPathSpaceTest implements CommonRewritesTestContract, SchemaSpaceTestContract {
+public class dcmntSpaceTest extends AbstractDataPathSpaceTest implements CommonRewritesTestContract, SchemaSpaceTestContract, SweepTest {
 
     protected static MongoServer mongoServer;
     protected static String connectionString;
@@ -144,6 +145,14 @@ public class dcmntSpaceTest extends AbstractDataPathSpaceTest implements CommonR
 
     }
 
+    /**
+     * the flat namespace beside mongo:kv_store/test: $$ is a document (mongo:test_collection/rewrite_test), so a sweep
+     * below it reads a document's fields, and the inherited rows store polys at their base, which outlives each test
+     */
+    @Override
+    public fURI sweepBase() {
+        return f("mongo:kv_store/sweep");
+    }
 
     // =========================================================================
     //  AbstractDataPathTest — collection→Type contract for scheme-based URIs

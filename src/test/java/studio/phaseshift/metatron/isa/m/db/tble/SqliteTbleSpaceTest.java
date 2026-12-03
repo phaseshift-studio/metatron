@@ -25,6 +25,7 @@ import org.junit.jupiter.params.provider.MethodSource;
 import studio.phaseshift.metatron.TestReport;
 import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.isa.SchemaSpaceTestContract;
+import studio.phaseshift.metatron.isa.SweepTest;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 import studio.phaseshift.metatron.isa.m.type.Obj;
 import studio.phaseshift.metatron.isa.m.type.Rec;
@@ -58,12 +59,21 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
  */
 @TestReport
 @TestMethodOrder(MethodOrderer.OrderAnnotation.class)
-public class SqliteTbleSpaceTest extends AbstractTbleSpaceTest implements SchemaSpaceTestContract {
+public class SqliteTbleSpaceTest extends AbstractTbleSpaceTest implements SchemaSpaceTestContract, SweepTest {
 
     private static final String DB_PATH = "target/test-tabledb-space.db";
 
     public SqliteTbleSpaceTest() {
         super(new SqliteDatabaseConfig(DB_PATH));
+    }
+
+    /**
+     * the kv namespace beside db:kv/test: the database outlives each test, and the inherited rows store polys at
+     * db:kv/test itself, so a sweep below it reads that poly's own addressing, never the space's
+     */
+    @Override
+    public fURI sweepBase() {
+        return f("db:kv/sweep");
     }
 
     @BeforeAll

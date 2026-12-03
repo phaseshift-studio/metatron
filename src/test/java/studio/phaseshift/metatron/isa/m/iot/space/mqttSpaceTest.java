@@ -24,6 +24,7 @@ import studio.phaseshift.metatron.SkipRegexTest;
 import studio.phaseshift.metatron.furi.q.QCollection;
 import studio.phaseshift.metatron.furi.q.SubQTest;
 import studio.phaseshift.metatron.isa.AbstractSpaceTest;
+import studio.phaseshift.metatron.isa.SweepTest;
 import studio.phaseshift.metatron.isa.m.iot.MoquetteServer;
 import studio.phaseshift.metatron.isa.m.iot.space.mqtt.mqttSpace;
 import studio.phaseshift.metatron.isa.m.type.InstSet;
@@ -52,7 +53,7 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
         @SkipRegexTest.Skip(method = "testTypeChanges"),
         @SkipRegexTest.Skip(method = "testMultiFieldUpdates")
 })
-public class mqttSpaceTest extends AbstractSpaceTest implements SubQTest {
+public class mqttSpaceTest extends AbstractSpaceTest implements SubQTest, SweepTest {
     private static final int PORT = generatePort();
 
     public mqttSpaceTest() {

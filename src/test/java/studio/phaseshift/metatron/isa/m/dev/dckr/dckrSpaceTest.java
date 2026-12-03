@@ -22,7 +22,9 @@ import org.junit.jupiter.api.*;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import studio.phaseshift.metatron.TestData;
+import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.isa.AbstractSpaceTest;
+import studio.phaseshift.metatron.isa.SweepTest;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 import studio.phaseshift.metatron.isa.m.parser.mParser;
 import studio.phaseshift.metatron.isa.m.space.memSpace;
@@ -66,7 +68,7 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
  * @author Marko A. Rodriguez (http://markorodriguez.com)
  */
 @TestMethodOrder(MethodOrderer.OrderAnnotation.class)
-public class dckrSpaceTest extends AbstractSpaceTest {
+public class dckrSpaceTest extends AbstractSpaceTest implements SweepTest {
 
     private static boolean dockerAvailable;
 
@@ -77,6 +79,11 @@ public class dckrSpaceTest extends AbstractSpaceTest {
                     uri(ROUTE), rec(uri("dtest:"), uri(""))), f("/memory/space/docker_test"));
         });
         dockerAvailable = probeDocker();
+    }
+
+    @Override
+    public fURI sweepBase() {
+        return f("dtest:");
     }
 
     @Override

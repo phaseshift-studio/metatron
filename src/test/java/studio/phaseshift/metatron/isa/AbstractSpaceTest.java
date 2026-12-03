@@ -111,6 +111,10 @@ public abstract class AbstractSpaceTest extends AbstractMetatronTest {
         this.spaceSupplier = spaceSupplier;
     }
 
+    public int sleepBetweenReads() {
+        return this.sleepBetweenReads;
+    }
+
     public Space getSpace() {
         return this.space;
     }

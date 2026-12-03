@@ -25,6 +25,7 @@ import studio.phaseshift.metatron.SkipRegexTest;
 import studio.phaseshift.metatron.furi.q.QCollection;
 import studio.phaseshift.metatron.furi.q.SubQTest;
 import studio.phaseshift.metatron.isa.AbstractSpaceTest;
+import studio.phaseshift.metatron.isa.SweepTest;
 import studio.phaseshift.metatron.isa.m.iot.MoquetteServer;
 import studio.phaseshift.metatron.isa.m.type.InstSet;
 import studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer;
@@ -54,7 +55,7 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
         "list",        // Skip all list handling tests
         "special"      // Skip all special value tests
 })
-public class miotSpaceTest extends AbstractSpaceTest implements SubQTest {
+public class miotSpaceTest extends AbstractSpaceTest implements SubQTest, SweepTest {
 
     private static final int PORT = generatePort();
 
@@ -72,6 +73,7 @@ public class miotSpaceTest extends AbstractSpaceTest implements SubQTest {
                 throw MTronException.of(e);
             }
         });
+        this.sleepBetweenReads = 20;
     }
 
     @BeforeAll

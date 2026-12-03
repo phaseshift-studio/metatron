@@ -29,7 +29,9 @@ import org.junit.jupiter.params.provider.CsvSource;
 import studio.phaseshift.metatron.AbstractMetatronTest;
 import studio.phaseshift.metatron.SkipRegexTest;
 import studio.phaseshift.metatron.furi.c.cInt;
+import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.furi.q.QCollection;
+import studio.phaseshift.metatron.isa.SweepTest;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 import studio.phaseshift.metatron.isa.m.type.Code;
 import studio.phaseshift.metatron.isa.m.type.Inst;
@@ -86,10 +88,24 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
         // written there are not kept, and each update answers [] with nothing typed to fail
         @SkipRegexTest.Skip(method = "testAFailedUpdateAnswersItsFail")
 })
-public class TinkerGrphSpaceTest extends AbstractGrphSpaceTest {
+public class TinkerGrphSpaceTest extends AbstractGrphSpaceTest implements SweepTest {
 
     public TinkerGrphSpaceTest() {
         super(f("/g"));
+    }
+
+    @Override
+    public fURI sweepBase() {
+        return f("/g/V");
+    }
+
+    /**
+     * a rec written at /g/V/&lt;id&gt; becomes a vertex whose id the graph mints, so nothing reads back at the address
+     * written (an open design question, 2026-12-02)
+     */
+    @Override
+    public boolean conforms() {
+        return false;
     }
 
     @BeforeAll

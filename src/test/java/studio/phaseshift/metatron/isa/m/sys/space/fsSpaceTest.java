@@ -27,6 +27,7 @@ import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.furi.q.LineQTest;
 import studio.phaseshift.metatron.furi.q.QCollection;
 import studio.phaseshift.metatron.isa.AbstractSpaceTest;
+import studio.phaseshift.metatron.isa.SweepTest;
 import studio.phaseshift.metatron.isa.m.type.InstSet;
 import studio.phaseshift.metatron.isa.m.type.Obj;
 import studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer;
@@ -64,7 +65,7 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
         // uri.adoc's n/m/r cannot be laid out on a filesystem
         @SkipRegexTest.Skip(method = "testReadsAreInvariantUnderFactorization", params = {"^V1/entry$"})
 })
-public class fsSpaceTest extends AbstractSpaceTest implements LineQTest {
+public class fsSpaceTest extends AbstractSpaceTest implements LineQTest, SweepTest {
 
     private static final File SOURCE_DIR = new File("src/test/resources/isa/sys/space/");
     private static final File TARGET_DIR = new File("/tmp/fsspace_test");
@@ -144,6 +145,15 @@ public class fsSpaceTest extends AbstractSpaceTest implements LineQTest {
         } catch (final Exception e) {
             throw MTronException.of(e);
         }
+    }
+
+    /**
+     * a file holds no children: a write below a keyless value (a mono, a keyless bag, a lst's non-index name) stores
+     * nothing, so the listings below one are not memspace's (an open design question, 2026-12-02)
+     */
+    @Override
+    public boolean conforms() {
+        return false;
     }
 
     @Override
