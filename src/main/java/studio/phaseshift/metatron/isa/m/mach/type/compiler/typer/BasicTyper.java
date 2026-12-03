@@ -30,6 +30,7 @@ import studio.phaseshift.metatron.isa.m.type.impl.MRec;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
+import static studio.phaseshift.metatron.Tokens.AUDIT;
 import static studio.phaseshift.metatron.Tokens.LST_TID;
 import static studio.phaseshift.metatron.isa.m.mInstSet.ALL_TYPE;
 import static studio.phaseshift.metatron.isa.m.mach.machInstSet.MACH_TYPER_TID;
@@ -87,6 +88,9 @@ public class BasicTyper extends MRec implements Typer {
                 return AlgebraTool.analyzeTypeInst(inst.arg(0).dom(), inst.arg(0).asInst(), inst.arg(1).orElse(lst()).lstValue().stream().map(u -> Law.valueOf(u.uriValue().name())).toList()).toRec();
             return AlgebraTool.analyzeType(inst.arg(0).asType(), inst.arg(1).orElse(lst()).lstValue().stream().map(u -> Law.valueOf(u.uriValue().name())).toList()).toRec();
         }));
+        // where a type's algebra comes from: its own declaration, an ancestor's, or none, and whether a predicate stands
+        // between (AlgebraTool.audit), called as ~/compiler/typer/audit(age::T)
+        this.jvm().put(uri(AUDIT), instLambda(lst(ALL_TYPE), (_, inst) -> AlgebraTool.audit(inst.arg(0).asType())));
     }
 
     @Override

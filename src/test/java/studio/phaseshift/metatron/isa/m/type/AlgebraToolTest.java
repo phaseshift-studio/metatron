@@ -36,6 +36,7 @@ import java.util.concurrent.atomic.AtomicLong;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static studio.phaseshift.metatron.Tokens.*;
+import static studio.phaseshift.metatron.furi.fURI.Singleton.ALL;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
 import static studio.phaseshift.metatron.isa.m.mInstSet.ID_INST_TID;
 import static studio.phaseshift.metatron.isa.m.mInstSet.MULT_INST_TID;
@@ -44,11 +45,13 @@ import static studio.phaseshift.metatron.isa.m.mInstSet.PLUS_INST_TID;
 import static studio.phaseshift.metatron.isa.m.mTypes.*;
 import static studio.phaseshift.metatron.isa.m.parser.mFluent.StartLess.gte_;
 import static studio.phaseshift.metatron.isa.m.parser.mFluent.StartLess.is_;
+import static studio.phaseshift.metatron.isa.m.parser.mFluent.StartLess.lt_;
 import static studio.phaseshift.metatron.isa.m.type.impl.MBool.bool;
 import static studio.phaseshift.metatron.isa.m.type.impl.MInst.instB;
 import static studio.phaseshift.metatron.isa.m.type.impl.MInt.jnt;
 import static studio.phaseshift.metatron.isa.m.type.impl.MLst.lst;
 import static studio.phaseshift.metatron.isa.m.type.impl.MStr.str;
+import static studio.phaseshift.metatron.isa.m.type.impl.MType.T;
 import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 
 /**
@@ -240,14 +243,55 @@ public class AlgebraToolTest extends AbstractMetatronTest {
     }
 
     /**
+     * THE AUDIT SAYS WHERE A TYPE'S ALGEBRA COMES FROM (Marko, 2026-12-02: a tool for users and for creating types): its
+     * own declaration; an ancestor's read exactly, with no predicate between; an ancestor's read across a predicate,
+     * where the type's operations can leave it; or nothing on its whole path. A user asks it through the typer, as
+     * {@code ~/compiler/typer/audit(T)}.
+     */
+    @Test
+    public void theAuditSaysWhereATypesAlgebraComesFrom() {
+        final fURI namespace = f("/m/algebratool");
+        final fURI ordered = namespace.extend("ordered");
+        final fURI grams = namespace.extend("grams");
+        final fURI age = namespace.extend("age");
+        final fURI anything = namespace.extend("anything");
+        TypeBuilder.build().tid(INT_TID).vid(ordered).poset(instB(ID_INST_TID, lst())).create();
+        TypeBuilder.build().tid(REAL_TID).vid(grams).create();
+        TypeBuilder.build().tid(INT_TID).vid(age).predicate(is_(lt_(jnt(120))).tryToInst()).create();
+        TypeBuilder.build().tid(ALL).vid(anything).create();
+        PendingWrites.drainUnder(namespace);
+        final Rec own = AlgebraTool.audit(T(ordered));
+        assertEquals(ordered, own.atDirect(uri(OBJ)).asType().vid().basePath(), "a type that declares answers with its own, got " + own);
+        assertEquals(bool(false), own.atDirect(uri(STRUCTURAL)), "its own declaration is its own claim, got " + own);
+        assertEquals(bool(true), own.atDirect(uri(ORDER)), "and it declared an order, got " + own);
+        final Rec exact = AlgebraTool.audit(T(grams));
+        assertEquals(REAL_TID, exact.atDirect(uri(OBJ)).asType().vid().basePath(), "a nominal refinement reads real's declaration, got " + exact);
+        assertEquals(bool(false), exact.atDirect(uri(STRUCTURAL)), "with no predicate between, real's laws hold as they are, got " + exact);
+        assertEquals(bool(true), exact.atDirect(uri(ORDER)), "and it sorts as real does, got " + exact);
+        final Rec across = AlgebraTool.audit(T(age));
+        assertEquals(INT_TID, across.atDirect(uri(OBJ)).asType().vid().basePath(), "an age reads int's declaration, got " + across);
+        assertEquals(bool(true), across.atDirect(uri(STRUCTURAL)), "across its own predicate: its operations can leave it, got " + across);
+        final Rec none = AlgebraTool.audit(T(anything));
+        assertTrue(none.atDirect(uri(OBJ)).isNoObj() && none.atDirect(uri(THEORY)).asLst().lstValue().isEmpty(),
+                "a type refining the root reads no declaration, got " + none);
+        assertEquals(bool(false), none.atDirect(uri(ORDER)), "so it cannot be compared, got " + none);
+        final Obj asked = ObjmtronSerializer.parse("~/compiler/typer/audit(int::T)").apply();
+        assertEquals(INT_TID, asked.asRec().atDirect(uri(OBJ)).asType().vid().basePath(), "the typer answers the same report, got " + asked);
+    }
+
+    /**
      * A ONE-OFF TYPE READS ITS PARENT'S ALGEBRA (Marko, 2026-12-02): a type bound by a relative name has no stable
      * address (the frame's stack answers its name with the binding), so unless its frame declared one for it, it reads its
-     * nearest addressed ancestor's declaration, and sorts by that order.
+     * nearest addressed ancestor's declaration: it sorts by that order, and its audit names that declaration.
      */
     @Test
     public void aOneOffTypeReadsItsParentsAlgebra() {
         ObjmtronSerializer.parse("real::T@grams").apply();
         checkCodeParseApply(LOG, "{grams::61.5,grams::57.25}.order()", "[grams::57.25,grams::61.5]");
+        final Obj audited = ObjmtronSerializer.parse("~/compiler/typer/audit(grams::T)").apply();
+        assertEquals(REAL_TID, audited.asRec().atDirect(uri(OBJ)).asType().vid().basePath(),
+                "a one-off type's audit names its parent's declaration, got " + audited);
+        assertEquals(bool(false), audited.asRec().atDirect(uri(STRUCTURAL)), "with no predicate between, got " + audited);
     }
 
     /**

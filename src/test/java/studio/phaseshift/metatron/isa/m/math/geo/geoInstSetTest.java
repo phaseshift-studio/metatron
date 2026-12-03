@@ -60,6 +60,20 @@ public class geoInstSetTest extends AbstractInstSetTest {
     }
 
     /**
+     * THE AUDIT OF THE GEO TYPES (Marko, 2026-12-02: a tool for users and for creating types): a geometry is a nominal
+     * lst, so it reads lst's word ring exactly, while a point carries a predicate, so the ring it reads can leave it (two
+     * points concatenated are no point) — the over-claim the audit reports, for the family to narrow or opt out of.
+     */
+    @ParameterizedTest
+    @CsvSource(value = {
+            "~/compiler/typer/audit(geometry::T)>>structural   % false",
+            "~/compiler/typer/audit(point::T)>>structural      % true",
+    }, delimiter = '%')
+    public void testTheAuditOfTheGeoTypes(final String code, final String expected) {
+        AbstractMetatronTest.checkCodeParseApply(LOG, code, expected);
+    }
+
+    /**
      * Construction is typed by the DECLARATION: a point is two or three reals, a line one or more points, a polygon
      * one or more lines. mtron's int is not a real, and a bad arity is refused.
      */

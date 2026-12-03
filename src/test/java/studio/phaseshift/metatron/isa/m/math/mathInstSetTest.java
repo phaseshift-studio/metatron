@@ -974,6 +974,23 @@ public class mathInstSetTest extends AbstractInstSetTest {
     }
 
     /**
+     * THE AUDIT OF THE MATH TYPES (Marko, 2026-12-02: a tool for users and for creating types): second reads real's
+     * declaration through time with no predicate between, so real's laws hold for it as they are, and it sorts; nat and
+     * cmplx declare their own, nat with an order among it and cmplx with none.
+     */
+    @ParameterizedTest
+    @CsvSource(value = {
+            "~/compiler/typer/audit(second::T)>>structural     % false",
+            "~/compiler/typer/audit(second::T)>>order          % true",
+            "~/compiler/typer/audit(nat::T)>>structural        % false",
+            "~/compiler/typer/audit(nat::T)>>order             % true",
+            "~/compiler/typer/audit(cmplx::T)>>order           % false",
+    }, delimiter = '%')
+    public void testTheAuditOfTheMathTypes(final String code, final String expected) {
+        AbstractMetatronTest.checkCodeParseApply(LOG, code, expected);
+    }
+
+    /**
      * TWO UNITS SHARE NO ORDER: a second and a minute each have one (real's, the first on their paths), but not one they
      * share, so the order refuses the pair for that reason, never for having none.
      */

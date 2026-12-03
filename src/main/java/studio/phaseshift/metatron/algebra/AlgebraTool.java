@@ -20,6 +20,7 @@ package studio.phaseshift.metatron.algebra;
 
 import studio.phaseshift.metatron.furi.c.cInt;
 import studio.phaseshift.metatron.furi.fURI;
+import studio.phaseshift.metatron.furi.q.QCollection;
 import studio.phaseshift.metatron.isa.m.mInstSet;
 import studio.phaseshift.metatron.isa.m.sys.ui.graphitty.Graphitty;
 import studio.phaseshift.metatron.isa.m.sys.ui.graphitty.GraphittyLogger;
@@ -33,6 +34,7 @@ import studio.phaseshift.metatron.util.CommonUtil;
 import java.nio.ByteBuffer;
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.stream.Stream;
 
 import static studio.phaseshift.metatron.Tokens.*;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
@@ -193,6 +195,46 @@ public final class AlgebraTool {
     }
 
     /* ------------------------------------------------------------------ the public analyzers */
+
+    /**
+     * THE AUDIT OF A TYPE'S ALGEBRA (Marko, 2026-12-02: a tool for users and for creating types, not a test's alone) —
+     * where the type's algebra comes from, now that a type that declares nothing reads the first declaration on its path
+     * ({@code QCollection.decQ}), and what that means for it. The report is a rec:
+     * <ul>
+     *   <li>{@code type} — the type audited;</li>
+     *   <li>{@code obj} — the type whose declaration its {@code ?decq} answers: itself, an ancestor, or noobj when nothing
+     *       on its path declares one;</li>
+     *   <li>{@code theory} — the theory instances that declaration names;</li>
+     *   <li>{@code structural} — whether a predicate stands between the type and that declaration, its own included. Its
+     *       operations can then leave it, so the laws it reads hold only where they stay inside, while a rewrite uses them
+     *       all the same: such a type declares its own algebra to license less;</li>
+     *   <li>{@code order} — whether it can be compared: a {@code poset} among the instances.</li>
+     * </ul>
+     * A one-off type with no absolute address reads its nearest addressed ancestor's ({@link QCollection#declaration}).
+     * An instruction set's types are audited one at a time ({@code instset.types()}), which is the report of what each
+     * of them is missing.
+     */
+    public static Rec audit(final Type type) {
+        final Obj declared = QCollection.declaration(type);
+        final Obj declarer = declared.isRec() ? declared.asRec().atDirect(uri(OBJ)) : noobj();
+        final Obj theory = declared.isRec() ? declared.asRec().atDirect(uri(THEORY)) : noobj();
+        final fURI from = declarer.isType() && null != declarer.asType().vid() ? declarer.asType().vid().basePath() : null;
+        // the path from the type up to its declarer, bounded as every parent walk is (a parent can resolve back to its
+        // child), and the declarer itself excluded: its own predicate is the declaration's business, not the inheritance
+        final boolean structural = null != from && Stream.iterate(type, Type::parentType).limit(256)
+                .takeWhile(step -> null == step.vid() || !from.equals(step.vid().basePath()))
+                .anyMatch(Type::hasPredicate);
+        final boolean ordered = theory.isRec() && theory.asRec().jvm().values().stream()
+                .anyMatch(instance -> instance.isRec() && null != instance.tid() && mInstSet.POSET_THEORY_TID.equals(instance.tid().basePath()));
+        final List<Obj> instances = theory.isRec() ? new ArrayList<>(theory.asRec().jvm().keySet()) : new ArrayList<>();
+        final Map<Obj, Obj> report = new LinkedHashMap<>();
+        report.put(uri(TYPE), type);
+        report.put(uri(OBJ), declarer);
+        report.put(uri(THEORY), lst(instances));
+        report.put(uri(STRUCTURAL), bool(structural));
+        report.put(uri(ORDER), bool(ordered));
+        return MRec.rec(report);
+    }
 
     /**
      * Validate the CLAIMED laws against a type: every role-bearing operation the type declares is analyzed and

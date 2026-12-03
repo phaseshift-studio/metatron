@@ -155,6 +155,7 @@ public final class Tokens {
     public static final String BOTTOM = "bottom";
     public static final String TOP = "top";
     public static final String ORDER = "order";
+    public static final String STRUCTURAL = "structural";
     public static final String COMPOSE = "compose";
     public static final String TOTAL = "total";
     public static final String COUNT = "count";
