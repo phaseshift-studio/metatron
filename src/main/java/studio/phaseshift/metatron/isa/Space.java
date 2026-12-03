@@ -34,6 +34,7 @@ import studio.phaseshift.metatron.util.Tuple;
 
 import java.io.Closeable;
 import java.util.*;
+import java.util.function.BiConsumer;
 import java.util.function.BiFunction;
 import java.util.function.Function;
 import java.util.function.Supplier;
@@ -45,6 +46,7 @@ import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
 import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
 import static studio.phaseshift.metatron.isa.m.type.impl.MObjs.objs;
 import static studio.phaseshift.metatron.isa.m.type.impl.MRec.rec;
+import static studio.phaseshift.metatron.isa.m.type.impl.MRec.rec0;
 import static studio.phaseshift.metatron.isa.m.type.impl.MRel.rel;
 import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 
@@ -476,7 +478,8 @@ public interface Space extends Addressable, Rec, Closeable {
          *     an interior address — its whole subtree, nested from the entries stored below it;</li>
          *     <li>a {@code +} step walks the logical tree one level: a held poly's keys, and the addresses the entries
          *     stored below lie under;</li>
-         *     <li>{@code #} answers only leaves, each at its full flattened uri: a poly is structure, not data;</li>
+         *     <li>{@code #} answers the leaves, each at its full flattened uri (a poly is structure, not data), and a
+         *     value that is no poly beside what lies below its address;</li>
          *     <li>a trailing {@code /} names the relation from an address to its obj ({@code x/} is {@code x => *x}, and
          *     {@code x/+/} each child's: Marko, 2026-11-10).</li>
          * </ul>
@@ -635,15 +638,24 @@ public interface Space extends Addressable, Rec, Closeable {
          * stops at what the layout holds: no auto_from fires and no wildcard key matches deeper, or a key like
          * {@code http/#} would answer every address below it, without end, and the keys it runs through parent nothing.
          */
+        /**
+         * the path a key names below its holder: a uri its own, and any other obj the segment its value spells (the int
+         * key 0 is the segment 0), as a rec's key and a rel's tail are read, written and listed
+         */
+        private static fURI keyPath(final Obj key) {
+            return key.isUri() ? key.uriValue() : f(key.jvm().toString());
+        }
+
         private static Obj within(final Poly<?, ?> poly, final fURI rest, final boolean walk) {
-            if (poly.isRec()) {
+            if (poly.isRec() || poly.isRel()) {
                 // A READ IS LINEAR, as Rec.at's is: the key that is the rest, each key the rest runs through (the rest
-                // read below it), and the keys under the rest, its subtree, all add ({@link Poly.Helper#added})
-                final Function<Obj, fURI> path = key -> key.isUri() ? key.uriValue() : f(key.jvm().toString());
+                // read below it), and the keys under the rest, its subtree, all add ({@link Poly.Helper#added}). A REL IS
+                // KEYED AS A REC IS (Marko, 2026-12-02): its arrow is the one entry, its tail a path whatever obj it is,
+                // as the listing names it, so {0=>a} reads a at 0; a tail no path meets (a pattern, a type) is tested below
                 final List<Obj> reads = new ArrayList<>();
                 final List<IdObj> under = new ArrayList<>();
-                poly.asRec().jvm().forEach((key, value) -> {
-                    final fURI keyPath = path.apply(key);
+                final BiConsumer<Obj, Obj> entry = (key, value) -> {
+                    final fURI keyPath = keyPath(key);
                     if (keyPath.segments().equals(rest.segments()))
                         // the key's own value, an auto_from firing on a read, as Rec.at's named key: Rec.at itself would
                         // add the keys under it a second time
@@ -661,7 +673,11 @@ public interface Space extends Addressable, Rec, Closeable {
                                 member -> within(member, rest.pretract(keyPath.segmentLength()), walk)));
                     } else if (runsThrough(rest, keyPath))
                         under.add(IdObj.of(keyPath.pretract(rest.segmentLength()), value));
-                });
+                };
+                if (poly.isRec())
+                    poly.asRec().jvm().forEach(entry);
+                else
+                    entry.accept(poly.asRel().jvm().get0(), poly.asRel().jvm().get1());
                 if (!under.isEmpty())
                     reads.add(sum(under));
                 final Obj sum = Poly.Helper.added(reads);
@@ -766,8 +782,9 @@ public interface Space extends Addressable, Rec, Closeable {
         /**
          * {@code #}: the LEAVES of the uri tree at or below the addresses the pattern names before its {@code #} — the
          * longest paths, each prefixing no other (Marko, 2026-11-19: the leaf uris of {@code x.{*}>>}) — with the value
-         * at each: data, at its full flattened uri, and never a poly, which is structure. A value stored at an address
-         * that has entries below it is not a leaf (uri.adoc: {@code *n/m} answers {@code [r=>[s=>2]]}).
+         * at each: data, at its full flattened uri, and never a poly, which is structure. A value that is no poly is its
+         * address's own, so one stored at an address with entries below it is listed beside them (Marko, 2026-12-02:
+         * /m/x=>{1,3,3} and /m/x/y=>4); a type there is their schema, never data, and is not listed.
          */
         private static List<IdObj> leaves(final fURI pattern, final Function<fURI, Iterator<IdObj>> directReader) {
             final fURI before = 1 == pattern.segmentLength() ? root(pattern) : pattern.retract(1);
@@ -783,13 +800,17 @@ public interface Space extends Addressable, Rec, Closeable {
                                 .forEach(obj -> leavesOf(id.furi(), obj, leaves));
                 });
             }
-            // a leaf's proper heads are interior addresses, so a value stored at one is not a leaf
+            // A VALUE KEPT AT AN ADDRESS IS LISTED BESIDE WHAT LIES BELOW IT (Marko, 2026-12-02: /m/x=>{1,3,3} and
+            // /m/x/y=>4): a poly lists as its leaves, never itself, and a value that is no poly is the address's own.
+            // A TYPE at an address with leaves below it is their schema (a table answers its row type), a view of the
+            // data below, never data, so it is no leaf there
             final Set<fURI> inner = leaves.keySet().stream()
                     .flatMap(leaf -> IntStream.range(1, leaf.segmentLength()).mapToObj(leaf::head))
                     .collect(Collectors.toSet());
             return leaves.entrySet().stream()
-                    .filter(entry -> !inner.contains(entry.getKey()))
-                    .flatMap(entry -> entry.getValue().stream().map(obj -> IdObj.of(entry.getKey(), obj)))
+                    .flatMap(entry -> entry.getValue().stream()
+                            .filter(obj -> !obj.isType() || !inner.contains(entry.getKey()))
+                            .map(obj -> IdObj.of(entry.getKey(), obj)))
                     .toList();
         }
 
@@ -856,36 +877,60 @@ public interface Space extends Addressable, Rec, Closeable {
                         }
                     }
                 } else {
-                    return IteratorUtil.stream(itty).map(base -> {
+                    final List<IdPoly> bases = IteratorUtil.stream(itty).toList();
+                    return bases.stream().map(base -> {
                         if (vid.isNode() || !obj.isPoly()) {
-                            // AN ADDRESS THAT REACHES A REC'S VID AND KEEPS GOING WALKS INTO THE REC (Marko, 2026-12-02): the
-                            // rec is responsible for its own internal addressing, and the segments past its vid are a key
-                            // of its own map, set there, Rec.at(<rest>, value, MUTABLE), as the list's cell is below. The
-                            // immutable at(<rest>, value) built the change through clone(jvm, tid, vid), which a thread
-                            // answers with itself, so </sys/thread/b/state> -> <pause> wrote the unchanged thread back
-                            if (base.poly().isRec())
-                                Helper.resolveWrite(LOG, space, base.furi(), base.poly().asRec().at(uri(vid.removePrefix(base.furi())), obj, MUTABLE), directWriter, directReader);
-                            else if (base.poly().isLst()) {
-                                // A deep write into a list is a POSITIONAL set, not an append: the
-                                // address names a cell inside the list (…/grid/0/1), and appending
-                                // put the value BESIDE the list at the parent vid instead of in it.
-                                // Mirror the rec branch above — the relative path is the list's own
-                                // key walk, which Lst.at(uri) sets by index, recursively.  An
-                                // un-addressed write (no path below the base) keeps the append,
-                                // which is what writing a list with no address has always meant.
-                                final fURI relative = vid.removePrefix(base.furi());
-                                // Only a numeric tail addresses a cell.  A wildcard (`…/+/2`,
-                                // `…/4/+`) never arrives here — Space.write expands a pattern into
-                                // one concrete key write per match (the pattern.hasPattern()
-                                // branch), which is the deliberate way to fill a column or a row.
-                                // This guard is for a leaf/name address, which keeps the old append
-                                // rather than throwing on a non-index key.
-                                final boolean addressed = !relative.path().isEmpty()
-                                        && CommonUtil.isInt(relative.path().getFirst());
-                                Helper.resolveWrite(LOG, space, base.furi(),
-                                        addressed
-                                                ? base.poly().asLst().at(relative, obj, MUTABLE)
-                                                : base.poly().asLst().append(obj),
+                            final fURI rest = vid.removePrefix(base.furi());
+                            if (bases.size() > 1 || base.poly().isRel()) {
+                                // A REL, OR A BAG, IS KEYED BY ITS MEMBERS' KEYS (Marko, 2026-12-02): an arrow by its tail,
+                                // the path it names as a read below it reads it (keyPath), and a rec or a lst by its own
+                                // keys. A write below the bag replaces what its first segment names in every member: the
+                                // arrows that segment keys, rewritten as one arrow (a key held twice too), and the entry of
+                                // each other poly that holds it. A key no member holds adds an arrow, and a delete leaves
+                                // the rest. Below an arrow whose value is no poly, the write lies beside it, as below any
+                                // keyless value. The bag is rewritten whole at its address, whatever order its members are
+                                // in
+                                final Obj step = uri(f(rest.segments().getFirst()));
+                                final boolean below = rest.segmentLength() > 1;
+                                final List<Obj> members = storedAt(base.furi(), directReader).stream().toList();
+                                final List<Obj> named = members.stream().filter(m -> m.isRel()
+                                        ? keyPath(m.asRel().jvm().get0()).segments().equals(List.of(rest.segments().getFirst()))
+                                        : m.isPoly() && m.<Poly<?, ?>>as().has(step)).toList();
+                                if (below && !named.isEmpty() && named.stream().allMatch(m -> m.isRel() && !m.asRel().secondDirect().isPoly()))
+                                    return directWriter.apply(vid, obj);
+                                final Stream<Obj> written = members.stream().flatMap(m -> !named.contains(m) ? Stream.of(m)
+                                        : !m.isRel() ? Stream.of((Obj) m.<Poly<?, ?>>as().at(uri(rest), obj))
+                                        : !below ? Stream.empty()
+                                        : !m.asRel().secondDirect().isPoly() ? Stream.of(m)
+                                        : Stream.of((Obj) m.asRel().second(m.asRel().secondDirect().<Poly<?, ?>>as().at(uri(rest.pretract(1)), obj))));
+                                final Stream<Obj> added = obj.isNoObj() || !(named.isEmpty() || (!below && named.stream().anyMatch(Obj::isRel)))
+                                        ? Stream.empty()
+                                        : Stream.of(rel(named.stream().filter(Obj::isRel).findFirst().map(m -> m.asRel().first()).orElse(step),
+                                        below ? rec0().at(uri(rest.pretract(1)), obj) : obj));
+                                return directWriter.apply(base.furi(), objs(Stream.concat(written, added).toList()));
+                            } else if (base.poly().isRec()) {
+                                // AN ADDRESS THAT REACHES A REC'S VID AND KEEPS GOING WALKS INTO THE REC (Marko, 2026-12-02):
+                                // the rec is responsible for its own internal addressing, and the segments past its vid are a
+                                // key of its own map, set there, Rec.at(<rest>, value, MUTABLE), as the list's cell is below.
+                                // The immutable at(<rest>, value) built the change through clone(jvm, tid, vid), which a
+                                // thread answers with itself, so </sys/thread/b/state> -> <pause> wrote the unchanged thread
+                                // back
+                                Helper.resolveWrite(LOG, space, base.furi(), base.poly().asRec().at(uri(rest), obj, MUTABLE), directWriter, directReader);
+                            } else if (base.poly().isLst()) {
+                                // A deep write into a list is a POSITIONAL set, not an append: the address names a cell
+                                // inside the list (…/grid/0/1), and appending put the value BESIDE the list at the parent
+                                // vid instead of in it. Mirror the rec branch above — the relative path is the list's own
+                                // key walk, which Lst.at(uri) sets by index, recursively. Only a numeric tail addresses a
+                                // cell. A wildcard (`…/+/2`, `…/4/+`) never arrives here — Space.write expands a pattern
+                                // into one concrete key write per match (the pattern.hasPattern() branch), which is the
+                                // deliberate way to fill a column or a row.
+                                final boolean addressed = !rest.path().isEmpty() && CommonUtil.isInt(rest.path().getFirst());
+                                // A NAME NO INDEX SPELLS IS NO CELL OF THE LIST (Marko, 2026-12-02): it is an address beside
+                                // the list, its value kept there and the list unchanged, as below any keyless value (an
+                                // append put the value inside the list)
+                                if (!addressed)
+                                    return directWriter.apply(vid, obj);
+                                Helper.resolveWrite(LOG, space, base.furi(), base.poly().asLst().at(rest, obj, MUTABLE),
                                         directWriter, directReader);
                             } else {
                                 writeComplete(obj, base.poly());

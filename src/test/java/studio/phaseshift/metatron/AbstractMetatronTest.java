@@ -626,11 +626,20 @@ public abstract class AbstractMetatronTest {
         public static final long TIME = 5_000L;
 
         /**
-         * The outcome of {@code code} evaluated on a thread of its own, which is stopped past its time.
+         * The outcome of {@code code} parsed and applied on a thread of its own, which is stopped past its time.
          */
         public static Outcome of(final String code) {
+            return Outcome.of(() -> Machine.parse(code).apply(noobj()));
+        }
+
+        /**
+         * The outcome of an evaluation run on a thread of its own, which is stopped past its time: {@code
+         * () -> Machine.evaluate(code)} compiles the code first (parse, rewrite, resolve, type), as a user's program
+         * is, where {@link #of(String)} only parses it.
+         */
+        public static Outcome of(final Supplier<Obj> evaluation) {
             final VirtualThread thread = VirtualThread.virtual(instLambda(_ ->
-                    objs(Machine.parse(code).apply(noobj()).stream().toList())));
+                    objs(evaluation.get().stream().toList())));
             try {
                 final Obj answer = thread.applyAsync().get(TIME, TimeUnit.MILLISECONDS);
                 final long fails = answer.isFail() ? 1L : answer.isCall() ? 0L : answer.stream().filter(Obj::isFail).count();
