@@ -199,7 +199,8 @@ public class memSpaceTest extends AbstractSpaceTest implements SubQTest, LineQTe
     /**
      * A WRITE PAST A LST'S END GROWS IT (Marko, 2026-12-02): the positions between hold noobj, the holes a lst keeps at
      * its ordinals; a noobj written past the end deletes nothing, and a negative index counts from the end and fails before
-     * the start.
+     * the start. A write below a slot reaches into the poly the slot holds, so a slot past the end, or a hole, holds none
+     * to write into and the write is refused by name.
      */
     @ParameterizedTest()
     @TestData(value = {
@@ -208,6 +209,8 @@ public class memSpaceTest extends AbstractSpaceTest implements SubQTest, LineQTe
             "/t/gap/9 -> noobj",
             "/t/neg -> [5,6,7]",
             "/t/neg/-1 -> 8",
+            "/t/nest -> [5,6,[x=>7]]",
+            "/t/nest/-1/x -> 8",
     })
     @CsvSource(value = {
             "*/t/gap        % [1,noobj,noobj,4]",
@@ -215,6 +218,10 @@ public class memSpaceTest extends AbstractSpaceTest implements SubQTest, LineQTe
             "*/t/gap/1      % noobj",
             "*/t/neg        % [5,6,8]",
             "/t/neg/-4 -> 9               % <ERROR>",
+            "*/t/nest                     % [5,6,[x=>8]]",
+            "/t/gap/6/x -> 1              % <ERROR>",
+            "/t/gap/1/x -> 1              % <ERROR>",
+            "/t/nest/-9/x -> 1            % <ERROR>",
     }, delimiter = '%')
     void testLstWritePastTheEnd(final String code, final String expected) {
         AbstractMetatronTest.checkCodeParseApply(LOG, code, expected);

@@ -155,7 +155,9 @@ public interface Lst extends Poly<Lst, List<Obj>> {
             if (key.uriValue().path().size() == 1) {
                 return this.at(k, value, operation);
             } else {
-                final Obj v = this.jvm().get(k.intValue().intValue());
+                // the slot is read as a read finds it (a negative index counts from the end, past the end is noobj),
+                // so a write below a slot that holds no poly is refused by name, never by an IndexOutOfBounds
+                final Obj v = this.atDirect(k);
                 if (v.isPoly()) {
                     return this.at(k, v.<Poly<?, ?>>as().at(uri(key.<Uri>as().uriValue().pretract(1)), value, operation), operation).as();
                 } else {

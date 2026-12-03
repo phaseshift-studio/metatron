@@ -301,6 +301,9 @@ public class RelTest extends AbstractObjTest {
             // a ..-led path ascends, then walks down to a sibling. << takes no other arg
             "[(1=>2),7]>>0.lshift(<../1>)                                  % 7",
             "[k=>(2=>3),j=>7]>>k.lshift(<../j>)                            % 7",
+            "[(1=>2),7]>>0.lshift(<../9>)                                  % noobj",
+            "[k=>(2=>3),j=>[m=>8]]>>k.lshift(<../j/m>)                     % 8",
+            "[k=>(2=>3),j=>[m=>8]]>>k.lshift(<../j/q>)                     % noobj",
             "[1,(2=>3)]>>1.<<2                                             % noobj",
     }, delimiter = '%')
     public void testRelShift(final String code, final String expected) {
@@ -325,8 +328,31 @@ public class RelTest extends AbstractObjTest {
             "(a=>b).select((c=>_))                                         % noobj",
             "(a=>b).select((_=>b))                                         % (a=>b)",
             "(a=>b).select((_=>c))                                         % noobj",
+            // a poly domain is matched by recursion, as a poly range is
+            "((a=>b)=>c).select(((a=>_)=>_))                               % ((a=>b)=>c)",
+            "((a=>b)=>c).select(((x=>_)=>_))                               % noobj",
+            "((1=>2)=>3).select(((plus(1)=>_)=>_))                         % ((2=>2)=>3)",
+            // an end that comes to nothing selects nothing, at any depth
+            "(1=>2).select((is(gt(0))=>_))                                 % (1=>2)",
+            "(1=>2).select((is(gt(5))=>_))                                 % noobj",
+            "((1=>2)=>3).select(((_=>is(gt(5)))=>_))                       % noobj",
     }, delimiter = '%')
     public void testRelSelectIsA(final String code, final String expected) {
+        AbstractMetatronTest.checkCodeParseApply(LOG, code, expected);
+    }
+
+    // an update writes where a select matches: each end of the pattern meets the matching end, a poly end by
+    // recursion, and a constant end replaces the end it meets
+    @ParameterizedTest
+    @CsvSource(value = {
+            "(1=>2).update((_=>5))                                         % (1=>5)",
+            "(1=>2).update((plus(1)=>_))                                   % (2=>2)",
+            "(a=>b).update((c=>_))                                         % (c=>b)",
+            "(1=>(2=>3)).update((_=>(_=>plus(10))))                        % (1=>(2=>13))",
+            "(1=>(2=>3)).update((_=>(_=>5)))                               % (1=>(2=>5))",
+            "((1=>2)=>3).update(((plus(1)=>_)=>_))                         % ((2=>2)=>3)",
+    }, delimiter = '%')
+    public void testRelUpdate(final String code, final String expected) {
         AbstractMetatronTest.checkCodeParseApply(LOG, code, expected);
     }
 
