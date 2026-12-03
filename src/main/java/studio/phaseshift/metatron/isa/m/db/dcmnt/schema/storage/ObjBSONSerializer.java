@@ -38,6 +38,7 @@ import studio.phaseshift.metatron.util.MTronException;
 
 import java.nio.ByteBuffer;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.Objects;
 import java.util.function.Function;
@@ -86,6 +87,13 @@ public class ObjBSONSerializer extends AbstractObjSerializer<BsonValue> {
      * read.  Mirrors {@link #MTRON_TID_FIELD} in the reserved {@code __mtron_*} namespace.
      */
     public static final String MTRON_OBJS_FIELD = "__mtron_objs";
+
+    /**
+     * Hidden BSON field that wraps a {@link Rel} as its two sides, {@code {__mtron_rel: [k, v]}}, so it round-trips as
+     * {@code rel} rather than reading back as the rec of two fields ({@code [k=>a,v=>1]}): BSON has no pair type, as it
+     * has no set type. Mirrors {@link #MTRON_OBJS_FIELD}.
+     */
+    public static final String MTRON_REL_FIELD = "__mtron_rel";
 
 
     public static final ObjBSONSerializer SINGLE = new ObjBSONSerializer();
@@ -192,6 +200,9 @@ public class ObjBSONSerializer extends AbstractObjSerializer<BsonValue> {
             // Objs wrapper — {__mtron_objs: [...]} distinguishes objs from lst (BSON has no set type).
             if (doc.size() == 1 && doc.containsKey(MTRON_OBJS_FIELD))
                 return objs(doc.getArray(MTRON_OBJS_FIELD).stream().map(this::read).toList());
+            // Rel wrapper — {__mtron_rel: [k, v]} distinguishes a rel from a rec of two fields (BSON has no pair type).
+            if (doc.size() == 1 && doc.containsKey(MTRON_REL_FIELD))
+                return rel(this.read(doc.getArray(MTRON_REL_FIELD).get(0)), this.read(doc.getArray(MTRON_REL_FIELD).get(1)));
             // A DBRef pattern { $ref, $id } read as a value (array element or projected leaf)
             // reconstructs the auto_from reference — mirrors readRec's field-level DBRef branch,
             // which only fires when the reference sits directly under a field key.
@@ -436,10 +447,8 @@ public class ObjBSONSerializer extends AbstractObjSerializer<BsonValue> {
 
     @Override
     public BsonDocument writeRel(final Rel rel) {
-        return new BsonDocument(List.of(
-                new BsonElement("k", this.write(rel.jvm().get0())),
-                new BsonElement("v", this.write(rel.jvm().get1()))
-        ));
+        return new BsonDocument(List.of(new BsonElement(MTRON_REL_FIELD,
+                new BsonArray(List.of(this.write(rel.jvm().get0()), this.write(rel.jvm().get1()))))));
     }
 
     @Override
@@ -450,8 +459,31 @@ public class ObjBSONSerializer extends AbstractObjSerializer<BsonValue> {
     @Override
     public BsonDocument writeObjs(final Objs objs) {
         final List<BsonValue> out = new ArrayList<>();
-        objs.jvm().forEach(obj -> out.add(this.write(obj)));
+        objs.jvm().forEach(obj -> out.addAll(this.copies(obj)));
         return new BsonDocument(List.of(new BsonElement(MTRON_OBJS_FIELD, new BsonArray(out))));
+    }
+
+    /**
+     * A COEFFICIENT IS A COUNT OF COPIES ({3,3} is {2}3, one obj; {1,3,3} holds 1 and {2}3), and BSON has none: a value
+     * counted other than once is written once per copy, a bag's members in the bag's array and a lone value as the bag
+     * of its copies, and the read's objs() bulks the copies back. A type or a call keeps its coefficient in its own text.
+     * A count that is no whole number of copies (a span, a variable, an anti-obj) or more copies than an array holds has
+     * no BSON form, and is refused rather than dropped; copies past MongoDB's 16 MB document limit fail at the store.
+     */
+    private List<BsonValue> copies(final Obj obj) {
+        final cInt c = obj.c();
+        if (obj.isType() || obj.isCall() || c.isOne())
+            return List.of(super.write(obj));
+        if (c.isVariable() || !Objects.equals(c.min(), c.max()) || c.isNeg() || c.min() > Integer.MAX_VALUE)
+            throw MTronException.of("a value counted %s has no bson form: %s", c, obj);
+        return Collections.nCopies(c.min().intValue(), super.write(obj.c(cInt.ONE())));
+    }
+
+    @Override
+    public BsonValue write(final Obj obj) {
+        return null == obj || obj.isNoObj() || obj.isObjs() || obj.isType() || obj.isCall() || obj.c().isOne()
+                ? super.write(obj)
+                : new BsonDocument(List.of(new BsonElement(MTRON_OBJS_FIELD, new BsonArray(this.copies(obj)))));
     }
 
     @Override

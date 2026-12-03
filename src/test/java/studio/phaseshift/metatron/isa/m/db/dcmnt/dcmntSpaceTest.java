@@ -57,6 +57,7 @@ import studio.phaseshift.metatron.isa.m.type.impl.MStr;
 import studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 import studio.phaseshift.metatron.util.IteratorUtil;
+import studio.phaseshift.metatron.util.MTronException;
 
 import java.lang.reflect.Method;
 import java.net.InetSocketAddress;
@@ -99,10 +100,10 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
         // and for the same reason a path key beside a nested key over one prefix inside one document (the beside layouts
         // of the crossing, value-and-below and bag structures) answers the first of them, the nested field, alone
         @SkipRegexTest.Skip(method = "testReadsAreInvariantUnderFactorization", params = {"^(L4|V2|V3|B1|B3|B4)/beside$"}),
-        // a coefficient is not written: ObjBSONSerializer.writeInt stores the bare long, writeRec writes no tid for a
-        // base rec, and writeLst writes a bare array, so the bulked structures' {2}1 and {2}[b=>1,...] and the bulked
-        // lst's {2}[1,2] read back unbulked
-        @SkipRegexTest.Skip(method = "testReadsAreInvariantUnderFactorization", params = {"^(C|Q)[0-9]+/"}),
+        // a counted value is written as its copies and reads back counted (testARelAndABagKeepTheirShapeInBSON), but a +
+        // listing below one inside a document counts one copy more than it holds: {3}1 for {2}1, and an uncounted [x=>1]
+        // beside [x=>{2}1]. Only the listing counts wrong, and its cause is not found yet
+        @SkipRegexTest.Skip(method = "testReadsAreInvariantUnderFactorization", params = {"^(C3/(nested|entry)|Q1/entry)$"}),
         // a reference is stored as a MongoDB DBRef (ObjBSONSerializer.writeInst), which names a collection (the first
         // segment) and a document id (the last), and the contract's addresses are field paths inside one document:
         // !*<$$/r/x> is written as a reference to the document x, and the relative !*<../../y> as one to a document y of
@@ -142,6 +143,7 @@ public class dcmntSpaceTest extends AbstractDataPathSpaceTest implements CommonR
         ));
 
     }
+
 
     // =========================================================================
     //  AbstractDataPathTest — collection→Type contract for scheme-based URIs
@@ -2082,6 +2084,53 @@ public class dcmntSpaceTest extends AbstractDataPathSpaceTest implements CommonR
         final Obj read = ObjBSONSerializer.single().read(new BsonDecimal128(Decimal128.parse(decimal)));
         checkEquality(LOG, real(Double.parseDouble(expected)), read, true);
         checkEquality(LOG, read, ObjBSONSerializer.single().read(ObjBSONSerializer.single().write(read)), true);
+    }
+
+    /**
+     * A REL AND A BAG KEEP THEIR SHAPE IN BSON (2026-12-02, the space sweep). BSON has no pair and no coefficient:
+     * <ul>
+     *     <li>a rel was written as {k,v} and read back as the rec [k=>a,v=>1]; it is now wrapped as
+     *     {__mtron_rel: [k, v]}.</li>
+     *     <li>a value was written once, whatever it counted, so {1,3,3} read back {1,3} and {3,3} read back 3; it is now
+     *     written once per copy, and the read bulks the copies back.</li>
+     * </ul>
+     * Each row reads back equal to itself, its print too, so a lost coefficient fails at its value. A value counted by no
+     * whole number of copies (an anti-obj, a span, alone, in a field or in a bag) or by more copies than an array holds is
+     * refused, never dropped.
+     */
+    @ParameterizedTest
+    @CsvSource(delimiter = '%', value = {
+            "(a=>1)                         %",
+            "(a=>(b=>2))                    %",
+            "([1,2]=>[x=>{3,3}])            %",
+            "(a=>{1,3,3})                   %",
+            "[k=>a,v=>1]                    %",
+            "{a=>1,b=>2}                    %",
+            "{a=>1,a=>2,b=>3}               %",
+            "{(a=>1),(a=>1),(b=>1)}         %",
+            "{1,3,3}                        %",
+            "{[q=>1],[q=>1],[q=>2]}         %",
+            "[x=>(a=>1),y=>{1,3,3}]         %",
+            "{3,3}                          %",
+            "{2}[a=>1]                      %",
+            "[x=>{2}[a=>1],y=>[{2}1,2]]     %",
+            "{-2}5                          % <ERROR>",
+            "{1,3}5                         % <ERROR>",
+            "{?}5                           % <ERROR>",
+            "{*}5                           % <ERROR>",
+            "[x=>{1,3}5]                    % <ERROR>",
+            "{1,{0,2}3}                     % <ERROR>",
+            "{3000000000}5                  % <ERROR>",
+    })
+    public void testARelAndABagKeepTheirShapeInBSON(final String code, final String expected) {
+        final Obj obj = Machine.evaluate(code);
+        if ("<ERROR>".equals(expected)) {
+            assertThrows(MTronException.class, () -> ObjBSONSerializer.single().write(obj));
+            return;
+        }
+        final Obj read = ObjBSONSerializer.single().read(ObjBSONSerializer.single().write(obj));
+        checkEquality(LOG, obj, read, true);
+        assertEquals(obj.toString(), read.toString());
     }
 
     /**
