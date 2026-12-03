@@ -203,9 +203,9 @@ public interface Memory extends Space, Component, Component.Prefix, Closeable {
      */
 
     /**
-     * The argument frames of the monads being evaluated: a stack of applied-args recs, resolved by a walk that
-     * skips the instruction now applying (an argument reference belongs to the instruction whose body is
-     * running). A sigil-addressed namespace — never a name scope — which is why {@code argFrames} is not a
+     * The argument frames of the bodies being evaluated: each instruction whose body is written in mtron pushes its
+     * computed args and, above them, its lhs and args (Processor.invoke), and a read walks the frames innermost first.
+     * A java body reads its args from the instruction and pushes nothing. A sigil-addressed namespace — never a name scope — which is why {@code argFrames} is not a
      * {@code Space}: it has no addresses, no index, and no qprocs.
      */
     ThreadLocal<variableStack> ARG_STACK = ThreadLocal.withInitial(() -> new variableStack(fURI.Singleton.f("+/#")));

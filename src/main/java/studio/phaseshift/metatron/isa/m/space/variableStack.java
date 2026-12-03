@@ -38,7 +38,6 @@ import static studio.phaseshift.metatron.Tokens.*;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.ALL;
 import static studio.phaseshift.metatron.isa.m.mInstSet.URI_TYPE;
 import static studio.phaseshift.metatron.isa.m.parser.mFluent.StartLess.isa_;
-import static studio.phaseshift.metatron.isa.m.type.Inst.ARGS_FURI;
 import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
 import static studio.phaseshift.metatron.isa.m.type.impl.MInst.instC;
 import static studio.phaseshift.metatron.isa.m.type.impl.MLst.lst;
@@ -120,11 +119,10 @@ public class variableStack extends AbstractSpace<Stack<Poly<?, ?>>> {
     }
 
     private Obj read(final fURI vid, final boolean fire) {
-        for (int i = this.sjvm().size() - 2; i >= 0; i--) {
+        // innermost first. Only a body written in mtron pushes (Processor.invoke): its args, and above them its lhs and
+        // args, so *lhs and *args are the top frame's keys and *x falls through to the args frame
+        for (int i = this.sjvm().size() - 1; i >= 0; i--) {
             final Poly<?, ?> layer = this.sjvm().get(i);
-            if (vid.path().getFirst().equals(ARGS_FURI.toString()))
-                return vid.asNode().segmentLength() == 1 ? layer
-                        : fire ? layer.at(uri(vid.pretract(1))) : layer.atDirect(uri(vid.pretract(1)));
             final Uri index = vid.basePath().toUri();
             final Obj o = fire ? layer.at(index) : layer.atDirect(index);
             if (!o.isNoObj())

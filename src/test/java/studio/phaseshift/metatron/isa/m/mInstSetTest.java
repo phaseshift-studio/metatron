@@ -1068,7 +1068,22 @@ public class mInstSetTest extends AbstractInstSetTest {
             "{1,3,8}.inst?int<=int(plus(2)@a){ plus(*a) }                             % {4,8,18}",
             "{1,3,8}.xyz?int<=int(a=>plus(2)){ plus(*a) }                             % {4,8,18}", // TODO: should inline named inst definitions be allowed?
             "{1,2,3}.(){ *lhs }                                                       % {1,2,3}",
-            //"{1,2,3}.xyz?int<=int(x=>int::T){ *x + *lhs }                             % {2,4,6}",
+            "{1,2,3}.xyz?int<=int(x=>int::T){ *x + *lhs }                             % {2,4,6}",
+            // A BODY READS ITS CALL THROUGH TWO FRAMES (Marko, 2026-12-03): *lhs and *args above, the args as computed
+            // below, so a lst of args stays a lst and a user's own lhs is shadowed, not bulked with the lhs
+            "5.inst(10{5}){ *args }                                                   % [10,10,10,10,10]",
+            "5.inst(10,20){ *args/1 }                                                 % 20",
+            "5.inst({2}int::T){ *0 + *1 }                                             % 10",
+            "5.inst(x=>3){ *args }                                                    % [x=>3]",
+            "5.inst(x=>3){ *args/x }                                                  % 3",
+            "5.inst(x=>3){ *lhs + *x }                                                % 8",
+            "5.inst(lhs=>3){ *lhs }                                                   % 5",
+            "5.inst(lhs=>3){ *args/lhs }                                              % 3",
+            "5.inst(args=>3){ *args/args }                                            % 3",
+            // an inner body's frames shadow the outer's and are gone after it, and a java inst's thunk reads the body
+            "5.inst(x=>3){ inst(x=>100){ *x + *lhs } }                                % 105",
+            "5.inst(x=>3){ inst(x=>100){ *x }.plus(*x) }                              % 103",
+            "5.inst(7){ {1,2}.map(plus(*0)).sum() }                                   % 17",
             //  "{1,2,3}.zzz?int<=int{*}(){ *lhs.sum() }                                  % 6"
     }, delimiter = '%')
     public void testLambda(final String code, final String expected) {

@@ -95,8 +95,7 @@ public class BranchInst extends MInst {
     }
 
     /**
-     * The keyed routes, {@code place => program}, as each lane sees them: the args of a keyed call without the reserved
-     * {@code lhs} key the args frame carries (Processor), each key carrying the branch's own query as its default.
+     * The keyed routes, {@code place => program}, as each lane sees them: the args of a keyed call, each key carrying the branch's own query as its default.
      * {@code branch?timeout=24(...)} times every lane, while a key's own query overrides the branch's (Marko,
      * 2026-11-05). An ordered call has none. Any keyed branch has them, bound or as written: a branch inside a repeat's
      * blocked code is never bound.
@@ -104,7 +103,6 @@ public class BranchInst extends MInst {
     public static Rec routes(final Inst branch) {
         final Map<String, String> defaults = branch.tid().qMap();
         return !branch.args().isRec() ? rec_noobj() : branch.args().asRec().elements()
-                .filter(kv -> !uri(LHS).equals(kv.first()))
                 // the branch's query first, then the key's own on top (addQ puts its map over what is there)
                 .map(kv -> rel(uri(kv.first().uriValue().q(defaults).addQ(kv.first().uriValue().qMap())), kv.second()))
                 .collect(new CommonUtil.RecCollector());
@@ -177,7 +175,7 @@ public class BranchInst extends MInst {
                 });
             }).toList();
         }
-        return branch.args().<Obj>elements().filter(member -> !uri(LHS).equals(member)).map(member -> {
+        return branch.args().<Obj>elements().map(member -> {
             final List<Inst> insts = program(member);
             final fURI place = insts.isEmpty() ? null : headed(insts.getFirst());
             return new Lane(null != place && !home(place) ? place : null,

@@ -93,8 +93,7 @@ public interface Selector extends Component {
          * frame runs {@code start(x).f(a)}, so the call is resolved and applied as any chain's is, per monad or over
          * the whole stream as {@code f} declares, whatever the chain hands the frame. The frame itself runs per monad
          * ({@code #{?}}, which also takes the empty head of a chain), so a stream of n monads answers n copies, as any
-         * constant function does. Its args stay raw ({@code ?block}): the processor computes a keyed call's args and
-         * adds its own {@code lhs} to them, and the frame reads neither. Null when the call is no frame.
+         * constant function does. Its args stay raw ({@code ?block}), so the frame reads them as written. Null when the call is no frame.
          */
         public static Inst tryRawRecArgs(final Inst user) {
             if (!isRawRecArgs(user))
@@ -110,8 +109,8 @@ public interface Selector extends Component {
 
         /**
          * Whether a call's args are a frame, exactly {@code [lhs=>x, args=>a]}. A FRAME MATCHES NO PATTERN: {@code lhs}
-         * is the processor's own key (it adds the lhs to every keyed call's computed args), so no signature can declare
-         * it, and an open-world rec signature, which takes keys it never named, would otherwise take the frame as its own
+         * and {@code args} are the names a body reads its call by (Processor.invoke), so no signature declares them, and
+         * an open-world rec signature, which takes keys it never named, would otherwise take the frame as its own
          * call and bind its parameters to nothing ({@code repeat(lhs=>…, args=>…)} ran with no code).
          */
         public static boolean isRawRecArgs(final Inst user) {

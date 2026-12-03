@@ -139,8 +139,7 @@ public interface Processor extends Component {
                             }).toList()) :
                     rec(inst.args().recValue().entrySet()
                             .stream()
-                            .map(kv -> blocking ? rel(kv.getKey(), kv.getValue()) : rel(kv.getKey().apply(lhs), kv.getValue().apply(lhs))))
-                            .plus(rec(LHS, lhs));
+                            .map(kv -> blocking ? rel(kv.getKey(), kv.getValue()) : rel(kv.getKey().apply(lhs), kv.getValue().apply(lhs))));
             return inst.args(cargs);
         }
 
@@ -265,11 +264,7 @@ public interface Processor extends Component {
                     // adds it once to the stream {(a=>b),(c=>d)}; the body still reads the count. It returns with the bag
                     // dom, and applyArgs below then reads argLhs where it reads clhs1:
                     // final Obj argLhs = !clhs1.c().isOne() && cin1.isGather() ? clhs1.c(cInt.ONE()) : clhs1;
-                    // A CALL THAT NAMES EVERY ARGUMENT KEYS ITS FRAME (Marko, 2026-11-08: names in any instruction): the
-                    // body reads (plus(2)@a) as *a, as it reads (a=>plus(2)). The names are the arguments' own, read before
-                    // they compute; the instruction's args stay positional for its function
-                    final List<fURI> names = Inst.Helper.slotNames(cin1.args());
-                    cinst = ExecutionStack.frame(ExecutionStack.exec(ExecutionStack.ExState.resolve_inst_args, cin1.tid() + ""), () -> applyArgs(clhs1, cin1));
+                    cinst =ExecutionStack.frame(ExecutionStack.exec(ExecutionStack.ExState.resolve_inst_args, cin1.tid() + ""), () -> applyArgs(clhs1, cin1));
                     // an argument that failed to compute fails the inst, as a failed lhs already does: bound into an
                     // argument, the fail would be read as a plain value (false, nothing) and vanish
                     if (!cinst.isCatch() && !cinst.isBlocking()) {
@@ -277,12 +272,20 @@ public interface Processor extends Component {
                         if (failed.isPresent())
                             return failed.get();
                     }
+                    // A BODY WRITTEN IN MTRON READS ITS CALL THROUGH TWO FRAMES (Marko, 2026-12-03): the args as computed
+                    // (a lst stays a lst, a keyed call a rec) and above them lhs and args, so *lhs is the lhs, *args the
+                    // args frame, and *x falls through to it. A call that names every argument keys the args frame by those
+                    // names (Marko, 2026-11-08): the body reads (plus(2)@a) as *a, as it reads (a=>plus(2)). A java body
+                    // reads its args from the inst, so it pushes nothing
                     final Inst computed = cinst;
-                    final Rec computedArgs = null == names || names.size() != computed.args().count() ?
-                            computed.args().isRec() ? computed.args().asRec() :
-                                    rec(IntStream.range(0, (int) computed.args().count()).mapToObj(i -> rel(uri(f(i)), computed.arg(i)))) :
-                            rec(IntStream.range(0, names.size()).mapToObj(i -> rel(uri(names.get(i)), computed.arg(i))));
-                    Memory.argStack().push(computed.f().isLambda() ? computedArgs : computedArgs.at(LHS, clhs));
+                    final boolean framed = !computed.f().isLambda();
+                    if (framed) {
+                        final List<fURI> names = Inst.Helper.slotNames(cin1.args());
+                        final Poly<?, ?> args = null == names || names.size() != computed.args().count() ? computed.args() :
+                                rec(IntStream.range(0, names.size()).mapToObj(i -> rel(uri(names.get(i)), computed.arg(i))));
+                        Memory.argStack().push(args);
+                        Memory.argStack().push(rec(LHS, clhs, ARGS, args));
+                    }
                     try {
                         final Inst cin2 = cinst;
                         final Obj clhs2 = clhs;
@@ -305,7 +308,10 @@ public interface Processor extends Component {
                         }
                         throw MTronException.funnel(e, Inst.Helper.instContext(cinst));
                     } finally {
-                        Memory.argStack().pop();
+                        if (framed) {
+                            Memory.argStack().pop();
+                            Memory.argStack().pop();
+                        }
                     }
                 } catch (final Exception e) {
                     rhs = transientFail(MTronException.of(e));

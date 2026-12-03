@@ -71,8 +71,6 @@ public interface Inst extends Call {
     public record ArgsFunction(Poly<?, ?> args, f f) {
     }
 
-    fURI ARGS_FURI = fURI.Singleton.f(ARGS);
-
     enum Form {
         initial("maps nothing to objs (dom_c = 0)"),
         terminal("maps objs to nothing (rng_c = 0)"),
