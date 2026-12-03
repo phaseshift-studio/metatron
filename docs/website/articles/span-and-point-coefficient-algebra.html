@@ -669,6 +669,25 @@ composition is in a uri address space. For example, <code>plus(1).plus(2)</code>
 that composition is not application. A span lays one instruction along the axis of sequential addresses, so that
 <code>{3}plus(1)</code> means <code>plus(1)@&lt;0&gt;.plus(1)@&lt;1&gt;.plus(1)@&lt;2&gt;</code>, and it compresses that axis as the point compresses copies:
 the compiled code holds the one instruction <code>{3}plus(1)@&lt;0&gt;</code>, whose run is walked when it applies (Theorem 10).</p>
+<p><strong>A span extends an object along its own axis.</strong> An instruction's axis is code, so its span is composition wherever the
+instruction is written: in a chain, as an argument, or as an entry of a lst. <code>[{2}plus(1)]</code> is the lst of one slot
+holding <code>plus(1).plus(1)</code>, kept compressed as <code>{2}plus(1)</code>, and <code>1-&lt;[{2}plus(1),{3}mult(2)]</code> is <code>[3,8]</code>. A value has no
+axis of its own, so its span takes the axis of the space that holds it: <code>[3{4}]</code> is <code>[3,3,3,3]</code>, and with no container
+the span stays curled on the value. A type is both. As a predicate, a step, it is a filter, and its span is its power.
+As a token, an argument or an entry of a lst or a bracket, it is a value, and its span lays the container's slots. To
+lay an instruction along a lst, the span goes on the lst: <code>[plus(1)]{2}</code> is <code>[plus(1),plus(1)]</code>, the lst's own power.
+Code moves onto a lst's axis by a cast, <code>as(lst::T)</code>, never by its container.</p>
+<pre><code class="language-mtron">mtron&gt; [{2}plus(1)]
+==&gt;[{2}plus(1)]
+mtron&gt; 1-&lt;[{2}plus(1)]
+==&gt;[3]
+mtron&gt; 1-&lt;[{2}plus(1),{3}mult(2)]
+==&gt;[3,8]
+mtron&gt; 1-&lt;[plus(1)]{2}
+==&gt;[2,2]
+mtron&gt; [plus(1).plus(1)]==[as(lst::T)]&gt;-
+==&gt;[plus(1),plus(1)]
+</code></pre>
 <p><strong>NOTES</strong>:</p>
 <ul>
 <li>The mirror: instructions and types write <code>{span}x{point}</code>, values write
@@ -1650,15 +1669,16 @@ ring-theoretic-distributed-structures.md): a span after the brackets is the lst'
 <li>On a rel, mtron's <code>converse()</code> swaps the ends, so <code>(1=&gt;2).converse()</code> is <code>2=&gt;1</code>. The arrow \(x \Rightarrow y\) is the
 matrix with a \(1\) at row \(x\) and column \(y\) [2], so the swap is its transpose, the converse
 \((x \Rightarrow y)^{\smile} = y \Rightarrow x\). Its additive inverse is the point, <code>(1=&gt;2).neg()</code> is <code>{-1}(1=&gt;2)</code>.</li>
-<li>A lst under test lays a span as indices, a value's, a type's or an instruction's, and reads a point as mass at its
-index, so <code>[{-1}3,4]</code> is no <code>[int::T]</code>: its index 0 holds a mass of \(-1\). A run of like slots read backward is the
+<li>A lst under test lays a token's span as indices, a value's or a type's (an instruction's span is its own power, laid
+along code), and reads a point as mass at its index, so <code>[{-1}3,4]</code> is no <code>[int::T]</code>: its index 0 holds a mass of \(-1\). A run of like slots read backward is the
 same run, so a value's
 negative span could lay its length, but a value's span is never negative: <code>3{-1}</code> does not parse.</li>
 </ul>
 <h3>Point and Span Coefficients in Type Systems</h3>
 <p>A type is an object too, and it answers the two coefficients its own way. The point counts copies of the object the
-type describes; the span counts repetitions of the type's own description. Off an axis — a step, a branch — repetition
-collapses; on an axis — a lst, an argument list, a bracket — it extends.</p>
+type describes; the span counts repetitions of the type's own description. Off an axis — a step, a branch — the type is
+a predicate and repetition collapses; on an axis — a lst, an argument list, a bracket — the type is a token and
+repetition extends.</p>
 <p><strong>Off an axis, a type is a filter.</strong> A type used as a step passes objects of that type and nothing else:
 \(\langle x \rangle T = \langle x \rangle\) for a <code>T</code>, and \(0\) otherwise. A filter is idempotent, \(T \cdot T = T\), so a
 span of a type is a power of an idempotent: <code>{4}int::T</code> is four <code>int::T</code>s, which is <code>int::T</code>. A point is a sum,
@@ -1679,8 +1699,9 @@ counts entries. The power is concatenation, whose unit is <code>[]</code>, and t
 <code>lst[int{4}]</code> is four <code>int</code>s in four slots, runs add (<code>lst[int{2},int,int]</code> is <code>lst[int{4}]</code>), and the point is the
 mass at one slot — <code>lst[{4}int]</code> is one slot holding four ints. The same holds for objects in a bracket:
 <code>[{4}int::T]</code> is four <code>int::T</code> slots, so <code>1-&lt;[{4}int::T]</code> is <code>[1,1,1,1]</code>, where <code>[int{4}::T]</code> is one slot of mass four
-and <code>1-&lt;[int{4}::T]</code> is <code>[{4}1]</code>; <code>1-&lt;[{2}plus(1),{3}mult(2)]</code> maps one object over a lst of instructions, the converse
-of a map. <code>?</code> is <code>isa</code>, whose operand is an argument list, so <code>1?{4}int::T</code> is
+and <code>1-&lt;[int{4}::T]</code> is <code>[{4}1]</code>. An instruction is no token: on an axis its span is still its power, so
+<code>1-&lt;[{2}plus(1),{3}mult(2)]</code> maps one object over two instructions, <code>[3,8]</code>, and <code>1-&lt;[plus(1)]{2}</code> lays <code>plus(1)</code> along
+two slots by the lst's span. <code>?</code> is <code>isa</code>, whose operand is an argument list, so <code>1?{4}int::T</code> is
 <code>1.isa(int::T,int::T,int::T,int::T)</code>, which <code>isa</code> reads as one check. And the point does not spread into the container:
 <code>[3{4}]</code> is laid out as <code>[3,3,3,3]</code>, which <code>lst[int{2},int,int]</code> accepts, while <code>[{4}3]</code> — four copies at one slot — is
 not.</p>
@@ -1693,7 +1714,9 @@ mtron&gt; 1-&lt;[{4}int::T]
 mtron&gt; 1-&lt;[int{4}::T]
 ==&gt;[{4}1]
 mtron&gt; 1-&lt;[{2}plus(1),{3}mult(2)]
-==&gt;[2,2,2,2,2]
+==&gt;[3,8]
+mtron&gt; 1-&lt;[plus(1)]{2}
+==&gt;[2,2]
 mtron&gt; 1?{4}int::T
 ==&gt;1
 mtron&gt; [3{4}].?lst[int{2},int,int]::T
@@ -1713,11 +1736,13 @@ mtron&gt; 1.isa(int{2}::T)
 mtron&gt; 1.isa(int::T)
 ==&gt;1
 mtron&gt; {1,2}.isa?&lt;=int{*}(int{2}::T)
-==&gt;fail::[isa rhs does not match inst range: expected /m/int{?} (got [1, 2]) : /m/inst/isa?/m/int{?}&lt;=/m/int{*}(int{2}::T)@&lt;1&gt;]@/processor/fail/2
+==&gt;1
+==&gt;2
 mtron&gt; {1,2,3}.isa?&lt;=int{*}(int{2}::T)
-==&gt;fail::[isa rhs does not match inst range: expected /m/int{?} (got [1, 2]) : /m/inst/isa?/m/int{?}&lt;=/m/int{*}(int{2}::T)@&lt;1&gt;]@/processor/fail/4
 mtron&gt; {1,2,3}.isa?&lt;=int{*}(int{2,5}::T)
-==&gt;fail::[isa rhs does not match inst range: expected /m/int{?} (got [1, 2]) : /m/inst/isa?/m/int{?}&lt;=/m/int{*}(int{2,5}::T)@&lt;1&gt;]@/processor/fail/6
+==&gt;1
+==&gt;2
+==&gt;3
 </code></pre>
 <p><code>isa</code> reads one object at a time unless a barrier, <code>{*}</code> on the dom, says the stream is one object:
 <code>{1,2}.isa?&lt;=int{*}(int{2}::T)</code> tests the stream's mass, so the dom coefficient is what a type measures — a stream of
