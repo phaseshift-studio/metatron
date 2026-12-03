@@ -252,7 +252,7 @@ public interface Code extends Call {
             final Map<fURI, fURI> generics = Inst.Helper.declarations(patterns, declared);
             if (null == generics)
                 return null;
-            final List<? extends Obj> slots = patterns.stream().allMatch(pattern -> pattern.tid().b().isOne())
+            final List<? extends Obj> slots = patterns.stream().allMatch(pattern -> pattern.tid().s().isOne())
                     ? (users.size() == patterns.size() ? patterns : null) : Type.Helper.unfold(users, patterns);
             if (null == slots)
                 return null;

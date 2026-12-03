@@ -676,7 +676,7 @@ public final class mInsts {
                 InstBuilder.build().tid(MULT_INST_TID, "concatenate the path of the argument uri onto the path of the lhs uri")
                         .dom(URI_TID, "a uri").rng(URI_TID.maybe(), "the path extension")
                         .argLst(T(URI_TID.any()), "the rhs uri, of any point")
-                        .body((lhs, inst) -> lhs.asUri().mult(uri(inst.arg(0).uriValue().d(inst.arg(0).uriValue().d().mult(inst.arg(0).c())))))
+                        .body((lhs, inst) -> lhs.asUri().mult(uri(inst.arg(0).uriValue().p(inst.arg(0).uriValue().p().mult(inst.arg(0).c())))))
                         .desc("a product function \\(f(x, y) \\mapsto xy\\): concatenates the rhs uri path onto the lhs uri path, an rhs authority as a hop that switches machines: //0 * //1/b is //0//1/b")
                         .law(Law.monoidic, Law.pure)
                         .create(),
@@ -701,7 +701,7 @@ public final class mInsts {
                         // ring's zero, as plus's does (Uri.Helper.sum): a hole adds nothing, and members that cancel, or no
                         // members, answer it. An empty stream does not reach this body in a chain today (the reducer
                         // answers noobj first), as merge's does not
-                        .body((lhs, inst) -> uri(Uri.Helper.sum(lhs.stream().map(o -> o.uriValue().d(o.uriValue().d().mult(o.c()))))))
+                        .body((lhs, inst) -> uri(Uri.Helper.sum(lhs.stream().map(o -> o.uriValue().p(o.uriValue().p().mult(o.c()))))))
                         .law(Law.monoidic, Law.pure)
                         .create(),
                 InstBuilder.build().tid(PROD_INST_TID, "multiply a uri stream into a single uri")
@@ -779,7 +779,7 @@ public final class mInsts {
                         .body((lhs, inst) -> {
                             final Uri.Helper.UriProjected projected = Uri.Helper.project(lhs.uriValue(), inst.arg(0).orElse(rec0()));
                             return uri(fURI.of(
-                                    lhs.uriValue().b(),
+                                    lhs.uriValue().s(),
                                     projected.scheme(),
                                     projected.host(),
                                     projected.port(),
@@ -1029,11 +1029,11 @@ public final class mInsts {
                         // index holds ANY mass, a negative point too (Marko, 2026-11-24): [{2}5,{-2}5,7]>- is 7, the 5s
                         // canceling, where {*}, zero to unbounded, refused the anti-member. A bracket reads its entries
                         // as values, {point}value{span} (Type#lstIndices), so the mass is the uri's leading b: {**}A{*}
-                        // is A.maybeSome().b(ANY). THE RANGE STAYS A{*} (Marko, 2026-11-24, domain only): the binder
+                        // is A.maybeSome().s(ANY). THE RANGE STAYS A{*} (Marko, 2026-11-24, domain only): the binder
                         // binds a reducer's A{*} dom only from a coefficient within {*}, so under an A{**} range the sum
                         // after a merge was left unbound and folded per obj ([1,2,3]>-.sum() was {1,2,3}). A lst that
                         // unrolls to a negative total ([{-2}5]>-) is a range fail until stream doms take {**}
-                        .dom(LST_TID.poly(A.maybeSome().b(cInt.ANY())), "the lst to merge")
+                        .dom(LST_TID.poly(A.maybeSome().s(cInt.ANY())), "the lst to merge")
                         .rng(A.maybeSome(), "the merged objs")
                         .argLst()
                         .body((lhs, inst) -> objs(lhs.elements()))
@@ -1089,10 +1089,10 @@ public final class mInsts {
                         .argLst()
                         .seed(lst())
                         .body((lhs, inst) -> lhs.stream().map(Obj::asLst).reduce(lst(), (a, b) -> {
-                            final Long count = b.tid().d().isExact() ? b.tid().d().min() : null;
+                            final Long count = b.tid().p().isExact() ? b.tid().p().min() : null;
                             if (null == count || count < 1L)
-                                throw MTronException.of("the product of a lst stream counts %s copies of %s: a point in a stream counts copies, never a span", b.tid().d(), b.d(cInt.ONE()));
-                            return a.mult(Lst.Helper.power(b.d(cInt.ONE()).asLst(), b.tid().d()));
+                                throw MTronException.of("the product of a lst stream counts %s copies of %s: a point in a stream counts copies, never a span", b.tid().p(), b.p(cInt.ONE()));
+                            return a.mult(Lst.Helper.power(b.p(cInt.ONE()).asLst(), b.tid().p()));
                         }))
                         .law(Law.monoidic, Law.pure)
                         .create(),
@@ -1413,11 +1413,11 @@ public final class mInsts {
         // converse steps, the point once on the first (a point floats along the run, {n}a{c} being c·aⁿ). A range is a
         // sum of runs, no one word, so it stays one slot. A lone inst is the code of its one step, so it casts alike
         final BiFunction<Obj, Inst, Obj> steps = (lhs, _) -> lst(lhs.asCall().insts().stream().flatMap(step -> {
-            final cInt span = step.tid().b();
+            final cInt span = step.tid().s();
             if (span.isOne() || !span.isExact() || null == span.min())
                 return Stream.<Obj>of(step);
-            final Inst run = step.tid(step.tid().b(span.min() < 0L ? cInt.ANTIONE() : null)).asInst();
-            final Inst bare = run.tid(run.tid().d(null)).asInst();
+            final Inst run = step.tid(step.tid().s(span.min() < 0L ? cInt.ANTIONE() : null)).asInst();
+            final Inst bare = run.tid(run.tid().p(null)).asInst();
             return Stream.<Obj>concat(Stream.of(run), Stream.generate(() -> (Obj) bare))
                     .limit(Typer.Helper.unfolds(Typer.UNFOLD_LST, Math.abs(span.min())));
         }).toList()).c(c -> c.mult(lhs.c()));
@@ -1558,8 +1558,8 @@ public final class mInsts {
                                 InstBuilder.build()
                                         .tid(KMERGE_INST_TID)
                                         // a sorted lst may hold several equal objs at one index, so its indices take any mass
-                                        .dom(LST_TID.poly(A.maybeSome().b(cInt.MAYBESOME())).maybeSome(), "maybe some sorted lists")
-                                        .rng(LST_TID.poly(A.maybeSome().b(cInt.MAYBESOME())), "a lst k-way merged by the arg obj")
+                                        .dom(LST_TID.poly(A.maybeSome().s(cInt.MAYBESOME())).maybeSome(), "maybe some sorted lists")
+                                        .rng(LST_TID.poly(A.maybeSome().s(cInt.MAYBESOME())), "a lst k-way merged by the arg obj")
                                         .argLst(T(ALL.maybe()), "the obj to merge by (natural order when absent)")
                                         .desc("a sorted merge function \\(f(X) \\mapsto X'\\): k-way merges the lhs sorted lists by the arg obj")
                                         .body((lhs, inst) -> {
@@ -1767,8 +1767,8 @@ public final class mInsts {
                                         // declaration states the SHAPE of the caller's keys, so the caller supplies them all and
                                         // the resolver keeps every one (a rec is open-world: it may carry more than its contract
                                         // names). An ordered call is still the local branch, so one definition serves both.
-                                        .args(rec(T(URI_TID.b(cInt.MAYBESOME())), T(B.b(cInt.MAYBESOME()).some())))
-                                        .argDocs(Map.of(T(URI_TID.b(cInt.MAYBESOME())), "the individual branches key'd by evaluation location"))
+                                        .args(rec(T(URI_TID.s(cInt.MAYBESOME())), T(B.s(cInt.MAYBESOME()).some())))
+                                        .argDocs(Map.of(T(URI_TID.s(cInt.MAYBESOME())), "the individual branches key'd by evaluation location"))
                                         .desc("""
                                                 a branching function: the lhs applied to each argument, the + of its members, every
                                                 member handed the whole lhs.
@@ -1961,7 +1961,7 @@ public final class mInsts {
                                         // equal objs sort to one index as a point ({1.1,1.1}.order() is [{2}1.1]), so its indices take
                                         // a mass of zero or more: lst[{*}A{*}], the left coefficient a bracket entry's mass (Marko,
                                         // 2026-11-18). Not merge's {**}: a negative member is not ruled on here
-                                        .rng(LST_TID.poly(A.maybeSome().b(cInt.MAYBESOME())), "a sorted lst of the lhs A{*}")
+                                        .rng(LST_TID.poly(A.maybeSome().s(cInt.MAYBESOME())), "a sorted lst of the lhs A{*}")
                                         .argLst(T(ALL.maybe()), "a projection of A to compare")
                                         // BULK, THEN SORT (Marko, 2026-11-20): a stream bulks, and it has no nested streams
                                         // ({1,2,{5,3},5,{0,1,1}} is {{3}1,2,{2}5,3,0}). objs() bulks as it builds, so the sort meets each

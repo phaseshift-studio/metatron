@@ -401,7 +401,7 @@ public class DBRewriteBuilder<S extends Space> {
                 // a matched step's span is the pattern's (RewriterBuilder.instsMatch)
                 final C<?, ?> coeff = map.values().stream()
                         .reduce((first, second) -> second)
-                        .map(inst -> inst.tid().d())
+                        .map(inst -> inst.tid().p())
                         .orElse(cInt.C_ONE);
 
                 LOG.debug("evaluating native %s operation on %s in space %s", this.rewriteName, expandedfURI, space);

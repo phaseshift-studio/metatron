@@ -488,7 +488,7 @@ public interface Poly<P extends Poly<P, J>, J> extends Obj {
             boolean conforming = true;
             int v = 0;
             for (final Type declared : indices) {
-                final Long spanMax = declared.tid().b().max();
+                final Long spanMax = declared.tid().s().max();
                 final Long pointMax = declared.c().max();
                 if (null == spanMax || spanMax > 1 || null == pointMax || pointMax > 1) {
                     // AN INDEX THAT ADMITS MANY ELEMENTS TAKES THE CONFORMING RUN (Marko, 2026-12-02): its span (the run,
@@ -501,7 +501,7 @@ public interface Poly<P extends Poly<P, J>, J> extends Obj {
                         result.jvm().add(rel(GOOD, values.get(v++)));
                         taken++;
                     }
-                    if (0 == taken && !declared.c().isZeroable() && !Long.valueOf(0L).equals(declared.tid().b().min())) {
+                    if (0 == taken && !declared.c().isZeroable() && !Long.valueOf(0L).equals(declared.tid().s().min())) {
                         conforming = false;
                         result.jvm().add(rel(FAIL, declared));
                     }
@@ -759,7 +759,7 @@ public interface Poly<P extends Poly<P, J>, J> extends Obj {
         private static Rec mergeRecRecursion(final Rec lhs, final Rec rhs) {
             final boolean bulked = !rhs.c().isOne();
             final Map<Obj, Obj> newMap = new LinkedHashMap<>();
-            lhs.d(cInt.ONE()).asRec().elements().forEach(entry -> {
+            lhs.p(cInt.ONE()).asRec().elements().forEach(entry -> {
                 final Obj walks = withWalks(entry.secondDirect());
                 if (null != walks)
                     newMap.put(entry.firstDirect(), walks);
@@ -802,7 +802,7 @@ public interface Poly<P extends Poly<P, J>, J> extends Obj {
                 final Obj spread = distributed(value);
                 return spread.isRec() && spread.asRec().isEmpty() ? null : spread;
             }
-            final List<Rel> entries = value.d(cInt.ONE()).asRec().elements().toList();
+            final List<Rel> entries = value.p(cInt.ONE()).asRec().elements().toList();
             final Map<Obj, Obj> kept = new LinkedHashMap<>();
             entries.forEach(entry -> {
                 final Obj walks = withWalks(entry.secondDirect());

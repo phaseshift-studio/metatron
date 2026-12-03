@@ -19,7 +19,6 @@
 package studio.phaseshift.metatron.isa.m.type;
 
 import org.junit.jupiter.api.BeforeAll;
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
@@ -2212,7 +2211,7 @@ public class TypeTest extends AbstractMetatronTest {
     /**
      * A TYPE IS {span}type{point}, and both live in its one id: {@code {2}int{3}::T} is two in a row of an int{3},
      * with tid {@code {2}/m/int{3}}. The span and the point are read off the id as written; the type's coefficient is
-     * their product, the count (Marko 2026-11-08: {@code c()} is {@code b() * d()}). It prints as it is written.
+     * their product, the count (Marko 2026-11-08: {@code c()} is {@code s() * p()}). It prints as it is written.
      */
     @ParameterizedTest
     @CsvSource(value = {
@@ -2226,8 +2225,8 @@ public class TypeTest extends AbstractMetatronTest {
         final Obj parsed = ObjmtronSerializer.parse(type);
         assertTrue(parsed.isType());
         assertEquals(f(tid), parsed.tid());
-        assertEquals(cInt.of(point), parsed.tid().d());
-        assertEquals(cInt.of(span), parsed.tid().b());
+        assertEquals(cInt.of(point), parsed.tid().p());
+        assertEquals(cInt.of(span), parsed.tid().s());
         assertEquals(cInt.of(count), parsed.c());
         assertEquals(parsed, ObjmtronSerializer.parse(parsed.toString()));
         assertEquals(type, parsed.toString());

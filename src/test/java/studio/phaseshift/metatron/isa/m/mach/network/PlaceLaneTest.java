@@ -203,7 +203,7 @@ public class PlaceLaneTest extends AbstractMetatronTest {
                 "ginger takes two shares and booger one: " + emitted);
         final Inst branch = emitted.insts().stream().filter(BranchInst::isLayout).findFirst().orElseThrow();
         assertFalse(branch.tid().hasQ(SPLIT), "the branch states no ?split: " + emitted);
-        assertEquals(List.of(true, true), branch.args().<Obj>elements().map(lane -> lane.tid().d().isOne()).toList(),
+        assertEquals(List.of(true, true), branch.args().<Obj>elements().map(lane -> lane.tid().p().isOne()).toList(),
                 "no lane's cut is pointed: " + emitted);
         checkEquality(LOG, jnt(expected),
                 evaluate(emitted).clone().selfVID(null), true);
@@ -758,7 +758,7 @@ public class PlaceLaneTest extends AbstractMetatronTest {
         final Code emitted = lower(homeAndPeer(), source);
         final DistributedSweep.Layout last = layoutAt(emitted, branches(emitted).size() - 1);
         assertEquals(points.trim(), last.lanes().stream()
-                .map(lane -> lane.code().insts().stream().map(inst -> inst.tid().d()).filter(point -> !point.isOne())
+                .map(lane -> lane.code().insts().stream().map(inst -> inst.tid().p()).filter(point -> !point.isOne())
                         .map(point -> String.valueOf(point.min())).findFirst().orElse("1"))
                 .collect(Collectors.joining("|")), "the shares of the point: " + emitted);
         checkEquality(LOG, jnt(expected), evaluate(emitted).clone().selfVID(null), true);
@@ -870,7 +870,7 @@ public class PlaceLaneTest extends AbstractMetatronTest {
      */
     private static String spans(final DistributedSweep.Layout layout) {
         return layout.lanes().stream()
-                .map(lane -> lane.code().insts().stream().map(inst -> inst.tid().b()).filter(span -> !span.isOne())
+                .map(lane -> lane.code().insts().stream().map(inst -> inst.tid().s()).filter(span -> !span.isOne())
                         .map(span -> span.min() + ".." + span.max()).findFirst().orElse("no span"))
                 .collect(Collectors.joining("|"));
     }

@@ -26,7 +26,6 @@ import studio.phaseshift.metatron.isa.m.sys.ui.graphitty.GraphittyLogger;
 import studio.phaseshift.metatron.isa.m.type.*;
 import studio.phaseshift.metatron.isa.m.type.impl.BranchInst;
 import studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer;
-import studio.phaseshift.metatron.util.MTronException;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -222,7 +221,7 @@ public interface Resolver extends Component {
                         // held as written and compiles per obj, as before
                         final Obj carrier = token;
                         final List<Obj> members = BRANCH_INST_TID.equals(inst.tid().basePath()) && resolvedInst.args().isLst()
-                                && !resolvedInst.isBatching() && resolvedInst.tid().b().isOne() && !carrier.tid().hasBranches()
+                                && !resolvedInst.isBatching() && resolvedInst.tid().s().isOne() && !carrier.tid().hasBranches()
                                 && resolvedInst.args().lstValue().stream().anyMatch(member -> member.isCode() && 1 < member.asCode().insts().size())
                                 && !BranchInst.isLayout(resolvedInst)
                                 ? resolvedInst.args().lstValue() : List.of();
@@ -241,7 +240,7 @@ public interface Resolver extends Component {
                         // can never reach the map — a filter that emits ∅ short-circuits the chain. So drop
                         // the 0 wing ({0,n} → {n,n}) for compile-time typing only, leaving rng() itself maybe
                         // so isFilter()/isPredicate()/gather-classification still read the filter cardinality.
-                        token = resolvedInst.isFilter() ? resolvedInst.rng().c(resolvedInst.tid().d().max()) : resolvedInst.rng();
+                        token = resolvedInst.isFilter() ? resolvedInst.rng().c(resolvedInst.tid().p().max()) : resolvedInst.rng();
                         if (resolvedInst.isInitial() && !resolvedInst.hasRng() && resolvedInst.tid().basePath().equals(START_INST_TID)) {
                             LOG.trace("  {{g}}==>{{/g}} marking {{y}}initial{{/y}} at %s", resolvedInst);
                             token = resolvedInst.arg(0).isType() ? resolvedInst.arg(0) : resolvedInst.arg(0).type();
@@ -252,7 +251,7 @@ public interface Resolver extends Component {
                     // it came and a backward run returns to the lhs's type, so {10}plus(4) types one int, {2,3}plus(1) two,
                     // and {?}plus(1) the lhs and one more. A step whose type changes between runs is resolved once per run
                     // type, until the runs' common type stops changing
-                    final cInt span = resolvedInst.tid().b();
+                    final cInt span = resolvedInst.tid().s();
                     if (span.isOne() || null == span.min())
                         token = token.c(c -> c.mult(resolvedInst.c()));
                     else {
@@ -269,10 +268,10 @@ public interface Resolver extends Component {
                             final Inst again = inst.resolve(run, sel, binder);
                             if (!again.hasDom())
                                 break;
-                            run = again.isFilter() ? again.rng().c(again.tid().d().max()) : again.rng();
+                            run = again.isFilter() ? again.rng().c(again.tid().p().max()) : again.rng();
                         }
                         final cInt runs = null == span.max() ? cInt.MAYBESOME() : cInt.of(span.max() - span.min() + (zero ? 0L : 1L));
-                        token = met.c(runs.mult(resolvedInst.tid().d()).plus(zero ? before.c() : cInt.ZERO()));
+                        token = met.c(runs.mult(resolvedInst.tid().p()).plus(zero ? before.c() : cInt.ZERO()));
                     }
                 } catch (final Exception e) {
                     resolvedCode.add(inst.clone().selfVID(f(i)).as());

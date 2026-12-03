@@ -20,7 +20,7 @@ package studio.phaseshift.metatron.isa.m.mach.type;
 
 import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.isa.m.mach.type.analyzer.Analyzer;
-import studio.phaseshift.metatron.isa.m.type.InstSet;
+
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Objects;
@@ -196,7 +196,7 @@ public interface Component extends Analyzer.Aggregator {
             public static fURI substitute(final fURI value, final fURI spelling, final String remainder) {
                 final fURI extended = null == remainder || remainder.isEmpty() ? value : value.extend(remainder);
                 final fURI polyphonic = spelling.hasPoly() ? extended.poly(spelling.poly()) : extended;
-                return polyphonic.d(spelling.d()).q(spelling.qMap());
+                return polyphonic.p(spelling.p()).q(spelling.qMap());
             }
 
             /**

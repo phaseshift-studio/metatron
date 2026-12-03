@@ -713,7 +713,7 @@ public class TinkerGrphSpaceTest extends AbstractGrphSpaceTest implements SweepT
     }, delimiter = '%')
     void testASpanBreaksTheRun(final String code, final String span, final String scripts) {
         final Code compiled = studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer.parse(code).asCode().rewrite();
-        assertTrue(compiled.insts().stream().anyMatch(inst -> cInt.of(span).equals(inst.tid().b())),
+        assertTrue(compiled.insts().stream().anyMatch(inst -> cInt.of(span).equals(inst.tid().s())),
                 () -> "the span stays on its step: " + compiled);
         assertEquals(scripts, compiled.insts().stream()
                         .filter(inst -> inst.tid().name().equals("gremlin"))

@@ -81,10 +81,10 @@ public class ObjByteBufferSerializer extends AbstractObjSerializer<ByteBuffer> {
         // type's scalar trails its span too (the mtron serializer trails one only for a base type), and an
         // instruction's span is in its head. A uri keeps its whole tid: a brace after a uri's brackets is its power
         // (m_uri), and a ranged span stays on its tid (MUri.clone)
-        final boolean trails = obj.isMono() && !obj.isUri() && !obj.tid().b().isOne();
+        final boolean trails = obj.isMono() && !obj.isUri() && !obj.tid().s().isOne();
         final String head = obj.isInst() ? ObjmtronSerializer.single().generateInstHead(new StringBuilder(), obj.asInst()).toString()
-                : "<" + (trails ? obj.tid().b(cInt.ONE()) : obj.tid()) + ">::";
-        return (head + objString + (trails ? "{" + obj.tid().b() + "}" : "") + ((obj.vid() == null) ? "" : ("@<" + obj.vid() + ">"))).trim();
+                : "<" + (trails ? obj.tid().s(cInt.ONE()) : obj.tid()) + ">::";
+        return (head + objString + (trails ? "{" + obj.tid().s() + "}" : "") + ((obj.vid() == null) ? "" : ("@<" + obj.vid() + ">"))).trim();
     }
 
     @Override

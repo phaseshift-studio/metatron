@@ -292,7 +292,7 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
     }
 
     default fURI origin(final fURI origin) {
-        return fURI.of(this.b(), origin.scheme(), origin.host(), origin.port(), this.path(), this.d(), this.poly(), this.qMap(), this.templates());
+        return fURI.of(this.s(), origin.scheme(), origin.host(), origin.port(), this.path(), this.p(), this.poly(), this.qMap(), this.templates());
     }
 
 
@@ -371,7 +371,7 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
                         lhs.rng(cless.rng().path(cless.rng().path().stream().map(s -> generics.computeIfAbsent(Singleton.f(s), k -> Singleton.f(s)).toString()).reduce("", (a, b) -> a + "/" + b).substring(1))) :
                         lhs.rng(cless.rng());
             //Graphitty.log(this).trace("generics after resolution: %s", generics);
-            return lhs.qString(this.hasQ() ? this.qString() : null).d(this.d());
+            return lhs.qString(this.hasQ() ? this.qString() : null).p(this.p());
         } else {
             return this;
         }
@@ -429,7 +429,7 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
 
     default fURI authority(final String authority) {
         if (null == authority && null != this.authority())
-            return fURI.of(this.b(), this.scheme(), null, -1, this.path(), this.d(), this.poly(), this.qMap(), this.templates());
+            return fURI.of(this.s(), this.scheme(), null, -1, this.path(), this.p(), this.poly(), this.qMap(), this.templates());
         // the port's colon is the first one AFTER the host: past the closing bracket of an IP-literal ([::1]:8555),
         // whose own colons are the address, not a separator
         final int colon = authority.indexOf(':', authority.startsWith("[") ? Math.max(0, authority.indexOf(']')) : 0);
@@ -469,9 +469,9 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
         // a path, its first segment held the scheme (g:V), and the address equaled no g: address
         if (this.path().size() > 2 && path().get(0).isEmpty() && path().get(1).isEmpty()) {
             final fURI written = Singleton.f(String.join("/", this.path().subList(2, this.pathLength())));
-            return fURI.of(this.b(), written.scheme(), written.host(), written.port(), written.path(), this.d(), this.poly(), this.qMap(), this.templates());
+            return fURI.of(this.s(), written.scheme(), written.host(), written.port(), written.path(), this.p(), this.poly(), this.qMap(), this.templates());
         }
-        return fURI.of(this.b(), null, null, -1, this.path(), this.d(), this.poly(), this.qMap(), this.templates());
+        return fURI.of(this.s(), null, null, -1, this.path(), this.p(), this.poly(), this.qMap(), this.templates());
     }
 
     String host();
@@ -589,7 +589,7 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
             return List.of(this);
         final List<fURI> factors = new ArrayList<>();
         final List<String> first = path.subList(0, hops.getFirst());
-        factors.add(fURI.of(this.b(), this.scheme(), this.host(), this.port(),
+        factors.add(fURI.of(this.s(), this.scheme(), this.host(), this.port(),
                 null != this.host() && 1 == first.size() && first.getFirst().isEmpty() ? List.of() : first,
                 cInt.ONE(), this.poly(), new TreeMap<>(), this.templates()));
         for (int h = 0; h < hops.size(); h++) {
@@ -599,7 +599,7 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
             if (!place.isEmpty())
                 place.addFirst("");
             final fURI hop = Singleton.f("//" + path.get(at + 1));
-            factors.add(fURI.of(cInt.ONE(), null, hop.host(), hop.port(), place, last ? this.d() : cInt.ONE(),
+            factors.add(fURI.of(cInt.ONE(), null, hop.host(), hop.port(), place, last ? this.p() : cInt.ONE(),
                     List.of(), last ? this.qMap() : new TreeMap<>(), List.of()));
         }
         return factors;
@@ -755,7 +755,7 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
     fURI poly(final List<String> poly);
 
     default fURI poly(final fURI polynomial, final fURI... polynomials) {
-        return fURI.of(this.b(), this.scheme(), this.host(), this.port(), this.path(), this.d(), Stream.concat(Stream.of(polynomial), Stream.of(polynomials)).map(fURI::toString).toList(), this.qMap(), this.templates());
+        return fURI.of(this.s(), this.scheme(), this.host(), this.port(), this.path(), this.p(), Stream.concat(Stream.of(polynomial), Stream.of(polynomials)).map(fURI::toString).toList(), this.qMap(), this.templates());
     }
 
     fURI neg();
@@ -766,7 +766,7 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
 
     /**
      * The coefficient: how many this uri counts. It is the product of the coefficients written in place, the span
-     * {@link #b()} and the point {@link #d()}, summed over the branches: {@code {2}int{3}} counts 6, and
+     * {@link #s()} and the point {@link #p()}, summed over the branches: {@code {2}int{3}} counts 6, and
      * {@code {2}/m/{{3}int,str}} counts {@code 2·3 + 2·1} = 8, the paths through it.
      *
      * @return the product of the in-place coefficients, summed over the branches
@@ -785,29 +785,29 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
     fURI c(final cInt coefficient);
 
     /**
-     * The point as written: the coefficient after the path, {@code {b}path[poly]{d}}, how many at each. Printing,
+     * The point as written: the coefficient after the path, {@code {s}path[poly]{p}}, how many at each. Printing,
      * equality and every uri derived from this one carry it as written; {@link #c()} is what it counts.
      *
      * @return the point, {@code {1}} when none is written
      */
-    cInt d();
+    cInt p();
 
-    fURI d(final cInt point);
+    fURI p(final cInt point);
 
     /**
-     * The span as written: how many in a row, beside the point {@link #d()} (how many at each). Like the letters, b is
-     * written before d, {@code {b}path[poly]{d}}, so the type {@code {2}int{3}::T} has the one id {@code {2}/m/int{3}}:
+     * The span as written: how many in a row, beside the point {@link #p()} (how many at each). The span s is
+     * written before the point p, {@code {s}path[poly]{p}}, so the type {@code {2}int{3}::T} has the one id {@code {2}/m/int{3}}:
      * two slots in a row, each holding an int{3}. A value shows the same two fields the other way around,
      * {@code {point}value{span}}.
      *
      * @return the span, {@code {1}} when none is written
      */
-    cInt b();
+    cInt s();
 
-    fURI b(final cInt span);
+    fURI s(final cInt span);
 
     default fURI cLess() {
-        return this.d((cInt) null);
+        return this.p((cInt) null);
     }
 
     /**
@@ -961,7 +961,7 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
 
     default fURI qString(final String query) {
         if (null == query || query.isEmpty())
-            return fURI.of(this.b(), this.scheme(), this.host(), this.port(), this.path(), this.d(), this.poly(), Map.of(), this.templates());
+            return fURI.of(this.s(), this.scheme(), this.host(), this.port(), this.path(), this.p(), this.poly(), Map.of(), this.templates());
         else {
             // Extract and merge any templates from the query string
             List<Tuple.Pair<Component, String>> mergedTemplates = null;
@@ -972,7 +972,7 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
                     mergedTemplates.add(Tuple.Pair.with(Component.QUERY, m.group(1)));
                 }
             }
-            return fURI.of(this.b(), this.scheme(), this.host(), this.port(), this.path(), this.d(), this.poly(), Singleton.parseQuery(query),
+            return fURI.of(this.s(), this.scheme(), this.host(), this.port(), this.path(), this.p(), this.poly(), Singleton.parseQuery(query),
                     mergedTemplates != null && !mergedTemplates.isEmpty() ? mergedTemplates : this.templates());
         }
     }
@@ -1428,19 +1428,19 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
                 for (final String element : Singleton.splitBranchElements(host.substring(1, host.length() - 1))) {
                     final int end = leadingCoefficient(element);
                     final cInt point = -1 == end ? cInt.ONE() : cInt.of(element.substring(1, end));
-                    terms.addAll(branches(furi.host(element.substring(end + 1)).d(furi.d().mult(point))));
+                    terms.addAll(branches(furi.host(element.substring(end + 1)).p(furi.p().mult(point))));
                 }
                 return terms;
             }
             final List<fURI> branches = new ArrayList<>();
             for (final Tuple.Pair<String, cInt> term : expand(furi.pathString())) {
                 final fURI element = Singleton.f(term.get0());
-                branches.add(fURI.of(element.b().isOne() ? furi.b() : element.b(),
+                branches.add(fURI.of(element.s().isOne() ? furi.s() : element.s(),
                         null == element.scheme() ? furi.scheme() : element.scheme(),
                         null == element.host() ? furi.host() : element.host(),
                         -1 == element.port() ? furi.port() : element.port(),
                         element.path(),
-                        furi.d().mult(term.get1()).mult(element.d()),
+                        furi.p().mult(term.get1()).mult(element.p()),
                         element.poly().isEmpty() ? furi.poly() : element.poly(),
                         element.qMap().isEmpty() ? furi.qMap() : element.qMap(),
                         furi.templates()));
@@ -1548,18 +1548,18 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
          */
         public static fURI sum(final Stream<fURI> uris) {
             final Map<fURI, cInt> points = new LinkedHashMap<>();
-            uris.flatMap(fURI::branches).forEach(term -> points.merge(term.d(cInt.ONE()), term.d(), cInt::plus));
+            uris.flatMap(fURI::branches).forEach(term -> points.merge(term.p(cInt.ONE()), term.p(), cInt::plus));
             final List<fURI> live = points.entrySet().stream().filter(entry -> !entry.getValue().isZero())
-                    .map(entry -> entry.getKey().d(entry.getValue())).toList();
+                    .map(entry -> entry.getKey().p(entry.getValue())).toList();
             if (live.isEmpty())
-                return points.isEmpty() ? Singleton.NOOBJ : points.keySet().iterator().next().d(cInt.ZERO());
-            if (1 == live.stream().map(term -> term.d(cInt.ONE()).path(List.of())).distinct().count())
+                return points.isEmpty() ? Singleton.NOOBJ : points.keySet().iterator().next().p(cInt.ZERO());
+            if (1 == live.stream().map(term -> term.p(cInt.ONE()).path(List.of())).distinct().count())
                 return pathSum(live);
-            final boolean shared = 1 == live.stream().map(fURI::d).distinct().count();
+            final boolean shared = 1 == live.stream().map(fURI::p).distinct().count();
             return Singleton.f(live.stream()
-                    .sorted(Comparator.comparing(term -> term.d(cInt.ONE()).toString()))
-                    .map(term -> element(term.d(cInt.ONE()).toString(), shared ? cInt.ONE() : term.d(), false))
-                    .collect(Collectors.joining(",", "{", "}"))).d(shared ? live.getFirst().d() : cInt.ONE());
+                    .sorted(Comparator.comparing(term -> term.p(cInt.ONE()).toString()))
+                    .map(term -> element(term.p(cInt.ONE()).toString(), shared ? cInt.ONE() : term.p(), false))
+                    .collect(Collectors.joining(",", "{", "}"))).p(shared ? live.getFirst().p() : cInt.ONE());
         }
 
         /**
@@ -1579,9 +1579,9 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
             final List<String> first = paths.getFirst();
             final int p = sharedPrefix(paths);
             final int s = sharedSuffix(paths, p);
-            final boolean shared = 1 == terms.stream().map(fURI::d).distinct().count();
+            final boolean shared = 1 == terms.stream().map(fURI::p).distinct().count();
             final List<Tuple.Pair<List<String>, cInt>> middles = IntStream.range(0, terms.size())
-                    .mapToObj(i -> Tuple.Pair.with(paths.get(i).subList(p, paths.get(i).size() - s), shared ? cInt.ONE() : terms.get(i).d()))
+                    .mapToObj(i -> Tuple.Pair.with(paths.get(i).subList(p, paths.get(i).size() - s), shared ? cInt.ONE() : terms.get(i).p()))
                     .sorted(Comparator.comparing((Tuple.Pair<List<String>, cInt> middle) -> String.join("/", middle.get0())).thenComparingInt(middle -> middle.get0().size()))
                     .toList();
             final String head = String.join("/", first.subList(0, p));
@@ -1596,7 +1596,7 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
                             middle.get1(), numeric && !leading && !trailing))
                     .collect(Collectors.joining(",", "{", "}"));
             final String path = (0 < p ? head + (leading ? "" : "/") : "") + branch + (0 < s ? (trailing ? "" : "/") + tail : "");
-            return terms.getFirst().path(Singleton.f(path).path()).d(shared ? terms.getFirst().d() : cInt.ONE());
+            return terms.getFirst().path(Singleton.f(path).path()).p(shared ? terms.getFirst().p() : cInt.ONE());
         }
 
         /**

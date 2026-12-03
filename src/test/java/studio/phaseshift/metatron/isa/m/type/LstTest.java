@@ -419,7 +419,7 @@ public class LstTest extends AbstractObjTest {
         final String far = "10000000000 copies unfold past the typer's bound for lst";
         assertEquals(far, farthest.getMessage().substring(0, Math.min(far.length(), farthest.getMessage().length())));
         final Machine machine = Machine.current();
-        final Lst unbounded = lst(lst(java.util.stream.IntStream.range(0, 1024).mapToObj(i -> objs(jnt(2L * i), jnt(2L * i + 1L))).toList()).d(cInt.of(2L)));
+        final Lst unbounded = lst(lst(java.util.stream.IntStream.range(0, 1024).mapToObj(i -> objs(jnt(2L * i), jnt(2L * i + 1L))).toList()).p(cInt.of(2L)));
         final MTronException beyond = assertTimeoutPreemptively(Duration.ofSeconds(10), () -> Machine.Helper.evalAt(machine,
                 () -> assertThrows(MTronException.class, () -> unbounded.plus(lst(jnt(-1))))), "1024 braces of two in a bulked brace");
         final String saturated = Long.MAX_VALUE / 2048L + 1L + " copies unfold past the typer's bound for lst";

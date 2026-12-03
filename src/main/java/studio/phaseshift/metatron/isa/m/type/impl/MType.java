@@ -83,7 +83,7 @@ public class MType extends MObj implements Type {
         // answered before the memo -- it needs no cache entry, no watch and no invalidation. NOOBJ_TYPE is null only
         // while it is itself being built (TypeBuilder.create() resolves through here), and that one construction takes
         // the ordinary path.
-        if (null != NOOBJ_TYPE && ((null != tid && tid.d().isZero()) || (null != vid && vid.d().isZero())))
+        if (null != NOOBJ_TYPE && ((null != tid && tid.p().isZero()) || (null != vid && vid.p().isZero())))
             return NOOBJ_TYPE;
         final TypeGraph.Key key = new TypeGraph.Key(tid, vid, predicate, constructor);
         return Machine.current().memory().typeGraph().memo(key, () -> T0(tid, vid, predicate, constructor));
@@ -150,7 +150,7 @@ public class MType extends MObj implements Type {
                 && RESOLVING.get().add(checkID.toString())) { // TODO: remove the pattern constraint - why not a type be the set of other types?
             try {
                 // a name is registered without a span ({2}nat is two nats in a row), so it is read without one
-                Obj obj = Machine.read(checkID.b(null));
+                Obj obj = Machine.read(checkID.s(null));
                 // THE BRACKET IS AN ARGUMENT LIST, NOT AN ADDRESS. a declaration is registered under its NAME
                 // (person), while an instantiation spells its type arguments (person[ninja]). The address carries no
                 // bracket, so the read of the spelled form answers nothing for a name the registry does hold, and
@@ -158,13 +158,13 @@ public class MType extends MObj implements Type {
                 // declaration's ({@code Type.Helper.instantiate(registered.vid(), checkID)}). Ask again with the
                 // bracket erased -- exactly the erasure the bracket rule already defines for a type name.
                 if (!obj.isType() && checkID.hasPoly())
-                    obj = Machine.read(checkID.polyLess().b(null));
+                    obj = Machine.read(checkID.polyLess().s(null));
                 // clone before re-typing: self() mutates in place, and the obj just read is the SHARED
                 // registered type (often also referenced from another type's predicate). Re-typing it with
                 // this request's coefficient would rewrite that shared type -- e.g. resolving the two-being
                 // multiplicity being{2} would rewrite the registered being, and team's member=>being{+}
                 // predicate with it. The request's span goes on with its point: both are the request's.
-                obj = obj.clone().selfTID(obj.tid().d(checkID.d()).b(checkID.b()));
+                obj = obj.clone().selfTID(obj.tid().p(checkID.p()).s(checkID.s()));
                 if (obj.isType()) {
                     // A DEFINITION WINS OVER THE REGISTERED NAME. A request that names BOTH a base type and a vid
                     // (X::T[...]@name) says what the name IS, so the registered form answers it only when it already
@@ -228,7 +228,7 @@ public class MType extends MObj implements Type {
                         // canonical-only registration rule sees the final coefficient -- a variant must not
                         // register itself after the fact.
                         final boolean useRequested = null != tid && null != vid;
-                        final fURI derivedTID = (useRequested ? bigTID : obj.tid()).d(checkID.d());
+                        final fURI derivedTID = (useRequested ? bigTID : obj.tid()).p(checkID.p());
                         final fURI derivedVID = useRequested ? bigVID : Type.Helper.instantiate(obj.vid(), checkID);
                         // A TYPE THAT ARRIVES AS TEXT STILL KEEPS ITS PREDICATE. The rendered form of a declared type
                         // states its predicate as the CONTRACT ADDRESS alone (`uri::T[/m/inst/pred?...]@datetime`), so
@@ -269,7 +269,7 @@ public class MType extends MObj implements Type {
     public Type clone(final Object jvm, final fURI tid, final fURI vid) {
         // a type derived to point {0} (c(0) writes the point, tid(x{0})) is the noobj type, as T() answers it; a span of
         // {0} is id. NOOBJ_TYPE is null only while it is itself being built
-        if (null != NOOBJ_TYPE && null != tid && tid.d().isZero())
+        if (null != NOOBJ_TYPE && null != tid && tid.p().isZero())
             return NOOBJ_TYPE;
         return new MType((Tuple.Pair<Call, Call>) jvm, tid, null == vid ? this.vid() : vid, false);
     }

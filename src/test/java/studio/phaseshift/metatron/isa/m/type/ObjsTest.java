@@ -191,18 +191,18 @@ public class ObjsTest extends AbstractObjTest {
 
     /**
      * LIKE INSTRUCTIONS BULK, as like objs do (the bulk axiom of stream ring theory): two copies of plus(2), at points
-     * 10 and 5, are plus(2) at point 15 (Marko, 2026-11-10). An instruction is {b}inst{d}: the point d is what bulks,
-     * and the span b is part of the instruction, so {?}plus(2) is no copy of plus(2), as plus(3) is none.
+     * 10 and 5, are plus(2) at point 15 (Marko, 2026-11-10). An instruction is {s}inst{p}: the point p is what bulks,
+     * and the span s is part of the instruction, so {?}plus(2) is no copy of plus(2), as plus(3) is none.
      */
     @Test
     public void testInstructionsBulkTheirPoints() {
-        assertEquals(plus_(jnt(2)).tryToInst().d(15), objs(plus_(jnt(2)).tryToInst().d(10), plus_(jnt(2)).tryToInst().d(5)));
-        assertEquals(2L, objs(plus_(jnt(2)).tryToInst().d(10), plus_(jnt(3)).tryToInst().d(5)).stream().count(), "plus(2) and plus(3) stay two");
+        assertEquals(plus_(jnt(2)).tryToInst().p(15), objs(plus_(jnt(2)).tryToInst().p(10), plus_(jnt(2)).tryToInst().p(5)));
+        assertEquals(2L, objs(plus_(jnt(2)).tryToInst().p(10), plus_(jnt(3)).tryToInst().p(5)).stream().count(), "plus(2) and plus(3) stay two");
         final Inst plus2 = plus_(jnt(2)).tryToInst().asInst();
-        final Inst run = plus2.tid(plus2.tid().b(cInt.MAYBE()));
-        assertEquals(cInt.MAYBE(), run.d(10).tid().b(), "d sets the point and keeps the span");
-        assertEquals(2L, objs(run.d(10), plus2.d(5)).stream().count(), "{?}plus(2) and plus(2) stay two");
-        assertEquals(run.d(15), objs(run.d(10), run.d(5)), "two {?}plus(2) bulk their points and keep their span");
+        final Inst run = plus2.tid(plus2.tid().s(cInt.MAYBE()));
+        assertEquals(cInt.MAYBE(), run.p(10).tid().s(), "d sets the point and keeps the span");
+        assertEquals(2L, objs(run.p(10), plus2.p(5)).stream().count(), "{?}plus(2) and plus(2) stay two");
+        assertEquals(run.p(15), objs(run.p(10), run.p(5)), "two {?}plus(2) bulk their points and keep their span");
     }
 
     @ParameterizedTest

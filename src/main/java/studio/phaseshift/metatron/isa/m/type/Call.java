@@ -291,7 +291,7 @@ public interface Call extends Obj {
             final List<Inst> elements = pattern.asCall().insts();
             // a SPANNED pattern ({+}#(...)) takes a run of any length its spans allow, so each start tries the lengths
             // its entries can reach, the longest first; an unspanned pattern's run is its own length
-            final boolean spanned = elements.stream().anyMatch(element -> !element.tid().b().isOne());
+            final boolean spanned = elements.stream().anyMatch(element -> !element.tid().s().isOne());
             final List<Inst> next = new ArrayList<>(insts.size());
             int i = 0;
             while (i < insts.size()) {

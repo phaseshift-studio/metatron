@@ -35,7 +35,7 @@ public class SAPXCXfURI extends SAPXXXfURI {
     }
 
     @Override
-    public cInt d() {
+    public cInt p() {
         return this.coefficient;
     }
 }

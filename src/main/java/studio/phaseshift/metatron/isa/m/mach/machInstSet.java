@@ -1264,7 +1264,7 @@ public class machInstSet extends AbstractInstSet {
                                     final List<Inst> tail = inst.arg(1).asCall().insts();
                                     final Inst only = 1 == tail.size() ? tail.getFirst() : null;
                                     final fURI written = null != only && only.arg(0).isUri() ? only.arg(0).uriValue() : null;
-                                    if (null != written && 0 == place.segmentLength() && only.tid().b().isOne()
+                                    if (null != written && 0 == place.segmentLength() && only.tid().s().isOne()
                                             && written.isLocal() && written.isAbsolute() && !written.hasTemplates()
                                             && (FROM_INST_TID.equals(only.tid().basePath()) || TO_INST_TID.equals(only.tid().basePath()))
                                             && (lhs.isNoObj() || lhs.unique())
@@ -1277,7 +1277,7 @@ public class machInstSet extends AbstractInstSet {
                                         return Inst.Helper.pointed(FROM_INST_TID.equals(only.tid().basePath())
                                                         ? Machine.read(address)
                                                         : Machine.write(address, one.isNoObj() ? one : one.c(cInt.ONE())),
-                                                (null == only.tid().d() ? cInt.ONE() : only.tid().d()).mult(one.isNoObj() ? cInt.ONE() : one.c()));
+                                                (null == only.tid().p() ? cInt.ONE() : only.tid().p()).mult(one.isNoObj() ? cInt.ONE() : one.c()));
                                     }
                                     // ONE DOOR, ONE REFUSAL: the same reachability question atPeer asks, and a failure that
                                     // names where the dial does live when an ancestor holds it (Network.Helper.unreachable).
@@ -1538,7 +1538,7 @@ public class machInstSet extends AbstractInstSet {
                     // machines). A move in this server's tree that carries either stays a move, which runs its own
                     // span, each step from where the last one landed, and its own point; the tail follows it as a push's
                     // does. A host target is absolute, so a span on it is idempotent and the one cut is the walk
-                    final boolean walks = !inst.tid().b().isOne() || !inst.tid().d().isOne();
+                    final boolean walks = !inst.tid().s().isOne() || !inst.tid().p().isOne();
                     if (target.isAddressed() || (!last && !HERE.equals(target) && !walks)) {
                         final Obj where = !inst.arg(0).isNoObj() && target.equals(written) ? inst.arg(0) : uri(target);
                         // the value passes through a move unchanged, so a host move's point is the lhs's: it rides on
@@ -1561,17 +1561,17 @@ public class machInstSet extends AbstractInstSet {
                         // split of a range never ends. Only the chain before the move is resolved here
                         final Inst flowing = cut.isEmpty() || !START_INST_TID.equals(cut.getFirst().tid().basePath()) ? null
                                 : Rewriter.Helper.contracts(code(new ArrayList<>(cut))).getLast();
-                        final fURI flows = null == flowing || !flowing.tid().hasRng() || !flowing.tid().b().isOne()
+                        final fURI flows = null == flowing || !flowing.tid().hasRng() || !flowing.tid().s().isOne()
                                 || !(flowing.isInitial() || flowing.isGather()) ? null
-                                : flowing.tid().rng().c(c -> c.mult(flowing.tid().d()).mult(inst.tid().d()));
+                                : flowing.tid().rng().c(c -> c.mult(flowing.tid().p()).mult(inst.tid().p()));
                         final fURI dom = null == flows || flows.isZeroable() || !flows.c().isExact() ? null : flows;
                         final fURI timed = inst.tid().hasQ(TIMEOUT) ? CUT_INST_TID.q(TIMEOUT, inst.tid().q(TIMEOUT)) : CUT_INST_TID;
                         final Inst moved = instB(null == dom ? timed : timed.dom(dom), lst(where, tail));
-                        if (!inst.tid().d().isOne() && !cut.isEmpty()) {
+                        if (!inst.tid().p().isOne() && !cut.isEmpty()) {
                             final Inst before = cut.getLast();
-                            cut.set(cut.size() - 1, before.d(before.tid().d().mult(inst.tid().d())).asInst());
+                            cut.set(cut.size() - 1, before.p(before.tid().p().mult(inst.tid().p())).asInst());
                         }
-                        cut.add(inst.tid().d().isOne() || !cut.isEmpty() ? moved : moved.d(inst.tid().d()).asInst());
+                        cut.add(inst.tid().p().isOne() || !cut.isEmpty() ? moved : moved.p(inst.tid().p()).asInst());
                         cut.addAll(home);
                         return code(cut);
                     }

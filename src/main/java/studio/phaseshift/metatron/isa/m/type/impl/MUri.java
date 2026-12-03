@@ -123,7 +123,7 @@ public class MUri extends MObj implements Uri {
     @Override
     public Uri clone(final Object jvm, final fURI tid, final fURI vid) {
         MUri clone = super.clone(jvm, tid, vid);
-        final cInt span = clone.tid.b();
+        final cInt span = clone.tid.s();
         if (clone.jvm().isZero())
             clone.tid = clone.tid.zero();
         else if (span.isExact() && null != span.min() && 1L != span.min()) {
@@ -135,7 +135,7 @@ public class MUri extends MObj implements Uri {
             // type check first ({2}a/b is not a {2}uri::T). A range ({*}) is no power and stays on the tid. The test reads
             // the span's fields, as this runs on every uri cloned and isOne() would build a cInt each time
             clone.jvm = fURI.Helper.power(clone.jvm(), Typer.Helper.unfolds(Typer.UNFOLD_URI, span.min()));
-            clone.tid = clone.tid.b(cInt.ONE());
+            clone.tid = clone.tid.s(cInt.ONE());
             clone.parsedTemplatesCache = null;
         }
         // Reset parsed templates cache if jvm changed (different fURI means different templates)

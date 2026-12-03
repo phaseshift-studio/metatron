@@ -177,7 +177,7 @@ public interface Uri extends Mono, Comparable<Uri> {
      * nothing on the stream. This uri's vid is kept, as every operand's is.
      */
     default Uri plus(final Uri rhs) {
-        final fURI counted = rhs.uriValue().d(rhs.uriValue().d().mult(rhs.c()));
+        final fURI counted = rhs.uriValue().p(rhs.uriValue().p().mult(rhs.c()));
         return this.jvm(Helper.sum(Stream.of(this.uriValue(), counted))).asUri();
     }
 
@@ -317,7 +317,7 @@ public interface Uri extends Mono, Comparable<Uri> {
         // double-prepends the template path — so until that is resolved the rule lives at its call sites.
         if (null != host && !normalizedPath.isEmpty() && !normalizedPath.getFirst().isEmpty())
             normalizedPath.add(0, "");
-        return fURI.of(template.b(), scheme, host, finalPort, normalizedPath, template.d(), template.poly(), query, null);
+        return fURI.of(template.s(), scheme, host, finalPort, normalizedPath, template.p(), template.poly(), query, null);
     }
 
     /**
@@ -443,7 +443,7 @@ public interface Uri extends Mono, Comparable<Uri> {
          * {@link #sum} and {@link #withoutHoles} read.
          */
         public static boolean isHole(final fURI uri) {
-            return !uri.d().isZero() && ZERO.uriValue().toString().equals(uri.d(cInt.ONE()).toString());
+            return !uri.p().isZero() && ZERO.uriValue().toString().equals(uri.p(cInt.ONE()).toString());
         }
 
         /**
@@ -481,7 +481,7 @@ public interface Uri extends Mono, Comparable<Uri> {
                         letters.add(uri(f("").addQ(term.qMap())));
                     else
                         letters.set(letters.size() - 1, uri(letters.getLast().uriValue().addQ(term.qMap())));
-                return lst(letters).d(term.d()).asLst();
+                return lst(letters).p(term.p()).asLst();
             }));
         }
 
@@ -503,7 +503,7 @@ public interface Uri extends Mono, Comparable<Uri> {
          */
         public static fURI sum(final Stream<fURI> uris) {
             final fURI sum = fURI.Helper.sum(uris.flatMap(fURI::branches).filter(term -> !isHole(term)));
-            return sum.d().isZero() ? ZERO.uriValue() : sum;
+            return sum.p().isZero() ? ZERO.uriValue() : sum;
         }
 
         public static Rec uriToRec(final Uri u) {

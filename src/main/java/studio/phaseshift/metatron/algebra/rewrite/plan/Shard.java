@@ -67,8 +67,8 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
  * between two cuts, {@link Span.Kind#BETWEEN}). One application plans every cut.
  *
  * <p><b>The partitions are one funnel.</b> A distribution factors an index set over its places: the seed's point
- * ({@code d()} instances, the initial value's members), a run's span range ({@code b()} instances, the unrolls
- * {@code a^[m,n] = Σ a^k}) and a run instruction's point ({@code d()} copies, {@code a{p} = a + … + a}) are index sets,
+ * ({@code p()} instances, the initial value's members), a run's span range ({@code s()} instances, the unrolls
+ * {@code a^[m,n] = Σ a^k}) and a run instruction's point ({@code p()} copies, {@code a{p} = a + … + a}) are index sets,
  * and a lane's program is the chain with its share projected onto it — {@code start(part)} projects the members,
  * {@code {p,q}step} the unrolls, {@code step{k}} the copies. A lane may carry more than one projection. v1 factors one
  * axis per run: the seed first, the run's span range or point when the seed is one obj. A fold answers one obj, so the
@@ -166,8 +166,8 @@ public final class Shard {
     static fURI written(final fURI read) {
         final Obj bound = read.isRelative() && !read.hasScheme() ? Memory.argStack().binding(read) : noobj();
         final Inst alias = bound.isObjCall() && 1 == bound.asCall().insts().size() ? bound.asCall().insts().getFirst() : null;
-        return null != alias && alias.isAutoFrom() && alias.arg(0).isUri() && alias.tid().b().isOne()
-                && (null == alias.tid().d() || alias.tid().d().isOne()) ? alias.arg(0).uriValue() : read;
+        return null != alias && alias.isAutoFrom() && alias.arg(0).isUri() && alias.tid().s().isOne()
+                && (null == alias.tid().p() || alias.tid().p().isOne()) ? alias.arg(0).uriValue() : read;
     }
 
     /**
@@ -356,7 +356,7 @@ public final class Shard {
         // the spec is keyed, so neither a lane nor the per-key combiner carries it: such a group stays home and answers
         // as home does (a point multiplies each key's answer; a span, home's group drops, applying the value once). A span on the cut itself ({2}count(), count twice) is the cut run
         // again over its own answer, which no lane can run on a part: it stays home too
-        if (0 <= cut && (pointedValues(insts.get(cut)) || !insts.get(cut).tid().b().isOne()))
+        if (0 <= cut && (pointedValues(insts.get(cut)) || !insts.get(cut).tid().s().isOne()))
             return null;
         final Call combined = 0 > cut ? null : Law.Helper.combiner(typed.get(cut), chain.laws());
         final Law.Helper.Lift lifted = 0 > cut || null != combined ? null : Law.Helper.lifted(typed.get(cut));
@@ -513,8 +513,8 @@ public final class Shard {
                 // reads the vid, which recomputes a coefficient being rewritten out of it) — instB writes the tid.
                 final long[] share = runAxis ? exponents.get(r) : null;
                 lane.add(runAxis && i == range.index()
-                        ? instB(range.point() ? inst.tid().d(cInt.of(share[1] - share[0] + 1))
-                        : inst.tid().b(cInt.of(share[0], share[1])), inst.args())
+                        ? instB(range.point() ? inst.tid().p(cInt.of(share[1] - share[0] + 1))
+                        : inst.tid().s(cInt.of(share[0], share[1])), inst.args())
                         : inst);
             }
             if (0 <= cut)
@@ -589,11 +589,11 @@ public final class Shard {
      * {@code mean{2}()} through {@code mean{2}()} over the lanes' summaries.
      */
     private static List<Inst> pointed(final List<Inst> combiner, final Inst cut) {
-        final cInt point = cut.tid().d();
+        final cInt point = cut.tid().p();
         if (combiner.isEmpty() || null == point || point.isOne())
             return combiner;
         final List<Inst> out = new ArrayList<>(combiner);
-        out.set(out.size() - 1, instB(out.getLast().tid().d(point), out.getLast().args()));
+        out.set(out.size() - 1, instB(out.getLast().tid().p(point), out.getLast().args()));
         return out;
     }
 
@@ -606,8 +606,8 @@ public final class Shard {
                 && cut.arg(0).asRec().elements().anyMatch(kv -> {
             final Obj value = kv.secondDirect();
             final List<Inst> folds = value.isObjInst() ? List.of(value.asInst()) : value.isCode() ? value.asCode().insts() : List.of();
-            return folds.stream().anyMatch(fold -> (null != fold.tid().d() && !fold.tid().d().isOne())
-                    || !fold.tid().b().isOne() || pointedValues(fold));
+            return folds.stream().anyMatch(fold -> (null != fold.tid().p() && !fold.tid().p().isOne())
+                    || !fold.tid().s().isOne() || pointedValues(fold));
         });
     }
 
@@ -616,7 +616,7 @@ public final class Shard {
      * ({@link #pointed}).
      */
     private static Inst unpointed(final Inst cut) {
-        return null == cut.tid().d() || cut.tid().d().isOne() ? cut : instB(cut.tid().d(cInt.ONE()), cut.args());
+        return null == cut.tid().p() || cut.tid().p().isOne() ? cut : instB(cut.tid().p(cInt.ONE()), cut.args());
     }
 
     /**
@@ -712,8 +712,8 @@ public final class Shard {
     private static boolean handsOnOne(final Inst contract, final Inst inst) {
         if (!contract.tid().hasDom() || !contract.tid().hasRng() || contract.isInitial())
             return false;
-        final cInt point = inst.tid().d();
-        final cInt span = inst.tid().b();
+        final cInt point = inst.tid().p();
+        final cInt span = inst.tid().s();
         return atMostOne(contract.dom().c()) && atMostOne(contract.rng().c())
                 && (null == point || atMostOne(point) && !point.isZero())
                 && (null == span || !span.isVariable() && null != span.min() && span.min().equals(span.max()));
@@ -788,18 +788,18 @@ public final class Shard {
     }
 
     /**
-     * THE FIRST INDEX SET of the run: an instruction whose span {@code b()} states both bounds with
-     * {@code 0 <= min < max}, or whose point {@code d()} is exactly two or more. A point span ({@code {n}}) is a lone
+     * THE FIRST INDEX SET of the run: an instruction whose span {@code s()} states both bounds with
+     * {@code 0 <= min < max}, or whose point {@code p()} is exactly two or more. A point span ({@code {n}}) is a lone
      * compose chain, an open range ({@code {+}}, {@code {*}}) has no last unroll, and a point of one is one term: none
      * is a branch. Null when the run has neither.
      */
     private static RunRange runRange(final List<Inst> insts, final int from, final int to) {
         for (int i = Math.max(1, from); i < to; i++) {
-            final cInt span = insts.get(i).tid().b();
+            final cInt span = insts.get(i).tid().s();
             if (null != span && !span.isVariable() && null != span.min() && null != span.max()
                     && 0 <= span.min() && span.min() < span.max())
                 return new RunRange(i, span.min(), span.max(), false);
-            final cInt point = insts.get(i).tid().d();
+            final cInt point = insts.get(i).tid().p();
             if (null != point && !point.isVariable() && null != point.min() && point.min().equals(point.max())
                     && 2 <= point.min())
                 return new RunRange(i, 1, point.min(), true);
@@ -1004,7 +1004,7 @@ public final class Shard {
             final Obj step = slot.isCode() && 1 == slot.asCode().insts().size() ? slot.asCode().insts().getFirst() : slot;
             // a laid slot states its point as one: no point and a point of one are the same single copy
             return step.isObjInst() && ID_INST_TID.equals(step.tid().basePath())
-                    && step.asInst().args().isEmpty() && (null == step.tid().d() || step.tid().d().isOne());
+                    && step.asInst().args().isEmpty() && (null == step.tid().p() || step.tid().p().isOne());
         });
     }
 

@@ -349,7 +349,7 @@ public interface Inst extends Call {
      */
     @Override
     default boolean isNoObj() {
-        return this.tid().d().isZero();
+        return this.tid().p().isZero();
     }
 
     @Override
@@ -495,7 +495,7 @@ public interface Inst extends Call {
                 return noobj();
             // the call's span and point ride on as written: c(count) would fold a span into the point
             final Inst argued = resolved2.<Inst>as().args(callArgs);
-            final Inst resolve2 = argued.tid(argued.tid().b(domainInst.tid().b()).d(domainInst.tid().d()));
+            final Inst resolve2 = argued.tid(argued.tid().s(domainInst.tid().s()).p(domainInst.tid().p()));
             return resolve2.hasRng() ? resolve2 : resolve2.rng(T(ALL_STAR));
         }
     }
@@ -521,7 +521,7 @@ public interface Inst extends Call {
                     return false;
             }
             final Inst otherInst = other.asInst();
-            if (this.args().isLst() && otherInst.args().isLst() && otherInst.args().lstValue().stream().anyMatch(arg -> !arg.tid().b().isOne())) {
+            if (this.args().isLst() && otherInst.args().isLst() && otherInst.args().lstValue().stream().anyMatch(arg -> !arg.tid().s().isOne())) {
                 // AN ARG'S SPAN IS A RUN OF ARGS (Marko 11-08: plus({2}str::T) is plus(str::T,str::T)), laid over the
                 // args as a lst type's entries are, but closed: an instruction's arity is its own, so every arg is claimed
                 if (!Type.Helper.runs(this.args().lstValue(), otherInst.args().lstValue()).contains(this.args().lstValue().size()))
@@ -546,7 +546,7 @@ public interface Inst extends Call {
         // [Compiler] resolution + [Processor] computeArgs + f().apply + runtime check/coefficient
         // all live on the machine now (Processor.Helper); the type layer's apply is a handoff. A SPANNED instruction
         // is the sum of its runs (Helper.runs), and each step of a run is that handoff
-        final cInt span = this.tid().b();
+        final cInt span = this.tid().s();
         return span.isOne() || null == span.min() ? Processor.Helper.apply(lhs, this) : Helper.runs(lhs, this);
     }
 
@@ -669,12 +669,12 @@ public interface Inst extends Call {
         }
 
         /**
-         * Two chain elements are the same operation AND the same operands, as {b}inst{d} instructions (Marko,
-         * 2026-11-10): the span b is part of the function, so {@code {?}plus(1)} is not {@code plus(1)}. The point d is
+         * Two chain elements are the same operation AND the same operands, as {s}inst{p} instructions (Marko,
+         * 2026-11-10): the span s is part of the function, so {@code {?}plus(1)} is not {@code plus(1)}. The point p is
          * not: it is the multiplicity the like-term law sums, so {@code plus{4}(2)} and {@code plus(2)} are like terms.
          */
         public static boolean same(final Inst a, final Inst b) {
-            return sameOp(a, b) && a.tid().b().equals(b.tid().b()) && a.args().equals(b.args());
+            return sameOp(a, b) && a.tid().s().equals(b.tid().s()) && a.args().equals(b.args());
         }
 
         private Helper() {
@@ -732,11 +732,11 @@ public interface Inst extends Call {
          * stays as code on its lhs, {@code start(x).{m,-1}inst}: in limbo.
          */
         public static Obj runs(final Obj lhs, final Inst inst) {
-            final cInt span = inst.tid().b();
-            final cInt point = inst.tid().d();
+            final cInt span = inst.tid().s();
+            final cInt point = inst.tid().p();
             if (point.isZero())
                 return noobj();
-            final Inst step = inst.tid(inst.tid().b(null).cLess());
+            final Inst step = inst.tid(inst.tid().s(null).cLess());
             Obj limbo = noobj();
             Obj lanes = noobj();
             final Obj sample = lhs.stream().findFirst().orElse(null);
@@ -766,7 +766,7 @@ public interface Inst extends Call {
                 // the instruction whole, its point too, so the limbo takes the point when it runs, and only then
                 if (null == converse)
                     limbo = objs(lhs.stream().map(o -> (Obj) MCode.of(List.of(instB(START_INST_TID, lst(o)),
-                            instB(inst.tid().b(cInt.of(span.min(), -nearest)), inst.args())), CODE_TID.addQ(BLOCK), null)));
+                            instB(inst.tid().s(cInt.of(span.min(), -nearest)), inst.args())), CODE_TID.addQ(BLOCK), null)));
                 else
                     // the converse is declared as its contract (minus?int<=int(int)), and called as any call is
                     // keyed: that operation, with the call's own arguments
@@ -785,7 +785,7 @@ public interface Inst extends Call {
          */
         public static Obj pointed(final Obj answer, final cInt point) {
             return point.isOne() ? answer : objs(answer.stream().map(o ->
-                    o.tid().b().isOne() || !o.isMono() ? o.c(c -> c.mult(point)) : o.d(o.tid().d().mult(point))));
+                    o.tid().s().isOne() || !o.isMono() ? o.c(c -> c.mult(point)) : o.p(o.tid().p().mult(point))));
         }
 
         /**
@@ -871,7 +871,7 @@ public interface Inst extends Call {
          * @return the declaration at the call's shape, or null when no runs of its args claim the call's args
          */
         public static Inst unfold(final Inst declaration, final Inst call) {
-            if (!declaration.args().isLst() || !call.args().isLst() || declaration.args().lstValue().stream().allMatch(arg -> arg.tid().b().isOne()))
+            if (!declaration.args().isLst() || !call.args().isLst() || declaration.args().lstValue().stream().allMatch(arg -> arg.tid().s().isOne()))
                 return declaration;
             final List<Obj> unfolded = Type.Helper.unfold(call.args().lstValue(), declaration.args().lstValue());
             if (null == unfolded)

@@ -484,11 +484,11 @@ public class grphInstSet extends AbstractInstSet {
     private static boolean isPushable(final Inst inst) {
         if (getGremlinRewrite(inst.tid().name()).isNoObj())
             return false;
-        final cInt span = inst.tid().b();
+        final cInt span = inst.tid().s();
         if (span.isOne())
             return true;
         final StepLevel level = GREMLIN_LEVELS.get(gremlinStep(inst));
-        return !span.isExact() && null != span.min() && 0L <= span.min() && inst.tid().d().isOne()
+        return !span.isExact() && null != span.min() && 0L <= span.min() && inst.tid().p().isOne()
                 && null != level && Set.of(level.out()).equals(level.in());
     }
 
@@ -509,9 +509,9 @@ public class grphInstSet extends AbstractInstSet {
         // A ranged or open span stays on its step, spelled as Gremlin's repeat() (gremlinSuffix), and a negative span
         // stays for the processor (isPushable)
         final List<Inst> insts = code.insts().stream()
-                .flatMap(inst -> inst.tid().b().isExact() && null != inst.tid().b().min() && 1L < inst.tid().b().min()
+                .flatMap(inst -> inst.tid().s().isExact() && null != inst.tid().s().min() && 1L < inst.tid().s().min()
                         && !getGremlinRewrite(inst.tid().name()).isNoObj()
-                        ? Collections.nCopies(inst.tid().b().min().intValue(), inst.tid(inst.tid().b(null))).stream()
+                        ? Collections.nCopies(inst.tid().s().min().intValue(), inst.tid(inst.tid().s(null))).stream()
                         : Stream.of(inst))
                 .toList();
         final List<Inst> fused = new ArrayList<>(insts.size());
@@ -584,7 +584,7 @@ public class grphInstSet extends AbstractInstSet {
      * times its point, and the script already walks the span ({@code repeat()}): the call counts the points alone.
      */
     private static Inst fusedGremlin(final List<Inst> run, final fURI seed) {
-        final cInt coefficient = run.stream().map(inst -> inst.tid().d()).reduce(cInt.ONE(), cInt::mult);
+        final cInt coefficient = run.stream().map(inst -> inst.tid().p()).reduce(cInt.ONE(), cInt::mult);
         final cInt coefficiented = coefficient.isOne() ? null : coefficient;
         final String suffix = gremlinSuffix(run);
         // a mapped call takes ONE element, as its first step does: the swarm feeds it each obj, and the processor
@@ -651,7 +651,7 @@ public class grphInstSet extends AbstractInstSet {
             // an endpoint step with no label filters nothing, and Gremlin's hasLabel() takes at least one label
             final String step = (template.contains("%s") ? template.formatted(quotedArguments(inst)) : template)
                     .replace("hasLabel().", "");
-            final cInt span = inst.tid().b();
+            final cInt span = inst.tid().s();
             steps.add(span.isOne() ? step : (0L == span.min() ? "emit()." : "") + "repeat(" + step + ")"
                     + (1L == span.min() ? ".emit()" : 1L < span.min() ? ".emit(loops().is(gte(" + span.min() + ")))" : "")
                     + (null == span.max() ? "" : ".times(" + span.max() + ")"));

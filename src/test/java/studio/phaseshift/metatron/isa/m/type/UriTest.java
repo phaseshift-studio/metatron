@@ -577,7 +577,7 @@ public class UriTest extends AbstractObjTest {
             "a/b              % 1  % a/b",
     }, delimiter = '%')
     public void testAUriMadeWithASpanHoldsItsPower(final String path, final long span, final String power) {
-        AbstractMetatronTest.checkEquality(LOG, uri(path).tid(URI_TID.b(cInt.of(span))), uri(power), true);
+        AbstractMetatronTest.checkEquality(LOG, uri(path).tid(URI_TID.s(cInt.of(span))), uri(power), true);
     }
 
 

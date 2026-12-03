@@ -427,8 +427,8 @@ public class ObjmtronSerializerTest extends AbstractSerializerTest<String> {
     void testALaneKeepsItsPointsAcrossTheWire() {
         final Code lane = code(List.of(
                 instB(START_INST_TID.q(HOP, "0"), lst(jnt(1))),
-                instB(PLUS_INST_TID.d(cInt.of(2L)), lst(jnt(34))),
-                instB(PLUS_INST_TID.d(cInt.of(3L)), lst(jnt(34)))));
+                instB(PLUS_INST_TID.p(cInt.of(2L)), lst(jnt(34))),
+                instB(PLUS_INST_TID.p(cInt.of(3L)), lst(jnt(34)))));
         final Map<Obj, Obj> routes = new LinkedHashMap<>();
         routes.put(uri(f("http://localhost:8777")), lane);
         routes.put(uri(f("ws://192.168.1.72:8555")), lane);

@@ -29,7 +29,7 @@ import java.util.Map;
 /*
  * fURI with Template support - extends the most complete fURI (SAPPCQfURI) and adds template storage.
  * Templates are ${expr} placeholders that get evaluated at the Uri (monadic) level. It is also the one form that
- * carries a span ({@link fURI#b()}): fURI.of routes any uri whose span is not one here.
+ * carries a span ({@link fURI#s()}): fURI.of routes any uri whose span is not one here.
  *
  * @author Marko A. Rodriguez (http://markorodriguez.com)
  */
@@ -53,7 +53,7 @@ public class SAPPCQTfURI extends SAPPCQfURI {
     }
 
     @Override
-    public cInt b() {
+    public cInt s() {
         return this.span;
     }
 

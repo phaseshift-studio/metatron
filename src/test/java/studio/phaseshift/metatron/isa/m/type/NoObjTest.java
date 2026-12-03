@@ -383,7 +383,7 @@ public class NoObjTest extends AbstractMetatronTest {
             "2  % 2  % 3 % false",
     })
     public void testOnlyAZeroPointMakesAnInstructionNoObj(final long min, final long max, final long point, final boolean noobj) {
-        final Inst inst = instB(PLUS_INST_TID.b(cInt.of(min, max)).d(cInt.of(point)), lst(jnt(1)));
-        assertEquals(noobj, inst.isNoObj(), inst.tid().b() + " " + inst.tid().d() + ": " + inst);
+        final Inst inst = instB(PLUS_INST_TID.s(cInt.of(min, max)).p(cInt.of(point)), lst(jnt(1)));
+        assertEquals(noobj, inst.isNoObj(), inst.tid().s() + " " + inst.tid().p() + ": " + inst);
     }
 }

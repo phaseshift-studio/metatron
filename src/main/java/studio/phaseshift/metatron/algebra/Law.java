@@ -1358,10 +1358,10 @@ public enum Law {
                 final List<Inst> pattern = equation.getKey().asCall().insts();
                 // a rule naming an op the chain does not hold cannot match it, so it is not scanned at all: every element a
                 // run must take ({+}# takes one at least, {*}# may take none) tests an instruction of the chain
-                if (pattern.isEmpty() || !pattern.stream().allMatch(element -> element.tid().b().isZeroable()
+                if (pattern.isEmpty() || !pattern.stream().allMatch(element -> element.tid().s().isZeroable()
                         || chain.stream().anyMatch(inst -> inst.tid().basePath().test(element.tid().basePath()))))
                     continue;
-                final boolean unspanned = pattern.stream().allMatch(element -> element.tid().b().isOne());
+                final boolean unspanned = pattern.stream().allMatch(element -> element.tid().s().isOne());
                 // A NAME INSIDE A CODE ARGUMENT BINDS ONLY FROM A CALL ({@link Code.Helper#bind}: a name declared inside a
                 // code has nothing to bind in a value). So an unspanned rule whose code argument declares a name no other
                 // place of the rule declares matches only where the chain holds a call in that argument's place, and a
@@ -1408,7 +1408,7 @@ public enum Law {
                 // number, a str, a bool or bytes holds only an equal argument in its place; a type is a hole and a code a
                 // pattern, and the matcher binds both as before
                 final List<Inst> next = Call.Helper.update(chain, equation.getKey(), equation.getValue(), (start, length) ->
-                        chain.subList(start, start + length).stream().allMatch(inst -> inst.tid().b().isOne() && inst.tid().d().isOne())
+                        chain.subList(start, start + length).stream().allMatch(inst -> inst.tid().s().isOne() && inst.tid().p().isOne())
                                 && (!unspanned || IntStream.range(0, length).allMatch(k -> !pattern.get(k).args().isLst()
                                 || IntStream.range(0, (int) pattern.get(k).args().count()).allMatch(slot -> {
                                     final Obj literal = pattern.get(k).arg(slot);
@@ -1449,24 +1449,24 @@ public enum Law {
                 if (ai.size() != bi.size())
                     return false;
                 for (int i = 0; i < ai.size(); i++)
-                    if (!sameMember(ai.get(i), bi.get(i)) || (i < ai.size() - 1 && !ai.get(i).tid().d().equals(bi.get(i).tid().d())))
+                    if (!sameMember(ai.get(i), bi.get(i)) || (i < ai.size() - 1 && !ai.get(i).tid().p().equals(bi.get(i).tid().p())))
                         return false;
                 return true;
             }
             if (a instanceof Inst || b instanceof Inst || a instanceof Code || b instanceof Code)
                 return false;
-            return a.clessEquals(b) && Objects.equals(a.tid().b(), b.tid().b());
+            return a.clessEquals(b) && Objects.equals(a.tid().s(), b.tid().s());
         }
 
         /**
-         * A TERM AT ANOTHER POINT, its span kept ({@link Obj#d(cInt)}). A base type keeps its counts on its vid too (it is
+         * A TERM AT ANOTHER POINT, its span kept ({@link Obj#p(cInt)}). A base type keeps its counts on its vid too (it is
          * named by it), so a type whose vid names its own type moves the point there as well, or {@code int{3}::T} at the
          * point 4 would be a type no {@code int{4}::T} equals.
          */
         public static Obj withPoint(final Obj term, final cInt point) {
-            final Obj pointed = term.d(point);
+            final Obj pointed = term.p(point);
             return pointed.isType() && null != pointed.vid() && pointed.vid().basePath().equals(pointed.tid().basePath()) ?
-                    pointed.vid(pointed.vid().d(null == point || point.isOne() ? null : point)) : pointed;
+                    pointed.vid(pointed.vid().p(null == point || point.isOne() ? null : point)) : pointed;
         }
 
         /**

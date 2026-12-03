@@ -265,8 +265,8 @@ public final class Topology {
         final cInt out = null == in || dom.isZero() ? rng
                 : dom.within(dom.maybe()) ? in.mult(rng)
                 : rng;
-        final cInt point = inst.tid().d();
-        final cInt span = inst.tid().b();
+        final cInt point = inst.tid().p();
+        final cInt span = inst.tid().s();
         final cInt pointed = null == point || point.isOne() ? out : out.mult(point);
         if (null == span || span.isExact())
             return pointed;
@@ -278,7 +278,7 @@ public final class Topology {
         final cInt zero = span.min() <= 0 && 0 <= span.max() ? pointedIn : cInt.ZERO();
         // the converse is claimed by the bare operation, read as Inst reads it (no span, no point)
         final Obj claim = 0 < below
-                ? Machine.read(PendingWrites.decq(Inst.Helper.operationTid(contract.tid().b(null).cLess())))
+                ? Machine.read(PendingWrites.decq(Inst.Helper.operationTid(contract.tid().s(null).cLess())))
                 : noobj();
         final cInt negative = 0 >= below ? cInt.ZERO()
                 : claim.isRec() && null != TheoryHelper.roleAddress(claim.asRec(), CONVERSE)

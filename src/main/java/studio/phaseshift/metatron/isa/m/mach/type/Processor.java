@@ -209,10 +209,10 @@ public interface Processor extends Component {
             // answer's, with the inst's, and a value's span multiplies the answer's span: {3}5{3}.plus(1) is {3}6{3}, as it
             // is with the typer's dom check off. c(lhs.c()) wrote span x point into the point alone, so it answered {9}6.
             // An answer that is no mono value (a stream, a poly, a fail) takes the whole count: a lst's span is its slots
-            final cInt span = lhs.tid().b();
+            final cInt span = lhs.tid().s();
             return span.isOne() || !rhs.isMono()
                     ? rhs.c(c -> c.mult(lhs.c()).mult(cc))
-                    : rhs.tid(rhs.tid().b(rhs.tid().b().mult(span))).d(rhs.tid().d().mult(lhs.tid().d()).mult(cc));
+                    : rhs.tid(rhs.tid().s(rhs.tid().s().mult(span))).p(rhs.tid().p().mult(lhs.tid().p()).mult(cc));
         }
 
         /**

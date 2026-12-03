@@ -825,11 +825,11 @@ public class fURITest extends AbstractMetatronTest {
             delimiter = '%')
     public void testSpan(final String furi, final String span, final String point, final String count, final String spanless) {
         for (final fURI parsed : List.of(f(furi), mParser.m_furi().parse("<" + furi + ">").<fURI>get())) {
-            assertEquals(cInt.of(span), parsed.b());
-            assertEquals(cInt.of(point), parsed.d());
+            assertEquals(cInt.of(span), parsed.s());
+            assertEquals(cInt.of(point), parsed.p());
             // the count is the span times the point
             assertEquals(cInt.of(count), parsed.c());
-            assertEquals(f(spanless), parsed.b(null));
+            assertEquals(f(spanless), parsed.s(null));
             assertNotEquals(f(spanless), parsed);
             assertEquals(furi, parsed.toString());
             assertEquals(parsed, f(parsed.toString()));
@@ -849,9 +849,9 @@ public class fURITest extends AbstractMetatronTest {
             delimiter = '%')
     public void testSpanNotRead(final String furi, final String path, final String point, final String count) {
         final fURI parsed = f(furi);
-        assertEquals(cInt.ONE(), parsed.b());
+        assertEquals(cInt.ONE(), parsed.s());
         assertEquals(null == path ? List.of() : List.of(path.split("\\|")), parsed.path());
-        assertEquals(cInt.of(point), parsed.d());
+        assertEquals(cInt.of(point), parsed.p());
         // a point marker counts every branch through it: {2}c/d/{e,f} is c/d/e{2} + c/d/f{2}
         assertEquals(cInt.of(count), parsed.c());
     }
@@ -1323,7 +1323,7 @@ public class fURITest extends AbstractMetatronTest {
 
     private static Map<fURI, cInt> points(final Stream<fURI> terms) {
         final Map<fURI, cInt> points = new HashMap<>();
-        terms.forEach(term -> points.merge(term.d(cInt.ONE()), term.d(), cInt::plus));
+        terms.forEach(term -> points.merge(term.p(cInt.ONE()), term.p(), cInt::plus));
         points.values().removeIf(cInt::isZero);
         return points;
     }
@@ -2518,8 +2518,8 @@ public class fURITest extends AbstractMetatronTest {
     }
 
     /**
-     * THE COUNT: {@code c()} multiplies the coefficients written in place, the span {@code b()} and the point
-     * {@code d()}, along each path and sums the paths, so it is the sum of the branches' counts.
+     * THE COUNT: {@code c()} multiplies the coefficients written in place, the span {@code s()} and the point
+     * {@code p()}, along each path and sums the paths, so it is the sum of the branches' counts.
      */
     @ParameterizedTest
     @CsvSource(value = {
@@ -2538,8 +2538,8 @@ public class fURITest extends AbstractMetatronTest {
     }, delimiter = '%')
     void testCount(final String furi, final String span, final String point, final String count) {
         final fURI parsed = f(furi);
-        assertEquals(cInt.of(span), parsed.b());
-        assertEquals(cInt.of(point), parsed.d());
+        assertEquals(cInt.of(span), parsed.s());
+        assertEquals(cInt.of(point), parsed.p());
         assertEquals(cInt.of(count), parsed.c());
         assertEquals(parsed.c(), parsed.branches().map(fURI::c).reduce(cInt.ZERO(), cInt::plus));
     }

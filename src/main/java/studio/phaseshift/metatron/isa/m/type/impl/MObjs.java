@@ -133,18 +133,18 @@ public class MObjs implements Objs, AutoCloseable {
     private MObjs attemptBulk(final boolean force) {
         if (force || this.jvm.size() > BULK_TRIGGER) {
             final Map<Obj, cInt> map = new LinkedHashMap<>();
-            // A SPAN IS PART OF THE OBJ ({b}inst{d}, Marko 2026-11-10): a spanned obj bulks by its point d and keeps its
+            // A SPAN IS PART OF THE OBJ ({s}inst{p}, Marko 2026-11-10): a spanned obj bulks by its point p and keeps its
             // span. c(one) folds a span into the point and drops it, so {?}plus(2) bulked with plus(2)
             for (final Obj o : this.jvm) {
-                final boolean spanned = !o.tid().b().isOne();
-                map.merge(spanned ? o.d(cInt.ONE()) : o.c(studio.phaseshift.metatron.furi.C::one), spanned ? o.tid().d() : o.c(), cInt::plus);
+                final boolean spanned = !o.tid().s().isOne();
+                map.merge(spanned ? o.p(cInt.ONE()) : o.c(studio.phaseshift.metatron.furi.C::one), spanned ? o.tid().p() : o.c(), cInt::plus);
             }
             this.jvm.clear();
             // COPIES THAT CANCEL ARE GONE: zero copies of an obj is noobj, the ring's zero, and noobj is no member of a
             // stream (Marko, 2026-11-22) -- {2,[a,b,c]} with {-1}2 is [a,b,c], never {[a,b,c],noobj}
             map.forEach((k, v) -> {
                 if (!v.isZero())
-                    this.jvm.add(k.tid().b().isOne() ? k.c(v) : k.d(v));
+                    this.jvm.add(k.tid().s().isOne() ? k.c(v) : k.p(v));
             });
             assert this.jvm.size() <= map.size();
             map.clear();

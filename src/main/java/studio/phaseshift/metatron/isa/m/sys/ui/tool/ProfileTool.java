@@ -58,7 +58,7 @@ public class ProfileTool extends AbstractWidget<ProfileTool> {
                     : running.div(e.cDom()).mult(e.cRng());
             boolean found = !Machine.current().memory().read(i.tid().basePath()).isNoObj();
             this.instTable.addRow(List.of(
-                    (found ? "{{b}}" : "{{r}}") + (i.tid().b().isOne() ? "" : ("{" + i.tid().b() + "}")) + i.tid().name() + (i.tid().d().isOne() ? "" : ("{" + i.tid().d() + "}")),
+                    (found ? "{{b}}" : "{{r}}") + (i.tid().s().isOne() ? "" : ("{" + i.tid().s() + "}")) + i.tid().name() + (i.tid().p().isOne() ? "" : ("{" + i.tid().p() + "}")),
                     e.dom().vid().small() + "::T",
                     e.rng().vid().small() + "::T",
                     (i.args().elements().allMatch(x -> x.isResolved(true)) ? "{{g}}" : "{{y}}") + argsSummary(i.args(), argsWidth),

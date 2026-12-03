@@ -149,17 +149,17 @@ public interface Obj extends PlatonicObj, Function<Obj, Obj>, Streamable<Obj>, I
     }
 
     /**
-     * THE POINT, WITH THE SPAN KEPT (Marko, 2026-11-10: an obj is {b}obj{d}). {@link #c(cInt)} writes the count into the
+     * THE POINT, WITH THE SPAN KEPT (Marko, 2026-11-10: an obj is {s}obj{p}). {@link #c(cInt)} writes the count into the
      * point only when the obj has no span; on a spanned obj it folds the count into the point and drops the span when the
      * count does not divide. This sets the point and leaves the span alone, so {@code {?}plus(2)} at point 10 is still a
      * run of {@code {?}}.
      */
-    default Obj d(final cInt point) {
-        return Objects.equals(this.tid().d(), point) ? this : this.tid(this.tid().d(null == point || point.isOne() ? null : point));
+    default Obj p(final cInt point) {
+        return Objects.equals(this.tid().p(), point) ? this : this.tid(this.tid().p(null == point || point.isOne() ? null : point));
     }
 
-    default Obj d(final long exact) {
-        return this.d(cInt.of(exact));
+    default Obj p(final long exact) {
+        return this.p(cInt.of(exact));
     }
 
     /**
@@ -369,11 +369,11 @@ public interface Obj extends PlatonicObj, Function<Obj, Obj>, Streamable<Obj>, I
             // A VALUE IS {point}value{span} (Marko, 2026-11-10): a scalar's base type keeps its span and its point apart,
             // as its tid does. c() is span times point, so the base type of 2{3} written c(3) read as the point form
             // /m/int{3}, a different type than the value's own {3}/m/int (Marko, 2026-11-11: {3}5{3} is an int)
-        else if (this.isBool()) return BOOL_TID.b(this.tid().b()).d(this.tid().d());
-        else if (this.isBytes()) return BYTES_TID.b(this.tid().b()).d(this.tid().d());
-        else if (this.isInt()) return INT_TID.b(this.tid().b()).d(this.tid().d());
-        else if (this.isReal()) return REAL_TID.b(this.tid().b()).d(this.tid().d());
-        else if (this.isStr()) return STR_TID.b(this.tid().b()).d(this.tid().d());
+        else if (this.isBool()) return BOOL_TID.s(this.tid().s()).p(this.tid().p());
+        else if (this.isBytes()) return BYTES_TID.s(this.tid().s()).p(this.tid().p());
+        else if (this.isInt()) return INT_TID.s(this.tid().s()).p(this.tid().p());
+        else if (this.isReal()) return REAL_TID.s(this.tid().s()).p(this.tid().p());
+        else if (this.isStr()) return STR_TID.s(this.tid().s()).p(this.tid().p());
         else if (this.isUri()) return URI_TID.c(this.c());
         else if (this.isLst()) return LST_TID.c(this.c());
         else if (this.isRec()) return REC_TID.c(this.c());
@@ -1015,8 +1015,8 @@ public interface Obj extends PlatonicObj, Function<Obj, Obj>, Streamable<Obj>, I
             // A SPAN OF ZERO IS id() (Marko, 2026-11-17): {0}P{c} runs its filter zero times, so it holds any obj its
             // point does, {2}'a' being a {0}int{2}::T, as Type.apply and the lst index test read it. Its c(), span times
             // point, is 0, which would hold nothing
-            if (rhs.isType() && rhs.tid().b().isZero())
-                return lhs.c().within(rhs.tid().d());
+            if (rhs.isType() && rhs.tid().s().isZero())
+                return lhs.c().within(rhs.tid().p());
             // a fibered rec is also what the object at one of its fibers is; the fiber of a multiplicity of recs is
             // that multiplicity of objects, judged apart so the stored object is never re-typed
             if (rhs.isType() && lhs.isRec() && (lhs.tid().hasPoly() || !REC_TID.basePath().equals(lhs.tid().basePath()))) {

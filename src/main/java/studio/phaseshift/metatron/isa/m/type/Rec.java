@@ -222,26 +222,26 @@ public interface Rec extends Poly<Rec, Map<Obj, Obj>> {
      */
     default Rec mult(final Rec rhs) {
         // the argument at point one: its own coefficient is its copies, multiplied onto every walk it joins
-        final Rec right = rhs.d(cInt.ONE()).asRec();
-        final cInt copies = rhs.tid().d();
+        final Rec right = rhs.p(cInt.ONE()).asRec();
+        final cInt copies = rhs.tid().p();
         final List<Rel> nexts = right.elements().toList();
         final List<Rel> acting = nexts.stream()
                 .filter(next -> next.firstDirect().isObjCall() || next.firstDirect().isType())
                 .toList();
-        return this.d(cInt.ONE()).asRec().elements().flatMap(arrow -> arrow.secondDirect().stream().flatMap(value -> {
+        return this.p(cInt.ONE()).asRec().elements().flatMap(arrow -> arrow.secondDirect().stream().flatMap(value -> {
             if (rel(arrow.firstDirect(), value).isOne())
                 return nexts.stream().flatMap(next -> next.secondDirect().stream().map(range ->
-                        rec(next.firstDirect(), range.d(range.tid().d().mult(copies).mult(value.tid().d())))));
+                        rec(next.firstDirect(), range.p(range.tid().p().mult(copies).mult(value.tid().p())))));
             final Stream<Rec> passed = acting.stream().flatMap(next -> next.secondDirect().stream()
                     .filter(range -> rel(next.firstDirect(), range).isOne())
-                    .map(range -> rec(arrow.firstDirect(), value.d(value.tid().d().mult(copies).mult(range.tid().d())))));
+                    .map(range -> rec(arrow.firstDirect(), value.p(value.tid().p().mult(copies).mult(range.tid().p())))));
             final Stream<Rec> joined = Helper.walks(value).flatMap(walk -> {
-                final Obj unit = walk.d(cInt.ONE());
+                final Obj unit = walk.p(cInt.ONE());
                 return Helper.steps(nexts, Helper.end(unit)).map(step -> rec(arrow.firstDirect(),
-                        Helper.spliced(unit, step.d(cInt.ONE())).d(copies.mult(walk.tid().d()).mult(step.tid().d()))));
+                        Helper.spliced(unit, step.p(cInt.ONE())).p(copies.mult(walk.tid().p()).mult(step.tid().p()))));
             });
             return Stream.concat(passed, joined);
-        })).reduce(this.zero(), Rec::plus).d(this.tid().d()).asRec();
+        })).reduce(this.zero(), Rec::plus).p(this.tid().p()).asRec();
     }
 
     /**
@@ -307,12 +307,12 @@ public interface Rec extends Poly<Rec, Map<Obj, Obj>> {
          */
         static Stream<Obj> walks(final Obj range) {
             return range.stream().flatMap(member -> {
-                final Obj unit = member.d(cInt.ONE());
+                final Obj unit = member.p(cInt.ONE());
                 if (!unit.isRel() && !holdsWalks(unit))
                     return Stream.of(member);
                 return (unit.isRel() ? Stream.of(unit.asRel()) : unit.asRec().elements())
                         .flatMap(step -> walks(step.secondDirect()).map(rest ->
-                                rel(step.firstDirect(), rest.d(cInt.ONE())).d(member.tid().d().mult(rest.tid().d()))));
+                                rel(step.firstDirect(), rest.p(cInt.ONE())).p(member.tid().p().mult(rest.tid().p()))));
             });
         }
 
@@ -371,7 +371,7 @@ public interface Rec extends Poly<Rec, Map<Obj, Obj>> {
          * before the statements ahead of it have run), or a poly (it tests an end with its entries, code among them).
          */
         public static Rec power(final Rec rec, final cInt span) {
-            rec.d(cInt.ONE()).asRec().elements().map(Rel::firstDirect)
+            rec.p(cInt.ONE()).asRec().elements().map(Rel::firstDirect)
                     .filter(key -> (key.isObjCall() && !isIdentity(key)) || key.isPoly()
                             || (key.isType() && (key.asType().hasPredicate() || !key.asType().isBaseType())))
                     .findFirst()
@@ -435,14 +435,14 @@ public interface Rec extends Poly<Rec, Map<Obj, Obj>> {
          * product.
          */
         public static Rec converse(final Rec rec) {
-            return rec.d(cInt.ONE()).asRec().elements().flatMap(arrow -> arrow.secondDirect().stream().flatMap(value -> {
+            return rec.p(cInt.ONE()).asRec().elements().flatMap(arrow -> arrow.secondDirect().stream().flatMap(value -> {
                 if (rel(arrow.firstDirect(), value).isOne())
                     return Stream.of(rec(arrow.firstDirect(), value));
                 return walks(value).map(walk -> {
-                    final Rel back = reversed(walk.d(cInt.ONE()), letter(arrow.firstDirect()));
-                    return rec(letter(back.firstDirect()), back.secondDirect().d(walk.tid().d()));
+                    final Rel back = reversed(walk.p(cInt.ONE()), letter(arrow.firstDirect()));
+                    return rec(letter(back.firstDirect()), back.secondDirect().p(walk.tid().p()));
                 });
-            })).reduce(rec(), Rec::plus).d(rec.tid().d()).asRec();
+            })).reduce(rec(), Rec::plus).p(rec.tid().p()).asRec();
         }
 
         /**

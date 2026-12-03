@@ -784,13 +784,13 @@ public class ObjmtronUISerializer extends ObjmtronSerializer {
         // THE SPAN IS THE INSTRUCTION'S OWN LEADING COEFFICIENT ({m,n}op), and the parser reads it back into the tid's
         // span. basePath() carries no coefficient, so a run written {0,10}op printed as op — every narrowed share a
         // branch lane carries lost its span on the wire, and a re-parse read the whole span again.
-        if (!tid.b().isOne())
-            sb.append("{").append(tid.b().toString()).append("}");
+        if (!tid.s().isOne())
+            sb.append("{").append(tid.s().toString()).append("}");
         sb.append(tid.basePath().small());
         // THE POINT TRAILS THE NAME, before the query, as the plain serializer writes it: the console drew plus{3}(34)
         // as plus(34), so a lane's pointed program looked unpointed wherever it was shown
-        if (null != tid.d() && !tid.d().isOne())
-            sb.append("{").append(tid.d().toString()).append("}");
+        if (null != tid.p() && !tid.p().isOne())
+            sb.append("{").append(tid.p().toString()).append("}");
         // the typing pair — rng<=dom — is written around its defaults.  The syntax lets either side
         // stand empty (xyz?A<=(), xyz?<=A()) and an empty side means the default typing, so a side
         // that IS the default is left empty rather than spelled out: writing #{*} or #{?} there
@@ -856,7 +856,7 @@ public class ObjmtronUISerializer extends ObjmtronSerializer {
             return this.postWrite(super.writeInst(inst));
         // A POINTER IS DRAWN AS ITS SUGAR ONLY WHEN THE SUGAR SAYS ALL OF IT: no span, no point, and an auto_at of one
         // argument. Any other is drawn as the plain writer draws it, canonically, or the console showed {2}!*a as !*a
-        if (Obj.Helper.isAutoPointer(inst) && inst.tid().b().isOne() && (null == inst.tid().d() || inst.tid().d().isOne())
+        if (Obj.Helper.isAutoPointer(inst) && inst.tid().s().isOne() && (null == inst.tid().p() || inst.tid().p().isOne())
                 && (inst.isAutoFrom() || inst.arg(1).isNoObj())) {
             // the pointer's target (arg 0) is normally a vid; some auto-pointer forms carry a
             // non-vid expression there, and Obj.uriValue() throws on it.  Fall back to the

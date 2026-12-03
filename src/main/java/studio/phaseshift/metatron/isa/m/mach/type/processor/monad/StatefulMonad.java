@@ -294,7 +294,7 @@ public interface StatefulMonad extends Monad<Lst> {
         // which folds a span into the point. A spanned inst runs as written, on the obj at the monad's multiplicity, so
         // the multiplicity counts once and never once a step (Inst.apply walks the run)
         final Inst written = this.jvm().asLst().jvm().get(1).as();
-        final Obj result = written.tid().b().isOne()
+        final Obj result = written.tid().s().isOne()
                 ? this.inst().apply(input)
                 : written.apply(this.c().isOne() ? input : input.c(c -> c.mult(this.c())));
         if (null != profile) {

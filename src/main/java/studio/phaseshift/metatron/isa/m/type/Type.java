@@ -32,7 +32,6 @@ import java.util.*;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.ALL;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
 import static studio.phaseshift.metatron.isa.m.mInstSet.*;
-import static studio.phaseshift.metatron.isa.m.parser.mFluent.StartLess.isa_;
 import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
 import static studio.phaseshift.metatron.isa.m.type.impl.MInst.instB;
 import static studio.phaseshift.metatron.isa.m.type.impl.MInst.instC;
@@ -338,7 +337,7 @@ public interface Type extends Obj {
      * ints. A path's vertices read the same way ({@link #relPaths()}).
      */
     default List<Type> lstIndices() {
-        return this.tid().poly().stream().map(u -> f(u)).map(entry -> T(entry.b(entry.d()).d(entry.b()))).toList();
+        return this.tid().poly().stream().map(u -> f(u)).map(entry -> T(entry.s(entry.p()).p(entry.s()))).toList();
     }
 
     /**
@@ -398,8 +397,8 @@ public interface Type extends Obj {
         // A TYPE'S SPAN is how many in a row: a type is within another only when its span is, as its point is. A
         // generic, the root and the type of types are not runs, so they take any span. The coefficient compared
         // later is the count (span times point), so a run judges its point here: {1}int{6} is no {*}int{0,5}.
-        if ((!this.tid().b().isOne() || !rhs.tid().b().isOne())
-                && !(this.tid().b().within(rhs.tid().b()) && this.tid().d().within(rhs.tid().d()))
+        if ((!this.tid().s().isOne() || !rhs.tid().s().isOne())
+                && !(this.tid().s().within(rhs.tid().s()) && this.tid().p().within(rhs.tid().p()))
                 && !rhs.asType().isGeneric() && !rhs.asType().isRootType()
                 && !Tokens.TYPE_TID.equals(rhs.tid().basePath()))
             return false;
@@ -450,7 +449,7 @@ public interface Type extends Obj {
      */
     @Override
     default Obj apply(final Obj obj) {
-        final cInt stated = this.tid().d();
+        final cInt stated = this.tid().p();
         // AN EXACT POINT IS COPIES, A RANGED ONE A QUANTIFIER: int{2}::T is two filters, while the {*} of <#{*}>::T, a
         // pattern an argument is computed by, says how many objs the place takes and makes none. Exact is a stated
         // number: the {**} of a type read for any multiplicity has no bound at all, and isExact() alone took it
@@ -460,7 +459,7 @@ public interface Type extends Obj {
             if (one.isUncaughtFail())
                 return one;
             // a base type asks membership; a pattern with no base of its own (a generic, a variable, a root) passes
-            final boolean member = this.tid().b().isZero() ||
+            final boolean member = this.tid().s().isZero() ||
                     ((parentType.isRootType() ?
                             !this.isBaseType() || Inst.Helper.filterOnDomainAllowUnique(one, Helper.unit(this)) :
                             !parentType.apply(one).isNoObj()) &&
@@ -479,7 +478,7 @@ public interface Type extends Obj {
      */
     @Override
     default boolean isNoObj() {
-        return this.tid().d().isZero();
+        return this.tid().p().isZero();
     }
 
     final static class Helper {
@@ -491,8 +490,8 @@ public interface Type extends Obj {
          * index ({@link Lst#test}).
          */
         public static Obj unit(final Obj obj) {
-            final Obj bare = obj.tid(obj.tid().cLess().b(null));
-            return obj.isType() && null != obj.vid() ? bare.vid(obj.vid().cLess().b(null)) : bare;
+            final Obj bare = obj.tid(obj.tid().cLess().s(null));
+            return obj.isType() && null != obj.vid() ? bare.vid(obj.vid().cLess().s(null)) : bare;
         }
 
         /**
@@ -510,7 +509,7 @@ public interface Type extends Obj {
             final cInt has = mass(value);
             if (!has.within(mass(expected)))
                 return false;
-            if (has.isZero() || (expected.isType() && expected.tid().b().isZero()))
+            if (has.isZero() || (expected.isType() && expected.tid().s().isZero()))
                 return true;
             final Obj one = unit(expected);
             return value.stream().allMatch(copy -> expected.isType() ?
@@ -523,7 +522,7 @@ public interface Type extends Obj {
          * a value's or a stream's count.
          */
         public static cInt mass(final Obj obj) {
-            return obj.isType() || obj.isCall() ? obj.tid().d() : obj.c();
+            return obj.isType() || obj.isCall() ? obj.tid().p() : obj.c();
         }
 
         static boolean basePathEquals(final fURI a, final fURI b) {
@@ -863,7 +862,7 @@ public interface Type extends Obj {
          * (earlier entries claiming as much as they can) writes its bindings into it.
          */
         public static boolean testTensor(final List<? extends Obj> values, final List<Type> entries, final Map<fURI, fURI> bindings) {
-            final boolean open = entries.isEmpty() || null != entries.getLast().tid().b().max();
+            final boolean open = entries.isEmpty() || null != entries.getLast().tid().s().max();
             for (final Reach reach : reaches(values, entries, null != bindings))
                 if (open || reach.index() == values.size()) {
                     if (null != bindings)
@@ -925,7 +924,7 @@ public interface Type extends Obj {
             int end = values.size();
             for (int e = entries.size() - 1; e >= 0; e--) {
                 final Obj entry = entries.get(e);
-                final Obj slot = entry.tid(entry.tid().b(null));
+                final Obj slot = entry.tid(entry.tid().s(null));
                 final int stop = end;
                 end = reached.get(e).stream().filter(start -> start <= stop && run(values, entry, Set.of(start)).contains(stop))
                         .max(Integer::compare).orElseThrow();
@@ -942,8 +941,8 @@ public interface Type extends Obj {
          * Binding, a variable entry's run must hold the one type its variable binds ({@link #claim}).
          */
         private static List<Reach> run(final List<? extends Obj> values, final Obj entry, final List<Reach> starts) {
-            final cInt span = entry.tid().b();
-            final Obj slot = entry.tid(entry.tid().b(null)); // one index of the run: the entry without its span
+            final cInt span = entry.tid().s();
+            final Obj slot = entry.tid(entry.tid().s(null)); // one index of the run: the entry without its span
             final long least = Math.max(0L, null == span.min() ? 0L : span.min());
             final fURI variable = entry.tid().basePath().isGeneric() ? entry.tid().basePath() : null;
             final Set<Reach> next = new LinkedHashSet<>();
@@ -956,7 +955,7 @@ public interface Type extends Obj {
                     for (int k = end - start; k >= least; k--) // longest first: an earlier entry claims as much as it can
                         claim(next, from, values, start, start + k, variable);
                 }
-                if (start < values.size() && !values.get(start).tid().b().isOne() && values.get(start).test(entry))
+                if (start < values.size() && !values.get(start).tid().s().isOne() && values.get(start).test(entry))
                     claim(next, from, values, start, start + 1, variable);
                 if (start == values.size() && entry.c().isZeroable())
                     next.add(from);
@@ -1003,7 +1002,7 @@ public interface Type extends Obj {
          * index, so it is tested whole, as a signature is against a signature ({@link #run}'s whole-run step).
          */
         private static boolean fills(final Obj value, final Obj slot) {
-            return value.tid().b().isOne() ? holds(value, slot) : value.test(slot);
+            return value.tid().s().isOne() ? holds(value, slot) : value.test(slot);
         }
 
         /**
@@ -1028,12 +1027,12 @@ public interface Type extends Obj {
             final List<Type> rest = vertices.subList(1, vertices.size());
             if (vertex.c().isZeroable() && pathTested(chain, rest))
                 return true;
-            final cInt run = vertex.tid().b();
+            final cInt run = vertex.tid().s();
             if (null != run.max() && run.max() < 1)
                 return false;
             // one vertex of the run, at its mass, and the run that is left behind it
-            final Obj one = vertex.tid(vertex.tid().b(null));
-            final Type left = vertex.tid(vertex.tid().b(cInt.of(Math.max(0L, null == run.min() ? 0L : run.min() - 1),
+            final Obj one = vertex.tid(vertex.tid().s(null));
+            final Type left = vertex.tid(vertex.tid().s(cInt.of(Math.max(0L, null == run.min() ? 0L : run.min() - 1),
                     null == run.max() ? null : run.max() - 1))).asType();
             final List<Type> after = new ArrayList<>(List.of(left));
             after.addAll(rest);

@@ -1773,7 +1773,7 @@ public class catInstSetTest extends AbstractInstSetTest {
     }
 
     /**
-     * LIKE TERMS SHARE THEIR SPAN (Marko, 2026-11-10: the equality of instructions accounts for {b}inst{d}). The span
+     * LIKE TERMS SHARE THEIR SPAN (Marko, 2026-11-10: the equality of instructions accounts for {s}inst{p}). The span
      * is part of the function, so {@code {?}plus(1)} is no like term of {@code plus(1)}; the point is the multiplicity
      * the law sums, so two {@code {?}plus(1)} are one {@code {?}plus{2}(1)}. Read as a point, the span made
      * {@code 5.branch({?}plus(1),plus(1))} answer {@code {1,2}6}. Pinned by structure: a ranged span's run is open.
@@ -1787,8 +1787,8 @@ public class catInstSetTest extends AbstractInstSetTest {
         final Inst last = catRewrite(ObjmtronSerializer.parse("1.branch({?}plus(1),{?}plus(1))")).insts().getLast();
         final Inst like = BRANCH_INST_TID.equals(last.tid().basePath()) ? last.args().elements().findFirst().orElseThrow().asInst() : last;
         assertEquals(PLUS_INST_TID, like.tid().basePath(), "two spanned like terms collapse to one");
-        assertEquals(cInt.MAYBE(), like.tid().b(), "the collapse keeps their span");
-        assertEquals(cInt.of(2), like.tid().d(), "and sums their points");
+        assertEquals(cInt.MAYBE(), like.tid().s(), "the collapse keeps their span");
+        assertEquals(cInt.of(2), like.tid().p(), "and sums their points");
     }
 
     /**

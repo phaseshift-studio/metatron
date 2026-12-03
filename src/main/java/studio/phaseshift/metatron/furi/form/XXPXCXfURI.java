@@ -36,7 +36,7 @@ public class XXPXCXfURI extends XXPXXXfURI {
     }
 
     @Override
-    public cInt d() {
+    public cInt p() {
         return this.coefficient;
     }
 }

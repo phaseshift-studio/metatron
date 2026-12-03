@@ -2828,7 +2828,7 @@ public abstract class AbstractTbleSpaceTest extends AbstractDataPathSpaceTest im
     })
     public void testASpannedStepStaysInThePlan(final String code, final String op) {
         final Obj compiled = Machine.current().compiler().rewriter().apply(ObjmtronSerializer.parse(code));
-        assertTrue(compiled.asCode().insts().stream().anyMatch(i -> op.equals(i.tid().name()) && !i.tid().b().isOne()),
+        assertTrue(compiled.asCode().insts().stream().anyMatch(i -> op.equals(i.tid().name()) && !i.tid().s().isOne()),
                 "the spanned " + op + " must stay in the plan, not fold into a native op: " + compiled);
     }
 

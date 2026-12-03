@@ -173,8 +173,8 @@ public class ObjmtronSerializer extends AbstractObjSerializer<String> {
             this.handleTID(sb, obj, !obj.isObjInst()).append(objString);
             // A VALUE IS {point}value{span} (Marko, 2026-11-10): handleTID leads a base-typed value with its point, and its
             // span trails it, so {3}5{3} writes as itself and reads back as itself (a named type writes both in its tid)
-            if (!obj.tid().b().isOne() && !obj.tid().hasPoly() && Tokens.BASE_TYPES.contains(obj.tid().basePath()))
-                sb.append('{').append(obj.tid().b()).append('}');
+            if (!obj.tid().s().isOne() && !obj.tid().hasPoly() && Tokens.BASE_TYPES.contains(obj.tid().basePath()))
+                sb.append('{').append(obj.tid().s()).append('}');
         }
         this.handleVID(sb, obj);
         return sb.toString();
@@ -302,13 +302,13 @@ public class ObjmtronSerializer extends AbstractObjSerializer<String> {
                 furi.hasBranches() ||
                 // a value that leads with its span: bare, a leading {n} is the obj coefficient ({2}/a/b is two
                 // /a/b), and before a vid it is the point, so only <{2}/a/b> reads back as one uri spanning 2
-                !furi.b().isOne() ||
+                !furi.s().isOne() ||
                 // a value whose path carries its own point (a sum's mass: /a + /a is </a{2}>): in the notation a value
                 // is {point}value{span}, so a bare trailing {n} is a span's place, and the point is written inside the
                 // brackets, which delineate the locus of the coefficient (Marko, 2026-11-24). The parser reads a bare
                 // uri's trailing brace as its point and a span only after the brackets, so both spellings of the point
                 // read back alike, and a uri retyped onto an exact span holds its power instead (MUri.clone)
-                !furi.d().isOne() ||
+                !furi.p().isOne() ||
                 CommonUtil.isInt(uriString.substring(0, 1)) ||
                 uriString.contains(" ") ||
                 startChar == 'T' ||
@@ -594,15 +594,15 @@ public class ObjmtronSerializer extends AbstractObjSerializer<String> {
         // THE SPAN IS THE INSTRUCTION'S OWN LEADING COEFFICIENT ({m,n}op), and the parser reads it back into the tid's
         // span. basePath() carries no coefficient, so a run written {0,10}op printed as op — every narrowed share a
         // branch lane carries lost its span on the wire, and a re-parse read the whole span again.
-        if (!tid.b().isOne())
-            sb.append("{").append(tid.b().toString()).append("}");
+        if (!tid.s().isOne())
+            sb.append("{").append(tid.s().toString()).append("}");
         sb.append(tid.basePath());
         // THE POINT IS THE INSTRUCTION'S TRAILING COEFFICIENT (op{c}), written after the name and before the query, the
         // one place the parser reads it back into the tid's point (op?q{c} is not read as one). basePath() carries no
         // coefficient, so plus{3}(34) printed as plus(34), and every lane law_shard shipped with a point ran unpointed on
         // its peer: 1.plus{3}(34).plus{3}(34) answered {3}69, the lane count, for {9}69 (Marko, 2026-11-23)
-        if (null != tid.d() && !tid.d().isOne())
-            sb.append("{").append(tid.d().toString()).append("}");
+        if (null != tid.p() && !tid.p().isOne())
+            sb.append("{").append(tid.p().toString()).append("}");
         // the typing pair — rng<=dom — is written around its defaults.  The syntax lets either side
         // stand empty (xyz?A<=(), xyz?<=A()) and an empty side means the default typing, so a side
         // that IS the default is left empty rather than spelled out: writing #{*} or #{?} there
@@ -654,7 +654,7 @@ public class ObjmtronSerializer extends AbstractObjSerializer<String> {
         // A SUGAR IS ITS INSTRUCTION WITH NO COEFFICIENT: *a, !*a, !@a and !a have no place to write a span or a point, so
         // an instruction carrying either ({2}*a, from{3}(a)) is written canonically, {2}from(a), where the head writes
         // both. Sugared, it read back as the bare instruction (the landing review of 6e7122f3d, Marko 2026-11-23)
-        final boolean sugar = null != inst.tid() && inst.tid().b().isOne() && (null == inst.tid().d() || inst.tid().d().isOne());
+        final boolean sugar = null != inst.tid() && inst.tid().s().isOne() && (null == inst.tid().p() || inst.tid().p().isOne());
         if (null == inst.tid()) {
             sb.append("inst");
             this.renderInstArg(sb, depth + 1, inst.arg(0));
@@ -791,9 +791,9 @@ public class ObjmtronSerializer extends AbstractObjSerializer<String> {
             if (Tokens.BASE_TYPES.contains(obj.tid()))
                 return sb;
             else if (Tokens.BASE_TYPES.contains(obj.tid().basePath())) {
-                // the point, not the count: a span trails the value (handleIds), and c() = b()*d() would fold it in
-                if (!obj.tid().d().isOne())
-                    sb.append('{').append(obj.tid().d()).append('}');
+                // the point, not the count: a span trails the value (handleIds), and c() = s()*p() would fold it in
+                if (!obj.tid().p().isOne())
+                    sb.append('{').append(obj.tid().p()).append('}');
                 return sb;
             }
         }
@@ -922,17 +922,17 @@ public class ObjmtronSerializer extends AbstractObjSerializer<String> {
         final fURI name = Machine.loaded() ? Machine.current().memory().redirect(type.tid(), false) : type.tid();
         // a type is {span}type{point}, and before ::T a leading {n} IS the span (mParser.m_type_prefix), so the span
         // is written as that prefix: inside the name it would be bracketed, as a value that leads with its span is
-        if (!name.b().isOne())
-            sb.append('{').append(name.b()).append('}');
+        if (!name.s().isOne())
+            sb.append('{').append(name.s()).append('}');
         // ... and the point trails the name bare (int{3}::T), where a uri VALUE's own point is bracketed: only a name
         // that brackets for itself (a branch, a #) or carries a query keeps its point inside, the one place the type
         // grammar reads it there (<a/{b,c}{3}>::T parses, <a/{b,c}>{3}::T does not; after a query a trailing {3}
         // would read as the query value's point)
-        final fURI unpointed = name.b(cInt.ONE()).d(cInt.ONE());
-        if (name.d().isOne() || requiresQuoting(unpointed))
-            sb.append(this.writeUri(name.b(cInt.ONE()).toUri()));
+        final fURI unpointed = name.s(cInt.ONE()).p(cInt.ONE());
+        if (name.p().isOne() || requiresQuoting(unpointed))
+            sb.append(this.writeUri(name.s(cInt.ONE()).toUri()));
         else
-            sb.append(this.writeUri(unpointed.toUri())).append('{').append(name.d()).append('}');
+            sb.append(this.writeUri(unpointed.toUri())).append('{').append(name.p()).append('}');
         sb.append("::T");
         // the predicate and the constructor are the only places a type descends into objs, so the
         // guard belongs around them and not around a name that is written as text

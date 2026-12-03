@@ -453,9 +453,9 @@ public class mParserTest extends AbstractMetatronTest {
     }, delimiter = '%')
     void testValueSpans(final String code, final String type, final long span, final long point, final long count) {
         final Obj value = mParser.m_obj().parse(code).<Obj>get();
-        assertEquals(f(type), value.tid().b(cInt.ONE()).d(cInt.ONE()), code + ": a spanned value keeps its base type");
-        assertEquals(cInt.of(span), value.tid().b(), code + ": the span is on the value's tid");
-        assertEquals(cInt.of(point), value.tid().d(), code + ": the point is on the value's tid");
+        assertEquals(f(type), value.tid().s(cInt.ONE()).p(cInt.ONE()), code + ": a spanned value keeps its base type");
+        assertEquals(cInt.of(span), value.tid().s(), code + ": the span is on the value's tid");
+        assertEquals(cInt.of(point), value.tid().p(), code + ": the point is on the value's tid");
         assertEquals(cInt.of(count), value.c(), code + ": the value counts its span times its point");
         assertEquals(value.tid(), ObjmtronSerializer.eval(code).tid(), code + ": evaluating it keeps its span and point");
         // stored through the one door every write takes (Machine.write), read back through the one every read takes
@@ -687,7 +687,7 @@ public class mParserTest extends AbstractMetatronTest {
                 .orElseThrow(() -> new AssertionError("no limbo in " + answers)).asCode();
         assertEquals("marko", limbo.insts().getFirst().arg(0).strValue(), "the limbo starts at its lhs");
         assertEquals("plus", limbo.insts().get(1).tid().name());
-        assertEquals(cInt.of(-2L, -1L), limbo.insts().get(1).tid().b(), "and keeps the backward part of the span");
+        assertEquals(cInt.of(-2L, -1L), limbo.insts().get(1).tid().s(), "and keeps the backward part of the span");
         // run, a limbo answers itself, so it is HELD: a stream that iterated it as a program would never end
         assertEquals(List.of(limbo), limbo.stream().toList(), "iterated, the limbo is itself, not run");
     }

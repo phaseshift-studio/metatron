@@ -318,10 +318,10 @@ public interface Space extends Addressable, Rec, Closeable {
          */
         private static fURI mapped(final fURI key, final fURI prefix, final fURI vid) {
             if (null != vid.scheme() && !vid.hasHost())
-                return fURI.of(prefix.b(), prefix.scheme(), prefix.host(), prefix.port(),
+                return fURI.of(prefix.s(), prefix.scheme(), prefix.host(), prefix.port(),
                         Stream.concat(Stream.of("", "", vid.scheme() + ":" + (vid.path().isEmpty() ? "" : vid.path().getFirst())),
                                 vid.path().stream().skip(1)).toList(),
-                        prefix.d().mult(vid.d()), prefix.poly(), vid.qMap(), prefix.templates());
+                        prefix.p().mult(vid.p()), prefix.poly(), vid.qMap(), prefix.templates());
             final List<String> keyed = key.segments();
             final Iterator<String> matched = IntStream.range(0, keyed.size()).filter(i -> "+".equals(keyed.get(i)))
                     .mapToObj(i -> vid.segments().get(i)).iterator();
