@@ -217,6 +217,23 @@ an ordered call and a rec for a keyed one. A positional argument is read by its 
 5.inst({2}int::T){ *0 + *1 }         [-- 10       (a span lays two positions, each bound to the lhs) --]
 ```
 
+An instruction stored at an address is defined the same way, `inst(args){body}@name` or `(args){body}@name`: its tid is
+`inst` and its vid the name. Its signature is a contract. A bare type admits what it admits and refuses the rest with a
+type error, where `?type` filters to nothing; a slot the call leaves empty is filled by the lhs, and a `{?}` slot may
+stay empty. Positional slots are laid against the call, a range span taking between its bounds:
+
+```mtron_pre
+(x=>int::T){ *x + 2 }@bump; 10.bump(5)                  [-- 7 --]
+(x=>int::T){ *x + 2 }@bump; 10.bump()                   [-- 12       (an empty slot is the lhs) --]
+[ERROR] (x=>int::T){ *x + 2 }@bump; 10.bump('five')     [-- a type error: 'five' is not an int --]
+(x=>?int::T){ *args }@bump; 10.bump('five')             [-- [=>]     (?int::T filters to nothing) --]
+inst({0,2}int::T){ *args }@pair; 5.pair(1)              [-- [1] --]
+[ERROR] inst({0,2}int::T){ *args }@pair; 5.pair(1,2,3)  [-- an arity error: at most two --]
+```
+
+An instruction made of instructions is pure when they all are, so its purity is deduced, never declared. The laws its
+code cannot state are written on its tid, `inst?law=[involution](…){…}`.
+
 ### Boolean logic
 
 ```mtron_pre

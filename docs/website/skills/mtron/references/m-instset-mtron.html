@@ -803,6 +803,25 @@ mtron&gt; 5.inst(x=&gt;3){ *args }                [-- [x=&gt;3]   (keyed argumen
 mtron&gt; 5.inst({2}int::T){ *0 + *1 }         [-- 10       (a span lays two positions, each bound to the lhs) --]
 ==&gt;10
 </code></pre>
+<p>An instruction stored at an address is defined the same way, <code>inst(args){body}@name</code> or <code>(args){body}@name</code>: its tid is
+<code>inst</code> and its vid the name. Its signature is a contract. A bare type admits what it admits and refuses the rest with a
+type error, where <code>?type</code> filters to nothing; a slot the call leaves empty is filled by the lhs, and a <code>{?}</code> slot may
+stay empty. Positional slots are laid against the call, a range span taking between its bounds:</p>
+<pre><code class="language-mtron">mtron&gt; (x=&gt;int::T){ *x + 2 }@bump; 10.bump(5)                  [-- 7 --]
+==&gt;7
+mtron&gt; (x=&gt;int::T){ *x + 2 }@bump; 10.bump()                   [-- 12       (an empty slot is the lhs) --]
+==&gt;12
+mtron&gt; (x=&gt;int::T){ *x + 2 }@bump; 10.bump('five')     [-- a type error: 'five' is not an int --]
+==&gt;fail::['five' is not a int::T (x)]@/processor/fail/1
+mtron&gt; (x=&gt;?int::T){ *args }@bump; 10.bump('five')             [-- [=&gt;]     (?int::T filters to nothing) --]
+==&gt;[=&gt;]
+mtron&gt; inst({0,2}int::T){ *args }@pair; 5.pair(1)              [-- [1] --]
+==&gt;[1]
+mtron&gt; inst({0,2}int::T){ *args }@pair; 5.pair(1,2,3)  [-- an arity error: at most two --]
+==&gt;fail::[pair takes at most 2 args, given 3]@/processor/fail/3
+</code></pre>
+<p>An instruction made of instructions is pure when they all are, so its purity is deduced, never declared. The laws its
+code cannot state are written on its tid, <code>inst?law=[involution](…){…}</code>.</p>
 <h4>Boolean logic</h4>
 <pre><code class="language-mtron">mtron&gt; 3.is(gt(2))                        [-- 3  (filters: passes lhs through if true, noobj if false) --]
 ==&gt;3
@@ -1135,6 +1154,7 @@ mtron&gt; a.^mult(x)               [-- x/a --]
 mtron&gt; 1.^plus(2).mult(3)       [-- 9         (^ binds plus(2) alone) --]
 ==&gt;9
 mtron&gt; a.^^mult(x)              [-- a/x       (an involution) --]
+==&gt;a/x
 mtron&gt; 1.^plus({10,20})         [-- {11,21}   (the stream is emitted) --]
 ==&gt;11
 ==&gt;21
