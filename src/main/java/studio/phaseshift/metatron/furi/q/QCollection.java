@@ -25,6 +25,7 @@ import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.isa.AbstractInstSet;
 import studio.phaseshift.metatron.isa.Space;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
+import studio.phaseshift.metatron.isa.m.mach.type.Memory;
 import studio.phaseshift.metatron.isa.m.mach.type.analyzer.Analysis;
 import studio.phaseshift.metatron.isa.m.mach.type.analyzer.Analyzer;
 import studio.phaseshift.metatron.isa.m.mach.type.analyzer.BasicAnalyzer;
@@ -1232,12 +1233,16 @@ public final class QCollection {
                 })
                 .preWrite((vid, obj) -> {
                     final Obj subscription;
-                    final fURI subID = vid.qValue(SUBQ, fURI.class);
+                    // ?subq=<vid> NAMES ONE SUBSCRIPTION (its sub::T's vid): an unsubscribe that names one removes that one
+                    // only, so a subscriber leaving takes nobody else's with it; a bare ?subq removes every subscription
+                    // whose target the address matches
+                    final String named = vid.qValue(SUBQ, String.class);
+                    final fURI subID = null == named || named.isEmpty() ? null : f(named);
                     if (obj.isNoObj() || obj.isNone()) {
                         subscription = noobj();
-                        final boolean unsubscribed = subscriptions.lstValue().removeIf(existingSub ->
-                                (subID != null && null != existingSub.vid() && existingSub.vid().bimatches(subID)) ||
-                                        vid.basePath().bimatches(existingSub.asRec().at(TARGET).uriValue()));
+                        final boolean unsubscribed = subscriptions.lstValue().removeIf(existingSub -> null != subID
+                                ? null != existingSub.vid() && existingSub.vid().bimatches(subID)
+                                : vid.basePath().bimatches(existingSub.asRec().at(TARGET).uriValue()));
                         if (unsubscribed) {
                             LOG.status(DEBUG, "unsubscribed from %s", vid.basePath());
                         }
@@ -1272,6 +1277,19 @@ public final class QCollection {
                     publish(subscriptions.elements().filter(e -> vid.basePath().bimatches(e.asRec().at(TARGET).uriValue())), vid, obj);
                     return noobj();
                 }).create();
+    }
+
+    /**
+     * Whether the space holding {@code vid} declares {@code subq}: only there does a write of {@code ?subq} subscribe
+     * and a read of it answer the subscriptions. Anywhere else the {@code ?subq} is refused as a query the space never
+     * declared ({@link QProc.Helper#checkQProcs}), so a caller that only publishes where it can asks first.
+     *
+     * @param vid the address (or pattern) to subscribe at or publish to
+     * @return true when the space at {@code vid} declares {@code subq}
+     */
+    public static boolean subscribable(final fURI vid) {
+        final Memory memory = Machine.current().memory();
+        return memory.hasSpaceFor(vid) && memory.getSpaceFor(vid).hasQ(SUBQ_PATTERN);
     }
 
     /**

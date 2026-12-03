@@ -46,12 +46,17 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static studio.phaseshift.metatron.Tokens.AGENT;
+import static studio.phaseshift.metatron.Tokens.CHAT;
+import static studio.phaseshift.metatron.Tokens.HALT;
+import static studio.phaseshift.metatron.Tokens.TEXT;
+import static studio.phaseshift.metatron.Tokens.TIMEOUT;
 import static studio.phaseshift.metatron.Tokens.CODE;
 import static studio.phaseshift.metatron.Tokens.CONSOLE;
 import static studio.phaseshift.metatron.Tokens.HISTORY;
 import static studio.phaseshift.metatron.Tokens.MACHINE;
 import static studio.phaseshift.metatron.Tokens.MAX;
 import static studio.phaseshift.metatron.Tokens.NEXT;
+import static studio.phaseshift.metatron.Tokens.OUT;
 import static studio.phaseshift.metatron.Tokens.OBJ;
 import static studio.phaseshift.metatron.Tokens.RESULT;
 import static studio.phaseshift.metatron.Tokens.RUN;
@@ -64,6 +69,7 @@ import static studio.phaseshift.metatron.Tokens.TOOL;
 import static studio.phaseshift.metatron.Tokens.USER;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
 import static studio.phaseshift.metatron.isa.m.sys.sysInstSet.SYS_ISA_TID;
+import static studio.phaseshift.metatron.isa.m.type.Uri.uri_noobj;
 import static studio.phaseshift.metatron.isa.m.type.impl.MInt.jnt;
 import static studio.phaseshift.metatron.isa.m.type.impl.MRec.rec;
 import static studio.phaseshift.metatron.isa.m.type.impl.MStr.str;
@@ -91,6 +97,7 @@ public class mcpMetatronBuilderConsoleTest extends AbstractMetatronTest {
     private Inst statusInst;
     private Inst haltInst;
     private Inst historyInst;
+    private Inst chatInst;
 
     @BeforeAll
     public void buildTools() {
@@ -103,6 +110,7 @@ public class mcpMetatronBuilderConsoleTest extends AbstractMetatronTest {
         this.statusInst = this.tool(tools, "console_job_status");
         this.haltInst = this.tool(tools, "console_halt");
         this.historyInst = this.tool(tools, "console_history");
+        this.chatInst = this.tool(tools, "console_chat");
     }
 
     private Inst tool(final Rec tools, final String name) {
@@ -112,8 +120,10 @@ public class mcpMetatronBuilderConsoleTest extends AbstractMetatronTest {
     @BeforeEach
     public void freshConsole() {
         this.console = new Console(rec(), f("/sys/console_mcp_test_" + (VID_COUNTER++)));
-        // collab defaults off; the shared-console tools need it on to submit
-        this.console.executor().collab(true);
+        // submitting defaults off; the shared-console tools need it on (:collab on)
+        this.console.executor().allow(SUBMIT, true);
+        // shown nowhere: the test JVM's stdout is the test harness's own channel (ConsoleTest covers the showing)
+        this.console.executor().recValue().remove(uri(OUT));
     }
 
     @AfterEach
@@ -188,6 +198,7 @@ public class mcpMetatronBuilderConsoleTest extends AbstractMetatronTest {
 
     @Test
     public void haltStopsTheLiveJob() {
+        this.console.executor().allow(HALT, true);
         final long started = System.currentTimeMillis();
         final Rec ticket = call(this.submitInst, uri(CODE), str("1.sleep(millis::30000.0)")).asRec();
         checkEquality(this.LOG, ticket.at(uri(STATE)), uri(RUN), true);
@@ -218,7 +229,9 @@ public class mcpMetatronBuilderConsoleTest extends AbstractMetatronTest {
         // first is reached by naming its console, and the live console, which never ran it, answers no job
         final Console older = this.console;
         final Console live = new Console(rec(), f("/sys/console_mcp_test_live_" + (VID_COUNTER++)));
-        live.executor().collab(true);
+        live.executor().allow(SUBMIT, true).allow(HALT, true);
+        live.executor().recValue().remove(uri(OUT));
+        older.executor().allow(HALT, true);
         try {
             final Obj first = uri(older.vid());
             final Rec ticket = call(this.submitInst, uri(CODE), str("1.sleep(millis::30000.0)"), uri(CONSOLE), first).asRec();
@@ -268,7 +281,8 @@ public class mcpMetatronBuilderConsoleTest extends AbstractMetatronTest {
             "console_submit     % code",
             "console_job_status % machine",
             "console_halt       % machine",
-            "console_history    % "
+            "console_history    % ",
+            "console_chat       % "
     }, delimiter = '%')
     void aConsoleToolRequiresOnlyItsRequiredArgs(final String tool, final String required) {
         // the tools declare their optional args on the KEY (uri(USER).maybe()); the schema an MCP client reads must not
@@ -277,9 +291,117 @@ public class mcpMetatronBuilderConsoleTest extends AbstractMetatronTest {
             case "console_submit" -> this.submitInst;
             case "console_job_status" -> this.statusInst;
             case "console_halt" -> this.haltInst;
+            case "console_chat" -> this.chatInst;
             default -> this.historyInst;
         };
         assertEquals(null == required ? List.of() : List.of(required),
                 mTool.mtronInstToolSpecification(mTool.mtronInstToDocs(inst)).get0().parameters().required());
+    }
+
+    @Test
+    public void historyWithoutASeqIsTheNewestWindow() {
+        // three submissions: six events; a window without a seq is the newest max, and next reads on after it
+        call(this.submitInst, uri(CODE), str("1.plus(1)"));
+        call(this.submitInst, uri(CODE), str("2.plus(2)"));
+        call(this.submitInst, uri(CODE), str("3.plus(3)"));
+        this.historyOf(6);
+        final Rec newest = call(this.historyInst, uri(MAX), jnt(2)).asRec();
+        final Lst window = newest.at(uri(HISTORY)).asLst();
+        assertEquals(List.of(4L, 5L), window.lstValue().stream().map(entry -> entry.asRec().at(uri(SEQ)).intValue()).toList(),
+                "the newest two events");
+        checkEquality(this.LOG, window.at(1).asRec().at(uri(OBJ)), jnt(6), true);
+        checkEquality(this.LOG, newest.at(uri(NEXT)), jnt(6), true);
+        // a cursor past the end reads nothing, and hands the same cursor back
+        final Rec past = call(this.historyInst, uri(SEQ), jnt(6)).asRec();
+        assertEquals(0L, past.at(uri(HISTORY)).asLst().count(), "nothing at or past the end");
+        checkEquality(this.LOG, past.at(uri(NEXT)), jnt(6), true);
+    }
+
+    @Test
+    public void historyWindowsByUser() {
+        // the person's line and the agent's share the stream; a user window reads one of them
+        this.console.executor().submit(ObjmtronSerializer.parse("5.mult(5)"), uri_noobj());   // the person, at the prompt
+        call(this.submitInst, uri(CODE), str("6.mult(6)"));
+        this.historyOf(4);
+        final Lst agents = call(this.historyInst, uri(USER), uri(AGENT)).asRec().at(uri(HISTORY)).asLst();
+        assertEquals(2L, agents.count(), "the agent's submit and its answer");
+        assertTrue(agents.lstValue().stream().allMatch(entry -> uri(AGENT).equals(entry.asRec().at(uri(USER)))), "and nothing else");
+        checkEquality(this.LOG, agents.at(1).asRec().at(uri(OBJ)), jnt(36), true);
+    }
+
+    @Test
+    public void historyWaitsForTheStreamToMove() throws InterruptedException {
+        // a long poll: a window from the next seq waits for the line someone else submits, and answers when it lands
+        final Thread person = Thread.ofPlatform().start(() -> {
+            try {
+                Thread.sleep(300);
+            } catch (final InterruptedException e) {
+                Thread.currentThread().interrupt();
+            }
+            this.console.executor().submit(ObjmtronSerializer.parse("8"), uri_noobj());
+        });
+        final long asked = System.currentTimeMillis();
+        final Rec moved = call(this.historyInst, uri(SEQ), jnt(0), uri(TIMEOUT), jnt(10_000)).asRec();
+        person.join();
+        assertTrue(System.currentTimeMillis() - asked < 5_000, "the window answered when the stream moved, not at its timeout");
+        assertTrue(moved.at(uri(HISTORY)).asLst().count() >= 1, "and holds the person's line: " + moved);
+        assertFalse(moved.at(uri(HISTORY)).asLst().at(0).asRec().at(uri(CODE)).isNoObj(), "the first event is the submit");
+    }
+
+    @Test
+    public void chatSaysAndReadsBesideTheWork() {
+        final Rec said = call(this.chatInst, uri(TEXT), str("are you there?")).asRec();
+        final Lst chat = said.at(uri(CHAT)).asLst();
+        assertEquals(1L, chat.count(), "the line said is read back");
+        checkEquality(this.LOG, chat.at(0).asRec().at(uri(TEXT)), str("are you there?"), true);
+        checkEquality(this.LOG, chat.at(0).asRec().at(uri(USER)), uri(AGENT), true);
+        // the person answers at the prompt (:collab> yes); the agent reads on from its cursor
+        this.console.executor().chat(uri_noobj(), str("yes"));
+        final Rec answer = call(this.chatInst, uri(SEQ), said.at(uri(NEXT))).asRec();
+        assertEquals(1L, answer.at(uri(CHAT)).asLst().count(), "only what was said after the cursor");
+        checkEquality(this.LOG, answer.at(uri(CHAT)).asLst().at(0).asRec().at(uri(TEXT)), str("yes"), true);
+        assertEquals(0L, call(this.historyInst).asRec().at(uri(HISTORY)).asLst().count(), "talk never enters the history");
+    }
+
+    @ParameterizedTest
+    @CsvSource(value = {
+            "console_halt    % halt",      // off by default: an agent that halts can stop the person's own job
+            "console_history % -history",
+            "console_chat    % -chat",
+            "console_submit  % off"
+    }, delimiter = '%')
+    void aToolTheConsoleDoesNotAllowIsRefused(final String tool, final String collab) {
+        final Inst inst = switch (tool) {
+            case "console_halt" -> this.haltInst;
+            case "console_chat" -> this.chatInst;
+            case "console_submit" -> this.submitInst;
+            default -> this.historyInst;
+        };
+        if (!"halt".equals(collab)) {
+            new studio.phaseshift.metatron.isa.m.sys.ui.console.CommandPalette(this.console).attach(rec());
+            this.console.at("menu/collab").apply(str(collab));
+        }
+        final Obj refused = call(inst, uri(CODE), str("7"), uri(MACHINE), uri("~/processor/computer/987654321"));
+        assertTrue(refused.isFail(), tool + " is refused: " + refused);
+        assertTrue(refused.toString().contains("does not allow"), "and says why: " + refused);
+    }
+
+    @Test
+    public void aLongPollWokenByWhatItDoesNotShowMovesPastIt() {
+        // the person's line moves the history (seq 0 and 1). A chat window from 0 shows none of it and hands back a
+        // cursor past it, so the next long poll waits for news instead of waking on the same entries again
+        this.console.executor().submit(ObjmtronSerializer.parse("1.plus(1)"), uri_noobj());
+        this.historyOf(2);
+        final Rec quiet = call(this.chatInst, uri(SEQ), jnt(0)).asRec();
+        assertEquals(0L, quiet.at(uri(CHAT)).asLst().count(), "nothing was said");
+        checkEquality(this.LOG, quiet.at(uri(NEXT)), jnt(2), true);
+        final long asked = System.currentTimeMillis();
+        final Rec waited = call(this.chatInst, uri(SEQ), quiet.at(uri(NEXT)), uri(TIMEOUT), jnt(300)).asRec();
+        assertTrue(System.currentTimeMillis() - asked >= 250, "the poll from the new cursor waited out its timeout");
+        checkEquality(this.LOG, waited.at(uri(NEXT)), jnt(2), true);
+        // the same for a history window of a user who took no part
+        final Rec agents = call(this.historyInst, uri(SEQ), jnt(0), uri(USER), uri(AGENT)).asRec();
+        assertEquals(0L, agents.at(uri(HISTORY)).asLst().count(), "the agent submitted nothing");
+        checkEquality(this.LOG, agents.at(uri(NEXT)), jnt(2), true);
     }
 }

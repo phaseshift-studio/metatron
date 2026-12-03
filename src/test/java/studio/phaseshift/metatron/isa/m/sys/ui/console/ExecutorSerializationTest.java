@@ -111,7 +111,7 @@ public class ExecutorSerializationTest extends AbstractMetatronTest {
             console.execute("*" + VID);
             console.execute("*" + VID.extend("executor").extend("history"));
             awaitAnswers(executor, 7);
-            final List<Rec> answers = executor.results.lstValue().stream().map(Obj::asRec).toList();
+            final List<Rec> answers = executor.at(uri(RESULT)).asLst().lstValue().stream().map(Obj::asRec).toList();
             checkEquality(this.LOG, answers.get(0).at(uri(OBJ)), jnt(42), true);
             for (int read = 1; read <= 3; read++)
                 checkEquality(this.LOG, answers.get(read).atDirect(uri(OBJ)), auto_from_(door).tryToInst(), true);
@@ -134,7 +134,7 @@ public class ExecutorSerializationTest extends AbstractMetatronTest {
      * Wait up to two seconds for {@code count} answers: a job's lands when it halts, on a thread of its own.
      */
     private static void awaitAnswers(final Executor executor, final long count) {
-        assertTrue(awaits(() -> executor.results.count() >= count, 2000), "every answer lands on the result ledger");
+        assertTrue(awaits(() -> executor.at(uri(RESULT)).asLst().count() >= count, 2000), "every answer lands on the result ledger");
     }
 
     /**

@@ -29,6 +29,7 @@ import org.junit.jupiter.params.provider.CsvSource;
 import studio.phaseshift.metatron.AbstractMetatronTest;
 import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.isa.m.mach.type.Computer;
+import studio.phaseshift.metatron.isa.m.mach.type.compiler.Typer;
 import studio.phaseshift.metatron.isa.m.mach.type.thread.FutureObj;
 import studio.phaseshift.metatron.isa.m.type.InstSet;
 import studio.phaseshift.metatron.isa.m.type.Obj;
@@ -50,8 +51,12 @@ import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
 import static studio.phaseshift.metatron.isa.m.sys.sysInstSet.SYS_ISA_TID;
 import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
 import static studio.phaseshift.metatron.isa.m.type.Uri.uri_noobj;
+import static org.junit.jupiter.api.Assumptions.assumeFalse;
+import static studio.phaseshift.metatron.isa.m.type.Poly.MUTABLE;
+import static studio.phaseshift.metatron.isa.m.type.impl.MBool.bool;
 import static studio.phaseshift.metatron.isa.m.type.impl.MInst.instLambda;
 import static studio.phaseshift.metatron.isa.m.type.impl.MInt.jnt;
+import static studio.phaseshift.metatron.isa.m.type.impl.MRec.rec0;
 import static studio.phaseshift.metatron.isa.m.type.impl.MStr.str;
 import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 
@@ -95,12 +100,12 @@ public class ExecutorTest extends AbstractMetatronTest {
      * its own, so this waits for it (two seconds at most).
      */
     private static List<Rec> landed(final Executor executor, final long count) {
-        assertTrue(awaits(() -> executor.results.count() >= count, 2000), "every answer lands on the result ledger");
-        return executor.results.lstValue().stream().map(Obj::asRec).toList();
+        assertTrue(awaits(() -> executor.at(uri(RESULT)).asLst().count() >= count, 2000), "every answer lands on the history");
+        return executor.at(uri(RESULT)).asLst().lstValue().stream().map(Obj::asRec).toList();
     }
 
     /**
-     * The stream the history door answers: both ledgers merged on their seq.
+     * The stream the history door answers: every submit and answer, in seq order.
      */
     private static List<Rec> stream(final Executor executor) {
         return executor.at(uri(HISTORY)).asLst().lstValue().stream().map(Obj::asRec).toList();
@@ -123,7 +128,7 @@ public class ExecutorTest extends AbstractMetatronTest {
         assertTrue(answer.isUncaughtFail(), "the submitter is handed the parse fail as it came: " + answer);
         assertTrue(landed(executor, 1).getFirst().at(uri(OBJ)).isCaughtFail(),
                 "the ledger holds it caught: an obj its readers can interact with, not a poisoning fail");
-        assertEquals(1L, executor.queue.count(), "the line still stands on the submit ledger");
+        assertEquals(1L, executor.at(uri(SUBMIT)).asLst().count(), "the line still stands on the history");
     }
 
     @Test
@@ -174,7 +179,7 @@ public class ExecutorTest extends AbstractMetatronTest {
         final Executor executor = new Executor();
         final Computer job = (Computer) executor.submit(ObjmtronSerializer.parse("1.sleep(millis::300.0).mult(42)"), uri_noobj());
         assertSame(job, executor.running(job.vid()), "a running job is held live, by its vid");
-        assertEquals(0L, executor.results.count(), "a job still running has answered nothing");
+        assertEquals(0L, executor.at(uri(RESULT)).asLst().count(), "a job still running has answered nothing");
         final Rec answer = landed(executor, 1).getFirst();
         checkEquality(this.LOG, answer.at(uri(OBJ)), jnt(42), true);
         assertFalse(answer.at(uri(OBJ)) instanceof Computer, "the ledger holds the answer, never the machine");
@@ -193,7 +198,7 @@ public class ExecutorTest extends AbstractMetatronTest {
         final long asked = System.currentTimeMillis();
         checkEquality(this.LOG, executor.answered(job.vid(), 10_000).at(uri(OBJ)), jnt(42), true);
         assertTrue(System.currentTimeMillis() - asked < 5_000, "the waiter woke when the answer landed, not at its budget's end");
-        assertEquals(1L, executor.results.count(), "whoever is handed the answer finds it on the ledger too");
+        assertEquals(1L, executor.at(uri(RESULT)).asLst().count(), "whoever is handed the answer finds it on the ledger too");
         assertTrue(executor.answered(f("~/processor/computer/987654321"), 50).isEmpty(), "a job this executor never ran never answers");
     }
 
@@ -239,8 +244,8 @@ public class ExecutorTest extends AbstractMetatronTest {
         assertEquals(2L, executor.at(uri(SUBMIT)).asLst().count(), "a later read sees the later submit");
         assertEquals(2L, executor.at(uri(RESULT)).asLst().count(), "a later read sees the later answer");
         assertEquals(4L, executor.at(uri(HISTORY)).asLst().count(), "the history door holds both ledgers");
-        assertNotSame(executor.results, executor.at(uri(RESULT)), "the door answers a copy, never the ledger itself");
-        assertNotSame(executor.queue, executor.at(uri(SUBMIT)), "the door answers a copy, never the ledger itself");
+        assertNotSame(executor.history, executor.at(uri(HISTORY)), "the door answers a copy, never the ledger itself");
+        assertNotSame(executor.chat, executor.at(uri(CHAT)), "the door answers a copy, never the ledger itself");
     }
 
     @Test
@@ -261,15 +266,16 @@ public class ExecutorTest extends AbstractMetatronTest {
         for (final Thread submitter : submitters)
             submitter.join();
         assertEquals(List.of(), crossed, "no submitter is handed another's answer");
-        for (final Rec answer : landed(executor, 400)) {
-            final Rec submit = executor.queue.lstValue().stream().map(Obj::asRec)
-                    .filter(candidate -> candidate.at(uri(SEQ)).equals(answer.at(uri(SUBMIT))))
-                    .findFirst().orElseThrow();
-            assertEquals(submit.<Obj>at(uri(CODE)), answer.<Obj>at(uri(OBJ)), "an answer names the submit it answers");
+        // 800 entries outrun the history: it keeps the newest 100, every one numbered once by the one count
+        final List<Rec> stream = stream(executor);
+        assertEquals(LongStream.range(700, 800).boxed().toList(), stream.stream().map(entry -> entry.at(uri(SEQ)).intValue()).toList(),
+                "the newest 100 of the 800 entries, each once, in order");
+        // an answer still held beside its submit names it; an answer whose submit was dropped still names its seq
+        for (final Rec answer : stream.stream().filter(entry -> entry.has(uri(SUBMIT))).toList()) {
+            assertTrue(answer.at(uri(SUBMIT)).intValue() < answer.at(uri(SEQ)).intValue(), "an answer comes after its submit");
+            stream.stream().filter(candidate -> candidate.at(uri(SEQ)).equals(answer.at(uri(SUBMIT)))).findFirst()
+                    .ifPresent(submit -> assertEquals(submit.<Obj>at(uri(CODE)), answer.<Obj>at(uri(OBJ)), "an answer names the submit it answers"));
         }
-        assertEquals(LongStream.range(0, 800).boxed().toList(),
-                stream(executor).stream().map(entry -> entry.at(uri(SEQ)).intValue()).toList(),
-                "one count numbers all 800 entries, each once");
     }
 
     @Test
@@ -299,5 +305,180 @@ public class ExecutorTest extends AbstractMetatronTest {
         for (final Rec answer : landed(executor, 20))
             assertEquals(jnt(jobs.get(answer.at(uri(MACHINE)).uriValue())), answer.<Obj>at(uri(OBJ)),
                     "each job's answer lands beside its own machine");
+    }
+
+    @Test
+    void theHistoryKeepsTheNewestHundredInOrder() throws InterruptedException {
+        // 150 values: 300 entries (each submit and its answer), of which the newest 100 remain, the doors split from them
+        final Executor executor = new Executor();
+        for (long i = 0; i < 150; i++)
+            executor.submit(jnt(i), uri_noobj());
+        final List<Rec> stream = stream(executor);
+        assertEquals(LongStream.range(200, 300).boxed().toList(), stream.stream().map(entry -> entry.at(uri(SEQ)).intValue()).toList(),
+                "the newest 100 entries remain, in the order they were posted");
+        assertEquals(50L, executor.at(uri(SUBMIT)).asLst().count(), "the submit door holds the submits that remain");
+        assertEquals(50L, executor.at(uri(RESULT)).asLst().count(), "the result door holds the answers that remain");
+        checkEquality(this.LOG, stream.getLast().at(uri(OBJ)), jnt(149), true);
+        assertTrue(executor.answered(f("~/processor/computer/987654321"), 0).isEmpty(), "nothing answers for a job it never ran");
+    }
+
+    @Test
+    void anAnswerSaysWhoSubmittedItsLine() {
+        // every entry of the stream names its user, so a reader can window by who took part (console_history's user)
+        final Executor executor = new Executor(f("/usr/marko"), null);
+        executor.submit(jnt(7), uri("/usr/claude"));
+        executor.submit(jnt(8), uri_noobj());
+        final List<Rec> stream = stream(executor);
+        assertEquals(List.of(uri("/usr/claude"), uri("/usr/claude"), uri("/usr/marko"), uri("/usr/marko")),
+                stream.stream().map(entry -> entry.<Obj>at(uri(USER))).toList(),
+                "a submit and its answer name who submitted; no user is the console's own");
+    }
+
+    @Test
+    void chatIsBesideTheWorkNeverInIt() {
+        // talk takes its place in the one count but never in the history: the work reads without it, and it reads alone
+        final Executor executor = new Executor(f("/usr/marko"), null);
+        executor.submit(jnt(7), uri_noobj());                                    // 0, answered at 1
+        final Rec said = executor.chat(uri("/usr/claude"), str("are you there?"));  // 2
+        executor.chat(uri_noobj(), str("yes"));                                  // 3
+        executor.submit(jnt(8), uri("/usr/claude"));                             // 4, answered at 5
+        assertEquals(List.of(0L, 1L, 4L, 5L), stream(executor).stream().map(entry -> entry.at(uri(SEQ)).intValue()).toList(),
+                "the history holds the work only");
+        final List<Rec> chat = executor.at(uri(CHAT)).asLst().lstValue().stream().map(Obj::asRec).toList();
+        assertEquals(List.of(2L, 3L), chat.stream().map(entry -> entry.at(uri(SEQ)).intValue()).toList(), "the chat holds the talk only");
+        checkEquality(this.LOG, said.at(uri(TEXT)), str("are you there?"), true);
+        checkEquality(this.LOG, chat.get(1).at(uri(USER)), uri("/usr/marko"), true);
+        assertTrue(chat.get(0).at(uri(CODE)).isNoObj(), "a chat line is never run: it carries no code");
+    }
+
+    @Test
+    void aRedirectThatHangsHoldsUpNoOtherSubmitter() throws InterruptedException {
+        // a redirect to a remote peer is a round trip: while it hangs, another submitter's line, a chat line, and the
+        // doors still answer (the executor's lock covers the funnel only, never a compile or a redirect)
+        final Executor executor = new Executor();
+        final java.util.concurrent.CountDownLatch release = new java.util.concurrent.CountDownLatch(1);
+        executor.input = instLambda((lhs, inst) -> {
+            try {
+                release.await();
+            } catch (final InterruptedException e) {
+                Thread.currentThread().interrupt();
+            }
+            return str("redirected");
+        });
+        final Thread hung = Thread.ofPlatform().start(() -> executor.submit(ObjmtronSerializer.parse("7.mult(6)"), uri("/usr/marko")));
+        try {
+            assertTrue(awaits(() -> executor.at(uri(SUBMIT)).asLst().count() == 1, 2000), "the hung line was submitted");
+            final long asked = System.currentTimeMillis();
+            checkEquality(this.LOG, executor.submit(jnt(8), uri("/usr/claude")), jnt(8), true);
+            executor.chat(uri("/usr/claude"), str("still here"));
+            assertEquals(1L, executor.at(uri(CHAT)).asLst().count(), "the chat answered");
+            assertTrue(System.currentTimeMillis() - asked < 1000, "nothing waited on the hung redirect");
+        } finally {
+            release.countDown();
+            hung.join();
+        }
+        final List<Rec> answers = landed(executor, 2);
+        checkEquality(this.LOG, answers.getLast().at(uri(OBJ)), str("redirected"), true);
+        checkEquality(this.LOG, answers.getLast().at(uri(SUBMIT)), jnt(0), true);
+    }
+
+    @Test
+    void aWaiterWakesWhenTheStreamMovesAndNoLater() throws InterruptedException {
+        final Executor executor = new Executor();
+        executor.submit(jnt(7), uri_noobj());                                    // 0, 1
+        assertEquals(2L, executor.await(1, 10_000), "an entry already at the seq answers at once");
+        final long asked = System.currentTimeMillis();
+        assertEquals(2L, executor.await(2, 100), "nothing posted: the waiter gives up at its budget");
+        assertTrue(System.currentTimeMillis() - asked >= 90, "and waited it out");
+        final Thread poster = Thread.ofPlatform().start(() -> {
+            try {
+                Thread.sleep(200);
+            } catch (final InterruptedException e) {
+                Thread.currentThread().interrupt();
+            }
+            executor.chat(uri("/usr/claude"), str("ping"));
+        });
+        final long waited = System.currentTimeMillis();
+        assertEquals(3L, executor.await(2, 10_000), "a post wakes the waiter");
+        assertTrue(System.currentTimeMillis() - waited < 5_000, "the waiter woke at the post, not at its budget's end");
+        poster.join();
+    }
+
+    @ParameterizedTest
+    @CsvSource(value = {
+            "submit  % false",   // off until the console turns it on (:collab on)
+            "status  % true",
+            "halt    % false",   // an agent that halts can stop the person's own job
+            "history % true",
+            "chat    % true",
+            "unknown % false"    // a tool the rec says nothing of is refused
+    }, delimiter = '%')
+    void anAgentIsAllowedWhatTheExecutorsRecSays(final String tool, final boolean allowed) {
+        final Executor executor = new Executor();
+        assertEquals(allowed, executor.allows(tool), tool + " by default");
+        assertEquals(!allowed, executor.allow(tool, !allowed).allows(tool), tool + " once flipped");
+    }
+
+    @Test
+    void theAllowancesAreTheExecutorsRec() {
+        // the rec is the state: what :collab sets, a read of the executor shows, and a write to the rec sets
+        final Executor executor = new Executor();
+        executor.allow(HALT, true);
+        checkEquality(this.LOG, executor.at(uri(ALLOW)).asRec().at(uri(HALT)), bool(true), true);
+        executor.at(uri(ALLOW)).asRec().at(uri(HISTORY), bool(false), MUTABLE);
+        assertFalse(executor.allows(HISTORY), "a write to the rec refuses the tool");
+        checkEquality(this.LOG, executor.at(uri(OUT)), uri(CONSOLE), true);
+    }
+
+    @Test
+    void anAllowRecWrittenAwayIsMadeAgainNeverTheEmptyRec() {
+        // allow() writes; the empty rec answers reads only. Written through, it would turn every empty rec in the VM
+        // into [halt=>true]
+        final Executor executor = new Executor();
+        executor.recValue().remove(uri(ALLOW));
+        assertFalse(executor.allows(HALT), "no allow rec allows nothing");
+        executor.allow(HALT, true);
+        assertTrue(executor.allows(HALT), "the allow rec is made again");
+        checkEquality(this.LOG, rec0().at(uri(HALT)), noobj(), true);
+        assertTrue(rec0().isEmpty(), "the empty rec stays empty");
+    }
+
+    @Test
+    void theEntriesAreBothLedgersInSeqOrder() {
+        final Executor executor = new Executor();
+        executor.chat(uri("/usr/claude"), str("first"));        // 0
+        executor.submit(jnt(7), uri_noobj());                   // 1, 2
+        executor.chat(uri("/usr/claude"), str("last"));         // 3
+        assertEquals(List.of(0L, 1L, 2L, 3L), executor.entries().stream().map(entry -> entry.at(uri(SEQ)).intValue()).toList(),
+                "the chat and the history, merged on the one count");
+    }
+
+    @Test
+    void theLevelIsTheSubmittingThreadsOwn() throws InterruptedException {
+        // a submit that needs dynamic resolution runs at WARN; another thread's plain submit between it and its read of
+        // the level must not reset it (the console and an agent submit at once)
+        assumeFalse(Typer.Helper.codeResolve(), "with code resolution asserted the line fails instead of warning");
+        final Executor executor = new Executor();
+        final java.util.concurrent.CountDownLatch warned = new java.util.concurrent.CountDownLatch(1);
+        final java.util.concurrent.CountDownLatch passed = new java.util.concurrent.CountDownLatch(1);
+        final List<String> levels = Collections.synchronizedList(new ArrayList<>());
+        final Thread agent = Thread.ofPlatform().start(() -> {
+            final Obj answer = executor.submit(ObjmtronSerializer.parse("7.nosuchinst_zq()"), uri("/usr/claude"));
+            levels.add((answer instanceof Computer ? "started " : "refused ") + executor.state());
+            warned.countDown();
+            try {
+                passed.await();
+            } catch (final InterruptedException e) {
+                Thread.currentThread().interrupt();
+            }
+            levels.add(executor.state().toString());
+        });
+        warned.await();
+        executor.submit(jnt(8), uri_noobj());
+        levels.add(executor.state().toString());
+        passed.countDown();
+        agent.join();
+        assertEquals(List.of("started WARN", "INFO", "WARN"), levels,
+                "each thread reads the level of its own submit, whatever the other submitted between");
     }
 }

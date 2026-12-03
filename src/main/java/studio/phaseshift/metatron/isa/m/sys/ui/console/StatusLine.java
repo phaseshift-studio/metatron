@@ -146,6 +146,8 @@ public class StatusLine implements Runnable, AutoCloseable {
         // this widget exists for (a clock is on the terminal's own status line, or the user's shell).
         this.addWidget(f("time"), () -> "{{%s}}⏳ {{%s}}%s ".formatted(this.runningTime() > 10000 ? "r" : "w", getForegroundColor(), timeFormat(this.runningTime())));
         this.addWidget(f("tokens"), () -> "\uD83E\uDD16 %s ".formatted(StatusLine.widgetData.at("tokens").orElse((Obj) jnt(0)).toCleanString()));
+        // the agent glyph opens and closes the shared console's panel (:collab out widget shows the stream there)
+        this.onSegment("tokens", CommandPalette::toggleCollabPanel);
         // THE PERSPECTIVE, NOT THIS THREAD'S OWN. Machine.current() on the status line's thread is the root
         // forever (the thread never moves), which is why this widget used to say "./" while an evaluation stood in
         // a peer's frame; the published perspective is where the VM actually is (see Machine.perspective()).

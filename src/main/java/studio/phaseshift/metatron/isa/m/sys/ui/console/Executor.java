@@ -20,22 +20,26 @@ package studio.phaseshift.metatron.isa.m.sys.ui.console;
 
 import org.slf4j.event.Level;
 import studio.phaseshift.metatron.furi.fURI;
+import studio.phaseshift.metatron.furi.q.QCollection;
 import studio.phaseshift.metatron.isa.m.mach.type.Computer;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.Typer;
 import studio.phaseshift.metatron.isa.m.mach.type.thread.FutureObj;
 import studio.phaseshift.metatron.isa.m.math.mathInstSet;
+import studio.phaseshift.metatron.isa.m.sys.type.ThreadExecutor;
 import studio.phaseshift.metatron.isa.m.type.*;
+import studio.phaseshift.metatron.isa.m.type.impl.FIFOLst;
 import studio.phaseshift.metatron.isa.m.type.impl.MRec;
 import studio.phaseshift.metatron.util.MTronException;
 
 import java.util.*;
-import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.stream.Stream;
 
 import static studio.phaseshift.metatron.Tokens.*;
 import static studio.phaseshift.metatron.isa.m.parser.mFluent.StartLess.auto_from_;
 import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
 import static studio.phaseshift.metatron.isa.m.type.Uri.uri_noobj;
+import static studio.phaseshift.metatron.isa.m.type.impl.MBool.bool;
 import static studio.phaseshift.metatron.isa.m.type.impl.MFail.fail;
 import static studio.phaseshift.metatron.isa.m.type.impl.MInst.instLambda;
 import static studio.phaseshift.metatron.isa.m.type.impl.MInt.jnt;
@@ -45,19 +49,25 @@ import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
 
 /**
  * The execution engine behind a prompt — or behind anything else that has code to run, an agent sharing the console
- * included. No console in it: {@link #submit} puts a line on the {@link #queue} ledger and runs it as one act, and
- * every answer lands on the {@link #results} ledger.
+ * included. No console in it: {@link #submit} puts a line on the {@link #history} and runs it, and every answer lands
+ * on the {@link #history} after it.
  * <p>
- * THE LEDGERS ARE ONE STREAM IN TWO LISTS. Every entry takes the next {@code seq} of one count, so the submits and the
- * answers, merged on it (the {@code history} door), read in the order they happened: an answer comes after its submit,
- * each naming the submit it answers ({@code submit}), so a submitter that waits for the answer to land before its next
- * line (console_submit does) reads submit then answer, and jobs that overlap read as they overlapped. Both are
- * append-only: a read of the rec (the {@code submit}, {@code result} and {@code history} doors) sees the whole history.
+ * ONE FUNNEL (Marko, 2026-12-03). Every event — a submit, an answer, a chat line — enters through {@link #post}: it
+ * takes the next {@code seq} of one count, joins its ledger (a FIFO of the newest {@link ThreadExecutor#HISTORY}, as
+ * the VM keeps its ended threads and computers), wakes whoever waits on the executor, and is PUBLISHED at its door
+ * ({@code <executor>/history}, {@code <executor>/chat}) to the {@code ?subq} subscriptions of the space the console
+ * stands in. Where an agent's work is shown is a subscriber's business, never the executor's: the console subscribes
+ * one (see {@link Console}), and anyone can subscribe another.
  * <p>
- * The result ledger holds answers only, never a running machine: a machine's graph reaches out to the very spaces it
- * runs in, and a machine that read this ledger would hold itself. A value answers at once; a started machine answers
- * when it halts. The doors answer the ledgers as they stand, so a job that reads them reads what was answered before
- * it, never its own read.
+ * THE HISTORY IS ONE STREAM. An answer comes after its submit, naming the submit it answers ({@code submit}) and who
+ * submitted it ({@code user}), so jobs that overlap read as they overlapped. The {@code submit} and {@code result}
+ * doors are the stream's submits and answers, the {@code history} door the stream itself, and the {@code chat} door
+ * the discussion beside it — a ledger of its own, so talk never interleaves with work. Every door answers a copy.
+ * <p>
+ * The history holds answers only, never a running machine: a machine's graph reaches out to the very spaces it runs
+ * in, and a machine that read this ledger would hold itself. For the same reason the ledgers are not on the rec: the
+ * rec holds what an agent is ALLOWED ({@code allow}) and where the console shows its work ({@code out}), and a read of
+ * the console (which holds this executor) stays finite.
  * <p>
  * A bare value is not a program, so it is shown, not consumed. When a redirect target sits on {@link #input}, a line
  * is handed on to it as written, so nothing this machine compiled runs elsewhere.
@@ -68,28 +78,38 @@ import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
  */
 public final class Executor extends MRec {
 
-    private final Uri defaultUser;
     /**
-     * The submits, {@code [seq, user, code, date]}, one per line in the order they came — kept for as long as the
-     * executor stands.
+     * The level of the submit this thread just ran: INFO ordinarily, WARN when a machine was started with dynamic inst
+     * resolution. Per thread, so the console and an agent submitting at once never read each other's level.
      */
-    public final Lst queue = lst(new CopyOnWriteArrayList<>());
+    private static final ThreadLocal<Level> STATE = ThreadLocal.withInitial(() -> Level.INFO);
 
     /**
-     * The answers, {@code [seq, submit, obj, date]} and the {@code machine} that answered when one was started, in the
-     * order they landed — kept for as long as the executor stands.
+     * Who a submit without a user is tagged as: the console's own user. The console reads it to tell its own entries
+     * from the ones it shares.
      */
-    public final Lst results = lst(new CopyOnWriteArrayList<>());
+    final Uri defaultUser;
+
+    /**
+     * The stream of submits, {@code [seq, user, code, date]}, and answers, {@code [seq, submit, user, machine, obj,
+     * date]}, in the order they happened: the newest {@link ThreadExecutor#HISTORY}.
+     */
+    public final FIFOLst history = new FIFOLst(ThreadExecutor.HISTORY);
+
+    /**
+     * The discussion beside the work, {@code [seq, user, text, date]}: the newest {@link ThreadExecutor#HISTORY}.
+     */
+    public final FIFOLst chat = new FIFOLst(ThreadExecutor.HISTORY);
 
     /**
      * The started machines still running, by vid: the live handle a halt needs. A machine's address cannot serve:
-     * the processor files a re-coded copy there once the run starts, and stopping the copy stops nothing. Guarded by
-     * the executor's lock, so a job is let go in the same act its answer lands: always running or answered.
+     * the processor files a re-coded copy there once the run starts, and stopping the copy stops nothing. A job is
+     * let go in the same act its answer lands: always running or answered.
      */
     private final Map<fURI, Computer> running = new HashMap<>();
 
     /**
-     * The next entry's place in the stream the two ledgers make.
+     * The next entry's place in the stream every ledger shares.
      */
     private long seq = 0;
 
@@ -99,9 +119,18 @@ public final class Executor extends MRec {
      */
     private final fURI console;
 
+    /**
+     * The redirect target: a line is applied on it rather than on a started machine when set.
+     */
+    public volatile Inst input = noobj();
+
     public Executor(final fURI defaultUser, final fURI vid) {
         super(mutableMap(), REC_TID, vid);
-        this.recValue().put(uri(SUBMIT), this.queue);
+        // WHAT AN AGENT MAY DO through the shared console, by tool: submitting is off until the console turns it on,
+        // and halting stays off (an agent that can halt can stop the person's own job)
+        this.recValue().put(uri(ALLOW), rec(mutableMap(uri(SUBMIT), bool(false), uri(STATUS), bool(true),
+                uri(HALT), bool(false), uri(HISTORY), bool(true), uri(CHAT), bool(true))));
+        this.recValue().put(uri(OUT), uri(CONSOLE));
         this.defaultUser = null == defaultUser ? uri_noobj() : uri(defaultUser);
         this.console = null == vid ? null : vid.retract(1).extend("#");
     }
@@ -112,22 +141,18 @@ public final class Executor extends MRec {
 
     /**
      * The doors answer the ledgers AS THEY STAND, a copy: what a reader read stays what it read, and it never holds
-     * the answer of the job that read it, which lands after the read. The {@code history} door is the stream itself:
-     * both ledgers merged on seq, copied under the executor's lock so no entry lands between the two.
+     * the answer of the job that read it, which lands after the read.
      */
     @Override
     public <O extends Obj> O at(final Obj key) {
-        if (key.equals(uri(RESULT)))
-            return (O) this.door(RESULT, new ArrayList<>(this.results.lstValue()));
-        if (key.equals(uri(SUBMIT)))
-            return (O) this.door(SUBMIT, new ArrayList<>(this.queue.lstValue()));
         if (key.equals(uri(HISTORY)))
-            synchronized (this) {
-                final List<Obj> stream = new ArrayList<>(this.queue.lstValue());
-                stream.addAll(this.results.lstValue());
-                stream.sort(Comparator.comparingLong(entry -> entry.asRec().at(uri(SEQ)).intValue()));
-                return (O) this.door(HISTORY, stream);
-            }
+            return (O) this.door(HISTORY, this.history.lstValue().stream());
+        if (key.equals(uri(SUBMIT)))
+            return (O) this.door(SUBMIT, this.history.lstValue().stream().filter(entry -> entry.asRec().has(uri(CODE))));
+        if (key.equals(uri(RESULT)))
+            return (O) this.door(RESULT, this.history.lstValue().stream().filter(entry -> entry.asRec().has(uri(SUBMIT))));
+        if (key.equals(uri(CHAT)))
+            return (O) this.door(CHAT, this.chat.lstValue().stream());
         return super.at(key);
     }
 
@@ -135,38 +160,16 @@ public final class Executor extends MRec {
      * A door's copy, carrying the door's address as its vid: stamped, never written (a write would file the copy at
      * the door), so a job that answers a door read lands as a pointer to the door (see {@link #land}).
      */
-    private Lst door(final String key, final List<Obj> entries) {
-        final Lst copy = lst(entries);
+    private Lst door(final String key, final Stream<Obj> entries) {
+        final Lst copy = lst(entries.toArray(Obj[]::new));
         return null == this.vid() ? copy : (Lst) copy.selfVID(this.vid().extend(key));
     }
 
-
     /**
-     * The redirect target: a line is applied on it rather than on a started
-     * machine when set.
-     */
-    public Inst input = noobj();
-
-    /**
-     * The submit just run — INFO ordinarily, WARN when a machine was started
-     * with dynamic inst resolution (a consumer that draws a status line can
-     * read the fact here).
-     */
-    private Level state = Level.INFO;
-
-    /**
-     * Whether an agent may submit through the shared console — off until the console turns it on.
-     */
-    private boolean collab = false;
-
-    /**
-     * The max pending units the queue holds before it refuses — -1 is unbounded.
-     */
-    private long queueSize = -1;
-
-    /**
-     * Submit a parsed line, tagged as {@code user}, and run it — ONE ACT under the executor's lock, so no other
-     * submitter (the console and an agent share this executor) can run this line or be handed its answer:
+     * Submit a parsed line, tagged as {@code user}, and run it. The submit and its answer each take their place in
+     * the stream, and the answer names the submit, so no submitter (the console and an agent share this executor) is
+     * handed another's answer; nothing but the funnel holds the executor's lock, so a slow compile or a redirect to
+     * a remote peer holds up no other submitter.
      *
      * <ul>
      * <li>a value — applied against {@code noobj}(); its answer lands at once.</li>
@@ -182,23 +185,23 @@ public final class Executor extends MRec {
      * @param user who submits it; a noobj tags it as the console's default user
      * @return the answer — a value, a fail, or the started machine
      */
-    public synchronized Obj submit(final Obj line, final Uri user) {
+    public Obj submit(final Obj line, final Uri user) {
         if (null == line || line.isNoObj()) return noobj();
-        final long submit = this.seq++;
-        this.queue.push(rec(uri(SEQ), jnt(submit), uri(USER), null == user || user.isNoObj() ? this.defaultUser : user,
-                uri(CODE), line, uri(DATE), mathInstSet.nowDatetime()));
-        this.state = Level.INFO;
+        final Uri who = null == user || user.isNoObj() ? this.defaultUser : user;
+        final Obj submit = this.post(this.history, HISTORY, uri(USER), who, uri(CODE), line).at(uri(SEQ));
+        STATE.set(Level.INFO);
+        Computer started = null;
         try {
             if (!line.isCode() && !line.isInst())
                 // A BARE VALUE IS NOT A PROGRAM.  `{2}1` is a multiplicity of 1: it must be shown, not
                 // consumed.  Pushing it through the compiler/processor folds the coefficient (the test helper
                 // applies it directly — `parse(...).apply(noobj())` — which is why the suite and the console
                 // disagreed), so a value short-circuits here and answers as itself.
-                return this.land(submit, line.apply(), null);
+                return this.land(submit, who, line.apply(), null);
             if (!this.input.isNoObj())
                 // A REDIRECTED LINE IS ITS DESTINATION'S TO COMPILE: it is handed on as written, so nothing this
                 // machine compiled (a cut aligned to its names, lanes planned over its peers) runs elsewhere.
-                return this.land(submit, this.input.apply(line), null);
+                return this.land(submit, who, this.input.apply(line), null);
             // WHERE THE THREAD STANDS.  Not a vid: that RESOLVES (to the root's machine), so
             // accessMachine returns it and any fallback is dead code -- which is why seeding the fallback
             // with Machine.current() changed nothing.  A line must run in the frame of reference, or
@@ -212,11 +215,14 @@ public final class Executor extends MRec {
             if (!unresolved.isEmpty()) {
                 if (Typer.Helper.codeResolve())
                     throw MTronException.of("unable to fully resolve code. execution will require dynamic inst resolution for:\n\t%s", unresolved.stream().map(Obj::tid).toList());
-                this.state = Level.WARN;
+                STATE.set(Level.WARN);
                 code.logger().status(DEBUG, "{{y}}dynamic resolution{{X}}: %s", unresolved.stream().map(i -> "{{b}}" + i.tid() + "{{y}}@" + i.vid() + "{{X}}").reduce("", (a, b) -> a + "," + b).substring(1));
             }
             final Computer mach = machine.processor().apply(compiled);
-            this.running.put(mach.vid(), mach);
+            synchronized (this) {
+                this.running.put(mach.vid(), mach);
+            }
+            started = mach;
             mach.applyAsync();
             // THE MACHINE ANSWERS WHEN IT HALTS, on a thread of its own: whoever started it may detach it or never
             // wait for it (an agent's slow job), and its answer still lands, after everything that landed first
@@ -228,21 +234,34 @@ public final class Executor extends MRec {
                     // the fail that ended it: an interrupt (a halt), a cancel, a raise
                     halted = fail(e);
                 }
-                synchronized (this) {
-                    this.land(submit, halted, mach);
-                    this.running.remove(mach.vid());
-                }
+                this.land(submit, who, halted, mach);
                 return noobj();
             }));
             return mach;
         } catch (final Exception e) {
-            return this.land(submit, fail(e), null);
+            // A JOB WHOSE ANSWER CANNOT LAND IS NO JOB: started without its watcher, it would run unseen and stay
+            // listed as running forever, so it is stopped and its fail lands in its place
+            if (null != started)
+                started.stop();
+            return this.land(submit, who, fail(e), started);
         }
     }
 
     /**
-     * Land an answer: the next entry of the stream, naming the submit it answers and the machine that answered it, if
-     * one did. The submitter is handed the answer as it came; the ledger holds (Marko, 2026-12-02):
+     * A chat line: talk beside the work, on the {@link #chat} ledger, never run.
+     *
+     * @param user who says it; a noobj tags it as the console's default user
+     * @param text what is said
+     * @return the posted entry
+     */
+    public Rec chat(final Uri user, final Obj text) {
+        return this.post(this.chat, CHAT, uri(USER), null == user || user.isNoObj() ? this.defaultUser : user, uri(TEXT), text);
+    }
+
+    /**
+     * Land an answer: the next entry of the stream, naming the submit it answers, who submitted it, and the machine
+     * that answered it, if one did — which is let go in the same act. The submitter is handed the answer as it came;
+     * the ledger holds (Marko, 2026-12-02):
      * <ul>
      * <li>a fail CAUGHT: an obj the ledger's readers can interact with, not a poisoning fail;</li>
      * <li>an answer read from the console's own space (the console, this executor, its doors) as a LAZY POINTER to
@@ -260,7 +279,7 @@ public final class Executor extends MRec {
      *
      * @return the answer as it came, for the submitter
      */
-    private synchronized Obj land(final long submit, final Obj answer, final Computer machine) {
+    private synchronized Obj land(final Obj submit, final Uri user, final Obj answer, final Computer machine) {
         // where in the console the answer was read, if it was: an @ read keeps its vid, a * read is found by identity
         final fURI read = answer.isFail() ? null
                 : null != this.console && null != answer.vid() && answer.vid().test(this.console) ? answer.vid()
@@ -268,18 +287,56 @@ public final class Executor extends MRec {
         final Obj landed = answer.isFail() ? answer.asFail().caught()
                 : null != read ? auto_from_(read).tryToInst()
                 : answer;
-        this.results.push(rec(uri(SEQ), jnt(this.seq++), uri(SUBMIT), jnt(submit),
-                uri(MACHINE), null == machine ? noobj() : uri(machine.vid()),
-                uri(OBJ), landed, uri(DATE), mathInstSet.nowDatetime()));
-        this.notifyAll();
+        this.post(this.history, HISTORY, uri(SUBMIT), submit, uri(USER), user,
+                uri(MACHINE), null == machine ? noobj() : uri(machine.vid()), uri(OBJ), landed);
+        if (null != machine)
+            this.running.remove(machine.vid());
         return answer;
+    }
+
+    /**
+     * THE FUNNEL: every event of the executor enters here, as one act under its lock. The entry takes the next seq
+     * (first) and the date (last), joins its ledger, wakes every waiter, and is published at its door.
+     * <p>
+     * THE PUBLICATION IS A DOORBELL, NOT THE DELIVERY: {@code ?subq} runs each subscription on a virtual thread of its
+     * own, so two publications may be delivered out of order. A subscriber that shows the stream reads the ledger from
+     * the last seq it showed, in order (see {@link Console}); the entry is handed along for one that does not care.
+     * Only a space that declares {@code subq} is asked for its subscriptions: anywhere else the read is refused, and an
+     * executor standing there publishes nothing (a console cannot stand there: its panes subscribe at its address).
+     *
+     * @param ledger the ledger the entry joins
+     * @param door   the door it is published at
+     * @param fields the entry's own keys and values
+     * @return the posted entry
+     */
+    private synchronized Rec post(final FIFOLst ledger, final String door, final Obj... fields) {
+        final Obj[] rest = Arrays.copyOf(fields, fields.length + 2);
+        rest[fields.length] = uri(DATE);
+        rest[fields.length + 1] = mathInstSet.nowDatetime();
+        final Rec entry = rec(uri(SEQ), jnt(this.seq++), rest);
+        ledger.offer(entry, false);
+        this.notifyAll();
+        if (null != this.vid()) {
+            final fURI address = this.vid().extend(door);
+            try {
+                if (QCollection.subscribable(address)) {
+                    final Obj subscriptions = Machine.read(address.addQ(SUBQ));
+                    if (subscriptions.isLst() && !subscriptions.asLst().isEmpty())
+                        QCollection.publish(subscriptions.asLst().elements(), address, entry);
+                }
+            } catch (final Exception e) {
+                // a doorbell that cannot ring loses no entry: the ledger has it, and the next one rings for both
+                this.logger().debug("unable to publish %s: %s", address, e.getMessage());
+            }
+        }
+        return entry;
     }
 
     /**
      * WHERE IN THE CONSOLE A {@code *} READ WAS TAKEN, by Java identity, or null. The read cloned what it read, so the
      * answer is never the console's own obj and carries no vid to test; but the clone is shallow and shares the
-     * console's own parts. A read of the console holds this executor, a read of the executor holds its ledgers, and a
-     * read of a door holds the ledgers' entries: the submit door's, the result door's, or both (the history door).
+     * console's own parts. A read of the console holds this executor, a read of the executor holds its allowances, and
+     * a read of a door holds the ledgers' entries: the stream's submits, its answers, both, or the chat's.
      */
     private fURI readOf(final Obj answer) {
         if (null == this.vid())
@@ -290,22 +347,22 @@ public final class Executor extends MRec {
             return null;
         if (parts.stream().anyMatch(part -> part == this))
             return this.vid().retract(1);
-        if (parts.stream().anyMatch(part -> part == this.queue || part == this.results))
+        if (parts.stream().anyMatch(part -> part == this.recValue().get(uri(ALLOW))))
             return this.vid();
-        final Set<Object> submits = Collections.newSetFromMap(new IdentityHashMap<>());
-        submits.addAll(this.queue.lstValue());
-        final Set<Object> answers = Collections.newSetFromMap(new IdentityHashMap<>());
-        answers.addAll(this.results.lstValue());
-        if (parts.stream().allMatch(submits::contains))
-            return this.vid().extend(SUBMIT);
-        if (parts.stream().allMatch(answers::contains))
-            return this.vid().extend(RESULT);
-        return parts.stream().allMatch(part -> submits.contains(part) || answers.contains(part)) ? this.vid().extend(HISTORY) : null;
+        final Set<Object> history = Collections.newSetFromMap(new IdentityHashMap<>());
+        history.addAll(this.history.lstValue());
+        if (parts.stream().allMatch(history::contains))
+            return this.vid().extend(parts.stream().allMatch(part -> ((Obj) part).asRec().has(uri(CODE))) ? SUBMIT
+                    : parts.stream().allMatch(part -> ((Obj) part).asRec().has(uri(SUBMIT))) ? RESULT
+                    : HISTORY);
+        final Set<Object> chat = Collections.newSetFromMap(new IdentityHashMap<>());
+        chat.addAll(this.chat.lstValue());
+        return parts.stream().allMatch(chat::contains) ? this.vid().extend(CHAT) : null;
     }
 
     /**
      * @return the machine still running at {@code machine}, live — or noobj once it halted (its answer then on
-     * {@link #results}), or when this executor never ran it
+     * {@link #history}), or when this executor never ran it
      */
     public synchronized Obj running(final fURI machine) {
         final Computer job = this.running.get(machine);
@@ -317,13 +374,13 @@ public final class Executor extends MRec {
      * whoever is handed it then finds it on the ledger too, and every later entry after it. The entry, not its obj, so a
      * job that answered nothing has still landed.
      *
-     * @return the landed entry, or the empty rec when none landed in time (the job still runs, or this executor never
-     * ran it)
+     * @return the landed entry, or the empty rec when none landed in time (the job still runs, this executor never
+     * ran it, or its answer is older than the history keeps)
      */
     public synchronized Rec answered(final fURI machine, final long millis) throws InterruptedException {
         final long deadline = System.currentTimeMillis() + millis;
         while (true) {
-            final Rec landed = this.results.lstValue().stream().map(Obj::asRec)
+            final Rec landed = this.history.lstValue().stream().map(Obj::asRec)
                     .filter(answer -> uri(machine).equals(answer.at(uri(MACHINE))))
                     .findFirst().orElse(rec0());
             final long remaining = deadline - System.currentTimeMillis();
@@ -334,39 +391,53 @@ public final class Executor extends MRec {
     }
 
     /**
-     * @return the level of the submit just run (see {@link #state})
+     * Wait up to {@code millis} for an entry at or past {@code seq} to be posted on any ledger — the long poll that
+     * spares a reader its polling.
+     *
+     * @return the next seq to be posted
+     */
+    public synchronized long await(final long seq, final long millis) throws InterruptedException {
+        final long deadline = System.currentTimeMillis() + millis;
+        for (long remaining = millis; this.seq <= seq && remaining > 0; remaining = deadline - System.currentTimeMillis())
+            this.wait(remaining);
+        return this.seq;
+    }
+
+    /**
+     * @return the level of the submit this thread just ran (see {@link #STATE})
      */
     public Level state() {
-        return this.state;
+        return STATE.get();
     }
 
     /**
-     * @return whether an agent may submit through the shared console
+     * Every entry of the stream and the chat, in seq order: both ledgers read in one act of the funnel's lock, so no
+     * entry posted between the two reads is missed (an entry posted to the history after its read and one posted to
+     * the chat before its read would otherwise leave a hole below a seq the reader has passed).
+     *
+     * @return the entries both ledgers hold, by seq
      */
-    public boolean collab() {
-        return this.collab;
+    public synchronized List<Rec> entries() {
+        return Stream.concat(this.history.lstValue().stream(), this.chat.lstValue().stream())
+                .map(Obj::asRec)
+                .sorted(Comparator.comparingLong(entry -> entry.at(uri(SEQ)).intValue()))
+                .toList();
     }
 
     /**
-     * Set whether an agent may submit through the shared console.
+     * @return whether an agent may use {@code tool} ({@code submit}, {@code status}, {@code halt}, {@code history},
+     * {@code chat}) through the shared console: what the {@code allow} rec says, and no when it says nothing
      */
-    public Executor collab(final boolean collab) {
-        this.collab = collab;
-        return this;
+    public boolean allows(final String tool) {
+        return this.at(uri(ALLOW)).orElse(rec0()).at(uri(tool)).orElse(bool(false)).boolValue();
     }
 
     /**
-     * @return the max pending units the queue holds (-1 is unbounded)
+     * Allow or refuse an agent {@code tool} through the shared console.
      */
-    public long queueSize() {
-        return this.queueSize;
-    }
-
-    /**
-     * Set the max pending units the queue holds before it refuses (-1 is unbounded).
-     */
-    public Executor queueSize(final long queueSize) {
-        this.queueSize = queueSize;
+    public Executor allow(final String tool, final boolean allowed) {
+        // an allow rec written away is made again: the empty rec answers reads, and is never written through
+        this.recValue().computeIfAbsent(uri(ALLOW), key -> rec(mutableMap())).asRec().at(uri(tool), bool(allowed), MUTABLE);
         return this;
     }
 }

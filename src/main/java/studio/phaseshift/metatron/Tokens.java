@@ -95,6 +95,8 @@ public final class Tokens {
     public static final String SUBMIT = "submit";
     public static final String DATE = "date";
     public static final String MACHINE = "machine";
+    public static final String HALT = "halt";
+    public static final String WIDGET = "widget";
     public static final String JSON = "json";
     public static final String PANEL = "panel";
     public static final String VIEW = "view";

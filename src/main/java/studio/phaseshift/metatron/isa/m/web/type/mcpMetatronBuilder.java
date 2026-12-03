@@ -28,7 +28,6 @@ import studio.phaseshift.metatron.isa.m.mach.type.analyzer.Analyzer;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.Parser;
 import studio.phaseshift.metatron.isa.m.sys.ui.console.Console;
 import studio.phaseshift.metatron.isa.m.sys.ui.console.Executor;
-import studio.phaseshift.metatron.isa.m.sys.ui.console.Highlighter;
 import studio.phaseshift.metatron.isa.m.sys.ui.graphitty.Graphitty;
 import studio.phaseshift.metatron.isa.m.sys.ui.graphitty.GraphittyLogger;
 import studio.phaseshift.metatron.isa.m.type.Obj;
@@ -38,6 +37,7 @@ import studio.phaseshift.metatron.isa.m.type.impl.TypeBuilder;
 import studio.phaseshift.metatron.isa.m.web.space.ws.WebSocketRec;
 import studio.phaseshift.metatron.isa.m.web.space.ws.WebSocketRecClient;
 import studio.phaseshift.metatron.util.CommonUtil;
+import studio.phaseshift.metatron.util.MTronException;
 
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
@@ -132,18 +132,52 @@ public final class mcpMetatronBuilder {
     private static final long SUBMIT_WAIT = 3000L;
 
     /**
-     * The shared console's executor — the console named by an explicit
-     * {@code console} arg, else the live console of this process.  The submit,
-     * status and history tools are nothing without it: {@code null} says there
-     * is no console to share.
+     * The shared console's executor — the console named by an explicit {@code console} arg, read at its vid, else the
+     * live console of this process — when it allows an agent {@code tool} (see {@code :collab}). Every console tool
+     * starts here, so a refusal reads the same from each.
+     *
+     * @throws MTronException when there is no console to share, or it does not allow the tool
      */
-    private static Executor executor(final Obj console) {
+    private static Executor executor(final Obj console, final String tool) {
         final fURI vid = console.isNoObj()
                 ? (null == Console.LOCAL_INSTANCE ? null : Console.LOCAL_INSTANCE.vid())
                 : console.uriValue();
-        if (null == vid) return null;
-        final Obj exec = Machine.read(vid.extend("executor"));
-        return exec instanceof Executor e ? e : null;
+        if (null == vid || !(Machine.read(vid.extend("executor")) instanceof Executor exec))
+            throw MTronException.of("no console to share at %s", null == vid ? "this process" : vid);
+        if (!exec.allows(tool))
+            throw MTronException.of("the console does not allow %s — turn it on with :collab %s", tool, SUBMIT.equals(tool) ? "on" : "+" + tool);
+        return exec;
+    }
+
+    /**
+     * The longest a window waits for the stream to move, in millis: an MCP call is not a subscription.
+     */
+    private static final long MAX_WAIT = 30_000L;
+
+    /**
+     * A WINDOW on one of the executor's doors (the stream's {@code history}, or the {@code chat}): from {@code seq} on,
+     * the first {@code max} entries (the cursor a reader pages forward by, waiting up to {@code timeout} millis for an
+     * entry to be posted), else the newest {@code max}; only {@code user}'s when one is named.
+     * <p>
+     * {@code next} is the seq to read on from, so a reader that hands it back neither skips nor repeats an entry — a
+     * filter on seq, never a position, because the history keeps only the newest and the ledgers share one count. A
+     * window that is not full has read every entry posted before it was read, so {@code next} moves past them all,
+     * the other ledger's and other users' included: a long poll woken by an entry it does not show never wakes on it
+     * again.
+     */
+    private static Rec window(final Executor exec, final String door, final Obj seq, final Obj max, final Obj user, final Obj timeout) throws InterruptedException {
+        final long take = Math.max(0L, max.orElse(jnt(20)).intValue());
+        // every entry below the seq the wait answers is on a ledger before the door below is read
+        final long posted = seq.isNoObj() ? exec.await(-1L, 0L) : exec.await(seq.intValue(), Math.clamp(timeout.orElse(jnt(0)).intValue(), 0L, MAX_WAIT));
+        final List<Obj> entries = exec.at(uri(door)).asLst().lstValue().stream()
+                .filter(entry -> seq.isNoObj() || entry.asRec().at(uri(SEQ)).intValue() >= seq.intValue())
+                .filter(entry -> user.isNoObj() || user.equals(entry.asRec().at(uri(USER))))
+                .toList();
+        final List<Obj> window = seq.isNoObj()
+                ? entries.subList((int) Math.max(0L, entries.size() - take), entries.size())
+                : entries.subList(0, (int) Math.min(take, entries.size()));
+        final long after = window.isEmpty() ? 0L : window.getLast().asRec().at(uri(SEQ)).intValue() + 1;
+        return rec(uri(door), lst(window.toArray(Obj[]::new)), uri(NEXT), jnt(window.size() < take || 0L == take ? Math.max(after, posted) : after));
     }
 
     /**
@@ -310,6 +344,8 @@ public final class mcpMetatronBuilder {
                     "find_inst(plus?int<=int)"), MUTABLE);
 
             // ── shared console: the agent and the console submit to the same executor ──
+            // every tool is gated by the executor's allow rec (:collab +tool / -tool), and none draws on the console: the
+            // executor publishes what happened and the console's subscriber shows it where :collab out says
 
             // console_submit — run a job on the shared console's executor, as a line typed at its prompt is run. A job
             // that answers within SUBMIT_WAIT answers here; a slower one hands back its machine, the ticket to poll and halt.
@@ -321,15 +357,11 @@ public final class mcpMetatronBuilder {
                                     uri(MIME_ARG).maybe().asUri(), MIME_OBJ_TYPE),
                             (lhs, inst) -> {
                                 try {
-                                    final Executor exec = executor(inst.arg(CONSOLE, 2));
-                                    if (null == exec) return fail("no console to share — console_submit needs a live console");
-                                    if (!exec.collab()) return fail("console collab is off — turn it on with :collab on");
+                                    final Executor exec = executor(inst.arg(CONSOLE, 2), SUBMIT);
                                     // parse the code string here, as the console parses a line: a code::T arg would be
                                     // auto-applied on read, handing the executor the answer instead of the program
                                     final Obj code = ObjmtronSerializer.parse(inst.arg(CODE, 0).strValue());
                                     if (null == code || code.isNoObj()) return fail("unparseable mtron code");
-                                    Console.LOCAL_INSTANCE.write(Console.LOCAL_INSTANCE.prompt());
-                                    Console.LOCAL_INSTANCE.write(Highlighter.line(ObjmtronUISerializer.blackWhite().write(code) + "\n"));
                                     final Obj answer = exec.submit(code, inst.arg(USER, 1).orElse(uri(AGENT)).asUri());
                                     if (!(answer instanceof Computer job))
                                         return answer.isFail() ? answer : mimeRender(rec(uri(STATE), uri(STOP), uri(RESULT), answer), inst.arg(MIME_ARG, 3));
@@ -340,8 +372,6 @@ public final class mcpMetatronBuilder {
                                     if (landed.isEmpty())
                                         return mimeRender(rec(uri(MACHINE), uri(job.vid()), uri(STATE), uri(RUN)), inst.arg(MIME_ARG, 3));
                                     final Obj value = landed.at(uri(OBJ));
-                                    Console.LOCAL_INSTANCE.printResult(value);
-                                    //Console.LOCAL_INSTANCE.write("\n");
                                     // A FAILED JOB LANDED ITS FAIL CAUGHT, inert on the ledger: to the agent it is still this
                                     // call's failure, answered as a fresh, unfiled fail of the same cause
                                     return value.isCaughtFail() ? transientFail(value.jvm()) : mimeRender(rec(uri(MACHINE), uri(job.vid()), uri(STATE), uri(STOP), uri(RESULT), value), inst.arg(MIME_ARG, 3));
@@ -363,9 +393,7 @@ public final class mcpMetatronBuilder {
                                     uri(MIME_ARG).maybe().asUri(), MIME_OBJ_TYPE),
                             (lhs, inst) -> {
                                 try {
-                                    final Executor exec = executor(inst.arg(CONSOLE, 1));
-                                    if (null == exec)
-                                        return fail("no console to share — console_job_status needs a live console");
+                                    final Executor exec = executor(inst.arg(CONSOLE, 1), STATUS);
                                     final fURI machine = inst.arg(MACHINE, 0).uriValue();
                                     // THE LIVE JOB READ FIRST: the executor lets a job go in the same act its answer lands, so a job
                                     // held here and not yet answered still runs, and one let go has answered
@@ -377,7 +405,7 @@ public final class mcpMetatronBuilder {
                                     }
                                     if (job instanceof Computer running)
                                         return mimeRender(rec(uri(MACHINE), uri(machine), uri(STATE), uri(RUN), uri(TIME), running.at(uri(TIME))), inst.arg(MIME_ARG, 2));
-                                    return fail("no job at %s on this console", machine);
+                                    return fail("no job at %s on this console (or its answer is older than the history keeps)", machine);
                                 } catch (final Exception e) {
                                     return fail(e);
                                 }
@@ -388,6 +416,7 @@ public final class mcpMetatronBuilder {
                     "check a submitted job: whether it still runs, and its answer once it halted"), MUTABLE);
 
             // console_halt — stop a job still running on the shared console; its answer then lands as any job's does.
+            // Refused unless the console allows it (:collab +halt): an agent that can halt can stop the person's own job.
             tools.at(uri(mTool.toolName(toolTid("console_halt"))), docWrap(instC(
                             toolTid("console_halt").dom(ALL.maybe()).rng(ALL.maybeSome()),
                             rec(uri(MACHINE), URI_TYPE,
@@ -395,8 +424,7 @@ public final class mcpMetatronBuilder {
                                     uri(MIME_ARG).maybe().asUri(), MIME_OBJ_TYPE),
                             (lhs, inst) -> {
                                 try {
-                                    final Executor exec = executor(inst.arg(CONSOLE, 1));
-                                    if (null == exec) return fail("no console to share — console_halt needs a live console");
+                                    final Executor exec = executor(inst.arg(CONSOLE, 1), HALT);
                                     final fURI machine = inst.arg(MACHINE, 0).uriValue();
                                     // THE LIVE JOB, never its address: the processor files a re-coded copy there once the run
                                     // starts, and stopping the copy stops nothing
@@ -411,36 +439,62 @@ public final class mcpMetatronBuilder {
                     Map.of(uri(MACHINE), "the machine vid returned by console_submit",
                             uri(CONSOLE).maybe(), "the console the job runs on (default the live console)",
                             uri(MIME_ARG).maybe(), "result mime type (default application/x-mtron-ui)"),
-                    "halt a submitted job that is still running"), MUTABLE);
+                    "halt a submitted job that is still running (only when the console allows it: :collab +halt)"), MUTABLE);
 
-            // console_history — the shared console's submissions and answers since the agent last looked.
+            // console_history — a window on the shared console's stream: its submits and answers, whoever made them.
             tools.at(uri(mTool.toolName(toolTid("console_history"))), docWrap(instC(
                             toolTid("console_history").dom(ALL.maybe()).rng(ALL.maybeSome()),
                             rec(uri(SEQ).maybe().asUri(), INT_TYPE,
                                     uri(MAX).maybe().asUri(), INT_TYPE,
+                                    uri(USER).maybe().asUri(), URI_TYPE,
+                                    uri(TIMEOUT).maybe().asUri(), INT_TYPE,
                                     uri(CONSOLE).maybe().asUri(), URI_TYPE,
                                     uri(MIME_ARG).maybe().asUri(), MIME_OBJ_TYPE),
                             (lhs, inst) -> {
                                 try {
-                                    final Executor exec = executor(inst.arg(CONSOLE, 2));
-                                    if (null == exec) return fail("no console to share — console_history needs a live console");
-                                    final long skip = inst.arg(SEQ, 0).orElse(jnt(0)).intValue();
-                                    final long take = inst.arg(MAX, 1).orElse(jnt(100)).intValue();
-                                    // THE EXECUTOR'S STREAM (its history door): every submit and answer took the next seq of one
-                                    // count, so a seq cursor neither skips nor repeats an entry
-                                    final List<Obj> events = exec.at(uri(HISTORY)).asLst().lstValue();
-                                    final int from = (int) Math.min(skip, events.size());
-                                    final int to = (int) Math.min(events.size(), skip + take);
-                                    return mimeRender(rec(uri(HISTORY), lst(events.subList(from, to).toArray(Obj[]::new)), uri(NEXT), jnt(to)), inst.arg(MIME_ARG, 3));
+                                    final Executor exec = executor(inst.arg(CONSOLE, 4), HISTORY);
+                                    return mimeRender(window(exec, HISTORY, inst.arg(SEQ, 0), inst.arg(MAX, 1), inst.arg(USER, 2), inst.arg(TIMEOUT, 3)), inst.arg(MIME_ARG, 5));
                                 } catch (final Exception e) {
                                     return fail(e);
                                 }
-                            }), "noobj lhs", "the submits and answers from seq on, in the order they happened",
-                    Map.of(uri(SEQ).maybe(), "how many events to skip (default 0)",
-                            uri(MAX).maybe(), "how many events to return at most (default 100)",
+                            }), "noobj lhs", "the window of the stream asked for, and the seq to read on from (next)",
+                    Map.of(uri(SEQ).maybe(), "read from this seq on (a previous call's next); without it, the newest entries",
+                            uri(MAX).maybe(), "how many entries at most (default 20)",
+                            uri(USER).maybe(), "only the entries of this user (e.g. /usr/marko, agent)",
+                            uri(TIMEOUT).maybe(), "with seq: how long to wait for an entry at or past it, in millis (at most 30000)",
                             uri(CONSOLE).maybe(), "the console to read (default the live console)",
                             uri(MIME_ARG).maybe(), "result mime type (default application/x-mtron-ui)"),
-                    "return the shared console's stream: its submits and answers, in the order they happened"), MUTABLE);
+                    "a window on the shared console's stream: its submits and answers, in the order they happened"), MUTABLE);
+
+            // console_chat — the discussion beside the work: say something (text), and read what was said.
+            tools.at(uri(mTool.toolName(toolTid("console_chat"))), docWrap(instC(
+                            toolTid("console_chat").dom(ALL.maybe()).rng(ALL.maybeSome()),
+                            rec(uri(TEXT).maybe().asUri(), STR_TYPE,
+                                    uri(SEQ).maybe().asUri(), INT_TYPE,
+                                    uri(MAX).maybe().asUri(), INT_TYPE,
+                                    uri(TIMEOUT).maybe().asUri(), INT_TYPE,
+                                    uri(USER).maybe().asUri(), URI_TYPE,
+                                    uri(CONSOLE).maybe().asUri(), URI_TYPE,
+                                    uri(MIME_ARG).maybe().asUri(), MIME_OBJ_TYPE),
+                            (lhs, inst) -> {
+                                try {
+                                    final Executor exec = executor(inst.arg(CONSOLE, 5), CHAT);
+                                    final Obj text = inst.arg(TEXT, 0);
+                                    if (!text.isNoObj())
+                                        exec.chat(inst.arg(USER, 4).orElse(uri(AGENT)).asUri(), text);
+                                    return mimeRender(window(exec, CHAT, inst.arg(SEQ, 1), inst.arg(MAX, 2), noobj(), inst.arg(TIMEOUT, 3)), inst.arg(MIME_ARG, 6));
+                                } catch (final Exception e) {
+                                    return fail(e);
+                                }
+                            }), "noobj lhs", "the window of the chat asked for, and the seq to read on from (next)",
+                    Map.of(uri(TEXT).maybe(), "what to say (omit to only read)",
+                            uri(SEQ).maybe(), "read from this seq on (a previous call's next); without it, the newest lines",
+                            uri(MAX).maybe(), "how many lines at most (default 20)",
+                            uri(TIMEOUT).maybe(), "with seq: how long to wait for a line at or past it, in millis (at most 30000)",
+                            uri(USER).maybe(), "who is saying it (default agent)",
+                            uri(CONSOLE).maybe(), "the console to talk on (default the live console)",
+                            uri(MIME_ARG).maybe(), "result mime type (default application/x-mtron-ui)"),
+                    "talk on the shared console beside its work (a person types :collab> to answer): say text, read the chat"), MUTABLE);
 
             // spawn_wsclient — create a websocket client
             tools.at(uri(mTool.toolName(toolTid("spawn_wsclient"))), docWrap(instC(

@@ -66,6 +66,7 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MInst.instC;
 import static studio.phaseshift.metatron.isa.m.type.impl.MInst.instLambda;
 import static studio.phaseshift.metatron.isa.m.type.impl.MInt.jnt;
 import static studio.phaseshift.metatron.isa.m.type.impl.MLst.lst;
+import static studio.phaseshift.metatron.isa.m.type.Uri.uri_noobj;
 import static studio.phaseshift.metatron.isa.m.type.impl.MObjs.objs;
 import static studio.phaseshift.metatron.isa.m.type.impl.MStr.str;
 import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
@@ -115,7 +116,10 @@ public final class CommandPalette extends MRec {
                     .addRow(List.of(kc("<ctrl>+q") + "  " + cc(":quit"), "exit the console"))
                     .addRow(List.of(cc(":reset"), "reboot the metatron vm"))
                     .addRow(List.of(cc(":clear"), "clear the console"))
-                    .addRow(List.of(cc(":collab [on|off|size]"), "shared-console status, on/off, and queue size"))
+                    .addRow(List.of(cc(":collab [on|off]"), "shared-console status, or let agents submit (on) or not (off)"))
+                    .addRow(List.of(cc(":collab +tool -tool"), "allow or refuse an agent a tool: submit, status, halt, history, chat"))
+                    .addRow(List.of(cc(":collab out [console|widget|noobj]"), "where agents' work shows: inline, the " + "\uD83E\uDD16" + " panel, nowhere"))
+                    .addRow(List.of(cc(":collab> text"), "say something on the shared console's chat"))
                     .addRow(List.of(cc(":header [name]"), "print random or named metatron header"))
                     .addRow(List.of(cc(":logger [level] [pane]"), "show or set log level and target pane"))
                     .addRow(List.of(cc(":redirect/input [inst]"), "redirect console input via inst (noobj for default)"))
@@ -304,39 +308,58 @@ public final class CommandPalette extends MRec {
         }), MUTABLE);
 
         // ===== collab =====
+        // THE SHARED CONSOLE'S MINI-API (Marko, 2026-12-03): the state is the executor's rec (allow, out), so whatever
+        // this command sets an mtron read of <console>/executor shows
+        //   :collab                  the stream's counts, who took part, and the executor's allow and out
+        //   :collab on | off         let agents submit, or not
+        //   :collab +halt -history   allow or refuse an agent a tool, as :tracer turns its points on and off
+        //   :collab out widget       where agents' work shows: console (inline), widget (the agent glyph's panel), noobj
+        //   :collab> are you there?  a chat line, beside the work and never run
         this.at("collab", instC(M_ISA_INST_TID.dom(ALL.maybe()).rng(ALL.maybe()), lst(), (lhs, inst) -> {
             final Executor executor = this.console.executor();
             final String arg = lhs.isStr() ? lhs.strValue().trim() : "";
-            if (arg.isEmpty()) {
-                // the shared-console ledger: how many were submitted, answered, and by whom
-                final long submit = executor.queue.count();
-                final long response = executor.results.count();
-                final Set<Obj> users = new LinkedHashSet<>();
-                for (long i = 0; i < submit; i++) {
-                    final Obj user = executor.queue.at((int) i).asRec().at(uri(USER));
-                    if (!user.isNoObj()) users.add(user);
-                }
-                return rec(uri(SUBMIT), jnt(submit), uri(RESPONSE), jnt(response), uri(USER), objs(users.toArray(Obj[]::new)));
+            if (arg.startsWith(">")) {
+                if (!arg.substring(1).isBlank())
+                    executor.chat(uri_noobj(), str(arg.substring(1).trim()));
+                return noobj();
             }
-            switch (arg.toLowerCase()) {
-                case "off" -> {
-                    executor.collab(false);
-                    this.console.logger().info("console collab no longer active");
+            if (arg.isEmpty()) {
+                final List<Rec> history = executor.history.lstValue().stream().map(Obj::asRec).toList();
+                return rec(uri(SUBMIT), jnt(history.stream().filter(entry -> entry.has(uri(CODE))).count()),
+                        uri(RESPONSE), jnt(history.stream().filter(entry -> entry.has(uri(SUBMIT))).count()),
+                        uri(CHAT), jnt(executor.chat.count()),
+                        uri(USER), objs(history.stream().map(entry -> entry.<Obj>at(uri(USER))).filter(user -> !user.isNoObj()).distinct().toArray(Obj[]::new)),
+                        uri(ALLOW), executor.at(uri(ALLOW)),
+                        uri(OUT), executor.at(uri(OUT)));
+            }
+            final String[] words = arg.split("\\s+");
+            if (words[0].equalsIgnoreCase(OUT)) {
+                final String out = words.length > 1 ? words[1].toLowerCase() : "";
+                if (!List.of(CONSOLE, WIDGET, "noobj").contains(out)) {
+                    this.console.logger().error(":collab out expects console, widget, or noobj — got '%s'", out);
+                    return noobj();
                 }
-                case "on" -> {
-                    executor.collab(true);
-                    this.console.logger().info("console collab now active");
-                }
-                default -> {
-                    try {
-                        final long size = Long.parseLong(arg);
-                        executor.queueSize(size);
-                        this.console.logger().info("console collab executor queue size set to %d", size);
-                    } catch (final NumberFormatException e) {
-                        this.console.logger().error(":collab expects on, off, or a queue size — got '%s'", arg);
+                if ("noobj".equals(out))
+                    executor.recValue().remove(uri(OUT));
+                else
+                    executor.recValue().put(uri(OUT), uri(out));
+                this.console.logger().info("agents' work now shows %s", "noobj".equals(out) ? "nowhere" : "on the " + out);
+                return noobj();
+            }
+            for (final String word : words) {
+                switch (word.toLowerCase()) {
+                    case "on" -> executor.allow(SUBMIT, true);
+                    case "off" -> executor.allow(SUBMIT, false);
+                    default -> {
+                        final String tool = word.substring(1).toLowerCase();
+                        if ((word.startsWith("+") || word.startsWith("-")) && List.of(SUBMIT, STATUS, HALT, HISTORY, CHAT).contains(tool))
+                            executor.allow(tool, word.startsWith("+"));
+                        else
+                            this.console.logger().error(":collab expects on, off, out, >, or +/- one of submit, status, halt, history, chat — got '%s'", word);
                     }
                 }
             }
+            this.console.logger().info("agents may now: %s", executor.at(uri(ALLOW)));
             return noobj();
         }), MUTABLE);
 
@@ -839,6 +862,29 @@ public final class CommandPalette extends MRec {
         surface.dismissPopups();   // one popup at a time
         popup.run();
         surface.popup(popup);
+    }
+
+    /**
+     * THE SHARED CONSOLE'S PANEL — the status bar's agent glyph opens it, and a second click closes it. Unlike the
+     * popups it stays while the person works: it is where agents' work shows under {@code :collab out widget}, and
+     * every delivery refreshes it in place.
+     */
+    public static void toggleCollabPanel() {
+        final Console console = Console.LOCAL_INSTANCE;
+        if (null == console)
+            return;
+        // under the console's lock, as a delivery refreshes it: a delivery that saw the panel open never floats it
+        // again after this click closed it
+        synchronized (console) {
+            final PanelWidget open = console.collabPanel;
+            if (null == open) {
+                console.floatCollabPanel();
+                return;
+            }
+            console.collabPanel = null;
+            console.getFloatingSurface().remove(open);
+            console.getFloatingSurface().render();
+        }
     }
 
     /**

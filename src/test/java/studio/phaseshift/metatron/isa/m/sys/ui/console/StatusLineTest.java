@@ -462,4 +462,36 @@ public class StatusLineTest extends AbstractMetatronTest {
             closeConsole(console);
         }
     }
+
+    /**
+     * THE AGENT GLYPH OPENS AND CLOSES THE SHARED CONSOLE'S PANEL. Unlike the popups it stays while the person works
+     * (a click elsewhere leaves it), pinned above the bar's right end, and a second click on the glyph closes it.
+     */
+    @Test
+    void shouldToggleTheSharedConsolePanelFromTheAgentGlyph() {
+        final Console console = new Console(rec(), f("/sys/console_status_test"));
+        try {
+            Console.getTerminal().setSize(new Size(160, 40));
+            final StatusLine bar = console.getStatus();
+            bar.compileWidgets();
+            final int row = Console.getTerminal().getHeight();
+            final SpanUI agent = bar.segments().stream()
+                    .filter(segment -> segment.key().equals("tokens"))
+                    .findFirst()
+                    .orElseThrow(() -> new AssertionError("no agent segment: " + bar.segments()));
+            assertTrue(bar.clickAt(row, agent.start() + 1), "the agent glyph answers the click");
+            final PanelWidget panel = console.collabPanel;
+            assertNotNull(panel, "and opens the shared console's panel");
+            assertTrue(console.getFloatingWidgets().contains(panel), "floating on the surface");
+            assertEquals(FloatingSurface.Anchor.BOTTOM_RIGHT, panel.getStyle().anchor(), "above the bar's right end");
+            assertFalse(console.clickAt(row - 20, 2), "a click elsewhere is not the panel's");
+            assertTrue(console.getFloatingWidgets().contains(panel), "and leaves it open: it is no popup");
+            assertTrue(bar.clickAt(row, agent.start() + 1), "a second click on the glyph");
+            assertNull(console.collabPanel, "closes it");
+            assertFalse(console.getFloatingWidgets().contains(panel), "and takes it off the surface");
+        } finally {
+            console.getFloatingSurface().clear();
+            closeConsole(console);
+        }
+    }
 }

@@ -18,15 +18,28 @@
 
 package studio.phaseshift.metatron.furi.q;
 
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.parallel.Isolated;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import studio.phaseshift.metatron.TestCategory;
+import studio.phaseshift.metatron.furi.fURI;
+import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 import studio.phaseshift.metatron.isa.m.type.Obj;
 import studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer;
 import studio.phaseshift.metatron.util.CommonUtil;
 
+import java.util.List;
+
 import static org.junit.jupiter.api.Assertions.*;
+import static studio.phaseshift.metatron.Tokens.*;
+import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
+import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
+import static studio.phaseshift.metatron.isa.m.type.impl.MInst.instC;
+import static studio.phaseshift.metatron.isa.m.type.impl.MLst.lst;
+import static studio.phaseshift.metatron.isa.m.type.impl.MRec.rec;
+import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
+import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
 import static studio.phaseshift.metatron.furi.q.QCollection.SUBQ_SUB_TID;
 import static studio.phaseshift.metatron.furi.q.QCollection.SUBQ_TID;
 
@@ -64,5 +77,35 @@ public interface SubQTest extends QProcTest {
         assertTrue(result.isBool(), "expected a boolean value from checking message result");
         assertTrue(result.boolValue());
         //Machine.write(subscription, noobj());
+    }
+
+    /**
+     * AN UNSUBSCRIBE THAT NAMES A SUBSCRIPTION REMOVES THAT ONE (Marko, 2026-12-03): {@code ?subq=<vid>} names a
+     * sub::T by its vid, so a subscriber leaving takes nobody else's at the same address with it; a bare {@code ?subq}
+     * still removes every subscription whose target the address matches.
+     */
+    @TestCategory.Write
+    @Test
+    default void testSubQUnsubscribesOneByName() {
+        this.attachQ(SUBQ_TID);
+        final fURI doors = f(make("$$/xyz/named"));
+        for (final String name : List.of("kept", "named"))
+            Machine.write(doors.addQ(SUBQ), rec(mutableMap(uri(TARGET), uri(doors),
+                    uri(CODE), instC(f("/test/subq/" + name).dom(LST_TID).rng(NOOBJ_TID), lst(), (lhs, inst) -> noobj())), SUBQ_SUB_TID, f("/test/subq/" + name)));
+        assertEquals(List.of(f("/test/subq/kept"), f("/test/subq/named")), subscribers(doors), "both subscribed");
+        Machine.write(doors.addQ(SUBQ, f("/test/subq/named")), noobj());
+        assertEquals(List.of(f("/test/subq/kept")), subscribers(doors), "the named one alone left");
+        Machine.write(doors.addQ(SUBQ, f("/test/subq/nobody")), noobj());
+        assertEquals(List.of(f("/test/subq/kept")), subscribers(doors), "a name that names no subscription removes none");
+        Machine.write(doors.addQ(SUBQ), noobj());
+        assertEquals(List.of(), subscribers(doors), "a bare unsubscribe removes every one at the address");
+    }
+
+    /**
+     * The vids of the subscriptions a ?subq read at {@code address} answers, in the order they subscribed.
+     */
+    private static List<fURI> subscribers(final fURI address) {
+        final Obj subscriptions = Machine.read(address.addQ(SUBQ));
+        return subscriptions.isLst() ? subscriptions.asLst().lstValue().stream().map(Obj::vid).toList() : List.of();
     }
 }

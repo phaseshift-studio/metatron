@@ -41,7 +41,10 @@ import studio.phaseshift.metatron.isa.m.sys.ui.tmux.Pane;
 import studio.phaseshift.metatron.isa.m.sys.ui.tmux.SplitLayout;
 import studio.phaseshift.metatron.isa.m.sys.ui.tool.TraceTool;
 import studio.phaseshift.metatron.isa.m.sys.ui.tool.TypeDiffTool;
+import studio.phaseshift.metatron.furi.q.QCollection;
+import studio.phaseshift.metatron.isa.m.sys.ui.Stylable;
 import studio.phaseshift.metatron.isa.m.sys.ui.widget.FloatingSurface;
+import studio.phaseshift.metatron.isa.m.sys.ui.widget.PanelWidget;
 import studio.phaseshift.metatron.isa.m.sys.ui.widget.Utilities;
 import studio.phaseshift.metatron.isa.m.type.*;
 import studio.phaseshift.metatron.isa.m.type.impl.MFail;
@@ -61,6 +64,7 @@ import java.util.Calendar;
 import java.util.Comparator;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.stream.IntStream;
 
 import static studio.phaseshift.metatron.BootLoader.BOOTING;
 import static studio.phaseshift.metatron.Tokens.*;
@@ -82,6 +86,7 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MStr.str;
 import static studio.phaseshift.metatron.isa.m.type.impl.MType.T;
 import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 import static studio.phaseshift.metatron.util.CommonUtil.HEADER_FILE;
+import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
 
 public class Console extends MRec implements Closeable, Runnable {
 
@@ -478,9 +483,149 @@ public class Console extends MRec implements Closeable, Runnable {
                             .sorted(Comparator.comparing(History.Entry::time))
                             .map(s -> rec(uri(TIME), str(s.time().toString()), uri(ENTRY), str(s.line())))
                     ))).tryToInst().as();
+            // THE SHARED STREAM'S SUBSCRIBER (Marko, 2026-12-03): the executor publishes every submit, answer and
+            // chat line at its doors (<executor>/history, <executor>/chat) to the ?subq subscriptions of the space
+            // this console stands in, and this one shows the entries it did not take itself where the executor's
+            // out says. Anyone may subscribe another; a space without subq shares nothing
+            // A NAMED SUBSCRIPTION (its sub::T's vid), so the console unsubscribes itself alone when it closes
+            if (null != vid && QCollection.subscribable(vid.extend("executor").extend("+")))
+                Machine.write(vid.extend("executor").extend("+").addQ(SUBQ), rec(mutableMap(
+                        uri(TARGET), uri(vid.extend("executor").extend("+")),
+                        uri(CODE), instC(UI_CONSOLE_TID.extend("deliver").dom(LST_TID).rng(NOOBJ_TID), lst(), (lhs, inst) -> {
+                            this.deliver();
+                            return noobj();
+                        })), QCollection.SUBQ_SUB_TID, vid.extend("deliver")));
         } catch (final Exception e) {
             throw MTronException.of(e);
         }
+    }
+
+    /**
+     * A COLON LINE: the palette command it names, handed what follows the name (noobj when nothing does). A name ends
+     * at a space or a '>', so {@code :collab> are you there?} is {@code :collab} handed {@code "> are you there?"}.
+     *
+     * @param line the line as typed, its colon included
+     */
+    void command(final String line) {
+        final String cmd = line.substring(1).trim();
+        final int end = IntStream.range(0, cmd.length())
+                .filter(i -> Character.isWhitespace(cmd.charAt(i)) || '>' == cmd.charAt(i))
+                .findFirst().orElse(cmd.length());
+        final String args = cmd.substring(end).trim();
+        final Obj command = this.at("menu/" + cmd.substring(0, end));
+        if (!command.isNoObj())
+            command.apply(args.isEmpty() ? noobj() : str(args));
+    }
+
+    /**
+     * THE LAST SEQ OF THE SHARED STREAM THIS CONSOLE SHOWED. A publication is a doorbell, and two doorbells may ring
+     * out of order (each delivery runs on a thread of its own), so a delivery shows every entry past this one, in seq
+     * order: the stream reads as it happened however the bells rang.
+     */
+    private long shown = -1;
+
+    /**
+     * The shared console's panel while it floats — the status bar's agent glyph opens and closes it — else null.
+     */
+    volatile PanelWidget collabPanel = null;
+
+    /**
+     * How many rows of the shared stream the panel shows, and how wide it is.
+     */
+    private static final int COLLAB_ROWS = 20;
+    private static final int COLLAB_WIDTH = 80;
+
+    /**
+     * Show what others shared since the last delivery, where the executor's {@code out} says: {@code console} prints
+     * it above the prompt, {@code widget} refreshes the panel (or, while it is closed, says so on the status bar), and
+     * anything else (noobj) shows nothing. This console's own entries are never shown again: its turn showed them.
+     * <p>
+     * It runs on a subscription's thread, so it never renders through the console's own serializer, whose pager
+     * would open {@code less} under the person's prompt (see {@link #entryMarkup}).
+     */
+    private synchronized void deliver() {
+        final List<Rec> fresh = this.executor.entries().stream()
+                .filter(entry -> entry.at(uri(SEQ)).intValue() > this.shown)
+                .toList();
+        if (fresh.isEmpty())
+            return;
+        this.shown = fresh.getLast().at(uri(SEQ)).intValue();
+        final List<Rec> shared = fresh.stream().filter(entry -> !this.executor.defaultUser.equals(entry.at(uri(USER)))).toList();
+        if (shared.isEmpty())
+            return;
+        final Obj out = this.executor.at(uri(OUT));
+        if (uri(CONSOLE).equals(out))
+            shared.forEach(entry -> this.showAbove(entryMarkup(entry)));
+        // the panel is only ever floated, refreshed and closed under the console's lock (see the glyph's toggle), so a
+        // delivery never brings back a panel the person just closed
+        else if (uri(WIDGET).equals(out)) {
+            if (null != this.collabPanel)
+                this.floatCollabPanel();
+            else
+                StatusLine.message(str("\uD83E\uDD16 " + shared.size() + " new on the shared console"));
+        }
+    }
+
+    /**
+     * One entry of the shared stream as console markup: a submit as its prompt line, an answer as its result line, a
+     * chat line as said — each led by who it came from. Rendered by pager-off serializers only, and read with
+     * {@code atDirect}, so a stored code is not run and a stored pointer is not followed by the rendering.
+     */
+    static String entryMarkup(final Rec entry) {
+        final Obj user = entry.at(uri(USER));
+        final String who = "{{m}}" + literal(user.isNoObj() ? "?" : user.uriValue().toString()) + "{{X}} ";
+        if (entry.has(uri(CODE)))
+            return who + PROMPT + literal(Highlighter.line(ObjmtronUISerializer.blackWhite().write(entry.atDirect(uri(CODE)))));
+        if (entry.has(uri(TEXT)))
+            return "{{y}}\uD83D\uDCAC{{X}} " + who + literal(entry.atDirect(uri(TEXT)).toCleanString());
+        return who + "{{m}}=={{g}}>{{X}} " + Highlighter.indentResult(Highlighter.format(ObjmtronUISerializer.unlinked().write(entry.atDirect(uri(OBJ)))));
+    }
+
+    /**
+     * Text someone else wrote, made literal for the markup it is set in: what an agent says or submits is shown as
+     * written, never read as graphitty rules ({@code {{r}}} would restyle the person's terminal, {@code {{XX}}} clear
+     * it) or a fence.
+     */
+    private static String literal(final String text) {
+        return text.replace("{", "\\{").replace("}", "\\}").replace("`", "\\`");
+    }
+
+    /**
+     * Print a line above the prompt the person is typing at, leaving their line as it was: jline's own
+     * {@code printAbove} while it reads, the screen or the active pane where those own the rows, else a plain write.
+     */
+    private void showAbove(final String markup) {
+        if (this.inReadLine && !screenMode() && !this.isSplitMode())
+            this.reader.printAbove(Graphitty.string(markup));
+        else if (this.isSplitMode() && null != this.panes.activePane())
+            this.panes.activePane().appendOutput(Graphitty.string(markup));
+        else
+            this.write(markup + "\n");
+    }
+
+    /**
+     * Float the shared console's panel, or refresh it where it floats: the newest {@link #COLLAB_ROWS} entries others
+     * shared (submits, answers and chat), pinned above the status bar's right end.
+     */
+    synchronized void floatCollabPanel() {
+        final List<String> rows = this.executor.entries().stream()
+                .filter(entry -> !this.executor.defaultUser.equals(entry.at(uri(USER))))
+                .map(Console::entryMarkup)
+                .toList();
+        final PanelWidget panel = new PanelWidget("\uD83E\uDD16 {{m}}shared console{{g}} (" + rows.size() + "){{b}}",
+                String.join("\n", rows.subList(Math.max(0, rows.size() - COLLAB_ROWS), rows.size())));
+        final Stylable.Style<PanelWidget> style = Stylable.Style.empty();
+        style.floatAt(FloatingSurface.Anchor.BOTTOM_RIGHT, COLLAB_WIDTH, 1, 0);
+        style.width(COLLAB_WIDTH);
+        style.height(Math.clamp(Math.min(rows.size(), COLLAB_ROWS) + 2, 4, COLLAB_ROWS + 2));
+        style.foreground("{{b}}");
+        style.wordWrap(false);
+        panel.style(style);
+        final PanelWidget previous = this.collabPanel;
+        this.collabPanel = panel;
+        if (null != previous)
+            this.getFloatingSurface().remove(previous);
+        panel.run();
     }
 
     public static Console of(final Rec options) {
@@ -489,6 +634,13 @@ public class Console extends MRec implements Closeable, Runnable {
 
     @Override
     public void close() {
+        try {
+            // the shared stream's subscriber goes with the console: nothing is shown on a console that is gone
+            if (null != this.vid() && QCollection.subscribable(this.vid().extend("executor").extend("+")))
+                Machine.write(this.vid().extend("executor").extend("+").addQ(SUBQ, this.vid().extend("deliver")), noobj());
+        } catch (final Exception e) {
+            LOG.debug("unable to unsubscribe the shared stream: %s", e.getMessage());
+        }
         try {
             this.jobs.close();
             this.reader.getBuffer().clear();
@@ -1612,14 +1764,10 @@ public class Console extends MRec implements Closeable, Runnable {
         if (null == parsed || parsed.isNoObj()) return;
         final Level startLevel = this.status.getState();
         try {
-            // ONE ACT (Executor.submit), its level read in the same act: an agent sharing this executor can neither run
-            // this line, nor be handed its answer, nor set the level this turn shows
-            final Obj answer;
-            final Level level;
-            synchronized (this.executor) {
-                answer = this.executor.submit(parsed, uri_noobj());
-                level = this.executor.state();
-            }
+            // the answer is this line's own (every answer names its submit), and the level is this thread's: an agent
+            // sharing this executor can neither be handed this answer nor set the level this turn shows
+            final Obj answer = this.executor.submit(parsed, uri_noobj());
+            final Level level = this.executor.state();
             if (answer instanceof Computer mach) {
                 // THE MACHINE ANSWER IS A JOB THE TURN WAITS ON: the bar carries the
                 // submit's fact (a start with dynamic resolution), and the console keeps
@@ -1933,13 +2081,7 @@ public class Console extends MRec implements Closeable, Runnable {
                     continue;
                 }
                 if (line.startsWith(COLON)) {
-                    final String cmd = line.substring(1).trim();
-                    final int spaceIdx = cmd.indexOf(' ');
-                    final String cmdName = spaceIdx > 0 ? cmd.substring(0, spaceIdx) : cmd;
-                    final String cmdArgs = spaceIdx > 0 ? cmd.substring(spaceIdx + 1).trim() : "";
-                    if (!this.at("menu" + "/" + cmdName).isNoObj()) {
-                        this.at("menu" + "/" + cmdName).apply(cmdArgs.isEmpty() ? noobj() : str(cmdArgs));
-                    }
+                    this.command(line);
                 } else {
                     this.status.startTimer();
                     // Echo the input line to the pane's output (with prompt, syntax highlighted)
