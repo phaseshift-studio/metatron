@@ -1100,7 +1100,9 @@ public interface Inst extends Call {
                 if (!callArgs.isRec() || isOpenArgs(declared))
                     return callArgs;
                 final Map<Obj, Obj> bound = new LinkedHashMap<>(callArgs.asRec().recValue());
-                declared.asRec().elements().filter(row -> row.second().isType()).forEach(row -> {
+                // a row keyed by an instruction (?>0 => …, as(uri::T) => …) keys its frame by what the key computes
+                // against the lhs, so only a row keyed by a name is a slot the call can fill
+                declared.asRec().elements().filter(row -> row.first().isUri() && row.second().isType()).forEach(row -> {
                     final Uri name = uri(row.first().uriValue());
                     final Obj value = bound.getOrDefault(name, noobj());
                     if (value.isNoObj()) {

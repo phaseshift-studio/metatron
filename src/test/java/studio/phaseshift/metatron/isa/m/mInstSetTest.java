@@ -1080,6 +1080,10 @@ public class mInstSetTest extends AbstractInstSetTest {
             "5.inst(lhs=>3){ *lhs }                                                   % 5",
             "5.inst(lhs=>3){ *args/lhs }                                              % 3",
             "5.inst(args=>3){ *args/args }                                            % 3",
+            // a key may be an instruction: it computes against the lhs, and the frame is keyed by what it answers
+            "5.inst(as(uri::T)=>+5){ *5 }                                             % 10",
+            "5.inst(?>0=>+5){ *args }                                                 % [5=>10]",
+            "-5.inst(?>0=>+5){ *args }                                                % [=>]",
             // an inner body's frames shadow the outer's and are gone after it, and a java inst's thunk reads the body
             "5.inst(x=>3){ inst(x=>100){ *x + *lhs } }                                % 105",
             "5.inst(x=>3){ inst(x=>100){ *x }.plus(*x) }                              % 103",
