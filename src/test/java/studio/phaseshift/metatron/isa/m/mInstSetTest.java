@@ -1119,6 +1119,36 @@ public class mInstSetTest extends AbstractInstSetTest {
         AbstractMetatronTest.checkCodeParseApply(LOG, code, expected);
     }
 
+    @ParameterizedTest
+    @CsvSource(value = {
+            // A SIGNATURE WRITTEN IN MTRON IS A CONTRACT (Marko, 2026-12-03): a bare type refuses what it does not admit,
+            // where ?T filters to nothing. A slot is filled by the call's arg, else by the lhs
+            "10.inst(bbb=>int::T){ *bbb + 2 }                                       % 12",
+            "\"a\".inst(bbb=>int::T){ *bbb }                                         % <ERROR>",
+            "\"a\".inst({?}bbb=>int::T){ *lhs }                                      % \"a\"",
+            "5.inst(int::T){ *0 }                                                   % 5",
+            "\"a\".inst(int::T){ *0 }                                               % <ERROR>",
+            // stored, a named slot takes the call's arg through its type, and an empty one the lhs
+            "inst(bbb=>int::T){ *bbb + 2 }@bob; 10.bob(5)                           % 7",
+            "inst(bbb=>int::T){ *bbb + 2 }@bob; 10.bob(\"a\")                        % <ERROR>",
+            "inst(bbb=>int::T){ *bbb + 2 }@bob; 10.bob()                            % 12",
+            "inst(bbb=>int::T){ *bbb }@bob; \"a\".bob()                              % <ERROR>",
+            "inst(bbb=>?int::T){ *args }@bob; 10.bob(\"a\")                          % [=>]",
+            // stored, positional slots are laid against the call: one arg a slot, a range within its bounds
+            "inst(int::T,str::T){ *args }@bob; 5.bob(1,\"a\")                       % [1,\"a\"]",
+            "inst(int::T,str::T){ *args }@bob; 5.bob(\"a\",1)                       % <ERROR>",
+            "inst(int::T,str::T){ *args }@bob; 5.bob(1,\"a\",3)                     % <ERROR>",
+            "inst({0,2}int::T){ *args }@bob; 5.bob(1,2)                             % [1,2]",
+            "inst({0,2}int::T){ *args }@bob; 5.bob(1)                               % [1]",
+            "inst({0,2}int::T){ *args }@bob; 5.bob()                                % [,]",
+            "inst({0,2}int::T){ *args }@bob; 5.bob(1,2,3)                           % <ERROR>",
+            "inst({0,2}int::T){ *args }@bob; 5.bob(\"a\")                           % <ERROR>",
+            "inst({*}int::T){ *args }@bob; 5.bob(1,2,3)                             % [1,2,3]",
+    }, delimiter = '%')
+    public void testSignatureContract(final String code, final String expected) {
+        AbstractMetatronTest.checkCodeParseApply(LOG, code, expected);
+    }
+
 
     @Training(instruction = "what does the mtron expression {{{code}}} evaluate to?", input = "{{{code}}}", output = "{{{expected}}}")
     @ParameterizedTest
@@ -1689,8 +1719,8 @@ public class mInstSetTest extends AbstractInstSetTest {
             "10.^inst(x=>3){ minus(*x) }                  % 3.inst(x=>10){ minus(*x) }",
             "10.^inst(x=>3){ minus(*x) }                  % -7",
             "10.^inst(x=>int::T){ *x + 5 }                % 15",
-            // only the first named arg trades: y=>str::T still binds the lhs, which is no str, so *y is noobj
-            "10.^inst(x=>int::T,y=>str::T){ *x.as(str::T) + *y.as(str::T) }   % \"10\"",
+            // only the first named arg trades: y=>str::T still binds the lhs, which is no str, a type error
+            "10.^inst(x=>int::T,y=>str::T){ *x.as(str::T) + *y.as(str::T) }   % <ERROR>",
             "10.^inst(x=>3,y=>'a'){ *x.as(str::T) + *y.as(str::T) }           % 3.inst(x=>10,y=>'a'){ *x.as(str::T) + *y.as(str::T) }",
             // the swapped-in lhs is emitted as each inst's dom asks: per member, or whole for a stream dom
             "1.^plus({10,20})                             % {10,20}.plus(1)",

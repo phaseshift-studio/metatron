@@ -486,11 +486,12 @@ public interface Inst extends Call {
             // declaration order — {@code [amt=>5.6]} — the same binding the selector's binder performs. Attaching
             // the caller's list verbatim would leave the definition's own parameter names unbound, so a body that
             // reads one by name ({@code *amt}) would find nothing.
-            final Poly callArgs = resolved2.asInst().args().isRec()
+            final Poly bound = resolved2.asInst().args().isRec()
                     ? Helper.resolveArgs(domainInst, resolved2.asInst(), lhs)
                     : domainInst.args();
-            if (null == callArgs)
+            if (null == bound)
                 return noobj();
+            final Poly callArgs = Helper.contract(resolved2.asInst(), bound);
             // the call's span and point ride on as written: c(count) would fold a span into the point
             final Inst argued = resolved2.<Inst>as().args(callArgs);
             final Inst resolve2 = argued.tid(argued.tid().s(domainInst.tid().s()).p(domainInst.tid().p()));
@@ -1078,6 +1079,67 @@ public interface Inst extends Call {
                 return rec(given);
             } else
                 throw MTronException.of("inst args must be a lst or rec: %s", apiInst);
+        }
+
+        /**
+         * A SIGNATURE WRITTEN IN MTRON IS A CONTRACT (Marko, 2026-12-03): a slot declared with a bare type admits what
+         * that type admits and refuses the rest with a type error, where {@code ?T} filters to nothing. Each slot is
+         * filled by the call's arg, else by the lhs: a slot the call leaves empty keeps its declared type, which the
+         * processor then applies to the lhs (Processor.applyArgs), so a stored call binds as an inline one does. A
+         * zeroable key ({@code {?}max}) may stay empty. Positional slots are laid against the call: a slot takes one
+         * arg, a range span ({@code {0,2}int::T}) between its bounds, and any other count is an arity error. A java
+         * body states its own contract, so only a body written in mtron is held to this.
+         */
+        public static Poly contract(final Inst definition, final Poly callArgs) {
+            if (!definition.hasf() || definition.f().isLambda() || null == callArgs)
+                return callArgs;
+            final Poly<?, ?> declared = definition.args();
+            if (declared.isRec()) {
+                if (!callArgs.isRec())
+                    return callArgs;
+                final Map<Obj, Obj> bound = new LinkedHashMap<>(callArgs.asRec().recValue());
+                declared.asRec().elements().filter(row -> row.second().isType()).forEach(row -> {
+                    final Uri name = uri(row.first().uriValue());
+                    final Obj value = bound.getOrDefault(name, noobj());
+                    if (value.isNoObj()) {
+                        if (!row.first().c().isZeroable())
+                            bound.put(name, row.second());
+                    } else if (!value.isObjCall() && !value.test(row.second()))
+                        bound.put(name, fail("%s is not a %s (%s)", value, row.second(), name));
+                });
+                return rec(bound);
+            }
+            if (!declared.isLst() || !callArgs.isLst())
+                return callArgs;
+            final List<Obj> slots = declared.lstValue();
+            final List<Obj> given = callArgs.lstValue();
+            final List<Obj> laid = new ArrayList<>();
+            int next = 0;
+            for (int i = 0; i < slots.size(); i++) {
+                final Obj slot = slots.get(i);
+                if (!slot.isType()) {
+                    laid.add(next < given.size() ? given.get(next++) : noobj());
+                    continue;
+                }
+                final cInt span = slot.tid().s();
+                final Obj type = slot.tid(slot.tid().s(null));
+                final long after = slots.subList(i + 1, slots.size()).stream().filter(s -> !s.isType() || s.tid().s().isExact()).count();
+                // an exact slot takes one arg; a range takes what the slots after it leave, within its bounds
+                final long take = span.isExact() ? 1 : Math.max(0L, given.size() - next - after);
+                if (!span.isExact() && ((null != span.min() && take < span.min()) || (null != span.max() && take > span.max())))
+                    return lst(List.of(fail("%s takes %s %s, given %s args", definition.tid().basePath().name(), span, type, given.size())));
+                for (long t = 0; t < take; t++) {
+                    if (next >= given.size()) {
+                        laid.add(type);
+                        continue;
+                    }
+                    final Obj value = given.get(next++);
+                    laid.add(value.isObjCall() || value.test(type) ? value : fail("%s is not a %s (arg %s)", value, type, laid.size()));
+                }
+            }
+            if (next < given.size())
+                return lst(List.of(fail("%s takes %s args, given %s", definition.tid().basePath().name(), slots.size(), given.size())));
+            return lst(laid);
         }
 
         /**

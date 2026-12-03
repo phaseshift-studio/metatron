@@ -112,6 +112,9 @@ public interface Processor extends Component {
          */
         public static Inst applyArgs(final Obj lhs, final Inst inst) {
             final boolean blocking = inst.isBlocking();
+            // A BARE TYPE IN A SIGNATURE WRITTEN IN MTRON IS A CONTRACT (Marko, 2026-12-03): applied to an lhs it does not
+            // hold, it is a type error, where ?T filters to nothing (Inst.Helper.contract fills an empty slot with it)
+            final boolean contract = inst.hasf() && !inst.f().isLambda();
             final Poly cargs = inst.args().isLst() ?
                     lst(inst.args().lstValue()
                             .stream()
@@ -133,6 +136,8 @@ public interface Processor extends Component {
                                     // zero, so many -> int{*}::T@many wrote nothing
                                     if (!arg.isObjCall() && !isTemplateExpansion &&
                                             ((arg.isType() && r.isNoObj()) || !r.test(arg))) {
+                                        if (contract && arg.isType())
+                                            throw MTronException.of("%s is not a %s", lhs, arg);
                                         return arg;
                                     }
                                     return r;
@@ -140,7 +145,14 @@ public interface Processor extends Component {
                             }).toList()) :
                     rec(inst.args().recValue().entrySet()
                             .stream()
-                            .map(kv -> blocking ? rel(kv.getKey(), kv.getValue()) : rel(kv.getKey().apply(lhs), kv.getValue().apply(lhs))));
+                            .map(kv -> {
+                                if (blocking)
+                                    return rel(kv.getKey(), kv.getValue());
+                                final Obj value = kv.getValue().apply(lhs);
+                                if (contract && kv.getValue().isType() && value.isNoObj() && !kv.getKey().c().isZeroable())
+                                    throw MTronException.of("%s is not a %s (%s)", lhs, kv.getValue(), kv.getKey());
+                                return rel(kv.getKey().apply(lhs), value);
+                            }));
             return inst.args(cargs);
         }
 
