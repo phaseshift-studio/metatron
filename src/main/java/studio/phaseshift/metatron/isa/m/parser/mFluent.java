@@ -128,6 +128,10 @@ public class mFluent<F extends Fluent<F>> extends MCode implements Fluent<F>, Co
         return this.addInst(instB(machInstSet.MOVE_INST_TID, lst(obj)));
     }
 
+    public F cut_(final Obj place, final Obj code) {
+        return this.addInst(instB(machInstSet.CUT_INST_TID, lst(place, code)));
+    }
+
     public F update_(final Obj obj) {
         return this.addInst(instB(mInstSet.UPDATE_INST_TID, lst(obj)));
     }
@@ -573,6 +577,10 @@ public class mFluent<F extends Fluent<F>> extends MCode implements Fluent<F>, Co
 
         public static <F extends mFluent<F>> F move_(final Obj obj) {
             return new mFluent<F>().move_(obj);
+        }
+
+        public static <F extends mFluent<F>> F cut_(final Obj place, final Obj code) {
+            return new mFluent<F>().cut_(place, code);
         }
 
         public static <F extends mFluent<F>> F update_(final Obj obj) {

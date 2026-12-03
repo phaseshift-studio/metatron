@@ -28,12 +28,17 @@ import studio.phaseshift.metatron.isa.m.type.Obj;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 
 import static studio.phaseshift.metatron.Tokens.HOP;
 import static studio.phaseshift.metatron.Tokens.REC_TID;
 import static studio.phaseshift.metatron.isa.m.mInstSet.*;
 import static studio.phaseshift.metatron.isa.m.mach.machInstSet.CUT_INST_TID;
 import static studio.phaseshift.metatron.isa.m.mach.type.compiler.Rewriter.Helper.contracts;
+import static studio.phaseshift.metatron.isa.m.parser.mFluent.StartLess.cut_;
+import static studio.phaseshift.metatron.isa.m.parser.mFluent.StartLess.from_;
 import static studio.phaseshift.metatron.isa.m.type.impl.MCode.code;
 import static studio.phaseshift.metatron.isa.m.type.impl.MInst.instB;
 import static studio.phaseshift.metatron.isa.m.type.impl.MInt.jnt;
@@ -53,12 +58,13 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
  * </pre>
  * ONE REC IS COPIED, A(Δ_p A): a matrix the join's left side is whole goes to every place, which joins it with the
  * rows it owns, so each place answers the walks through its vertices, and the fold after the join (sum) adds them, as
- * A·(B₀ + B₁) = A·B₀ + A·B₁. A STREAM IS ROUTED, (AΔ_p)(Δ_p A): each obj of a stream is a walk that ends at one vertex (an
- * edge, a traverser at its vertex), so it is sent to the place the route places that vertex at, the route's own call
- * keying the vertex as it keys the vertex's row (hash places a uri by its name), and joins only that place's part:
- * each obj answers there what it answers at home. CAPPED WITH end() (;), the chain after the join runs in the lanes, so
- * its results stay at the places and nothing comes home. A join whose left side is the placed data set's own read is
- * law_shard's (rows stay where they are).
+ * A·(B₀ + B₁) = A·B₀ + A·B₁. A STREAM IS ROUTED, (AΔ_p)(Δ_p A): each obj of a stream is a walk that ends at one vertex
+ * (an edge, a traverser at its vertex), so it is sent to the place the route places that vertex at, the route's own
+ * call keying the vertex as it keys the vertex's row (hash places a uri by its name), and joins only that place's part:
+ * each obj answers there what it answers at home. CAPPED WITH end() (;), the chain after the join runs in the lanes,
+ * its end() included, so a lane answers nothing: its results stay at the places and nothing comes home. A join whose
+ * left side is the placed data set's own read is law_shard's (rows stay where they are). A JOIN WHOSE LEFT SIDE IS THE
+ * CONVERSE OF ROWS PLACED AS ITS ARGUMENT runs where the rows are, (Δ_p A)ᵀ(Δ_p W): the shuffle between places.
  */
 public final class Parts {
 
@@ -77,11 +83,48 @@ public final class Parts {
                     || (1 == i && null != placed(insts.getFirst())))
                 continue;
             final fURI written = placed(join.arg(0));
+            final boolean capped = END_INST_TID.equals(insts.getLast().tid().basePath());
+            // A CONVERSE OF ROWS PLACED AS THE ARGUMENT IS JOINED WHERE THE ROWS ARE: the converse turns a place's rows
+            // around, so each arrow ends at a vertex the place owns, and the product joins that end with the argument's
+            // entry keyed by the vertex. When one hash deals both, over the same places at the same weights (a term
+            // read at its place, Space.Helper.weighted), that entry is at the same place, so the product is
+            // (Δ_p A)ᵀ(Δ_p W) at each place: each lane takes the converse of its own rows and joins its own part of the
+            // argument, and nothing is read home. The shuffle between places is this, its walks written below their
+            // new ends' inboxes
+            final fURI rows = 2 == i && CONVERSE_INST_TID.equals(insts.get(1).tid().basePath()) ? placed(insts.getFirst()) : null;
+            final Function<fURI, Map<fURI, Long>> dealt = address -> {
+                final Obj route = Space.Helper.placement(address);
+                final Inst call = route.isInst() ? route.<Inst>as() : route.isCode() ? route.asCode().insts().getLast() : null;
+                return null == call || !HASH_INST_TID.equals(call.tid().basePath()) ? Map.of() : Space.Helper.weighted(call.arg(0)).stream()
+                        .collect(Collectors.toMap(place -> place.getKey().hasHost() ? place.getKey().origin() : place.getKey(), Map.Entry::getValue, Long::sum));
+            };
+            final Map<fURI, Long> deal = null == rows || null == written ? Map.of() : dealt.apply(rows);
+            if (!deal.isEmpty() && deal.equals(dealt.apply(written))) {
+                final List<fURI> parts = Space.Helper.places(written);
+                final List<Obj> lanes = new ArrayList<>();
+                for (final fURI own : Space.Helper.places(rows)) {
+                    final fURI part = parts.stream().filter(at -> at.origin().equals(own.origin())).findFirst().orElseThrow();
+                    final List<Inst> lane = new ArrayList<>(from_(own.localize())
+                            .addInst(Shard.stated(insts.get(1), contracts.get(1)))
+                            .mult_(from_(part.localize()))
+                            .insts());
+                    if (capped)
+                        for (int k = i + 1; k < insts.size(); k++)
+                            lane.add(Shard.stated(insts.get(k), k < contracts.size() ? contracts.get(k) : null));
+                    Shard.stampHop(lane, null);
+                    lanes.add(cut_(uri(own.origin().q(HOP, jnt(0))), code(lane)).tryToInst());
+                }
+                final List<Inst> parted = new ArrayList<>(List.of(instB(BRANCH_INST_TID.dom(InstSet.A.maybe()), lst(lanes))));
+                if (!capped && (i + 1 == insts.size() || !SUM_INST_TID.equals(insts.get(i + 1).tid().basePath())))
+                    parted.add(instB(SUM_INST_TID.dom(REC_TID.maybeSome()).rng(REC_TID), lst()));
+                if (!capped)
+                    parted.addAll(insts.subList(i + 1, insts.size()));
+                return code(parted);
+            }
             final fURI carrier = flowing.rng().typeId();
             if (null == written || !REC_TID.basePath().equals(carrier.basePath()))
                 continue;
             final boolean one = carrier.c().isOne();
-            final boolean capped = END_INST_TID.equals(insts.getLast().tid().basePath());
             // ONE REC TIMES A PLACED SET IS ONE REC (Marko, 2026-12-02: "*g * *g shouldn't require sum()"): the places' walks
             // join at home, as the product joins them when the set is kept whole, unless a sum after it joins them already
             final boolean joins = one && !capped && (i + 1 == insts.size() || !SUM_INST_TID.equals(insts.get(i + 1).tid().basePath()));
@@ -94,7 +137,7 @@ public final class Parts {
                 // a capped join's chain runs in the lane, each step stating the types this machine typed it with, as a
                 // law_shard lane's do (Shard.stated)
                 if (capped)
-                    for (int k = i + 1; k < insts.size() - 1; k++)
+                    for (int k = i + 1; k < insts.size(); k++)
                         lane.add(Shard.stated(insts.get(k), k < contracts.size() ? contracts.get(k) : null));
                 Shard.stampHop(lane, null);
                 final Obj place = uri(part.origin().q(HOP, jnt(0)));
@@ -108,7 +151,8 @@ public final class Parts {
                     : instB(PARTITION_INST_TID.dom(InstSet.A.maybeSome()), rec(code(key), objs(lanes))));
             if (joins)
                 parted.add(instB(SUM_INST_TID.dom(REC_TID.maybeSome()).rng(REC_TID), lst()));
-            parted.addAll(capped ? List.of(insts.getLast()) : insts.subList(i + 1, insts.size()));
+            if (!capped)
+                parted.addAll(insts.subList(i + 1, insts.size()));
             return code(parted);
         }
         return code;

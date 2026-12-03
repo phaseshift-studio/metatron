@@ -13,10 +13,15 @@ import(/m/db/grph);
      key, each placed by its key's name ==]
 memspace::[pattern => /d/#,
            route   => [/d/+ => hash(<//{1,2}/d/+>)]]@~/memory/space/d;
-[== the inboxes of a shuffle between places: /i/<step>/<sender>/<end>, each sender's walks placed by their end, so
-     every sender's walks to one end land at that end's place, side by side, and no two places write one address ==]
+[== the inboxes of a shuffle between places: /i/<step>/<end>/<sender>, each walk placed by the vertex it ends at and
+     kept below the vertex that sent it, so a place writes only the keys of the vertices it owns and no two places write
+     one address ==]
 memspace::[pattern => /i/#,
-           route   => [/i/+/+ => hash(<//{1,2}/i/+/+>)]]@~/memory/space/i;
+           route   => [/i/+ => hash(<//{1,2}/i/+>)]]@~/memory/space/i;
+[== a set dealt over the same places at other weights, //1 a hundred times //2: a vertex's row here and its inbox entry
+     part ways ==]
+memspace::[pattern => /q/#,
+           route   => [/q/+ => hash([{100}<//1/q/+>,<//2/q/+>])]]@~/memory/space/q;
 [== the modern graph, each element placed by its id: g:V/1 and g:person/1 name one vertex, and a vertex's out-edges
      live with it. Every peer loads all of it, so a placed read keeps only what its place is hashed ==]
 grphspace::[pattern => g:#,

@@ -245,8 +245,10 @@ public abstract class AbstractDistributedComputingTest extends AbstractMetatronT
                 MEM_SPACE_TID, f("/memory/space/d")), f("/memory/space/d"));
         memSpace.of(new MRec(mutableMap(uri(PATTERN), uri(f("g:#")), uri(ROUTE), rec(uri(f("g:+")), Machine.parse(PLACED_BY))),
                 MEM_SPACE_TID, f("/memory/space/g")), f("/memory/space/g"));
-        memSpace.of(new MRec(mutableMap(uri(PATTERN), uri(f("/i/#")), uri(ROUTE), rec(uri(f("/i/+/+")), Machine.parse("hash(<//{1,2}/i/+/+>)"))),
+        memSpace.of(new MRec(mutableMap(uri(PATTERN), uri(f("/i/#")), uri(ROUTE), rec(uri(f("/i/+")), Machine.parse("hash(<//{1,2}/i/+>)"))),
                 MEM_SPACE_TID, f("/memory/space/i")), f("/memory/space/i"));
+        memSpace.of(new MRec(mutableMap(uri(PATTERN), uri(f("/q/#")), uri(ROUTE), rec(uri(f("/q/+")), Machine.parse("hash([{100}<//1/q/+>,<//2/q/+>])"))),
+                MEM_SPACE_TID, f("/memory/space/q")), f("/memory/space/q"));
         named(NUMBERS, () -> Stream.of(
                         "[marko=>{lop,vadas,josh},josh=>{lop,ripple},peter=>lop].to(</d/g>)",
                         // h holds marko's row alone, so its part at peer 1 is empty
@@ -264,23 +266,27 @@ public abstract class AbstractDistributedComputingTest extends AbstractMetatronT
                         // with ;, so every place writes its own rows of the next power and nothing comes home
                         "[marko=>{lop,vadas,josh},josh=>{lop,ripple},peter=>lop,ripple=>marko].to(</d/c>)",
                         "cl -> [marko=>{lop,vadas,josh},josh=>{lop,ripple},peter=>lop,ripple=>marko]",
+                        // c again at /q, dealt by a hash that weighs //1 a hundred times //2: the same places as /i's, at
+                        // other weights, so a vertex's row and its inbox entry part ways
+                        "[marko=>{lop,vadas,josh},josh=>{lop,ripple},peter=>lop,ripple=>marko].to(</q/c>)",
                         "*/d/c * */d/c.to(/d/c2);",
                         "*/d/c2 * */d/c.to(/d/c3);",
                         "*/d/c3 * */d/c.to(/d/c4);",
                         // THE SHUFFLE BETWEEN PLACES, IN THE CONVERSE: c's walks reversed, keyed by their ends, written
-                        // to the inbox of each end's place (this machine the sender, 0); then each place drains every
-                        // sender's part of its inbox, sums it, joins the converse of its own rows with it, and writes
-                        // the longer walks to its own part of the next inbox, placed by their new ends, place to place
-                        "*/d/c.sum().converse().to(</i/w1/0>)",
-                        "branch(<//1> => start(*</d/c?hop=0>.converse()).mult(*</i/w1/+?hop=0>.sum?rec<=rec{*}()).to(</i/w2/1>), <//2> => start(*</d/c?hop=0>.converse()).mult(*</i/w1/+?hop=0>.sum?rec<=rec{*}()).to(</i/w2/2>))",
-                        "branch(<//1> => start(*</d/c?hop=0>.converse()).mult(*</i/w2/+?hop=0>.sum?rec<=rec{*}()).to(</i/w3/1>), <//2> => start(*</d/c?hop=0>.converse()).mult(*</i/w2/+?hop=0>.sum?rec<=rec{*}()).to(</i/w3/2>))")
+                        // below their ends' inboxes; then each step is the plain product of the rows' converse with the
+                        // inbox, capped with ;, which the planner runs where the rows are: each place joins the converse
+                        // of its own rows with its own part of the inbox and writes the longer walks below their new
+                        // ends and the vertices that sent them, a merge, place to place
+                        "*/d/c.converse().to(</i/w1/>)",
+                        "*/d/c.converse() * */i/w1.to(</i/w2/>);",
+                        "*/d/c.converse() * */i/w2.to(</i/w3/>);")
                 .forEach(source -> Machine.evaluate(Machine.parse(source).asCode())));
     }
 
     @AfterAll
     static void stopPeers() {
         Machine.write(f("/n/data"), noobj());
-        Stream.of("/memory/space/d", "/memory/space/g", "/memory/space/i").forEach(space -> Machine.current().memory().removeSpace(f(space)));
+        Stream.of("/memory/space/d", "/memory/space/g", "/memory/space/i", "/memory/space/q").forEach(space -> Machine.current().memory().removeSpace(f(space)));
         for (final AutoCloseable client : clients)
             try {
                 client.close();
@@ -1649,6 +1655,12 @@ public abstract class AbstractDistributedComputingTest extends AbstractMetatronT
             // pure_from of its parts, and a converse after it is typed only when it runs, so mult binds by its lhs
             "*/d/g.mult(*/d/g.converse()).sum()                                                  % *de.sum().mult(*de.sum().converse())",
             "*/d/g.mult(*/d/g.converse()).sum().explain()>>format.has('pure_from').count()       % 1",
+            // the shuffle's step: each lane reads its own rows and its own part of the inbox, both marked placed
+            "*/d/c.converse() * */i/w1.explain()>>format.has('[*]</d/c[?]hop=0>[.]converse').count()    % 1",
+            "*/d/c.converse() * */i/w1.explain()>>format.has('mult[(][*]</i/w1[?]hop=0>').count()       % 1",
+            // rows another hash deals (/q weighs //1 a hundred times //2) are not joined where they are: a vertex's row
+            // and its inbox entry part ways, so the product is planned as a copy and answers what home computes
+            "*/q/c.converse() * */i/w1                                                           % *cl.converse().mult(*cl.converse())",
     })
     void test_M_rows_stay_on_a_routed_graph(final String code, final String expected) {
         named(NUMBERS, () -> checkCodeParseApply(LOG, code, expected));
@@ -1703,11 +1715,14 @@ public abstract class AbstractDistributedComputingTest extends AbstractMetatronT
      * is at //1, so marko's walk through josh to ripple is made at //1 and written at ripple's place, //2. Reversed back,
      * the walks the places hold are c's powers as this machine computes them from cl. Each row: the expression % its
      * answer.
+     * <p>
+     * The planner runs each step as the plain product (Parts), and a walk is written below the vertex that sent it as well
+     * as its end, /i/&lt;step&gt;/&lt;end&gt;/&lt;sender&gt;, so ripple's walk from josh is //2's /i/w2/ripple/josh.
      */
     @ParameterizedTest
     @CsvSource(delimiter = '%', value = {
-            "*//1/i/w1/0/josh                      % marko",
-            "*//2/i/w2/1/ripple                    % josh=>marko",
+            "*//1/i/w1/josh                        % marko",
+            "*//2/i/w2/ripple/josh                 % marko",
     })
     void test_M_the_shuffle_between_places_is_rows_stay_in_the_converse(final String code, final String expected) {
         named(NUMBERS, () -> checkCodeParseApply(LOG, code, expected));
@@ -1715,15 +1730,15 @@ public abstract class AbstractDistributedComputingTest extends AbstractMetatronT
 
     /**
      * M, THE SHUFFLE SUMS WHAT ARRIVES: reversed back, the walks the places hold are c's powers, every walk once. lop is
-     * the one end both places reach (josh => lop at //1, marko => lop and peter => lop at //2), so both send it walks,
-     * each into its own part of lop's inbox, /i/w2/1/lop and /i/w2/2/lop: no two places write one address, and the place
-     * that holds lop's row sums its senders' parts when it drains its inbox. (WA){-1} is a sum, and so is the inbox. Each
-     * row drains every place's inbox where it is, as the next step would, and sums the places here.
+     * the one end both places reach (josh => lop at //1, marko => lop at //2), so both send it walks, each below its own
+     * sender in lop's inbox, /i/w2/lop/josh and /i/w2/lop/marko: no two places write one address, as a sender is extended
+     * only at its own place, and the inbox read is every sender's walks. (WA){-1} is a sum, and so is the inbox. Each row
+     * reads an inbox as the planner reads a placed set, its places' parts folded, and reverses it back.
      */
     @ParameterizedTest
     @CsvSource(delimiter = '%', value = {
-            "branch(<//1> => *</i/w2/+?hop=0>.sum?rec<=rec{*}(), <//2> => *</i/w2/+?hop=0>.sum?rec<=rec{*}()).sum?rec<=rec{*}().converse()    % *cl * *cl.sum()",
-            "branch(<//1> => *</i/w3/+?hop=0>.sum?rec<=rec{*}(), <//2> => *</i/w3/+?hop=0>.sum?rec<=rec{*}()).sum?rec<=rec{*}().converse()    % *cl * *cl * *cl.sum()",
+            "*/i/w2.converse()                     % *cl * *cl.sum()",
+            "*/i/w3.converse()                     % *cl * *cl * *cl.sum()",
     })
     void test_M_the_shuffle_sums_what_arrives(final String code, final String expected) {
         named(NUMBERS, () -> checkCodeParseApply(LOG, code, expected));
@@ -1738,6 +1753,11 @@ public abstract class AbstractDistributedComputingTest extends AbstractMetatronT
     @ParameterizedTest
     @CsvSource(delimiter = '%', value = {
             "*/d/c * */d/c.to(/d/cx);     % branch()           % noobj",
+            // the shuffle's step: the converse of the rows placed as the inbox is joined where the rows are, each lane
+            // reading its own rows and its own part of the inbox and ending in end(), so nothing is read or answered home
+            "*/d/c.converse() * */i/w1.to(</i/w9/>);   % branch()   % noobj",
+            // one rec times a placed set, capped: the lanes carry the write and its end(), so nothing follows the branch
+            "*cl.sum() * */d/c.to(/d/cy);              % from().sum().branch()   % noobj",
     })
     void test_M_a_capped_step_writes_in_the_lanes(final String code, final String expectedRewriteForm, final String expectedResult) {
         named(NUMBERS, () -> checkCodeRewrite(LOG, code, expectedRewriteForm, expectedResult, true));
