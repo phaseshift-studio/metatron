@@ -332,9 +332,12 @@ The entry doc above is deliberately brief. These are the deep dives, keyed by ta
   types, coefficients, arithmetic and strings, `*` dereference, `.as(type::T)` casting, map/filter/group, merge/split,
   `>>`/`<<`, the `|` barrier, `>>=` update, `!*`/`!@` auto-references, path ops, failure handling, and the expression
   evaluation model.
-* [mtron type system](references/type-system-mtron.md) -- vid/tid, coefficients, the universal type, defining types,
-  predicates (isa vs non-isa), nominal vs structural, refinement, pattern/generic types, poly types and their three
-  readings (tensor/fibered/path), lifting, covariance, casting, lowest common denominator.
+* [mtron type system](references/type-system-mtron.md) -- types as an agent uses them: defining, reading and
+  redefining a type; construction, casting and filtering, and the readings of `isa`; predicates, rec patterns and
+  coefficients; refinement and the predicate stack; structural vs nominal admission; instructions over types;
+  constructors; algebras declared in `?decq` (inheritance, declaring one, ordering by a projection); the rewrites they
+  license; the typer's `audit` and `verify`; poly types and their three readings (tensor/fibered/path), lifting,
+  covariance.
 * [fascinations](references/fascinations-mtron.md) -- the surprising things mtron does, one section each, every example
   run by the docs pipeline: shipping a socket (a built obj travels as its data, so a `ws_client` sent to another
   machine makes that machine dial); rewriting code by pattern (a program is a value that code patterns match and
