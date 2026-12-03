@@ -1,8 +1,9 @@
 [== counter.mtron — a boot-style module, mirroring boot/space/*.mtron.
-    Pulled through a cross-file feed (<test:module/counter.mtron>()), the body
+    Pulled as boot pulls a module (marker.<test:module/counter.mtron>()), the body
     must evaluate exactly once per pull.  Every application writes an
-    incrementing marker into the test: space; the historical double-eval bug
-    (fsSpaceTest#testModulePullEvaluatesOnce) would bump the count to 2. ==]
-||inst?counter<=uri(){
-  test:scratch/count -> !*test:scratch/count.else(0) + 1
+    incrementing marker into the test: space, so a pull that evaluated the
+    body twice would bump the count by 2 (fsSpaceTest#testAModulePullEvaluatesOnce).
+    One block, as every boot module writes it: the file is the instruction. ==]
+|inst?<=uri(){
+  test:scratch/count ->(*test:scratch/count.else(0).plus(1))
 }

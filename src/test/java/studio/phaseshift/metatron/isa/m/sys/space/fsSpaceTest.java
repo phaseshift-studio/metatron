@@ -631,6 +631,24 @@ public class fsSpaceTest extends AbstractSpaceTest implements LineQTest, SweepTe
         AbstractMetatronTest.checkCodeParseApply(LOG, code, expected);
     }
 
+    /**
+     * A MODULE IS ONE BLOCK (counter.mtron): a .mtron file holding |inst?…(){…} is read as that instruction, as every
+     * boot module is written and pulled (uri.<fs:boot/space/mem/home.mtron>()), and a pull runs its body once, so the
+     * counter it bumps moves by one per pull.
+     */
+    @Test
+    public void testAModulePullEvaluatesOnce() {
+        try {
+            ObjmtronSerializer.parse("test:scratch/count -> noobj").apply();
+            ObjmtronSerializer.parse("marker.<test:module/counter.mtron>()").apply();
+            AbstractMetatronTest.checkEquality(LOG, ObjmtronSerializer.parse("1").apply(), ObjmtronSerializer.parse("*test:scratch/count").apply(), true);
+            ObjmtronSerializer.parse("marker.<test:module/counter.mtron>()").apply();
+            AbstractMetatronTest.checkEquality(LOG, ObjmtronSerializer.parse("2").apply(), ObjmtronSerializer.parse("*test:scratch/count").apply(), true);
+        } finally {
+            ObjmtronSerializer.parse("test:scratch/count -> noobj").apply();
+        }
+    }
+
     @Override
     protected boolean skipBasicOperations() {
         return false;
