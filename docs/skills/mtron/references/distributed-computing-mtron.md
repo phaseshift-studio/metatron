@@ -57,8 +57,8 @@ A point on the cut is a multiplicity of its answer, `(a+b)·r{d} = {d}((a·r + b
 home's combiner does, so `count{2}()` recombines through `sum{2}()` and `mean{2}()` through `mean{2}()`. A span on
 the cut (`{2}count()`, the cut run again over its own answer) and a point or span on a group's value stay home.
 
-`Shard` extends a cut over a select that keeps a prefix (`==[{k}_]`) when the combiner declares `causal`, so the
-combiner of `order(s)==[{k}_]` is `kmerge(s)==[{k}_]` (entry K).
+`Shard` extends a cut over a select that keeps a prefix (`==[_]{k}`) when the combiner declares `causal`, so the
+combiner of `order(s)==[_]{k}` is `kmerge(s)==[_]{k}` (entry K).
 
 ## the theorem bindings
 
@@ -198,7 +198,7 @@ home: dealing one obj would hand the whole run to one lane — unless the run tu
 **flatmapper**. The flatmapper stays home, with whatever hands on one obj for one before it, and the rest of the run
 deals its bag, so `order(neg()).merge().plus(1).sum()` merges the sorted lst at home and ships `plus(1).sum()`
 (`branch().kmerge().merge().branch().sum()`), and K's chained top-k maps and unrolls the lst at home
-(`==[{4}mult(-1)]>-`) before its second sort ships.
+(`==[mult(-1)]{4}>-`) before its second sort ships.
 
 ```mtron
 {1,2,3,4,5}.plus(1).sum().{0,3}plus(1).sum()
@@ -290,7 +290,7 @@ copies of its answer. The rows write the keyed spelling, which reads the same.
 | **H** | `{...}.sup?split=copy()`                                           | `branch?<={0}&split=copy(<p_i> => start?hop=0(seed).sup(), …).sup()`; hedging (first reply wins) unwritten |
 | **I** | `[{1,2,3}.plus(1).sum()]==[as(cat:path::T)]==[lower(>>law_shard)]` | the plan's axes lowered over a real span `[(lo, hi, role)]`                                        |
 | **J** | `{1,1,1,5}.mean()`                                                 | `branch?<={0}(<p_i> => start?hop=0(part_i).split?<=int{*}([mean(),count()]).cc(_>>1)>>0, …).mean()` |
-| **K** | `{...}.order(s)==[{k}_]`                                           | lanes `order(s)==[{k}_]`; the master `kmerge(s)==[{k}_]`, as `kmerge` is `causal`                  |
+| **K** | `{...}.order(s)==[_]{k}`                                           | lanes `order(s)==[_]{k}`; the master `kmerge(s)==[_]{k}`, as `kmerge` is `causal`                  |
 | **L** | `{...}.hll()`                                                      | A, E or H once the sketch declares its monoid theory                                               |
 | **M** | `mtrx::[...].mult(mtrx::[...])`                                    | O + an addressed union (rows); A with the matrix sum (inner k); G over block keys (2-D)            |
 | **N** | `x.repeat?<=A{*}(code=>f,until=>p)`                               | `law_bsp`: `repeat?<=A{*}(code=>branch?<=A{*}&split=part(<p_i> => f?hop=0, …),until=>p)` |
@@ -312,7 +312,7 @@ is the data-index-space sibling of `V`: same "nothing ships" spirit, but its ind
 `V`'s index is the exponent. `W` done 2026-11-19 — the free law with no cut at all, right distributivity alone: a
 dealt seed ships its floatable run and only the branch's merge recombines (an index set was already the cutless run
 partition). Floating is `Inst.isPure`, so an instruction handed an effect keeps the run home.
-`K` done 2026-11-20 — top-k is `order(s)==[{k}_]`, the select of `id()` slots that keeps the first k positions, and the
+`K` done 2026-11-20 — top-k is `order(s)==[_]{k}`, the select of `id()` slots that keeps the first k positions, and the
 cut absorbs it because `kmerge` declares `causal`; see *K* below. Since 2026-11-22 a key that reads mass (`cc()`)
 sorts at home, where every mass is whole.
 `J` done 2026-11-22 — `mean ↦ ℓ·mean`: each lane runs the lift `ℓ`, its mean weighted by its count (`{n}m`, the
@@ -583,16 +583,17 @@ pointwise merge reads) stays null for `mean`. A tree (`mean?hop=2()`) answers as
 the floatable run before the lift: the lift is a split and a projection, no cut, so each peer gathers its children's
 members and lifts them itself rather than recombining their summaries.
 
-### K — top-k push-down (`order(s)==[{k}_]`)
+### K — top-k push-down (`order(s)==[_]{k}`)
 
 ```mtron
-lane_i:   start?hop=0(<part_i>).order(s)==[{k}_]                       [-- each lane keeps its own first k --]
-master:   branch?<={0}&split=part(<p_1> => start?hop=0(<part_1>)…, <p_2> => …).kmerge(s)==[{k}_]
+lane_i:   start?hop=0(<part_i>).order(s)==[_]{k}                       [-- each lane keeps its own first k --]
+master:   branch?<={0}&split=part(<p_1> => start?hop=0(<part_1>)…, <p_2> => …).kmerge(s)==[_]{k}
 ```
 
-Top-k needs no instruction of its own. A positional select keeps only the positions its pattern covers, and a span
-on an entry lays that many slots along the select's bracket, so `==[{k}_]` is the lst's take: `[3,1,2]==[{2}_]` is
-`[3,1]`, and `{5,3,9,1,7}.order()==[{2}_]` is `[1,3]`. The cut **absorbs** that select when the cut's combiner
+Top-k needs no instruction of its own. A positional select keeps only the positions its pattern covers, and the lst's
+span lays that many slots, so `==[_]{k}` is the lst's take (a span written on the instruction, `[{k}id()]`, is the
+instruction's own power, one slot): `[3,1,2]==[_]{2}` is
+`[3,1]`, and `{5,3,9,1,7}.order()==[_]{2}` is `[1,3]`. The cut **absorbs** that select when the cut's combiner
 declares `causal`: the first n of its output depend only on the first n of each input, so the longer cut recombines
 through the combiner followed by the select, `combiner(r·t) = combiner(r)·t`, computed rather than declared. `kmerge`
 is causal, since the first k of a sorted merge draw only on the first k of each run, so each lane sorts its part,
@@ -601,18 +602,18 @@ is not monotone in the prefix order (`{[1],[3]}.kmerge()` is `[1,3]`, no prefix 
 `[1,2,3]`).
 
 The select must keep a prefix and change nothing, every slot a bare `id()` (`_` is its sugar). A select that maps
-(`==[{2}+1]`) would map once in each lane and again at home, so it stays home, as do a point that copies
+(`==[plus(1)]{2}`) would map once in each lane and again at home, so it stays home, as do a point that copies
 (`id{2}()`) and a keyed pattern (`==[?<2=>_]`, which keeps every position, as a hole where its key fails). `order`
 and `kmerge` bulk as a stream does (there is no nested stream: `{1,2,{5,3},5,{0,1,1}}` is `{{3}1,2,{2}5,3,0}`), and
 `order` bulks before it sorts, so equals that arrive apart sort once (`{1,2,3}.mult(0).order()` sorts one entry, not
 three). Each distinct value takes one index with its whole
 mass, whether its equals came bulked or apart (`{1,2}.mult(0).order()` is `[{2}0]`, as `{0,0}.order()` is), so a
-top-k sharded across places and the same chain held home answer the same lst. A zero span in a bracket lays no slot,
-so `==[{0}_]` keeps nothing; its empty pattern stays home.
+top-k sharded across places and the same chain held home answer the same lst. A zero power of the lst lays no slot,
+so `==[_]{0}` keeps nothing; its empty pattern stays home.
 
 Top-ks chain in one job, since every cut plans its own run. The master of the first answers one lst, and a lone lst
 is one obj to a stream instruction, so a second sort over its integers starts with `>-`, which unrolls the lst into a
-bag the second cut deals. `{1,2,3,4,5}.order(neg())==[{4}_]==[{4}mult(-1)]>-.order(neg())==[{2}_]` ships both sorts
+bag the second cut deals. `{1,2,3,4,5}.order(neg())==[_]{4}==[mult(-1)]{4}>-.order(neg())==[_]{2}` ships both sorts
 and is `[-2,-3]`: the map over the lst and the `>-` stay home, since one obj has nothing to deal, and a map written
 after the `>-` (`>-.mult(-1)`) ships with the second sort. Without the `>-`, the second sort meets the lst alone and
 stays home (`[[-5,-4,-3,-2]]`).
@@ -626,7 +627,7 @@ by its own shape, or is a typer, or is an identity that hands every copy back; a
 `count()`, `skip(2)`, is refused, and every code a key is handed must be blind too). A self-combining fold re-applies its own key at home, so
 `kmerge(cc())` is no cut either. For `order(cc())` the cut is gone: the run before it ships (W), the
 merge adds equal members' masses, and home sorts by whole masses.
-`{11,21,31,41,12,22,13}.mod(10).order(cc())==[{1}_]` ships `mod(10)` and answers `[3]`, as at home. The books for
+`{11,21,31,41,12,22,13}.mod(10).order(cc())==[_]{1}` ships `mod(10)` and answers `[3]`, as at home. The books for
 top-k by mass are the bulked part, bounded by the distinct members. Shipping fewer is a threshold algorithm's job
 (TPUT, Cao and Wang), a multi-round exchange the branch does not have yet.
 
@@ -844,7 +845,7 @@ A pattern is a declaration, not a new subsystem. The recipe, in the order the ma
 1. **Declare the law.** A fold declares `monoidic` + `commutative` (or a `derivation`) beside itself, in its
    `?decq`: `InstBuilder…law(Law.monoidic, Law.commutative)`, or `.derivation(…)` for a derived fold.
 2. **Let the combiner compute.** `Law.Helper.combiner` reads it back — self-combining, derivation-defined, or pointwise
-   (`group`) — so no combiner is ever named. A cut followed by a select that keeps a prefix (`==[{k}_]`) extends over it
+   (`group`) — so no combiner is ever named. A cut followed by a select that keeps a prefix (`==[_]{k}`) extends over it
    when the combiner declares `causal`, and the longer cut recombines through the combiner followed by that select (K).
 3. **Author the plan in the axes.** `PlanBuilder.plan(name).cut(Cut.reducer(Law.monoidic, Law.commutative))`, then
    state each decision's three axes before the `where` they describe: the origin's tail is

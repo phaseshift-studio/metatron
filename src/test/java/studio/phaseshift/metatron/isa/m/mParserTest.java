@@ -391,13 +391,14 @@ public class mParserTest extends AbstractMetatronTest {
             "{0}plus(1)                      % id()",
             "{0}plus(9).plus(1)              % id().plus(1)",
             "1.branch({0}plus(1),plus(2))    % 1.branch(id(),plus(2))",
-            // ON AN AXIS A ZERO SPAN LAYS NO SLOT (Marko, 2026-11-20): instruction concatenation yields id(), lst expansion
-            // yields no slot. A lst's entries and a positional argument list are an axis; a branch's terms are not
-            "[{0}plus(1),plus(2)]            % [plus(2)]",
-            "[1,{0}plus(1),2]                % [1,2]",
-            "[{0}_]                          % [,]",
-            "[{0}plus{3}(1)]                 % [,]",
-            "1.map({0}plus(1))               % 1.map()",
+            // AN INSTRUCTION'S SPAN IS LAID ALONG CODE (Marko, 2026-12-03), on a lst and an argument list too: a zero
+            // span is id() wherever it is written, its point kept, where it once laid no slot (Marko, 2026-11-20)
+            "[{0}plus(1),plus(2)]            % [id(),plus(2)]",
+            "[1,{0}plus(1),2]                % [1,id(),2]",
+            "[{0}id()]                       % [id()]",
+            "[{0}plus{3}(1)]                 % [id{3}()]",
+            "1.map({0}plus(1))               % 1.map(id())",
+            "[{2}plus(1)]                    % [{2,2}plus(1)]",
             "1.{2}{plus(34),plus(34),plus(34)} % 1.{2}branch(plus(34),plus(34),plus(34))",
             "1..{2}{plus(34),plus(34),plus(34)} % 1.{2}branch(plus(34),plus(34),plus(34))",
             "1.plus(1).{2}{plus(1),mult(2)}  % 1.plus(1).{2}branch(plus(1),mult(2))",
@@ -463,8 +464,9 @@ public class mParserTest extends AbstractMetatronTest {
     }
 
     /**
-     * AN ARGUMENT LIST IS A LST (Marko, 2026-11-17: {@code 1.xxx(2{2})} is {@code 1.xxx(2,2)}; 2026-11-18: types and
-     * instructions too), so the parser lays a span along it as along a lst literal: an index for each step of the span,
+     * AN ARGUMENT LIST IS A LST (Marko, 2026-11-17: {@code 1.xxx(2{2})} is {@code 1.xxx(2,2)}; 2026-11-18: types too),
+     * so the parser lays a token's span along it as along a lst literal, while an instruction's span is its own, laid
+     * along code (Marko, 2026-12-03: {@code 1.xxx({2}plus(1))} keeps one argument): an index for each step of the span,
      * each holding the obj without its span, and none at all for a zero span. A point is mass at its one index and
      * stays there, and a range cannot lay, so it stays a run (a declared var-arg). A sugar's arguments are the call's,
      * so they lay too ({@code 1?{2}int::T} is {@code 1.isa(int::T,int::T)}). Two instructions keep the span: the
@@ -483,7 +485,7 @@ public class mParserTest extends AbstractMetatronTest {
             "1.xxx(int{2}::T,{2}int::T)      % 3 % int{2}::T",
             "1.xxx({2}int::T)                % 2 % int::T",
             "1.xxx({0}int::T,3)              % 1 % 3",
-            "1.xxx({2}plus(1))               % 2 % plus(1)",
+            "1.xxx({2}plus(1))               % 1 % {2}plus(1)",
             "1.xxx({*}int::T)                % 1 % {*}int::T",
             "1?{2}int::T                     % 2 % int::T",
             "1.branch(2{2})                  % 1 % 2{2}",

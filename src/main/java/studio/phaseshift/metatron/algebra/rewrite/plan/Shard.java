@@ -75,8 +75,8 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
  * run after a cut factors its span range or point, with that obj copied to every lane.
  *
  * <p><b>A prefix the combiner respects joins the cut.</b> A select keeping the first k positions right after a fold
- * whose combiner is {@link Law#causal} ships with the fold: {@code order(s)==[{k}_]} runs in every lane and
- * {@code kmerge(s)==[{k}_]} at home, so each lane sends at most k members. The combiner of the longer cut is the
+ * whose combiner is {@link Law#causal} ships with the fold: {@code order(s)==[_]{k}} runs in every lane and
+ * {@code kmerge(s)==[_]{k}} at home, so each lane sends at most k members. The combiner of the longer cut is the
  * combiner's own law at work, {@code combiner(r·t) = combiner(r)·t}, and no instruction declares it (menu entry K).
  *
  * <p><b>The lane's budget is stated on its first instruction</b> ({@code ?hop}, {@code 0} at a leaf), so the metadata
@@ -687,7 +687,7 @@ public final class Shard {
      * run's flatmappers ({@code merge} unrolling the lst a fold answered) stay home and expand the obj into a bag, which
      * the rest of the run deals by member: {@code order(neg()).merge().plus(1).sum()} merges at home and ships
      * {@code plus(1).sum()}. What hands on one obj for one before the turn stays home with it, as one obj has nothing
-     * to deal: {@code ==[{4}mult(-1)]>-.order(neg())} maps the lst and merges it at home and ships the sort (Marko,
+     * to deal: {@code ==[mult(-1)]{4}>-.order(neg())} maps the lst and merges it at home and ships the sort (Marko,
      * 2026-11-20, two top-ks in one job). With no turn, the run starts where it stood.
      */
     private static int expanded(final Chain chain, final int from, final int cut, final int runIndex) {
@@ -988,13 +988,13 @@ public final class Shard {
     }
 
     /**
-     * A SELECT THAT KEEPS A PREFIX: one positional pattern whose every slot is a bare {@code id()} -- {@code ==[{k}_]},
-     * the span laid along the select's bracket as k identity slots. A positional select keeps only the positions its
-     * pattern covers, so this one keeps the first k and leaves each as it was: a projection. A slot that maps
-     * ({@code ==[{2}+1]}) is none -- pushed into the lanes it would map twice -- a point ({@code id{2}()}) copies, and a
-     * keyed pattern ({@code ==[?<2=>_]}) keeps every position, as a hole where its key fails. An empty pattern, a zero
-     * span laid ({@code ==[{0}_]}), stays home for now: shipping it is sound at k = 0, but empty partials through the
-     * branch and the merge are untested.
+     * A SELECT THAT KEEPS A PREFIX: one positional pattern whose every slot is a bare {@code id()} -- {@code ==[_]{k}},
+     * the lst's span laying k identity slots. A positional select keeps only the positions its pattern covers, so this
+     * one keeps the first k and leaves each as it was: a projection. A slot that maps ({@code ==[plus(1)]{2}}) is none
+     * -- pushed into the lanes it would map twice -- a point ({@code id{2}()}) copies, and a keyed pattern
+     * ({@code ==[?<2=>_]}) keeps every position, as a hole where its key fails. An empty pattern ({@code ==[_]{0}})
+     * stays home for now: shipping it is sound at k = 0, but empty partials through the branch and the merge are
+     * untested.
      */
     private static boolean keepsPrefix(final Inst inst) {
         if (!SELECT_INST_TID.equals(inst.tid().basePath()) || 1 != inst.args().count() || !inst.arg(0).isLst())

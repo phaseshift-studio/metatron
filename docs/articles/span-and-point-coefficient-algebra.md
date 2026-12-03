@@ -146,6 +146,23 @@ that composition is not application. A span lays one instruction along the axis 
 `{3}plus(1)` means `plus(1)@<0>.plus(1)@<1>.plus(1)@<2>`, and it compresses that axis as the point compresses copies:
 the compiled code holds the one instruction `{3}plus(1)@<0>`, whose run is walked when it applies (Theorem 10).
 
+**A span extends an object along its own axis.** An instruction's axis is code, so its span is composition wherever the
+instruction is written: in a chain, as an argument, or as an entry of a lst. `[{2}plus(1)]` is the lst of one slot
+holding `plus(1).plus(1)`, kept compressed as `{2}plus(1)`, and `1-<[{2}plus(1),{3}mult(2)]` is `[3,8]`. A value has no
+axis of its own, so its span takes the axis of the space that holds it: `[3{4}]` is `[3,3,3,3]`, and with no container
+the span stays curled on the value. A type is both. As a predicate, a step, it is a filter, and its span is its power.
+As a token, an argument or an entry of a lst or a bracket, it is a value, and its span lays the container's slots. To
+lay an instruction along a lst, the span goes on the lst: `[plus(1)]{2}` is `[plus(1),plus(1)]`, the lst's own power.
+Code moves onto a lst's axis by a cast, `as(lst::T)`, never by its container.
+
+```mtron_pre
+[{2}plus(1)]
+1-<[{2}plus(1)]
+1-<[{2}plus(1),{3}mult(2)]
+1-<[plus(1)]{2}
+[plus(1).plus(1)]==[as(lst::T)]>-
+```
+
 **NOTES**:
 
 - The mirror: instructions and types write `{span}x{point}`, values write
@@ -1107,16 +1124,17 @@ attention.*</small>
 - On a rel, mtron's `converse()` swaps the ends, so `(1=>2).converse()` is `2=>1`. The arrow $x \Rightarrow y$ is the
   matrix with a $1$ at row $x$ and column $y$ [2], so the swap is its transpose, the converse
   $(x \Rightarrow y)^{\smile} = y \Rightarrow x$. Its additive inverse is the point, `(1=>2).neg()` is `{-1}(1=>2)`.
-- A lst under test lays a span as indices, a value's, a type's or an instruction's, and reads a point as mass at its
-  index, so `[{-1}3,4]` is no `[int::T]`: its index 0 holds a mass of $-1$. A run of like slots read backward is the
+- A lst under test lays a token's span as indices, a value's or a type's (an instruction's span is its own power, laid
+  along code), and reads a point as mass at its index, so `[{-1}3,4]` is no `[int::T]`: its index 0 holds a mass of $-1$. A run of like slots read backward is the
   same run, so a value's
   negative span could lay its length, but a value's span is never negative: `3{-1}` does not parse.
 
 ## Point and Span Coefficients in Type Systems
 
 A type is an object too, and it answers the two coefficients its own way. The point counts copies of the object the
-type describes; the span counts repetitions of the type's own description. Off an axis — a step, a branch — repetition
-collapses; on an axis — a lst, an argument list, a bracket — it extends.
+type describes; the span counts repetitions of the type's own description. Off an axis — a step, a branch — the type is
+a predicate and repetition collapses; on an axis — a lst, an argument list, a bracket — the type is a token and
+repetition extends.
 
 **Off an axis, a type is a filter.** A type used as a step passes objects of that type and nothing else:
 $\langle x \rangle T = \langle x \rangle$ for a `T`, and $0$ otherwise. A filter is idempotent, $T \cdot T = T$, so a
@@ -1138,8 +1156,9 @@ counts entries. The power is concatenation, whose unit is `[]`, and that monoid 
 `lst[int{4}]` is four `int`s in four slots, runs add (`lst[int{2},int,int]` is `lst[int{4}]`), and the point is the
 mass at one slot — `lst[{4}int]` is one slot holding four ints. The same holds for objects in a bracket:
 `[{4}int::T]` is four `int::T` slots, so `1-<[{4}int::T]` is `[1,1,1,1]`, where `[int{4}::T]` is one slot of mass four
-and `1-<[int{4}::T]` is `[{4}1]`; `1-<[{2}plus(1),{3}mult(2)]` maps one object over a lst of instructions, the converse
-of a map. `?` is `isa`, whose operand is an argument list, so `1?{4}int::T` is
+and `1-<[int{4}::T]` is `[{4}1]`. An instruction is no token: on an axis its span is still its power, so
+`1-<[{2}plus(1),{3}mult(2)]` maps one object over two instructions, `[3,8]`, and `1-<[plus(1)]{2}` lays `plus(1)` along
+two slots by the lst's span. `?` is `isa`, whose operand is an argument list, so `1?{4}int::T` is
 `1.isa(int::T,int::T,int::T,int::T)`, which `isa` reads as one check. And the point does not spread into the container:
 `[3{4}]` is laid out as `[3,3,3,3]`, which `lst[int{2},int,int]` accepts, while `[{4}3]` — four copies at one slot — is
 not.
@@ -1150,6 +1169,7 @@ not.
 1-<[{4}int::T]
 1-<[int{4}::T]
 1-<[{2}plus(1),{3}mult(2)]
+1-<[plus(1)]{2}
 1?{4}int::T
 [3{4}].?lst[int{2},int,int]::T
 [{4}3].?lst[int{2},int,int]::T

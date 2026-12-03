@@ -462,24 +462,21 @@ public class mParser {
     }
 
     /**
-     * AN INSTRUCTION'S ARGUMENTS ARE A LST, so a span lays argument positions as it lays a lst's indices (Marko,
-     * 2026-11-17 for values, 2026-11-18 for types and instructions): {@code 1.xxx(2{2})} is {@code 1.xxx(2,2)}, and
+     * AN INSTRUCTION'S ARGUMENTS ARE A LST, so a token's span lays argument positions as it lays a lst's indices
+     * (Marko, 2026-11-17 for values, 2026-11-18 for types): {@code 1.xxx(2{2})} is {@code 1.xxx(2,2)}, and
      * {@code 1.isa({4}int::T)} is {@code 1.isa(int::T,int::T,int::T,int::T)}, which isa reads as {@code 1.isa(int::T)},
      * extra arguments being dropped. A sugar is the call it stands for, so its arguments lay too: {@code 1?{4}int::T}
-     * is that isa. A rec of named arguments has no axis and keeps the span curled. Two instructions take no positions
-     * but a stream, which has no axis: {@code start}'s arguments are the stream it emits, so {@code start(2{3})} keeps
-     * its span, and {@code branch}'s are the terms of its sum ({@code {a,b}}, the ring's +), so
-     * {@code 5.branch({2}plus(1))} keeps {@code plus(1).plus(1)} as one term: laying it would make a sum of a
-     * composition ({@code {2}a{c}} is {@code c·a²}, never {@code 2c·a}), and the brace spelling never lays either.
-     * A BRANCH STAYS CURLED (Marko, 2026-11-18): its terms are meant to be computed by another processor, a thread or
-     * another machine, so a span there is the generator that processor unrolls; laying it here would generate the
-     * data locally and ship the data across the wire instead of the generator.
+     * is that isa. AN INSTRUCTION'S SPAN IS ITS OWN (Marko, 2026-12-03): its axis is code, so {@code 1.map({2}plus(1))}
+     * maps {@code plus(1).plus(1)} ({@link Lst.Helper#laid}). A rec of named arguments has no axis and keeps the span
+     * curled. Two instructions take no positions but a stream, which has no axis: {@code start}'s arguments are the
+     * stream it emits, so {@code start(2{3})} keeps its span, and {@code branch}'s are the terms of its sum
+     * ({@code {a,b}}, the ring's +). A BRANCH STAYS CURLED (Marko, 2026-11-18): its terms are meant to be computed by
+     * another processor, a thread or another machine, so a span there is the generator that processor unrolls; laying
+     * it here would generate the data locally and ship the data across the wire instead of the generator.
      */
     private static List<Obj> laidArgs(final Object tid, final List<Obj> args) {
-        // the arguments arrive as an axis leaves them, a lone zero span kept; a curled term has no axis, so there a zero
-        // span is the identity, as in a chain
         return tid instanceof fURI furi && (START_INST_TID.name().equals(furi.name()) || BRANCH_INST_TID.name().equals(furi.name())) ?
-                new ArrayList<>(args.stream().map(mParser::zeroSpanIsId).toList()) : Lst.Helper.laid(args);
+                args : Lst.Helper.laid(args);
     }
 
     /**
@@ -701,16 +698,12 @@ public class mParser {
         return m_call_prefix(m_paren_wrap(obj_no_code_parser), headTID);
     }
 
-    public static Parser m_call_prefix(final Parser objParser, final fURI headTID) {
-        return m_call_prefix(objParser, headTID, false);
-    }
-
     /**
-     * An obj, optionally followed by a chain. {@code onAxis} says the obj is an entry of an axis -- a lst's entries, an
-     * argument list -- where a lone instruction keeps its zero span, so {@link Lst.Helper#laid} lays it as no slot
-     * (Marko, 2026-11-20). Everywhere else a zero span with no chain after it is the identity, as one in a chain is.
+     * An obj, optionally followed by a chain. A zero span on an instruction is the identity wherever it is written, an
+     * entry of a lst or an argument list as in a chain: an instruction's span is its own, laid along code, never along
+     * the axis that holds it (Marko, 2026-12-03), so {@code [{0}plus(1)]} is {@code [id()]}.
      */
-    private static Parser m_call_prefix(final Parser objParser, final fURI headTID, final boolean onAxis) {
+    public static Parser m_call_prefix(final Parser objParser, final fURI headTID) {
         // A DOT BEFORE A BRACE IS THE CHAIN'S: 1.{a,b} is a branch. A DOT BEFORE A VALUE IS '..'s (map), so the
         // first dot of '..value' is left for the chain element that reads it; '..{' keeps the branch path below
         return seq(opt(objParser, null),
@@ -729,11 +722,11 @@ public class mParser {
             // A SPAN STAYS ON ITS INSTRUCTION (Marko, 2026-11-15), at the head of an expression as in a chain (m_code):
             // {2}*a is one from(a), a run of two that applying it walks (Inst.Helper.runs). A ZERO SPAN IS id() (Marko,
             // 2026-11-16): {0}*a is f to the zero, the identity, never the noobj that annihilated the chain after it. ITS
-            // POINT STAYS (Marko, 2026-11-17): {0}f{c} is c·f⁰, id{c}(). ON AN AXIS IT LAYS NO SLOT (Marko, 2026-11-20):
-            // instruction concatenation yields id(), lst expansion yields no slot, so a lone entry keeps its zero span
+            // POINT STAYS (Marko, 2026-11-17): {0}f{c} is c·f⁰, id{c}(). On a lst's axis too (Marko, 2026-12-03): the
+            // span of an instruction is laid along code, so [{0}plus(1)] is [id()]
             final Obj lead = zeroSpanIsId(first);
             if (null == second)
-                return onAxis ? first : lead;
+                return lead;
             final List<Inst> newCode = new ArrayList<>();
             if (lead.isNoObj() || !lead.isInst())
                 newCode.add(instB(headTID, lst(lead.isInst() ? noobj() : lead)));
@@ -744,8 +737,7 @@ public class mParser {
     }
 
     public static Parser lst_internal() {
-        // a lst's entries, and a positional argument list, are an axis: a lone instruction keeps its zero span for laying
-        return choice(of(','), m_call_prefix(m_paren_wrap(obj_no_code_parser), MAP_INST_TID, true).separatedBy(of(',').trim())).map(t -> t.equals(',') ? mutableList() : mutableList(((List) t).stream().filter(o -> o instanceof Obj).toList()));
+        return choice(of(','), m_call_prefix(m_paren_wrap(obj_no_code_parser), MAP_INST_TID).separatedBy(of(',').trim())).map(t -> t.equals(',') ? mutableList() : mutableList(((List) t).stream().filter(o -> o instanceof Obj).toList()));
     }
 
     public static Parser rec_internal(final Parser keyParser, final Parser valueParser) {

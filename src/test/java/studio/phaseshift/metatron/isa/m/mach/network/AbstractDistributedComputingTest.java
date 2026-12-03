@@ -113,7 +113,7 @@ import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
  *   <tr><td>H</td><td>redundant / hedged shards</td><td>x ⊕ x = x</td><td>a partition shipped to r peers</td><td>✅ ({@code ?split=copy})</td></tr>
  *   <tr><td>I</td><td>span/route interpreter</td><td>plan ↦ layout (infrastructure)</td><td>{@code [c]==[as(cat:path::T)]==[>>law_shard>>result]}</td><td></td></tr>
  *   <tr><td>J</td><td>algebraic aggregates</td><td>mean ↦ ℓ·mean, aℓ = {|a|}mean(a)</td><td>{@code {1,1,1,5}.mean()}</td><td>✅</td></tr>
- *   <tr><td>K</td><td>limit / top-k push-down</td><td>take(k)·⊕ = take(k)·⊕·take(k)</td><td>{@code {...}.order(s)==[{k}_]}</td><td>✅</td></tr>
+ *   <tr><td>K</td><td>limit / top-k push-down</td><td>take(k)·⊕ = take(k)·⊕·take(k)</td><td>{@code {...}.order(s)==[_]{k}}</td><td>✅</td></tr>
  *   <tr><td>L</td><td>mergeable sketches</td><td>ĥ(a ⊎ b) = ĥ(a) ⊕ ĥ(b)</td><td>{@code {...}.hll()}</td><td></td></tr>
  *   <tr><td>M</td><td>matrix multiplication</td><td>A·(B+C) = A·B + A·C</td><td>{@code mtrx::[…]}</td><td></td></tr>
  *   <tr><td>N</td><td>iterative / BSP</td><td>x* = x ∨ f(x) ∨ f²(x) ∨ ⋯</td><td>{@code x.repeat?<=A{*}(code=>f)} (law_bsp)</td><td>✅</td></tr>
@@ -707,8 +707,8 @@ public abstract class AbstractDistributedComputingTest extends AbstractMetatronT
     @ParameterizedTest
     @CsvSource(value = {
             "{11,21,31,41,12,22,13}.mod(10).order(cc())                  % branch().order()            % [3,{2}2,{4}1]",
-            "{11,21,31,41,12,22,13}.mod(10).order(cc())==[{1}_]          % branch().order().select()   % [3]",
-            "{11,21,31,41,12,22,13}.mod(10).order(cc().neg())==[{1}_]    % branch().order().select()   % [{4}1]",
+            "{11,21,31,41,12,22,13}.mod(10).order(cc())==[_]{1}          % branch().order().select()   % [3]",
+            "{11,21,31,41,12,22,13}.mod(10).order(cc().neg())==[_]{1}    % branch().order().select()   % [{4}1]",
             // a self-combining fold re-applies its key at home, so kmerge(cc()) is no cut either: sharded, the lanes
             // merged {[{2}9],[1,{2}9]} and {[{3}2]} by partial masses and answered [1,{3}2,{4}9]
             "{[{2}9],[{3}2],[1,{2}9]}.kmerge(cc())                       % start().kmerge()            % [1,{4}9,{3}2]",
@@ -753,10 +753,11 @@ public abstract class AbstractDistributedComputingTest extends AbstractMetatronT
     // ================================================================================================
     // K — limit / top-k push-down: take(k)·⊕ = take(k)·⊕·take(k). Keeping the first k positions commutes with
     // the sorted merge, as the first k of a merge draw only on the first k of each run: kmerge is CAUSAL. On a
-    // lst, take k is a span of identity slots, ==[{k}_]: the span lays k slots along the select's bracket, and a
-    // select keeps only the positions its pattern covers. So top-k is order(s)==[{k}_], with no new instruction,
+    // lst, take k is the power of one identity slot, ==[_]{k}: the lst's span lays k slots (Marko, 2026-12-03: a
+    // span written on the instruction, [{k}id()], is its own power, one slot), and a select keeps only the positions its
+    // pattern covers. So top-k is order(s)==[_]{k}, with no new instruction,
     // and the lowering is one step of the emitter: a cut whose combiner is causal absorbs that select, so each lane
-    // is start(part).order(s)==[{k}_] and the master kmerge(s)==[{k}_], and a lane ships at most k members. The
+    // is start(part).order(s)==[_]{k} and the master kmerge(s)==[_]{k}, and a lane ships at most k members. The
     // gate is the select's shape: a run of identity slots is a projection, while a select that maps is not, so it
     // stays home.
     // ================================================================================================
@@ -764,41 +765,41 @@ public abstract class AbstractDistributedComputingTest extends AbstractMetatronT
     @ParameterizedTest
     @CsvSource(value = {
             // the canonical row: each lane sorts its part and keeps its first two; the master merges and keeps two
-            "{2,1,4,3}.order()==[{2}_]                  % branch().kmerge().select()                                 % [1,2]",
+            "{2,1,4,3}.order()==[_]{2}                  % branch().kmerge().select()                                 % [1,2]",
             // a selector rides into both folds: descending runs merge descending, so the top two are the largest
-            "{5,3,9,1,7}.order(neg())==[{2}_]           % branch().kmerge(neg()).select()                            % [9,7]",
+            "{5,3,9,1,7}.order(neg())==[_]{2}           % branch().kmerge(neg()).select()                            % [9,7]",
             // the floatable run before the cut ships with it, and the select still follows the fold
-            "{1,2,3,4,5,6}.plus(10).order()==[{3}_]     % branch().kmerge().select()                                 % [11,12,13]",
+            "{1,2,3,4,5,6}.plus(10).order()==[_]{3}     % branch().kmerge().select()                                 % [11,12,13]",
             // a computed bag: the effect runs home, the branch deals what it hands on, and each lane is order.select
-            "{4,2,3,1}.print(_).order()==[{2}_]         % start().print().partition().kmerge().select()              % [1,2]",
+            "{4,2,3,1}.print(_).order()==[_]{2}         % start().print().partition().kmerge().select()              % [1,2]",
             // k = 1 is the minimum
-            "{5,3,9,1,7}.order()==[{1}_]                % branch().kmerge().select()                                 % [1]",
+            "{5,3,9,1,7}.order()==[_]{1}                % branch().kmerge().select()                                 % [1]",
             // k past the end keeps what there is: no lane pads its run, and the master answers the whole merge
-            "{2,1}.order()==[{5}_]                      % branch().kmerge().select()                                 % [1,2]",
+            "{2,1}.order()==[_]{5}                      % branch().kmerge().select()                                 % [1,2]",
             // mass at a position: the literal bulks {2}1 and {2}3, and a position keeps its whole mass, so k counts values
-            "{3,1,3,1,2}.order()==[{2}_]                % branch().kmerge().select()                                 % [{2}1,2]",
+            "{3,1,3,1,2}.order()==[_]{2}                % branch().kmerge().select()                                 % [{2}1,2]",
             // equals made at run time straddle the lanes: each lane keeps its own 0 and 1, and kmerge adds their mass
-            "{1,2,3,4,5,6}.mod(3).order()==[{2}_]       % branch().kmerge().select()                                 % [{2}0,{2}1]",
+            "{1,2,3,4,5,6}.mod(3).order()==[_]{2}       % branch().kmerge().select()                                 % [{2}0,{2}1]",
             // ...and held home the answer is the same (Thm 19): order bulks the equals it meets, as kmerge does
-            "{1,2,3,4,5,6}.mod(3).order?hop=0()==[{2}_] % start().mod().order().select()                             % [{2}0,{2}1]",
+            "{1,2,3,4,5,6}.mod(3).order?hop=0()==[_]{2} % start().mod().order().select()                             % [{2}0,{2}1]",
             // two top-ks in one job (Marko, 2026-11-20): every cut plans its own run, and >- unrolls the lst the first
             // master answers into its integers, which the second cut's partition deals by hash: both sorts ship
-            "{1,2,3,4,5}.order(neg())==[{4}_]==[{4}mult(-1)]>-.order(neg())==[{2}_] % branch().kmerge(neg()).select().select().merge().partition().kmerge(neg()).select() % [-2,-3]",
+            "{1,2,3,4,5}.order(neg())==[_]{4}==[mult(-1)]{4}>-.order(neg())==[_]{2} % branch().kmerge(neg()).select().select().merge().partition().kmerge(neg()).select() % [-2,-3]",
             // ...and a map after the unroll floats, so it ships with the second sort
-            "{1,2,3,4,5}.order(neg())==[{4}_]>-.mult(-1).order(neg())==[{2}_] % branch().kmerge(neg()).select().merge().partition().kmerge(neg()).select() % [-2,-3]",
+            "{1,2,3,4,5}.order(neg())==[_]{4}>-.mult(-1).order(neg())==[_]{2} % branch().kmerge(neg()).select().merge().partition().kmerge(neg()).select() % [-2,-3]",
             // one member: nothing to deal, so nothing ships and the select runs where it stands
-            "7.order()==[{2}_]                          % start().order().select()                                             % [7]",
+            "7.order()==[_]{2}                          % start().order().select()                                             % [7]",
             // ...and so is the lst a fold answers: without >- the second sort meets one obj, the lst, and stays home
-            "{1,2,3,4,5}.order(neg())==[{4}_]==[{4}mult(-1)].order(neg())==[{2}_] % branch().kmerge(neg()).select().select().order(neg()).select() % [[-5,-4,-3,-2]]",
+            "{1,2,3,4,5}.order(neg())==[_]{4}==[mult(-1)]{4}.order(neg())==[_]{2} % branch().kmerge(neg()).select().select().order(neg()).select() % [[-5,-4,-3,-2]]",
             // a select that MAPS is no projection: pushed into the lanes it would add 1 twice, so it stays home
-            "{2,1,4,3}.order()==[{2}+1]                 % branch().kmerge().select()                                           % [2,3]",
+            "{2,1,4,3}.order()==[plus(1)]{2}                 % branch().kmerge().select()                                           % [2,3]",
             // k = 0 keeps nothing: on an axis a zero span lays no slot, so the pattern is empty, and it stays home
-            "{2,1,4,3}.order()==[{0}_]                  % branch().kmerge().select()                                           % [,]",
+            "{2,1,4,3}.order()==[_]{0}                  % branch().kmerge().select()                                           % [,]",
             // ...and an empty bag ships as any bag does: no lane is dealt a member, and kmerge of no runs is the empty lst,
             // what the same sort answers held home (order of nothing is [,]). A place hash deals no member opens no lane,
             // so the row names the fan and not its lanes
-            "{2,1,4,3}.order()==[{0}_]>-.order()==[{1}_] % branch().kmerge().select().merge().partition().kmerge().select()    % [,]",
-            "{1,2}.is(gt(5)).order()>-.order()==[{1}_]   % branch().kmerge().merge().partition().kmerge().select()             % [,]",
+            "{2,1,4,3}.order()==[_]{0}>-.order()==[_]{1} % branch().kmerge().select().merge().partition().kmerge().select()    % [,]",
+            "{1,2}.is(gt(5)).order()>-.order()==[_]{1}   % branch().kmerge().merge().partition().kmerge().select()             % [,]",
     }, delimiter = '%')
     void test_K_limit_topk_push_down(final String code, final String expectedRewriteForm, final String expectedResult) {
         checkCodeRewrite(LOG, code, expectedRewriteForm, expectedResult, true);
@@ -837,11 +838,11 @@ public abstract class AbstractDistributedComputingTest extends AbstractMetatronT
             "{2,1,4,3}.order().explain()>>per_inst>>1>>c_rng                                                                % 1",
             "{16,15,14,13,12,11,10,9,8,7,6,5,4,3,2,1}.order().explain()>>ext/topology/format.has('//local─[{]2[}]─[{]1[}]').count() % 1",
             // ...and after an absorbed top-k: the select keeps a prefix of the cut's lst, so the branch states the cut's type
-            "{2,1,4,3}.order()==[{2}_].explain()>>per_inst>>1>>c_rng                                                         % 1",
+            "{2,1,4,3}.order()==[_]{2}.explain()>>per_inst>>1>>c_rng                                                         % 1",
             // a run with no cut states what its last instruction answers: lanes that end in gt(3) answer bools
             "{1,2,3,4,5,6,7,8}.plus(1).gt(3).explain()>>format.has('branch .*bool[{][*][}]::T').count()                   % 1",
             // two top-ks in one job draw two fans, and the second is dealt what the merge left, a bag of unknown size
-            "{1,2,3,4,5}.order(neg())==[{4}_]==[{4}mult(-1)]>-.order(neg())==[{2}_].explain()>>ext/topology/format.has('[{][*][}]──┤').count() % 1",
+            "{1,2,3,4,5}.order(neg())==[_]{4}==[mult(-1)]{4}>-.order(neg())==[_]{2}.explain()>>ext/topology/format.has('[{][*][}]──┤').count() % 1",
     }, delimiter = '%')
     void test_topology_explain_extension(final String code, final String expected) {
         checkCodeParseApply(LOG, code, expected);
@@ -1253,7 +1254,7 @@ public abstract class AbstractDistributedComputingTest extends AbstractMetatronT
             "{1,2,3,4}.mean{2}()     % start?hop=0({1,2,3,4}).mean{2}()",
             // the pointwise chain carries the point on its select; the K absorb on kmerge, the select after it
             "{1,2,3,4}.group{2}([mod(2)=>sum()])             % start?hop=0({1,2,3,4}).group{2}([mod(2)=>sum()])",
-            "{4,1,3,2}.order{2}(neg())==[{1}_]               % start?hop=0({4,1,3,2}).order{2}(neg())==[{1}_]",
+            "{4,1,3,2}.order{2}(neg())==[_]{1}               % start?hop=0({4,1,3,2}).order{2}(neg())==[_]{1}",
             // a home lane runs in this JVM, where nothing drops the point but the lane's own unpointed cut
             "start?place=[local,peer]({1,2,3,4,5,6}).plus(1).sum{2}()   % start?hop=0({1,2,3,4,5,6}).plus(1).sum{2}()",
     }, delimiter = '%')

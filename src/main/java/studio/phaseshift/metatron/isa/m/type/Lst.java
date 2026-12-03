@@ -390,20 +390,19 @@ public interface Lst extends Poly<Lst, List<Obj>> {
         }
 
         /**
-         * A SPAN ON AN AXIS IS EXTENSION (Marko, 2026-11-17 for values, 2026-11-18 for types and instructions): a lst,
-         * and an argument list, is an axis a span unfolds along, so it lays {@code 3{2}} as a 3 at each of two indices,
-         * {@code [3{2}]} is {@code [3,3]}, a lst of two, while {@code [{2}3]} keeps two 3s at its one index. A type and
-         * an instruction lay the same way, whatever side of the name their literal writes the span on:
-         * {@code [{4}int::T]} is {@code [int::T,int::T,int::T,int::T]}, so {@code 1-<[{4}int::T]} is
-         * {@code [1,1,1,1]} as {@code 1-<[int{4}::T]} is {@code [{4}1]}, and {@code 1-<[{2}plus(1),{3}mult(2)]} maps
-         * one obj over a lst of instructions. A span of zero lays nothing ({@code [{0}int::T]} is {@code [,]}). With no
-         * axis the span stays a power of the obj itself: a stream curls a value's, and a type's or an instruction's is
-         * its composition ({@code {4}int::T} is {@code int::T.int::T.int::T.int::T}, which is {@code int::T}). Only an
-         * exact span lays; a range ({@code {*}int::T}, {@code {?}int::T}) stays a run, so a declared {@code {*}int::T}
-         * takes any number of arguments. The entries as they are when none lays.
+         * A SPAN EXTENDS AN OBJ ALONG ITS OWN AXIS, AND A TOKEN, WHICH HAS NONE, ALONG ITS CONTAINER'S (Marko,
+         * 2026-11-17 for values, 2026-11-18 for types, 2026-12-03 for instructions). A value, and a type read as a token,
+         * has no axis of its own, so a lst, or an argument list, lays it: {@code [3{2}]} is {@code [3,3]}, a lst of two,
+         * while {@code [{2}3]} keeps two 3s at its one index, and {@code [{4}int::T]} is
+         * {@code [int::T,int::T,int::T,int::T]}, so {@code 1-<[{4}int::T]} is {@code [1,1,1,1]} as
+         * {@code 1-<[int{4}::T]} is {@code [{4}1]}. A span of zero lays nothing ({@code [{0}int::T]} is {@code [,]}). An
+         * instruction's axis is code, so its span stays on it, wherever it is written: {@code [{2}plus(1)]} is
+         * {@code [plus(1).plus(1)]}, one slot, and the lst's own span lays slots ({@code [plus(1)]{2}} is
+         * {@code [plus(1),plus(1)]}). Only an exact span lays; a range ({@code {*}int::T}, {@code {?}int::T}) stays a
+         * run, so a declared {@code {*}int::T} takes any number of arguments. The entries as they are when none lays.
          */
         public static List<Obj> laid(final List<Obj> entries) {
-            final Predicate<Obj> lays = entry -> (entry.isMono() || entry.isPoly() || entry.isType() || entry.isCall()) &&
+            final Predicate<Obj> lays = entry -> (entry.isMono() || entry.isPoly() || entry.isType()) &&
                     !entry.tid().b().isOne() && entry.tid().b().isExact() && null != entry.tid().b().min();
             return entries.stream().noneMatch(lays) ? entries : entries.stream()
                     .flatMap(entry -> lays.test(entry) ?

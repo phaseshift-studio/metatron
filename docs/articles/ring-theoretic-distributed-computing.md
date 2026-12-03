@@ -179,7 +179,7 @@ An owner no peer answers fails the read, by the address it named: its part lives
 dropped and nothing is dealt elsewhere.
 
 **A cut absorbs the prefix its combiner respects.** A fold may be followed by a projection that its combiner commutes
-with. Write $t_k$ for the select that keeps the first $k$ positions of a lst, `==[{k}_]` in mtron: a positional select
+with. Write $t_k$ for the select that keeps the first $k$ positions of a lst, `==[_]{k}` in mtron: a positional select
 keeps only the positions its pattern covers, and the span lays $k$ identity slots along its bracket. A combiner is
 *causal* when the first $n$ of its output depend only on the first $n$ of each input, and then
 
@@ -192,11 +192,11 @@ declared beyond the combiner's law. `kmerge` is causal, as the first $k$ of a so
 of each run, so top-k ships as each place's own top $k$.
 
 ```mtron_pre
-{5,3,9,1,7}.order()==[{2}_]
+{5,3,9,1,7}.order()==[_]{2}
 ```
 
 ```mtron_pre
-{5,3,9,1,7}.order().select([{2}_]).explain()>>format
+{5,3,9,1,7}.order().select([_]{2}).explain()>>format
 ```
 
 Each place sorts its share and keeps two, and home merges the runs and keeps two, so no place sends more than two
@@ -659,7 +659,7 @@ still the star; only what travels changes.
 | `mean`                  | $\{\lvert a\rvert\}\,\mathrm{mean}(a)$ | the stream's sum, then $\ell$ | `mean`                                    |
 | variance                | $(\lvert a\rvert, \sum a, \sum a^2)$   | componentwise $+$             | $(n, s_1, s_2) \mapsto s_2/n - (s_1/n)^2$ |
 | top-$k$                 | the $k$ least of $a$, sorted           | merge and keep $k$            | $\mathrm{id}$                             |
-| top-$k$ by mass         | $a$ bulked, each member with its mass  | the stream's sum              | `order(cc())==[{k}_]`                     |
+| top-$k$ by mass         | $a$ bulked, each member with its mass  | the stream's sum              | `order(cc())==[_]{k}`                     |
 | distinct count, approx. | a sketch of $a$                        | the sketch's union            | its estimate                              |
 | median                  | $a$ itself                             | the stream's sum              | the middle member                         |
 

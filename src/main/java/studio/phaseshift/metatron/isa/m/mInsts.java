@@ -1957,7 +1957,7 @@ public final class mInsts {
                                         .example("{3,1,2}.order()                            [-- [1,2,3] --]")
                                         .example("{3,1,2}.order(neg())                       [-- [3,2,1] --]")
                                         .example("{1,1,1,2,3,3}.order(cc())                  [-- [2,{2}3,{3}1]: by mass, each value's whole mass --]")
-                                        .example("{1,1,1,2,3,3}.order(cc().neg())==[{2}_]    [-- [{3}1,{2}3]: the two heaviest --]")
+                                        .example("{1,1,1,2,3,3}.order(cc().neg())==[_]{2}    [-- [{3}1,{2}3]: the two heaviest --]")
                                         .law(Law.pure)
                                         .derivation(order_(T(ALL.maybe(), f("b"), null, null)), split_(lst(id_().tryToInst())).kmerge_(T(ALL.maybe(), f("b"), null, null)))
                                         .create(),

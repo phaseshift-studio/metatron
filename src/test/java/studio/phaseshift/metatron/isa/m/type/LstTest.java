@@ -1163,40 +1163,59 @@ public class LstTest extends AbstractObjTest {
     }
 
     /**
-     * A SPAN ON AN AXIS IS EXTENSION, WITH NO AXIS A POWER (Marko, 2026-11-18). A type is an obj that performs a
-     * computation, and with no axis its span makes code of it: {@code {4}int::T} is {@code int::T.int::T.int::T.int::T},
-     * which is {@code int::T}. On an axis, a lst or an argument list, the span is the obj's extension along it, for a
-     * value, a type and an instruction alike: {@code [{4}int::T]} is {@code [int::T,int::T,int::T,int::T]}, so
-     * {@code 1-<[{4}int::T]} is {@code [1,1,1,1]} as {@code 1-<[int{4}::T]}, the point, is {@code [{4}1]}, and
-     * {@code 1-<[{2}plus(1),{3}mult(2)]} maps one obj over a lst of instructions. {@code ?} is isa, and its operand is
-     * isa's argument list: {@code 1?{4}int::T} is {@code 1.isa(int::T,int::T,int::T,int::T)}, which isa reads as
-     * {@code 1.isa(int::T)}. A chain step and a branch's term have no axis, so there a span is the instruction's run.
+     * A SPAN EXTENDS AN OBJ ALONG ITS OWN AXIS (Marko, 2026-11-18 for types, 2026-12-03 for instructions). A type read
+     * as a token has no axis of its own, so on a lst or an argument list its span lays slots: {@code [{4}int::T]} is
+     * {@code [int::T,int::T,int::T,int::T]}, so {@code 1-<[{4}int::T]} is {@code [1,1,1,1]} as
+     * {@code 1-<[int{4}::T]}, the point, is {@code [{4}1]}. {@code ?} is isa, and its operand is isa's argument list:
+     * {@code 1?{4}int::T} is {@code 1.isa(int::T,int::T,int::T,int::T)}, which isa reads as {@code 1.isa(int::T)}. An
+     * instruction's axis is code, so its span is its power wherever it is written: {@code [{2}plus(1)]} is
+     * {@code [plus(1).plus(1)]}, one slot, and a zero span is {@code id()}. The lst's own span lays slots:
+     * {@code [plus(1)]{2}} is {@code [plus(1),plus(1)]}. A select that rewrites every slot keys its rule by the index
+     * type, {@code ==[int::T=>f]}.
      */
     @ParameterizedTest
     @TestData(value = {"import(/m/math)"})
     @CsvSource(value = {
-            // extension on a lst
+            // a type, a token, lays along a lst
             "1-<[int::T]                        % [1]",
             "1-<[{4}int::T]                     % [1,1,1,1]",
             "1-<[int{4}::T]                     % [{4}1]",
             "1-<[{2}int{3}::T]                  % [{3}1,{3}1]",
-            "1-<[{2}plus(1)]                    % [2,2]",
-            "1-<[{2}plus(1),{3}mult(2)]         % [2,2,2,2,2]",
             "start([{4}int::T])                 % [int::T,int::T,int::T,int::T]",
-            "start([{2}plus(1)])                % [plus(1),plus(1)]",
             "start([{0}int::T])                 % [,]",
-            // an instruction's zero span lays no slot on a lst either (Marko, 2026-11-20); its point has no slot to sit at
-            "start([{0}plus(1)])                % [,]",
-            "start([{0}plus(1),mult(2)])        % [mult(2)]",
-            "start([{0}plus{3}(1)])             % [,]",
-            "1-<[{0}plus(1),mult(2)]            % [2]",
-            "[1,2,3]==[{0}plus(1),_]            % [1]",
-            "{2,1,4,3}.order()==[{0}_]          % [,]",
-            // extension on an argument list, a sugar's too
+            // an instruction's span is its power, laid along code, one slot
+            "1-<[{2}plus(1)]                    % [3]",
+            "1-<[{2}plus(1),{3}mult(2)]         % [3,8]",
+            "start([{2}plus(1)])                % [{2}plus(1)]",
+            "start([{2}plus(1)]).count()        % 1",
+            "1-<[{0,2}plus(1)]                  % [{1,2,3}]",
+            "1-<[{-1}plus(2)]                   % [-1]",
+            "[1,2,3]==[{2}plus(1)]              % [3]",
+            "[1,2,3]==[{2}plus(1).mult(10)]     % [30]",
+            // a zero span is id(), on a lst as in a chain, its point kept
+            "start([{0}plus(1)])                % [id()]",
+            "1-<[{0}plus(1)]                    % [1]",
+            "1-<[{0}plus(1),mult(2)]            % [1,2]",
+            "1-<[{0}plus{3}(1)]                 % [{3}1]",
+            "[1,2,3]==[{0}plus(1),_]            % [1,2]",
+            "{2,1,4,3}.order()==[{0}id()]       % [1]",
+            // the lst's own span lays slots
+            "1-<[plus(1)]{2}                    % [2,2]",
+            "start([plus(1)]{2})                % [plus(1),plus(1)]",
+            "[1,2,3]==[plus(1)]{2}              % [2,3]",
+            "{2,1,4,3}.order()==[_]{2}          % [1,2]",
+            "{2,1,4,3}.order()==[_]{0}          % [,]",
+            // a filter is idempotent, so its power is the filter; every slot is the int-keyed rule
+            "[1,2,3,4,5]==[{5}filter(?>2)]      % [noobj]",
+            "[1,2,3,4,5]==[{*}filter(?>2)]      % [1]",
+            "[1,2,3,4,5]==[filter(?>2)]{5}      % [noobj,noobj,3,4,5]",
+            "[1,2,3,4,5]==[int::T=>filter(?>2)] % [noobj,noobj,3,4,5]",
+            "[1,2,3,4,5]==[int::T=>filter(?>2).else(none)] % [3,4,5]",
+            // an argument list: a type lays, an instruction keeps its span, and a sugar is the call it stands for
             "1.isa({4}int::T)                   % 1",
             "1?{4}int::T                        % 1",
             "3?{2}int::T                        % 3",
-            "1.map({2}plus(1))                  % 2",
+            "1.map({2}plus(1))                  % 3",
             // no axis: the span is the instruction's run
             "1.{2}plus(1)                       % 3",
             "1.branch({2}plus(1),mult(5))       % {3,5}",
