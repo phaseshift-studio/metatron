@@ -696,7 +696,7 @@ The graph is written once, at home, and each place is written its share, the row
 part it held. A route decides where a value is kept, never what it is: a read of the graph is the sum of the reads of
 its parts under the rec's own sum, $\mathrm{from}(g) = \mathrm{from}(p_{0}\,g) + \mathrm{from}(p_{1}\,g)$
 [[2]](./ring-theoretic-distributed-computing.md), so it answers the graph as it was written, and a place's part is read
-at its address. A planned sum reads the parts where they are and adds them at home:
+at its address:
 
 ```mtron
 mtron> [marko=>lop,marko=>josh,marko=>vadas,josh=>lop,josh=>ripple,peter=>lop]@modern
@@ -715,18 +715,6 @@ mtron> *//0/data/g
 ==>[josh=>{lop,ripple},peter=>lop]
 mtron> *//1/data/g
 ==>[marko=>{lop,josh,vadas}]
-mtron> */data/g.sum().explain()>>format
-==>"""
-    op      dom        rng        args                                                                   f    desc      c_dom  c_rng  c_out 
-    branch  A{?}::T    rec{*}::T  [cut(<ws://localhost:1111?hop=0>,*</data/g?hop=0>.sum?rec<=rec{*}()),  <j>  standard  {?}    {*}    {*}   
-                                   cut(<ws://localhost:1112?hop=0>,*</data/g?hop=0>.sum?rec<=rec{*}())]                                     
-    sum     rec{*}::T  rec::T                                                                            <j>  reducer   {*}    {1}    {1}   
-   
-        ┌─►//0─{*}─{*}─{1}─┐
-   {*}──┤                  ├─►//local─{2}─{1}
-        └─►//1─{*}─{*}─{1}─┘
-    Σ(g) = Σₚ Σ(Δₚg)
-   """
 ```
 The hash places a key by its name, so marko's row is at place 1, and josh's and peter's at place 0; lop, vadas and
 ripple have no out-edges, so no rows. $\mathbf{A} = \Delta_{0}\mathbf{A} + \Delta_{1}\mathbf{A}$. The blocks multiply
@@ -851,7 +839,7 @@ mtron> *//0/data/c4
     ripple=>marko=>josh=>ripple=>marko]
 mtron> *//1/data/c4
 ==>[marko=>{josh=>ripple=>marko=>lop,josh=>ripple=>marko=>josh,josh=>ripple=>marko=>vadas}]
-mtron> */data/c4.sum()
+mtron> */data/c4
 ==>[josh=>{ripple=>marko=>josh=>lop,ripple=>marko=>josh=>ripple},
     ripple=>marko=>josh=>ripple=>marko,
     marko=>{josh=>ripple=>marko=>lop,josh=>ripple=>marko=>josh,josh=>ripple=>marko=>vadas}]
@@ -912,7 +900,7 @@ mtron> */data/g * */data/a.explain()>>format
 mtron> */data/g * */data/a.to(/data/g2);
 mtron> *//1/data/g2
 ==>[marko=>{josh=>lop,josh=>ripple}]
-mtron> */data/g2.sum()
+mtron> */data/g2
 ==>[marko=>{josh=>lop,josh=>ripple}]
 mtron> *modern * *modern
 ==>[marko=>{josh=>lop,josh=>ripple}]
@@ -928,7 +916,7 @@ runs, so the step stays local:
 mtron> */data/g2.mult(*/data/a.converse()).to(/data/g3);
 mtron> *//1/data/g3
 ==>[marko=>{josh=>lop=>marko,josh=>lop=>josh,josh=>lop=>peter,josh=>ripple=>josh}]
-mtron> */data/g3.sum()
+mtron> */data/g3
 ==>[marko=>{josh=>lop=>marko,josh=>lop=>josh,josh=>lop=>peter,josh=>ripple=>josh}]
 mtron> *modern.mult(*modern).mult(*modern.converse())
 ==>[marko=>{josh=>lop=>marko,josh=>lop=>josh,josh=>lop=>peter,josh=>ripple=>josh}]
@@ -940,28 +928,28 @@ Each copy costs $|E|$ at every place, once, and no step after ships it.
 Left distributivity splits the other factor. Each place composes the whole graph with its own rows, which gives the
 walks whose middle vertex it owns. The whole graph is one rec, `*g.sum()`, and multiplying it by the graph's read is
 this placement, again with no branch written: the planner copies the rec to every place that holds a part of the right
-factor, each place joins it with the rows it owns, and the sum after the product adds the places' walks,
+factor, each place joins it with the rows it owns, and home adds the places' walks,
 $\mathbf{A}(\Delta_{0}\mathbf{A} + \Delta_{1}\mathbf{A}) = \mathbf{A}\Delta_{0}\mathbf{A} + \mathbf{A}\Delta_{1}\mathbf{A}$:
 
 <!-- figure source: images/graph-traversal-rings/fig-04.tex (the PDF surface typesets it; the svg is its render) -->
 ![figure 4](images/graph-traversal-rings/fig-04.svg)
 
 ```mtron
-mtron> *g.sum() * *g.sum()
+mtron> *g.sum() * *g
 ==>[marko=>{josh=>lop,josh=>ripple}]
-mtron> *g.sum() * *g.sum().explain()>>format
+mtron> *g.sum() * *g.explain()>>format
 ==>"""
     op      dom        rng        args                                       f    desc      c_dom  c_rng  c_out 
     from    #{?}::T    rec{*}::T  [g]                                        <j>  standard  {?}    {*}    {*}   
     sum     rec{*}::T  rec::T                                                <j>  reducer   {*}    {1}    {1}   
     branch  rec{?}::T  #{*}::T    [cut(<//0?hop=0>,mult(*</data/g?hop=0>)),  <j>  standard  {?}    {*}    {*}   
                                    cut(<//1?hop=0>,mult(*</data/g?hop=0>))]                                     
-    sum     #{*}::T    #::T                                                  <?>  reducer   {*}    {1}    {1}   
+    sum     #{*}::T    rec::T                                                <j>  reducer   {*}    {1}    {1}   
    
             ┌─►//0─{1}─{1}─┐
-   {*}─{1}──┤              ├─►//local─{2}─{*}
+   {*}─{1}──┤              ├─►//local─{2}─{1}
             └─►//1─{1}─{1}─┘
-    Σ(Σ(g)·g) = Σₚ Σ(g)·(Δₚg)
+    Σ(g)·g = Σₚ Σ(g)·(Δₚg)
    """
 ```
 Capped with `;` (`end()`), the product answers nothing, so nothing comes home: each place keeps the walks it answers.
@@ -972,8 +960,6 @@ mtron> *//0/n/m2
 ==>[marko=>{josh=>lop,josh=>ripple}]
 mtron> *//1/n/m2
 ==>[=>]
-mtron> *//{0,1}/n/m2.sum()
-==>[marko=>{josh=>lop,josh=>ripple}]
 ```
 The walks now land at place 0, which owns josh, the vertex they pass through; no walk passes through marko, so place 1
 has none. The whole graph is needed on the left. A place that composes only the other place's rows with its own
@@ -1065,7 +1051,7 @@ the converse of its own rows with it, and writes the longer walks into its own p
 
 ```mtron
 mtron> memspace::[pattern=>/i/#,route=>[/i/+/+=>hash(<//{0,1}/i/+/+>)]]@~/memory/space/i
-mtron> */data/c.sum().converse().to(</i/w1/local>)
+mtron> */data/c.converse().to(</i/w1/local>)
 ==>[lop=>{josh,peter,marko},
     ripple=>josh,
     marko=>ripple,
@@ -1138,21 +1124,40 @@ $\mathbf{A}\,\mathbf{A}\,\mathbf{A}^{\top}$ walks from marko to josh twice, thro
 place answers one arrow counted twice, $\{2\}(\texttt{marko} \Rightarrow \texttt{josh})$. The arrow crosses the wire
 with its count, and with the tag of the trip that asked for it on its last end.
 
-As $\mathbf{A}$ was, the bag is copied to every place, and each place keeps its own rows with the route's placement,
-`rshift().hash(<//{0,1}>)`, the place an arrow's tail hashes to, and takes the transpose as the converse of its copy:
+The bag is placed as the graph was. Written below `/data`, each arrow is kept at the place its tail hashes to, as each
+row was kept at the place its key hashes to, and the plain product is the row split once more, with no branch written:
+each place multiplies its own arrows by the bag and the bag's converse, read by their address:
 
 ```mtron
 mtron> {marko=>lop,marko=>josh,marko=>vadas,josh=>lop,josh=>ripple,peter=>lop}.to?rel{*}<=rel{*}(modernR)
 ...
-mtron> *modernR.move(<//0>).to?rel{*}<=rel{*}(/n/k)
+mtron> *modernR.to?rel{*}<=rel{*}(/data/k)
 ...
-mtron> *modernR.move(<//1>).to?rel{*}<=rel{*}(/n/k)
-...
-mtron> branch(<//0> => start(*/n/k).is(rshift().hash(<//{0,1}>).eq(<//0>)).mult(*/n/k).mult(*/n/k.converse()),
-              <//1> => start(*/n/k).is(rshift().hash(<//{0,1}>).eq(<//1>)).mult(*/n/k).mult(*/n/k.converse()))
-==>marko=>marko
+mtron> *//0/data/k
+==>josh=>lop
+==>josh=>ripple
+==>peter=>lop
+mtron> *//1/data/k
+==>marko=>lop
+==>marko=>josh
+==>marko=>vadas
+mtron> */data/k.mult(*/data/k).mult(*/data/k.converse())
 ==>{2}(marko=>josh)
 ==>marko=>peter
+==>marko=>marko
+mtron> */data/k.mult(*/data/k).mult(*/data/k.converse()).explain()>>format
+==>"""
+    op      dom      rng        args                                                                                                                                                                                                                                                        f    desc      c_dom  c_rng  c_out 
+    branch  A{?}::T  rel{*}::T  [cut(<ws://localhost:1111?hop=0>,                                                                                                                                                                                                                           <j>  standard  {?}    {*}    {*}   
+                                     *</data/k?hop=0>.mult?rel{*}<=rel(pure_from?<=rel{?}(<{ws://localhost:1111/data/k?hop=0,ws://localhost:1112/data/k?hop=0}>)).mult?rel{*}<=rel(pure_from?<=rel{?}(<{ws://localhost:1111/data/k?hop=0,ws://localhost:1112/data/k?hop=0}>).converse())),                                     
+                                 cut(<ws://localhost:1112?hop=0>,                                                                                                                                                                                                                                                              
+                                     *</data/k?hop=0>.mult?rel{*}<=rel(pure_from?<=rel{?}(<{ws://localhost:1111/data/k?hop=0,ws://localhost:1112/data/k?hop=0}>)).mult?rel{*}<=rel(pure_from?<=rel{?}(<{ws://localhost:1111/data/k?hop=0,ws://localhost:1112/data/k?hop=0}>).converse()))]                                     
+   
+        ┌─►//0─{*}─{*}─{*}─{*}─┐
+   {*}──┤                      ├─►//local─{*}
+        └─►//1─{*}─{*}─{*}─{*}─┘
+    (k·k)·k.converse() = Σₚ ((Δₚk)·k)·k.converse()
+   """
 mtron> *modernR.mult(*modernR).mult(*modernR.converse())
 ==>marko=>marko
 ==>{2}(marko=>josh)
