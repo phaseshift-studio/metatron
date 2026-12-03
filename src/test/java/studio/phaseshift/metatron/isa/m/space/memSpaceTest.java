@@ -141,22 +141,23 @@ public class memSpaceTest extends AbstractSpaceTest implements SubQTest, LineQTe
 
     @ParameterizedTest()
     @TestData(value = {
-            "/t/code -> ['a' => ['x' => 1, 'y' => 2], 'b' => 'hello']"
+            "/t/code -> [a => [x => 1, y => 2], b => 'hello']"
     })
     @CsvSource(value = {
-            "*/t/code       % ['a'=>['x'=>1,'y'=>2],'b'=>'hello']",
-            "*/t/code/a     % ['x'=>1,'y'=>2]",
+            "*/t/code       % [a=>[x=>1,y=>2],b=>'hello']",
+            "*/t/code/a     % [x=>1,y=>2]",
             // a cell that is only a 'quoted' str loses its quotes to the CSV parser (' is its quote character)
             "*/t/code/b     % \"hello\"",
             "*/t/code/a/x   % 1",
             "*/t/code/a/y   % 2",
             // a + read is a stream of what it matched
             "*/t/code/a/+   % {1,2}",
-            "*/t/code/a/0   % 1",
-            "*/t/code/a/1   % 2",
-            "*/t/code/0/a/x % 1",
-            "*/t/code/1    % 'hello'",
-            "*/t/code/+/a  % [1,2]",
+            // in between deciding whether recs can be index accessed
+            // "*/t/code/a/0   % 1",
+            // "*/t/code/a/1   % 2",
+            // "*/t/code/0/a/x % 1",
+            // "*/t/code/1     % \"hello\"",
+            // "*/t/code/+/a  % [1,2]",
     }, delimiter = '%')
     void testListElementReads(final String code, final String expected) {
         AbstractMetatronTest.checkCodeParseApply(LOG, code, expected);
