@@ -61,7 +61,7 @@ curl -fsSL https://metatron.phaseshift.studio/install.sh | bash
 
 Or run it in a container...
 
-[source,mtron]
+[source,bash]
 ----
 docker run -d --name metatron -p 8555:8555 -p 8777:8777 \
   -v /var/run/docker.sock:/var/run/docker.sock \
@@ -71,7 +71,7 @@ docker run -d --name metatron -p 8555:8555 -p 8777:8777 \
 
 \...with Docker compose.
 
-[source,mtron]
+[source,bash]
 ----
 curl -fsSLO https://metatron.phaseshift.studio/compose.yaml
 METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d
@@ -89,13 +89,14 @@ $ bin/metatron -e "1.+2.{+3,+4}.+5"
 
 ----
 
-In mtron, instructions are composed in series using `.` (×) operator, and stacked parallel to one another using the `{,}` (+) operator.
-An algebraic structure with `×` and `+` defined such that they, in relation to each other, obey the axioms of ring theory, then the structure is called a ring.
+In mtron, instructions are composed in series using `.` (×) operator, and stacked parallel to one another using the `{,}` (\+) operator.
+An algebraic structure with `×` and `\+` defined such that they, in relation to each other, obey the axioms of ring theory, then the structure is called a ring.
 
 [mtron]
 ----
-1.{+2+3,+2+4}.+5    [== a*(b+c)*d = (ab+ac)*d ==]
-1.{+2+3+5,+2+4+5}   [== (ab+ac)*d = (abd+acd) ==]
+1.+2.{+3,+4}.+5    [-- a*(b+c)*d                         --]
+1.{+2+3,+2+4}.+5   [-- a*(b+c)*d = (ab+ac)*d             --]
+1.{+2+3+5,+2+4+5}  [--             (ab+ac)*d = (abd+acd) --]
 ----
 
 * mtron's `code::T` is a ring.
@@ -103,10 +104,11 @@ An algebraic structure with `×` and `+` defined such that they, in relation to 
 * mtron's distributed computing layout algorithm is possible because the code and the data form rings.
 * mtron's execution `machine::T` is the tensor product of two rings, which itself is a ring.
 * mtron's `rewriter::T` is ring.
+* mtron's graph construction is a ring.
 * mtron's address space -- the furi (functional uri) -- is a ring.
 
 This one abstract structure exists throughout metatron that.
-While its all 1s and 0s, it's also all `×` and `+`.
+While its all 1s and 0s, it's also all `×` and `\+`.
 
 [discrete]
 === The Concept of a Monad
@@ -174,8 +176,8 @@ $ bin/metatron "[boot=>start.mtron,log=>info]"
 [discrete]
 === References
 
-* link:tractatus/index.html[The tractatus] — chapters on the language and the machine.
-Begin with link:tractatus/ring.html[ring],
-link:tractatus/uri.html[fURI], and link:tractatus/type.html[types].
-* link:instset/index.html[Instruction sets] — the domains of discourse.
-* link:articles/stream-ring-theory.html[Stream ring theory] — the algebra the whole thing is built on.
+* link:tractatus/index.html[the tractatus] — chapters on the language and the machine.
+Understand the word: link:tractatus/ring.html[ring],
+link:tractatus/uri.html[furi], and link:tractatus/type.html[types].
+* link:instset/index.html[instruction sets] — the domains of discourse.
+* link:articles/stream-ring-theory.html[stream ring theory] — the algebra of the metatron.

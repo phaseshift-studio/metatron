@@ -1,0 +1,1668 @@
+<!--
+  ~ Metatron: A Distributed Computing Language and Virtual Machine
+  ~  Copyright (C) 2025- PhaseShift Studio, LLC
+  ~  
+  ~ This program is free software: you can redistribute it and/or modify
+  ~ it under the terms of the GNU Affero General Public License as published by
+  ~ the Free Software Foundation, either version 3 of the License, or
+  ~ (at your option) any later version.
+  ~  
+  ~ This program is distributed in the hope that it will be useful,
+  ~ but WITHOUT ANY WARRANTY; without even the implied warranty of
+  ~ MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+  ~ GNU Affero General Public License for more details.
+  ~
+  ~ You should have received a copy of the GNU Affero General Public License
+  ~ along with this program.  If not, see <http://www.gnu.org/licenses/>.
+  -->
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <title>type-system-mtron · PhaseShift Studio</title>
+    <!-- METADATA -->
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="keywords" content="metatron programming data graph database llm">
+    <meta name="description" content="Next Generation Data Technologies">
+    <meta name="theme-color" content="#ffffff">
+    <!-- FAVICON -->
+    <link rel="apple-touch-icon" sizes="114x114" href="../../../images/apple-touch-icon.png">
+    <link rel="icon" type="image/png" sizes="32x32" href="../../../images/favicon-32x32.png">
+    <link rel="icon" type="image/png" sizes="16x16" href="../../../images/favicon-16x16.png">
+    <link rel="mask-icon" href="../../../images/safari-pinned-tab.svg" color="#5bbad5">
+    <!-- FONTS -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=JetBrains+Mono:ital,wght@0,400;0,500;0,700;1,400&family=Oswald:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- CSS PACKAGES -->
+    <link href="https://unpkg.com/highlightjs-copy/dist/highlightjs-copy.min.css" rel="stylesheet"/>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.13.1/font/bootstrap-icons.min.css" rel="stylesheet">
+    <link href="../../../css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.5.0/styles/night-owl.min.css" rel="stylesheet">
+    <!-- JAVASCRIPT PACKAGES -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js"
+            type="text/javascript"></script>
+    <script src="../../../highlight/highlight.min.js" type="text/javascript"></script>
+    <script src="https://unpkg.com/highlightjs-copy/dist/highlightjs-copy.min.js" type="text/javascript"></script>
+    <script src="../../../highlight/languages/mtron.min.js" type="text/javascript"></script>
+    <script src="../../../highlight/languages/java.min.js" type="text/javascript"></script>
+    <script src="../../../highlight/languages/bash.min.js" type="text/javascript"></script>
+    <script src="../../../highlight/languages/sql.min.js" type="text/javascript"></script>
+    <script src="../../../highlight/languages/json.min.js" type="text/javascript"></script>
+    <!-- MathJax is ~1.5MB and only pages whose content actually carries serialized LaTeX need it
+         (\( … \) or \[ … \]). Fetch it after the document is parsed, and only then — instead of
+         downloading it on every page view. Page-specific MathJax config scripts (e.g. the
+         theory articles) run during parse, before this loader fires. -->
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            var content = document.querySelector('main') || document.body;
+            var text = content.textContent || '';
+            if (text.indexOf('\\(') === -1 && text.indexOf('\\[') === -1) return;
+            var mathjax = document.createElement('script');
+            mathjax.src = 'https://cdn.jsdelivr.net/npm/mathjax@4/tex-mml-chtml.js';
+            mathjax.async = true;
+            document.head.appendChild(mathjax);
+        });
+    </script>
+    <!-- <script src="data/console.txt"></script>-->
+    <!-- CUSTOM CSS/JAVASCRIPT -->
+    <link href="../../../css/metatron.css" rel="stylesheet">
+    <style>
+        .hidden {
+            display: none;
+        }
+
+        .switch {
+            border-width: 1px 1px 0 1px;
+            border-style: solid;
+            border-color: #7a2518;
+            display: inline-block;
+            border-radius: 4px 4px 0 0;
+        }
+
+        .switch--item {
+            padding: 4px 14px;
+            font-size: 0.85rem;
+            background-color: #ffffff;
+            color: #7a2518;
+            display: inline-block;
+            cursor: pointer;
+        }
+
+        .switch--item:first-child {
+            border-radius: 3px 0 0 0;
+        }
+
+        .switch--item:last-child {
+            border-radius: 0 3px 0 0;
+        }
+
+        .switch--item.selected {
+            background-color: #7a2519;
+            color: #ffffff;
+        }
+
+        /* click-to-copy download commands: the whole block is the copy target */
+        .click-to-copy {
+            cursor: pointer;
+            -webkit-user-select: none;
+            user-select: none;
+        }
+
+        .click-to-copy:active {
+            background-color: var(--mred);
+        }
+    </style>
+    <script src="../../../js/metatron.js" type="text/javascript"></script>
+    
+</head>
+<body class="d-flex flex-column min-vh-100" spellcheck="false">
+<!------------------------------------------------------->
+<!-- LOADING WIDGET -->
+<div id="spinner"
+     class="show bg-dark position-fixed translate-middle w-100 vh-100 top-50 start-50 d-flex align-items-center justify-content-center">
+    <div class="spinner-grow text-primary" style="width: 3rem; height: 3rem;" role="status">
+        <span class="sr-only">Loading...</span>
+    </div>
+</div>
+<!-- NAVIGATION BAR -->
+<nav class="navbar navbar-expand-lg navbar-dark sticky-top py-lg-0 px-lg-5">
+    <h2 class="mb-0 navbar-brand nav-brand ms-4 ms-lg-0">
+        <a href="../../../index.html" title="metatron"><img src="../../../images/favicon-32x32.png" alt="PhaseShift Studio"></a>
+        <a href="http://phaseshift.studio">PhaseShift Studio</a>
+    </h2>
+    <div class="collapse navbar-collapse" id="navbarCollapse">
+        <div class="navbar-nav ms-auto p-4 p-lg-0">
+            <!----------------------------------------------------------------------------------------------------------
+            ------------------------------------------ DOWNLOAD DROPDOWN -----------------------------------------------
+            ----------------------------------------------------------------------------------------------------------->
+            <li class="nav-item dropdown">
+                <a id="download_dropdown" class="nav-link dropdown-toggle" href="#" role="button"
+                   data-bs-toggle="dropdown" aria-expanded="false">
+                    download
+                </a>
+                <ul class="dropdown-menu dropdown-menu-dark" aria-labelledby="download_dropdown">
+                    <li>
+                        <div class="click-to-copy" title="click to copy">
+                            <span class="badge bg-danger">only linux tested</span>
+                            <pre><code class="language-bash">curl -fsSL https://metatron.phaseshift.studio/install.sh | bash</code></pre>
+                        </div>
+                    </li>
+                    <li>
+                        <!-- dckrspace (the VM orchestrating containers on the host) needs the socket
+                             mounted AND the socket's gid granted. The two travel together: the image
+                             runs as uid 10001, which belongs to no host group, so the mount alone is
+                             denied (docker: permission denied on /var/run/docker.sock). Both are
+                             per-host facts, hence the `stat`. Without them the VM still boots and
+                             serves 8555/8777 (boot/space/dckr/socket.mtron degrades with a log, it
+                             does not fail the boot) but it is blind to every container it was meant
+                             to manage. Keep them; a tidier line is not worth losing dckrspace. -->
+                        <div class="click-to-copy" title="click to copy">
+                            <span class="badge bg-primary">docker</span>
+                            <pre><code class="language-bash">docker run -d --name metatron -p 8555:8555 -p 8777:8777 \
+  -v /var/run/docker.sock:/var/run/docker.sock \
+  --group-add $(stat -c '%g' /var/run/docker.sock) \
+  ghcr.io/phaseshift-studio/metatron:latest</code></pre>
+                        </div>
+                    </li>
+                    <li>
+                        <!-- The distribution's compose file: one service (the VM), which pulls whatever
+                             the rest of a deployment needs itself.  METATRON_DOCKER_GID is not optional in
+                             practice -- without it dckrspace cannot open the socket, so the VM boots
+                             healthy but blind to every container it was supposed to manage. -->
+                        <div class="click-to-copy" title="click to copy">
+                            <span class="badge bg-primary">docker compose</span>
+                            <pre><code class="language-bash">curl -fsSLO https://metatron.phaseshift.studio/compose.yaml
+METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</code></pre>
+                        </div>
+                    </li>
+                </ul>
+            </li>
+            <!----------------------------------------------------------------------------------------------------------
+            --------------------------------------- QUICK START LINK ----------------------------------------------------
+            ----------------------------------------------------------------------------------------------------------->
+            <li class="nav-item">
+                <a class="nav-link quickstart-link" href="../../../start.html">
+                    <i class="bi bi-book me-1"></i> quick start
+                </a>
+            </li>
+            <!----------------------------------------------------------------------------------------------------------
+            -------------------------------- INSTRUCTION SET ARCHITECTURES DROPDOWN ------------------------------------
+            ----------------------------------------------------------------------------------------------------------->
+            <!-- INSTSET-MENU:START -->
+            <li class="nav-item dropdown">
+                <a id="isa_dropdown" class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown"
+                   aria-expanded="false">
+                    instruction sets
+                </a>
+                <ul class="dropdown-menu dropdown-menu-dark" aria-labelledby="isa_dropdown">
+                    <li><a class="code dropdown-item d-flex align-items-center" href="../../../instset/index.html">
+                        <i class="bi bi-grid-3x3-gap-fill me-2"></i>overview</a></li>
+                    <li><hr class="dropdown-divider"></li>
+                    <li class="article-row">
+                        <a class="code dropdown-item article-link d-flex align-items-center isa-depth-0" href="../../../instset/m.html"><img
+                                src="../../../images/icons/space/mtron-icon.svg" class="isa-row icon-color me-2"
+                                alt="mtron"/>/m</a>
+                        <span class="article-formats"><a class="article-format" href="../../../skills/mtron/references/m-instset-mtron.html">doc</a></span>
+                    </li>
+                    <li class="isa-folder d-flex align-items-center isa-depth-1"><i class="bi bi-folder2-open me-2"></i>/m/ai</li>
+                    <li class="article-row">
+                        <a class="code dropdown-item article-link d-flex align-items-center isa-depth-2" href="../../../instset/m_ai_llm.html"><img
+                                src="../../../images/icons/space/llm-icon.svg" class="isa-row icon-color me-2"
+                                alt="llm"/>/m/ai/llm</a>
+                        <span class="article-formats"><a class="article-format" href="../../../skills/mtron/references/llm-instset-mtron.html">doc</a></span>
+                    </li>
+                    <li class="isa-folder d-flex align-items-center isa-depth-1"><i class="bi bi-folder2-open me-2"></i>/m/db</li>
+                    <li><a class="code dropdown-item d-flex align-items-center isa-depth-2" href="../../../instset/m_db_dcmnt.html"><img
+                            src="../../../images/icons/space/dcmnt-icon.svg" class="isa-row icon-color me-2"
+                            alt="dcmnt"/>/m/db/dcmnt</a></li>
+                    <li><a class="code dropdown-item d-flex align-items-center isa-depth-2" href="../../../instset/m_db_grph.html"><img
+                            src="../../../images/icons/space/grph-icon.svg" class="isa-row icon-color me-2"
+                            alt="grph"/>/m/db/grph</a></li>
+                    <li class="article-row">
+                        <a class="code dropdown-item article-link d-flex align-items-center isa-depth-2" href="../../../instset/m_db_tble.html"><img
+                                src="../../../images/icons/space/tble-icon.svg" class="isa-row icon-color me-2"
+                                alt="tble"/>/m/db/tble</a>
+                        <span class="article-formats"><a class="article-format" href="../../../skills/mtron/references/tble-instset-mtron.html">doc</a></span>
+                    </li>
+                    <li><a class="code dropdown-item d-flex align-items-center isa-depth-2" href="../../../instset/m_db_vec.html"><img
+                            src="../../../images/icons/space/vec-icon.svg" class="isa-row icon-color me-2"
+                            alt="vec"/>/m/db/vec</a></li>
+                    <li class="isa-folder d-flex align-items-center isa-depth-1"><i class="bi bi-folder2-open me-2"></i>/m/dev</li>
+                    <li class="article-row">
+                        <a class="code dropdown-item article-link d-flex align-items-center isa-depth-2" href="../../../instset/m_dev_dckr.html"><img
+                                src="../../../images/icons/space/dckr-icon.svg" class="isa-row icon-color me-2"
+                                alt="dckr"/>/m/dev/dckr</a>
+                        <span class="article-formats"><a class="article-format" href="../../../skills/mtron/references/dckr-instset-mtron.html">doc</a></span>
+                    </li>
+                    <li class="article-row">
+                        <a class="code dropdown-item article-link d-flex align-items-center isa-depth-2" href="../../../instset/m_dev_ide.html"><img
+                                src="../../../images/icons/space/ide-icon.svg" class="isa-row icon-color me-2"
+                                alt="ide"/>/m/dev/ide</a>
+                        <span class="article-formats"><a class="article-format" href="../../../skills/mtron/references/ide-instset-mtron.html">doc</a></span>
+                    </li>
+                    <li><a class="code dropdown-item d-flex align-items-center isa-depth-1" href="../../../instset/m_iot.html"><img
+                            src="../../../images/icons/space/iot-icon.svg" class="isa-row icon-color me-2"
+                            alt="iot"/>/m/iot</a></li>
+                    <li class="article-row">
+                        <a class="code dropdown-item article-link d-flex align-items-center isa-depth-1" href="../../../instset/m_mach.html"><img
+                                src="../../../images/icons/space/mach-icon.svg" class="isa-row icon-color me-2"
+                                alt="mach"/>/m/mach</a>
+                        <span class="article-formats"><a class="article-format" href="../../../skills/mtron/references/mach-instset-mtron.html">doc</a></span>
+                    </li>
+                    <li class="article-row">
+                        <a class="code dropdown-item article-link d-flex align-items-center isa-depth-1" href="../../../instset/m_math.html"><img
+                                src="../../../images/icons/space/math-icon.svg" class="isa-row icon-color me-2"
+                                alt="math"/>/m/math</a>
+                        <span class="article-formats"><a class="article-format" href="../../../skills/mtron/references/math-instset-mtron.html">doc</a></span>
+                    </li>
+                    <li class="article-row">
+                        <a class="code dropdown-item article-link d-flex align-items-center isa-depth-2" href="../../../instset/m_math_cat.html"><img
+                                src="../../../images/icons/space/cat-icon.svg" class="isa-row icon-color me-2"
+                                alt="cat"/>/m/math/cat</a>
+                        <span class="article-formats"><a class="article-format" href="../../../skills/mtron/references/cat-instset-mtron.html">doc</a></span>
+                    </li>
+                    <li class="article-row">
+                        <a class="code dropdown-item article-link d-flex align-items-center isa-depth-2" href="../../../instset/m_math_geo.html"><img
+                                src="../../../images/icons/space/geo-icon.svg" class="isa-row icon-color me-2"
+                                alt="geo"/>/m/math/geo</a>
+                        <span class="article-formats"><a class="article-format" href="../../../skills/mtron/references/geo-instset-mtron.html">doc</a></span>
+                    </li>
+                    <li><a class="code dropdown-item d-flex align-items-center isa-depth-1" href="../../../instset/m_sys.html"><img
+                            src="../../../images/icons/space/sys-icon.svg" class="isa-row icon-color me-2"
+                            alt="sys"/>/m/sys</a></li>
+                    <li class="article-row">
+                        <a class="code dropdown-item article-link d-flex align-items-center isa-depth-2" href="../../../instset/m_sys_ui.html"><img
+                                src="../../../images/icons/space/ui-icon.svg" class="isa-row icon-color me-2"
+                                alt="ui"/>/m/sys/ui</a>
+                        <span class="article-formats"><a class="article-format" href="../../../skills/mtron/references/ui-instset-mtron.html">doc</a></span>
+                    </li>
+                    <li><a class="code dropdown-item d-flex align-items-center isa-depth-1" href="../../../instset/m_web.html"><img
+                            src="../../../images/icons/space/web-icon.svg" class="isa-row icon-color me-2"
+                            alt="web"/>/m/web</a></li>
+                </ul>
+            </li>
+            <!-- INSTSET-MENU:END -->
+            <!----------------------------------------------------------------------------------------------------------
+             ----------------------------------- TRACTATUS LINK --------------------------------------------------------
+             ---------------------------------------------------------------------------------------------------------->
+            <li class="nav-item">
+                <a class="nav-link" href="../../../tractatus/index.html">the
+                    tractatus</a>
+            </li>
+            <!-- SKILLS-MENU:START -->
+            <li class="nav-item dropdown">
+                <a id="skills_dropdown" class="nav-link dropdown-toggle" href="#" role="button"
+                   data-bs-toggle="dropdown" data-bs-auto-close="outside" aria-expanded="false">
+                    agent skills
+                </a>
+                <ul class="dropdown-menu dropdown-menu-dark" id="skills-accordion" aria-labelledby="skills_dropdown">
+                    <li class="skill-group">
+                        <div class="d-flex align-items-center">
+                            <a class="code dropdown-item skill-link d-flex align-items-center flex-grow-1" href="../../../skills/drstynx/SKILL.html"><i class="bi bi-robot icon-color me-2 isa-row"></i>drstynx</a>
+                            <button class="skill-chevron" type="button" data-bs-toggle="collapse" data-bs-target="#skill-drstynx" aria-expanded="false" aria-label="drstynx resources"><i class="bi bi-chevron-down"></i></button>
+                        </div>
+                        <div id="skill-drstynx" class="collapse" data-bs-parent="#skills-accordion">
+                            <div class="skill-resources">
+                                <div class="skill-resource-group">assets</div>
+                                <a class="skill-resource dropdown-item" href="../../../skills/drstynx/assets/drstynx.boot.mtron">drstynx.boot.mtron</a>
+                                <a class="skill-resource dropdown-item" href="../../../skills/drstynx/assets/drstynx.page.mtron">drstynx.page.mtron</a>
+                            </div>
+                        </div>
+                    </li>
+                    <li><a class="code dropdown-item d-flex align-items-center" href="../../../skills/ide/SKILL.html"><i class="bi bi-robot icon-color me-2 isa-row"></i>ide</a></li>
+                    <li class="skill-group">
+                        <div class="d-flex align-items-center">
+                            <a class="code dropdown-item skill-link d-flex align-items-center flex-grow-1" href="../../../skills/metatron/SKILL.html"><i class="bi bi-robot icon-color me-2 isa-row"></i>metatron</a>
+                            <button class="skill-chevron" type="button" data-bs-toggle="collapse" data-bs-target="#skill-metatron" aria-expanded="false" aria-label="metatron resources"><i class="bi bi-chevron-down"></i></button>
+                        </div>
+                        <div id="skill-metatron" class="collapse" data-bs-parent="#skills-accordion">
+                            <div class="skill-resources">
+                                <div class="skill-resource-group">references</div>
+                                <a class="skill-resource dropdown-item" href="../../../skills/metatron/references/distributed-metatron.html">distributed-metatron</a>
+                                <a class="skill-resource dropdown-item" href="../../../skills/metatron/references/machine-architecture-java.html">machine-architecture-java</a>
+                                <a class="skill-resource dropdown-item" href="../../../skills/metatron/references/rewrite-system-java.html">rewrite-system-java</a>
+                                <a class="skill-resource dropdown-item" href="../../../skills/metatron/references/tble-space-java.html">tble-space-java</a>
+                                <a class="skill-resource dropdown-item" href="../../../skills/metatron/references/type-system-java.html">type-system-java</a>
+                                <a class="skill-resource dropdown-item" href="../../../skills/metatron/references/ui-instset-java.html">ui-instset-java</a>
+                                <div class="skill-resource-group">scripts</div>
+                                <a class="skill-resource dropdown-item" href="../../../skills/metatron/scripts/wsplus">wsplus</a>
+                            </div>
+                        </div>
+                    </li>
+                    <li class="skill-group">
+                        <div class="d-flex align-items-center">
+                            <a class="code dropdown-item skill-link d-flex align-items-center flex-grow-1" href="../../../skills/mtron/SKILL.html"><i class="bi bi-robot icon-color me-2 isa-row"></i>mtron</a>
+                            <button class="skill-chevron" type="button" data-bs-toggle="collapse" data-bs-target="#skill-mtron" aria-expanded="false" aria-label="mtron resources"><i class="bi bi-chevron-down"></i></button>
+                        </div>
+                        <div id="skill-mtron" class="collapse" data-bs-parent="#skills-accordion">
+                            <div class="skill-resources">
+                                <div class="skill-resource-group">references</div>
+                                <a class="skill-resource dropdown-item" href="../../../skills/mtron/references/cat-instset-mtron.html">cat-instset-mtron</a>
+                                <a class="skill-resource dropdown-item" href="../../../skills/mtron/references/dckr-instset-mtron.html">dckr-instset-mtron</a>
+                                <a class="skill-resource dropdown-item" href="../../../skills/mtron/references/distributed-computing-mtron.html">distributed-computing-mtron</a>
+                                <a class="skill-resource dropdown-item" href="../../../skills/mtron/references/dsh-mtron.html">dsh-mtron</a>
+                                <a class="skill-resource dropdown-item" href="../../../skills/mtron/references/fascinations-mtron.html">fascinations-mtron</a>
+                                <a class="skill-resource dropdown-item" href="../../../skills/mtron/references/geo-instset-mtron.html">geo-instset-mtron</a>
+                                <a class="skill-resource dropdown-item" href="../../../skills/mtron/references/ide-instset-mtron.html">ide-instset-mtron</a>
+                                <a class="skill-resource dropdown-item" href="../../../skills/mtron/references/llm-instset-mtron.html">llm-instset-mtron</a>
+                                <a class="skill-resource dropdown-item" href="../../../skills/mtron/references/m-instset-mtron.html">m-instset-mtron</a>
+                                <a class="skill-resource dropdown-item" href="../../../skills/mtron/references/mach-instset-mtron.html">mach-instset-mtron</a>
+                                <a class="skill-resource dropdown-item" href="../../../skills/mtron/references/math-instset-mtron.html">math-instset-mtron</a>
+                                <a class="skill-resource dropdown-item" href="../../../skills/mtron/references/tble-instset-mtron.html">tble-instset-mtron</a>
+                                <a class="skill-resource dropdown-item" href="../../../skills/mtron/references/type-system-mtron.html">type-system-mtron</a>
+                                <a class="skill-resource dropdown-item" href="../../../skills/mtron/references/ui-instset-mtron.html">ui-instset-mtron</a>
+                                <div class="skill-resource-group">scripts</div>
+                                <a class="skill-resource dropdown-item" href="../../../skills/mtron/scripts/export_gguf.py">export_gguf.py</a>
+                                <a class="skill-resource dropdown-item" href="../../../skills/mtron/scripts/unsloth_studio.py">unsloth_studio.py</a>
+                                <a class="skill-resource dropdown-item" href="../../../skills/mtron/scripts/wsplus">wsplus</a>
+                                <div class="skill-resource-group">assets</div>
+                                <a class="skill-resource dropdown-item" href="../../../skills/mtron/assets/dsh_memory_loader.py">dsh_memory_loader.py</a>
+                                <a class="skill-resource dropdown-item" href="../../../skills/mtron/assets/mtron_training_dataset.jsonl">mtron_training_dataset.jsonl</a>
+                                <a class="skill-resource dropdown-item" href="../../../skills/mtron/assets/mtron_training_dataset.manifest.json">mtron_training_dataset.manifest.json</a>
+                                <a class="skill-resource dropdown-item" href="../../../skills/mtron/assets/mtron_training_dataset.split.manifest.json">mtron_training_dataset.split.manifest.json</a>
+                                <a class="skill-resource dropdown-item" href="../../../skills/mtron/assets/mtron_training_dataset.verification.txt">mtron_training_dataset.verification.txt</a>
+                                <a class="skill-resource dropdown-item" href="../../../skills/mtron/assets/mtron_training_dataset.verified.dev.jsonl">mtron_training_dataset.verified.dev.jsonl</a>
+                                <a class="skill-resource dropdown-item" href="../../../skills/mtron/assets/mtron_training_dataset.verified.jsonl">mtron_training_dataset.verified.jsonl</a>
+                                <a class="skill-resource dropdown-item" href="../../../skills/mtron/assets/mtron_training_dataset.verified.manifest.json">mtron_training_dataset.verified.manifest.json</a>
+                                <a class="skill-resource dropdown-item" href="../../../skills/mtron/assets/mtron_training_dataset.verified.train.jsonl">mtron_training_dataset.verified.train.jsonl</a>
+                            </div>
+                        </div>
+                    </li>
+                </ul>
+            </li>
+            <!-- SKILLS-MENU:END -->
+            <!----------------------------------------------------------------------------------------------------------
+            ----------------------------------- ARTICLES DROPDOWN ------------------------------------------------------
+            ----------------------------------------------------------------------------------------------------------->
+            <li class="nav-item dropdown">
+                <a id="articles-dropdown" class="nav-link dropdown-toggle" href="#" role="button"
+                   data-bs-toggle="dropdown" aria-expanded="false">articles</a>
+                <ul class="dropdown-menu dropdown-menu-end dropdown-menu-dark" aria-labelledby="articles-dropdown">
+                    <!--<li class="article-row">
+                        <a class="code dropdown-item article-link d-flex align-items-center"
+                           href="../../../articles/geometry-is-the-program.html"><i
+                                class="bi bi-diagram-3 icon-color me-2 isa-row"></i>The Geometry of Data Is the Program</a>
+                        <span class="article-formats">
+                            <a class="article-format" href="../../../articles/geometry-is-the-program.pdf">pdf</a>
+                            <a class="article-format" href="../../../articles/geometry-is-the-program.html">html</a>
+                            <a class="article-format" href="../../../articles/geometry-is-the-program.md">md</a>
+                        </span>
+                    </li>-->
+                    <li class="article-row">
+                        <a class="code dropdown-item article-link d-flex align-items-center"
+                           href="../../../articles/stream-ring-theory.html"><i
+                                class="bi bi-gem icon-color me-2 isa-row"></i>Stream Ring Theory</a>
+                        <span class="article-formats">
+                            <a class="article-format" href="../../../articles/stream-ring-theory.pdf">pdf</a>
+                            <a class="article-format" href="../../../articles/stream-ring-theory.html">html</a>
+                            <a class="article-format" href="../../../articles/stream-ring-theory.md">md</a>
+                        </span>
+                    </li>
+                    <li class="article-row">
+                        <a class="code dropdown-item article-link d-flex align-items-center"
+                           href="../../../articles/parametric-identities-in-ring-theory.html">
+                            <i class="bi bi-arrow-repeat icon-color me-2 isa-row"></i>Parametric Identities in Ring Theory</a>
+                        <span class="article-formats">
+                            <a class="article-format" href="../../../articles/parametric-identities-in-ring-theory.html">html</a>
+                            <a class="article-format" href="../../../articles/parametric-identities-in-ring-theory.md">md</a>
+                        </span>
+                    </li>
+                    <li class="article-row">
+                        <a class="code dropdown-item article-link d-flex align-items-center"
+                           href="../../../articles/span-and-point-coefficient-algebra.html"><i
+                                class="bi bi-three-dots icon-color me-2 isa-row"></i>A Span and Point Coefficient Algebra for Stream Rings</a>
+                        <span class="article-formats">
+                            <a class="article-format" href="../../../articles/span-and-point-coefficient-algebra.html">html</a>
+                            <a class="article-format" href="../../../articles/span-and-point-coefficient-algebra.md">md</a>
+                        </span>
+                    </li>
+                    <li class="article-row">
+                        <a class="code dropdown-item article-link d-flex align-items-center"
+                           href="../../../articles/ring-theoretic-distributed-computing.html"><i
+                                class="bi bi-plus-slash-minus icon-color me-2 isa-row"></i>Ring Theoretic Distributed Computing</a>
+                        <span class="article-formats">
+                            <a class="article-format" href="../../../articles/ring-theoretic-distributed-computing.html">html</a>
+                            <a class="article-format" href="../../../articles/ring-theoretic-distributed-computing.md">md</a>
+                        </span>
+                    </li>
+                    <li class="article-row">
+                        <a class="code dropdown-item article-link d-flex align-items-center"
+                           href="../../../articles/ring-theoretic-distributed-structures.html"><i
+                                class="bi bi-diagram-3 icon-color me-2 isa-row"></i>Ring Theoretic Distributed Structures</a>
+                        <span class="article-formats">
+                            <a class="article-format" href="../../../articles/ring-theoretic-distributed-structures.html">html</a>
+                            <a class="article-format" href="../../../articles/ring-theoretic-distributed-structures.md">md</a>
+                        </span>
+                    </li>
+                    <li class="article-row">
+                        <a class="code dropdown-item article-link d-flex align-items-center"
+                           href="../../../articles/tensor-product-computing-machine.html"><i
+                                class="bi bi-cpu icon-color me-2 isa-row"></i>An M⊗<sub>R</sub>N Computing Machine</a>
+                        <span class="article-formats">
+                            <a class="article-format" href="../../../articles/tensor-product-computing-machine.html">html</a>
+                            <a class="article-format" href="../../../articles/tensor-product-computing-machine.md">md</a>
+                        </span>
+                    </li>
+                    <li class="article-row">
+                        <a class="code dropdown-item article-link d-flex align-items-center"
+                           href="../../../articles/graph-traversal-rings.html"><i
+                                class="bi bi-share icon-color me-2 isa-row"></i>Graph Traversal Rings</a>
+                        <span class="article-formats">
+                            <a class="article-format" href="../../../articles/graph-traversal-rings.html">html</a>
+                            <a class="article-format" href="../../../articles/graph-traversal-rings.md">md</a>
+                        </span>
+                    </li>
+                    <li class="article-row">
+                        <a class="code dropdown-item article-link d-flex align-items-center"
+                           href="../../../articles/mm-adt.pdf"><i
+                                class="bi bi-layout-wtf icon-color me-2 isa-row"></i>mm-adt (metatron precursor)</a>
+                        <span class="article-formats">
+                            <a class="article-format" href="../../../articles/mm-adt.pdf">pdf</a>
+                        </span>
+                    </li>
+                </ul>
+            </li>
+            <!----------------------------------------------------------------------------------------------------------
+            ----------------------------------- GUILD DROPDOWN ---------------------------------------------------------
+            ----------------------------------------------------------------------------------------------------------->
+            <li class="nav-item dropdown">
+                <a id="guild_dropdown" class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown"
+                   aria-expanded="false">
+                    software guild
+                </a>
+                <ul class="dropdown-menu dropdown-menu-dark" aria-labelledby="guild_dropdown">
+                    <li><a class="code dropdown-item d-flex align-items-center" href="https://opencollective.com/metatron">
+                        <i class="bi bi-steam icon-color me-2 isa-row"></i>open collective</a></li>
+                    <li><a class="code dropdown-item d-flex align-items-center" href="https://github.com/phaseshift-studio/metatron">
+                        <i class="bi bi-github icon-color me-2 isa-row"></i>github</a></li>
+                    <li><a class="code dropdown-item d-flex align-items-center" href="https://huggingface.co/phaseshift-studio">
+                        <i class="bi bi-emoji-laughing icon-color me-2 isa-row"></i>hugging face</a></li>
+                    <li><a class="code dropdown-item d-flex align-items-center" href="https://groups.google.com/u/1/g/metatron-phaseshift">
+                        <i class="bi bi-envelope-at icon-color me-2 isa-row"></i>mailing list</a></li>
+                    <!--<li><a class="code dropdown-item d-flex align-items-center" href="../../../index.html">live coding</a></li>-->
+                    <!--<li><a class="code dropdown-item d-flex align-items-center" href="../../../index.html">artifacts</a></li>-->
+                </ul>
+            </li>
+            <!--<li class="nav-item dropdown">
+                <a id="services_dropdown" class="nav-link dropdown-toggle" href="#"  role="button" data-bs-toggle="dropdown" aria-expanded="false">
+                    Services
+                </a>
+                <ul class="dropdown-menu dropdown-menu-dark" aria-labelledby="products_dropdown">
+                    <li><a class="dropdown-item" href="#" onclick="slideShowPage(2);">Consulting</a></li>
+                </ul>
+            </li>-->
+        </div>
+    </div>
+   <!-- <div>
+        <div class="d-flex pt-1 m-n1">
+            <a class="btn btn-lg-square btn-dark text-primary m-1"
+               href="http://localhost:8777/portal"
+               title="the metatron web console — served by this machine">
+                <i class="bi bi-terminal text-primary"></i>
+            </a>
+        </div>
+    </div> -->
+</nav>
+<script>
+    // Click-to-copy for the download dropdown bash commands: the whole block is
+    // the copy target. The :active CSS turns the block red while pressed; this
+    // copies the command on click release.
+    (function () {
+        function fallbackCopy(text) {
+            var tmp = document.createElement('input');
+            tmp.value = text;
+            document.body.appendChild(tmp);
+            tmp.select();
+            document.execCommand('copy');
+            document.body.removeChild(tmp);
+        }
+
+        document.querySelectorAll('.click-to-copy').forEach(function (box) {
+            box.addEventListener('click', function () {
+                var code = box.querySelector('code');
+                if (!code) return;
+                var text = code.textContent.trim();
+                if (navigator.clipboard && navigator.clipboard.writeText) {
+                    navigator.clipboard.writeText(text).catch(function () {
+                        fallbackCopy(text);
+                    });
+                } else {
+                    fallbackCopy(text);
+                }
+            });
+        });
+    })();
+</script>
+<main class="container my-4 flex-grow-1">    <div class="skill-doc mb-4">
+        <h1 class="skill-title mb-1">type-system-mtron</h1>
+        <small>how to work with mtron's types — a type as tid, predicate, constructor and vid; defining, reading and redefining types; construction, casting and filtering, and the readings of isa; predicates, rec patterns and coefficients; refinement and the predicate stack; structural vs nominal admission; instructions over types (contracts, dispatch, generics); constructors; algebras declared in ?decq, their inheritance, declaring one, ordering a type by a projection; rewrites licensed by algebras; the typer's audit and verify; poly types and their three readings (tensor, fibered, path), lifting and covariance</small><br/>
+        <a href="type-system-mtron.md" class="text-decoration-none text-light small"><i class="bi bi-file-earmark-code me-1"></i>type-system-mtron.md</a>
+    </div>
+    <div class="markdown-body">
+<div class="asciinema-embed"><button type="button" class="asciinema-launch" data-bs-toggle="modal" data-bs-target="#cast-mini-tensors" aria-label="watch tensors: rank and magnitude lst with coefficient polynomials"><i class="bi bi-play-fill" aria-hidden="true"></i><span>tensors: rank and magnitude lst with coefficient polynomials</span></button></div><div class="asciinema-embed"><button type="button" class="asciinema-launch" data-bs-toggle="modal" data-bs-target="#cast-mini-fiber-bundle" aria-label="watch fiber bundles: typing recs with polynomial URIs"><i class="bi bi-play-fill" aria-hidden="true"></i><span>fiber bundles: typing recs with polynomial URIs</span></button></div><h2>the mtron type system</h2>
+<p>This reference is written for an agent that has to use mtron's types correctly on the first attempt. The theory is
+stated in the companion article, <a href="../../../tractatus/type.html">A Hybrid Structural/Nominal Type System</a>. What
+follows is the working knowledge: how a type is defined and read, how a value is judged against one, what an algebra
+declares and what mtron does with it, and where the common mistakes lie.</p>
+<p>Every <code>mtron_pre</code> block is evaluated by the docs pipeline, so each transcript is what the VM answers. Two conventions
+of the transcripts matter. A filter that refuses its input prints nothing. A result that is itself a type prints
+nothing as well, because the pipeline prints results applied and a type is applicable, so the examples ask a type for
+its <code>vid()</code> or <code>tid()</code> instead; a console prints the type itself.</p>
+<h3>a type is an obj</h3>
+<p>Every obj has a type, and a type is itself an obj with four parts: a <strong>tid</strong>, the type it refines; an optional
+<strong>predicate</strong>, the test its values pass; an optional <strong>constructor</strong>, the instruction that builds its values; and a
+<strong>vid</strong>, the name it is bound to. <code>::T</code> is the type token.</p>
+<pre><code>int::T[?&gt;0][-&lt;|[is(lt(0)) =&gt; * -1,_ =&gt; _]&gt;&gt;]@natc
+│    │ │    │                                 │
+│    │ │    │                                 └── vid: the name the type is bound to
+│    │ │    └──────────────────────────────────── constructor: builds a value (here, the absolute value)
+│    │ └───────────────────────────────────────── predicate: the test a value passes (here, greater than 0)
+│    └─────────────────────────────────────────── type token
+└──────────────────────────────────────────────── tid: the type refined
+</code></pre>
+<p>For a value, the same two uris say something else: its tid is the type that constrains it, and its vid is the
+address it is stored at. In <code>nat::29@/usr/marko/age</code>, the 29 is a <code>nat</code> located at <code>/usr/marko/age</code>.</p>
+<p>A <strong>base type</strong> is its own tid (<code>int::T</code> is <code>int::T@int</code>), and nothing in its definition tells it from another base
+type but its name. Every other type refines exactly one type, so every type has a single path to the root <code>#::T</code>. The
+core types fall into these kinds:</p>
+<table>
+<thead>
+<tr><th>kind</th><th>types</th></tr>
+</thead>
+<tbody>
+<tr><td>universal</td><td><code>noobj::T</code>, <code>#::T</code></td></tr>
+<tr><td>mono</td><td><code>bytes::T</code>, <code>bool::T</code>, <code>int::T</code>, <code>real::T</code>, <code>str::T</code>, <code>uri::T</code></td></tr>
+<tr><td>poly</td><td><code>rel::T</code>, <code>lst::T</code>, <code>rec::T</code></td></tr>
+<tr><td>call</td><td><code>inst::T</code>, <code>code::T</code></td></tr>
+<tr><td>error</td><td><code>fail::T</code>, <code>caught::T</code></td></tr>
+<tr><td>machine</td><td><code>monad::T</code>, <code>machine::T</code></td></tr>
+</tbody>
+</table>
+<p><code>#{*}::T</code> is the universal type: <code>#</code> matches any vid and <code>{*}</code> any multiplicity, so every value is one. The
+instruction sets add their own types (<code>nat</code>, <code>datetime</code>, the units of time, <code>json</code>, ...). Read a stock type's
+documentation at its address before you use it:</p>
+<pre><code class="language-mtron">mtron&gt; */m/math/nat?docq
+==&gt;docs::[obj=&gt;int::T[/m/inst/is(/m/inst/gte(0))]@/m/math/nat,
+          desc=&gt;'[structural] a positive integer gr...']
+</code></pre>
+<h4>names</h4>
+<p>A type's name is a uri, and the form of the uri decides what kind of name it is:</p>
+<table>
+<thead>
+<tr><th>name</th><th>what it is</th><th>example</th></tr>
+</thead>
+<tbody>
+<tr><td>absolute</td><td>a stable address, and the place to declare an algebra</td><td><code>real::T@/farm/grams</code></td></tr>
+<tr><td>relative</td><td>a one-off type, bound in the current frame</td><td><code>rec::T[...]@human</code></td></tr>
+<tr><td>none</td><td>an unnamed refinement, named by its tid</td><td><code>int::T[?&gt;0]</code> has vid <code>/m/int</code></td></tr>
+<tr><td>all capitals</td><td>a generic: a type variable a contract binds per call, never a name of yours</td><td>the <code>A</code> of <code>reduce?A&lt;=A{*}</code></td></tr>
+</tbody>
+</table>
+<p>Name your own types and variables in lowercase. <code>A</code>, <code>B</code> and every other relative uri in capitals is read as a
+generic, so it names no value.</p>
+<h3>defining, reading and redefining a type</h3>
+<p>A definition is a statement, <code>tid::T[predicate][constructor]@vid</code>, in which every part after the tid is optional. It
+prints nothing. Here is a human: an int age, a name of two words, and any number of friends, each a human in turn.</p>
+<pre><code class="language-mtron">mtron&gt; rec::T[?[age=&gt;int::T,name=&gt;str::T[has('[a-z]+\s[a-z]+')],friend=&gt;human{*}::T]]@human
+mtron&gt; *human.vid()                [-- human: a relative name, so a one-off type of this frame --]
+==&gt;human
+mtron&gt; *human.tid()                [-- /m/rec: the type it refines --]
+==&gt;/m/rec
+</code></pre>
+<p>The type refers to itself: <code>friend=&gt;human{*}::T</code> admits zero or more values of the type being defined. Read back in a
+console, <code>*human</code> prints the definition with every instruction resolved to its address (<code>has</code> becomes <code>/m/inst/has</code>),
+which is the quickest check that a predicate means what you meant.</p>
+<p><strong>Redefinition is monotonic.</strong> A second definition at a name that already holds a type is refused with a warning,
+<code>unable to redefine human without first performing human -&gt; noobj</code>, and the first definition stays, because the
+values built under it must remain its members. To replace a type, clear its name and define it again, as the
+filtering examples below do.</p>
+<h3>how a value meets a type</h3>
+<p>Three operations put a value through a type. They differ in whether the constructor runs and in what a refusal looks
+like:</p>
+<table>
+<thead>
+<tr><th>operation</th><th>spelling</th><th>the constructor</th><th>a refusal</th></tr>
+</thead>
+<tbody>
+<tr><td>construction</td><td><code>human::[...]</code></td><td>runs first; the predicate stack judges what it built</td><td>a <code>fail::</code> saying what failed, a rec field by field</td></tr>
+<tr><td>cast</td><td><code>x.as(human::T)</code></td><td>runs only on a value the predicate stack admitted</td><td>a <code>fail::</code></td></tr>
+<tr><td>filter</td><td><code>x?human::T</code>, <code>x.isa(human::T)</code></td><td>never runs</td><td>nothing: the value is dropped</td></tr>
+</tbody>
+</table>
+<h4>construction</h4>
+<pre><code class="language-mtron">mtron&gt; human::[name=&gt;'marko']
+==&gt;fail::[parse error at line 1, col 1: obj does not match human::T
+     [[name=&gt;'marko']
+         X=&gt;
+     rec::T[?[age=&gt;int::T,
+              name=&gt;str::T[/m/inst/has('[a-z]+\s[a-z]+')],
+              friend=&gt;human{*}::T]]@human
+     ─────────────────────────────────────────────────────
+     [noobj=&gt;(X=&gt;age)=&gt;noobj=&gt;X=&gt;int::T,
+      name=&gt;(/=&gt;name)=&gt;'marko'=&gt;X=&gt;str::T,
+      noobj=&gt;(/=&gt;friend)=&gt;noobj=&gt;==&gt;human{*}::T]]
+     predicate apply failed on execution
+   	while parsing: human::[name=&gt;'marko']]
+mtron&gt; human::[name=&gt;'lady mam',age=&gt;30]@mam
+==&gt;human::[name=&gt;'lady mam',age=&gt;30]@mam
+mtron&gt; human::[name=&gt;'dr sir',age=&gt;35,friend=&gt;!*mam]@sir
+==&gt;human::[name=&gt;'dr sir',
+           age=&gt;35,
+           friend=&gt;!*mam]@sir
+</code></pre>
+<p>The refusal is a table with one row per field the predicate names: the field's path, the value found there, and the
+type it must satisfy, with <code>X</code> on each row that fails. <code>age</code> is absent (<code>noobj</code>) where an <code>int::T</code> is required, and
+<code>'marko'</code> is one word where the name asks for two. <code>friend</code> is absent too, which <code>human{*}::T</code> admits.</p>
+<p><code>@mam</code> stores the value at the uri <code>mam</code>. <code>friend=&gt;!*mam</code> stores a <strong>reference</strong> to it, not a copy. The field is
+resolved when it is read, so it answers <code>mam</code>'s value as it stands at that moment:</p>
+<pre><code class="language-mtron">mtron&gt; *sir&gt;&gt;friend                [-- the reference, resolved: mam's value --]
+==&gt;human::[name=&gt;'lady mam',age=&gt;30]
+mtron&gt; *sir&gt;&gt;friend.count()        [-- 1 --]
+==&gt;1
+mtron&gt; *mam&gt;&gt;friend.count()        [-- 0: an absent field is noobj, and noobj counts 0 --]
+==&gt;0
+mtron&gt; @mam &gt;&gt;= [age=&gt;31]          [-- a birthday, written to mam itself --]
+==&gt;human::[age=&gt;31,name=&gt;'lady mam']
+mtron&gt; *sir&gt;&gt;friend&gt;&gt;age           [-- 31: the reference reads mam's current value --]
+==&gt;31
+</code></pre>
+<h4>filtering</h4>
+<p>Most filtering in mtron is filtering by type. <code>x?T</code> passes <code>x</code> on when <code>T</code> admits it and answers <code>noobj</code> when it does
+not; <code>x.isa(T)</code> is the same instruction. The verdict is the output: an admitted value comes back unchanged, and a
+refused one leaves nothing to print.</p>
+<pre><code class="language-mtron">mtron&gt; [a=&gt;b]?human::T                       [-- nothing: no age and no name --]
+mtron&gt; [name=&gt;'a b']?human::T                [-- nothing: an age is required --]
+mtron&gt; [name=&gt;'a b',age=&gt;-100]?human::T      [-- admitted: an int age and a two-word name --]
+==&gt;[name=&gt;'a b',age=&gt;-100]
+</code></pre>
+<p>An age of -100 passes because <code>human</code> asks only for an <code>int</code>. Redefine the age as a <code>nat</code>, clearing the name first,
+and the same rec is refused:</p>
+<pre><code class="language-mtron">mtron&gt; human -&gt; noobj
+mtron&gt; rec::T[?[age=&gt;nat::T,name=&gt;str::T[has('[a-z]+\s[a-z]+')],friend=&gt;human{*}::T]]@human
+mtron&gt; [name=&gt;'a b',age=&gt;-100]?human::T      [-- nothing: -100 is no nat --]
+mtron&gt; [name=&gt;'a b',age=&gt;100]?human::T       [-- admitted --]
+==&gt;[name=&gt;'a b',age=&gt;100]
+</code></pre>
+<p>Filters chain, each narrowing what the last admitted. A rec after <code>?</code> is a type too: a <strong>pattern</strong>, matched
+open-world. It requires the fields it names, each satisfying its value, and it says nothing of the fields it does not
+name. A coefficient on a key makes the key optional:</p>
+<pre><code class="language-mtron">mtron&gt; [name=&gt;'a b',age=&gt;150]?human::T?[age=&gt;?&lt;120]   [-- nothing: a human, but not one under 120 --]
+mtron&gt; [name=&gt;'a b',age=&gt;150]?human::T?[a=&gt;_]         [-- nothing: the pattern requires a field a --]
+mtron&gt; [name=&gt;'a b',age=&gt;150]?human::T?[{?}a=&gt;_]      [-- admitted: {?}a is a field a that may be absent --]
+==&gt;[name=&gt;'a b',age=&gt;150]
+</code></pre>
+<p>On a mono literal, write the filter with a dot. <code>5.?int::T</code> filters 5, while the glued <code>5?int::T</code> answers nothing.</p>
+<pre><code class="language-mtron">mtron&gt; 5.?int::T                   [-- 5 --]
+==&gt;5
+mtron&gt; 'a'.?int::T                 [-- nothing --]
+mtron&gt; -5.?nat::T                  [-- nothing: nat is int::T[?&gt;=0] --]
+</code></pre>
+<h4>the readings of <code>isa</code></h4>
+<p><code>isa</code> (sugar <code>?</code>) takes its argument unevaluated, and the kind of argument decides what is asked of the lhs:</p>
+<table>
+<thead>
+<tr><th>argument</th><th>the lhs passes when</th><th>example</th></tr>
+</thead>
+<tbody>
+<tr><td>a type</td><td>it is a member of the type</td><td><code>3.isa(int::T)</code></td></tr>
+<tr><td>a value</td><td>it equals the value; a rec passes when it holds the entries the value names</td><td><code>3.isa(3)</code>, <code>[a=&gt;1,b=&gt;2].?([a=&gt;int::T])</code></td></tr>
+<tr><td>code</td><td>the code answers something on it</td><td><code>5.?(plus(1))</code></td></tr>
+</tbody>
+</table>
+<pre><code class="language-mtron">mtron&gt; 5.?(plus(1))                [-- 5: plus(1) answers 6 on it, so 5 passes --]
+==&gt;5
+mtron&gt; 5.?(is(gt(9)))              [-- nothing: the code answers nothing on 5 --]
+mtron&gt; [a=&gt;1,b=&gt;2].?([a=&gt;int::T])  [-- admitted: the pattern names a, and b is free --]
+==&gt;[a=&gt;1,b=&gt;2]
+mtron&gt; [a=&gt;1,b=&gt;2].?([c=&gt;int::T])  [-- nothing: there is no c --]
+</code></pre>
+<p>So a computed argument is never an equality test. <code>x.?(f)</code> asks whether <code>f</code> answers on <code>x</code>, not whether <code>x</code> equals
+what <code>f</code> computes; compare two computed values with <code>eq</code>.</p>
+<h4>casting</h4>
+<p><code>.as(T)</code> admits, then constructs: the predicate stack judges the value, and only an admitted value is stamped with
+<code>T</code>'s name and run through <code>T</code>'s constructor, if it has one. What admits a value depends on the kind of type it is
+cast to.</p>
+<p>A <strong>structural</strong> type admits by structure, whatever name the value already carries. A hen whose name has two words
+is, by structure, a human:</p>
+<pre><code class="language-mtron">mtron&gt; rec::T[?[name=&gt;str::T,age=&gt;int::T]]@/farm/hen
+mtron&gt; /farm/hen::[name=&gt;'fuzzy feet',age=&gt;2].as(human::T)          [-- restamped: the hen fits human's predicate --]
+==&gt;human::[name=&gt;'fuzzy feet',age=&gt;2]
+mtron&gt; /farm/hen::[name=&gt;'snowbutt',age=&gt;7].as(human::T)    [-- refused: a one-word name --]
+==&gt;fail::[inst apply failure: /farm/hen::[name=&gt;'snowbutt',age=&gt;7] is not a rec::T[?[age=&gt;int::T[/m/inst/is(/m/inst/gte(0))]@nat,name=&gt;str::T[/m/inst/has('[a-z]+\s[a-z]+')],friend=&gt;human{*}::T]]@human [structural] (at /m/inst/as@1)]
+</code></pre>
+<p>A <strong>nominal</strong> type admits by name. An unnamed value of its base is stamped, and a value named by a type off its path
+is refused, however well its structure fits:</p>
+<pre><code class="language-mtron">mtron&gt; rec::T[?[name=&gt;str::T,age=&gt;int::T]]@being
+mtron&gt; being::T@farmer
+mtron&gt; being::T@chicken
+mtron&gt; [name=&gt;'punky',age=&gt;3].as(chicken::T)                        [-- stamped: an unnamed rec of the base --]
+==&gt;chicken::[name=&gt;'punky',age=&gt;3]
+mtron&gt; farmer::[name=&gt;'marko',age=&gt;29].as(chicken::T)       [-- refused: farmer and chicken are siblings --]
+==&gt;fail::[inst apply failure: farmer::[name=&gt;'marko',age=&gt;29] is not a being::T@chicken [nominal] (at /m/inst/as)]
+</code></pre>
+<p>This is the distinction the article draws between experiential knowledge, which a predicate observes, and
+authoritative knowledge, which a name declares. Give a type a predicate when its values can be told apart by what they
+hold, and a name when they cannot.</p>
+<h3>predicates and coefficients</h3>
+<p>A predicate is an instruction <code>pred?A{?}&lt;=A()</code>: it answers its lhs to admit it, and nothing to refuse it. Any
+instruction of that shape serves, and mtron has sugar for the common ones:</p>
+<table>
+<thead>
+<tr><th>predicate</th><th>admits</th><th>example</th></tr>
+</thead>
+<tbody>
+<tr><td>a rec pattern</td><td>a rec holding each named field, each satisfying its type</td><td><code>rec::T[?[name=&gt;str::T,age=&gt;int::T]]</code></td></tr>
+<tr><td>a comparison sugar</td><td>a value the comparison admits</td><td><code>int::T[?&gt;0]</code>, <code>int::T[?=42]</code>, <code>int::T[?&lt;120]</code></td></tr>
+<tr><td>an instruction</td><td>a value the instruction answers on</td><td><code>int::T[is(gt(0))]</code>, <code>str::T[has('[a-z]+\s[a-z]+')]</code></td></tr>
+<tr><td>a chain <code>p.q</code></td><td>a value every link admits (and)</td><td><code>int::T[?&gt;0.?&lt;120]</code></td></tr>
+<tr><td>a branch</td><td>a value some branch admits (or)</td><td><code>int::T[branch(is(lt(0)),is(gt(100)))]</code></td></tr>
+</tbody>
+</table>
+<p>A comparison sugar is <code>is(…)</code> around a comparison (<code>?&gt;0</code> is <code>is(gt(0))</code>), and <code>?=</code>, <code>?!=</code>, <code>?&gt;=</code>, <code>?&lt;=</code> and <code>?~</code>
+follow the same rule (see the <a href="m-instset-mtron.html">language reference</a>, <em>pattern matching</em>).</p>
+<pre><code class="language-mtron">mtron&gt; int::T[branch(is(lt(0)),is(gt(100)))]@outlier
+mtron&gt; outlier::150                        [-- admitted by the second branch --]
+==&gt;outlier::150
+mtron&gt; outlier::-3                         [-- admitted by the first --]
+==&gt;outlier::-3
+mtron&gt; outlier::50                 [-- neither branch admits it --]
+==&gt;fail::[parse error at line 1, col 1: 50 is not a int::T[/m/inst/branch(/m/inst/is(/m/inst/lt(0)),/m/inst/is(/m/inst/gt(100)))]@outlier
+   	while parsing: outlier::50]
+</code></pre>
+<p>Keep the branches disjoint. A value that two branches admit is answered twice, and construction refuses that
+multiplicity: under <code>int::T[branch(is(gt(0)),is(gt(100)))]</code>, 5 constructs and 150 does not.</p>
+<h4>the predicate stack</h4>
+<p>A refinement inherits every predicate on its path, and a value must pass each level. An age is a <code>nat</code> under 120, so
+-21 passes the age's own <code>?&lt;120</code>, and <code>nat</code>'s <code>?&gt;=0</code> beneath it refuses it:</p>
+<pre><code class="language-mtron">mtron&gt; /m/math/nat::T[?&lt;120]@/farm/age
+mtron&gt; /farm/age::29                       [-- admitted at both levels --]
+==&gt;/farm/age::29
+mtron&gt; /farm/age::-21              [-- refused by nat's predicate, not by age's own --]
+==&gt;fail::[parse error at line 1, col 1: -21 is not a nat::T[/m/inst/is(/m/inst/lt(120))]@/farm/age
+   	rejected at the nat level of the predicate stack (int::T[/m/inst/is(/m/inst/gte(0))]@nat)
+   	while parsing: /farm/age::-21]
+mtron&gt; /farm/age::121              [-- refused by age's own --]
+==&gt;fail::[parse error at line 1, col 1: 121 is not a nat::T[/m/inst/is(/m/inst/lt(120))]@/farm/age
+   	while parsing: /farm/age::121]
+</code></pre>
+<h4>coefficients</h4>
+<p>A coefficient states a multiplicity, how many values a type stands for. A type with none written is one value.</p>
+<table>
+<thead>
+<tr><th>coefficient</th><th>reads</th><th>range</th></tr>
+</thead>
+<tbody>
+<tr><td><code>{?}</code></td><td>maybe</td><td><code>{0,1}</code></td></tr>
+<tr><td><code>{+}</code></td><td>some</td><td><code>{1,}</code></td></tr>
+<tr><td><code>{*}</code></td><td>maybe some</td><td><code>{0,}</code></td></tr>
+<tr><td><code>{3}</code></td><td>exactly 3</td><td><code>{3,3}</code></td></tr>
+<tr><td><code>{2,5}</code></td><td>a range</td><td><code>{2,5}</code></td></tr>
+<tr><td><code>{0}</code></td><td>none</td><td><code>noobj</code></td></tr>
+</tbody>
+</table>
+<p>A coefficient is judged wherever one value holds many: the values at a rec field, a key's presence, a poly's position
+(see <em>poly types</em> below). A filter, though, judges one obj at a time, so a stream of two ints is two ints, not an
+<code>int{2}</code>:</p>
+<pre><code class="language-mtron">mtron&gt; [tag=&gt;{'brown','speckled'}]?[tag=&gt;str{2}::T]    [-- admitted: two strs at tag --]
+==&gt;[tag=&gt;{'brown','speckled'}]
+mtron&gt; [tag=&gt;'brown']?[tag=&gt;str{2}::T]                 [-- nothing: one is too few --]
+mtron&gt; [=&gt;]?[n=&gt;int{?}::T]                             [-- admitted: an absent field holds zero ints --]
+==&gt;[=&gt;]
+mtron&gt; [=&gt;]?[n=&gt;int{+}::T]                             [-- nothing: some is at least one --]
+mtron&gt; {1,2}.isa(int{2}::T)                            [-- nothing: each int arrives alone --]
+</code></pre>
+<p>Coefficients can be negative as well, and they compose under the stream ring's arithmetic; the
+<a href="m-instset-mtron.html">language reference</a> (<em>coefficients</em>) covers that algebra.</p>
+<h3>refinement, structure and name</h3>
+<p>Each type has one parent, the type its tid names, and <code>type()</code> walks to it:</p>
+<pre><code class="language-mtron">mtron&gt; int::T[?&gt;0]@posint
+mtron&gt; posint::T[?&gt;100]@hundreds
+mtron&gt; hundreds::T.type().vid()            [-- posint --]
+==&gt;posint
+mtron&gt; hundreds::T.type().type().vid()     [-- /m/int --]
+==&gt;/m/int
+mtron&gt; lcd(posint::T,hundreds::T).vid()    [-- posint: the most specific type both refine --]
+==&gt;posint
+</code></pre>
+<p>A refinement is <strong>structural</strong> when it has a predicate, and <strong>nominal</strong> when it has neither a predicate nor a
+constructor. A type with a constructor and no predicate is neither: it normalizes the values it is given. The kinds
+admit differently, at a cast and at an instruction's dom alike:</p>
+<table>
+<thead>
+<tr><th>the type is</th><th>it admits</th></tr>
+</thead>
+<tbody>
+<tr><td>structural</td><td>every value its predicate stack admits, whatever name the value carries</td></tr>
+<tr><td>nominal</td><td>a value whose type is on its path, and an unnamed value of its base</td></tr>
+<tr><td>base</td><td>the values of that base</td></tr>
+</tbody>
+</table>
+<h3>constructors</h3>
+<p>A constructor is an instruction the type runs on a value to build a member. Construction runs it first and then
+judges what it built; a cast judges first and runs it only on what it admitted.</p>
+<pre><code class="language-mtron">construction runs the constructor; a cast gates before it
+mtron&gt; int::T[?&gt;0][-&lt;|[is(lt(0)) =&gt; * -1,_ =&gt; _]&gt;&gt;]@natc
+mtron&gt; natc::-2                            [-- natc::2: built into a member on the way in --]
+==&gt;natc::2
+mtron&gt; 2.as(natc::T)                       [-- natc::2 --]
+==&gt;natc::2
+mtron&gt; -2.as(natc::T)              [-- refused: the predicate gates before the constructor runs --]
+==&gt;fail::[inst apply failure: -2 is not a int::T[/m/inst/is(/m/inst/gt(0))][/m/inst/choose([/m/inst/is(/m/inst/lt(0))=&gt;/m/inst/mult(-1),/m/inst/id()=&gt;/m/inst/id()])./m/inst/rshift()]@natc [structural] (at /m/inst/as@1)]
+mtron&gt; -2.isa(natc::T)                     [-- nothing: a filter never constructs --]
+</code></pre>
+<p>The predicate judges the value the constructor built, never the input, so a constructor cannot build a value out of
+its own type. Under <code>?&gt;10</code> with a successor constructor, 10 is kept (it builds 11) and 2 is refused (it builds 3):</p>
+<pre><code class="language-mtron">mtron&gt; int::T[?&gt;10][plus(1)]@cnat
+mtron&gt; cnat::10                            [-- cnat::11 --]
+==&gt;cnat::11
+mtron&gt; cnat::2                     [-- refused: 2 builds 3, and 3 is not ?&gt;10 --]
+==&gt;fail::[parse error at line 1, col 1: 3 is not a int::T[/m/inst/is(/m/inst/gt(10))][/m/inst/plus(1)]@cnat
+   	while parsing: cnat::2]
+</code></pre>
+<p>A constructor is a <strong>normalization</strong> when it maps every value to a normal form and leaves a normal form as it is. The
+units of time are the stock case: each unit's constructor turns a value of any other unit into its own.</p>
+<pre><code class="language-mtron">mtron&gt; minute::90.0.as(hour::T)            [-- an hour and a half --]
+==&gt;hour::1.5
+</code></pre>
+<h3>instructions over types</h3>
+<p>An instruction is typed by a <strong>contract</strong>, <code>op?rng&lt;=dom(args)</code>: the type of the obj it applies to (<code>dom</code>), the type
+of what it answers (<code>rng</code>), and the types of its arguments. A dom left unstated is <code>#{?}</code>, and a rng <code>#{*}</code>. Read an
+instruction's contract and documentation before you call it:</p>
+<pre><code class="language-mtron">mtron&gt; *reduce?docq
+==&gt;docs::[obj=&gt;reduce?A&lt;=A{*}(#{?}::T){&lt;j&gt;},
+          dom=&gt;'any objs',
+          rng=&gt;'the result of applying the arg ins...',
+          args=&gt;['the inst to apply to each obj'],
+          desc=&gt;'a reduce function \(f(X) \mapsto x...']
+</code></pre>
+<p><code>reduce?A&lt;=A{*}(#{?}::T)</code> reads: from maybe some of a type <code>A</code>, one <code>A</code>. <code>A</code> is a <strong>generic</strong>, bound per call to the
+type of what arrives, and the <code>{*}</code> on the dom is a barrier that gathers the stream before the instruction runs.</p>
+<p>An instruction you declare on your own type dispatches by that type's admission rule. <code>elder</code> is declared on
+<code>/farm/hen</code>, which is structural, so any rec that fits a hen runs it, a human included. <code>heavy</code> is declared on
+<code>/farm/grams</code>, which is nominal, so an unnamed real runs it and a minute does not:</p>
+<pre><code class="language-mtron">mtron&gt; elder -&gt; |inst?bool&lt;=/farm/hen(){ &gt;&gt;age.gt(5) }
+mtron&gt; /farm/hen::[name=&gt;'snowbutt',age=&gt;7].elder()        [-- true --]
+==&gt;true
+mtron&gt; [name=&gt;'punky',age=&gt;3].elder()                      [-- false: an unnamed rec that fits a hen --]
+==&gt;false
+mtron&gt; human::[name=&gt;'lady mam',age=&gt;30].elder()           [-- true: by structure, a human is a hen --]
+==&gt;true
+mtron&gt; real::T@/farm/grams
+mtron&gt; heavy -&gt; |inst?bool&lt;=/farm/grams(){ gt(60.0) }
+mtron&gt; /farm/grams::61.5.heavy()                           [-- true --]
+==&gt;true
+mtron&gt; 61.5.heavy()                                        [-- true: an unnamed real of grams' base --]
+==&gt;true
+mtron&gt; minute::90.0.heavy()                        [-- no heavy for a minute: grams is nominal --]
+==&gt;fail::[unable to locate inst-f minute::T =&gt; heavy()@&lt;1&gt;]
+</code></pre>
+<p>Resolution walks a type's path, as admission does: <code>*plus?nat&lt;=nat</code> answers int's <code>plus</code>, and the value it computes
+is then judged against <code>nat</code>. A refinement therefore runs its ancestors' instructions without declaring them, and
+learns at run time whether a result has left it.</p>
+<p>The compiler types each step of a chain from the step before. A read of an address whose value it cannot know, such
+as a peer's or a space's wildcard, answers <code>#{*}</code>, and the step after it may then bind the wrong overload. State the
+types where that information is lost (<code>*//0/data/+.sum?rec&lt;=rec{*}()</code>), and every step after it binds the rec
+overloads.</p>
+<h3>algebras</h3>
+<p>The values of a type come with operations, and a type's <strong>algebra</strong> states which of those operations form which
+structures. A type declares its algebra once, at its address, in its <code>?decq</code>:</p>
+<pre><code class="language-mtron">mtron&gt; */m/math/nat?decq
+==&gt;decs::[obj=&gt;int::T[/m/inst/is(/m/inst/gte(0))]@/m/math/nat,
+          theory=&gt;[
+           rig=&gt;rig_theory::[
+            add=&gt;!*&lt;/m/inst/plus?rng=/m/int&amp;dom=/m/int&gt;,
+            mul=&gt;!*&lt;/m/inst/mult?rng=/m/int&amp;dom=/m/int&gt;,
+            zero=&gt;0,
+            one=&gt;1],
+           add_monoid=&gt;monoid_theory::[
+            op=&gt;!*&lt;/m/inst/plus?rng=/m/int&amp;dom=/m/int&gt;,
+            id=&gt;0],
+           mul_monoid=&gt;monoid_theory::[
+            op=&gt;!*&lt;/m/inst/mult?rng=/m/int&amp;dom=/m/int&gt;,
+            id=&gt;1],
+           poset=&gt;poset_theory::[order=&gt;id()]]]
+</code></pre>
+<p>A declaration is a <code>decs::[obj=&gt;…, theory=&gt;[…]]</code>: the type it is about, and a rec of <strong>theory instances</strong>, each keyed
+by its form. <code>nat</code> models a <code>rig</code> (a ring without additive inverses: counts add and multiply, and never go negative),
+the additive and multiplicative monoids within it, and a <code>poset</code>. Each instance fills its theory's roles. An operation
+role holds a reference to the live contract (<code>add=&gt;!*&lt;/m/inst/plus?rng=/m/int&amp;dom=/m/int&gt;</code>), an element role holds the
+element (<code>zero=&gt;0</code>), and the <code>poset</code> role <code>order</code> holds the projection that values are compared by (<code>id()</code>, the value
+itself).</p>
+<p>The theories are mtron's own types under <code>/m/theory</code>: <code>ring_theory</code>, <code>field_theory</code>, <code>rig_theory</code>, <code>group_theory</code>,
+<code>monoid_theory</code>, <code>commutative_monoid_theory</code>, <code>boolean_theory</code>, <code>lattice_theory</code>, <code>semilattice_theory</code>,
+<code>near_ring_theory</code> and <code>poset_theory</code>. Their roles and laws are tabled in the <a href="cat-instset-mtron.html">category graph</a>
+(<em>the algebraic theories</em>). A theory with several operations is keyed by its own name (<code>ring</code>), a theory with one by
+the family its operation binds (<code>add_monoid</code> for <code>plus</code>, <code>mul_group</code> for <code>mult</code>), and a declaration keyed by anything
+else is refused.</p>
+<p>A declaration is not documentation, and mtron acts on it:</p>
+<table>
+<thead>
+<tr><th>what mtron does</th><th>what it reads</th><th>example</th></tr>
+</thead>
+<tbody>
+<tr><td>identities</td><td>the monoid ids, the ring's zero and one</td><td><code>zero()</code>, <code>one()</code></td></tr>
+<tr><td>comparison</td><td>the poset's projection</td><td><code>gt</code>, <code>gte</code>, <code>lt</code>, <code>lte</code>, <code>order()</code>, <code>kmerge</code>, <code>sup</code>, <code>inf</code></td></tr>
+<tr><td>rewriting</td><td>every instance</td><td><code>x + 0</code> and <code>x + 3 - 3</code> compile to <code>x</code> (see <em>rewrites</em>)</td></tr>
+<tr><td>verification</td><td>the laws you name</td><td><code>~/compiler/typer/verify(T,[laws])</code> (see <em>the typer</em>)</td></tr>
+</tbody>
+</table>
+<h4>inheritance</h4>
+<p>A type that declares nothing has the algebra on its path. Its <code>?decq</code> answers the first declaration on the way to the
+root, unchanged, so the declaration's <code>obj</code> names the type that made it. Grams are reals, and they compute as reals do:</p>
+<pre><code class="language-mtron">mtron&gt; */farm/grams?decq.eq(*/m/real?decq)                 [-- true: grams declares nothing --]
+==&gt;true
+mtron&gt; {/farm/grams::61.5,/farm/grams::57.25}.order()      [-- by real's order, the lighter egg first --]
+==&gt;[/farm/grams::57.25,/farm/grams::61.5]
+mtron&gt; /farm/grams::61.5 + /farm/grams::57.25              [-- by real's plus --]
+==&gt;/farm/grams::118.75
+mtron&gt; /farm/grams::57.25.zero()                           [-- real's additive identity --]
+==&gt;0.0
+</code></pre>
+<p>The walk passes predicates, so a structural type inherits too. How far the inherited algebra holds depends on what
+the refinement does:</p>
+<table>
+<thead>
+<tr><th>refined by</th><th>its values are</th><th>the parent's algebra holds</th></tr>
+</thead>
+<tbody>
+<tr><td>nothing (nominal)</td><td>the same set</td><td>exactly</td></tr>
+<tr><td>a predicate</td><td>a subset</td><td>for the operations the subset is closed under; any other is partial, and its result is judged at run time</td></tr>
+<tr><td>a constructor</td><td>normal forms</td><td>for the operations normalizing respects, \(c(a \oplus b) = c(c(a) \oplus c(b))\)</td></tr>
+</tbody>
+</table>
+<p>An age is a <code>nat</code> under 120. It sorts by nat's order, and its <code>plus</code> can leave it:</p>
+<pre><code class="language-mtron">mtron&gt; {/farm/age::29,/farm/age::7}.order()                [-- by nat's order --]
+==&gt;[/farm/age::7,/farm/age::29]
+mtron&gt; /farm/age::100 + 30                         [-- 130 is no age: the result is judged against the type --]
+==&gt;fail::[inst apply failure: 130 is not a nat::T[/m/inst/is(/m/inst/lt(120))]@/farm/age (at /m/inst/plus@1)]
+</code></pre>
+<p>A <strong>one-off type</strong>, bound by a relative name, inherits the same way: its <code>order()</code>, its rewrites and its audit read
+its parent's declaration. Its own <code>?decq</code> cannot be read, though, because the frame answers a relative name with its
+binding, so <code>*grams?decq</code> is the type <code>grams</code> itself. Declare an algebra worth keeping at an absolute address. An
+unnamed refinement is named by its tid, so <code>int::T[?&gt;0]</code> reads <code>int</code>'s declaration as <code>int</code> does.</p>
+<h4>declaring an algebra</h4>
+<p>Declare an algebra when the inherited one is wrong for the type. Eggs are counted: they add and multiply and are never
+negative, a rig, as <code>nat</code> is. A type refining <code>nat</code> would inherit that rig, while a type refining <code>int</code> inherits int's
+ring and must state its own:</p>
+<pre><code class="language-mtron">mtron&gt; int::T[?&gt;=0]@/farm/eggs
+mtron&gt; /farm/eggs?decq -&gt; decs::[obj=&gt;/farm/eggs::T,theory=&gt;[rig=&gt;rig_theory::[add=&gt;!*&lt;/m/inst/plus?rng=/m/int&amp;dom=/m/int&gt;,mul=&gt;!*&lt;/m/inst/mult?rng=/m/int&amp;dom=/m/int&gt;,zero=&gt;0,one=&gt;1],add_monoid=&gt;monoid_theory::[op=&gt;!*&lt;/m/inst/plus?rng=/m/int&amp;dom=/m/int&gt;,id=&gt;0],mul_monoid=&gt;monoid_theory::[op=&gt;!*&lt;/m/inst/mult?rng=/m/int&amp;dom=/m/int&gt;,id=&gt;1],poset=&gt;poset_theory::[order=&gt;id()]]]
+==&gt;decs::[obj=&gt;int::T[/m/inst/is(/m/inst/gte(0))]@/farm/eggs,
+          theory=&gt;[
+           rig=&gt;rig_theory::[
+            add=&gt;!*&lt;/m/inst/plus?rng=/m/int&amp;dom=/m/int&gt;,
+            mul=&gt;!*&lt;/m/inst/mult?rng=/m/int&amp;dom=/m/int&gt;,
+            zero=&gt;0,
+            one=&gt;1],
+           add_monoid=&gt;monoid_theory::[
+            op=&gt;!*&lt;/m/inst/plus?rng=/m/int&amp;dom=/m/int&gt;,
+            id=&gt;0],
+           mul_monoid=&gt;monoid_theory::[
+            op=&gt;!*&lt;/m/inst/mult?rng=/m/int&amp;dom=/m/int&gt;,
+            id=&gt;1],
+           poset=&gt;poset_theory::[order=&gt;id()]]]
+mtron&gt; ~/compiler/typer/audit(/farm/eggs::T)&gt;&gt;theory       [-- the declaration replaced int's ring --]
+==&gt;[rig,add_monoid,mul_monoid,poset]
+</code></pre>
+<p>A declaration replaces the inherited one whole; it does not merge with it. Writing back a declaration identical to the
+inherited one stores nothing, and the type keeps following its path.</p>
+<h4>ordering a type by a projection</h4>
+<p>A rec type has no order until it declares one, and the <code>poset</code>'s projection says what to compare. Hens compare by
+age:</p>
+<pre><code class="language-mtron">mtron&gt; {/farm/hen::[name=&gt;'punky',age=&gt;3],/farm/hen::[name=&gt;'snowbutt',age=&gt;7]}.order()   [-- a hen declares no order --]
+==&gt;fail::[inst apply failure: rec::T[?[name=&gt;str::T,age=&gt;int::T]]@/farm/hen declares no order (at /m/inst/order@1)]
+mtron&gt; /farm/hen?decq -&gt; decs::[obj=&gt;/farm/hen::T,theory=&gt;[poset=&gt;poset_theory::[order=&gt;&gt;&gt;age]]]
+==&gt;decs::[obj=&gt;rec::T[?[name=&gt;str::T,age=&gt;int::T]]@/farm/hen,
+          theory=&gt;[poset=&gt;poset_theory::[order=&gt;rshift(age)]]]
+mtron&gt; {/farm/hen::[name=&gt;'punky',age=&gt;3],/farm/hen::[name=&gt;'snowbutt',age=&gt;7],/farm/hen::[name=&gt;'fuzzy feet',age=&gt;2]}.order()
+==&gt;[/farm/hen::[name=&gt;'fuzzy feet',age=&gt;2],
+    /farm/hen::[name=&gt;'punky',age=&gt;3],
+    /farm/hen::[name=&gt;'snowbutt',age=&gt;7]]
+mtron&gt; /farm/hen::[name=&gt;'punky',age=&gt;3].lt(/farm/hen::[name=&gt;'snowbutt',age=&gt;7])      [-- true --]
+==&gt;true
+</code></pre>
+<p>The projection is code that the comparator applies to each value (<code>&gt;&gt;age</code> is stored as <code>rshift(age)</code>), so write it
+unblocked. A blocked <code>|&gt;&gt;age</code> would hand the comparator the code itself, which nothing can compare.</p>
+<h4>no order across types</h4>
+<p>Hours and minutes both read real's declaration, yet mtron will not compare an hour with a minute: it never aligns two
+types on its own. Cast the values into one type with <code>as()</code>, then compare:</p>
+<pre><code class="language-mtron">mtron&gt; {hour::26.0,minute::90.0}.order()           [-- hour and minute share no order --]
+==&gt;fail::[inst apply failure: time::T[][/m/inst/ctor?/m/math/time/minute&lt;=(&lt;#{*}&gt;::T)]@minute and time::T[][/m/inst/ctor?/m/math/time/hour&lt;=(&lt;#{*}&gt;::T)]@hour share no order (at /m/inst/order@1)]
+mtron&gt; hour::26.0.gt(minute::90.0.as(hour::T))             [-- true: 26 hours is more than an hour and a half --]
+==&gt;true
+</code></pre>
+<p>Which casts exist between two types, and the families they form, is read from the as-graph in the
+<a href="cat-instset-mtron.html">category graph</a>.</p>
+<h3>rewrites</h3>
+<p>The rewriter is the compiler stage that rewrites a chain before it runs, and most of its rules are declared laws read
+as equations. A monoid's unit drops out
+(\(\mathrm{op}(\mathrm{id}) \leadsto \varepsilon\)), a group's inverse pair cancels
+(\(\mathrm{op}(a) \cdot \mathrm{op}(\mathrm{inv}(a)) \leadsto \varepsilon\)), an involution cancels its square, and an
+idempotent operation absorbs its repeat. <code>explain()&gt;&gt;format</code> prints the compiled chain, so a rewrite shows as an
+instruction that is no longer there:</p>
+<pre><code class="language-mtron">mtron&gt; 5.plus(0).explain()&gt;&gt;format                         [-- the start alone: plus(0) is int's additive unit --]
+==&gt;&quot;&quot;&quot;
+    op     dom          rng     args  f    desc     c_dom  c_rng  c_out 
+    start  noobj{0}::T  int::T  [5]   &lt;j&gt;  initial  {0}    {1}    {1}   
+   &quot;&quot;&quot;
+mtron&gt; /farm/age::29.plus(3).minus(3).explain()&gt;&gt;format    [-- the start alone: the pair cancelled --]
+==&gt;&quot;&quot;&quot;
+    op     dom          rng           args             f    desc     c_dom  c_rng  c_out 
+    start  noobj{0}::T  /farm/age::T  [/farm/age::29]  &lt;j&gt;  initial  {0}    {1}    {1}   
+   &quot;&quot;&quot;
+</code></pre>
+<p>A rule fires where the contract a call dispatches to declares the law. An age's algebra is nat's rig, which has no
+additive inverse, but an age's <code>plus</code> and <code>minus</code> dispatch to int's, and int's <code>add_group</code> licenses the cancellation.
+A rewrite runs at compile time, before any value is judged, so it can remove a step whose result would have left the
+type:</p>
+<pre><code class="language-mtron">mtron&gt; /farm/age::118.plus(3)                      [-- 121 is no age --]
+==&gt;fail::[inst apply failure: 121 is not a nat::T[/m/inst/is(/m/inst/lt(120))]@/farm/age (at /m/inst/plus@1)]
+mtron&gt; /farm/age::118.plus(3).minus(3)                     [-- 118: the pair was rewritten away, so 121 never arose --]
+==&gt;/farm/age::118
+</code></pre>
+<p>The rewrite pool is <code>~/instset/rewrite</code>, one rule per entry, and a rule is switched off for a machine by writing its
+inactive shadow there. Do it in a frame of your own, as here; <code>pop()</code> returns to the machine you came from, where the
+rule still runs.</p>
+<pre><code class="language-mtron">mtron&gt; push(sandbox)
+mtron&gt; *~/instset/rewrite/inverse_cancellation.inactive().to(~/instset/rewrite/inverse_cancellation)
+mtron&gt; /farm/age::118.plus(3).minus(3)             [-- without the rule, the chain runs as written --]
+==&gt;fail::[inst apply failure: 121 is not a nat::T[/m/inst/is(/m/inst/lt(120))]@/farm/age (at /m/inst/plus@1)]
+mtron&gt; pop()
+</code></pre>
+<p>The full rule table is in the <a href="cat-instset-mtron.html">category graph</a> (<em>the declared rewrites</em>), with the process laws
+an instruction can declare beside itself (<code>involution</code>, <code>idempotent</code>, <code>absorbing</code>, <code>monoidic</code>, <code>poset</code>, ...), the
+derivations that <code>derivation_contraction</code> reads, and the rewrites that distribute a fold across peers.</p>
+<h3>the typer: audit and verify</h3>
+<p>The typer stage answers two questions about a type's algebra. <code>audit(T)</code> reports where <code>T</code>'s algebra comes from:</p>
+<pre><code class="language-mtron">mtron&gt; ~/compiler/typer/audit(/farm/grams::T)
+==&gt;[type=&gt;real::T@/farm/grams,
+    obj=&gt;real::T,
+    theory=&gt;[
+     field,
+     ring,
+     add_group,
+     mul_group,
+     add_monoid,
+     mul_monoid,
+     poset],
+    structural=&gt;false,
+    order=&gt;true]
+mtron&gt; ~/compiler/typer/audit(/farm/age::T)&gt;&gt;structural     [-- true: a predicate stands between age and nat's declaration --]
+==&gt;true
+</code></pre>
+<table>
+<thead>
+<tr><th>key</th><th>answers</th></tr>
+</thead>
+<tbody>
+<tr><td><code>type</code></td><td>the type audited</td></tr>
+<tr><td><code>obj</code></td><td>the type whose declaration <code>T</code> reads: <code>T</code> itself, an ancestor, or <code>noobj</code> when nothing on its path declares one</td></tr>
+<tr><td><code>theory</code></td><td>the names of that declaration's instances</td></tr>
+<tr><td><code>structural</code></td><td>whether a predicate stands between <code>T</code> and that declaration, so that <code>T</code>'s operations can leave it while the rewrites still use its laws</td></tr>
+<tr><td><code>order</code></td><td>whether <code>T</code> has an order slot, the projection the comparator reads</td></tr>
+</tbody>
+</table>
+<p><code>verify(T,[laws])</code> tests the laws you name against <code>T</code>'s operations on sample elements, and reports what held, what
+failed (with the counterexample) and what could not be checked. Concatenation is not commutative, and verify says so:</p>
+<pre><code class="language-mtron">mtron&gt; ~/compiler/typer/verify(str::T,[commutative])&gt;&gt;failed
+==&gt;[[law=&gt;commutative,
+     role=&gt;op,
+     lhs=&gt;'*a.plus(*b)',
+     rhs=&gt;'*b.plus(*a)',
+     got=&gt;['abcxyz','xyzabc']]]
+mtron&gt; ~/compiler/typer/verify(int::T,[commutative])&gt;&gt;failed     [-- [,]: the empty lst, nothing failed --]
+==&gt;[,]
+</code></pre>
+<h3>poly types: three readings of the bracket</h3>
+<p>A type's bracket — the <code>[...]</code> after its name — has exactly one meaning per base type. The general category is <strong>poly
+types</strong>; <code>lst</code>, <code>rec</code> and <code>rel</code> are its <em>readings</em>, not three words for the same construct.</p>
+<h4>the three readings</h4>
+<table>
+<thead>
+<tr><th>construct</th><th>name</th><th>poly denotes</th><th>verb</th></tr>
+</thead>
+<tbody>
+<tr><td><code>lst[A,B]</code></td><td>TENSOR TYPE</td><td>the position types — the coordinates of an A × B (rank = bracket length, extent = the coefficient)</td><td>CONTAINS</td></tr>
+<tr><td><code>rec[F1,F2]</code></td><td>FIBERED TYPE</td><td>the FIBERS (named, distinct objects)</td><td>EXPOSES</td></tr>
+<tr><td><code>rel[A,B,C]</code></td><td>PATH TYPE</td><td>the vertices of the right-nested chain <code>A =&gt; (B =&gt; C)</code></td><td>CHAINS</td></tr>
+</tbody>
+</table>
+<p><strong>graded</strong> says something about rank × extent — how many coordinates, and how far each one runs. It is a property of a
+tensor, never a synonym for <em>poly</em>.</p>
+<h4>content vs object: why the readings do not collapse</h4>
+<p>The reading decides what the bracket's entries <em>are</em>, and that decides what a call does to the value.</p>
+<p><strong>A tensor's positions are the object's content.</strong> <code>lst[int]</code> is a list whose positions hold ints — it is not an
+<code>int</code>. Position is the coordinate, so the type speaks about the value's own contents, one entry per position, and its
+entries are not separate objects a call can reach: <code>[29,'94103']</code> satisfies <code>lst[age,zipcode]::T</code> (position 0 is an
+age, position 1 a zipcode) and fails <code>lst[zipcode,age]::T</code>, where the coordinates are swapped.
+Two consequences, and they are the same consequence twice: there is no lifting <em>into</em> a tensor's positions (<code>lst[int]</code>
+hands a call no second candidate), and a tensor's entries name no other type (<code>lst[int]</code> is never an <code>int</code> — a list of
+ints is not an int). A bracket's types are written the way values are, <code>{mass}type{span}</code>: <code>{4}int</code> is ONE position
+holding four ints, and <code>int{4}</code> a run of four positions, the same as <code>lst[int,int,int,int]</code>. Mass never spreads over
+extent, so <code>[{4}1]</code> satisfies <code>lst[{4}int]</code> and <code>[1,2,3,4]</code> satisfies <code>lst[int{4}]</code>, never the other way round. A lst
+tested against a lst <em>value</em> reads index by index too: a point there is mass at its index, and a span lays indices,
+whoever carries it. A value's does (<code>[3{2}]</code> is <code>[3,3]</code>), a type's does (<code>[{2}int::T]</code> is <code>[int::T,int::T]</code>, a type obj
+writing <code>{span}type{point}</code>), and an instruction's does (<code>1-&lt;[{2}plus(1)]</code> is <code>[2,2]</code>). So <code>[{2}3]</code> is an
+<code>[int{2}::T]</code> while <code>[3{2}]</code> is not, and a range such as <code>[str::T,{?}int::T]</code> stays a run, read as <code>lst[str,int{?}]</code>
+is. An argument list is an axis too, so <code>1?{4}int::T</code> is <code>1.isa(int::T,int::T,int::T,int::T)</code>, which isa reads as
+<code>1.isa(int::T)</code>. With no axis a span is a power of the obj: <code>1.{2}plus(1)</code> is <code>1.plus(1).plus(1)</code>, a branch's terms
+keep their spans, and <code>{4}int::T</code> is <code>int::T.int::T.int::T.int::T</code>, which is <code>int::T</code>.</p>
+<p><strong>A fibered type's entries are distinct objects.</strong> <code>person[ninja]</code> is a person <em>and</em> a ninja; the ninja is not the
+bundle's content but an object the bundle exposes. So a value of that type is acceptable where <code>ninja::T</code> is
+expected (its base or any fiber — see <em>acceptance and covariance</em>), and an instruction declared on <code>ninja</code> applies to
+the fiber's value as if it had been declared top-level.</p>
+<h4>a bracket entry's coefficient: the multiplicity of the value AT that position or vertex, or a run of positions</h4>
+<div class="asciinema-embed"><button type="button" class="asciinema-launch" data-bs-toggle="modal" data-bs-target="#cast-mini-tensors" aria-label="watch tensors: rank and magnitude lst with coefficient polynomials"><i class="bi bi-play-fill" aria-hidden="true"></i><span>tensors: rank and magnitude lst with coefficient polynomials</span></button></div>
+<p>A bracket entry is a <em>position</em> (a tensor position, a path vertex). A bracket holds uris, so it writes its types the
+way values are written, <code>{mass}type{span}</code>: <strong>its prefix coefficient is the multiplicity of the value at that
+position</strong>, and its suffix a run of positions. <code>lst[{2}int,str]</code> is a two-position list whose FIRST position holds two
+ints, and <code>lst[int{2},str]</code> a three-position list; <code>rel[int,{2}person]</code> is a two-vertex chain whose SECOND vertex holds
+two people (<code>1=&gt;{bob,marko}</code>, two people at that vertex), and <code>rel[int,person{2}]</code> a three-vertex chain,
+<code>int=&gt;person=&gt;person</code>. Mass never spreads over extent, so <code>[1,2,'a']</code> is a <code>lst[int{2},str]</code> and <code>[{1,2},'a']</code> a
+<code>lst[{2}int,str]</code>:</p>
+<pre><code class="language-mtron">a bracket entry's prefix coefficient is the multiplicity of the value AT that position / vertex
+mtron&gt; wayfarer -&gt; rec::T@wayfarer
+mtron&gt; lst[{2}int,str]::[{1,2},'a']              [-- position 0 holds two ints: one position, mass two --]
+==&gt;lst[{2}int,str]::[{1,2},'a']
+mtron&gt; lst[int{2},str]::[1,2,'a']                [-- int{2} is a run: two int positions, then a str --]
+==&gt;lst[int{2},str]::[1,2,'a']
+mtron&gt; rel[int,{2}wayfarer]::(1=&gt;{wayfarer::[name=&gt;'bob'],wayfarer::[name=&gt;'marko']})   [-- the second vertex holds two wayfarers --]
+==&gt;rel[int,{2}wayfarer]::(1=&gt;{wayfarer::[name=&gt;'bob'],wayfarer::[name=&gt;'marko']})
+mtron&gt; rel[int,wayfarer{2}]::(1=&gt;(wayfarer::[name=&gt;'bob']=&gt;wayfarer::[name=&gt;'marko']))   [-- wayfarer{2} is a run: two wayfarer vertices --]
+==&gt;rel[int,wayfarer{2}]::(1=&gt;(wayfarer::[name=&gt;'bob']=&gt;wayfarer::[name=&gt;'marko']))
+mtron&gt; lst[{2}int,str]::[1,'a']          [-- one int is an int{1}: too few for a position holding two --]
+==&gt;fail::[parse error at line 1, col 1: obj does not match /m/lst[{2}/m/int,/m/str]::T
+     [[1,'a']
+         X=&gt;
+     lst[{2}int,str]::T
+     ──────────────────────────
+     [X=&gt;int{2}::T,X=&gt;1,X=&gt;'a']]
+     predicate apply failed on poly
+   	while parsing: lst[{2}int,str]::[1,'a']]
+mtron&gt; lst[int{2},str]::[{1,2},'a']      [-- two ints at one position are no run of two positions --]
+==&gt;fail::[parse error at line 1, col 1: obj does not match /m/lst[/m/int{2},/m/str]::T
+     [[{1,2},'a']
+         X=&gt;
+     lst[int{2},str]::T
+     ──────────────────
+     [==&gt;{1,2},==&gt;'a']]
+     predicate apply failed on poly
+   	while parsing: lst[int{2},str]::[{1,2},'a']]
+mtron&gt; rel[int,{2}wayfarer]::(1=&gt;wayfarer::[name=&gt;'bob'])   [-- one wayfarer is too few for a vertex holding two --]
+==&gt;fail::[parse error at line 1, col 1: obj does not match /m/rel[/m/int,{2}wayfarer]::T
+     [1=&gt;wayfarer::[name=&gt;'bob']
+         X=&gt;
+     rel[int,{2}wayfarer]::T
+     ─────────────────────────────────
+     [==&gt;1,X=&gt;wayfarer::[name=&gt;'bob']]]
+     predicate apply failed on poly
+   	while parsing: rel[int,{2}wayfarer]::(1=&gt;wayfarer::[name=&gt;'bob'])]
+</code></pre>
+<p>The coefficient forms say how many values that position admits, exactly as they do anywhere else in a type:</p>
+<table>
+<thead>
+<tr><th>entry</th><th>value at that position</th></tr>
+</thead>
+<tbody>
+<tr><td><code>T</code> / <code>{1}T</code></td><td>exactly one</td></tr>
+<tr><td><code>{n}T</code></td><td>exactly n (<code>lst[{2}int,str]</code> ⇒ <code>[{1,2},'a']</code>)</td></tr>
+<tr><td><code>{n,m}T</code></td><td>an inclusive range — n, …, m</td></tr>
+<tr><td><code>{+}T</code></td><td>at least one, so the position is REQUIRED</td></tr>
+<tr><td><code>{?}T</code></td><td>zero or one — ABSENT, or one that is still its type</td></tr>
+<tr><td><code>{*}T</code></td><td>zero or more — absent is legal, and so is a multiplicity</td></tr>
+</tbody>
+</table>
+<p><strong>Absence</strong> is the zero end of the range, and it reads differently in the two readings. In a tensor the value is a
+list, so a zero-admitting TRAILING position is one the shorter list does not fill — <code>lst[str,{?}int]</code> accepts <code>['a']</code>.
+In
+a path the value is a chain, so a zero-admitting VERTEX is one the chain omits — <code>rel[int,{?}wayfarer,str]</code> accepts
+<code>1=&gt;'tally'</code> (the middle vertex skipped) while <code>rel[int,{+}wayfarer,str]</code> does not. A present value must still be the
+entry's type at both: <code>{?}</code> is zero-or-one, not &quot;anything when present&quot;.</p>
+<p><strong>A bracket entry's SUFFIX coefficient is its span: how many positions in a row.</strong> An entry is <code>{mass}type{span}</code>, so
+<code>lst[int{4}]</code> is four int positions, <code>lst[{2}int{3}]</code> three positions that each hold two ints, and
+<code>lst[int{?},str{2}]</code> an optional int then two strs. Runs add up along the list: <code>lst[int{2},int,int]</code> is
+<code>lst[int{4}]</code>. A ranged span takes any count it admits, and an unbounded span on the LAST entry claims the rest of the
+list: <code>lst[int{*}]</code> holds ints only, and <code>lst[int{2},{0}#{*}]</code>, a tail of positions that hold nothing, exactly two. A
+type obj keeps the type convention in its one id — <code>{2}int{3}::T</code> has tid <code>{2}/m/int{3}</code> — and its coefficient stays
+the point. A path's suffix lengthens the chain the same way: <code>rel[int,person{2}]</code> is <code>int=&gt;person=&gt;person</code>. A
+NEGATIVE (anti) coefficient is not a multiplicity at all, so a path reports it as not yet matched rather than judging
+it.</p>
+<h4>declaring a fibered type vs instantiating one</h4>
+<p>Three words, used consistently from here on:</p>
+<ul>
+<li><strong>bundle</strong> — a value of a <em>fibered type</em>: the outer <code>rec::T</code> (<code>person[ninja]::[…]</code>).</li>
+<li><strong>fiber</strong> — a particular field of that <code>rec::T</code> that its bracket LIFTS: the key/value becomes a virtual sibling of
+the rec's other fields, so an instruction can reach it as if it stood alone (<code>role</code> holding the ninja).</li>
+<li><strong>field</strong> — any <code>key=&gt;value</code> pair of a <code>rec::T</code>. Every fiber is a field; most fields are not fibers.</li>
+</ul>
+<p>A fibered type is spelled twice, and the two brackets say different things:</p>
+<pre><code>rec[role,position]::T[?[name=&gt;str::T, role=&gt;rec::T, position=&gt;rec::T]]@person
+    ^^^^^^^^^^^^^^ the DECLARATION's poly NAMES the fibers (field names)
+
+person[ninja,position]::[...]
+       ^^^^^^^^^^^^^^^ the INSTANCE's poly gives their TYPES (their contents)
+</code></pre>
+<ul>
+<li>the DECLARATION's poly is a list of <strong>field names</strong> — the fibers this bundle exposes (its key range);</li>
+<li>the INSTANCE's poly is a list of <strong>type arguments</strong> — what each fiber's value is (its value range). A KEY belongs
+in the declaration's bracket, never the instance's: <code>human[geo]</code> would type a fiber with the key's own name.</li>
+</ul>
+<p>The declaration's entries are parameters and the instance's are arguments, so resolution substitutes one for the
+other positionally: <code>person[role]</code> + <code>[ninja]</code> → <code>person[ninja]</code>, an unclaimed parameter keeps its declared entry, and
+a request that names nothing leaves the declaration as it stands (<code>Type.Helper.instantiate</code>).</p>
+<p>This asymmetry is why <code>fURI.test</code> — which compares <strong>names</strong>, never types — answers <code>person[ninja].test(person[role])</code>
+as false: the lhs is a specialization and <code>role</code> is not the name <code>ninja</code>. The two are still related, at the type
+layer, by that bound substitution rather than by the bracket claim.</p>
+<h4>lifting (dispatch into a fiber)</h4>
+<p>An instruction declared on a fiber's type applies to the fiber's VALUE as if it were top-level. When every fiber it
+reaches keeps its type, the answer is the BUNDLE with those fibers moved — the call is <strong>lifted</strong> from <code>dom =&gt; rng</code> on
+the fiber to <code>bundle =&gt; bundle</code>. When it changes a fiber's type, the call is a <strong>projection</strong> and answers the
+instruction's results instead of the bundle:</p>
+<pre><code>person[int]::[name=&gt;'marko',age=&gt;29].plus(1)       [-- person[int]::[name=&gt;'marko',age=&gt;30] --]
+person[int]::[name=&gt;'marko',age=&gt;29] + 1 + 1       [-- person[int]::[name=&gt;'marko',age=&gt;31] --]
+person[int]::[name=&gt;'marko',age=&gt;29].plus(1)&gt;&gt;age  [-- 30 --]
+person[int]::[name=&gt;'marko',age=&gt;29].gt(18)        [-- true  (int =&gt; bool: a projection) --]
+</code></pre>
+<p>The processor knows nothing of fibers: resolution hands it the instruction a call on a bundle refers to, which is
+either the bundle's own or its lift. Each call is about one of two things:</p>
+<ul>
+<li><strong>the bundle itself</strong> — a typer, a generic domain (<code>&gt;&gt;name</code>, <code>?&lt;=#</code>), the rec form (<code>?&lt;=rec</code>, a rec <code>plus</code>), or
+the bundle's own name (<code>ponder?&lt;=person</code>). It runs on the bundle alone, as any instruction runs on any rec, and the
+fibers are not asked: <code>*marko&gt;&gt;name</code> is the person's name, and a key only a fiber carries (<code>*marko&gt;&gt;weapon</code>) is
+<code>noobj</code>. A bracket does not change the name (<code>dojo[master]</code> is a <code>dojo</code>).</li>
+<li><strong>its fibers</strong> — any other domain. Every fiber the call is about runs it (the parallel fibers); when the results
+keep their fibers' types they are written back, and a fiber the call is not about is left as it is, as is every
+field that is no fiber. Each fiber resolves the CALL against the value it holds, so fibers of different types each
+run their own overload of it — with <code>bump</code> declared on int and on str, <code>tagged[int,str]::[hits=&gt;1,label=&gt;'hi'].bump()</code>
+is <code>tagged[int,str]::[hits=&gt;2,label=&gt;'hi!']</code>, written as a literal or read with <code>*</code>:
+<ul>
+<li>a <strong>base-typed domain is about a fiber's own form</strong>: <code>?&lt;=int(...)</code> reaches an int-valued fiber
+(<code>ex::[o=&gt;12].plus?&lt;=int(45)</code> is <code>ex::[o=&gt;57]</code>), <code>?&lt;=lst(...)</code> reaches none of a ninja's.</li>
+<li>a <strong>named domain</strong> reaches the fiber whose own type IDENTITY is that name (<code>fight?&lt;=ninja()</code> reaches the ninja,
+and the body's <code>&gt;&gt;weapon</code> reads the ninja's). The bundle is <em>accepted</em> where a ninja is expected, but acceptance
+is
+not dispatch identity.</li>
+<li>a <strong>structural</strong> type (<code>weaponed -&gt; rec::T[?[weapon=&gt;str::T]]</code>) is satisfied by a fiber's own shape: the ninja
+at <code>role</code> carrying a weapon answers <code>?&lt;=weaponed(...)</code> as itself, while the bundle answers by identity only.</li>
+</ul>
+</li>
+</ul>
+<p>The rest of the rules:</p>
+<ul>
+<li>a call that <strong>changes a fiber's type</strong> is a PROJECTION: it answers the instruction's results, summed as a
+multiplicity, not the bundle — <code>fight: ninja =&gt; str</code> answers the str, and <code>*twin.rank()</code> (two ninjas, <code>rank</code> an int)
+answers <code>{11,3}</code>. The type is the one the replaced value had, its multiplicity included, so a <code>sum</code> over the
+<code>real{2}</code> at <code>rec[geo/+]</code> projects too, and a filter that drops one fiber's value (<code>noobj</code>) projects to what it
+kept. One changed fiber is enough. <code>noobj</code> is the sum's identity.</li>
+<li>a <code>fail::</code> from a fiber the call DID apply to is not the identity — it PROPAGATES — or a call that broke on one
+fiber would read as a success.</li>
+<li>a lift is <strong>one level deep</strong>: each fiber resolves the call against the object it holds, so a fiber that is itself a
+bundle is applied to as itself and never lifted again. One <code>&gt;&gt;</code> makes it the bundle.</li>
+<li><code>Inst.Form.typer</code> — <code>as</code>, <code>::</code>, <code>type</code>, <code>vid</code>, <code>tid</code> — <strong>never lifts</strong>: a typer retypes the one object it is given.</li>
+<li>ref-writes (<code>&lt;uri&gt; -&gt; obj</code>) are address-precise and never lift, and <code>update</code> (<code>&gt;&gt;=</code>), whose domain is any obj, is
+the bundle's own.</li>
+<li>a lift is a VALUE, not a write: a lifted <code>*marko</code> copy leaves <code>marko</code> untouched.</li>
+<li>a bundle whose fibers the call is about none of yields <code>noobj</code> — a miss is not a failure. The same miss on a
+non-bundle value is still a loud <code>unable to locate inst-f</code>, because there is nothing else to try.</li>
+</ul>
+<h4>acceptance and covariance</h4>
+<p>Two questions, and they must not be confused: <em>may I pass this value here</em> (acceptance) and <em>which object does this
+instruction run on</em> (dispatch).</p>
+<ul>
+<li><strong>A fiber named at coefficient one must be there.</strong> The value is tested against the declaration, and a field it
+does not have fails that test. Absence is legal only where the fiber's coefficient admits zero —
+<code>rec[role,{?}position]</code> — and reading a missing key still yields <code>noobj</code>. <code>noobj</code> is a value, not a hole.</li>
+<li><strong>A predicated fiber type is satisfied by the FIBER'S VALUE.</strong> A poly entry types one of the bundle's fibers
+(<code>person[ninja]</code> puts a ninja at the field the declaration calls <code>role</code>), so the object a trait's shape is about
+(<code>ninja::T[?[name=&gt;str::T]]</code>) is the value AT that fiber — <code>bundle&gt;&gt;role</code> — not the bundle's declaration. A <em>shaped
+nominal</em> trait therefore accepts a bundle that only exposes the trait-carrying fiber: the trait's shape is
+asked of <code>bundle&gt;&gt;role</code>, which is why <code>kestrel[falconer]</code> is a <code>falconer</code> although the bundle itself declares no
+<code>name</code>. The two fallbacks: with no value at hand (a type-vs-type question) the fiber's DECLARED type answers for its
+value, and a field the bundle's declaration itself types incompatibly (<code>name=&gt;str</code> where the trait wants
+<code>name=&gt;int</code>) is a veto. A field the declaration stays silent about is not a contradiction — that is exactly the case
+the fiber's value exists to answer.</li>
+<li><strong>Covariance: a fibered value is acceptable where its base OR ANY fiber is expected.</strong> <code>person[ninja]</code> is a
+<code>person</code> and a <code>ninja</code>. The scope guard matters as much as the rule: this is <code>rec</code> only — <code>lst[int]</code> is not an
+<code>int</code>, and <code>object[int]</code> is not an <code>int</code>.</li>
+<li><strong>Covariance is type acceptance only, never dispatch.</strong> A bundle that merely <em>borrows</em> a fiber by covariance does
+not thereby fire that fiber's instructions; the object the definition was written for is the object it runs on.</li>
+<li><strong>Dispatch is an identity question</strong>: a named domain selects the subject that IS that type — the fiber whose own
+type is that name (or whose own <em>shape</em> satisfies a structural one: a ninja carrying a weapon IS a <code>weaponed</code>), or
+the bundle when the name is the bundle's DECLARATION (<code>dojo[master]</code> is a <code>dojo</code>). Borrowed names are not
+identities, and neither is a bundle's own field bag: the bundle is what it instantiates.</li>
+</ul>
+<p>A shaped nominal trait asks the value at the fiber, not the bundle:</p>
+<pre><code class="language-mtron">acceptance is asked of the fiber's value, not the bundle's declaration
+mtron&gt; kestrel -&gt; rec[role]::T[?[role=&gt;rec::T]]@kestrel
+mtron&gt; falconer -&gt; rec::T[?[name=&gt;str::T]]@falconer
+mtron&gt; jarl -&gt; kestrel[falconer]::[role=&gt;falconer::[name=&gt;'sigrid']]@jarl
+==&gt;kestrel[falconer]::[role=&gt;falconer::[name=&gt;'sigrid']]@jarl
+mtron&gt; *jarl.isa(falconer::T)
+==&gt;kestrel[falconer]::[role=&gt;falconer::[name=&gt;'sigrid']]
+mtron&gt; skald -&gt; kestrel[falconer]::[role=&gt;[name=&gt;7]]@skald
+==&gt;kestrel[falconer]::[role=&gt;[name=&gt;7]]@skald
+mtron&gt; *skald.isa(falconer::T)
+</code></pre>
+<p>The claim rule is what keeps the declaration/instance asymmetry valid at the uri layer:</p>
+<table>
+<thead>
+<tr><th>lhs</th><th>rhs</th><th>test</th></tr>
+</thead>
+<tbody>
+<tr><td><code>person</code></td><td><code>person[ninja]</code></td><td>true</td></tr>
+<tr><td><code>person[ninja]</code></td><td><code>person</code></td><td>false</td></tr>
+<tr><td><code>person[ninja]</code></td><td><code>person[A]</code></td><td>true</td></tr>
+<tr><td><code>person[ninja]</code></td><td><code>person[role]</code></td><td>false</td></tr>
+</tbody>
+</table>
+<h4>worked example: two fibers</h4>
+<div class="asciinema-embed"><button type="button" class="asciinema-launch" data-bs-toggle="modal" data-bs-target="#cast-mini-fiber-bundle" aria-label="watch fiber bundles: typing recs with polynomial URIs"><i class="bi bi-play-fill" aria-hidden="true"></i><span>fiber bundles: typing recs with polynomial URIs</span></button></div>
+<p>The declaration names both fibers; the instance types them. <code>position</code> is declared <strong>bare</strong> (<code>rec::T@position</code>) on
+purpose — a trait declared <em>with</em> a shape asks the bundle's declaration to pass its test, and this bundle declares
+<code>name</code>, <code>age</code>, <code>role</code> and <code>position</code>, not a position's <code>title</code>/<code>rank</code>:</p>
+<pre><code class="language-mtron">a fibered type: the declaration names the fibers, the instance types them
+mtron&gt; person -&gt; rec[role,position]::T[?[name=&gt;str::T,age=&gt;nat::T,role=&gt;rec::T,position=&gt;rec::T]]@person
+mtron&gt; ninja -&gt; rec::T@ninja
+mtron&gt; position -&gt; rec::T@position
+mtron&gt; marko -&gt; person[ninja,position]::[name=&gt;'marko',age=&gt;29,role=&gt;ninja::[name=&gt;'dark_assassin'],position=&gt;position::[title=&gt;'sniper',rank=&gt;5]]@marko
+==&gt;person[ninja,position]::[
+    name=&gt;'marko',
+    age=&gt;29,
+    role=&gt;ninja::[name=&gt;'dark_assassin'],
+    position=&gt;position::[title=&gt;'sniper',rank=&gt;5]]@marko
+mtron&gt; *marko&gt;&gt;name
+==&gt;'marko'
+mtron&gt; *marko&gt;&gt;title
+mtron&gt; *marko&gt;&gt;age
+==&gt;29
+</code></pre>
+<p>The instantiation is carried by the value's own type, so <code>*marko.type()</code> reports the DECLARATION instantiated with
+both arguments — <code>rec[role,position]::T[?[…]]@person[ninja,position]</code> — while <code>*marko</code> still prints the value under
+that type.</p>
+<p>A named domain picks the subject that IS that type — the role fiber, or the position fiber, never the bundle that
+merely borrows them. A body that reads a key its own fiber does not carry has nothing to answer:</p>
+<pre><code class="language-mtron">dispatch is identity: a named domain reaches the fiber whose own type is that name
+mtron&gt; aim -&gt; |inst?&lt;=position(){ &gt;&gt;title }
+mtron&gt; shadow -&gt; |inst?&lt;=ninja(){ &gt;&gt;name }
+mtron&gt; *marko.aim()                    [-- dom=position: the position fiber's title --]
+==&gt;'sniper'
+mtron&gt; *marko.aim?&lt;=position()         [-- the same call with its type named at the call site --]
+==&gt;'sniper'
+mtron&gt; *marko.shadow()                 [-- dom=ninja: the role fiber's own name, never the position's title --]
+==&gt;'dark_assassin'
+</code></pre>
+<p>An untyped call is about every subject, so an instruction both fibers declare answers twice; <code>?&lt;=T</code> narrows it, and
+a typer stays on the bundle alone:</p>
+<pre><code class="language-mtron">untyped fans out, ?&lt;=T selects, a typer does not lift
+mtron&gt; describe?dom=ninja -&gt; |inst?&lt;=ninja(){ 'a shadow' }
+mtron&gt; describe?dom=position -&gt; |inst?&lt;=position(){ 'sniper report' }
+mtron&gt; *marko.describe()               [-- both fibers declare a body: an unordered multiplicity --]
+==&gt;'a shadow'
+==&gt;'sniper report'
+mtron&gt; *marko.describe?&lt;=position()    [-- one fiber, one answer --]
+==&gt;'sniper report'
+mtron&gt; *marko.as(person::T)            [-- a typer is opaque: the bundle alone, the instantiation erased --]
+==&gt;person::[name=&gt;'marko',
+            age=&gt;29,
+            role=&gt;ninja::[name=&gt;'dark_assassin'],
+            position=&gt;position::[title=&gt;'sniper',rank=&gt;5]]
+</code></pre>
+<h3>working rules</h3>
+<ul>
+<li>A type prints as nothing where results are shown applied, as in these transcripts; ask it for <code>vid()</code> or <code>tid()</code>.
+A console prints it.</li>
+<li>A second definition at a name is refused with a warning, and the first stays. Clear the name (<code>name -&gt; noobj</code>)
+before you redefine it.</li>
+<li>A filter that refuses prints nothing; it does not answer <code>false</code>. Use what the filter passes, or <code>count()</code> it.</li>
+<li>Filter a mono literal with a dot: <code>5.?int::T</code>.</li>
+<li>A structural type admits by structure at a cast and at dispatch, whatever the value is named; a nominal type admits
+by name. Give a type a predicate when its values can be told apart by what they hold, and a name when they cannot.</li>
+<li>Name types and variables in lowercase: a relative uri in capitals is a generic.</li>
+<li>Declare algebras at absolute addresses; a relative name's <code>?decq</code> answers its binding.</li>
+<li>Compare values of different types only after casting them into one type with <code>as()</code>.</li>
+<li>An order projection is unblocked code: <code>order=&gt;&gt;&gt;age</code>, never <code>order=&gt;|&gt;&gt;age</code>.</li>
+<li>A rewrite may remove a step whose result would have left a structural type; the audit's <code>structural</code> says where
+that can happen.</li>
+<li>Read <code>?docq</code> before you call an instruction or use a stock type.</li>
+</ul>
+<h3>see also</h3>
+<ul>
+<li><a href="../../../tractatus/type.html">A Hybrid Structural/Nominal Type System</a> — the theory: structural and nominal types,
+constructors, algebras and their inheritance.</li>
+<li><a href="m-instset-mtron.html">mtron language reference</a> — casting, filtering, coefficients, pattern matching, code patterns.</li>
+<li><a href="cat-instset-mtron.html">the category graph</a> — the theories, the process laws, the declared rewrites, the as-graph.</li>
+<li><a href="mach-instset-mtron.html">mach instruction set</a> — the compiler's stages, the typer among them.</li>
+<li><a href="math-instset-mtron.html">math instruction set</a> — the unit types and their constructors, and <code>datetime</code>'s declared
+order.</li>
+</ul>
+<div class="modal fade asciinema-modal" id="cast-mini-tensors" style="--cols: 100" tabindex="-1" aria-labelledby="cast-mini-tensors-title" aria-hidden="true"><div class="modal-dialog modal-xl modal-dialog-centered"><div class="modal-content"><div class="modal-header"><h5 class="modal-title" id="cast-mini-tensors-title">tensors: rank and magnitude lst with coefficient polynomials</h5><button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="close"></button></div><div class="modal-body"><div class="asciinema-cast" data-cast="../../../asciinema/mini-tensors.cast" data-cols="100" data-rows="35" data-speed-rates="0.5,1,1.5,2" data-speed-default="1" data-autoplay></div><div class="asciinema-caption" aria-live="polite"></div></div></div></div></div></div><div class="modal fade asciinema-modal" id="cast-mini-fiber-bundle" style="--cols: 100" tabindex="-1" aria-labelledby="cast-mini-fiber-bundle-title" aria-hidden="true"><div class="modal-dialog modal-xl modal-dialog-centered"><div class="modal-content"><div class="modal-header"><h5 class="modal-title" id="cast-mini-fiber-bundle-title">fiber bundles: typing recs with polynomial URIs</h5><button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="close"></button></div><div class="modal-body"><div class="asciinema-cast" data-cast="../../../asciinema/mini-fiber-bundle.cast" data-cols="100" data-rows="35" data-speed-rates="0.5,1,1.5,2" data-speed-default="1" data-autoplay></div><div class="asciinema-caption" aria-live="polite"></div></div></div></div></div></div>
+    </div>
+    <script src="../../../js/asciinema.js" defer></script>
+</main>
+<footer class="container-fluid fixed-bottom text-light footer">
+    <div class="d-flex pt-1 mb-0">
+        <a class="btn btn-lg-square btn-dark text-primary m-1 center" href="mailto:info@phaseshift.studio"><i
+                class="bi bi-envelope text-primary"></i></a>
+        <div class="text-primary small align-content-center">&copy; 2025- PhaseShift Studio, LLC</div>
+    </div>
+</footer>
+<!-- Back to Top -->
+<a href="#" class="btn btn-primary btn-square back-to-top"><i class="bi bi-caret-up-fill"></i></a>
+
+<script>
+    // Languages are loaded via <script src> tags in header.html (they self-register
+    // against the global hljs).  ES module `import` statements are a SyntaxError in
+    // this classic script — they killed the whole block, including the CopyButtonPlugin
+    // [copy] rollover and hljs.highlightAll().
+    hljs.configure({
+        ignoreUnescapedHTML: true,
+        languages: ['mtron','java','bash','sql','json']
+    });
+    hljs.addPlugin(new CopyButtonPlugin({
+        callback: function(text, el) {
+            // Strip multi-line [== ... ==] comments
+            text = text.replace(/\[==[\s\S]*?==\]/g, '');
+            var inResult = false;
+            return text.split('\n')
+                .map(function(line) {
+                    // mtron> prompt — exit result mode, include the input
+                    if (/^\s*mtron>/.test(line)) {
+                        inResult = false;
+                        line = line.replace(/^\s*mtron>\s*/, '');
+                        line = line.replace(/\[--[^\]\[]*--\]/g, '');
+                        return line.trim();
+                    }
+                    // ==> result prefix — enter result mode, skip this line
+                    if (/^\s*==>/.test(line)) {
+                        inResult = true;
+                        return null;
+                    }
+                    // Inside a multi-line result block — skip
+                    if (inResult) return null;
+                    // Regular line (continuation of input)
+                    line = line.replace(/\[--[^\]\[]*--\]/g, '');
+                    return line.trim();
+                })
+                .filter(function(line) { return line !== null && line.length > 0; })
+                .join('\n');
+        }
+    }));
+    if (!hljs.initHighlighting.called) {
+        hljs.initHighlighting.called = true
+        ;[].slice.call(document.querySelectorAll('pre.highlight > code[data-lang]')).forEach(function (el) {
+            hljs.highlightBlock(el)
+        })
+    }
+    document.querySelectorAll('.btn[data-bs-toggle="collapse"]').forEach(button => {
+        button.addEventListener('click', () => {
+            button.classList.toggle("active")
+        });
+    });
+    hljs.highlightAll();
+    // inline code: markdown backticks render as a bare <code>, which highlightAll() skips
+    // (it selects pre code only) — color them with the mtron grammar like any other fragment.
+    // Classless code only: blocks already carry language-* classes and were highlighted above,
+    // so a blanket querySelectorAll('code') would double-highlight them.
+    document.querySelectorAll('code:not([class])').forEach(function (el) {
+        el.innerHTML = hljs.highlight(el.textContent, { language: 'mtron' }).value;
+    });
+
+    // ── Vanilla JS tab switching (replaces Zepto) ─────────────────
+    function initTabs() {
+        var primaries = document.querySelectorAll('.primary');
+        if (primaries.length === 0) return;
+
+        primaries.forEach(function(primary) {
+            var sw = document.createElement('div');
+            sw.className = 'switch';
+            primary.insertBefore(sw, primary.firstChild);
+
+            var titles = primary.getElementsByClassName('title');
+            var primaryTitle = titles.length > 0 ? titles[0] : null;
+            var primaryContent = primary.querySelectorAll(':scope > .content')[0];
+
+            var item = document.createElement('div');
+            item.className = 'switch--item selected';
+            item.textContent = primaryTitle ? primaryTitle.textContent : '';
+            // Click handler for the primary tab
+            item.addEventListener('click', function() {
+                var allItems = sw.querySelectorAll('.switch--item');
+                for (var i = 0; i < allItems.length; i++)
+                    allItems[i].classList.remove('selected');
+                item.classList.add('selected');
+                var allContent = primary.querySelectorAll(':scope > .content');
+                for (var j = 0; j < allContent.length; j++)
+                    allContent[j].classList.add('hidden');
+                if (primaryContent) {
+                    primaryContent.classList.remove('hidden');
+                    if (window.MathJax) MathJax.Hub.Queue(['Typeset', MathJax.Hub, primaryContent]);
+                }
+            });
+            sw.appendChild(item);
+            if (primaryTitle) primaryTitle.style.display = 'none';
+        });
+
+        document.querySelectorAll('.secondary').forEach(function(secondary) {
+            var candidate = secondary.previousElementSibling;
+            while (candidate && !candidate.classList.contains('primary'))
+                candidate = candidate.previousElementSibling;
+            if (!candidate) return;
+
+            var primary = candidate;
+            var sw = primary.querySelector('.switch');
+            if (!sw) return;
+
+            var contents = secondary.querySelectorAll(':scope > .content');
+            if (contents.length === 0) return;
+            var content = contents[0];
+            content.classList.add('hidden');
+            primary.appendChild(content);
+
+            var titles = secondary.getElementsByClassName('title');
+            var title = titles.length > 0 ? titles[0] : null;
+            var item = document.createElement('div');
+            item.className = 'switch--item';
+            item.textContent = title ? title.textContent : '';
+
+            item.addEventListener('click', function() {
+                var allItems = sw.querySelectorAll('.switch--item');
+                for (var i = 0; i < allItems.length; i++)
+                    allItems[i].classList.remove('selected');
+                item.classList.add('selected');
+                var allContent = primary.querySelectorAll(':scope > .content');
+                for (var j = 0; j < allContent.length; j++)
+                    allContent[j].classList.add('hidden');
+                content.classList.remove('hidden');
+                // Re-render math in newly visible content
+                if (window.MathJax) MathJax.Hub.Queue(['Typeset', MathJax.Hub, content]);
+            });
+
+            sw.appendChild(item);
+            secondary.parentNode.removeChild(secondary);
+        });
+    }
+
+    // Run after MathJax v2 finishes typesetting (loaded sync at page bottom,
+    // typesetting is queued, so 'load' + small delay ensures it completes)
+    window.addEventListener('load', function() {
+        setTimeout(initTabs, 200);
+    });
+
+    // ── Hash navigation into collapsed cards ─────────────────────
+    (function() {
+        function navigateToHash() {
+            var hash = window.location.hash;
+            if (!hash) return;
+            var target = document.querySelector(hash);
+            if (!target) return;
+            var card = target.closest('.collapse');
+            if (card && !card.classList.contains('show')) {
+                card.addEventListener('shown.bs.collapse', function scrollAfter() {
+                    card.removeEventListener('shown.bs.collapse', scrollAfter);
+                    target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                });
+                var inst = bootstrap.Collapse.getInstance(card)
+                        || new bootstrap.Collapse(card, { toggle: false });
+                inst.show();
+            } else {
+                target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            }
+        }
+        window.addEventListener('hashchange', navigateToHash);
+        window.addEventListener('load', function() {
+            setTimeout(navigateToHash, 80);
+        });
+    })();
+
+    // ── Section heading anchor links + copy-to-clipboard ──────────
+    (function() {
+        var toast = document.createElement('div');
+        toast.className = 'heading-toast';
+        toast.textContent = 'Link copied to clipboard';
+        document.body.appendChild(toast);
+
+        var toastTimer = null;
+        function showToast() {
+            toast.classList.add('show');
+            if (toastTimer) clearTimeout(toastTimer);
+            toastTimer = setTimeout(function() { toast.classList.remove('show'); }, 1800);
+        }
+
+        document.querySelectorAll('h2[id]:not(.accordion-header), h3[id], h4[id], h5[id], h6[id]').forEach(function(heading) {
+            var anchor = document.createElement('a');
+            anchor.className = 'heading-anchor bi bi-link-45deg';
+            anchor.href = '#' + heading.id;
+            anchor.title = 'Copy link to this section';
+            anchor.setAttribute('aria-label', 'Copy link to section');
+            anchor.addEventListener('click', function(e) {
+                e.preventDefault();
+                var url = window.location.origin + window.location.pathname + '#' + heading.id;
+                navigator.clipboard.writeText(url).then(function() {
+                    anchor.classList.add('copied');
+                    showToast();
+                    setTimeout(function() { anchor.classList.remove('copied'); }, 1500);
+                }).catch(function() {
+                    // Fallback for older browsers
+                    var tmp = document.createElement('input');
+                    tmp.value = url;
+                    document.body.appendChild(tmp);
+                    tmp.select();
+                    document.execCommand('copy');
+                    document.body.removeChild(tmp);
+                    anchor.classList.add('copied');
+                    showToast();
+                    setTimeout(function() { anchor.classList.remove('copied'); }, 1500);
+                });
+            });
+            heading.appendChild(anchor);
+        });
+    })();
+</script>
+
+<!------------ FEATURES MODAL -------------->
+<div id="modalPanel" class="modal fade" tabindex="-1"></div>
+<!------------------------------------------>
+
+</body>
+</html>

@@ -220,9 +220,12 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
                     <li><a class="code dropdown-item d-flex align-items-center isa-depth-2" href="../instset/m_db_grph.html"><img
                             src="../images/icons/space/grph-icon.svg" class="isa-row icon-color me-2"
                             alt="grph"/>/m/db/grph</a></li>
-                    <li><a class="code dropdown-item d-flex align-items-center isa-depth-2" href="../instset/m_db_tble.html"><img
-                            src="../images/icons/space/tble-icon.svg" class="isa-row icon-color me-2"
-                            alt="tble"/>/m/db/tble</a></li>
+                    <li class="article-row">
+                        <a class="code dropdown-item article-link d-flex align-items-center isa-depth-2" href="../instset/m_db_tble.html"><img
+                                src="../images/icons/space/tble-icon.svg" class="isa-row icon-color me-2"
+                                alt="tble"/>/m/db/tble</a>
+                        <span class="article-formats"><a class="article-format" href="../skills/mtron/references/tble-instset-mtron.html">doc</a></span>
+                    </li>
                     <li><a class="code dropdown-item d-flex align-items-center isa-depth-2" href="../instset/m_db_vec.html"><img
                             src="../images/icons/space/vec-icon.svg" class="isa-row icon-color me-2"
                             alt="vec"/>/m/db/vec</a></li>
@@ -347,6 +350,8 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
                                 <a class="skill-resource dropdown-item" href="../skills/mtron/references/m-instset-mtron.html">m-instset-mtron</a>
                                 <a class="skill-resource dropdown-item" href="../skills/mtron/references/mach-instset-mtron.html">mach-instset-mtron</a>
                                 <a class="skill-resource dropdown-item" href="../skills/mtron/references/math-instset-mtron.html">math-instset-mtron</a>
+                                <a class="skill-resource dropdown-item" href="../skills/mtron/references/tble-instset-mtron.html">tble-instset-mtron</a>
+                                <a class="skill-resource dropdown-item" href="../skills/mtron/references/type-system-mtron.html">type-system-mtron</a>
                                 <a class="skill-resource dropdown-item" href="../skills/mtron/references/ui-instset-mtron.html">ui-instset-mtron</a>
                                 <div class="skill-resource-group">scripts</div>
                                 <a class="skill-resource dropdown-item" href="../skills/mtron/scripts/export_gguf.py">export_gguf.py</a>
@@ -713,9 +718,9 @@ core::[code=&gt;expensive_computation]            [-- &lt;3&gt; --]</code></pre>
 <pre class="highlightjs highlight"><code class="language-mtron hljs" data-lang="mtron">mtron&gt; */sys/thread/executor/run
 ==&gt;[,]
 mtron&gt; */sys/thread/executor/stop
-==&gt;[!*/sys/thread/b6fcd83e,
+==&gt;[!*/sys/thread/6300c70f,
     !*/sys/thread/main,
-    !*/sys/thread/e9870a28]
+    !*/sys/thread/4dee2117]
 mtron&gt; */sys/thread/executor/stop/+/source
 ==&gt;analyzer{2}::[analysis=&gt;!λ(#{*}::T){&lt;j&gt;},mute=&gt;!λ(#{*}::T){&lt;j&gt;}]
 mtron&gt; */sys/thread/executor/stop/+/source/source</code></pre>
@@ -869,7 +874,7 @@ mtron&gt; virtual::[code  =&gt; @cd + 'C'.map(*/sys/thread/c.pause()),
              ...(2 more)]@/sys/thread/c
 mtron&gt; sleep(millis::200.0)
 mtron&gt; *cd     ​4​
-==&gt;'DCCDCDC'
+==&gt;'DCDCDC'
 mtron&gt; */sys/thread/c.stop()
 ==&gt;ERROR: prevented infinite recursion on /m/mach/thread/virtual@/sys/thread/c -&gt; /m/mach/thread/virtual@/sys/thread/c
 mtron&gt; */sys/thread/d.stop()
@@ -903,14 +908,7 @@ mtron&gt; */sys/thread/d.stop()
 <div class="listingblock">
 <div class="content">
 <pre class="highlightjs highlight"><code class="language-mtron hljs" data-lang="mtron">mtron&gt; virtual::[code=&gt;print('.'),loop=&gt;second::2.5]@/sys/thread/example     ​1​
-==&gt;virtual::[code=&gt;print('.'),
-             loop=&gt;second::2.5,
-             source=&gt;!*/sys/thread/main,
-             rhs=&gt;!λawait(){&lt;j&gt;},
-             lhs=&gt;noobj,
-             state=&gt;run,
-             time=&gt;datetime::&lt;//2026.12:2/21/58/23/982?tz=-0700&gt;,
-             ...(1 more)]@/sys/thread/example
+==&gt;ERROR: fail [LinkedHashMap$LinkedHashIterator&lt;1024&gt;]
 mtron&gt; */sys/thread/example.pause()     ​2​
 ==&gt;virtual::[code=&gt;print('.'),
              loop=&gt;second::2.5,
@@ -918,7 +916,7 @@ mtron&gt; */sys/thread/example.pause()     ​2​
              rhs=&gt;!λawait(){&lt;j&gt;},
              lhs=&gt;noobj,
              state=&gt;pause,
-             time=&gt;datetime::&lt;//2026.12:2/21/58/23/982?tz=-0700&gt;,
+             time=&gt;datetime::&lt;//2026.12:3/00/00/18/990?tz=-0700&gt;,
              ...(2 more)]@/sys/thread/example
 mtron&gt; */sys/thread/example/state     ​3​
 ==&gt;pause
@@ -929,7 +927,7 @@ mtron&gt; */sys/thread/example.resume()     ​4​
              rhs=&gt;!λawait(){&lt;j&gt;},
              lhs=&gt;noobj,
              state=&gt;run,
-             time=&gt;datetime::&lt;//2026.12:2/21/58/23/982?tz=-0700&gt;,
+             time=&gt;datetime::&lt;//2026.12:3/00/00/18/990?tz=-0700&gt;,
              ...(2 more)]@/sys/thread/example
 mtron&gt; */sys/thread/example/state     ​5​
 ==&gt;run</code></pre>
@@ -973,7 +971,7 @@ mtron&gt; */sys/thread/example/state     ​5​
           rhs=&gt;!λawait(){&lt;j&gt;},
           lhs=&gt;noobj,
           state=&gt;stop,
-          time=&gt;datetime::&lt;//2026.12:2/21/58/09/418?tz=-0700&gt;,
+          time=&gt;datetime::&lt;//2026.12:2/23/59/59/887?tz=-0700&gt;,
           runtime=&gt;!λ(){&lt;j&gt;},
           result=&gt;noobj]@/sys/thread/main
 mtron&gt; */sys/thread/main?docq
@@ -982,7 +980,7 @@ mtron&gt; */sys/thread/main?docq
            rhs=&gt;!λawait(){&lt;j&gt;},
            lhs=&gt;noobj,
            state=&gt;stop,
-           time=&gt;datetime::&lt;//2026.12:2/21/58/09/418?tz=-0700&gt;,
+           time=&gt;datetime::&lt;//2026.12:2/23/59/59/887?tz=-0700&gt;,
            runtime=&gt;!λ(){&lt;j&gt;},
            result=&gt;noobj]@/sys/thread/main,
           desc=&gt;'this root thread waits till all ch...']</code></pre>

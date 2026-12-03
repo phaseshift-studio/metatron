@@ -31,6 +31,10 @@ mjx-container {
     color: #cdcdcd;
 }
 
+kbd {
+    border-radius: 5px;
+}
+
 h1, h2, h3, h4, h5, h6 {
     color: var(--mred);
     font-family: 'Oswald', 'IBM Plex Sans', sans-serif;

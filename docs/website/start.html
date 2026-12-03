@@ -220,9 +220,12 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
                     <li><a class="code dropdown-item d-flex align-items-center isa-depth-2" href="instset/m_db_grph.html"><img
                             src="images/icons/space/grph-icon.svg" class="isa-row icon-color me-2"
                             alt="grph"/>/m/db/grph</a></li>
-                    <li><a class="code dropdown-item d-flex align-items-center isa-depth-2" href="instset/m_db_tble.html"><img
-                            src="images/icons/space/tble-icon.svg" class="isa-row icon-color me-2"
-                            alt="tble"/>/m/db/tble</a></li>
+                    <li class="article-row">
+                        <a class="code dropdown-item article-link d-flex align-items-center isa-depth-2" href="instset/m_db_tble.html"><img
+                                src="images/icons/space/tble-icon.svg" class="isa-row icon-color me-2"
+                                alt="tble"/>/m/db/tble</a>
+                        <span class="article-formats"><a class="article-format" href="skills/mtron/references/tble-instset-mtron.html">doc</a></span>
+                    </li>
                     <li><a class="code dropdown-item d-flex align-items-center isa-depth-2" href="instset/m_db_vec.html"><img
                             src="images/icons/space/vec-icon.svg" class="isa-row icon-color me-2"
                             alt="vec"/>/m/db/vec</a></li>
@@ -347,6 +350,8 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
                                 <a class="skill-resource dropdown-item" href="skills/mtron/references/m-instset-mtron.html">m-instset-mtron</a>
                                 <a class="skill-resource dropdown-item" href="skills/mtron/references/mach-instset-mtron.html">mach-instset-mtron</a>
                                 <a class="skill-resource dropdown-item" href="skills/mtron/references/math-instset-mtron.html">math-instset-mtron</a>
+                                <a class="skill-resource dropdown-item" href="skills/mtron/references/tble-instset-mtron.html">tble-instset-mtron</a>
+                                <a class="skill-resource dropdown-item" href="skills/mtron/references/type-system-mtron.html">type-system-mtron</a>
                                 <a class="skill-resource dropdown-item" href="skills/mtron/references/ui-instset-mtron.html">ui-instset-mtron</a>
                                 <div class="skill-resource-group">scripts</div>
                                 <a class="skill-resource dropdown-item" href="skills/mtron/scripts/export_gguf.py">export_gguf.py</a>
@@ -583,7 +588,7 @@ There is much to fathom within the wonderful world of metatron.</p>
 </div>
 <div class="listingblock">
 <div class="content">
-<pre class="highlight"><code class="language-mtron" data-lang="mtron">docker run -d --name metatron -p 8555:8555 -p 8777:8777 \
+<pre class="highlight"><code class="language-bash" data-lang="bash">docker run -d --name metatron -p 8555:8555 -p 8777:8777 \
   -v /var/run/docker.sock:/var/run/docker.sock \
   --group-add $(stat -c '%g' /var/run/docker.sock) \
   ghcr.io/phaseshift-studio/metatron:latest</code></pre>
@@ -594,7 +599,7 @@ There is much to fathom within the wonderful world of metatron.</p>
 </div>
 <div class="listingblock">
 <div class="content">
-<pre class="highlight"><code class="language-mtron" data-lang="mtron">curl -fsSLO https://metatron.phaseshift.studio/compose.yaml
+<pre class="highlight"><code class="language-bash" data-lang="bash">curl -fsSLO https://metatron.phaseshift.studio/compose.yaml
 METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</code></pre>
 </div>
 </div>
@@ -609,15 +614,18 @@ A one-off expression runs with <code>-e</code>.</p>
 </div>
 </div>
 <div class="paragraph">
-<p>In mtron, instructions are composed in series using <code>.</code> (×) operator, and stacked parallel to one another using the <code>{,}</code> () operator.
-An algebraic structure with `×` and `` defined such that they, in relation to each other, obey the axioms of ring theory, then the structure is called a ring.</p>
+<p>In mtron, instructions are composed in series using <code>.</code> (×) operator, and stacked parallel to one another using the <code>{,}</code> (+) operator.
+An algebraic structure with <code>×</code> and <code>\+</code> defined such that they, in relation to each other, obey the axioms of ring theory, then the structure is called a ring.</p>
 </div>
 <div class="listingblock">
 <div class="content">
-<pre class="highlight"><code class="language-mtron" data-lang="mtron">mtron&gt; 1.{+2+3,+2+4}.+5    [== a*(b+c)*d = (ab+ac)*d ==]
+<pre class="highlight"><code class="language-mtron" data-lang="mtron">mtron&gt; 1.+2.{+3,+4}.+5    [-- a*(b+c)*d                         --]
 ==&gt;11
 ==&gt;12
-mtron&gt; 1.{+2+3+5,+2+4+5}   [== (ab+ac)*d = (abd+acd) ==]
+mtron&gt; 1.{+2+3,+2+4}.+5   [-- a*(b+c)*d = (ab+ac)*d             --]
+==&gt;11
+==&gt;12
+mtron&gt; 1.{+2+3+5,+2+4+5}  [--             (ab+ac)*d = (abd+acd) --]
 ==&gt;11
 ==&gt;12</code></pre>
 </div>
@@ -640,13 +648,16 @@ mtron&gt; 1.{+2+3+5,+2+4+5}   [== (ab+ac)*d = (abd+acd) ==]
 <p>mtron&#8217;s <code>rewriter::T</code> is ring.</p>
 </li>
 <li>
+<p>mtron&#8217;s graph construction is a ring.</p>
+</li>
+<li>
 <p>mtron&#8217;s address space&#8201;&#8212;&#8201;the furi (functional uri)&#8201;&#8212;&#8201;is a ring.</p>
 </li>
 </ul>
 </div>
 <div class="paragraph">
 <p>This one abstract structure exists throughout metatron that.
-While its all 1s and 0s, it&#8217;s also all <code>×</code> and <code>+</code>.</p>
+While its all 1s and 0s, it&#8217;s also all <code>×</code> and <code>\+</code>.</p>
 </div>
 <h3 id="sec-the-concept-of-a-monad" class="discrete">The Concept of a Monad</h3>
 <div class="paragraph">

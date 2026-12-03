@@ -313,10 +313,10 @@ mtron> */m/mach/component/processor?docq
      {?}tracer=>tracer::T,
      {?}analyzer=>analyzer::T]]@/m/mach/component/processor,
           args=>[
-           {?}state=>'the run state: stop, run or pause',
            {?}analyzer=>"the processor's statistics (analyz...",
            {?}result=>'the objs the last evaluation produ...',
            {?}tracer=>"the processor's diagnostics (trace...",
+           {?}state=>'the run state: stop, run or pause',
            computer=>'the computers this processor minte...',
            fail=>"the machine's fail stack: an uncau..."],
           desc=>'the processor contract of machine:...']
@@ -422,13 +422,13 @@ mtron> */m/mach/thread?docq
      {?}state=>union(stop,run,pause),
      ...(1 more)]]@/m/mach/thread,
           args=>[
-           {?}state=>'current state of the thread',
            {?}result=>'the last result produced by the th...',
            {?}runtime=>"computes the thread's current runn...",
            code=>"the thread's executing code",
            {?}time=>'the datetime::T when the thread wa...',
            {?}loop=>'delay to repeat code evaluation (d...',
-           {?}timeout=>'how long a read of rhs waits for t...'],
+           {?}timeout=>'how long a read of rhs waits for t...',
+           {?}state=>'current state of the thread'],
           desc=>'the thread base type']
 ```
 | key       | value                                        |

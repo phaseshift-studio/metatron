@@ -1,0 +1,997 @@
+---
+name: type-system-mtron
+description: how to work with mtron's types — a type as tid, predicate, constructor and vid; defining, reading and redefining types; construction, casting and filtering, and the readings of isa; predicates, rec patterns and coefficients; refinement and the predicate stack; structural vs nominal admission; instructions over types (contracts, dispatch, generics); constructors; algebras declared in ?decq, their inheritance, declaring one, ordering a type by a projection; rewrites licensed by algebras; the typer's audit and verify; poly types and their three readings (tensor, fibered, path), lifting and covariance
+---
+
+# the mtron type system
+
+This reference is written for an agent that has to use mtron's types correctly on the first attempt. The theory is
+stated in the companion article, [A Hybrid Structural/Nominal Type System](../../../tractatus/type.html). What
+follows is the working knowledge: how a type is defined and read, how a value is judged against one, what an algebra
+declares and what mtron does with it, and where the common mistakes lie.
+
+Every `mtron_pre` block is evaluated by the docs pipeline, so each transcript is what the VM answers. Two conventions
+of the transcripts matter. A filter that refuses its input prints nothing. A result that is itself a type prints
+nothing as well, because the pipeline prints results applied and a type is applicable, so the examples ask a type for
+its `vid()` or `tid()` instead; a console prints the type itself.
+
+## a type is an obj
+
+Every obj has a type, and a type is itself an obj with four parts: a **tid**, the type it refines; an optional
+**predicate**, the test its values pass; an optional **constructor**, the instruction that builds its values; and a
+**vid**, the name it is bound to. `::T` is the type token.
+
+```
+int::T[?>0][-<|[is(lt(0)) => * -1,_ => _]>>]@natc
+│    │ │    │                                 │
+│    │ │    │                                 └── vid: the name the type is bound to
+│    │ │    └──────────────────────────────────── constructor: builds a value (here, the absolute value)
+│    │ └───────────────────────────────────────── predicate: the test a value passes (here, greater than 0)
+│    └─────────────────────────────────────────── type token
+└──────────────────────────────────────────────── tid: the type refined
+```
+
+For a value, the same two uris say something else: its tid is the type that constrains it, and its vid is the
+address it is stored at. In `nat::29@/usr/marko/age`, the 29 is a `nat` located at `/usr/marko/age`.
+
+A **base type** is its own tid (`int::T` is `int::T@int`), and nothing in its definition tells it from another base
+type but its name. Every other type refines exactly one type, so every type has a single path to the root `#::T`. The
+core types fall into these kinds:
+
+| kind      | types                                                          |
+|-----------|----------------------------------------------------------------|
+| universal | `noobj::T`, `#::T`                                             |
+| mono      | `bytes::T`, `bool::T`, `int::T`, `real::T`, `str::T`, `uri::T` |
+| poly      | `rel::T`, `lst::T`, `rec::T`                                   |
+| call      | `inst::T`, `code::T`                                           |
+| error     | `fail::T`, `caught::T`                                         |
+| machine   | `monad::T`, `machine::T`                                       |
+
+`#{*}::T` is the universal type: `#` matches any vid and `{*}` any multiplicity, so every value is one. The
+instruction sets add their own types (`nat`, `datetime`, the units of time, `json`, ...). Read a stock type's
+documentation at its address before you use it:
+
+```mtron
+mtron> */m/math/nat?docq
+==>docs::[obj=>int::T[/m/inst/is(/m/inst/gte(0))]@/m/math/nat,
+          desc=>'[structural] a positive integer gr...']
+```
+### names
+
+A type's name is a uri, and the form of the uri decides what kind of name it is:
+
+| name         | what it is                                                                  | example                        |
+|--------------|-----------------------------------------------------------------------------|--------------------------------|
+| absolute     | a stable address, and the place to declare an algebra                       | `real::T@/farm/grams`          |
+| relative     | a one-off type, bound in the current frame                                  | `rec::T[...]@human`            |
+| none         | an unnamed refinement, named by its tid                                     | `int::T[?>0]` has vid `/m/int` |
+| all capitals | a generic: a type variable a contract binds per call, never a name of yours | the `A` of `reduce?A<=A{*}`    |
+
+Name your own types and variables in lowercase. `A`, `B` and every other relative uri in capitals is read as a
+generic, so it names no value.
+
+## defining, reading and redefining a type
+
+A definition is a statement, `tid::T[predicate][constructor]@vid`, in which every part after the tid is optional. It
+prints nothing. Here is a human: an int age, a name of two words, and any number of friends, each a human in turn.
+
+```mtron
+mtron> rec::T[?[age=>int::T,name=>str::T[has('[a-z]+\s[a-z]+')],friend=>human{*}::T]]@human
+mtron> *human.vid()                [-- human: a relative name, so a one-off type of this frame --]
+==>human
+mtron> *human.tid()                [-- /m/rec: the type it refines --]
+==>/m/rec
+```
+The type refers to itself: `friend=>human{*}::T` admits zero or more values of the type being defined. Read back in a
+console, `*human` prints the definition with every instruction resolved to its address (`has` becomes `/m/inst/has`),
+which is the quickest check that a predicate means what you meant.
+
+**Redefinition is monotonic.** A second definition at a name that already holds a type is refused with a warning,
+`unable to redefine human without first performing human -> noobj`, and the first definition stays, because the
+values built under it must remain its members. To replace a type, clear its name and define it again, as the
+filtering examples below do.
+
+## how a value meets a type
+
+Three operations put a value through a type. They differ in whether the constructor runs and in what a refusal looks
+like:
+
+| operation    | spelling                        | the constructor                                      | a refusal                                           |
+|--------------|---------------------------------|------------------------------------------------------|-----------------------------------------------------|
+| construction | `human::[...]`                  | runs first; the predicate stack judges what it built | a `fail::` saying what failed, a rec field by field |
+| cast         | `x.as(human::T)`                | runs only on a value the predicate stack admitted    | a `fail::`                                          |
+| filter       | `x?human::T`, `x.isa(human::T)` | never runs                                           | nothing: the value is dropped                       |
+
+### construction
+
+```mtron
+mtron> human::[name=>'marko']
+==>fail::[parse error at line 1, col 1: obj does not match human::T
+     [[name=>'marko']
+         X=>
+     rec::T[?[age=>int::T,
+              name=>str::T[/m/inst/has('[a-z]+\s[a-z]+')],
+              friend=>human{*}::T]]@human
+     ─────────────────────────────────────────────────────
+     [noobj=>(X=>age)=>noobj=>X=>int::T,
+      name=>(/=>name)=>'marko'=>X=>str::T,
+      noobj=>(/=>friend)=>noobj=>==>human{*}::T]]
+     predicate apply failed on execution
+   	while parsing: human::[name=>'marko']]
+mtron> human::[name=>'lady mam',age=>30]@mam
+==>human::[name=>'lady mam',age=>30]@mam
+mtron> human::[name=>'dr sir',age=>35,friend=>!*mam]@sir
+==>human::[name=>'dr sir',
+           age=>35,
+           friend=>!*mam]@sir
+```
+The refusal is a table with one row per field the predicate names: the field's path, the value found there, and the
+type it must satisfy, with `X` on each row that fails. `age` is absent (`noobj`) where an `int::T` is required, and
+`'marko'` is one word where the name asks for two. `friend` is absent too, which `human{*}::T` admits.
+
+`@mam` stores the value at the uri `mam`. `friend=>!*mam` stores a **reference** to it, not a copy. The field is
+resolved when it is read, so it answers `mam`'s value as it stands at that moment:
+
+```mtron
+mtron> *sir>>friend                [-- the reference, resolved: mam's value --]
+==>human::[name=>'lady mam',age=>30]
+mtron> *sir>>friend.count()        [-- 1 --]
+==>1
+mtron> *mam>>friend.count()        [-- 0: an absent field is noobj, and noobj counts 0 --]
+==>0
+mtron> @mam >>= [age=>31]          [-- a birthday, written to mam itself --]
+==>human::[age=>31,name=>'lady mam']
+mtron> *sir>>friend>>age           [-- 31: the reference reads mam's current value --]
+==>31
+```
+### filtering
+
+Most filtering in mtron is filtering by type. `x?T` passes `x` on when `T` admits it and answers `noobj` when it does
+not; `x.isa(T)` is the same instruction. The verdict is the output: an admitted value comes back unchanged, and a
+refused one leaves nothing to print.
+
+```mtron
+mtron> [a=>b]?human::T                       [-- nothing: no age and no name --]
+mtron> [name=>'a b']?human::T                [-- nothing: an age is required --]
+mtron> [name=>'a b',age=>-100]?human::T      [-- admitted: an int age and a two-word name --]
+==>[name=>'a b',age=>-100]
+```
+An age of -100 passes because `human` asks only for an `int`. Redefine the age as a `nat`, clearing the name first,
+and the same rec is refused:
+
+```mtron
+mtron> human -> noobj
+mtron> rec::T[?[age=>nat::T,name=>str::T[has('[a-z]+\s[a-z]+')],friend=>human{*}::T]]@human
+mtron> [name=>'a b',age=>-100]?human::T      [-- nothing: -100 is no nat --]
+mtron> [name=>'a b',age=>100]?human::T       [-- admitted --]
+==>[name=>'a b',age=>100]
+```
+Filters chain, each narrowing what the last admitted. A rec after `?` is a type too: a **pattern**, matched
+open-world. It requires the fields it names, each satisfying its value, and it says nothing of the fields it does not
+name. A coefficient on a key makes the key optional:
+
+```mtron
+mtron> [name=>'a b',age=>150]?human::T?[age=>?<120]   [-- nothing: a human, but not one under 120 --]
+mtron> [name=>'a b',age=>150]?human::T?[a=>_]         [-- nothing: the pattern requires a field a --]
+mtron> [name=>'a b',age=>150]?human::T?[{?}a=>_]      [-- admitted: {?}a is a field a that may be absent --]
+==>[name=>'a b',age=>150]
+```
+On a mono literal, write the filter with a dot. `5.?int::T` filters 5, while the glued `5?int::T` answers nothing.
+
+```mtron
+mtron> 5.?int::T                   [-- 5 --]
+==>5
+mtron> 'a'.?int::T                 [-- nothing --]
+mtron> -5.?nat::T                  [-- nothing: nat is int::T[?>=0] --]
+```
+### the readings of `isa`
+
+`isa` (sugar `?`) takes its argument unevaluated, and the kind of argument decides what is asked of the lhs:
+
+| argument | the lhs passes when                                                         | example                                  |
+|----------|-----------------------------------------------------------------------------|------------------------------------------|
+| a type   | it is a member of the type                                                  | `3.isa(int::T)`                          |
+| a value  | it equals the value; a rec passes when it holds the entries the value names | `3.isa(3)`, `[a=>1,b=>2].?([a=>int::T])` |
+| code     | the code answers something on it                                            | `5.?(plus(1))`                           |
+
+```mtron
+mtron> 5.?(plus(1))                [-- 5: plus(1) answers 6 on it, so 5 passes --]
+==>5
+mtron> 5.?(is(gt(9)))              [-- nothing: the code answers nothing on 5 --]
+mtron> [a=>1,b=>2].?([a=>int::T])  [-- admitted: the pattern names a, and b is free --]
+==>[a=>1,b=>2]
+mtron> [a=>1,b=>2].?([c=>int::T])  [-- nothing: there is no c --]
+```
+So a computed argument is never an equality test. `x.?(f)` asks whether `f` answers on `x`, not whether `x` equals
+what `f` computes; compare two computed values with `eq`.
+
+### casting
+
+`.as(T)` admits, then constructs: the predicate stack judges the value, and only an admitted value is stamped with
+`T`'s name and run through `T`'s constructor, if it has one. What admits a value depends on the kind of type it is
+cast to.
+
+A **structural** type admits by structure, whatever name the value already carries. A hen whose name has two words
+is, by structure, a human:
+
+```mtron
+mtron> rec::T[?[name=>str::T,age=>int::T]]@/farm/hen
+mtron> /farm/hen::[name=>'fuzzy feet',age=>2].as(human::T)          [-- restamped: the hen fits human's predicate --]
+==>human::[name=>'fuzzy feet',age=>2]
+mtron> /farm/hen::[name=>'snowbutt',age=>7].as(human::T)    [-- refused: a one-word name --]
+==>fail::[inst apply failure: /farm/hen::[name=>'snowbutt',age=>7] is not a rec::T[?[age=>int::T[/m/inst/is(/m/inst/gte(0))]@nat,name=>str::T[/m/inst/has('[a-z]+\s[a-z]+')],friend=>human{*}::T]]@human [structural] (at /m/inst/as@1)]
+```
+A **nominal** type admits by name. An unnamed value of its base is stamped, and a value named by a type off its path
+is refused, however well its structure fits:
+
+```mtron
+mtron> rec::T[?[name=>str::T,age=>int::T]]@being
+mtron> being::T@farmer
+mtron> being::T@chicken
+mtron> [name=>'punky',age=>3].as(chicken::T)                        [-- stamped: an unnamed rec of the base --]
+==>chicken::[name=>'punky',age=>3]
+mtron> farmer::[name=>'marko',age=>29].as(chicken::T)       [-- refused: farmer and chicken are siblings --]
+==>fail::[inst apply failure: farmer::[name=>'marko',age=>29] is not a being::T@chicken [nominal] (at /m/inst/as)]
+```
+This is the distinction the article draws between experiential knowledge, which a predicate observes, and
+authoritative knowledge, which a name declares. Give a type a predicate when its values can be told apart by what they
+hold, and a name when they cannot.
+
+## predicates and coefficients
+
+A predicate is an instruction `pred?A{?}<=A()`: it answers its lhs to admit it, and nothing to refuse it. Any
+instruction of that shape serves, and mtron has sugar for the common ones:
+
+| predicate          | admits                                                   | example                                              |
+|--------------------|----------------------------------------------------------|------------------------------------------------------|
+| a rec pattern      | a rec holding each named field, each satisfying its type | `rec::T[?[name=>str::T,age=>int::T]]`                |
+| a comparison sugar | a value the comparison admits                            | `int::T[?>0]`, `int::T[?=42]`, `int::T[?<120]`       |
+| an instruction     | a value the instruction answers on                       | `int::T[is(gt(0))]`, `str::T[has('[a-z]+\s[a-z]+')]` |
+| a chain `p.q`      | a value every link admits (and)                          | `int::T[?>0.?<120]`                                  |
+| a branch           | a value some branch admits (or)                          | `int::T[branch(is(lt(0)),is(gt(100)))]`              |
+
+A comparison sugar is `is(…)` around a comparison (`?>0` is `is(gt(0))`), and `?=`, `?!=`, `?>=`, `?<=` and `?~`
+follow the same rule (see the [language reference](m-instset-mtron.md), *pattern matching*).
+
+```mtron
+mtron> int::T[branch(is(lt(0)),is(gt(100)))]@outlier
+mtron> outlier::150                        [-- admitted by the second branch --]
+==>outlier::150
+mtron> outlier::-3                         [-- admitted by the first --]
+==>outlier::-3
+mtron> outlier::50                 [-- neither branch admits it --]
+==>fail::[parse error at line 1, col 1: 50 is not a int::T[/m/inst/branch(/m/inst/is(/m/inst/lt(0)),/m/inst/is(/m/inst/gt(100)))]@outlier
+   	while parsing: outlier::50]
+```
+Keep the branches disjoint. A value that two branches admit is answered twice, and construction refuses that
+multiplicity: under `int::T[branch(is(gt(0)),is(gt(100)))]`, 5 constructs and 150 does not.
+
+### the predicate stack
+
+A refinement inherits every predicate on its path, and a value must pass each level. An age is a `nat` under 120, so
+-21 passes the age's own `?<120`, and `nat`'s `?>=0` beneath it refuses it:
+
+```mtron
+mtron> /m/math/nat::T[?<120]@/farm/age
+mtron> /farm/age::29                       [-- admitted at both levels --]
+==>/farm/age::29
+mtron> /farm/age::-21              [-- refused by nat's predicate, not by age's own --]
+==>fail::[parse error at line 1, col 1: -21 is not a nat::T[/m/inst/is(/m/inst/lt(120))]@/farm/age
+   	rejected at the nat level of the predicate stack (int::T[/m/inst/is(/m/inst/gte(0))]@nat)
+   	while parsing: /farm/age::-21]
+mtron> /farm/age::121              [-- refused by age's own --]
+==>fail::[parse error at line 1, col 1: 121 is not a nat::T[/m/inst/is(/m/inst/lt(120))]@/farm/age
+   	while parsing: /farm/age::121]
+```
+### coefficients
+
+A coefficient states a multiplicity, how many values a type stands for. A type with none written is one value.
+
+| coefficient | reads      | range   |
+|-------------|------------|---------|
+| `{?}`       | maybe      | `{0,1}` |
+| `{+}`       | some       | `{1,}`  |
+| `{*}`       | maybe some | `{0,}`  |
+| `{3}`       | exactly 3  | `{3,3}` |
+| `{2,5}`     | a range    | `{2,5}` |
+| `{0}`       | none       | `noobj` |
+
+A coefficient is judged wherever one value holds many: the values at a rec field, a key's presence, a poly's position
+(see *poly types* below). A filter, though, judges one obj at a time, so a stream of two ints is two ints, not an
+`int{2}`:
+
+```mtron
+mtron> [tag=>{'brown','speckled'}]?[tag=>str{2}::T]    [-- admitted: two strs at tag --]
+==>[tag=>{'brown','speckled'}]
+mtron> [tag=>'brown']?[tag=>str{2}::T]                 [-- nothing: one is too few --]
+mtron> [=>]?[n=>int{?}::T]                             [-- admitted: an absent field holds zero ints --]
+==>[=>]
+mtron> [=>]?[n=>int{+}::T]                             [-- nothing: some is at least one --]
+mtron> {1,2}.isa(int{2}::T)                            [-- nothing: each int arrives alone --]
+```
+Coefficients can be negative as well, and they compose under the stream ring's arithmetic; the
+[language reference](m-instset-mtron.md) (*coefficients*) covers that algebra.
+
+## refinement, structure and name
+
+Each type has one parent, the type its tid names, and `type()` walks to it:
+
+```mtron
+mtron> int::T[?>0]@posint
+mtron> posint::T[?>100]@hundreds
+mtron> hundreds::T.type().vid()            [-- posint --]
+==>posint
+mtron> hundreds::T.type().type().vid()     [-- /m/int --]
+==>/m/int
+mtron> lcd(posint::T,hundreds::T).vid()    [-- posint: the most specific type both refine --]
+==>posint
+```
+A refinement is **structural** when it has a predicate, and **nominal** when it has neither a predicate nor a
+constructor. A type with a constructor and no predicate is neither: it normalizes the values it is given. The kinds
+admit differently, at a cast and at an instruction's dom alike:
+
+| the type is | it admits                                                               |
+|-------------|-------------------------------------------------------------------------|
+| structural  | every value its predicate stack admits, whatever name the value carries |
+| nominal     | a value whose type is on its path, and an unnamed value of its base     |
+| base        | the values of that base                                                 |
+
+## constructors
+
+A constructor is an instruction the type runs on a value to build a member. Construction runs it first and then
+judges what it built; a cast judges first and runs it only on what it admitted.
+
+```mtron
+construction runs the constructor; a cast gates before it
+mtron> int::T[?>0][-<|[is(lt(0)) => * -1,_ => _]>>]@natc
+mtron> natc::-2                            [-- natc::2: built into a member on the way in --]
+==>natc::2
+mtron> 2.as(natc::T)                       [-- natc::2 --]
+==>natc::2
+mtron> -2.as(natc::T)              [-- refused: the predicate gates before the constructor runs --]
+==>fail::[inst apply failure: -2 is not a int::T[/m/inst/is(/m/inst/gt(0))][/m/inst/choose([/m/inst/is(/m/inst/lt(0))=>/m/inst/mult(-1),/m/inst/id()=>/m/inst/id()])./m/inst/rshift()]@natc [structural] (at /m/inst/as@1)]
+mtron> -2.isa(natc::T)                     [-- nothing: a filter never constructs --]
+```
+The predicate judges the value the constructor built, never the input, so a constructor cannot build a value out of
+its own type. Under `?>10` with a successor constructor, 10 is kept (it builds 11) and 2 is refused (it builds 3):
+
+```mtron
+mtron> int::T[?>10][plus(1)]@cnat
+mtron> cnat::10                            [-- cnat::11 --]
+==>cnat::11
+mtron> cnat::2                     [-- refused: 2 builds 3, and 3 is not ?>10 --]
+==>fail::[parse error at line 1, col 1: 3 is not a int::T[/m/inst/is(/m/inst/gt(10))][/m/inst/plus(1)]@cnat
+   	while parsing: cnat::2]
+```
+A constructor is a **normalization** when it maps every value to a normal form and leaves a normal form as it is. The
+units of time are the stock case: each unit's constructor turns a value of any other unit into its own.
+
+```mtron
+mtron> minute::90.0.as(hour::T)            [-- an hour and a half --]
+==>hour::1.5
+```
+## instructions over types
+
+An instruction is typed by a **contract**, `op?rng<=dom(args)`: the type of the obj it applies to (`dom`), the type
+of what it answers (`rng`), and the types of its arguments. A dom left unstated is `#{?}`, and a rng `#{*}`. Read an
+instruction's contract and documentation before you call it:
+
+```mtron
+mtron> *reduce?docq
+==>docs::[obj=>reduce?A<=A{*}(#{?}::T){<j>},
+          dom=>'any objs',
+          rng=>'the result of applying the arg ins...',
+          args=>['the inst to apply to each obj'],
+          desc=>'a reduce function \(f(X) \mapsto x...']
+```
+`reduce?A<=A{*}(#{?}::T)` reads: from maybe some of a type `A`, one `A`. `A` is a **generic**, bound per call to the
+type of what arrives, and the `{*}` on the dom is a barrier that gathers the stream before the instruction runs.
+
+An instruction you declare on your own type dispatches by that type's admission rule. `elder` is declared on
+`/farm/hen`, which is structural, so any rec that fits a hen runs it, a human included. `heavy` is declared on
+`/farm/grams`, which is nominal, so an unnamed real runs it and a minute does not:
+
+```mtron
+mtron> elder -> |inst?bool<=/farm/hen(){ >>age.gt(5) }
+mtron> /farm/hen::[name=>'snowbutt',age=>7].elder()        [-- true --]
+==>true
+mtron> [name=>'punky',age=>3].elder()                      [-- false: an unnamed rec that fits a hen --]
+==>false
+mtron> human::[name=>'lady mam',age=>30].elder()           [-- true: by structure, a human is a hen --]
+==>true
+mtron> real::T@/farm/grams
+mtron> heavy -> |inst?bool<=/farm/grams(){ gt(60.0) }
+mtron> /farm/grams::61.5.heavy()                           [-- true --]
+==>true
+mtron> 61.5.heavy()                                        [-- true: an unnamed real of grams' base --]
+==>true
+mtron> minute::90.0.heavy()                        [-- no heavy for a minute: grams is nominal --]
+==>fail::[unable to locate inst-f minute::T => heavy()@<1>]
+```
+Resolution walks a type's path, as admission does: `*plus?nat<=nat` answers int's `plus`, and the value it computes
+is then judged against `nat`. A refinement therefore runs its ancestors' instructions without declaring them, and
+learns at run time whether a result has left it.
+
+The compiler types each step of a chain from the step before. A read of an address whose value it cannot know, such
+as a peer's or a space's wildcard, answers `#{*}`, and the step after it may then bind the wrong overload. State the
+types where that information is lost (`*//0/data/+.sum?rec<=rec{*}()`), and every step after it binds the rec
+overloads.
+
+## algebras
+
+The values of a type come with operations, and a type's **algebra** states which of those operations form which
+structures. A type declares its algebra once, at its address, in its `?decq`:
+
+```mtron
+mtron> */m/math/nat?decq
+==>decs::[obj=>int::T[/m/inst/is(/m/inst/gte(0))]@/m/math/nat,
+          theory=>[
+           rig=>rig_theory::[
+            add=>!*</m/inst/plus?rng=/m/int&dom=/m/int>,
+            mul=>!*</m/inst/mult?rng=/m/int&dom=/m/int>,
+            zero=>0,
+            one=>1],
+           add_monoid=>monoid_theory::[
+            op=>!*</m/inst/plus?rng=/m/int&dom=/m/int>,
+            id=>0],
+           mul_monoid=>monoid_theory::[
+            op=>!*</m/inst/mult?rng=/m/int&dom=/m/int>,
+            id=>1],
+           poset=>poset_theory::[order=>id()]]]
+```
+A declaration is a `decs::[obj=>…, theory=>[…]]`: the type it is about, and a rec of **theory instances**, each keyed
+by its form. `nat` models a `rig` (a ring without additive inverses: counts add and multiply, and never go negative),
+the additive and multiplicative monoids within it, and a `poset`. Each instance fills its theory's roles. An operation
+role holds a reference to the live contract (`add=>!*</m/inst/plus?rng=/m/int&dom=/m/int>`), an element role holds the
+element (`zero=>0`), and the `poset` role `order` holds the projection that values are compared by (`id()`, the value
+itself).
+
+The theories are mtron's own types under `/m/theory`: `ring_theory`, `field_theory`, `rig_theory`, `group_theory`,
+`monoid_theory`, `commutative_monoid_theory`, `boolean_theory`, `lattice_theory`, `semilattice_theory`,
+`near_ring_theory` and `poset_theory`. Their roles and laws are tabled in the [category graph](cat-instset-mtron.md)
+(*the algebraic theories*). A theory with several operations is keyed by its own name (`ring`), a theory with one by
+the family its operation binds (`add_monoid` for `plus`, `mul_group` for `mult`), and a declaration keyed by anything
+else is refused.
+
+A declaration is not documentation, and mtron acts on it:
+
+| what mtron does | what it reads                           | example                                                     |
+|-----------------|-----------------------------------------|-------------------------------------------------------------|
+| identities      | the monoid ids, the ring's zero and one | `zero()`, `one()`                                           |
+| comparison      | the poset's projection                  | `gt`, `gte`, `lt`, `lte`, `order()`, `kmerge`, `sup`, `inf` |
+| rewriting       | every instance                          | `x + 0` and `x + 3 - 3` compile to `x` (see *rewrites*)     |
+| verification    | the laws you name                       | `~/compiler/typer/verify(T,[laws])` (see *the typer*)       |
+
+### inheritance
+
+A type that declares nothing has the algebra on its path. Its `?decq` answers the first declaration on the way to the
+root, unchanged, so the declaration's `obj` names the type that made it. Grams are reals, and they compute as reals do:
+
+```mtron
+mtron> */farm/grams?decq.eq(*/m/real?decq)                 [-- true: grams declares nothing --]
+==>true
+mtron> {/farm/grams::61.5,/farm/grams::57.25}.order()      [-- by real's order, the lighter egg first --]
+==>[/farm/grams::57.25,/farm/grams::61.5]
+mtron> /farm/grams::61.5 + /farm/grams::57.25              [-- by real's plus --]
+==>/farm/grams::118.75
+mtron> /farm/grams::57.25.zero()                           [-- real's additive identity --]
+==>0.0
+```
+The walk passes predicates, so a structural type inherits too. How far the inherited algebra holds depends on what
+the refinement does:
+
+| refined by        | its values are | the parent's algebra holds                                                                                |
+|-------------------|----------------|-----------------------------------------------------------------------------------------------------------|
+| nothing (nominal) | the same set   | exactly                                                                                                   |
+| a predicate       | a subset       | for the operations the subset is closed under; any other is partial, and its result is judged at run time |
+| a constructor     | normal forms   | for the operations normalizing respects, $c(a \oplus b) = c(c(a) \oplus c(b))$                            |
+
+An age is a `nat` under 120. It sorts by nat's order, and its `plus` can leave it:
+
+```mtron
+mtron> {/farm/age::29,/farm/age::7}.order()                [-- by nat's order --]
+==>[/farm/age::7,/farm/age::29]
+mtron> /farm/age::100 + 30                         [-- 130 is no age: the result is judged against the type --]
+==>fail::[inst apply failure: 130 is not a nat::T[/m/inst/is(/m/inst/lt(120))]@/farm/age (at /m/inst/plus@1)]
+```
+A **one-off type**, bound by a relative name, inherits the same way: its `order()`, its rewrites and its audit read
+its parent's declaration. Its own `?decq` cannot be read, though, because the frame answers a relative name with its
+binding, so `*grams?decq` is the type `grams` itself. Declare an algebra worth keeping at an absolute address. An
+unnamed refinement is named by its tid, so `int::T[?>0]` reads `int`'s declaration as `int` does.
+
+### declaring an algebra
+
+Declare an algebra when the inherited one is wrong for the type. Eggs are counted: they add and multiply and are never
+negative, a rig, as `nat` is. A type refining `nat` would inherit that rig, while a type refining `int` inherits int's
+ring and must state its own:
+
+```mtron
+mtron> int::T[?>=0]@/farm/eggs
+mtron> /farm/eggs?decq -> decs::[obj=>/farm/eggs::T,theory=>[rig=>rig_theory::[add=>!*</m/inst/plus?rng=/m/int&dom=/m/int>,mul=>!*</m/inst/mult?rng=/m/int&dom=/m/int>,zero=>0,one=>1],add_monoid=>monoid_theory::[op=>!*</m/inst/plus?rng=/m/int&dom=/m/int>,id=>0],mul_monoid=>monoid_theory::[op=>!*</m/inst/mult?rng=/m/int&dom=/m/int>,id=>1],poset=>poset_theory::[order=>id()]]]
+==>decs::[obj=>int::T[/m/inst/is(/m/inst/gte(0))]@/farm/eggs,
+          theory=>[
+           rig=>rig_theory::[
+            add=>!*</m/inst/plus?rng=/m/int&dom=/m/int>,
+            mul=>!*</m/inst/mult?rng=/m/int&dom=/m/int>,
+            zero=>0,
+            one=>1],
+           add_monoid=>monoid_theory::[
+            op=>!*</m/inst/plus?rng=/m/int&dom=/m/int>,
+            id=>0],
+           mul_monoid=>monoid_theory::[
+            op=>!*</m/inst/mult?rng=/m/int&dom=/m/int>,
+            id=>1],
+           poset=>poset_theory::[order=>id()]]]
+mtron> ~/compiler/typer/audit(/farm/eggs::T)>>theory       [-- the declaration replaced int's ring --]
+==>[rig,add_monoid,mul_monoid,poset]
+```
+A declaration replaces the inherited one whole; it does not merge with it. Writing back a declaration identical to the
+inherited one stores nothing, and the type keeps following its path.
+
+### ordering a type by a projection
+
+A rec type has no order until it declares one, and the `poset`'s projection says what to compare. Hens compare by
+age:
+
+```mtron
+mtron> {/farm/hen::[name=>'punky',age=>3],/farm/hen::[name=>'snowbutt',age=>7]}.order()   [-- a hen declares no order --]
+==>fail::[inst apply failure: rec::T[?[name=>str::T,age=>int::T]]@/farm/hen declares no order (at /m/inst/order@1)]
+mtron> /farm/hen?decq -> decs::[obj=>/farm/hen::T,theory=>[poset=>poset_theory::[order=>>>age]]]
+==>decs::[obj=>rec::T[?[name=>str::T,age=>int::T]]@/farm/hen,
+          theory=>[poset=>poset_theory::[order=>rshift(age)]]]
+mtron> {/farm/hen::[name=>'punky',age=>3],/farm/hen::[name=>'snowbutt',age=>7],/farm/hen::[name=>'fuzzy feet',age=>2]}.order()
+==>[/farm/hen::[name=>'fuzzy feet',age=>2],
+    /farm/hen::[name=>'punky',age=>3],
+    /farm/hen::[name=>'snowbutt',age=>7]]
+mtron> /farm/hen::[name=>'punky',age=>3].lt(/farm/hen::[name=>'snowbutt',age=>7])      [-- true --]
+==>true
+```
+The projection is code that the comparator applies to each value (`>>age` is stored as `rshift(age)`), so write it
+unblocked. A blocked `|>>age` would hand the comparator the code itself, which nothing can compare.
+
+### no order across types
+
+Hours and minutes both read real's declaration, yet mtron will not compare an hour with a minute: it never aligns two
+types on its own. Cast the values into one type with `as()`, then compare:
+
+```mtron
+mtron> {hour::26.0,minute::90.0}.order()           [-- hour and minute share no order --]
+==>fail::[inst apply failure: time::T[][/m/inst/ctor?/m/math/time/minute<=(<#{*}>::T)]@minute and time::T[][/m/inst/ctor?/m/math/time/hour<=(<#{*}>::T)]@hour share no order (at /m/inst/order@1)]
+mtron> hour::26.0.gt(minute::90.0.as(hour::T))             [-- true: 26 hours is more than an hour and a half --]
+==>true
+```
+Which casts exist between two types, and the families they form, is read from the as-graph in the
+[category graph](cat-instset-mtron.md).
+
+## rewrites
+
+The rewriter is the compiler stage that rewrites a chain before it runs, and most of its rules are declared laws read
+as equations. A monoid's unit drops out
+($\mathrm{op}(\mathrm{id}) \leadsto \varepsilon$), a group's inverse pair cancels
+($\mathrm{op}(a) \cdot \mathrm{op}(\mathrm{inv}(a)) \leadsto \varepsilon$), an involution cancels its square, and an
+idempotent operation absorbs its repeat. `explain()>>format` prints the compiled chain, so a rewrite shows as an
+instruction that is no longer there:
+
+```mtron
+mtron> 5.plus(0).explain()>>format                         [-- the start alone: plus(0) is int's additive unit --]
+==>"""
+    op     dom          rng     args  f    desc     c_dom  c_rng  c_out 
+    start  noobj{0}::T  int::T  [5]   <j>  initial  {0}    {1}    {1}   
+   """
+mtron> /farm/age::29.plus(3).minus(3).explain()>>format    [-- the start alone: the pair cancelled --]
+==>"""
+    op     dom          rng           args             f    desc     c_dom  c_rng  c_out 
+    start  noobj{0}::T  /farm/age::T  [/farm/age::29]  <j>  initial  {0}    {1}    {1}   
+   """
+```
+A rule fires where the contract a call dispatches to declares the law. An age's algebra is nat's rig, which has no
+additive inverse, but an age's `plus` and `minus` dispatch to int's, and int's `add_group` licenses the cancellation.
+A rewrite runs at compile time, before any value is judged, so it can remove a step whose result would have left the
+type:
+
+```mtron
+mtron> /farm/age::118.plus(3)                      [-- 121 is no age --]
+==>fail::[inst apply failure: 121 is not a nat::T[/m/inst/is(/m/inst/lt(120))]@/farm/age (at /m/inst/plus@1)]
+mtron> /farm/age::118.plus(3).minus(3)                     [-- 118: the pair was rewritten away, so 121 never arose --]
+==>/farm/age::118
+```
+The rewrite pool is `~/instset/rewrite`, one rule per entry, and a rule is switched off for a machine by writing its
+inactive shadow there. Do it in a frame of your own, as here; `pop()` returns to the machine you came from, where the
+rule still runs.
+
+```mtron
+mtron> push(sandbox)
+mtron> *~/instset/rewrite/inverse_cancellation.inactive().to(~/instset/rewrite/inverse_cancellation)
+mtron> /farm/age::118.plus(3).minus(3)             [-- without the rule, the chain runs as written --]
+==>fail::[inst apply failure: 121 is not a nat::T[/m/inst/is(/m/inst/lt(120))]@/farm/age (at /m/inst/plus@1)]
+mtron> pop()
+```
+The full rule table is in the [category graph](cat-instset-mtron.md) (*the declared rewrites*), with the process laws
+an instruction can declare beside itself (`involution`, `idempotent`, `absorbing`, `monoidic`, `poset`, ...), the
+derivations that `derivation_contraction` reads, and the rewrites that distribute a fold across peers.
+
+## the typer: audit and verify
+
+The typer stage answers two questions about a type's algebra. `audit(T)` reports where `T`'s algebra comes from:
+
+```mtron
+mtron> ~/compiler/typer/audit(/farm/grams::T)
+==>[type=>real::T@/farm/grams,
+    obj=>real::T,
+    theory=>[
+     field,
+     ring,
+     add_group,
+     mul_group,
+     add_monoid,
+     mul_monoid,
+     poset],
+    structural=>false,
+    order=>true]
+mtron> ~/compiler/typer/audit(/farm/age::T)>>structural     [-- true: a predicate stands between age and nat's declaration --]
+==>true
+```
+| key          | answers                                                                                                                |
+|--------------|------------------------------------------------------------------------------------------------------------------------|
+| `type`       | the type audited                                                                                                       |
+| `obj`        | the type whose declaration `T` reads: `T` itself, an ancestor, or `noobj` when nothing on its path declares one        |
+| `theory`     | the names of that declaration's instances                                                                              |
+| `structural` | whether a predicate stands between `T` and that declaration, so that `T`'s operations can leave it while the rewrites still use its laws |
+| `order`      | whether `T` has an order slot, the projection the comparator reads                                                    |
+
+`verify(T,[laws])` tests the laws you name against `T`'s operations on sample elements, and reports what held, what
+failed (with the counterexample) and what could not be checked. Concatenation is not commutative, and verify says so:
+
+```mtron
+mtron> ~/compiler/typer/verify(str::T,[commutative])>>failed
+==>[[law=>commutative,
+     role=>op,
+     lhs=>'*a.plus(*b)',
+     rhs=>'*b.plus(*a)',
+     got=>['abcxyz','xyzabc']]]
+mtron> ~/compiler/typer/verify(int::T,[commutative])>>failed     [-- [,]: the empty lst, nothing failed --]
+==>[,]
+```
+## poly types: three readings of the bracket
+
+A type's bracket — the `[...]` after its name — has exactly one meaning per base type. The general category is **poly
+types**; `lst`, `rec` and `rel` are its *readings*, not three words for the same construct.
+
+### the three readings
+
+| construct    | name         | poly denotes                                                                                       | verb     |
+|--------------|--------------|----------------------------------------------------------------------------------------------------|----------|
+| `lst[A,B]`   | TENSOR TYPE  | the position types — the coordinates of an A × B (rank = bracket length, extent = the coefficient) | CONTAINS |
+| `rec[F1,F2]` | FIBERED TYPE | the FIBERS (named, distinct objects)                                                               | EXPOSES  |
+| `rel[A,B,C]` | PATH TYPE    | the vertices of the right-nested chain `A => (B => C)`                                             | CHAINS   |
+
+**graded** says something about rank × extent — how many coordinates, and how far each one runs. It is a property of a
+tensor, never a synonym for *poly*.
+
+### content vs object: why the readings do not collapse
+
+The reading decides what the bracket's entries *are*, and that decides what a call does to the value.
+
+**A tensor's positions are the object's content.** `lst[int]` is a list whose positions hold ints — it is not an
+`int`. Position is the coordinate, so the type speaks about the value's own contents, one entry per position, and its
+entries are not separate objects a call can reach: `[29,'94103']` satisfies `lst[age,zipcode]::T` (position 0 is an
+age, position 1 a zipcode) and fails `lst[zipcode,age]::T`, where the coordinates are swapped.
+Two consequences, and they are the same consequence twice: there is no lifting *into* a tensor's positions (`lst[int]`
+hands a call no second candidate), and a tensor's entries name no other type (`lst[int]` is never an `int` — a list of
+ints is not an int). A bracket's types are written the way values are, `{mass}type{span}`: `{4}int` is ONE position
+holding four ints, and `int{4}` a run of four positions, the same as `lst[int,int,int,int]`. Mass never spreads over
+extent, so `[{4}1]` satisfies `lst[{4}int]` and `[1,2,3,4]` satisfies `lst[int{4}]`, never the other way round. A lst
+tested against a lst *value* reads index by index too: a point there is mass at its index, and a span lays indices,
+whoever carries it. A value's does (`[3{2}]` is `[3,3]`), a type's does (`[{2}int::T]` is `[int::T,int::T]`, a type obj
+writing `{span}type{point}`), and an instruction's does (`1-<[{2}plus(1)]` is `[2,2]`). So `[{2}3]` is an
+`[int{2}::T]` while `[3{2}]` is not, and a range such as `[str::T,{?}int::T]` stays a run, read as `lst[str,int{?}]`
+is. An argument list is an axis too, so `1?{4}int::T` is `1.isa(int::T,int::T,int::T,int::T)`, which isa reads as
+`1.isa(int::T)`. With no axis a span is a power of the obj: `1.{2}plus(1)` is `1.plus(1).plus(1)`, a branch's terms
+keep their spans, and `{4}int::T` is `int::T.int::T.int::T.int::T`, which is `int::T`.
+
+**A fibered type's entries are distinct objects.** `person[ninja]` is a person *and* a ninja; the ninja is not the
+bundle's content but an object the bundle exposes. So a value of that type is acceptable where `ninja::T` is
+expected (its base or any fiber — see *acceptance and covariance*), and an instruction declared on `ninja` applies to
+the fiber's value as if it had been declared top-level.
+
+### a bracket entry's coefficient: the multiplicity of the value AT that position or vertex, or a run of positions
+
+<!-- cast: mini-tensors title="tensors: rank and magnitude lst with coefficient polynomials" speed_rates="0.5,1,1.5,2" speed_default="1" place="both" -->
+
+A bracket entry is a *position* (a tensor position, a path vertex). A bracket holds uris, so it writes its types the
+way values are written, `{mass}type{span}`: **its prefix coefficient is the multiplicity of the value at that
+position**, and its suffix a run of positions. `lst[{2}int,str]` is a two-position list whose FIRST position holds two
+ints, and `lst[int{2},str]` a three-position list; `rel[int,{2}person]` is a two-vertex chain whose SECOND vertex holds
+two people (`1=>{bob,marko}`, two people at that vertex), and `rel[int,person{2}]` a three-vertex chain,
+`int=>person=>person`. Mass never spreads over extent, so `[1,2,'a']` is a `lst[int{2},str]` and `[{1,2},'a']` a
+`lst[{2}int,str]`:
+
+```mtron
+a bracket entry's prefix coefficient is the multiplicity of the value AT that position / vertex
+mtron> wayfarer -> rec::T@wayfarer
+mtron> lst[{2}int,str]::[{1,2},'a']              [-- position 0 holds two ints: one position, mass two --]
+==>lst[{2}int,str]::[{1,2},'a']
+mtron> lst[int{2},str]::[1,2,'a']                [-- int{2} is a run: two int positions, then a str --]
+==>lst[int{2},str]::[1,2,'a']
+mtron> rel[int,{2}wayfarer]::(1=>{wayfarer::[name=>'bob'],wayfarer::[name=>'marko']})   [-- the second vertex holds two wayfarers --]
+==>rel[int,{2}wayfarer]::(1=>{wayfarer::[name=>'bob'],wayfarer::[name=>'marko']})
+mtron> rel[int,wayfarer{2}]::(1=>(wayfarer::[name=>'bob']=>wayfarer::[name=>'marko']))   [-- wayfarer{2} is a run: two wayfarer vertices --]
+==>rel[int,wayfarer{2}]::(1=>(wayfarer::[name=>'bob']=>wayfarer::[name=>'marko']))
+mtron> lst[{2}int,str]::[1,'a']          [-- one int is an int{1}: too few for a position holding two --]
+==>fail::[parse error at line 1, col 1: obj does not match /m/lst[{2}/m/int,/m/str]::T
+     [[1,'a']
+         X=>
+     lst[{2}int,str]::T
+     ──────────────────────────
+     [X=>int{2}::T,X=>1,X=>'a']]
+     predicate apply failed on poly
+   	while parsing: lst[{2}int,str]::[1,'a']]
+mtron> lst[int{2},str]::[{1,2},'a']      [-- two ints at one position are no run of two positions --]
+==>fail::[parse error at line 1, col 1: obj does not match /m/lst[/m/int{2},/m/str]::T
+     [[{1,2},'a']
+         X=>
+     lst[int{2},str]::T
+     ──────────────────
+     [==>{1,2},==>'a']]
+     predicate apply failed on poly
+   	while parsing: lst[int{2},str]::[{1,2},'a']]
+mtron> rel[int,{2}wayfarer]::(1=>wayfarer::[name=>'bob'])   [-- one wayfarer is too few for a vertex holding two --]
+==>fail::[parse error at line 1, col 1: obj does not match /m/rel[/m/int,{2}wayfarer]::T
+     [1=>wayfarer::[name=>'bob']
+         X=>
+     rel[int,{2}wayfarer]::T
+     ─────────────────────────────────
+     [==>1,X=>wayfarer::[name=>'bob']]]
+     predicate apply failed on poly
+   	while parsing: rel[int,{2}wayfarer]::(1=>wayfarer::[name=>'bob'])]
+```
+The coefficient forms say how many values that position admits, exactly as they do anywhere else in a type:
+
+| entry         | value at that position                                   |
+|---------------|----------------------------------------------------------|
+| `T` / `{1}T`  | exactly one                                              |
+| `{n}T`        | exactly n (`lst[{2}int,str]` ⇒ `[{1,2},'a']`)            |
+| `{n,m}T`      | an inclusive range — n, …, m                             |
+| `{+}T`        | at least one, so the position is REQUIRED                |
+| `{?}T`        | zero or one — ABSENT, or one that is still its type      |
+| `{*}T`        | zero or more — absent is legal, and so is a multiplicity |
+
+**Absence** is the zero end of the range, and it reads differently in the two readings. In a tensor the value is a
+list, so a zero-admitting TRAILING position is one the shorter list does not fill — `lst[str,{?}int]` accepts `['a']`.
+In
+a path the value is a chain, so a zero-admitting VERTEX is one the chain omits — `rel[int,{?}wayfarer,str]` accepts
+`1=>'tally'` (the middle vertex skipped) while `rel[int,{+}wayfarer,str]` does not. A present value must still be the
+entry's type at both: `{?}` is zero-or-one, not "anything when present".
+
+**A bracket entry's SUFFIX coefficient is its span: how many positions in a row.** An entry is `{mass}type{span}`, so
+`lst[int{4}]` is four int positions, `lst[{2}int{3}]` three positions that each hold two ints, and
+`lst[int{?},str{2}]` an optional int then two strs. Runs add up along the list: `lst[int{2},int,int]` is
+`lst[int{4}]`. A ranged span takes any count it admits, and an unbounded span on the LAST entry claims the rest of the
+list: `lst[int{*}]` holds ints only, and `lst[int{2},{0}#{*}]`, a tail of positions that hold nothing, exactly two. A
+type obj keeps the type convention in its one id — `{2}int{3}::T` has tid `{2}/m/int{3}` — and its coefficient stays
+the point. A path's suffix lengthens the chain the same way: `rel[int,person{2}]` is `int=>person=>person`. A
+NEGATIVE (anti) coefficient is not a multiplicity at all, so a path reports it as not yet matched rather than judging
+it.
+
+### declaring a fibered type vs instantiating one
+
+Three words, used consistently from here on:
+
+- **bundle** — a value of a *fibered type*: the outer `rec::T` (`person[ninja]::[…]`).
+- **fiber** — a particular field of that `rec::T` that its bracket LIFTS: the key/value becomes a virtual sibling of
+  the rec's other fields, so an instruction can reach it as if it stood alone (`role` holding the ninja).
+- **field** — any `key=>value` pair of a `rec::T`. Every fiber is a field; most fields are not fibers.
+
+A fibered type is spelled twice, and the two brackets say different things:
+
+```
+rec[role,position]::T[?[name=>str::T, role=>rec::T, position=>rec::T]]@person
+    ^^^^^^^^^^^^^^ the DECLARATION's poly NAMES the fibers (field names)
+
+person[ninja,position]::[...]
+       ^^^^^^^^^^^^^^^ the INSTANCE's poly gives their TYPES (their contents)
+```
+
+- the DECLARATION's poly is a list of **field names** — the fibers this bundle exposes (its key range);
+- the INSTANCE's poly is a list of **type arguments** — what each fiber's value is (its value range). A KEY belongs
+  in the declaration's bracket, never the instance's: `human[geo]` would type a fiber with the key's own name.
+
+The declaration's entries are parameters and the instance's are arguments, so resolution substitutes one for the
+other positionally: `person[role]` + `[ninja]` → `person[ninja]`, an unclaimed parameter keeps its declared entry, and
+a request that names nothing leaves the declaration as it stands (`Type.Helper.instantiate`).
+
+This asymmetry is why `fURI.test` — which compares **names**, never types — answers `person[ninja].test(person[role])`
+as false: the lhs is a specialization and `role` is not the name `ninja`. The two are still related, at the type
+layer, by that bound substitution rather than by the bracket claim.
+
+### lifting (dispatch into a fiber)
+
+An instruction declared on a fiber's type applies to the fiber's VALUE as if it were top-level. When every fiber it
+reaches keeps its type, the answer is the BUNDLE with those fibers moved — the call is **lifted** from `dom => rng` on
+the fiber to `bundle => bundle`. When it changes a fiber's type, the call is a **projection** and answers the
+instruction's results instead of the bundle:
+
+```
+person[int]::[name=>'marko',age=>29].plus(1)       [-- person[int]::[name=>'marko',age=>30] --]
+person[int]::[name=>'marko',age=>29] + 1 + 1       [-- person[int]::[name=>'marko',age=>31] --]
+person[int]::[name=>'marko',age=>29].plus(1)>>age  [-- 30 --]
+person[int]::[name=>'marko',age=>29].gt(18)        [-- true  (int => bool: a projection) --]
+```
+
+The processor knows nothing of fibers: resolution hands it the instruction a call on a bundle refers to, which is
+either the bundle's own or its lift. Each call is about one of two things:
+
+- **the bundle itself** — a typer, a generic domain (`>>name`, `?<=#`), the rec form (`?<=rec`, a rec `plus`), or
+  the bundle's own name (`ponder?<=person`). It runs on the bundle alone, as any instruction runs on any rec, and the
+  fibers are not asked: `*marko>>name` is the person's name, and a key only a fiber carries (`*marko>>weapon`) is
+  `noobj`. A bracket does not change the name (`dojo[master]` is a `dojo`).
+- **its fibers** — any other domain. Every fiber the call is about runs it (the parallel fibers); when the results
+  keep their fibers' types they are written back, and a fiber the call is not about is left as it is, as is every
+  field that is no fiber. Each fiber resolves the CALL against the value it holds, so fibers of different types each
+  run their own overload of it — with `bump` declared on int and on str, `tagged[int,str]::[hits=>1,label=>'hi'].bump()`
+  is `tagged[int,str]::[hits=>2,label=>'hi!']`, written as a literal or read with `*`:
+    - a **base-typed domain is about a fiber's own form**: `?<=int(...)` reaches an int-valued fiber
+      (`ex::[o=>12].plus?<=int(45)` is `ex::[o=>57]`), `?<=lst(...)` reaches none of a ninja's.
+    - a **named domain** reaches the fiber whose own type IDENTITY is that name (`fight?<=ninja()` reaches the ninja,
+      and the body's `>>weapon` reads the ninja's). The bundle is *accepted* where a ninja is expected, but acceptance
+      is
+      not dispatch identity.
+    - a **structural** type (`weaponed -> rec::T[?[weapon=>str::T]]`) is satisfied by a fiber's own shape: the ninja
+      at `role` carrying a weapon answers `?<=weaponed(...)` as itself, while the bundle answers by identity only.
+
+The rest of the rules:
+
+- a call that **changes a fiber's type** is a PROJECTION: it answers the instruction's results, summed as a
+  multiplicity, not the bundle — `fight: ninja => str` answers the str, and `*twin.rank()` (two ninjas, `rank` an int)
+  answers `{11,3}`. The type is the one the replaced value had, its multiplicity included, so a `sum` over the
+  `real{2}` at `rec[geo/+]` projects too, and a filter that drops one fiber's value (`noobj`) projects to what it
+  kept. One changed fiber is enough. `noobj` is the sum's identity.
+- a `fail::` from a fiber the call DID apply to is not the identity — it PROPAGATES — or a call that broke on one
+  fiber would read as a success.
+- a lift is **one level deep**: each fiber resolves the call against the object it holds, so a fiber that is itself a
+  bundle is applied to as itself and never lifted again. One `>>` makes it the bundle.
+- `Inst.Form.typer` — `as`, `::`, `type`, `vid`, `tid` — **never lifts**: a typer retypes the one object it is given.
+- ref-writes (`<uri> -> obj`) are address-precise and never lift, and `update` (`>>=`), whose domain is any obj, is
+  the bundle's own.
+- a lift is a VALUE, not a write: a lifted `*marko` copy leaves `marko` untouched.
+- a bundle whose fibers the call is about none of yields `noobj` — a miss is not a failure. The same miss on a
+  non-bundle value is still a loud `unable to locate inst-f`, because there is nothing else to try.
+
+### acceptance and covariance
+
+Two questions, and they must not be confused: *may I pass this value here* (acceptance) and *which object does this
+instruction run on* (dispatch).
+
+- **A fiber named at coefficient one must be there.** The value is tested against the declaration, and a field it
+  does not have fails that test. Absence is legal only where the fiber's coefficient admits zero —
+  `rec[role,{?}position]` — and reading a missing key still yields `noobj`. `noobj` is a value, not a hole.
+- **A predicated fiber type is satisfied by the FIBER'S VALUE.** A poly entry types one of the bundle's fibers
+  (`person[ninja]` puts a ninja at the field the declaration calls `role`), so the object a trait's shape is about
+  (`ninja::T[?[name=>str::T]]`) is the value AT that fiber — `bundle>>role` — not the bundle's declaration. A *shaped
+  nominal* trait therefore accepts a bundle that only exposes the trait-carrying fiber: the trait's shape is
+  asked of `bundle>>role`, which is why `kestrel[falconer]` is a `falconer` although the bundle itself declares no
+  `name`. The two fallbacks: with no value at hand (a type-vs-type question) the fiber's DECLARED type answers for its
+  value, and a field the bundle's declaration itself types incompatibly (`name=>str` where the trait wants
+  `name=>int`) is a veto. A field the declaration stays silent about is not a contradiction — that is exactly the case
+  the fiber's value exists to answer.
+- **Covariance: a fibered value is acceptable where its base OR ANY fiber is expected.** `person[ninja]` is a
+  `person` and a `ninja`. The scope guard matters as much as the rule: this is `rec` only — `lst[int]` is not an
+  `int`, and `object[int]` is not an `int`.
+- **Covariance is type acceptance only, never dispatch.** A bundle that merely *borrows* a fiber by covariance does
+  not thereby fire that fiber's instructions; the object the definition was written for is the object it runs on.
+- **Dispatch is an identity question**: a named domain selects the subject that IS that type — the fiber whose own
+  type is that name (or whose own *shape* satisfies a structural one: a ninja carrying a weapon IS a `weaponed`), or
+  the bundle when the name is the bundle's DECLARATION (`dojo[master]` is a `dojo`). Borrowed names are not
+  identities, and neither is a bundle's own field bag: the bundle is what it instantiates.
+
+A shaped nominal trait asks the value at the fiber, not the bundle:
+
+```mtron
+acceptance is asked of the fiber's value, not the bundle's declaration
+mtron> kestrel -> rec[role]::T[?[role=>rec::T]]@kestrel
+mtron> falconer -> rec::T[?[name=>str::T]]@falconer
+mtron> jarl -> kestrel[falconer]::[role=>falconer::[name=>'sigrid']]@jarl
+==>kestrel[falconer]::[role=>falconer::[name=>'sigrid']]@jarl
+mtron> *jarl.isa(falconer::T)
+==>kestrel[falconer]::[role=>falconer::[name=>'sigrid']]
+mtron> skald -> kestrel[falconer]::[role=>[name=>7]]@skald
+==>kestrel[falconer]::[role=>[name=>7]]@skald
+mtron> *skald.isa(falconer::T)
+```
+The claim rule is what keeps the declaration/instance asymmetry valid at the uri layer:
+
+| lhs             | rhs             | test  |
+|-----------------|-----------------|-------|
+| `person`        | `person[ninja]` | true  |
+| `person[ninja]` | `person`        | false |
+| `person[ninja]` | `person[A]`     | true  |
+| `person[ninja]` | `person[role]`  | false |
+
+### worked example: two fibers
+
+<!-- cast: mini-fiber-bundle title="fiber bundles: typing recs with polynomial URIs" speed_rates="0.5,1,1.5,2" speed_default="1" place="both" -->
+
+The declaration names both fibers; the instance types them. `position` is declared **bare** (`rec::T@position`) on
+purpose — a trait declared *with* a shape asks the bundle's declaration to pass its test, and this bundle declares
+`name`, `age`, `role` and `position`, not a position's `title`/`rank`:
+
+```mtron
+a fibered type: the declaration names the fibers, the instance types them
+mtron> person -> rec[role,position]::T[?[name=>str::T,age=>nat::T,role=>rec::T,position=>rec::T]]@person
+mtron> ninja -> rec::T@ninja
+mtron> position -> rec::T@position
+mtron> marko -> person[ninja,position]::[name=>'marko',age=>29,role=>ninja::[name=>'dark_assassin'],position=>position::[title=>'sniper',rank=>5]]@marko
+==>person[ninja,position]::[
+    name=>'marko',
+    age=>29,
+    role=>ninja::[name=>'dark_assassin'],
+    position=>position::[title=>'sniper',rank=>5]]@marko
+mtron> *marko>>name
+==>'marko'
+mtron> *marko>>title
+mtron> *marko>>age
+==>29
+```
+The instantiation is carried by the value's own type, so `*marko.type()` reports the DECLARATION instantiated with
+both arguments — `rec[role,position]::T[?[…]]@person[ninja,position]` — while `*marko` still prints the value under
+that type.
+
+A named domain picks the subject that IS that type — the role fiber, or the position fiber, never the bundle that
+merely borrows them. A body that reads a key its own fiber does not carry has nothing to answer:
+
+```mtron
+dispatch is identity: a named domain reaches the fiber whose own type is that name
+mtron> aim -> |inst?<=position(){ >>title }
+mtron> shadow -> |inst?<=ninja(){ >>name }
+mtron> *marko.aim()                    [-- dom=position: the position fiber's title --]
+==>'sniper'
+mtron> *marko.aim?<=position()         [-- the same call with its type named at the call site --]
+==>'sniper'
+mtron> *marko.shadow()                 [-- dom=ninja: the role fiber's own name, never the position's title --]
+==>'dark_assassin'
+```
+An untyped call is about every subject, so an instruction both fibers declare answers twice; `?<=T` narrows it, and
+a typer stays on the bundle alone:
+
+```mtron
+untyped fans out, ?<=T selects, a typer does not lift
+mtron> describe?dom=ninja -> |inst?<=ninja(){ 'a shadow' }
+mtron> describe?dom=position -> |inst?<=position(){ 'sniper report' }
+mtron> *marko.describe()               [-- both fibers declare a body: an unordered multiplicity --]
+==>'a shadow'
+==>'sniper report'
+mtron> *marko.describe?<=position()    [-- one fiber, one answer --]
+==>'sniper report'
+mtron> *marko.as(person::T)            [-- a typer is opaque: the bundle alone, the instantiation erased --]
+==>person::[name=>'marko',
+            age=>29,
+            role=>ninja::[name=>'dark_assassin'],
+            position=>position::[title=>'sniper',rank=>5]]
+```
+## working rules
+
+- A type prints as nothing where results are shown applied, as in these transcripts; ask it for `vid()` or `tid()`.
+  A console prints it.
+- A second definition at a name is refused with a warning, and the first stays. Clear the name (`name -> noobj`)
+  before you redefine it.
+- A filter that refuses prints nothing; it does not answer `false`. Use what the filter passes, or `count()` it.
+- Filter a mono literal with a dot: `5.?int::T`.
+- A structural type admits by structure at a cast and at dispatch, whatever the value is named; a nominal type admits
+  by name. Give a type a predicate when its values can be told apart by what they hold, and a name when they cannot.
+- Name types and variables in lowercase: a relative uri in capitals is a generic.
+- Declare algebras at absolute addresses; a relative name's `?decq` answers its binding.
+- Compare values of different types only after casting them into one type with `as()`.
+- An order projection is unblocked code: `order=>>>age`, never `order=>|>>age`.
+- A rewrite may remove a step whose result would have left a structural type; the audit's `structural` says where
+  that can happen.
+- Read `?docq` before you call an instruction or use a stock type.
+
+## see also
+
+* [A Hybrid Structural/Nominal Type System](../../../tractatus/type.html) — the theory: structural and nominal types,
+  constructors, algebras and their inheritance.
+* [mtron language reference](m-instset-mtron.md) — casting, filtering, coefficients, pattern matching, code patterns.
+* [the category graph](cat-instset-mtron.md) — the theories, the process laws, the declared rewrites, the as-graph.
+* [mach instruction set](mach-instset-mtron.md) — the compiler's stages, the typer among them.
+* [math instruction set](math-instset-mtron.md) — the unit types and their constructors, and `datetime`'s declared
+  order.
