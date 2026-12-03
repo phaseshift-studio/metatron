@@ -1144,6 +1144,9 @@ public class mInstSetTest extends AbstractInstSetTest {
             "inst({0,2}int::T){ *args }@bob; 5.bob(1,2,3)                           % <ERROR>",
             "inst({0,2}int::T){ *args }@bob; 5.bob(\"a\")                           % <ERROR>",
             "inst({*}int::T){ *args }@bob; 5.bob(1,2,3)                             % [1,2,3]",
+            // the sugar (args){body} is inst(args){body}, and stores as it does
+            "(a=>int::T){ +*a }@blah3; 1.blah3(2)                                   % 3",
+            "(a=>int::T){ +*a }@blah3; 1.blah3(\"x\")                               % <ERROR>",
     }, delimiter = '%')
     public void testSignatureContract(final String code, final String expected) {
         AbstractMetatronTest.checkCodeParseApply(LOG, code, expected);

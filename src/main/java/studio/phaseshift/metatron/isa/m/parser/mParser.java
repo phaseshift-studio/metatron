@@ -691,7 +691,10 @@ public class mParser {
     }
 
     public static Parser m_paren_wrap(final Parser parser, boolean forced) {
-        return forced ? seq(of('(').trim(), parser, of(')').trim()).map(t -> pick(t, 1)) : choice(seq(of('(').trim(), parser, of(')').trim()).map(t -> pick(t, 1)), parser);
+        // A GROUP FOLLOWED BY A BODY IS AN INSTRUCTION (Marko, 2026-12-03): (a=>int::T){ +*a } is inst(a=>int::T){ +*a },
+        // so a group closes only where no body follows; a coefficient after it ((x){2}) is still the group's
+        return forced ? seq(of('(').trim(), parser, of(')').trim()).map(t -> pick(t, 1)) :
+                choice(seq(of('(').trim(), parser, of(')').trim(), seq(m_furi_coefficient().not(), of('{')).not()).map(t -> pick(t, 1)), parser);
     }
 
     public static Parser m_call_prefix(final fURI headTID) {
