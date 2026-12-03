@@ -207,6 +207,16 @@ int{50}::10.mult(10)          [-- int{50}::100 (coefficient account for) --]
 A call that names every argument with `@name` keys the body's argument frame by those names, so `(plus(2)@a)` reads
 as `(a=>plus(2))` does. The instruction's own arguments stay positional.
 
+A body reads its call by two names: `*lhs` is the obj it applies to, and `*args` its arguments as computed, a lst for
+an ordered call and a rec for a keyed one. A positional argument is read by its index, `*0`.
+
+```mtron_pre
+5.inst(x=>3){ *lhs + *x }            [-- 8 --]
+5.inst(10,20){ *args }               [-- [10,20]  (ordered arguments are a lst) --]
+5.inst(x=>3){ *args }                [-- [x=>3]   (keyed arguments a rec) --]
+5.inst({2}int::T){ *0 + *1 }         [-- 10       (a span lays two positions, each bound to the lhs) --]
+```
+
 ### Boolean logic
 
 ```mtron_pre

@@ -868,8 +868,8 @@ units of time are the stock case: each unit's constructor turns a value of any o
 </code></pre>
 <h3>instructions over types</h3>
 <p>An instruction is typed by a <strong>contract</strong>, <code>op?rng&lt;=dom(args)</code>: the type of the obj it applies to (<code>dom</code>), the type
-of what it answers (<code>rng</code>), and the types of its arguments. A dom left unstated is <code>#{?}</code>, and a rng <code>#{*}</code>. Read an
-instruction's contract and documentation before you call it:</p>
+of what it answers (<code>rng</code>), and the types of its arguments. A dom or rng left unstated is <code>#</code>, one obj of any type.
+Read an instruction's contract and documentation before you call it:</p>
 <pre><code class="language-mtron">mtron&gt; *reduce?docq
 ==&gt;docs::[obj=&gt;reduce?A&lt;=A{*}(#{?}::T){&lt;j&gt;},
           dom=&gt;'any objs',
@@ -879,6 +879,16 @@ instruction's contract and documentation before you call it:</p>
 </code></pre>
 <p><code>reduce?A&lt;=A{*}(#{?}::T)</code> reads: from maybe some of a type <code>A</code>, one <code>A</code>. <code>A</code> is a <strong>generic</strong>, bound per call to the
 type of what arrives, and the <code>{*}</code> on the dom is a barrier that gathers the stream before the instruction runs.</p>
+<p>A side of a contract may be a coefficient alone: the unstated <code>#</code> in that amount. <code>?&lt;={*}</code> is a barrier on any type,
+<code>?&lt;={2,3}</code> takes two or three, and <code>{0}</code> is the zero type, so <code>?{0}&lt;=str</code> is a terminal and <code>?int{*}&lt;={0}</code> an
+initial. With no <code>&lt;=</code>, a coefficient alone is the dom, so <code>inst?{*}(…)</code> is a barrier and nothing more:</p>
+<pre><code class="language-mtron">mtron&gt; {1,2,3}.inst(){ count() }            [-- {3}1  (an unstated dom meets each member) --]
+==&gt;{3}1
+mtron&gt; {1,2,3}.inst?&lt;={*}(){ count() }      [-- 3     (a barrier: the body meets the whole stream) --]
+==&gt;3
+mtron&gt; {1,2,3}.inst?{*}(){ count() }        [-- 3     (a coefficient alone is the dom) --]
+==&gt;3
+</code></pre>
 <p>An instruction you declare on your own type dispatches by that type's admission rule. <code>elder</code> is declared on
 <code>/farm/hen</code>, which is structural, so any rec that fits a hen runs it, a human included. <code>heavy</code> is declared on
 <code>/farm/grams</code>, which is nominal, so an unnamed real runs it and a minute does not:</p>

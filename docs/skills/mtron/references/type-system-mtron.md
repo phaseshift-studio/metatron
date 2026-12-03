@@ -334,8 +334,8 @@ minute::90.0.as(hour::T)            [-- an hour and a half --]
 ## instructions over types
 
 An instruction is typed by a **contract**, `op?rng<=dom(args)`: the type of the obj it applies to (`dom`), the type
-of what it answers (`rng`), and the types of its arguments. A dom left unstated is `#{?}`, and a rng `#{*}`. Read an
-instruction's contract and documentation before you call it:
+of what it answers (`rng`), and the types of its arguments. A dom or rng left unstated is `#`, one obj of any type.
+Read an instruction's contract and documentation before you call it:
 
 ```mtron_pre
 *reduce?docq
@@ -343,6 +343,16 @@ instruction's contract and documentation before you call it:
 
 `reduce?A<=A{*}(#{?}::T)` reads: from maybe some of a type `A`, one `A`. `A` is a **generic**, bound per call to the
 type of what arrives, and the `{*}` on the dom is a barrier that gathers the stream before the instruction runs.
+
+A side of a contract may be a coefficient alone: the unstated `#` in that amount. `?<={*}` is a barrier on any type,
+`?<={2,3}` takes two or three, and `{0}` is the zero type, so `?{0}<=str` is a terminal and `?int{*}<={0}` an
+initial. With no `<=`, a coefficient alone is the dom, so `inst?{*}(…)` is a barrier and nothing more:
+
+```mtron_pre
+{1,2,3}.inst(){ count() }            [-- {3}1  (an unstated dom meets each member) --]
+{1,2,3}.inst?<={*}(){ count() }      [-- 3     (a barrier: the body meets the whole stream) --]
+{1,2,3}.inst?{*}(){ count() }        [-- 3     (a coefficient alone is the dom) --]
+```
 
 An instruction you declare on your own type dispatches by that type's admission rule. `elder` is declared on
 `/farm/hen`, which is structural, so any rec that fits a hen runs it, a human included. `heavy` is declared on

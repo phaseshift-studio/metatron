@@ -792,6 +792,17 @@ mtron&gt; {1,2,3}.inst?int&lt;=int(plus(2)@a){ plus(*a) }       [-- an argument 
 </code></pre>
 <p>A call that names every argument with <code>@name</code> keys the body's argument frame by those names, so <code>(plus(2)@a)</code> reads
 as <code>(a=&gt;plus(2))</code> does. The instruction's own arguments stay positional.</p>
+<p>A body reads its call by two names: <code>*lhs</code> is the obj it applies to, and <code>*args</code> its arguments as computed, a lst for
+an ordered call and a rec for a keyed one. A positional argument is read by its index, <code>*0</code>.</p>
+<pre><code class="language-mtron">mtron&gt; 5.inst(x=&gt;3){ *lhs + *x }            [-- 8 --]
+==&gt;8
+mtron&gt; 5.inst(10,20){ *args }               [-- [10,20]  (ordered arguments are a lst) --]
+==&gt;[10,20]
+mtron&gt; 5.inst(x=&gt;3){ *args }                [-- [x=&gt;3]   (keyed arguments a rec) --]
+==&gt;[x=&gt;3]
+mtron&gt; 5.inst({2}int::T){ *0 + *1 }         [-- 10       (a span lays two positions, each bound to the lhs) --]
+==&gt;10
+</code></pre>
 <h4>Boolean logic</h4>
 <pre><code class="language-mtron">mtron&gt; 3.is(gt(2))                        [-- 3  (filters: passes lhs through if true, noobj if false) --]
 ==&gt;3
