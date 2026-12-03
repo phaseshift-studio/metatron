@@ -690,6 +690,12 @@ public enum Law {
         private static Rec declaredRow(final fURI instTid) {
             if (null == instTid)
                 return noobjRec();
+            // A LAW WRITTEN ON THE INSTRUCTION (Marko, 2026-12-03): inst?law=[pure,involution](…){…}@bob claims its laws
+            // where it is written, as a java instruction claims them in its ?decq, so an instruction defined in mtron is
+            // read for them like any other
+            if (instTid.hasQ(LAW))
+                return declaredEntry(rec(uri(LAW), lst(Arrays.stream(instTid.q(LAW).replaceAll("[\\[\\]\\s]", "").split(","))
+                        .filter(law -> !law.isEmpty()).map(law -> (Obj) uri(law)).toList())));
             final fURI operation = Inst.Helper.operationTid(instTid);
             final Obj stored = Machine.read(PendingWrites.decq(operation));
             final Obj claimant = stored.isRec() ? stored.asRec().atDirect(uri(OBJ)) : noobj();

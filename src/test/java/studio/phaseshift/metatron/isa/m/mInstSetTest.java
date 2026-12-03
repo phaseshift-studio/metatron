@@ -1152,6 +1152,21 @@ public class mInstSetTest extends AbstractInstSetTest {
         AbstractMetatronTest.checkCodeParseApply(LOG, code, expected);
     }
 
+    /**
+     * A LAW WRITTEN ON THE INSTRUCTION IS ITS CLAIM (Marko, 2026-12-03): inst?law=[pure,involution](…){…} declares its
+     * laws where it is written. A declared law is taken at its word, so a body that writes is pure when it says so, and
+     * the same body undeclared is read for its purity (and writes, so is not pure).
+     */
+    @Test
+    public void testALawWrittenOnTheInstructionIsItsClaim() {
+        final Inst declared = ObjmtronSerializer.parse("inst?law=[pure,involution](x=>int::T){ *x.to(/sys/tmp/law) }").asCode().insts().getFirst();
+        final Inst undeclared = ObjmtronSerializer.parse("inst(x=>int::T){ *x.to(/sys/tmp/law) }").asCode().insts().getFirst();
+        assertTrue(declared.isPure(), "a declared pure is taken at its word: " + declared);
+        assertFalse(undeclared.isPure(), "an undeclared body that writes is not pure: " + undeclared);
+        assertTrue(Law.Helper.declares(declared.tid(), Law.involution), "every law the tid names is claimed");
+        assertFalse(Law.Helper.declares(declared.tid(), Law.idempotent), "and no law it does not name");
+    }
+
 
     @Training(instruction = "what does the mtron expression {{{code}}} evaluate to?", input = "{{{code}}}", output = "{{{expected}}}")
     @ParameterizedTest
