@@ -203,13 +203,14 @@ public final class mcpMetatronBuilder {
             // eval_mtron — the foundational tool: evaluate metatron expressions
             tools.at(uri(mTool.toolName(EVAL_MTRON_TID)), docWrap(instC(
                             f(mTool.toolName(EVAL_MTRON_TID)).dom(ALL.maybe()).rng(ALL.maybeSome()).addQ(BLOCK),
-                            rec(uri(CODE), CODE_TYPE, uri(MIME_ARG).maybe().asUri(), MIME_OBJ_TYPE), (lhs, inst) -> {
-                                // code arrives already parsed to code::T by the schema-aware JSON layer. The tool BLOCKS,
-                                // so its program is not applied as an argument (against noobj, in its args rec, which
-                                // joined a stream of recs into one rec and folded noobj where a seed was due), and it runs
-                                // here as a program, once, as mtron_wsHandler runs a frame
+                            rec(uri(CODE), STR_TYPE, uri(MIME_ARG).maybe().asUri(), MIME_OBJ_TYPE), (lhs, inst) -> {
+                                // THE PROGRAM IS MTRON TEXT, read here as mtron_wsHandler reads a frame (Machine.parse, then
+                                // run once on the lhs): JSON only carries the str, it never reads the program. The tool
+                                // BLOCKS, so no argument is applied before it runs: applied in its args rec, a parsed code
+                                // came back a join of the recs it answered (and folded noobj where a seed was due), and a
+                                // str expanded its own ${_} templates against nothing
                                 try {
-                                    final Obj result = Machine.evaluate(Parser.Helper.toCode(inst.arg(CODE, 0)));
+                                    final Obj result = Machine.evaluate(lhs, Parser.Helper.toCode(Machine.parse(inst.arg(CODE, 0).strValue())));
                                     // surface evaluation failures as a fail (so callers can
                                     // report an MCP error) rather than flattening them to text
                                     if (result.isFail())

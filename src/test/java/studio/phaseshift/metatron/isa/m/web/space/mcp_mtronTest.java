@@ -534,6 +534,34 @@ public class mcp_mtronTest extends AbstractMcpMtronHandlerTest {
     }
 
     /**
+     * EVAL_MTRON RUNS ITS CODE AS A PROGRAM: through a live client, each program answers what it answers here. Applied
+     * as the tool's argument, in its args rec, a stream of recs came back joined into one rec, a fold of nothing
+     * answered noobj where its seed is due, and a str program expanded its own template against nothing. Each row: the
+     * transport % the program.
+     */
+    @ParameterizedTest
+    @CsvSource(delimiter = '%', value = {
+            "http % {[a=>1],[b=>2]}",
+            "ws   % {[a=>1],[b=>2]}",
+            "http % {[a=>1],[c=>3]}.plus([z=>9])",
+            "ws   % {[a=>1],[c=>3]}.plus([z=>9])",
+            "http % {[a=>1],[b=>2]}.is(false).sum()",
+            "ws   % {[a=>1],[b=>2]}.is(false).sum()",
+            "http % {1,2}.is(false).sum()",
+            "ws   % {1,2}.is(false).sum()",
+            "http % {1,2}.map(</mcp/kv/${_}>)",
+            "ws   % {1,2}.map(</mcp/kv/${_}>)",
+    })
+    public void testEvalMtronAnswersAsAtHome(final String transport, final String code) {
+        final fURI host = "http".equals(transport)
+                ? f(baseUrl()).extend(f("/mcp"))
+                : f("").scheme("ws").host(this.wsHost).port(this.wsPort).extend(f("/mcp-mtron"));
+        try (final mcpClient client = new mcpClient(CommonUtil.mutableMap(uri(HOST), uri(host)), MCP_CLIENT_TID, null)) {
+            checkEquality(LOG, Machine.evaluate(code), client.eval(mParser.parse(code)), true);
+        }
+    }
+
+    /**
      * A METATRON SERVER MAKES ITS CLIENT A NODE (Marko, 2026-11-22): from, to and eval are what a peer needs to compute
      * as a metatron node, and the client declares all three on the native signatures, so the network reaches the
      * server through them as it reaches any peer:
