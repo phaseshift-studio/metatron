@@ -62,6 +62,8 @@ public class PartitionTest extends AbstractMetatronTest {
             "{1,2,3,4}.partition(<${mod(2)}> => {<0> => plus(10), <1> => plus(20)})                % {12,14,21,23}",
             // ... where a call that is not blocking has its keys computed against its lhs (Marko's inst: ?>0 keys 2 by 2)
             "2.inst(?>0 => a => x){*args>>*lhs}                                                   % a=>x",
+            // a route the user keys lhs is a route like any other: the processor files no lhs into a call's args
+            "{lhs,b}.partition(lhs => mult(x), _ => mult(y))                                       % {lhs/x,b/y}",
             // THE KEY IS WHAT THE SELECTOR ANSWERS, applied to each obj once as written (Marko, 2026-11-27): 64 keys by 0 ...
             "64.partition(mod(2) => {0 => plus(1), _ => plus(2)})                                  % 65",
             "{64,65}.partition(mod(2) => {?0 => plus(1), ?1 => plus(2)})                           % {65,67}",

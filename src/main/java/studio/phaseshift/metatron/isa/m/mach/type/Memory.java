@@ -192,20 +192,10 @@ public interface Memory extends Space, Component, Component.Prefix, Closeable {
     }
 
     /**
-     * The per-instruction <b>arg stack</b>, one per thread: the args of the instruction currently being applied,
-     * as the inner frame of the evaluator.
-     * <p>
-     * <b>Temporary.</b> This is the old {@code Router.THREAD_STACK}, moved here so that {@code Router} can be
-     * deleted before the arg frame itself moves. It is a flat {@code Stack<Poly>} whose top entry is the args of
-     * the inst in flight — which is why its reader needs a {@code size()-2} offset to avoid mistaking args for a
-     * lexical scope. Once args are a key in a frame rather than an entry on a stack, both the stack and the
-     * offset have nothing left to do, and this field goes with them.
-     */
-
-    /**
-     * The argument frames of the bodies being evaluated: each instruction whose body is written in mtron pushes its
-     * computed args and, above them, its lhs and args (Processor.invoke), and a read walks the frames innermost first.
-     * A java body reads its args from the instruction and pushes nothing. A sigil-addressed namespace — never a name scope — which is why {@code argFrames} is not a
+     * The argument frames of the bodies being evaluated, one stack per thread (the old {@code Router.THREAD_STACK}):
+     * each instruction whose body is written in mtron pushes its computed args and, above them, its lhs and args
+     * (Processor.invoke), and a read walks the frames innermost first. A java body reads its args from the
+     * instruction and pushes nothing. A sigil-addressed namespace, never a name scope, which is why it is not a
      * {@code Space}: it has no addresses, no index, and no qprocs.
      */
     ThreadLocal<variableStack> ARG_STACK = ThreadLocal.withInitial(() -> new variableStack(fURI.Singleton.f("+/#")));

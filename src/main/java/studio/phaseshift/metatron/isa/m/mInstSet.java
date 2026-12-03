@@ -128,7 +128,6 @@ public class mInstSet extends AbstractInstSet {
     // Map<String, Inst> RESOLUTION_CACHE = new ConcurrentHashMap<>();
     // ThreadLocal<Boolean> REWRITE_MODE = ThreadLocal.withInitial(() -> false);
 
-    // Uri ARGS_URI = uri(ARGS_FURI);
     public static final Type INST_TYPE = mTypes.INST_TYPE;
 
     public static final Type CODE_TYPE = mTypes.CODE_TYPE;

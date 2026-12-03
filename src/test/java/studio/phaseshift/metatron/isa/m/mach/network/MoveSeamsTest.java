@@ -378,8 +378,8 @@ public class MoveSeamsTest extends AbstractMetatronTest {
     @Test
     void aMoveDoesNotCarryTheCallersArgFrames() {
         final var callerFrames = Memory.argStack();
-        // TWO LAYERS, because ARG_STACK's top entry is the args of the inst IN FLIGHT and its reader starts at
-        // size()-2: a base binding plus an args layer is what a running expression actually looks like.
+        // TWO LAYERS, as a body written in mtron pushes them: its args, and its lhs and args above them. A read walks
+        // both, innermost first, so the binding below the top layer is found.
         Memory.argStack().push(rec(uri("hopvar"), jnt(11)));
         Memory.argStack().push(rec(uri("inflight"), jnt(1)));
         try {

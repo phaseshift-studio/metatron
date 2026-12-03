@@ -28,6 +28,7 @@ import studio.phaseshift.metatron.isa.m.sys.type.ExecutionStack;
 import studio.phaseshift.metatron.isa.m.sys.ui.graphitty.Graphitty;
 import studio.phaseshift.metatron.isa.m.type.*;
 import studio.phaseshift.metatron.isa.m.web.type.ObjmtronUISerializer;
+import studio.phaseshift.metatron.util.CommonUtil;
 import studio.phaseshift.metatron.util.MTronException;
 
 import java.util.List;
@@ -264,7 +265,7 @@ public interface Processor extends Component {
                     // adds it once to the stream {(a=>b),(c=>d)}; the body still reads the count. It returns with the bag
                     // dom, and applyArgs below then reads argLhs where it reads clhs1:
                     // final Obj argLhs = !clhs1.c().isOne() && cin1.isGather() ? clhs1.c(cInt.ONE()) : clhs1;
-                    cinst =ExecutionStack.frame(ExecutionStack.exec(ExecutionStack.ExState.resolve_inst_args, cin1.tid() + ""), () -> applyArgs(clhs1, cin1));
+                    cinst = ExecutionStack.frame(ExecutionStack.exec(ExecutionStack.ExState.resolve_inst_args, cin1.tid() + ""), () -> applyArgs(clhs1, cin1));
                     // an argument that failed to compute fails the inst, as a failed lhs already does: bound into an
                     // argument, the fail would be read as a plain value (false, nothing) and vanish
                     if (!cinst.isCatch() && !cinst.isBlocking()) {
@@ -301,10 +302,20 @@ public interface Processor extends Component {
                         // the args as written, which a computed one (a block, a deref, a nested chain) never matches: a
                         // write refused inside ref read "args do not match inst args", and the refusal was dropped
                         if (!Inst.Helper.admitsArgs(cinst, cinst)) {
-                            // the declared types against the computed args, drawn as the type mismatch draws its diff
+                            // the computed args against the declared types, drawn as a type mismatch is (Obj.as): what
+                            // was given, X=>, what is declared, a rule, and the diff under it
                             final Lst declared = lst(cinst.tid().args().stream().map(type -> (Obj) T(type)).toList());
-                            throw MTronException.of(e, "args do not match inst args %s\n%s", declared,
-                                    ObjmtronUISerializer.diagnostic().write(Poly.Helper.diffObjRecursion(cinst.args(), declared)));
+                            final String given = ObjmtronUISerializer.diagnostic().write(cinst.args());
+                            final String wanted = ObjmtronUISerializer.diagnostic().write(declared);
+                            final String diff = ObjmtronUISerializer.diagnostic().write(Poly.Helper.diffObjRecursion(cinst.args(), declared));
+                            final int width = Math.max(Math.max(CommonUtil.width(given), CommonUtil.width(wanted)), CommonUtil.width(diff));
+                            throw MTronException.of(e, "args do not match %s's args\n%s\n%s\n%s\n%s\n%s",
+                                    cinst.tid().basePath().name(),
+                                    CommonUtil.indent("[" + given, 2),
+                                    CommonUtil.indent("X=>", 6),
+                                    CommonUtil.indent(wanted, 2),
+                                    CommonUtil.indent("─".repeat(width), 2),
+                                    CommonUtil.indent(diff + "]", 2));
                         }
                         throw MTronException.funnel(e, Inst.Helper.instContext(cinst));
                     } finally {

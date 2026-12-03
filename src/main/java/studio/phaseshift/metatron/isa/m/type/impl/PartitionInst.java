@@ -37,7 +37,6 @@ import java.util.stream.IntStream;
 import java.util.stream.Stream;
 
 import static studio.phaseshift.metatron.Tokens.HOP;
-import static studio.phaseshift.metatron.Tokens.LHS;
 import static studio.phaseshift.metatron.Tokens.TIMEOUT;
 import static studio.phaseshift.metatron.isa.m.mInstSet.FILTER_INST_TID;
 import static studio.phaseshift.metatron.isa.m.mInstSet.ID_INST_TID;
@@ -158,7 +157,7 @@ public class PartitionInst extends MInst {
             if (!arg.isRel())
                 throw MTronException.of("a partition's args are relations, k => v, never a bare %s: %s", arg, partition.args());
             return arg.asRel();
-        }).filter(relation -> !uri(LHS).equals(relation.first())).toList();
+        }).toList();
     }
 
     /**

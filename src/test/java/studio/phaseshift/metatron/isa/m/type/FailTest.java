@@ -425,8 +425,11 @@ public class FailTest extends AbstractObjTest {
             final Obj result = ObjmtronSerializer.parse("{1,2,3}.take(*~/fail_test/count)").apply();
             final Fail failed = result.stream().filter(Obj::isFail).map(Obj::asFail).findFirst()
                     .orElseThrow(() -> new AssertionError("take of a str did not fail: " + result));
-            assertTrue(failed.message().contains("args do not match inst args"), failed::message);
+            assertTrue(failed.message().contains("args do not match take's args"), failed::message);
             assertTrue(failed.message().contains("X=>"), () -> "the diff marks the refused arg: " + failed.message());
+            // drawn as a type mismatch is: what was given, X=>, what is declared, a rule, and the diff
+            assertTrue(failed.message().contains("['three'"), () -> "the given args lead: " + failed.message());
+            assertTrue(failed.message().contains("───"), () -> "a rule separates the diff: " + failed.message());
             assertTrue(failed.cause().isPresent(), () -> "the body's exception is kept: " + failed.message());
         } finally {
             ObjmtronSerializer.parse("~/fail_test/count -> noobj").apply();

@@ -1751,8 +1751,8 @@ public interface Obj extends PlatonicObj, Function<Obj, Obj>, Streamable<Obj>, I
                             .create(),
                     // THE KEYED apply(lhs=>x, args=>a) IS RETIRED (Marko, 2026-11-22): its parameters are the call frame's
                     // reserved keys, which every instruction now takes (Selector.Helper#tryRawRecArgs: plus(lhs=>3,
-                    // args=>[10]) is 3.plus(10)), and it never worked: the processor adds its own lhs to a keyed call's
-                    // args, so the caller's lhs=>3 and the blocked inst summed to lhs=>[3, plus(1)]
+                    // args=>[10]) is 3.plus(10)), and it never worked: the processor then added its own lhs to a keyed
+                    // call's args, so the caller's lhs=>3 and the blocked inst summed to lhs=>[3, plus(1)]
                     instC(APPLY_INST_TID.dom(ALL).rng(ALL_STAR), lst(ALL_MAYBE_TYPE), (lhs, inst) -> lhs.apply(inst.arg(0))),
                     InstBuilder.build()
                             .tid(SIDE_INST_TID)

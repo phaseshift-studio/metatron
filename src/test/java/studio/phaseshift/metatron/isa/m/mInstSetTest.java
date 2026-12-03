@@ -1103,7 +1103,9 @@ public class mInstSetTest extends AbstractInstSetTest {
             "[inst?{*}<={*}(){ _ }]==[tid()]                    % [inst?#{*}<=#{*}(){ _ }]==[tid()]",
             "[inst?int{*}<={*}(){ _ }]==[tid()]                 % [inst?int{*}<=#{*}(){ _ }]==[tid()]",
             "[inst?{0}(){ _ }]==[tid()]                         % [inst?<={0}(){ _ }]==[tid()]",
-            "[inst?{0}<=str(){ _ }]==[tid()]                    % [inst?{0}<=str(){ _ }]==[tid()]",
+            "[inst?{0}<=str(){ _ }]==[tid()]                    % [</m/inst?rng=noobj{0}&dom=/m/str&args>]",
+            // a name before the coefficient is an instruction's: abc?{2}(…) is abc with the dom #{2}
+            "[abc?{2}(int::T)]==[tid()]                         % [<abc?dom=#{2}&args=[/m/int]>]",
             // a coefficient dom is a barrier: the body meets the whole stream, where an unstated dom meets each member
             "{1,2,3}.inst?<={*}(){ count() }                    % 3",
             "{1,2,3}.inst?{*}(){ count() }                      % 3",
