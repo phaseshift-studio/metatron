@@ -36,10 +36,7 @@ import java.util.stream.IntStream;
 
 import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
 import static studio.phaseshift.metatron.isa.m.mInstSet.END_INST_TID;
-import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
 import static studio.phaseshift.metatron.isa.m.type.impl.MBool.bool;
-import static studio.phaseshift.metatron.isa.m.type.impl.MInt.jnt;
-import static studio.phaseshift.metatron.isa.m.type.impl.MType.T;
 import static studio.phaseshift.metatron.isa.m.type.impl.MCode.code;
 
 /**
@@ -151,6 +148,8 @@ class EndChainTest extends AbstractMetatronTest {
             "false % 1; 1.isa(1).count().gt(0)                         % true",
             "false % {4,5}.plus(1); {1,2,3}.count()                    % 3",
             "false % noobj; 7                                          % 7",
+            "false % {1,2}.filter(gt(5)).max().map(7)                  % noobj",
+            "false % {1,2}.filter(gt(5)).mean().map(7); 8              % 8",
             "false % [-- a remark --] 7; sK -> 3; *sK.plus(1)          % 4",
             "false % noobj; sL -> 3; *sL.plus(1)                       % 4",
             "false % {4,5}.plus(1); 7                                  % 7",
@@ -178,26 +177,6 @@ class EndChainTest extends AbstractMetatronTest {
     }, delimiter = '%')
     void testAStatementKeepsItsMonadState(final String frame, final String answer) {
         checkEquality(LOG, Machine.evaluate(answer), frame(frame), true);
-    }
-
-    /**
-     * A READ PLACED ON ANOTHER MACHINE IS NOT TYPED BY READING IT (Marko, 2026-12-04): compiling a frame typed a from()
-     * by reading its address, and a route that places the address on a peer sent that read across the network before
-     * the frame's own statements had dialed the peer (grph_build.mtron's @setup logged "no peer is dialed at //0" while
-     * it compiled). A local read is still typed by its value. Each row: the read % the address it writes first % the
-     * type its from() resolves to.
-     */
-    @ParameterizedTest
-    @CsvSource(value = {
-            "*/qdata/a  % /qdata/a  % #{*}",
-            "*/qlocal   % /qlocal   % int{*}",
-    }, delimiter = '%')
-    void testAPlacedReadIsNotTypedByReadingIt(final String read, final String address, final String typed) {
-        dial();
-        Machine.evaluate("memspace::[pattern=>/qdata/#,route=>[/qdata/a => <" + GINGER + "/qdata/a>]]@~/memory/space/qdata");
-        Machine.write(f(address), jnt(5));
-        checkEquality(LOG, jnt(5), Machine.read(f(address)), true);
-        checkEquality(LOG, T(f(typed)), T(Parser.Helper.toCode(Machine.parse(read)).resolve(noobj()).insts().getFirst().rng().typeId()), true);
     }
 
     /**

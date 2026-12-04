@@ -22,15 +22,20 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import studio.phaseshift.metatron.AbstractMetatronTest;
+import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.isa.m.mach.type.Compiler;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
+import studio.phaseshift.metatron.isa.m.mach.type.Network;
+import studio.phaseshift.metatron.isa.m.mach.type.compiler.Parser;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.resolver.FirstFindSelector;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.resolver.SpecificitySelector;
+import studio.phaseshift.metatron.isa.m.space.memSpace;
 import studio.phaseshift.metatron.isa.m.type.Code;
 import studio.phaseshift.metatron.isa.m.type.Inst;
 import studio.phaseshift.metatron.isa.m.type.Obj;
 import studio.phaseshift.metatron.isa.m.type.Poly;
 import studio.phaseshift.metatron.isa.m.type.impl.MCode;
+import studio.phaseshift.metatron.isa.m.type.impl.MRec;
 import studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer;
 
 import java.util.ArrayList;
@@ -38,13 +43,21 @@ import java.util.List;
 import java.util.concurrent.atomic.AtomicInteger;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static studio.phaseshift.metatron.Tokens.PATTERN;
+import static studio.phaseshift.metatron.Tokens.ROUTE;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
 import static studio.phaseshift.metatron.isa.m.mInstSet.BRANCH_INST_TID;
+import static studio.phaseshift.metatron.isa.m.mInstSet.MEM_SPACE_TID;
 import static studio.phaseshift.metatron.isa.m.mInstSet.START_INST_TID;
 import static studio.phaseshift.metatron.isa.m.type.Bool.BOOL_FALSE;
 import static studio.phaseshift.metatron.isa.m.type.Bool.BOOL_TRUE;
 import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
 import static studio.phaseshift.metatron.isa.m.type.impl.MInt.jnt;
+import static studio.phaseshift.metatron.isa.m.type.impl.MRec.rec0;
+import static studio.phaseshift.metatron.isa.m.type.impl.MRec.rec;
+import static studio.phaseshift.metatron.isa.m.type.impl.MType.T;
+import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
+import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
 
 /**
  * EVERY MACHINE OWNS ITS COMPILER (Marko, 2026-11-10). push gives the child a deep clone of its parent's compiler,
@@ -228,5 +241,40 @@ public class CompilerTest extends AbstractMetatronTest {
         final Code renumbered = resolver.apply(MCode.of(spliced));
         assertTrue(Resolver.Helper.isNumbered(renumbered), "the resolver numbers it again");
         checkEquality(LOG, jnt(6), renumbered.apply(noobj()), true);
+    }
+
+    /**
+     * A READ ITS ROUTE PLACES AT AN ADDRESSED PLACE IS NOT TYPED BY READING IT (Marko, 2026-12-04: skip the fast path
+     * when the address is non-local): the fast from/at resolution typed a read by reading its address, and a route that
+     * places the address on peers sent that read across the network while the frame compiled, before its own statements
+     * had dialed them (grph_build.mtron's @setup, a hash(<//{0,1}/data/+>) route, logged "no peer is dialed at //0" while
+     * it compiled). A dialed peer that holds the value shows the difference: the fast path read it and typed int. A local
+     * read is still typed by its value. Each row: the route of /qc/+ (none: unrouted) % dial the loop peer? % write 5
+     * to /qc/a? % the type the read of /qc/a resolves to.
+     */
+    @ParameterizedTest
+    @CsvSource(value = {
+            "none                                % false % true  % int{*}",
+            "<loop://ginger:8555/qc/a>           % true  % true  % #{*}",
+            "hash(<loop://ginger:8555/qc/+>)     % true  % true  % #{*}",
+            "hash(<//{7,8}/qc/+>)                % false % false % #{*}",
+    }, delimiter = '%')
+    void testAPlacedReadIsNotTypedByReadingIt(final String route, final boolean dial, final boolean write, final String typed) {
+        final fURI peer = f("loop://ginger:8555");
+        if (dial)
+            Network.Helper.connect(Machine.current().network(), peer);
+        final memSpace space = memSpace.of(new MRec(mutableMap(uri(PATTERN), uri(f("/qc/#")), uri(ROUTE),
+                "none".equals(route) ? rec0() : rec(uri(f("/qc/+")), Machine.parse(route))), MEM_SPACE_TID, f("/memory/space/qc")), f("/memory/space/qc"));
+        try {
+            if (write) {
+                Machine.write(f("/qc/a"), jnt(5));
+                checkEquality(LOG, jnt(5), Machine.read(f("/qc/a")), true);
+            }
+            checkEquality(LOG, T(f(typed)), T(Parser.Helper.toCode(Machine.parse("*/qc/a")).resolve(noobj()).insts().getFirst().rng().typeId()), true);
+        } finally {
+            space.close();
+            if (dial)
+                Machine.current().network().drop(peer);
+        }
     }
 }

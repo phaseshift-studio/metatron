@@ -512,6 +512,7 @@ public class ObjmtronUISerializerTest extends AbstractMetatronTest {
             "to(i).sum().end()            % /harvest(){to(i).sum().end()}",
             "to(i).end().start(3)         % /harvest(){\\n  to(i).end().\\n  start(3) }",
             "end().start(3).end()         % /harvest(){\\n  end().\\n  start(3).end() }",
+            "2; 3;                        % /harvest(){\\n  start(2).end().\\n  start(3).end() }",
             "map(result).ref([=>]).end().start({0,1}).move(//1).harvest().end().start(noobj).from(result) % /harvest(){\\n  map(result).ref([=>]).end().\\n  start({0,1}).move(//1).harvest().end().\\n  start(noobj).*result }",
             "start(1).end().start(2).plus(<//ring-theoretic-distributed-computing.local:8555/each/statement/fills/its/line/>) % /harvest(){\\n  start(1).end().\\n  start(2).\\n  plus(<//ring-theoretic-distributed-computing.local:8555/each/statement/fills/its/line/>) }",
     }, delimiter = '%')

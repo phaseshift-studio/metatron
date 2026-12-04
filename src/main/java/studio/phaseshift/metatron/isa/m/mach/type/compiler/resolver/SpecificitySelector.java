@@ -105,10 +105,12 @@ public class SpecificitySelector extends MRec implements Selector {
         if (!userInst.hasRng()) {
             final Optional<fURI> fromOrAt = Inst.Helper.isFromOrAtInstToUri(userInst);
             if (fromOrAt.isPresent()) {
-                // a read placed on another machine is not typed by reading it (Marko, 2026-12-04): compiling would
-                // reach past this machine, before the code that dials the place has run
+                // a read its route places at an addressed place is not typed by reading it (Marko, 2026-12-04: skip
+                // the fast path when the address is non-local): compiling would reach the place, perhaps before the
+                // code that dials it has run. Any place with a host counts, this machine's own included. The route is
+                // asked of the aligned address, the one Machine.read reads
                 if (!fromOrAt.get().hasPattern() && !fromOrAt.get().hasHost()
-                        && Space.Helper.places(fromOrAt.get()).stream().allMatch(fURI::isLocal)) {
+                        && Space.Helper.places(Machine.Helper.align(Machine.current(), fromOrAt.get())).stream().allMatch(fURI::isLocal)) {
                     final Obj fromOrAtObj = Machine.read(fromOrAt.get());
                     if (!fromOrAtObj.isNothing() && !fromOrAtObj.isCall()) {
                         userInst.logger().debug("fast from/at() resolution: %s", fromOrAt.get());

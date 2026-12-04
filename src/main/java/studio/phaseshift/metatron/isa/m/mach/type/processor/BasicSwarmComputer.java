@@ -279,8 +279,8 @@ public class BasicSwarmComputer extends VirtualThread implements Computer, Analy
         // instruction in mtron virtual::[code=> ]"; "keep start(), but only seed the first start()"): a start after an
         // end() that gathers is not seeded. That end() gathers its whole statement and answers noobj, which walks as a
         // zombie into the start (runMonads, past the barrier), so the next statement begins once the previous one has
-        // drained. The order holds only behind that end(): after a statement typed {0} (noobj; 7) or typed code::T,
-        // end() resolves to code's end(), which is no gather and which no zero reaches, so its start is seeded.
+        // drained. The order holds only behind that end(): after a statement typed {0} (noobj; 7), end() resolves to
+        // code's end(), which is no gather and which no zero reaches, so its start is seeded.
         final List<Inst> insts = mach.code().jvm();
         for (int i = 0; i < insts.size(); i++) {
             final Inst inst = insts.get(i);

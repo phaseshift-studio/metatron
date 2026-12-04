@@ -433,8 +433,9 @@ public interface Space extends Addressable, Rec, Closeable {
          * covers it. A branch or a template is no one address: split it, or resolve it, first.
          */
         public static List<fURI> places(final fURI address) {
+            // a space with no route places nothing, and is asked nothing more (AbstractSpace.read's guard)
             return Machine.current().memory().getSpaceFor(address) instanceof AbstractSpace<?> routed
-                    ? places(routed.routes(), address, false) : List.of();
+                    && routed.jvm().containsKey(AbstractSpace.ROUTE_KEY) ? places(routed.routes(), address, false) : List.of();
         }
 
         /**

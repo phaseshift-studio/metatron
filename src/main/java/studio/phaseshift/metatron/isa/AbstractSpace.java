@@ -149,7 +149,7 @@ public abstract class AbstractSpace<SJVM> extends MRec implements Space {
     }
 
     // a direct map read: every read and write in the VM asks its space whether it holds a route
-    private static final Obj ROUTE_KEY = uri(ROUTE);
+    static final Obj ROUTE_KEY = uri(ROUTE);
 
     @Override
     public Map<Uri, Obj> routes() {
