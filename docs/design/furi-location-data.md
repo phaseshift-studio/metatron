@@ -393,6 +393,14 @@ Ruled by Marko, 2026-12-04:
    data rides along as relative data (`x/y::.::m` is `::m:x/y`), and a transport's metatron location, a machine part
    after its host, folds alike, its scheme on its first host (`ws://h::a/x//.//e` is `ws://h//e::a/x`); everywhere
    else a scheme's text reads as RFC 3986 reads it ("stick to RFC if possible and natural"; all Marko, 2026-12-04).
+8. **`.` is the locking pivot, and RFC 3986 is respected** (Marko, 2026-12-04, approving the reading below: "`.` is
+   the locking pivot point and it URI RFC is respected"). An accessor that reads another machine's component,
+   `Machine.current().xxx(fURI)` (phase 3), holds the component's data frame while its argument turns the network and
+   the machine. The argument's data names the frame with `.`: the first `.` of the data is the reader's data. At the
+   peer accessor, whose frame is `/network/peer/`, `peer(f("//0::a::b/./+"))` is every peer of `::a::b` on host 0,
+   and `peer(f("::..::.././+"))` every peer two machines up. A uri read alone has the root as its reader's data, so
+   there `/./+` is `/+`, as RFC 3986 folds it. `~` stays a location (§6), never data, as it names here on the very
+   dimensions the argument turns.
 
 Still open:
 
