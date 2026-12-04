@@ -206,6 +206,8 @@ public class fURITest extends AbstractMetatronTest {
             "//0::a//1/x                         % //0::a ; //1/x",
             "//0::a//1::b/x                      % //0::a ; //1::b/x",
             "//0//1::b//2/x                      % //0 ; //1::b ; //2/x",
+            // a brace after a later hop's // is a sum of names, as the first host's is, never a coefficient
+            "//east//{1,2}/n/data                % //east ; //{1,2}/n/data",
             // a hop's variable waits for §8, so its segment is no hop, as on main, and neither is a prefix path's
             "//0//1:::c                          % //0//1:::c",
             "//host//fs:::a                      % //host//fs:::a",
@@ -345,6 +347,22 @@ public class fURITest extends AbstractMetatronTest {
         final fURI folded = idem(furi.trim());
         assertEquals(normal.trim(), folded.toString());
         assertEquals(f(normal.trim()), folded);
+    }
+
+    /**
+     * A BRANCH PAST A ROUTE'S FIRST HOST KEEPS THE ROUTE: its terms expand under the uri's own location, so
+     * {@code //east//{1,2}/x} is {@code //east//1/x} and {@code //east//2/x}, never {@code //1/x}, which a reader would
+     * name itself. A numeric brace there is a sum of names, as the first host's is. Each row: the uri % its terms.
+     */
+    @ParameterizedTest
+    @CsvSource(delimiter = '%', value = {
+            "//east//{1,2}/n/data      % //east//1/n/data ; //east//2/n/data",
+            "//0::a//{b,c}/x           % //0::a//b/x ; //0::a//c/x",
+            "//0//1/{x,y}              % //0//1/x ; //0//1/y",
+            "ws://h:1//{2,3}/d         % ws://h:1//2/d ; ws://h:1//3/d",
+    })
+    public void testARouteBranchKeepsItsRoute(final String furi, final String terms) {
+        assertEquals(Stream.of(terms.split(";")).map(String::trim).map(fURI.Singleton::f).toList(), idem(furi.trim()).branches().toList());
     }
 
     /**

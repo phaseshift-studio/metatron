@@ -1509,8 +1509,12 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
                 return terms;
             }
             final List<fURI> branches = new ArrayList<>();
+            // a term expands under the uri's own location, so a branch past a route's first host keeps the hosts before
+            // it: //east//{1,2}/x is //east//1/x + //east//2/x, where read alone //1/x would name host 1 as the reader does
+            final String location = null == furi.host() ? "" : fURI.of(null, furi.scheme(), furi.host(), furi.port(),
+                    furi.machine(), List.of(), null, null, Map.of(), null).toString();
             for (final Tuple.Pair<String, cInt> term : expand(furi.pathString())) {
-                final fURI element = Singleton.f(term.get0());
+                final fURI element = Singleton.f(location + term.get0());
                 branches.add(fURI.of(element.s().isOne() ? furi.s() : element.s(),
                         null == element.scheme() ? furi.scheme() : element.scheme(),
                         null == element.host() ? furi.host() : element.host(),
@@ -1558,7 +1562,8 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
             final String body = text.substring(open + 1, close);
             final List<Tuple.Pair<String, cInt>> tails = expand(text.substring(close + 1));
             final List<Tuple.Pair<String, cInt>> expanded = new ArrayList<>();
-            if (Singleton.COEFFICIENT_BODY_PATTERN.matcher(body).matches()) {
+            // a brace right after a hop's // names hosts, a numeric one too (//east//{1,2}), as a host holds no coefficient
+            if (Singleton.COEFFICIENT_BODY_PATTERN.matcher(body).matches() && !(2 <= open && text.startsWith("//", open - 2))) {
                 final boolean point = close + 1 < text.length() && "/{},?[]&".indexOf(text.charAt(close + 1)) < 0;
                 for (final Tuple.Pair<String, cInt> tail : tails)
                     expanded.add(point ?
@@ -1781,7 +1786,7 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
                 SPAN_PREFIX +
                         "((?<scheme>(?!\\{|~::)[^:/.]+):)?" +
                         "(//((?<host>" + IP_LITERAL + "|[^?\\[&<>:/]+|(?<=://)(?=/|$))(:(?<port>\\d+))?))?" +
-                        "(?<path>(?:[^?\\[{&]++|(?<=::)\\{(?:[^{}]++|\\{[^{}]*})*}|\\{(?!(?:" + COEFFICIENT_BODY + ")})(?:[^{}]++|\\{[^{}]*})*}|(?<![^/])\\{(?:" + COEFFICIENT_BODY + ")}[^/{}?&]+)*)?" +
+                        "(?<path>(?:[^?\\[{&]++|(?<=::|//)\\{(?:[^{}]++|\\{[^{}]*})*}|\\{(?!(?:" + COEFFICIENT_BODY + ")})(?:[^{}]++|\\{[^{}]*})*}|(?<![^/])\\{(?:" + COEFFICIENT_BODY + ")}[^/{}?&]+)*)?" +
                         "(\\[(?<poly>[^]]+)])?" +
                         "(\\{(?<coefficient>" + COEFFICIENT_BODY + ")})?" +
                         "(\\?" +
@@ -2074,8 +2079,11 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
             for (int h = 0; h < hosts.size(); h++) {
                 if (null != hosts.get(h))
                     normal.append("//").append(hosts.get(h));
-                if (null != machines.get(h))
-                    normal.append(Helper.machineText(machines.get(h)));
+                // after a host its bare root is the host itself (ruling 1), written only for a variable to hang from
+                final List<String> machine = machines.get(h);
+                if (null != machine && !(null != hosts.get(h) && 1 == machine.size() && machine.getFirst().isEmpty()
+                        && !(relative && !data.isEmpty() && h == hosts.size() - 1)))
+                    normal.append(Helper.machineText(machine));
             }
             if (!data.isEmpty()) {
                 if (relative && 2 < hosts.size())
