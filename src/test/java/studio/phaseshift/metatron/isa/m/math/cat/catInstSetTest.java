@@ -295,6 +295,9 @@ public class catInstSetTest extends AbstractInstSetTest {
             "|mult?int<=int(int::T).as(morphism::T)>>form    % mapper",
             "|gt?bool<=int(int::T).as(morphism::T)>>form     % mapper",
             "|sum?int<=int{*}().as(morphism::T)>>form        % reducer",
+            // a signed map is a map (neg is {-1}<={1}, Marko 2026-12-04)
+            "|neg?rel{-1}<=rel(rel::T).as(morphism::T)>>form    % mapper",
+            "|neg?code{-1}<=code(code::T).as(morphism::T)>>form % mapper",
             // inverse
             "|plus?int<=int(int::T).as(morphism::T)>>analysis>>inverse  % /m/inst/minus?rng=/m/int&dom=/m/int",
             "|mult?int<=int(int::T).as(morphism::T)>>analysis>>inverse  % noobj",

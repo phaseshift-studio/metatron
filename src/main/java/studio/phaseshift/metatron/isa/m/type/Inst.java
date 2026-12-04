@@ -81,7 +81,7 @@ public interface Inst extends Call {
         scatter("maps an obj to objs (rng_c = {0,})"),
         catcher("intercepts fail obj for recovery"),
         filter("conditionally passes or drops an obj (dom_c = 1, rng_c = {0,1})"),
-        mapper("one-to-one obj transformation (dom_c = rng_c = 1)"),
+        mapper("one-to-one obj transformation (dom_c = 1, rng_c = 1 or -1, a signed map)"),
         flatmapper("one-to-many obj transformation (dom_c = 1, rng_c > 1)"),
         typer("retypes the obj's type/identity, not its value"),
         standard("an instruction with no well-defined classification");

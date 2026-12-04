@@ -103,7 +103,7 @@ public class catTypes {
                                 uri(ANALYSIS).maybe(), T(REC_TID),
                                 uri(LAW).maybe(), lst(catInstSet.LAW_TYPE.c(cInt.SOME())),
                                 uri(CLASS).maybe(), lst(CLASS_TYPE.c(cInt.SOME())),
-                                uri(DERIVATION).maybe(), rec(uri(LHS), CODE_TYPE, uri(RHS), CODE_TYPE)), mutableMap(uri(FORM), "the n-tid coefficient shape \\((c_{\\mathrm{dom}}, c_{\\mathrm{rng}})\\) in regex notation: \\(\\mathrm{mapper} = (1,1),\\; \\mathrm{filter} = (1, ?),\\; \\mathrm{reducer} = (\\ast, 1),\\; \\mathrm{flatmapper} = (1, +),\\; \\ldots\\)",
+                                uri(DERIVATION).maybe(), rec(uri(LHS), CODE_TYPE, uri(RHS), CODE_TYPE)), mutableMap(uri(FORM), "the n-tid coefficient shape \\((c_{\\mathrm{dom}}, c_{\\mathrm{rng}})\\) in regex notation: \\(\\mathrm{mapper} = (1,\\pm 1),\\; \\mathrm{filter} = (1, ?),\\; \\mathrm{reducer} = (\\ast, 1),\\; \\mathrm{flatmapper} = (1, +),\\; \\ldots\\)",
                                 uri(SRC), "the source object the morphism leaves: \\(\\mathrm{src}(f) = \\mathrm{dom}(f)\\)",
                                 uri(TRGT), "the target object the morphism enters: \\(\\mathrm{trgt}(f) = \\mathrm{rng}(f)\\)",
                                 uri("analysis/position").maybe(), "the edge's place among its siblings: \\(\\mathrm{position}(f) \\subseteq \\{\\mathrm{duplicate}, \\mathrm{ambiguous}, \\mathrm{incomparable}, \\mathrm{coupling}, \\mathrm{isochain}, \\mathrm{retract}\\}\\)",

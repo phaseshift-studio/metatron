@@ -198,8 +198,8 @@ public class MObjs implements Objs, AutoCloseable {
         if (objs.size() == 1) return objs.getFirst();
         final fURI newTID = fURI.Helper.sum(objs.stream().map(Obj::tid));
         // A BAG IS SIGNED (Marko, 2026-12-04: neg is {-1}<={1}): a difference can leave a point no #{*} holds,
-        // {{-2}1,2}, so the default bag whose members sum below zero takes any sign, #{**}; every other keeps #{*}
-        final fURI bigTID = ALL_STAR.equals(tid) && !newTID.test(tid.big()) ? ANY_TID.big() : tid.big();
+        // {{-2}1,2}, so a bag its tid does not hold takes any sign, #{**}
+        final fURI bigTID = newTID.test(tid.big()) ? tid.big() : ANY_TID.big();
         if (!newTID.test(bigTID))
             throw MTronException.of("tid does not match objs tid: %s != %s", bigTID, newTID);
         return new MObjs(objs, bigTID, vid).attemptBulk(true).tryToShrink();

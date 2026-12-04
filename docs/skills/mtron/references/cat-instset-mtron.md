@@ -134,7 +134,7 @@ lifted rather than its result.
 |--------------|-----------------------------------------------------------------------------------------|
 | `initial`    | maps nothing to objs (`dom_c = 0`)                                                      |
 | `terminal`   | maps objs to nothing (`rng_c = 0`)                                                      |
-| `mapper`     | one-to-one obj transformation (`dom_c = rng_c = 1`)                                     |
+| `mapper`     | one-to-one obj transformation (`dom_c = 1, rng_c = ±1`: `neg` is `{-1}<={1}`)           |
 | `filter`     | conditionally passes or drops an obj (`dom_c = 1, rng_c = {0,1}`)                       |
 | `flatmapper` | one-to-many obj transformation (`dom_c = 1, rng_c > 1`)                                 |
 | `scatter`    | maps an obj to objs (`rng_c = {0,}`)                                                    |

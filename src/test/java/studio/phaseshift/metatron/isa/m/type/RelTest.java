@@ -53,16 +53,17 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 // and no slot holds, so the declaration names it by the operation that answers it, zero(), and the analyzer reads it as
 // the probe's own zero (*a.zero()).
 //
-// THE RING IS DECLARED AHEAD OF ITS SUM (mTypes, Marko 2026-12-01), and each skip names the gap it waits on; none relaxes
-// a law. (1) Nothing can be asked of the zero, its one or a missed composition's (testRelZeroSink). A zero the
+// THE RING IS DECLARED AHEAD OF ITS SUM (mTypes, Marko 2026-12-01), and each skip names the gap it waits on; none
+// relaxes a law. (1) Nothing can be asked of the zero, its one or a missed composition's (testRelZeroSink). A zero the
 // expression states, on the left of a sum, is the argument since PLUS takes one rel or none (plus?rel<=rel{?},
-// 2026-12-04), but a zero computed at run time (*x.zero()) is an empty stream no plus is applied to. (2) A pointed rel on the
-// left weights a computed argument by its point: {-1}(a=>1).plus(*a) is {-2}(a=>1), and so does a difference's or a
-// neg's negative point, (a=>b).neg().plus((a=>b)) is {-2}(a=>b), whatever neg's range declares. (3) A bag on the left
-// of a sum adds the argument once per rel. (2) and (3) close with the bag carrier and the gather-args rule, commented out in
-// mInsts and Processor; the derived contract fails on both (monoidic, right_distributive), as LawCensusTest's
-// ALLOWLIST records for /m/rel, and mInstSetTest's algebra registration of rel names the same gaps for its declared
-// claims and the templates
+// 2026-12-04), but a zero computed at run time (*x.zero()) is an empty stream no plus is applied to. (2) A pointed rel
+// on the left weights a computed argument by its point: {-1}(a=>1).plus(*a) is {-2}(a=>1), and so does a difference's
+// or a neg's negative point, (a=>b).neg().plus((a=>b)) is {-2}(a=>b) under neg's old REL_TID.any() range as under {-1},
+// as testRelRingWithCoefficients' {5}(a=>b).plus((c=>d)) weights a literal argument by 5. (3) A bag on the left of a
+// sum adds the argument once per rel. (2) and (3) close with the bag carrier and the gather-args rule, commented out in
+// mInsts and Processor; the derived contract fails on both (monoidic, right_distributive), as LawCensusTest's ALLOWLIST
+// records for /m/rel, and mInstSetTest's algebra registration of rel names the same gaps for its declared claims and
+// the templates
 @SkipRegexTest({
         @SkipRegexTest.Skip(method = "testRelSumAndComposition", params = {"\\.plus\\(\\(c=>d\\)\\)\\.plus\\(", "^\\{\\(a=>b\\),\\(c=>d\\)\\}\\.plus\\("}),
         @SkipRegexTest.Skip(method = "testRelSumOfAComputedArgument", params = {"^\\{\\(a=>b\\),\\(c=>d\\)\\}\\.plus", "^\\{2\\}\\(a=>b\\)\\.plus", "\\.neg\\(\\)\\.plus\\(\\*x\\)"}),
