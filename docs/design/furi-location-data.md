@@ -142,8 +142,9 @@ What this means for the `back()` that `768ebe0a2` landed:
 - The in-tree return cut (`cut(<origin>, rest)`) goes away, because a host cut already comes home by itself. The
   machine case is plain `move(..)`, which is structural.
 - A route move pushes one hop per authority (`a24398c05`), and one `//..` pops one.
-- Open: whether `//..` at home saturates (the uri law, as `move(<..>)` saturates at the root) or fails (today's
-  unmatched `back()`). Saturation is one law across the three contexts, but it hides a miscounted trail.
+- `//..` at home answers `fail::T` (Marko, 2026-12-04), as today's unmatched `back()` refuses: popping a hop that
+  was never taken is a miscounted trail, not a no-op. This differs from `::..` at the root, which saturates today
+  (`move(<..>)` from the root stays at the root).
 
 ## 6. `~` is a location
 
@@ -160,7 +161,12 @@ The anchors are:
 - `~::c` is a child of here and `~::..` its parent;
 - `//host::…` is a peer.
 
-Open: after a hop, is `::` that host's root, or the surface the peer was dialed at?
+**A peer is a host::machine** (Marko, 2026-12-04). When a peer talks to a peer, a host::machine talks to a
+host::machine. So `::` after a hop is that host's root, and a machine part names a machine from there:
+
+- `//0` is host 0's root machine;
+- `//0::a` is the peer `::a` on host 0;
+- a service outside metatron has no machines, so its peer is the host with the empty machine part.
 
 ## 7. Locations, reads and moves
 
@@ -317,12 +323,24 @@ Migration: `move(</a/b>)` names a machine with a data path. Under the scheme tha
 a transition period: either `/` paths are accepted in `move` with a deprecation warning, or every move switches at
 once with the vids.
 
-## 15. Open questions
+## 15. Rulings and open questions
 
-1. After a hop, is `::` that host's root, or the surface the peer was dialed at?
-2. Does `//..` at home saturate or fail?
-3. Off the trail, does `//0::a:c` name a machine-level variable frame (the console session's), or is it refused?
-4. Where do the trail's frames live, so that `*//~`-like questions and `//..:x` can be answered at run time? The
-   cut has to ship the trail: the stack of origins, each a dialable address.
-5. A persistent machine identity, separate from its reassignable name (XRI's `!` segments). A popped and re-pushed
-   `::a` is a different machine, and a trail of names would return to a stranger.
+Ruled by Marko, 2026-12-04:
+
+1. **After a hop, `::` is the host's root.** A peer is a host::machine (§6). A service outside metatron is the
+   host with the empty machine part.
+2. **`//..` at home answers `fail::T`** (§5).
+3. **`//0::a:c` is the variable `c` of machine `::a` on host 0**, and `noobj` when there is none. Off the trail
+   that is the machine's own variable; on the trail, `//..:x` is the previous stop's.
+4. **Names are references, like data.** `::a` names whatever machine is at `::a` now. There is no persistent
+   identity separate from the name: a popped and re-pushed `::a` is the new machine, and a trail that returns to
+   `::a` returns to it. A trail whose machine is gone fails as a move to a missing machine does.
+
+Still open:
+
+5. **Run-time `//..` needs the trail to travel.** Today `back()` is resolved when the chain compiles: the compiler
+   sees the matching move and writes the origin into the cut. A uri read at run time is different. After
+   `move(//1).move(//2)`, code on host 2 that reads `*<//..:x>` must know which host::machine it came from and how
+   to dial it, and nothing tells host 2 that today. So each cut would ship its trail along with the tail: the
+   list of host::machine stops so far, each as a dialable address (a few uris per cut). With that, `//..`, `//..:x`
+   and the `*~` that answers where you are can all be answered where the code runs.
