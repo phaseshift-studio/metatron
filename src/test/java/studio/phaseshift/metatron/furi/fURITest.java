@@ -206,6 +206,9 @@ public class fURITest extends AbstractMetatronTest {
             "//0::a//1/x                         % //0::a ; //1/x",
             "//0::a//1::b/x                      % //0::a ; //1::b/x",
             "//0//1::b//2/x                      % //0 ; //1::b ; //2/x",
+            // a hop's variable waits for §8, so its segment is no hop, as on main, and neither is a prefix path's
+            "//0//1:::c                          % //0//1:::c",
+            "//host//fs:::a                      % //host//fs:::a",
             "::a//1/x                            % ::a ; //1/x",
     })
     public void testARouteSplitsByAuthority(final String route, final String factors) {
@@ -319,6 +322,20 @@ public class fURITest extends AbstractMetatronTest {
             "<//a::b/c/d//.//e/x>            % //a//e::b/x",
             "<//a::b/c/{d,e}//.//f>          % //a//f::b/c/{d,e}",
             "<//a/c/d//./x>                  % //a/x",
+            // a route written as it was taken drops a hop with its machine part (§5); only a move takes the machine back
+            "<//0::a::b//1::c::d//..>        % //0::a::b",
+            "<::p//1//..>                    % ::p",
+            "<//a::x//b::y//..//c>           % //a::x//c",
+            // a variable hangs from a machine part, the host's root when it wrote none, and rides along as one
+            "<//a/c::.:v>                    % //a:::v",
+            "<:c//.//e>                      % //e:::c",
+            "<x/y::.::m>                     % ::m:x/y",
+            "<//a::b/c::.~::x>               % //a::b::x/c",
+            // up from the machine stood on: the root saturates (§5), and a reference below here stays as written
+            "<::..>                          % ::",
+            "<::a::b::..::c>                 % ::a::c",
+            "<~::..>                         % ~::..",
+            "<~::..::b>                      % ~::..::b",
     })
     public void testTheCrossroadsFolds(final String furi, final String normal) {
         final fURI folded = idem(furi.trim());
@@ -332,8 +349,9 @@ public class fURITest extends AbstractMetatronTest {
      */
     @ParameterizedTest
     @CsvSource(delimiter = '%', value = {"::a::::b", "::a::", "::{b,::c}", "::a{,::b}", "::{b/x,c}",
-            // the crossroads cannot go back past the text's own first host: only a trail answers that
-            "//e/x//.//..//..", "::a/x//.//.."})
+            // the crossroads cannot go back past the text's own first host, as only a trail answers that; it moves no
+            // machine below here onto a host; a variable needs a machine part to hang from; and a later hop takes none
+            "//e/x//.//..//..", "::a/x//.//..", "~::c//.//e", "//h:x//.//e", "//0:::c//.//1"})
     public void testAMachinePartRefusesWhatNoLocationSpells(final String furi) {
         assertThrows(MTronException.class, () -> f(furi.trim()));
     }
@@ -354,6 +372,9 @@ public class fURITest extends AbstractMetatronTest {
             "fs:/usr/share/man/man3/Data::Dumper.3perl.gz     % fs     % /usr/share/man/man3/Data::Dumper.3perl.gz",
             "file:///home/me/Data::Dumper.pm                  % file   % /home/me/Data::Dumper.pm",
             "/a/{b,::c}                                       % null   % /a/{b,::c}",
+            // a scheme's path keeps its dots as RFC 3986 reads them: no crossroads folds a transport's path or opaque data
+            "fs:a//.//b                                       % fs     % a//.//b",
+            "https://h/docs//./x                              % https  % /docs//./x",
     })
     public void testAColonPairOutsideALocationIsData(final String text, final String scheme, final String data) {
         final fURI furi = f(text.trim());
@@ -438,6 +459,7 @@ public class fURITest extends AbstractMetatronTest {
             "//host//g:V/1?hop=0        % g:V/1?hop=0",
             "//1//g:V                   % g:V",
             "//host//fs:/a/b            % fs:/a/b",
+            "//host//fs:::a             % fs:::a",
     })
     public void testAPrefixPathLocalizesToTheAddressItWrites(final String address, final String local) {
         assertEquals(f(local.trim()), f(address.trim()).localize());

@@ -297,8 +297,8 @@ public class ObjmtronSerializer extends AbstractObjSerializer<String> {
         if (furi.isEmpty())
             return true;
         final String uriString = furi.toString();
-        // a path segment that holds a ::, data (a file name, Data::Dumper.pm) or a later hop's machine part (//0//1::b/x),
-        // reads bare as a type's ascription, so it is bracketed
+        // a path segment that holds a :: is bracketed: data that holds one (a file name, Data::Dumper.pm) reads bare as a
+        // type's ascription, and a later hop's machine part (//0//1::b/x) is bracketed with it, as the check reads text
         boolean colons = false;
         for (int i = 0; !colons && i < furi.path().size(); i++)
             colons = furi.path().get(i).contains("::");

@@ -126,7 +126,7 @@ resolved again at the new place:
 | `//..` | network | drop the last host (`fail::T` at home, ruling 2) |
 | `::x::y` | machine | `::x::y` from this host's root |
 | `~::x`, `::..` | machine | a child, the parent |
-| `/x`, `:x` | data | `/x` sets the data, its `.` and `..` folding as RFC 3986 folds a path; `:x` sets a variable |
+| `/x`, `x`, `..` | data | merged as RFC 3986 merges a path: `/x` replaces, `x` appends, `..` pops |
 
 Reading a uri is the same fold, left to right, from where its reader stands. So `//f` has one meaning everywhere,
 a hop from here: at the start of a uri it is f as the reader names it, and after `//e` it is f as e names it. A
@@ -463,12 +463,26 @@ meaning for every route, and the hops stay in the path's text.
   read it. A route's bare anchor is `//host//host::` too (`move(//0//1::b)`), and the writer brackets the uri, as it
   does any path segment holding a `::`. A later hop's variable waits for §8: the product refuses `//0 * //1:::c`.
 - **The parse folds the crossroads**: a location and its data that hold a dot read as moves first, and the normal form
-  they fold to is what is parsed, so a fURI keeps one spelling (`<//a::b/c/d//.//e>` is `//a//e::b/c/d`). The fold
-  is the §4 algorithm over the text: a dot on the dimension the text is on is a no-op, and one on a passed dimension
-  turns every later part into a move, data running on to the next crossroads (ruling 6). In mtron a crossroads is
-  bracketed, as a bare uri ends at a `.`.
-- **Refused**: a crossroads that goes back past the text's own first host (`//e/x//.//..//..`), which only a trail
-  answers (§15, open 5). A leading `//..` stays as written, for phase 4.
+  they fold to is what is parsed (`<//a::b/c/d//.//e>` is `//a//e::b/c/d`). The fold is the §4 algorithm over the
+  text: a dot on the dimension the text is on is a no-op, and one on a passed dimension turns every later part into
+  a move, data running on to the next crossroads (ruling 6). In mtron a crossroads is bracketed, as a bare uri ends
+  at a `.`. A branch's members fold when the sum resolves, as their dots do.
+- **Written without a crossroads, a route is as it was taken**: a plain `//..` drops the hop with its machine part,
+  as §5's table has it (`//0::a::b//1::c::d//..` is `//0::a::b`); only a move takes the machine back with it.
+- **A variable hangs from a machine part**: where the host wrote none, from its root (`//a/c::.:v` is `//a:::v`,
+  `:c//.//e` is `//e:::c`), and relative data rides along as relative data (`x/y::.::m` is `::m:x/y`, a variable
+  path at the reader becoming one at `::m`).
+- **A `..` past what the text wrote**: on the root it saturates (`::..` is `::`, §5), and below here it stays a
+  reference (`~::..`, `~::..::b`), for phase 4 to resolve where the uri is read.
+- **Refused**: going back past the text's own first host (`//e/x//.//..//..`), which only a trail answers (§15,
+  open 5); a machine below here moved onto a host, where here is not (`~::c//.//e`); a variable right after a host,
+  where a colon reads a port (`//h:x//.//e`); and a later hop's variable (`//0:::c//.//1`), for §8. A leading `//..`
+  stays as written, for phase 4, and a hop segment carrying a variable is no hop (`//0//1:::c`), as on main.
+- **Only a location with no scheme folds**: a scheme's text is a transport's path or opaque data, read as RFC 3986
+  reads it (`https://h/docs//./x`, `fs:a//.//b`). Whether a metatron transport's location (`ws://h::a/x//.//e`)
+  should fold too is open.
+- **What the fold reads of the data**: after a crossroads, `/x` sets the data and `:x` a variable. The algorithm's
+  `x` (appends) and `..` (pops) have no spelling after a crossroads yet, as the dot is followed by a delimiter: open.
 - **Unchanged**: the product of a uri and a location (§15, open 6), and the legacy reading of a `/` path before a hop,
   both phase 3's. An IP literal as a later hop (`//0//[::1]:8555/x`) does not parse, on main as before, since a `[`
   in the path opens the poly.

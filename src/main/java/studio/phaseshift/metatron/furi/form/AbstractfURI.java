@@ -344,14 +344,6 @@ public abstract class AbstractfURI implements fURI {
         return fURI.of(this.s(), this.scheme(), this.host(), this.port(), machine, this.path(), this.p(), this.poly(), this.qMap(), this.templates());
     }
 
-    /**
-     * A machine part as written: the anchor, then {@code ::} before each label ({@code ::a::b}, {@code ~::c}, the root
-     * alone {@code ::}), and nothing for none.
-     */
-    private static String machineText(final List<String> machine) {
-        return machine.isEmpty() ? "" : machine.getFirst() + "::" + String.join("::", machine.subList(1, machine.size()));
-    }
-
     @Override
     public List<String> path() {
         return List.of();
@@ -816,7 +808,7 @@ public abstract class AbstractfURI implements fURI {
             // splitByAuthority reads back; a variable there waits for the variables of docs/design/furi-location-data.md §8
             if (!other.machine().isEmpty() && other.isRelative())
                 throw MTronException.of("a route's later hop takes no variable yet: %s times %s", this, other);
-            path.add(other.authority() + machineText(other.machine()));
+            path.add(other.authority() + fURI.Helper.machineText(other.machine()));
             if (!other.path().isEmpty())
                 path.addAll(other.path().subList(other.path().getFirst().isEmpty() ? 1 : 0, other.path().size()));
             return fURI.of(this.s(), this.scheme(), this.host(), this.port(), this.machine(), path, this.p().mult(other.p()), this.poly(), qs, this.templates());
@@ -1223,7 +1215,7 @@ public abstract class AbstractfURI implements fURI {
             this.getTemplate(SCHEME).map(s -> "${" + s + "}").or(() -> Optional.ofNullable(this.scheme())).ifPresent(s -> sb.append(s).append(":"));
             this.getTemplate(HOST).map(s -> "${" + s + "}").or(() -> Optional.ofNullable(this.host())).ifPresent(s -> sb.append("//").append(s));
             this.getTemplate(PORT).map(s -> "${" + s + "}").or(() -> Optional.ofNullable(-1 == this.port() ? null : "" + this.port())).ifPresent(s -> sb.append(":").append(s));
-            sb.append(machineText(this.machine())).append(!this.machine().isEmpty() && this.isRelative() ? ":" : "");
+            sb.append(fURI.Helper.machineText(this.machine())).append(!this.machine().isEmpty() && this.isRelative() ? ":" : "");
             // Output path for template URIs (same logic as non-template)
             if (this.path().size() == 1 && this.path().getFirst().isEmpty())
                 sb.append("/");
@@ -1241,7 +1233,7 @@ public abstract class AbstractfURI implements fURI {
             }
             // THE NORMAL FORM (docs/design/furi-location-data.md): the location, then the data. The machine part follows
             // the authority, and relative data after it is a variable, opened by a single colon (::a:c)
-            sb.append(machineText(this.machine())).append(!this.machine().isEmpty() && this.isRelative() ? ":" : "");
+            sb.append(fURI.Helper.machineText(this.machine())).append(!this.machine().isEmpty() && this.isRelative() ? ":" : "");
             // NOTE: the leading separator for an authority-bearing uri is NOT added here. "An authority implies an
             // absolute path" is enforced once, in fURI.of, for every construction — so by the time anything renders,
             // an authority's path already begins with the empty marker and the join below supplies the `/`. Adding
