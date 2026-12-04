@@ -378,7 +378,7 @@ public class grphInstSet extends AbstractInstSet {
             .tid(THEORY_TID)
             .vid(GREMLIN_THEORY_TID)
             .isaPredicate(rec(
-                    uri("mul_monoid"), rec(mutableMap(
+                    uri(MUL_MONOID_FORM), rec(mutableMap(
                                     uri(OP), auto_from_(OUT_INST_TID.dom(REC_TID).rng(REC_TID)).tryToInst(),
                                     uri(Tokens.ID), id_()),
                             MONOID_THEORY_TID, null),

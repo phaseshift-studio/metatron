@@ -686,6 +686,10 @@ mtron&gt; [a=&gt;b,b=&gt;c]{-1}               [-- a negative span is the convers
 ==&gt;[b=&gt;a,c=&gt;b]
 mtron&gt; [a=&gt;b,b=&gt;c]{+}                [-- a range is the sum of its powers: {+} is the transitive closure --]
 ==&gt;[a=&gt;{b,b=&gt;c},b=&gt;c]
+mtron&gt; [a=&gt;{{2}b,c}].meet([a=&gt;{b,d}])  [-- the lattice of walks: meet keeps the walks both hold, at the lesser mass --]
+==&gt;[a=&gt;b]
+mtron&gt; [a=&gt;{{2}b,c}].join([a=&gt;{b,d}])  [-- join keeps the walks either holds, at the greater mass --]
+==&gt;[a=&gt;{{2}b,c,d}]
 </code></pre>
 <h4>rel::T (relation) — key/value pair</h4>
 <pre><code class="language-mtron">mtron&gt; name=&gt;'marko'

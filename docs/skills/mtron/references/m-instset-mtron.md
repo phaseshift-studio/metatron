@@ -128,6 +128,8 @@ mounted, and a rewrite is *code*.
 [a=>b,b=>c]{2}                [-- a span after the brackets is a power of the walk join: two hops --]
 [a=>b,b=>c]{-1}               [-- a negative span is the converse: each walk reversed --]
 [a=>b,b=>c]{+}                [-- a range is the sum of its powers: {+} is the transitive closure --]
+[a=>{{2}b,c}].meet([a=>{b,d}])  [-- the lattice of walks: meet keeps the walks both hold, at the lesser mass --]
+[a=>{{2}b,c}].join([a=>{b,d}])  [-- join keeps the walks either holds, at the greater mass --]
 ```
 
 ### rel::T (relation) — key/value pair

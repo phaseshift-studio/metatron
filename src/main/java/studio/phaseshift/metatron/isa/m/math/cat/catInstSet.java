@@ -170,7 +170,7 @@ public class catInstSet extends AbstractInstSet {
     /**
      * Compose and store the object block for a type — the obj elevator plus the algebraic theories the type
      * models, each theory instance keyed by the user's name. Nests with docWrap:
-     * {@code catWrap(docWrap(INT_TYPE, ...), mutableMap(uri("ring"), rec(...)))}.
+     * {@code catWrap(docWrap(INT_TYPE, ...), mutableMap(uri(RING_FORM), rec(...)))}.
      *
      * @param type     the type the block describes
      * @param theories the declared theory instances — {@code theory-name => theory-structure rec}

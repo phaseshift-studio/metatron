@@ -123,7 +123,7 @@ instance carries: the roles are its fields, the rules what to do with them. The 
 | `monoid_theory`      | `op`, `id`                         | $\langle M, \cdot, 1 \rangle$: $m \cdot 1 = 1 \cdot m = m$ and $(m \cdot n) \cdot p = m \cdot (n \cdot p)$                                                                                       |
 | `commutative_monoid_theory` | `op`, `id`                         | $\langle M, \cdot, 1 \rangle$: a monoid whose operation commutes, $m \cdot n = n \cdot m$ (rec's `add_commutative_monoid`) |
 | `boolean_theory`     | `or`, `and`, `not`, `zero`, `one`  | $\langle B, \lor, \land, \lnot, 0, 1 \rangle$: a complemented distributive lattice, $b \lor \lnot b = 1$ and $b \land \lnot b = 0$                                                               |
-| `lattice_theory`     | `meet`, `join`, `bottom`, `top`    | $\langle L, \sqcap, \sqcup, \bot, \top \rangle$: every pair of elements has a meet and a join, bounded by $\bot$ and $\top$                                                                      |
+| `lattice_theory`     | `meet`, `join`, `bottom`?, `top`?  | $\langle L, \sqcap, \sqcup \rangle$: every pair of elements has a meet and a join; $\bot$ (the join's identity) and $\top$ (the meet's) when the carrier has them: bool both, rec only $\bot$ (the empty rec) |
 | `semilattice_theory` | `op`, `id`                         | $\langle S, \sqcup, 0 \rangle$: an idempotent commutative monoid (one side of a lattice)                                                                                                         |
 | `near_ring_theory`   | `add`, `mul`, `zero`               | $\langle N, +, \cdot, 0 \rangle$: $+$ a group, $\cdot$ a semigroup, one-sided distributivity, no multiplicative $1$                                                                              |
 | `poset_theory`       | `order`                            | $\langle P, \leq \rangle$ stated by a projection the comparator orders, $x \leq y \Leftrightarrow \mathrm{order}(x) \leq \mathrm{order}(y)$: `id()` for int, real, str and bool, `as(int::T)` for datetime. The role holds the projection itself, not a `!*` pointer |
@@ -729,7 +729,7 @@ turns nothing live:
 
 ```mtron
 mtron> 0.spawn(<//localhost/peer>,<//peer>).-<[host=>_].as(ws_client::T)>>host
-==>ws://localhost:46433/mtron
+==>ws://localhost:33827/mtron
 mtron> */network
 ```
 `*~/network` reads back the current machine's network block — the dialed `peer::T` at the spawned node's address.
@@ -760,18 +760,18 @@ form a tree. Every rewrite of the machine's pool is an edge, so the rewrite tabl
 
 ```mtron
 mtron> [start({1,2,3,4,5}).plus(10).sum()]==[as(cat:path::T)]==[>>law_shard>>result]
-==>[path::[obj=>branch?int{*}<={0}(cut(<ws://localhost:46433?hop=0>,
+==>[path::[obj=>branch?int{*}<={0}(cut(<ws://localhost:33827?hop=0>,
                           start({1,2,3,4,5}).plus?int<=int(10).sum?int<=int{*}())).sum(),
-           where=>[[span=>at]=>[//localhost:46433=>1]]]]
+           where=>[[span=>at]=>[//localhost:33827=>1]]]]
 ```
 A keyed fold distributes the same way, its master recombining pointwise: the `sum()` after the branch deep-merges the
 partial recs and `select([_=>sum()])` folds each key (see *the deep merge*).
 
 ```mtron
 mtron> [start({1,2,3,4,5,6}).group([mod(3)=>sum()])]==[as(cat:path::T)]==[>>law_shard>>result]
-==>[path::[obj=>branch?rec{*}<={0}(cut(<ws://localhost:46433?hop=0>,
+==>[path::[obj=>branch?rec{*}<={0}(cut(<ws://localhost:33827?hop=0>,
                           start({1,2,3,4,5,6}).group?rec<=int{*}([mod(3)=>sum()]))).sum?rec<=rec{*}().select([id()=>sum()]),
-           where=>[[span=>at]=>[//localhost:46433=>1]]]]
+           where=>[[span=>at]=>[//localhost:33827=>1]]]]
 ```
 ### may / must — the fiber modality
 
@@ -808,7 +808,7 @@ map** (who is dialed) — and is not a rewrite projection at all: a place is a m
 ```mtron
 mtron> <//localhost>.as(place::T)
 ==>place::[obj=>//localhost,
-           authority=>[ws://localhost:46433],
+           authority=>[ws://localhost:33827],
            linked_to=>!λ(){<j>},
            linked_from=>!λ(){<j>},
            status=>!λ(){<j>}]

@@ -154,6 +154,10 @@ mtron> [a=>b,b=>c]{-1}               [-- a negative span is the converse: each w
 ==>[b=>a,c=>b]
 mtron> [a=>b,b=>c]{+}                [-- a range is the sum of its powers: {+} is the transitive closure --]
 ==>[a=>{b,b=>c},b=>c]
+mtron> [a=>{{2}b,c}].meet([a=>{b,d}])  [-- the lattice of walks: meet keeps the walks both hold, at the lesser mass --]
+==>[a=>b]
+mtron> [a=>{{2}b,c}].join([a=>{b,d}])  [-- join keeps the walks either holds, at the greater mass --]
+==>[a=>{{2}b,c,d}]
 ```
 ### rel::T (relation) — key/value pair
 

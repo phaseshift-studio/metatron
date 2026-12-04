@@ -300,6 +300,45 @@ public interface Rec extends Poly<Rec, Map<Obj, Obj>> {
         }
 
         /**
+         * THE LATTICE OF WALKS (Marko, 2026-12-03): a rec is a bag of walks ({@link #walks}), so its meet keeps each walk
+         * both recs hold at the lesser of its two masses, and its join keeps every walk either holds at the greater.
+         * {@code [a=>{{2}b,c}].meet([a=>{b,d}])} is {@code [a=>b]} and the join is {@code [a=>{{2}b,c,d}]}. A walk is
+         * its chain of objects, so a flat rec of rel values and a nested rec meet alike; a path key is one step, so
+         * [a/b=>c] and [a=>[b=>c]] hold different walks and meet at the empty rec. The empty rec
+         * is the bottom, the join's identity and the meet's zero; there is no top. The recs' own coefficients meet (or
+         * join) as their walks' do.
+         */
+        public static Rec bound(final Rec lhs, final Rec rhs, final boolean meet) {
+            final Map<Obj, cInt> left = masses(lhs);
+            final Map<Obj, cInt> right = masses(rhs);
+            final Map<Obj, cInt> bound = new LinkedHashMap<>();
+            left.forEach((walk, mass) -> {
+                final cInt other = right.get(walk);
+                if (null != other)
+                    bound.put(walk, (mass.compareTo(other) <= 0) == meet ? mass : other);
+                else if (!meet)
+                    bound.put(walk, mass);
+            });
+            if (!meet)
+                right.forEach(bound::putIfAbsent);
+            final cInt lp = lhs.tid().p();
+            final cInt rp = rhs.tid().p();
+            return bound.entrySet().stream()
+                    .map(walk -> rec(walk.getKey().asRel().firstDirect(), walk.getKey().asRel().secondDirect().p(walk.getValue())))
+                    .reduce(lhs.zero(), Rec::plus)
+                    .p((lp.compareTo(rp) <= 0) == meet ? lp : rp).asRec();
+        }
+
+        /**
+         * A rec's walks at point one, each with its mass: the walks it holds more than once summed.
+         */
+        private static Map<Obj, cInt> masses(final Rec rec) {
+            final Map<Obj, cInt> masses = new LinkedHashMap<>();
+            walks(rec.p(cInt.ONE())).forEach(walk -> masses.merge(walk.p(cInt.ONE()), walk.tid().p(), cInt::plus));
+            return masses;
+        }
+
+        /**
          * THE WALKS A RANGE HOLDS ({@link Rec#mult(Rec)}), each the chain of objects it steps through as a nested rel, with its
          * multiplicity on the outermost and every object inside at point one. A rel steps from its key to the walks of
          * its range, and a rec of walks ({@link #holdsWalks}) steps through each of its keys to the walks of that key's value.

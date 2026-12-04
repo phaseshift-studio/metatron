@@ -24,6 +24,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import studio.phaseshift.metatron.isa.m.mInstSet;
 import studio.phaseshift.metatron.algebra.TheoryHelper;
 import studio.phaseshift.metatron.AbstractMetatronTest;
 import studio.phaseshift.metatron.algebra.AlgebraTool;
@@ -310,7 +311,7 @@ public class LawCensusTest extends AbstractMetatronTest {
             "non-empty % blind                   % true",
     }, delimiter = '%')
     public void testTypeLawsAreMemoizedOnlyFromAnObservedAnswer(final String block, final String read, final boolean memoized) {
-        final Rec laws = block.equals("empty") ? rec0() : rec(uri("ring"), uri("ring_theory"));
+        final Rec laws = block.equals("empty") ? rec0() : rec(uri(mInstSet.RING_FORM), uri(mInstSet.RING_THEORY_TID.name()));
         final boolean spaceAnswered = read.equals("settled, space answered");
         assertEquals(memoized, TheoryHelper.memoizable(laws, spaceAnswered),
                 "the memo decision for a " + block + " block from a " + read + " read");

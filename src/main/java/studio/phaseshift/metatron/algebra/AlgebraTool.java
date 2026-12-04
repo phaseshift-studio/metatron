@@ -34,6 +34,7 @@ import studio.phaseshift.metatron.util.CommonUtil;
 import java.nio.ByteBuffer;
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.stream.Stream;
 
 import static studio.phaseshift.metatron.Tokens.*;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
@@ -110,12 +111,12 @@ public final class AlgebraTool {
     private static final List<String> OP_ROLES = List.of(OP, ADD, MUL, OR, AND, JOIN, MEET, INV, NOT);
 
     /**
-     * THE INSTANCE NAMES THAT STATE A GROUP — the algebras an {@code involution} claim may read in its group
-     * form, together with the spellings {@code declareAlgebras} gives them ({@code add_group}, {@code mul_group},
-     * {@code free_groupoid}). An operation bound by a lattice, boolean or plain monoid has no group inverse, so
-     * the group equation is not its law: the claim is UNCHECKABLE there, never failed.
+     * THE THEORY FORMS THAT STATE A GROUP — the instances an {@code involution} claim may read in its group form. An
+     * operation bound by a lattice, boolean or plain monoid has no group inverse, so the group equation is not its law:
+     * the claim is UNCHECKABLE there, never failed.
      */
-    private static final List<String> GROUP_ALGEBRAS = List.of("group", "ring", "field", "near_ring");
+    private static final List<fURI> GROUP_FORMS = List.of(mInstSet.RING_FORM, mInstSet.FIELD_FORM, mInstSet.NEAR_RING_FORM,
+            mInstSet.ADD_GROUP_FORM, mInstSet.MUL_GROUP_FORM, mInstSet.FREE_GROUPOID_FORM);
     /**
      * The additive roles of a theory instance.
      */
@@ -229,7 +230,7 @@ public final class AlgebraTool {
         report.put(uri(OBJ), declarer);
         report.put(uri(THEORY), lst(new ArrayList<>(declared.atDirect(uri(THEORY)).orElse(rec0()).jvm().keySet())));
         report.put(uri(STRUCTURAL), bool(structural));
-        report.put(uri(ORDER), bool(!TheoryHelper.inst(type, mInstSet.POSET_THEORY_TID, ORDER).isNoObj()));
+        report.put(uri(ORDER), bool(!TheoryHelper.inst(type, mInstSet.POSET_FORM, ORDER).isNoObj()));
         return MRec.rec(report);
     }
 
@@ -264,21 +265,25 @@ public final class AlgebraTool {
         // none and does not commute answers it uncheckable, as lst's and rec's products do (concatenation and the walk
         // join, beside a plus that declares it). A claim no bound instruction declares is the type's alone, so it is
         // judged on every operation and an over-claim is still exposed (str's concatenation). Asked of one operation
-        // alone (analyzeTypeInst), the law is judged like any other
-        final boolean declared = ops.stream().anyMatch(op -> Law.Helper.declares(op.inst(), type, Law.commutative));
+        // alone (analyzeTypeInst), the law is judged like any other. IDEMPOTENCE IS ONE TOO (2026-12-03): a lattice's
+        // meet and join declare it, and rec's plus and mult (a bag's sum, the walk join) are not idempotent
+        final List<Law> own = Stream.of(Law.commutative, Law.idempotent).filter(operational::contains).toList();
         for (final Op op : ops) {
-            if (!operational.contains(Law.commutative)) {
+            if (own.isEmpty()) {
                 reports.add(analyzeTypeInst(type, op.inst(), operational));
                 continue;
             }
-            final boolean declares = Law.Helper.declares(op.inst(), type, Law.commutative);
-            final List<Result> results = new ArrayList<>(check(type, op, operational.stream().filter(law -> Law.commutative != law).toList()));
-            for (final Result commutes : check(type, op, List.of(Law.commutative))) {
-                if (Verdict.holds == commutes.verdict() && !declares)
-                    LOG.warn("commutativity verified but %s doesn't declare commutativity", op.inst().tid());
-                results.add(Verdict.failed == commutes.verdict() && !declares && declared
-                        ? Result.uncheckable(Law.commutative, op.role(), "the instruction declares no commutative law")
-                        : commutes);
+            final List<Result> results = new ArrayList<>(check(type, op, operational.stream().filter(law -> !own.contains(law)).toList()));
+            for (final Law law : own) {
+                final boolean declared = ops.stream().anyMatch(other -> Law.Helper.declares(other.inst(), type, law));
+                final boolean declares = Law.Helper.declares(op.inst(), type, law);
+                for (final Result verdict : check(type, op, List.of(law))) {
+                    if (Verdict.holds == verdict.verdict() && !declares)
+                        LOG.warn("%s verified but %s doesn't declare it", law, op.inst().tid());
+                    results.add(Verdict.failed == verdict.verdict() && !declares && declared
+                            ? Result.uncheckable(law, op.role(), "the instruction declares no " + law + " law")
+                            : verdict);
+                }
             }
             reports.add(report(type, uri(op.inst().tid()), claimed, results));
         }
@@ -746,8 +751,12 @@ public final class AlgebraTool {
                 if (!op.binary())
                     return List.of(notBinary(law, op));
                 final Obj identity = identity(type, op);
+                // an identity the instruction claims but the type never names is an over-claim; one it never claims is
+                // no law of it (rec's meet: walks are bounded below, and no rec is above every rec)
                 if (null == identity)
-                    return List.of(Result.unchecked(law, ID, "the operation declares no identity"));
+                    return List.of(Law.Helper.declares(op.inst(), type, Law.unit)
+                            ? Result.unchecked(law, ID, "the operation declares no identity")
+                            : Result.uncheckable(law, op.role(), "the operation declares no identity"));
                 return List.of(evaluate(law, op.role(), apply(op.name(), A, operand(type, "d", identity)), A));
             }
             case absorbing: {
@@ -802,16 +811,10 @@ public final class AlgebraTool {
     }
 
     /**
-     * Does the instance that binds an operation state a GROUP? The names are the ones {@code declareAlgebras}
-     * uses ({@code ring}, {@code field}, {@code add_group}, {@code mul_group}, {@code free_groupoid}) plus the
-     * plain theory names {@code GROUP_ALGEBRAS} names, so a future spelling that keeps the suffix is recognized.
+     * Does the instance that binds an operation state a GROUP? Its key is one of the {@link #GROUP_FORMS}.
      */
     private static boolean groupish(final String instance) {
-        if (null == instance)
-            return false;
-        final String name = instance.toLowerCase(Locale.ROOT);
-        return GROUP_ALGEBRAS.contains(name) || name.endsWith("_group")
-                || name.endsWith("_groupoid") || name.endsWith("_ring") || name.endsWith("_field");
+        return null != instance && GROUP_FORMS.contains(f(instance));
     }
 
     /**
@@ -887,7 +890,7 @@ public final class AlgebraTool {
      * equation that cannot be evaluated is elsewhere only uncheckable.
      */
     private static List<Result> poset(final Type type) {
-        final Inst order = TheoryHelper.inst(type, mInstSet.POSET_THEORY_TID, ORDER);
+        final Inst order = TheoryHelper.inst(type, mInstSet.POSET_FORM, ORDER);
         if (order.isNoObj())
             return List.of(Result.unchecked(Law.poset, ORDER, "the type declares no order"));
         final Obj probe = probe(type);

@@ -20,6 +20,7 @@ package studio.phaseshift.metatron.algebra;
 
 import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.furi.q.QCollection;
+import studio.phaseshift.metatron.isa.m.mInstSet;
 import studio.phaseshift.metatron.isa.m.type.Inst;
 import studio.phaseshift.metatron.isa.m.type.Obj;
 import studio.phaseshift.metatron.isa.m.type.Rec;
@@ -61,11 +62,6 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
  */
 public class TheoryHelper extends MRec {
 
-    /**
-     * The instance name a type's law block uses for the additive group (op, id, inv).
-     */
-    public static final String ADD_GROUP = "add_group";
-
     public TheoryHelper(final Map<Obj, Obj> jvm, final fURI tid, final fURI vid) {
         super(jvm, tid, vid);
     }
@@ -75,58 +71,25 @@ public class TheoryHelper extends MRec {
     }
 
     /**
-     * The instance name an algebraic theory TID maps to in a law block — {@code ring_theory :: T → ring}.
+     * The rec of a theory instance from a type's law block, keyed by its theory form ({@code mInstSet.RING_FORM},
+     * {@code mInstSet.POSET_FORM}, …) — the empty rec when the type models it not.
      */
-    public static String nameOf(final fURI theoryTID) {
-        return theoryTID.name().replace("_theory", "");
-    }
-
-    /**
-     * Legacy alias for {@link #nameOf} — the law-block key a theory TID resolves to.
-     */
-    public static fURI tidToKey(final fURI theoryTID) {
-        return f(nameOf(theoryTID));
-    }
-
-    /**
-     * The rec of a named theory instance from a type's law block — the empty rec when the type models it not.
-     */
-    public static Rec instance(final Type type, final String name) {
-        return instances(type).at(f(name)).orElse(rec0());
-    }
-
-    public static Rec instance(final Type type, final fURI theoryTID) {
-        return instance(type, nameOf(theoryTID));
-    }
-
-    /**
-     * The value of a role (a {@code zero}, {@code one}, {@code id}, …) — noobj when the type models it not.
-     */
-    public static Obj element(final Type type, final String name, final String role) {
-        final Obj obj = instance(type, name).at(f(role));
-        return obj.isNoObj() ? noobj() : obj;
-    }
-
-    public static Obj element(final Type type, final fURI theoryTID, final String role) {
-        return element(type, nameOf(theoryTID), role);
+    public static Rec instance(final Type type, final fURI form) {
+        return instances(type).at(form).orElse(rec0());
     }
 
     /**
      * The inst of a role (an {@code op}, {@code add}, {@code mul}, …) — falling back to the generic {@code op} —
      * noobj when the type models it not.
      */
-    public static Inst inst(final Type type, final String name, final String role) {
-        final Obj obj = instance(type, name).at(f(role));
+    public static Inst inst(final Type type, final fURI form, final String role) {
+        final Obj obj = instance(type, form).at(f(role));
         if (!obj.isNoObj())
             return obj.asInst();
         if (role.equals(OP))
             return noobj().asInst();
-        final Obj op = instance(type, name).at(f(OP));
+        final Obj op = instance(type, form).at(f(OP));
         return op.isNoObj() ? noobj().asInst() : op.asInst();
-    }
-
-    public static Inst inst(final Type type, final fURI theoryTID, final String role) {
-        return inst(type, nameOf(theoryTID), role);
     }
 
     /**
@@ -271,24 +234,12 @@ public class TheoryHelper extends MRec {
 
     // ---- stable, algebra-specific conveniences (used by the shipped rewrites) -----------------------------------------
 
-    public static Obj zeroElement(final fURI theoryTID, final Type type) {
-        return element(type, theoryTID, ZERO);
-    }
-
-    public static Obj oneElement(final fURI theoryTID, final Type type) {
-        return element(type, theoryTID, ONE);
-    }
-
-    public static Inst plusInst(final fURI theoryTID, final Type type) {
-        return inst(type, theoryTID, ADD);
-    }
-
     /**
-     * The involution op of a type's additive group — instance {@link #ADD_GROUP}, role {@code inv}
+     * The involution op of a type's additive group — instance {@code add_group}, role {@code inv}
      * ({@code neg} for int / real; the coefficient −1 unapply for code).
      */
     public static Inst invInst(final Type type) {
-        final Obj obj = instance(type, ADD_GROUP).at(f(INV));
+        final Obj obj = instance(type, mInstSet.ADD_GROUP_FORM).at(f(INV));
         return obj.isNoObj() ? noobj().asInst() : obj.asInst();
     }
 }

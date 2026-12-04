@@ -99,6 +99,24 @@ public class mInstSet extends AbstractInstSet {
     public static final fURI NEAR_RING_THEORY_TID = THEORY_TID.extend("near_ring_theory");
     public static final fURI POSET_THEORY_TID = THEORY_TID.extend("poset_theory");
     public static final fURI THEORY_FORM_TID = M_ISA_TID.extend("theory_form");
+    // THE THEORY FORMS (theory_form::T), the keys of a type's theory block: a theory's own name, or add_/mul_ and a
+    // one-op theory's name. Every declaration and every reader keys by these, never by a string literal
+    public static final fURI RING_FORM = f("ring");
+    public static final fURI FIELD_FORM = f("field");
+    public static final fURI RIG_FORM = f("rig");
+    public static final fURI BOOLEAN_FORM = f("boolean");
+    public static final fURI LATTICE_FORM = f("lattice");
+    public static final fURI NEAR_RING_FORM = f("near_ring");
+    public static final fURI POSET_FORM = f("poset");
+    public static final fURI ADD_GROUP_FORM = f("add_group");
+    public static final fURI MUL_GROUP_FORM = f("mul_group");
+    public static final fURI ADD_MONOID_FORM = f("add_monoid");
+    public static final fURI MUL_MONOID_FORM = f("mul_monoid");
+    public static final fURI ADD_COMMUTATIVE_MONOID_FORM = f("add_commutative_monoid");
+    public static final fURI MUL_COMMUTATIVE_MONOID_FORM = f("mul_commutative_monoid");
+    public static final fURI ADD_SEMILATTICE_FORM = f("add_semilattice");
+    public static final fURI MUL_SEMILATTICE_FORM = f("mul_semilattice");
+    public static final fURI FREE_GROUPOID_FORM = f("free_groupoid");
 
     public static final Type INT_TYPE = mTypes.INT_TYPE;
 
@@ -149,6 +167,8 @@ public class mInstSet extends AbstractInstSet {
     public static final fURI MEAN_INST_TID = M_ISA_INST_TID.extend("mean");
     public static final fURI SUP_INST_TID = M_ISA_INST_TID.extend("sup");
     public static final fURI INF_INST_TID = M_ISA_INST_TID.extend("inf");
+    public static final fURI MEET_INST_TID = M_ISA_INST_TID.extend("meet");
+    public static final fURI JOIN_INST_TID = M_ISA_INST_TID.extend("join");
     public static final fURI POW_INST_TID = M_ISA_INST_TID.extend("pow");
     public static final fURI MOD_INST_TID = M_ISA_INST_TID.extend("mod");
     public static final fURI REDUCE_INST_TID = M_ISA_INST_TID.extend("reduce");
@@ -409,12 +429,12 @@ public class mInstSet extends AbstractInstSet {
             .create();
     public static final Type LATTICE_THEORY_TYPE = TypeBuilder.build()
             .tid(THEORY_TID)
-            .vid(LATTICE_THEORY_TID, "the theory of lattices \\(\\langle L, \\sqcap, \\sqcup, \\bot, \\top \\rangle\\): every pair of elements has a meet and a join, bounded by \\(\\bot\\) and \\(\\top\\)")
+            .vid(LATTICE_THEORY_TID, "the theory of lattices \\(\\langle L, \\sqcap, \\sqcup \\rangle\\): every pair of elements has a meet and a join, each commutative, associative and idempotent, bounded below by \\(\\bot\\) (the join's identity) and above by \\(\\top\\) (the meet's) when the carrier has them")
             .isaPredicate(rec(
                     uri(MEET), INST_TYPE,
                     uri(JOIN), INST_TYPE,
-                    uri(BOTTOM), ALL_TYPE,
-                    uri(TOP), ALL_TYPE,
+                    uri(BOTTOM).maybe(), ALL_TYPE,
+                    uri(TOP).maybe(), ALL_TYPE,
                     uri(LAW).maybe(), laws(Law.monoidic, Law.unit, Law.commutative, Law.idempotent)))
             .create();
     public static final Type SEMILATTICE_THEORY_TYPE = TypeBuilder.build()
@@ -569,9 +589,9 @@ public class mInstSet extends AbstractInstSet {
     public static final Type THEORY_FORM_TYPE = TypeBuilder.build()
             .tid(URI_TID)
             .vid(THEORY_FORM_TID)
-            .predicate(union_(Stream.of("ring", "field", "rig", "boolean", "lattice", "near_ring", "poset",
-                            "add_group", "mul_group", "add_monoid", "mul_monoid", "add_commutative_monoid",
-                            "mul_commutative_monoid", "add_semilattice", "mul_semilattice", "free_groupoid")
+            .predicate(union_(Stream.of(RING_FORM, FIELD_FORM, RIG_FORM, BOOLEAN_FORM, LATTICE_FORM, NEAR_RING_FORM, POSET_FORM,
+                            ADD_GROUP_FORM, MUL_GROUP_FORM, ADD_MONOID_FORM, MUL_MONOID_FORM, ADD_COMMUTATIVE_MONOID_FORM,
+                            MUL_COMMUTATIVE_MONOID_FORM, ADD_SEMILATTICE_FORM, MUL_SEMILATTICE_FORM, FREE_GROUPOID_FORM)
                     .map(form -> (Obj) uri(form)).toList()).tryToInst())
             .create();
     public static final Type SPACE_TYPE = TypeBuilder.build()

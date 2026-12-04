@@ -133,106 +133,106 @@ public final class mTypes {
         // theory_form::T: a theory's own name, or add_/mul_ for the instruction family a one-op theory binds. And a
         // poset ordered as itself: its order projection is id(), so the comparator reads the int (as real, str and bool)
         declare(INT_TYPE, rec(mutableMap(
-                uri("ring"), rec(mutableMap(
+                uri(RING_FORM), rec(mutableMap(
                                 uri(ADD), auto_from_(PLUS_INST_TID.dom(INT_TID).rng(INT_TID)).tryToInst(),
                                 uri(MUL), auto_from_(MULT_INST_TID.dom(INT_TID).rng(INT_TID)).tryToInst(),
                                 uri(Tokens.ZERO), jnt(0),
                                 uri(Tokens.ONE), jnt(1)),
                         RING_THEORY_TID, null),
-                uri("add_group"), rec(mutableMap(
+                uri(ADD_GROUP_FORM), rec(mutableMap(
                                 uri(OP), auto_from_(PLUS_INST_TID.dom(INT_TID).rng(INT_TID)).tryToInst(),
                                 uri(ID), jnt(0),
                                 uri(INV), auto_from_(NEG_INST_TID.dom(INT_TID).rng(INT_TID)).tryToInst()),
                         GROUP_THEORY_TID, null),
-                uri("add_monoid"), rec(mutableMap(
+                uri(ADD_MONOID_FORM), rec(mutableMap(
                                 uri(OP), auto_from_(PLUS_INST_TID.dom(INT_TID).rng(INT_TID)).tryToInst(),
                                 uri(ID), jnt(0)),
                         MONOID_THEORY_TID, null),
-                uri("mul_monoid"), rec(mutableMap(
+                uri(MUL_MONOID_FORM), rec(mutableMap(
                                 uri(OP), auto_from_(MULT_INST_TID.dom(INT_TID).rng(INT_TID)).tryToInst(),
                                 uri(ID), jnt(1)),
                         MONOID_THEORY_TID, null),
-                uri("poset"), rec(mutableMap(
+                uri(POSET_FORM), rec(mutableMap(
                                 uri(ORDER), id_().tryToInst()),
                         POSET_THEORY_TID, null))));
         // real: a field — a ring where the non-zero mult elements are a group (inv = 1/x); plus the constituents
         declare(REAL_TYPE, rec(mutableMap(
-                uri("field"), rec(mutableMap(
+                uri(FIELD_FORM), rec(mutableMap(
                                 uri(ADD), auto_from_(PLUS_INST_TID.dom(REAL_TID).rng(REAL_TID)).tryToInst(),
                                 uri(MUL), auto_from_(MULT_INST_TID.dom(REAL_TID).rng(REAL_TID)).tryToInst(),
                                 uri(Tokens.ZERO), real(0.0d),
                                 uri(Tokens.ONE), real(1.0d),
                                 uri(INV), auto_from_(INV_INST_TID.dom(REAL_TID).rng(REAL_TID)).tryToInst()),
                         FIELD_THEORY_TID, null),
-                uri("ring"), rec(mutableMap(
+                uri(RING_FORM), rec(mutableMap(
                                 uri(ADD), auto_from_(PLUS_INST_TID.dom(REAL_TID).rng(REAL_TID)).tryToInst(),
                                 uri(MUL), auto_from_(MULT_INST_TID.dom(REAL_TID).rng(REAL_TID)).tryToInst(),
                                 uri(Tokens.ZERO), real(0.0d),
                                 uri(Tokens.ONE), real(1.0d)),
                         RING_THEORY_TID, null),
-                uri("add_group"), rec(mutableMap(
+                uri(ADD_GROUP_FORM), rec(mutableMap(
                                 uri(OP), auto_from_(PLUS_INST_TID.dom(REAL_TID).rng(REAL_TID)).tryToInst(),
                                 uri(ID), real(0.0d),
                                 uri(INV), auto_from_(NEG_INST_TID.dom(REAL_TID).rng(REAL_TID)).tryToInst()),
                         GROUP_THEORY_TID, null),
-                uri("mul_group"), rec(mutableMap(
+                uri(MUL_GROUP_FORM), rec(mutableMap(
                                 uri(OP), auto_from_(MULT_INST_TID.dom(REAL_TID).rng(REAL_TID)).tryToInst(),
                                 uri(ID), real(1.0d),
                                 uri(INV), auto_from_(INV_INST_TID.dom(REAL_TID).rng(REAL_TID)).tryToInst()),
                         GROUP_THEORY_TID, null),
-                uri("add_monoid"), rec(mutableMap(
+                uri(ADD_MONOID_FORM), rec(mutableMap(
                                 uri(OP), auto_from_(PLUS_INST_TID.dom(REAL_TID).rng(REAL_TID)).tryToInst(),
                                 uri(ID), real(0.0d)),
                         MONOID_THEORY_TID, null),
-                uri("mul_monoid"), rec(mutableMap(
+                uri(MUL_MONOID_FORM), rec(mutableMap(
                                 uri(OP), auto_from_(MULT_INST_TID.dom(REAL_TID).rng(REAL_TID)).tryToInst(),
                                 uri(ID), real(1.0d)),
                         MONOID_THEORY_TID, null),
-                uri("poset"), rec(mutableMap(
+                uri(POSET_FORM), rec(mutableMap(
                                 uri(ORDER), id_().tryToInst()),
                         POSET_THEORY_TID, null))));
         // bool: a Boolean algebra — or=join(PLUS), and=meet(MULT), not=complement — a complemented distributive
         // lattice and a rig (idempotent semiring) with bottom=false / top=true, with the monoid constituents spelled
         // out: a theory refines no other, so each structure a carrier models is its own instance
         declare(BOOL_TYPE, rec(mutableMap(
-                uri("boolean"), rec(mutableMap(
+                uri(BOOLEAN_FORM), rec(mutableMap(
                                 uri(OR), auto_from_(PLUS_INST_TID.dom(BOOL_TID).rng(BOOL_TID)).tryToInst(),
                                 uri(AND), auto_from_(MULT_INST_TID.dom(BOOL_TID).rng(BOOL_TID)).tryToInst(),
                                 uri(NOT), auto_from_(NOT_INST_TID.dom(BOOL_TID).rng(BOOL_TID)).tryToInst(),
                                 uri(Tokens.ZERO), bool(false),
                                 uri(Tokens.ONE), bool(true)),
                         BOOLEAN_THEORY_TID, null),
-                uri("rig"), rec(mutableMap(
+                uri(RIG_FORM), rec(mutableMap(
                                 uri(ADD), auto_from_(PLUS_INST_TID.dom(BOOL_TID).rng(BOOL_TID)).tryToInst(),
                                 uri(MUL), auto_from_(MULT_INST_TID.dom(BOOL_TID).rng(BOOL_TID)).tryToInst(),
                                 uri(Tokens.ZERO), bool(false),
                                 uri(Tokens.ONE), bool(true)),
                         RIG_THEORY_TID, null),
-                uri("lattice"), rec(mutableMap(
-                                uri(MEET), auto_from_(MULT_INST_TID.dom(BOOL_TID).rng(BOOL_TID)).tryToInst(),
-                                uri(JOIN), auto_from_(PLUS_INST_TID.dom(BOOL_TID).rng(BOOL_TID)).tryToInst(),
+                uri(LATTICE_FORM), rec(mutableMap(
+                                uri(MEET), auto_from_(MEET_INST_TID.dom(BOOL_TID).rng(BOOL_TID)).tryToInst(),
+                                uri(JOIN), auto_from_(JOIN_INST_TID.dom(BOOL_TID).rng(BOOL_TID)).tryToInst(),
                                 uri(BOTTOM), bool(false),
                                 uri(TOP), bool(true)),
                         LATTICE_THEORY_TID, null),
-                uri("add_monoid"), rec(mutableMap(
+                uri(ADD_MONOID_FORM), rec(mutableMap(
                                 uri(OP), auto_from_(PLUS_INST_TID.dom(BOOL_TID).rng(BOOL_TID)).tryToInst(),
                                 uri(ID), bool(false)),
                         MONOID_THEORY_TID, null),
-                uri("mul_monoid"), rec(mutableMap(
+                uri(MUL_MONOID_FORM), rec(mutableMap(
                                 uri(OP), auto_from_(MULT_INST_TID.dom(BOOL_TID).rng(BOOL_TID)).tryToInst(),
                                 uri(ID), bool(true)),
                         MONOID_THEORY_TID, null),
                 // the lattice's order, false below true
-                uri("poset"), rec(mutableMap(
+                uri(POSET_FORM), rec(mutableMap(
                                 uri(ORDER), id_().tryToInst()),
                         POSET_THEORY_TID, null))));
         // str: a monoid under concatenation (PLUS), identity "", and a poset ordered as itself (lexicographic)
         declare(STR_TYPE, rec(mutableMap(
-                uri("add_monoid"), rec(mutableMap(
+                uri(ADD_MONOID_FORM), rec(mutableMap(
                                 uri(OP), auto_from_(PLUS_INST_TID.dom(STR_TID).rng(STR_TID)).tryToInst(),
                                 uri(ID), str("")),
                         MONOID_THEORY_TID, null),
-                uri("poset"), rec(mutableMap(
+                uri(POSET_FORM), rec(mutableMap(
                                 uri(ORDER), id_().tryToInst()),
                         POSET_THEORY_TID, null))));
         // uri: the PATH RING. PLUS is the sum, a branch of addresses ({a/b,c/d}), MULT is extension (a/b·c/d is
@@ -240,33 +240,33 @@ public final class mTypes {
         // to a sum, a sum whose terms cancel answers it, and it absorbs an extension. It cannot be noobj, a zero
         // address: a rec drops a noobj value (this declaration would lose it) and a noobj operand flows nothing
         declare(URI_TYPE, rec(mutableMap(
-                uri("ring"), rec(mutableMap(
+                uri(RING_FORM), rec(mutableMap(
                                 uri(ADD), auto_from_(PLUS_INST_TID.dom(URI_TID).rng(URI_TID)).tryToInst(),
                                 uri(MUL), auto_from_(MULT_INST_TID.dom(URI_TID).rng(URI_TID)).tryToInst(),
                                 uri(Tokens.ZERO), Uri.ZERO,
                                 uri(Tokens.ONE), uri()),
                         RING_THEORY_TID, null),
-                uri("add_group"), rec(mutableMap(
+                uri(ADD_GROUP_FORM), rec(mutableMap(
                                 uri(OP), auto_from_(PLUS_INST_TID.dom(URI_TID).rng(URI_TID)).tryToInst(),
                                 uri(ID), Uri.ZERO,
                                 uri(INV), auto_from_(NEG_INST_TID.dom(URI_TID).rng(URI_TID)).tryToInst()),
                         GROUP_THEORY_TID, null),
-                uri("add_monoid"), rec(mutableMap(
+                uri(ADD_MONOID_FORM), rec(mutableMap(
                                 uri(OP), auto_from_(PLUS_INST_TID.dom(URI_TID).rng(URI_TID)).tryToInst(),
                                 uri(ID), Uri.ZERO),
                         MONOID_THEORY_TID, null),
                 // the sum is keyed by the words alone, as lst's and rec's are: {a/b,c/d} is {c/d,a/b}
-                uri("add_commutative_monoid"), rec(mutableMap(
+                uri(ADD_COMMUTATIVE_MONOID_FORM), rec(mutableMap(
                                 uri(OP), auto_from_(PLUS_INST_TID.dom(URI_TID).rng(URI_TID)).tryToInst(),
                                 uri(ID), Uri.ZERO),
                         COMMUTATIVE_MONOID_THEORY_TID, null),
-                uri("mul_monoid"), rec(mutableMap(
+                uri(MUL_MONOID_FORM), rec(mutableMap(
                                 uri(OP), auto_from_(MULT_INST_TID.dom(URI_TID).rng(URI_TID)).tryToInst(),
                                 uri(ID), uri()),
                         MONOID_THEORY_TID, null))));
         // bytes: a monoid under concatenation (PLUS), identity the empty buffer
         declare(BYTES_TYPE, rec(mutableMap(
-                uri("add_monoid"), rec(mutableMap(
+                uri(ADD_MONOID_FORM), rec(mutableMap(
                                 uri(OP), auto_from_(PLUS_INST_TID.dom(BYTES_TID).rng(BYTES_TID)).tryToInst(),
                                 uri(ID), bytes(new byte[0])),
                         MONOID_THEORY_TID, null))));
@@ -280,26 +280,26 @@ public final class mTypes {
         // alone, the operation that declares Law.commutative (AlgebraTool.analyzeType), never concatenation. The
         // monoids are declared too: a theory refines no other, so the group does not make lst a monoid
         declare(LST_TYPE, rec(mutableMap(
-                uri("ring"), rec(mutableMap(
+                uri(RING_FORM), rec(mutableMap(
                                 uri(ADD), auto_from_(PLUS_INST_TID.dom(LST_TID).rng(LST_TID)).tryToInst(),
                                 uri(MUL), auto_from_(MULT_INST_TID.dom(LST_TID).rng(LST_TID)).tryToInst(),
                                 uri(Tokens.ZERO), lst(noobj()),
                                 uri(Tokens.ONE), lst()),
                         RING_THEORY_TID, null),
-                uri("add_group"), rec(mutableMap(
+                uri(ADD_GROUP_FORM), rec(mutableMap(
                                 uri(OP), auto_from_(PLUS_INST_TID.dom(LST_TID).rng(LST_TID)).tryToInst(),
                                 uri(ID), lst(noobj()),
                                 uri(INV), auto_from_(NEG_INST_TID.dom(LST_TID).rng(LST_TID)).tryToInst()),
                         GROUP_THEORY_TID, null),
-                uri("add_monoid"), rec(mutableMap(
+                uri(ADD_MONOID_FORM), rec(mutableMap(
                                 uri(OP), auto_from_(PLUS_INST_TID.dom(LST_TID).rng(LST_TID)).tryToInst(),
                                 uri(ID), lst(noobj())),
                         MONOID_THEORY_TID, null),
-                uri("add_commutative_monoid"), rec(mutableMap(
+                uri(ADD_COMMUTATIVE_MONOID_FORM), rec(mutableMap(
                                 uri(OP), auto_from_(PLUS_INST_TID.dom(LST_TID).rng(LST_TID)).tryToInst(),
                                 uri(ID), lst(noobj())),
                         COMMUTATIVE_MONOID_THEORY_TID, null),
-                uri("mul_monoid"), rec(mutableMap(
+                uri(MUL_MONOID_FORM), rec(mutableMap(
                                 uri(OP), auto_from_(MULT_INST_TID.dom(LST_TID).rng(LST_TID)).tryToInst(),
                                 uri(ID), lst()),
                         MONOID_THEORY_TID, null))));
@@ -315,26 +315,26 @@ public final class mTypes {
         // a zero on the left answers nothing (zero().plus(x) is noobj). Both close when PLUS takes the lhs bag whole,
         // which waits on resolution: a stream dom on rel's PLUS stopped rec's and lst's plus from resolving
         declare(REL_TYPE, rec(mutableMap(
-                uri("ring"), rec(mutableMap(
+                uri(RING_FORM), rec(mutableMap(
                                 uri(ADD), auto_from_(PLUS_INST_TID.dom(REL_TID).rng(REL_TID)).tryToInst(),
                                 uri(MUL), auto_from_(MULT_INST_TID.dom(REL_TID).rng(REL_TID)).tryToInst(),
                                 uri(Tokens.ZERO), auto_from_(ZERO_INST_TID.dom(REL_TID).rng(REL_TID)).tryToInst(),
                                 uri(Tokens.ONE), rel0().one()),
                         RING_THEORY_TID, null),
-                uri("add_group"), rec(mutableMap(
+                uri(ADD_GROUP_FORM), rec(mutableMap(
                                 uri(OP), auto_from_(PLUS_INST_TID.dom(REL_TID).rng(REL_TID)).tryToInst(),
                                 uri(ID), auto_from_(ZERO_INST_TID.dom(REL_TID).rng(REL_TID)).tryToInst(),
                                 uri(INV), auto_from_(NEG_INST_TID.dom(REL_TID).rng(REL_TID)).tryToInst()),
                         GROUP_THEORY_TID, null),
-                uri("add_monoid"), rec(mutableMap(
+                uri(ADD_MONOID_FORM), rec(mutableMap(
                                 uri(OP), auto_from_(PLUS_INST_TID.dom(REL_TID).rng(REL_TID)).tryToInst(),
                                 uri(ID), auto_from_(ZERO_INST_TID.dom(REL_TID).rng(REL_TID)).tryToInst()),
                         MONOID_THEORY_TID, null),
-                uri("add_commutative_monoid"), rec(mutableMap(
+                uri(ADD_COMMUTATIVE_MONOID_FORM), rec(mutableMap(
                                 uri(OP), auto_from_(PLUS_INST_TID.dom(REL_TID).rng(REL_TID)).tryToInst(),
                                 uri(ID), auto_from_(ZERO_INST_TID.dom(REL_TID).rng(REL_TID)).tryToInst()),
                         COMMUTATIVE_MONOID_THEORY_TID, null),
-                uri("mul_monoid"), rec(mutableMap(
+                uri(MUL_MONOID_FORM), rec(mutableMap(
                                 uri(OP), auto_from_(MULT_INST_TID.dom(REL_TID).rng(REL_TID)).tryToInst(),
                                 uri(ID), rel0().one()),
                         MONOID_THEORY_TID, null))));
@@ -351,48 +351,55 @@ public final class mTypes {
         // (AlgebraTool.analyzeType), never the join. The monoids are declared too: a theory refines no other, so the
         // group does not make rec a monoid
         declare(REC_TYPE, rec(mutableMap(
-                uri("ring"), rec(mutableMap(
+                uri(RING_FORM), rec(mutableMap(
                                 uri(ADD), auto_from_(PLUS_INST_TID.dom(REC_TID).rng(REC_TID)).tryToInst(),
                                 uri(MUL), auto_from_(MULT_INST_TID.dom(REC_TID).rng(REC_TID)).tryToInst(),
                                 uri(Tokens.ZERO), rec(),
                                 uri(Tokens.ONE), rec(id_().tryToInst(), id_().tryToInst())),
                         RING_THEORY_TID, null),
-                uri("add_group"), rec(mutableMap(
+                uri(ADD_GROUP_FORM), rec(mutableMap(
                                 uri(OP), auto_from_(PLUS_INST_TID.dom(REC_TID).rng(REC_TID)).tryToInst(),
                                 uri(ID), rec(),
                                 uri(INV), auto_from_(NEG_INST_TID.dom(REC_TID).rng(REC_TID)).tryToInst()),
                         GROUP_THEORY_TID, null),
-                uri("add_monoid"), rec(mutableMap(
+                uri(ADD_MONOID_FORM), rec(mutableMap(
                                 uri(OP), auto_from_(PLUS_INST_TID.dom(REC_TID).rng(REC_TID)).tryToInst(),
                                 uri(ID), rec()),
                         MONOID_THEORY_TID, null),
-                uri("add_commutative_monoid"), rec(mutableMap(
+                uri(ADD_COMMUTATIVE_MONOID_FORM), rec(mutableMap(
                                 uri(OP), auto_from_(PLUS_INST_TID.dom(REC_TID).rng(REC_TID)).tryToInst(),
                                 uri(ID), rec()),
                         COMMUTATIVE_MONOID_THEORY_TID, null),
-                uri("mul_monoid"), rec(mutableMap(
+                uri(MUL_MONOID_FORM), rec(mutableMap(
                                 uri(OP), auto_from_(MULT_INST_TID.dom(REC_TID).rng(REC_TID)).tryToInst(),
                                 uri(ID), rec(id_().tryToInst(), id_().tryToInst())),
-                        MONOID_THEORY_TID, null))));
+                        MONOID_THEORY_TID, null),
+                // the LATTICE OF WALKS (2026-12-03): meet keeps the walks both recs hold at the lesser mass, join the walks
+                // either holds at the greater. The empty rec is the bottom, the join's identity; no rec is above every rec
+                uri(LATTICE_FORM), rec(mutableMap(
+                                uri(MEET), auto_from_(MEET_INST_TID.dom(REC_TID).rng(REC_TID)).tryToInst(),
+                                uri(JOIN), auto_from_(JOIN_INST_TID.dom(REC_TID).rng(REC_TID)).tryToInst(),
+                                uri(BOTTOM), rec()),
+                        LATTICE_THEORY_TID, null))));
         // code: the function/stream ring — add=branch (parallel split/merge), mul=compose (serial),
         // zero=end (the 0-function, ≡ id{0}::T), one=id (the parametric identity), inv=additive inverse (coeff −1)
         declare(CODE_TYPE, rec(mutableMap(
-                uri("ring"), rec(mutableMap(
+                uri(RING_FORM), rec(mutableMap(
                                 uri(ADD), auto_from_(PLUS_INST_TID.dom(CODE_TID).rng(CODE_TID)).tryToInst(),
                                 uri(MUL), auto_from_(COMPOSE_INST_TID.dom(CODE_TID).rng(CODE_TID)).tryToInst(),
                                 uri(Tokens.ZERO), auto_from_(END_INST_TID.dom(CODE_TID).rng(CODE_TID.zero())).tryToInst(),
                                 uri(Tokens.ONE), auto_from_(ID_INST_TID.dom(CODE_TID).rng(CODE_TID)).tryToInst()),
                         RING_THEORY_TID, null),
-                uri("add_group"), rec(mutableMap(
+                uri(ADD_GROUP_FORM), rec(mutableMap(
                                 uri(OP), auto_from_(BRANCH_INST_TID).tryToInst(),
                                 uri(ID), auto_from_(END_INST_TID.dom(CODE_TID).rng(CODE_TID.zero())).tryToInst(),
                                 uri(INV), auto_from_(NEG_INST_TID.dom(CODE_TID).rng(CODE_TID)).tryToInst()),
                         GROUP_THEORY_TID, null),
-                uri("add_monoid"), rec(mutableMap(
+                uri(ADD_MONOID_FORM), rec(mutableMap(
                                 uri(OP), auto_from_(BRANCH_INST_TID).tryToInst(),
                                 uri(ID), auto_from_(END_INST_TID.dom(CODE_TID).rng(CODE_TID.zero())).tryToInst()),
                         MONOID_THEORY_TID, null),
-                uri("mul_monoid"), rec(mutableMap(
+                uri(MUL_MONOID_FORM), rec(mutableMap(
                                 uri(OP), auto_from_(COMPOSE_INST_TID.dom(CODE_TID).rng(CODE_TID)).tryToInst(),
                                 uri(ID), auto_from_(ID_INST_TID.dom(CODE_TID).rng(CODE_TID)).tryToInst()),
                         MONOID_THEORY_TID, null))));
@@ -407,14 +414,14 @@ public final class mTypes {
         // (path composition): push is vid·e and pop is vid·e⁻¹, and the strict-descendant requirement is
         // what makes e invertible — an escaping extension is not in this groupoid at all.
         declare(carrier(MACH_MACHINE_TID), rec(mutableMap(
-                uri("free_groupoid"), rec(mutableMap(
+                uri(FREE_GROUPOID_FORM), rec(mutableMap(
                                 uri("objects"), uri(MACH_MACHINE_TID),
                                 uri("morphisms"), uri(URI_TID),
                                 uri(OP), auto_from_(MULT_INST_TID.dom(URI_TID).rng(URI_TID)).tryToInst(),
                                 uri(ID), uri("."),
                                 uri(INV), uri("..")),
                         GROUP_THEORY_TID, null),
-                uri("mul_monoid"), rec(mutableMap(
+                uri(MUL_MONOID_FORM), rec(mutableMap(
                                 uri(OP), auto_from_(MULT_INST_TID.dom(URI_TID).rng(URI_TID)).tryToInst(),
                                 uri(ID), uri(".")),
                         MONOID_THEORY_TID, null))));

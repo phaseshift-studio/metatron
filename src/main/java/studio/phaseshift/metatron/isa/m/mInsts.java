@@ -424,6 +424,22 @@ public final class mInsts {
                         .body((lhs, inst) -> lhs.jvm(lhs.boolValue() && inst.arg(0).boolValue()))
                         .law(Law.commutative, Law.monoidic, Law.idempotent, Law.pure)
                         .create(),
+                // THE BOOLEAN LATTICE (2026-12-03): false below true, so the meet is the and and the join the or, the ops
+                // bool's lattice declaration binds (its rig and Boolean algebra keep mult and plus)
+                InstBuilder.build().tid(MEET_INST_TID, "the meet of the lhs bool and the argument bool: their and, the lesser with false below true")
+                        .dom(BOOL_TID, "the lhs bool").rng(BOOL_TID, "whether both bools are true")
+                        .argLst(T(BOOL_TID), "the bool to meet the lhs")
+                        .body((lhs, inst) -> lhs.jvm(lhs.boolValue() && inst.arg(0).boolValue()))
+                        .example("true.meet(false)   [-- false --]")
+                        .law(Law.commutative, Law.monoidic, Law.idempotent, Law.pure)
+                        .create(),
+                InstBuilder.build().tid(JOIN_INST_TID, "the join of the lhs bool and the argument bool: their or, the greater with false below true")
+                        .dom(BOOL_TID, "the lhs bool").rng(BOOL_TID, "whether either bool is true")
+                        .argLst(T(BOOL_TID), "the bool to join the lhs")
+                        .body((lhs, inst) -> lhs.jvm(lhs.boolValue() || inst.arg(0).boolValue()))
+                        .example("true.join(false)   [-- true --]")
+                        .law(Law.commutative, Law.monoidic, Law.idempotent, Law.pure)
+                        .create(),
                 InstBuilder.build().tid(NOT_INST_TID, "the complement (not) of the lhs bool")
                         .dom(BOOL_TID, "the lhs bool").rng(BOOL_TID, "the complemented bool")
                         .argLst()
@@ -1353,6 +1369,24 @@ public final class mInsts {
                         // its row blocks (*//{0,1}/data/g), and the join distributes over their merge, A·{B0,B1} = A·(B0 + B1)
                         .body((lhs, inst) -> lhs.asRec().mult(inst.arg(0).stream().map(Obj::asRec).reduce(Rec::plus).orElse(rec0())))
                         .law(Law.monoidic, Law.pure)
+                        .create(),
+                InstBuilder.build().tid(MEET_INST_TID, "the meet of the lhs rec and the argument rec: the walks both hold, each at the lesser of its two masses")
+                        .dom(REC_TID, "the lhs rec")
+                        .rng(REC_TID, "the walks common to both recs")
+                        .argLst(T(REC_TID), "the rec to meet the lhs")
+                        .body((lhs, inst) -> Rec.Helper.bound(lhs.asRec(), inst.arg(0).asRec(), true))
+                        .example("[a=>{{2}b,c}].meet([a=>{b,d}])   [-- [a=>b] --]")
+                        .example("[a=>1].meet([a=>5])              [-- [=>]: no walk in common --]")
+                        .law(Law.commutative, Law.monoidic, Law.idempotent, Law.pure)
+                        .create(),
+                InstBuilder.build().tid(JOIN_INST_TID, "the join of the lhs rec and the argument rec: the walks either holds, each at the greater of its two masses")
+                        .dom(REC_TID, "the lhs rec")
+                        .rng(REC_TID, "the walks of either rec")
+                        .argLst(T(REC_TID), "the rec to join the lhs")
+                        .body((lhs, inst) -> Rec.Helper.bound(lhs.asRec(), inst.arg(0).asRec(), false))
+                        .example("[a=>{{2}b,c}].join([a=>{b,d}])   [-- [a=>{{2}b,c,d}] --]")
+                        .example("[a=>1].join([a=>1])              [-- [a=>1]: idempotent, where plus gives [a=>{2}1] --]")
+                        .law(Law.commutative, Law.monoidic, Law.idempotent, Law.unit, Law.pure)
                         .create(),
                 InstBuilder.build().tid(MPLUS_INST_TID, "set the lhs rec's entries from the argument rec, one rel at a time")
                         .dom(REC_TID, "the lhs rec").rng(REC_TID, "the lhs rec with the argument's entries written over it")

@@ -49,7 +49,7 @@ import static studio.phaseshift.metatron.Tokens.ORDER;
 import static studio.phaseshift.metatron.Tokens.REC_TID;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
 import static studio.phaseshift.metatron.isa.m.mInstSet.ID_INST_TID;
-import static studio.phaseshift.metatron.isa.m.mInstSet.POSET_THEORY_TID;
+import static studio.phaseshift.metatron.isa.m.mInstSet.POSET_FORM;
 import static studio.phaseshift.metatron.isa.m.type.Rec.Helper.cleanMap;
 import static studio.phaseshift.metatron.isa.m.type.impl.MLst.lst;
 import static studio.phaseshift.metatron.isa.m.type.impl.MRec.rec;
@@ -1109,7 +1109,7 @@ public final class CommonUtil {
             if (!o1.tid().basePath().equals(o2.tid().basePath()))
                 throw MTronException.of("%s and %s share no order", T(o1.tid().basePath()), T(o2.tid().basePath()));
             final Type type = T(o1.tid().basePath());
-            final Inst order = TheoryHelper.inst(type, POSET_THEORY_TID, ORDER);
+            final Inst order = TheoryHelper.inst(type, POSET_FORM, ORDER);
             if (order.isNoObj())
                 throw MTronException.of("%s declares no order", type);
             return compare(order, o1, o2);

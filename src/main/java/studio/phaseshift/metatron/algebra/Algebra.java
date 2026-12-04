@@ -39,7 +39,7 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
  * <p>The block is a rec keyed by theory-instance name ({@code ring}, {@code add_group}, {@code semilattice}, …), each
  * value the instance's declaration — the roles it binds, {@code ring => [zero => 0, one => 1]}. mtron already has
  * that value, and what it lacks is a way to ask a question of it without rec-at ceremony
- * ({@code laws.at(uri("ring")).orElse(rec0()).at(uri("zero"))}). This class is that way: its methods say what the
+ * ({@code laws.at(uri(RING_FORM)).orElse(rec0()).at(uri("zero"))}). This class is that way: its methods say what the
  * caller means while the value underneath stays the rec the language, the type system and the serializer already
  * understand. An Algebra IS a rec — {@link #toRec()} answers {@code this} — so nothing is translated, wrapped or
  * cached, and the view can be handed to any door a rec can.

@@ -185,6 +185,40 @@ public class mInstSetTest extends AbstractInstSetTest {
     }
 
     /**
+     * THE LATTICE OF WALKS (Marko, 2026-12-03): a rec is a bag of walks, so meet keeps the walks both recs hold at the
+     * lesser mass and join the walks either holds at the greater, whatever layout spells a walk; the empty rec is the
+     * bottom. bool's lattice is its and/or. The last rows are one step of the simple-walk recurrence: the 3-walks whose
+     * prefix and suffix are both simple are the meet of the left and right products, so a walk that repeats a vertex
+     * inside (a=>b=>c=>b, c=>b=>c=>a) is gone and only the closed ones, head = tail, are left to drop.
+     */
+    @ParameterizedTest
+    @CsvSource(value = {
+            "true.meet(false)                                                         % false",
+            "true.join(false)                                                         % true",
+            "false.join(false)                                                        % false",
+            "[a=>{{2}b,c}].meet([a=>{b,d}])                                           % [a=>b]",
+            "[a=>{{2}b,c}].join([a=>{b,d}])                                           % [a=>{{2}b,c,d}]",
+            "[a=>{2}b].meet([a=>{3}b])                                                % [a=>{2}b]",
+            "[a=>{2}b].join([a=>{3}b])                                                % [a=>{3}b]",
+            "[a=>1].meet([a=>5])                                                      % [=>]",
+            "[a=>1].join([a=>1])                                                      % [a=>1]",
+            "[a=>1].plus([a=>1])                                                      % [a=>{2}1]",
+            "[a=>b].meet([=>])                                                        % [=>]",
+            "[a=>b].join([=>])                                                        % [a=>b]",
+            "[a=>[b=>c]].meet([a=>(b=>c)])                                            % [a=>(b=>c)]",
+            "[a=>(b=>c)].meet([a=>(b=>d)])                                            % [=>]",
+            "[a/b=>c,a/d=>e].meet([a/b=>c])                                           % [a/b=>c]",
+            "[a=>{2}b].meet([a=>{2}b].join([a=>c]))                                   % [a=>{2}b]",
+            "[a=>{2}b].join([a=>{2}b].meet([a=>c]))                                   % [a=>{2}b]",
+            "[a=>(b=>c),b=>c].meet([b=>c,a=>(b=>c)])                                  % [a=>(b=>c),b=>c]",
+            "[a=>(b=>c),b=>(c=>a),c=>(a=>b)].mult([a=>b,b=>c,c=>a,c=>b]).meet([a=>b,b=>c,c=>a,c=>b].mult([a=>(b=>c),b=>(c=>a),c=>(a=>b)])) % [a=>(b=>(c=>a)),b=>(c=>(a=>b)),c=>(a=>(b=>c))]",
+            "[a=>(b=>c),b=>(c=>a),c=>(a=>b)].mult([a=>b,b=>c,c=>a,c=>b])                                                                 % [a=>{b=>(c=>a),b=>(c=>b)},b=>(c=>(a=>b)),c=>(a=>(b=>c))]",
+    }, delimiter = '%', quoteCharacter = '~')
+    public void testTheLatticeOfWalks(final String code, final String expected) {
+        AbstractMetatronTest.checkCodeParseApply(LOG, code, expected);
+    }
+
+    /**
      * /m's TYPES HOLD THE ALGEBRAS THEY DECLARE (Marko, 2026-12-02): each is registered with two of its elements, and
      * the tester holds it to its ?decq and runs the templates about it. uri is registered twice, its route form too.
      * rel's ring is declared ahead of its sum (mTypes, 2026-12-01), so its declared claims and the templates that meet

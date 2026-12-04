@@ -98,7 +98,7 @@ public class AlgebraTest extends AbstractMetatronTest {
         assertEquals(List.of(f(RING), f("group")), algebra.theories());
         assertTrue(algebra.models(f(RING)));
         assertTrue(algebra.models(f("group")));
-        assertFalse(algebra.models(f("field")));
+        assertFalse(algebra.models(FIELD_FORM));
 
         final Obj zero = algebra.theory(RING).at(uri(ZERO));
         final Obj one = algebra.theory(f(RING)).at(uri(ONE));
@@ -144,9 +144,9 @@ public class AlgebraTest extends AbstractMetatronTest {
         assertEquals(declaredRing, original.theory(RING));
         assertTrue(original.theory(RING).at(uri(INV)).isNoObj());
 
-        final Algebra extended = original.with(f("field"), rec(new LinkedHashMap<>()));
-        assertTrue(extended.models(f("field")));
-        assertFalse(original.models(f("field")));
+        final Algebra extended = original.with(FIELD_FORM, rec(new LinkedHashMap<>()));
+        assertTrue(extended.models(FIELD_FORM));
+        assertFalse(original.models(FIELD_FORM));
         assertEquals(2, original.theories().size());
         assertEquals(3, extended.theories().size());
         // the source block keeps its two theories: the copy-on-write never reaches it

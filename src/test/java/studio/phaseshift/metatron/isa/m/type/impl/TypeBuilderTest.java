@@ -116,9 +116,9 @@ public class TypeBuilderTest extends AbstractMetatronTest {
                 .add(plus).mul(mult).zero(jnt(0)).one(jnt(1)).inv(neg)
                 .create();
         final Algebra ringAlgebra = queuedAlgebra(ring.vid());
-        assertTrue(ringAlgebra.models(f("ring")), "all five roles compose a ring, got " + ringAlgebra);
-        assertFalse(ringAlgebra.models(f("add_group")), "a ring is not ALSO declared as its additive group alone");
-        final Rec ringBlock = ringAlgebra.theory(f("ring"));
+        assertTrue(ringAlgebra.models(RING_FORM), "all five roles compose a ring, got " + ringAlgebra);
+        assertFalse(ringAlgebra.models(ADD_GROUP_FORM), "a ring is not ALSO declared as its additive group alone");
+        final Rec ringBlock = ringAlgebra.theory(RING_FORM);
         assertEquals(plus.tid().basePath(), roleAddress(ringBlock, ADD).basePath(), "the add role binds plus");
         assertEquals(mult.tid().basePath(), roleAddress(ringBlock, MUL).basePath(), "the mul role binds mult");
         assertEquals(neg.tid().basePath(), roleAddress(ringBlock, INV).basePath(), "the inv role binds neg");
@@ -131,9 +131,9 @@ public class TypeBuilderTest extends AbstractMetatronTest {
                 .add(plus).zero(jnt(0)).inv(neg)
                 .create();
         final Algebra groupAlgebra = queuedAlgebra(group.vid());
-        assertTrue(groupAlgebra.models(f("add_group")), "add+zero+inv compose an add_group, got " + groupAlgebra);
-        assertFalse(groupAlgebra.models(f("ring")), "an additive group is not a ring");
-        final Rec groupBlock = groupAlgebra.theory(f("add_group"));
+        assertTrue(groupAlgebra.models(ADD_GROUP_FORM), "add+zero+inv compose an add_group, got " + groupAlgebra);
+        assertFalse(groupAlgebra.models(RING_FORM), "an additive group is not a ring");
+        final Rec groupBlock = groupAlgebra.theory(ADD_GROUP_FORM);
         assertEquals(plus.tid().basePath(), roleAddress(groupBlock, OP).basePath(), "the group's op role binds plus");
         assertEquals(neg.tid().basePath(), roleAddress(groupBlock, INV).basePath(), "the group's inv role binds neg");
         assertEquals(jnt(0), groupBlock.at(uri(ID)), "the group's id holds the additive identity");
@@ -150,11 +150,11 @@ public class TypeBuilderTest extends AbstractMetatronTest {
                 .tid(REAL_TID)
                 .vid(TEST_NAMESPACE.extend("explicit"))
                 .add(plus).zero(jnt(0))
-                .algebra(Algebra.of(rec(uri("field"), rec(uri(ADD), jnt(0)))))
+                .algebra(Algebra.of(rec(uri(FIELD_FORM), rec(uri(ADD), jnt(0)))))
                 .create();
         final Algebra algebra = queuedAlgebra(field.vid());
-        assertTrue(algebra.models(f("field")), "the declared block is what is staged, got " + algebra);
-        assertFalse(algebra.models(f("add_monoid")), "the roles present do not compose a second instance");
+        assertTrue(algebra.models(FIELD_FORM), "the declared block is what is staged, got " + algebra);
+        assertFalse(algebra.models(ADD_MONOID_FORM), "the roles present do not compose a second instance");
     }
 
     /**
@@ -173,9 +173,9 @@ public class TypeBuilderTest extends AbstractMetatronTest {
                 .add(plus).zero(jnt(0)).poset(reversed)
                 .create();
         final Algebra monoidAlgebra = queuedAlgebra(monoid.vid());
-        assertTrue(monoidAlgebra.models(f("add_monoid")), "the other roles still compose their instance, got " + monoidAlgebra);
-        assertTrue(monoidAlgebra.models(f("poset")), "and the order composes a poset beside it, got " + monoidAlgebra);
-        final Rec poset = monoidAlgebra.theory(f("poset"));
+        assertTrue(monoidAlgebra.models(ADD_MONOID_FORM), "the other roles still compose their instance, got " + monoidAlgebra);
+        assertTrue(monoidAlgebra.models(POSET_FORM), "and the order composes a poset beside it, got " + monoidAlgebra);
+        final Rec poset = monoidAlgebra.theory(POSET_FORM);
         assertEquals(POSET_THEORY_TID, poset.tid().basePath(), "the instance is typed by the theory it instantiates");
         assertEquals(reversed, poset.<Obj>at(uri(ORDER)), "the order role holds the projection itself");
         final Type ranked = TypeBuilder.build()
@@ -184,15 +184,15 @@ public class TypeBuilderTest extends AbstractMetatronTest {
                 .poset(reversed)
                 .create();
         final Algebra rankedAlgebra = queuedAlgebra(ranked.vid());
-        assertTrue(rankedAlgebra.models(f("poset")) && 1 == rankedAlgebra.jvm().size(),
+        assertTrue(rankedAlgebra.models(POSET_FORM) && 1 == rankedAlgebra.jvm().size(),
                 "with no other role, the order is the whole algebra, got " + rankedAlgebra);
         final Type explicit = TypeBuilder.build()
                 .tid(INT_TID)
                 .vid(TEST_NAMESPACE.extend("explicit_order"))
                 .poset(reversed)
-                .algebra(Algebra.of(rec(uri("ring"), rec(uri(ZERO), jnt(0)))))
+                .algebra(Algebra.of(rec(uri(RING_FORM), rec(uri(ZERO), jnt(0)))))
                 .create();
-        assertFalse(queuedAlgebra(explicit.vid()).models(f("poset")), "an explicit algebra overrides the order too");
+        assertFalse(queuedAlgebra(explicit.vid()).models(POSET_FORM), "an explicit algebra overrides the order too");
     }
 
     /**
@@ -207,7 +207,7 @@ public class TypeBuilderTest extends AbstractMetatronTest {
         final Type lawful = TypeBuilder.build()
                 .tid(INT_TID)
                 .vid(vid, "a lawful probe")
-                .law(rec(uri("ring"), rec(uri(ZERO), jnt(0), uri(ONE), jnt(1))))
+                .law(rec(uri(RING_FORM), rec(uri(ZERO), jnt(0), uri(ONE), jnt(1))))
                 .create();
         PendingWrites.drainUnder(TEST_NAMESPACE);
         assertTrue(PendingWrites.has(vid), "the type's own write is published AND retained for the next mount");
@@ -216,7 +216,7 @@ public class TypeBuilderTest extends AbstractMetatronTest {
         assertEquals(vid, read.vid(), "the type landed at the address it was written at, got " + read);
         assertTrue(read.isType(), "a type written at its vid reads back as a type, got " + read);
         final Obj law = Machine.read(PendingWrites.decq(vid));
-        assertTrue(law.isRec() && law.asRec().atDirect(uri(THEORY)).asRec().has(f("ring")),
+        assertTrue(law.isRec() && law.asRec().atDirect(uri(THEORY)).asRec().has(RING_FORM),
                 "the algebra is readable beside the type through ?decq, got " + law);
         final Obj doc = Machine.read(PendingWrites.docq(vid));
         assertTrue(doc.isRec(), "the documentation is readable through ?docq, got " + doc);
@@ -232,12 +232,12 @@ public class TypeBuilderTest extends AbstractMetatronTest {
         final fURI vid = TEST_NAMESPACE.extend("later");
         final Type later = TypeBuilder.build().tid(INT_TID).vid(vid).create();
         assertFalse(PendingWrites.has(PendingWrites.decq(vid)), "the type declared no algebra of its own");
-        TypeBuilder.declare(later, Algebra.of(rec(uri("add_monoid"), rec(uri(ID), jnt(0)))));
+        TypeBuilder.declare(later, Algebra.of(rec(uri(ADD_MONOID_FORM), rec(uri(ID), jnt(0)))));
         assertTrue(PendingWrites.has(PendingWrites.decq(vid)),
                 "the declaration is queued at " + PendingWrites.decq(vid));
         PendingWrites.drainUnder(TEST_NAMESPACE);
         final Obj law = Machine.read(PendingWrites.decq(vid));
-        assertTrue(law.isRec() && law.asRec().atDirect(uri(THEORY)).asRec().has(f("add_monoid")),
+        assertTrue(law.isRec() && law.asRec().atDirect(uri(THEORY)).asRec().has(ADD_MONOID_FORM),
                 "the later declaration reaches ?decq, got " + law);
     }
 

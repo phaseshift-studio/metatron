@@ -96,16 +96,6 @@ public final class TypeBuilder extends AbstractObjBuilder<TypeBuilder, Type> {
     private String constructorDoc;
 
     /**
-     * THE LAW-BLOCK NAMES of the conventional theory instances the role sugar composes — the same spellings
-     * {@code mTypes} writes in its own declarations ({@code ring}, {@code add_group}, …), never new vocabulary.
-     */
-    private static final String RING = "ring";
-    private static final String ADD_GROUP = "add_group";
-    private static final String ADD_MONOID = "add_monoid";
-    private static final String MUL_MONOID = "mul_monoid";
-    private static final String POSET = "poset";
-
-    /**
      * THE INSTRUCTIONS A TYPE DECLARED — the {@code .inst(...)} rows of every builder, keyed by the declaring type's
      * vid. The rows are staged here because a type is built before the instruction set that registers it is mounted,
      * and the {@link #drain(Type, InstSet)} of that set is what appends them to its OWN {@code inst} declaration list
@@ -379,7 +369,7 @@ public final class TypeBuilder extends AbstractObjBuilder<TypeBuilder, Type> {
 
     /**
      * DECLARE the type's algebra — the theory instances it models, written as the algebra itself ({@code
-     * Algebra.of(rec(uri("ring"), rec(…)))}). It is persisted beside the type at {@code vid?decq}, which is the store
+     * Algebra.of(rec(uri(RING_FORM), rec(…)))}). It is persisted beside the type at {@code vid?decq}, which is the store
      * of record a reader ({@code Machine.read}, {@code TheoryHelper.instances}) answers from.
      */
     public TypeBuilder algebra(final Algebra algebra) {
@@ -570,7 +560,7 @@ public final class TypeBuilder extends AbstractObjBuilder<TypeBuilder, Type> {
                 PendingWrites.write(docAddress, doc);
             }
             final Algebra composed = null == this.order ? this.composedAlgebra() : Algebra.of(this.composedAlgebra())
-                    .with(uri(POSET).uriValue(), rec(mutableMap(uri(Tokens.ORDER), this.order), POSET_THEORY_TID, null));
+                    .with(POSET_FORM, rec(mutableMap(uri(Tokens.ORDER), this.order), POSET_THEORY_TID, null));
             final Algebra declared = null == this.algebra ? composed : this.algebra;
             if (null != declared)
                 PendingWrites.write(PendingWrites.decq(this.vid),
@@ -724,26 +714,26 @@ public final class TypeBuilder extends AbstractObjBuilder<TypeBuilder, Type> {
             roles.put(uri(Tokens.ONE), this.one);
             if (hasInv)
                 roles.put(uri(Tokens.INV), pointer(this.inv));
-            return algebraOf(RING, roles, RING_THEORY_TID);
+            return algebraOf(RING_FORM, roles, RING_THEORY_TID);
         }
         if (hasAdd && hasZero && hasInv && !hasMul && !hasOne) {
             final Map<Obj, Obj> roles = new LinkedHashMap<>();
             roles.put(uri(Tokens.OP), pointer(this.add));
             roles.put(uri(Tokens.ID), this.zero);
             roles.put(uri(Tokens.INV), pointer(this.inv));
-            return algebraOf(ADD_GROUP, roles, GROUP_THEORY_TID);
+            return algebraOf(ADD_GROUP_FORM, roles, GROUP_THEORY_TID);
         }
         if (hasAdd && hasZero && !hasMul && !hasOne) {
             final Map<Obj, Obj> roles = new LinkedHashMap<>();
             roles.put(uri(Tokens.OP), pointer(this.add));
             roles.put(uri(Tokens.ID), this.zero);
-            return algebraOf(ADD_MONOID, roles, MONOID_THEORY_TID);
+            return algebraOf(ADD_MONOID_FORM, roles, MONOID_THEORY_TID);
         }
         if (hasMul && hasOne && !hasAdd) {
             final Map<Obj, Obj> roles = new LinkedHashMap<>();
             roles.put(uri(Tokens.OP), pointer(this.mul));
             roles.put(uri(Tokens.ID), this.one);
-            return algebraOf(MUL_MONOID, roles, MONOID_THEORY_TID);
+            return algebraOf(MUL_MONOID_FORM, roles, MONOID_THEORY_TID);
         }
         return null;
     }
@@ -753,8 +743,8 @@ public final class TypeBuilder extends AbstractObjBuilder<TypeBuilder, Type> {
      * typed by the theory it instantiates ({@code ring_theory::T}) — the shape {@code mTypes} writes and the shape
      * {@code TheoryHelper} reads.
      */
-    private static Algebra algebraOf(final String name, final Map<Obj, Obj> roles, final fURI theory) {
-        return Algebra.of(rec(mutableMap(uri(name), rec(mutableMap(roles), theory, null))));
+    private static Algebra algebraOf(final fURI form, final Map<Obj, Obj> roles, final fURI theory) {
+        return Algebra.of(rec(mutableMap(uri(form), rec(mutableMap(roles), theory, null))));
     }
 
     /**
