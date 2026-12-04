@@ -58,7 +58,7 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 // same gaps for its declared claims and the templates
 @SkipRegexTest({
         @SkipRegexTest.Skip(method = "testRelSumAndComposition", params = {"\\.plus\\(\\(c=>d\\)\\)\\.plus\\(", "^\\{\\(a=>b\\),\\(c=>d\\)\\}\\.plus\\("}),
-        @SkipRegexTest.Skip(method = "testRelSumOfAComputedArgument", params = {"^\\{\\(a=>b\\),\\(c=>d\\)\\}\\.plus", "^\\{2\\}\\(a=>b\\)\\.plus", "\\.neg\\(\\)\\.plus\\(\\*x\\)", "\\.zero\\(\\)\\.minus"})
+        @SkipRegexTest.Skip(method = "testRelSumOfAComputedArgument", params = {"^\\{\\(a=>b\\),\\(c=>d\\)\\}\\.plus", "^\\{2\\}\\(a=>b\\)\\.plus", "\\.neg\\(\\)\\.plus\\(\\*x\\)"})
 })
 public class RelTest extends AbstractObjTest {
 
@@ -276,6 +276,9 @@ public class RelTest extends AbstractObjTest {
             "(e=>f).neg().plus(*x)                                         % noobj",
             "(a=>b).minus(*x)                                              % {a=>b,{-1}(e=>f)}",
             "(e=>f).zero().minus(*x)                                       % (e=>f).neg()",
+            "(e=>f).zero().plus(*x)                                        % (e=>f)",
+            "(a=>b).zero().plus((c=>d))                                    % (c=>d)",
+            "(a=>b).zero().plus((c=>d)).plus((e=>f))                       % {c=>d,e=>f}",
     }, delimiter = '%')
     public void testRelSumOfAComputedArgument(final String code, final String expected) {
         Machine.current().memory().write("x", rel(uri("e"), uri("f")));

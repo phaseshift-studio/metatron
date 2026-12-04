@@ -117,12 +117,12 @@ public class LawCensusTest extends AbstractMetatronTest {
             // mean over reals is at least an endo, so only its magmadic claim (spelled binary) has no subject
             "/m/inst/mean?rng=/m/real&dom=/m/real{*} — mean is a zero-argument reduction, so the binary magmadic "
                     + "shape does not name it (its commutative claim matches the arity-agnostic endo shape)",
-            // rel's ring is declared ahead of its sum (mTypes, Marko 2026-12-01). A zero on the left of plus answers
-            // nothing, a pointed rel on the left weights a computed argument, and a bag on the left adds the argument
-            // once per rel, so the monoidic, unit and distributive claims fail until plus takes the lhs bag whole: the
-            // bag carrier, commented out in mInsts, where a stream dom on rel's plus stops rec's and lst's resolving
-            "/m/rel — its ring is declared ahead of its sum: a zero, a pointed rel or a bag on the left of plus breaks "
-                    + "the monoidic, unit and distributive claims until plus takes the lhs bag whole (RelTest's skips)");
+            // rel's ring is declared ahead of its sum (mTypes, Marko 2026-12-01). The zero on the left adds as noobj
+            // (plus?rel<=rel{?}, 2026-12-04), but a pointed rel on the left weights a computed argument, and a bag on
+            // the left adds the argument once per rel, so the monoidic and distributive claims fail until plus takes
+            // the lhs bag whole: the bag carrier, commented out in mInsts
+            "/m/rel — its ring is declared ahead of its sum: a pointed rel or a bag on the left of plus breaks "
+                    + "the monoidic and distributive claims until plus takes the lhs bag whole (RelTest's skips)");
 
     /**
      * The catch-all import mounts every set, so every declaration the census reads is answerable. {@code /m/math} is

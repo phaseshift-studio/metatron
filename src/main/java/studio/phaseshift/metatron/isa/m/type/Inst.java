@@ -456,7 +456,11 @@ public interface Inst extends Call {
         // at a time, so after a filter a fold no overload took folded each obj alone: *<x>.is(true).sum() answered x's
         // members, over nothing nothing, and {'a','bb'}.prod() failed twice. The new rule never replaces a dom the call
         // states (sum?<=int{2} sums pairs), and an lhs of nothing, a nested code compiled before it is fed, takes none
-        final cInt grain = 1 == uniqueDomains.size() ? uniqueDomains.getFirst() : null;
+        // A DOM OF ONE OR NONE VOTES ONE OBJ (2026-12-04): {?} is one obj at a time ({@link Helper#appliesPerObject}),
+        // so a {1} and a {?} overload share the grain {1}. Read as two grains, rel's plus?rel<=rel{?} (its zero on the
+        // left) left every unbound plus untyped, and an untyped ex::[o=>12].plus(45) lifted into its int fiber
+        final cInt grain = 1 == uniqueDomains.size() ? uniqueDomains.getFirst()
+                : uniqueDomains.stream().allMatch(c -> !c.isZero() && cInt.MAYBE().contains(c)) ? cInt.ONE() : null;
         final cInt count = lhs.tid().c();
         final Inst domainInst = null == grain ? this
                 : grain.equals(count) ? this.dom(lhs.type())

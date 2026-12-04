@@ -892,10 +892,11 @@ public final class mInsts {
                 // A RELATION IS A STREAM OF RELS (Marko, 2026-11-28): the sum is one stream of the lhs rel and the argument's
                 // rels, so an argument stream is added once, x+(y+z) is {x,y,z}, where it was added to x per rel. The zero,
                 // an arrow with no object at either end, is no arrow, so it adds nothing, and arrows that cancel leave
-                // nothing. The dom stays one rel: a gathering dom (rel{*}) would take (x+y)+z whole, but rec's and lst's
-                // plus stopped resolving (the bag carrier, commented out below)
+                // nothing. The dom is one rel or none (Marko, 2026-12-04: plus?rel<=rel{?}), so the zero on the left adds
+                // as noobj does, zero().plus(x) is x; the fallback vote reads {?} as one obj, so rec's and lst's plus still
+                // resolve. A gathering dom (rel{*}) would take (x+y)+z whole, but it split that vote (the bag carrier below)
                 InstBuilder.build().tid(PLUS_INST_TID, "sum the lhs rel and the argument: one stream of their rels, the argument added once")
-                        .dom(REL_TID, "the lhs rel").rng(REL_TID.maybeSome(), "the sum, its rels as a stream")
+                        .dom(REL_TID.maybe(), "the lhs rel, the zero included").rng(REL_TID.maybeSome(), "the sum, its rels as a stream")
                         .argLst(T(REL_TID.any()), "the relation to add")
                         .body((lhs, inst) -> objs(Stream.concat(lhs.stream(), inst.arg(0).stream())))
                         .law(Law.commutative, Law.pure)
@@ -918,9 +919,9 @@ public final class mInsts {
                 //         .law(Law.commutative, Law.pure)
                 //         .create(),
                 // the difference is the sum with the argument's additive inverse, x-y is x+(-y), its rels negated and added
-                // once. Its dom is one rel, as PLUS's is, until the bag carrier above resolves
+                // once. Its dom is one rel or none, as PLUS's is, until the bag carrier above resolves
                 InstBuilder.build().tid(MINUS_INST_TID, "subtract the argument relation from the lhs rel: the lhs plus the argument's additive inverse")
-                        .dom(REL_TID, "the lhs rel").rng(REL_TID.any(), "the difference, its rels as a stream")
+                        .dom(REL_TID.maybe(), "the lhs rel, the zero included").rng(REL_TID.any(), "the difference, its rels as a stream")
                         .argLst(T(REL_TID.any()), "the relation to subtract")
                         .body((lhs, inst) -> objs(Stream.concat(lhs.stream(), inst.arg(0).stream().map(Obj::asRel).map(Rel::neg))))
                         .law(Law.pure)

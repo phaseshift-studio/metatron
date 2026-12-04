@@ -312,8 +312,9 @@ public final class mTypes {
         // slot holds, so it is stated as the operation that answers it, zero(): a parametric identity, as code states
         // its zero as end(). Declared ahead of two gaps (Marko, 2026-12-01), named in LawCensusTest's ALLOWLIST: PLUS
         // still takes one rel on the left, so a bag there adds the argument once per rel ((x+y)+z holds z twice), and
-        // a zero on the left answers nothing (zero().plus(x) is noobj). Both close when PLUS takes the lhs bag whole,
-        // which waits on resolution: a stream dom on rel's PLUS stopped rec's and lst's plus from resolving
+        // a pointed rel there weights a computed argument. Both close when PLUS takes the lhs bag whole, which waits on
+        // resolution: a stream dom on rel's PLUS stopped rec's and lst's plus from resolving. The zero on the left
+        // closed 2026-12-04: PLUS takes one rel or none (rel{?}), so zero().plus(x) is x
         declare(REL_TYPE, rec(mutableMap(
                 uri(RING_FORM), rec(mutableMap(
                                 uri(ADD), auto_from_(PLUS_INST_TID.dom(REL_TID).rng(REL_TID)).tryToInst(),
