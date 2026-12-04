@@ -22,8 +22,8 @@ import com.google.common.hash.Hashing;
 import studio.phaseshift.metatron.algebra.Law;
 import studio.phaseshift.metatron.furi.c.cInt;
 import studio.phaseshift.metatron.furi.fURI;
-import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 import studio.phaseshift.metatron.isa.Space;
+import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 import studio.phaseshift.metatron.isa.m.mach.type.Network;
 import studio.phaseshift.metatron.isa.m.mach.type.analyzer.Analyzer;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.Typer;
@@ -1530,6 +1530,16 @@ public final class mInsts {
                                         .body((lhs, inst) -> inst.arg(0).apply(lhs).booleanCheck() ? lhs : noobj())
                                         .law(Law.partial, Law.pure)
                                         .converse(FILTER_INST_TID.dom(A).rng(A.maybe()))
+                                        .create(),
+                                InstBuilder.build()
+                                        .tid(RANDOM_INST_TID)
+                                        .dom(A.maybe(), "any obj")
+                                        .rng(INT_TID, "a randomly generated int")
+                                        .argLst(T(INT_TID.maybe()), "the largest int that can be generated")
+                                        .desc("a pseudo random int generator")
+                                        .body((lhs, inst) -> jnt(inst.arg(0).isNoObj() ? new Random().nextInt() : new Random().nextInt(inst.arg(0).intValue().intValue())))
+                                        //.law(Law.partial, Law.pure)
+                                        //.converse(FILTER_INST_TID.dom(A).rng(A.maybe()))
                                         .create(),
                                 InstBuilder.build()
                                         .tid(IS_INST_TID)

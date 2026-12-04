@@ -224,6 +224,27 @@ public class mcpMetatronBuilderConsoleTest extends AbstractMetatronTest {
     }
 
     @Test
+    public void aFatAnswerLandsAsAClippedPreview() {
+        // a bare value is shown, not run: a fat str lands as-is, but the stream keeps a bounded preview, never the obj
+        this.console.executor().submit(str("x".repeat(10_000)), uri_noobj());
+        final Lst history = this.historyOf(2);
+        final Obj obj = history.at(1).asRec().at(uri(OBJ));
+        assertTrue(obj.isStr(), "a fat answer lands as a clipped preview, not the obj: " + obj.tid());
+        assertTrue(obj.strValue().length() < 10_000, "the preview is bounded");
+        assertTrue(obj.strValue().contains("clipped"), "and says what was held back: " + obj.strValue());
+    }
+
+    @Test
+    public void aFatAnswerReadsClippedThroughTheDefaultMime() {
+        // the default (application/x-mtron-ui) render clips too: the submit's answer is a bounded string, never the obj
+        final Map<Obj, Obj> args = new LinkedHashMap<>();
+        args.put(uri(CODE), str("\"" + "y".repeat(30_000) + "\""));
+        final Obj rendered = mTool.applyArguments(this.submitInst, rec(args));
+        assertTrue(rendered.isStr(), "the default mime renders a str: " + rendered.tid());
+        assertTrue(rendered.strValue().length() < 10_000, "and the answer is bounded: " + rendered.strValue().length());
+    }
+
+    @Test
     public void theConsoleArgNamesWhoseJobsStatusAndHaltReach() {
         // the console built before this test is not the live one any more: a second console is. A job submitted to the
         // first is reached by naming its console, and the live console, which never ran it, answers no job

@@ -83,7 +83,7 @@ memspace::[
               incrq::[=>]]]@<~/memory/space/dev>;
  memspace::[pattern=>/data/#,
             q      => [incrq::[=>],subq::[=>],mimeq::[=>]],
-            route  => [/data/g => hash(<//{0,1}>)]]@~/memory/space/data;
+            route  => [/data/g => hash(<//{0,1}/data/g>)]]@~/memory/space/data;
         [=====================]  
         [====== FILE SYS =====]
         [=====================]    
@@ -275,7 +275,7 @@ grphspace::[pattern  => g:#,
                                                  as?uri<=lst(uri::T).to(x).*(_).>>=[location=>none].as(web:java::T).
                                                  to(*(*x.>>location).side(-<[location=>_,user=>/usr/marko,status=>saved,time=>!math:datetime_now()].to(/log/metatron/event/_?incrq)))];
                                                  
-[== 
+[==
 *<mfs:src/test/resources/scratch/project.ide.mtron>.
   else(<mfs:src/test/resources/scratch>.
         as(project::T).

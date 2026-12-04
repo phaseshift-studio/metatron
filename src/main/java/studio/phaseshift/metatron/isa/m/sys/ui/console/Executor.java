@@ -30,6 +30,8 @@ import studio.phaseshift.metatron.isa.m.sys.type.ThreadExecutor;
 import studio.phaseshift.metatron.isa.m.type.*;
 import studio.phaseshift.metatron.isa.m.type.impl.FIFOLst;
 import studio.phaseshift.metatron.isa.m.type.impl.MRec;
+import studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer;
+import studio.phaseshift.metatron.isa.m.web.type.ObjmtronUISerializer;
 import studio.phaseshift.metatron.util.MTronException;
 
 import java.util.*;
@@ -44,7 +46,9 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MFail.fail;
 import static studio.phaseshift.metatron.isa.m.type.impl.MInst.instLambda;
 import static studio.phaseshift.metatron.isa.m.type.impl.MInt.jnt;
 import static studio.phaseshift.metatron.isa.m.type.impl.MLst.lst;
+import static studio.phaseshift.metatron.isa.m.type.impl.MStr.str;
 import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
+import static studio.phaseshift.metatron.util.CommonUtil.clipString;
 import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
 
 /**
@@ -286,12 +290,34 @@ public final class Executor extends MRec {
                 : this.readOf(answer);
         final Obj landed = answer.isFail() ? answer.asFail().caught()
                 : null != read ? auto_from_(read).tryToInst()
-                : answer;
+                : clip(answer);
         this.post(this.history, HISTORY, uri(SUBMIT), submit, uri(USER), user,
                 uri(MACHINE), null == machine ? noobj() : uri(machine.vid()), uri(OBJ), landed);
         if (null != machine)
             this.running.remove(machine.vid());
         return answer;
+    }
+
+    /**
+     * How large an answer may serialize before the stream keeps a clipped preview instead of the obj: a job that
+     * answered a fat obj (a whole transcript, a big doc) is a bounded preview on the ledger, never the obj itself.
+     * The submitter is still handed the answer whole ({@link #land} returns it); the stream — history, chat, the
+     * shared panel, an agent's window — reads the clipped form.
+     */
+    private static final int LANDED_CLIP = 4096;
+
+    /**
+     * The value the stream keeps for a landed answer: the obj itself while it renders small, else a clipped preview
+     * (the diagnostic serializer's clip limits, hard-cut to {@link #LANDED_CLIP} so a fat top-level string cannot
+     * pass through the nested clip). A fail and a lazy pointer are never clipped — the fail must stay a fail (a
+     * reader asks {@code isCaughtFail}), and a pointer is already lazy.
+     */
+    private static Obj clip(final Obj answer) {
+        final int size = ObjmtronSerializer.single().outputBytes(answer).array().length;
+        if (size <= LANDED_CLIP)
+            return answer;
+        return str(clipString(ObjmtronUISerializer.diagnostic().write(answer), LANDED_CLIP, true)
+                + " [clipped " + size + " bytes]");
     }
 
     /**
