@@ -1680,7 +1680,7 @@ public interface Obj extends PlatonicObj, Function<Obj, Obj>, Streamable<Obj>, I
                             .create(),
                     InstBuilder.build()
                             .tid(END_INST_TID)
-                            .dom(ANY_TID, "terminal objs")
+                            .dom(ALL.any(), "terminal objs")
                             .rng(NOOBJ_TID, "noobj")
                             .argLst()
                             .desc("the terminal function \\(f(x) \\mapsto \\emptyset\\)")
@@ -1884,7 +1884,7 @@ public interface Obj extends PlatonicObj, Function<Obj, Obj>, Streamable<Obj>, I
                     InstBuilder.build()
                             .tid(REF_INST_TID)
                             .dom(ALL, "a uri reference")
-                            .rng(ANY_TID, "writes the arg obj to the lhs uri")
+                            .rng(ALL.any(), "writes the arg obj to the lhs uri")
                             .argLst(T(ALL_STAR), "an obj to be the referent of the uri")
                             .desc("associates the arg obj to the lhs uri (inverse of /m/inst/to)")
                             .body((lhs, inst) -> Machine.write(lhs.uriValue(), inst.arg(0)))
