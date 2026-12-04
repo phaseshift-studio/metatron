@@ -23,6 +23,8 @@ import org.junit.jupiter.api.Timeout;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import studio.phaseshift.metatron.AbstractMetatronTest;
+import studio.phaseshift.metatron.furi.c.cInt;
+import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 import studio.phaseshift.metatron.isa.m.mach.type.Network;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.Parser;
@@ -30,14 +32,23 @@ import studio.phaseshift.metatron.isa.m.mach.network.DistributedSweep;
 import studio.phaseshift.metatron.isa.m.type.Inst;
 import studio.phaseshift.metatron.isa.m.type.Obj;
 import studio.phaseshift.metatron.isa.m.type.impl.BranchInst;
+import studio.phaseshift.metatron.isa.m.type.impl.InstBuilder;
 
 import java.util.List;
 import java.util.stream.IntStream;
 
+import static studio.phaseshift.metatron.Tokens.INT_TID;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
 import static studio.phaseshift.metatron.isa.m.mInstSet.END_INST_TID;
+import static studio.phaseshift.metatron.isa.m.mInstSet.MAP_INST_TID;
+import static studio.phaseshift.metatron.isa.m.mInstSet.START_INST_TID;
+import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
 import static studio.phaseshift.metatron.isa.m.type.impl.MBool.bool;
 import static studio.phaseshift.metatron.isa.m.type.impl.MCode.code;
+import static studio.phaseshift.metatron.isa.m.type.impl.MInst.instB;
+import static studio.phaseshift.metatron.isa.m.type.impl.MInt.jnt;
+import static studio.phaseshift.metatron.isa.m.type.impl.MLst.lst;
+import static studio.phaseshift.metatron.isa.m.type.impl.MObjs.objs;
 
 /**
  * A ';'-separated frame — one program, {@code end()} between its statements — evaluated as the websocket handler
@@ -177,6 +188,35 @@ class EndChainTest extends AbstractMetatronTest {
     }, delimiter = '%')
     void testAStatementKeepsItsMonadState(final String frame, final String answer) {
         checkEquality(LOG, Machine.evaluate(answer), frame(frame), true);
+    }
+
+    /**
+     * THE HAND-OFF IS end()'S ALONE (Marko, 2026-12-04: crucial, and it fails silently): a barrier that answers noobj
+     * walks into the next instruction only when the barrier is end(), so the statement after a ';' starts once the one
+     * before it drains. Any other gather that answers noobj stops there, as before. Both chains are built here, never
+     * parsed, so no start() stands between the gather and the map: start({1,2}).<gather>().map(7). The stand-in
+     * gather is typed int{?}, so the map after it keeps a dom that admits nothing (a gather typed int narrows it to
+     * int, and no walk can reach it). Each row: the gather % what the chain answers.
+     */
+    @ParameterizedTest
+    @CsvSource(value = {
+            "/m/inst/end                % 7",
+            "/m/inst/drained_to_nothing % noobj",
+    }, delimiter = '%')
+    void testOnlyEndHandsItsNoobjOn(final String gather, final String answer) {
+        final fURI drained = f("/m/inst/drained_to_nothing");
+        Machine.write(drained, InstBuilder.build().tid(drained, "a gather that answers nothing")
+                .dom(INT_TID.any(), "the ints it gathers").rng(INT_TID.c(cInt.of("?")), "nothing")
+                .body((lhs, inst) -> noobj())
+                .create());
+        try {
+            checkEquality(LOG, Machine.evaluate(answer), Machine.evaluate(code(List.of(
+                    instB(START_INST_TID, lst(objs(jnt(1), jnt(2)))).asInst(),
+                    instB(f(gather), lst()).asInst(),
+                    instB(MAP_INST_TID, lst(jnt(7))).asInst()))), true);
+        } finally {
+            Machine.write(drained, noobj());
+        }
     }
 
     /**
