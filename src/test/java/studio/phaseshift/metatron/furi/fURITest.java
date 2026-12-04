@@ -202,16 +202,17 @@ public class fURITest extends AbstractMetatronTest {
             "/a/b/                               % /a/b/",
             "//0                                 % //0",
             "//host//fs:README.txt               % //host//fs:README.txt",
-            // each hop keeps its machine part
-            "//0::a//1/x                         % //0::a ; //1/x",
-            "//0::a//1::b/x                      % //0::a ; //1::b/x",
-            "//0//1::b//2/x                      % //0 ; //1::b ; //2/x",
+            // each hop keeps its machine part, a machine closing with :: (ruling 11)
+            "//0::a:://1/x                       % //0::a:: ; //1/x",
+            "//0::a:://1::b::/x                  % //0::a:: ; //1::b::/x",
+            "//0//1::b:://2/x                    % //0 ; //1::b:: ; //2/x",
+            "//0//1::b::processor/fail           % //0 ; //1::b::processor/fail",
             // a brace after a later hop's // is a sum of names, as the first host's is, never a coefficient
             "//east//{1,2}/n/data                % //east ; //{1,2}/n/data",
             // a hop's variable waits for §8, so its segment is no hop, as on main, and neither is a prefix path's
             "//0//1:::c                          % //0//1:::c",
             "//host//fs:::a                      % //host//fs:::a",
-            "::a//1/x                            % ::a ; //1/x",
+            "::a:://1/x                          % ::a:: ; //1/x",
     })
     public void testARouteSplitsByAuthority(final String route, final String factors) {
         assertEquals(Stream.of(factors.split(";")).map(String::trim).map(fURI.Singleton::f).toList(), f(route.trim()).splitByAuthority());
@@ -219,41 +220,46 @@ public class fURITest extends AbstractMetatronTest {
 
     /**
      * A MACHINE PART IS A SUB-AUTHORITY (docs/design/furi-location-data.md): {@code ::} opens it, leading the uri or
-     * right after the authority, which ends there with no slash ({@code //+::+/a/b}), while a colon followed by digits is
-     * still the port ({@code //localhost:1112::c}). The machine part leads the location and the data follows it: relative
-     * data after it is a variable ({@code ::a:c/d}, {@code :::c} the root's), a {@code ::} in the data is data, and after
-     * a host the bare root is that host's, so {@code //0::/x} is {@code //0/x} (Marko, 2026-12-04). The string parse,
-     * mParser and the printed form agree ({@link #idem}); a transport-led location is bracketed, as a bare location reads
-     * from its anchor. Each row: the uri % its normal form % host % port % the machine part, each label in angle brackets
-     * ({@code <>} is the root's anchor) % the data.
+     * right after the authority, which ends there with no slash ({@code //+::+::/a/b}), while a colon followed by digits
+     * is still the port ({@code //localhost:1112::c::}). A MACHINE CLOSES WITH {@code ::} (ruling 11): {@code ::a::} is
+     * machine a, its closing an empty last label, while a label left unclosed is a part ({@code ::a::processor}). The
+     * machine part leads the location and the data follows it: relative data after a machine is a variable
+     * ({@code ::a:::c/d}, {@code :::c} the root's), a {@code ::} in the data is data, and a bare root before data is
+     * unlocated, so {@code //0::/x} is {@code //0/x} (Marko, 2026-12-04) and {@code ::/x} is {@code /x} (ruling 9). The
+     * string parse, mParser and the printed form agree ({@link #idem}); a transport-led location is bracketed, as a bare
+     * location reads from its anchor. Each row: the uri % its normal form % host % port % the machine part, each label in
+     * angle brackets ({@code <>} is the root's anchor, or a machine's closing) % the data.
      */
     @ParameterizedTest
     @CsvSource(delimiter = '%', nullValues = "null", value = {
             "::                        % ::                       % null      % -1   % <>            % ",
-            "::a::b                    % ::a::b                   % null      % -1   % <><a><b>      % ",
-            "::a::b/x/y                % ::a::b/x/y               % null      % -1   % <><a><b>      % /x/y",
-            "~::c                      % ~::c                     % null      % -1   % <~><c>        % ",
-            "~::c/x                    % ~::c/x                   % null      % -1   % <~><c>        % /x",
+            "::a::b::                  % ::a::b::                 % null      % -1   % <><a><b><>    % ",
+            "::a::b::/x/y              % ::a::b::/x/y             % null      % -1   % <><a><b><>    % /x/y",
+            "::a::processor            % ::a::processor           % null      % -1   % <><a><processor> % ",
+            "::a::processor/fail       % ::a::processor/fail      % null      % -1   % <><a><processor> % /fail",
+            "::/x                      % /x                       % null      % -1   %               % /x",
+            "~::c::                    % ~::c::                   % null      % -1   % <~><c><>      % ",
+            "~::c::/x                  % ~::c::/x                 % null      % -1   % <~><c><>      % /x",
             ":::c                      % :::c                     % null      % -1   % <>            % c",
-            "::a:c/d                   % ::a:c/d                  % null      % -1   % <><a>         % c/d",
-            "//0::a/x                  % //0::a/x                 % 0         % -1   % <><a>         % /x",
+            "::a:::c/d                 % ::a:::c/d                % null      % -1   % <><a><>       % c/d",
+            "//0::a::/x                % //0::a::/x               % 0         % -1   % <><a><>       % /x",
             "//0::                     % //0                      % 0         % -1   %               % ",
             "//0::/x                   % //0/x                    % 0         % -1   %               % /x",
             "//0:::c                   % //0:::c                  % 0         % -1   % <>            % c",
-            "//localhost:1112::c       % //localhost:1112::c      % localhost % 1112 % <><c>         % ",
-            "<ws://ginger:8555::a::b/x> % ws://ginger:8555::a::b/x % ginger   % 8555 % <><a><b>      % /x",
-            "//+::+/a/b                % //+::+/a/b               % +         % -1   % <><+>         % /a/b",
-            "//[::1]:8555::a/x         % //[::1]:8555::a/x        % [::1]     % 8555 % <><a>         % /x",
-            "//0::a//1/x               % //0::a//1/x              % 0         % -1   % <><a>         % //1/x",
-            "//0//1::b/x               % //0//1::b/x              % 0         % -1   %               % //1::b/x",
+            "//localhost:1112::c::     % //localhost:1112::c::    % localhost % 1112 % <><c><>       % ",
+            "<ws://ginger:8555::a::b::/x> % ws://ginger:8555::a::b::/x % ginger % 8555 % <><a><b><>   % /x",
+            "//+::+::/a/b              % //+::+::/a/b             % +         % -1   % <><+><>       % /a/b",
+            "//[::1]:8555::a::/x       % //[::1]:8555::a::/x      % [::1]     % 8555 % <><a><>       % /x",
+            "//0::a:://1/x             % //0::a:://1/x            % 0         % -1   % <><a><>       % //1/x",
+            "//0//1::b::/x             % //0//1::b::/x            % 0         % -1   %               % //1::b::/x",
             // past the location every character is data (Marko, 2026-12-04): a :: and a // there are plain data
-            "<::a/x::b>                % ::a/x::b                 % null      % -1   % <><a>         % /x::b",
-            "//a::b::c/x/y//z          % //a::b::c/x/y//z         % a         % -1   % <><b><c>      % /x/y//z",
+            "<::a::/x::b>              % ::a::/x::b               % null      % -1   % <><a><>       % /x::b",
+            "//a::b::c::/x/y//z        % //a::b::c::/x/y//z       % a         % -1   % <><b><c><>    % /x/y//z",
             "</a/b::x>                 % /a/b::x                  % null      % -1   %               % /a/b::x",
-            "::a::{b,c}/x              % ::a::{b,c}/x             % null      % -1   % <><a><{b,c}>  % /x",
-            "::{0,1}                   % ::{0,1}                  % null      % -1   % <><{0,1}>     % ",
+            "::a::{b,c}::/x            % ::a::{b,c}::/x           % null      % -1   % <><a><{b,c}><> % /x",
+            "::{0,1}::                 % ::{0,1}::                % null      % -1   % <><{0,1}><>   % ",
             "::a{2}                    % ::a{2}                   % null      % -1   % <><a>         % ",
-            "<{2}::a>                  % {2}::a                   % null      % -1   % <><a>         % ",
+            "<{2}::a::>                % {2}::a::                 % null      % -1   % <><a><>       % ",
     })
     public void testAMachinePartIsASubAuthority(final String furi, final String normal, final String host, final int port, final String machine, final String data) {
         final fURI location = idem(furi.trim());
@@ -266,28 +272,32 @@ public class fURITest extends AbstractMetatronTest {
 
     /**
      * A MACHINE PART IS PART OF THE URI'S IDENTITY: equality, the hash, pattern matching and a prefix all read it. A
-     * location's data is not another location's, so {@code ::a/x} is neither {@code /x} nor {@code ::b/x}, while after a
-     * host the bare root is the host's ({@code //0::/x} is {@code //0/x}). A machine part matches label by label, as a
-     * path does: {@code +} one label, {@code #} any depth, the root included. Each row: a uri % another % equal % the
-     * first matches the second % the second is a prefix of the first.
+     * location's data is not another location's, so {@code ::a::/x} is neither {@code /x} nor {@code ::b::/x}, and a
+     * machine's data is not its part's ({@code ::a::/x} is not {@code ::a/x}, ruling 11), while a bare root before data
+     * is unlocated ({@code //0::/x} is {@code //0/x}, {@code ::/x} is {@code /x}). A machine part matches label by label,
+     * as a path does: {@code +} one label, {@code #} any depth, the root included, whose data is the unlocated data
+     * (ruling 9). Each row: a uri % another % equal % the first matches the second % the second is a prefix of the first.
      */
     @ParameterizedTest
     @CsvSource(delimiter = '%', value = {
-            "::a/x       % ::a/x      % true  % true  % true",
-            "::a/x       % /x         % false % false % false",
-            "/x          % ::a/x      % false % false % false",
-            "::a/x       % ::b/x      % false % false % false",
-            "::a/x       % ~::a/x     % false % false % false",
+            "::a::/x     % ::a::/x    % true  % true  % true",
+            "::a::/x     % /x         % false % false % false",
+            "/x          % ::a::/x    % false % false % false",
+            "::a::/x     % ::b::/x    % false % false % false",
+            "::a::/x     % ~::a::/x   % false % false % false",
+            "::a::/x     % ::a/x      % false % false % false",
             "//0::/x     % //0/x      % true  % true  % true",
-            "//0::a/x    % //0/x      % false % false % false",
-            "::a/x       % ::+/x      % false % true  % true",
-            "::a::b/x    % ::+/x      % false % false % false",
-            "::a::b/x    % ::#/x      % false % true  % true",
+            "::/x        % /x         % true  % true  % true",
+            "//0::a::/x  % //0/x      % false % false % false",
+            "::a::/x     % ::+::/x    % false % true  % true",
+            "::a::b::/x  % ::+::/x    % false % false % false",
+            "::a::b::/x  % ::#/x      % false % true  % true",
             "::/x        % ::#/x      % false % true  % true",
-            "::a/x/y     % ::a/x      % false % false % true",
-            "/x/y        % ::a/x      % false % false % false",
-            "::a/x/y     % /x         % false % false % false",
-            "::a/x       % #          % false % true  % true",
+            "/x          % ::+::/x    % false % false % false",
+            "::a::/x/y   % ::a::/x    % false % false % true",
+            "/x/y        % ::a::/x    % false % false % false",
+            "::a::/x/y   % /x         % false % false % false",
+            "::a::/x     % #          % false % true  % true",
     })
     public void testAMachinePartIsPartOfTheUrisIdentity(final String uri, final String other, final boolean equal, final boolean matches, final boolean prefix) {
         final fURI a = f(uri.trim());
@@ -302,48 +312,53 @@ public class fURITest extends AbstractMetatronTest {
     /**
      * THE CROSSROADS (docs/design/furi-location-data.md §4, ruling 7): a {@code .} is "here" on the dimension its
      * delimiter names, a no-op on the dimension the uri is on and the crossroads on one it already passed, after which
-     * each part moves along its own dimension from here and the other two ride along. A crossroads folds away when the
+     * each part moves along its own dimension from here and the other two ride along. A machine closes with {@code ::}
+     * and a part is a label left unclosed (ruling 11); a {@code ..} goes up to a machine. A crossroads folds away when the
      * uri is read, so the printed form is the normal form. Each row: the uri % its normal form.
      */
     @ParameterizedTest
     @CsvSource(delimiter = '%', value = {
             "<//a//.//e>                     % //a//e",
-            "<::a::.::c>                     % ::a::c",
-            "<//a::.::x>                     % //a::x",
+            "<::a::.::c::>                   % ::a::c::",
+            "<//a::.::x::>                   % //a::x::",
             "<//.//e>                        % //e",
-            "<//a::b/c/d//.//e>              % //a//e::b/c/d",
-            "<//a::b/c/d//.//e::x>           % //a//e::x/c/d",
-            "<//e::a::b/d/e/f//.//..//f>     % //f::a::b/d/e/f",
-            "<//a::b/c/d::.::x::y>           % //a::x::y/c/d",
-            "<//a::b/c/d::./x>               % //a::b/x",
-            "<//0::a//1::b/c::.::x>          % //0::a//1::x/c",
+            "<//a::b::/c/d//.//e>            % //a//e::b::/c/d",
+            "<//a::b::/c/d//.//e::x::>       % //a//e::x::/c/d",
+            "<//e::a::b::/d/e/f//.//..//f>   % //f::a::b::/d/e/f",
+            "<//a::b::/c/d::.::x::y::>       % //a::x::y::/c/d",
+            "<//a::b::/c/d::./x>             % //a::b::/x",
+            "<//0::a:://1::b::/c::.::x::>    % //0::a:://1::x::/c",
             "<//a//b/c::./x>                 % //a//b/x",
             "<//1//2/c/d//.//..>             % //1/c/d",
-            "<//a::b//.//e>                  % //a//e::b",
-            "<//a::b::c/x::.::..>            % //a::b/x",
-            "<//a::b::c/x::.::..::d>         % //a::b::d/x",
-            "<::a/x//.//e>                   % //e::a/x",
-            "<//a::b/c/d//.//e/x>            % //a//e::b/x",
-            "<//a::b/c/{d,e}//.//f>          % //a//f::b/c/{d,e}",
+            "<//a::b:://.//e>                % //a//e::b::",
+            "<//a::b::c::/x::.::..>          % //a::b::/x",
+            "<//a::b::c::/x::.::..::d::>     % //a::b::d::/x",
+            "<::a::/x//.//e>                 % //e::a::/x",
+            "<//a::b::/c/d//.//e/x>          % //a//e::b::/x",
+            "<//a::b::/c/{d,e}//.//f>        % //a//f::b::/c/{d,e}",
             "<//a/c/d//./x>                  % //a/x",
+            // a part rides along as a machine does, and here's part is reached from a crossroads as here's child is
+            "<//a::b::processor/fail//.//e>  % //a//e::b::processor/fail",
+            "<//a::b::/c::.~::processor>     % //a::b::processor/c",
             // a route written as it was taken drops a hop with its machine part (§5); only a move takes the machine back
-            "<//0::a::b//1::c::d//..>        % //0::a::b",
-            "<::p//1//..>                    % ::p",
-            "<//a::x//b::y//..//c>           % //a::x//c",
-            // a variable hangs from a machine part, the host's root when it wrote none, and rides along as one
+            "<//0::a::b:://1::c::d:://..>    % //0::a::b::",
+            "<::p:://1//..>                  % ::p::",
+            "<//a::x:://b::y:://..//c>       % //a::x:://c",
+            // a variable hangs from a machine, the host's root when it wrote none, and rides along as one
             "<//a/c::.:v>                    % //a:::v",
             "<:c//.//e>                      % //e:::c",
-            "<x/y::.::m>                     % ::m:x/y",
+            "<x/y::.::m::>                   % ::m:::x/y",
             // a transport's metatron location, a machine part after its host, folds alike, its scheme on its first host
             // (Marko, 2026-12-04)
-            "<ws://h::a/x//.//e>             % ws://h//e::a/x",
-            "<ws://h:8555::a/x::.::b>        % ws://h:8555::b/x",
-            "<//a::b/c::.~::x>               % //a::b::x/c",
-            // up from the machine stood on: the root saturates (§5), and a reference below here stays as written
+            "<ws://h::a::/x//.//e>           % ws://h//e::a::/x",
+            "<ws://h:8555::a::/x::.::b::>    % ws://h:8555::b::/x",
+            "<//a::b::/c::.~::x::>           % //a::b::x::/c",
+            // up from the machine stood on, to a machine: the root saturates (§5), and a reference below here stays as
+            // written
             "<::..>                          % ::",
-            "<::a::b::..::c>                 % ::a::c",
+            "<::a::b::..::c::>               % ::a::c::",
             "<~::..>                         % ~::..",
-            "<~::..::b>                      % ~::..::b",
+            "<~::..::b::>                    % ~::..::b::",
     })
     public void testTheCrossroadsFolds(final String furi, final String normal) {
         final fURI folded = idem(furi.trim());
@@ -362,17 +377,17 @@ public class fURITest extends AbstractMetatronTest {
     @ParameterizedTest
     @CsvSource(delimiter = '%', value = {
             "//east//{1,2}/n/data        % //east//1/n/data ; //east//2/n/data",
-            "//0::a//{b,c}/x             % //0::a//b/x ; //0::a//c/x",
+            "//0::a:://{b,c}/x           % //0::a:://b/x ; //0::a:://c/x",
             "//0//1/{x,y}                % //0//1/x ; //0//1/y",
             "ws://h:1//{2,3}/d           % ws://h:1//2/d ; ws://h:1//3/d",
             // a brace that is not a whole host name, or one after the data starts, is a point before an atom
             "<//east//{2}east/x>         % //east//east/x{2}",
             "</a//{2}b>                  % /a//b{2}",
             // a variable keeps its colon, from a machine part or from the host's root
-            "<//h::a:{b,c}>              % //h::a:b ; //h::a:c",
+            "<//h::a:::{b,c}>            % //h::a:::b ; //h::a:::c",
             "<//h:::{b,c}>               % //h:::b ; //h:::c",
             // a member's crossroads folds where the uri stands: its machine rides along, and //.. may go home
-            "<//a::b/c/{d//.//e,f}>      % //a//e::b/c/d ; //a::b/c/f",
+            "<//a::b::/c/{d//.//e,f}>    % //a//e::b::/c/d ; //a::b::/c/f",
             "<//h/{x//.//..,y}>          % /x ; //h/y",
     })
     public void testARouteBranchKeepsItsRoute(final String furi, final String terms) {
@@ -399,16 +414,19 @@ public class fURITest extends AbstractMetatronTest {
     }
 
     /**
-     * A MACHINE PART REFUSES WHAT NO LOCATION SPELLS: an empty label, a label crossing into another context, a brace
-     * that is not a whole label, and a crossroads that goes back past the uri's own first host.
+     * A MACHINE PART REFUSES WHAT NO LOCATION SPELLS: an empty label but a machine's closing, a label crossing into
+     * another context, a brace that is not a whole label, a variable on a part, and a crossroads that goes back past the
+     * uri's own first host.
      */
     @ParameterizedTest
-    @CsvSource(delimiter = '%', value = {"::a::::b", "::a::", "::{b,::c}", "::a{,::b}", "::{b/x,c}",
+    @CsvSource(delimiter = '%', value = {"::a::::b", "::{b,::c}", "::a{,::b}", "::{b/x,c}",
+            // a variable hangs from a machine, never from a part (ruling 11): ::a:::c, not ::a:c
+            "::a:c", "//0::a:c", "::a::processor:c",
             // the crossroads cannot go back past the text's own first host, as only a trail answers that; it moves no
             // machine below here onto a host; a variable needs a machine part to hang from; and a later hop takes none
-            "//e/x//.//..//..", "::a/x//.//..", "~::c//.//e", "//h:x//.//e", "//0:::c//.//1",
+            "//e/x//.//..//..", "::a::/x//.//..", "~::c:://.//e", "//h:x//.//e", "//0:::c//.//1",
             // nor does a transport's location go back past its host, as a transport names a host
-            "ws://h::a/x//.//.."})
+            "ws://h::a::/x//.//.."})
     public void testAMachinePartRefusesWhatNoLocationSpells(final String furi) {
         assertThrows(MTronException.class, () -> f(furi.trim()));
     }
@@ -451,13 +469,17 @@ public class fURITest extends AbstractMetatronTest {
      */
     @Test
     public void aLocationUnderTheOperations() {
-        assertEquals(f("//0::a/x"), f("//0::a").path(List.of("x")));
-        assertEquals(f("::a/x"), f("::a").path(List.of("x")));
-        assertEquals(f("::a:d"), f("::a:c").path(List.of("d")));
-        assertEquals(f("//0::a:d"), f("//0::a:c").path(List.of("d")));
-        assertEquals(f("::a:d"), f("::a:c/../d").resolve());
-        assertEquals(f("//0::a:d"), f("//0::a:c/../d").resolve());
-        assertEquals(f("::a/d"), f("::a/c/../d").resolve());
+        assertEquals(f("//0::a::/x"), f("//0::a::").path(List.of("x")));
+        assertEquals(f("::a::/x"), f("::a::").path(List.of("x")));
+        assertEquals(f("::a::processor/fail"), f("::a::processor").path(List.of("fail")));
+        assertEquals(f("::a::/x"), f("::a::").extend("x"));
+        assertEquals(f("::a:::d"), f("::a:::c").path(List.of("d")));
+        assertEquals(f("//0::a:::d"), f("//0::a:::c").path(List.of("d")));
+        assertEquals(f("::a:::d"), f("::a:::c/../d").resolve());
+        assertEquals(f("//0::a:::d"), f("//0::a:::c/../d").resolve());
+        assertEquals(f("::a::/d"), f("::a::/c/../d").resolve());
+        // a variable hangs from a machine, never from a part (ruling 11)
+        assertThrows(MTronException.class, () -> f("::a:c"), "the part ::a keeps no variable");
         assertThrows(MTronException.class, () -> f("file:///a").machine(List.of("", "b")), "an empty authority: file://::b reads no host");
         assertThrows(MTronException.class, () -> f("fs:a").machine(List.of("", "b")), "a scheme with no authority names data");
         assertThrows(MTronException.class, () -> f("//0").mult(f("//1:::c")), "a later hop's variable waits for the variables of §8");
@@ -472,10 +494,11 @@ public class fURITest extends AbstractMetatronTest {
     @ParameterizedTest
     @CsvSource(delimiter = '%', value = {
             "::a::{b,c}           % <{::a::b,::a::c}>           % ::a::b ; ::a::c",
-            "::{0,1}/x            % <{::0/x,::1/x}>             % ::0/x ; ::1/x",
-            "//0::{a,b}/x         % <{//0::a/x,//0::b/x}>       % //0::a/x ; //0::b/x",
-            "::a::{{2}b,c}        % <{{2}::a::b,::a::c}>        % ::a::b{2} ; ::a::c",
-            "<{::a/x,::a/y}>      % ::a/{x,y}                   % ::a/x ; ::a/y",
+            "::a::{b,c}::         % <{::a::b::,::a::c::}>       % ::a::b:: ; ::a::c::",
+            "::{0,1}::/x          % <{::0::/x,::1::/x}>         % ::0::/x ; ::1::/x",
+            "//0::{a,b}::/x       % <{//0::a::/x,//0::b::/x}>   % //0::a::/x ; //0::b::/x",
+            "::a::{{2}b,c}::/x    % <{{2}::a::b::/x,::a::c::/x}> % ::a::b::/x{2} ; ::a::c::/x",
+            "<{::a::/x,::a::/y}>  % ::a::/{x,y}                 % ::a::/x ; ::a::/y",
     })
     public void testAMachineBranchIsASumOfLabels(final String furi, final String normal, final String terms) {
         final fURI sum = idem(furi.trim());
@@ -498,10 +521,10 @@ public class fURITest extends AbstractMetatronTest {
             "//host//fs:README.txt      % fs:README.txt",
             "ws://hostB:8555/usr/x      % /usr/x",
             // the machine part stays with the address its host is handed, the machine the rest is dialed from
-            "//0::a/x                   % ::a/x",
-            "//0::a//1/x                % ::a//1/x",
+            "//0::a::/x                 % ::a::/x",
+            "//0::a:://1/x              % ::a:://1/x",
             "//0//{a,b}/x               % //{a,b}/x",
-            "//0//1::b/x                % //1::b/x",
+            "//0//1::b::/x              % //1::b::/x",
     })
     public void testARouteLocalizesToItsRest(final String address, final String local) {
         assertEquals(local.trim(), f(address.trim()).localize().toString());
@@ -1533,12 +1556,13 @@ public class fURITest extends AbstractMetatronTest {
             , "http://              | a.com?x=1                | http://a.com?x=1"
             , "http://              | /a/b                     | http:///a/b"
             // a machine part on the right joins this one, as the normal form appends it
-            , "::a                  | ::b/x                    | ::a::b/x"
-            , "//0                  | ::b/x                    | //0::b/x"
-            , "/x                   | ::b                      | ::b/x"
-            , "::a                  | //1/x                    | ::a//1/x"
-            , "//0                  | //1::b/x                 | //0//1::b/x"
-            , "//0::a               | //1::b/x                 | //0::a//1::b/x"
+            , "::a::                | ::b::/x                  | ::a::b::/x"
+            , "::a::                | ::processor/fail         | ::a::processor/fail"
+            , "//0                  | ::b::/x                  | //0::b::/x"
+            , "/x                   | ::b::                    | ::b::/x"
+            , "::a::                | //1/x                    | ::a:://1/x"
+            , "//0                  | //1::b::/x               | //0//1::b::/x"
+            , "//0::a::             | //1::b::/x               | //0::a:://1::b::/x"
     }, delimiter = '|')
     public void testMult(final String f1, final String f2, final String expected) {
         final fURI furi1 = f(f1);
@@ -1714,9 +1738,9 @@ public class fURITest extends AbstractMetatronTest {
             "/c/d                        | {a/b,x}   |  {a/b,x}/c/d",
             "/c/d                        | /{a/b,x}  |  /{a/b,x}/c/d",
             // a location's data stays absolute, and a variable stays one
-            "::a/x                       | y         |  ::a/y/x",
-            "//0::a/x                    | y         |  //0::a/y/x",
-            "::a:c                       | y         |  ::a:y/c",
+            "::a::/x                     | y         |  ::a::/y/x",
+            "//0::a::/x                  | y         |  //0::a::/y/x",
+            "::a:::c                     | y         |  ::a:::y/c",
     },
             delimiter = '|')
     public void testPrepend(final String base, final String prepend, final String expected) {
@@ -1779,10 +1803,11 @@ public class fURITest extends AbstractMetatronTest {
             "a                           | {b/c,d}/e   |  a/{b/c,d}/e",
             "/a                          | {b/c,d/e}/  |  /a/{b/c,d/e}/",
             // a location's empty data opens absolute, as an authority's does, and a variable stays one
-            "::a                         | x       |  ::a/x",
-            "//0::a                      | x       |  //0::a/x",
-            "::a/x                       | y       |  ::a/x/y",
-            "::a:c                       | d       |  ::a:c/d",
+            "::a::                       | x       |  ::a::/x",
+            "::a::processor              | fail    |  ::a::processor/fail",
+            "//0::a::                    | x       |  //0::a::/x",
+            "::a::/x                     | y       |  ::a::/x/y",
+            "::a:::c                     | d       |  ::a:::c/d",
             "//0:::c                     | d       |  //0:::c/d",
     }, delimiter = '|', emptyValue = "''")
     public void testExtend(String base, final String prepend, final String expected) {

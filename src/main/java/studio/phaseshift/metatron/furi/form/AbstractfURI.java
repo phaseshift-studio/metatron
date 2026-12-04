@@ -633,9 +633,11 @@ public abstract class AbstractfURI implements fURI {
         if (!(rhs.port() == -1) || !Objects.equals(rhs.host(), "+"))
             if (this.port() != -1 && (rhs.port() == -1 || (rhs.port() != 0 && this.port() != rhs.port())))
                 return false;
-        // a machine part matches label by label, as a path does: + is one label and # every one after it
-        final List<String> machine = this.machine();
+        // a machine part matches label by label, as a path does: + is one label and # every one after it. Unlocated data is
+        // the root's (ruling 9), so it meets a pattern that hangs from the root as the root does (/x under ::#/x)
         final List<String> rhsMachine = rhs.machine();
+        final List<String> machine = this.machine().isEmpty() && !rhsMachine.isEmpty() && rhsMachine.getFirst().isEmpty()
+                ? List.of("") : this.machine();
         final int rest = rhsMachine.indexOf("#");
         if (-1 == rest ? machine.size() != rhsMachine.size() : machine.size() < rest)
             return false;
@@ -706,16 +708,16 @@ public abstract class AbstractfURI implements fURI {
             newPath.add("");
         if (this.path().size() == 1 && this.path().getFirst().isEmpty())
             newPath.addFirst("");
-        final fURI f;
+        // a location's data is absolute (::a:: extended by x is ::a::/x), unless it is a variable, which stays one
+        // (::a:::c by d is ::a:::c/d): made so before the uri is built, as a part keeps no variable (ruling 11)
+        if ((this.machine().isEmpty() ? null != this.host() : !this.isRelative()) && !newPath.isEmpty() && !newPath.getFirst().isEmpty())
+            newPath.addFirst("");
         if (segment.contains("?")) {
             final SortedMap<String, String> qs = mutableQ(this.qMap());
             qs.putAll(f(segment).qMap());
-            f = fURI.of(this.s(), this.scheme(), this.host(), this.port(), this.machine(), newPath, this.p(), this.poly(), qs, this.templates());
-        } else
-            f = fURI.of(this.s(), this.scheme(), this.host(), this.port(), this.machine(), newPath, this.p(), this.poly(), this.qMap(), this.templates());
-        // a location's data is absolute (::a extended by x is ::a/x), unless it is a variable, which stays one (::a:c by d
-        // is ::a:c/d)
-        return (f.machine().isEmpty() ? null != f.host() : !this.isRelative()) ? f.asAbsolute() : f;
+            return fURI.of(this.s(), this.scheme(), this.host(), this.port(), this.machine(), newPath, this.p(), this.poly(), qs, this.templates());
+        }
+        return fURI.of(this.s(), this.scheme(), this.host(), this.port(), this.machine(), newPath, this.p(), this.poly(), this.qMap(), this.templates());
     }
 
     @Override
@@ -823,9 +825,12 @@ public abstract class AbstractfURI implements fURI {
             qs.putAll(other.qMap());
             return fURI.of(this.s(), this.scheme(), name.getFirst(), -1, this.machine(), path, this.p().mult(other.p()), this.poly(), qs, other.templates());
         }
-        // a machine part on the right joins this one, as the normal form appends it (::a times ::b/x is ::a::b/x)
-        final fURI located = other.machine().isEmpty() ? this : this.machine(this.machine().isEmpty() ? other.machine() :
-                Stream.concat(this.machine().stream(), other.machine().stream().skip(1)).toList());
+        // a machine part on the right joins this one below its closing, as the normal form appends it (::a:: times ::b::/x
+        // is ::a::b::/x)
+        final List<String> left = this.machine();
+        final fURI located = other.machine().isEmpty() ? this : this.machine(left.isEmpty() ? other.machine() :
+                Stream.concat(left.subList(0, 1 < left.size() && left.getLast().isEmpty() ? left.size() - 1 : left.size()).stream(),
+                        other.machine().stream().skip(1)).toList());
         final fURI product = other.path().isEmpty() ? located.addQ(other.qMap()) : located.extend(other);
         return product.p(this.p().mult(other.p()));
     }

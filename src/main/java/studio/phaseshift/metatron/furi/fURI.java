@@ -1296,7 +1296,7 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
 
         /**
          * A machine part as written: the anchor, then {@code ::} before each label ({@code ::a::b}, {@code ~::c}, the root
-         * alone {@code ::}), and nothing for none.
+         * alone {@code ::}), the closing {@code ::} of a machine an empty last label ({@code ::a::}), and nothing for none.
          */
         public static String machineText(final List<String> machine) {
             return machine.isEmpty() ? "" : machine.getFirst() + "::" + String.join("::", machine.subList(1, machine.size()));
@@ -1305,12 +1305,16 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
         /**
          * THE MACHINE PART'S RULE (docs/design/furi-location-data.md), checked where every fURI is built: none is the
          * empty list, and any other names its anchor first, the host's root {@code ""} or here {@code "~"}, then one label
-         * per machine below it, none empty and none crossing into another context (no {@code /} and no {@code :}). A brace
-         * label is a sum of labels ({@code ::a::{b,c}}), whole or not at all. Here hangs from no host, a scheme with no
-         * authority names data ({@code fs:README}), and an empty authority has no text a machine part could follow
-         * ({@code file://::a} reads no host), so none of them takes a machine part. After a host a bare root is that
-         * host's root (Marko, 2026-12-04): {@code //0::} is {@code //0}, unless relative data hangs from it
-         * ({@code //0:::c}, the root's variable, as {@code //0:c} reads a port).
+         * per step below it, none crossing into another context (no {@code /} and no {@code :}). A brace label is a sum of
+         * labels ({@code ::a::{b,c}}), whole or not at all. A MACHINE CLOSES WITH {@code ::} (ruling 11): an empty last
+         * label is that closing ({@code ::a::} is machine a), the anchor alone is a machine already ({@code ::},
+         * {@code ~::}), and a label left unclosed is a part, a component ({@code ::a::processor}); no other label is
+         * empty. A variable hangs from a machine ({@code ::a:::c}), never from a part. Here hangs from no host, a scheme
+         * with no authority names data ({@code fs:README}), and an empty authority has no text a machine part could
+         * follow ({@code file://::a} reads no host), so none of them takes a machine part. A bare root before data is
+         * unlocated: after a host it is that host's root (Marko, 2026-12-04: {@code //0::} is {@code //0}), and with none
+         * it is this host's, whose data is the unlocated data (ruling 9: {@code ::/x} is {@code /x}), unless relative data
+         * hangs from it ({@code //0:::c}, the root's variable, as {@code //0:c} reads a port).
          */
         static List<String> machine(final List<String> machine, final String scheme, final String host, final List<String> path) {
             if (null == machine || machine.isEmpty())
@@ -1320,11 +1324,16 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
                 throw MTronException.of("a machine part hangs from the root (::) or from here (~::), not from %s", anchor);
             if ((null != host && (!anchor.isEmpty() || host.isEmpty())) || (null != scheme && null == host))
                 throw MTronException.of("%s takes no machine part %s", null == host ? "a scheme with no authority" : host.isEmpty() ? "an empty authority" : "a host", machine);
-            for (final String label : machine.subList(1, machine.size()))
-                if (label.isEmpty() || label.indexOf('/') >= 0 || label.indexOf(':') >= 0
-                        || (label.indexOf('{') >= 0 && ('{' != label.charAt(0) || '}' != label.charAt(label.length() - 1))))
+            for (int i = 1; i < machine.size(); i++) {
+                final String label = machine.get(i);
+                if (label.isEmpty() ? i < machine.size() - 1 : (label.indexOf('/') >= 0 || label.indexOf(':') >= 0
+                        || (label.indexOf('{') >= 0 && ('{' != label.charAt(0) || '}' != label.charAt(label.length() - 1)))))
                     throw MTronException.of("'%s' is no machine label: a label is a name, or a sum of names in braces", label);
-            if (null != host && 1 == machine.size() && (null == path || path.isEmpty() || path.getFirst().isEmpty()))
+            }
+            final boolean relative = null != path && !path.isEmpty() && !path.getFirst().isEmpty();
+            if (relative && 1 < machine.size() && !machine.getLast().isEmpty() && !"..".equals(machine.getLast()))
+                throw MTronException.of("the part %s keeps no variable: a variable hangs from a machine (%s::)", machineText(machine), machineText(machine));
+            if (1 == machine.size() && anchor.isEmpty() && !relative && (null != host || (null != path && !path.isEmpty())))
                 return List.of();
             return List.copyOf(machine);
         }
@@ -1497,7 +1506,7 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
             // after :: is always labels, never a coefficient (::{0,1} is ::0 + ::1)
             final List<String> machine = furi.machine();
             for (int i = 1; i < machine.size(); i++) {
-                if ('{' != machine.get(i).charAt(0))
+                if (machine.get(i).isEmpty() || '{' != machine.get(i).charAt(0))
                     continue;
                 final List<fURI> terms = new ArrayList<>();
                 for (final String element : Singleton.splitBranchElements(machine.get(i).substring(1, machine.get(i).length() - 1))) {
@@ -2069,22 +2078,25 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
                         i = end;
                         if (".".equals(label))
                             continue;
+                        // A MACHINE CLOSES WITH :: (ruling 11): the list ends in "" exactly when its last label is a
+                        // machine, and a label left unclosed is a part. A label goes on below a closed machine, an empty
+                        // one closes the machine it ends, and the anchor alone is a machine already
+                        if ((fresh && !"..".equals(label)) || null == machines.getLast())
+                            machines.set(machines.size() - 1, new ArrayList<>(List.of("")));
+                        final List<String> machine = machines.getLast();
+                        if (1 < machine.size() && machine.getLast().isEmpty() && !label.isEmpty())
+                            machine.removeLast();
                         if ("..".equals(label)) {
-                            // up from the machine the text stands on: past what the text wrote, a reference below here
-                            // stays as written, and the root saturates
-                            final List<String> machine = machines.getLast();
-                            if (null == machine)
-                                machines.set(machines.size() - 1, new ArrayList<>(List.of("")));
-                            else if (1 < machine.size() && !"..".equals(machine.getLast()))
+                            // up from the machine the text stands on, to a machine: past what the text wrote, a reference
+                            // below here stays as written, and the root saturates
+                            if (1 < machine.size() && !"..".equals(machine.getLast()))
                                 machine.removeLast();
                             else if ("~".equals(machine.getFirst()))
                                 machine.add(label);
-                        } else {
-                            if (fresh || null == machines.getLast())
-                                machines.set(machines.size() - 1, new ArrayList<>(List.of("")));
-                            if (!label.isEmpty())
-                                machines.getLast().add(label);
-                        }
+                            if (1 < machine.size() && !"..".equals(machine.getLast()))
+                                machine.add("");
+                        } else if (!label.isEmpty() || (1 < machine.size() && !machine.getLast().isEmpty() && !"..".equals(machine.getLast())))
+                            machine.add(label);
                         fresh = false;
                     }
                     dimension = 1;
@@ -2138,9 +2150,11 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
                 for (int brace = 0; i < text.length() && (0 != brace || ('/' != text.charAt(i) && ':' != text.charAt(i))); i++)
                     brace += '{' == text.charAt(i) ? 1 : '}' == text.charAt(i) ? -1 : 0;
                 final String label = text.substring(start, i);
-                if (label.isEmpty() && (1 < machine.size() || text.startsWith("::", i)))
+                if (label.isEmpty() && text.startsWith("::", i))
                     throw MTronException.of("an empty machine label in %s", text);
-                if (!label.isEmpty())
+                // a closing :: makes the labels before it a machine (ruling 11): ::a:: is machine a and ::a its part a,
+                // while the anchor alone is a machine already (::, ~::)
+                if (!label.isEmpty() || 1 < machine.size())
                     machine.add(label);
             }
             // a single colon after the machine part opens a variable, the data relative from there

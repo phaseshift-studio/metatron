@@ -3,15 +3,15 @@
 
 [source,mtron]
 ----
-ws://domain.local:8555::a::b/usr/data/abc[{?}int,str]{*}?k=v
-│    └──────────┘ └──┘└────┘└───────────┘└──────────┘ │  └─────⮞ q(uery)
-│         │        │    │         │           │       └────────⮞ c(oefficient)
-│         │        │    │         │           └────────────────⮞ poly
-│         │        │    │         └────────────────────────────⮞ data (path)
-│         │        │    └──────────────────────────────────────⮞ machine
-│         │        └───────────────────────────────────────────⮞ port
-│         └────────────────────────────────────────────────────⮞ host
-└──────────────────────────────────────────────────────────────⮞ scheme
+ws://domain.local:8555::a::b::/usr/data/abc[{?}int,str]{*}?k=v
+│    └──────────┘ └──┘└──────┘└───────────┘└──────────┘ │  └─────⮞ q(uery)
+│         │        │    │           │           │       └────────⮞ c(oefficient)
+│         │        │    │           │           └────────────────⮞ poly
+│         │        │    │           └────────────────────────────⮞ data (path)
+│         │        │    └────────────────────────────────────────⮞ machine
+│         │        └─────────────────────────────────────────────⮞ port
+│         └──────────────────────────────────────────────────────⮞ host
+└────────────────────────────────────────────────────────────────⮞ scheme
 ----
 
 [cols="7a,5a",separator=🧱,role=noborder]
@@ -164,28 +164,29 @@ Three delimiters mark three dimensions.
 |===
 | delimiter | dimension | names
 | `//` | network | the hosts of a route, each named by the host before it
-| `::` | machine | a machine on its host, from the host's root
+| `::` | machine | a machine on its host, from the host's root, closed by `::`; a label left unclosed is one of its parts
 | `/`  | data    | an address in that machine's spaces
 |===
 
 [source,mtron]
 ----
-//0::a::b//1::c/data/g
-└┬┘└──┬─┘└┬┘└┬┘└──┬──┘
- │    │   │  │    └──── the data /data/g, on ::c at host 1
- │    │   │  └───────── the machine ::c on host 1
- │    │   └──────────── host 1, as host 0's ::a::b names it
- │    └──────────────── the machine ::a::b on host 0
- └───────────────────── host 0
+//0::a::b:://1::c::/data/g
+└┬┘└──┬───┘└┬┘└─┬─┘└──┬──┘
+ │    │     │   │     └──── the data /data/g, on ::c:: at host 1
+ │    │     │   └────────── the machine ::c:: on host 1
+ │    │     └────────────── host 1, as host 0's ::a::b:: names it
+ │    └──────────────────── the machine ::a::b:: on host 0
+ └───────────────────────── host 0
 ----
 
-A machine is a sub-authority: the name a host gives a machine within its own process, growing rightward after the port as a path does (`//localhost:8555::a::b`).
-The normal form writes the location first and the data after it, `[scheme:] (//host::machine)* /data`, and a `uri` goes from a machine to its data, never back.
-So past the location every character is data: in `//a::b::c/x/y//z` the data is `/x/y//z`, a legal `uri` that a key may need to name, while `/a/b::x` names no machine.
+A machine is a sub-authority: the name a host gives a machine within its own process, growing rightward after the port as a path does (`//localhost:8555::a::b::`).
+The normal form writes the location first and the data after it, `[scheme:] (//host::machine::)* [part] /data`, and a `uri` goes from a machine to its data, never back.
+A machine closes with `::`, and a label left unclosed is one of its parts, a component: `::a::b::` is the machine `b` in `a`, `::a::processor` is `a`'s processor, `::a::/x` is `a`'s data and `::a::processor/fail` the processor's.
+So past the location every character is data: in `//a::b::c::/x/y//z` the data is `/x/y//z`, a legal `uri` that a key may need to name, while `/a/b::x` names no machine.
 
-`::` is this host's root machine, `~::c` a machine below here, and `//0::a` the machine `::a` of the peer `//0`.
+`::` is this host's root machine, `~::c::` a machine below here, and `//0::a::` the machine `::a::` of the peer `//0`.
 After a host the bare root is that host's, so `//0::/x` is `//0/x`.
-A single `:` after a machine part names a variable: `//0::a:c` is the variable `c` of `::a` on host 0.
+A single `:` after a machine names a variable: `//0::a:::c` is the variable `c` of `::a::` on host 0.
 
 [discrete]
 ==== The Crossroads
@@ -195,18 +196,18 @@ A `.` is "here" on the dimension its delimiter names: on the dimension the `uri`
 "You are here: which dimension now?"
 Each part after a crossroads moves along its own dimension, from here, and the other two dimensions ride along unchanged.
 A jump needs only the parts of the `uri` and the dimension, never its text, and the jump folds away when the `uri` is read.
-A scheme's text folds only where it spells a metatron location, a machine part after its host (`ws://h::a/x//.//e` is `ws://h//e::a/x`); everywhere else RFC 3986 reads it, so `https://h/docs//./x` keeps its dots.
+A scheme's text folds only where it spells a metatron location, a machine part after its host (`ws://h::a::/x//.//e` is `ws://h//e::a::/x`); everywhere else RFC 3986 reads it, so `https://h/docs//./x` keeps its dots.
 
 [mtron]
 ----
-<//a::b/c/d//.//e>             [-- <1> --]
-<//a::b/c/d::.::x::y>          [-- <2> --]
-<//a::b/c/d::./x>              [-- <3> --]
-<//e::a::b/d/e/f//.//..//f>    [-- <4> --]
+<//a::b::/c/d//.//e>           [-- <1> --]
+<//a::b::/c/d::.::x::y::>      [-- <2> --]
+<//a::b::/c/d::./x>            [-- <3> --]
+<//e::a::b::/d/e/f//.//..//f>  [-- <4> --]
 ----
 
-<1> a jump in the network: host `e` as host `a` names it, the machine `::b` and the data `/c/d` riding along.
-<2> a jump in the machine: `::x::y`, from the host's root.
+<1> a jump in the network: host `e` as host `a` names it, the machine `::b::` and the data `/c/d` riding along.
+<2> a jump in the machine: `::x::y::`, from the host's root.
 <3> a jump in the data.
 <4> back to the reader first, then `f` as the reader names it.
 
