@@ -100,23 +100,70 @@ machine. So a machine part is written where a location leads and nowhere else, a
 data, as a file name holds one (`Data::Dumper.pm`). An earlier draft of this section let a uri be written in any
 order and normalized it (`/a/b::a` as `::a/a/b`, `//0::a//1/c/d::b` as `//0::a//1::b/c/d`); that rule is gone.
 
-A hop written after data (`//a/b/c//d`, which that draft read as `//a//d/b/c`) is open for phase 2, which stores
-the hops: whether a route may go on past data, or only `//..` (below) acts there.
+**Past the location every character is data** (Marko, 2026-12-04): `//a::b::c/x/y//z` is the data `/x/y//z` at
+`//a::b::c`, and `/x/y//z` is a legal uri that a key may need to name. A `//` or a `::` after data is never a hop
+or a machine, the crossroads below aside, and a hop written after data (`//a/b/c//d`, which that draft read as
+`//a//d/b/c`) is the data `/b/c//d` on host a. Until machine vids are `::` (phase 3), the route readers still take
+a `/` path before a hop for the machine it spells (`//0/a//1/b` dials 1 from `/a`), as every route on main is
+written so.
+
+**The crossroads: a uri is a point on a grid, not a node in a tree** (Marko, 2026-12-04). Network, machine and
+data are dimensions, and a uri reads `[dimension].[dimension].[dimension]`: a `.` is "here" on the dimension its
+delimiter names. On the dimension the uri is on it is a no-op (`[a].[a]` is `[a]`), so `//a//.//e` is `//a//e` and
+`/a/./b` is `/a/b`, as RFC 3986 folds a path's `.`. On one the uri already passed it is the crossroads, "you are
+here: which dimension now?" Each move after it goes along the dimension its own delimiter names and leaves the
+others as they are, so there is always a way to jump in a particular dimension, and the jump needs only the
+uri's parts and the dimension, never its text.
+
+**The algorithm** (Marko, 2026-12-04). A point is a route, a machine and data: the route is the hosts taken, each
+named by the host before it (the reader names the first); the machine is where the uri stands on the last host;
+the data is the address there. A move changes only its dimension, from here, and the other two ride along and are
+resolved again at the new place:
+
+| move | dimension | from here |
+|---|---|---|
+| `//f` | network | append f, as the last host names it, dialed from that host's root |
+| `//..` | network | drop the last host (`fail::T` at home, ruling 2) |
+| `::x::y` | machine | `::x::y` from this host's root |
+| `~::x`, `::..` | machine | a child, the parent |
+| `/x`, `x`, `..` | data | merged as RFC 3986 merges a path: `/x` replaces, `x` appends, `..` pops |
+
+Reading a uri is the same fold, left to right, from where its reader stands. So `//f` has one meaning everywhere,
+a hop from here: at the start of a uri it is f as the reader names it, and after `//e` it is f as e names it. A
+network name is relative, as each peer has its own table: `//a//e::b/c/d` and `//e::b/c/d` are the same place only
+if a and the reader both send `e` to one peer, and since names are references (ruling 4) a uri never assumes it.
+The crossroads never names again, so it never needs to know.
+
+```
+//a//.//e                  =  //a//e                 the no-op
+//a::b/c/d//.//e           =  //a//e::b/c/d          a jump in the network: e as a names it
+//a::b/c/d//.//e::x        =  //a//e::x/c/d          in the network and the machine
+//e::a::b/d/e/f//.//..//f  =  //f::a::b/d/e/f        home first, then f as the reader names it
+//a::b/c/d::.::x::y        =  //a::x::y/c/d          in the machine
+//a::b/c/d::./x            =  //a::b/x               in the data
+//0::a//1::b/c::.::x       =  //0::a//1::x/c         a route's last machine
+```
+
+A crossroads hop is dialed from the host's root, which keeps the dimensions orthogonal: the route holds hosts and
+the machine dimension holds machines. A route that must dial from a pushed machine, because reach belongs to the
+machine that dialed (below), spells it in the location (`//0::a::b//1`); the crossroads never builds one. It folds
+away when the uri is read, so a fURI keeps one spelling, and it is the one exception to the rule above: after
+data, `//.` and `::.` are the crossroads, not data.
 
 **The machine part is per hop, never flat.** `//0::a::b//1` dials 1 from `::a::b` on host 0, while `//0//1::a::b`
 is `::a::b` on host 1. Reach is per machine: `not reachable from /a/b ... reach belongs to the machine that dialed
 it`. So a flat sort (all hosts, then all machines) would make the first route unwritable. Flat would hold only if
 every hop were dialed from its host's root.
 
-**Appending a context never moves the data address. It changes where that address is resolved.**
+**Appending a context never moves the data address. It changes where that address is resolved.** Past the data a
+bare `//..` is data (`//1//2/c/d//..` is host 2's data `/c/d//..`), so the step back is the crossroads'
+(`//1//2/c/d//.//..` is host 1's `/c/d`) or the product's (§15, open 6): a uri is a location and its data, and the
+product composes them part by part.
 
 ```
-//1//2/c/d               is host 2's /c/d
-//1//2/c/d//..           is host 1's /c/d: the same address, one hop back
+<//1//2/c/d> * <//..>    is host 1's /c/d: the same address, one hop back
+<//a/b/c> * <//d>        is //a//d/b/c
 ```
-
-The address stays the same and the data it names changes with the host. A `//..` written after data acts on the
-route and leaves the data in place, so normalization runs per context over the whole uri, not left to right.
 
 ## 5. Back is `//..`
 
@@ -334,6 +381,15 @@ Ruled by Marko, 2026-12-04:
    `::a` returns to it. A trail whose machine is gone fails as a move to a missing machine does.
 5. **A uri goes from a machine to its data, never from data to a machine** (§4). `::x/a/b` is the spelling, and
    `/a/b::x` names no machine.
+6. **Past the location every character is data** (§4). `//a::b::c/x/y//z` is the data `/x/y//z` at `//a::b::c`:
+   a `//` or `::` after data is plain data, never a hop or a machine, the crossroads (7) aside.
+7. **A uri is a point on a grid, not a node in a tree** (§4). Network, machine and data are dimensions, and a `.`
+   is "here" on the dimension its delimiter names: a no-op on the dimension the uri is on (`//a//.//e` is
+   `//a//e`), and the crossroads on one it already passed. The algorithm (§4) moves along one dimension from here
+   and carries the others: a network move appends a host as the last host names it, dialed from that host's root
+   (`//a::b/c/d//.//e` is `//a//e::b/c/d`), a machine part that leads with `::` is absolute
+   (`//a::b/c/d::.::x::y` is `//a::x::y/c/d`), and data merges as RFC 3986 merges a path. A network name is
+   relative to the host that names it, so `//a//e` and `//e` are the same place only if both tables say so.
 
 Still open:
 
@@ -343,6 +399,14 @@ Still open:
    to dial it, and nothing tells host 2 that today. So each cut would ship its trail along with the tail: the
    list of host::machine stops so far, each as a dialable address (a few uris per cut). With that, `//..`, `//..:x`
    and the `*~` that answers where you are can all be answered where the code runs.
+6. **The product of a uri and a location.** Today a hop is a letter of the uri's word: `a * //1/b` is `a//1/b`,
+   which the uri ↔ lst map reads back. Past the data that spelling is plain data (ruling 6), so the product can no
+   longer append a hop in the text. Proposed: a uri is a pair, its location and its data, and the product composes
+   them part by part, the locations chaining and the data concatenating (`<//a/b/c> * <//d>` is `//a//d/b/c`,
+   `<//1//2/c/d> * <//..>` is `//1/c/d`, and `</x> * <::b>` is `::b/x`, as phase 1's product already does for
+   machine parts). The crossroads already spells its network half (`//a/b/c//.//d` is `//a//d/b/c`); its data half
+   concatenates where a crossroads would replace. It changes every route product on main, so phase 2 decides it with
+   stored hops.
 
 ## 16. Phase 1 as built
 
@@ -364,6 +428,9 @@ open:
 - **A location's data is absolute unless it is a variable**: `::a` extended by `x` is `::a/x`, as an authority's
   is, under `extend`, `prepend` and the raw `path(List)` alike. A variable comes only from its own spelling
   (`::a:c`), and once there it stays relative (`::a:c` extended by `d` is `::a:c/d`, and its dots fold relative).
+- **Past the data, `::` is data in the parse, while a `//` there is still read as a hop** by `splitByAuthority`,
+  `localize` and the product: main's routes write machine paths with `/` (`//0/a//1/b`). Ruling 6 reaches the route
+  readers when phase 3 respells those paths with `::`, and the product with §15's open item 6.
 - **A later hop takes no machine part until routes are stored** (phase 2): the product refuses one
   (`//0 * //1::b/x`), and the parse reads `//0//1::b/x` as main always did, `1::b` as a path segment, which the
   readers of the route's text do not take for a hop. `localize()` keeps the first hop's machine part:

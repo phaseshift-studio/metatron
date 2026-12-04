@@ -149,6 +149,7 @@ public class ObjmtronSerializerTest extends AbstractSerializerTest<String> {
             "<ws://h:8555::a>           % <ws://h:8555::a>",
             "</pod/Data::Dumper>        % </pod/Data::Dumper>",
             "<::a/x::b>                 % <::a/x::b>",
+            "//a::b::c/x/y//z           % //a::b::c/x/y//z",
             "<{2}::a>                   % <{2}::a>",
             "::a{2}                     % <::a{2}>",
             "::a::{b,c}                 % <::a::{b,c}>",

@@ -238,8 +238,9 @@ public class fURITest extends AbstractMetatronTest {
             "//+::+/a/b                % //+::+/a/b               % +         % -1   % <><+>         % /a/b",
             "//[::1]:8555::a/x         % //[::1]:8555::a/x        % [::1]     % 8555 % <><a>         % /x",
             "//0::a//1/x               % //0::a//1/x              % 0         % -1   % <><a>         % //1/x",
-            // past the machine part a :: is data, as it is in a path that leads with none (a file name, a link)
+            // past the location every character is data (Marko, 2026-12-04): a :: and a // there are plain data
             "<::a/x::b>                % ::a/x::b                 % null      % -1   % <><a>         % /x::b",
+            "//a::b::c/x/y//z          % //a::b::c/x/y//z         % a         % -1   % <><b><c>      % /x/y//z",
             "</a/b::x>                 % /a/b::x                  % null      % -1   %               % /a/b::x",
             "::a::{b,c}/x              % ::a::{b,c}/x             % null      % -1   % <><a><{b,c}>  % /x",
             "::{0,1}                   % ::{0,1}                  % null      % -1   % <><{0,1}>     % ",
