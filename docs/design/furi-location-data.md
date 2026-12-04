@@ -9,7 +9,7 @@ machine part, single hop, and nothing consumes it yet (§16). The rest is theory
 
 ## 0. The thesis, in one paragraph
 
-A uri in metatron carries three hierarchies: the **network** (hosts, routes), the **machine** (frames pushed in a
+A uri in metatron carries three dimensions: the **network** (hosts, routes), the **machine** (frames pushed in a
 process) and the **data** (addresses into spaces). The network has its own delimiter, `//`, and was never
 conflated. Machine and data share `/`, and that is the source of a family of surprises. Give machines their own
 delimiter, `::`, and the result is not a third context. It is RFC 3986's own split: a **location** (the
@@ -497,12 +497,15 @@ meaning for every route, and the hops stay in the path's text.
 ## 18. The algebra of the three dimensions
 
 The uri ring holds three algebras, one per dimension (Marko, 2026-12-04), and a uri is a point in their product: the
-crossroads (§4) acts on one factor and leaves the other two as they are.
+crossroads (§4) acts on one factor and leaves the other two as they are. Machine and data are the same kind of thing:
+a machine part is a hierarchical path, as data is, so its algebra is a semiring like data's. The host is different: it
+is not a hierarchy but an enumeration, so the hosts can be laid on a circle, and that makes them a cyclic group,
+modulo n (Marko, 2026-12-04).
 
 | dimension | algebra | with branching `{,}` |
 |---|---|---|
 | network | routes, a word of hops reduced by `//..`; modulo the host, a cyclic group | the group semiring: polynomials mod xⁿ − 1 |
-| machine | the stack: push and pop, the root absorbing a pop | a semiring of parallel machines |
+| machine | the stack: push and pop, the root absorbing a pop | a semiring like data's, of parallel machines |
 | data | the stack again, under RFC 3986's dots, and the classic factoring semiring | `/a/{b,c}/d` is `a(b+c)d` |
 
 - **Network: modulo the host.** A hop is a displacement named by the host before it, and `//..` takes the last one
@@ -511,8 +514,9 @@ crossroads (§4) acts on one factor and leaves the other two as they are.
   which is `//0`). With branching, hosts compose by convolution: `//{0,1}//{0,1}` is `//0 + {2}//1 + //2`. Going back
   past home has no hop to undo (ruling 2: `//..` at home is `fail::T`).
 - **Machine: the stack.** `::x` pushes and `::..` pops. A push then a pop is the identity, a pop then a push lands on a
-  sibling, and the root absorbs a pop (§5): the polycyclic monoid, the algebra of a pushdown stack. Branching makes it
-  a semiring of parallel machines (`::a::{b,c}` is `::a::b + ::a::c`).
+  sibling, and the root absorbs a pop (§5): the polycyclic monoid, the algebra of a pushdown stack. A machine part is a
+  hierarchical path, so branching makes it a semiring like data's, of parallel machines (`::a::{b,c}` is
+  `::a::b + ::a::c`).
 - **Data: the classic semiring** of the uri ring (the Tractatus' uri page): `·` extends and `+` branches, and
   distributivity factors a sum (`/a/{b,c}/d` is `a(b+c)d`). Its dots are the stack's too: RFC 3986's `..` pops a
   segment, and `/..` is `/`. Its −1 power is the converse, a different operation and no inverse.
