@@ -134,14 +134,16 @@ public final class MousePointer {
      * As {@link #clickAt(int, int)} with a held control key.
      */
     public boolean clickAt(final int row, final int col, final boolean follow) {
-        // A CLICK OUTSIDE AN OPEN POPUP DISMISSES IT, and still lands where it was aimed — the popup is transient
-        // chrome, not a focus owner.
-        this.console.getFloatingSurface().dismissPopupsOutside(row, col);
         // THE STATUS BAR IS THE CONSOLE'S OWN ROW, not a floating widget: its segments answer first, so a click on
-        // the typer indicator cycles the typer (the same act as alt+t) before anything else sees the cell.
+        // the typer indicator cycles the typer (the same act as alt+t) before anything else sees the cell. The bar
+        // dismisses popups itself, all but the one the clicked segment floated, which that segment then closes
+        // (see StatusLine.closeable).
         final StatusLine bar = this.console.getStatus();
         if (null != bar && bar.clickAt(row, col))
             return true;
+        // A CLICK OUTSIDE AN OPEN POPUP DISMISSES IT, and still lands where it was aimed — the popup is transient
+        // chrome, not a focus owner.
+        this.console.getFloatingSurface().dismissPopupsOutside(row, col);
         final Widget<?> hit = this.console.getFloatingSurface().widgetAt(row, col);
         if (Boolean.getBoolean("metatron.render.trace"))
             Console.rawErr().println("[click] row=" + row + " col=" + col + " widget=" + (null != hit)

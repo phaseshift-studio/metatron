@@ -835,8 +835,9 @@ public final class CommandPalette extends MRec {
      * It is a POPUP: any pointer click outside it dismisses it, and opening it again replaces it.
      *
      * @param envelope the clicked status-bar segment, whose start column the popup aligns to
+     * @return the popup, or {@code null} with no console to float it on
      */
-    public static void showMessageHistory(final SpanUI envelope) {
+    public static PanelWidget showMessageHistory(final SpanUI envelope) {
         final List<String> history = StatusLine.history();
         final Terminal terminal = Console.getTerminal();
         final int terminalWidth = null == terminal || terminal.getColumns() <= 0 ? 100 : terminal.getColumns();
@@ -863,11 +864,12 @@ public final class CommandPalette extends MRec {
         popup.style(style);
         final Console console = Console.LOCAL_INSTANCE;
         if (null == console)
-            return;
+            return null;
         final FloatingSurface surface = console.getFloatingSurface();
         surface.dismissPopups();   // one popup at a time
         popup.run();
         surface.popup(popup);
+        return popup;
     }
 
     /**
@@ -917,12 +919,13 @@ public final class CommandPalette extends MRec {
      * prompt (the tree's {@code on_select}) and closes it.
      *
      * @param segment the clicked status-bar segment, whose start column the popup aligns to
+     * @return the popup, or {@code null} with no console, root or terminal to float it on
      */
-    public static void showMachineTree(final SpanUI segment) {
+    public static PanelWidget showMachineTree(final SpanUI segment) {
         final Console console = Console.LOCAL_INSTANCE;
         final Terminal terminal = Console.getTerminal();
         if (null == console || null == Machine.root() || null == terminal)
-            return;
+            return null;
         final int terminalWidth = terminal.getColumns() <= 0 ? 100 : terminal.getColumns();
         final int terminalHeight = terminal.getRows() <= 0 ? 24 : terminal.getRows();
         final FloatingSurface surface = console.getFloatingSurface();
@@ -953,6 +956,7 @@ public final class CommandPalette extends MRec {
                 .attachment(tree, true).applyStyle();
         panelWidget.run();
         surface.popup(panelWidget);
+        return panelWidget;
     }
 
     /**

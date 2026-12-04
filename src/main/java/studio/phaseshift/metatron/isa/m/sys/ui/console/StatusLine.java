@@ -29,6 +29,7 @@ import studio.phaseshift.metatron.isa.m.mach.type.analyzer.Analyzer;
 import studio.phaseshift.metatron.isa.m.mach.type.MachinePerspective;
 import studio.phaseshift.metatron.isa.m.mach.type.analyzer.Analysis;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.Typer;
+import studio.phaseshift.metatron.isa.m.sys.ui.Widget;
 import studio.phaseshift.metatron.isa.m.sys.ui.graphitty.Graphitty;
 import studio.phaseshift.metatron.isa.m.sys.ui.widget.MiniWidget;
 import studio.phaseshift.metatron.isa.m.sys.ui.widget.MiniWidget.SpanUI;
@@ -38,7 +39,9 @@ import studio.phaseshift.metatron.util.CommonUtil;
 import studio.phaseshift.metatron.util.MTronException;
 
 import java.util.*;
+import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Consumer;
+import java.util.function.Function;
 import java.util.function.Supplier;
 import java.util.function.ToLongFunction;
 
@@ -156,11 +159,11 @@ public class StatusLine implements Runnable, AutoCloseable {
         // THE FRAME IS THE TREE'S SUBJECT: the bar names the machine you stand in, so it is also the way to walk
         // to another one (see CommandPalette.showMachineTree). The whole label answers (columns 0), unlike the
         // envelope's narrow target, because the address behind the glyph is as good a place to aim as the glyph.
-        this.onSegment("machine", 0, CommandPalette::showMachineTree);
+        this.onSegment("machine", 0, StatusLine.closeable(CommandPalette::showMachineTree));
         this.addWidget(f("message"), () -> StatusLine.bannerMarkup(getForegroundColor(), getBackgroundColor()));
         // THE ENVELOPE ALONE IS THE HISTORY'S DOOR: the glyph is the hot spot, the banner text behind it stays
         // inert, so a click on a message never opens the list by accident.
-        this.onSegment("message", Highlighter.visualLength(ENVELOPE), CommandPalette::showMessageHistory);
+        this.onSegment("message", Highlighter.visualLength(ENVELOPE), StatusLine.closeable(CommandPalette::showMessageHistory));
         Machine.write(console.vid().extend(STATUS).addQ(SUBQ), instLambda((lhs, inst) -> {
             message(lhs.asRec().at(OBJ));
             return noobj();
@@ -319,6 +322,40 @@ public class StatusLine implements Runnable, AutoCloseable {
     }
 
     /**
+     * CLICK TO CLOSE: wrap a segment's opener so a second click on the segment closes what the first one floated,
+     * and the next opens it again. {@code open} floats its widget (a popup or a panel) and answers it, or
+     * {@code null} when it floated nothing; the wrapper remembers it, so a click while it is still on the surface
+     * removes it instead of opening another. A popup the segment floated survives the bar's outside-click rule (see
+     * {@link #clickAt}), or the click that should close it would dismiss it first and the opener reopen it.
+     * <p>
+     * {@code this.onSegment("machine", 0, StatusLine.closeable(CommandPalette::showMachineTree))}
+     *
+     * @param open what a click does while the segment's widget is closed: float it, and answer it
+     * @return the segment action that opens and closes it
+     */
+    public static Consumer<SpanUI> closeable(final Function<SpanUI, Widget<?>> open) {
+        return new Closeable(open, new AtomicReference<>());
+    }
+
+    /**
+     * The action {@link #closeable} answers: the opener, and the widget it last floated.
+     */
+    private record Closeable(Function<SpanUI, Widget<?>> open,
+                             AtomicReference<Widget<?>> shown) implements Consumer<SpanUI> {
+        @Override
+        public void accept(final SpanUI segment) {
+            final Console console = Console.LOCAL_INSTANCE;
+            final Widget<?> shown = this.shown.getAndSet(null);
+            if (null != console && null != shown && console.getFloatingSurface().contains(shown)) {
+                console.getFloatingSurface().remove(shown);
+                console.getFloatingSurface().render();
+                return;
+            }
+            this.shown.set(this.open.apply(segment));
+        }
+    }
+
+    /**
      * The bar's hot spots, in draw order — the geometry {@link #clickAt} maps a terminal column against.
      *
      * @return the segments of the last compiled bar
@@ -361,6 +398,12 @@ public class StatusLine implements Runnable, AutoCloseable {
         // a prefix-bounded segment answers only its first columns (the envelope, not the banner behind it)
         if (action.columns() > 0 && col - 1 >= segment.get().start() + action.columns())
             return false;
+        // A SEGMENT IS OUTSIDE EVERY POPUP BUT ITS OWN: the pointer leaves popups to the bar, so the popup a
+        // closeable segment floated is still up for its second click to close
+        final Console console = Console.LOCAL_INSTANCE;
+        final Widget<?> own = action.action() instanceof Closeable closeable ? closeable.shown().get() : null;
+        if (null != console && (null == own || !console.getFloatingSurface().contains(own)))
+            console.getFloatingSurface().dismissPopups();
         try {
             action.action().accept(segment.get());
         } catch (final Exception e) {

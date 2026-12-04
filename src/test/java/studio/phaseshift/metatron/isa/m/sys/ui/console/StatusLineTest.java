@@ -46,6 +46,8 @@ import studio.phaseshift.metatron.util.CommonUtil;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
+import java.util.concurrent.atomic.AtomicInteger;
+import java.util.function.Consumer;
 import java.util.stream.IntStream;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -359,6 +361,82 @@ public class StatusLineTest extends AbstractMetatronTest {
             console.getFloatingSurface().clear();
             closeConsole(console);
         }
+    }
+
+    /**
+     * A CLOSEABLE SEGMENT CLOSES WHAT IT FLOATED. Through the pointer, as a person clicks: the pointer leaves popups to
+     * the bar, so the machine popup is still up when its own segment's second click reaches it, and that click closes
+     * it rather than the outside-click rule dismissing it for the opener to float again. Every other segment is still
+     * outside the popup: the envelope swaps it for the history, the typer's [ T ] dismisses it, and after either the
+     * machine segment opens a fresh tree, not a close of the one it lost.
+     */
+    @Test
+    void shouldCloseTheMachineTreeOnASecondClickOfItsSegment() {
+        final Set<fURI> typed = Typer.Helper.enabled();
+        final Console console = new Console(rec(), f("/sys/console_status_test"));
+        try {
+            Console.getTerminal().setSize(new Size(120, 40));
+            StatusLine.message(str("frame walked"));
+            final StatusLine bar = console.getStatus();
+            bar.compileWidgets();
+            final int row = Console.getTerminal().getHeight();
+            final int machine = column(bar, "machine");
+            final int envelope = column(bar, "message");
+            final int typer = 2;   // the bar opens with "▎" then the [ T ] segment
+            assertTrue(console.clickAt(row, machine), "the machine segment opens the tree");
+            final PanelWidget first = onlyPanel(console, "the tree is up");
+            assertTrue(console.clickAt(row, machine), "the second click is the segment's");
+            assertEquals(0, panels(console), "and it closes the tree");
+            assertTrue(console.clickAt(row, machine), "a third click");
+            assertNotSame(first, onlyPanel(console, "opens one tree again"), "a fresh tree, walked now");
+            assertTrue(console.clickAt(row, envelope), "the envelope is outside the tree");
+            assertTrue(Graphitty.strip(Graphitty.string(onlyPanel(console, "one popup at a time").format()))
+                    .contains("frame walked"), "the history took the tree's place");
+            assertTrue(console.clickAt(row, machine), "the tree's segment after the history");
+            assertTrue(Graphitty.strip(Graphitty.string(onlyPanel(console, "the history went").format()))
+                    .contains("/."), "opens the tree: the one it floated before was dismissed, not open to close");
+            assertTrue(console.clickAt(row, envelope), "the history's segment, with the tree up");
+            assertTrue(console.clickAt(row, envelope), "and again");
+            assertEquals(0, panels(console), "closes the history it opened");
+            assertTrue(console.clickAt(row, machine), "the tree once more");
+            assertTrue(console.clickAt(row, typer), "a segment with no popup of its own");
+            assertEquals(0, panels(console), "is outside the tree and dismisses it");
+            // an opener that floated nothing has nothing to close: the next click asks it again
+            final AtomicInteger asked = new AtomicInteger();
+            final Consumer<SpanUI> nothing = StatusLine.closeable(segment -> {
+                asked.incrementAndGet();
+                return null;
+            });
+            nothing.accept(null);
+            nothing.accept(null);
+            assertEquals(2, asked.get(), "each click opens when nothing is open");
+        } finally {
+            Typer.CHECKS.forEach(flag -> Typer.Helper.set(flag, typed.contains(flag)));
+            console.getFloatingSurface().clear();
+            closeConsole(console);
+        }
+    }
+
+    private static int column(final StatusLine bar, final String key) {
+        // spans are line-relative; clicks are 1-based
+        return bar.segments().stream()
+                .filter(segment -> segment.key().equals(key))
+                .findFirst()
+                .orElseThrow(() -> new AssertionError("no " + key + " segment: " + bar.segments()))
+                .start() + 1;
+    }
+
+    private static long panels(final Console console) {
+        return console.getFloatingWidgets().stream().filter(w -> w instanceof PanelWidget).count();
+    }
+
+    private static PanelWidget onlyPanel(final Console console, final String message) {
+        final List<PanelWidget> open = console.getFloatingWidgets().stream()
+                .filter(w -> w instanceof PanelWidget)
+                .map(PanelWidget.class::cast)
+                .toList();
+        assertEquals(1, open.size(), message + ": " + console.getFloatingWidgets());
+        return open.getFirst();
     }
 
     /**
