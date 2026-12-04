@@ -317,7 +317,7 @@ public interface Uri extends Mono, Comparable<Uri> {
         // double-prepends the template path — so until that is resolved the rule lives at its call sites.
         if (null != host && !normalizedPath.isEmpty() && !normalizedPath.getFirst().isEmpty())
             normalizedPath.add(0, "");
-        return fURI.of(template.s(), scheme, host, finalPort, normalizedPath, template.p(), template.poly(), query, null);
+        return fURI.of(template.s(), scheme, host, finalPort, template.machine(), normalizedPath, template.p(), template.poly(), query, null);
     }
 
     /**
@@ -465,9 +465,10 @@ public interface Uri extends Mono, Comparable<Uri> {
                 final List<fURI> factors = term.splitByAuthority();
                 for (int i = 0; i < factors.size(); i++) {
                     final fURI factor = factors.get(i);
-                    if (null != factor.host())
+                    // the place is the location: its authority and its machine part (<//0::a>, <::a>)
+                    if (null != factor.host() || (0 == i && !factor.machine().isEmpty()))
                         letters.add(uri(fURI.of(cInt.ONE(), 0 == i ? factor.scheme() : null, factor.host(), factor.port(),
-                                List.of(), cInt.ONE(), List.of(), new TreeMap<>(), List.of())));
+                                factor.machine(), List.of(), cInt.ONE(), List.of(), new TreeMap<>(), List.of())));
                     else if (0 == i && null != factor.scheme())
                         letters.add(uri(f(factor.scheme() + ":" + (factor.isAbsolute() ? "/" : ""))));
                     else if (0 == i && factor.isAbsolute())

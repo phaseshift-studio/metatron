@@ -297,6 +297,10 @@ public class ObjmtronSerializer extends AbstractObjSerializer<String> {
         if (furi.isEmpty())
             return true;
         final String uriString = furi.toString();
+        // data that holds a :: (a file name, Data::Dumper.pm) reads bare as a type's ascription, so it is bracketed
+        boolean colons = false;
+        for (int i = 0; !colons && i < furi.path().size(); i++)
+            colons = furi.path().get(i).contains("::");
         final char startChar = uriString.charAt(0);
         return furi.hasTemplates() ||
                 furi.hasBranches() ||
@@ -318,6 +322,10 @@ public class ObjmtronSerializer extends AbstractObjSerializer<String> {
                 // that really carries one is written wrapped, which keeps the postfix unambiguous
                 uriString.contains("@") ||
                 uriString.contains(".") ||
+                // A LOCATION READS BARE FROM ITS ANCHOR (::, ~::, //host::), so one led by a transport (ws://h::a) is
+                // bracketed
+                (null != furi.scheme() && !furi.machine().isEmpty()) ||
+                colons ||
                 // A URI THAT CARRIES A QUERY (Marko, 2026-12-01): a bare query reads on to the next delimiter, so what
                 // follows it is read into its last value, a vid (/a?b=1@t read back as the one uri </a?b=1@t>) and,
                 // after a sugar, a chain's dot (*/r/g?hop=0.sum() as the address /r/g?hop=0.sum()), and a vid reads no

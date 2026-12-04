@@ -63,6 +63,8 @@ public class UriTest extends AbstractObjTest {
             "a/{b,d}/c", "/a/{b,d}/c", "+/x", "a/#",
             "//0", "//0/data/g", "//0//1/data/g", "a//1/b", "/a//1", "ws://h:1/a//b:2/c",
             "//abc.com:234//12.34.5.4:1111", "//ginger//ginger:1111/a",
+            // a location's place letter holds its machine part (docs/design/furi-location-data.md)
+            "::a/x", "::a::b", "~::c/x", "//0::a/x", "//0::a//1/x",
     }, delimiter = '%')
     public void testTheWordGoesBackToItsUri(final String furi) {
         idem(f(furi));
@@ -81,6 +83,9 @@ public class UriTest extends AbstractObjTest {
             "<//0/a>.as(lst::T)                                % [<//0>,a]",
             "<//0//1/data/g>.as(lst::T)                        % [<//0>,<//1>,data,g]",
             "<ws://h:1/a>.as(lst::T)                           % [<ws://h:1>,a]",
+            "<::a::b/x>.as(lst::T)                             % [<::a::b>,x]",
+            "<//0::a/x>.as(lst::T)                             % [<//0::a>,x]",
+            "[<::a>,x].as(uri::T)                              % <::a/x>",
             "<a/b/>.as(lst::T)                                 % [a,b,<>]",
             "<a/{b,d}/c>.as(lst::T)                            % [a,{b,d},c]",
             "<noobj>.as(lst::T)                                % [noobj]",

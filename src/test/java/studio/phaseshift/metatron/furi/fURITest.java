@@ -36,6 +36,7 @@ import studio.phaseshift.metatron.util.Tuple;
 import java.net.InetAddress;
 import java.net.InetSocketAddress;
 import java.util.*;
+import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -201,9 +202,166 @@ public class fURITest extends AbstractMetatronTest {
             "/a/b/                               % /a/b/",
             "//0                                 % //0",
             "//host//fs:README.txt               % //host//fs:README.txt",
+            // the first hop keeps its machine part
+            "//0::a//1/x                         % //0::a ; //1/x",
+            "::a//1/x                            % ::a ; //1/x",
     })
     public void testARouteSplitsByAuthority(final String route, final String factors) {
         assertEquals(Stream.of(factors.split(";")).map(String::trim).map(fURI.Singleton::f).toList(), f(route.trim()).splitByAuthority());
+    }
+
+    /**
+     * A MACHINE PART IS A SUB-AUTHORITY (docs/design/furi-location-data.md): {@code ::} opens it, leading the uri or
+     * right after the authority, which ends there with no slash ({@code //+::+/a/b}), while a colon followed by digits is
+     * still the port ({@code //localhost:1112::c}). The machine part leads the location and the data follows it: relative
+     * data after it is a variable ({@code ::a:c/d}, {@code :::c} the root's), a {@code ::} in the data is data, and after
+     * a host the bare root is that host's, so {@code //0::/x} is {@code //0/x} (Marko, 2026-12-04). The string parse,
+     * mParser and the printed form agree ({@link #idem}); a transport-led location is bracketed, as a bare location reads
+     * from its anchor. Each row: the uri % its normal form % host % port % the machine part, each label in angle brackets
+     * ({@code <>} is the root's anchor) % the data.
+     */
+    @ParameterizedTest
+    @CsvSource(delimiter = '%', nullValues = "null", value = {
+            "::                        % ::                       % null      % -1   % <>            % ",
+            "::a::b                    % ::a::b                   % null      % -1   % <><a><b>      % ",
+            "::a::b/x/y                % ::a::b/x/y               % null      % -1   % <><a><b>      % /x/y",
+            "~::c                      % ~::c                     % null      % -1   % <~><c>        % ",
+            "~::c/x                    % ~::c/x                   % null      % -1   % <~><c>        % /x",
+            ":::c                      % :::c                     % null      % -1   % <>            % c",
+            "::a:c/d                   % ::a:c/d                  % null      % -1   % <><a>         % c/d",
+            "//0::a/x                  % //0::a/x                 % 0         % -1   % <><a>         % /x",
+            "//0::                     % //0                      % 0         % -1   %               % ",
+            "//0::/x                   % //0/x                    % 0         % -1   %               % /x",
+            "//0:::c                   % //0:::c                  % 0         % -1   % <>            % c",
+            "//localhost:1112::c       % //localhost:1112::c      % localhost % 1112 % <><c>         % ",
+            "<ws://ginger:8555::a::b/x> % ws://ginger:8555::a::b/x % ginger   % 8555 % <><a><b>      % /x",
+            "//+::+/a/b                % //+::+/a/b               % +         % -1   % <><+>         % /a/b",
+            "//[::1]:8555::a/x         % //[::1]:8555::a/x        % [::1]     % 8555 % <><a>         % /x",
+            "//0::a//1/x               % //0::a//1/x              % 0         % -1   % <><a>         % //1/x",
+            // past the machine part a :: is data, as it is in a path that leads with none (a file name, a link)
+            "<::a/x::b>                % ::a/x::b                 % null      % -1   % <><a>         % /x::b",
+            "</a/b::x>                 % /a/b::x                  % null      % -1   %               % /a/b::x",
+            "::a::{b,c}/x              % ::a::{b,c}/x             % null      % -1   % <><a><{b,c}>  % /x",
+            "::{0,1}                   % ::{0,1}                  % null      % -1   % <><{0,1}>     % ",
+            "::a{2}                    % ::a{2}                   % null      % -1   % <><a>         % ",
+            "<{2}::a>                  % {2}::a                   % null      % -1   % <><a>         % ",
+    })
+    public void testAMachinePartIsASubAuthority(final String furi, final String normal, final String host, final int port, final String machine, final String data) {
+        final fURI location = idem(furi.trim());
+        assertEquals(normal.trim(), location.toString());
+        assertEquals(host, location.host());
+        assertEquals(port, location.port());
+        assertEquals(null == machine ? "" : machine.trim(), location.machine().stream().map(label -> "<" + label + ">").collect(Collectors.joining()));
+        assertEquals(null == data ? "" : data.trim(), location.pathString());
+    }
+
+    /**
+     * A MACHINE PART IS PART OF THE URI'S IDENTITY: equality, the hash, pattern matching and a prefix all read it. A
+     * location's data is not another location's, so {@code ::a/x} is neither {@code /x} nor {@code ::b/x}, while after a
+     * host the bare root is the host's ({@code //0::/x} is {@code //0/x}). A machine part matches label by label, as a
+     * path does: {@code +} one label, {@code #} any depth, the root included. Each row: a uri % another % equal % the
+     * first matches the second % the second is a prefix of the first.
+     */
+    @ParameterizedTest
+    @CsvSource(delimiter = '%', value = {
+            "::a/x       % ::a/x      % true  % true  % true",
+            "::a/x       % /x         % false % false % false",
+            "/x          % ::a/x      % false % false % false",
+            "::a/x       % ::b/x      % false % false % false",
+            "::a/x       % ~::a/x     % false % false % false",
+            "//0::/x     % //0/x      % true  % true  % true",
+            "//0::a/x    % //0/x      % false % false % false",
+            "::a/x       % ::+/x      % false % true  % true",
+            "::a::b/x    % ::+/x      % false % false % false",
+            "::a::b/x    % ::#/x      % false % true  % true",
+            "::/x        % ::#/x      % false % true  % true",
+            "::a/x/y     % ::a/x      % false % false % true",
+            "/x/y        % ::a/x      % false % false % false",
+            "::a/x/y     % /x         % false % false % false",
+            "::a/x       % #          % false % true  % true",
+    })
+    public void testAMachinePartIsPartOfTheUrisIdentity(final String uri, final String other, final boolean equal, final boolean matches, final boolean prefix) {
+        final fURI a = f(uri.trim());
+        final fURI b = f(other.trim());
+        assertEquals(equal, a.equals(b));
+        if (equal)
+            assertEquals(a.hashCode(), b.hashCode());
+        assertEquals(matches, a.test(b));
+        assertEquals(prefix, a.hasPrefix(b));
+    }
+
+    /**
+     * A MACHINE PART REFUSES WHAT NO LOCATION SPELLS: an empty label, a label crossing into another context and a brace
+     * that is not a whole label.
+     */
+    @ParameterizedTest
+    @CsvSource(delimiter = '%', value = {"::a::::b", "::a::", "::{b,::c}", "::a{,::b}", "::{b/x,c}"})
+    public void testAMachinePartRefusesWhatNoLocationSpells(final String furi) {
+        assertThrows(MTronException.class, () -> f(furi.trim()));
+    }
+
+    /**
+     * A :: OUTSIDE A LOCATION IS DATA, read as it always was: past a machine part, in a path that leads with none, and
+     * after a scheme with no authority, which names opaque data (RFC 3986). File names and links hold them
+     * ({@code Data::Dumper}), and a fixture spells a type's text as a uri ({@code uri{?}::T}). Each row: the text % its
+     * scheme % its data; the text prints back as written and holds no machine part.
+     */
+    @ParameterizedTest
+    @CsvSource(delimiter = '%', nullValues = "null", value = {
+            "uri{?}::T                                        % uri{?} % :T",
+            "a::b                                             % a      % :b",
+            "fs:::a                                           % fs     % ::a",
+            "/pod/Data::Dumper                                % null   % /pod/Data::Dumper",
+            "https://metacpan.org/pod/Data::Dumper            % https  % /pod/Data::Dumper",
+            "fs:/usr/share/man/man3/Data::Dumper.3perl.gz     % fs     % /usr/share/man/man3/Data::Dumper.3perl.gz",
+            "file:///home/me/Data::Dumper.pm                  % file   % /home/me/Data::Dumper.pm",
+            "/a/{b,::c}                                       % null   % /a/{b,::c}",
+    })
+    public void testAColonPairOutsideALocationIsData(final String text, final String scheme, final String data) {
+        final fURI furi = f(text.trim());
+        assertTrue(furi.machine().isEmpty(), () -> text + " holds no machine part");
+        assertEquals(scheme, furi.scheme());
+        assertEquals(data.trim(), furi.pathString());
+        assertEquals(text.trim(), furi.toString());
+    }
+
+    /**
+     * A LOCATION UNDER THE OPERATIONS: its data is absolute unless it is a variable, which stays one, under the raw path
+     * setter and under the fold of its dots as under extend and prepend. An empty authority and a scheme with no
+     * authority take no machine part, and a route's later hop takes none until routes are stored.
+     */
+    @Test
+    public void aLocationUnderTheOperations() {
+        assertEquals(f("//0::a/x"), f("//0::a").path(List.of("x")));
+        assertEquals(f("::a/x"), f("::a").path(List.of("x")));
+        assertEquals(f("::a:d"), f("::a:c").path(List.of("d")));
+        assertEquals(f("//0::a:d"), f("//0::a:c").path(List.of("d")));
+        assertEquals(f("::a:d"), f("::a:c/../d").resolve());
+        assertEquals(f("//0::a:d"), f("//0::a:c/../d").resolve());
+        assertEquals(f("::a/d"), f("::a/c/../d").resolve());
+        assertThrows(MTronException.class, () -> f("file:///a").machine(List.of("", "b")), "an empty authority: file://::b reads no host");
+        assertThrows(MTronException.class, () -> f("fs:a").machine(List.of("", "b")), "a scheme with no authority names data");
+        assertThrows(MTronException.class, () -> f("//0").mult(f("//1::b/x")), "a later hop's machine part waits for stored routes");
+    }
+
+    /**
+     * A MACHINE BRANCH IS A SUM OF LABELS, as a host branch is of names: a brace right after {@code ::} is labels, never a
+     * coefficient, each label leads with its point, and the normal form of the sum is a root branch of whole locations,
+     * as two machines share no data to factor. Terms on one machine still sum their data. Each row: the uri % its normal
+     * form % its terms, ;-separated.
+     */
+    @ParameterizedTest
+    @CsvSource(delimiter = '%', value = {
+            "::a::{b,c}           % <{::a::b,::a::c}>           % ::a::b ; ::a::c",
+            "::{0,1}/x            % <{::0/x,::1/x}>             % ::0/x ; ::1/x",
+            "//0::{a,b}/x         % <{//0::a/x,//0::b/x}>       % //0::a/x ; //0::b/x",
+            "::a::{{2}b,c}        % <{{2}::a::b,::a::c}>        % ::a::b{2} ; ::a::c",
+            "<{::a/x,::a/y}>      % ::a/{x,y}                   % ::a/x ; ::a/y",
+    })
+    public void testAMachineBranchIsASumOfLabels(final String furi, final String normal, final String terms) {
+        final fURI sum = idem(furi.trim());
+        assertEquals(f(normal.trim()), sum.resolve());
+        assertEquals(Stream.of(terms.split(";")).map(String::trim).map(fURI.Singleton::f).toList(), sum.branches().toList());
     }
 
     /**
@@ -220,6 +378,10 @@ public class fURITest extends AbstractMetatronTest {
             "ws://h:1//b:2/c?x=1        % //b:2/c?x=1",
             "//host//fs:README.txt      % fs:README.txt",
             "ws://hostB:8555/usr/x      % /usr/x",
+            // the machine part stays with the address its host is handed, the machine the rest is dialed from
+            "//0::a/x                   % ::a/x",
+            "//0::a//1/x                % ::a//1/x",
+            "//0//{a,b}/x               % //{a,b}/x",
     })
     public void testARouteLocalizesToItsRest(final String address, final String local) {
         assertEquals(local.trim(), f(address.trim()).localize().toString());
@@ -800,7 +962,7 @@ public class fURITest extends AbstractMetatronTest {
             delimiter = '|', nullValues = "null")
     public void testParse(final String furi, final String scheme, final String host, final int port, final String path, final String coefficient, final String poly, final String query) {
         for (final fURI parse : Arrays.asList(f(furi), mParser.m_furi().parse(furi).<fURI>get())) {
-            final fURI components = fURI.of(null, scheme, host, port, null == path ? List.of() : Arrays.asList(path.split("/")), cInt.of(coefficient), List.of(), parseQuery(query), null);
+            final fURI components = fURI.of(null, scheme, host, port, List.of(), null == path ? List.of() : Arrays.asList(path.split("/")), cInt.of(coefficient), List.of(), parseQuery(query), null);
             LOG.debug("testing:" +
                     "\n\tparse    : {{b}}%s{{X}} " +
                     "\n\tcomponent: {{b}}%s{{X}}", parse, components);
@@ -1249,6 +1411,11 @@ public class fURITest extends AbstractMetatronTest {
             , "http://              | a.com/b                  | http://a.com/b"
             , "http://              | a.com?x=1                | http://a.com?x=1"
             , "http://              | /a/b                     | http:///a/b"
+            // a machine part on the right joins this one, as the normal form appends it
+            , "::a                  | ::b/x                    | ::a::b/x"
+            , "//0                  | ::b/x                    | //0::b/x"
+            , "/x                   | ::b                      | ::b/x"
+            , "::a                  | //1/x                    | ::a//1/x"
     }, delimiter = '|')
     public void testMult(final String f1, final String f2, final String expected) {
         final fURI furi1 = f(f1);
@@ -1423,6 +1590,10 @@ public class fURITest extends AbstractMetatronTest {
             // a branch is one segment: the '/' inside its braces is the branch's (fURI.Helper.split)
             "/c/d                        | {a/b,x}   |  {a/b,x}/c/d",
             "/c/d                        | /{a/b,x}  |  /{a/b,x}/c/d",
+            // a location's data stays absolute, and a variable stays one
+            "::a/x                       | y         |  ::a/y/x",
+            "//0::a/x                    | y         |  //0::a/y/x",
+            "::a:c                       | y         |  ::a:y/c",
     },
             delimiter = '|')
     public void testPrepend(final String base, final String prepend, final String expected) {
@@ -1484,6 +1655,12 @@ public class fURITest extends AbstractMetatronTest {
             "/a/b                        | /{c/d,e/f}  |  /a/b/{c/d,e/f}",
             "a                           | {b/c,d}/e   |  a/{b/c,d}/e",
             "/a                          | {b/c,d/e}/  |  /a/{b/c,d/e}/",
+            // a location's empty data opens absolute, as an authority's does, and a variable stays one
+            "::a                         | x       |  ::a/x",
+            "//0::a                      | x       |  //0::a/x",
+            "::a/x                       | y       |  ::a/x/y",
+            "::a:c                       | d       |  ::a:c/d",
+            "//0:::c                     | d       |  //0:::c/d",
     }, delimiter = '|', emptyValue = "''")
     public void testExtend(String base, final String prepend, final String expected) {
         LOG.debug("testing {{b}}%s{{X}} extend {{b}}%s{{X}} [expected: %s]", f(base), f(prepend), f(expected));

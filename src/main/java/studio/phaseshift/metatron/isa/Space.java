@@ -318,7 +318,7 @@ public interface Space extends Addressable, Rec, Closeable {
          */
         private static fURI mapped(final fURI key, final fURI prefix, final fURI vid) {
             if (null != vid.scheme() && !vid.hasHost())
-                return fURI.of(prefix.s(), prefix.scheme(), prefix.host(), prefix.port(),
+                return fURI.of(prefix.s(), prefix.scheme(), prefix.host(), prefix.port(), prefix.machine(),
                         Stream.concat(Stream.of("", "", vid.scheme() + ":" + (vid.path().isEmpty() ? "" : vid.path().getFirst())),
                                 vid.path().stream().skip(1)).toList(),
                         prefix.p().mult(vid.p()), prefix.poly(), vid.qMap(), prefix.templates());

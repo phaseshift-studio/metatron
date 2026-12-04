@@ -129,6 +129,44 @@ public class ObjmtronSerializerTest extends AbstractSerializerTest<String> {
     }
 
     /**
+     * A LOCATION CROSSES THE WIRE AS IT READS (docs/design/furi-location-data.md): a machine part is written in the normal
+     * form, bare when it leads with its anchor ({@code ::}, {@code ~::}, {@code //host::}), so a location, a variable and
+     * a vid naming a machine read back as written. One led by a transport, a span, a point, a branch and data holding a
+     * {@code ::} (a file name, {@code Data::Dumper}) are bracketed, and a name before {@code ::} is still a type. A vid the writer spelled and the parser
+     * misread would silently retype its obj, so every row round-trips strictly ({@link #idem}). Each row: what a human
+     * types % the wire.
+     */
+    @ParameterizedTest
+    @CsvSource(delimiter = '%', quoteCharacter = '`', value = {
+            "::a::b                     % ::a::b",
+            "::                         % ::",
+            "~::c/x                     % ~::c/x",
+            ":::c                       % :::c",
+            "::a:c/d                    % ::a:c/d",
+            "//0::a/x                   % //0::a/x",
+            "//0:::c                    % //0:::c",
+            "//0::                      % //0",
+            "<ws://h:8555::a>           % <ws://h:8555::a>",
+            "</pod/Data::Dumper>        % </pod/Data::Dumper>",
+            "<::a/x::b>                 % <::a/x::b>",
+            "<{2}::a>                   % <{2}::a>",
+            "::a{2}                     % <::a{2}>",
+            "::a::{b,c}                 % <::a::{b,c}>",
+            "nat::29@::a::b/age         % nat::29@::a::b/age",
+            "int{4}::T@::a              % int{4}::T@::a",
+            "x@//0::c/y                 % x@//0::c/y",
+            "5@:::c                     % 5@:::c",
+            "[a=>::a::b,b=>~::c]        % [a=>::a::b,b=>~::c]",
+            "nat::29                    % nat::29",
+    })
+    void testALocationCrossesTheWireAsItReads(final String typed, final String wire) {
+        final Obj value = ObjmtronSerializer.single().read(typed.trim());
+        assertFalse(value.isFail() || value.isNoObj(), () -> "the row read as " + value + ": " + typed);
+        assertEquals(wire.trim(), ObjmtronSerializer.single().write(value));
+        idem(value);
+    }
+
+    /**
      * A URI THAT REALLY CARRIES AN {@code @} IS WRITTEN WRAPPED — the other half of the same rule: {@code @} is not a
      * bare-uri character (it is the vid separator), so the writer has to wrap such a value, and the wrapped form still
      * parses. User-info in an authority is the case that will need this for real.
@@ -322,6 +360,11 @@ public class ObjmtronSerializerTest extends AbstractSerializerTest<String> {
             "start(</r/g?hop=0>).count()                  % start(</r/g?hop=0>).",
             "start([a=></r/g?hop=0>,b=>1])                % a=></r/g?hop=0>,",
             "start(/r/g?hop=0).count()                    % start(</r/g?hop=0>).",
+            // a bare location is an argument like any uri (docs/design/furi-location-data.md)
+            "start(1).move(::a::b).plus(1)                % (::a::b).",
+            "start(1).move(//0::a).plus(1)                % (//0::a).",
+            "start(1).move(~::c).plus(1)                  % (~::c).",
+            "*::a::b/x.count()                            % *::a::b/x.",
     }, delimiter = '%')
     void testAProgramIsWrittenAsItReadsBack(final String source, final String written) {
         final Obj parsed = ObjmtronSerializer.parse(source);

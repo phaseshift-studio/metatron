@@ -1193,9 +1193,14 @@ public class mParser {
     }
 
     private static Parser m_furi_internal(final String furiCharacterSet, final boolean polynomial, final boolean coefficient, final boolean query, final boolean allowLeadingBranch) {
-        final Parser element = m_furi_ip_literal().or(m_furi_host_branch()).or(word()).or(m_furi_template()).or(m_furi_branch_literal()).or(m_furi_coefficient_marked_atom()).or(seq(of("::").not(), of("->").not(), anyOf(furiCharacterSet)));
+        // a quoted uri reads every spelling of a location, :: included (<::a::{b,c}>, </a/b::x>); bare, a :: is a type's
+        // (nat::29), so a bare location is read from its anchor (m_furi_location)
+        final Parser element = (allowLeadingBranch ? m_furi_machine_branch().or(m_furi_ip_literal()) : m_furi_ip_literal())
+                .or(m_furi_host_branch()).or(word()).or(m_furi_template()).or(m_furi_branch_literal()).or(m_furi_coefficient_marked_atom())
+                .or(allowLeadingBranch ? seq(of("->").not(), anyOf(furiCharacterSet)) : seq(of("::").not(), of("->").not(), anyOf(furiCharacterSet)));
         // a quoted uri may lead with its span before a `/` (`<{2}/m/int{3}>`): the text goes to f(), which reads it
-        final Parser first = allowLeadingBranch ? seq(m_furi_coefficient(), of('/').and()).or(m_furi_leading_coefficient_marked_atom()).or(element) : element;
+        // ...and so may a quoted location (<{2}::a>, <{2}~::c>)
+        final Parser first = allowLeadingBranch ? seq(m_furi_coefficient(), choice(of('/'), of("::"), of("~::")).and()).or(m_furi_leading_coefficient_marked_atom()).or(element) : element;
         // a bare uri (m_furi_bare) keeps a '~' past its first character only before another uri character (m_furi_rest);
         // a quoted one has its own closer and keeps every '~'
         final Parser contentParser = seq(first, (allowLeadingBranch ? element : m_furi_rest(element)).star()).flatten();
@@ -1231,12 +1236,32 @@ public class mParser {
      * A leading {@code {…}} that is NOT a coefficient (a branch) is rejected — it is a stream (objs), not a uri.
      */
     private static Parser m_furi_bare(final String furiCharacterSet, final boolean polynomial, final boolean coefficient, final boolean query) {
-        return seq(opt(m_furi_coefficient(), null), m_furi_internal(furiCharacterSet, polynomial, coefficient, query, false))
+        return m_furi_location(furiCharacterSet, polynomial, coefficient, query).or(seq(opt(m_furi_coefficient(), null), m_furi_internal(furiCharacterSet, polynomial, coefficient, query, false))
                 .map(t -> {
                     final String c = pick(t, 0);
                     final fURI f = pick(t, 1);
                     return null == c ? f : f.p(coefficientOrOne(c));
-                });
+                }));
+    }
+
+    /**
+     * A BARE LOCATION (docs/design/furi-location-data.md §12): a bare uri that starts with a machine anchor, {@code ::}
+     * (this host's root), {@code ~::} (here) or {@code //host::} (a peer), is a location, and it runs on through
+     * {@code ::name}, {@code //host}, {@code /data} and {@code :var}: {@code move(::a::b)}, {@code *<//0::a/x>}. Nothing
+     * else bare starts so, as a name before {@code ::} is a type ({@code nat::29}) and so is a leading coefficient
+     * ({@code {0}::T}): a counted location is bracketed ({@code <{2}::a>}), and so is one written data first
+     * ({@code </a/b::x>}).
+     */
+    private static Parser m_furi_location(final String furiCharacterSet, final boolean polynomial, final boolean coefficient, final boolean query) {
+        final Parser host = seq(choice(m_furi_ip_literal(), m_furi_host_branch(), seq(of("//"), word().or(anyOf("~%$!#_-+*")).plus())),
+                opt(seq(of(':'), digit().plus()), null));
+        final Parser anchor = choice(of("::").and(), seq(of('~'), of("::").and()), seq(host, of("::").and()));
+        final Parser element = m_furi_machine_branch().or(m_furi_ip_literal()).or(m_furi_host_branch()).or(word()).or(m_furi_template())
+                .or(m_furi_branch_literal()).or(m_furi_coefficient_marked_atom()).or(seq(of("->").not(), anyOf(furiCharacterSet)));
+        return new FuriPolyRuleParser(seq(seq(anchor, m_furi_rest(element).star()).flatten(),
+                opt(polynomial ? m_furi_poly_type() : none(), null),
+                opt(coefficient ? m_furi_coefficient() : none(), null),
+                opt(query ? m_furi_query() : none(), null)).map(t -> f(pick(t, 0)).poly(pick(t, 1)).p(coefficientOrOne(pick(t, 2))).qString(pick(t, 3))));
     }
 
     public static Parser m_furi_poly_type() {
@@ -1288,6 +1313,15 @@ public class mParser {
      */
     public static Parser m_furi_host_branch() {
         return seq(of("//"), of('{'), m_furi_branch_body(), of('}')).flatten();
+    }
+
+    /**
+     * A MACHINE BRANCH, read together with the {@code ::} it follows: {@code ::{b,c}}, {@code ::{0,1}}. A brace right
+     * after {@code ::} is a sum of labels, never a coefficient (docs/design/furi-location-data.md), as one right after
+     * {@code //} is a sum of hosts ({@link #m_furi_host_branch}); the text passes through for {@code fURI} to read.
+     */
+    public static Parser m_furi_machine_branch() {
+        return seq(of("::"), of('{'), m_furi_branch_body(), of('}')).flatten();
     }
 
     /**

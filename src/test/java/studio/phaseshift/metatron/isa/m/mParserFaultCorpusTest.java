@@ -69,6 +69,8 @@ public class mParserFaultCorpusTest extends AbstractMetatronTest {
             "<http://example.com>                 % angle-wrapped uri",
             "int::29@/usr/marko/age               % typed, located int",
             "int::T                               % type reference",
+            "::                                   % the root machine, a bare location (docs/design/furi-location-data.md)",
+            "move(::a::b)                         % a bare location as an argument",
             // ── comments ─────────────────────────────────────────────
             "1 [-- a note --]                     % trailing line comment",
             "1 + 2 [== a block ==]                % trailing block comment",
@@ -116,7 +118,7 @@ public class mParserFaultCorpusTest extends AbstractMetatronTest {
             "a.b                                  % dot used as a name separator",
             "[a b]                                % two terms in a list slot",
             "=>                                   % operator with no left side",
-            "::                                   % type marker with no name",
+            "int::                                % type marker with no value",
             "int{}::T                             % an empty type coefficient",
             // ── quotes ───────────────────────────────────────────────
             "\"unterminated                       % unclosed double quote",

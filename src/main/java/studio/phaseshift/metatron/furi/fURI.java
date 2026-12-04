@@ -288,11 +288,11 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
     }
 
     default fURI origin() {
-        return fURI.of(null, this.scheme(), this.host(), this.port(), List.of(), null, null, Map.of(), null);
+        return fURI.of(null, this.scheme(), this.host(), this.port(), List.of(), List.of(), null, null, Map.of(), null);
     }
 
     default fURI origin(final fURI origin) {
-        return fURI.of(this.s(), origin.scheme(), origin.host(), origin.port(), this.path(), this.p(), this.poly(), this.qMap(), this.templates());
+        return fURI.of(this.s(), origin.scheme(), origin.host(), origin.port(), this.machine(), this.path(), this.p(), this.poly(), this.qMap(), this.templates());
     }
 
 
@@ -411,7 +411,7 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
     }
 
     default boolean isEmpty() {
-        return !this.hasScheme() && !this.hasHost() && !this.hasPort() && this.path().isEmpty() && !this.hasQ();
+        return !this.hasScheme() && !this.hasHost() && !this.hasPort() && this.machine().isEmpty() && this.path().isEmpty() && !this.hasQ();
     }
 
     /**
@@ -429,7 +429,7 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
 
     default fURI authority(final String authority) {
         if (null == authority && null != this.authority())
-            return fURI.of(this.s(), this.scheme(), null, -1, this.path(), this.p(), this.poly(), this.qMap(), this.templates());
+            return fURI.of(this.s(), this.scheme(), null, -1, this.machine(), this.path(), this.p(), this.poly(), this.qMap(), this.templates());
         // the port's colon is the first one AFTER the host: past the closing bracket of an IP-literal ([::1]:8555),
         // whose own colons are the address, not a separator
         final int colon = authority.indexOf(':', authority.startsWith("[") ? Math.max(0, authority.indexOf(']')) : 0);
@@ -461,17 +461,20 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
         // A ROUTE LOCALIZES TO ITS REST (Marko, 2026-11-28: one door for one hop and many): the machine this authority
         // names is handed the route past it, //1/data/g for //0//1/data/g, and reads it through its own door, so each
         // machine takes one hop. A first machine with a path of its own keeps it, /a//1/b for //0/a//1/b
+        // and a first machine part is kept with it, the machine the rest is dialed from: //0::a//1/x hands its host ::a//1/x
         final List<fURI> factors = this.splitByAuthority();
-        if (factors.size() > 1 && 0 == factors.getFirst().segmentLength())
-            return factors.subList(1, factors.size()).stream().reduce(fURI::mult).orElseThrow();
+        if (factors.size() > 1 && 0 == factors.getFirst().segmentLength()) {
+            final fURI rest = factors.subList(1, factors.size()).stream().reduce(fURI::mult).orElseThrow();
+            return factors.getFirst().machine().isEmpty() ? rest : Singleton.empty().machine(factors.getFirst().machine()).mult(rest);
+        }
         // A PREFIX PATH LOCALIZES TO THE ADDRESS IT WRITES (Marko, 2026-12-01): //host//fs:README.txt hands its machine
         // fs:README.txt, and //1//g:V/1 hands it g:V/1, the scheme its own, so a space mounted at g:# takes it. Kept as
         // a path, its first segment held the scheme (g:V), and the address equaled no g: address
         if (this.path().size() > 2 && path().get(0).isEmpty() && path().get(1).isEmpty()) {
             final fURI written = Singleton.f(String.join("/", this.path().subList(2, this.pathLength())));
-            return fURI.of(this.s(), written.scheme(), written.host(), written.port(), written.path(), this.p(), this.poly(), this.qMap(), this.templates());
+            return fURI.of(this.s(), written.scheme(), written.host(), written.port(), written.machine(), written.path(), this.p(), this.poly(), this.qMap(), this.templates());
         }
-        return fURI.of(this.s(), null, null, -1, this.path(), this.p(), this.poly(), this.qMap(), this.templates());
+        return fURI.of(this.s(), null, null, -1, this.machine(), this.path(), this.p(), this.poly(), this.qMap(), this.templates());
     }
 
     String host();
@@ -545,6 +548,19 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
         return this.hasPort() ? this.port() : defaultPort;
     }
 
+    /**
+     * THE MACHINE PART (docs/design/furi-location-data.md): the location's sub-authority, a machine on its host, written
+     * {@code ::a::b} after the authority or leading the uri. Its labels follow the anchor they hang from, the host's root
+     * {@code ""} ({@code ::a::b} is {@code ["", "a", "b"]}, {@code ::} alone {@code [""]}) or here {@code "~"}
+     * ({@code ~::c} is {@code ["~", "c"]}). A uri with none answers the empty list, and so does a host's bare root:
+     * after a host {@code ::} is that host's root, so {@code //0::/x} is {@code //0/x} (Marko, 2026-12-04).
+     *
+     * @return the anchor and the labels, or the empty list
+     */
+    List<String> machine();
+
+    fURI machine(final List<String> machine);
+
     List<String> path();
 
     fURI path(final List<String> path);
@@ -589,8 +605,8 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
             return List.of(this);
         final List<fURI> factors = new ArrayList<>();
         final List<String> first = path.subList(0, hops.getFirst());
-        factors.add(fURI.of(this.s(), this.scheme(), this.host(), this.port(),
-                null != this.host() && 1 == first.size() && first.getFirst().isEmpty() ? List.of() : first,
+        factors.add(fURI.of(this.s(), this.scheme(), this.host(), this.port(), this.machine(),
+                (null != this.host() || !this.machine().isEmpty()) && 1 == first.size() && first.getFirst().isEmpty() ? List.of() : first,
                 cInt.ONE(), this.poly(), new TreeMap<>(), this.templates()));
         for (int h = 0; h < hops.size(); h++) {
             final int at = hops.get(h);
@@ -599,7 +615,7 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
             if (!place.isEmpty())
                 place.addFirst("");
             final fURI hop = Singleton.f("//" + path.get(at + 1));
-            factors.add(fURI.of(cInt.ONE(), null, hop.host(), hop.port(), place, last ? this.p() : cInt.ONE(),
+            factors.add(fURI.of(cInt.ONE(), null, hop.host(), hop.port(), List.of(), place, last ? this.p() : cInt.ONE(),
                     List.of(), last ? this.qMap() : new TreeMap<>(), List.of()));
         }
         return factors;
@@ -755,7 +771,7 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
     fURI poly(final List<String> poly);
 
     default fURI poly(final fURI polynomial, final fURI... polynomials) {
-        return fURI.of(this.s(), this.scheme(), this.host(), this.port(), this.path(), this.p(), Stream.concat(Stream.of(polynomial), Stream.of(polynomials)).map(fURI::toString).toList(), this.qMap(), this.templates());
+        return fURI.of(this.s(), this.scheme(), this.host(), this.port(), this.machine(), this.path(), this.p(), Stream.concat(Stream.of(polynomial), Stream.of(polynomials)).map(fURI::toString).toList(), this.qMap(), this.templates());
     }
 
     fURI neg();
@@ -961,7 +977,7 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
 
     default fURI qString(final String query) {
         if (null == query || query.isEmpty())
-            return fURI.of(this.s(), this.scheme(), this.host(), this.port(), this.path(), this.p(), this.poly(), Map.of(), this.templates());
+            return fURI.of(this.s(), this.scheme(), this.host(), this.port(), this.machine(), this.path(), this.p(), this.poly(), Map.of(), this.templates());
         else {
             // Extract and merge any templates from the query string
             List<Tuple.Pair<Component, String>> mergedTemplates = null;
@@ -972,7 +988,7 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
                     mergedTemplates.add(Tuple.Pair.with(Component.QUERY, m.group(1)));
                 }
             }
-            return fURI.of(this.s(), this.scheme(), this.host(), this.port(), this.path(), this.p(), this.poly(), Singleton.parseQuery(query),
+            return fURI.of(this.s(), this.scheme(), this.host(), this.port(), this.machine(), this.path(), this.p(), this.poly(), Singleton.parseQuery(query),
                     mergedTemplates != null && !mergedTemplates.isEmpty() ? mergedTemplates : this.templates());
         }
     }
@@ -1076,6 +1092,9 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
         final String host = this.host();
         if (null != host && 0 <= host.indexOf('{'))
             return true;
+        for (int i = 0; i < this.machine().size(); i++)
+            if (this.machine().get(i).indexOf('{') >= 0)
+                return true;
         for (final String segment : this.path())
             if (segment.indexOf('{') >= 0)
                 return true;
@@ -1269,8 +1288,35 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
         }
 
         /**
+         * THE MACHINE PART'S RULE (docs/design/furi-location-data.md), checked where every fURI is built: none is the
+         * empty list, and any other names its anchor first, the host's root {@code ""} or here {@code "~"}, then one label
+         * per machine below it, none empty and none crossing into another context (no {@code /} and no {@code :}). A brace
+         * label is a sum of labels ({@code ::a::{b,c}}), whole or not at all. Here hangs from no host, a scheme with no
+         * authority names data ({@code fs:README}), and an empty authority has no text a machine part could follow
+         * ({@code file://::a} reads no host), so none of them takes a machine part. After a host a bare root is that
+         * host's root (Marko, 2026-12-04): {@code //0::} is {@code //0}, unless relative data hangs from it
+         * ({@code //0:::c}, the root's variable, as {@code //0:c} reads a port).
+         */
+        static List<String> machine(final List<String> machine, final String scheme, final String host, final List<String> path) {
+            if (null == machine || machine.isEmpty())
+                return List.of();
+            final String anchor = machine.getFirst();
+            if (!anchor.isEmpty() && !"~".equals(anchor))
+                throw MTronException.of("a machine part hangs from the root (::) or from here (~::), not from %s", anchor);
+            if ((null != host && (!anchor.isEmpty() || host.isEmpty())) || (null != scheme && null == host))
+                throw MTronException.of("%s takes no machine part %s", null == host ? "a scheme with no authority" : host.isEmpty() ? "an empty authority" : "a host", machine);
+            for (final String label : machine.subList(1, machine.size()))
+                if (label.isEmpty() || label.indexOf('/') >= 0 || label.indexOf(':') >= 0
+                        || (label.indexOf('{') >= 0 && ('{' != label.charAt(0) || '}' != label.charAt(label.length() - 1))))
+                    throw MTronException.of("'%s' is no machine label: a label is a name, or a sum of names in braces", label);
+            if (null != host && 1 == machine.size() && (null == path || path.isEmpty() || path.getFirst().isEmpty()))
+                return List.of();
+            return List.copyOf(machine);
+        }
+
+        /**
          * Renders the fURI whose poly was rejected, so the diagnostic can name it even from the component-level
-         * construction funnel ({@link fURI#of(cInt, String, String, int, List, C, List, Map, List)}), which no longer holds
+         * construction funnel ({@link fURI#of(cInt, String, String, int, List, List, C, List, Map, List)}), which no longer holds
          * the original text. Only called on the failure path.
          */
         private static String polyFuri(final String scheme, final String host, final int port, final List<String> path,
@@ -1432,6 +1478,21 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
                 }
                 return terms;
             }
+            // A MACHINE BRANCH IS A SUM OF LABELS, as a host branch is of names: ::a::{b,c} is ::a::b + ::a::c, and a brace
+            // after :: is always labels, never a coefficient (::{0,1} is ::0 + ::1)
+            final List<String> machine = furi.machine();
+            for (int i = 1; i < machine.size(); i++) {
+                if ('{' != machine.get(i).charAt(0))
+                    continue;
+                final List<fURI> terms = new ArrayList<>();
+                for (final String element : Singleton.splitBranchElements(machine.get(i).substring(1, machine.get(i).length() - 1))) {
+                    final int end = leadingCoefficient(element);
+                    final List<String> labels = new ArrayList<>(machine);
+                    labels.set(i, element.substring(end + 1));
+                    terms.addAll(branches(furi.machine(labels).p(furi.p().mult(-1 == end ? cInt.ONE() : cInt.of(element.substring(1, end))))));
+                }
+                return terms;
+            }
             final List<fURI> branches = new ArrayList<>();
             for (final Tuple.Pair<String, cInt> term : expand(furi.pathString())) {
                 final fURI element = Singleton.f(term.get0());
@@ -1439,6 +1500,7 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
                         null == element.scheme() ? furi.scheme() : element.scheme(),
                         null == element.host() ? furi.host() : element.host(),
                         -1 == element.port() ? furi.port() : element.port(),
+                        element.machine().isEmpty() ? furi.machine() : element.machine(),
                         element.path(),
                         furi.p().mult(term.get1()).mult(element.p()),
                         element.poly().isEmpty() ? furi.poly() : element.poly(),
@@ -1694,7 +1756,7 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
         // scheme `{http`. The
         // path reads plain text in possessive runs: the engine recurses once per loop iteration, so one character per
         // iteration overflows the stack on a long branch (a stream of overloads sums to one element per signature).
-        private static final String SPAN_PREFIX = "(\\{(?<span>" + COEFFICIENT_BODY + ")}(?=/|[^/{}?&\\[\\]:]+(?:$|[\\[{?])))?";
+        private static final String SPAN_PREFIX = "(\\{(?<span>" + COEFFICIENT_BODY + ")}(?=/|~?::|[^/{}?&\\[\\]:]+(?:$|[\\[{?])))?";
         // AN EMPTY AUTHORITY IS AN AUTHORITY (Marko, 2026-11-24): file:///a/b/c is the scheme file, an empty authority and
         // the path /a/b/c (RFC 3986), so the host reads empty, not the path ///a/b/c. It reads empty only between a
         // scheme's :// and a / or the end (the lookaround), so a schemeless //// stays a path, and ws://:8555,
@@ -1702,9 +1764,9 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
         // uri still prints its //
         public static final Pattern FURI_PATTERN = Pattern.compile(
                 SPAN_PREFIX +
-                        "((?<scheme>(?!\\{)[^:/.]+):)?" +
+                        "((?<scheme>(?!\\{|~::)[^:/.]+):)?" +
                         "(//((?<host>" + IP_LITERAL + "|[^?\\[&<>:/]+|(?<=://)(?=/|$))(:(?<port>\\d+))?))?" +
-                        "(?<path>(?:[^?\\[{&]++|\\{(?!(?:" + COEFFICIENT_BODY + ")})(?:[^{}]++|\\{[^{}]*})*}|(?<![^/])\\{(?:" + COEFFICIENT_BODY + ")}[^/{}?&]+)*)?" +
+                        "(?<path>(?:[^?\\[{&]++|(?<=::)\\{(?:[^{}]++|\\{[^{}]*})*}|\\{(?!(?:" + COEFFICIENT_BODY + ")})(?:[^{}]++|\\{[^{}]*})*}|(?<![^/])\\{(?:" + COEFFICIENT_BODY + ")}[^/{}?&]+)*)?" +
                         "(\\[(?<poly>[^]]+)])?" +
                         "(\\{(?<coefficient>" + COEFFICIENT_BODY + ")})?" +
                         "(\\?" +
@@ -1733,7 +1795,7 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
         // Singleton.of(String) below.
         public static final fURI ALL = new XXXPXXXfURI(List.of("#"));
         public static final fURI WILD_ONE = new XXXPXXXfURI(List.of("+"));
-        public static final fURI NOOBJ = fURI.of(null, null, null, -1, List.of("noobj"), cInt.ZERO(), List.of(), Map.of(), null);
+        public static final fURI NOOBJ = fURI.of(null, null, null, -1, List.of(), List.of("noobj"), cInt.ZERO(), List.of(), Map.of(), null);
 
         public static fURI empty() {
             return XXXXXXXfURI.INSTANCE;
@@ -1778,7 +1840,7 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
                 return Singleton.NOOBJ;
 
             if ("/".equals(furiParse))
-                return fURI.of(null, null, null, -1, List.of("", ""), cInt.ONE(), List.of(), Map.of(), null);
+                return fURI.of(null, null, null, -1, List.of(), List.of("", ""), cInt.ONE(), List.of(), Map.of(), null);
 
             // Quick check: does this fURI contain templates?
             final boolean hasTemplates = furiParse.contains("${");
@@ -1795,7 +1857,11 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
             final String host = matcher.group(HOST);
             final String portStr = matcher.group(PORT);
             final int port = portStr == null ? -1 : (hasTemplates && portStr.contains("${") ? -1 : Integer.parseInt(portStr));
-            final String pathStr = matcher.group(PATH);
+            // a scheme with no authority names opaque data (RFC 3986), so only a location's text holds a machine part
+            final String pathGroup = matcher.group(PATH);
+            final Tuple.Pair<List<String>, String> located = null == pathGroup || hasTemplates || (null != scheme && null == host) ?
+                    Tuple.Pair.with(List.of(), pathGroup) : machineOf(pathGroup);
+            final String pathStr = located.get1();
             final List<String> path = null == pathStr ? List.of() : (hasTemplates && pathStr.contains("${")) ? List.of(pathStr) : splitPath(pathStr);
             if (null != pathStr) {
                 if (pathStr.endsWith("/"))
@@ -1841,7 +1907,36 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
                     extractTemplates(scheme, host, portStr, pathStr, queryStr) :
                     null;
 
-            return fURI.of(span, scheme, host, port, path, coefficient, poly, query, templates);
+            return fURI.of(span, scheme, host, port, located.get0(), path, coefficient, poly, query, templates);
+        }
+
+        /**
+         * THE MACHINE PART A LOCATION LEADS WITH (docs/design/furi-location-data.md): the text after the authority, or the
+         * uri's whole text, opens with {@code ::} from the root or {@code ~::} from here, then one label after each
+         * {@code ::}, a brace whole ({@code ::a::{b,c}}). It ends at the data: a {@code /} opens absolute data
+         * ({@code ::a/x}), a single {@code :} a variable, data relative from there ({@code ::a:c/d}), and a {@code //} a
+         * later hop. Past it a {@code ::} is data like any other character, as RFC 3986 reads a path: file names and links
+         * hold them ({@code fs:/usr/share/man/man3/Data::Dumper.3perl.gz}, {@code https://metacpan.org/pod/Data::Dumper}).
+         */
+        private static Tuple.Pair<List<String>, String> machineOf(final String text) {
+            final int open = text.startsWith("::") ? 0 : text.startsWith("~::") ? 1 : -1;
+            if (-1 == open)
+                return Tuple.Pair.with(List.of(), text);
+            final List<String> machine = new ArrayList<>();
+            machine.add(0 == open ? "" : "~");
+            int i = open;
+            while (text.startsWith("::", i)) {
+                final int start = i += 2;
+                for (int brace = 0; i < text.length() && (0 != brace || ('/' != text.charAt(i) && ':' != text.charAt(i))); i++)
+                    brace += '{' == text.charAt(i) ? 1 : '}' == text.charAt(i) ? -1 : 0;
+                final String label = text.substring(start, i);
+                if (label.isEmpty() && (1 < machine.size() || text.startsWith("::", i)))
+                    throw MTronException.of("an empty machine label in %s", text);
+                if (!label.isEmpty())
+                    machine.add(label);
+            }
+            // a single colon after the machine part opens a variable, the data relative from there
+            return Tuple.Pair.with(machine, text.startsWith(":", i) ? text.substring(i + 1) : text.substring(i));
         }
 
         /**
@@ -2037,6 +2132,7 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
                    final String scheme,
                    final String host,
                    final int port,
+                   final List<String> machine,
                    final List<String> path,
                    final C<?, ?> coefficient,
                    final List<String> poly,
@@ -2045,9 +2141,18 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
         // THE ONE POLY GATE: every poly-bearing fURI is built here — string parse, poly(List), and every form's
         // derived uri — so the parameter-position rule is enforced once, on the way in.
         Helper.validatePoly(poly, scheme, host, port, path, coefficient, query);
+        final List<String> machines = Helper.machine(machine, scheme, host, path);
+        // a machine part is rare until vids are locations: with a path, and a scheme and an authority, it has a form of
+        // its own, and beside anything else it takes the full form
+        if (!machines.isEmpty()) {
+            if ((null != templates && !templates.isEmpty()) || (null != span && !span.isOne()) || (null != poly && !poly.isEmpty())
+                    || (null != coefficient && !coefficient.isOne()) || (null != query && !query.isEmpty()))
+                return new SAMPPCQTfURI(span, scheme, host, port, machines, path, poly, coefficient, query, templates);
+            return null == host ? new XXMPXXXfURI(machines, path) : new SAMPXXXfURI(scheme, host, port, machines, path);
+        }
         // a span is rare (a type's slot run), so only the full form carries the field
         if ((null != templates && !templates.isEmpty()) || (null != span && !span.isOne()))
-            return new SAXPPCQTfURI(span, scheme, host, port, path, poly, coefficient, query, templates);
+            return new SAMPPCQTfURI(span, scheme, host, port, List.of(), path, poly, coefficient, query, templates);
         if (null != poly && !poly.isEmpty())
             return new SAXPPCQfURI(scheme, host, port, path, poly, coefficient, query);
         if (null != coefficient && !coefficient.isOne()) {

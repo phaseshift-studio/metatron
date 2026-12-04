@@ -29,27 +29,37 @@ import java.util.Map;
 /*
  * fURI with Template support - extends the most complete fURI (SAXPPCQfURI) and adds template storage.
  * Templates are ${expr} placeholders that get evaluated at the Uri (monadic) level. It is also the one form that
- * carries a span ({@link fURI#s()}): fURI.of routes any uri whose span is not one here.
+ * carries a span ({@link fURI#s()}): fURI.of routes any uri whose span is not one here. And it is the form for a
+ * machine part ({@link fURI#machine()}) beside anything but a scheme, an authority and a path (XXMPXXXfURI and
+ * SAMPXXXfURI hold those).
  *
  * @author Marko A. Rodriguez (http://markorodriguez.com)
  */
-public class SAXPPCQTfURI extends SAXPPCQfURI {
+public class SAMPPCQTfURI extends SAXPPCQfURI {
 
     protected final List<Tuple.Pair<fURI.Component, String>> templates;
     protected final cInt span;
+    protected final List<String> machine;
 
-    public SAXPPCQTfURI(final cInt span,
-                       final String scheme,
-                       final String host,
-                       final int port,
-                       final List<String> path,
-                       final List<String> poly,
-                       final C<?, ?> coefficient,
-                       final Map<String, String> query,
-                       final List<Tuple.Pair<fURI.Component, String>> templates) {
+    public SAMPPCQTfURI(final cInt span,
+                        final String scheme,
+                        final String host,
+                        final int port,
+                        final List<String> machine,
+                        final List<String> path,
+                        final List<String> poly,
+                        final C<?, ?> coefficient,
+                        final Map<String, String> query,
+                        final List<Tuple.Pair<fURI.Component, String>> templates) {
         super(scheme, host, port, path, poly, coefficient, query);
         this.templates = null == templates ? List.of() : templates;
         this.span = null == span ? cInt.ONE() : span;
+        this.machine = machine;
+    }
+
+    @Override
+    public List<String> machine() {
+        return this.machine;
     }
 
     @Override

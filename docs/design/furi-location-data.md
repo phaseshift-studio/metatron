@@ -1,8 +1,8 @@
 # fURI — location and data
 
-*Status: design record, 2026-12-04, from a session between Marko and Claude. This is theory and nothing in it is
-implemented. Two commits on the same branch prepare for it: `back()` (`768ebe0a2`), and route moves that go hop by
-hop (`a24398c05`). Companion to `addressable-architecture.md` (one contract under the machine's sources) and
+*Status: design record, 2026-12-04, from a session between Marko and Claude. Phase 1 is built: a fURI carries the
+machine part, single hop, and nothing consumes it yet (§16). The rest is theory. Two earlier commits prepare for it:
+`back()` (`768ebe0a2`), and route moves that go hop by hop (`a24398c05`). Companion to `addressable-architecture.md` (one contract under the machine's sources) and
 `docs/skills/mtron/references/distributed-computing-mtron.md` (the nomadic extractor and the cut).*
 
 ---
@@ -344,3 +344,43 @@ Still open:
    to dial it, and nothing tells host 2 that today. So each cut would ship its trail along with the tail: the
    list of host::machine stops so far, each as a dialable address (a few uris per cut). With that, `//..`, `//..:x`
    and the `*~` that answers where you are can all be answered where the code runs.
+
+## 16. Phase 1 as built
+
+A fURI carries the machine part (`fURI.machine()`), parses it, prints it in the normal form and round-trips it
+through mParser and the wire. Nothing reads it yet: vids, moves and the router are phase 3. The species are named by
+seven slots with M after A (`XXXPXXX`, `SAXPXCQ`, ...); `XXMPXXX` and `SAMPXXX` hold a machine part beside a path,
+and the full form `SAMPPCQT` holds one beside anything else. What the build decided that the sections above leave
+open:
+
+- **The representation is the anchor, then the labels**: `::a::b` is `["", "a", "b"]`, `::` alone `[""]`, and
+  `~::c` is `["~", "c"]`. A uri with none has the empty list.
+- **After a host the bare root collapses**: `//0::` is `//0` and `//0::/x` is `//0/x` (§15.1), unless a variable
+  hangs from it (`//0:::c`).
+- **A machine part is read only where a location leads**: the uri's text or the text right after its authority.
+  Past it, and in a path that leads with none, a `::` is data, as RFC 3986 reads a path: fURIs carry file names and
+  links (`fs:/usr/share/man/man3/Data::Dumper.3perl.gz`, `https://metacpan.org/pod/Data::Dumper`). A scheme with no
+  authority names opaque data, so `fs:::a` is the data `::a`. So §4's data-first spellings (`/a/b::x` as `::x/a/b`)
+  are not read: whether they should be, for mtron's own spellings and not for external text, is open.
+- **A location's data is absolute unless it is a variable**: `::a` extended by `x` is `::a/x`, as an authority's
+  is, under `extend`, `prepend` and the raw `path(List)` alike. A variable comes only from its own spelling
+  (`::a:c`), and once there it stays relative (`::a:c` extended by `d` is `::a:c/d`, and its dots fold relative).
+- **A later hop takes no machine part until routes are stored** (phase 2): the product refuses one
+  (`//0 * //1::b/x`), and the parse reads `//0//1::b/x` as main always did, `1::b` as a path segment, which the
+  readers of the route's text do not take for a hop. `localize()` keeps the first hop's machine part:
+  `//0::a//1/x` hands host 0 `::a//1/x`.
+- **The bare anchors are `::`, `~::` and `//host[:port]::`**. A transport-led location (`ws://h:8555::a`), a span, a
+  point, a branch and data holding a `::` are written bracketed. `~` alone is still a data segment, the frame prefix
+  memory reads; it moves into the location in phase 3. `::` alone parses now: the fault corpus had it as a type
+  marker with no name.
+- **`~::` leads a location, never the scheme `~`**. Every other scheme reads as before, `uri{?}::T` and `[::1]`
+  included.
+- **Refused**: an empty label (`::a::::b`), a label crossing contexts (`::{b,::c}`, `::{b/x,c}`), a brace that is
+  not a whole label (`::a{,::b}`), and a machine part on an empty authority, whose text would not read back
+  (`file://::a` reads no host). A root branch of whole locations is a sum like any other (`{::a::b,::a::c}`).
+- **Matching and prefixes read the machine part**: `test` matches it label by label (`+` one label, `#` any depth,
+  the root included), and a prefix with no pattern needs the same machine part. Phase 3 relaxes the prefix to a
+  machine prefix for the router.
+- **`origin()` stays the authority alone**, the address a dial takes.
+- **Gap for phase 5**: a word (`as(lst::T)`) keeps the machine part on its place letter, but it loses a variable's
+  relativity: `::a:c` comes back as `::a/c`.

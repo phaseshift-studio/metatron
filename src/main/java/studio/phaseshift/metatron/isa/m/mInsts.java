@@ -799,6 +799,7 @@ public final class mInsts {
                                     projected.scheme(),
                                     projected.host(),
                                     projected.port(),
+                                    lhs.uriValue().machine(),
                                     projected.path(),
                                     lhs.uriValue().c(),
                                     lhs.uriValue().poly(),

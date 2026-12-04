@@ -147,7 +147,7 @@ public abstract class AbstractfURI implements fURI {
         final List<String> newPath = new ArrayList<>(this.path());
         if (!newPath.isEmpty() && !newPath.getFirst().isEmpty())
             newPath.addFirst("");
-        return fURI.of(this.s(), this.scheme(), this.host(), this.port(), newPath, this.p(), this.poly(), this.qMap(), this.templates());
+        return fURI.of(this.s(), this.scheme(), this.host(), this.port(), this.machine(), newPath, this.p(), this.poly(), this.qMap(), this.templates());
     }
 
     @Override
@@ -157,7 +157,7 @@ public abstract class AbstractfURI implements fURI {
         final List<String> newPath = new ArrayList<>(this.path());
         if (!newPath.isEmpty() && newPath.getFirst().isEmpty())
             newPath.removeFirst();
-        return fURI.of(this.s(), this.scheme(), this.host(), this.port(), newPath, this.p(), this.poly(), this.qMap(), this.templates());
+        return fURI.of(this.s(), this.scheme(), this.host(), this.port(), this.machine(), newPath, this.p(), this.poly(), this.qMap(), this.templates());
     }
 
     @Override
@@ -167,7 +167,7 @@ public abstract class AbstractfURI implements fURI {
         final List<String> newPath = new ArrayList<>(this.path());
         if (!newPath.isEmpty() && newPath.getLast().isEmpty())
             newPath.removeLast();
-        return fURI.of(this.s(), this.scheme(), this.host(), this.port(), newPath, this.p(), this.poly(), this.qMap(), this.templates());
+        return fURI.of(this.s(), this.scheme(), this.host(), this.port(), this.machine(), newPath, this.p(), this.poly(), this.qMap(), this.templates());
     }
 
     @Override
@@ -177,7 +177,7 @@ public abstract class AbstractfURI implements fURI {
         final List<String> newPath = new ArrayList<>(this.path());
         if (!newPath.isEmpty() && !newPath.getLast().isEmpty())
             newPath.add("");
-        return fURI.of(this.s(), this.scheme(), this.host(), this.port(), newPath, this.p(), this.poly(), this.qMap(), this.templates());
+        return fURI.of(this.s(), this.scheme(), this.host(), this.port(), this.machine(), newPath, this.p(), this.poly(), this.qMap(), this.templates());
     }
 
     /*
@@ -302,7 +302,7 @@ public abstract class AbstractfURI implements fURI {
 
     @Override
     public fURI scheme(final String scheme) {
-        return fURI.of(this.s(), scheme, this.host(), this.port(), this.path(), this.p(), this.poly(), this.qMap(), this.templates());
+        return fURI.of(this.s(), scheme, this.host(), this.port(), this.machine(), this.path(), this.p(), this.poly(), this.qMap(), this.templates());
     }
 
     @Override
@@ -312,7 +312,7 @@ public abstract class AbstractfURI implements fURI {
 
     @Override
     public fURI host(final String host) {
-        return fURI.of(this.s(), this.scheme(), host, this.port(), this.path(), this.p(), this.poly(), this.qMap(), this.templates());
+        return fURI.of(this.s(), this.scheme(), host, this.port(), this.machine(), this.path(), this.p(), this.poly(), this.qMap(), this.templates());
     }
 
     @Override
@@ -328,9 +328,29 @@ public abstract class AbstractfURI implements fURI {
 
     @Override
     public fURI port(final int port) {
-        return fURI.of(this.s(), this.scheme(), this.host(), port, this.path(), this.p(), this.poly(), this.qMap(), this.templates());
+        return fURI.of(this.s(), this.scheme(), this.host(), port, this.machine(), this.path(), this.p(), this.poly(), this.qMap(), this.templates());
     }
 
+
+    @Override
+    public List<String> machine() {
+        return List.of();
+    }
+
+    @Override
+    public fURI machine(final List<String> machine) {
+        if (Objects.equals(this.machine(), machine))
+            return this;
+        return fURI.of(this.s(), this.scheme(), this.host(), this.port(), machine, this.path(), this.p(), this.poly(), this.qMap(), this.templates());
+    }
+
+    /**
+     * A machine part as written: the anchor, then {@code ::} before each label ({@code ::a::b}, {@code ~::c}, the root
+     * alone {@code ::}), and nothing for none.
+     */
+    private static String machineText(final List<String> machine) {
+        return machine.isEmpty() ? "" : machine.getFirst() + "::" + String.join("::", machine.subList(1, machine.size()));
+    }
 
     @Override
     public List<String> path() {
@@ -344,12 +364,12 @@ public abstract class AbstractfURI implements fURI {
 
     @Override
     public fURI path(final List<String> path) {
-        if (this.host() != null && (!path.isEmpty() && !path.getFirst().isEmpty() && !path.getFirst().startsWith("/"))) {
+        if ((this.machine().isEmpty() ? this.host() != null : !this.isRelative()) && (!path.isEmpty() && !path.getFirst().isEmpty() && !path.getFirst().startsWith("/"))) {
             final List<String> newPath = new ArrayList<>(path);
             newPath.addFirst("");
-            return fURI.of(this.s(), this.scheme(), this.host(), this.port(), newPath, this.p(), this.poly(), this.qMap(), this.templates());
+            return fURI.of(this.s(), this.scheme(), this.host(), this.port(), this.machine(), newPath, this.p(), this.poly(), this.qMap(), this.templates());
         }
-        return fURI.of(this.s(), this.scheme(), this.host(), this.port(), path, this.p(), this.poly(), this.qMap(), this.templates());
+        return fURI.of(this.s(), this.scheme(), this.host(), this.port(), this.machine(), path, this.p(), this.poly(), this.qMap(), this.templates());
     }
 
     @Override
@@ -363,7 +383,7 @@ public abstract class AbstractfURI implements fURI {
         // instead of a fresh equal copy is what keeps BasicMemory.redirect allocation-free on an unrouted address.
         if (Objects.equals(this.p(), point))
             return this;
-        return fURI.of(this.s(), this.scheme(), this.host(), this.port(), this.path(), point, this.poly(), this.qMap(), this.templates());
+        return fURI.of(this.s(), this.scheme(), this.host(), this.port(), this.machine(), this.path(), point, this.poly(), this.qMap(), this.templates());
     }
 
     @Override
@@ -396,7 +416,7 @@ public abstract class AbstractfURI implements fURI {
     public fURI s(final cInt span) {
         if (this.s().equals(null == span ? cInt.ONE() : span))
             return this;
-        return fURI.of(span, this.scheme(), this.host(), this.port(), this.path(), this.p(), this.poly(), this.qMap(), this.templates());
+        return fURI.of(span, this.scheme(), this.host(), this.port(), this.machine(), this.path(), this.p(), this.poly(), this.qMap(), this.templates());
     }
 
     @Override
@@ -405,7 +425,7 @@ public abstract class AbstractfURI implements fURI {
         final SortedMap<String, String> newQ = canonicalQ(query);
         if (Objects.equals(this.qMap(), newQ))
             return this;
-        return fURI.of(this.s(), this.scheme(), this.host(), this.port(), this.path(), this.p(), this.poly(), newQ, this.templates());
+        return fURI.of(this.s(), this.scheme(), this.host(), this.port(), this.machine(), this.path(), this.p(), this.poly(), newQ, this.templates());
     }
 
     @Override
@@ -438,6 +458,10 @@ public abstract class AbstractfURI implements fURI {
             return true;
         if (Objects.equals(this.host(), "#") || Objects.equals(this.host(), "+"))
             return true;
+        for (int i = 0; i < this.machine().size(); i++) {
+            if (this.machine().get(i).equals("#") || this.machine().get(i).equals("+"))
+                return true;
+        }
         for (String segment : this.path()) {
             if (segment.equals("#") || segment.equals("+"))
                 return true;
@@ -454,7 +478,7 @@ public abstract class AbstractfURI implements fURI {
     public boolean hasPattern(final String pattern) {
         if (Objects.equals(this.scheme(), pattern))
             return true;
-        if (Objects.equals(this.host(), pattern))
+        if (Objects.equals(this.host(), pattern) || this.machine().contains(pattern))
             return true;
         for (String segment : this.path()) {
             if (Objects.equals(segment, pattern))
@@ -478,7 +502,7 @@ public abstract class AbstractfURI implements fURI {
     public fURI poly(final List<String> poly) {
         if (Objects.equals(this.poly(), poly))
             return this;
-        return fURI.of(this.s(), this.scheme(), this.host(), this.port(), this.path(), this.p(), poly, this.qMap(), this.templates());
+        return fURI.of(this.s(), this.scheme(), this.host(), this.port(), this.machine(), this.path(), this.p(), poly, this.qMap(), this.templates());
     }
 
 
@@ -617,6 +641,15 @@ public abstract class AbstractfURI implements fURI {
         if (!(rhs.port() == -1) || !Objects.equals(rhs.host(), "+"))
             if (this.port() != -1 && (rhs.port() == -1 || (rhs.port() != 0 && this.port() != rhs.port())))
                 return false;
+        // a machine part matches label by label, as a path does: + is one label and # every one after it
+        final List<String> machine = this.machine();
+        final List<String> rhsMachine = rhs.machine();
+        final int rest = rhsMachine.indexOf("#");
+        if (-1 == rest ? machine.size() != rhsMachine.size() : machine.size() < rest)
+            return false;
+        for (int i = 0; i < (-1 == rest ? rhsMachine.size() : rest); i++)
+            if (!rhsMachine.get(i).equals("+") && !rhsMachine.get(i).equals(machine.get(i)))
+                return false;
         if (!rhs.hasPattern())
             return this.path().equals(rhs.path());
         if (rhs.path().size() == 1 && rhs.path().getFirst().equals("#"))
@@ -655,13 +688,13 @@ public abstract class AbstractfURI implements fURI {
         final List<String> newPath = new ArrayList<>();
         final List<String> prefix = fURI.Helper.split(segment);
         // an authority's path is absolute, an empty one's too (file:///a prepended with x is file:///x/a)
-        if ((segment.startsWith("/") && !this.pathString().startsWith("/")) || null != this.host())
+        if ((segment.startsWith("/") && !this.pathString().startsWith("/")) || (this.machine().isEmpty() ? null != this.host() : !this.isRelative()))
             newPath.add("");
         newPath.addAll(prefix);
         //   if (segment.endsWith("/"))
         //  newPath.add("");
         newPath.addAll(this.path().getFirst().isEmpty() ? this.path().subList(1, this.path().size()) : this.path());
-        return fURI.of(this.s(), this.scheme(), this.host(), this.port(), newPath, this.p(), this.poly(), this.qMap(), this.templates());
+        return fURI.of(this.s(), this.scheme(), this.host(), this.port(), this.machine(), newPath, this.p(), this.poly(), this.qMap(), this.templates());
     }
 
     @Override
@@ -685,10 +718,12 @@ public abstract class AbstractfURI implements fURI {
         if (segment.contains("?")) {
             final SortedMap<String, String> qs = mutableQ(this.qMap());
             qs.putAll(f(segment).qMap());
-            f = fURI.of(this.s(), this.scheme(), this.host(), this.port(), newPath, this.p(), this.poly(), qs, this.templates());
+            f = fURI.of(this.s(), this.scheme(), this.host(), this.port(), this.machine(), newPath, this.p(), this.poly(), qs, this.templates());
         } else
-            f = fURI.of(this.s(), this.scheme(), this.host(), this.port(), newPath, this.p(), this.poly(), this.qMap(), this.templates());
-        return null != f.host() ? f.asAbsolute() : f;
+            f = fURI.of(this.s(), this.scheme(), this.host(), this.port(), this.machine(), newPath, this.p(), this.poly(), this.qMap(), this.templates());
+        // a location's data is absolute (::a extended by x is ::a/x), unless it is a variable, which stays one (::a:c by d
+        // is ::a:c/d)
+        return (f.machine().isEmpty() ? null != f.host() : !this.isRelative()) ? f.asAbsolute() : f;
     }
 
     @Override
@@ -711,6 +746,8 @@ public abstract class AbstractfURI implements fURI {
                 return false;
             if (prefixURI.hasAuthority() && (!this.hasAuthority() || !this.authority().equals(prefixURI.authority())))
                 return false;
+            if (!this.machine().equals(prefixURI.machine()))
+                return false;
             int prefixLen = prefixURI.pathLength();
             // A trailing empty segment (artifact of a trailing slash like
             // "/usr/dr/" -> ["","usr","dr",""]) should not block matching
@@ -729,7 +766,7 @@ public abstract class AbstractfURI implements fURI {
 
     @Override
     public fURI neg() {
-        return fURI.of(this.s(), this.scheme(), this.host(), this.port(), this.path(), this.p().neg(), this.poly(), this.qMap(), this.templates());
+        return fURI.of(this.s(), this.scheme(), this.host(), this.port(), this.machine(), this.path(), this.p().neg(), this.poly(), this.qMap(), this.templates());
     }
 
     /**
@@ -769,16 +806,20 @@ public abstract class AbstractfURI implements fURI {
                 return other;
             final SortedMap<String, String> qs = mutableQ(this.qMap());
             qs.putAll(other.qMap());
-            if (null == this.host() && 0 == this.segmentLength())
-                return fURI.of(other.s(), null, other.host(), other.port(), other.path(), this.p().mult(other.p()), other.poly(), qs, other.templates());
+            if (null == this.host() && this.machine().isEmpty() && 0 == this.segmentLength())
+                return fURI.of(other.s(), null, other.host(), other.port(), other.machine(), other.path(), this.p().mult(other.p()), other.poly(), qs, other.templates());
             final List<String> path = new ArrayList<>(this.path().isEmpty() ? List.of("") : this.path());
             if (path.size() > 1 && path.getLast().isEmpty())
                 path.removeLast();
             path.add("");
+            // a route's later hop takes no machine part until routes are stored (docs/design/furi-location-data.md §16):
+            // written into the route's text, every reader of that text would misread it
+            if (!other.machine().isEmpty())
+                throw MTronException.of("a route's later hop takes no machine part until routes are stored: %s times %s", this, other);
             path.add(other.authority());
             if (!other.path().isEmpty())
                 path.addAll(other.path().subList(other.path().getFirst().isEmpty() ? 1 : 0, other.path().size()));
-            return fURI.of(this.s(), this.scheme(), this.host(), this.port(), path, this.p().mult(other.p()), this.poly(), qs, this.templates());
+            return fURI.of(this.s(), this.scheme(), this.host(), this.port(), this.machine(), path, this.p().mult(other.p()), this.poly(), qs, this.templates());
         }
         // the open authority's slot: named by the other's first segment, the rest the path (Marko, 2026-11-29)
         if (null != this.host() && this.host().isEmpty() && 0 < other.path().size() && !other.path().getFirst().isEmpty()) {
@@ -788,9 +829,12 @@ public abstract class AbstractfURI implements fURI {
                 path.addFirst("");
             final SortedMap<String, String> qs = mutableQ(this.qMap());
             qs.putAll(other.qMap());
-            return fURI.of(this.s(), this.scheme(), name.getFirst(), -1, path, this.p().mult(other.p()), this.poly(), qs, other.templates());
+            return fURI.of(this.s(), this.scheme(), name.getFirst(), -1, this.machine(), path, this.p().mult(other.p()), this.poly(), qs, other.templates());
         }
-        final fURI product = other.path().isEmpty() ? this.addQ(other.qMap()) : this.extend(other);
+        // a machine part on the right joins this one, as the normal form appends it (::a times ::b/x is ::a::b/x)
+        final fURI located = other.machine().isEmpty() ? this : this.machine(this.machine().isEmpty() ? other.machine() :
+                Stream.concat(this.machine().stream(), other.machine().stream().skip(1)).toList());
+        final fURI product = other.path().isEmpty() ? located.addQ(other.qMap()) : located.extend(other);
         return product.p(this.p().mult(other.p()));
     }
 
@@ -800,7 +844,7 @@ public abstract class AbstractfURI implements fURI {
             return this;
         final SortedMap<String, String> newQ = mutableQ(this.qMap());
         newQ.remove(key);
-        return fURI.of(this.s(), this.scheme(), this.host(), this.port(), this.path(), this.p(), this.poly(), newQ, this.templates());
+        return fURI.of(this.s(), this.scheme(), this.host(), this.port(), this.machine(), this.path(), this.p(), this.poly(), newQ, this.templates());
     }
 
     /**
@@ -841,7 +885,7 @@ public abstract class AbstractfURI implements fURI {
         if (null == segment)
             return this;
         if (segment.isEmpty() && !this.path().isEmpty() && this.path().getFirst().isEmpty())
-            return fURI.of(this.s(), this.scheme(), this.host(), this.port(), this.path().subList(1, this.path().size()), this.p(), this.poly(), this.qMap(), this.templates());
+            return fURI.of(this.s(), this.scheme(), this.host(), this.port(), this.machine(), this.path().subList(1, this.path().size()), this.p(), this.poly(), this.qMap(), this.templates());
         if (this.hasPrefix(segment))
             return this.pretract(fURI.Helper.split(segment).size());
         return this;
@@ -856,7 +900,7 @@ public abstract class AbstractfURI implements fURI {
         if (steps == 0)
             return this;
         if (steps >= this.pathLength())
-            return fURI.of(this.s(), this.scheme(), this.host(), this.port(), List.of(), this.p(), this.poly(), this.qMap(), this.templates());
+            return fURI.of(this.s(), this.scheme(), this.host(), this.port(), this.machine(), List.of(), this.p(), this.poly(), this.qMap(), this.templates());
         boolean hasBlank = this.hasBlankCap(true);
         List<String> newPath = new ArrayList<>(this.path());
         if (hasBlank) newPath.removeFirst();
@@ -864,7 +908,7 @@ public abstract class AbstractfURI implements fURI {
             newPath.removeFirst();
         }
         if (hasBlank && !newPath.isEmpty() && !newPath.getFirst().isEmpty()) newPath.addFirst("");
-        return fURI.of(this.s(), this.scheme(), this.host(), this.port(), newPath, this.p(), this.poly(), this.qMap(), this.templates());
+        return fURI.of(this.s(), this.scheme(), this.host(), this.port(), this.machine(), newPath, this.p(), this.poly(), this.qMap(), this.templates());
     }
 
 
@@ -873,7 +917,7 @@ public abstract class AbstractfURI implements fURI {
         if (steps == 0)
             return this;
         if (steps >= this.pathLength())
-            return fURI.of(this.s(), this.scheme(), this.host(), this.port(), List.of(), this.p(), this.poly(), this.qMap(), this.templates());
+            return fURI.of(this.s(), this.scheme(), this.host(), this.port(), this.machine(), List.of(), this.p(), this.poly(), this.qMap(), this.templates());
         boolean hasBlank = this.hasBlankCap(false);
         List<String> newPath = new ArrayList<>(this.path());
         if (hasBlank) newPath.removeLast();
@@ -884,7 +928,7 @@ public abstract class AbstractfURI implements fURI {
         if (newPath.stream().allMatch(String::isEmpty)) {
             newPath.clear();
         }
-        return fURI.of(this.s(), this.scheme(), this.host(), this.port(), newPath, this.p(), this.poly(), this.qMap(), this.templates());
+        return fURI.of(this.s(), this.scheme(), this.host(), this.port(), this.machine(), newPath, this.p(), this.poly(), this.qMap(), this.templates());
     }
 
     @Override
@@ -898,14 +942,14 @@ public abstract class AbstractfURI implements fURI {
         }
         if (hasBlank && !newPath.isEmpty() && !newPath.getLast().isEmpty())
             newPath.addLast("");
-        return fURI.of(this.s(), this.scheme(), this.host(), this.port(), newPath, this.p(), this.poly(), this.qMap(), this.templates());
+        return fURI.of(this.s(), this.scheme(), this.host(), this.port(), this.machine(), newPath, this.p(), this.poly(), this.qMap(), this.templates());
     }
 
 
     @Override
     public fURI retract(final String segment) {
         if (this.hasPrefix(segment))
-            return fURI.of(this.s(), this.scheme(), this.host(), this.port(), this.path().subList(0, this.path().size() - fURI.Helper.split(segment).size()), this.p(), this.poly(), this.qMap(), this.templates());
+            return fURI.of(this.s(), this.scheme(), this.host(), this.port(), this.machine(), this.path().subList(0, this.path().size() - fURI.Helper.split(segment).size()), this.p(), this.poly(), this.qMap(), this.templates());
         return this;
     }
 
@@ -1059,7 +1103,7 @@ public abstract class AbstractfURI implements fURI {
         // the canonical map is the accumulator too: the key lands in normal-form position whatever its name
         final SortedMap<String, String> newQ = mutableQ(this.qMap());
         newQ.put(key, null == value ? "" : value.toString());
-        return fURI.of(this.s(), this.scheme(), this.host(), this.port(), this.path(), this.p(), this.poly(), newQ, this.templates());
+        return fURI.of(this.s(), this.scheme(), this.host(), this.port(), this.machine(), this.path(), this.p(), this.poly(), newQ, this.templates());
     }
 
     @Override
@@ -1135,7 +1179,7 @@ public abstract class AbstractfURI implements fURI {
     @Override
     public fURI head(final int steps) {
         if (steps == 0)
-            return fURI.of(this.s(), this.scheme(), this.host(), this.port(), List.of(), this.p(), this.poly(), this.qMap(), this.templates());
+            return fURI.of(this.s(), this.scheme(), this.host(), this.port(), this.machine(), List.of(), this.p(), this.poly(), this.qMap(), this.templates());
         if (steps >= this.pathLength())
             return this;
         boolean hasBlankRight = this.hasBlankCap(false);
@@ -1143,14 +1187,14 @@ public abstract class AbstractfURI implements fURI {
         final List<String> newPath = new ArrayList<>(this.path().subList(0, steps + (hasBlankLeft ? 1 : 0)));
         if (hasBlankRight && !newPath.isEmpty() && !newPath.getLast().isEmpty())
             newPath.addLast("");
-        return fURI.of(this.s(), this.scheme(), this.host(), this.port(), newPath, this.p(), this.poly(), this.qMap(), this.templates());
+        return fURI.of(this.s(), this.scheme(), this.host(), this.port(), this.machine(), newPath, this.p(), this.poly(), this.qMap(), this.templates());
         // return fURI.of(this.s(), this.scheme(), this.host(), this.port(), this.path().subList(0, steps + (hasBlank ? 1 : 0)), this.c(), List.of(), this.qMap());
     }
 
     @Override
     public fURI tail(final int steps) {
         if (steps == 0)
-            return fURI.of(this.s(), this.scheme(), this.host(), this.port(), List.of(), this.p(), this.poly(), this.qMap(), this.templates());
+            return fURI.of(this.s(), this.scheme(), this.host(), this.port(), this.machine(), List.of(), this.p(), this.poly(), this.qMap(), this.templates());
         if (steps >= this.pathLength())
             return this;
         boolean hasBlankRight = this.hasBlankCap(false);
@@ -1158,7 +1202,7 @@ public abstract class AbstractfURI implements fURI {
         final List<String> newPath = new ArrayList<>(this.path().subList(((this.path().size() - steps) - (hasBlankRight ? 1 : 0)), this.path().size()));
         if (hasBlankLeft && !newPath.isEmpty() && !newPath.getFirst().isEmpty())
             newPath.addFirst("");
-        return fURI.of(this.s(), this.scheme(), this.host(), this.port(), newPath, this.p(), this.poly(), this.qMap(), this.templates());
+        return fURI.of(this.s(), this.scheme(), this.host(), this.port(), this.machine(), newPath, this.p(), this.poly(), this.qMap(), this.templates());
     }
 
     private Optional<String> getTemplate(final Component component) {
@@ -1179,6 +1223,7 @@ public abstract class AbstractfURI implements fURI {
             this.getTemplate(SCHEME).map(s -> "${" + s + "}").or(() -> Optional.ofNullable(this.scheme())).ifPresent(s -> sb.append(s).append(":"));
             this.getTemplate(HOST).map(s -> "${" + s + "}").or(() -> Optional.ofNullable(this.host())).ifPresent(s -> sb.append("//").append(s));
             this.getTemplate(PORT).map(s -> "${" + s + "}").or(() -> Optional.ofNullable(-1 == this.port() ? null : "" + this.port())).ifPresent(s -> sb.append(":").append(s));
+            sb.append(machineText(this.machine())).append(!this.machine().isEmpty() && this.isRelative() ? ":" : "");
             // Output path for template URIs (same logic as non-template)
             if (this.path().size() == 1 && this.path().getFirst().isEmpty())
                 sb.append("/");
@@ -1194,6 +1239,9 @@ public abstract class AbstractfURI implements fURI {
                 if (-1 != port())
                     sb.append(":").append(port());
             }
+            // THE NORMAL FORM (docs/design/furi-location-data.md): the location, then the data. The machine part follows
+            // the authority, and relative data after it is a variable, opened by a single colon (::a:c)
+            sb.append(machineText(this.machine())).append(!this.machine().isEmpty() && this.isRelative() ? ":" : "");
             // NOTE: the leading separator for an authority-bearing uri is NOT added here. "An authority implies an
             // absolute path" is enforced once, in fURI.of, for every construction — so by the time anything renders,
             // an authority's path already begins with the empty marker and the join below supplies the `/`. Adding
@@ -1233,6 +1281,8 @@ public abstract class AbstractfURI implements fURI {
         h = 31 * h + (null == thisResolved.p() ? 0 : thisResolved.p().hashCode());
         h = 31 * h + thisResolved.s().hashCode();
         h = 31 * h + (null == thisResolved.templates() ? 0 : thisResolved.templates().hashCode());
+        if (!thisResolved.machine().isEmpty())
+            h = 31 * h + thisResolved.machine().hashCode();
         if (0 == h)
             h = -1; // keep 0 as the not-yet-computed sentinel; any stable value satisfies the contract
         this.hash = h;
@@ -1253,6 +1303,7 @@ public abstract class AbstractfURI implements fURI {
         return Objects.equals(thisResolved.scheme(), thatResolved.scheme())
                 && Objects.equals(thisResolved.host(), thatResolved.host())
                 && thisResolved.port() == thatResolved.port()
+                && thisResolved.machine().equals(thatResolved.machine())
                 && Objects.equals(thisResolved.path(), thatResolved.path())
                 && ((!thisResolved.hasPoly() && !thatResolved.hasPoly()) || Objects.equals(thisResolved.poly(), thatResolved.poly()))
                 && Objects.equals(thisResolved.p(), thatResolved.p())

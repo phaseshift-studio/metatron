@@ -385,7 +385,7 @@ public class mathInstSet extends AbstractInstSet {
         // instant, so a lock expiry written correctly becomes an expiry in the past. datetimeToMillis already
         // accepts either form (`off = path.get(0).isEmpty() ? 1 : 0`); this side must agree.
         return uri(fURI.of(null, null,
-                String.format("%04d.%02d", year, month), day,
+                String.format("%04d.%02d", year, month), day, List.of(),
                 List.of("", String.format("%02d", hour), String.format("%02d", minute),
                         String.format("%02d", second), String.format("%03d", millis)),
                 null, null, Map.of("tz", tz), null), MATH_DATETIME_TID, null);
