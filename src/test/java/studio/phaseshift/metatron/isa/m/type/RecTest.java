@@ -1479,6 +1479,14 @@ public class RecTest extends AbstractObjTest {
             "[a=>{2}(b=>c)] + [a=>(b=>d)] - [a=>(b=>d)]            % [a=>{2}(b=>c)]",
             "[a=>{(b=>c),{2}(e=>f)}] + [a=>(b=>d)]                 % [a=>{(b=>{c,d}),{2}(e=>f)}]",
             "[a=>(b=>{c,d})] - [a=>(b=>{2}c)]                      % [a=>(b=>{{-1}c,d})]",
+            // a bag is signed: a point the difference leaves negative stays, and adding it back is the group law
+            // (Marko, 2026-12-04: neg is {-1}<={1}, a bag of any sign #{**})
+            "[a=>1] - [a=>{2}1]                                    % [a=>{-1}1]",
+            "[a=>{1,2}] - [a=>{3}1]                                % [a=>{{-2}1,2}]",
+            "[a=>{{-2}1,2}] + [a=>{2}1]                            % [a=>2]",
+            "[a=>1] - [a=>{2}1] + [a=>{2}1]                        % [a=>1]",
+            "[a=>{1,2}] - [a=>{3}1] - [a=>2] + [a=>{3}1]           % [a=>1]",
+            "[a=>(b=>c)] - [a=>(b=>{2}c)]                          % [a=>{-1}(b=>c)]",
             "[a=>{2}(b=>c)] + [a=>(b=>d)]                          % [a=>(b=>{{2}c,d})]",
             "[a=>(b=>{c,d})] - [a=>(b=>c)]                         % [a=>(b=>d)]",
             "[a=>(b=>c)] - [a=>(b=>c)]                             % [=>]",

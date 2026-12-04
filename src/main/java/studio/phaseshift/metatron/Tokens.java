@@ -78,6 +78,7 @@ public final class Tokens {
             LST_TID, REC_TID, M_ISA_INST_TID,
             CODE_TID, OBJS_TID, NOOBJ_TID);
     public static final fURI ALL_STAR = ALL.maybeSome();
+    public static final fURI ANY_TID = ALL.any();
 
     /// / string tokens
     public static final String MTRON = "mtron";

@@ -288,6 +288,7 @@ public class mInstSet extends AbstractInstSet {
 
     public static final Type ALL_TYPE = TypeBuilder.build().tid(ALL).vid(ALL).create();
     public static final Type ALL_MAYBE_TYPE = TypeBuilder.build().tid(ALL.maybe()).vid(ALL.maybe()).create();
+    public static final Type ANY_TYPE = TypeBuilder.build().tid(ANY_TID).vid(ANY_TID).create();
     /**
      * {@code law::T} — the process-law vocabulary, MOUNTED WITH {@code /m}: the law values live at
      * {@code /m/law/<label>}, so the type that admits them belongs to this set's jurisdiction (and is available before

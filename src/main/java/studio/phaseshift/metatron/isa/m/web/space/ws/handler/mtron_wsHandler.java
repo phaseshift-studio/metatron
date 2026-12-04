@@ -80,7 +80,7 @@ public class mtron_wsHandler extends WebSocketRec {
      * one runs a count it does not take on one copy): {@code {-5}5} and {@code {-1}5{4}} were both sent as {@code 5}.
      */
     public static Inst mtron_on_message(final WebSocketRec ws) {
-        return instC(M_ISA_INST_TID.dom(ALL.any()).rng(ALL.maybe()), lst(T(ALL)), (lhs, inst) -> {
+        return instC(M_ISA_INST_TID.dom(ANY_TID).rng(ALL.maybe()), lst(T(ALL)), (lhs, inst) -> {
             try {
                 // caughtTransient, not caught(): caught() deletes the fail from the fail
                 // space — a write the message thread must not perform just to format a

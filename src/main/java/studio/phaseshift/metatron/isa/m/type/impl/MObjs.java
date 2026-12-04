@@ -35,6 +35,7 @@ import java.util.stream.IntStream;
 import java.util.stream.Stream;
 
 import static studio.phaseshift.metatron.Tokens.ALL_STAR;
+import static studio.phaseshift.metatron.Tokens.ANY_TID;
 import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
 
 public class MObjs implements Objs, AutoCloseable {
@@ -195,8 +196,10 @@ public class MObjs implements Objs, AutoCloseable {
     public static Obj objs(final List<Obj> objs, final fURI tid, final fURI vid) {
         if (objs.isEmpty()) return noobj();
         if (objs.size() == 1) return objs.getFirst();
-        final fURI bigTID = tid.big();
         final fURI newTID = fURI.Helper.sum(objs.stream().map(Obj::tid));
+        // A BAG IS SIGNED (Marko, 2026-12-04: neg is {-1}<={1}): a difference can leave a point no #{*} holds,
+        // {{-2}1,2}, so the default bag whose members sum below zero takes any sign, #{**}; every other keeps #{*}
+        final fURI bigTID = ALL_STAR.equals(tid) && !newTID.test(tid.big()) ? ANY_TID.big() : tid.big();
         if (!newTID.test(bigTID))
             throw MTronException.of("tid does not match objs tid: %s != %s", bigTID, newTID);
         return new MObjs(objs, bigTID, vid).attemptBulk(true).tryToShrink();

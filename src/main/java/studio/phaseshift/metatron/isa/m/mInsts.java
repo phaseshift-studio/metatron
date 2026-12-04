@@ -960,7 +960,7 @@ public final class mInsts {
                         .law(Law.pure)
                         .create(),
                 InstBuilder.build().tid(NEG_INST_TID, "the additive inverse of the lhs rel: -1 on its point, so a rel and its inverse cancel in a sum")
-                        .dom(REL_TID, "a rel").rng(REL_TID.any(), "the additive inverse, its point negated")
+                        .dom(REL_TID, "a rel").rng(REL_TID.c(cInt.ANTIONE()), "the additive inverse, its point negated: {-1}<={1}")
                         .argLst()
                         .body((lhs, _) -> lhs.asRel().neg())
                         .law(Law.involution, Law.pure)
@@ -1542,7 +1542,7 @@ public final class mInsts {
                         .law(Law.idempotent, Law.pure, Law.unit)
                         .create(),
                 InstBuilder.build().tid(NEG_INST_TID, "the negation of code inverts its coefficient")
-                        .dom(CODE_TID, "the lhs code").rng(CODE_TID)
+                        .dom(CODE_TID, "the lhs code").rng(CODE_TID.c(cInt.ANTIONE()), "the code, its coefficient negated: {-1}<={1}")
                         .body((lhs, _) -> lhs.c(cInt::neg))
                         .law(Law.involution, Law.pure)
                         .create(),
@@ -2254,7 +2254,7 @@ public final class mInsts {
                                         .tid(ISA_INST_TID)
                                         .dom(tid, "the obj to test")
                                         .rng(tid.maybe(), "the lhs obj, or noobj when it fails the test")
-                                        .argLst(T(ALL.any()), "the type, value or code to test the lhs against")
+                                        .argLst(ANY_TYPE, "the type, value or code to test the lhs against")
                                         .desc("a type filter: the lhs passes through when it is an instance of the arg type (a type lhs, when the arg type subsumes it), when it matches the arg value (a rec by the entries the arg names), or when the arg code answers an obj on it, and is filtered out otherwise. The arg is read as given, never evaluated against the lhs first")
                                         .example("5.?(int::T)                 [-- 5 --]")
                                         .example("'a'.?(int::T)               [-- nothing: a str is not an int --]")

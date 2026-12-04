@@ -321,7 +321,7 @@ public interface WebSocketObj extends Rec, Closeable {
         // THE ROUND TRIP ANSWERS ANY COEFFICIENT (#{**}): instLambda's default range, #{*}, made a negative answer a range
         // fail while inst_rng is checked. The domain stays #{?}, so a counted VALUE message travels as one copy and its
         // count goes back on the answer here; a program's answer brings its count across the wire
-        return FutureObj.async(instLambda(ALL.maybe(), ALL.any(), outbound -> {
+        return FutureObj.async(instLambda(ALL.maybe(), ANY_TID, outbound -> {
                     try {
                         if (!this.awaitOpen(deadlineMs)) {
                             this.logger().warn("not connected: tag=%s on %s -- nothing sent (%s)", tag, peer, this.socketState());
@@ -508,7 +508,7 @@ public interface WebSocketObj extends Rec, Closeable {
             // answered it alone (2026-11-22: a peer re-planning {{2}1,2} dealt {2}1 to one leaf, and {{2}2,3} came home
             // as {2,3}). Declared #{*}, zero to unbounded, a negative point did not match it, checked or not:
             // {-5}5@<0x…> filled its waiter as 5@<0x…>.
-            this.at(uri(ON_MESSAGE), instLambda(ALL.any(), ALL.any(), (lhs, inst) -> {
+            this.at(uri(ON_MESSAGE), instLambda(ANY_TID, ANY_TID, (lhs, inst) -> {
                 final Map<fURI, Waiter> waiters = WAITERS.computeIfAbsent(this, k -> new ConcurrentHashMap<>());
                 final fURI vid = vidOf(lhs);
                 final fURI trip = tripOf(vid);

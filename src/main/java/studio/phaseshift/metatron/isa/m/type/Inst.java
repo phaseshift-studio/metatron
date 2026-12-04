@@ -580,7 +580,9 @@ public interface Inst extends Call {
     }
 
     default boolean isMap() {
-        return this.dom().c().isOne() && this.rng().c().isOne();
+        // A SIGNED MAP IS A MAP (Marko, 2026-12-04: neg is {-1}<={1}): one copy in, one copy out, its sign flipped, so
+        // a coefficient floats past it times -1 (Thm 6) as it floats past {1}<={1}
+        return this.dom().c().isOne() && (this.rng().c().isOne() || cInt.ANTIONE().equals(this.rng().c()));
     }
 
     default boolean isFlatMap() {

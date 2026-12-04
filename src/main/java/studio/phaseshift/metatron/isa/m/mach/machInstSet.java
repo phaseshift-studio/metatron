@@ -1344,7 +1344,7 @@ public class machInstSet extends AbstractInstSet {
                         // (zero to unbounded) a negative point was a range fail while inst_rng is checked
                         InstBuilder.build().tid(REPLY_INST_TID.addQ(BLOCK))
                                 .dom(ALL.maybe(), "the frame the payload is evaluated against — a shipped program starts at noobj")
-                                .rng(ALL.any(), "the payload's answer, addressed by the trip's tag; the absent-answer mark when the payload answers nothing")
+                                .rng(ANY_TID, "the payload's answer, addressed by the trip's tag; the absent-answer mark when the payload answers nothing")
                                 .argLst(T(ALL.maybeSome()), "the payload to evaluate on this side",
                                         URI_TYPE, "the trip's correlation tag, a uri")
                                 .desc("""

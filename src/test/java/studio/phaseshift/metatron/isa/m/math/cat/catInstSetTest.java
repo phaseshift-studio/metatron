@@ -355,7 +355,9 @@ public class catInstSetTest extends AbstractInstSetTest {
             // lst's and uri's reverse() are retired for the span -1 (Marko, 2026-11-25); lst's neg is an involution
             "|neg?lst<=lst(lst::T).as(morphism::T)>>analysis>>inverse        % /m/inst/neg?rng=/m/lst&dom=/m/lst",
             "|reverse?rec<=rec(rec::T).as(morphism::T)>>analysis>>inverse    % /m/inst/reverse?rng=/m/rec&dom=/m/rec",
-            "|neg?code<=code(code::T).as(morphism::T)>>analysis>>inverse     % /m/inst/neg?rng=/m/code&dom=/m/code",
+            // code's and rel's neg negate the point, {-1}<={1} (Marko, 2026-12-04), and stay their own inverse
+            "|neg?code{-1}<=code(code::T).as(morphism::T)>>analysis>>inverse % /m/inst/neg?rng=/m/code{-1}&dom=/m/code",
+            "|neg?rel{-1}<=rel(rel::T).as(morphism::T)>>analysis>>inverse    % /m/inst/neg?rng=/m/rel{-1}&dom=/m/rel",
     }, delimiter = '%')
     void testInverse(final String expr, final String expected) {
         checkCodeParseApply(LOG, expr, expected);
