@@ -499,7 +499,7 @@ public class mParser {
                 seq(of('{').trim(), choice(
                                 of('?').map(t -> null),
                                 of("<j>").map(t -> null),
-                                m_call_prefix(MAP_INST_TID)),
+                                new StatementsParser(m_call_prefix(MAP_INST_TID))),
                         of('}').trim()).pick(1),
                 m_vid_postfix()) //  inst_code
                 // inst_seed []
@@ -1867,6 +1867,55 @@ public class mParser {
         LABELS.add(message);
         CLOSERS.add(message);
         return new LabeledParser(inner, message);
+    }
+
+    /**
+     * A BODY IS A SOURCE: {@code inst(){ a; b; c }} reads its statements as {@link #parse} reads a frame's, so a statement
+     * after a ';' may start with a value. The body's own rule read one chain, and a ';' is end(), a chain element, so
+     * only an instruction could follow it: {@code |inst(){ x -> [=>]; {0,1}.harvest() }} failed at the '{' while the
+     * same statements parsed one per line. The first statement is the body's rule ({@code inner}); each one after it is
+     * a frame's statement ({@code cachedExpressionParser}), read only once the one before it ended with end() ({@link
+     * #endsStatement}), and the statements join as a frame's do ({@link #assemble}), so a body of one is unchanged.
+     */
+    private static final class StatementsParser extends Parser {
+
+        private final Parser inner;
+
+        private StatementsParser(final Parser inner) {
+            this.inner = inner;
+        }
+
+        @Override
+        public Result parseOn(final Context ctx) {
+            Result last = this.inner.parseOn(ctx);
+            if (last.isFailure())
+                return last;
+            final List<Obj> statements = new ArrayList<>();
+            statements.add(last.get());
+            while (endsStatement(statements.getLast())) {
+                final Result next = cachedExpressionParser.parseOn(last);
+                if (next.isFailure() || next.getPosition() <= last.getPosition())
+                    break;
+                statements.add(next.get());
+                last = next;
+            }
+            return last.success(assemble(statements));
+        }
+
+        @Override
+        public Parser copy() {
+            return new StatementsParser(this.inner.copy());
+        }
+
+        @Override
+        public List<Parser> getChildren() {
+            return List.of(this.inner);
+        }
+
+        @Override
+        public void replace(final Parser source, final Parser target) {
+            // immutable: the inner parser is fixed at construction
+        }
     }
 
     private static final class LabeledParser extends Parser {

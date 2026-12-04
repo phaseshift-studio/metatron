@@ -191,6 +191,56 @@ public class mParserTest extends AbstractMetatronTest {
         checkCodeParseApply(LOG, code, expected);
     }
 
+    /**
+     * A BODY IS A SOURCE: an instruction body reads its ';' statements as a frame does, so a statement after a ';' may
+     * start with a value. The body stays one chain: ';' is end(), and each statement after it starts afresh, as at the top.
+     */
+    @ParameterizedTest
+    @CsvSource(value = {
+            "1.inst(){ 2; {7}.plus(1) }                       % 8",
+            "1.inst(){ plus(1); 7 }                           % 7",
+            "1.inst(){ plus(1);    'a;b'.plus('c') }          % 'a;bc'",
+            "1.inst(){ 2; [-- the seed is fresh --] 3 }       % 3",
+            "1.inst(){ 2; 3.inst(){ 4; 5 } }                  % 5",
+            "1.inst(){ 2; 3; 4.plus(1) }                      % 5",
+            "1.inst(){ plus(1) }                              % 2",
+            "1.inst(){ plus(1) 7 }                            % <ERROR>",
+            "1.inst(){ 2; 3 4 }                               % <ERROR>",
+            "1.inst(){ 2;; 3 }                                % 3",
+            "1.inst(){ 2; 3.plus( }                           % <ERROR>",
+    }, delimiter = '%', quoteCharacter = '~')
+    void testAnInstBodyReadsStatements(final String code, final String expected) {
+        checkCodeParseApply(LOG, code, expected);
+    }
+
+    /**
+     * The block form a source defines its instructions with (docs/articles/data/grph_build.mtron): parsed, never run.
+     * Each row: the source % whether it parses.
+     */
+    @ParameterizedTest
+    @CsvSource(value = {
+            "|inst(){ xr -> [=>]; {0,1}.plus(1) }             % true",
+            "|inst(){ 2; 3; }                                 % true",
+            "|inst(){ 2;; {3}.plus(1); *xr }                  % true",
+            "|inst(){ 2; 3 4 }                                % false",
+            "|inst(){ 2; {0,1 }                               % false",
+    }, delimiter = '%')
+    void testAnInstBlockParsesItsStatements(final String code, final boolean parses) {
+        checkEquality(LOG, bool(parses), bool(!mParser.parse(code).isFail()), true);
+    }
+
+    @Test
+    void testAMultiLineInstBodyReadsStatements() {
+        final String source = """
+                1.inst() {
+                  2;
+                  {0,1}.plus(1).sum();
+                  [-- a comment between statements --]
+                  'a;b'.plus('c')
+                }""";
+        checkEquality(LOG, Machine.evaluate("'a;bc'"), Machine.evaluate(source), true);
+    }
+
     // ========================================
     // String Escape Sequences (Parameterized)
     // ========================================
