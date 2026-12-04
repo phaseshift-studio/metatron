@@ -127,6 +127,8 @@ instance carries: the roles are its fields, the rules what to do with them. The 
 | `semilattice_theory` | `op`, `id`                         | $\langle S, \sqcup, 0 \rangle$: an idempotent commutative monoid (one side of a lattice)                                                                                                         |
 | `near_ring_theory`   | `add`, `mul`, `zero`               | $\langle N, +, \cdot, 0 \rangle$: $+$ a group, $\cdot$ a semigroup, one-sided distributivity, no multiplicative $1$                                                                              |
 | `poset_theory`       | `order`                            | $\langle P, \leq \rangle$ stated by a projection the comparator orders, $x \leq y \Leftrightarrow \mathrm{order}(x) \leq \mathrm{order}(y)$: `id()` for int, real, str and bool, `as(int::T)` for datetime. The role holds the projection itself, not a `!*` pointer |
+| `multi_graph_theory` | `add`, `mul`, `zero`, `one`, `converse` | refines `rig_theory`: the adjacency matrices over $\mathbb{N}$, $+$ the union, $\cdot$ the composition of walks, $1$ the diagonal, ${}^{\top}$ the converse ($G^{\top\top} = G$, $(G \cdot H)^{\top} = H^{\top} \cdot G^{\top}$). A vertex is the point `[v=>v]`: its out-neighbors are `[v=>v]·G`. rec declares it under `graph` |
+| `binary_graph_theory` | `add`, `mul`, `meet`, `zero`, `one`, `converse` | refines `multi_graph_theory`: the adjacency matrices over the Booleans, an edge present or absent, so the union and the intersection are idempotent, and the composition is modular (the Dedekind law, the semijoin pushdown) |
 
 A type that declares nothing has the algebra on its path. Its `?decq` answers the first declaration on its path to the
 root, the path instruction admission walks (`second → time → real`, and past a predicate as admission walks past one),
@@ -282,6 +284,8 @@ mtron> |plus?int<=int(int::T).as(morphism::T)>>law
 | `left_distributive`       | $a \cdot (b + c) = a \cdot b + a \cdot c$                                                                                                                                                                                                                                                                                                                                                |
 | `right_distributive`      | $(a + b) \cdot c = a \cdot c + b \cdot c$                                                                                                                                                                                                                                                                                                                                                |
 | `semi_right_distributive` | $(a + b) \cdot c = (a \cdot c + b \cdot c) \cdot c$ — the reducer's distributivity: the two branches reduce to one object, so the law carries the re-application (Thm 19), which is what makes a shard sound rather than merely partitioned; a reducer does **not** obey `right_distributive` (Lemma 1 — $\langle\mathcal{F}_r, +, \cdot\rangle$ is a near-ring, left distributive only) |
+| `anti_distributive`       | the converse reverses a product — $(a \cdot b)^{\top} = b^{\top} \cdot a^{\top}$, with the converse the graph theory declares beside the product                                                                                                                                                                                                                                         |
+| `modular`                 | the Dedekind law — $(a \cdot b) \wedge c = ((a \wedge c \cdot b^{\top}) \cdot b) \wedge c$; checked at $c = a \cdot b$, the semijoin: a composite is its left factor cut to the steps that reach the right one. A binary graph's law: rec's walks keep their middles and fail it                                                                                                         |
 | `monoidic`                | an associative binary op with an identity                                                                                                                                                                                                                                                                                                                                                |
 | `magmadic`                | a bare binary op — a magma, as `monoidic` is a monoid — no identity demanded                                                                                                                                                                                                                                                                                                             |
 | `unit`                    | an identity element — $e \cdot x = x \cdot e = x$                                                                                                                                                                                                                                                                                                                                        |
@@ -344,7 +348,8 @@ declared-pure instruction is swallowed by `law_absorbing`, replicated into `law_
 instruction that does not declare it is effectful (`to`, `print`, `side` stay where they are). The remaining labels
 are classification predicates, recorded for the
 rewriter's guards and for reasoning, with no rewrite of their own: `commutative`, `unit`, `magmadic`, `nilpotent`,
-`kleene`, `partial`, `prime`, `cyclic`, `zero_divisor`, `left_distributive`, `right_distributive`, `action`.
+`kleene`, `partial`, `prime`, `cyclic`, `zero_divisor`, `left_distributive`, `right_distributive`, `anti_distributive`,
+`modular`, `action`.
 `commutative` is the cleanest case: a canonical form for a commutative operand would be a no-op where it is legal — a
 stream (`{3,1,2}` already equals `{1,2,3}`) — while for an `lst` it would be unsound, its order being
 semantic. The law stays declared (it is what licenses the inverse-pair search) without a rewrite.
@@ -729,7 +734,7 @@ turns nothing live:
 
 ```mtron
 mtron> 0.spawn(<//localhost/peer>,<//peer>).-<[host=>_].as(ws_client::T)>>host
-==>ws://localhost:33827/mtron
+==>ws://localhost:44197/mtron
 mtron> */network
 ```
 `*~/network` reads back the current machine's network block — the dialed `peer::T` at the spawned node's address.
@@ -760,18 +765,18 @@ form a tree. Every rewrite of the machine's pool is an edge, so the rewrite tabl
 
 ```mtron
 mtron> [start({1,2,3,4,5}).plus(10).sum()]==[as(cat:path::T)]==[>>law_shard>>result]
-==>[path::[obj=>branch?int{*}<={0}(cut(<ws://localhost:33827?hop=0>,
+==>[path::[obj=>branch?int{*}<={0}(cut(<ws://localhost:44197?hop=0>,
                           start({1,2,3,4,5}).plus?int<=int(10).sum?int<=int{*}())).sum(),
-           where=>[[span=>at]=>[//localhost:33827=>1]]]]
+           where=>[[span=>at]=>[//localhost:44197=>1]]]]
 ```
 A keyed fold distributes the same way, its master recombining pointwise: the `sum()` after the branch deep-merges the
 partial recs and `select([_=>sum()])` folds each key (see *the deep merge*).
 
 ```mtron
 mtron> [start({1,2,3,4,5,6}).group([mod(3)=>sum()])]==[as(cat:path::T)]==[>>law_shard>>result]
-==>[path::[obj=>branch?rec{*}<={0}(cut(<ws://localhost:33827?hop=0>,
+==>[path::[obj=>branch?rec{*}<={0}(cut(<ws://localhost:44197?hop=0>,
                           start({1,2,3,4,5,6}).group?rec<=int{*}([mod(3)=>sum()]))).sum?rec<=rec{*}().select([id()=>sum()]),
-           where=>[[span=>at]=>[//localhost:33827=>1]]]]
+           where=>[[span=>at]=>[//localhost:44197=>1]]]]
 ```
 ### may / must — the fiber modality
 
@@ -808,7 +813,7 @@ map** (who is dialed) — and is not a rewrite projection at all: a place is a m
 ```mtron
 mtron> <//localhost>.as(place::T)
 ==>place::[obj=>//localhost,
-           authority=>[ws://localhost:33827],
+           authority=>[ws://localhost:44197],
            linked_to=>!λ(){<j>},
            linked_from=>!λ(){<j>},
            status=>!λ(){<j>}]

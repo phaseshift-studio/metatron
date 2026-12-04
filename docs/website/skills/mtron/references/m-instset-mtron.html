@@ -669,6 +669,8 @@ mtron&gt; [1,2]{2}              [-- a span after the brackets is a power: the ls
 ==&gt;[1,2,1,2]
 mtron&gt; [1,2,3]{-1}           [-- a negative span is the converse: the slots reversed --]
 ==&gt;[3,2,1]
+mtron&gt; [a,b,a,c].cycle()     [-- how often [0] comes back in the word --]
+==&gt;1
 </code></pre>
 <h4>rec::T (<code>[key=&gt;val, ...]</code> — unordered, keyed)</h4>
 <pre><code class="language-mtron">mtron&gt; [name=&gt;'marko', age=&gt;29]
@@ -690,6 +692,10 @@ mtron&gt; [a=&gt;{{2}b,c}].meet([a=&gt;{b,d}])  [-- the lattice of walks: meet k
 ==&gt;[a=&gt;b]
 mtron&gt; [a=&gt;{{2}b,c}].join([a=&gt;{b,d}])  [-- join keeps the walks either holds, at the greater mass --]
 ==&gt;[a=&gt;{{2}b,c,d}]
+mtron&gt; [a=&gt;b,b=&gt;a].cycle()             [-- no walk comes back to its key --]
+==&gt;0
+mtron&gt; [a=&gt;b,b=&gt;a]{2}.cycle()          [-- two hops: a=&gt;b=&gt;a and b=&gt;a=&gt;b each come back once --]
+==&gt;2
 </code></pre>
 <h4>rel::T (relation) — key/value pair</h4>
 <pre><code class="language-mtron">mtron&gt; name=&gt;'marko'
@@ -698,6 +704,14 @@ mtron&gt; name=&gt;'marko'=&gt;age=&gt;29
 ==&gt;name=&gt;('marko'=&gt;(age=&gt;29))
 mtron&gt; name=&gt;'marko'=&gt;age=&gt;29.&gt;&gt;.&gt;&gt;.&gt;&gt;
 ==&gt;29
+mtron&gt; a=&gt;(b=&gt;(c=&gt;b))             [-- a chain: the tail a, then b, c and b --]
+==&gt;a=&gt;(b=&gt;(c=&gt;b))
+mtron&gt; (a=&gt;(b=&gt;(c=&gt;b))).cycle()   [-- the tail a never comes back --]
+==&gt;0
+mtron&gt; (a=&gt;(b=&gt;(c=&gt;b))).conv()    [-- the converse runs back, every nested rel conversed --]
+==&gt;((b=&gt;c)=&gt;b)=&gt;a
+mtron&gt; (a=&gt;(b=&gt;(c=&gt;b))).conv().cycle()   [-- the converse's tail b comes back once --]
+==&gt;1
 </code></pre>
 <h4>objs (<code>{,}</code> — unordered, streamed and bulked)</h4>
 <pre><code class="language-mtron">mtron&gt; {1,2,3}                                  [-- equivalent to {2,1,3} (unordered) --]
@@ -822,7 +836,7 @@ mtron&gt; (x=&gt;?int::T){ *args }@bump; 10.bump('five')             [-- [=&gt;]
 mtron&gt; inst({0,2}int::T){ *args }@pair; 5.pair(1)              [-- [1] --]
 ==&gt;[1]
 mtron&gt; inst({0,2}int::T){ *args }@pair; 5.pair(1,2,3)  [-- an arity error: at most two --]
-==&gt;fail::[pair takes at most 2 args, given 3]@/processor/fail/3
+==&gt;fail::[pair takes at most 2 args, given 3]@/processor/fail/10
 </code></pre>
 <p>An instruction made of instructions is pure when they all are, so its purity is deduced, never declared. The laws its
 code cannot state are written on its tid, <code>inst?law=[involution](…){…}</code>.</p>
@@ -1158,7 +1172,6 @@ mtron&gt; a.^mult(x)               [-- x/a --]
 mtron&gt; 1.^plus(2).mult(3)       [-- 9         (^ binds plus(2) alone) --]
 ==&gt;9
 mtron&gt; a.^^mult(x)              [-- a/x       (an involution) --]
-==&gt;a/x
 mtron&gt; 1.^plus({10,20})         [-- {11,21}   (the stream is emitted) --]
 ==&gt;11
 ==&gt;21

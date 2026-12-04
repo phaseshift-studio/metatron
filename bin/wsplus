@@ -8,6 +8,7 @@
 # Persistent connection (session state carries across lines), readline history
 # + arrow keys when run on a TTY.
 import asyncio
+import os
 import sys
 from pathlib import Path
 from urllib.parse import urlsplit, parse_qs
@@ -16,6 +17,7 @@ from lib.nanorc_highlight import load_highlighter
 
 SCRIPT_DIR = Path(__file__).resolve().parent
 NANORC_PATH = SCRIPT_DIR.parent / "conf" / "nanorc"
+NANORC_FILE = str(NANORC_PATH / "mtron.nanorc")
 
 """ ANSI color codes """
 # ─── Foreground ───────────────────────────────────────────
@@ -145,8 +147,14 @@ async def repl(url):
                 continue
 
 
-async def oneshot(url, exprs):
+async def oneshot(url, exprs, highlight=False):
     """evaluate one-shot expressions in a single session, then exit (non-zero on timeout)"""
+    hl = None
+    if highlight:
+        try:
+            hl = load_highlighter(NANORC_FILE, 'mtron')
+        except Exception:
+            hl = None                            # no nanorc? plain output beats a crash
     code = 0
     async with websockets.connect(url) as ws:
         for expr in exprs:
@@ -156,7 +164,10 @@ async def oneshot(url, exprs):
                 text = result.decode() if isinstance(result, bytes) else str(result)
                 text = text.strip()
                 if text and text != "noobj":
-                    print(GREEN + "==>" + NC + text.replace("\n", "\n" + " " * RESULT_PROMPT_WIDTH))
+                    body = text.replace("\n", "\n" + " " * RESULT_PROMPT_WIDTH)
+                    if hl is not None:
+                        body = hl.highlight_block(body)
+                    print(GREEN + "==>" + NC + body)
             except asyncio.TimeoutError:
                 print(RED + "==>ERROR: " + NC + "timed out")
                 code = 2
@@ -166,13 +177,22 @@ async def oneshot(url, exprs):
 
 def usage():
     sys.stderr.write(
-        "usage: wsplus [-e EXPR ...] [-out MIME] [-in MIME] [URL]\n"
+        "usage: wsplus [-e EXPR ...] [-f FILE ...] [-out MIME] [-in MIME] [URL]\n"
         "\n"
         "  -e <expr>   evaluate EXPR once and exit (repeatable; one shared session)\n"
+        "  -f <file>   send the file's entire contents as ONE frame, in the input format\n"
+        "              (-in; default mtron). The client does not split statements, strip\n"
+        "              comments, or otherwise interpret the bytes; '-' reads stdin,\n"
+        "              repeatable, and interleaving with -e keeps command-line order.\n"
         "  -out <mime> output format (default: application/x-mtron-ui; a bare name\n"
         "              such as x-mtron-ui becomes application/x-mtron-ui)\n"
         "  -in <mime>  input format (default: application/x-mtron; a bare name such\n"
         "              as x-mtron becomes application/x-mtron)\n"
+        "  -H, --highlight\n"
+        "              syntax-highlight the results of -e/-f (default: auto — on when\n"
+        "              stdout is a terminal and NO_COLOR is unset)\n"
+        "  --no-highlight\n"
+        "              never highlight (plain text, for pipes and scripts)\n"
         "  <uri>       the metatron ws endpoint (default: ws://localhost:8555/mtron)\n"
         "\n"
         "  supported formats\n"
@@ -192,6 +212,10 @@ def with_query(url, key, value):
 
 def main():
     exprs = []
+    items = []                           # ("e", expr) / ("f", path) in command-line order;
+                                         # files are read after parsing so -in is already known
+    oneshot_mode = False                 # -e or -f given: never fall into the REPL
+    highlight = None                     # None = auto (terminal + no NO_COLOR)
     url = None
     out_mime = "application/x-mtron-ui"  # default: the pretty, line-broken output
     in_mime = "application/x-mtron"      # default: the inbound mtron text format
@@ -201,6 +225,12 @@ def main():
         if arg in ("-h", "--help"):
             usage()
             return
+        elif arg in ("-H", "--highlight"):
+            highlight = True
+            i += 1
+        elif arg == "--no-highlight":
+            highlight = False
+            i += 1
         elif arg in ("-out", "--out", "-in", "--in"):
             if i + 1 >= len(sys.argv):
                 sys.stderr.write(f"==>ERROR: {arg} needs a mime type argument\n")
@@ -217,20 +247,43 @@ def main():
             if i + 1 >= len(sys.argv):
                 sys.stderr.write("==>ERROR: -e needs an expression argument\n")
                 sys.exit(2)
-            exprs.append(sys.argv[i + 1])
+            items.append(("e", sys.argv[i + 1]))
+            oneshot_mode = True
+            i += 2
+        elif arg in ("-f", "--file"):
+            if i + 1 >= len(sys.argv):
+                sys.stderr.write(f"==>ERROR: {arg} needs a file argument\n")
+                sys.exit(2)
+            items.append(("f", sys.argv[i + 1]))
+            oneshot_mode = True
             i += 2
         else:
             url = arg
             i += 1
+    for kind, value in items:
+        if kind == "e":
+            exprs.append(value)
+            continue
+        try:
+            text = sys.stdin.read() if value == "-" else Path(value).read_text(encoding="utf-8")
+        except OSError as e:
+            sys.stderr.write(f"==>ERROR: cannot read {value}: {e}\n")
+            sys.exit(2)
+        # one file is one frame, exactly as written: the endpoint owns the meaning
+        if text:
+            exprs.append(text)
     if url is None:
         url = "ws://localhost:8555/mtron"
+    if highlight is None:
+        # auto: a human terminal gets colour, a pipe or NO_COLOR gets plain text
+        highlight = sys.stdout.isatty() and not os.environ.get("NO_COLOR")
     if out_mime and "out=" not in url:
         url = with_query(url, "out", out_mime)
     if in_mime and "in=" not in url:
         url = with_query(url, "in", in_mime)
-    if exprs:
+    if oneshot_mode:
         try:
-            sys.exit(asyncio.run(oneshot(url, exprs)))
+            sys.exit(asyncio.run(oneshot(url, exprs, highlight)))
         except KeyboardInterrupt:
             print()
         except Exception as e:

@@ -135,6 +135,8 @@ mtron> [1,2]{2}              [-- a span after the brackets is a power: the lst r
 ==>[1,2,1,2]
 mtron> [1,2,3]{-1}           [-- a negative span is the converse: the slots reversed --]
 ==>[3,2,1]
+mtron> [a,b,a,c].cycle()     [-- how often [0] comes back in the word --]
+==>1
 ```
 ### rec::T (`[key=>val, ...]` — unordered, keyed)
 
@@ -158,6 +160,10 @@ mtron> [a=>{{2}b,c}].meet([a=>{b,d}])  [-- the lattice of walks: meet keeps the 
 ==>[a=>b]
 mtron> [a=>{{2}b,c}].join([a=>{b,d}])  [-- join keeps the walks either holds, at the greater mass --]
 ==>[a=>{{2}b,c,d}]
+mtron> [a=>b,b=>a].cycle()             [-- no walk comes back to its key --]
+==>0
+mtron> [a=>b,b=>a]{2}.cycle()          [-- two hops: a=>b=>a and b=>a=>b each come back once --]
+==>2
 ```
 ### rel::T (relation) — key/value pair
 
@@ -168,6 +174,14 @@ mtron> name=>'marko'=>age=>29
 ==>name=>('marko'=>(age=>29))
 mtron> name=>'marko'=>age=>29.>>.>>.>>
 ==>29
+mtron> a=>(b=>(c=>b))             [-- a chain: the tail a, then b, c and b --]
+==>a=>(b=>(c=>b))
+mtron> (a=>(b=>(c=>b))).cycle()   [-- the tail a never comes back --]
+==>0
+mtron> (a=>(b=>(c=>b))).conv()    [-- the converse runs back, every nested rel conversed --]
+==>((b=>c)=>b)=>a
+mtron> (a=>(b=>(c=>b))).conv().cycle()   [-- the converse's tail b comes back once --]
+==>1
 ```
 ### objs (`{,}` — unordered, streamed and bulked)
 
@@ -312,7 +326,7 @@ mtron> (x=>?int::T){ *args }@bump; 10.bump('five')             [-- [=>]     (?in
 mtron> inst({0,2}int::T){ *args }@pair; 5.pair(1)              [-- [1] --]
 ==>[1]
 mtron> inst({0,2}int::T){ *args }@pair; 5.pair(1,2,3)  [-- an arity error: at most two --]
-==>fail::[pair takes at most 2 args, given 3]@/processor/fail/3
+==>fail::[pair takes at most 2 args, given 3]@/processor/fail/10
 ```
 An instruction made of instructions is pure when they all are, so its purity is deduced, never declared. The laws its
 code cannot state are written on its tid, `inst?law=[involution](…){…}`.
@@ -719,7 +733,6 @@ mtron> a.^mult(x)               [-- x/a --]
 mtron> 1.^plus(2).mult(3)       [-- 9         (^ binds plus(2) alone) --]
 ==>9
 mtron> a.^^mult(x)              [-- a/x       (an involution) --]
-==>a/x
 mtron> 1.^plus({10,20})         [-- {11,21}   (the stream is emitted) --]
 ==>11
 ==>21

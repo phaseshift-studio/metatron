@@ -32,6 +32,7 @@ mvn_exit() {  # mvn_exit LOGFILE STATUS
         # stderr suppressed. The reverse (`2>/dev/null >&2`) sends the log to /dev/null.
         tail -n 20 "$1" >&2 2>/dev/null || true
         rm -f "$1"
+        if [ "$HELP_REQUESTED" -eq 1 ]; then short_usage; fi
         exit "$2"
     fi
     # Success is silent. The spinner already reported the elapsed time, and dumping the
@@ -52,12 +53,17 @@ if [ -f conf/maven-settings.xml ] && [ ! -f "${HOME:-/nonexistent}/.m2/settings.
     SETTINGS_ARGS=(-s conf/maven-settings.xml)
 fi
 
-# ── -h/--help: the usage is the header above; print it and stop BEFORE any build ──
-case "${1-}" in
-    -h|--help)
-        awk 'NR>1 && /^set -euo pipefail/ {exit} NR>1 {sub(/^# ?/, ""); print}' "$0"
-        exit 0 ;;
-esac
+# ── fallback usage: the launcher's header text, printed ONLY when the runtime
+#    cannot start (missing/corrupt jar, failed compile) — --help otherwise goes to
+#    BootLoader, whose usage is the real one. ──
+short_usage() {
+    awk 'NR>1 && /^set -euo pipefail/ {exit} NR>1 {sub(/^# ?/, ""); print}' "$0" >&2
+}
+
+HELP_REQUESTED=0
+for arg in "$@"; do
+    case "$arg" in -h|--help) HELP_REQUESTED=1 ;; esac
+done
 
 # ── stdio mcp mode: fd 1 is the protocol wire, so this script's own output
 #    (spinner, maven log, the restart banner) must go to stderr.  The JVM takes
@@ -93,151 +99,160 @@ JAVA_MAJOR=$("$JAVA_BIN" -version 2>&1 | sed -nE 's/.*version "([0-9]+).*/\1/p')
 # so they keep the classpath + recompile loop below.
 JVM_FLAGS=()
 LAUNCH=()
+# The flags every launch mode shares: the installed jar and the dev classpath both
+# need them, so they are set once here rather than in the installed branch.
+JVM_FLAGS=( --enable-native-access=ALL-UNNAMED --add-modules jdk.incubator.vector
+            --add-opens=java.base/java.lang=ALL-UNNAMED
+            --add-opens=java.base/java.lang.invoke=ALL-UNNAMED
+            --add-opens=java.base/java.lang.reflect=ALL-UNNAMED
+            --add-opens=java.base/java.util=ALL-UNNAMED
+            --add-opens=java.base/java.util.concurrent.atomic=ALL-UNNAMED
+            --add-opens=java.base/java.io=ALL-UNNAMED
+            --add-opens=java.base/java.nio=ALL-UNNAMED
+            --add-opens=java.base/java.net=ALL-UNNAMED
+            --add-opens=java.base/sun.nio.cs=ALL-UNNAMED )
+# --sun-misc-unsafe-memory-access exists only on JDK 23+; gate it so the install still
+# works on the JDK 21/22 the install script permits.
+if [ "${JAVA_MAJOR:-0}" -ge 23 ]; then
+    JVM_FLAGS+=( --sun-misc-unsafe-memory-access=allow )
+fi
 if [ -f "lib/metatron.jar" ]; then
-    JVM_FLAGS=( --enable-native-access=ALL-UNNAMED --add-modules jdk.incubator.vector
-                --add-opens=java.base/java.lang=ALL-UNNAMED
-                --add-opens=java.base/java.lang.invoke=ALL-UNNAMED
-                --add-opens=java.base/java.lang.reflect=ALL-UNNAMED
-                --add-opens=java.base/java.util=ALL-UNNAMED
-                --add-opens=java.base/java.util.concurrent.atomic=ALL-UNNAMED
-                --add-opens=java.base/java.io=ALL-UNNAMED
-                --add-opens=java.base/java.nio=ALL-UNNAMED
-                --add-opens=java.base/java.net=ALL-UNNAMED
-                --add-opens=java.base/sun.nio.cs=ALL-UNNAMED )
-    # --sun-misc-unsafe-memory-access exists only on JDK 23+; gate it so the
-    # install still works on the JDK 21/22 the install script permits.
-    JAVA_MAJOR=$("$JAVA_BIN" -version 2>&1 | sed -nE 's/.*version "([0-9]+).*/\1/p')
-    if [ "${JAVA_MAJOR:-0}" -ge 23 ]; then
-        JVM_FLAGS+=( --sun-misc-unsafe-memory-access=allow )
-    fi
     LAUNCH=( -jar lib/metatron.jar )
 else
-    # ── dev toolchain: use the patched ./mvnw (JAVA_HOME/caches under .build/) ──
-    MVNW="./mvnw"
-    # mvnw needs .mvn/wrapper/maven-wrapper.properties, which is git-ignored and
-    # absent in a fresh clone. Fall back to system maven (install.sh guarantees `mvn`).
-    if [ ! -f ".mvn/wrapper/maven-wrapper.properties" ]; then
-        MVNW="mvn"
-    fi
-
-    # ── dependency classpath cache ──────────────────────────────────────
-    # Rebuild when the pom's content changes, when the cache is absent, or
-    # when the cache no longer describes this machine.
-    #
-    # Content, not mtime: the cache routinely ends up NEWER than pom.xml
-    # (mtime comparison made a genuine dependency change look valid), and a
-    # timestamp can be reverted out from under us by a copy, a checkout, or
-    # a clock difference.  A sidecar records the honored pom hash instead.
-    #
-    # The path check covers a separate failure: the cache holds ABSOLUTE jar
-    # paths, so a cache generated under another $HOME — or in the read-only
-    # container this repo is also built in — survives the hash check while
-    # pointing at trees that are gone.  The classpath then resolves to
-    # nothing and the VM dies with a bare NoClassDefFoundError on the first
-    # dependency class it touches, which reads as a missing dependency
-    # rather than a stale cache.  Every entry shares one local repository
-    # root, so probing the first one proves the tree is present; accept a
-    # directory too, since a dev checkout's first entry is target/classes.
-    #
-    # After that, mvn compile is all we need for source changes — the
-    # uber-jar is for distribution, not dev.
-    CP_FILE=".mtron-classpath"
-    CP_HASH_FILE=".mtron-classpath.sha256"
-    STEP_RAN=0
-    CP_STALE=0
-    if command -v sha256sum > /dev/null 2>&1; then
-        POM_HASH=$(sha256sum pom.xml | awk '{ print $1 }')
+    # a packaged build that is newer than every source starts without compiling or
+    # resolving: prefer it (bin/metatron-docker build leaves the uber jar here)
+    UBER_JAR=$(ls -1t target/metatron-*-jar-with-dependencies.jar 2>/dev/null | head -1 || true)
+    if [ -n "$UBER_JAR" ] && [ -z "$(find src -name '*.java' -newer "$UBER_JAR" -print -quit 2>/dev/null)" ]; then
+        LAUNCH=( -jar "$UBER_JAR" )
     else
-        POM_HASH=""
-    fi
-    if [ -z "$POM_HASH" ] || [ ! -f "$CP_FILE" ] || [ "$POM_HASH" != "$(cat "$CP_HASH_FILE" 2>/dev/null || true)" ]; then
-        CP_STALE=1
-    else
-        # awk exits at the first non-empty line, so a large cache is not walked
-        CP_FIRST=$(tr ':' '\n' < "$CP_FILE" | awk 'NF { print; exit }')
-        if [ -z "$CP_FIRST" ] || ! { [ -e "$CP_FIRST" ] && { [ -d "$CP_FIRST" ] || [ -f "$CP_FIRST" ]; }; }; then
-            CP_STALE=1
+        # ── dev toolchain: use the patched ./mvnw (JAVA_HOME/caches under .build/) ──
+        MVNW="./mvnw"
+        # mvnw needs .mvn/wrapper/maven-wrapper.properties, which is git-ignored and
+        # absent in a fresh clone. Fall back to system maven (install.sh guarantees `mvn`).
+        if [ ! -f ".mvn/wrapper/maven-wrapper.properties" ]; then
+            MVNW="mvn"
         fi
-    fi
-    if [ "$CP_STALE" -eq 1 ]; then
-        MVN_LOG=$(mktemp)
-        set +e
-        # OFFLINE FIRST. The classpath only needs what is already in the local repo, and
-        # an offline resolve never dials a remote. That matters because a transitive
-        # dependency's POM (moquette-parent 0.18.0) declares a "Paho Releases" repo that
-        # is dead: Maven's plugin-prefix scan queried it and waited 181s on the socket,
-        # which is the "hangs at resolving dependencies" report -- and why pre-building
-        # made it disappear. Warm cache => instant; only a genuinely cold cache pays for
-        # a network resolve, and that one shows its downloads on the spinner line.
-        # Fully-qualified coordinates also skip plugin-prefix resolution entirely.
-        CP_GOAL="org.apache.maven.plugins:maven-dependency-plugin:3.11.0:build-classpath"
-        if "$MVNW" -o -B "${SETTINGS_ARGS[@]+"${SETTINGS_ARGS[@]}"}" "$CP_GOAL" \
-                -DincludeScope=runtime -Dmdep.outputFile="$CP_FILE" \
-                < /dev/null > "$MVN_LOG" 2>&1; then
-            MVN_EXIT=0
+
+        # ── dependency classpath cache ──────────────────────────────────────
+        # Rebuild when the pom's content changes, when the cache is absent, or
+        # when the cache no longer describes this machine.
+        #
+        # Content, not mtime: the cache routinely ends up NEWER than pom.xml
+        # (mtime comparison made a genuine dependency change look valid), and a
+        # timestamp can be reverted out from under us by a copy, a checkout, or
+        # a clock difference.  A sidecar records the honored pom hash instead.
+        #
+        # The path check covers a separate failure: the cache holds ABSOLUTE jar
+        # paths, so a cache generated under another $HOME — or in the read-only
+        # container this repo is also built in — survives the hash check while
+        # pointing at trees that are gone.  The classpath then resolves to
+        # nothing and the VM dies with a bare NoClassDefFoundError on the first
+        # dependency class it touches, which reads as a missing dependency
+        # rather than a stale cache.  Every entry shares one local repository
+        # root, so probing the first one proves the tree is present; accept a
+        # directory too, since a dev checkout's first entry is target/classes.
+        #
+        # After that, mvn compile is all we need for source changes — the
+        # uber-jar is for distribution, not dev.
+        CP_FILE=".mtron-classpath"
+        CP_HASH_FILE=".mtron-classpath.sha256"
+        STEP_RAN=0
+        CP_STALE=0
+        if command -v sha256sum > /dev/null 2>&1; then
+            POM_HASH=$(sha256sum pom.xml | awk '{ print $1 }')
         else
-            echo "==> offline resolve failed (cold cache?) — retrying online" >&2
-            # Resolver-level timeouts (not just wagon): the dead "Paho Releases" host
-            # that a transitive POM declares was costing 181s per cold resolve. Bounded
-            # to seconds per attempt, maven falls through to the next repo instead.
+            POM_HASH=""
+        fi
+        if [ -z "$POM_HASH" ] || [ ! -f "$CP_FILE" ] || [ "$POM_HASH" != "$(cat "$CP_HASH_FILE" 2>/dev/null || true)" ]; then
+            CP_STALE=1
+        else
+            # awk exits at the first non-empty line, so a large cache is not walked
+            CP_FIRST=$(tr ':' '\n' < "$CP_FILE" | awk 'NF { print; exit }')
+            if [ -z "$CP_FIRST" ] || ! { [ -e "$CP_FIRST" ] && { [ -d "$CP_FIRST" ] || [ -f "$CP_FIRST" ]; }; }; then
+                CP_STALE=1
+            fi
+        fi
+        if [ "$CP_STALE" -eq 1 ]; then
+            MVN_LOG=$(mktemp)
+            set +e
+            # OFFLINE FIRST. The classpath only needs what is already in the local repo, and
+            # an offline resolve never dials a remote. That matters because a transitive
+            # dependency's POM (moquette-parent 0.18.0) declares a "Paho Releases" repo that
+            # is dead: Maven's plugin-prefix scan queried it and waited 181s on the socket,
+            # which is the "hangs at resolving dependencies" report -- and why pre-building
+            # made it disappear. Warm cache => instant; only a genuinely cold cache pays for
+            # a network resolve, and that one shows its downloads on the spinner line.
+            # Fully-qualified coordinates also skip plugin-prefix resolution entirely.
+            CP_GOAL="org.apache.maven.plugins:maven-dependency-plugin:3.11.0:build-classpath"
+            if "$MVNW" -o -B "${SETTINGS_ARGS[@]+"${SETTINGS_ARGS[@]}"}" "$CP_GOAL" \
+                    -DincludeScope=runtime -Dmdep.outputFile="$CP_FILE" \
+                    < /dev/null > "$MVN_LOG" 2>&1; then
+                MVN_EXIT=0
+            else
+                echo "==> offline resolve failed (cold cache?) — retrying online" >&2
+                # Resolver-level timeouts (not just wagon): the dead "Paho Releases" host
+                # that a transitive POM declares was costing 181s per cold resolve. Bounded
+                # to seconds per attempt, maven falls through to the next repo instead.
+                "$MVNW" -B "${SETTINGS_ARGS[@]+"${SETTINGS_ARGS[@]}"}" \
+                    -Dmaven.wagon.http.connectionTimeout=5000 \
+                    -Dmaven.wagon.http.readTimeout=15000 \
+                    -Daether.connector.http.connectionTimeout=3000 \
+                    -Daether.connector.http.requestTimeout=10000 \
+                    -Daether.connector.connectTimeout=3000 \
+                    -Daether.connector.requestTimeout=10000 \
+                    "$CP_GOAL" -DincludeScope=runtime -Dmdep.outputFile="$CP_FILE" \
+                    < /dev/null > "$MVN_LOG" 2>&1 &
+                if [ "$MCP_MODE" -eq 1 ]; then spinner $! "resolving dependencies" "$MVN_LOG" >&2; else spinner $! "resolving dependencies" "$MVN_LOG"; fi
+                wait $!
+                MVN_EXIT=$?
+            fi
+            set -e
+            mvn_exit "$MVN_LOG" "$MVN_EXIT"
+            # Record the pom this cache was resolved from.  Best effort: an
+            # unwritable checkout must not fail the boot — it only costs a
+            # re-resolve next time.
+            if [ -n "$POM_HASH" ]; then printf '%s' "$POM_HASH" > "$CP_HASH_FILE" 2>/dev/null || true; fi
+            STEP_RAN=1
+        fi
+        CLASSPATH="target/classes:src/main/resources:$(tr -d '\n' < "$CP_FILE")"
+
+        # ── compile (only if needed) ────────────────────────────────────────
+        # A partial or aborted compile leaves target/classes looking fresh (its directory
+        # mtime is recent) while classes the boot needs are missing -- the VM then dies with
+        # ClassNotFoundException (observed: Uri$Helper) and the launcher exits silently.
+        # A canary class makes that state count as stale, so it recompiles instead.
+        CANARY='target/classes/studio/phaseshift/metatron/isa/m/type/Uri$Helper.class'
+        COMPILE_STAMP='target/.metatron-compiled'
+        if [ ! -d target/classes ] || [ ! -f "$CANARY" ] || \
+           [ ! -f "$COMPILE_STAMP" ] || \
+           [ -n "$(find src -name '*.java' -newer "$COMPILE_STAMP" -print -quit 2>/dev/null)" ]; then
+            MVN_LOG=$(mktemp)
+            set +e
+            # same </dev/null, -B and wagon timeouts as the classpath resolve above
             "$MVNW" -B "${SETTINGS_ARGS[@]+"${SETTINGS_ARGS[@]}"}" \
-                -Dmaven.wagon.http.connectionTimeout=5000 \
-                -Dmaven.wagon.http.readTimeout=15000 \
-                -Daether.connector.http.connectionTimeout=3000 \
-                -Daether.connector.http.requestTimeout=10000 \
-                -Daether.connector.connectTimeout=3000 \
-                -Daether.connector.requestTimeout=10000 \
-                "$CP_GOAL" -DincludeScope=runtime -Dmdep.outputFile="$CP_FILE" \
-                < /dev/null > "$MVN_LOG" 2>&1 &
-            if [ "$MCP_MODE" -eq 1 ]; then spinner $! "resolving dependencies" "$MVN_LOG" >&2; else spinner $! "resolving dependencies" "$MVN_LOG"; fi
+                -Dmaven.wagon.http.connectionTimeout=30000 \
+                -Dmaven.wagon.http.readTimeout=120000 \
+                compile < /dev/null > "$MVN_LOG" 2>&1 &
+            if [ "$MCP_MODE" -eq 1 ]; then spinner $! "compiling" "$MVN_LOG" >&2; else spinner $! "compiling" "$MVN_LOG"; fi
             wait $!
             MVN_EXIT=$?
+            set -e
+            mvn_exit "$MVN_LOG" "$MVN_EXIT"
+            touch "$COMPILE_STAMP"
+            STEP_RAN=1
         fi
-        set -e
-        mvn_exit "$MVN_LOG" "$MVN_EXIT"
-        # Record the pom this cache was resolved from.  Best effort: an
-        # unwritable checkout must not fail the boot — it only costs a
-        # re-resolve next time.
-        if [ -n "$POM_HASH" ]; then printf '%s' "$POM_HASH" > "$CP_HASH_FILE" 2>/dev/null || true; fi
-        STEP_RAN=1
-    fi
-    CLASSPATH="target/classes:src/main/resources:$(tr -d '\n' < "$CP_FILE")"
 
-    # ── compile (only if needed) ────────────────────────────────────────
-    # A partial or aborted compile leaves target/classes looking fresh (its directory
-    # mtime is recent) while classes the boot needs are missing -- the VM then dies with
-    # ClassNotFoundException (observed: Uri$Helper) and the launcher exits silently.
-    # A canary class makes that state count as stale, so it recompiles instead.
-    CANARY='target/classes/studio/phaseshift/metatron/isa/m/type/Uri$Helper.class'
-    if [ ! -d target/classes ] || [ ! -f "$CANARY" ] || \
-       [ -n "$(find src -name '*.java' -newer target/classes -print -quit 2>/dev/null)" ]; then
-        MVN_LOG=$(mktemp)
-        set +e
-        # same </dev/null, -B and wagon timeouts as the classpath resolve above
-        "$MVNW" -B "${SETTINGS_ARGS[@]+"${SETTINGS_ARGS[@]}"}" \
-            -Dmaven.wagon.http.connectionTimeout=30000 \
-            -Dmaven.wagon.http.readTimeout=120000 \
-            compile < /dev/null > "$MVN_LOG" 2>&1 &
-        if [ "$MCP_MODE" -eq 1 ]; then spinner $! "compiling" "$MVN_LOG" >&2; else spinner $! "compiling" "$MVN_LOG"; fi
-        wait $!
-        MVN_EXIT=$?
-        set -e
-        mvn_exit "$MVN_LOG" "$MVN_EXIT"
-        STEP_RAN=1
+        JVM_FLAGS=( -Dlogback.configurationFile=conf/logback.xml
+                    -Djava.util.logging.config.file=conf/logging.properties
+                    --add-opens=java.base/java.util.concurrent.atomic=ALL-UNNAMED
+                    --enable-native-access=ALL-UNNAMED )
+        # As in the installed branch above: this flag exists only on JDK 23+.  Gate
+        # it rather than hardcoding it, since JAVA_HOME may now select a JDK 21.
+        if [ "${JAVA_MAJOR:-0}" -ge 23 ]; then
+            JVM_FLAGS+=( --sun-misc-unsafe-memory-access=allow )
+        fi
+        LAUNCH=( -cp "$CLASSPATH" studio.phaseshift.metatron.BootLoader )
     fi
-    # Spinner already emits \n when done.  Only need this when nothing ran.
-    if [ "$STEP_RAN" -eq 0 ]; then if [ "$MCP_MODE" -eq 1 ]; then echo >&2; else echo; fi; fi
-
-    JVM_FLAGS=( -Dlogback.configurationFile=conf/logback.xml
-                -Djava.util.logging.config.file=conf/logging.properties
-                --add-opens=java.base/java.util.concurrent.atomic=ALL-UNNAMED
-                --enable-native-access=ALL-UNNAMED )
-    # As in the installed branch above: this flag exists only on JDK 23+.  Gate
-    # it rather than hardcoding it, since JAVA_HOME may now select a JDK 21.
-    if [ "${JAVA_MAJOR:-0}" -ge 23 ]; then
-        JVM_FLAGS+=( --sun-misc-unsafe-memory-access=allow )
-    fi
-    LAUNCH=( -cp "$CLASSPATH" studio.phaseshift.metatron.BootLoader )
 fi
 
 # ── launch ──────────────────────────────────────────────────────────
@@ -258,6 +273,11 @@ while true; do
     exit_code=$?
     set -e
     if [ "$exit_code" -ne "$EXIT_RESET" ]; then
+        # the VM never started (a corrupt/absent jar, a bad classpath): --help was
+        # meant for BootLoader, so give the launcher's usage as the fallback
+        if [ "$exit_code" -ne 0 ] && [ "$HELP_REQUESTED" -eq 1 ]; then
+            short_usage
+        fi
         exit "$exit_code"
     fi
     if [ "$MCP_MODE" -eq 1 ]; then

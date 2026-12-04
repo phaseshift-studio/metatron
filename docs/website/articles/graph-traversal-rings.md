@@ -98,8 +98,8 @@ $(r\,s)^{\smile} = s^{\smile}\,r^{\smile}$ [[3]](./span-and-point-coefficient-al
 | type     | zero           | one            | the inverse under $+$        | the converse                           |
 |----------|----------------|----------------|------------------------------|----------------------------------------|
 | `uri::T` | `<noobj>`      | `<>`           | `/a/b.neg()`, `</a/b{-1}>`   | `</a/b>{-1}`, `b/a/`                   |
-| `rec::T` | `[=>]`         | `[id()=>id()]` | `[a=>b].neg()`, `[a=>{-1}b]` | `[a=>{b,c}].converse()`, `[b=>a,c=>a]` |
-| `rel::T` | `zero()`       | `id()=>id()`   | `(a=>b).neg()`, `{-1}(a=>b)` | `(a=>b).converse()`, `b=>a`            |
+| `rec::T` | `[=>]`         | `[id()=>id()]` | `[a=>b].neg()`, `[a=>{-1}b]` | `[a=>{b,c}].conv()`, `[b=>a,c=>a]`     |
+| `rel::T` | `zero()`       | `id()=>id()`   | `(a=>b).neg()`, `{-1}(a=>b)` | `(a=>b).conv()`, `b=>a`                |
 
 ## uri::T: paths
 
@@ -180,7 +180,17 @@ mtron> *rec?decq
             id=>[=>]],
            mul_monoid=>monoid_theory::[
             op=>!*</m/inst/mult?rng=/m/rec&dom=/m/rec>,
-            id=>[id()=>id()]]]]
+            id=>[id()=>id()]],
+           lattice=>lattice_theory::[
+            meet=>!*</m/inst/meet?rng=/m/rec&dom=/m/rec>,
+            join=>!*</m/inst/join?rng=/m/rec&dom=/m/rec>,
+            bottom=>[=>]],
+           graph=>multi_graph_theory::[
+            add=>!*</m/inst/plus?rng=/m/rec&dom=/m/rec>,
+            mul=>!*</m/inst/mult?rng=/m/rec&dom=/m/rec>,
+            zero=>[=>],
+            one=>[id()=>id()],
+            converse=>!*</m/inst/conv?rng=/m/rec&dom=/m/rec>]]]
 mtron> [a=>b] + [b=>c]
 ==>[a=>b,b=>c]
 mtron> [a=>b] * [b=>c]
@@ -191,7 +201,7 @@ and
 the join vertex stays in the walk, $[a \Rightarrow b] \cdot [b \Rightarrow c] = [a \Rightarrow b \Rightarrow c]$. The
 zero is the empty rec `[=>]` and the one is `[id()=>id()]`, the walk that goes nowhere, which the span `{0}` also
 answers. The inverse under $+$ puts the $-1$ point on every value, and the converse reverses every walk: the span `{-1}`
-on a rec literal, and `converse()` on any rec, a read's included.
+on a rec literal, and `conv()` on any rec, a read's included.
 
 ```mtron
 mtron> [a=>b]{0}
@@ -200,7 +210,7 @@ mtron> [a=>b] + [=>]
 ==>[a=>b]
 mtron> [a=>b].neg()
 ==>[a=>{-1}b]
-mtron> [a=>{b,c}].converse()
+mtron> [a=>{b,c}].conv()
 ==>[b=>a,c=>a]
 ```
 ## rel::T: relations
@@ -256,9 +266,9 @@ mtron> (a=>b).neg()
 ==>{-1}(a=>b)
 mtron> {(a=>b),{-1}(a=>b),(c=>d)}
 ==>c=>d
-mtron> (a=>b).converse()
+mtron> (a=>b).conv()
 ==>b=>a
-mtron> (a=>b).mult((a=>b).converse())
+mtron> (a=>b).mult((a=>b).conv())
 ==>a=>a
 ```
 `*rel?decq` declares the ring itself, as `*uri?decq` and `*rec?decq` do: `ring`, `add_group`, `add_monoid` and
@@ -371,13 +381,13 @@ mtron> *k>-[#=>_]
 
 ```mtron
 mtron> *g * *g
-==>[a=>{b=>c,b=>d,c=>a,c=>d},
-    b=>{c=>a,c=>d},
-    c=>{a=>b,a=>c,a=>d}]
+==>[a=>{b=>{c,d},c=>{a,d}},
+    b=>c=>{a,d},
+    c=>a=>{b,c,d}]
 mtron> *g.{1}mult(*g)
-==>[a=>{b=>c,b=>d,c=>a,c=>d},
-    b=>{c=>a,c=>d},
-    c=>{a=>b,a=>c,a=>d}]
+==>[a=>{b=>{c,d},c=>{a,d}},
+    b=>c=>{a,d},
+    c=>a=>{b,c,d}]
 mtron> *k * *k
 ==>a=>c
 ==>{2}(a=>d)
@@ -399,7 +409,7 @@ $\pi^{(t)} = \pi^{(t-1)}\,\mathbf{A}$:
 
 ```mtron
 mtron> [s=>a] * *g
-==>[s=>{a=>b,a=>c,a=>d}]
+==>[s=>a=>{b,c,d}]
 mtron> (s=>a) * *k
 ==>s=>b
 ==>s=>c
@@ -416,13 +426,13 @@ terminate and a breadth-first search needs a bound or a visited set.]
 
 ## Transpose and degree
 
-The converse is the transpose $\mathbf{A}^{\top}$, and `converse()` takes it from a read, of the rec and of the bag
+The converse is the transpose $\mathbf{A}^{\top}$, and `conv()` takes it from a read, of the rec and of the bag
 alike:
 
 ```mtron
-mtron> *g.converse()
+mtron> *g.conv()
 ==>[b=>a,c=>{a,b},d=>{a,b,c},a=>c]
-mtron> *k.converse()
+mtron> *k.conv()
 ==>b=>a
 ==>c=>a
 ==>d=>a
@@ -432,11 +442,11 @@ mtron> *k.converse()
 ==>d=>c
 mtron> *g==[_=>count()]
 ==>[a=>3,b=>2,c=>2]
-mtron> *g.converse()==[_=>count()]
+mtron> *g.conv()==[_=>count()]
 ==>[b=>1,c=>2,d=>3,a=>1]
 mtron> *k.count()
 ==>7
-mtron> *g.plus(*g.converse())
+mtron> *g.plus(*g.conv())
 ==>[a=>{b,{2}c,d},
     b=>{c,d,a},
     c=>{{2}a,d,b},
@@ -462,7 +472,7 @@ mtron> [marko=>lop,josh=>{ripple,lop},peter=>lop]@created
     josh=>{ripple,lop},
     peter=>lop]@created
 mtron> *knows * *created
-==>[marko=>{josh=>ripple,josh=>lop}]
+==>[marko=>josh=>{ripple,lop}]
 mtron> {marko=>vadas,marko=>josh} * {marko=>lop,josh=>ripple,josh=>lop,peter=>lop}
 ==>marko=>ripple
 ==>marko=>lop
@@ -474,23 +484,23 @@ through, and the bag keeps only the endpoints.
 [[8]](#references), a graph with $m$ labels is $\mathcal{A} \in \{0,1\}^{n \times n \times m}$, one adjacency slice
 $\mathcal{A}^{k}$ per label, and an abstract path maps the tensor to a single-relational path matrix,
 $\sigma : \{0,1\}^{n \times n \times m} \rightarrow \mathbb{R}_{+}^{n \times n}$. An inverse label is a transpose,
-$\mathcal{A}^{\texttt{createdBy}} = {\mathcal{A}^{\texttt{created}}}^{\top}$, `*created.converse()`, and coauthorship,
+$\mathcal{A}^{\texttt{createdBy}} = {\mathcal{A}^{\texttt{created}}}^{\top}$, `*created.conv()`, and coauthorship,
 $\mathbf{Z} = \mathcal{A}^{\texttt{authored}} \cdot {\mathcal{A}^{\texttt{authored}}}^{\top} \circ n(\mathbf{I})$, is
 co-creation in the modern graph: who made what someone made, without themselves.
 
 ```mtron
-mtron> *created.converse()
+mtron> *created.conv()
 ==>[lop=>{marko,josh,peter},ripple=>josh]
-mtron> *created.mult(*created.converse())
-==>[marko=>{lop=>marko,lop=>josh,lop=>peter},
-    josh=>{ripple=>josh,lop=>marko,lop=>josh,lop=>peter},
-    peter=>{lop=>marko,lop=>josh,lop=>peter}]
+mtron> *created.mult(*created.conv())
+==>[marko=>lop=>{marko,josh,peter},
+    josh=>{ripple=>josh,lop=>{marko,josh,peter}},
+    peter=>lop=>{marko,josh,peter}]
 ```
 | path algebra [[8]](#references)                    | what it does              | mtron                                            |
 |----------------------------------------------------|---------------------------|--------------------------------------------------|
 | $\mathcal{A}^{k}$                                  | one label's slice         | `*knows`, `*created`                             |
 | $\mathbf{A} \cdot \mathbf{B}$                      | traverse: count the paths | `*a * *b`, a bag; a rec keeps the walks          |
-| $\mathbf{A}^{\top}$                                | traverse backward         | `*a.converse()`                                  |
+| $\mathbf{A}^{\top}$                                | traverse backward         | `*a.conv()`                                      |
 | $\mathbf{A} + \mathbf{B}$                          | merge                     | `*a + *b`                                        |
 | $\lambda \mathbf{A}$                               | weight                    | a coefficient, `{2}(a=>b)`                       |
 | $\mathbf{A} \circ \mathbf{F}$, $n$, $c$, $v^{\pm}$ | filter, not, clip, vertex | [To be written]                                  |
@@ -513,8 +523,8 @@ $\mathbf{E}_{v,v}\,\mathcal{A}^{\ell}$, and the edges into $v$ are its column, $
 | motif      | pointer chasing the graph at `g:`       | matrix                                                                        | matrix operations over recs and rels                    |
 |------------|-----------------------------------------|-------------------------------------------------------------------------------|---------------------------------------------------------|
 | `out(ℓ)`   | `*g:V/1.out(knows)`                     | $\pi\,\mathcal{A}^{\ell}$                                                     | `(s=>marko) * *knowsR`                                  |
-| `in(ℓ)`    | `*g:V/4.in(knows)`                      | $\pi\,{\mathcal{A}^{\ell}}^{\top}$                                            | `(s=>josh).mult(*knowsR.converse())`                    |
-| `both(ℓ)`  | `*g:V/4.both(knows)`                    | $\pi\,(\mathcal{A}^{\ell} + {\mathcal{A}^{\ell}}^{\top})$                     | `[s=>josh].mult(*knows.plus(*knows.converse()))`        |
+| `in(ℓ)`    | `*g:V/4.in(knows)`                      | $\pi\,{\mathcal{A}^{\ell}}^{\top}$                                            | `(s=>josh).mult(*knowsR.conv())`                        |
+| `both(ℓ)`  | `*g:V/4.both(knows)`                    | $\pi\,(\mathcal{A}^{\ell} + {\mathcal{A}^{\ell}}^{\top})$                     | `[s=>josh].mult(*knows.plus(*knows.conv()))`            |
 | `outE(ℓ)`  | `*g:V/1.outE(knows)`                    | $\mathbf{E}_{v,v}\,\mathcal{A}^{\ell}$                                        | `(marko=>marko) * *knowsR`                              |
 | `inE(ℓ)`   | `*g:V/4.inE(knows)`                     | $\mathcal{A}^{\ell}\,\mathbf{E}_{v,v}$                                        | `*knowsR * (josh=>josh)`                                |
 | `bothE(ℓ)` | `*g:V/4.bothE(knows)`                   | $\mathbf{E}_{v,v}\,\mathcal{A}^{\ell} + \mathcal{A}^{\ell}\,\mathbf{E}_{v,v}$ | `start((josh=>josh) * *knowsR, *knowsR * (josh=>josh))` |
@@ -535,11 +545,11 @@ mtron> (s=>marko) * *knowsR
 ==>s=>josh
 mtron> *g:V/4.in(knows)>>name
 ==>'marko'
-mtron> (s=>josh).mult(*knowsR.converse())
+mtron> (s=>josh).mult(*knowsR.conv())
 ==>s=>marko
 mtron> *g:V/4.both(knows)>>name
 ==>'marko'
-mtron> [s=>josh].mult(*knows.plus(*knows.converse()))
+mtron> [s=>josh].mult(*knows.plus(*knows.conv()))
 ==>[s=>josh=>marko]
 mtron> *g:V/1.outE(knows)
 ==>knows::[weight=>0.5]@g:E/7
@@ -561,7 +571,7 @@ mtron> *g:V/1.out(knows).out(created).path()
 ==>software::[lang=>'java',
               name=>'lop']@g:V/3
 mtron> [s=>marko] * *knows * *created
-==>[s=>{marko=>josh=>ripple,marko=>josh=>lop}]
+==>[s=>marko=>josh=>{ripple,lop}]
 ```
 The order of the steps is the order of the factors, and the product does not commute. The software marko created knows
 no one, so $\mathcal{A}^{\texttt{created}}\,\mathcal{A}^{\texttt{knows}} \neq
@@ -611,7 +621,7 @@ mtron> (0=>0) * *p * *p * *p
 mtron> [0=>{0,1},1=>{1,2},2=>{2,3}]@pr
 ==>[0=>{0,1},1=>{1,2},2=>{2,3}]@pr
 mtron> [0=>0] * *pr * *pr * *pr
-==>[0=>{0=>0=>0=>0,0=>0=>0=>1,0=>0=>1=>1,0=>0=>1=>2,0=>1=>1=>1,0=>1=>1=>2,0=>1=>2=>2,0=>1=>2=>3}]
+==>[0=>0=>{0=>{0=>{0,1},1=>{1,2}},1=>{1=>{1,2},2=>{2,3}}}]
 ```
 The bag computes a row of Pascal's triangle. The rec enumerates the $2^{t}$ walks whose count, under $\varphi$, is that
 row.
@@ -725,7 +735,7 @@ lives, and reads the right one by its address, so the first product runs at plac
 
 ```mtron
 mtron> *//1/data/g * *//0/data/g
-==>[marko=>{josh=>lop,josh=>ripple}]
+==>[marko=>josh=>{lop,ripple}]
 mtron> *//0/data/g * *//1/data/g
 ==>[=>]
 mtron> *//1/data/g.mult(*//0/data/g).explain()>>format
@@ -776,7 +786,7 @@ mtron> g -> |!*/data/g
     peter=>lop,
     marko=>{lop,josh,vadas}]
 mtron> *g * *g
-==>[marko=>{josh=>lop,josh=>ripple}]
+==>[marko=>josh=>{lop,ripple}]
 mtron> *g * *g.explain()>>format
 ==>"""
     op      dom        rng        args                                                                                                                              f    desc      c_dom  c_rng  c_out 
@@ -829,23 +839,23 @@ it. Home starts each step, and no walk comes home:
 mtron> */data/c * */data/c.to(/data/c2);
 mtron> *//0/data/c2
 ==>[josh=>ripple=>marko,
-    ripple=>{marko=>lop,marko=>josh,marko=>vadas}]
+    ripple=>marko=>{lop,josh,vadas}]
 mtron> *//1/data/c2
-==>[marko=>{josh=>lop,josh=>ripple}]
+==>[marko=>josh=>{lop,ripple}]
 mtron> */data/c2 * */data/c.to(/data/c3);
 mtron> */data/c3 * */data/c.to(/data/c4);
 mtron> *//0/data/c4
-==>[josh=>{ripple=>marko=>josh=>lop,ripple=>marko=>josh=>ripple},
+==>[josh=>ripple=>marko=>josh=>{lop,ripple},
     ripple=>marko=>josh=>ripple=>marko]
 mtron> *//1/data/c4
-==>[marko=>{josh=>ripple=>marko=>lop,josh=>ripple=>marko=>josh,josh=>ripple=>marko=>vadas}]
+==>[marko=>josh=>ripple=>marko=>{lop,josh,vadas}]
 mtron> */data/c4
-==>[josh=>{ripple=>marko=>josh=>lop,ripple=>marko=>josh=>ripple},
+==>[josh=>ripple=>marko=>josh=>{lop,ripple},
     ripple=>marko=>josh=>ripple=>marko,
-    marko=>{josh=>ripple=>marko=>lop,josh=>ripple=>marko=>josh,josh=>ripple=>marko=>vadas}]
+    marko=>josh=>ripple=>marko=>{lop,josh,vadas}]
 mtron> *looped * *looped * *looped * *looped
-==>[marko=>{josh=>ripple=>marko=>lop,josh=>ripple=>marko=>josh,josh=>ripple=>marko=>vadas},
-    josh=>{ripple=>marko=>josh=>lop,ripple=>marko=>josh=>ripple},
+==>[marko=>josh=>ripple=>marko=>{lop,josh,vadas},
+    josh=>ripple=>marko=>josh=>{lop,ripple},
     ripple=>marko=>josh=>ripple=>marko]
 ```
 The places' rows of $\mathbf{C}^{(4)}$ sum to the power home computes from `looped`, the same graph as a value.
@@ -885,25 +895,22 @@ read of a copy at every place names no place, so each lane reads `/data/a` where
 ```mtron
 mtron> */data/g * */data/a.explain()>>format
 ==>"""
-    op      dom        rng        args                                                                f    desc      c_dom  c_rng  c_out 
-    branch  A{?}::T    rec{*}::T  [cut(<ws://localhost:1111?hop=0>,                                   <j>  standard  {?}    {*}    {*}   
-                                       *</data/g?hop=0>.mult?rec<=rec(pure_from?<=rec{?}(/data/a))),                                     
-                                   cut(<ws://localhost:1112?hop=0>,                                                                      
-                                       *</data/g?hop=0>.mult?rec<=rec(pure_from?<=rec{?}(/data/a)))]                                     
-    sum     rec{*}::T  rec::T                                                                         <j>  reducer   {*}    {1}    {1}   
+    op      dom      rng      args                                                                          f    desc      c_dom  c_rng  c_out 
+    branch  A{?}::T  #{*}::T  [cut(<ws://localhost:1111?hop=0>,*</data/g?hop=0>.mult(pure_from(/data/a))),  <j>  standard  {?}    {*}    {*}   
+                               cut(<ws://localhost:1112?hop=0>,*</data/g?hop=0>.mult(pure_from(/data/a)))]                                     
    
         ┌─►//0─{*}─{*}─{*}─┐
-   {*}──┤                  ├─►//local─{*}─{1}
+   {*}──┤                  ├─►//local─{*}
         └─►//1─{*}─{*}─{*}─┘
     g·a = Σₚ (Δₚg)·a
    """
 mtron> */data/g * */data/a.to(/data/g2);
 mtron> *//1/data/g2
-==>[marko=>{josh=>lop,josh=>ripple}]
+==>[marko=>josh=>{lop,ripple}]
 mtron> */data/g2
-==>[marko=>{josh=>lop,josh=>ripple}]
+==>[marko=>josh=>{lop,ripple}]
 mtron> *modern * *modern
-==>[marko=>{josh=>lop,josh=>ripple}]
+==>[marko=>josh=>{lop,ripple}]
 ```
 marko's walks through josh land at place 1, which owns marko's row; place 0's rows have no walks of length two. A
 third step can multiply by any slice, and through the transpose it walks back along an edge.
@@ -913,13 +920,13 @@ transpose is the converse of the copy of $\mathbf{A}$ each place holds, taken in
 runs, so the step stays local:
 
 ```mtron
-mtron> */data/g2.mult(*/data/a.converse()).to(/data/g3);
+mtron> */data/g2.mult(*/data/a.conv()).to(/data/g3);
 mtron> *//1/data/g3
-==>[marko=>{josh=>lop=>marko,josh=>lop=>josh,josh=>lop=>peter,josh=>ripple=>josh}]
+==>[marko=>josh=>{lop=>{marko,josh,peter},ripple=>josh}]
 mtron> */data/g3
-==>[marko=>{josh=>lop=>marko,josh=>lop=>josh,josh=>lop=>peter,josh=>ripple=>josh}]
-mtron> *modern.mult(*modern).mult(*modern.converse())
-==>[marko=>{josh=>lop=>marko,josh=>lop=>josh,josh=>lop=>peter,josh=>ripple=>josh}]
+==>[marko=>josh=>{lop=>{marko,josh,peter},ripple=>josh}]
+mtron> *modern.mult(*modern).mult(*modern.conv())
+==>[marko=>josh=>{lop=>{marko,josh,peter},ripple=>josh}]
 ```
 Each copy costs $|E|$ at every place, once, and no step after ships it.
 
@@ -936,7 +943,7 @@ $\mathbf{A}(\Delta_{0}\mathbf{A} + \Delta_{1}\mathbf{A}) = \mathbf{A}\Delta_{0}\
 
 ```mtron
 mtron> *g.sum() * *g
-==>[marko=>{josh=>lop,josh=>ripple}]
+==>[marko=>josh=>{lop,ripple}]
 mtron> *g.sum() * *g.explain()>>format
 ==>"""
     op      dom        rng        args                                       f    desc      c_dom  c_rng  c_out 
@@ -957,7 +964,7 @@ Capped with `;` (`end()`), the product answers nothing, so nothing comes home: e
 ```mtron
 mtron> *g.sum() * *g.to(/n/m2);
 mtron> *//0/n/m2
-==>[marko=>{josh=>lop,josh=>ripple}]
+==>[marko=>josh=>{lop,ripple}]
 mtron> *//1/n/m2
 ==>[=>]
 ```
@@ -991,7 +998,7 @@ mtron> {[marko=>lop],[marko=>vadas],[marko=>josh],[josh=>ripple],[josh=>lop],[pe
 ==>[josh=>lop]
    ...
 mtron> *m * *g.sum()
-==>[marko=>{josh=>lop,josh=>ripple}]
+==>[marko=>josh=>{lop,ripple}]
 mtron> *m * *g.sum().explain()>>format
 ==>"""
     op         dom        rng        args                                                                                                          f    desc      c_dom  c_rng  c_out 
@@ -1055,25 +1062,25 @@ longer walks into the next inbox, below their new ends, and no walk comes home:
 
 ```mtron
 mtron> memspace::[pattern=>/i/#,route=>[/i/+=>hash(<//{0,1}/i/+>)]]@~/memory/space/i
-mtron> */data/c.converse().to(</i/w1/>)
-==>[lop=>{josh,peter,marko},
+mtron> */data/c.conv().to(</i/w1/>)
+==>[lop=>{josh,peter},
     ripple=>josh,
-    marko=>ripple,
-    josh=>marko,
-    vadas=>marko]
-mtron> */data/c.converse() * */i/w1.explain()>>format
+    marko=>ripple]
+==>[lop=>marko,josh=>marko,vadas=>marko]
+mtron> */data/c.conv() * */i/w1.explain()>>format
 ==>"""
-    op      dom      rng      args                                                                          f    desc      c_dom  c_rng  c_out 
-    branch  A{?}::T  #{*}::T  [cut(<//0?hop=0>,*</data/c?hop=0>.converse?rec<=rec().mult(*</i/w1?hop=0>)),  <j>  standard  {?}    {*}    {*}   
-                               cut(<//1?hop=0>,*</data/c?hop=0>.converse?rec<=rec().mult(*</i/w1?hop=0>))]                                     
-    sum     #{*}::T  rec::T                                                                                 <j>  reducer   {*}    {1}    {1}   
+    op      dom      rng      args                                                                                                               f    desc      c_dom  c_rng  c_out 
+    branch  A{?}::T  #{*}::T  [cut(<ws://localhost:1111?hop=0>,                                                                                  <j>  standard  {?}    {*}    {*}   
+                                   *</data/c?hop=0>.conv().mult(pure_from(<{ws://localhost:1111/i/w1?hop=0,ws://localhost:1112/i/w1?hop=0}>))),                                     
+                               cut(<ws://localhost:1112?hop=0>,                                                                                                                     
+                                   *</data/c?hop=0>.conv().mult(pure_from(<{ws://localhost:1111/i/w1?hop=0,ws://localhost:1112/i/w1?hop=0}>)))]                                     
    
         ┌─►//0─{*}─{*}─{*}─{*}─┐
-   {*}──┤                      ├─►//local─{*}─{1}
+   {*}──┤                      ├─►//local─{*}
         └─►//1─{*}─{*}─{*}─{*}─┘
-    c.converse()·w1 = Σₚ (Δₚc).converse()·(Δₚw1)
+    c.conv()·w1 = Σₚ (Δₚc).conv()·w1
    """
-mtron> */data/c.converse() * */i/w1.to(</i/w2/>);
+mtron> */data/c.conv() * */i/w1.to(</i/w2/>);
 mtron> *//0/i/w2
 ==>[ripple=>[josh=>marko],
     vadas=>[marko=>ripple],
@@ -1081,14 +1088,14 @@ mtron> *//0/i/w2
     lop=>[josh=>marko,marko=>ripple]]
 mtron> *//1/i/w2
 ==>[marko=>[ripple=>josh]]
-mtron> */i/w2.converse()
-==>[marko=>{josh=>ripple,josh=>lop},
-    ripple=>{marko=>vadas,marko=>josh,marko=>lop},
-    josh=>ripple=>marko]
+mtron> */i/w2.conv()
+==>[marko=>josh=>{ripple,lop},
+    ripple=>marko=>{vadas,josh,lop}]
+==>[josh=>ripple=>marko]
 mtron> *looped * *looped
-==>[marko=>{josh=>lop,josh=>ripple},
+==>[marko=>josh=>{lop,ripple},
     josh=>ripple=>marko,
-    ripple=>{marko=>lop,marko=>josh,marko=>vadas}]
+    ripple=>marko=>{lop,josh,vadas}]
 ```
 Read and reversed back, the inbox is $\mathbf{C}^{(2)}$, the square home computes from `looped`. The shuffle is the third
 split without home in the middle: a walk crosses the wire once per step, from the place that extends it to the place
@@ -1155,24 +1162,24 @@ mtron> *//1/data/k
 ==>marko=>lop
 ==>marko=>josh
 ==>marko=>vadas
-mtron> */data/k.mult(*/data/k).mult(*/data/k.converse())
+mtron> */data/k.mult(*/data/k).mult(*/data/k.conv())
 ==>{2}(marko=>josh)
 ==>marko=>peter
 ==>marko=>marko
-mtron> */data/k.mult(*/data/k).mult(*/data/k.converse()).explain()>>format
+mtron> */data/k.mult(*/data/k).mult(*/data/k.conv()).explain()>>format
 ==>"""
-    op      dom      rng        args                                                                                                                                                                                                                                                        f    desc      c_dom  c_rng  c_out 
-    branch  A{?}::T  rel{*}::T  [cut(<ws://localhost:1111?hop=0>,                                                                                                                                                                                                                           <j>  standard  {?}    {*}    {*}   
-                                     *</data/k?hop=0>.mult?rel{*}<=rel(pure_from?<=rel{?}(<{ws://localhost:1111/data/k?hop=0,ws://localhost:1112/data/k?hop=0}>)).mult?rel{*}<=rel(pure_from?<=rel{?}(<{ws://localhost:1111/data/k?hop=0,ws://localhost:1112/data/k?hop=0}>).converse())),                                     
-                                 cut(<ws://localhost:1112?hop=0>,                                                                                                                                                                                                                                                              
-                                     *</data/k?hop=0>.mult?rel{*}<=rel(pure_from?<=rel{?}(<{ws://localhost:1111/data/k?hop=0,ws://localhost:1112/data/k?hop=0}>)).mult?rel{*}<=rel(pure_from?<=rel{?}(<{ws://localhost:1111/data/k?hop=0,ws://localhost:1112/data/k?hop=0}>).converse()))]                                     
+    op      dom      rng      args                                                                                                                                                                                                          f    desc      c_dom  c_rng  c_out 
+    branch  A{?}::T  #{*}::T  [cut(<ws://localhost:1111?hop=0>,                                                                                                                                                                             <j>  standard  {?}    {*}    {*}   
+                                   *</data/k?hop=0>.mult(pure_from(<{ws://localhost:1111/data/k?hop=0,ws://localhost:1112/data/k?hop=0}>)).mult(pure_from(<{ws://localhost:1111/data/k?hop=0,ws://localhost:1112/data/k?hop=0}>).conv())),                                     
+                               cut(<ws://localhost:1112?hop=0>,                                                                                                                                                                                                                
+                                   *</data/k?hop=0>.mult(pure_from(<{ws://localhost:1111/data/k?hop=0,ws://localhost:1112/data/k?hop=0}>)).mult(pure_from(<{ws://localhost:1111/data/k?hop=0,ws://localhost:1112/data/k?hop=0}>).conv()))]                                     
    
         ┌─►//0─{*}─{*}─{*}─{*}─┐
    {*}──┤                      ├─►//local─{*}
         └─►//1─{*}─{*}─{*}─{*}─┘
-    (k·k)·k.converse() = Σₚ ((Δₚk)·k)·k.converse()
+    (k·k)·k.conv() = Σₚ ((Δₚk)·k)·k.conv()
    """
-mtron> *modernR.mult(*modernR).mult(*modernR.converse())
+mtron> *modernR.mult(*modernR).mult(*modernR.conv())
 ==>marko=>marko
 ==>{2}(marko=>josh)
 ==>marko=>peter

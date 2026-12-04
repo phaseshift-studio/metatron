@@ -460,9 +460,10 @@ itself).
 
 The theories are mtron's own types under `/m/theory`: `ring_theory`, `field_theory`, `rig_theory`, `group_theory`,
 `monoid_theory`, `commutative_monoid_theory`, `boolean_theory`, `lattice_theory`, `semilattice_theory`,
-`near_ring_theory` and `poset_theory`. Their roles and laws are tabled in the [category graph](cat-instset-mtron.md)
+`near_ring_theory`, `poset_theory`, and the graph theories `multi_graph_theory` (a refinement of `rig_theory`) and
+`binary_graph_theory` (a refinement of the multigraph's). Their roles and laws are tabled in the [category graph](cat-instset-mtron.md)
 (*the algebraic theories*). A theory with several operations is keyed by its own name (`ring`), a theory with one by
-the family its operation binds (`add_monoid` for `plus`, `mul_group` for `mult`), and a declaration keyed by anything
+the family its operation binds (`add_monoid` for `plus`, `mul_group` for `mult`), a graph theory by `graph`, and a declaration keyed by anything
 else is refused.
 
 A declaration is not documentation, and mtron acts on it:

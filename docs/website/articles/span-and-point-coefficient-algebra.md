@@ -1279,7 +1279,7 @@ attention.*</small>
 - A lst read as a word has its reversal for its converse (Marko, 2026-11-25; Claim 21 of
   ring-theoretic-distributed-structures.md): a span after the brackets is the lst's power, so `[1,2,3]{-1}` is
   `[3,2,1]`, and `pow(-1)` is the same span at run time. The lst's `reverse()` retired with it.
-- On a rel, mtron's `converse()` swaps the ends, so `(1=>2).converse()` is `2=>1`. The arrow $x \Rightarrow y$ is the
+- On a rel, mtron's `conv()` swaps the ends, so `(1=>2).conv()` is `2=>1`. The arrow $x \Rightarrow y$ is the
   matrix with a $1$ at row $x$ and column $y$ [2], so the swap is its transpose, the converse
   $(x \Rightarrow y)^{\smile} = y \Rightarrow x$. Its additive inverse is the point, `(1=>2).neg()` is `{-1}(1=>2)`.
 - A lst under test lays a token's span as indices, a value's or a type's (an instruction's span is its own power, laid

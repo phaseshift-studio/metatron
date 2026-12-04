@@ -738,10 +738,8 @@ mtron&gt; 12 + &lt;1&gt;()                [-- 4 --]
 ==&gt;&lt;2&gt;=&gt;mult?rec&lt;=rec([lop=&gt;{marko,josh,peter},ripple=&gt;josh]){&lt;j&gt;}
 ==&gt;&lt;1&gt;=&gt;plus?int&lt;=int(1){&lt;j&gt;}
 ==&gt;harvest=&gt;harvest?rec&lt;=int{*}(uri{?}::T){
-     spawn?uri&lt;=int(&lt;//localhost:${_ + 1111}/${_}&gt;,&lt;//${_}&gt;,*0).split([host=&gt;id()]).
-     as(ws_client::T).barrier().
-     rshift(host).merge([,]).
-     as(rec::T) }
+     spawn?uri&lt;=int(&lt;//localhost:${_ + 1111}/${_}&gt;,&lt;//${_}&gt;,*0).split([host=&gt;id()]).as(ws_client::T).
+     barrier().rshift(host).merge([,]).as(rec::T) }
 ==&gt;v5=&gt;[name=&gt;'ripple',lang=&gt;java]
 ==&gt;v6=&gt;[name=&gt;'peter',
     age=&gt;35,
@@ -753,9 +751,7 @@ mtron&gt; 12 + &lt;1&gt;()                [-- 4 --]
     peter=&gt;lop]@created
 ==&gt;knows=&gt;[marko=&gt;{vadas,josh}]@knows
 ==&gt;animal=&gt;rec::T[?[name=&gt;str::T,age=&gt;int::T]]@animal
-==&gt;out=&gt;out?rec{*}&lt;=rec(label=&gt;uri{*}::T){
-     rshift(outE_).rshift(*label).
-     rshift(inV_) }
+==&gt;out=&gt;out?rec{*}&lt;=rec(label=&gt;uri{*}::T){rshift(outE_).rshift(*label).rshift(inV_)}
 ==&gt;equipment=&gt;rec::T[?[model=&gt;uri::T,year=&gt;int::T]]@equipment
 ==&gt;modern=&gt;[marko=&gt;{lop,vadas,josh},
     josh=&gt;{ripple,lop},
@@ -1155,8 +1151,12 @@ mtron&gt; 2.band(min=&gt;1,max=&gt;1)     ​1​</code></pre>
 mtron&gt; 10.is_divisible(2)
 ==&gt;true
 mtron&gt; 10.is_divisible('abc')
-==&gt;fail::[args do not match inst args [int::T]
-   [X=&gt;'abc']][abc [value] unable to convert str::T]</code></pre>
+==&gt;fail::[args do not match mod's args
+     [['abc']
+         X=&gt;
+     [int::T]
+     ──────────
+     [X=&gt;'abc']]][abc [value] unable to convert str::T]</code></pre>
 </div>
 </div>
 </div>

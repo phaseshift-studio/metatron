@@ -499,10 +499,9 @@ public class BootLoader implements Rec, Feature.SelfClone {
                 Examples:
                   metatron "1 + 2"
                   metatron "1 + 2" | metatron -p "_ + 5"
-                  metatron -f myapp.mtron
+                  metatron -f bomb.mtron
                   metatron -b boot/boot.mtron
-                  metatron -b boot/boot.mtron "*/sys/env/HOME"
-                  METATRON_BOOT=boot/boot.mtron metatron "*/sys/env/USER"
+                  METATRON_BOOT=boot/peer.boot.mtron metatron "*/sys/env/USER"
                 
                 """;
         System.out.print(help);

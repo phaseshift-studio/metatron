@@ -1666,7 +1666,7 @@ the type: integer <code>mult</code>'s truncating division, and a <code>count</co
 <li>A lst read as a word has its reversal for its converse (Marko, 2026-11-25; Claim 21 of
 ring-theoretic-distributed-structures.md): a span after the brackets is the lst's power, so <code>[1,2,3]{-1}</code> is
 <code>[3,2,1]</code>, and <code>pow(-1)</code> is the same span at run time. The lst's <code>reverse()</code> retired with it.</li>
-<li>On a rel, mtron's <code>converse()</code> swaps the ends, so <code>(1=&gt;2).converse()</code> is <code>2=&gt;1</code>. The arrow \(x \Rightarrow y\) is the
+<li>On a rel, mtron's <code>conv()</code> swaps the ends, so <code>(1=&gt;2).conv()</code> is <code>2=&gt;1</code>. The arrow \(x \Rightarrow y\) is the
 matrix with a \(1\) at row \(x\) and column \(y\) [2], so the swap is its transpose, the converse
 \((x \Rightarrow y)^{\smile} = y \Rightarrow x\). Its additive inverse is the point, <code>(1=&gt;2).neg()</code> is <code>{-1}(1=&gt;2)</code>.</li>
 <li>A lst under test lays a token's span as indices, a value's or a type's (an instruction's span is its own power, laid

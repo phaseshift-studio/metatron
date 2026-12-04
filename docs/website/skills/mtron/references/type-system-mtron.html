@@ -942,9 +942,10 @@ element (<code>zero=&gt;0</code>), and the <code>poset</code> role <code>order</
 itself).</p>
 <p>The theories are mtron's own types under <code>/m/theory</code>: <code>ring_theory</code>, <code>field_theory</code>, <code>rig_theory</code>, <code>group_theory</code>,
 <code>monoid_theory</code>, <code>commutative_monoid_theory</code>, <code>boolean_theory</code>, <code>lattice_theory</code>, <code>semilattice_theory</code>,
-<code>near_ring_theory</code> and <code>poset_theory</code>. Their roles and laws are tabled in the <a href="cat-instset-mtron.html">category graph</a>
+<code>near_ring_theory</code>, <code>poset_theory</code>, and the graph theories <code>multi_graph_theory</code> (a refinement of <code>rig_theory</code>) and
+<code>binary_graph_theory</code> (a refinement of the multigraph's). Their roles and laws are tabled in the <a href="cat-instset-mtron.html">category graph</a>
 (<em>the algebraic theories</em>). A theory with several operations is keyed by its own name (<code>ring</code>), a theory with one by
-the family its operation binds (<code>add_monoid</code> for <code>plus</code>, <code>mul_group</code> for <code>mult</code>), and a declaration keyed by anything
+the family its operation binds (<code>add_monoid</code> for <code>plus</code>, <code>mul_group</code> for <code>mult</code>), a graph theory by <code>graph</code>, and a declaration keyed by anything
 else is refused.</p>
 <p>A declaration is not documentation, and mtron acts on it:</p>
 <table>

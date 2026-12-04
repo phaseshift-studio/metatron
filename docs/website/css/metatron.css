@@ -980,6 +980,7 @@ body {
     color: var(--mred);
     border-bottom: 1px solid var(--mred);
     padding-bottom: 0.35rem;
+    margin-top: 1rem;
     margin-bottom: 0.75rem;
 }
 
@@ -1958,6 +1959,11 @@ strong {
         max-width: 100%;
         margin: 0.6em 0 1em 0;
     }
+}
+
+p {
+    margin-top: 0;
+    margin-bottom: 0;
 }
 
 .MathJax_Display {

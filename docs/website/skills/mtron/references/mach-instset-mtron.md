@@ -422,13 +422,13 @@ mtron> */m/mach/thread?docq
      {?}state=>union(stop,run,pause),
      ...(1 more)]]@/m/mach/thread,
           args=>[
-           code=>"the thread's executing code",
-           {?}time=>'the datetime::T when the thread wa...',
            {?}loop=>'delay to repeat code evaluation (d...',
            {?}timeout=>'how long a read of rhs waits for t...',
            {?}state=>'current state of the thread',
            {?}result=>'the last result produced by the th...',
-           {?}runtime=>"computes the thread's current runn..."],
+           {?}runtime=>"computes the thread's current runn...",
+           code=>"the thread's executing code",
+           {?}time=>'the datetime::T when the thread wa...'],
           desc=>'the thread base type']
 ```
 | key       | value                                        |
@@ -487,12 +487,12 @@ mtron> */m/mach/component/network?docq
      {?}prefix=>{?}[uri::T=>uri::T],
      ...(2 more)]][ctor?network<=(#{*}::T){<j>}]@/m/mach/component/network,
           args=>[
-           {?}pattern=>'the branch this network answers as...',
            {?}listener=>'the sockets this machine serves th...',
            {?}status=>'the health method — an auto inst c...',
            {?}roster=>'what the system knows, connectionl...',
            {?}analyzer=>"the network's statistics (analyzer...",
-           {?}peer=>"machine's own connections, one per..."],
+           {?}peer=>"machine's own connections, one per...",
+           {?}pattern=>'the branch this network answers as...'],
           desc=>"a machine's network: the endpoints...",
           example=>[
            'network::[roster=>[machine=>[lab=>...',

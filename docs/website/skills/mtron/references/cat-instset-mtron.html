@@ -646,6 +646,8 @@ instance carries: the roles are its fields, the rules what to do with them. The 
 <tr><td><code>semilattice_theory</code></td><td><code>op</code>, <code>id</code></td><td>\(\langle S, \sqcup, 0 \rangle\): an idempotent commutative monoid (one side of a lattice)</td></tr>
 <tr><td><code>near_ring_theory</code></td><td><code>add</code>, <code>mul</code>, <code>zero</code></td><td>\(\langle N, +, \cdot, 0 \rangle\): \(+\) a group, \(\cdot\) a semigroup, one-sided distributivity, no multiplicative \(1\)</td></tr>
 <tr><td><code>poset_theory</code></td><td><code>order</code></td><td>\(\langle P, \leq \rangle\) stated by a projection the comparator orders, \(x \leq y \Leftrightarrow \mathrm{order}(x) \leq \mathrm{order}(y)\): <code>id()</code> for int, real, str and bool, <code>as(int::T)</code> for datetime. The role holds the projection itself, not a <code>!*</code> pointer</td></tr>
+<tr><td><code>multi_graph_theory</code></td><td><code>add</code>, <code>mul</code>, <code>zero</code>, <code>one</code>, <code>converse</code></td><td>refines <code>rig_theory</code>: the adjacency matrices over \(\mathbb{N}\), \(+\) the union, \(\cdot\) the composition of walks, \(1\) the diagonal, ${}^{\top}$ the converse (\(G^{\top\top} = G\), \((G \cdot H)^{\top} = H^{\top} \cdot G^{\top}\)). A vertex is the point <code>[v=&gt;v]</code>: its out-neighbors are <code>[v=&gt;v]·G</code>. rec declares it under <code>graph</code></td></tr>
+<tr><td><code>binary_graph_theory</code></td><td><code>add</code>, <code>mul</code>, <code>meet</code>, <code>zero</code>, <code>one</code>, <code>converse</code></td><td>refines <code>multi_graph_theory</code>: the adjacency matrices over the Booleans, an edge present or absent, so the union and the intersection are idempotent, and the composition is modular (the Dedekind law, the semijoin pushdown)</td></tr>
 </tbody>
 </table>
 <p>A type that declares nothing has the algebra on its path. Its <code>?decq</code> answers the first declaration on its path to the
@@ -805,6 +807,8 @@ process laws):</p>
 <tr><td><code>left_distributive</code></td><td>\(a \cdot (b + c) = a \cdot b + a \cdot c\)</td></tr>
 <tr><td><code>right_distributive</code></td><td>\((a + b) \cdot c = a \cdot c + b \cdot c\)</td></tr>
 <tr><td><code>semi_right_distributive</code></td><td>\((a + b) \cdot c = (a \cdot c + b \cdot c) \cdot c\) — the reducer's distributivity: the two branches reduce to one object, so the law carries the re-application (Thm 19), which is what makes a shard sound rather than merely partitioned; a reducer does <strong>not</strong> obey <code>right_distributive</code> (Lemma 1 — \(\langle\mathcal{F}_r, +, \cdot\rangle\) is a near-ring, left distributive only)</td></tr>
+<tr><td><code>anti_distributive</code></td><td>the converse reverses a product — \((a \cdot b)^{\top} = b^{\top} \cdot a^{\top}\), with the converse the graph theory declares beside the product</td></tr>
+<tr><td><code>modular</code></td><td>the Dedekind law — \((a \cdot b) \wedge c = ((a \wedge c \cdot b^{\top}) \cdot b) \wedge c\); checked at \(c = a \cdot b\), the semijoin: a composite is its left factor cut to the steps that reach the right one. A binary graph's law: rec's walks keep their middles and fail it</td></tr>
 <tr><td><code>monoidic</code></td><td>an associative binary op with an identity</td></tr>
 <tr><td><code>magmadic</code></td><td>a bare binary op — a magma, as <code>monoidic</code> is a monoid — no identity demanded</td></tr>
 <tr><td><code>unit</code></td><td>an identity element — \(e \cdot x = x \cdot e = x\)</td></tr>
@@ -868,7 +872,8 @@ declared-pure instruction is swallowed by <code>law_absorbing</code>, replicated
 instruction that does not declare it is effectful (<code>to</code>, <code>print</code>, <code>side</code> stay where they are). The remaining labels
 are classification predicates, recorded for the
 rewriter's guards and for reasoning, with no rewrite of their own: <code>commutative</code>, <code>unit</code>, <code>magmadic</code>, <code>nilpotent</code>,
-<code>kleene</code>, <code>partial</code>, <code>prime</code>, <code>cyclic</code>, <code>zero_divisor</code>, <code>left_distributive</code>, <code>right_distributive</code>, <code>action</code>.
+<code>kleene</code>, <code>partial</code>, <code>prime</code>, <code>cyclic</code>, <code>zero_divisor</code>, <code>left_distributive</code>, <code>right_distributive</code>, <code>anti_distributive</code>,
+<code>modular</code>, <code>action</code>.
 <code>commutative</code> is the cleanest case: a canonical form for a commutative operand would be a no-op where it is legal — a
 stream (<code>{3,1,2}</code> already equals <code>{1,2,3}</code>) — while for an <code>lst</code> it would be unsound, its order being
 semantic. The law stays declared (it is what licenses the inverse-pair search) without a rewrite.</p>
@@ -1226,7 +1231,7 @@ dialed at it self-registers a <code>peer::T</code> into the network; that regist
 A dial back to this machine's own listener registers a <code>peer::T</code> too, but a machine is never its own peer, so that one
 turns nothing live:</p>
 <pre><code class="language-mtron">mtron&gt; 0.spawn(&lt;//localhost/peer&gt;,&lt;//peer&gt;).-&lt;[host=&gt;_].as(ws_client::T)&gt;&gt;host
-==&gt;ws://localhost:33827/mtron
+==&gt;ws://localhost:44197/mtron
 mtron&gt; */network
 </code></pre>
 <p><code>*~/network</code> reads back the current machine's network block — the dialed <code>peer::T</code> at the spawned node's address.
@@ -1252,16 +1257,16 @@ partials recombine at home through the reducer's combiner (Thm 19). A peer hande
 again over its own peers, so the shards
 form a tree. Every rewrite of the machine's pool is an edge, so the rewrite table is the category itself.</p>
 <pre><code class="language-mtron">mtron&gt; [start({1,2,3,4,5}).plus(10).sum()]==[as(cat:path::T)]==[&gt;&gt;law_shard&gt;&gt;result]
-==&gt;[path::[obj=&gt;branch?int{*}&lt;={0}(cut(&lt;ws://localhost:33827?hop=0&gt;,
+==&gt;[path::[obj=&gt;branch?int{*}&lt;={0}(cut(&lt;ws://localhost:44197?hop=0&gt;,
                           start({1,2,3,4,5}).plus?int&lt;=int(10).sum?int&lt;=int{*}())).sum(),
-           where=&gt;[[span=&gt;at]=&gt;[//localhost:33827=&gt;1]]]]
+           where=&gt;[[span=&gt;at]=&gt;[//localhost:44197=&gt;1]]]]
 </code></pre>
 <p>A keyed fold distributes the same way, its master recombining pointwise: the <code>sum()</code> after the branch deep-merges the
 partial recs and <code>select([_=&gt;sum()])</code> folds each key (see <em>the deep merge</em>).</p>
 <pre><code class="language-mtron">mtron&gt; [start({1,2,3,4,5,6}).group([mod(3)=&gt;sum()])]==[as(cat:path::T)]==[&gt;&gt;law_shard&gt;&gt;result]
-==&gt;[path::[obj=&gt;branch?rec{*}&lt;={0}(cut(&lt;ws://localhost:33827?hop=0&gt;,
+==&gt;[path::[obj=&gt;branch?rec{*}&lt;={0}(cut(&lt;ws://localhost:44197?hop=0&gt;,
                           start({1,2,3,4,5,6}).group?rec&lt;=int{*}([mod(3)=&gt;sum()]))).sum?rec&lt;=rec{*}().select([id()=&gt;sum()]),
-           where=&gt;[[span=&gt;at]=&gt;[//localhost:33827=&gt;1]]]]
+           where=&gt;[[span=&gt;at]=&gt;[//localhost:44197=&gt;1]]]]
 </code></pre>
 <h4>may / must — the fiber modality</h4>
 <p>An abstraction stands for its <strong>fiber</strong> — every concrete chain that lifts to it — so the moves a <code>path::T</code> exposes,
@@ -1295,7 +1300,7 @@ abstraction. The replayed route <em>is</em> the derivation witness.</p>
 map</strong> (who is dialed) — and is not a rewrite projection at all: a place is a machine, a <code>path::T</code> is code.</p>
 <pre><code class="language-mtron">mtron&gt; &lt;//localhost&gt;.as(place::T)
 ==&gt;place::[obj=&gt;//localhost,
-           authority=&gt;[ws://localhost:33827],
+           authority=&gt;[ws://localhost:44197],
            linked_to=&gt;!λ(){&lt;j&gt;},
            linked_from=&gt;!λ(){&lt;j&gt;},
            status=&gt;!λ(){&lt;j&gt;}]

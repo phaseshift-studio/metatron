@@ -539,31 +539,70 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
 <div class="legend-index">
 <ul>
 <li class="legend-lvl-3"><a href="#sec-install" onclick="var t=document.getElementById('sec-install');if(t){var c=t.closest('.collapse');if(c&&!c.classList.contains('show')){var bs=bootstrap.Collapse.getInstance(c)||new bootstrap.Collapse(c,{toggle:false});bs.show();c.addEventListener('shown.bs.collapse',function f(){c.removeEventListener('shown.bs.collapse',f);t.scrollIntoView({behavior:'smooth',block:'start'});});}else{t.scrollIntoView({behavior:'smooth',block:'start'});}}return false;">Install</a></li>
-<li class="legend-lvl-3"><a href="#sec-the-concept-of-a-ring" onclick="var t=document.getElementById('sec-the-concept-of-a-ring');if(t){var c=t.closest('.collapse');if(c&&!c.classList.contains('show')){var bs=bootstrap.Collapse.getInstance(c)||new bootstrap.Collapse(c,{toggle:false});bs.show();c.addEventListener('shown.bs.collapse',function f(){c.removeEventListener('shown.bs.collapse',f);t.scrollIntoView({behavior:'smooth',block:'start'});});}else{t.scrollIntoView({behavior:'smooth',block:'start'});}}return false;">The Concept of a Ring</a></li>
-<li class="legend-lvl-3"><a href="#sec-the-concept-of-a-monad" onclick="var t=document.getElementById('sec-the-concept-of-a-monad');if(t){var c=t.closest('.collapse');if(c&&!c.classList.contains('show')){var bs=bootstrap.Collapse.getInstance(c)||new bootstrap.Collapse(c,{toggle:false});bs.show();c.addEventListener('shown.bs.collapse',function f(){c.removeEventListener('shown.bs.collapse',f);t.scrollIntoView({behavior:'smooth',block:'start'});});}else{t.scrollIntoView({behavior:'smooth',block:'start'});}}return false;">The Concept of a Monad</a></li>
+<li class="legend-lvl-3"><a href="#sec-the-structure" onclick="var t=document.getElementById('sec-the-structure');if(t){var c=t.closest('.collapse');if(c&&!c.classList.contains('show')){var bs=bootstrap.Collapse.getInstance(c)||new bootstrap.Collapse(c,{toggle:false});bs.show();c.addEventListener('shown.bs.collapse',function f(){c.removeEventListener('shown.bs.collapse',f);t.scrollIntoView({behavior:'smooth',block:'start'});});}else{t.scrollIntoView({behavior:'smooth',block:'start'});}}return false;">The Structure</a></li>
+<li class="legend-lvl-3"><a href="#sec-the-process" onclick="var t=document.getElementById('sec-the-process');if(t){var c=t.closest('.collapse');if(c&&!c.classList.contains('show')){var bs=bootstrap.Collapse.getInstance(c)||new bootstrap.Collapse(c,{toggle:false});bs.show();c.addEventListener('shown.bs.collapse',function f(){c.removeEventListener('shown.bs.collapse',f);t.scrollIntoView({behavior:'smooth',block:'start'});});}else{t.scrollIntoView({behavior:'smooth',block:'start'});}}return false;">The Process</a></li>
 <li class="legend-lvl-3"><a href="#sec-the-console" onclick="var t=document.getElementById('sec-the-console');if(t){var c=t.closest('.collapse');if(c&&!c.classList.contains('show')){var bs=bootstrap.Collapse.getInstance(c)||new bootstrap.Collapse(c,{toggle:false});bs.show();c.addEventListener('shown.bs.collapse',function f(){c.removeEventListener('shown.bs.collapse',f);t.scrollIntoView({behavior:'smooth',block:'start'});});}else{t.scrollIntoView({behavior:'smooth',block:'start'});}}return false;">The Console</a></li>
 <li class="legend-lvl-3"><a href="#sec-references" onclick="var t=document.getElementById('sec-references');if(t){var c=t.closest('.collapse');if(c&&!c.classList.contains('show')){var bs=bootstrap.Collapse.getInstance(c)||new bootstrap.Collapse(c,{toggle:false});bs.show();c.addEventListener('shown.bs.collapse',function f(){c.removeEventListener('shown.bs.collapse',f);t.scrollIntoView({behavior:'smooth',block:'start'});});}else{t.scrollIntoView({behavior:'smooth',block:'start'});}}return false;">References</a></li>
 </ul>
 </div>
 <img src="images/metatron-character-ansi.png" width="350px" style="float:right; margin:10px;"></a>
 <div class="paragraph">
-<p><strong>metatron</strong> is an algebraically specified distributed virtual machine. <strong>mtron</strong> is a typed, self-referential language aimed directly at manipulating metatron.
-The benefits of these two technologies are:</p>
+<p><strong>metatron</strong> is an algebraically specified distributed virtual machine. <strong>mtron</strong> is a typed, self-referential, functional language aimed directly at manipulating metatron.
+With these two technologies, it is possible to:<br></p>
+</div>
+<div class="paragraph">
+<p><br>
+<br></p>
 </div>
 <div class="olist arabic">
 <ol class="arabic">
 <li>
-<p>write applications that naturally exist outside/across the confines of a single machine.</p>
-</li>
-<li>
-<p>process relational, graph, key-value, and document database from the same mtron perspective.</p>
-</li>
-<li>
-<p>enjoy the elegance of the top-to-bottom ring theoretic approach to distributed data structures and processes.</p>
+<p>write applications that naturally exist outside and across the confines of a single machine.</p>
 <div class="ulist">
 <ul>
 <li>
-<p>at minimum, enjoy a surprising number of "<em>huh. that&#8217;s interesting.</em>"-moments.</p>
+<p><code>*//host/data.f()</code> (dereference a remote uri so <code>f()</code> can process its referent locally&#8230;&#8203;)</p>
+</li>
+<li>
+<p><code>move(//host).*/data.f()</code> (&#8230;&#8203;or move to the remote machine and have <code>f()</code> process it 'remotely-locally'&#8230;&#8203;)</p>
+</li>
+<li>
+<p><code>*/data.f().move(//host-a).g().move(//host-b).h().to(//host/data)</code> (&#8230;&#8203;or lose all sense of local and remote as all is address)</p>
+</li>
+</ul>
+</div>
+</li>
+<li>
+<p>process relational, graph, key-value, and document data using the same underlying machinery, but from a different mathematical perspective.</p>
+<div class="ulist">
+<ul>
+<li>
+<p><code>*g * *g</code> (perform matrix multiplication on a sparse adjacency matrix representation of a graph&#8230;&#8203;)</p>
+</li>
+<li>
+<p><code>*g:V/+.out()</code> (&#8230;&#8203;or traverse it with a depth-first pointer chasing execution model&#8230;&#8203;)</p>
+</li>
+<li>
+<p><code>*//{host-a,host-b}/g</code> (&#8230;&#8203;all regardless of where your data partitions lay within the cluster)</p>
+</li>
+</ul>
+</div>
+</li>
+<li>
+<p>behold the simple elegance of a ring theoretic approach to distributed data structures and processes.</p>
+<div class="ulist">
+<ul>
+<li>
+<p><code>/a/{b,c}/c</code> (where uris layer like sinusoidal waves in a complex waveform)</p>
+</li>
+<li>
+<p><code>f?{*}()</code> (where coupling an infinite coefficient to a function creates a cluster-wide synchronization point)</p>
+</li>
+<li>
+<p><code>//+/data/g.f()</code> (where a few characters spawn the data local evaluation of a function across all machines in the cluster)</p>
+</li>
+<li>
+<p><code>{{-7}abc,{7}abc}</code> (where data has a point-density and can constructively and destructively interfere with itself in space and time)</p>
 </li>
 </ul>
 </div>
@@ -571,24 +610,27 @@ The benefits of these two technologies are:</p>
 </ol>
 </div>
 <div class="paragraph">
-<p>The concepts herein are guaranteed to inspire even the most grizzled of computer scientists as they find themselves at times engaging with metatron&#8217;s fractal-like formal theory and, at other times, noodling away on a cluster-oriented, data driven application using a bizarre, alien-like language that blurs numerous, long-standing schisms that have separated database query languages from application development languages, object-oriented encapsulation from functional fluidity, intra-net from internet, and mathematics from software engineering.
-There is much to fathom within the wonderful world of metatron.</p>
+<p>The concepts herein are guaranteed to inspire even the most grizzled of computer scientists as they find themselves mesmerized by the entangled layers of formal theories and, at other times, fastidiously performing network infrastructure manipulations for their distributed computing operations using a bizarre, alien-like language that blurs numerous long-standing schisms that have separated database query languages from application development languages, object-oriented encapsulation from functional fluidity, intra-net from internet, and mathematics from software engineering.<br>
+<strong>All is one in the metatron</strong>.<br>
+<br></p>
 </div>
 <h3 id="sec-install" class="discrete">Install</h3>
 <div class="paragraph">
-<p>A POSIX shell is all that is required.</p>
+<p>Use a POSIX shell to run the project&#8217;s installation script.
+Code is downloaded, dependencies are gathered, and an executable binary is generated.</p>
 </div>
 <div class="listingblock">
 <div class="content">
-<pre class="highlight"><code class="language-bash" data-lang="bash">curl -fsSL https://metatron.phaseshift.studio/install.sh | bash</code></pre>
+<pre class="highlight"><code class="language-mtron" data-lang="mtron">curl -fsSL https://metatron.phaseshift.studio/install.sh | bash
+bin/metatron --help</code></pre>
 </div>
 </div>
 <div class="paragraph">
-<p>Or run it in a container&#8230;&#8203;</p>
+<p>Or run metatron in a container&#8230;&#8203;</p>
 </div>
 <div class="listingblock">
 <div class="content">
-<pre class="highlight"><code class="language-bash" data-lang="bash">docker run -d --name metatron -p 8555:8555 -p 8777:8777 \
+<pre class="highlight"><code class="language-mtron" data-lang="mtron">docker run -d --name metatron -p 8555:8555 -p 8777:8777 \
   -v /var/run/docker.sock:/var/run/docker.sock \
   --group-add $(stat -c '%g' /var/run/docker.sock) \
   ghcr.io/phaseshift-studio/metatron:latest</code></pre>
@@ -599,14 +641,26 @@ There is much to fathom within the wonderful world of metatron.</p>
 </div>
 <div class="listingblock">
 <div class="content">
-<pre class="highlight"><code class="language-bash" data-lang="bash">curl -fsSLO https://metatron.phaseshift.studio/compose.yaml
+<pre class="highlight"><code class="language-mtron" data-lang="mtron">curl -fsSLO https://metatron.phaseshift.studio/compose.yaml
 METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</code></pre>
 </div>
 </div>
-<h3 id="sec-the-concept-of-a-ring" class="discrete">The Concept of a Ring</h3>
+<div class="admonitionblock note">
+<table>
+<tr>
+<td class="icon">
+<i class="fa icon-note" title="Note"></i>
+</td>
+<td class="content">
+A convenient deployment has a metatron container on every participating physical machine.
+When the machines are on the same LAN, mDNS will connect them up.
+The web portal interface (<a href="http://localhost:8777/portal">http://localhost:8777/portal</a>) can be used from any instance to control any other instance.
+</td>
+</tr>
+</table>
+</div>
 <div class="paragraph">
-<p>metatron evaluates mtron.
-A one-off expression runs with <code>-e</code>.</p>
+<p>From the terminal, a single expression can be evaluated using <code>-e</code>.</p>
 </div>
 <div class="listingblock">
 <div class="content">
@@ -614,8 +668,17 @@ A one-off expression runs with <code>-e</code>.</p>
 </div>
 </div>
 <div class="paragraph">
-<p>In mtron, instructions are composed in series using <code>.</code> (×) operator, and stacked parallel to one another using the <code>{,}</code> (+) operator.
-An algebraic structure with <code>×</code> and <code>\+</code> defined such that they, in relation to each other, obey the axioms of ring theory, then the structure is called a ring.</p>
+<p>To boot a headless instance, use a boot file that doesn&#8217;t construct a <code>console::T</code>.</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlight"><code class="language-mtron" data-lang="mtron">$ bin/metatron "[boot=&gt;&lt;boot/peer.boot.mtron&gt;,log=&gt;info]"</code></pre>
+</div>
+</div>
+<h3 id="sec-the-structure" class="discrete">The Structure</h3>
+<div class="paragraph">
+<p>In mtron, instructions are composed in series using the <code>.</code> (×) operator, and stacked parallel to one another using the <code>{,}</code> (+) operator.
+Any structure with a <code>×</code> and <code>+</code> operator that respect the axioms of ring theory is called a <strong>ring</strong>.</p>
 </div>
 <div class="listingblock">
 <div class="content">
@@ -639,7 +702,7 @@ mtron&gt; 1.{+2+3+5,+2+4+5}  [--             (ab+ac)*d = (abd+acd) --]
 <p>mtron&#8217;s data structures <code>lst::T</code>, <code>rec::T</code>, and <code>rel::T</code> are each rings and their aggregation forms a ring.</p>
 </li>
 <li>
-<p>mtron&#8217;s distributed computing layout algorithm is possible because the code and the data form rings.</p>
+<p>mtron&#8217;s distributed computing layout algorithm is possible because the code and the data are rings.</p>
 </li>
 <li>
 <p>mtron&#8217;s execution <code>machine::T</code> is the tensor product of two rings, which itself is a ring.</p>
@@ -648,10 +711,10 @@ mtron&gt; 1.{+2+3+5,+2+4+5}  [--             (ab+ac)*d = (abd+acd) --]
 <p>mtron&#8217;s <code>rewriter::T</code> is ring.</p>
 </li>
 <li>
-<p>mtron&#8217;s graph construction is a ring.</p>
+<p>mtron&#8217;s graphs are constructed using a relational ring.</p>
 </li>
 <li>
-<p>mtron&#8217;s address space&#8201;&#8212;&#8201;the furi (functional uri)&#8201;&#8212;&#8201;is a ring.</p>
+<p>mtron&#8217;s address space&#8201;&#8212;&#8201;the <code>uri::T</code> (functional uri)&#8201;&#8212;&#8201;is a ring.</p>
 </li>
 </ul>
 </div>
@@ -659,48 +722,48 @@ mtron&gt; 1.{+2+3+5,+2+4+5}  [--             (ab+ac)*d = (abd+acd) --]
 <p>This one abstract structure exists throughout metatron that.
 While its all 1s and 0s, it&#8217;s also all <code>×</code> and <code>\+</code>.</p>
 </div>
-<h3 id="sec-the-concept-of-a-monad" class="discrete">The Concept of a Monad</h3>
+<h3 id="sec-the-process" class="discrete">The Process</h3>
+<div class="text-center my-4">
+  <img src="images/dataflow.svg" alt="" class="img-fluid" />
+</div>
 <div class="paragraph">
 <p>Imagine the integer <code>int::6</code>.
-Wrap it in a container called a <code>monad::T</code>.
-That monad now has a reference to <code>6</code>.
-Now place that monad at the start of an instruction sequenced called <code>code::T</code>.
-Now that monad has a reference to its current <code>inst::T</code> (namely <code>start()</code>).
-Now let the monad run.
-It leaves start, and goes into <code>plus(1)</code>.
-That turns it&#8217;s obj to <code>7</code> and now its instruction pointer is at <code>plus(<em>)</code>. <code></em></code> is an instruction and thus, before evaluting plus, it goes into the arguments of plus to resolve it to <code>plus(7)</code>.
-Then it applys itself to <code>plus(7)</code> and is now the monad references <code>14</code>.
-A <code>split()</code> causes the monad to copy clone itself across all the branches of the split.
+Wrap it in a singleton container and type that container <code>monad::T</code>.
+Now place that monad at the <code>start()</code> instruction.
+The monad now has a reference to an <em>obj</em> and an <em>inst</em>.
+Let the monad execute.
+Execution is the process of applying the monad&#8217;s obj to its inst and making the resultant obj its new current obj while shifting its inst to the next instruction in the <code>code::T</code> chain.
+At this point the monad has left <code>start(6)</code> and has arrived at <code>plus(1)</code> where its obj now references <code>7</code>.
+The <code>plus(_)</code> instruction has an instruction argument&#8201;&#8212;&#8201;<code>_</code>.
+Before evaluating <code>plus</code>, the monad is applied to <code>_</code> to yield <code>plus(7)</code> and then is applied to <code>plus(7)</code> to now reference 14 and <code>split()</code>.
+A <code>split()</code> clones the monad across its branches.
 The branches are encoded as elements of a <code>lst::T</code>.
-So one copy goes to <code>mult(2)</code> to have its obj reference become <code>28</code> and the other goes to <code>neg()</code> to have its object become <code>-14</code>.
-Now, those two branched monads were simply resolving the argument of split and now split emits a monad with an obj reference of <code>lst::[28,-14]</code> and an instruction reference of <code>merge()</code>. <code>merge()</code> drains the <code>lst::T</code> and <code>sum()</code> adds the values to yield a single monad with an obj of <code>14</code>.
+One copy goes to <code>mult(2)</code> to become <code>28</code> and the other goes to <code>neg()</code> to become <code>-14</code>.
+Now, those two monads are now in <code>lst::[28,-14]</code>. <code>merge()</code> drains the <code>lst::T</code> and <code>sum()</code> reduces the monads to a single value.
 The monad has halted, the computation has completed, and the result is <code>14</code>.</p>
 </div>
 <div class="listingblock">
 <div class="content">
-<pre class="highlight"><code class="language-mtron" data-lang="mtron">mtron&gt; start(6).plus(1).plus(id()).split([mult(2),neg()]).merge().sum()
+<pre class="highlight"><code class="language-mtron" data-lang="mtron">mtron&gt; start(6).plus(1).plus(id()).split([mult(2),neg()]).merge().sum()   [-- normal form  --]
 ==&gt;14
-mtron&gt; 6 + 1 + _ -&lt;[ * 2, neg()]&gt;-.sum()
+mtron&gt; 6+1+_.-&lt;[* 2,neg()]&gt;-.sum()                                        [-- sugar'd form --]
 ==&gt;14</code></pre>
 </div>
 </div>
-<div class="text-center my-4">
-  <img src="images/dataflow.svg" alt="" class="img-fluid" />
-</div>
 <h3 id="sec-the-console" class="discrete">The Console</h3>
 <div class="paragraph">
-<p>For interactive use, the console is a REPL with syntax highlighting, step-through compilation, and type checking.</p>
+<p>The metatron console is a REPL with syntax highlighting and collection of terminal widgets like a network obj sniffer, an LLM shared console panel, and more.</p>
 </div>
 <div class="listingblock">
 <div class="content">
-<pre class="highlight"><code class="language-mtron" data-lang="mtron">$ bin/metatron
+<pre class="highlight"><code class="language-mtron" data-lang="mtron">$ bin/metatron "[boot=&gt;&lt;boot/console.boot.mtron&gt;]"
 mtron&gt;</code></pre>
 </div>
 </div>
 <div class="paragraph">
-<p>A collection of bizarre looking expressions are presented below.
-Each can be extended with <code>explain()&gt;&gt;format</code> to see the compilation.
-For an interactive compilation, type the expression in the console and hit <kbd>Tab</kbd>.</p>
+<p>A collection of increasingly more bizarre looking mtron expressions are presented below.
+Each can be extended with <code>explain()&gt;&gt;format</code> to display its compilation.
+For an interactive compilation table, type the expression in the <code>console::T</code> and hit <kbd>Tab</kbd>.</p>
 </div>
 <div class="listingblock">
 <div class="content">
@@ -713,13 +776,19 @@ For an interactive compilation, type the expression in the console and hit <kbd>
 [a=&gt;[b=&gt;2,c=&gt;2]]&gt;&gt;=?rec{*}&lt;=[a=&gt;[_=&gt;+4]]==[_=&gt;&gt;-]&gt;-.-&lt;?&lt;=lst[#{4}][&gt;&gt;.&gt;-]&gt;-.?int{+}::T.explain()&gt;&gt;format</code></pre>
 </div>
 </div>
-<div class="paragraph">
-<p>To boot a headless instance from a boot file, pass it at startup.</p>
-</div>
-<div class="listingblock">
-<div class="content">
-<pre class="highlight"><code class="language-bash" data-lang="bash">$ bin/metatron "[boot=&gt;start.mtron,log=&gt;info]"</code></pre>
-</div>
+<div class="admonitionblock note">
+<table>
+<tr>
+<td class="icon">
+<i class="fa icon-note" title="Note"></i>
+</td>
+<td class="content">
+The heavily sugar&#8217;d final expression abuses sugars.
+Typically, mtron code will move between using sugars and their corresponding functional-form.
+However, over time, <code>&gt;-</code> <code>==</code> <code>&gt;&gt;=</code> <code>-&lt;</code> <code>|</code> stop looking like cuneiform and start looking like descriptive hieroglyphics.
+</td>
+</tr>
+</table>
 </div>
 <h3 id="sec-references" class="discrete">References</h3>
 <div class="ulist">

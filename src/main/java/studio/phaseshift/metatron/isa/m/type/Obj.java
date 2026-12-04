@@ -1876,16 +1876,16 @@ public interface Obj extends PlatonicObj, Function<Obj, Obj>, Streamable<Obj>, I
                             .tid(TO_INST_TID)
                             .dom(A.maybe(), "any obj")
                             .rng(A.maybeSome(), "writes the lhs obj to the arg uri")
-                            .argLst(T(URI_TID), "the uri to write to")
+                            .argLst(URI_TYPE, "the uri to write to")
                             .desc("associates the lhs obj to the arg uri")
                             .body((lhs, inst) -> Machine.write(inst.arg(0).uriValue(), lhs))
                             .create(),
                     // instC(FROM_INST_TID.dom(ALL.maybe()).rng(ALL_STAR), lst(), (lhs, inst) -> Router.stack().peekAll()),
                     InstBuilder.build()
                             .tid(REF_INST_TID)
-                            .dom(ALL, "a uri reference")
-                            .rng(ALL.any(), "writes the arg obj to the lhs uri")
-                            .argLst(T(ALL_STAR), "an obj to be the referent of the uri")
+                            .dom(URI_TID, "a uri reference")
+                            .rng(A.maybeSome(), "writes the arg obj to the lhs uri")
+                            .argLst(T(A.maybeSome()), "an obj to be the referent of the uri")
                             .desc("associates the arg obj to the lhs uri (inverse of /m/inst/to)")
                             .body((lhs, inst) -> Machine.write(lhs.uriValue(), inst.arg(0)))
                             .create(),

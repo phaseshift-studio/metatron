@@ -798,6 +798,7 @@ Projecting each path onto its first, <code>==[_ =&gt; take(1)]</code>, keeps the
 ==&gt;codeB
 mtron&gt; 1.plus(1).-&lt;[|# =&gt; _] * [?&gt;0 =&gt; a =&gt; codeA, ?&gt;1 =&gt; b =&gt; codeB, ?&gt;2 =&gt; c =&gt; codeC]==[_ =&gt; take(1)].{3}&gt;&gt;     ​2​
 ==&gt;codeA
+==&gt;codeB
 mtron&gt; 5.-&lt;[|# =&gt; _] * [int::T =&gt; a =&gt; codeA, str::T =&gt; b =&gt; codeB].{3}&gt;&gt;     ​3​
 ==&gt;codeA
 mtron&gt; 'five'.-&lt;[|# =&gt; _] * [int::T =&gt; a =&gt; codeA, str::T =&gt; b =&gt; codeB].{3}&gt;&gt;     ​4​
@@ -836,10 +837,11 @@ mtron&gt; 2.-&lt;[|# =&gt; _] * [1 =&gt; a =&gt; codeA, 2 =&gt; b =&gt; codeB, _
 ==&gt;codeD
 mtron&gt; 2.-&lt;[|# =&gt; _] * [1 =&gt; a =&gt; codeA, 2 =&gt; b =&gt; codeB, _ =&gt; d =&gt; codeD]==[_ =&gt; take(1)].{3}&gt;&gt;     ​3​
 ==&gt;codeB
+==&gt;codeD
 mtron&gt; {-3,0,5}.-&lt;[|# =&gt; _] * [?&lt;0 =&gt; negative, ?=0 =&gt; zero, _ =&gt; positive]==[_ =&gt; take(1)].{2}&gt;&gt;     ​4​
 ==&gt;negative
-==&gt;zero
-==&gt;positive</code></pre>
+==&gt;{3}positive
+==&gt;zero</code></pre>
 </div>
 </div>
 <div class="colist arabic">

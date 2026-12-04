@@ -1926,7 +1926,7 @@ Forgetting a walk&#8217;s interior, keeping only its first and last vertex, maps
     josh=&gt;{ripple,lop},
     peter=&gt;lop]@modern
 mtron&gt; *modern * *modern     ​2​
-==&gt;[marko=&gt;{josh=&gt;ripple,josh=&gt;lop}]</code></pre>
+==&gt;[marko=&gt;josh=&gt;{ripple,lop}]</code></pre>
 </div>
 </div>
 <div class="colist arabic">
@@ -1951,7 +1951,7 @@ mtron&gt; *modern * *modern     ​2​
 <div class="listingblock">
 <div class="content">
 <pre class="highlightjs highlight"><code class="language-mtron hljs" data-lang="mtron">mtron&gt; [marko=&gt;lop, marko=&gt;vadas, marko=&gt;josh, josh=&gt;ripple, josh=&gt;lop, peter=&gt;lop]{2}     ​1​
-==&gt;[marko=&gt;{josh=&gt;ripple,josh=&gt;lop}]
+==&gt;[marko=&gt;josh=&gt;{ripple,lop}]
 mtron&gt; [marko=&gt;lop, marko=&gt;vadas, marko=&gt;josh, josh=&gt;ripple, josh=&gt;lop, peter=&gt;lop]{3}     ​2​
 ==&gt;[=&gt;]
 mtron&gt; [marko=&gt;lop, marko=&gt;vadas, marko=&gt;josh, josh=&gt;ripple, josh=&gt;lop, peter=&gt;lop]{0}     ​3​
@@ -1987,14 +1987,14 @@ A span on the step&#8217;s instruction repeats it, as Gremlin&#8217;s <code>repe
 <div class="listingblock">
 <div class="content">
 <pre class="highlightjs highlight"><code class="language-mtron hljs" data-lang="mtron">mtron&gt; [#=&gt;marko] * *modern     ​1​
-==&gt;[&lt;#&gt;=&gt;{marko=&gt;lop,marko=&gt;vadas,marko=&gt;josh}]
+==&gt;[&lt;#&gt;=&gt;marko=&gt;{lop,vadas,josh}]
 mtron&gt; [#=&gt;marko] * *modern * *modern     ​2​
-==&gt;[&lt;#&gt;=&gt;{marko=&gt;josh=&gt;ripple,marko=&gt;josh=&gt;lop}]
+==&gt;[&lt;#&gt;=&gt;marko=&gt;josh=&gt;{ripple,lop}]
 mtron&gt; [#=&gt;marko].{2}mult(*modern)     ​3​
-==&gt;[&lt;#&gt;=&gt;{marko=&gt;josh=&gt;ripple,marko=&gt;josh=&gt;lop}]
+==&gt;[&lt;#&gt;=&gt;marko=&gt;josh=&gt;{ripple,lop}]
 mtron&gt; [#=&gt;marko].{1,3}mult(*modern)     ​4​
-==&gt;[&lt;#&gt;=&gt;{marko=&gt;lop,marko=&gt;vadas,marko=&gt;josh}]
-==&gt;[&lt;#&gt;=&gt;{marko=&gt;josh=&gt;ripple,marko=&gt;josh=&gt;lop}]
+==&gt;[&lt;#&gt;=&gt;marko=&gt;{lop,vadas,josh}]
+==&gt;[&lt;#&gt;=&gt;marko=&gt;josh=&gt;{ripple,lop}]
 ==&gt;[=&gt;]</code></pre>
 </div>
 </div>
@@ -2030,17 +2030,17 @@ A graph with a cycle has walks of every length, so its closure never stops, and 
 <div class="listingblock">
 <div class="content">
 <pre class="highlightjs highlight"><code class="language-mtron hljs" data-lang="mtron">mtron&gt; [marko=&gt;lop, marko=&gt;vadas, marko=&gt;josh, josh=&gt;ripple, josh=&gt;lop, peter=&gt;lop]{1,2}     ​1​
-==&gt;[marko=&gt;{lop,vadas,josh,josh=&gt;ripple,josh=&gt;lop},
+==&gt;[marko=&gt;{lop,vadas,josh,josh=&gt;{ripple,lop}},
     josh=&gt;{ripple,lop},
     peter=&gt;lop]
 mtron&gt; [marko=&gt;lop, marko=&gt;vadas, marko=&gt;josh, josh=&gt;ripple, josh=&gt;lop, peter=&gt;lop]{+}     ​2​
-==&gt;[marko=&gt;{lop,vadas,josh,josh=&gt;ripple,josh=&gt;lop},
+==&gt;[marko=&gt;{lop,vadas,josh,josh=&gt;{ripple,lop}},
     josh=&gt;{ripple,lop},
     peter=&gt;lop]
 mtron&gt; [a=&gt;b, b=&gt;c, c=&gt;a]{1,4}     ​3​
-==&gt;[a=&gt;{b,b=&gt;c,b=&gt;c=&gt;a,b=&gt;c=&gt;a=&gt;b},
-    b=&gt;{c,c=&gt;a,c=&gt;a=&gt;b,c=&gt;a=&gt;b=&gt;c},
-    c=&gt;{a,a=&gt;b,a=&gt;b=&gt;c,a=&gt;b=&gt;c=&gt;a}]</code></pre>
+==&gt;[a=&gt;{b,b=&gt;{c,c=&gt;{a,a=&gt;b}}},
+    b=&gt;{c,c=&gt;{a,a=&gt;{b,b=&gt;c}}},
+    c=&gt;{a,a=&gt;{b,b=&gt;{c,c=&gt;a}}}]</code></pre>
 </div>
 </div>
 <div class="colist arabic">
@@ -2079,7 +2079,7 @@ A span follows a literal or a uri, never a read (<code>*modern{-1}</code> reads 
     josh=&gt;marko,
     ripple=&gt;josh]@modern_in
 mtron&gt; [#=&gt;marko] * *modern * *modern_in     ​2​
-==&gt;[&lt;#&gt;=&gt;{marko=&gt;lop=&gt;marko,marko=&gt;lop=&gt;josh,marko=&gt;lop=&gt;peter,marko=&gt;vadas=&gt;marko,marko=&gt;josh=&gt;marko}]
+==&gt;[&lt;#&gt;=&gt;marko=&gt;{lop=&gt;{marko,josh,peter},vadas=&gt;marko,josh=&gt;marko}]
 mtron&gt; [a=&gt;b=&gt;c]{-1}     ​3​
 ==&gt;[c=&gt;b=&gt;a]
 mtron&gt; [b=&gt;c]{-1} * [a=&gt;b]{-1}     ​4​
@@ -2125,11 +2125,11 @@ mtron&gt; [marko=&gt;lop, josh=&gt;ripple, josh=&gt;lop, peter=&gt;lop]{-1}@crea
 ==&gt;[lop=&gt;{marko,josh,peter},
     ripple=&gt;josh]@created_in
 mtron&gt; [#=&gt;marko] * *knows * *created     ​1​
-==&gt;[&lt;#&gt;=&gt;{marko=&gt;josh=&gt;ripple,marko=&gt;josh=&gt;lop}]
+==&gt;[&lt;#&gt;=&gt;marko=&gt;josh=&gt;{ripple,lop}]
 mtron&gt; [#=&gt;marko] * *created * *created_in     ​2​
-==&gt;[&lt;#&gt;=&gt;{marko=&gt;lop=&gt;marko,marko=&gt;lop=&gt;josh,marko=&gt;lop=&gt;peter}]
+==&gt;[&lt;#&gt;=&gt;marko=&gt;lop=&gt;{marko,josh,peter}]
 mtron&gt; [#=&gt;lop] * *created_in     ​3​
-==&gt;[&lt;#&gt;=&gt;{lop=&gt;marko,lop=&gt;josh,lop=&gt;peter}]
+==&gt;[&lt;#&gt;=&gt;lop=&gt;{marko,josh,peter}]
 mtron&gt; *knows + *created     ​4​
 ==&gt;[marko=&gt;{vadas,josh,lop},
     josh=&gt;{ripple,lop},

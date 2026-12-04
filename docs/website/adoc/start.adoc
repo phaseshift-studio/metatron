@@ -38,30 +38,45 @@
 <img src="images/metatron-character-ansi.png" width="350px" style="float:right; margin:10px;"></a>
 ++++
 
-**metatron** is an algebraically specified distributed virtual machine. **mtron** is a typed, self-referential language aimed directly at manipulating metatron.
-The benefits of these two technologies are:
+**metatron** is an algebraically specified distributed virtual machine. **mtron** is a typed, self-referential, functional language aimed directly at manipulating metatron.
+With these two technologies, it is possible to: +
 
-1. write applications that naturally exist outside/across the confines of a single machine.
-2. process relational, graph, key-value, and document database from the same mtron perspective.
-3. enjoy the elegance of the top-to-bottom ring theoretic approach to distributed data structures and processes.
-* at minimum, enjoy a surprising number of "__huh. that's interesting.__"-moments.
+{empty} +
+{empty} +
 
-The concepts herein are guaranteed to inspire even the most grizzled of computer scientists as they find themselves at times engaging with metatron's fractal-like formal theory and, at other times, noodling away on a cluster-oriented, data driven application using a bizarre, alien-like language that blurs numerous, long-standing schisms that have separated database query languages from application development languages, object-oriented encapsulation from functional fluidity, intra-net from internet, and mathematics from software engineering.
-There is much to fathom within the wonderful world of metatron.
+1. write applications that naturally exist outside and across the confines of a single machine.
+* `*//host/data.f()` (dereference a remote uri so `f()` can process its referent locally...)
+* `move(//host).*/data.f()` (...or move to the remote machine and have `f()` process it 'remotely-locally'...)
+* `*/data.f().move(//host-a).g().move(//host-b).h().to(//host/data)` (...or lose all sense of local and remote as all is address)
+2. process relational, graph, key-value, and document data using the same underlying machinery, but from a different mathematical perspective.
+* `*g * *g` (perform matrix multiplication on a sparse adjacency matrix representation of a graph...)
+* `*g:V/+.out()` (...or traverse it with a depth-first pointer chasing execution model...)
+* `*//{host-a,host-b}/g` (...all regardless of where your data partitions lay within the cluster)
+3. behold the simple elegance of a ring theoretic approach to distributed data structures and processes.
+* `/a/{b,c}/c` (where uris layer like sinusoidal waves in a complex waveform)
+* `f?{*}()` (where coupling an infinite coefficient to a function creates a cluster-wide synchronization point)
+* `//+/data/g.f()` (where a few characters spawn the data local evaluation of a function across all machines in the cluster)
+* `{{-7}abc,{7}abc}` (where data has a point-density and can constructively and destructively interfere with itself in space and time)
+
+The concepts herein are guaranteed to inspire even the most grizzled of computer scientists as they find themselves mesmerized by the entangled layers of formal theories and, at other times, fastidiously performing network infrastructure manipulations for their distributed computing operations using a bizarre, alien-like language that blurs numerous long-standing schisms that have separated database query languages from application development languages, object-oriented encapsulation from functional fluidity, intra-net from internet, and mathematics from software engineering. +
+*All is one in the metatron*. +
+{empty} +
 
 [discrete]
 === Install
 
-A POSIX shell is all that is required.
+Use a POSIX shell to run the project's installation script.
+Code is downloaded, dependencies are gathered, and an executable binary is generated.
 
-[source,bash]
+[source,mtron]
 ----
 curl -fsSL https://metatron.phaseshift.studio/install.sh | bash
+bin/metatron --help
 ----
 
-Or run it in a container...
+Or run metatron in a container...
 
-[source,bash]
+[source,mtron]
 ----
 docker run -d --name metatron -p 8555:8555 -p 8777:8777 \
   -v /var/run/docker.sock:/var/run/docker.sock \
@@ -71,26 +86,35 @@ docker run -d --name metatron -p 8555:8555 -p 8777:8777 \
 
 \...with Docker compose.
 
-[source,bash]
+[source,mtron]
 ----
 curl -fsSLO https://metatron.phaseshift.studio/compose.yaml
 METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d
 ----
 
-[discrete]
-=== The Concept of a Ring
+NOTE: A convenient deployment has a metatron container on every participating physical machine.
+When the machines are on the same LAN, mDNS will connect them up.
+The web portal interface (link:http://localhost:8777/portal[http://localhost:8777/portal]) can be used from any instance to control any other instance.
 
-metatron evaluates mtron.
-A one-off expression runs with `-e`.
+From the terminal, a single expression can be evaluated using `-e`.
 
 [source,mtron]
 ----
 $ bin/metatron -e "1.+2.{+3,+4}.+5"
-
 ----
 
-In mtron, instructions are composed in series using `.` (×) operator, and stacked parallel to one another using the `{,}` (\+) operator.
-An algebraic structure with `×` and `\+` defined such that they, in relation to each other, obey the axioms of ring theory, then the structure is called a ring.
+To boot a headless instance, use a boot file that doesn't construct a `console::T`.
+
+[source,mtron]
+----
+$ bin/metatron "[boot=><boot/peer.boot.mtron>,log=>info]"
+----
+
+[discrete]
+=== The Structure
+
+In mtron, instructions are composed in series using the `.` (×) operator, and stacked parallel to one another using the `{,}` (\+) operator.
+Any structure with a `×` and `+` operator that respect the axioms of ring theory is called a *ring*.
 
 [mtron]
 ----
@@ -101,38 +125,17 @@ An algebraic structure with `×` and `\+` defined such that they, in relation to
 
 * mtron's `code::T` is a ring.
 * mtron's data structures `lst::T`, `rec::T`, and `rel::T` are each rings and their aggregation forms a ring.
-* mtron's distributed computing layout algorithm is possible because the code and the data form rings.
+* mtron's distributed computing layout algorithm is possible because the code and the data are rings.
 * mtron's execution `machine::T` is the tensor product of two rings, which itself is a ring.
 * mtron's `rewriter::T` is ring.
-* mtron's graph construction is a ring.
-* mtron's address space -- the furi (functional uri) -- is a ring.
+* mtron's graphs are constructed using a relational ring.
+* mtron's address space -- the `uri::T` (functional uri) -- is a ring.
 
 This one abstract structure exists throughout metatron that.
 While its all 1s and 0s, it's also all `×` and `\+`.
 
 [discrete]
-=== The Concept of a Monad
-
-Imagine the integer `int::6`.
-Wrap it in a container called a `monad::T`.
-That monad now has a reference to `6`.
-Now place that monad at the start of an instruction sequenced called `code::T`.
-Now that monad has a reference to its current `inst::T` (namely `start()`).
-Now let the monad run.
-It leaves start, and goes into `plus(1)`.
-That turns it's obj to `7` and now its instruction pointer is at `plus(_)`. `_` is an instruction and thus, before evaluting plus, it goes into the arguments of plus to resolve it to `plus(7)`.
-Then it applys itself to `plus(7)` and is now the monad references `14`.
-A `split()` causes the monad to copy clone itself across all the branches of the split.
-The branches are encoded as elements of a `lst::T`.
-So one copy goes to `mult(2)` to have its obj reference become `28` and the other goes to `neg()` to have its object become `-14`.
-Now, those two branched monads were simply resolving the argument of split and now split emits a monad with an obj reference of `lst::[28,-14]` and an instruction reference of `merge()`. `merge()` drains the `lst::T` and `sum()` adds the values to yield a single monad with an obj of `14`.
-The monad has halted, the computation has completed, and the result is `14`.
-
-[mtron]
-----
-start(6).plus(1).plus(id()).split([mult(2),neg()]).merge().sum()
-6 + 1 + _ -<[ * 2, neg()]>-.sum()
-----
+=== The Process
 
 ++++
 <div class="text-center my-4">
@@ -140,20 +143,41 @@ start(6).plus(1).plus(id()).split([mult(2),neg()]).merge().sum()
 </div>
 ++++
 
+Imagine the integer `int::6`.
+Wrap it in a singleton container and type that container `monad::T`.
+Now place that monad at the `start()` instruction.
+The monad now has a reference to an _obj_ and an _inst_.
+Let the monad execute.
+Execution is the process of applying the monad's obj to its inst and making the resultant obj its new current obj while shifting its inst to the next instruction in the `code::T` chain.
+At this point the monad has left `start(6)` and has arrived at `plus(1)` where its obj now references `7`.
+The `plus(\_)` instruction has an instruction argument -- `_`.
+Before evaluating `plus`, the monad is applied to `_` to yield `plus(7)` and then is applied to `plus(7)` to now reference 14 and `split()`.
+A `split()` clones the monad across its branches.
+The branches are encoded as elements of a `lst::T`.
+One copy goes to `mult(2)` to become `28` and the other goes to `neg()` to become `-14`.
+Now, those two monads are now in `lst::[28,-14]`. `merge()` drains the `lst::T` and `sum()` reduces the monads to a single value.
+The monad has halted, the computation has completed, and the result is `14`.
+
+[mtron]
+----
+start(6).plus(1).plus(id()).split([mult(2),neg()]).merge().sum()   [-- normal form  --]
+6+1+_.-<[* 2,neg()]>-.sum()                                        [-- sugar'd form --]
+----
+
 [discrete]
 === The Console
 
-For interactive use, the console is a REPL with syntax highlighting, step-through compilation, and type checking.
+The metatron console is a REPL with syntax highlighting and collection of terminal widgets like a network obj sniffer, an LLM shared console panel, and more.
 
 [source,mtron]
 ----
-$ bin/metatron
+$ bin/metatron "[boot=><boot/console.boot.mtron>]"
 mtron>
 ----
 
-A collection of bizarre looking expressions are presented below.
-Each can be extended with `explain()>>format` to see the compilation.
-For an interactive compilation, type the expression in the console and hit kbd:[Tab].
+A collection of increasingly more bizarre looking mtron expressions are presented below.
+Each can be extended with `explain()>>format` to display its compilation.
+For an interactive compilation table, type the expression in the `console::T` and hit kbd:[Tab].
 
 [source,mtron]
 ----
@@ -166,12 +190,9 @@ For an interactive compilation, type the expression in the console and hit kbd:[
 [a=>[b=>2,c=>2]]>>=?rec{*}<=[a=>[_=>+4]]==[_=>>-]>-.-<?<=lst[#{4}][>>.>-]>-.?int{+}::T.explain()>>format
 ----
 
-To boot a headless instance from a boot file, pass it at startup.
-
-[source,bash]
-----
-$ bin/metatron "[boot=>start.mtron,log=>info]"
-----
+NOTE: The heavily sugar'd final expression abuses sugars.
+Typically, mtron code will move between using sugars and their corresponding functional-form.
+However, over time, `>-` `==` `>>=` `-<` `|` stop looking like cuneiform and start looking like descriptive hieroglyphics.
 
 [discrete]
 === References
