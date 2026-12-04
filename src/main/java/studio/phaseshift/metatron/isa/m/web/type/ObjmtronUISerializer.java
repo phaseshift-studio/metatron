@@ -44,6 +44,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 import static java.nio.charset.StandardCharsets.UTF_8;
 import static studio.phaseshift.metatron.Tokens.ARGS;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
+import static studio.phaseshift.metatron.isa.m.mInstSet.END_INST_TID;
 import static studio.phaseshift.metatron.isa.m.mInstSet.FROM_INST_TID;
 import static studio.phaseshift.metatron.isa.m.type.Bool.BOOL_FALSE;
 import static studio.phaseshift.metatron.isa.m.type.Bool.BOOL_TRUE;
@@ -90,10 +91,10 @@ import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
  *       (see {@link #writeInstBody}).  That body breaks between instructions only — never
  *       inside one — so every broken line still ends at the {@code .} that composes the
  *       chain and the block pastes back into a REPL as the one expression it is.  A line
- *       holds at most {@link #CODE_LINE_INSTS} instructions and ends early when the next
- *       one would run past {@link #CODE_LINE_WIDTH}: packing by width alone turns a body of
- *       short instructions into two or three dense lines, and one instruction per line
- *       turns a desugared body into a column.  An instruction breaks its own arguments only
+ *       fills to {@link #CODE_LINE_WIDTH} and ends at every {@code end().}: each ';'
+ *       statement takes its own lines, and the {@code .} after its {@code end()} stays on
+ *       the line, so a console reading the pasted line knows the chain goes on.  An
+ *       instruction breaks its own arguments only
  *       when it does not fit the line it is on (see {@link #isNestedInst}).  A
  *       {@code {<j>}} is drawn for the instruction the reader asked about, not for the
  *       Java-backed leaves inside another instruction's body: a desugared body is mostly
@@ -177,16 +178,6 @@ public class ObjmtronUISerializer extends ObjmtronSerializer {
      * do not move with the width of the window the suite happens to run in.
      */
     public static final int CODE_LINE_WIDTH = 100;
-
-    /**
-     * The most instructions a code body puts on one line.  Packing by width alone is not enough:
-     * a body whose instructions are short then arrives as two or three dense lines, and the
-     * compose boundaries — the {@code .} a reader scans for — disappear into the middle of a
-     * line.  One instruction per line is the other bad end (a desugared body is a dozen or more
-     * instructions).  Two is what a hand-written mtron body reads like: each line holds a step
-     * and its neighbour, and every break is a boundary the eye can follow.
-     */
-    public static final int CODE_LINE_INSTS = 2;
 
     // ── Config key URIs ───────────────────────────────────────────
     private static final fURI KEY_CLIP = f("clip");
@@ -648,13 +639,14 @@ public class ObjmtronUISerializer extends ObjmtronSerializer {
      * A desugared mtron body is a long chain of instructions, so it is laid out as a block: one
      * level in (see {@link #CODE_INDENT}), breaking BETWEEN instructions only — every broken
      * line therefore ends at the {@code .} that composes the chain, which is what lets the block
-     * be pasted back into a REPL as the one expression it is — and at most
-     * {@link #CODE_LINE_INSTS} per line, a line also ending early when the next instruction
-     * would run past {@link #CODE_LINE_WIDTH}.  The instructions are drawn through
+     * be pasted back into a REPL as the one expression it is.  A line fills to
+     * {@link #CODE_LINE_WIDTH} and ends after every {@code end()} (Marko, 2026-12-04: each line
+     * ends with {@code end().}, the dot on its line so the console knows more is coming), so each
+     * ';' statement starts a line of its own.  The instructions are drawn through
      * {@link #generateInst}, so each is named by the short form of its tid (the same
      * {@code basePath().small()} the instruction's own name gets) rather than by the path the
-     * plain data serializer writes, and a body of one or two instructions that fits on the line
-     * it is on stays there as {@code {…}}.
+     * plain data serializer writes, and a body that fits on the line it is on, with no
+     * {@code end()} before its last instruction, stays there as {@code {…}}.
      * <p>
      * Every instruction is rendered at the column it will really begin at — the line-start
      * column for the first on a line, the running column for the ones after it — because an
@@ -679,9 +671,8 @@ public class ObjmtronUISerializer extends ObjmtronSerializer {
             return sb.append("{}");
         final int indent = this.lineIndent(sb) + CODE_INDENT;
         final int width = this.codeLineWidth();
-        // first try the whole body where it is: every instruction single-line and the '}' still
-        // inside the width.  Whether that many instructions may share a line is the cap's call,
-        // and it is made once the count is known.
+        // first try the whole body where it is: every instruction single-line, the '}' still
+        // inside the width, and no end() but the last, as an end() ends its line
         final List<String> inline = new ArrayList<>(parts.size());
         int column = this.lineWidth(sb) + 1;
         boolean fits = true;
@@ -689,7 +680,7 @@ public class ObjmtronUISerializer extends ObjmtronSerializer {
             final String text = this.generateInstText(part, depth + 1, column);
             if (text.isEmpty())
                 continue;
-            if (text.indexOf('\n') >= 0) {
+            if (text.indexOf('\n') >= 0 || (part != parts.getLast() && END_INST_TID.equals(part.tid().basePath()))) {
                 fits = false;
                 break;
             }
@@ -700,15 +691,13 @@ public class ObjmtronUISerializer extends ObjmtronSerializer {
                 break;
             }
         }
-        // a body that fits where it is stays on the line — every instruction single-line, the '}'
-        // still inside the width, and no more instructions than a line is allowed: the cap is a
-        // rule about LINES, so it governs the line the body starts on too, and a body of one or
-        // two instructions is the only shape that reads better beside its head than beneath it
-        if (fits && inline.size() <= CODE_LINE_INSTS)
+        // a body that fits where it is stays on the line
+        if (fits)
             return sb.append("{").append(String.join(".", inline)).append("}");
         sb.append("{\n").append(" ".repeat(indent));
         column = indent;
         int onLine = 0;
+        boolean ended = false;
         for (int i = 0; i < parts.size(); i++) {
             final Inst part = parts.get(i);
             int start = onLine == 0 ? indent : column;
@@ -717,7 +706,8 @@ public class ObjmtronUISerializer extends ObjmtronSerializer {
             // dot would leave a `..` no reader (and no parser) can use
             if (text.isEmpty())
                 continue;
-            if (onLine > 0 && (text.indexOf('\n') >= 0 || onLine >= CODE_LINE_INSTS ||
+            // an end() is a hard newline: the statement after it starts a line, its dot stays behind
+            if (onLine > 0 && (ended || text.indexOf('\n') >= 0 ||
                     column + this.firstLineWidth(text) + 1 > width)) {
                 sb.append("\n").append(" ".repeat(indent));
                 column = indent;
@@ -730,6 +720,7 @@ public class ObjmtronUISerializer extends ObjmtronSerializer {
             sb.append(text);
             column = this.endColumn(text, start);
             onLine++;
+            ended = END_INST_TID.equals(part.tid().basePath());
             if (i < parts.size() - 1) {
                 sb.append(".");
                 column++;

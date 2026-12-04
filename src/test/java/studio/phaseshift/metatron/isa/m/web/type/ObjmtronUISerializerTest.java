@@ -468,9 +468,11 @@ public class ObjmtronUISerializerTest extends AbstractMetatronTest {
         final String written = ObjmtronUISerializer.blackWhite().write(harvestShapedInst());
         final String[] lines = written.split("\n");
         this.LOG.debug("mtron body => %s", new Object[]{written});
-        Assertions.assertEquals(4, lines.length, String.format("the head, then at most %s instructions per line: %s", ObjmtronUISerializer.CODE_LINE_INSTS, written));
+        Assertions.assertEquals(3, lines.length, String.format("the head, then the body filled to the width: %s", written));
         for (int i = 1; i < lines.length - 1; i++)
             Assertions.assertTrue(lines[i].endsWith("."), String.format("a broken line ends at the compose dot, so the block still reads as one expression: %s", written));
+        for (final String line : lines)
+            Assertions.assertTrue(Graphitty.viewLength(line) <= ObjmtronUISerializer.CODE_LINE_WIDTH, String.format("no line runs past the width: %s", written));
         Assertions.assertTrue(lines[lines.length - 1].endsWith(" }"), String.format("the closing brace keeps the last instruction company: %s", written));
         Assertions.assertTrue(written.contains("spawn(<//localhost:${_ + 1111}/${_}>,<//${_}>)"), String.format("arguments that fit the line keep it: %s", written));
     }
@@ -498,14 +500,62 @@ public class ObjmtronUISerializerTest extends AbstractMetatronTest {
                 String.format("the block is the same expression when pasted back: %s", written));
     }
 
+    /**
+     * A body rides its head while it fits the line and no end() comes before its last instruction. Each row: the body %
+     * how its inst is drawn.
+     */
+    @ParameterizedTest
+    @CsvSource(value = {
+            "to(i).sum()                  % /harvest(){to(i).sum()}",
+            "to(i).expand('a').sum()      % /harvest(){to(i).expand('a').sum()}",
+            "to(i).sum().end()            % /harvest(){to(i).sum().end()}",
+            "to(i).end().start(3)         % /harvest(){\\n  to(i).end().\\n  start(3) }",
+            "end().start(3).end()         % /harvest(){\\n  end().\\n  start(3).end() }",
+    }, delimiter = '%')
+    void testShortMtronBodiesStayInlineUntilAnEnd(final String body, final String drawn) {
+        final String written = ObjmtronUISerializer.blackWhite().write(MInst.instC(Singleton.f("/harvest"), MLst.lst(), body));
+        this.LOG.debug("%s => %s", new Object[]{body, written});
+        Assertions.assertEquals(drawn.replace("\\n", "\n"), written);
+    }
+
+    /**
+     * END() IS THE HARD NEWLINE (Marko, 2026-12-04): each ';' statement starts a line, its end() closes the line with
+     * the dot that tells a console more is coming, and the last end() carries no dot. In between, a line fills to the
+     * width and never runs past it. Each row is a body.
+     */
+    @ParameterizedTest
+    @CsvSource(value = {
+            "map(result).ref([=>]).end().start({0,1}).harvest(<boot/space/grph/peer.boot.mtron>).end().start({0,1}).move(//1).harvest().end().start(noobj).from(result)",
+            "start(1).{1,200}map(split([<a${random(200)}>=><a${random(200)}>])).sum().to(/data/g).end().start({0,1}).inst(i=>int::T){map(<//${*i}/data/g/+>).count().to(<result/${*i}/count>)}.end().start(noobj).from(result)",
+            "start(1).plus(1).plus(2).plus(3).plus(4).plus(5).plus(6).plus(7).plus(8).plus(9).plus(10).plus(11).plus(12).plus(13).plus(14).end().start(2).end()",
+            "end().end().start(3)",
+    }, delimiter = '%')
+    void testAStatementEndsItsLine(final String body) {
+        final Inst inst = MInst.instC(Singleton.f("/setup"), MLst.lst(), body);
+        final String written = ObjmtronUISerializer.blackWhite().write(inst);
+        this.LOG.debug("%s => %s", new Object[]{body, written});
+        final String[] lines = written.split("\n");
+        for (final String line : lines)
+            Assertions.assertTrue(Graphitty.viewLength(line) <= ObjmtronUISerializer.CODE_LINE_WIDTH, String.format("no line runs past the width: %s", written));
+        for (int i = 1; i < lines.length - 1; i++)
+            Assertions.assertTrue(lines[i].endsWith("."), String.format("a broken line ends at the compose dot: %s", written));
+        Assertions.assertFalse(written.matches("(?s).*end\\(\\)\\.[^\\n].*"), String.format("every end(). ends its line: %s", written));
+        Assertions.assertTrue(Arrays.stream(lines).noneMatch(line -> line.trim().startsWith(".")), String.format("no dot moves to the next line: %s", written));
+        Assertions.assertFalse(written.matches("(?s).*end\\(\\)\\. }$"), String.format("the last end() carries no dot: %s", written));
+        final Obj reparsed = ObjmtronSerializer.parse(written.substring(written.indexOf('{') + 1, written.lastIndexOf('}')));
+        Assertions.assertEquals(inst.getMtronFunctionObj().asCode().codeValue().size(), reparsed.asCode().codeValue().size(),
+                String.format("the block is the same expression when pasted back: %s", written));
+    }
+
+    /**
+     * Between end()s a line fills to the width: a statement of short instructions is one line, not pairs.
+     */
     @Test
-    public void testShortMtronBodiesStayInlineUntilTheLineCap() {
-        final String two = ObjmtronUISerializer.blackWhite().write(MInst.instC(Singleton.f("/harvest"), MLst.lst(), "to(i).sum()"));
-        this.LOG.debug("two-instruction body => %s", new Object[]{two});
-        Assertions.assertTrue(two.endsWith("(){to(i).sum()}"), String.format("a body of one or two instructions rides its head: %s", two));
-        final String three = ObjmtronUISerializer.blackWhite().write(MInst.instC(Singleton.f("/harvest"), MLst.lst(), "to(i).expand('a').sum()"));
-        this.LOG.debug("three-instruction body => %s", new Object[]{three});
-        Assertions.assertTrue(three.endsWith("(){\n  to(i).expand('a').\n  sum() }"), String.format("a third instruction is a line the cap forbids: %s", three));
+    void testAStatementFillsItsLine() {
+        final String written = ObjmtronUISerializer.blackWhite().write(MInst.instC(Singleton.f("/setup"), MLst.lst(),
+                "map(result).ref([=>]).end().start({0,1}).move(//1).harvest().end().start(noobj).from(result)"));
+        this.LOG.debug("statements => %s", new Object[]{written});
+        Assertions.assertEquals("/setup(){\n  map(result).ref([=>]).end().\n  start({0,1}).move(//1).harvest().end().\n  start(noobj).*result }", written);
     }
 
     /**
