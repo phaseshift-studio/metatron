@@ -582,6 +582,12 @@ child, `..` its parent, `../b` a sibling — and differ in what they do with the
 | `push(t)`   | mints the machine at `t` and makes it current; only the leaf is new: $\mathrm{push}(t) = \mathrm{move}(\mathrm{parent}(t)) \cdot \mathrm{push}(\mathrm{name}(t))$ |
 | `move(t)`   | walks to the machine at `t` and closes nothing; `move()` is `move(<..>)`                                                                                          |
 | `pop()`     | discards the current machine — its components and its address — and lands on `..`                                                                                 |
+| `back()`    | closes the nearest open `move`: what follows it runs where that move was made, so `move(a)…back()…move(b)…back()` visits a, home, b, home                         |
+
+A `move` relocates the rest of the whole chain, the statements after a `;` included, so a chain that should come home
+says so with `back()`. The pairs nest like parentheses: `move(a).move(b).back().move(c).back().back()` walks a, b, a,
+c, a, home, with no nested scope, and a move left open runs to the end of the chain. A `back()` with no open move is
+refused where it runs.
 
 A frame is an address. A `>>` without `*` walks the uri graph (what is written under an address), and `*…>>` walks the
 obj graph.

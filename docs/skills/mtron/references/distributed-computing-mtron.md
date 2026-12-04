@@ -876,7 +876,10 @@ A pattern is a declaration, not a new subsystem. The recipe, in the order the ma
    past the surface it was dialed at), which the receiver runs as any cut. `explain()` and `profile()` are the
    return home: the tail ends before them, so `1.move(<a>).plus(1).explain()` compiles to
    `1.cut?<=int(<a>, plus(1)).explain()`, explained here with nothing run, and a profile times the cut here, every run
-   starting from home. The cut's dom is the stream that flows into the move (the rng of the instruction before it is
+   starting from home. A `back()` ends the tail too (Marko 2026-12-04): it closes the nearest open move, and what
+   follows it runs where that move was made, so `1.move(<a>).plus(1).back().plus(2)` compiles to
+   `1.cut?<=int(<a>, plus(1)).cut(</.>, plus(2))` from the root (a host's cut comes home by itself, so after one the
+   rest is home code), and a move closed where it is made, `move(<a>).back()`, is dropped. The cut's dom is the stream that flows into the move (the rng of the instruction before it is
    the dom of the next), `int` for `1` and `int{4}` for `{1,2,3,4}`, wherever a chain that starts from its own seed
    hands the move its whole stream at once, an exact count (from the seed, or a gather run once); anywhere else the
    count is not known here (after an instruction that answers per obj or per page, after a fold run a range of times,

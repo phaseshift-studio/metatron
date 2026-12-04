@@ -123,6 +123,10 @@ public class MoveRemoteTest extends AbstractMetatronTest {
             // where run as it was written, a move instruction cannot leave this server
             "5.move(<b>).move(<//only/c>).plus(1)                                                                                     % start(5).cut?<=int(<b>,move(<//only/c>).plus?int<=int(1))                                                                               % 6",
             "5.move(<b>).move(<//only/c>)                                                                                             % start(5).cut?<=int(<b>,move(<//only/c>))                                                                                       % 5",
+            // BACK() ENDS THE CUT (Marko, 2026-12-04: "back() would stop the cut()"): what follows it is cut to the machine the
+            // move was made in, the root here, and a move closed where it is made goes nowhere, so the pair is dropped
+            "5.move(<a>).plus(1).back().plus(2)                                                                                       % start(5).cut?<=int(<a>,plus?int<=int(1)).cut(</.>,plus(2))                                                                     % 8",
+            "5.move(<a>).back().plus(1)                                                                                               % start(5).plus(1)                                                                                                                % 6",
     }, delimiter = '%')
     void testMoveRewrite(final String code, final String expected, final String expectedResult) {
         // REACH IS PER MACHINE, and every frame the shipped program STANDS IN needs the dial: the first move drops
@@ -135,6 +139,55 @@ public class MoveRemoteTest extends AbstractMetatronTest {
         // A NAME ONLY /b DECLARED: a prefix row lands in its own level's table, so the root has no //only
         Machine.Helper.evalAt(f("/b"), () -> Machine.current().network().registerPrefix(f("only"), f("loop://self")));
         checkCodeRewrite(LOG, code, expected, expectedResult, false);
+    }
+
+    /**
+     * BACK() POPS THE MOVE STACK (Marko, 2026-12-04): each back() closes the nearest open move, so the pairs nest like
+     * parentheses and the chain snakes through the machines with no nested scope. Every machine answers its own
+     * {@code ~/who}, so the string each row builds is the trail it walked: a star ({@code move(1)…back()…move(2)…back()}
+     * is 1, home, 2, home) and a path ({@code move(1).move(2).back().move(3).back().back()} is 1, 2, 1, 3, 1, home),
+     * through this server's tree, through a host, and through both. The statements after a back() run at home, so they
+     * read home's stack ({@code x} below), where without it the rest of the whole chain moved and read nothing. A back()
+     * with no open move is refused where it runs. Each row: the expression % its answer.
+     */
+    @TestData(value = {
+            "~/who -> 'h'",
+            "push(p)",
+            "~/who -> 'p'",
+            "move(</.>)",
+            "push(q)",
+            "~/who -> 'q'",
+            "move(</.>)",
+            "push(r)",
+            "~/who -> 'r'",
+            "move(</.>)"}, oneTime = true)
+    @ParameterizedTest
+    @CsvSource(value = {
+            "'>'.move(</p>).plus(*~/who).plus(*~/who)                                                                                         % '>pp'",
+            "'>'.move(</p>).plus(*~/who).back().plus(*~/who)                                                                                  % '>ph'",
+            "'>'.move(</p>).plus(*~/who).back().plus(*~/who).move(</q>).plus(*~/who).back().plus(*~/who)                                      % '>phqh'",
+            "'>'.move(</p>).plus(*~/who).move(</q>).plus(*~/who).back().plus(*~/who).move(</r>).plus(*~/who).back().plus(*~/who).back().plus(*~/who) % '>pqprph'",
+            "'>'.move(<//self/p>).plus(*~/who).back().plus(*~/who).move(<//self/q>).plus(*~/who).back().plus(*~/who)                          % '>phqh'",
+            "'>'.move(<//self/p>).plus(*~/who).move(</q>).plus(*~/who).back().plus(*~/who).back().plus(*~/who)                                % '>pqph'",
+            "'>'.move(</p>).plus(*~/who).move(<//self/q>).plus(*~/who).back().plus(*~/who).back().plus(*~/who)                                % '>pqph'",
+            // a branch member is a chain of its own: its back() returns to the machine the member started in
+            "'>'.move(</p>).plus(*~/who).branch(plus(*~/who),move(</q>).plus(*~/who).back().plus(*~/who)).plus(*~/who)                        % {'>ppp','>pqpp'}",
+            // the statements after a back() run at home, and read home's stack and space
+            "7.to(x).move(</p>).plus(1).back().plus(*x)                                                                                       % 15",
+            "7.to(x).move(</p>).plus(1).back(); 2.plus(*x)                                                                                    % 9",
+            "7.to(x).move(<//self/p>).plus(1).back(); 2.plus(*x)                                                                              % 9",
+            "7.to(x).move(</p>).plus(1); 2.plus(*x)                                                                                           % 2",
+            "'>'.move(</p>).back(); *~/who                                                                                                    % 'h'",
+            "'>'.move(</p>); *~/who                                                                                                           % 'p'",
+            "{1,2,3}.move(<//self/p>).plus(1).back().sum()                                                                                    % 9",
+            // a back() with no open move is refused where it runs
+            "5.back()                                                                                                                         % <ERROR>",
+            "5.move(</p>).back().back()                                                                                                       % <ERROR>",
+    }, delimiter = '%', quoteCharacter = '"')
+    void testBackClosesTheNearestMove(final String mtron, final String answer) {
+        for (final String frame : List.of("/p", "/q", "/r"))
+            Machine.Helper.evalAt(f(frame), () -> Network.Helper.connect(Machine.current().network(), f("loop://self")));
+        checkCodeParseApply(LOG, mtron.trim(), answer.trim());
     }
 
     /**

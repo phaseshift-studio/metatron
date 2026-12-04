@@ -120,6 +120,7 @@ public class machInstSet extends AbstractInstSet {
     public static final fURI POP_INST_TID = MACH_INST_TID.extend("pop");
     public static final fURI MOVE_INST_TID = MACH_INST_TID.extend("move");
     public static final fURI STAY_INST_TID = MACH_INST_TID.extend("stay");
+    public static final fURI BACK_INST_TID = MACH_INST_TID.extend("back");
     public static final fURI CUT_INST_TID = MACH_INST_TID.extend("cut");
     public static final fURI SPAWN_INST_TID = MACH_INST_TID.extend("spawn");
 
@@ -1064,6 +1065,26 @@ public class machInstSet extends AbstractInstSet {
                                     return lhs;
                                 })
                                 .create(),
+                        // BACK() ENDS A MOVE'S CUT (Marko, 2026-12-04: "back() would stop the cut()"): it pops the move
+                        // stack, so move(1)…back()…move(2)…back() runs 1, home, 2, home with no nested scope, and the
+                        // nomadic extractor consumes it; one that runs was never paired with a move
+                        InstBuilder.build().tid(BACK_INST_TID)
+                                .dom(A.maybe(), "the answer of the stretch the move began, handed on where the move was made")
+                                .rng(A.maybeSome(), "the value, unchanged — the machine the matching move left becomes current again")
+                                .argLst()
+                                .desc("""
+                                        return from the move it closes: the chain between a move and its back() runs at the
+                                        move's target, and what follows the back() runs where the move was made, handed
+                                        that stretch's answer. Each back() closes the nearest open move, so the pairs nest
+                                        like parentheses and the code reads as the path it walks; a move left open runs to
+                                        the end of the chain. A back() with no open move is left in the chain and refused where it runs.""")
+                                .example("1.move(<//a>).plus(1).back().plus(2)                  [-- plus(1) runs at //a, plus(2) here: 4 --]")
+                                .example("1.move(<a>).plus(1).back().move(<b>).plus(2).back()   [-- a star: a, home, b, home --]")
+                                .example("1.move(<a>).move(<b>).back().move(<c>).back().back()   [-- a path: a, b, a, c, a, home --]")
+                                .body((lhs, inst) -> {
+                                    throw MTronException.of("back() closes a move, and none is open in %s", inst);
+                                })
+                                .create(),
                         InstBuilder.build().tid(STAY_INST_TID)
                                 .dom(A.maybe(), "the lhs is not consulted: stay re-stands the machine the code already runs in")
                                 .rng(A.maybeSome(), "the machine the code is running in, re-bound to itself — \\(\\mathrm{stay}() \\mapsto \\mathrm{here}\\)")
@@ -1502,15 +1523,33 @@ public class machInstSet extends AbstractInstSet {
                 if (!nomadic.contains(inst.tid().basePath()))
                     continue;
                 // THE STRETCH ENDS AT HOME: the remote part runs up to the first explain() or profile(), which stay
-                // after the cut and run here
+                // after the cut and run here, or up to the back() that closes this move, each move in the stretch
+                // opening a pair a later back() closes (Marko, 2026-12-04: "back() would stop the cut()")
                 int end = i + 1;
-                while (end < insts.size() && !isHome(insts.get(end)))
+                int open = 0;
+                while (end < insts.size() && !isHome(insts.get(end)) && !(0 == open
+                        && MOVE_INST_TID.equals(inst.tid().basePath()) && BACK_INST_TID.equals(insts.get(end).tid().basePath()))) {
+                    if (MOVE_INST_TID.equals(insts.get(end).tid().basePath()))
+                        open++;
+                    else if (BACK_INST_TID.equals(insts.get(end).tid().basePath()))
+                        open--;
                     end++;
-                final List<Inst> home = insts.subList(end, insts.size());
+                }
+                final boolean closed = end < insts.size() && BACK_INST_TID.equals(insts.get(end).tid().basePath());
+                final List<Inst> home = insts.subList(closed ? end + 1 : end, insts.size());
                 final boolean last = i + 1 == end;
-                // an instruction already followed by its cut was extracted on an earlier pass: the stretch is the cut's
-                if (i + 2 == end && CUT_INST_TID.equals(insts.get(i + 1).tid().basePath()))
+                // an instruction already followed by its cut was extracted on an earlier pass: the stretch is the cut's,
+                // or a move that stays a move is followed by the cut to ~ it was given
+                if (i + 1 < insts.size() && CUT_INST_TID.equals(insts.get(i + 1).tid().basePath()) && (i + 2 == end
+                        || (insts.get(i + 1).arg(0).isUri() && HERE.equals(insts.get(i + 1).arg(0).uriValue()))))
                     return code;
+                // A BACK() INTO THIS SERVER'S TREE RETURNS THE THREAD: a cut to a host runs its tail in the receiver's
+                // frame and comes back, but a cut in this server's tree re-homes the thread, so what follows the back()
+                // is cut to the machine the move was made in, where it is compiled, its own moves cut in turn
+                final fURI origin = null == Machine.current().vid() ? ROOT_MACHINE_VID : Machine.current().vid();
+                final List<Inst> returned = !closed ? home : home.isEmpty()
+                        ? List.of(instB(MOVE_INST_TID, lst(uri(origin))))
+                        : List.of(instB(CUT_INST_TID, lst(uri(origin), code(new ArrayList<>(home)).tryToInst())));
                 final List<Inst> cut = new ArrayList<>(insts.subList(0, i));
                 // THE TAIL SHIPS TYPED, NEVER REWRITTEN (Marko, 2026-12-02: "type the post-parse code::T instructions,
                 // just don't rewrite them"): in a chain grounded in its own seed or read, each instruction of the tail
@@ -1572,17 +1611,18 @@ public class machInstSet extends AbstractInstSet {
                             cut.set(cut.size() - 1, before.p(before.tid().p().mult(inst.tid().p())).asInst());
                         }
                         cut.add(inst.tid().p().isOne() || !cut.isEmpty() ? moved : moved.p(inst.tid().p()).asInst());
-                        cut.addAll(home);
+                        cut.addAll(target.isAddressed() ? home : returned);
                         return code(cut);
                     }
                 }
+                // a move closed where it is made goes nowhere: the pair is dropped
                 if (last)
-                    return code;
+                    return closed ? code(new ArrayList<>(Stream.concat(cut.stream(), home.stream()).toList())) : code;
                 // a move that stays a move hands its ?timeout to the cut after it, which times the tail
                 cut.add(inst.tid().hasQ(TIMEOUT) ? instB(inst.tid().removeQ(TIMEOUT), inst.args()) : inst);
                 cut.add(instB(inst.tid().hasQ(TIMEOUT) ? CUT_INST_TID.q(TIMEOUT, inst.tid().q(TIMEOUT)) : CUT_INST_TID,
                         lst(uri(HERE), tail)));
-                cut.addAll(home);
+                cut.addAll(MOVE_INST_TID.equals(inst.tid().basePath()) ? returned : home);
                 return code(cut);
             }
             return code;
