@@ -363,9 +363,9 @@ Authority
 
 `/.` (today's root vid) is then free to be identity in data, as `::.` and `//.` are in theirs.
 
-Migration: `move(</a/b>)` names a machine with a data path. Under the scheme that is the type error of §7. It needs
-a transition period: either `/` paths are accepted in `move` with a deprecation warning, or every move switches at
-once with the vids.
+Migration: `move(</a/b>)` names a machine with a data path. Under the scheme that is the type error of §7. Every
+move switches at once with the vids (ruling 10): `push`, `move` and `pop` refuse a `/` path, and no `/` spelling of a
+machine is read alongside `::`.
 
 ## 15. Rulings and open questions
 
@@ -401,6 +401,12 @@ Ruled by Marko, 2026-12-04:
    and `peer(f("::..::.././+"))` every peer two machines up. A uri read alone has the root as its reader's data, so
    there `/./+` is `/+`, as RFC 3986 folds it. `~` stays a location (§6), never data, as it names here on the very
    dimensions the argument turns.
+9. **An unlocated data address is the host root's** (Marko, 2026-12-04, choosing that `/x` is `::/x`, JVM-global as
+   today, and `~/x` is here's). Inside `::a::b`, `/x` is the root's `/x`, as a pushed machine's `/x` falls through to
+   the root today, and `~/x` is `::a::b/x`. Only the vid's spelling changes, so every program keeps its scoping.
+10. **A machine is named only by a location** (Marko, 2026-12-04: "switch at once"). `push`, `move` and `pop` refuse
+    a `/` path with §7's type error, and the tests and the legacy route reading (`//0/a//1/b`) respell with the vids,
+    so a machine has one spelling.
 
 Still open:
 
@@ -543,3 +549,28 @@ Open: **does a pop distribute over a branch?** By the ring laws `::a::{b,c}::..`
 `{2}::a`, and `/a/{b,c}/..` is `{2}/a`, as a read through a branch counts its places (`*a/{a,b}/c` is `{2}23`). The
 dot fold reads a branch as one segment today, folding before it sums: `/a/{b,c}/..` is `/a`, and so is
 `::a::{b,c}::..` in the crossroads.
+
+## 19. Phase 3, as planned
+
+Phase 3 respells machines with `::` and moves the route onto that spelling, in slices that each land on their own.
+Marko, 2026-12-04: the vids go first, and the component renames stay out of phase 3, as §14 keeps the component roots.
+
+- **(a) Machine vids become `::`.**
+  - The root is `::` and a pushed child is `::a::b`.
+  - `push`, `move` and `pop` take locations only (ruling 10), and the address arithmetic
+    (`Machine.Helper.machineAddress`) walks the machine part.
+  - `~` is the location of the machine stood on.
+  - A machine's own space, network and log sink mount at `<location>/#`, `<location>/network/#` and
+    `<location>/sys/log`.
+  - The registry `push` writes and the child slot that walks it follow the location.
+  - mParser's vid rule and the serializer write `@::a::b`.
+  - An unlocated `/x` stays the root's (ruling 9), so `::/x` reads as `/x`.
+- **(b) Route moves are respelled and hops are stored.**
+  - `//0::a//1::b` replaces the legacy `//0/a//1/b`, and the `/`-before-hop reading retires from `splitByAuthority`
+    and `localize()`.
+  - A route's hops are stored as a list, so `path()` is data only.
+- **(c) The product as a pair** (§15, open 6), once Marko rules on it.
+- **(d) The component accessor** `Machine.current().xxx(fURI)` (ruling 8), through which a child reaches its
+  ancestors' peers: `peer(f("::..::.././+"))`.
+
+Phase 4 (`//..` for `back()`) and phase 5 (`:var` and the trail) follow.
