@@ -1731,12 +1731,12 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
                         "(?<query>.+)?)?");
         // The String -> fURI cache is not a grammar rule, so it is not here: see fURICache, whose only caller is
         // Singleton.of(String) below.
-        public static final fURI ALL = new XXPXXXfURI(List.of("#"));
-        public static final fURI WILD_ONE = new XXPXXXfURI(List.of("+"));
+        public static final fURI ALL = new XXXPXXXfURI(List.of("#"));
+        public static final fURI WILD_ONE = new XXXPXXXfURI(List.of("+"));
         public static final fURI NOOBJ = fURI.of(null, null, null, -1, List.of("noobj"), cInt.ZERO(), List.of(), Map.of(), null);
 
         public static fURI empty() {
-            return XXXXXXfURI.INSTANCE;
+            return XXXXXXXfURI.INSTANCE;
         }
 
 
@@ -2047,37 +2047,37 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
         Helper.validatePoly(poly, scheme, host, port, path, coefficient, query);
         // a span is rare (a type's slot run), so only the full form carries the field
         if ((null != templates && !templates.isEmpty()) || (null != span && !span.isOne()))
-            return new SAPPCQTfURI(span, scheme, host, port, path, poly, coefficient, query, templates);
+            return new SAXPPCQTfURI(span, scheme, host, port, path, poly, coefficient, query, templates);
         if (null != poly && !poly.isEmpty())
-            return new SAPPCQfURI(scheme, host, port, path, poly, coefficient, query);
+            return new SAXPPCQfURI(scheme, host, port, path, poly, coefficient, query);
         if (null != coefficient && !coefficient.isOne()) {
             if (!query.isEmpty()) {
                 if (null != poly && !poly.isEmpty())
-                    return new SAPPCQfURI(scheme, host, port, path, poly, coefficient, query);
+                    return new SAXPPCQfURI(scheme, host, port, path, poly, coefficient, query);
                 else
-                    return new SAPXCQfURI(scheme, host, port, path, coefficient, query);
+                    return new SAXPXCQfURI(scheme, host, port, path, coefficient, query);
             } else {
                 if (null == scheme && null == host)
-                    return new XXPXCXfURI(path, coefficient);
+                    return new XXXPXCXfURI(path, coefficient);
                 else if (null == host)
-                    return new SXPXCXfURI(scheme, path, coefficient);
+                    return new SXXPXCXfURI(scheme, path, coefficient);
                 else
-                    return new SAPXCXfURI(scheme, host, port, path, coefficient);
+                    return new SAXPXCXfURI(scheme, host, port, path, coefficient);
             }
         } else {
             if (query.isEmpty()) {
                 if (null != scheme) {
                     if (null == host)
-                        return new SXPXXXfURI(scheme, path);
+                        return new SXXPXXXfURI(scheme, path);
                     else
-                        return new SAPXXXfURI(scheme, host, port, path);
+                        return new SAXPXXXfURI(scheme, host, port, path);
                 } else if (null == host) {
                     // the empty uri is one value: a pathless build is the singleton, which hashes as one
-                    return null == path || path.isEmpty() ? Singleton.empty() : new XXPXXXfURI(path);
+                    return null == path || path.isEmpty() ? Singleton.empty() : new XXXPXXXfURI(path);
                 } else
-                    return new SAPXXXfURI(null, host, port, path);
+                    return new SAXPXXXfURI(null, host, port, path);
             } else {
-                return new SAPXCQfURI(scheme, host, port, path, coefficient, query);
+                return new SAXPXCQfURI(scheme, host, port, path, coefficient, query);
             }
         }
     }

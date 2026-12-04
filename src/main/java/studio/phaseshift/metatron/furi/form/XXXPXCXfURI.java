@@ -18,23 +18,25 @@
 
 package studio.phaseshift.metatron.furi.form;
 
+import studio.phaseshift.metatron.furi.C;
+import studio.phaseshift.metatron.furi.c.cInt;
+
 import java.util.List;
 
 /*
  * @author Marko A. Rodriguez (http://markorodriguez.com)
  */
-public class SXPXXXfURI extends XXPXXXfURI {
+public class XXXPXCXfURI extends XXXPXXXfURI {
 
-    protected final String scheme;
+    final cInt coefficient;
 
-    public SXPXXXfURI(final String scheme, final List<String> path) {
+    public XXXPXCXfURI(final List<String> path, final C<?, ?> coefficient) {
         super(path);
-        this.scheme = null != scheme && scheme.isEmpty() ? null : scheme;
+        this.coefficient = null == coefficient ? cInt.ONE() : (cInt) coefficient;
     }
 
     @Override
-    public String scheme() {
-        return this.scheme;
+    public cInt p() {
+        return this.coefficient;
     }
 }
-

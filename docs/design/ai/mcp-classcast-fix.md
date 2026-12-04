@@ -2,10 +2,10 @@
 
 ## Issue Summary
 
-The MCP tool tests were failing with `ClassCastException` errors when trying to cast `SXPXXXfURI` objects to `String`:
+The MCP tool tests were failing with `ClassCastException` errors when trying to cast `SXXPXXXfURI` objects to `String`:
 
 ```
-java.lang.ClassCastException: class studio.phaseshift.metatron.furi.form.SXPXXXfURI cannot be cast to class java.lang.String
+java.lang.ClassCastException: class studio.phaseshift.metatron.furi.form.SXXPXXXfURI cannot be cast to class java.lang.String
 ```
 
 ## Root Cause
@@ -16,8 +16,8 @@ In metatron, fURIs (functional URIs) serve as the ID system for objects. The `fu
 implementations that only allocate memory for the URI components that are actually present, avoiding the overhead of a
 single monolithic fURI class with all possible fields.
 
-- **`SXPXXXfURI`**: An optimized fURI form with only a **S**cheme and **P**ath (no authority, no coefficient, no query)
-- Extends `XXPXXXfURI` → extends `AbstractfURI` → implements `fURI`
+- **`SXXPXXXfURI`**: An optimized fURI form with only a **S**cheme and **P**ath (no authority, no coefficient, no query)
+- Extends `XXXPXXXfURI` → extends `AbstractfURI` → implements `fURI`
 - The naming convention indicates which components are present:
     - `S` = Scheme present
     - `A` = Authority (host/port) present
@@ -32,7 +32,7 @@ so metatron minimizes memory allocation by using the smallest possible represent
 ### The Problem
 
 When Jackson's `ObjectMapper` deserialized JSON-RPC arguments in the MCP tool handlers, metatron's type system was
-intercepting the deserialization and creating `SXPXXXfURI` form objects instead of leaving them as plain Java `String`
+intercepting the deserialization and creating `SXXPXXXfURI` form objects instead of leaving them as plain Java `String`
 objects.
 
 In `MetatronMcpServer.java`, the code was attempting explicit casts:
@@ -59,7 +59,7 @@ String filter = args.containsKey("filter") ? args.get("filter").toString() : nul
 
 ### Why This Works
 
-The `fURI` interface and its implementations (`SXPXXXfURI`, etc.) all implement `toString()` which returns the string
+The `fURI` interface and its implementations (`SXXPXXXfURI`, etc.) all implement `toString()` which returns the string
 representation of the URI. When the value is wrapped in a monad, calling `.toString()` extracts the underlying string
 value.
 
@@ -100,7 +100,7 @@ This fix allows the MCP tool handlers to work correctly regardless of whether Ja
 plain `String` objects or wraps them in metatron's fURI monad system. The `.toString()` method works for both cases:
 
 - If it's already a `String`, `.toString()` returns itself
-- If it's a `SXPXXXfURI` monad, `.toString()` unwraps the value
+- If it's a `SXXPXXXfURI` monad, `.toString()` unwraps the value
 
 ## Testing
 

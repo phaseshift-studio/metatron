@@ -75,7 +75,7 @@ public abstract class AbstractfURI implements fURI {
 
     /**
      * THE canonical query map: {@code query} in the normal form {@link #compareQKeys} defines. This is the one and
-     * only way a q map enters a uri (every form with a query is a {@code SAPXCQfURI}, whose constructor calls here),
+     * only way a q map enters a uri (every form with a query is a {@code SAXPXCQfURI}, whose constructor calls here),
      * so the order is established ONCE, at write time, and every later read — {@link #qString()} above all — is a
      * plain iteration with no comparator, sort or temporary list. {@code null} and empty are the shared empty sorted
      * map; a map already ordered by {@link #Q_ORDER} is adopted as is.

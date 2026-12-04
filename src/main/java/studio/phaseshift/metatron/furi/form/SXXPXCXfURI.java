@@ -18,21 +18,24 @@
 
 package studio.phaseshift.metatron.furi.form;
 
+import studio.phaseshift.metatron.furi.C;
+
 import java.util.List;
 
 /*
  * @author Marko A. Rodriguez (http://markorodriguez.com)
  */
-public class XXPXXXfURI extends AbstractfURI {
+public class SXXPXCXfURI extends XXXPXCXfURI {
 
-    final List<String> path;
+    protected final String scheme;
 
-    public XXPXXXfURI(final List<String> path) {
-        this.path = null == path ? List.of() : cleanPath(path);
+    public SXXPXCXfURI(final String scheme, final List<String> path, final C<?, ?> coefficient) {
+        super(path, coefficient);
+        this.scheme = null != scheme && scheme.isEmpty() ? null : scheme;
     }
 
     @Override
-    public List<String> path() {
-        return this.path;
+    public String scheme() {
+        return this.scheme;
     }
 }

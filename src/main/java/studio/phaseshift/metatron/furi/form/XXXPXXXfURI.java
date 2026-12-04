@@ -18,24 +18,21 @@
 
 package studio.phaseshift.metatron.furi.form;
 
-import studio.phaseshift.metatron.furi.C;
-import studio.phaseshift.metatron.furi.c.cInt;
-
 import java.util.List;
 
 /*
  * @author Marko A. Rodriguez (http://markorodriguez.com)
  */
-public class SAPXCXfURI extends SAPXXXfURI {
-    final cInt coefficient;
-    
-    public SAPXCXfURI(final String scheme, final String host, final int port, final List<String> path, final C<?, ?> coefficient) {
-        super(scheme, host, port, path);
-        this.coefficient = null == coefficient ? cInt.ONE() : (cInt) coefficient;
+public class XXXPXXXfURI extends AbstractfURI {
+
+    final List<String> path;
+
+    public XXXPXXXfURI(final List<String> path) {
+        this.path = null == path ? List.of() : cleanPath(path);
     }
 
     @Override
-    public cInt p() {
-        return this.coefficient;
+    public List<String> path() {
+        return this.path;
     }
 }

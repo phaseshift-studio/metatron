@@ -18,19 +18,31 @@
 
 package studio.phaseshift.metatron.furi.form;
 
+import java.util.List;
+
 /*
  * @author Marko A. Rodriguez (http://markorodriguez.com)
  */
-public class XXXXXXfURI extends AbstractfURI {
+public class SAXPXXXfURI extends SXXPXXXfURI {
 
-    private static final int SINGLETON_HASH = 1343246577;
-    public static final XXXXXXfURI INSTANCE = new XXXXXXfURI();
+    protected final String host;
+    protected final int port;
 
-    private XXXXXXfURI() {
+    public SAXPXXXfURI(final String scheme, final String host, final int port, final List<String> path) {
+        super(scheme, path);
+        // an empty host is kept under a scheme: it is the empty authority of file:///a/b/c, which prints its // and
+        // names no machine. With no scheme it has no spelling (///a reads as a path), so it is no host
+        this.host = null != host && host.isEmpty() && null == scheme ? null : host;
+        this.port = null == this.host ? -1 : port;
     }
 
     @Override
-    public int hashCode() {
-        return SINGLETON_HASH;
+    public String host() {
+        return this.host;
+    }
+
+    @Override
+    public int port() {
+        return this.port;
     }
 }

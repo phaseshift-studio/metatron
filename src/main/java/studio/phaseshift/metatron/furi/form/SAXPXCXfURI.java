@@ -26,12 +26,11 @@ import java.util.List;
 /*
  * @author Marko A. Rodriguez (http://markorodriguez.com)
  */
-public class XXPXCXfURI extends XXPXXXfURI {
-
+public class SAXPXCXfURI extends SAXPXXXfURI {
     final cInt coefficient;
-
-    public XXPXCXfURI(final List<String> path, final C<?, ?> coefficient) {
-        super(path);
+    
+    public SAXPXCXfURI(final String scheme, final String host, final int port, final List<String> path, final C<?, ?> coefficient) {
+        super(scheme, host, port, path);
         this.coefficient = null == coefficient ? cInt.ONE() : (cInt) coefficient;
     }
 

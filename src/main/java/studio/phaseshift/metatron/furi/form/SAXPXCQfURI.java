@@ -18,31 +18,28 @@
 
 package studio.phaseshift.metatron.furi.form;
 
+import studio.phaseshift.metatron.furi.C;
+
 import java.util.List;
+import java.util.Map;
+import java.util.SortedMap;
 
 /*
+ * The single STORAGE point for a query: every query-bearing form extends this class, so normalizing here (and only
+ * here) is what makes the canonical order a property of every fURI rather than of each construction path.
+ *
  * @author Marko A. Rodriguez (http://markorodriguez.com)
  */
-public class SAPXXXfURI extends SXPXXXfURI {
+public class SAXPXCQfURI extends SAXPXCXfURI {
+    protected final SortedMap<String, String> query;
 
-    protected final String host;
-    protected final int port;
-
-    public SAPXXXfURI(final String scheme, final String host, final int port, final List<String> path) {
-        super(scheme, path);
-        // an empty host is kept under a scheme: it is the empty authority of file:///a/b/c, which prints its // and
-        // names no machine. With no scheme it has no spelling (///a reads as a path), so it is no host
-        this.host = null != host && host.isEmpty() && null == scheme ? null : host;
-        this.port = null == this.host ? -1 : port;
+    public SAXPXCQfURI(final String scheme, final String host, final int port, final List<String> path, final C<?, ?> coefficient, final Map<String, String> query) {
+        super(scheme, host, port, path, coefficient);
+        this.query = AbstractfURI.canonicalQ(query);
     }
 
     @Override
-    public String host() {
-        return this.host;
-    }
-
-    @Override
-    public int port() {
-        return this.port;
+    public SortedMap<String, String> qMap() {
+        return this.query;
     }
 }

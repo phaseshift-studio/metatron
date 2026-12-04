@@ -28,12 +28,12 @@ import java.util.Optional;
 /*
  * @author Marko A. Rodriguez (http://markorodriguez.com)
  */
-public class SAPPCQfURI extends SAPXCQfURI {
+public class SAXPPCQfURI extends SAXPXCQfURI {
 
     protected final List<String> poly;
     protected Poly<?, ?> parsedPoly = null;
 
-    public SAPPCQfURI(final String scheme, final String host, final int port, final List<String> path, final List<String> poly, final C<?, ?> coefficient, final Map<String, String> query) {
+    public SAXPPCQfURI(final String scheme, final String host, final int port, final List<String> path, final List<String> poly, final C<?, ?> coefficient, final Map<String, String> query) {
         super(scheme, host, port, path, coefficient, query);
         this.poly = null == poly ? List.of() : poly;
     }

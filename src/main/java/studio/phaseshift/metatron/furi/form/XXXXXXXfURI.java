@@ -18,24 +18,19 @@
 
 package studio.phaseshift.metatron.furi.form;
 
-import studio.phaseshift.metatron.furi.C;
-
-import java.util.List;
-
 /*
  * @author Marko A. Rodriguez (http://markorodriguez.com)
  */
-public class SXPXCXfURI extends XXPXCXfURI {
+public class XXXXXXXfURI extends AbstractfURI {
 
-    protected final String scheme;
+    private static final int SINGLETON_HASH = 1343246577;
+    public static final XXXXXXXfURI INSTANCE = new XXXXXXXfURI();
 
-    public SXPXCXfURI(final String scheme, final List<String> path, final C<?, ?> coefficient) {
-        super(path, coefficient);
-        this.scheme = null != scheme && scheme.isEmpty() ? null : scheme;
+    private XXXXXXXfURI() {
     }
 
     @Override
-    public String scheme() {
-        return this.scheme;
+    public int hashCode() {
+        return SINGLETON_HASH;
     }
 }
