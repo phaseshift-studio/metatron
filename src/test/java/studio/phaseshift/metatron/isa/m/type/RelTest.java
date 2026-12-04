@@ -35,7 +35,7 @@ import static org.junit.jupiter.api.Assertions.*;
 import static studio.phaseshift.metatron.Tokens.REL_TID;
 import static studio.phaseshift.metatron.Tokens.RHS;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
-import static studio.phaseshift.metatron.isa.m.mInstSet.CONVERSE_INST_TID;
+import static studio.phaseshift.metatron.isa.m.mInstSet.CONV_INST_TID;
 import static studio.phaseshift.metatron.isa.m.parser.mFluent.StartLess.start_;
 import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
 import static studio.phaseshift.metatron.isa.m.type.Poly.IMMUTABLE;
@@ -639,14 +639,14 @@ public class RelTest extends AbstractObjTest {
     @ParameterizedTest
     @CsvSource(value = {
             // the converse swaps the ends and keeps the coefficient (Marko, 2026-11-28) ...
-            "(a=>b).converse()                                             % (b=>a)",
-            "(1=>2).converse()                                             % (2=>1)",
-            "((a=>b)=>(c=>d)).converse()                                   % ((d=>c)=>(b=>a))",
-            "(id()=>id()).converse()                                       % (id()=>id())",
-            "(a=>b).converse().converse()                                  % (a=>b)",
-            "{(a=>b),(a=>b)}.converse()                                    % {2}(b=>a)",
+            "(a=>b).conv()                                             % (b=>a)",
+            "(1=>2).conv()                                             % (2=>1)",
+            "((a=>b)=>(c=>d)).conv()                                   % ((d=>c)=>(b=>a))",
+            "(id()=>id()).conv()                                       % (id()=>id())",
+            "(a=>b).conv().conv()                                  % (a=>b)",
+            "{(a=>b),(a=>b)}.conv()                                    % {2}(b=>a)",
             // ... and composes back to the identity at the arrow's ends
-            "(a=>b).mult((a=>b).converse())                                % (a=>a)",
+            "(a=>b).mult((a=>b).conv())                                % (a=>a)",
             // neg is the additive inverse, -1 on the point: an arrow and its inverse cancel in a sum
             "(a=>b).neg()                                                  % {-1}(a=>b)",
             "(a=>b).neg().neg()                                            % (a=>b)",
@@ -805,10 +805,10 @@ public class RelTest extends AbstractObjTest {
             // Double negation: -(-r) = r
             "(a=>b).neg().neg()                                            % (a=>b)",
             "(1=>2).neg().neg()                                            % (1=>2)",
-            // the converse of a composite is the composite of the converses in reverse order (the swap is converse(),
+            // the converse of a composite is the composite of the converses in reverse order (the swap is conv(),
             // neg the additive inverse, since 2026-11-28)
-            "(a=>b).mult((b=>c)).converse()                                % (c=>a)",
-            "(a=>b).converse().mult((c=>a).converse())                     % (b=>c)",
+            "(a=>b).mult((b=>c)).conv()                                % (c=>a)",
+            "(a=>b).conv().mult((c=>a).conv())                     % (b=>c)",
     }, delimiter = '%')
     public void testRelInverseProperties(final String code, final String expected) {
         AbstractMetatronTest.checkCodeParseApply(LOG, code, expected);
@@ -824,23 +824,23 @@ public class RelTest extends AbstractObjTest {
             "(a=>(b=>c)).mult(((b=>c)=>d))                                 % (a=>d)",
             // a nested rel is conversed through (Marko, 2026-12-04): a chain runs back, an involution at every nesting,
             // and anti-distributive where a nested end is a vertex of the composition
-            "((x=>y)=>z).converse()                                        % (z=>(y=>x))",
-            "(x=>y=>z).converse()                                          % ((z=>y)=>x)",
-            "(a=>b=>c=>d).converse().converse()                            % (a=>(b=>(c=>d)))",
-            "(a=>{(b=>c),(d=>e)}).converse()                               % ({(c=>b),(e=>d)}=>a)",
-            "{3}(a=>(b=>c)).converse()                                     % {3}((c=>b)=>a)",
-            "(a=>(b=>c)).mult(((b=>c)=>d)).converse()                      % (d=>a)",
-            "((b=>c)=>d).converse().mult((a=>(b=>c)).converse())           % (d=>a)",
+            "((x=>y)=>z).conv()                                        % (z=>(y=>x))",
+            "(x=>y=>z).conv()                                          % ((z=>y)=>x)",
+            "(a=>b=>c=>d).conv().conv()                            % (a=>(b=>(c=>d)))",
+            "(a=>{(b=>c),(d=>e)}).conv()                               % ({(c=>b),(e=>d)}=>a)",
+            "{3}(a=>(b=>c)).conv()                                     % {3}((c=>b)=>a)",
+            "(a=>(b=>c)).mult(((b=>c)=>d)).conv()                      % (d=>a)",
+            "((b=>c)=>d).conv().mult((a=>(b=>c)).conv())           % (d=>a)",
             "(a=>(b=>c)).mult(((c=>b)=>d))                                 % noobj",
             // composition meets a nested end as a vertex, which the converse runs back, so a rel with a nested end
             // composes with its converse to nothing, where an arrow of atoms composes to its domain's identity
-            "(a=>(b=>c)).mult((a=>(b=>c)).converse())                      % noobj",
-            "(a=>b).mult((a=>b).converse())                                % (a=>a)",
+            "(a=>(b=>c)).mult((a=>(b=>c)).conv())                      % noobj",
+            "(a=>b).mult((a=>b).conv())                                % (a=>a)",
             // an end that holds no rel is kept, a bag of atoms and a rec alike: the rec is a value at the end, not a rel
-            "(a=>{b,c}).converse()                                         % ({b,c}=>a)",
-            "(a=>{b,c}).converse().converse()                              % (a=>{b,c})",
-            "(a=>[b=>c]).converse()                                        % ([b=>c]=>a)",
-            "(a=>[b=>c]).converse().converse()                             % (a=>[b=>c])",
+            "(a=>{b,c}).conv()                                         % ({b,c}=>a)",
+            "(a=>{b,c}).conv().conv()                              % (a=>{b,c})",
+            "(a=>[b=>c]).conv()                                        % ([b=>c]=>a)",
+            "(a=>[b=>c]).conv().conv()                             % (a=>[b=>c])",
             "(1=>(2=>3)).mult(((2=>3)=>4))                                 % (1=>4)",
     }, delimiter = '%')
     public void testRelNestedComposition(final String code, final String expected) {
@@ -855,15 +855,15 @@ public class RelTest extends AbstractObjTest {
     @Test
     public void testTheConverseOfAChainRunsBack() {
         final Rel back = rel(rel(rel(uri("d"), uri("c")), uri("b")), uri("a"));
-        checkEquality(LOG, back, Machine.parse("(a=>b=>c=>d).converse()").apply(noobj()), true);
-        checkEquality(LOG, back, back.converse().converse(), true);
-        checkEquality(LOG, rel(uri("a"), rel(uri("b"), rel(uri("c"), uri("d")))), back.converse(), true);
+        checkEquality(LOG, back, Machine.parse("(a=>b=>c=>d).conv()").apply(noobj()), true);
+        checkEquality(LOG, back, back.conv().conv(), true);
+        checkEquality(LOG, rel(uri("a"), rel(uri("b"), rel(uri("c"), uri("d")))), back.conv(), true);
         checkEquality(LOG, rel(rel(rel(uri("e"), uri("d")), uri("c")), rel(uri("b"), uri("a"))),
-                Machine.parse("((a=>b)=>(c=>(d=>e))).converse()").apply(noobj()), true);
+                Machine.parse("((a=>b)=>(c=>(d=>e))).conv()").apply(noobj()), true);
         final Rel pointed = Machine.parse("(c=>({2}(a=>b)))").apply(noobj()).asRel();
-        checkEquality(LOG, pointed.secondDirect().asRel().converse(), pointed.converse().firstDirect(), true);
-        checkEquality(LOG, uri("c"), pointed.converse().secondDirect(), true);
-        checkEquality(LOG, pointed, pointed.converse().converse(), true);
+        checkEquality(LOG, pointed.secondDirect().asRel().conv(), pointed.conv().firstDirect(), true);
+        checkEquality(LOG, uri("c"), pointed.conv().secondDirect(), true);
+        checkEquality(LOG, pointed, pointed.conv().conv(), true);
     }
 
     /**
@@ -891,11 +891,11 @@ public class RelTest extends AbstractObjTest {
     public void testTheConverseRunsItsDeclaredEquation(final String rel, final String expected) {
         final Obj lhs = Machine.parse(rel).apply(noobj());
         checkEquality(LOG, Machine.parse(expected).apply(noobj()), conversesEquation().apply(lhs), true);
-        checkEquality(LOG, lhs.asRel().converse(), conversesEquation().apply(lhs), true);
+        checkEquality(LOG, lhs.asRel().conv(), conversesEquation().apply(lhs), true);
     }
 
     /**
-     * The equation runs backward too: derivation_contraction folds its rhs back to {@code converse()} where rel's
+     * The equation runs backward too: derivation_contraction folds its rhs back to {@code conv()} where rel's
      * converse runs, and leaves it where another carrier's does, since a lst's or a rec's converse is not this equation.
      */
     @ParameterizedTest
@@ -911,7 +911,7 @@ public class RelTest extends AbstractObjTest {
         final Obj contracted = Machine.current().instset().rewrites().stream()
                 .filter(rewrite -> "derivation_contraction".equals(rewrite.tid().name()))
                 .findFirst().orElseThrow().apply(expanded);
-        checkEquality(LOG, contracts ? start_(start).converse_() : expanded, contracted, true);
+        checkEquality(LOG, contracts ? start_(start).conv_() : expanded, contracted, true);
     }
 
     /**
@@ -919,7 +919,7 @@ public class RelTest extends AbstractObjTest {
      */
     private static Code conversesEquation() {
         return Law.Helper.derivations().entrySet().stream()
-                .filter(entry -> CONVERSE_INST_TID.equals(entry.getKey().basePath()) && REL_TID.basePath().equals(entry.getKey().dom().basePath()))
+                .filter(entry -> CONV_INST_TID.equals(entry.getKey().basePath()) && REL_TID.basePath().equals(entry.getKey().dom().basePath()))
                 .findFirst().orElseThrow(() -> new AssertionError("rel's converse declares no derivation"))
                 .getValue().atDirect(uri(RHS)).asCode();
     }
@@ -937,8 +937,8 @@ public class RelTest extends AbstractObjTest {
             "{3}(1=>2).mult({4}(2=>3))                                     % {12}(1=>3)",
             "(1=>2).mult({(2=>3),{4}(2=>4)})                               % {(1=>3),{4}(1=>4)}",
             "{3}(1=>2).mult({(2=>3),{4}(2=>4)})                            % {{3}(1=>3),{12}(1=>4)}",
-            "{2}(a=>b).converse()                                          % {2}(b=>a)",
-            "{2}(a=>b).converse().converse()                               % {2}(a=>b)",
+            "{2}(a=>b).conv()                                          % {2}(b=>a)",
+            "{2}(a=>b).conv().conv()                               % {2}(a=>b)",
             // a coefficient on the lhs scales the whole sum: {5}(x + y) is {5}x + {5}y
             "{5}(a=>b).plus((c=>d))                                        % {{5}(a=>b),{5}(c=>d)}",
             "{5}(a=>b).plus({(c=>d),{6}({7}c=>{2}e)})                      % {{5}(a=>b),{5}(c=>d),{30}({7}c=>{2}e)}",

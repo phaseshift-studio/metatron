@@ -41,7 +41,7 @@ import static studio.phaseshift.metatron.Tokens.*;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.ALL;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
 import static studio.phaseshift.metatron.isa.m.mInstSet.BINARY_GRAPH_THEORY_TID;
-import static studio.phaseshift.metatron.isa.m.mInstSet.CONVERSE_INST_TID;
+import static studio.phaseshift.metatron.isa.m.mInstSet.CONV_INST_TID;
 import static studio.phaseshift.metatron.isa.m.mInstSet.GRAPH_FORM;
 import static studio.phaseshift.metatron.isa.m.mInstSet.ID_INST_TID;
 import static studio.phaseshift.metatron.isa.m.mInstSet.JOIN_INST_TID;
@@ -301,7 +301,7 @@ public class AlgebraToolTest extends AbstractMetatronTest {
         assertEquals(List.of(Law.anti_distributive.name()), laws(kept.failed()), "id keeps a product's order, got " + kept.toRec());
         assertEquals(List.of(Law.modular.name()), laws(kept.unchecked()), "no meet is declared beside the converse, got " + kept.toRec());
         final fURI binary = namespace.extend("binary");
-        final Type binaryType = graph(binary, REC_TID, MULT_INST_TID, auto_from_(CONVERSE_INST_TID.dom(REC_TID).rng(REC_TID)).tryToInst(),
+        final Type binaryType = graph(binary, REC_TID, MULT_INST_TID, auto_from_(CONV_INST_TID.dom(REC_TID).rng(REC_TID)).tryToInst(),
                 auto_from_(MEET_INST_TID.dom(REC_TID).rng(REC_TID)).tryToInst(), rec(), rec(id_().tryToInst(), id_().tryToInst()), BINARY_GRAPH_THEORY_TID);
         walks(binary);
         final AlgebraTool.Report walks = AlgebraTool.analyzeType(binaryType, claims);
@@ -309,7 +309,7 @@ public class AlgebraToolTest extends AbstractMetatronTest {
         assertEquals(List.of(Law.modular.name()), laws(walks.failed()), "walks keep their middles: no binary graph, got " + walks.toRec());
         final Rec semijoin = walks.failed().lstValue().getFirst().asRec();
         assertEquals(str("*a.mult(*b).meet(*a.mult(*b))"), semijoin.atDirect(uri(LHS)), "the composite met with itself, got " + semijoin);
-        assertEquals(str("*a.meet(*a.mult(*b).mult(*b.converse())).mult(*b).meet(*a.mult(*b))"), semijoin.atDirect(uri(RHS)),
+        assertEquals(str("*a.meet(*a.mult(*b).mult(*b.conv())).mult(*b).meet(*a.mult(*b))"), semijoin.atDirect(uri(RHS)),
                 "the left factor cut to the steps the composite reaches back through b's converse, got " + semijoin);
         final AlgebraTool.Report flat = AlgebraTool.analyzeType(INT_TYPE, claims);
         assertFalse(flat.ok(), "int claims laws its algebra cannot state, got " + flat.toRec());

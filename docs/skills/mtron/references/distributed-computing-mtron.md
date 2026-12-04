@@ -356,7 +356,7 @@ copied to every place by a branch of cuts, and the sum after the join adds the p
 (`*m * *g`, (AΔ_p)(Δ_p A)) is partitioned by `rshift()` and the route's own call, so each obj, a walk ending at one vertex,
 goes to the place that holds that vertex's row and answers there what it answers at home. Capped with `;`, the chain
 after the join and its `end()` run in the lanes, so a lane answers nothing and its results stay at the places. A
-converse of placed rows joined with a placed argument (`*/data/c.converse() * */i/w1`, 2026-12-02) is joined where the
+converse of placed rows joined with a placed argument (`*/data/c.conv() * */i/w1`, 2026-12-02) is joined where the
 rows are when one hash deals both over the same places at the same weights: each place's lane takes the converse of its
 own rows times its own part of the argument, (Δ_p A)ᵀ(Δ_p W), the shuffle between places of the graph-traversal-rings
 article. Rows another deal places are planned as above. Pinned by the routed M rows of

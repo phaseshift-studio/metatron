@@ -1336,7 +1336,7 @@ public class catInstSetTest extends AbstractInstSetTest {
         final Map<Obj, Obj> roles = mutableMap(uri(ADD), instB(PLUS_INST_TID, lst()), uri(MUL), instB(MULT_INST_TID, lst()),
                 uri(ZERO), jnt(0), uri(ONE), jnt(1));
         final Rec rig = rec(mutableMap(roles), RIG_THEORY_TID, null);
-        roles.put(uri(CONVERSE), instB(CONVERSE_INST_TID, lst()));
+        roles.put(uri(CONVERSE), instB(CONV_INST_TID, lst()));
         final Rec multi = rec(mutableMap(roles), MULTI_GRAPH_THEORY_TID, null);
         roles.put(uri(MEET), instB(MEET_INST_TID, lst()));
         final Rec binary = rec(mutableMap(roles), BINARY_GRAPH_THEORY_TID, null);
@@ -1351,7 +1351,7 @@ public class catInstSetTest extends AbstractInstSetTest {
                 "a binary graph has a meet, a multigraph need not");
         assertEquals(MULTI_GRAPH_THEORY_TID, TheoryHelper.instances(REC_TYPE).theory(GRAPH_FORM).tid(),
                 "rec declares the multigraph of walks under graph");
-        assertEquals(CONVERSE_INST_TID, TheoryHelper.inst(REC_TYPE, GRAPH_FORM, CONVERSE).tid().basePath(),
+        assertEquals(CONV_INST_TID, TheoryHelper.inst(REC_TYPE, GRAPH_FORM, CONVERSE).tid().basePath(),
                 "rec's graph binds its converse");
     }
 

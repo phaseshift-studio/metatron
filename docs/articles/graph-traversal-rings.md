@@ -98,8 +98,8 @@ $(r\,s)^{\smile} = s^{\smile}\,r^{\smile}$ [[3]](./span-and-point-coefficient-al
 | type     | zero           | one            | the inverse under $+$        | the converse                           |
 |----------|----------------|----------------|------------------------------|----------------------------------------|
 | `uri::T` | `<noobj>`      | `<>`           | `/a/b.neg()`, `</a/b{-1}>`   | `</a/b>{-1}`, `b/a/`                   |
-| `rec::T` | `[=>]`         | `[id()=>id()]` | `[a=>b].neg()`, `[a=>{-1}b]` | `[a=>{b,c}].converse()`, `[b=>a,c=>a]` |
-| `rel::T` | `zero()`       | `id()=>id()`   | `(a=>b).neg()`, `{-1}(a=>b)` | `(a=>b).converse()`, `b=>a`            |
+| `rec::T` | `[=>]`         | `[id()=>id()]` | `[a=>b].neg()`, `[a=>{-1}b]` | `[a=>{b,c}].conv()`, `[b=>a,c=>a]`     |
+| `rel::T` | `zero()`       | `id()=>id()`   | `(a=>b).neg()`, `{-1}(a=>b)` | `(a=>b).conv()`, `b=>a`                |
 
 ## uri::T: paths
 
@@ -146,13 +146,13 @@ and
 the join vertex stays in the walk, $[a \Rightarrow b] \cdot [b \Rightarrow c] = [a \Rightarrow b \Rightarrow c]$. The
 zero is the empty rec `[=>]` and the one is `[id()=>id()]`, the walk that goes nowhere, which the span `{0}` also
 answers. The inverse under $+$ puts the $-1$ point on every value, and the converse reverses every walk: the span `{-1}`
-on a rec literal, and `converse()` on any rec, a read's included.
+on a rec literal, and `conv()` on any rec, a read's included.
 
 ```mtron_pre
 [a=>b]{0}
 [a=>b] + [=>]
 [a=>b].neg()
-[a=>{b,c}].converse()
+[a=>{b,c}].conv()
 ```
 
 ## rel::T: relations
@@ -181,8 +181,8 @@ the arrow's ends, $(a \Rightarrow b) \cdot (a \Rightarrow b)^{\smile} = a \Right
 (a=>b) * (id()=>id())
 (a=>b).neg()
 {(a=>b),{-1}(a=>b),(c=>d)}
-(a=>b).converse()
-(a=>b).mult((a=>b).converse())
+(a=>b).conv()
+(a=>b).mult((a=>b).conv())
 ```
 
 `*rel?decq` declares the ring itself, as `*uri?decq` and `*rec?decq` do: `ring`, `add_group`, `add_monoid` and
@@ -305,16 +305,16 @@ terminate and a breadth-first search needs a bound or a visited set.]
 
 ## Transpose and degree
 
-The converse is the transpose $\mathbf{A}^{\top}$, and `converse()` takes it from a read, of the rec and of the bag
+The converse is the transpose $\mathbf{A}^{\top}$, and `conv()` takes it from a read, of the rec and of the bag
 alike:
 
 ```mtron_pre
-*g.converse()
-*k.converse()
+*g.conv()
+*k.conv()
 *g==[_=>count()]
-*g.converse()==[_=>count()]
+*g.conv()==[_=>count()]
 *k.count()
-*g.plus(*g.converse())
+*g.plus(*g.conv())
 ```
 
 The out-degree of $i$ is the row sum $\sum_{j} \mathbf{A}_{i,j}$, the in-degree of $j$ the column sum
@@ -343,20 +343,20 @@ through, and the bag keeps only the endpoints.
 [[8]](#references), a graph with $m$ labels is $\mathcal{A} \in \{0,1\}^{n \times n \times m}$, one adjacency slice
 $\mathcal{A}^{k}$ per label, and an abstract path maps the tensor to a single-relational path matrix,
 $\sigma : \{0,1\}^{n \times n \times m} \rightarrow \mathbb{R}_{+}^{n \times n}$. An inverse label is a transpose,
-$\mathcal{A}^{\texttt{createdBy}} = {\mathcal{A}^{\texttt{created}}}^{\top}$, `*created.converse()`, and coauthorship,
+$\mathcal{A}^{\texttt{createdBy}} = {\mathcal{A}^{\texttt{created}}}^{\top}$, `*created.conv()`, and coauthorship,
 $\mathbf{Z} = \mathcal{A}^{\texttt{authored}} \cdot {\mathcal{A}^{\texttt{authored}}}^{\top} \circ n(\mathbf{I})$, is
 co-creation in the modern graph: who made what someone made, without themselves.
 
 ```mtron_pre
-*created.converse()
-*created.mult(*created.converse())
+*created.conv()
+*created.mult(*created.conv())
 ```
 
 | path algebra [[8]](#references)                    | what it does              | mtron                                            |
 |----------------------------------------------------|---------------------------|--------------------------------------------------|
 | $\mathcal{A}^{k}$                                  | one label's slice         | `*knows`, `*created`                             |
 | $\mathbf{A} \cdot \mathbf{B}$                      | traverse: count the paths | `*a * *b`, a bag; a rec keeps the walks          |
-| $\mathbf{A}^{\top}$                                | traverse backward         | `*a.converse()`                                  |
+| $\mathbf{A}^{\top}$                                | traverse backward         | `*a.conv()`                                      |
 | $\mathbf{A} + \mathbf{B}$                          | merge                     | `*a + *b`                                        |
 | $\lambda \mathbf{A}$                               | weight                    | a coefficient, `{2}(a=>b)`                       |
 | $\mathbf{A} \circ \mathbf{F}$, $n$, $c$, $v^{\pm}$ | filter, not, clip, vertex | [To be written]                                  |
@@ -379,8 +379,8 @@ $\mathbf{E}_{v,v}\,\mathcal{A}^{\ell}$, and the edges into $v$ are its column, $
 | motif      | pointer chasing the graph at `g:`       | matrix                                                                        | matrix operations over recs and rels                    |
 |------------|-----------------------------------------|-------------------------------------------------------------------------------|---------------------------------------------------------|
 | `out(ℓ)`   | `*g:V/1.out(knows)`                     | $\pi\,\mathcal{A}^{\ell}$                                                     | `(s=>marko) * *knowsR`                                  |
-| `in(ℓ)`    | `*g:V/4.in(knows)`                      | $\pi\,{\mathcal{A}^{\ell}}^{\top}$                                            | `(s=>josh).mult(*knowsR.converse())`                    |
-| `both(ℓ)`  | `*g:V/4.both(knows)`                    | $\pi\,(\mathcal{A}^{\ell} + {\mathcal{A}^{\ell}}^{\top})$                     | `[s=>josh].mult(*knows.plus(*knows.converse()))`        |
+| `in(ℓ)`    | `*g:V/4.in(knows)`                      | $\pi\,{\mathcal{A}^{\ell}}^{\top}$                                            | `(s=>josh).mult(*knowsR.conv())`                        |
+| `both(ℓ)`  | `*g:V/4.both(knows)`                    | $\pi\,(\mathcal{A}^{\ell} + {\mathcal{A}^{\ell}}^{\top})$                     | `[s=>josh].mult(*knows.plus(*knows.conv()))`            |
 | `outE(ℓ)`  | `*g:V/1.outE(knows)`                    | $\mathbf{E}_{v,v}\,\mathcal{A}^{\ell}$                                        | `(marko=>marko) * *knowsR`                              |
 | `inE(ℓ)`   | `*g:V/4.inE(knows)`                     | $\mathcal{A}^{\ell}\,\mathbf{E}_{v,v}$                                        | `*knowsR * (josh=>josh)`                                |
 | `bothE(ℓ)` | `*g:V/4.bothE(knows)`                   | $\mathbf{E}_{v,v}\,\mathcal{A}^{\ell} + \mathcal{A}^{\ell}\,\mathbf{E}_{v,v}$ | `start((josh=>josh) * *knowsR, *knowsR * (josh=>josh))` |
@@ -399,9 +399,9 @@ The graph at `g:` is TinkerPop's modern graph, where vertex 1 is marko and verte
 *g:V/1.out(knows)>>name
 (s=>marko) * *knowsR
 *g:V/4.in(knows)>>name
-(s=>josh).mult(*knowsR.converse())
+(s=>josh).mult(*knowsR.conv())
 *g:V/4.both(knows)>>name
-[s=>josh].mult(*knows.plus(*knows.converse()))
+[s=>josh].mult(*knows.plus(*knows.conv()))
 *g:V/1.outE(knows)
 (marko=>marko) * *knowsR
 *g:V/4.inE(knows)
@@ -662,10 +662,10 @@ transpose is the converse of the copy of $\mathbf{A}$ each place holds, taken in
 runs, so the step stays local:
 
 ```mtron_pre
-*/data/g2.mult(*/data/a.converse()).to(/data/g3);
+*/data/g2.mult(*/data/a.conv()).to(/data/g3);
 *//1/data/g3
 */data/g3
-*modern.mult(*modern).mult(*modern.converse())
+*modern.mult(*modern).mult(*modern.conv())
 ```
 
 Each copy costs $|E|$ at every place, once, and no step after ships it.
@@ -771,12 +771,12 @@ longer walks into the next inbox, below their new ends, and no walk comes home:
 
 ```mtron_pre
 memspace::[pattern=>/i/#,route=>[/i/+=>hash(<//{0,1}/i/+>)]]@~/memory/space/i
-*/data/c.converse().to(</i/w1/>)
-*/data/c.converse() * */i/w1.explain()>>format
-*/data/c.converse() * */i/w1.to(</i/w2/>);
+*/data/c.conv().to(</i/w1/>)
+*/data/c.conv() * */i/w1.explain()>>format
+*/data/c.conv() * */i/w1.to(</i/w2/>);
 *//0/i/w2
 *//1/i/w2
-*/i/w2.converse()
+*/i/w2.conv()
 *looped * *looped
 ```
 
@@ -837,9 +837,9 @@ each place multiplies its own arrows by the bag and the bag's converse, read by 
 [NO_OUTPUT]*modernR.to?rel{*}<=rel{*}(/data/k)
 *//0/data/k
 *//1/data/k
-*/data/k.mult(*/data/k).mult(*/data/k.converse())
-*/data/k.mult(*/data/k).mult(*/data/k.converse()).explain()>>format
-*modernR.mult(*modernR).mult(*modernR.converse())
+*/data/k.mult(*/data/k).mult(*/data/k.conv())
+*/data/k.mult(*/data/k).mult(*/data/k.conv()).explain()>>format
+*modernR.mult(*modernR).mult(*modernR.conv())
 ```
 
 Place 1 answers marko's row of the count matrix, the arrow to josh counted twice, and place 0's rows have no walks of

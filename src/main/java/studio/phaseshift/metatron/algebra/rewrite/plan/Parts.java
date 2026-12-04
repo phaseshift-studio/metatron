@@ -91,7 +91,7 @@ public final class Parts {
             // (Δ_p A)ᵀ(Δ_p W) at each place: each lane takes the converse of its own rows and joins its own part of the
             // argument, and nothing is read home. The shuffle between places is this, its walks written below their
             // new ends' inboxes
-            final fURI rows = 2 == i && CONVERSE_INST_TID.equals(insts.get(1).tid().basePath()) ? placed(insts.getFirst()) : null;
+            final fURI rows = 2 == i && CONV_INST_TID.equals(insts.get(1).tid().basePath()) ? placed(insts.getFirst()) : null;
             final Function<fURI, Map<fURI, Long>> dealt = address -> {
                 final Obj route = Space.Helper.placement(address);
                 final Inst call = route.isInst() ? route.<Inst>as() : route.isCode() ? route.asCode().insts().getLast() : null;

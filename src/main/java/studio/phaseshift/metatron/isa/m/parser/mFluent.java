@@ -276,8 +276,8 @@ public class mFluent<F extends Fluent<F>> extends MCode implements Fluent<F>, Co
         return this.addInst(instB(mInstSet.NEG_INST_TID, lst()));
     }
 
-    public F converse_() {
-        return this.addInst(instB(mInstSet.CONVERSE_INST_TID, lst()));
+    public F conv_() {
+        return this.addInst(instB(mInstSet.CONV_INST_TID, lst()));
     }
 
     public F pow_(final Obj obj) {
@@ -732,8 +732,8 @@ public class mFluent<F extends Fluent<F>> extends MCode implements Fluent<F>, Co
             return new mFluent<F>().neg_();
         }
 
-        public static <F extends mFluent<F>> F converse_() {
-            return new mFluent<F>().converse_();
+        public static <F extends mFluent<F>> F conv_() {
+            return new mFluent<F>().conv_();
         }
 
         public static <F extends mFluent<F>> F pow_(final Obj obj) {

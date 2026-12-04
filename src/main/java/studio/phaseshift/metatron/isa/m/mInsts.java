@@ -838,7 +838,7 @@ public final class mInsts {
     public static Set<Inst> rels_insts() {
         // an end of a rel under the converse: a rel conversed through, any other end kept as it is. rel's recursion is its
         // own (the free monoid): another type's converse is never pushed onto an end, so a lst or a rec end stays put
-        final Obj[] conversedEnd = {isa_(T(REL_TID)).converse_(), is_(not_(isa_(T(REL_TID))))};
+        final Obj[] conversedEnd = {isa_(T(REL_TID)).conv_(), is_(not_(isa_(T(REL_TID))))};
         return new LinkedHashSet<>(List.of(
                 InstBuilder.build().tid(AS_INST_TID, "the lhs rel as the lst of its two ends")
                         .dom(REL_TID, "the rel to convert").rng(LST_TID, "the lst [dom,rng]")
@@ -962,11 +962,11 @@ public final class mInsts {
                         .body((lhs, _) -> lhs.asRel().neg())
                         .law(Law.involution, Law.pure)
                         .create(),
-                InstBuilder.build().tid(CONVERSE_INST_TID, "the converse of the lhs rel: its ends swapped, each nested rel conversed through, and its coefficient kept, (a=>b) to (b=>a) and a=>(b=>c) to (c=>b)=>a, the transpose of its matrix")
+                InstBuilder.build().tid(CONV_INST_TID, "the converse of the lhs rel: its ends swapped, each nested rel conversed through, and its coefficient kept, (a=>b) to (b=>a) and a=>(b=>c) to (c=>b)=>a, the transpose of its matrix")
                         .dom(REL_TID, "a rel").rng(REL_TID, "the converse, the inverse under composition at ends that are no rels")
                         .argLst()
-                        .body((lhs, _) -> lhs.asRel().converse())
-                        .derivation(converse_(), split_(rel(rng_().branch_(conversedEnd), dom_().branch_(conversedEnd))))
+                        .body((lhs, _) -> lhs.asRel().conv())
+                        .derivation(conv_(), split_(rel(rng_().branch_(conversedEnd), dom_().branch_(conversedEnd))))
                         .desc("an involution \\(r \\mapsto r^{\\top}\\): \\((x \\Rightarrow y)^{\\top} = y^{\\top} \\Rightarrow x^{\\top}\\), an end that is no rel its own converse, so \\((a \\Rightarrow b)^{\\top} = b \\Rightarrow a\\) and \\((a \\Rightarrow b)\\,(b \\Rightarrow a) = a \\Rightarrow a\\)")
                         .law(Law.involution, Law.pure)
                         .create(),
@@ -1212,10 +1212,10 @@ public final class mInsts {
      */
     public static Set<Inst> rec_insts() {
         return new LinkedHashSet<>(List.of(
-                InstBuilder.build().tid(CONVERSE_INST_TID, "the converse of the lhs rec: each walk reversed, its multiplicity kept, the rec's span -1 for a rec a read returns")
+                InstBuilder.build().tid(CONV_INST_TID, "the converse of the lhs rec: each walk reversed, its multiplicity kept, the rec's span -1 for a rec a read returns")
                         .dom(REC_TID, "a rec").rng(REC_TID, "the converse, [a=>{b,c}] to [b=>a,c=>a]")
                         .argLst()
-                        .body((lhs, _) -> Rec.Helper.converse(lhs.asRec()))
+                        .body((lhs, _) -> Rec.Helper.conv(lhs.asRec()))
                         .law(Law.involution, Law.pure)
                         .create(),
               /*  InstBuilder.build().tid(MAP_INST_TID, "apply arg to every rel of lhs lst. \\(\\mathsf{map} : \\big((k \\mapsto v) \\to (k' \\mapsto v')\\big) \\to \\mathrm{rec}(K,V) \\to \\mathrm{rec}(K',V')\\)")

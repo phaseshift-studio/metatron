@@ -60,8 +60,8 @@ public class CheckCodeParseApplyTest extends AbstractMetatronTest {
      */
     @ParameterizedTest
     @CsvSource(value = {
-            "(a=>b).converse()          % (b=>a)               % true",
-            "(a=>b).converse()          % (a=>b)               % false",
+            "(a=>b).conv()          % (b=>a)               % true",
+            "(a=>b).conv()          % (a=>b)               % false",
             "(a=>b).as(rec::T)          % [a=>b]               % true",
             "(a=>b).as(rec::T)          % [a=>c]               % false",
             "(a=>b).as(lst::T)          % [a,b]                % true",

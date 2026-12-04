@@ -1353,10 +1353,10 @@ public interface Inst extends Call {
 
         /**
          * Check type compatibility, ignoring coefficient. Unbound generics match any type, and so does {@code #}, the
-         * type that names none: an argument computed by a step left to run time ({@code converse()} after a read) is
+         * type that names none: an argument computed by a step left to run time ({@code conv()} after a read) is
          * typed {@code #} until its objs arrive, so it is checked when it runs, as a generic is. Tested with its
          * coefficient, {@code #{1}} refused a {@code rec{+}} slot that {@code #{*}} passed ({1} is within {+}), so the
-         * {@code mult(pure_from(…).converse())} law_shard writes bound no mult (2026-12-02). Executor handles uniqueC()
+         * {@code mult(pure_from(…).conv())} law_shard writes bound no mult (2026-12-02). Executor handles uniqueC()
          * compression.
          */
         private static boolean typeCompatibleIgnoreCoefficient(final Obj a, final Obj b) {

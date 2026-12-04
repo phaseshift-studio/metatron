@@ -392,7 +392,7 @@ public final class mTypes {
                                 uri(MUL), auto_from_(MULT_INST_TID.dom(REC_TID).rng(REC_TID)).tryToInst(),
                                 uri(Tokens.ZERO), rec(),
                                 uri(Tokens.ONE), rec(id_().tryToInst(), id_().tryToInst()),
-                                uri(CONVERSE), auto_from_(CONVERSE_INST_TID.dom(REC_TID).rng(REC_TID)).tryToInst()),
+                                uri(CONVERSE), auto_from_(CONV_INST_TID.dom(REC_TID).rng(REC_TID)).tryToInst()),
                         MULTI_GRAPH_THEORY_TID, null))));
         // code: the function/stream ring — add=branch (parallel split/merge), mul=compose (serial),
         // zero=end (the 0-function, ≡ id{0}::T), one=id (the parametric identity), inv=additive inverse (coeff −1)

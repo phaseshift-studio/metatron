@@ -277,9 +277,9 @@ public abstract class AbstractDistributedComputingTest extends AbstractMetatronT
                         // inbox, capped with ;, which the planner runs where the rows are: each place joins the converse
                         // of its own rows with its own part of the inbox and writes the longer walks below their new
                         // ends and the vertices that sent them, a merge, place to place
-                        "*/d/c.converse().to(</i/w1/>)",
-                        "*/d/c.converse() * */i/w1.to(</i/w2/>);",
-                        "*/d/c.converse() * */i/w2.to(</i/w3/>);")
+                        "*/d/c.conv().to(</i/w1/>)",
+                        "*/d/c.conv() * */i/w1.to(</i/w2/>);",
+                        "*/d/c.conv() * */i/w2.to(</i/w3/>);")
                 .forEach(source -> Machine.evaluate(Machine.parse(source).asCode())));
     }
 
@@ -1656,14 +1656,14 @@ public abstract class AbstractDistributedComputingTest extends AbstractMetatronT
             "*/d/g.{0,10}mult(*/d/g).merge().split().count().explain()>>equation                % '(((g·g^[0,10]).merge()).split()).count() = Σₚ ((((g·g^[0,10]).merge()).split())ₚ).count()'",
             // THE CONVERSE OF A ROUTED READ INSIDE AN ARGUMENT (2026-12-02): the whole graph is read by address as
             // pure_from of its parts, and a converse after it is typed only when it runs, so mult binds by its lhs
-            "*/d/g.mult(*/d/g.converse()).sum()                                                  % *de.sum().mult(*de.sum().converse())",
-            "*/d/g.mult(*/d/g.converse()).sum().explain()>>format.has('pure_from').count()       % 1",
+            "*/d/g.mult(*/d/g.conv()).sum()                                                  % *de.sum().mult(*de.sum().conv())",
+            "*/d/g.mult(*/d/g.conv()).sum().explain()>>format.has('pure_from').count()       % 1",
             // the shuffle's step: each lane reads its own rows and its own part of the inbox, both marked placed
-            "*/d/c.converse() * */i/w1.explain()>>format.has('[*]</d/c[?]hop=0>[.]converse').count()    % 1",
-            "*/d/c.converse() * */i/w1.explain()>>format.has('mult[(][*]</i/w1[?]hop=0>').count()       % 1",
+            "*/d/c.conv() * */i/w1.explain()>>format.has('[*]</d/c[?]hop=0>[.]conv').count()        % 1",
+            "*/d/c.conv() * */i/w1.explain()>>format.has('mult[(][*]</i/w1[?]hop=0>').count()       % 1",
             // rows another hash deals (/q weighs //1 a hundred times //2) are not joined where they are: a vertex's row
             // and its inbox entry part ways, so the product is planned as a copy and answers what home computes
-            "*/q/c.converse() * */i/w1                                                           % *cl.converse().mult(*cl.converse())",
+            "*/q/c.conv() * */i/w1                                                           % *cl.conv().mult(*cl.conv())",
     })
     void test_M_rows_stay_on_a_routed_graph(final String code, final String expected) {
         named(NUMBERS, () -> checkCodeParseApply(LOG, code, expected));
@@ -1684,9 +1684,9 @@ public abstract class AbstractDistributedComputingTest extends AbstractMetatronT
             "*//2/d/h                                                               % [marko=>josh=>lop]",
             "*/d/h.sum()                                                            % [marko=>josh=>lop]",
             "*/d/h.sum?rec<=rec{*}()                                                % [marko=>josh=>lop]",
-            "*/d/h.converse().sum()                                                 % [lop=>josh=>marko]",
+            "*/d/h.conv().sum()                                                 % [lop=>josh=>marko]",
             "*/d/h.sum().explain()>>format.has('sum[?]rec<=rec').count()            % 1",
-            "*/d/h.converse().sum().explain()>>format.has('converse[?]rec').count() % 1",
+            "*/d/h.conv().sum().explain()>>format.has('conv[?]rec').count() % 1",
     })
     void test_M_a_part_with_no_rows_folds_its_seed(final String code, final String expected) {
         named(NUMBERS, () -> checkCodeParseApply(LOG, code, expected));
@@ -1740,8 +1740,8 @@ public abstract class AbstractDistributedComputingTest extends AbstractMetatronT
      */
     @ParameterizedTest
     @CsvSource(delimiter = '%', value = {
-            "*/i/w2.converse()                     % *cl * *cl.sum()",
-            "*/i/w3.converse()                     % *cl * *cl * *cl.sum()",
+            "*/i/w2.conv()                     % *cl * *cl.sum()",
+            "*/i/w3.conv()                     % *cl * *cl * *cl.sum()",
     })
     void test_M_the_shuffle_sums_what_arrives(final String code, final String expected) {
         named(NUMBERS, () -> checkCodeParseApply(LOG, code, expected));
@@ -1758,7 +1758,7 @@ public abstract class AbstractDistributedComputingTest extends AbstractMetatronT
             "*/d/c * */d/c.to(/d/cx);     % branch()           % noobj",
             // the shuffle's step: the converse of the rows placed as the inbox is joined where the rows are, each lane
             // reading its own rows and its own part of the inbox and ending in end(), so nothing is read or answered home
-            "*/d/c.converse() * */i/w1.to(</i/w9/>);   % branch()   % noobj",
+            "*/d/c.conv() * */i/w1.to(</i/w9/>);   % branch()   % noobj",
             // one rec times a placed set, capped: the lanes carry the write and its end(), so nothing follows the branch
             "*cl.sum() * */d/c.to(/d/cy);              % from().sum().branch()   % noobj",
     })

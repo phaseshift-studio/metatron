@@ -145,6 +145,7 @@ public final class Tokens {
     public static final String MUL = "mul";
     public static final String OP = "op";
     public static final String INV = "inv";
+    public static final String CONV = "conv";
     public static final String ZERO = "zero";
     public static final String ONE = "one";
     public static final String ROLE = "role";

@@ -434,7 +434,7 @@ public interface Rec extends Poly<Rec, Map<Obj, Obj>> {
             final Long high = span.max();
             final Rec ahead = null != high && high < 0L ? rec() : powers(rec, null == low || low < 0L ? 0L : low, high);
             final Rec behind = null != low && low >= 0L ? rec()
-                    : powers(converse(rec), null == high || high >= 0L ? 1L : -high, null == low ? null : -low);
+                    : powers(conv(rec), null == high || high >= 0L ? 1L : -high, null == low ? null : -low);
             // each side bounds its own sum, and a range across zero sums both: the span is bounded as one
             final Rec spanned = ahead.plus(behind);
             Typer.Helper.unfolds(Typer.UNFOLD_REC, Math.ceilDiv(walks(spanned).count(), Math.max(1L, walks(rec).count())));
@@ -486,7 +486,7 @@ public interface Rec extends Poly<Rec, Map<Obj, Obj>> {
          * {@code [a=>[b=>c]]} comes back as {@code [a=>(b=>c)]}. This rec's own coefficient is the stream's, as in the
          * product.
          */
-        public static Rec converse(final Rec rec) {
+        public static Rec conv(final Rec rec) {
             return rec.p(cInt.ONE()).asRec().elements().flatMap(arrow -> arrow.secondDirect().stream().flatMap(value -> {
                 if (rel(arrow.firstDirect(), value).isOne())
                     return Stream.of(rec(arrow.firstDirect(), value));

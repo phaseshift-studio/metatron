@@ -381,7 +381,7 @@ public class InstTest extends AbstractObjTest {
 
     /**
      * AN ARGUMENT TYPED ONLY AT RUN TIME BINDS ITS CALL BY THE LHS (2026-12-02). A step after a read is left to run time
-     * ({@code converse()} has an overload per type), so the argument code is typed {@code #}, and the argument check
+     * ({@code conv()} has an overload per type), so the argument code is typed {@code #}, and the argument check
      * admits it as it admits a generic: the call binds the overload its lhs picks, and the argument is checked when it
      * runs. pure_from, the read law_shard writes for from, binds as from does. An argument of a type the call's
      * overloads refuse ({@code count()} answers an int) still leaves it unbound. Each row: the code % the dom of the call
@@ -390,11 +390,11 @@ public class InstTest extends AbstractObjTest {
     @Training.SkipTraining(reason = "asserts the overload a call's compile binds (Code.resolve), a compile-time decision with no evaluated value")
     @ParameterizedTest
     @CsvSource(delimiter = '%', value = {
-            "[marko=>josh].mult(pure_from(<ws://localhost:1111/data/a>).converse())   % rec",
-            "[marko=>josh].mult(*</data/a>.converse())                                % rec",
+            "[marko=>josh].mult(pure_from(<ws://localhost:1111/data/a>).conv())   % rec",
+            "[marko=>josh].mult(*</data/a>.conv())                                % rec",
             "[marko=>josh].mult(pure_from(<ws://localhost:1111/data/a>))              % rec",
-            "(marko=>josh).mult(pure_from(<ws://localhost:1111/data/a>).converse())   % rel",
-            "[marko=>josh].plus(pure_from(<ws://localhost:1111/data/a>).converse())   % rec",
+            "(marko=>josh).mult(pure_from(<ws://localhost:1111/data/a>).conv())   % rel",
+            "[marko=>josh].plus(pure_from(<ws://localhost:1111/data/a>).conv())   % rec",
             "5.mult(pure_from(<ws://localhost:1111/data/n>).neg())                    % int",
             "[marko=>josh].mult(pure_from(<ws://localhost:1111/data/a>).count())      % -",
     })
@@ -410,7 +410,7 @@ public class InstTest extends AbstractObjTest {
      */
     @ParameterizedTest
     @CsvSource(delimiter = '%', value = {
-            "[lop=>josh].to(e).map([marko=>josh]).mult(map(*e).converse())   % [marko=>josh=>lop]",
+            "[lop=>josh].to(e).map([marko=>josh]).mult(map(*e).conv())   % [marko=>josh=>lop]",
             "5.to(e).map([marko=>josh]).mult(map(*e).neg())                   % <ERROR>",
     })
     public void testAnArgumentTypedAtRunTimeIsCheckedWhenItRuns(final String code, final String expected) {

@@ -269,7 +269,7 @@ public interface Rel extends Poly<Rel, Tuple.Pair<Obj, Obj>> {
 
     /**
      * Additive inverse: -1 on the arrow's point, so an arrow and its inverse cancel in a sum,
-     * {@code (a=>b) + -(a=>b)} is the zero (Marko, 2026-11-28). The flip is the {@link #converse()}.
+     * {@code (a=>b) + -(a=>b)} is the zero (Marko, 2026-11-28). The flip is the {@link #conv()}.
      */
     // @Override
     default Rel neg() {
@@ -288,8 +288,8 @@ public interface Rel extends Poly<Rel, Tuple.Pair<Obj, Obj>> {
      * meets an end as a vertex, so a rel with a nested end composes with its converse to nothing:
      * {@code (a=>(b=>c))·((c=>b)=>a)} meets {@code b=>c} with {@code c=>b}.
      */
-    default Rel converse() {
-        final UnaryOperator<Obj> through = end -> objs(end.stream().map(member -> member.isRel() ? member.asRel().converse() : member));
+    default Rel conv() {
+        final UnaryOperator<Obj> through = end -> objs(end.stream().map(member -> member.isRel() ? member.asRel().conv() : member));
         // the ends as stored: firstDirect()/secondDirect() carry the rel's point onto them, which the tid already keeps,
         // so read through them a pointed rel's converse compounded its point ({2}(a=>b) twice was {2}({4}a=>{4}b))
         return rel(Pair.with(through.apply(this.jvm().get1()), through.apply(this.jvm().get0())), this.tid(), null);

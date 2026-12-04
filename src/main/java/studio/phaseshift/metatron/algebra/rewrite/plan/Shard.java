@@ -384,7 +384,7 @@ public final class Shard {
         final boolean folded = null != set && !set.hasHost() && !set.hasBranches() && !set.hasPattern()
                 && Space.Helper.placement(set).isCall() && 1 < Space.Helper.places(set).size();
         if (folded && insts.subList(runIndex, 0 > cut ? end : cut + 1).stream()
-                .anyMatch(step -> !List.of(MULT_INST_TID, CONVERSE_INST_TID, SUM_INST_TID, TO_INST_TID, END_INST_TID).contains(step.tid().basePath())))
+                .anyMatch(step -> !List.of(MULT_INST_TID, CONV_INST_TID, SUM_INST_TID, TO_INST_TID, END_INST_TID).contains(step.tid().basePath())))
             return null;
         final long seed = literal ? head.arg(0).stream().count() : Long.MAX_VALUE;
         final boolean one = literal ? 1 == seed : one(chain, runIndex);
