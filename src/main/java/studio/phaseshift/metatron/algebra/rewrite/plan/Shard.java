@@ -245,8 +245,8 @@ public final class Shard {
         if (contracts.isEmpty())
             return code;
         // A STATEMENT IS PLANNED ALONE: ';' is end(), and the initial form right after it starts afresh
-        // (mParser.startAfterEnd) once end() hands it the drained statement's noobj (BasicSwarmComputer.resolve), so a
-        // later statement's seed is never the bag a run before it hands on. Planned as one chain, 5; 1+1 shipped the plus as a run of 5's chain, fed by a start(1) its
+        // (mParser.startAfterEnd) once end() hands it the drained statement's noobj (BasicSwarmComputer.runMonads),
+        // so a later statement's seed is never the bag a run before it hands on. Planned as one chain, 5; 1+1 shipped the plus as a run of 5's chain, fed by a start(1) its
         // partition took for a mapper, and answered nothing; 1+199.to(w) after a ';' lost its write. Each statement is
         // planned alone, split only where ';' writes a boundary (an end(), then an initial form), and the chain stays one.
         // EVERY ';' CAPS ITS STATEMENT (Marko, 2026-12-04: "; is to prevent having a distributed computation's data all

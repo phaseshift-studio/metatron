@@ -19,6 +19,7 @@
 package studio.phaseshift.metatron.isa.m;
 
 import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.Timeout;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import studio.phaseshift.metatron.AbstractMetatronTest;
@@ -157,6 +158,22 @@ class EndChainTest extends AbstractMetatronTest {
     void testStatementsRunInOrder(final boolean peers, final String frame, final String answer) {
         if (peers)
             dial();
+        checkEquality(LOG, Machine.evaluate(answer), frame(frame), true);
+    }
+
+    /**
+     * A statement after end() inherits the state its start was once seeded with: a loop's, so loop() still counts in the
+     * second statement of a repeat's predicate. A start born with an empty state never stops the repeat, hence the
+     * timeout. Each row: the frame % what it answers.
+     */
+    @Timeout(value = 60, threadMode = Timeout.ThreadMode.SEPARATE_THREAD)
+    @ParameterizedTest
+    @CsvSource(value = {
+            "1.repeat(code=>plus(1),until=>loop().is(eq(10)))                                   % 11",
+            "1.repeat(code=>plus(1),until=>plus(0).end().start(1).loop().is(eq(10)))            % 11",
+            "1.repeat(code=>plus(1),until=>plus(0).end().start(2).end().start(1).loop().is(gt(3)))  % 5",
+    }, delimiter = '%')
+    void testAStatementKeepsItsMonadState(final String frame, final String answer) {
         checkEquality(LOG, Machine.evaluate(answer), frame(frame), true);
     }
 
