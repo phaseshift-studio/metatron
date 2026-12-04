@@ -636,7 +636,7 @@ public class RelTest extends AbstractObjTest {
             // the converse swaps the ends and keeps the coefficient (Marko, 2026-11-28) ...
             "(a=>b).converse()                                             % (b=>a)",
             "(1=>2).converse()                                             % (2=>1)",
-            "((a=>b)=>(c=>d)).converse()                                   % ((c=>d)=>(a=>b))",
+            "((a=>b)=>(c=>d)).converse()                                   % ((d=>c)=>(b=>a))",
             "(id()=>id()).converse()                                       % (id()=>id())",
             "(a=>b).converse().converse()                                  % (a=>b)",
             "{(a=>b),(a=>b)}.converse()                                    % {2}(b=>a)",
@@ -817,12 +817,39 @@ public class RelTest extends AbstractObjTest {
     @ParameterizedTest
     @CsvSource(value = {
             "(a=>(b=>c)).mult(((b=>c)=>d))                                 % (a=>d)",
-            "((x=>y)=>z).converse()                                        % (z=>(x=>y))",
-            "(x=>y=>z).converse()                                        % ((y=>z)=>x)",
+            // a nested rel is conversed through (Marko, 2026-12-04): a chain runs back, an involution at every nesting,
+            // and anti-distributive where a nested end is a vertex of the composition
+            "((x=>y)=>z).converse()                                        % (z=>(y=>x))",
+            "(x=>y=>z).converse()                                          % ((z=>y)=>x)",
+            "(a=>b=>c=>d).converse().converse()                            % (a=>(b=>(c=>d)))",
+            "(a=>{(b=>c),(d=>e)}).converse()                               % ({(c=>b),(e=>d)}=>a)",
+            "{3}(a=>(b=>c)).converse()                                     % {3}((c=>b)=>a)",
+            "(a=>(b=>c)).mult(((b=>c)=>d)).converse()                      % (d=>a)",
+            "((b=>c)=>d).converse().mult((a=>(b=>c)).converse())           % (d=>a)",
+            "(a=>(b=>c)).mult(((c=>b)=>d))                                 % noobj",
             "(1=>(2=>3)).mult(((2=>3)=>4))                                 % (1=>4)",
     }, delimiter = '%')
     public void testRelNestedComposition(final String code, final String expected) {
         AbstractMetatronTest.checkCodeParseApply(LOG, code, expected);
+    }
+
+    /**
+     * A chain's converse runs back, nested to the left, which the parser takes no literal of past one level (a rel two
+     * deep on the left of {@code =>} is a parse error), so the expected values are built: {@code a=>(b=>(c=>d))} is
+     * {@code ((d=>c)=>b)=>a}, an involution on the left-nested chain too, and a point on a nested end stays with it.
+     */
+    @Test
+    public void testTheConverseOfAChainRunsBack() {
+        final Rel back = rel(rel(rel(uri("d"), uri("c")), uri("b")), uri("a"));
+        checkEquality(LOG, back, Machine.parse("(a=>b=>c=>d).converse()").apply(noobj()), true);
+        checkEquality(LOG, back, back.converse().converse(), true);
+        checkEquality(LOG, rel(uri("a"), rel(uri("b"), rel(uri("c"), uri("d")))), back.converse(), true);
+        checkEquality(LOG, rel(rel(rel(uri("e"), uri("d")), uri("c")), rel(uri("b"), uri("a"))),
+                Machine.parse("((a=>b)=>(c=>(d=>e))).converse()").apply(noobj()), true);
+        final Rel pointed = Machine.parse("(c=>({2}(a=>b)))").apply(noobj()).asRel();
+        checkEquality(LOG, pointed.secondDirect().asRel().converse(), pointed.converse().firstDirect(), true);
+        checkEquality(LOG, uri("c"), pointed.converse().secondDirect(), true);
+        checkEquality(LOG, pointed, pointed.converse().converse(), true);
     }
 
 ///////////////////////////////////////////////////////////////////////////
@@ -839,6 +866,7 @@ public class RelTest extends AbstractObjTest {
             "(1=>2).mult({(2=>3),{4}(2=>4)})                               % {(1=>3),{4}(1=>4)}",
             "{3}(1=>2).mult({(2=>3),{4}(2=>4)})                            % {{3}(1=>3),{12}(1=>4)}",
             "{2}(a=>b).converse()                                          % {2}(b=>a)",
+            "{2}(a=>b).converse().converse()                               % {2}(a=>b)",
             // a coefficient on the lhs scales the whole sum: {5}(x + y) is {5}x + {5}y
             "{5}(a=>b).plus((c=>d))                                        % {{5}(a=>b),{5}(c=>d)}",
             "{5}(a=>b).plus({(c=>d),{6}({7}c=>{2}e)})                      % {{5}(a=>b),{5}(c=>d),{30}({7}c=>{2}e)}",

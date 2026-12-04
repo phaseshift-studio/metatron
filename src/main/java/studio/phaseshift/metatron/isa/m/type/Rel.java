@@ -27,6 +27,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.function.BiFunction;
+import java.util.function.UnaryOperator;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
@@ -279,9 +280,17 @@ public interface Rel extends Poly<Rel, Tuple.Pair<Obj, Obj>> {
      * The converse: the ends swapped and the coefficient kept, {@code (a=>b)} to {@code (b=>a)}. It is the transpose of
      * the arrow's matrix, an involution, and the inverse under composition at the arrow's ends:
      * {@code (a=>b)·(b=>a)} is {@code a=>a}.
+     * <p>
+     * A NESTED REL IS CONVERSED THROUGH (Marko, 2026-12-04): {@code (x=>y)ᵀ = yᵀ=>xᵀ}, each rel an end holds (or a
+     * stream of ends holds) conversed in turn, so a chain runs back, {@code a=>(b=>(c=>d))} to
+     * {@code ((d=>c)=>b)=>a}, the walk d, c, b, a, and the converse is anti-distributive at every level. Swapping only
+     * the outer ends answered {@code (b=>(c=>d))=>a}, no walk of the chain.
      */
     default Rel converse() {
-        return rel(Pair.with(this.second(), this.first()), this.tid(), null);
+        final UnaryOperator<Obj> through = end -> objs(end.stream().map(member -> member.isRel() ? member.asRel().converse() : member));
+        // the ends as stored: firstDirect()/secondDirect() carry the rel's point onto them, which the tid already keeps,
+        // so read through them a pointed rel's converse compounded its point ({2}(a=>b) twice was {2}({4}a=>{4}b))
+        return rel(Pair.with(through.apply(this.jvm().get1()), through.apply(this.jvm().get0())), this.tid(), null);
     }
 
     /**
