@@ -318,24 +318,27 @@ public interface Rel extends Poly<Rel, Tuple.Pair<Obj, Obj>> {
          */
         public static <OBJ extends Obj> OBJ atToggle(final Rel arel, final Obj key, final boolean doAuto) {
             if (key.isUri()) {
-                final boolean singleSegment = key.uriValue().path().size() == 1;
+                // an empty path is one step too: nothing below it to walk
+                final boolean singleSegment = key.uriValue().path().size() <= 1;
                 final String step = singleSegment ? key.uriValue().toString() : key.uriValue().path().getFirst();
                 OBJ result;
                 final Uri asNode = uri(key.uriValue().asNode());
                 if (arel.jvm().get0().test(asNode))
                     return autoToggle(arel,
                             key.uriValue().isBranch() ? rel(asNode, arel.jvm().get1()) : arel.jvm().get1(), doAuto);
-                else {
-                    final Obj temp = autoToggle(arel,
-                            arel.jvm().get0().test(uri(f(step).asNode())) ? arel.jvm().get1() : NoObj.noobj(), doAuto);
-                    result = (OBJ) (key.uriValue().isBranch() ? rel(key.uriValue().asNode().toUri(), temp) : temp);
-                }
+                final boolean stepped = arel.jvm().get0().test(uri(f(step).asNode()));
+                final Obj temp = autoToggle(arel, stepped ? arel.jvm().get1() : NoObj.noobj(), doAuto);
+                result = (OBJ) (key.uriValue().isBranch() ? rel(key.uriValue().asNode().toUri(), temp) : temp);
                 /// ///////////////////////////////////////////////////////////////////////////////////////////////////////
                 if (singleSegment) {
                     return result;
                 } else {
+                    // A PATH DESCENDS ONLY THROUGH WHAT IT MATCHED (2026-12-03): the rest of the key is read below this
+                    // rel's second only when its first is the key's first step. Descending regardless read (a=>(b=>c)) at
+                    // x/b as c, and on a walk deeper than the key it peeled the key to an empty path and threw
+                    // (a=>b=>c=>d=>e, which the selector's auto probe of a split's lhs met)
                     final fURI nextKey = key.uriValue().isBranch() ? key.uriValue().pretract(1).asBranch() : key.uriValue().pretract(1);
-                    return (OBJ) (arel.jvm().get1().isPoly() ? arel.jvm().get1().<Poly>as().at(uri(nextKey)) : noobj());
+                    return (OBJ) (stepped && arel.jvm().get1().isPoly() ? arel.jvm().get1().<Poly>as().at(uri(nextKey)) : noobj());
                 }
             } else {
                 return autoToggle(arel, arel.jvm().get0().test(key) ? arel.jvm().get1() : noobj(), doAuto);

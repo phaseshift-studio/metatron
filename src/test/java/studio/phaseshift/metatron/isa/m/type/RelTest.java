@@ -1347,4 +1347,23 @@ public class RelTest extends AbstractObjTest {
     public void testPathTypeInstructions(final String code, final String expected) {
         AbstractMetatronTest.checkCodeParseApply(LOG, code, expected);
     }
+
+    /**
+     * A PATH DESCENDS ONLY THROUGH WHAT IT MATCHED (2026-12-03): a rel read at a multi-segment key reads the rest of the
+     * key below its second only when its first is the key's first step. Descending regardless read a mismatched path
+     * (z/c below b=>(c=>d) answered d), and on a walk deeper than the key it peeled the key to an empty path and threw,
+     * which the selector's probe of a split's lhs met: a split resolved at run time failed on any walk of five or more
+     * vertices, and the fails looped through a sharded count.
+     */
+    @ParameterizedTest
+    @CsvSource(value = {
+            "(a=>(b=>(c=>d)))>>b/c                                                    % d",
+            "(a=>(b=>(c=>d)))>>z/c                                                    % noobj",
+            "[a=>b=>c=>d=>e]>-.-<                                                     % a=>(b=>(c=>(d=>e)))",
+            "[a=>b=>c=>d=>e=>f]>-.-<                                                  % a=>(b=>(c=>(d=>(e=>f))))",
+            "[a=>b,b=>a,b=>c].{0,3}mult([a=>b,b=>a,b=>c])>-.-<.count()                % 12",
+    }, delimiter = '%')
+    public void testAPathDescendsOnlyThroughWhatItMatched(final String code, final String expected) {
+        AbstractMetatronTest.checkCodeParseApply(LOG, code, expected);
+    }
 }
