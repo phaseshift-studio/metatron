@@ -1,0 +1,328 @@
+# fURI — location and data
+
+*Status: design record, 2026-12-04, from a session between Marko and Claude. This is theory and nothing in it is
+implemented. Two commits on the same branch prepare for it: `back()` (`768ebe0a2`), and route moves that go hop by
+hop (`a24398c05`). Companion to `addressable-architecture.md` (one contract under the machine's sources) and
+`docs/skills/mtron/references/distributed-computing-mtron.md` (the nomadic extractor and the cut).*
+
+---
+
+## 0. The thesis, in one paragraph
+
+A uri in metatron carries three hierarchies: the **network** (hosts, routes), the **machine** (frames pushed in a
+process) and the **data** (addresses into spaces). The network has its own delimiter, `//`, and was never
+conflated. Machine and data share `/`, and that is the source of a family of surprises. Give machines their own
+delimiter, `::`, and the result is not a third context. It is RFC 3986's own split: a **location** (the
+authority, now with an internal hierarchy) and **data** (the path). A machine is a sub-authority, a name its host
+delegates inside its own process. Every rule below falls out of that.
+
+## 1. The problem
+
+A machine's memory is mounted at its vid. A frame's log shows it: `closed space /a/b/space [pattern: /a/b/#]`.
+So `/a/b/c` is either the child machine `c` of `/a/b` or the key `c` in `/a/b`'s memory, and nothing in the
+address says which. The console makes the cost concrete:
+
+```
+mtron> 2334.move(//1/c/d).to(zzz)
+==>2334
+mtron> *//1/c/d/zzz                       [-- nothing --]
+mtron> move(//0//1).move(/c/d).*zzz
+==>2334
+```
+
+`move` reads `/c/d` as a machine and lands in it. The read hands `//1` the localized `/c/d/zzz`, which `//1`'s
+ROOT machine reads (`Machine.read(name.localize().q(HOP, 0))`). A pushed frame is its own scope, so the root never
+sees `/c/d`'s value. The two readings of one address disagree, and the read has no way to say "machine `/c/d`, its
+`zzz`".
+
+Today's rule, that a variable stack can only be reached by moving to its machine, is the same gap seen from the
+other side.
+
+## 2. The three contexts and the four operators
+
+| delimiter | context | segments                                  |
+|-----------|---------|-------------------------------------------|
+| `//`      | network | hops of a route; a host's labels and port |
+| `::`      | machine | frames on a host, root first              |
+| `/`       | data    | the address in that machine's spaces      |
+
+`.`, `..`, `+` and `#` are operations on the uri itself, the same in every context. **The prefix names the
+context the operator acts in:**
+
+| operator | `//` network                      | `::` machine        | `/` data              |
+|----------|-----------------------------------|---------------------|-----------------------|
+| `.`      | here                              | this machine        | this segment          |
+| `..`     | pop a hop, with its machine part  | pop a machine level | pop a data segment    |
+| `+`      | one hop, or one host label        | one machine level   | one segment           |
+| `#`      | any number of hops                | any depth, the root included | any depth    |
+
+```
+::a::b::..::c    is machine ::a::c
+/a/b/../c        is data /a/c
+//a//b//..//c    is network //a//c
+```
+
+Data keeps `/` because it is the de facto spatial address everywhere (`/m/inst/plus`, `/data/g`). Machines are
+addressed far less, so they take the rare delimiter, and the codebase does not turn over.
+
+## 3. Machines are sub-authorities
+
+The location `//host:8555::a::b` is an authority with an internal hierarchy that grows rightward. It lines up with
+a DNS subdomain:
+
+- **Resolution is delegated level by level.** The host resolves `::a`, and `::a` resolves `::b`. DNS does the same
+  (`com` resolves `host.com`, which resolves `a.host.com`), and so does XRI. It is the rule route reads already
+  keep and route moves now keep: the machine that owns a level resolves its names.
+- `::..` drops a label, as `a.host.com` to `host.com` does. `host::+` is `*.host.com`.
+
+It differs from a DNS subdomain in ways that keep the spelling `::`:
+
+| | DNS subdomain | machine |
+|---|---|---|
+| reach | may resolve to another host, with its own port | same process (`push` refuses a host), shares the host's connection |
+| port | each may have its own | binds to the host, before the machines: `host:8555::a::b` |
+| lifecycle | independent authorities | a tree: `push` mints the leaf, `pop` discards the subtree |
+| direction | grows leftward (`b.a.host`) | grows rightward (`host::a::b`), like a path |
+
+Spelling machines as DNS labels would collide with real hostnames, whose `a.b.c` labels are already authority
+segments. It would also hide the guarantee a machine label gives: it never changes transport.
+
+## 4. Normal form
+
+```
+[scheme:] ( //host ::machine )*  [ //scheme: ] /data
+```
+
+Hosts and machines are on the left, as a sequence of host::machine hops split by `//`. Data is always on the
+right. A uri may be written in any order and it normalizes:
+
+- **data segments append to the one data part**, wherever they are written;
+- **a machine segment appends to the machine part of the hop it follows.**
+
+```
+//0::a//1/c/d::b         =  //0::a//1::b/c/d
+//1::a::b//2/c/d::c/e    =  //1::a::b//2::c/c/d/e
+//a/b/c//d               =  //a//d/b/c
+/a/b::a                  =  ::a/a/b
+```
+
+**The machine part is per hop, never flat.** `//0::a::b//1` dials 1 from `::a::b` on host 0, while `//0//1::a::b`
+is `::a::b` on host 1. Reach is per machine: `not reachable from /a/b ... reach belongs to the machine that dialed
+it`. So a flat sort (all hosts, then all machines) would make the first route unwritable. Flat would hold only if
+every hop were dialed from its host's root.
+
+**Appending a context never moves the data address. It changes where that address is resolved.**
+
+```
+//1//2/c/d               is host 2's /c/d
+//1//2/c/d//..           is host 1's /c/d: the same address, one hop back
+```
+
+The address stays the same and the data it names changes with the host. A `//..` written after data acts on the
+route and leaves the data in place, so normalization runs per context over the whole uri, not left to right.
+
+## 5. Back is `//..`
+
+The route is the history. After `move(//1).move(//2)` the location is `//home//1//2`, and `//..` is `//home//1`:
+exactly where the last move was made. For the network, structure and history coincide, because a hop is a
+relative reference.
+
+Machines differ. `move(::a::b)` is absolute and discards history, as `cd /a/b` does. So `::..` is the parent `::a`,
+not wherever you were before. That would be `cd -`, which a uri has no word for.
+
+| location | `::..` | `//..` |
+|---|---|---|
+| `//0::a::b//1::c::d` | `//0::a::b//1::c` | `//0::a::b` |
+| `::p//1` | `::p//1` (a host with no machine part, unchanged) | `::p` |
+
+What this means for the `back()` that `768ebe0a2` landed:
+
+- `move(<//..>)` replaces `back()`. Only host moves (and route hops) open a pair. An in-tree move inside a stretch
+  changes the machine part, not the route, so `move(//1).move(::c::d).move(//..)` is home.
+- The in-tree return cut (`cut(<origin>, rest)`) goes away, because a host cut already comes home by itself. The
+  machine case is plain `move(..)`, which is structural.
+- A route move pushes one hop per authority (`a24398c05`), and one `//..` pops one.
+- Open: whether `//..` at home saturates (the uri law, as `move(<..>)` saturates at the root) or fails (today's
+  unmatched `back()`). Saturation is one law across the three contexts, but it hides a miscounted trail.
+
+## 6. `~` is a location
+
+`~` is where you stand: route and machine, never data. `~/x` is location plus data, here's `/x`.
+
+After `move(//0//1::a//2::c)`, `*~` should answer the location in a form any machine can dial: host 2's own origin
+plus `::c`. `//2` is a name in `//1::a`'s table, and host 2 may not know it is called `2`. The route home spells
+(`//0//1::a//2::c`) is the trail, which `//..` walks.
+
+The anchors are:
+
+- `::` is this host's root machine;
+- `~` is here;
+- `~::c` is a child of here and `~::..` its parent;
+- `//host::…` is a peer.
+
+Open: after a hop, is `::` that host's root, or the surface the peer was dialed at?
+
+## 7. Locations, reads and moves
+
+`move` goes through locations, never through data. An argument with a data part is a type error. A move to what
+data holds is spelled explicitly, as `move(*~/where)` already is.
+
+| form | does |
+|---|---|
+| `move(<location>)` | goes there |
+| `*<location/data>` | goes there and reads |
+| `move(*<location/data>)` | goes where the data says |
+
+An address read is a move followed by a local access, hop by hop, as `*//0//1/data/g` reads today:
+
+```
+*//1::c::d/zzz    =  move(//1::c::d).*</zzz>
+```
+
+## 8. Variables: `:name`
+
+After a machine part, `/` makes the data absolute, so a relative name had nowhere to go. A single `:` gives it one:
+
+| uri | names |
+|---|---|
+| `//0::a/c` | memory `/c` on machine `::a` of host 0 |
+| `//0::a:c` | variable `c` on that machine |
+| `//0::a:c/d` | field `d` of that variable (the stack is a relative data root) |
+| `:::c` | variable `c` on the root machine (longest match: `::` first) |
+
+The old rule holds by definition. A stack is still reachable only by being there; the address IS the move:
+
+```
+*<//0::a:c>  =  move(<//0::a>).*c
+```
+
+A stack belongs to a computation, not a machine. The read sees what a tail moved to `::a` sees: the machine's own
+variables, never another running chain's arg frames, which stay private. Computations have addresses of their own
+(`~/processor/computer/221`). On the trail, `//..:x` is variable `x` at this computation's previous stop. That is
+the lazy, explicit and non-shadowing way to bring a variable over. `move(//1).plus(*<//..:size>)` pulls home's
+`size` on its first read: a large value never ships unless it is touched, and it shadows nothing at the far end.
+Read from the far side, it needs a way back home: the cut's own connection or a dialed peer.
+
+A variable needs a machine part before it (`//0:::c` for host 0's root), so a single colon right after a host is
+always a port.
+
+## 9. Components are data
+
+`/compiler`, `/memory`, `/network` and `/processor` are reserved data roots. Each is the machine mounting one of its
+components into its own address space, as Unix mounts the kernel at `/proc`. They need no context of their own.
+`::` needed one because machines navigate by different laws (their own `..`, per-machine reach, isolation, a hop
+owning its machine part). Components do not: `/processor/computer/..` is `/processor`.
+
+- The `/` context is named **data**, not memory. Memory is the component that answers data addresses, reserved
+  roots included, since MachineSpace merged into memory on 2026-11-05. It does not own the processor or the
+  compiler. `Component` keeps the five as siblings.
+- The roots are reserved: a user write under `~/processor/…` must be refused, never stored next to the live
+  component.
+- Every component is addressable across the network by move-then-read: `//0::a/processor/computer/+` lists what
+  runs on `::a` at host 0.
+- `/data/g` (what a space holds) and `/memory/space/g` (the space obj) are container and contents, so they are not
+  two names for one act.
+
+## 10. Schemes
+
+| use | where | example |
+|---|---|---|
+| transport | `hops[0]` only | `ws://0::a//1::b/x` |
+| space family | the data part | `//host//fs:README.txt`, `g:V/1` |
+| ISA alias | a name for a whole place, expanded by the instset's prefix table | `self:/a` is `loop://self/a` |
+
+- **Transport.** Only the first hop's scheme is ever written. Every later hop's transport belongs to the machine that
+  dials it, through its own `/network/prefix`. A scheme in the middle of a route would put the sender's
+  denotation on a hop it does not take, and it would not parse (`::amqtt://1`).
+- **Space family.** Today's spelling already works: the colon rule tells a data scheme from a hop. A colon followed
+  by digits is a port; anything else is a scheme.
+
+RFC 3986 holds: a scheme followed by `//` is a transport, and a scheme without one is opaque data.
+
+## 11. Coefficients, polys, queries
+
+- **A coefficient is the count of what the whole uri denotes.** There is one span and one point per uri, at its
+  ends. With a data part it counts the obj (`//0::a/x/y{3}`). With none it counts the location: `{2}//a` is two
+  lanes at `a`, the place-set demand `?place=[{2}//a,//b]`. A count in the middle of a route (`//0{2}//1`) has no
+  reading. This is today's `splitByAuthority`: every hop gets a point of one, and the last factor holds the point
+  and the query.
+- **Polys pick places, per component, as a product.** `//{0,1}::{a,b}/{x,y}` is 2 × 2 × 2 places. `{::a,::b}/x` is
+  two places.
+- **Wildcards act per component**, and the receiver expands its own. `*//+::+/a/b` fans out over this machine's
+  dialed peers. Each peer expands `::+` against its own registry and reads `a/b` in each match. The answer is a bag
+  whose members' vids name their places.
+
+## 12. Parsing
+
+A leading `::` is unclaimed in mParser today. A bare uri cannot contain `::` (`seq(of("::").not(), …)`), and type
+ascription always puts a name before its `::`. A token that starts with a machine anchor is a location, which runs
+on through `::name`, `//host`, `/data` and `:var`:
+
+| starts with | example | today parses as |
+|---|---|---|
+| `::` | `move(::a::b)` | nothing |
+| `~::` | `move(~::c)` | `c` typed `~` (no uses in src, docs/skills or conf) |
+| `//host::` | `*//0::a/x` | `a` typed `//0` (no uses) |
+
+The authority ends at `::`, with no slash: `*//+::+/a/b`. In the authority, `::` opens the machine part and a
+single `:` followed by digits is the port, so `//localhost:1112::c` is port 1112, then machine `c`. IPv6 hosts are
+always bracketed (`[::1]`).
+
+Still bracketed:
+
+- **A leading span.** `{0}::T` is the noobj type, so `{2}::a` stays a type and a counted location is `<{2}::a>`.
+  A trailing point works bare (`::a{2}`).
+- **Data-first spellings.** `/a/b/c::x` starts with a name, so bare it is type ascription (`x` typed `/a/b/c`), as
+  today. Its navigational reading (`::x/a/b/c`) needs `<…>`. The normal form writes the location first, so only
+  the non-canonical spelling pays.
+
+**Vids.** `nat::29@::a::b/age` parses bare with the same anchor rule after `@`. It needs strict round-trip rows
+(`nat::29@::a::b/age`, `int{4}::T@::a`, `x@//0::c/y`): a vid the serializer writes but the parser misreads would
+silently re-type the obj.
+
+## 13. The fURI shape
+
+```
+fURI
+  hops : List<Authority>   // the route; hops[0] is what this machine dials
+  path : List<String>      // the data address: one per uri, the tail of the whole route
+Authority
+  scheme                   // written on hops[0] only
+  host, port               // the host's labels and port
+  machine : List<String>   // ::a::b on that host, possibly empty
+```
+
+- `host()`, `port()` and the scheme stay on `hops[0]`, so every caller that dials keeps working.
+- `localize()` drops `hops[0]`.
+- `splitByAuthority()` stops recomputing the route from empty path segments: today it, `localize()` and the route
+  move each rebuild the route from `path`.
+- `path()` becomes data only. `head`, `tail`, `retract`, `asNode` and space routing already treat it that way.
+- `toString` writes the normal form, so a fURI keeps exactly one spelling.
+
+## 14. What moves when this lands
+
+| changes | stays |
+|---|---|
+| machine vids: `ROOT_MACHINE_VID` `/.` becomes `::`, `/a/b` becomes `::a::b` | data paths |
+| the memory mount pattern: `/a/b/#` becomes `::a::b/#` | ISA tids |
+| `push`, `move`, `pop` arguments | space routing |
+| `splitByAuthority`, `localize()`, the route move | `~/x` and the component roots |
+| the machine registry walk (`<vid>/+/`) | |
+| mParser's anchors and vid rule; ObjmtronSerializer's vid writing | |
+| `back()` becomes `move(<//..>)` | |
+
+`/.` (today's root vid) is then free to be identity in data, as `::.` and `//.` are in theirs.
+
+Migration: `move(</a/b>)` names a machine with a data path. Under the scheme that is the type error of §7. It needs
+a transition period: either `/` paths are accepted in `move` with a deprecation warning, or every move switches at
+once with the vids.
+
+## 15. Open questions
+
+1. After a hop, is `::` that host's root, or the surface the peer was dialed at?
+2. Does `//..` at home saturate or fail?
+3. Off the trail, does `//0::a:c` name a machine-level variable frame (the console session's), or is it refused?
+4. Where do the trail's frames live, so that `*//~`-like questions and `//..:x` can be answered at run time? The
+   cut has to ship the trail: the stack of origins, each a dialable address.
+5. A persistent machine identity, separate from its reassignable name (XRI's `!` segments). A popped and re-pushed
+   `::a` is a different machine, and a trail of names would return to a stranger.
