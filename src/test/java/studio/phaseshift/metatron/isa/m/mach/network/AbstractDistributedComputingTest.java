@@ -369,6 +369,39 @@ public abstract class AbstractDistributedComputingTest extends AbstractMetatronT
     }
 
     // ================================================================================================
+    // ROUTES — a route reads where it lands (docs/design/furi-location-data.md §4, rulings 6 and 7). Each hop is named by
+    // the host before it: this machine names peers 1 and 2 //east and //west, while each peer names them //1 and //2,
+    // so //east//2 is peer 2 as peer 1 names it, a name this machine does not know. A crossroads folds where the uri is
+    // read, and the row answers what the place its normal form names holds. Peer i holds {i,10i,100i} at /n/data.
+    // ================================================================================================
+
+    @ParameterizedTest
+    @CsvSource(delimiter = '%', value = {
+            // a hop is named by the host before it: //2 is a name at the peers, never here
+            "*//east//2/n/data.sum()                                % 222",
+            "*//east//1/n/data.sum()                                % 111",
+            "*//east//2//1/n/data.sum()                             % 111",
+            "*//2/n/data.sum()                                      % <ERROR>",
+            // the crossroads: a no-op on the dimension the uri is on, a jump on one it passed, the rest riding along
+            "*<//east//.//2/n/data>.sum()                           % 222",
+            "*<//east/n/data//.//2>.sum()                           % 222",
+            "*<//east//2/n/data//.//..>.sum()                       % 111",
+            "*<//east/n/data//.//..//west>.sum()                    % 222",
+            "*<//east//2/n/data//.//..//..//west>.sum()             % 222",
+            "*<//east/n/kv/1//./n/data>.sum()                       % 111",
+            "*<//east//2/n/kv/2::./n/data>.sum()                    % 222",
+            // a sum of routes, and a sum of hops past a route's first host
+            "*<{//east//2/n/data,//west/n/data}>.sum()              % 444",
+            "*//east//{1,2}/n/data.sum()                            % 333",
+            // a write through a route, or through a crossroads, lands where a read of its place finds it
+            "5.to(<//east//2/n/routed>).map(*//west/n/routed)       % 5",
+            "6.to(<//east/n/crossed//.//2>).map(*//west/n/crossed)  % 6",
+    })
+    void test_routes_read_where_they_land(final String code, final String expected) {
+        named(NAMES, () -> checkCodeParseApply(LOG, code, expected));
+    }
+
+    // ================================================================================================
     // B — data-local shard: from(p) = Σ_a from_a(p). An address that names machines -- a sum of names
     // (//{1,2}), every name (//+), a root branch of terms -- is read where each part lives: one lane per owner
     // reads its own part, the run and the fold ship with it, and home recombines the partials through the
