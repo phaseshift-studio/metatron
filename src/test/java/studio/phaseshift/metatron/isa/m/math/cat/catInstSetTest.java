@@ -797,7 +797,7 @@ public class catInstSetTest extends AbstractInstSetTest {
         assertCarrierDeclares(URI_TYPE, MUL_MONOID_FORM);
         assertCarrierDeclares(BYTES_TYPE, ADD_MONOID_FORM);
         assertCarrierDeclares(LST_TYPE, RING_FORM, ADD_GROUP_FORM, ADD_MONOID_FORM, ADD_COMMUTATIVE_MONOID_FORM, MUL_MONOID_FORM);
-        assertCarrierDeclares(REC_TYPE, RING_FORM, ADD_GROUP_FORM, ADD_MONOID_FORM, ADD_COMMUTATIVE_MONOID_FORM, MUL_MONOID_FORM, LATTICE_FORM);
+        assertCarrierDeclares(REC_TYPE, RING_FORM, ADD_GROUP_FORM, ADD_MONOID_FORM, ADD_COMMUTATIVE_MONOID_FORM, MUL_MONOID_FORM, LATTICE_FORM, GRAPH_FORM);
         // the lattices bind the /m meet and join: bool's its and/or, rec's the lattice of walks
         for (final Type carrier : List.of(BOOL_TYPE, REC_TYPE))
             for (final fURI bound : List.of(MEET_INST_TID, JOIN_INST_TID))
@@ -1323,6 +1323,36 @@ public class catInstSetTest extends AbstractInstSetTest {
                 "nothing declares the monoid's laws or rules: they are its type's");
         final Rec monoid = rec(mutableMap(uri(OP), instB(PLUS_INST_TID, lst()), uri(ID), jnt(0)), MONOID_THEORY_TID, null);
         checkEquality(LOG, monoid, T(MONOID_THEORY_TID).apply(monoid), true);
+    }
+
+    /**
+     * THE GRAPH THEORIES REFINE THE RIG (Marko, 2026-12-03), the first theories that refine another: a multigraph is a
+     * rig with a converse, and a binary graph a multigraph with a meet. An instance of a refinement is an instance of
+     * what it refines, and the refinement refuses (at construction) an instance its parent admits. rec declares the multigraph of walks
+     * under graph, its converse the transpose.
+     */
+    @Test
+    void testTheGraphTheoriesRefineTheRig() {
+        final Map<Obj, Obj> roles = mutableMap(uri(ADD), instB(PLUS_INST_TID, lst()), uri(MUL), instB(MULT_INST_TID, lst()),
+                uri(ZERO), jnt(0), uri(ONE), jnt(1));
+        final Rec rig = rec(mutableMap(roles), RIG_THEORY_TID, null);
+        roles.put(uri(CONVERSE), instB(CONVERSE_INST_TID, lst()));
+        final Rec multi = rec(mutableMap(roles), MULTI_GRAPH_THEORY_TID, null);
+        roles.put(uri(MEET), instB(MEET_INST_TID, lst()));
+        final Rec binary = rec(mutableMap(roles), BINARY_GRAPH_THEORY_TID, null);
+        checkEquality(LOG, multi, T(MULTI_GRAPH_THEORY_TID).apply(multi), true);
+        checkEquality(LOG, binary, T(BINARY_GRAPH_THEORY_TID).apply(binary), true);
+        checkEquality(LOG, binary, T(MULTI_GRAPH_THEORY_TID).apply(binary), true);
+        checkEquality(LOG, binary, T(RIG_THEORY_TID).apply(binary), true);
+        checkEquality(LOG, rig, T(RIG_THEORY_TID).apply(rig), true);
+        assertThrows(MTronException.class, () -> rec(mutableMap(rig.jvm()), MULTI_GRAPH_THEORY_TID, null),
+                "a multigraph has a converse, a rig need not");
+        assertThrows(MTronException.class, () -> rec(mutableMap(multi.jvm()), BINARY_GRAPH_THEORY_TID, null),
+                "a binary graph has a meet, a multigraph need not");
+        assertEquals(MULTI_GRAPH_THEORY_TID, TheoryHelper.instances(REC_TYPE).theory(GRAPH_FORM).tid(),
+                "rec declares the multigraph of walks under graph");
+        assertEquals(CONVERSE_INST_TID, TheoryHelper.inst(REC_TYPE, GRAPH_FORM, CONVERSE).tid().basePath(),
+                "rec's graph binds its converse");
     }
 
     /**

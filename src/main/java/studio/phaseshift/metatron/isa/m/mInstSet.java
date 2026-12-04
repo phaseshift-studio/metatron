@@ -98,6 +98,8 @@ public class mInstSet extends AbstractInstSet {
     public static final fURI SEMILATTICE_THEORY_TID = THEORY_TID.extend("semilattice_theory");
     public static final fURI NEAR_RING_THEORY_TID = THEORY_TID.extend("near_ring_theory");
     public static final fURI POSET_THEORY_TID = THEORY_TID.extend("poset_theory");
+    public static final fURI MULTI_GRAPH_THEORY_TID = THEORY_TID.extend("multi_graph_theory");
+    public static final fURI BINARY_GRAPH_THEORY_TID = THEORY_TID.extend("binary_graph_theory");
     public static final fURI THEORY_FORM_TID = M_ISA_TID.extend("theory_form");
     // THE THEORY FORMS (theory_form::T), the keys of a type's theory block: a theory's own name, or add_/mul_ and a
     // one-op theory's name. Every declaration and every reader keys by these, never by a string literal
@@ -117,6 +119,7 @@ public class mInstSet extends AbstractInstSet {
     public static final fURI ADD_SEMILATTICE_FORM = f("add_semilattice");
     public static final fURI MUL_SEMILATTICE_FORM = f("mul_semilattice");
     public static final fURI FREE_GROUPOID_FORM = f("free_groupoid");
+    public static final fURI GRAPH_FORM = f("graph");
 
     public static final Type INT_TYPE = mTypes.INT_TYPE;
 
@@ -466,6 +469,37 @@ public class mInstSet extends AbstractInstSet {
                     uri(LAW).maybe(), laws(Law.poset)))
             .create();
 
+    // THE GRAPH THEORIES (Marko, 2026-12-03) are the algebra of relations: one-sorted, a graph the carrier, so they refine
+    // rig_theory rather than stand beside it (the first theories that refine another). A multigraph's adjacency is a
+    // matrix over the naturals: add the union, mul the composition of walks, zero the empty graph, one the diagonal, and
+    // converse the transpose, an involution that reverses a composition, (r·s)ᵀ = sᵀ·rᵀ. A vertex is a point, the
+    // subidentity [v=>v], so its out-neighbors are [v=>v]·G and its in-neighbors G·[v=>v]: no out or in role. A binary
+    // graph is a matrix over the Booleans, the same roles with a meet beside the union and both idempotent. A carrier
+    // declares the one it models under the graph form; the property graph is grph's, a multigraph per label
+    public static final Type MULTI_GRAPH_THEORY_TYPE = TypeBuilder.build()
+            .tid(RIG_THEORY_TID)
+            .vid(MULTI_GRAPH_THEORY_TID, "the theory of multigraphs \\(\\langle G, +, \\cdot, 0, 1, {}^{\\top} \\rangle\\): an involutive rig, the adjacency matrices over \\(\\mathbb{N}\\), \\(+\\) the union, \\(\\cdot\\) the composition of walks, \\(1\\) the diagonal, and \\({}^{\\top}\\) the converse, \\(G^{\\top\\top} = G\\) and \\((G \\cdot H)^{\\top} = H^{\\top} \\cdot G^{\\top}\\)")
+            .isaPredicate(rec(
+                    uri(ADD), INST_TYPE,
+                    uri(MUL), INST_TYPE,
+                    uri(ZERO), ALL_TYPE,
+                    uri(ONE), ALL_TYPE,
+                    uri(CONVERSE), INST_TYPE,
+                    uri(LAW).maybe(), laws(Law.monoidic, Law.unit, Law.commutative, Law.involution, Law.left_distributive, Law.right_distributive)))
+            .create();
+    public static final Type BINARY_GRAPH_THEORY_TYPE = TypeBuilder.build()
+            .tid(MULTI_GRAPH_THEORY_TID)
+            .vid(BINARY_GRAPH_THEORY_TID, "the theory of binary graphs \\(\\langle G, \\cup, \\cap, \\cdot, \\emptyset, 1, {}^{\\top} \\rangle\\): a multigraph whose edges are present or absent, the adjacency matrices over the Booleans, so the union and the intersection are idempotent")
+            .isaPredicate(rec(
+                    uri(ADD), INST_TYPE,
+                    uri(MUL), INST_TYPE,
+                    uri(MEET), INST_TYPE,
+                    uri(ZERO), ALL_TYPE,
+                    uri(ONE), ALL_TYPE,
+                    uri(CONVERSE), INST_TYPE,
+                    uri(LAW).maybe(), laws(Law.monoidic, Law.unit, Law.commutative, Law.idempotent, Law.involution, Law.left_distributive, Law.right_distributive)))
+            .create();
+
     /*
      * /m's REWRITES, ONE PER RULE (Marko, 2026-11-10) — a rewrite is a simple, semantically specific alteration, turned
      * on and off by adding it to or removing it from the machine's rewrite pool, so the pool is the table: each rule is
@@ -591,7 +625,7 @@ public class mInstSet extends AbstractInstSet {
             .vid(THEORY_FORM_TID)
             .predicate(union_(Stream.of(RING_FORM, FIELD_FORM, RIG_FORM, BOOLEAN_FORM, LATTICE_FORM, NEAR_RING_FORM, POSET_FORM,
                             ADD_GROUP_FORM, MUL_GROUP_FORM, ADD_MONOID_FORM, MUL_MONOID_FORM, ADD_COMMUTATIVE_MONOID_FORM,
-                            MUL_COMMUTATIVE_MONOID_FORM, ADD_SEMILATTICE_FORM, MUL_SEMILATTICE_FORM, FREE_GROUPOID_FORM)
+                            MUL_COMMUTATIVE_MONOID_FORM, ADD_SEMILATTICE_FORM, MUL_SEMILATTICE_FORM, FREE_GROUPOID_FORM, GRAPH_FORM)
                     .map(form -> (Obj) uri(form)).toList()).tryToInst())
             .create();
     public static final Type SPACE_TYPE = TypeBuilder.build()
@@ -818,7 +852,7 @@ public class mInstSet extends AbstractInstSet {
                                 "law::commutative      [-- a law: commutative is one of the union's labels --]",
                                 "law::not_a_law        [-- no law: the union names no such label          --]",
                                 "*/m/law/+             [-- every stored process law                       --]"),
-                        THEORY_TYPE, RING_THEORY_TYPE, GROUP_THEORY_TYPE, MONOID_THEORY_TYPE, COMMUTATIVE_MONOID_THEORY_TYPE, FIELD_THEORY_TYPE, RIG_THEORY_TYPE, BOOLEAN_THEORY_TYPE, LATTICE_THEORY_TYPE, SEMILATTICE_THEORY_TYPE, NEAR_RING_THEORY_TYPE, POSET_THEORY_TYPE,
+                        THEORY_TYPE, RING_THEORY_TYPE, GROUP_THEORY_TYPE, MONOID_THEORY_TYPE, COMMUTATIVE_MONOID_THEORY_TYPE, FIELD_THEORY_TYPE, RIG_THEORY_TYPE, BOOLEAN_THEORY_TYPE, LATTICE_THEORY_TYPE, SEMILATTICE_THEORY_TYPE, NEAR_RING_THEORY_TYPE, POSET_THEORY_TYPE, MULTI_GRAPH_THEORY_TYPE, BINARY_GRAPH_THEORY_TYPE,
                         docWrap(THEORY_FORM_TYPE, "a theory form — the key a type's theory block gives an instance: a theory's own name, or add_ or mul_ and a one-op theory's name; a union of uris",
                                 "theory_form::ring         [-- a theory with several op roles: its own name          --]",
                                 "theory_form::add_monoid   [-- a one-op theory: the instruction family its op binds  --]"),
