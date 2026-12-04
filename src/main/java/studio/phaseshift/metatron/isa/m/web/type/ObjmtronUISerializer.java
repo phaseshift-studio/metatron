@@ -676,11 +676,12 @@ public class ObjmtronUISerializer extends ObjmtronSerializer {
         final List<String> inline = new ArrayList<>(parts.size());
         int column = this.lineWidth(sb) + 1;
         boolean fits = true;
-        for (final Inst part : parts) {
+        for (int i = 0; i < parts.size(); i++) {
+            final Inst part = parts.get(i);
             final String text = this.generateInstText(part, depth + 1, column);
             if (text.isEmpty())
                 continue;
-            if (text.indexOf('\n') >= 0 || (part != parts.getLast() && END_INST_TID.equals(part.tid().basePath()))) {
+            if (text.indexOf('\n') >= 0 || (i < parts.size() - 1 && END_INST_TID.equals(part.tid().basePath()))) {
                 fits = false;
                 break;
             }
@@ -708,7 +709,7 @@ public class ObjmtronUISerializer extends ObjmtronSerializer {
                 continue;
             // an end() is a hard newline: the statement after it starts a line, its dot stays behind
             if (onLine > 0 && (ended || text.indexOf('\n') >= 0 ||
-                    column + this.firstLineWidth(text) + 1 > width)) {
+                    column + this.firstLineWidth(text) + (i < parts.size() - 1 ? 1 : 2) > width)) {
                 sb.append("\n").append(" ".repeat(indent));
                 column = indent;
                 onLine = 0;
