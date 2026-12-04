@@ -33,23 +33,29 @@ import studio.phaseshift.metatron.isa.m.type.impl.TypeBuilder;
 import studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer;
 
 import java.util.List;
+import java.util.Map;
 import java.util.concurrent.atomic.AtomicLong;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static studio.phaseshift.metatron.Tokens.*;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.ALL;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
+import static studio.phaseshift.metatron.isa.m.mInstSet.BINARY_GRAPH_THEORY_TID;
+import static studio.phaseshift.metatron.isa.m.mInstSet.CONVERSE_INST_TID;
+import static studio.phaseshift.metatron.isa.m.mInstSet.GRAPH_FORM;
 import static studio.phaseshift.metatron.isa.m.mInstSet.ID_INST_TID;
 import static studio.phaseshift.metatron.isa.m.mInstSet.JOIN_INST_TID;
 import static studio.phaseshift.metatron.isa.m.mInstSet.LATTICE_FORM;
 import static studio.phaseshift.metatron.isa.m.mInstSet.LATTICE_THEORY_TID;
 import static studio.phaseshift.metatron.isa.m.mInstSet.MEET_INST_TID;
+import static studio.phaseshift.metatron.isa.m.mInstSet.MULTI_GRAPH_THEORY_TID;
 import static studio.phaseshift.metatron.isa.m.mInstSet.MULT_INST_TID;
 import static studio.phaseshift.metatron.isa.m.mInstSet.NEG_INST_TID;
 import static studio.phaseshift.metatron.isa.m.mInstSet.PLUS_INST_TID;
 import static studio.phaseshift.metatron.isa.m.mTypes.*;
 import static studio.phaseshift.metatron.isa.m.parser.mFluent.StartLess.auto_from_;
 import static studio.phaseshift.metatron.isa.m.parser.mFluent.StartLess.gte_;
+import static studio.phaseshift.metatron.isa.m.parser.mFluent.StartLess.id_;
 import static studio.phaseshift.metatron.isa.m.parser.mFluent.StartLess.is_;
 import static studio.phaseshift.metatron.isa.m.parser.mFluent.StartLess.lt_;
 import static studio.phaseshift.metatron.isa.m.type.impl.MBool.bool;
@@ -255,6 +261,77 @@ public class AlgebraToolTest extends AbstractMetatronTest {
         assertEquals(List.of(Law.unit.name()), laws(unit.unchecked()), "the join's unit is the over-claim, got " + unit.toRec());
         assertTrue(laws(unit.uncheckable()).contains(Law.unit.name()), "the meet declares no unit, got " + unit.toRec());
         assertTrue(unit.failed().lstValue().isEmpty(), "an identity never named is no failure, got " + unit.toRec());
+    }
+
+    /**
+     * THE CONVERSE'S LAWS ARE THE GRAPH'S (Marko, 2026-12-04) — anti_distributive, {@code (a·b)ᵀ = bᵀ·aᵀ}, and modular,
+     * the Dedekind law asked as the semijoin {@code (a·b) ∧ (a·b) = ((a ∧ (a·b)·bᵀ)·b) ∧ (a·b)}, are judged on the
+     * product the graph theory declares beside its converse, never on a lattice's meet, and a role is the instruction
+     * declared, a pointer or the instruction itself ({@code id_().tryToInst()}).
+     * <ul>
+     *   <li>rec's graph of walks holds anti_distributive, its products' walks reversed;</li>
+     *   <li>bool is a binary graph on one vertex: {@code and} is its product and its meet, {@code id} its converse,
+     *       and it holds both;</li>
+     *   <li>a graph whose converse is {@code id} keeps a product's order and fails anti_distributive, and with no meet
+     *       declared it over-claims modular;</li>
+     *   <li>rec's walks keep their middles, so a product met back through the converse meets none of the left factor's
+     *       walks: declared a binary graph with the walks' meet, rec fails modular, as mTypes says it is no binary
+     *       graph.</li>
+     * </ul>
+     */
+    @Test
+    public void theConversesLawsAreJudgedOnTheGraphsProduct() {
+        final List<Law> claims = List.of(Law.anti_distributive, Law.modular);
+        final AlgebraTool.Report rec = AlgebraTool.analyzeType(REC_TYPE, List.of(Law.anti_distributive));
+        assertTrue(rec.ok(), "rec's converse reverses its products, got " + rec.toRec());
+        assertEquals(List.of(Law.anti_distributive.name()), laws(rec.holds()), "judged once, on mult, got " + rec.toRec());
+        final fURI namespace = f("/m/algebratool");
+        final fURI vertex = namespace.extend("vertex");
+        final Type vertexType = graph(vertex, BOOL_TID, MULT_INST_TID, id_().tryToInst(), auto_from_(MULT_INST_TID.dom(BOOL_TID).rng(BOOL_TID)).tryToInst(),
+                bool(false), bool(true), BINARY_GRAPH_THEORY_TID);
+        AlgebraTool.registerSample(vertex, bool(true).tid(vertex), bool(false).tid(vertex));
+        final AlgebraTool.Report one = AlgebraTool.analyzeType(vertexType, claims);
+        assertTrue(one.ok(), "a one-vertex binary graph holds both, got " + one.toRec());
+        assertEquals(List.of(Law.anti_distributive.name(), Law.modular.name()), laws(one.holds()), "both judged on and, got " + one.toRec());
+        final fURI flipless = namespace.extend("flipless");
+        final Type fliplessType = graph(flipless, REC_TID, MULT_INST_TID, id_().tryToInst(), null, rec(), rec(id_().tryToInst(), id_().tryToInst()), MULTI_GRAPH_THEORY_TID);
+        walks(flipless);
+        final AlgebraTool.Report kept = AlgebraTool.analyzeType(fliplessType, claims);
+        assertEquals(List.of(Law.anti_distributive.name()), laws(kept.failed()), "id keeps a product's order, got " + kept.toRec());
+        assertEquals(List.of(Law.modular.name()), laws(kept.unchecked()), "no meet is declared beside the converse, got " + kept.toRec());
+        final fURI binary = namespace.extend("binary");
+        final Type binaryType = graph(binary, REC_TID, MULT_INST_TID, auto_from_(CONVERSE_INST_TID.dom(REC_TID).rng(REC_TID)).tryToInst(),
+                auto_from_(MEET_INST_TID.dom(REC_TID).rng(REC_TID)).tryToInst(), rec(), rec(id_().tryToInst(), id_().tryToInst()), BINARY_GRAPH_THEORY_TID);
+        walks(binary);
+        final AlgebraTool.Report walks = AlgebraTool.analyzeType(binaryType, claims);
+        assertEquals(List.of(Law.anti_distributive.name()), laws(walks.holds()), "its converse still reverses products, got " + walks.toRec());
+        assertEquals(List.of(Law.modular.name()), laws(walks.failed()), "walks keep their middles: no binary graph, got " + walks.toRec());
+    }
+
+    /**
+     * A refinement of {@code carrier} declaring a graph under the graph form: {@code plus} its union, {@code product} its
+     * composition, and the given converse, meet (when given), zero and one.
+     */
+    private static Type graph(final fURI vid, final fURI carrier, final fURI product, final Call converse, final Call meet,
+                              final Obj zero, final Obj one, final fURI theory) {
+        final Map<Obj, Obj> roles = mutableMap(
+                uri(ADD), auto_from_(PLUS_INST_TID.dom(carrier).rng(carrier)).tryToInst(),
+                uri(MUL), auto_from_(product.dom(carrier).rng(carrier)).tryToInst(),
+                uri(ZERO), zero,
+                uri(ONE), one,
+                uri(CONVERSE), converse);
+        if (null != meet)
+            roles.put(uri(MEET), meet);
+        final Type type = TypeBuilder.build().tid(carrier).vid(vid).law(rec(uri(GRAPH_FORM), rec(roles, theory, null))).create();
+        PendingWrites.drainUnder(f("/m/algebratool"));
+        return type;
+    }
+
+    /**
+     * rec's sample, one of its ends its own key, so its products hold walks.
+     */
+    private static void walks(final fURI vid) {
+        AlgebraTool.registerSample(vid, rec(uri("a"), jnt(1), uri("b"), jnt(2), jnt(1), uri("a")).tid(vid), rec(jnt(1), uri("a"), jnt(2), uri("c")).tid(vid));
     }
 
     /**

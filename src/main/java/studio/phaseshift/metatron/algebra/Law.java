@@ -137,6 +137,19 @@ public enum Law {
      */
     right_distributive,
     /**
+     * the converse reverses a product — {@code (a·b)ᵀ = bᵀ·aᵀ}: the multiplicative operation, with the involution its
+     * theory declares as the converse beside it (a graph's transpose, Marko 2026-12-04). A walk run backward is the
+     * backward walks run in reverse order, so a rewrite may move a converse through a composite
+     */
+    anti_distributive,
+    /**
+     * the modular (Dedekind) law of a relation algebra — {@code (a·b) ∧ c = ((a ∧ c·bᵀ)·b) ∧ c}: a composite met with
+     * a third relation keeps only the steps of its left factor from which the third is reached back through the
+     * right one, so the meet may be pushed into the left factor before composing (the semijoin pushdown). Stated with
+     * the product, the meet and the converse a binary graph declares
+     */
+    modular,
+    /**
      * distributes over {@code +} on the right, with a RE-APPLICATION — {@code (a+b)c = (ac+bc)c}: the reducer's
      * distributivity, and the law a monoidic fold is allowed to declare. A reducer does NOT obey
      * {@link #right_distributive}: {@code (a+b)c} merges the branches and reduces once, while {@code ac+bc} yields
@@ -295,6 +308,10 @@ public enum Law {
             case prime -> "an atomic/indecomposable element — no nontrivial factorization";
             case left_distributive -> "distributes over + on the left — a(b+c) = ab+ac";
             case right_distributive -> "distributes over + on the right — (a+b)c = ac+bc";
+            case anti_distributive -> "the converse reverses a product — (a·b)ᵀ = bᵀ·aᵀ, with the converse its theory "
+                    + "declares beside the product";
+            case modular -> "the modular (Dedekind) law — (a·b) ∧ c = ((a ∧ c·bᵀ)·b) ∧ c: the meet with a composite may be "
+                    + "pushed into its left factor before composing (the semijoin pushdown)";
             case semi_right_distributive -> "distributes over + on the right, with a RE-APPLICATION — (a+b)c = (ac+bc)c: "
                     + "the reducer's distributivity, and the law a monoidic fold is allowed to declare. A reducer does NOT "
                     + "obey right_distributive: (a+b)c merges the branches and reduces once, while ac+bc yields two reduced "
@@ -355,7 +372,8 @@ public enum Law {
             // real claim here -- a commutative unary neg is a category error, and so is a monoidic element.
             case action, causal, commutative, magmadic, monoidic -> OPERATION;
             // a binary operation on the carrier (A × A → A): the laws that read an OPERAND equation
-            case complement, cyclic, left_distributive, nilpotent, right_distributive, zero_divisor -> List.of(BINARY_ENDO);
+            case anti_distributive, complement, cyclic, left_distributive, modular, nilpotent, right_distributive,
+                 zero_divisor -> List.of(BINARY_ENDO);
             // the carrier to itself, the arity stated only by `args`: the ELEMENT laws (an identity, an
             // annihilator, an atomic element) and the process laws whose claims today span arities -- an
             // idempotent nullary zero/one AND an idempotent binary join, a self-inverse unary op AND the group

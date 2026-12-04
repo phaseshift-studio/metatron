@@ -485,11 +485,11 @@ public class mInstSet extends AbstractInstSet {
                     uri(ZERO), ALL_TYPE,
                     uri(ONE), ALL_TYPE,
                     uri(CONVERSE), INST_TYPE,
-                    uri(LAW).maybe(), laws(Law.monoidic, Law.unit, Law.commutative, Law.involution, Law.left_distributive, Law.right_distributive)))
+                    uri(LAW).maybe(), laws(Law.monoidic, Law.unit, Law.commutative, Law.involution, Law.left_distributive, Law.right_distributive, Law.anti_distributive)))
             .create();
     public static final Type BINARY_GRAPH_THEORY_TYPE = TypeBuilder.build()
             .tid(MULTI_GRAPH_THEORY_TID)
-            .vid(BINARY_GRAPH_THEORY_TID, "the theory of binary graphs \\(\\langle G, \\cup, \\cap, \\cdot, \\emptyset, 1, {}^{\\top} \\rangle\\): a multigraph whose edges are present or absent, the adjacency matrices over the Booleans, so the union and the intersection are idempotent")
+            .vid(BINARY_GRAPH_THEORY_TID, "the theory of binary graphs \\(\\langle G, \\cup, \\cap, \\cdot, \\emptyset, 1, {}^{\\top} \\rangle\\): a multigraph whose edges are present or absent, the adjacency matrices over the Booleans, so the union and the intersection are idempotent and the composition is modular, \\((G \\cdot H) \\cap K = ((G \\cap K \\cdot H^{\\top}) \\cdot H) \\cap K\\)")
             .isaPredicate(rec(
                     uri(ADD), INST_TYPE,
                     uri(MUL), INST_TYPE,
@@ -497,7 +497,7 @@ public class mInstSet extends AbstractInstSet {
                     uri(ZERO), ALL_TYPE,
                     uri(ONE), ALL_TYPE,
                     uri(CONVERSE), INST_TYPE,
-                    uri(LAW).maybe(), laws(Law.monoidic, Law.unit, Law.commutative, Law.idempotent, Law.involution, Law.left_distributive, Law.right_distributive)))
+                    uri(LAW).maybe(), laws(Law.monoidic, Law.unit, Law.commutative, Law.idempotent, Law.involution, Law.left_distributive, Law.right_distributive, Law.anti_distributive, Law.modular)))
             .create();
 
     /*

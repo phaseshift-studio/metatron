@@ -1485,6 +1485,8 @@ public class InstSetDocGenerator {
             Map.entry("prime", "an atomic, indecomposable element — no \\(b, c\\) with \\(a = b \\cdot c\\) and neither a unit"),
             Map.entry("left_distributive", "distributes over \\(+\\) on the left — \\(a(b+c) = ab + ac\\)"),
             Map.entry("right_distributive", "distributes over \\(+\\) on the right — \\((a+b)c = ac + bc\\)"),
+            Map.entry("anti_distributive", "the converse reverses a product — \\((a \\cdot b)^{\\top} = b^{\\top} \\cdot a^{\\top}\\)"),
+            Map.entry("modular", "the modular (Dedekind) law — \\((a \\cdot b) \\wedge c = ((a \\wedge c \\cdot b^{\\top}) \\cdot b) \\wedge c\\): the meet with a composite pushed into its left factor (the semijoin pushdown)"),
             Map.entry("semi_right_distributive", "distributes over \\(+\\) on the right with a RE-APPLICATION — \\((a+b)c = (ac+bc)c\\), the reducer's distributivity (a near-ring, left-distributive only)"),
             Map.entry("magmadic", "a bare binary operation \\(A \\times A \\to A\\) — a magma: closure only, neither associativity nor an identity demanded"),
             Map.entry("monoidic", "an associative binary operation with an identity — \\((a \\cdot b) \\cdot c = a \\cdot (b \\cdot c)\\), \\(e \\cdot a = a \\cdot e = a\\)"),

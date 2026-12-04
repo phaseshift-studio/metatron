@@ -34,6 +34,7 @@ import studio.phaseshift.metatron.util.CommonUtil;
 import java.nio.ByteBuffer;
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.Function;
 import java.util.stream.Stream;
 
 import static studio.phaseshift.metatron.Tokens.*;
@@ -776,6 +777,9 @@ public final class AlgebraTool {
             case right_distributive:
             case semi_right_distributive:
                 return distributive(op, roles, law);
+            case anti_distributive:
+            case modular:
+                return converse(type, op, law);
             default:
                 return List.of(Result.uncheckable(law, op.role(), uncheckableReason(law)));
         }
@@ -866,6 +870,46 @@ public final class AlgebraTool {
             default -> apply(times, apply(add, apply(times, A, A), apply(times, B, A)), A); // (a·a + b·a)·a
         };
         return List.of(evaluate(law, op.role(), lhs, rhs));
+    }
+
+    /**
+     * The laws of a converse (Marko, 2026-12-04) are about the MULTIPLICATIVE operation the theory declares beside its
+     * converse, read from that one instance (a lattice's meet is no product, and a graph states both). A role is the
+     * instruction the instance holds, a pointer ({@code auto_from_(…)}) or the instruction itself ({@code id_()}, the
+     * converse of a one-vertex graph). anti-distributive is {@code (a·b)ᵀ = bᵀ·aᵀ}. modular, the Dedekind law
+     * {@code (a·b) ∧ c = ((a ∧ c·bᵀ)·b) ∧ c}, is asked at {@code c = a·b}, the SEMIJOIN: the composite is the left
+     * factor cut to the steps that reach the right one, {@code (a·b) ∧ (a·b) = ((a ∧ (a·b)·bᵀ)·b) ∧ (a·b)}. At {@code c = a} a
+     * product of walks, longer than its factors, meets nothing, and the law held of two empty sides. A type that
+     * declares no converse, or no meet beside it, leaves the claim unchecked: the over-claim.
+     */
+    private static List<Result> converse(final Type type, final Op op, final Law law) {
+        final Rec block = algebra(type).jvm().values().stream().filter(Obj::isRec).map(Obj::asRec)
+                .filter(instance -> !instance.atDirect(uri(CONVERSE)).isNoObj()).findFirst().orElse(MRec.rec0());
+        final Function<String, String> named = role -> {
+            final fURI address = TheoryHelper.roleAddress(block, role);
+            final Obj held = block.atDirect(uri(role));
+            final fURI tid = null != address ? address : !held.isNoObj() && held.isInst() ? held.asInst().tid() : null;
+            return null == tid || null == tid.basePath() ? null : tid.basePath().name();
+        };
+        final String flip = named.apply(CONVERSE);
+        if (null == flip)
+            return List.of(Result.unchecked(law, CONVERSE, "the type declares no converse"));
+        final String mult = named.apply(MUL);
+        if (null == mult)
+            return List.of(Result.unchecked(law, MUL, "the type declares no product beside its converse"));
+        if (!mult.equals(op.address().basePath().name()))
+            return List.of(Result.uncheckable(law, op.role(), "the law is about the multiplicative operation"));
+        if (!op.binary())
+            return List.of(notBinary(law, op));
+        if (Law.anti_distributive == law)
+            return List.of(evaluate(law, op.role(), call(flip, apply(mult, A, B)), apply(mult, call(flip, B), call(flip, A))));
+        final String and = named.apply(MEET);
+        if (null == and)
+            return List.of(Result.unchecked(law, MEET, "the type declares no meet beside its converse"));
+        final String product = apply(mult, A, B);
+        return List.of(evaluate(law, op.role(),
+                apply(and, product, product),
+                apply(and, apply(mult, apply(and, A, apply(mult, product, call(flip, B))), B), product)));
     }
 
     /**
