@@ -1215,6 +1215,11 @@ public class mParser {
                 seq(of("<>").trim()).map(x -> empty()),
                 // the empty uri counting something: <{2}> is <> + <>
                 seq(of('<'), m_furi_coefficient(), of('>')).map(x -> empty().p(coefficientOrOne(pick(x, 1)))),
+                // THE EMPTY URI WITH A QUERY (Marko, 2026-12-03): <?hop=0> and <{2}?hop=0> are fURIs the serializer
+                // writes, so they read back; bare, a ? after a value is the isa sugar, so only the bracketed form. Only
+                // where a query is read: the query's own dom/rng reads a uri without one, and building it here would recurse
+                query ? seq(of('<'), opt(m_furi_coefficient(), null), m_furi_query(), of('>'))
+                        .map(x -> empty().p(coefficientOrOne(pick(x, 1))).qString(pick(x, 2))) : none(),
                 seq(of('<'), m_furi_internal(FULL_FURI_CHARS, polynomial, coefficient, query, true), labeledCloser(of('>'), "'>' to close the uri")).pick(1),
                 m_furi_bare(furiCharacterSet, polynomial, coefficient, query),
                 of("{0}").trim().map(t -> NOOBJ));

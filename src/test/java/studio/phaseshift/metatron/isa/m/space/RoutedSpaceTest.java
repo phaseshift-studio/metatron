@@ -30,8 +30,11 @@ import studio.phaseshift.metatron.isa.m.mach.type.network.Listener;
 import studio.phaseshift.metatron.isa.m.type.InstSet;
 import studio.phaseshift.metatron.isa.m.web.space.ws.wsServer;
 import studio.phaseshift.metatron.util.CommonUtil;
+import studio.phaseshift.metatron.util.MTronException;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static studio.phaseshift.metatron.Tokens.*;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
 import static studio.phaseshift.metatron.isa.m.type.impl.MRec.rec;
@@ -61,7 +64,7 @@ public class RoutedSpaceTest extends AbstractMetatronTest {
         CommonUtil.sleepThread(500);
         Machine.current().network().registerPrefix(f("me"), f("ws://localhost:" + port));
         Machine.current().network().registerPrefix(f("notme"), f("ws://localhost:" + generatePort()));
-        Machine.evaluate("memspace::[pattern=>/r/#,route=>[/r/f=></r/x>,/r/g=>hash(<//me/r/g>),/r/h=>hash(<//{me,notme}/r/h>),/r/w/+=>hash(<//me/r/w/+>),/r/n=>hash(<//me/r/m>),/r/a=><//{me,notme}/r/a>,/r/b=><//me/r/b>]]@/memory/space/r");
+        Machine.evaluate("memspace::[pattern=>/r/#,route=>[/r/f=></r/x>,/r/g=>hash(<//me/r/g>),/r/h=>hash(<//{me,notme}/r/h>),/r/w/+=>hash(<//me/r/w/+>),/r/n=>hash(<//me/r/m>),/r/a=><//{me,notme}/r/a>,/r/b=><//me/r/b>,/r/z=>hash(<//me>)]]@/memory/space/r");
         Machine.evaluate("memspace::[pattern=>g:#,route=>[g:+=>hash(<//me>)]]@/memory/space/g");
     }
 
@@ -133,6 +136,31 @@ public class RoutedSpaceTest extends AbstractMetatronTest {
     }, delimiter = '%')
     void testARouteOverAnUnservedPlaceRefusesItsKeys(final String mtron, final String answer) {
         checkCodeParseApply(LOG, mtron.trim(), answer.trim());
+    }
+
+    /**
+     * A TERM NAMES THE PATH AT ITS PLACE (Marko, 2026-12-03): /r/z => hash(<//me>) names no path at //me, so it would
+     * write the set at the place's root, and shipped to a peer the write's address would be the query-only <?hop=0>.
+     * Refused where the route maps, for a write and a read alike, and the refusal names the route it means.
+     */
+    @ParameterizedTest
+    @CsvSource(value = {
+            "5.to(</r/z>)                                                      % <ERROR>",
+            "[a=>1,b=>2].to(</r/z>)                                            % <ERROR>",
+            "5.to(</r/z/a>)                                                    % <ERROR>",
+            "*/r/z                                                             % <ERROR>",
+            // a route whose term names the path is untouched
+            "5.to(</r/b/marko>).map(*/r/b/marko)                               % 5",
+    }, delimiter = '%')
+    void testARouteToAPlacesRootIsRefused(final String mtron, final String answer) {
+        checkCodeParseApply(LOG, mtron.trim(), answer.trim());
+    }
+
+    @Test
+    void testARouteToAPlacesRootNamesTheRouteItMeans() {
+        final Space space = (Space) Machine.read(f("/memory/space/r"));
+        final MTronException refused = assertThrows(MTronException.class, () -> Space.Helper.places(space.routes(), f("/r/z"), true));
+        assertTrue(refused.getMessage().contains("/r/z => //me/r/z"), refused::getMessage);
     }
 
     /**

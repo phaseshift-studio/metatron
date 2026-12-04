@@ -1125,4 +1125,21 @@ public class mParserTest extends AbstractMetatronTest {
         assertTrue(ordered.args().isLst(), "an ordered call is the positional branch");
         assertEquals(2, ordered.args().count());
     }
+
+    /**
+     * THE EMPTY URI WITH A QUERY READS BACK (Marko, 2026-12-03): <?hop=0> is a uri the serializer writes, the empty
+     * address with a query (a placed write shipped to a peer printed it), so it parses, and what it prints parses to it.
+     */
+    @ParameterizedTest
+    @CsvSource(value = {
+            "<?hop=0>             % hop % 0",
+            "<?a=1&b=2>           % b   % 2",
+            "<{2}?hop=0>          % hop % 0",
+    }, delimiter = '%')
+    public void testTheEmptyUriWithAQueryReadsBack(final String text, final String key, final String value) {
+        final Obj parsed = ObjmtronSerializer.parse(text.trim());
+        AbstractMetatronTest.checkEquality(LOG, jnt(0), jnt(parsed.uriValue().segmentLength()), true);
+        AbstractMetatronTest.checkEquality(LOG, ObjmtronSerializer.parse(value.trim()), ObjmtronSerializer.parse(parsed.uriValue().q(key.trim())), true);
+        AbstractMetatronTest.checkEquality(LOG, parsed, ObjmtronSerializer.parse(parsed.toString()), true);
+    }
 }

@@ -322,6 +322,12 @@ public interface Space extends Addressable, Rec, Closeable {
                         Stream.concat(Stream.of("", "", vid.scheme() + ":" + (vid.path().isEmpty() ? "" : vid.path().getFirst())),
                                 vid.path().stream().skip(1)).toList(),
                         prefix.p().mult(vid.p()), prefix.poly(), vid.qMap(), prefix.templates());
+            // A TERM NAMES THE PATH AT ITS PLACE (Marko, 2026-12-03): a term with no path for a key with one throws the key's
+            // path away, so /data/g => hash(<//{0,1}>) wrote the set at each place's root, and shipped there as a query-only
+            // uri. Refused here, where the route maps, naming the route and the term it means
+            if (0 == prefix.segmentLength() && 0 < key.segmentLength())
+                throw MTronException.of("the route %s => %s names no path at %s, so %s would be written at its root: name the path, %s => %s",
+                        key, prefix, prefix.origin(), vid.qLess(), key, prefix.origin().extend(key.asRelative()));
             final List<String> keyed = key.segments();
             final Iterator<String> matched = IntStream.range(0, keyed.size()).filter(i -> "+".equals(keyed.get(i)))
                     .mapToObj(i -> vid.segments().get(i)).iterator();
