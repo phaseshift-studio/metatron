@@ -94,17 +94,14 @@ segments. It would also hide the guarantee a machine label gives: it never chang
 ```
 
 Hosts and machines are on the left, as a sequence of host::machine hops split by `//`. Data is always on the
-right. A uri may be written in any order and it normalizes:
+right. **A uri traverses from a machine to its data, never from data to a machine** (Marko, 2026-12-04): `::x/a/b`
+is the machine `::x` and its data `/a/b`, while `/a/b::x` names no machine, as no step leads from data back to a
+machine. So a machine part is written where a location leads and nowhere else, and a `::` written after data is
+data, as a file name holds one (`Data::Dumper.pm`). An earlier draft of this section let a uri be written in any
+order and normalized it (`/a/b::a` as `::a/a/b`, `//0::a//1/c/d::b` as `//0::a//1::b/c/d`); that rule is gone.
 
-- **data segments append to the one data part**, wherever they are written;
-- **a machine segment appends to the machine part of the hop it follows.**
-
-```
-//0::a//1/c/d::b         =  //0::a//1::b/c/d
-//1::a::b//2/c/d::c/e    =  //1::a::b//2::c/c/d/e
-//a/b/c//d               =  //a//d/b/c
-/a/b::a                  =  ::a/a/b
-```
+A hop written after data (`//a/b/c//d`, which that draft read as `//a//d/b/c`) is open for phase 2, which stores
+the hops: whether a route may go on past data, or only `//..` (below) acts there.
 
 **The machine part is per hop, never flat.** `//0::a::b//1` dials 1 from `::a::b` on host 0, while `//0//1::a::b`
 is `::a::b` on host 1. Reach is per machine: `not reachable from /a/b ... reach belongs to the machine that dialed
@@ -278,9 +275,9 @@ Still bracketed:
 
 - **A leading span.** `{0}::T` is the noobj type, so `{2}::a` stays a type and a counted location is `<{2}::a>`.
   A trailing point works bare (`::a{2}`).
-- **Data-first spellings.** `/a/b/c::x` starts with a name, so bare it is type ascription (`x` typed `/a/b/c`), as
-  today. Its navigational reading (`::x/a/b/c`) needs `<…>`. The normal form writes the location first, so only
-  the non-canonical spelling pays.
+- **No data-first spelling.** `/a/b/c::x` starts with a name, so bare it is type ascription (`x` typed `/a/b/c`), as
+  today, and `</a/b/c::x>` is data whose last segment holds a `::`. Neither names a machine: a uri goes from a machine
+  to its data, never back (§4).
 
 **Vids.** `nat::29@::a::b/age` parses bare with the same anchor rule after `@`. It needs strict round-trip rows
 (`nat::29@::a::b/age`, `int{4}::T@::a`, `x@//0::c/y`): a vid the serializer writes but the parser misreads would
@@ -335,6 +332,8 @@ Ruled by Marko, 2026-12-04:
 4. **Names are references, like data.** `::a` names whatever machine is at `::a` now. There is no persistent
    identity separate from the name: a popped and re-pushed `::a` is the new machine, and a trail that returns to
    `::a` returns to it. A trail whose machine is gone fails as a move to a missing machine does.
+5. **A uri goes from a machine to its data, never from data to a machine** (§4). `::x/a/b` is the spelling, and
+   `/a/b::x` names no machine.
 
 Still open:
 
@@ -360,8 +359,8 @@ open:
 - **A machine part is read only where a location leads**: the uri's text or the text right after its authority.
   Past it, and in a path that leads with none, a `::` is data, as RFC 3986 reads a path: fURIs carry file names and
   links (`fs:/usr/share/man/man3/Data::Dumper.3perl.gz`, `https://metacpan.org/pod/Data::Dumper`). A scheme with no
-  authority names opaque data, so `fs:::a` is the data `::a`. So §4's data-first spellings (`/a/b::x` as `::x/a/b`)
-  are not read: whether they should be, for mtron's own spellings and not for external text, is open.
+  authority names opaque data, so `fs:::a` is the data `::a`. No data-first spelling is read (§4: a uri goes from a
+  machine to its data, never back), so `/a/b::x` is data.
 - **A location's data is absolute unless it is a variable**: `::a` extended by `x` is `::a/x`, as an authority's
   is, under `extend`, `prepend` and the raw `path(List)` alike. A variable comes only from its own spelling
   (`::a:c`), and once there it stays relative (`::a:c` extended by `d` is `::a:c/d`, and its dots fold relative).
