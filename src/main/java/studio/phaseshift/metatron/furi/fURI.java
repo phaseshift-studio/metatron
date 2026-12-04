@@ -1509,22 +1509,37 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
                 return terms;
             }
             final List<fURI> branches = new ArrayList<>();
-            // a term expands under the uri's own location, so a branch past a route's first host keeps the hosts before
-            // it: //east//{1,2}/x is //east//1/x + //east//2/x, where read alone //1/x would name host 1 as the reader does
-            final String location = null == furi.host() ? "" : fURI.of(null, furi.scheme(), furi.host(), furi.port(),
-                    furi.machine(), List.of(), null, null, Map.of(), null).toString();
-            for (final Tuple.Pair<String, cInt> term : expand(furi.pathString())) {
-                final fURI element = Singleton.f(location + term.get0());
-                branches.add(fURI.of(element.s().isOne() ? furi.s() : element.s(),
-                        null == element.scheme() ? furi.scheme() : element.scheme(),
-                        null == element.host() ? furi.host() : element.host(),
-                        -1 == element.port() ? furi.port() : element.port(),
-                        element.machine().isEmpty() ? furi.machine() : element.machine(),
-                        element.path(),
-                        furi.p().mult(term.get1()).mult(element.p()),
-                        element.poly().isEmpty() ? furi.poly() : element.poly(),
-                        element.qMap().isEmpty() ? furi.qMap() : element.qMap(),
-                        furi.templates()));
+            // A TERM IS A PATH OF THIS URI, under its own scheme and location: a branch past a route's first host keeps
+            // the hosts before it (//east//{1,2}/x is //east//1/x + //east//2/x, where read alone //1/x would name
+            // host 1 as the reader does), a variable keeps its colon (//h::a:{b,c} is //h::a:b + //h::a:c), and a member
+            // that holds a crossroads is read again in place, so it folds as its dots do (//a::b/c/{d//.//e,f} is
+            // //a//e::b/c/d + //a::b/c/f). A uri with no scheme and no location reads each term alone, so a root branch
+            // sums whole uris
+            final String text = furi.pathString();
+            final boolean alone = null == furi.scheme() && null == furi.host() && furi.machine().isEmpty();
+            for (final Tuple.Pair<String, cInt> term : expand(text, text.startsWith("//"))) {
+                if (alone) {
+                    final fURI element = Singleton.f(term.get0());
+                    branches.add(fURI.of(element.s().isOne() ? furi.s() : element.s(),
+                            null == element.scheme() ? furi.scheme() : element.scheme(),
+                            null == element.host() ? furi.host() : element.host(),
+                            -1 == element.port() ? furi.port() : element.port(),
+                            element.machine().isEmpty() ? furi.machine() : element.machine(),
+                            element.path(),
+                            furi.p().mult(term.get1()).mult(element.p()),
+                            element.poly().isEmpty() ? furi.poly() : element.poly(),
+                            element.qMap().isEmpty() ? furi.qMap() : element.qMap(),
+                            furi.templates()));
+                } else {
+                    // segments as the parser cuts a path: a final / is an empty last segment, and all empty is none
+                    final List<String> path = Singleton.splitPath(term.get0());
+                    if (term.get0().endsWith("/"))
+                        path.add("");
+                    if (path.stream().allMatch(String::isEmpty))
+                        path.clear();
+                    final fURI placed = furi.path(path).p(furi.p().mult(term.get1()));
+                    branches.add(term.get0().contains("//.") || term.get0().contains("::.") ? Singleton.f(placed.toString()) : placed);
+                }
             }
             return branches;
         }
@@ -1532,9 +1547,10 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
         /**
          * Expands the first branch of a text, and recursively the rest, into every text it spells with that text's
          * point: the text before the branch, then each element, then each expansion of the text after it. A poly and
-         * a query are literal.
+         * a query are literal. {@code hops} says the text opens in a route's later hops (a path that starts with
+         * {@code //}), where a brace that is a whole host name names hosts.
          */
-        private static List<Tuple.Pair<String, cInt>> expand(final String text) {
+        private static List<Tuple.Pair<String, cInt>> expand(final String text, final boolean hops) {
             int open = -1;
             int close = -1;
             int depth = 0;
@@ -1560,10 +1576,14 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
                 return List.of(Tuple.Pair.with(text, cInt.ONE()));
             final String head = text.substring(0, open);
             final String body = text.substring(open + 1, close);
-            final List<Tuple.Pair<String, cInt>> tails = expand(text.substring(close + 1));
+            // A BRACE THAT IS A WHOLE LATER HOST NAMES HOSTS, a numeric one too (//east//{1,2}), as a first host's
+            // brace does and as a host holds no coefficient. Only the route's own hops count: once the data starts a //
+            // is data (ruling 6), and there a coefficient before an atom is still a point (/a//{2}b is /a//b, point 2)
+            final boolean run = hops && Singleton.HOP_RUN_PATTERN.matcher(head).matches();
+            final boolean names = run && head.endsWith("//") && (close + 1 == text.length() || "/:?[{".indexOf(text.charAt(close + 1)) >= 0);
+            final List<Tuple.Pair<String, cInt>> tails = expand(text.substring(close + 1), run);
             final List<Tuple.Pair<String, cInt>> expanded = new ArrayList<>();
-            // a brace right after a hop's // names hosts, a numeric one too (//east//{1,2}), as a host holds no coefficient
-            if (Singleton.COEFFICIENT_BODY_PATTERN.matcher(body).matches() && !(2 <= open && text.startsWith("//", open - 2))) {
+            if (Singleton.COEFFICIENT_BODY_PATTERN.matcher(body).matches() && !names) {
                 final boolean point = close + 1 < text.length() && "/{},?[]&".indexOf(text.charAt(close + 1)) < 0;
                 for (final Tuple.Pair<String, cInt> tail : tails)
                     expanded.add(point ?
@@ -1574,7 +1594,7 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
             for (final String element : Singleton.splitBranchElements(body)) {
                 final int end = leadingCoefficient(element);
                 final cInt point = -1 == end ? cInt.ONE() : cInt.of(element.substring(1, end));
-                for (final Tuple.Pair<String, cInt> alternative : expand(element.substring(end + 1)))
+                for (final Tuple.Pair<String, cInt> alternative : expand(element.substring(end + 1), false))
                     for (final Tuple.Pair<String, cInt> tail : tails)
                         expanded.add(Tuple.Pair.with(head + alternative.get0() + tail.get0(), point.mult(alternative.get1()).mult(tail.get1())));
             }
@@ -1764,6 +1784,8 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
         // coefficient win at the end, so `a/b/{c,d}` is path `a/b/{c,d}` while `a/b/c{2}` is path `a/b/c` + coeff `{2}`.
         private static final String COEFFICIENT_BODY = "-?\\d+,-?\\d+|,-?\\d+|-?\\d+,|,|-?\\d+|\\*\\*|-\\*|-\\?|\\?\\?|\\*|\\+|\\?|-";
         private static final Pattern COEFFICIENT_BODY_PATTERN = Pattern.compile(COEFFICIENT_BODY);
+        // a route's hop text, where every / is half of a //: a brace past it is still in the route's later hops
+        private static final Pattern HOP_RUN_PATTERN = Pattern.compile("[^/]*+(?://[^/]*+)*+");
         // An RFC 3986 IP-literal host: `[` an IPv6 address `]`, with an optional zone (`%eth0`, or `%25eth0` as RFC
         // 6874 encodes it). Everywhere else in a fURI brackets open the poly annotation, but directly after `//` a
         // poly cannot stand, and an IPv6 address needs them: its colons would otherwise read as the port separator.
@@ -1781,12 +1803,15 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
         // the path /a/b/c (RFC 3986), so the host reads empty, not the path ///a/b/c. It reads empty only between a
         // scheme's :// and a / or the end (the lookaround), so a schemeless //// stays a path, and ws://:8555,
         // file://?x and file://[a,b] keep their readings. An empty host names no machine: hasHost() is false, and the
-        // uri still prints its //
+        // uri still prints its //. A ROUTE'S LATER HOPS OPEN THE PATH (//east//{1,2}/x): a brace that is a whole host
+        // name there names hosts, a numeric one too, as a first host's brace does. Once the data starts a // is data
+        // (ruling 6), so a brace after it reads as data's: a point before an atom (/a//{2}b), and at the end the uri's
+        // own coefficient (/a//{2})
         public static final Pattern FURI_PATTERN = Pattern.compile(
                 SPAN_PREFIX +
                         "((?<scheme>(?!\\{|~::)[^:/.]+):)?" +
                         "(//((?<host>" + IP_LITERAL + "|[^?\\[&<>:/]+|(?<=://)(?=/|$))(:(?<port>\\d+))?))?" +
-                        "(?<path>(?:[^?\\[{&]++|(?<=::|//)\\{(?:[^{}]++|\\{[^{}]*})*}|\\{(?!(?:" + COEFFICIENT_BODY + ")})(?:[^{}]++|\\{[^{}]*})*}|(?<![^/])\\{(?:" + COEFFICIENT_BODY + ")}[^/{}?&]+)*)?" +
+                        "(?<path>(?://(?:\\{(?:[^{}]++|\\{[^{}]*})*}(?=[/:?\\[{]|$))?[^/?\\[{&]*+)*(?:[^?\\[{&]++|(?<=::)\\{(?:[^{}]++|\\{[^{}]*})*}|\\{(?!(?:" + COEFFICIENT_BODY + ")})(?:[^{}]++|\\{[^{}]*})*}|(?<![^/])\\{(?:" + COEFFICIENT_BODY + ")}[^/{}?&]+)*)?" +
                         "(\\[(?<poly>[^]]+)])?" +
                         "(\\{(?<coefficient>" + COEFFICIENT_BODY + ")})?" +
                         "(\\?" +

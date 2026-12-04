@@ -469,14 +469,24 @@ meaning for every route, and the hops stay in the path's text.
   they fold to is what is parsed (`<//a::b/c/d//.//e>` is `//a//e::b/c/d`). The fold is the §4 algorithm over the
   text: a dot on the dimension the text is on is a no-op, and one on a passed dimension turns every later part into
   a move, data running on to the next crossroads (ruling 6). In mtron a crossroads is bracketed, as a bare uri ends
-  at a `.`. A branch's members fold when the sum resolves, as their dots do.
+  at a `.`. A branch's members fold when the sum resolves, as their dots do: each term is a path of its uri, under the
+  uri's scheme and location, so a member folds where the uri stands (`//a::b/c/{d//.//e,f}` is `//a//e::b/c/d +
+  //a::b/c/f`, and `//h/{x//.//..,y}` is `/x + //h/y`) and a variable keeps its colon (`//h::a:{b,c}` is
+  `//h::a:b + //h::a:c`).
+- **A brace that is a whole later host's name names hosts**, a numeric one too, as a first host's brace does
+  (`//east//{1,2}/x` is `//east//1/x + //east//2/x`). Only the route's own hops count: once the data starts a `//` is
+  data (ruling 6), and a brace there reads as data's, a point before an atom (`/a//{2}b` is `/a//b`, point 2) and the
+  uri's own coefficient at the end (`/a//{2}`). A brace that is part of a hop's name stays a point (`//east//{2}east`).
 - **Written without a crossroads, a route is as it was taken**: a plain `//..` drops the hop with its machine part,
   as §5's table has it (`//0::a::b//1::c::d//..` is `//0::a::b`); only a move takes the machine back with it.
 - **A variable hangs from a machine part**: where the host wrote none, from its root (`//a/c::.:v` is `//a:::v`,
   `:c//.//e` is `//e:::c`), and relative data rides along as relative data (`x/y::.::m` is `::m:x/y`, a variable
   path at the reader becoming one at `::m`: Marko, 2026-12-04).
 - **A `..` past what the text wrote**: on the root it saturates (`::..` is `::`, §5), and below here it stays a
-  reference (`~::..`, `~::..::b`), for phase 4 to resolve where the uri is read.
+  reference (`~::..`, `~::..::b`), for phase 4 to resolve where the uri is read. After a crossroads a machine move
+  that starts with `..` goes on from the parent, as RFC 3986's `../d` does (`//a::b::c/x::.::..::d` is `//a::b::d/x`),
+  while one that starts with a label starts from the host's root (`::.::x::y`). That reading is as built, for Marko to
+  rule.
 - **Refused**: going back past the text's own first host (`//e/x//.//..//..`), which only a trail answers (§15,
   open 5); a machine below here moved onto a host, where here is not (`~::c//.//e`); a variable right after a host,
   where a colon reads a port (`//h:x//.//e`); and a later hop's variable (`//0:::c//.//1`), for §8. A leading `//..`

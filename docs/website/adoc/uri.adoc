@@ -195,6 +195,7 @@ A `.` is "here" on the dimension its delimiter names: on the dimension the `uri`
 "You are here: which dimension now?"
 Each part after a crossroads moves along its own dimension, from here, and the other two dimensions ride along unchanged.
 A jump needs only the parts of the `uri` and the dimension, never its text, and the jump folds away when the `uri` is read.
+A scheme's text folds only where it spells a metatron location, a machine part after its host (`ws://h::a/x//.//e` is `ws://h//e::a/x`); everywhere else RFC 3986 reads it, so `https://h/docs//./x` keeps its dots.
 
 [mtron]
 ----

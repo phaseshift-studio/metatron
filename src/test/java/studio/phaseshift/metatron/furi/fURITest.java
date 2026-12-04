@@ -317,9 +317,11 @@ public class fURITest extends AbstractMetatronTest {
             "<//a::b/c/d::.::x::y>           % //a::x::y/c/d",
             "<//a::b/c/d::./x>               % //a::b/x",
             "<//0::a//1::b/c::.::x>          % //0::a//1::x/c",
+            "<//a//b/c::./x>                 % //a//b/x",
             "<//1//2/c/d//.//..>             % //1/c/d",
             "<//a::b//.//e>                  % //a//e::b",
             "<//a::b::c/x::.::..>            % //a::b/x",
+            "<//a::b::c/x::.::..::d>         % //a::b::d/x",
             "<::a/x//.//e>                   % //e::a/x",
             "<//a::b/c/d//.//e/x>            % //a//e::b/x",
             "<//a::b/c/{d,e}//.//f>          % //a//f::b/c/{d,e}",
@@ -352,17 +354,47 @@ public class fURITest extends AbstractMetatronTest {
     /**
      * A BRANCH PAST A ROUTE'S FIRST HOST KEEPS THE ROUTE: its terms expand under the uri's own location, so
      * {@code //east//{1,2}/x} is {@code //east//1/x} and {@code //east//2/x}, never {@code //1/x}, which a reader would
-     * name itself. A numeric brace there is a sum of names, as the first host's is. Each row: the uri % its terms.
+     * name itself. A brace that is a whole later host's name is a sum of names, a numeric one too, as the first host's
+     * is; past the data a {@code //} is data, so a brace there reads as data's. A term keeps the uri's variable, and a
+     * member that holds a crossroads folds in place (§17: a branch's members fold as their dots do). Each row: the
+     * uri % its terms.
      */
     @ParameterizedTest
     @CsvSource(delimiter = '%', value = {
-            "//east//{1,2}/n/data      % //east//1/n/data ; //east//2/n/data",
-            "//0::a//{b,c}/x           % //0::a//b/x ; //0::a//c/x",
-            "//0//1/{x,y}              % //0//1/x ; //0//1/y",
-            "ws://h:1//{2,3}/d         % ws://h:1//2/d ; ws://h:1//3/d",
+            "//east//{1,2}/n/data        % //east//1/n/data ; //east//2/n/data",
+            "//0::a//{b,c}/x             % //0::a//b/x ; //0::a//c/x",
+            "//0//1/{x,y}                % //0//1/x ; //0//1/y",
+            "ws://h:1//{2,3}/d           % ws://h:1//2/d ; ws://h:1//3/d",
+            // a brace that is not a whole host name, or one after the data starts, is a point before an atom
+            "<//east//{2}east/x>         % //east//east/x{2}",
+            "</a//{2}b>                  % /a//b{2}",
+            // a variable keeps its colon, from a machine part or from the host's root
+            "<//h::a:{b,c}>              % //h::a:b ; //h::a:c",
+            "<//h:::{b,c}>               % //h:::b ; //h:::c",
+            // a member's crossroads folds where the uri stands: its machine rides along, and //.. may go home
+            "<//a::b/c/{d//.//e,f}>      % //a//e::b/c/d ; //a::b/c/f",
+            "<//h/{x//.//..,y}>          % /x ; //h/y",
     })
     public void testARouteBranchKeepsItsRoute(final String furi, final String terms) {
         assertEquals(Stream.of(terms.split(";")).map(String::trim).map(fURI.Singleton::f).toList(), idem(furi.trim()).branches().toList());
+    }
+
+    /**
+     * PAST THE DATA A {@code //} IS DATA (ruling 6), so a brace that ends the uri after one is the uri's own coefficient,
+     * never a host name: {@code /a//{2}} is the path {@code /a//} with coefficient 2. These rows read fURI alone, as
+     * mParser's host branch still reads {@code //{2}} there as a host (on main as before). Each row: the uri % its path
+     * % its coefficient.
+     */
+    @ParameterizedTest
+    @CsvSource(delimiter = '%', value = {
+            "/a//{2}          % /a//      % 2",
+            "/a/b//{0,3}      % /a/b//    % 0,3",
+            "//east/n//{2}    % /n//      % 2",
+    })
+    public void testABraceAfterTheDataIsTheUrisOwn(final String furi, final String path, final String coefficient) {
+        final fURI parsed = f(furi.trim());
+        assertEquals(path.trim(), parsed.pathString());
+        assertEquals(cInt.of(coefficient.trim()), parsed.p());
     }
 
     /**
