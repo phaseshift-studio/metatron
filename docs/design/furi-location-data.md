@@ -148,7 +148,7 @@ A crossroads hop is dialed from the host's root, which keeps the dimensions orth
 the machine dimension holds machines. A route that must dial from a pushed machine, because reach belongs to the
 machine that dialed (below), spells it in the location (`//0::a::b//1`); the crossroads never builds one. It folds
 away when the uri is read, so a fURI keeps one spelling, and it is the one exception to the rule above: after
-data, `//.` and `::.` are the crossroads, not data.
+data, `//.` and `::.` are the crossroads, not data. Each dimension's own algebra is in §18.
 
 **The machine part is per hop, never flat.** `//0::a::b//1` dials 1 from `::a::b` on host 0, while `//0//1::a::b`
 is `::a::b` on host 1. Reach is per machine: `not reachable from /a/b ... reach belongs to the machine that dialed
@@ -493,3 +493,31 @@ meaning for every route, and the hops stay in the path's text.
 - **Unchanged**: the product of a uri and a location (§15, open 6), and the legacy reading of a `/` path before a hop,
   both phase 3's. An IP literal as a later hop (`//0//[::1]:8555/x`) does not parse, on main as before, since a `[`
   in the path opens the poly.
+
+## 18. The algebra of the three dimensions
+
+The uri ring holds three algebras, one per dimension (Marko, 2026-12-04), and a uri is a point in their product: the
+crossroads (§4) acts on one factor and leaves the other two as they are.
+
+| dimension | algebra | with branching `{,}` |
+|---|---|---|
+| network | routes, a word of hops reduced by `//..`; modulo the host, a cyclic group | the group semiring: polynomials mod xⁿ − 1 |
+| machine | the stack: push and pop, the root absorbing a pop | a semiring of parallel machines |
+| data | the stack again, under RFC 3986's dots, and the classic factoring semiring | `/a/{b,c}/d` is `a(b+c)d` |
+
+- **Network: modulo the host.** A hop is a displacement named by the host before it, and `//..` takes the last one
+  back. Where every peer names the others by offset on one ring of n hosts, routes are the cyclic group ℤₙ: `//k`
+  rotates by k, hops add mod n, `//0` is the identity, and `//k`'s inverse is `//(n−k)` (`//0.inv()` is `//n`,
+  which is `//0`). With branching, hosts compose by convolution: `//{0,1}//{0,1}` is `//0 + {2}//1 + //2`. Going back
+  past home has no hop to undo (ruling 2: `//..` at home is `fail::T`).
+- **Machine: the stack.** `::x` pushes and `::..` pops. A push then a pop is the identity, a pop then a push lands on a
+  sibling, and the root absorbs a pop (§5): the polycyclic monoid, the algebra of a pushdown stack. Branching makes it
+  a semiring of parallel machines (`::a::{b,c}` is `::a::b + ::a::c`).
+- **Data: the classic semiring** of the uri ring (the Tractatus' uri page): `·` extends and `+` branches, and
+  distributivity factors a sum (`/a/{b,c}/d` is `a(b+c)d`). Its dots are the stack's too: RFC 3986's `..` pops a
+  segment, and `/..` is `/`. Its −1 power is the converse, a different operation and no inverse.
+
+Open: **does a pop distribute over a branch?** By the ring laws `::a::{b,c}::..` is `::a::b::.. + ::a::c::..`, that is
+`{2}::a`, and `/a/{b,c}/..` is `{2}/a`, as a read through a branch counts its places (`*a/{a,b}/c` is `{2}23`). The
+dot fold reads a branch as one segment today, folding before it sums: `/a/{b,c}/..` is `/a`, and so is
+`::a::{b,c}::..` in the crossroads.
