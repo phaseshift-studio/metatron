@@ -244,22 +244,23 @@ public class CompilerTest extends AbstractMetatronTest {
     }
 
     /**
-     * A READ ITS ROUTE PLACES AT AN ADDRESSED PLACE IS NOT TYPED BY READING IT (Marko, 2026-12-04: skip the fast path
-     * when the address is non-local): the fast from/at resolution typed a read by reading its address, and a route that
-     * places the address on peers sent that read across the network while the frame compiled, before its own statements
-     * had dialed them (grph_build.mtron's @setup, a hash(<//{0,1}/data/+>) route, logged "no peer is dialed at //0" while
-     * it compiled). A dialed peer that holds the value shows the difference: the fast path read it and typed int. A local
-     * read is still typed by its value. Each row: the route of /qc/+ (none: unrouted) % dial the loop peer? % write 5
-     * to /qc/a? % the type the read of /qc/a resolves to.
+     * A PLACED READ IS TYPED BY READING IT WHERE ITS PLACE ANSWERS, AND A PLACE THAT DOES NOT IS NO TYPE (Marko,
+     * 2026-12-04: "re-connect the from fast-path, but wrap it such that if it exceptions, then don't throw, the fast path
+     * just didn't work"). A planner needs the type of a placed read: whether its parts join at home, what reduces them.
+     * A frame compiling before its own statements dial the places (grph_build.mtron's @setup, a hash(<//{0,1}/data/+>)
+     * route) is refused by the read, and the read is then typed #{*}, as an unread one is, without failing the compile.
+     * Each row: the route of /qc/+ (none: unrouted) % dial the loop peer? % write 5 to /qc/a? % the type the read of
+     * /qc/a resolves to.
      */
     @ParameterizedTest
     @CsvSource(value = {
             "none                                % false % true  % int{*}",
-            "<loop://ginger:8555/qc/a>           % true  % true  % #{*}",
-            "hash(<loop://ginger:8555/qc/+>)     % true  % true  % #{*}",
+            "<loop://ginger:8555/qc/a>           % true  % true  % int{*}",
+            "hash(<loop://ginger:8555/qc/+>)     % true  % true  % int{*}",
+            "<loop://ginger:8555/qc/a>           % false % false % #{*}",
             "hash(<//{7,8}/qc/+>)                % false % false % #{*}",
     }, delimiter = '%')
-    void testAPlacedReadIsNotTypedByReadingIt(final String route, final boolean dial, final boolean write, final String typed) {
+    void testAPlacedReadIsTypedWhereItsPlaceAnswers(final String route, final boolean dial, final boolean write, final String typed) {
         final fURI peer = f("loop://ginger:8555");
         if (dial)
             Network.Helper.connect(Machine.current().network(), peer);

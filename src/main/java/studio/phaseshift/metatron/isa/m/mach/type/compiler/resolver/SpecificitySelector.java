@@ -21,7 +21,6 @@ package studio.phaseshift.metatron.isa.m.mach.type.compiler.resolver;
 import studio.phaseshift.metatron.Tokens;
 import studio.phaseshift.metatron.furi.c.cInt;
 import studio.phaseshift.metatron.furi.fURI;
-import studio.phaseshift.metatron.isa.Space;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 import studio.phaseshift.metatron.isa.m.mach.type.analyzer.Analyzer;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.Binder;
@@ -43,6 +42,7 @@ import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
 import static studio.phaseshift.metatron.isa.m.mInstSet.AS_INST_TID;
 import static studio.phaseshift.metatron.isa.m.mInstSet.NOOBJ_TYPE;
 import static studio.phaseshift.metatron.isa.m.mach.machInstSet.MACH_SPECIFICITY_SELECTOR_TID;
+import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
 import static studio.phaseshift.metatron.isa.m.type.impl.MInt.jnt;
 import static studio.phaseshift.metatron.isa.m.type.impl.MLst.lst;
 import static studio.phaseshift.metatron.isa.m.type.impl.MType.T;
@@ -105,13 +105,17 @@ public class SpecificitySelector extends MRec implements Selector {
         if (!userInst.hasRng()) {
             final Optional<fURI> fromOrAt = Inst.Helper.isFromOrAtInstToUri(userInst);
             if (fromOrAt.isPresent()) {
-                // a read its route places at an addressed place is not typed by reading it (Marko, 2026-12-04: skip
-                // the fast path when the address is non-local): compiling would reach the place, perhaps before the
-                // code that dials it has run. Any place with a host counts, this machine's own included. The route is
-                // asked of the aligned address, the one Machine.read reads
-                if (!fromOrAt.get().hasPattern() && !fromOrAt.get().hasHost()
-                        && Space.Helper.places(Machine.Helper.align(Machine.current(), fromOrAt.get())).stream().allMatch(fURI::isLocal)) {
-                    final Obj fromOrAtObj = Machine.read(fromOrAt.get());
+                // A FAST PATH THAT FAILS DID NOT WORK, AND THAT IS ALL (Marko, 2026-12-04): a placed read is typed by
+                // reading it at its places, which a planner needs (whether its parts join, what reduces them), but a
+                // place not dialed yet refuses (a frame compiling before its own statements dial it), and the refusal
+                // is not the compile's: the read is then typed #{*}, as an unread one is
+                if (!fromOrAt.get().hasPattern() && !fromOrAt.get().hasHost()) {
+                    Obj fromOrAtObj = noobj();
+                    try {
+                        fromOrAtObj = Machine.read(fromOrAt.get());
+                    } catch (final Exception e) {
+                        userInst.logger().debug("fast from/at() resolution did not work: %s", e);
+                    }
                     if (!fromOrAtObj.isNothing() && !fromOrAtObj.isCall()) {
                         userInst.logger().debug("fast from/at() resolution: %s", fromOrAt.get());
                         return Inst.Helper.bindQ(lhs, userInst, Inst.Helper.unaddressed(Machine.read(userInst.tid()).asInst()).args(lst(fromOrAt.get().toUri())).rng(T(fromOrAtObj.typeId().maybeSome())));
