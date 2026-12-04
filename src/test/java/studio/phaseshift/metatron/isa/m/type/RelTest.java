@@ -19,6 +19,7 @@
 package studio.phaseshift.metatron.isa.m.type;
 
 import org.junit.jupiter.api.Disabled;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import studio.phaseshift.metatron.AbstractMetatronTest;
@@ -30,6 +31,8 @@ import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 import studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
+import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
 import static studio.phaseshift.metatron.isa.m.type.Poly.IMMUTABLE;
 import static studio.phaseshift.metatron.isa.m.type.Poly.MUTABLE;
 import static studio.phaseshift.metatron.isa.m.type.impl.MInt.jnt;
@@ -1359,11 +1362,27 @@ public class RelTest extends AbstractObjTest {
     @CsvSource(value = {
             "(a=>(b=>(c=>d)))>>b/c                                                    % d",
             "(a=>(b=>(c=>d)))>>z/c                                                    % noobj",
+            "(a=>(b=>(c=>d)))>>z/c/                                                   % noobj",
             "[a=>b=>c=>d=>e]>-.-<                                                     % a=>(b=>(c=>(d=>e)))",
             "[a=>b=>c=>d=>e=>f]>-.-<                                                  % a=>(b=>(c=>(d=>(e=>f))))",
             "[a=>b,b=>a,b=>c].{0,3}mult([a=>b,b=>a,b=>c])>-.-<.count()                % 12",
     }, delimiter = '%')
     public void testAPathDescendsOnlyThroughWhatItMatched(final String code, final String expected) {
         AbstractMetatronTest.checkCodeParseApply(LOG, code, expected);
+    }
+
+    /**
+     * The same law read from Java, where the selector's probe reads: through atDirect as through at, and at a key with
+     * no path at all (a query-only uri), which is one step that matches nothing rather than a path to peel.
+     */
+    @Test
+    void aWalkReadsTheSameThroughAtDirect() {
+        final Rel walk = rel(uri("a"), rel(uri("b"), rel(uri("c"), uri("d"))));
+        checkEquality(LOG, uri("d"), walk.at(uri("a/b/c")), true);
+        checkEquality(LOG, uri("d"), walk.atDirect(uri("a/b/c")), true);
+        checkEquality(LOG, noobj(), walk.atDirect(uri("z/b/c")), true);
+        checkEquality(LOG, noobj(), walk.atDirect(uri("a/z/c")), true);
+        checkEquality(LOG, noobj(), walk.at(uri(f("?hop=0"))), true);
+        checkEquality(LOG, noobj(), walk.atDirect(uri(f("?hop=0"))), true);
     }
 }
