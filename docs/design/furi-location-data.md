@@ -256,22 +256,28 @@ Read from the far side, it needs a way back home: the cut's own connection or a 
 A variable needs a machine part before it (`//0:::c` for host 0's root), so a single colon right after a host is
 always a port.
 
-## 9. Components are data
+## 9. Components are parts of a machine
 
-`/compiler`, `/memory`, `/network` and `/processor` are reserved data roots. Each is the machine mounting one of its
-components into its own address space, as Unix mounts the kernel at `/proc`. They need no context of their own.
-`::` needed one because machines navigate by different laws (their own `..`, per-machine reach, isolation, a hop
-owning its machine part). Components do not: `/processor/computer/..` is `/processor`.
+Rulings 11 and 12 (Marko, 2026-12-04) replace what this section first said: components were reserved data roots
+(`/compiler`, `/memory`, `/network`, `/processor`), so a machine's parts and its data competed for the same
+addresses. They are now the machine dimension's leaves. A machine closes with `::`, and a part is a label left
+unclosed:
 
-- The `/` context is named **data**, not memory. Memory is the component that answers data addresses, reserved
-  roots included, since MachineSpace merged into memory on 2026-11-05. It does not own the processor or the
-  compiler. `Component` keeps the five as siblings.
-- The roots are reserved: a user write under `~/processor/…` must be refused, never stored next to the live
-  component.
-- Every component is addressable across the network by move-then-read: `//0::a/processor/computer/+` lists what
-  runs on `::a` at host 0.
-- `/data/g` (what a space holds) and `/memory/space/g` (the space obj) are container and contents, so they are not
-  two names for one act.
+| address | names |
+|---|---|
+| `::`, `::a::`, `::a::b::` | the root machine, machine a, machine b in a |
+| `::processor`, `::a::processor`, `::a::b::processor` | their processors |
+| `::a::/usr/marko/console` | a's data: a resource one of memory's spaces holds |
+| `::a::memory/space/marko_space` | the space object that indexes it, not its contents |
+| `::a::processor/fail` | the processor's branch of the datascape: its fail stack |
+
+- Memory is the one component whose data is the machine's own: the data off a machine starts at memory's indexed
+  spaces. Every other component's data is its own branch (`::a::network/peer/+`, `::a::compiler/typer/check`).
+- The data dimension has no reserved roots, so `/processor` is data like any other address.
+- `sys` is no part ("a 2 refactors ago blemish", Marko): `~/sys/log` is the machine's data, `::a::/sys/log`, until it
+  is retired.
+- Every component is addressable across the network: `//0::a::processor/computer/+` lists what runs on `::a::` at
+  host 0.
 
 ## 10. Schemes
 
@@ -353,10 +359,11 @@ Authority
 
 | changes | stays |
 |---|---|
-| machine vids: `ROOT_MACHINE_VID` `/.` becomes `::`, `/a/b` becomes `::a::b` | data paths |
-| the memory mount pattern: `/a/b/#` becomes `::a::b/#` | ISA tids |
+| machine vids: `ROOT_MACHINE_VID` `/.` becomes `::`, `/a/b` becomes `::a::b::` | data paths |
+| the memory mount pattern: `/a/b/#` becomes `::a::b::/#` | ISA tids |
 | `push`, `move`, `pop` arguments | space routing |
-| `splitByAuthority`, `localize()`, the route move | `~/x` and the component roots |
+| `splitByAuthority`, `localize()`, the route move | `~/x` |
+| the component roots: `~/processor/…` becomes `~::processor/…` (rulings 11, 12) | |
 | the machine registry walk (`<vid>/+/`) | |
 | mParser's anchors and vid rule; ObjmtronSerializer's vid writing | |
 | `back()` becomes `move(<//..>)` | |
@@ -369,7 +376,8 @@ machine is read alongside `::`.
 
 ## 15. Rulings and open questions
 
-Ruled by Marko, 2026-12-04:
+Ruled by Marko, 2026-12-04. The examples in rulings 1 to 10 predate ruling 11, when a machine part ended at its last
+label: read their `::a/x` as `::a::/x`.
 
 1. **After a hop, `::` is the host's root.** A peer is a host::machine (§6). A service outside metatron is the
    host with the empty machine part.
@@ -407,6 +415,18 @@ Ruled by Marko, 2026-12-04:
 10. **A machine is named only by a location** (Marko, 2026-12-04: "switch at once"). `push`, `move` and `pop` refuse
     a `/` path with §7's type error, and the tests and the legacy route reading (`//0/a//1/b`) respell with the vids,
     so a machine has one spelling.
+11. **A machine closes with `::`, and a part is a label left unclosed** (Marko, 2026-12-04: `::`, `::a::` and
+    `::a::b::` "are the machines", and `::processor`, `::a::processor` and `::a::b::processor` "are the components";
+    "the :: gives us that dimensionality we needed"). A location is a path of machines, as a path's directories end in
+    `/`, and a label without the closing `::` is the part it ends at. Data hangs off either: `::a::/x` is machine a's,
+    `::a::processor/fail` is its processor's. `push`, `move` and `pop` take machines (`move(::a::b::)`), so
+    `move(::a::processor)` names no machine.
+12. **A machine's data is memory's, and each other component's data is its own branch** (Marko, 2026-12-04).
+    `::a::/usr/marko/console` is a resource "indexed by `::a::memory/space/marko_space`", which is the space object,
+    not its contents: memory "has the special situation in that the data component off the machine refers to the
+    start of memory's indexed spaces", while `::a::processor/fail` is "on a different branch of the datascape than
+    memory". So the data dimension holds no reserved roots, and `sys` ("a 2 refactors ago blemish") is plain machine
+    data until it is retired.
 
 Still open:
 
@@ -553,17 +573,26 @@ dot fold reads a branch as one segment today, folding before it sums: `/a/{b,c}/
 ## 19. Phase 3, as planned
 
 Phase 3 respells machines with `::` and moves the route onto that spelling, in slices that each land on their own.
-Marko, 2026-12-04: the vids go first, and the component renames stay out of phase 3, as §14 keeps the component roots.
+Marko, 2026-12-04: the vids go first, and renaming the components (`/proc`, `/mem`, …) stays out of phase 3. Rulings
+11 and 12 move the components into the machine dimension under their own names.
 
-- **(a) Machine vids become `::`.**
-  - The root is `::` and a pushed child is `::a::b`.
-  - `push`, `move` and `pop` take locations only (ruling 10), and the address arithmetic
+- **(a1) A machine closes with `::` (ruling 11), in the grammar.**
+  - fURI reads a closing `::` as the machine marker, where phase 1 refused it, and a label left unclosed as a part:
+    `::a::b::/x` is machine b's data, and `::a::b/x` is the part b's.
+  - The crossroads, the route readers (`splitByAuthority`, `localize()`), the product, mParser and the serializer
+    follow.
+  - Phase 1 and 2's rows, this document's examples and uri.adoc are respelled (`//0::a/x` becomes `//0::a::/x`).
+- **(a2) Vids and components move to `::` (rulings 9 to 12), at run time.**
+  - The root is `::` and a pushed child is `::a::b::`.
+  - `push`, `move` and `pop` take machines only (rulings 10 and 11), and the address arithmetic
     (`Machine.Helper.machineAddress`) walks the machine part.
-  - `~` is the location of the machine stood on.
-  - A machine's own space, network and log sink mount at `<location>/#`, `<location>/network/#` and
-    `<location>/sys/log`.
-  - The registry `push` writes and the child slot that walks it follow the location.
-  - mParser's vid rule and the serializer write `@::a::b`.
+  - `~` is the machine stood on.
+  - A machine's space answers a closed location as the machine, a part as its component, and data through memory.
+    Its segment arithmetic and its reserved data roots go.
+  - A machine is reached from any other through its parent, which answers its parts: components, and children as a
+    live view of the machines it parents.
+  - Every component spelling moves: `~/processor/fail` becomes `~::processor/fail`.
+  - mParser's vid rule and the serializer write `@::a::b::`.
   - An unlocated `/x` stays the root's (ruling 9), so `::/x` reads as `/x`.
 - **(b) Route moves are respelled and hops are stored.**
   - `//0::a//1::b` replaces the legacy `//0/a//1/b`, and the `/`-before-hop reading retires from `splitByAuthority`
