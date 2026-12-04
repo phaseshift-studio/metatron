@@ -49,6 +49,7 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MInst.instB;
 import static studio.phaseshift.metatron.isa.m.type.impl.MLst.lst;
 import static studio.phaseshift.metatron.isa.m.type.impl.MObjs.objs;
 import static studio.phaseshift.metatron.isa.m.type.impl.MRec.rec;
+import static studio.phaseshift.metatron.isa.m.type.impl.MRec.rec0;
 import static studio.phaseshift.metatron.isa.m.type.impl.MRel.rel;
 import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 import static studio.phaseshift.metatron.util.CommonUtil.immutableMap;
@@ -302,39 +303,51 @@ public interface Rec extends Poly<Rec, Map<Obj, Obj>> {
         /**
          * THE LATTICE OF WALKS (Marko, 2026-12-03): a rec is a bag of walks ({@link #walks}), so its meet keeps each walk
          * both recs hold at the lesser of its two masses, and its join keeps every walk either holds at the greater.
-         * {@code [a=>{{2}b,c}].meet([a=>{b,d}])} is {@code [a=>b]} and the join is {@code [a=>{{2}b,c,d}]}. A walk is
-         * its chain of objects, so a flat rec of rel values and a nested rec meet alike; a path key is one step, so
-         * [a/b=>c] and [a=>[b=>c]] hold different walks and meet at the empty rec. The empty rec
-         * is the bottom, the join's identity and the meet's zero; there is no top. The recs' own coefficients meet (or
-         * join) as their walks' do.
+         * {@code [a=>{{2}b,c}].meet([a=>{b,d}])} is {@code [a=>b]} and the join is {@code [a=>{{2}b,c,d}]}. The recs'
+         * own coefficients are read as the walk join reads them: the lhs's is the stream's and stays on the bound, and
+         * the argument's is its copies, so {@code [a=>b].join({2}[a=>b])} is {@code [a=>{2}b]}. A mass is a range, met
+         * (or joined) bound by bound. An operand that bounds the other IS the bound, its layout kept (a ≤ b: a∧b = a,
+         * a∨b = b), so the laws hold on nested recs; an argument is kept only at point one, and any other bound is built
+         * from its walks, each a rel value: {@code [a=>[b=>c],d=>e].meet([a=>[b=>c]])} is
+         * {@code [a=>[b=>c]]}, while {@code [a=>[b=>c],d=>e].meet([a=>[b=>c],f=>g])} is {@code [a=>(b=>c)]}. A path key
+         * is one step, so {@code [a/b=>c]} and {@code [a=>[b=>c]]} hold different walks. The empty rec is the bottom,
+         * the join's identity and the meet's zero; there is no top.
          */
         public static Rec bound(final Rec lhs, final Rec rhs, final boolean meet) {
-            final Map<Obj, cInt> left = masses(lhs);
+            final Map<Obj, cInt> left = masses(lhs.p(cInt.ONE()).asRec());
             final Map<Obj, cInt> right = masses(rhs);
             final Map<Obj, cInt> bound = new LinkedHashMap<>();
             left.forEach((walk, mass) -> {
                 final cInt other = right.get(walk);
                 if (null != other)
-                    bound.put(walk, (mass.compareTo(other) <= 0) == meet ? mass : other);
+                    bound.put(walk, meet ? cInt.of(null == mass.min() || null == other.min() ? null : Math.min(mass.min(), other.min()),
+                            null == mass.max() ? other.max() : null == other.max() ? mass.max() : Math.min(mass.max(), other.max()))
+                            : cInt.of(null == mass.min() ? other.min() : null == other.min() ? mass.min() : Math.max(mass.min(), other.min()),
+                            null == mass.max() || null == other.max() ? null : Math.max(mass.max(), other.max())));
                 else if (!meet)
                     bound.put(walk, mass);
             });
             if (!meet)
                 right.forEach(bound::putIfAbsent);
-            final cInt lp = lhs.tid().p();
-            final cInt rp = rhs.tid().p();
-            return bound.entrySet().stream()
+            if (bound.equals(left))
+                return lhs;
+            final Rec unit = bound.equals(right) && cInt.ONE().equals(rhs.tid().p())
+                    ? rhs
+                    : bound.entrySet().stream()
                     .map(walk -> rec(walk.getKey().asRel().firstDirect(), walk.getKey().asRel().secondDirect().p(walk.getValue())))
-                    .reduce(lhs.zero(), Rec::plus)
-                    .p((lp.compareTo(rp) <= 0) == meet ? lp : rp).asRec();
+                    .reduce(rec0(), Rec::plus);
+            return unit.p(lhs.tid().p()).asRec();
         }
 
         /**
-         * A rec's walks at point one, each with its mass: the walks it holds more than once summed.
+         * A rec's walks at point one, each with its mass: the walks it holds more than once summed, times the rec's own
+         * copies. The walks start at the rec's own keys whatever the rec (a live rec too), as the walk join's lhs does.
          */
         private static Map<Obj, cInt> masses(final Rec rec) {
             final Map<Obj, cInt> masses = new LinkedHashMap<>();
-            walks(rec.p(cInt.ONE())).forEach(walk -> masses.merge(walk.p(cInt.ONE()), walk.tid().p(), cInt::plus));
+            final cInt copies = rec.tid().p();
+            rec.p(cInt.ONE()).asRec().elements().flatMap(Helper::walks)
+                    .forEach(walk -> masses.merge(walk.p(cInt.ONE()), walk.tid().p().mult(copies), cInt::plus));
             return masses;
         }
 

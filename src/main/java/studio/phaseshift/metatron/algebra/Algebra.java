@@ -105,16 +105,6 @@ public class Algebra extends MRec {
     }
 
     /**
-     * The same declaration, named as language text — the spelling a reader has in hand from a type definition or the
-     * documentation, rather than the address the block happens to key it by. The text is turned into the address it
-     * names ({@code uri(...).uriValue()}), never into the {@code uri} value that wraps one: a block is keyed by
-     * addresses, which is why {@link #theories()} answers addresses too.
-     */
-    public Rec theory(final String name) {
-        return null == name ? rec0() : this.theory(uri(name).uriValue());
-    }
-
-    /**
      * Whether this algebra declares the theory at all — the question a caller asks before reading a declaration, and
      * the one a rewrite asks before promising a law.
      */

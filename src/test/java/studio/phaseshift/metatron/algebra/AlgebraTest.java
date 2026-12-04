@@ -69,7 +69,7 @@ public class AlgebraTest extends AbstractMetatronTest {
         group.put(uri(ID), jnt(0));
         group.put(uri(INV), neg_().tryToInst());
         final Map<Obj, Obj> block = new LinkedHashMap<>();
-        block.put(uri(RING), rec(ring, RING_THEORY_TID, null));
+        block.put(uri(RING_FORM), rec(ring, RING_THEORY_TID, null));
         block.put(uri("group"), rec(group, GROUP_THEORY_TID, null));
         return rec(block);
     }
@@ -95,14 +95,14 @@ public class AlgebraTest extends AbstractMetatronTest {
     void theoriesAreListedInDeclarationOrder() {
         final Algebra algebra = Algebra.of(laws());
 
-        assertEquals(List.of(f(RING), f("group")), algebra.theories());
-        assertTrue(algebra.models(f(RING)));
+        assertEquals(List.of(RING_FORM, f("group")), algebra.theories());
+        assertTrue(algebra.models(RING_FORM));
         assertTrue(algebra.models(f("group")));
         assertFalse(algebra.models(FIELD_FORM));
 
-        final Obj zero = algebra.theory(RING).at(uri(ZERO));
-        final Obj one = algebra.theory(f(RING)).at(uri(ONE));
-        final Obj op = algebra.theory("group").at(uri(OP));
+        final Obj zero = algebra.theory(RING_FORM).at(uri(ZERO));
+        final Obj one = algebra.theory(RING_FORM).at(uri(ONE));
+        final Obj op = algebra.theory(f("group")).at(uri(OP));
         assertEquals(jnt(0), zero);
         assertEquals(jnt(1), one);
         assertEquals(plus_(INT_TYPE).tryToInst(), op);
@@ -119,11 +119,11 @@ public class AlgebraTest extends AbstractMetatronTest {
         final Algebra fromNothing = Algebra.of(null);
 
         assertTrue(fromNoObj.theories().isEmpty());
-        assertEquals(rec0(), fromNoObj.theory(RING));
-        assertFalse(fromNoObj.models(f(RING)));
+        assertEquals(rec0(), fromNoObj.theory(RING_FORM));
+        assertFalse(fromNoObj.models(RING_FORM));
         assertTrue(fromEmptyRec.theories().isEmpty());
         assertTrue(fromNothing.theories().isEmpty());
-        assertEquals(rec0(), fromNothing.theory(f(RING)));
+        assertEquals(rec0(), fromNothing.theory(RING_FORM));
     }
 
     /**
@@ -134,15 +134,15 @@ public class AlgebraTest extends AbstractMetatronTest {
     void withIsCopyOnWrite() {
         final Rec laws = laws();
         final Algebra original = Algebra.of(laws);
-        final Rec declaredRing = original.theory(RING);
+        final Rec declaredRing = original.theory(RING_FORM);
 
         final Rec richerRing = richerRing();
-        final Algebra amended = original.with(f(RING), richerRing);
-        assertEquals(richerRing, amended.theory(RING));
+        final Algebra amended = original.with(RING_FORM, richerRing);
+        assertEquals(richerRing, amended.theory(RING_FORM));
         // the extension adds a FIFTH role (neg); mul is part of every legitimate ring, so it cannot be the added one
-        assertEquals(neg_().tryToInst(), amended.theory(RING).at(uri(INV)));
-        assertEquals(declaredRing, original.theory(RING));
-        assertTrue(original.theory(RING).at(uri(INV)).isNoObj());
+        assertEquals(neg_().tryToInst(), amended.theory(RING_FORM).at(uri(INV)));
+        assertEquals(declaredRing, original.theory(RING_FORM));
+        assertTrue(original.theory(RING_FORM).at(uri(INV)).isNoObj());
 
         final Algebra extended = original.with(FIELD_FORM, rec(new LinkedHashMap<>()));
         assertTrue(extended.models(FIELD_FORM));
@@ -151,7 +151,7 @@ public class AlgebraTest extends AbstractMetatronTest {
         assertEquals(3, extended.theories().size());
         // the source block keeps its two theories: the copy-on-write never reaches it
         assertEquals(2, laws.jvm().size());
-        assertEquals(declaredRing, Algebra.of(laws).theory(RING));
+        assertEquals(declaredRing, Algebra.of(laws).theory(RING_FORM));
     }
 
     /**
@@ -177,9 +177,9 @@ public class AlgebraTest extends AbstractMetatronTest {
 
         assertTrue(algebra.isRec());
         assertEquals(REC_TID, algebra.tid());
-        final Obj ring = algebra.at(uri(RING));
+        final Obj ring = algebra.at(uri(RING_FORM));
         assertTrue(ring.isRec());
-        assertEquals(algebra.theory(RING), ring.asRec());
+        assertEquals(algebra.theory(RING_FORM), ring.asRec());
         assertEquals(jnt(1), ring.asRec().at(uri(ONE)));
 
         algebra.jvm().put(uri("semilattice"), rec(new LinkedHashMap<>()));

@@ -40,10 +40,15 @@ import static studio.phaseshift.metatron.Tokens.*;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.ALL;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
 import static studio.phaseshift.metatron.isa.m.mInstSet.ID_INST_TID;
+import static studio.phaseshift.metatron.isa.m.mInstSet.JOIN_INST_TID;
+import static studio.phaseshift.metatron.isa.m.mInstSet.LATTICE_FORM;
+import static studio.phaseshift.metatron.isa.m.mInstSet.LATTICE_THEORY_TID;
+import static studio.phaseshift.metatron.isa.m.mInstSet.MEET_INST_TID;
 import static studio.phaseshift.metatron.isa.m.mInstSet.MULT_INST_TID;
 import static studio.phaseshift.metatron.isa.m.mInstSet.NEG_INST_TID;
 import static studio.phaseshift.metatron.isa.m.mInstSet.PLUS_INST_TID;
 import static studio.phaseshift.metatron.isa.m.mTypes.*;
+import static studio.phaseshift.metatron.isa.m.parser.mFluent.StartLess.auto_from_;
 import static studio.phaseshift.metatron.isa.m.parser.mFluent.StartLess.gte_;
 import static studio.phaseshift.metatron.isa.m.parser.mFluent.StartLess.is_;
 import static studio.phaseshift.metatron.isa.m.parser.mFluent.StartLess.lt_;
@@ -51,9 +56,11 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MBool.bool;
 import static studio.phaseshift.metatron.isa.m.type.impl.MInst.instB;
 import static studio.phaseshift.metatron.isa.m.type.impl.MInt.jnt;
 import static studio.phaseshift.metatron.isa.m.type.impl.MLst.lst;
+import static studio.phaseshift.metatron.isa.m.type.impl.MRec.rec;
 import static studio.phaseshift.metatron.isa.m.type.impl.MStr.str;
 import static studio.phaseshift.metatron.isa.m.type.impl.MType.T;
 import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
+import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
 
 /**
  * THE CLAIMED-LAW ORACLE — a claimed law is an argument, never a store read: {@link AlgebraTool} tests it against
@@ -214,6 +221,40 @@ public class AlgebraToolTest extends AbstractMetatronTest {
                 () -> new AlgebraTester().register(reversedType, jnt(23).tid(reversed), jnt(12).tid(reversed)).verify());
         assertTrue(refused.getMessage().contains(reversedType.namedType()) && refused.getMessage().contains("*a.lt(*b)"),
                 "the tester names the type and the equation it fails, got " + refused.getMessage());
+    }
+
+    /**
+     * AN INSTRUCTION'S OWN LAWS ARE JUDGED WHERE THEY ARE DECLARED (2026-12-03) — idempotence, like commutativity, is
+     * about the operation that declares it. No str instruction declares it, so the claim is str's alone and its
+     * concatenation fails it. rec's meet and join declare it and hold it, while its plus and mult, which declare none,
+     * are not its subject. A lattice declared with no bottom leaves its join, which declares a unit, an identity it
+     * never names: the over-claim stays unchecked, and the meet, which declares none, is uncheckable.
+     */
+    @Test
+    public void anInstructionsOwnLawIsJudgedWhereItIsDeclared() {
+        final AlgebraTool.Report str = AlgebraTool.analyzeType(STR_TYPE, List.of(Law.idempotent));
+        assertFalse(str.ok(), "no str instruction declares idempotence, so concatenation is judged and fails, got " + str.toRec());
+        assertTrue(laws(str.failed()).contains(Law.idempotent.name()), "the failure names idempotent, got " + str.toRec());
+        final AlgebraTool.Report rec = AlgebraTool.analyzeType(REC_TYPE, List.of(Law.idempotent));
+        assertTrue(rec.ok(), "rec's meet and join hold the idempotence they declare, got " + rec.toRec());
+        assertEquals(2, rec.holds().lstValue().size(), "meet and join each hold it, got " + rec.toRec());
+        assertEquals(2, rec.uncheckable().lstValue().stream()
+                        .filter(result -> result.asRec().at(uri(REASON)).equals(str("the instruction declares no idempotent law"))).count(),
+                "plus and mult declare no idempotence, got " + rec.toRec());
+        final fURI bottomless = f("/m/algebratool/bottomless");
+        final Type bottomlessType = TypeBuilder.build().tid(REC_TID).vid(bottomless)
+                .law(rec(uri(LATTICE_FORM), rec(mutableMap(
+                                uri(MEET), auto_from_(MEET_INST_TID.dom(REC_TID).rng(REC_TID)).tryToInst(),
+                                uri(JOIN), auto_from_(JOIN_INST_TID.dom(REC_TID).rng(REC_TID)).tryToInst()),
+                        LATTICE_THEORY_TID, null)))
+                .create();
+        PendingWrites.drainUnder(f("/m/algebratool"));
+        AlgebraTool.registerSample(bottomless, rec(uri("a"), uri("b")).tid(bottomless), rec(uri("b"), uri("c")).tid(bottomless));
+        final AlgebraTool.Report unit = AlgebraTool.analyzeType(bottomlessType, List.of(Law.unit));
+        assertFalse(unit.ok(), "the join declares a unit its lattice never names, got " + unit.toRec());
+        assertEquals(List.of(Law.unit.name()), laws(unit.unchecked()), "the join's unit is the over-claim, got " + unit.toRec());
+        assertTrue(laws(unit.uncheckable()).contains(Law.unit.name()), "the meet declares no unit, got " + unit.toRec());
+        assertTrue(unit.failed().lstValue().isEmpty(), "an identity never named is no failure, got " + unit.toRec());
     }
 
     /**

@@ -20,6 +20,7 @@ package studio.phaseshift.metatron.algebra;
 
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import studio.phaseshift.metatron.isa.m.mInstSet;
 import studio.phaseshift.metatron.AbstractMetatronTest;
 import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
@@ -150,7 +151,7 @@ public class DeclarationValidationTest extends AbstractMetatronTest {
         final fURI address = STR_TID.addQ(DECQ);
         final Obj original = Machine.read(address);
         assertTrue(original.isRec(), "str declares its algebra, got " + original);
-        final Obj monoid = original.asRec().atDirect(uri(THEORY)).asRec().atDirect(uri("add_monoid"));
+        final Obj monoid = original.asRec().atDirect(uri(THEORY)).asRec().atDirect(uri(mInstSet.ADD_MONOID_FORM));
         assertTrue(monoid.isRec(), "str models an add_monoid, got " + original);
         final Obj keys = ObjmtronSerializer.parse(forms);
         final Map<Obj, Obj> theories = new LinkedHashMap<>();

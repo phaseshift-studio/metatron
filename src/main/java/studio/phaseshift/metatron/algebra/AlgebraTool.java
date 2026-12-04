@@ -698,8 +698,9 @@ public final class AlgebraTool {
     /**
      * The identity of the operation in its OWN binding: the instance's {@code id}, or — for a named additive or
      * multiplicative role — the instance's {@code zero}/{@code one} (a ring states its identities as elements, not
-     * as an {@code id} role). Null when the binding declares neither, which is what makes a {@code unit} claim on
-     * a bare semigroup {@code unchecked} rather than wrong.
+     * as an {@code id} role), and a lattice's {@code bottom}/{@code top}. Null when the binding declares neither: a
+     * {@code unit} claim is then {@code unchecked} when the instruction declares the law and {@code uncheckable}
+     * when it does not (rec's meet: no rec is above every rec), never wrong.
      */
     private static Obj identity(final Type type, final Op op) {
         final Obj direct = value(type, op.block(), ID);

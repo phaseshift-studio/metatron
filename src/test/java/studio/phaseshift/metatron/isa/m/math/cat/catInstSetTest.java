@@ -642,11 +642,11 @@ public class catInstSetTest extends AbstractInstSetTest {
         final Type lawful = TypeBuilder.build()
                 .tid(INT_TID)
                 .vid(f("/m/lawful_test"))
-                .law(rec(uri("ring"), rec(uri("zero"), jnt(0))))
+                .law(rec(uri(RING_FORM), rec(uri("zero"), jnt(0))))
                 .create();
         PendingWrites.drainUnder(f("/m"));
         final Obj read = Machine.read(lawful.vid().addQ(QCollection.DECQ));
-        assertTrue(read.isRec() && read.asRec().atDirect(uri(THEORY)).asRec().has(uri("ring")),
+        assertTrue(read.isRec() && read.asRec().atDirect(uri(THEORY)).asRec().has(uri(RING_FORM)),
                 "the builder's declaration must reach ?decq, got " + read);
     }
 
@@ -686,15 +686,15 @@ public class catInstSetTest extends AbstractInstSetTest {
      */
     @Test
     void testDecQLivesBesideItsType() {
-        final Rec ring = rec(uri("ring"), rec(uri("zero"), jnt(0), uri("one"), jnt(1)));
+        final Rec ring = rec(uri(RING_FORM), rec(uri("zero"), jnt(0), uri("one"), jnt(1)));
         try {
             Machine.write(mInstSet.INT_TYPE.vid().addQ(QCollection.DECQ),
                     rec(mutableMap(uri(OBJ), mInstSet.INT_TYPE, uri(THEORY), ring), QCollection.DECS_TID, null));
             final Obj read = Machine.read(mInstSet.INT_TYPE.vid().addQ(QCollection.DECQ));
             assertTrue(read.isRec(), "int::T's algebra must be readable through ?decq, got " + read);
             final Rec theory = read.asRec().atDirect(uri(THEORY)).asRec();
-            assertTrue(theory.has(uri("ring")), "the ring instance survives the round trip, got " + read);
-            assertEquals(jnt(0), theory.at(uri("ring")).asRec().at(uri("zero")), "the block is stored verbatim");
+            assertTrue(theory.has(uri(RING_FORM)), "the ring instance survives the round trip, got " + read);
+            assertEquals(jnt(0), theory.at(uri(RING_FORM)).asRec().at(uri("zero")), "the block is stored verbatim");
         } finally {
             // the write replaced int's real algebra, and the algebra memo no longer hides that from the tests after this
             // one: clear it, so the next read misses and re-publishes the staged claim
@@ -790,30 +790,32 @@ public class catInstSetTest extends AbstractInstSetTest {
      */
     @Test
     void testEveryCarrierShipsItsAlgebra() {
-        assertCarrierDeclares(INT_TYPE, "ring", "add_group", "add_monoid", "mul_monoid");
-        assertCarrierDeclares(REAL_TYPE, "field", "ring", "add_group", "mul_group", "add_monoid", "mul_monoid");
-        assertCarrierDeclares(BOOL_TYPE, "boolean", "rig", "lattice", "add_monoid", "mul_monoid");
-        assertCarrierDeclares(STR_TYPE, "add_monoid");
-        assertCarrierDeclares(URI_TYPE, "mul_monoid");
-        assertCarrierDeclares(BYTES_TYPE, "add_monoid");
-        assertCarrierDeclares(LST_TYPE, "ring", "add_group", "add_monoid", "add_commutative_monoid", "mul_monoid");
-        assertCarrierDeclares(REC_TYPE, "ring", "add_group", "add_monoid", "add_commutative_monoid", "mul_monoid");
-        assertCarrierDeclares(CODE_TYPE, "ring", "add_group", "add_monoid", "mul_monoid");
+        assertCarrierDeclares(INT_TYPE, RING_FORM, ADD_GROUP_FORM, ADD_MONOID_FORM, MUL_MONOID_FORM);
+        assertCarrierDeclares(REAL_TYPE, FIELD_FORM, RING_FORM, ADD_GROUP_FORM, MUL_GROUP_FORM, ADD_MONOID_FORM, MUL_MONOID_FORM);
+        assertCarrierDeclares(BOOL_TYPE, BOOLEAN_FORM, RIG_FORM, LATTICE_FORM, ADD_MONOID_FORM, MUL_MONOID_FORM);
+        assertCarrierDeclares(STR_TYPE, ADD_MONOID_FORM);
+        assertCarrierDeclares(URI_TYPE, MUL_MONOID_FORM);
+        assertCarrierDeclares(BYTES_TYPE, ADD_MONOID_FORM);
+        assertCarrierDeclares(LST_TYPE, RING_FORM, ADD_GROUP_FORM, ADD_MONOID_FORM, ADD_COMMUTATIVE_MONOID_FORM, MUL_MONOID_FORM);
+        assertCarrierDeclares(REC_TYPE, RING_FORM, ADD_GROUP_FORM, ADD_MONOID_FORM, ADD_COMMUTATIVE_MONOID_FORM, MUL_MONOID_FORM, LATTICE_FORM);
+        // the lattices bind the /m meet and join: bool's its and/or, rec's the lattice of walks
+        for (final Type carrier : List.of(BOOL_TYPE, REC_TYPE))
+            for (final fURI bound : List.of(MEET_INST_TID, JOIN_INST_TID))
+                assertEquals(bound, TheoryHelper.inst(carrier, LATTICE_FORM, bound.name()).tid().basePath(),
+                        carrier.vid() + "'s lattice binds " + bound.name());
+        assertCarrierDeclares(CODE_TYPE, RING_FORM, ADD_GROUP_FORM, ADD_MONOID_FORM, MUL_MONOID_FORM);
         // the machine's algebra is declared with the /m carriers although its type is mach's (machInstSet builds it)
-        assertCarrierDeclares(T(f("/m/mach/machine")), "free_groupoid", "mul_monoid");
+        assertCarrierDeclares(T(f("/m/mach/machine")), FREE_GROUPOID_FORM, MUL_MONOID_FORM);
     }
 
     /**
      * A carrier declares the given theory instances.
      */
-    private static void assertCarrierDeclares(final Type carrier, final String... instanceNames) {
+    private static void assertCarrierDeclares(final Type carrier, final fURI... forms) {
         final Rec laws = TheoryHelper.instances(carrier);
         assertFalse(laws.jvm().isEmpty(), carrier.vid() + " declares its algebra, got the empty rec");
-        final Set<String> declared = laws.jvm().keySet().stream()
-                .map(key -> key.uriValue().name()).collect(Collectors.toSet());
-        for (final String instanceName : instanceNames)
-            assertTrue(declared.contains(instanceName),
-                    carrier.vid() + " models " + instanceName + ", declared: " + declared);
+        for (final fURI form : forms)
+            assertTrue(laws.has(uri(form)), carrier.vid() + " models " + form + ", declared: " + laws.jvm().keySet());
     }
 
     /**
@@ -1333,10 +1335,10 @@ public class catInstSetTest extends AbstractInstSetTest {
     void testATheorysRuleReachesOnlyItsOwnInstances() {
         final fURI address = STR_TID.addQ(QCollection.DECQ);
         final Obj original = Machine.read(address);
-        final Obj monoid = original.asRec().atDirect(uri(THEORY)).asRec().atDirect(uri("add_monoid"));
+        final Obj monoid = original.asRec().atDirect(uri(THEORY)).asRec().atDirect(uri(ADD_MONOID_FORM));
         checkEquality(LOG, ObjmtronSerializer.parse("ucase()"), unitsLeave("plus('').ucase()"), true);
         final Map<Obj, Obj> claim = mutableMap(original.asRec().jvm());
-        claim.put(uri(THEORY), rec(uri("add_semilattice"), rec(mutableMap(monoid.asRec().jvm()), SEMILATTICE_THEORY_TID, null)));
+        claim.put(uri(THEORY), rec(uri(ADD_SEMILATTICE_FORM), rec(mutableMap(monoid.asRec().jvm()), SEMILATTICE_THEORY_TID, null)));
         try {
             assertFalse(Machine.write(address, rec(claim, QCollection.DECS_TID, null)).isFail(), "str declares a semilattice");
             checkEquality(LOG, ObjmtronSerializer.parse("plus('').ucase()"), unitsLeave("plus('').ucase()"), true);

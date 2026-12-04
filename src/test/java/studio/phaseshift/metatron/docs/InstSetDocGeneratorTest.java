@@ -21,6 +21,7 @@ package studio.phaseshift.metatron.docs;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import studio.phaseshift.metatron.isa.m.mInstSet;
 import studio.phaseshift.metatron.AbstractMetatronTest;
 import studio.phaseshift.metatron.algebra.Algebra;
 import studio.phaseshift.metatron.algebra.Law;
@@ -203,7 +204,7 @@ public class InstSetDocGeneratorTest extends AbstractMetatronTest {
     @Test
     public void testTheAlgebraWebViewNamesEachTheoryAndBindsItsRoles() {
         final Rec ring = rec(uri("zero"), jnt(0), uri("one"), jnt(1));
-        final Algebra algebra = Algebra.of(rec(uri("ring"), ring));
+        final Algebra algebra = Algebra.of(rec(uri(mInstSet.RING_FORM), ring));
         final String html = InstSetDocGenerator.algebraTheories(algebra, Set.of(M));
         assertTrue(html.contains("class=\"algebra-theory\""), "one block per theory: " + html);
         assertTrue(html.contains("theory-chip theory-ring"), "the theory keeps its chip identity: " + html);
@@ -237,7 +238,7 @@ public class InstSetDocGeneratorTest extends AbstractMetatronTest {
      */
     @Test
     public void testTheMtronEncodingIsProvidedBesideTheWebView() {
-        final Rec law = rec(uri("ring"), rec(uri("zero"), jnt(0)));
+        final Rec law = rec(uri(mInstSet.RING_FORM), rec(uri("zero"), jnt(0)));
         final String body = InstSetDocGenerator.algebraTheories(Algebra.of(law), Set.of(M));
         assertFalse(body.contains("language-mtron"), "the structured view is not the encoding: " + body);
         final String panel = InstSetDocGenerator.algebraDialogHtml("algebra-x", "int::T algebra",

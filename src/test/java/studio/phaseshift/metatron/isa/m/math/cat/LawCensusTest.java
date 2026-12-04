@@ -311,7 +311,7 @@ public class LawCensusTest extends AbstractMetatronTest {
             "non-empty % blind                   % true",
     }, delimiter = '%')
     public void testTypeLawsAreMemoizedOnlyFromAnObservedAnswer(final String block, final String read, final boolean memoized) {
-        final Rec laws = block.equals("empty") ? rec0() : rec(uri(mInstSet.RING_FORM), uri(mInstSet.RING_THEORY_TID.name()));
+        final Rec laws = block.equals("empty") ? rec0() : rec(uri(mInstSet.RING_FORM), uri(mInstSet.RING_THEORY_TID));
         final boolean spaceAnswered = read.equals("settled, space answered");
         assertEquals(memoized, TheoryHelper.memoizable(laws, spaceAnswered),
                 "the memo decision for a " + block + " block from a " + read + " read");
