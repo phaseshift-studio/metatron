@@ -1871,14 +1871,19 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
             final String scheme = matcher.group(SCHEME);
             final String host = matcher.group(HOST);
             // THE CROSSROADS (ruling 7): a location and its data that hold a dot read as moves first, and the normal form
-            // they fold to is what is parsed. Only a location with no scheme reads so: a scheme's text is a transport's
-            // path or opaque data, which RFC 3986 reads (https://h/docs//./x, fs:a//.//b). A leading //.. stays as written:
-            // it goes back past this text's own hosts, which only a trail answers (docs/design/furi-location-data.md §15)
-            if (null == scheme && !hasTemplates && !"..".equals(host) && null != matcher.group(PATH)
+            // they fold to is what is parsed. RFC 3986 reads a uri wherever it can (Marko, 2026-12-04: "stick to RFC if
+            // possible and natural"), so a scheme's text folds only where it spells a metatron location, a machine part
+            // after its host, its scheme kept on its first host (ws://h::a/x//.//e is ws://h//e::a/x); https://h/docs//./x,
+            // fs:a//.//b and file:///a//./b read as RFC 3986 reads them. A leading //.. stays as written: it goes back past
+            // this text's own hosts, which only a trail answers (docs/design/furi-location-data.md §15)
+            if ((null == scheme || (null != host && !host.isEmpty() && null != matcher.group(PATH) && matcher.group(PATH).startsWith("::")))
+                    && !hasTemplates && !"..".equals(host) && null != matcher.group(PATH)
                     && (furiParse.contains("//.") || furiParse.contains("::."))) {
                 final int from = null == host ? matcher.start(PATH) : matcher.start(HOST) - 2;
                 final String location = furiParse.substring(from, matcher.end(PATH));
                 final String folded = crossroads(location);
+                if (null != scheme && !folded.startsWith("//"))
+                    throw MTronException.of("%s goes back past its transport's host, and a transport names a host", furiParse);
                 if (!folded.equals(location))
                     return parse(furiParse.substring(0, from) + folded + furiParse.substring(matcher.end(PATH)));
             }

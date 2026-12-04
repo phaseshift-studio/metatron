@@ -126,7 +126,7 @@ resolved again at the new place:
 | `//..` | network | drop the last host (`fail::T` at home, ruling 2) |
 | `::x::y` | machine | `::x::y` from this host's root |
 | `~::x`, `::..` | machine | a child, the parent |
-| `/x`, `x`, `..` | data | merged as RFC 3986 merges a path: `/x` replaces, `x` appends, `..` pops |
+| `/x`, `x`, `..` | data | merged the way RFC 3986 merges paths |
 
 Reading a uri is the same fold, left to right, from where its reader stands. So `//f` has one meaning everywhere,
 a hop from here: at the start of a uri it is f as the reader names it, and after `//e` it is f as e names it. A
@@ -389,7 +389,10 @@ Ruled by Marko, 2026-12-04:
    and carries the others: a network move appends a host as the last host names it, dialed from that host's root
    (`//a::b/c/d//.//e` is `//a//e::b/c/d`), a machine part that leads with `::` is absolute
    (`//a::b/c/d::.::x::y` is `//a::x::y/c/d`), and data merges as RFC 3986 merges a path. A network name is
-   relative to the host that names it, so `//a//e` and `//e` are the same place only if both tables say so.
+   relative to the host that names it, so `//a//e` and `//e` are the same place only if both tables say so. Relative
+   data rides along as relative data (`x/y::.::m` is `::m:x/y`), and a transport's metatron location, a machine part
+   after its host, folds alike, its scheme on its first host (`ws://h::a/x//.//e` is `ws://h//e::a/x`); everywhere
+   else a scheme's text reads as RFC 3986 reads it ("stick to RFC if possible and natural"; all Marko, 2026-12-04).
 
 Still open:
 
@@ -471,18 +474,22 @@ meaning for every route, and the hops stay in the path's text.
   as §5's table has it (`//0::a::b//1::c::d//..` is `//0::a::b`); only a move takes the machine back with it.
 - **A variable hangs from a machine part**: where the host wrote none, from its root (`//a/c::.:v` is `//a:::v`,
   `:c//.//e` is `//e:::c`), and relative data rides along as relative data (`x/y::.::m` is `::m:x/y`, a variable
-  path at the reader becoming one at `::m`).
+  path at the reader becoming one at `::m`: Marko, 2026-12-04).
 - **A `..` past what the text wrote**: on the root it saturates (`::..` is `::`, §5), and below here it stays a
   reference (`~::..`, `~::..::b`), for phase 4 to resolve where the uri is read.
 - **Refused**: going back past the text's own first host (`//e/x//.//..//..`), which only a trail answers (§15,
   open 5); a machine below here moved onto a host, where here is not (`~::c//.//e`); a variable right after a host,
   where a colon reads a port (`//h:x//.//e`); and a later hop's variable (`//0:::c//.//1`), for §8. A leading `//..`
   stays as written, for phase 4, and a hop segment carrying a variable is no hop (`//0//1:::c`), as on main.
-- **Only a location with no scheme folds**: a scheme's text is a transport's path or opaque data, read as RFC 3986
-  reads it (`https://h/docs//./x`, `fs:a//.//b`). Whether a metatron transport's location (`ws://h::a/x//.//e`)
-  should fold too is open.
-- **What the fold reads of the data**: after a crossroads, `/x` sets the data and `:x` a variable. The algorithm's
-  `x` (appends) and `..` (pops) have no spelling after a crossroads yet, as the dot is followed by a delimiter: open.
+- **RFC 3986 reads a uri wherever it can** (Marko, 2026-12-04: "stick to RFC if possible and natural"). A scheme's
+  text folds only where it spells a metatron location, a machine part after its host, and its scheme stays on the first
+  host (`ws://h::a/x//.//e` is `ws://h//e::a/x`), so such a location may not go back past its host
+  (`ws://h::a/x//.//..` is refused). Everywhere else a scheme's text reads as RFC 3986 reads it: a host with no machine
+  part (`https://h/docs//./x`, `ws://h/x//.//e`), opaque data (`fs:a//.//b`) and an empty authority
+  (`file:///home/me//./notes`). A scheme-less location is metatron's own and always folds.
+- **What the fold reads of the data**: after a crossroads, `/x` sets the data, as an absolute path does when RFC 3986
+  merges paths, and `:x` sets a variable. §4's row is the one Marko approved ("merged the way RFC 3986 merges paths");
+  a relative reference (`x`, `..`) has no spelling after a crossroads yet, as the dot is followed by a delimiter.
 - **Unchanged**: the product of a uri and a location (§15, open 6), and the legacy reading of a `/` path before a hop,
   both phase 3's. An IP literal as a later hop (`//0//[::1]:8555/x`) does not parse, on main as before, since a `[`
   in the path opens the poly.

@@ -330,6 +330,10 @@ public class fURITest extends AbstractMetatronTest {
             "<//a/c::.:v>                    % //a:::v",
             "<:c//.//e>                      % //e:::c",
             "<x/y::.::m>                     % ::m:x/y",
+            // a transport's metatron location, a machine part after its host, folds alike, its scheme on its first host
+            // (Marko, 2026-12-04)
+            "<ws://h::a/x//.//e>             % ws://h//e::a/x",
+            "<ws://h:8555::a/x::.::b>        % ws://h:8555::b/x",
             "<//a::b/c::.~::x>               % //a::b::x/c",
             // up from the machine stood on: the root saturates (§5), and a reference below here stays as written
             "<::..>                          % ::",
@@ -351,7 +355,9 @@ public class fURITest extends AbstractMetatronTest {
     @CsvSource(delimiter = '%', value = {"::a::::b", "::a::", "::{b,::c}", "::a{,::b}", "::{b/x,c}",
             // the crossroads cannot go back past the text's own first host, as only a trail answers that; it moves no
             // machine below here onto a host; a variable needs a machine part to hang from; and a later hop takes none
-            "//e/x//.//..//..", "::a/x//.//..", "~::c//.//e", "//h:x//.//e", "//0:::c//.//1"})
+            "//e/x//.//..//..", "::a/x//.//..", "~::c//.//e", "//h:x//.//e", "//0:::c//.//1",
+            // nor does a transport's location go back past its host, as a transport names a host
+            "ws://h::a/x//.//.."})
     public void testAMachinePartRefusesWhatNoLocationSpells(final String furi) {
         assertThrows(MTronException.class, () -> f(furi.trim()));
     }
@@ -372,9 +378,12 @@ public class fURITest extends AbstractMetatronTest {
             "fs:/usr/share/man/man3/Data::Dumper.3perl.gz     % fs     % /usr/share/man/man3/Data::Dumper.3perl.gz",
             "file:///home/me/Data::Dumper.pm                  % file   % /home/me/Data::Dumper.pm",
             "/a/{b,::c}                                       % null   % /a/{b,::c}",
-            // a scheme's path keeps its dots as RFC 3986 reads them: no crossroads folds a transport's path or opaque data
+            // RFC 3986 reads a scheme's text wherever it spells no metatron location (Marko, 2026-12-04: "stick to RFC
+            // if possible and natural"): opaque data, an empty authority, and a host with no machine part
             "fs:a//.//b                                       % fs     % a//.//b",
+            "file:///home/me//./notes                         % file   % /home/me//./notes",
             "https://h/docs//./x                              % https  % /docs//./x",
+            "ws://h/x//.//e                                   % ws     % /x//.//e",
     })
     public void testAColonPairOutsideALocationIsData(final String text, final String scheme, final String data) {
         final fURI furi = f(text.trim());
