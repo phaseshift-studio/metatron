@@ -1506,7 +1506,18 @@ public class machInstSet extends AbstractInstSet {
             // "branch?timeout compiles to branch(cut?timeout, cut?timeout)"): the branch states it for the writer's
             // convenience, and each lane's cut keeps it, so all of the timing is the cut's. Every branch before the first
             // machine change is this machine's to compile
-            final List<Inst> given = source.insts();
+            // A ROUTE MOVES HOP BY HOP (Marko, 2026-12-04: "we already support //.// snaking", as *//0//1/data/g reads):
+            // move(<//0/a/b//1/c/d>) is move(<//0/a/b>).move(<//1/c/d>), so each machine on the route resolves its own
+            // hop with its own tables, and each hop is a move a back() closes
+            final List<Inst> given = source.insts().stream().<Inst>mapMulti((inst, hops) -> {
+                final List<fURI> route = MOVE_INST_TID.equals(inst.tid().basePath()) && inst.arg(0).isUri()
+                        ? inst.arg(0).uriValue().splitByAuthority() : List.of();
+                if (route.size() < 2)
+                    hops.accept(inst);
+                else
+                    IntStream.range(0, route.size()).forEach(h -> hops.accept(
+                            instB(0 == h ? inst.tid() : MOVE_INST_TID, lst(uri(route.get(h))))));
+            }).toList();
             final int departs = IntStream.range(0, given.size())
                     .filter(i -> nomadic.contains(given.get(i).tid().basePath())).findFirst().orElse(given.size());
             final List<Inst> insts = IntStream.range(0, given.size())
@@ -1517,7 +1528,7 @@ public class machInstSet extends AbstractInstSet {
                         return branch.tid().hasQ(TIMEOUT) && !branch.args().isRec() ? timed(branch) : branch;
                     })
                     .toList();
-            final Code code = insts.equals(given) ? source : code(insts);
+            final Code code = insts.equals(source.insts()) ? source : code(insts);
             for (int i = 0; i < insts.size(); i++) {
                 final Inst inst = insts.get(i);
                 if (!nomadic.contains(inst.tid().basePath()))

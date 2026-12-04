@@ -127,6 +127,8 @@ public class MoveRemoteTest extends AbstractMetatronTest {
             // move was made in, the root here, and a move closed where it is made goes nowhere, so the pair is dropped
             "5.move(<a>).plus(1).back().plus(2)                                                                                       % start(5).cut?<=int(<a>,plus?int<=int(1)).cut(</.>,plus(2))                                                                     % 8",
             "5.move(<a>).back().plus(1)                                                                                               % start(5).plus(1)                                                                                                                % 6",
+            // a route moves hop by hop: the first hop is the cut, and the rest is a move its receiver resolves
+            "5.move(<//self/a//self/b>).plus(1)                                                                                       % start(5).cut?<=int(<loop://self/a>,move(<//self/b>).plus?int<=int(1))                                                          % 6",
     }, delimiter = '%')
     void testMoveRewrite(final String code, final String expected, final String expectedResult) {
         // REACH IS PER MACHINE, and every frame the shipped program STANDS IN needs the dial: the first move drops
@@ -170,6 +172,14 @@ public class MoveRemoteTest extends AbstractMetatronTest {
             "'>'.move(<//self/p>).plus(*~/who).back().plus(*~/who).move(<//self/q>).plus(*~/who).back().plus(*~/who)                          % '>phqh'",
             "'>'.move(<//self/p>).plus(*~/who).move(</q>).plus(*~/who).back().plus(*~/who).back().plus(*~/who)                                % '>pqph'",
             "'>'.move(</p>).plus(*~/who).move(<//self/q>).plus(*~/who).back().plus(*~/who).back().plus(*~/who)                                % '>pqph'",
+            // A ROUTE MOVES HOP BY HOP (Marko, 2026-12-04), as a route is read: move(<//0/a//1/b>) is move(<//0/a>).move(<//1/b>),
+            // each hop resolved where it is taken, and each a move a back() closes
+            "'>'.move(<//self/p//self/q>).plus(*~/who)                                                                                        % '>q'",
+            "'>'.move(<//self/p//self/q>).plus(*~/who).back().plus(*~/who).back().plus(*~/who)                                                % '>qph'",
+            "'>'.move(<//self//self/q>).plus(*~/who)                                                                                          % '>q'",
+            "'>'.move(<//self/p//self/q//self/r>).plus(*~/who).back().back().plus(*~/who)                                                     % '>rp'",
+            "'>'.move(</p>).plus(*~/who).move(<//self/q//self/r>).plus(*~/who).back().back().plus(*~/who).back().plus(*~/who)                 % '>prph'",
+            "1.branch(move(<//self/p//self/q>).plus(1),plus(2))                                                                               % {2,3}",
             // a branch member is a chain of its own: its back() returns to the machine the member started in
             "'>'.move(</p>).plus(*~/who).branch(plus(*~/who),move(</q>).plus(*~/who).back().plus(*~/who)).plus(*~/who)                        % {'>ppp','>pqpp'}",
             // the statements after a back() run at home, and read home's stack and space

@@ -589,6 +589,10 @@ says so with `back()`. The pairs nest like parentheses: `move(a).move(b).back().
 c, a, home, with no nested scope, and a move left open runs to the end of the chain. A `back()` with no open move is
 refused where it runs.
 
+A route moves hop by hop, as it is read (`*//0//1/data/g`): `move(<//0/a/b//1/c/d>)` is
+`move(<//0/a/b>).move(<//1/c/d>)`, so each machine on the route resolves its own hop, and each hop is a move a
+`back()` closes.
+
 A frame is an address. A `>>` without `*` walks the uri graph (what is written under an address), and `*…>>` walks the
 obj graph.
 
