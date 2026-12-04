@@ -1652,6 +1652,8 @@ public abstract class AbstractDistributedComputingTest extends AbstractMetatronT
             "*//2/d/g * *//1/d/g.explain()>>equation                                             % '(Δ₂g)·(Δ₁g)'",
             "*//2/d/g * *//1/d/g.sum().explain()>>equation                                       % 'Σ((Δ₂g)·(Δ₁g))'",
             "*//2/d/g * *//1/d/g.explain()>>format.has('[(]Δ₂g[)]·[(]Δ₁g[)]').count()            % 1",
+            // a step's span is in the equation: a run of mult is its argument's power, a range the sum g^[0,10]
+            "*/d/g.{0,10}mult(*/d/g).merge().split().count().explain()>>equation                % '(((g·g^[0,10]).merge()).split()).count() = Σₚ ((((g·g^[0,10]).merge()).split())ₚ).count()'",
             // THE CONVERSE OF A ROUTED READ INSIDE AN ARGUMENT (2026-12-02): the whole graph is read by address as
             // pure_from of its parts, and a converse after it is typed only when it runs, so mult binds by its lhs
             "*/d/g.mult(*/d/g.converse()).sum()                                                  % *de.sum().mult(*de.sum().converse())",

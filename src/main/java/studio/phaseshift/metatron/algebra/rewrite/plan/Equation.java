@@ -19,6 +19,7 @@
 
 package studio.phaseshift.metatron.algebra.rewrite.plan;
 
+import studio.phaseshift.metatron.furi.c.cInt;
 import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 import studio.phaseshift.metatron.isa.m.mach.type.Network;
@@ -42,12 +43,16 @@ import static studio.phaseshift.metatron.isa.m.mInstSet.*;
  * its {@code Δₚ}), else written out place by place, and a lone lane is its place's term. The input a lane joins is the
  * layout's: a branch copies it whole, a partition keyed by a walk's tail sends each place the walks that end at its
  * vertices ({@code x·Δₚ}), and any other partition deals each place its share ({@code xₚ}). The sum after a layout
- * is the fold that recombines its lanes at home. An instruction with no symbol is written by its name, so an equation
- * never fails, it only grows less symbolic.
+ * is the fold that recombines its lanes at home. A step keeps its coefficients as the span-and-point article writes
+ * them: a run of mult is its argument's power ({@code {n}mult(g)} is {@code ·gⁿ}, a range {@code {m,n}} the sum
+ * {@code ·g^[m,n]}, {@code {*}} the star {@code ·g*}), and its point counts the factor ({@code c·gⁿ}). An instruction
+ * with no symbol, or any other step with a coefficient, is written by its name as mtron writes it
+ * ({@code {n}a{c}(…)}), so an equation never fails, it only grows less symbolic.
  */
 public final class Equation {
 
     private static final String SUBSCRIPTS = "₀₁₂₃₄₅₆₇₈₉";
+    private static final String SUPERSCRIPTS = "⁰¹²³⁴⁵⁶⁷⁸⁹";
 
     private Equation() {
     }
@@ -86,27 +91,61 @@ public final class Equation {
     private static String step(final Inst inst, final String in, final String p, final String here) {
         final fURI op = inst.tid().basePath();
         final Obj arg = inst.args().isEmpty() ? null : inst.arg(0);
-        if ((FROM_INST_TID.equals(op) || PURE_FROM_INST_TID.equals(op)) && null != arg && arg.isUri()) {
-            final List<fURI> terms = arg.uriValue().branches().toList();
-            final String whole = terms.stream().map(term -> term.qLess().name()).distinct().collect(Collectors.joining("+"));
-            if (1 < terms.size())
-                return whole;
-            final String at = terms.getFirst().hasHost() ? place(terms.getFirst()) : null;
-            return null != at ? "Δ" + (at.equals(here) ? p : subscript(at)) + whole
-                    : "0".equals(terms.getFirst().q(HOP)) ? "Δ" + p + whole : whole;
+        final cInt point = inst.tid().p();
+        final cInt span = inst.tid().s();
+        final boolean pointed = null != point && !point.isOne();
+        final boolean spanned = null != span && !span.isOne();
+        // {n}a{c} is c·aⁿ, and a run of a·g is a·gⁿ: the point and the span sit on mult's argument
+        if (MULT_INST_TID.equals(op) && null != arg) {
+            final String c = !pointed ? "" : point.isExact() || point.isVariable() ? point.toString() : range(point);
+            final String factor = group(term(arg, p, here));
+            // a point before a number is grouped from it: 3(5), not 35
+            return group(in) + "·" + c + (pointed && !factor.isEmpty() && Character.isDigit(factor.charAt(0)) ? "(" + factor + ")" : factor)
+                    + (spanned ? power(span) : "");
         }
-        if (START_INST_TID.equals(op) && null != arg)
-            return term(arg, p, here);
-        if (MULT_INST_TID.equals(op) && null != arg)
-            return group(in) + "·" + group(term(arg, p, here));
-        if (PLUS_INST_TID.equals(op) && null != arg)
-            return in + "+" + term(arg, p, here);
-        if (SUM_INST_TID.equals(op))
-            return "Σ(" + in + ")";
-        if (PROD_INST_TID.equals(op))
-            return "Π(" + in + ")";
+        // any other step with a coefficient is written by its name, as mtron writes it: {n}a{c}(…)
+        if (!pointed && !spanned) {
+            if ((FROM_INST_TID.equals(op) || PURE_FROM_INST_TID.equals(op)) && null != arg && arg.isUri()) {
+                final List<fURI> terms = arg.uriValue().branches().toList();
+                final String whole = terms.stream().map(term -> term.qLess().name()).distinct().collect(Collectors.joining("+"));
+                if (1 < terms.size())
+                    return whole;
+                final String at = terms.getFirst().hasHost() ? place(terms.getFirst()) : null;
+                return null != at ? "Δ" + (at.equals(here) ? p : subscript(at)) + whole
+                        : "0".equals(terms.getFirst().q(HOP)) ? "Δ" + p + whole : whole;
+            }
+            if (START_INST_TID.equals(op) && null != arg)
+                return term(arg, p, here);
+            if (PLUS_INST_TID.equals(op) && null != arg)
+                return in + "+" + term(arg, p, here);
+            if (SUM_INST_TID.equals(op))
+                return "Σ(" + in + ")";
+            if (PROD_INST_TID.equals(op))
+                return "Π(" + in + ")";
+        }
         final String args = inst.args().isEmpty() ? "" : inst.args().elements().map(a -> term(a, p, here)).collect(Collectors.joining(","));
-        return (in.isEmpty() ? "" : group(in) + ".") + op.name() + "(" + args + ")";
+        return (in.isEmpty() ? "" : group(in) + ".") + (spanned ? "{" + span + "}" : "") + op.name()
+                + (pointed ? "{" + point + "}" : "") + "(" + args + ")";
+    }
+
+    /**
+     * A span as the article writes it: an exact run {@code {n}} is the power {@code aⁿ}, {@code {*}} the star
+     * {@code a*}, {@code {+}} the plus {@code a⁺}, and any other range {@code {m,n}} the sum {@code a^[m,n]} (an open
+     * end {@code ∞)}).
+     */
+    private static String power(final cInt span) {
+        if (span.isVariable())
+            return "^[" + span + "]";
+        if (span.isExact())
+            return span.toString().chars().mapToObj(c -> String.valueOf('-' == c ? '⁻' : SUPERSCRIPTS.charAt(c - '0'))).collect(Collectors.joining());
+        return span.isMaybeSome() ? "*" : span.isSome() ? "⁺" : "^" + range(span);
+    }
+
+    /**
+     * A range of a coefficient, {@code [m,n]}, an open end written {@code ∞)}.
+     */
+    private static String range(final cInt range) {
+        return (null == range.min() ? "(-∞" : "[" + range.min()) + "," + (null == range.max() ? "∞)" : range.max() + "]");
     }
 
     private static String term(final Obj obj, final String p, final String here) {

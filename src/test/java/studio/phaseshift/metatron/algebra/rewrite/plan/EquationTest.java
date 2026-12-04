@@ -1,0 +1,57 @@
+/*
+ * metatron: a distributed virtual machine and language
+ *  Copyright (C) 2025- PhaseShift Studio, LLC
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU Affero General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU Affero General Public License for more details.
+ *
+ * You should have received a copy of the GNU Affero General Public License
+ * along with this program.  If not, see <http://www.gnu.org/licenses/>.
+ */
+
+package studio.phaseshift.metatron.algebra.rewrite.plan;
+
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
+import studio.phaseshift.metatron.AbstractMetatronTest;
+
+/**
+ * THE EQUATION KEEPS AN INSTRUCTION'S COEFFICIENTS (span-and-point-coefficient-algebra): a run of mult is the power of
+ * its argument, {@code {n}mult(g)} is {@code ·gⁿ}, a span range {@code {m,n}} the sum {@code ·g^[m,n]}, {@code {?}} the
+ * range {@code [0,1]} and {@code {+}} the plus {@code ·g⁺}; a point stands before the factor it counts, {@code c·gⁿ},
+ * grouped from a number; and any other step with a coefficient is written as mtron writes it, {@code {n}a{c}(…)}. The
+ * unity writes nothing, and {@code {0}} is the unity's run, {@code id()}, gone before the equation is read. Each row: the expression % its equation.
+ */
+public class EquationTest extends AbstractMetatronTest {
+
+    @ParameterizedTest
+    @CsvSource(quoteCharacter = '"', delimiter = '%', value = {
+            "7.mult(5).explain()>>equation                 % '7·5'",
+            "7.{3}mult(5).explain()>>equation              % '7·5³'",
+            "7.{12}mult(5).explain()>>equation             % '7·5¹²'",
+            "7.{0}mult(5).explain()>>equation              % '7'",
+            "7.{0,10}mult(5).explain()>>equation           % '7·5^[0,10]'",
+            "7.{2,3}mult(5).explain()>>equation            % '7·5^[2,3]'",
+            "7.{?}mult(5).explain()>>equation              % '7·5^[0,1]'",
+            "7.mult{3}(5).explain()>>equation              % '7·3(5)'",
+            "7.{2}mult{3}(5).explain()>>equation           % '7·3(5)²'",
+            "7.{0,2}mult{3}(5).explain()>>equation         % '7·3(5)^[0,2]'",
+            "7.mult{0,2}(5).explain()>>equation            % '7·[0,2](5)'",
+            "7.mult{3}(5).{2}mult(4).explain()>>equation   % '(7·3(5))·4²'",
+            "7.{2}mult(5).plus(1).explain()>>equation      % '7·5²+1'",
+            "7.{2}plus(1).explain()>>equation              % '7.{2}plus(1)'",
+            "7.{1,3}plus(1).explain()>>equation            % '7.{1,3}plus(1)'",
+            "7.plus{3}(1).explain()>>equation              % '7.plus{3}(1)'",
+            "7.{2}plus{3}(1).sum().explain()>>equation     % 'Σ(7.{2}plus{3}(1))'",
+    })
+    void the_equation_keeps_span_and_point(final String code, final String expected) {
+        checkCodeParseApply(LOG, code, expected);
+    }
+}
