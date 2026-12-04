@@ -1,0 +1,156 @@
+/*
+ * metatron: a distributed virtual machine and language
+ *  Copyright (C) 2025- PhaseShift Studio, LLC
+ *
+ * This program is free software: you can redistribute it and/or modify
+ *  it under the terms of the GNU Affero General Public License as published by
+ *  the Free Software Foundation, either version 3 of the License, or
+ *  (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ *  but WITHOUT ANY WARRANTY; without even the implied warranty of
+ *  MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ *  GNU Affero General Public License for more details.
+ *
+ * You should have received a copy of the GNU Affero General Public License
+ * along with this program.  If not, see <http://www.gnu.org/licenses/>.
+ */
+
+package studio.phaseshift.metatron.isa.m;
+
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
+import studio.phaseshift.metatron.AbstractMetatronTest;
+import studio.phaseshift.metatron.isa.m.mach.type.Machine;
+import studio.phaseshift.metatron.isa.m.mach.type.Network;
+import studio.phaseshift.metatron.isa.m.mach.type.compiler.Parser;
+import studio.phaseshift.metatron.isa.m.mach.network.DistributedSweep;
+import studio.phaseshift.metatron.isa.m.type.Inst;
+import studio.phaseshift.metatron.isa.m.type.Obj;
+import studio.phaseshift.metatron.isa.m.type.impl.BranchInst;
+
+import java.util.List;
+import java.util.stream.IntStream;
+
+import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
+import static studio.phaseshift.metatron.isa.m.mInstSet.END_INST_TID;
+import static studio.phaseshift.metatron.isa.m.type.impl.MBool.bool;
+import static studio.phaseshift.metatron.isa.m.type.impl.MCode.code;
+
+/**
+ * A ';'-separated frame — one program, {@code end()} between its statements — evaluated as the websocket handler
+ * evaluates a frame ({@code Machine.evaluate(Parser.Helper.toCode(Machine.parse(frame)))}). Each row names its own
+ * addresses, so no row reads another's write. A statement is a thread (each initial form is seeded when the program
+ * starts), so no row reads within its frame what a sibling statement writes: a write is read in the next frame.
+ */
+class EndChainTest extends AbstractMetatronTest {
+
+    private static final String LOCAL = "loop://localhost:8555";
+    private static final String GINGER = "loop://ginger:8555";
+
+    @AfterEach
+    void teardown() {
+        Machine.current().network().drop(f(LOCAL));
+        Machine.current().network().drop(f(GINGER));
+    }
+
+    private static void dial() {
+        Network.Helper.connect(Machine.current().network(), f(LOCAL));
+        Network.Helper.connect(Machine.current().network(), f(GINGER));
+    }
+
+    private static Obj frame(final String frame) {
+        return Machine.evaluate(Parser.Helper.toCode(Machine.parse(frame)));
+    }
+
+    /**
+     * A statement after ';' is planned as the thread it is: with peers dialed, the planner once took a later
+     * statement's start for a mapper feeding a partition of the first statement's chain, and the frame answered
+     * nothing. Each row: the frame % what it answers.
+     */
+    @ParameterizedTest
+    @CsvSource(value = {
+            "1+1;2+2                            % 4",
+            "5; 1+1                             % 2",
+            "5; 1.plus(1).plus(1)               % 3",
+            "1;2                                % 2",
+            "{1,2,3}.plus(1); {4,5}.plus(1)     % {5,6}",
+            "{4,5}.plus(1)                      % {5,6}",
+            "1; {4,5}.plus(1)                   % {5,6}",
+            "{4,5}.plus(1); 1                   % 1",
+            "{4,5}.plus(1);; 1                  % 1",
+            "1+199.to(aD); 2+3                  % 5",
+            "1+199.to(aB); end()                % noobj",
+    }, delimiter = '%')
+    void testAStatementIsPlannedAlone(final String frame, final String answer) {
+        dial();
+        checkEquality(LOG, Machine.evaluate(answer), frame(frame), true);
+    }
+
+    /**
+     * The same frames on a lone machine, where nothing is planned: what the planner must preserve.
+     */
+    @ParameterizedTest
+    @CsvSource(value = {
+            "1+1;2+2                            % 4",
+            "5; 1+1                             % 2",
+            "{1,2,3}.plus(1); {4,5}.plus(1)     % {5,6}",
+            "{4,5}.plus(1); 1                   % 1",
+            "{4,5}.plus(1).end().start(1)       % 1",
+    }, delimiter = '%')
+    void testALoneMachineRunsEveryStatement(final String frame, final String answer) {
+        checkEquality(LOG, Machine.evaluate(answer), frame(frame), true);
+    }
+
+    /**
+     * A write lands, whichever statement makes it: a to() after a ';' was lost once the planner fed its statement
+     * from the one before. The write is read in the next frame. Each row: dial the peers? % the frame % the read %
+     * what it reads.
+     */
+    @ParameterizedTest
+    @CsvSource(value = {
+            "true  % wD -> 5; 1+199.to(wD)       % *wD % 200",
+            "true  % 1+199.to(wA)                % *wA % 200",
+            "true  % wG -> 5; 200.to(wG)         % *wG % 200",
+            "true  % 1+199.to(wB); end()         % *wB % 200",
+            "true  % 1+199.to(wC); 2+3           % *wC % 200",
+            "false % vD -> 5; 1+199.to(vD)       % *vD % 200",
+            "false % 1+199.to(vC); 2+3           % *vC % 200",
+    }, delimiter = '%')
+    void testAWriteLandsInWhicheverStatement(final boolean peers, final String frame, final String read, final String value) {
+        if (peers)
+            dial();
+        frame(frame);
+        checkEquality(LOG, Machine.evaluate(value), Machine.evaluate(read), true);
+    }
+
+    /**
+     * EVERY ';' CAPS ITS STATEMENT (Marko, 2026-12-04: "; is to prevent having a distributed computation's data all
+     * flood back to a single source (the master)"): a shipped statement's lanes carry its end(), so they answer nothing,
+     * and home keeps an end() after the layout, so the next statement runs once. Each row: the frame % what it answers.
+     */
+    @ParameterizedTest
+    @CsvSource(value = {
+            "{1,2,3,4}.plus(1); 1                 % 1",
+            "{1,2,3,4}.plus(1).to(cA); 7          % 7",
+            "1; {1,2,3,4}.plus(1); 2              % 2",
+            "{1,2,3,4}.plus(1); {5,6}.plus(1); 3  % 3",
+    }, delimiter = '%')
+    void testASemicolonCapsItsStatement(final String frame, final String answer) {
+        dial();
+        final List<Inst> master = Machine.current().compiler().rewriter()
+                .apply(Parser.Helper.toCode(Machine.parse(frame))).asCode().insts();
+        final List<Integer> layouts = IntStream.range(0, master.size())
+                .filter(i -> BranchInst.isLayout(master.get(i)))
+                .boxed()
+                .toList();
+        checkEquality(LOG, bool(true), bool(!layouts.isEmpty()), true);
+        layouts.forEach(i -> {
+            checkEquality(LOG, bool(true), bool(DistributedSweep.layout(code(master.subList(i, master.size()))).lanes().stream()
+                    .allMatch(lane -> END_INST_TID.equals(lane.code().insts().getLast().tid().basePath()))), true);
+            checkEquality(LOG, bool(true), bool(END_INST_TID.equals(master.get(i + 1).tid().basePath())), true);
+        });
+        checkEquality(LOG, Machine.evaluate(answer), frame(frame), true);
+    }
+}

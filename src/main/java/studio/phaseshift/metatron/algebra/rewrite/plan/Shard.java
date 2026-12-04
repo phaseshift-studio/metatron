@@ -242,7 +242,35 @@ public final class Shard {
         // resolved it to — never off its name — or AN ADDRESSED READ (B, C): a from whose address names the machines
         // that hold what it reads (owners)
         final List<Inst> contracts = 2 > insts.size() ? List.of() : contracts(code);
-        if (contracts.isEmpty() || null == contracts.getFirst())
+        if (contracts.isEmpty())
+            return code;
+        // A STATEMENT IS ITS OWN THREAD (Marko, 2026-12-04: "each statement is threaded"): ';' is end(), and the initial
+        // form right after it seeds afresh (mParser.startAfterEnd), so a later statement's seed is never the bag a run
+        // before it hands on. Planned as one chain, 5; 1+1 shipped the plus as a run of 5's chain, fed by a start(1) its
+        // partition took for a mapper, and answered nothing; 1+199.to(w) after a ';' lost its write. Each statement is
+        // planned alone, split only where ';' writes a boundary (an end(), then an initial form), and the chain stays one.
+        // EVERY ';' CAPS ITS STATEMENT (Marko, 2026-12-04: "; is to prevent having a distributed computation's data all
+        // flood back to a single source (the master)"): a statement is planned with its end(), so its lanes answer nothing
+        // (capped, below), and home keeps an end() after a statement whose cap shipped. end() absorbs, so the home one
+        // only ends the thread: without it the lanes' answers flowed into the next statement, which ran once per lane
+        // ({4,5}.plus(1); 1 answered {2}1). A machine change still ends what is planned here (departure, above)
+        final List<Integer> bounds = Stream.of(Stream.of(0), IntStream.range(1, insts.size())
+                        .filter(i -> END_INST_TID.equals(insts.get(i - 1).tid().basePath())
+                                && null != contracts.get(i) && contracts.get(i).isInitial())
+                        .boxed(), Stream.of(insts.size()))
+                .flatMap(bound -> bound)
+                .toList();
+        if (2 < bounds.size()) {
+            final List<Inst> planned = new ArrayList<>(insts.size());
+            for (int k = 0; k + 1 < bounds.size(); k++) {
+                final List<Inst> statement = apply(plan, code(new ArrayList<>(insts.subList(bounds.get(k), bounds.get(k + 1)))), env).insts();
+                planned.addAll(statement);
+                if (k + 2 < bounds.size() && !END_INST_TID.equals(statement.getLast().tid().basePath()))
+                    planned.add(insts.get(bounds.get(k + 1) - 1));
+            }
+            return planned.equals(insts) ? code : code(planned);
+        }
+        if (null == contracts.getFirst())
             return code;
         // the placement that ships — the plan's distributing route — states what its targets must serve
         final Placement route = plan.where().stream().filter(placement -> placement.shape().distributes()).findFirst().orElse(null);
