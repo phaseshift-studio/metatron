@@ -827,6 +827,15 @@ public class RelTest extends AbstractObjTest {
             "(a=>(b=>c)).mult(((b=>c)=>d)).converse()                      % (d=>a)",
             "((b=>c)=>d).converse().mult((a=>(b=>c)).converse())           % (d=>a)",
             "(a=>(b=>c)).mult(((c=>b)=>d))                                 % noobj",
+            // composition meets a nested end as a vertex, which the converse runs back, so a rel with a nested end
+            // composes with its converse to nothing, where an arrow of atoms composes to its domain's identity
+            "(a=>(b=>c)).mult((a=>(b=>c)).converse())                      % noobj",
+            "(a=>b).mult((a=>b).converse())                                % (a=>a)",
+            // an end that holds no rel is kept, a bag of atoms and a rec alike: the rec is a value at the end, not a rel
+            "(a=>{b,c}).converse()                                         % ({b,c}=>a)",
+            "(a=>{b,c}).converse().converse()                              % (a=>{b,c})",
+            "(a=>[b=>c]).converse()                                        % ([b=>c]=>a)",
+            "(a=>[b=>c]).converse().converse()                             % (a=>[b=>c])",
             "(1=>(2=>3)).mult(((2=>3)=>4))                                 % (1=>4)",
     }, delimiter = '%')
     public void testRelNestedComposition(final String code, final String expected) {

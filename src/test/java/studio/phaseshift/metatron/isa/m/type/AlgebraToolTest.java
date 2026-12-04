@@ -275,8 +275,9 @@ public class AlgebraToolTest extends AbstractMetatronTest {
      *   <li>a graph whose converse is {@code id} keeps a product's order and fails anti_distributive, and with no meet
      *       declared it over-claims modular;</li>
      *   <li>rec's walks keep their middles, so a product met back through the converse meets none of the left factor's
-     *       walks: declared a binary graph with the walks' meet, rec fails modular, as mTypes says it is no binary
-     *       graph.</li>
+     *       walks: declared a binary graph with the walks' meet, rec fails modular. The equation is pinned as written,
+     *       since no carrier today holds modular with a converse that is not the identity;</li>
+     *   <li>int declares no graph, so neither law is checked on it: the over-claim.</li>
      * </ul>
      */
     @Test
@@ -306,6 +307,15 @@ public class AlgebraToolTest extends AbstractMetatronTest {
         final AlgebraTool.Report walks = AlgebraTool.analyzeType(binaryType, claims);
         assertEquals(List.of(Law.anti_distributive.name()), laws(walks.holds()), "its converse still reverses products, got " + walks.toRec());
         assertEquals(List.of(Law.modular.name()), laws(walks.failed()), "walks keep their middles: no binary graph, got " + walks.toRec());
+        final Rec semijoin = walks.failed().lstValue().getFirst().asRec();
+        assertEquals(str("*a.mult(*b).meet(*a.mult(*b))"), semijoin.atDirect(uri(LHS)), "the composite met with itself, got " + semijoin);
+        assertEquals(str("*a.meet(*a.mult(*b).mult(*b.converse())).mult(*b).meet(*a.mult(*b))"), semijoin.atDirect(uri(RHS)),
+                "the left factor cut to the steps the composite reaches back through b's converse, got " + semijoin);
+        final AlgebraTool.Report flat = AlgebraTool.analyzeType(INT_TYPE, claims);
+        assertFalse(flat.ok(), "int claims laws its algebra cannot state, got " + flat.toRec());
+        assertTrue(flat.unchecked().lstValue().stream().allMatch(entry -> entry.asRec().atDirect(uri(REASON)).equals(str("the type declares no converse"))),
+                "int declares no converse, got " + flat.toRec());
+        assertTrue(laws(flat.unchecked()).containsAll(List.of(Law.anti_distributive.name(), Law.modular.name())), "both unchecked, got " + flat.toRec());
     }
 
     /**

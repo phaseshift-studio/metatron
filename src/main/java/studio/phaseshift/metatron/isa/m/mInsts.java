@@ -960,7 +960,7 @@ public final class mInsts {
                         .law(Law.involution, Law.pure)
                         .create(),
                 InstBuilder.build().tid(CONVERSE_INST_TID, "the converse of the lhs rel: its ends swapped, each nested rel conversed through, and its coefficient kept, (a=>b) to (b=>a) and a=>(b=>c) to (c=>b)=>a, the transpose of its matrix")
-                        .dom(REL_TID, "a rel").rng(REL_TID, "the converse, the inverse under composition at the rel's ends")
+                        .dom(REL_TID, "a rel").rng(REL_TID, "the converse, the inverse under composition at ends that are no rels")
                         .argLst()
                         .body((lhs, _) -> lhs.asRel().converse())
                         .desc("an involution \\(r \\mapsto r^{\\top}\\): \\((x \\Rightarrow y)^{\\top} = y^{\\top} \\Rightarrow x^{\\top}\\), an end that is no rel its own converse, so \\((a \\Rightarrow b)^{\\top} = b \\Rightarrow a\\) and \\((a \\Rightarrow b)\\,(b \\Rightarrow a) = a \\Rightarrow a\\)")

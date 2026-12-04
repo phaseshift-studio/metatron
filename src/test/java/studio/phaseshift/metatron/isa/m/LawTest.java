@@ -64,9 +64,11 @@ public class LawTest {
             "magmadic               % inst?rng=A&dom=A&args=[A] | inst?rng=A&dom=A{*}",
             "monoidic               % inst?rng=A&dom=A&args=[A] | inst?rng=A&dom=A{*}",
             // a binary operation on the carrier — A × A → A: the laws that read an operand equation
+            "anti_distributive      % inst?rng=A&dom=A&args=[A]",
             "complement             % inst?rng=A&dom=A&args=[A]",
             "cyclic                 % inst?rng=A&dom=A&args=[A]",
             "left_distributive      % inst?rng=A&dom=A&args=[A]",
+            "modular                % inst?rng=A&dom=A&args=[A]",
             "nilpotent              % inst?rng=A&dom=A&args=[A]",
             "right_distributive     % inst?rng=A&dom=A&args=[A]",
             "zero_divisor           % inst?rng=A&dom=A&args=[A]",

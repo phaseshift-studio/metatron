@@ -278,13 +278,15 @@ public interface Rel extends Poly<Rel, Tuple.Pair<Obj, Obj>> {
 
     /**
      * The converse: the ends swapped and the coefficient kept, {@code (a=>b)} to {@code (b=>a)}. It is the transpose of
-     * the arrow's matrix, an involution, and the inverse under composition at the arrow's ends:
-     * {@code (a=>b)·(b=>a)} is {@code a=>a}.
+     * the arrow's matrix and an involution. At an arrow whose ends are no rels it is the inverse under composition at
+     * those ends: {@code (a=>b)·(b=>a)} is {@code a=>a}.
      * <p>
      * A NESTED REL IS CONVERSED THROUGH (Marko, 2026-12-04): {@code (x=>y)ᵀ = yᵀ=>xᵀ}, each rel an end holds (or a
-     * stream of ends holds) conversed in turn, so a chain runs back, {@code a=>(b=>(c=>d))} to
-     * {@code ((d=>c)=>b)=>a}, the walk d, c, b, a, and the converse is anti-distributive at every level. Swapping only
-     * the outer ends answered {@code (b=>(c=>d))=>a}, no walk of the chain.
+     * stream of ends holds) conversed in turn, so a chain runs back nested to the left, {@code a=>(b=>(c=>d))} to
+     * {@code ((d=>c)=>b)=>a}, and the converse is anti-distributive where a nested end is a vertex of a composition.
+     * Swapping only the outer ends answered {@code (b=>(c=>d))=>a}. A nested end is conversed too, while composition
+     * meets an end as a vertex, so a rel with a nested end composes with its converse to nothing:
+     * {@code (a=>(b=>c))·((c=>b)=>a)} meets {@code b=>c} with {@code c=>b}.
      */
     default Rel converse() {
         final UnaryOperator<Obj> through = end -> objs(end.stream().map(member -> member.isRel() ? member.asRel().converse() : member));
