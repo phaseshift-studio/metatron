@@ -127,6 +127,10 @@ public class MoveRemoteTest extends AbstractMetatronTest {
             // move was made in, the root here, and a move closed where it is made goes nowhere, so the pair is dropped
             "5.move(<a>).plus(1).back().plus(2)                                                                                       % start(5).cut?<=int(<a>,plus?int<=int(1)).cut(</.>,plus(2))                                                                     % 8",
             "5.move(<a>).back().plus(1)                                                                                               % start(5).plus(1)                                                                                                                % 6",
+            // a chain that ends at a back() lands where the move was made
+            "5.move(<a>).plus(1).back()                                                                                               % start(5).cut?<=int(<a>,plus?int<=int(1)).cut(<~>,move(</.>))                                                                 % 6",
+            // a cut written after a move that stays a move is not the one the extractor gave it: what follows is cut again
+            "5.move{2}(<..>).cut(<~>,plus(1)).plus(2)                                                                                 % start(5).move{2}(<..>).cut(<~>,cut?<=int{*}(<~>,plus(1)).plus(2))                                                              % {2}8",
             // a route moves hop by hop: the first hop is the cut, and the rest is a move its receiver resolves
             "5.move(<//self/a//self/b>).plus(1)                                                                                       % start(5).cut?<=int(<loop://self/a>,move(<//self/b>).plus?int<=int(1))                                                          % 6",
     }, delimiter = '%')
@@ -144,7 +148,7 @@ public class MoveRemoteTest extends AbstractMetatronTest {
     }
 
     /**
-     * BACK() POPS THE MOVE STACK (Marko, 2026-12-04): each back() closes the nearest open move, so the pairs nest like
+     * BACK() CLOSES THE NEAREST OPEN MOVE (Marko, 2026-12-04), so the pairs nest like
      * parentheses and the chain snakes through the machines with no nested scope. Every machine answers its own
      * {@code ~/who}, so the string each row builds is the trail it walked: a star ({@code move(1)…back()…move(2)…back()}
      * is 1, home, 2, home) and a path ({@code move(1).move(2).back().move(3).back().back()} is 1, 2, 1, 3, 1, home),
@@ -190,6 +194,17 @@ public class MoveRemoteTest extends AbstractMetatronTest {
             "'>'.move(</p>).back(); *~/who                                                                                                    % 'h'",
             "'>'.move(</p>); *~/who                                                                                                           % 'p'",
             "{1,2,3}.move(<//self/p>).plus(1).back().sum()                                                                                    % 9",
+            // a fold after an in-tree back() and an empty stream into it answer as their twins without the moves
+            "{1,2,3}.move(</p>).plus(1).back().sum()                                                                                          % 9",
+            "5.move(</p>).is(gt(9)).back().count()                                                                                            % 0",
+            // a move closed where it is made goes nowhere, but its point is the value's and is kept: {3}5 counts 3
+            "5.move{3}(</p>).back().count()                                                                                                   % 3",
+            "5.move{0}(</p>).back().count()                                                                                                   % 0",
+            // explain() after a back() is still the return home: it explains the whole chain, cuts included, and runs
+            // nothing, where the returned cut would have run the stretch and explained only what follows the back()
+            "5.move(</p>).plus(1).back().plus(2).explain()>>format.has('cut').count()                                                         % 1",
+            // explain() before the back() already returned home, so that back() closes no move
+            "5.move(</p>).plus(1).explain().back()                                                                                            % <ERROR>",
             // a back() with no open move is refused where it runs
             "5.back()                                                                                                                         % <ERROR>",
             "5.move(</p>).back().back()                                                                                                       % <ERROR>",
