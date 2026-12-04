@@ -1037,4 +1037,39 @@ public class InstTest extends AbstractObjTest {
         final Inst deepNoisy = instC(f("deep_noisy").dom(Tokens.INT_TID).rng(Tokens.INT_TID), lst(), "plus(plus(print(_).mult(0)))");
         assertFalse(deepNoisy.isPure(), "an effect two arguments deep in the body spoils it: " + deepNoisy);
     }
+
+    /**
+     * THE FALLBACK'S GRAIN VOTE. A call no overload binds ({@code 'x'} fills no int slot) is bound at run time by
+     * reading every overload of its name, and it takes the lhs's type as its dom only when the overloads agree on one
+     * grain. A {@code {?}} dom is one obj at a time, as {@code {1}} is, so a mix of the two votes {@code {1}}
+     * (2026-12-04: rel's plus?rel<=rel{?} split the vote, and an untyped plus on a fibered rec lifted into its
+     * fiber). A {@code {*}} beside them splits it, a bulk lhs is not one obj, and a lone {@code {?}} keeps its own
+     * grain.
+     */
+    @ParameterizedTest
+    @CsvSource(value = {
+            "grain_vote_one_maybe   % 1,?  % 5     % /m/int",
+            "grain_vote_maybe_one   % ?,1  % 5     % /m/int",
+            "grain_vote_one         % 1    % 5     % /m/int",
+            "grain_vote_maybe       % ?    % 5     % /m/int{?}",
+            "grain_vote_one_any     % 1,*  % 5     % ",
+            "grain_vote_maybe_some  % ?,+  % 5     % ",
+            "grain_vote_bulk        % 1,?  % {3}5  % ",
+    }, delimiter = '%')
+    public void testTheFallbackVotesOneGrain(final String name, final String coefficients, final String lhs, final String dom) {
+        for (final String coefficient : coefficients.split(",")) {
+            final Inst overload = InstBuilder.build().tid(f("/m/inst/" + name), "an overload of the grain " + coefficient)
+                    .dom(Tokens.INT_TID.c(cInt.of(coefficient.trim())), "an int").rng(Tokens.INT_TID.any(), "the lhs")
+                    .argLst(T(Tokens.INT_TID), "an int")
+                    .body((obj, inst) -> obj)
+                    .create();
+            Machine.write(overload.tid(), overload);
+        }
+        final Obj resolved = ObjmtronSerializer.<Obj>parse(name + "('x')").asInst().resolve(ObjmtronSerializer.<Obj>parse(lhs.trim()));
+        assertTrue(resolved.isInst(), () -> "the fallback binds the call, got " + resolved);
+        if (null == dom)
+            assertFalse(resolved.asInst().hasDom(), () -> "no grain, no dom: " + resolved);
+        else
+            assertEquals(f(dom.trim()), resolved.asInst().tid().dom(), () -> "the dom is the lhs's type at the grain: " + resolved);
+    }
 }

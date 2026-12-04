@@ -235,7 +235,9 @@ public class mInstSetTest extends AbstractInstSetTest {
      * the tester holds it to its ?decq and runs the templates about it. uri is registered twice, its route form too.
      * rel's ring is declared ahead of its sum (mTypes, 2026-12-01), so its declared claims and the templates that meet
      * a zero or a negation on the left of a sum, or ask the one of a zero or of a product, wait on that gap, as
-     * LawCensusTest's ALLOWLIST records (the rows RelTest skipped when it inherited them).
+     * LawCensusTest's ALLOWLIST records (the rows RelTest skipped when it inherited them). PLUS takes a zero the
+     * expression states (plus?rel<=rel{?}, 2026-12-04), but the templates' zero is computed from a read, *a.zero(): an
+     * empty stream at run time, so no plus is applied to it and the sum is noobj.
      */
     @Test
     public void testTheTypesHoldTheirDeclaredAlgebras() {
@@ -252,7 +254,8 @@ public class mInstSetTest extends AbstractInstSetTest {
                 // the partner meets it, so the walk join is tested on walks, not on [=>] = [=>]
                 .register(REC_TYPE, rec(uri("a"), jnt(1), uri("b"), jnt(2), uri("c"), jnt(3), jnt(1), uri("a")), rec(jnt(1), uri("a"), jnt(2), uri("c")))
                 .register(REL_TYPE, rel(uri("a"), jnt(1)), rel(jnt(1), uri("a")),
-                        "the ring is declared ahead of its sum: a zero on the left of a sum answers nothing, and PLUS takes one rel on the left",
+                        "the ring is declared ahead of its sum: a zero computed at run time is an empty stream no plus is applied to, "
+                                + "and PLUS takes one rel on the left, its point weighting a computed argument",
                         "\\?decq", "\\*a\\.zero\\(\\)\\.one\\(\\)", "\\*a\\.mult\\(\\*a\\)\\.one\\(\\)",
                         "\\*a\\.zero\\(\\)\\.(plus|minus)\\(\\*a\\)", "\\*a\\.neg\\(\\)\\.plus\\(\\*a\\)")
                 .verify();

@@ -893,7 +893,8 @@ public final class mInsts {
                 // rels, so an argument stream is added once, x+(y+z) is {x,y,z}, where it was added to x per rel. The zero,
                 // an arrow with no object at either end, is no arrow, so it adds nothing, and arrows that cancel leave
                 // nothing. The dom is one rel or none (Marko, 2026-12-04: plus?rel<=rel{?}), so the zero on the left adds
-                // as noobj does, zero().plus(x) is x; the fallback vote reads {?} as one obj, so rec's and lst's plus still
+                // as noobj does, (a=>b).zero().plus(x) is x (a zero computed at run time is an empty stream, which no
+                // instruction is applied to); the fallback vote reads {?} as one obj, so rec's and lst's plus still
                 // resolve. A gathering dom (rel{*}) would take (x+y)+z whole, but it split that vote (the bag carrier below)
                 InstBuilder.build().tid(PLUS_INST_TID, "sum the lhs rel and the argument: one stream of their rels, the argument added once")
                         .dom(REL_TID.maybe(), "the lhs rel, the zero included").rng(REL_TID.maybeSome(), "the sum, its rels as a stream")

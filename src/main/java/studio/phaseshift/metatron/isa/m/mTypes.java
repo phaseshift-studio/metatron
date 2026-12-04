@@ -314,7 +314,9 @@ public final class mTypes {
         // still takes one rel on the left, so a bag there adds the argument once per rel ((x+y)+z holds z twice), and
         // a pointed rel there weights a computed argument. Both close when PLUS takes the lhs bag whole, which waits on
         // resolution: a stream dom on rel's PLUS stopped rec's and lst's plus from resolving. The zero on the left
-        // closed 2026-12-04: PLUS takes one rel or none (rel{?}), so zero().plus(x) is x
+        // closed 2026-12-04 for a zero the expression states: PLUS takes one rel or none (rel{?}), so
+        // (a=>b).zero().plus(x) is x. A zero computed at run time (*x.zero().plus(y)) is still noobj: an empty stream,
+        // which no instruction is applied to (mInstSetTest's algebra registration of rel)
         declare(REL_TYPE, rec(mutableMap(
                 uri(RING_FORM), rec(mutableMap(
                                 uri(ADD), auto_from_(PLUS_INST_TID.dom(REL_TID).rng(REL_TID)).tryToInst(),
