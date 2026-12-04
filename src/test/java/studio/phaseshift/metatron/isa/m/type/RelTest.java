@@ -26,12 +26,17 @@ import studio.phaseshift.metatron.AbstractMetatronTest;
 import studio.phaseshift.metatron.SkipRegexTest;
 import studio.phaseshift.metatron.TestData;
 import studio.phaseshift.metatron.Training;
+import studio.phaseshift.metatron.algebra.Law;
 import studio.phaseshift.metatron.isa.AbstractObjTest;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 import studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static studio.phaseshift.metatron.Tokens.REL_TID;
+import static studio.phaseshift.metatron.Tokens.RHS;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
+import static studio.phaseshift.metatron.isa.m.mInstSet.CONVERSE_INST_TID;
+import static studio.phaseshift.metatron.isa.m.parser.mFluent.StartLess.start_;
 import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
 import static studio.phaseshift.metatron.isa.m.type.Poly.IMMUTABLE;
 import static studio.phaseshift.metatron.isa.m.type.Poly.MUTABLE;
@@ -859,6 +864,64 @@ public class RelTest extends AbstractObjTest {
         checkEquality(LOG, pointed.secondDirect().asRel().converse(), pointed.converse().firstDirect(), true);
         checkEquality(LOG, uri("c"), pointed.converse().secondDirect(), true);
         checkEquality(LOG, pointed, pointed.converse().converse(), true);
+    }
+
+    /**
+     * THE CONVERSE'S DECLARED EQUATION (Marko, 2026-12-04), {@code (x=>y)ᵀ = (yᵀ if y is a rel else y) => (xᵀ if x is a
+     * rel else x)}, declared beside rel's converse as its derivation. rel recurses through the free monoid alone: a rel
+     * end is conversed through and any other end kept as it is, so a lst end is not reversed and a rec end's walks are
+     * not turned, though both types have a converse of their own. The rhs runs as declared and answers what the body
+     * answers.
+     */
+    @ParameterizedTest
+    @CsvSource(value = {
+            "(a=>b)                % (b=>a)",
+            "(a=>(b=>c))           % ((c=>b)=>a)",
+            "((a=>b)=>(c=>d))      % ((d=>c)=>(b=>a))",
+            "(1=>(2=>3))           % ((3=>2)=>1)",
+            "{2}(a=>b)             % {2}(b=>a)",
+            "(a=>{b,c})            % ({b,c}=>a)",
+            "(a=>[b=>c])           % ([b=>c]=>a)",
+            "([a,b]=>c)            % (c=>[a,b])",
+            "([a=>b]=>c)           % (c=>[a=>b])",
+            "(a=>(b=>[c,d]))       % (([c,d]=>b)=>a)",
+            "(a=>{b,(c=>d)})       % ({b,(d=>c)}=>a)",
+            "({(a=>b),(c=>d)}=>e)  % (e=>{(b=>a),(d=>c)})",
+    }, delimiter = '%')
+    public void testTheConverseRunsItsDeclaredEquation(final String rel, final String expected) {
+        final Obj lhs = Machine.parse(rel).apply(noobj());
+        checkEquality(LOG, Machine.parse(expected).apply(noobj()), conversesEquation().apply(lhs), true);
+        checkEquality(LOG, lhs.asRel().converse(), conversesEquation().apply(lhs), true);
+    }
+
+    /**
+     * The equation runs backward too: derivation_contraction folds its rhs back to {@code converse()} where rel's
+     * converse runs, and leaves it where another carrier's does, since a lst's or a rec's converse is not this equation.
+     */
+    @ParameterizedTest
+    @CsvSource(value = {
+            "(a=>(b=>c))  % true",
+            "{2}(a=>b)    % true",
+            "[a,b]        % false",
+            "[a=>b]       % false",
+    }, delimiter = '%')
+    public void testTheConversesEquationContractsOnARelOnly(final String carrier, final boolean contracts) {
+        final Obj start = Machine.parse(carrier).apply(noobj());
+        final Code expanded = start_(start).addInsts(conversesEquation().insts());
+        final Obj contracted = Machine.current().instset().rewrites().stream()
+                .filter(rewrite -> "derivation_contraction".equals(rewrite.tid().name()))
+                .findFirst().orElseThrow().apply(expanded);
+        checkEquality(LOG, contracts ? start_(start).converse_() : expanded, contracted, true);
+    }
+
+    /**
+     * The rhs of the derivation rel's converse declares, read where every declared derivation is kept.
+     */
+    private static Code conversesEquation() {
+        return Law.Helper.derivations().entrySet().stream()
+                .filter(entry -> CONVERSE_INST_TID.equals(entry.getKey().basePath()) && REL_TID.basePath().equals(entry.getKey().dom().basePath()))
+                .findFirst().orElseThrow(() -> new AssertionError("rel's converse declares no derivation"))
+                .getValue().atDirect(uri(RHS)).asCode();
     }
 
 ///////////////////////////////////////////////////////////////////////////
