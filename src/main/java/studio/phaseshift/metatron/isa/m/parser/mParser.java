@@ -1205,10 +1205,16 @@ public class mParser {
         // a quoted one has its own closer and keeps every '~'
         final Parser contentParser = seq(first, (allowLeadingBranch ? element : m_furi_rest(element)).star()).flatten();
         final Parser leadingBraceGuard = allowLeadingBranch ? of("") : of('{').not();
+        // A POINT THE TEXT ITSELF SPELLS STANDS when none follows it here: past the data a // is data, so the brace
+        // after it is the uri's own point (</a//{2}> is /a// with {2}), though the host branch took its text
         return new FuriPolyRuleParser(seq(of('-').not(), leadingBraceGuard, contentParser,
                 opt(polynomial ? m_furi_poly_type() : none(), null),
                 opt(coefficient ? m_furi_coefficient() : none(), null),
-                opt(query ? m_furi_query() : none(), null)).map(t -> f(pick(t, 2)).poly(pick(t, 3)).p(coefficientOrOne(pick(t, 4))).qString(pick(t, 5))));
+                opt(query ? m_furi_query() : none(), null)).map(t -> {
+            final String point = pick(t, 4);
+            final fURI read = f(pick(t, 2)).poly(pick(t, 3)).qString(pick(t, 5));
+            return null == point ? read : read.p(coefficientOrOne(point));
+        }));
     }
 
     public static Parser m_furi(final String furiCharacterSet, final boolean polynomial, final boolean coefficient, final boolean query) {
@@ -1260,10 +1266,15 @@ public class mParser {
         final Parser anchor = choice(of("::").and(), seq(of('~'), of("::").and()), seq(host.plus(), of("::").and()));
         final Parser element = m_furi_machine_branch().or(m_furi_ip_literal()).or(m_furi_host_branch()).or(word()).or(m_furi_template())
                 .or(m_furi_branch_literal()).or(m_furi_coefficient_marked_atom()).or(seq(of("->").not(), anyOf(furiCharacterSet)));
+        // a point the text itself spells stands when none follows it, as in m_furi_internal (//0::a/x//{2})
         return new FuriPolyRuleParser(seq(seq(anchor, m_furi_rest(element).star()).flatten(),
                 opt(polynomial ? m_furi_poly_type() : none(), null),
                 opt(coefficient ? m_furi_coefficient() : none(), null),
-                opt(query ? m_furi_query() : none(), null)).map(t -> f(pick(t, 0)).poly(pick(t, 1)).p(coefficientOrOne(pick(t, 2))).qString(pick(t, 3))));
+                opt(query ? m_furi_query() : none(), null)).map(t -> {
+            final String point = pick(t, 2);
+            final fURI read = f(pick(t, 0)).poly(pick(t, 1)).qString(pick(t, 3));
+            return null == point ? read : read.p(coefficientOrOne(point));
+        }));
     }
 
     public static Parser m_furi_poly_type() {

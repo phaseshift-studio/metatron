@@ -440,6 +440,8 @@ public class ObjmtronSerializerTest extends AbstractSerializerTest<String> {
             "<a/b/c{2}>                % <a/b/c{2}>",
             "<a/b{-1}>                 % <a/b{-1}>",
             "<a/b{2,3}>                % <a/b{2,3}>",
+            // past the data a // is data, so the brace after it is the path's point, kept across the wire
+            "</a//{2}>                 % </a//{2}>",
             // the obj's coefficient before the brackets, the path's point inside them
             "{3}<a/b{2}>               % {3}<a/b{2}>",
             // the brackets travel with the uri into a lst slot and a rec value

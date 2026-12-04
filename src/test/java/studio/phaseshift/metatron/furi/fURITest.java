@@ -381,18 +381,19 @@ public class fURITest extends AbstractMetatronTest {
 
     /**
      * PAST THE DATA A {@code //} IS DATA (ruling 6), so a brace that ends the uri after one is the uri's own coefficient,
-     * never a host name: {@code /a//{2}} is the path {@code /a//} with coefficient 2. These rows read fURI alone, as
-     * mParser's host branch still reads {@code //{2}} there as a host (on main as before). Each row: the uri % its path
-     * % its coefficient.
+     * never a host name: {@code /a//{2}} is the path {@code /a//} with coefficient 2, and mParser reads it so too, its
+     * host branch taking the text but keeping the point the text spells. Each row: the uri % its path % its
+     * coefficient.
      */
     @ParameterizedTest
     @CsvSource(delimiter = '%', value = {
             "/a//{2}          % /a//      % 2",
             "/a/b//{0,3}      % /a/b//    % 0,3",
             "//east/n//{2}    % /n//      % 2",
+            "//0::a/x//{2}    % /x//      % 2",
     })
     public void testABraceAfterTheDataIsTheUrisOwn(final String furi, final String path, final String coefficient) {
-        final fURI parsed = f(furi.trim());
+        final fURI parsed = idem(furi.trim());
         assertEquals(path.trim(), parsed.pathString());
         assertEquals(cInt.of(coefficient.trim()), parsed.p());
     }
