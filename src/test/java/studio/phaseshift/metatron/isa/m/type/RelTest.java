@@ -866,6 +866,47 @@ public class RelTest extends AbstractObjTest {
     }
 
     /**
+     * THE CYCLES OF A REL (Marko, 2026-12-04): how often its tail, the value its first end walks back to, comes back
+     * along the chain, its ends read in order. The converse chooses the reference end: {@code a=>(b=>(c=>b))} has none
+     * relative to {@code a}, and one relative to {@code b}. A stream end is a sum and a point inside weights its word, so
+     * the count is linear in the rel, a negative point counting back. The rel's own point is its multiplicity in the
+     * stream, which the monad carries past a mapper: {@code {2}(a=>a)} answers {@code {2}1}, two ones. An end that is no
+     * rel is one letter, a lst or a rec among them, and a lst end is not read for the tail.
+     */
+    @ParameterizedTest
+    @CsvSource(value = {
+            "(a=>b).cycle()                       % 0",
+            "(a=>a).cycle()                       % 1",
+            "(a=>(b=>(c=>b))).cycle()             % 0",
+            "(a=>(b=>(c=>b))).conv().cycle()      % 1",
+            "(a=>(b=>(c=>a))).cycle()             % 1",
+            "(a=>(b=>(c=>a))).conv().cycle()      % 1",
+            "(a=>(a=>(a=>a))).cycle()             % 3",
+            "((a=>b)=>(c=>a)).cycle()             % 1",
+            "((a=>b)=>(c=>d)).cycle()             % 0",
+            "(1=>(2=>1)).cycle()                  % 1",
+            "(1=>(2=>1.0)).cycle()                % 0",
+            "(a=>{b,a}).cycle()                   % 1",
+            "({a,b}=>a).cycle()                   % 1",
+            "({a,b}=>{a,b}).cycle()               % 2",
+            "(a=>(b=>{a,(c=>a)})).cycle()         % 2",
+            "{2}(a=>a).cycle()                    % {2}1",
+            "(a=>{2}a).cycle()                    % 2",
+            "{2}(a=>{3}a).cycle()                 % {2}3",
+            "{-1}(a=>a).cycle()                   % {-1}1",
+            "(a=>[a]).cycle()                     % 0",
+            "(a=>[a=>b]).cycle()                  % 0",
+            "([a,b]=>[a,b]).cycle()               % 1",
+            "{(a=>a),(a=>b),(b=>(c=>b))}.cycle()  % {1,0,1}",
+            "{(a=>(b=>a)),(a=>(b=>c))}.is(cycle().eq(0))                % (a=>(b=>c))",
+            "{(a=>(b=>(c=>b))),(a=>(b=>c))}.is(cycle().eq(0))          % {(a=>(b=>(c=>b))),(a=>(b=>c))}",
+            "{(a=>(b=>(c=>b))),(a=>(b=>c))}.is(conv().cycle().eq(0))   % (a=>(b=>c))",
+    }, delimiter = '%')
+    public void testTheCyclesCountTheTailComingBack(final String code, final String expected) {
+        AbstractMetatronTest.checkCodeParseApply(LOG, code, expected);
+    }
+
+    /**
      * THE CONVERSE'S DECLARED EQUATION (Marko, 2026-12-04), {@code (x=>y)ᵀ = (yᵀ if y is a rel else y) => (xᵀ if x is a
      * rel else x)}, declared beside rel's converse as its derivation. rel recurses through the free monoid alone: a rel
      * end is conversed through and any other end kept as it is, so a lst end is not reversed and a rec end's walks are

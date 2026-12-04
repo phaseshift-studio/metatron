@@ -553,6 +553,35 @@ public class LstTest extends AbstractObjTest {
     /// the zero as its identity, * is associative with [,] as its unity and the zero absorbing, * distributes over + on
     /// both sides, the converse is an involution that reverses a product and distributes over a sum, and a span's powers
     /// add, a range being the sum of its powers.
+    /**
+     * THE CYCLES OF A LST (Marko, 2026-12-04): how often the letter at {@code [0]} comes back in its word, summed over
+     * the words the lst is by their coefficients. A brace is a sum, a sub-word in a brace is spliced, a lst at point one
+     * outside a brace is one letter, and the unity and the zero hold no word to count.
+     */
+    @ParameterizedTest
+    @CsvSource(value = {
+            "[a,b,a].cycle()            % 1",
+            "[a,b,c].cycle()            % 0",
+            "[a,a,a].cycle()            % 2",
+            "[b,a,a].cycle()            % 0",
+            "[a].cycle()                % 0",
+            "[a,{a,b}].cycle()          % 1",
+            "[{a,b},a].cycle()          % 1",
+            "[{a,b},{a,b}].cycle()      % 2",
+            "[a,{2}a].cycle()           % 2",
+            "{2}[a,a].cycle()           % {2}1",
+            "[a,[b,a]].cycle()          % 0",
+            "[a,{[b,a],c}].cycle()      % 1",
+            "[[a,b],[a,b]].cycle()      % 1",
+            "[a,b,a]{-1}.cycle()        % 1",
+            "[a,b]{2}.cycle()           % 1",
+            "[,].cycle()                % 0",
+            "[a,b].zero().cycle()       % 0",
+    }, delimiter = '%')
+    public void testTheCyclesCountTheTailComingBack(final String code, final String expected) {
+        AbstractMetatronTest.checkCodeParseApply(LOG, code, expected);
+    }
+
     @Test
     public void testTheWordRingKeepsItsLaws() {
         final List<Lst> samples = Stream.of("[a,b,c]", "[a,d,c]", "[1,2]", "[x,{[a,b],c},y]", "[{2}a,b]", "[[1,2],3]",

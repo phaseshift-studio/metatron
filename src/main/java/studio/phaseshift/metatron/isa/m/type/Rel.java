@@ -296,6 +296,17 @@ public interface Rel extends Poly<Rel, Tuple.Pair<Obj, Obj>> {
     }
 
     /**
+     * THE CYCLES OF A REL (Marko, 2026-12-04): how often its tail, the value its first end walks back to, comes back
+     * along the chain, its ends' values read in order ({@link Helper#words}). {@code a=>(b=>(c=>b))} has none, its tail
+     * {@code a} met once, and its converse {@code ((b=>c)=>b)=>a} has one, its tail {@code b} met again. A stream end is
+     * a sum, so {@code a=>{b,a}} has the cycles of {@code a=>b} and {@code a=>a}, one, and a point weights its word.
+     */
+    @Override
+    default long cycles() {
+        return Lst.Helper.cycles(Helper.words(this));
+    }
+
+    /**
      * Addition: combine relations into an Objs collection.
      * (a=>b).plus(c=>d) = {(a=>b), (c=>d)}
      * Special case: zero + a = a (additive identity)
@@ -320,6 +331,25 @@ public interface Rel extends Poly<Rel, Tuple.Pair<Obj, Obj>> {
     public static final class Helper {
         private Helper() {
             // do nothing
+        }
+
+        /**
+         * THE WORDS A REL SPELLS ({@link Rel#cycles}, and a rec's walks in {@link Rec#cycles}): its ends' values in
+         * order, a nested rel spelling its own ends in turn, each word with the points along it multiplied. A stream end
+         * is a sum, so each of its members spells words of its own, and an end that is no rel is one letter, a lst or a
+         * rec among them.
+         */
+        public static Map<List<Obj>, cInt> words(final Obj end) {
+            final Map<List<Obj>, cInt> words = new LinkedHashMap<>();
+            end.stream().forEach(member -> {
+                final Obj unit = member.p(cInt.ONE());
+                if (!unit.isRel())
+                    words.merge(List.of(unit), member.tid().p(), cInt::plus);
+                else
+                    words(unit.asRel().jvm().get0()).forEach((first, before) -> words(unit.asRel().jvm().get1()).forEach((second, after) ->
+                            words.merge(Stream.concat(first.stream(), second.stream()).toList(), member.tid().p().mult(before).mult(after), cInt::plus)));
+            });
+            return words;
         }
 
         /**

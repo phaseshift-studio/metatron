@@ -56,6 +56,14 @@ public interface Poly<P extends Poly<P, J>, J> extends Obj {
 
     long count();
 
+    /**
+     * THE CYCLES OF A POLY (Marko, 2026-12-04): how often its tail, the first value it reaches, comes back along it,
+     * summed over the words it is by their coefficients, so the count is linear in the poly. A rel reads its ends in
+     * order ({@link Rel#cycles}), a lst its words relative to {@code [0]} ({@link Lst#cycles}), and a rec its walks, each
+     * from its key ({@link Rec#cycles}). The converse chooses the other end as the reference.
+     */
+    long cycles();
+
     default boolean isEmpty() {
         return 0 == this.count();
     }

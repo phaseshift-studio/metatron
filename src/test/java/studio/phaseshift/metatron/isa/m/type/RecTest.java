@@ -630,6 +630,44 @@ public class RecTest extends AbstractObjTest {
      * A REC'S SPANS KEEP THEIR LAWS: the converse is an involution and reverses a join, (r·s)^-1 = s^-1·r^-1, powers add,
      * r{2}·r = r{3}, and a range is the sum of its powers, r{1,2} = r + r·r.
      */
+    /**
+     * THE CYCLES OF A REC (Marko, 2026-12-04): each walk's tail is its key, counted where the walk comes back to it, and
+     * the walks' counts summed by their multiplicities. Two walks that close a cycle together have none of their own,
+     * while their join does: {@code [a=>b,b=>a]} has none and its square {@code [a=>b=>a,b=>a=>b]} two.
+     */
+    @ParameterizedTest
+    @CsvSource(value = {
+            "[a=>b].cycle()                       % 0",
+            "[a=>a].cycle()                       % 1",
+            "[a=>b=>a].cycle()                    % 1",
+            "[a=>b,b=>a].cycle()                  % 0",
+            "[a=>b,b=>a].mult([a=>b,b=>a]).cycle()  % 2",
+            "[a=>b=>a].mult([a=>b=>a]).cycle()    % 2",
+            "[a=>{b,a}].cycle()                   % 1",
+            "[a=>[b=>a]].cycle()                  % 1",
+            "[a=>[b=>a,c=>d]].cycle()             % 1",
+            "{2}[a=>b=>a].cycle()                 % {2}1",
+            "[a=>{2}(b=>a)].cycle()               % 2",
+            "[a=>b=>a].conv().cycle()             % 1",
+            "[a=>b=>c].conv().cycle()             % 0",
+            "[=>].cycle()                         % 0",
+    }, delimiter = '%')
+    public void testTheCyclesCountTheTailComingBack(final String code, final String expected) {
+        AbstractMetatronTest.checkCodeParseApply(LOG, code, expected);
+    }
+
+    /**
+     * A graph read back from space counts its cycles as the literal does: the letters a read returns compare equal to
+     * the walk's key, so a step filtered on its converse's cycles keeps its walks.
+     */
+    @Test
+    public void testTheCyclesOfAGraphReadFromSpace() {
+        Machine.write(f("/cyc/g"), ObjmtronSerializer.parse("[a=>b=>a,b=>c=>d,c=>{c,d}]"));
+        checkEquality(LOG, jnt(2L), jnt(Machine.read(f("/cyc/g")).asRec().cycles()), true);
+        checkEquality(LOG, jnt(2L), Machine.parse("*/cyc/g.cycle()").apply(noobj()), true);
+        Machine.write(f("/cyc/g"), noobj());
+    }
+
     @Test
     public void testRecordSpansKeepTheirLaws() {
         final Rec r = rec(uri("a"), uri("b"), uri("b"), uri("c"));

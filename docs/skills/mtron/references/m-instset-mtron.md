@@ -114,6 +114,7 @@ mounted, and a rewrite is *code*.
 [a,b,c] + [a,d,c]     [-- the sum branches, the shared prefix and suffix factored out --]
 [1,2]{2}              [-- a span after the brackets is a power: the lst repeated --]
 [1,2,3]{-1}           [-- a negative span is the converse: the slots reversed --]
+[a,b,a,c].cycle()     [-- how often [0] comes back in the word --]
 ```
 
 ### rec::T (`[key=>val, ...]` — unordered, keyed)
@@ -130,6 +131,8 @@ mounted, and a rewrite is *code*.
 [a=>b,b=>c]{+}                [-- a range is the sum of its powers: {+} is the transitive closure --]
 [a=>{{2}b,c}].meet([a=>{b,d}])  [-- the lattice of walks: meet keeps the walks both hold, at the lesser mass --]
 [a=>{{2}b,c}].join([a=>{b,d}])  [-- join keeps the walks either holds, at the greater mass --]
+[a=>b,b=>a].cycle()             [-- no walk comes back to its key --]
+[a=>b,b=>a]{2}.cycle()          [-- two hops: a=>b=>a and b=>a=>b each come back once --]
 ```
 
 ### rel::T (relation) — key/value pair
@@ -138,6 +141,10 @@ mounted, and a rewrite is *code*.
 name=>'marko'
 name=>'marko'=>age=>29
 name=>'marko'=>age=>29.>>.>>.>>
+a=>(b=>(c=>b))             [-- a chain: the tail a, then b, c and b --]
+(a=>(b=>(c=>b))).cycle()   [-- the tail a never comes back --]
+(a=>(b=>(c=>b))).conv()    [-- the converse runs back, every nested rel conversed --]
+(a=>(b=>(c=>b))).conv().cycle()   [-- the converse's tail b comes back once --]
 ```
 
 ### objs (`{,}` — unordered, streamed and bulked)

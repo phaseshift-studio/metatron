@@ -970,6 +970,12 @@ public final class mInsts {
                         .desc("an involution \\(r \\mapsto r^{\\top}\\): \\((x \\Rightarrow y)^{\\top} = y^{\\top} \\Rightarrow x^{\\top}\\), an end that is no rel its own converse, so \\((a \\Rightarrow b)^{\\top} = b \\Rightarrow a\\) and \\((a \\Rightarrow b)\\,(b \\Rightarrow a) = a \\Rightarrow a\\)")
                         .law(Law.involution, Law.pure)
                         .create(),
+                InstBuilder.build().tid(CYCLE_INST_TID, "how often the lhs rel's tail, the value its first end walks back to, comes back along the chain, its ends read in order: a=>(b=>(c=>b)) has none, its conv() one")
+                        .dom(REL_TID, "a rel").rng(INT_TID, "the count, a stream end summed by its members and each word weighted by its points")
+                        .argLst()
+                        .body((lhs, _) -> jnt(lhs.asRel().cycles()))
+                        .law(Law.pure)
+                        .create(),
                 InstBuilder.build().tid(ONE_INST_TID, "the unity of the relation ring: id()=>id(), the parametric diagonal")
                         .dom(REL_TID.maybe(), "a rel, the zero included: every element has a unity").rng(REL_TID, "the unity")
                         .argLst()
@@ -1009,6 +1015,12 @@ public final class mInsts {
                         .argLst()
                         .body((lhs, _) -> lhs.asLst().one())
                         .law(Law.idempotent, Law.pure)
+                        .create(),
+                InstBuilder.build().tid(CYCLE_INST_TID, "how often the lhs lst's letter at [0] comes back in its word: [a,b,a] has one, and a brace sums its words' counts")
+                        .dom(LST_TID, "the lhs lst").rng(INT_TID, "the count, summed over the lst's words by their coefficients")
+                        .argLst()
+                        .body((lhs, _) -> jnt(lhs.asLst().cycles()))
+                        .law(Law.pure)
                         .create(),
                 // THE WORD RING'S SUM (Marko, 2026-11-25): the argument counts by its point, as a uri's does, so the 11-17
                 // refusal of a bulked argument ("one lst appends one lst") is retired with the append it guarded
@@ -1217,6 +1229,12 @@ public final class mInsts {
                         .argLst()
                         .body((lhs, _) -> Rec.Helper.conv(lhs.asRec()))
                         .law(Law.involution, Law.pure)
+                        .create(),
+                InstBuilder.build().tid(CYCLE_INST_TID, "how often each walk of the lhs rec comes back to its key, summed over the walks: [a=>b=>a] has one, [a=>b,b=>a] none")
+                        .dom(REC_TID, "a rec").rng(INT_TID, "the count, each walk weighted by its multiplicity")
+                        .argLst()
+                        .body((lhs, _) -> jnt(lhs.asRec().cycles()))
+                        .law(Law.pure)
                         .create(),
               /*  InstBuilder.build().tid(MAP_INST_TID, "apply arg to every rel of lhs lst. \\(\\mathsf{map} : \\big((k \\mapsto v) \\to (k' \\mapsto v')\\big) \\to \\mathrm{rec}(K,V) \\to \\mathrm{rec}(K',V')\\)")
                         .dom(REC_TID, "the lhs rec containing rel fields to map")
