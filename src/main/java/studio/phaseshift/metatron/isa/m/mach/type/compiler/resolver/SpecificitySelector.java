@@ -21,6 +21,7 @@ package studio.phaseshift.metatron.isa.m.mach.type.compiler.resolver;
 import studio.phaseshift.metatron.Tokens;
 import studio.phaseshift.metatron.furi.c.cInt;
 import studio.phaseshift.metatron.furi.fURI;
+import studio.phaseshift.metatron.isa.Space;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 import studio.phaseshift.metatron.isa.m.mach.type.analyzer.Analyzer;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.Binder;
@@ -104,7 +105,10 @@ public class SpecificitySelector extends MRec implements Selector {
         if (!userInst.hasRng()) {
             final Optional<fURI> fromOrAt = Inst.Helper.isFromOrAtInstToUri(userInst);
             if (fromOrAt.isPresent()) {
-                if (!fromOrAt.get().hasPattern() && !fromOrAt.get().hasHost()) {
+                // a read placed on another machine is not typed by reading it (Marko, 2026-12-04): compiling would
+                // reach past this machine, before the code that dials the place has run
+                if (!fromOrAt.get().hasPattern() && !fromOrAt.get().hasHost()
+                        && Space.Helper.places(fromOrAt.get()).stream().allMatch(fURI::isLocal)) {
                     final Obj fromOrAtObj = Machine.read(fromOrAt.get());
                     if (!fromOrAtObj.isNothing() && !fromOrAtObj.isCall()) {
                         userInst.logger().debug("fast from/at() resolution: %s", fromOrAt.get());
