@@ -244,15 +244,15 @@ public final class Shard {
         final List<Inst> contracts = 2 > insts.size() ? List.of() : contracts(code);
         if (contracts.isEmpty())
             return code;
-        // A STATEMENT IS ITS OWN THREAD (Marko, 2026-12-04: "each statement is threaded"): ';' is end(), and the initial
-        // form right after it seeds afresh (mParser.startAfterEnd), so a later statement's seed is never the bag a run
-        // before it hands on. Planned as one chain, 5; 1+1 shipped the plus as a run of 5's chain, fed by a start(1) its
+        // A STATEMENT IS PLANNED ALONE: ';' is end(), and the initial form right after it starts afresh
+        // (mParser.startAfterEnd) once end() hands it the drained statement's noobj (BasicSwarmComputer.resolve), so a
+        // later statement's seed is never the bag a run before it hands on. Planned as one chain, 5; 1+1 shipped the plus as a run of 5's chain, fed by a start(1) its
         // partition took for a mapper, and answered nothing; 1+199.to(w) after a ';' lost its write. Each statement is
         // planned alone, split only where ';' writes a boundary (an end(), then an initial form), and the chain stays one.
         // EVERY ';' CAPS ITS STATEMENT (Marko, 2026-12-04: "; is to prevent having a distributed computation's data all
         // flood back to a single source (the master)"): a statement is planned with its end(), so its lanes answer nothing
         // (capped, below), and home keeps an end() after a statement whose cap shipped. end() absorbs, so the home one
-        // only ends the thread: without it the lanes' answers flowed into the next statement, which ran once per lane
+        // only ends the statement: without it the lanes' answers flowed into the next statement, which ran once per lane
         // ({4,5}.plus(1); 1 answered {2}1). A machine change still ends what is planned here (departure, above)
         final List<Integer> bounds = Stream.of(Stream.of(0), IntStream.range(1, insts.size())
                         .filter(i -> END_INST_TID.equals(insts.get(i - 1).tid().basePath())

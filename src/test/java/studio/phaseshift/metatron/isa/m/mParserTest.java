@@ -565,7 +565,7 @@ public class mParserTest extends AbstractMetatronTest {
             "1.plus(2).9                              % 9",
             "1.plus(2).5.plus(3)                      % 8",
             "1.plus(2).plus(5); 244.plus(30)          % 274",
-            "1.plus(2).plus(5).to(x); 244.plus(*x)    % 244",
+            "1.plus(2).plus(5).to(x); 244.plus(*x)    % 252",
             "1.plus(2).{plus(4),plus(10)}             % {7,13}",
             "1.plus(2).{plus(4),plus(10),plus(20)}    % {7,13,23}",
             "1.plus(2).{plus(4)}                      % 7",

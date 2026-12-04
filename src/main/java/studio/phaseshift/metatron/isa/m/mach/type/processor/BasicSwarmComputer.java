@@ -275,7 +275,17 @@ public class BasicSwarmComputer extends VirtualThread implements Computer, Analy
         // copied into each monad's state).
         final Code code = Code.Helper.computesPath(resolvedCode) ? resolvedCode.tid(resolvedCode.tid().addQ(PATH)) : resolvedCode;
         final BasicSwarmComputer mach = this.code(code);
-        for (final Inst inst : mach.code().jvm()) {
+        // STATEMENTS RUN IN ORDER (Marko, 2026-12-04: "that lines running threaded is not good ... we have a threading
+        // instruction in mtron virtual::[code=> ]"; "keep start(), but only seed the first start()"): a start after an
+        // end() that gathers is not seeded. That end() gathers its whole statement and answers noobj, which walks as a
+        // zombie into the start, so the next statement begins once the previous one has drained. An end() after a
+        // statement typed {0} (noobj; 7) resolves to code's end(), which no zero reaches: its start is seeded.
+        final List<Inst> insts = mach.code().jvm();
+        for (int i = 0; i < insts.size(); i++) {
+            final Inst inst = insts.get(i);
+            if (inst.isInitial() && 0 < i && insts.get(i - 1).isGather()
+                    && mInstSet.END_INST_TID.equals(insts.get(i - 1).tid().basePath()))
+                continue;
             if (inst.isInitial()) {
                 LOG.trace("  {{g}}==>{{/g}} creating {{y}}initial{{/y}} monad at %s", inst);
                 this.running().append(statefulMonad(noobj(), inst, lhs.isMonad() ? lhs.asMonad().state() : rec0(), code));
@@ -463,6 +473,11 @@ public class BasicSwarmComputer extends VirtualThread implements Computer, Analy
                         if (null == nextBarrier)
                             throw MTronException.of("barrier should exist: %s", nextInst);
                         nextBarrier.obj().append(result);
+                    } else if (result.isNoObj() && nextInst.dom().c().isZeroable()) {
+                        // the zombie rule, past a barrier: an empty answer walks into a dom that admits nothing
+                        // (end() hands its statement's noobj to the next statement's start)
+                        LOG.trace("{{c}}====>{{/c}} walking undead zombie barrier obj to %s", nextInst);
+                        this.running().append(statefulMonad(result, nextInst, rec0(), code));
                     } else if (nextInst.isBatching()) {
                         // a monad born past a barrier starts with an empty state, like every fresh monad above
                         this.running().append(statefulMonad(result, nextInst, rec0(), code));

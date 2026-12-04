@@ -41,8 +41,8 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MCode.code;
 /**
  * A ';'-separated frame — one program, {@code end()} between its statements — evaluated as the websocket handler
  * evaluates a frame ({@code Machine.evaluate(Parser.Helper.toCode(Machine.parse(frame)))}). Each row names its own
- * addresses, so no row reads another's write. A statement is a thread (each initial form is seeded when the program
- * starts), so no row reads within its frame what a sibling statement writes: a write is read in the next frame.
+ * addresses, so no row reads another's write. Statements run in order: only the program's first start() is seeded, and
+ * each end() hands its drained statement's noobj to the next start().
  */
 class EndChainTest extends AbstractMetatronTest {
 
@@ -123,6 +123,41 @@ class EndChainTest extends AbstractMetatronTest {
             dial();
         frame(frame);
         checkEquality(LOG, Machine.evaluate(value), Machine.evaluate(read), true);
+    }
+
+    /**
+     * STATEMENTS RUN IN ORDER (Marko, 2026-12-04: "keep start(), but only seed the first start()"): a statement reads
+     * what the one before it wrote, and a reducer counts its own statement's objs, not a later one's. Each row: dial the
+     * peers? % the frame % what it answers.
+     */
+    @ParameterizedTest
+    @CsvSource(value = {
+            "false % sA -> 1; *sA.plus(1)                              % 2",
+            "true  % sB -> 1; *sB.plus(1)                              % 2",
+            "false % sC -> 1; sC -> 2; *sC                             % 2",
+            "true  % sD -> 1; sD -> 2; *sD                             % 2",
+            "false % {1,2,3}.sum().to(sE); *sE.plus(1)                 % 7",
+            "true  % {1,2,3}.sum().to(sF); *sF.plus(1)                 % 7",
+            "false % sG -> 0; {1,2,3}.plus(1).sum().to(sG); *sG        % 9",
+            "true  % sH -> 0; {1,2,3}.plus(1).sum().to(sH); *sH        % 9",
+            "false % 1; {1,2,3}.count()                                % 3",
+            "true  % 1; {1,2,3}.count()                                % 3",
+            "false % 1; {1,2,3}.sum()                                  % 6",
+            "false % 1; 1.count()                                      % 1",
+            "false % 1; 1.isa(1).count().gt(0)                         % true",
+            "false % {4,5}.plus(1); {1,2,3}.count()                    % 3",
+            "false % noobj; 7                                          % 7",
+            "false % [-- a remark --] 7; sK -> 3; *sK.plus(1)          % 4",
+            "false % noobj; sL -> 3; *sL.plus(1)                       % 4",
+            "false % {4,5}.plus(1); 7                                  % 7",
+            "true  % {4,5}.plus(1); 7                                  % 7",
+            "false % 1.inst(){ plus(1).to(sI); *sI.plus(10) }          % 12",
+            "false % 1.inst(){ plus(1).to(sJ); 3; *sJ.plus(10) }       % 12",
+    }, delimiter = '%')
+    void testStatementsRunInOrder(final boolean peers, final String frame, final String answer) {
+        if (peers)
+            dial();
+        checkEquality(LOG, Machine.evaluate(answer), frame(frame), true);
     }
 
     /**
