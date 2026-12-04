@@ -812,11 +812,11 @@ public abstract class AbstractfURI implements fURI {
             if (path.size() > 1 && path.getLast().isEmpty())
                 path.removeLast();
             path.add("");
-            // a route's later hop takes no machine part until routes are stored (docs/design/furi-location-data.md §16):
-            // written into the route's text, every reader of that text would misread it
-            if (!other.machine().isEmpty())
-                throw MTronException.of("a route's later hop takes no machine part until routes are stored: %s times %s", this, other);
-            path.add(other.authority());
+            // a later hop carries its machine part in the route's text (//0 times //1::b/x is //0//1::b/x), which
+            // splitByAuthority reads back; a variable there waits for the variables of docs/design/furi-location-data.md §8
+            if (!other.machine().isEmpty() && other.isRelative())
+                throw MTronException.of("a route's later hop takes no variable yet: %s times %s", this, other);
+            path.add(other.authority() + machineText(other.machine()));
             if (!other.path().isEmpty())
                 path.addAll(other.path().subList(other.path().getFirst().isEmpty() ? 1 : 0, other.path().size()));
             return fURI.of(this.s(), this.scheme(), this.host(), this.port(), this.machine(), path, this.p().mult(other.p()), this.poly(), qs, this.templates());

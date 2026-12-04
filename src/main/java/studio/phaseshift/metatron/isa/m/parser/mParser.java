@@ -1246,7 +1246,8 @@ public class mParser {
 
     /**
      * A BARE LOCATION (docs/design/furi-location-data.md §12): a bare uri that starts with a machine anchor, {@code ::}
-     * (this host's root), {@code ~::} (here) or {@code //host::} (a peer), is a location, and it runs on through
+     * (this host's root), {@code ~::} (here) or {@code //host::} (a peer, or the last of a route's, {@code //0//1::b}), is a
+     * location, and it runs on through
      * {@code ::name}, {@code //host}, {@code /data} and {@code :var}: {@code move(::a::b)}, {@code *<//0::a/x>}. Nothing
      * else bare starts so, as a name before {@code ::} is a type ({@code nat::29}) and so is a leading coefficient
      * ({@code {0}::T}): a counted location is bracketed ({@code <{2}::a>}), and so is one written data first
@@ -1255,7 +1256,8 @@ public class mParser {
     private static Parser m_furi_location(final String furiCharacterSet, final boolean polynomial, final boolean coefficient, final boolean query) {
         final Parser host = seq(choice(m_furi_ip_literal(), m_furi_host_branch(), seq(of("//"), word().or(anyOf("~%$!#_-+*")).plus())),
                 opt(seq(of(':'), digit().plus()), null));
-        final Parser anchor = choice(of("::").and(), seq(of('~'), of("::").and()), seq(host, of("::").and()));
+        // a route's hosts lead its last one's machine part too (//0//1::b)
+        final Parser anchor = choice(of("::").and(), seq(of('~'), of("::").and()), seq(host.plus(), of("::").and()));
         final Parser element = m_furi_machine_branch().or(m_furi_ip_literal()).or(m_furi_host_branch()).or(word()).or(m_furi_template())
                 .or(m_furi_branch_literal()).or(m_furi_coefficient_marked_atom()).or(seq(of("->").not(), anyOf(furiCharacterSet)));
         return new FuriPolyRuleParser(seq(seq(anchor, m_furi_rest(element).star()).flatten(),

@@ -589,16 +589,21 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
      * point: {@code //ab:12/a/b/c//bb:13/d/e/f//c.d/ab} is {@code //ab:12/a/b/c}, {@code //bb:13/d/e/f} and
      * {@code //c.d/ab}. A hop is an empty segment followed by its authority, so neither the root marker nor a
      * branch's trailing one is a hop, and neither is a prefix path, {@code //host//fs:README.txt}: an authority is a
-     * host and at most a numeric port. A uri with no hop is its own one factor; a sum is split term by term.
+     * host and at most a numeric port, and a hop's machine part rides with it ({@code //0::a//1::b/x} is
+     * {@code //0::a} and {@code //1::b/x}). A uri with no hop is its own one factor; a sum is split term by term.
      */
     default List<fURI> splitByAuthority() {
         final List<String> path = this.path();
         final List<Integer> hops = IntStream.range(1, Math.max(1, path.size() - 1))
                 .filter(i -> path.get(i).isEmpty() && !path.get(i + 1).isEmpty())
                 .filter(i -> {
+                    // a hop names a host and at most a numeric port, and may carry its machine part (1::b, [::1]:8555::b)
                     final String next = path.get(i + 1);
-                    final int colon = next.startsWith("[") ? next.indexOf(':', Math.max(0, next.indexOf(']'))) : next.lastIndexOf(':');
-                    return -1 == colon || (colon + 1 < next.length() && next.substring(colon + 1).chars().allMatch(Character::isDigit));
+                    final int bracket = next.startsWith("[") ? Math.max(0, next.indexOf(']')) : 0;
+                    final int machine = next.indexOf("::", bracket);
+                    final String authority = -1 == machine ? next : next.substring(0, machine);
+                    final int colon = next.startsWith("[") ? authority.indexOf(':', bracket) : authority.lastIndexOf(':');
+                    return !authority.isEmpty() && (-1 == colon || (colon + 1 < authority.length() && authority.substring(colon + 1).chars().allMatch(Character::isDigit)));
                 })
                 .boxed().toList();
         if (hops.isEmpty())
@@ -615,7 +620,7 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
             if (!place.isEmpty())
                 place.addFirst("");
             final fURI hop = Singleton.f("//" + path.get(at + 1));
-            factors.add(fURI.of(cInt.ONE(), null, hop.host(), hop.port(), List.of(), place, last ? this.p() : cInt.ONE(),
+            factors.add(fURI.of(cInt.ONE(), null, hop.host(), hop.port(), hop.machine(), place, last ? this.p() : cInt.ONE(),
                     List.of(), last ? this.qMap() : new TreeMap<>(), List.of()));
         }
         return factors;
@@ -1855,6 +1860,18 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
             }
             final String scheme = matcher.group(SCHEME);
             final String host = matcher.group(HOST);
+            // THE CROSSROADS (ruling 7): a location and its data that hold a dot read as moves first, and the normal form
+            // they fold to is what is parsed. A leading //.. stays as written: it goes back past this text's own hosts,
+            // which only a trail answers (docs/design/furi-location-data.md §15)
+            if (!hasTemplates && null != matcher.group(PATH) && !"..".equals(host)) {
+                final int from = null == host ? matcher.start(PATH) : matcher.start(HOST) - 2;
+                final String location = furiParse.substring(from, matcher.end(PATH));
+                if (location.contains("//.") || location.contains("::.")) {
+                    final String folded = crossroads(location);
+                    if (!folded.equals(location))
+                        return parse(furiParse.substring(0, from) + folded + furiParse.substring(matcher.end(PATH)));
+                }
+            }
             final String portStr = matcher.group(PORT);
             final int port = portStr == null ? -1 : (hasTemplates && portStr.contains("${") ? -1 : Integer.parseInt(portStr));
             // a scheme with no authority names opaque data (RFC 3986), so only a location's text holds a machine part
@@ -1908,6 +1925,116 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
                     null;
 
             return fURI.of(span, scheme, host, port, located.get0(), path, coefficient, poly, query, templates);
+        }
+
+        /**
+         * THE CROSSROADS (docs/design/furi-location-data.md §4, ruling 7): a location and its data read as moves along
+         * three dimensions, the network, the machine and the data. A {@code .} is "here" on the dimension its delimiter
+         * names. On the dimension the text is on it is a no-op ({@code //a//.//e} is {@code //a//e}, {@code ::a::.::c} is
+         * {@code ::a::c}); on one the text already passed it is the crossroads, after which each part is a move from here
+         * along its own dimension, the other two riding along:
+         * <ul>
+         *   <li>{@code //e} appends e, as the last host names it, dialed from that host's root, so the machine moves on
+         *       to e ({@code //a::b/c/d//.//e} is {@code //a//e::b/c/d});</li>
+         *   <li>{@code //..} drops the last host, the machine riding back
+         *       ({@code //e::a::b/d/e/f//.//..//f} is {@code //f::a::b/d/e/f});</li>
+         *   <li>{@code ::x} sets the machine from the host's root, {@code ~::x} goes below it, {@code ::..} drops a label;</li>
+         *   <li>{@code /x} sets the data, and {@code :x} sets a variable.</li>
+         * </ul>
+         * Past the data only a crossroads is a move (ruling 6). The answer is the normal form's text, which holds no dot.
+         * Going back past the text's own first host is a trail's to answer, never a text's, so it is refused.
+         */
+        private static String crossroads(final String text) {
+            final List<String> hosts = new ArrayList<>(Collections.singletonList(null)); // the reader's own stop first
+            final List<List<String>> machines = new ArrayList<>(Collections.singletonList(null));
+            final StringBuilder data = new StringBuilder();
+            boolean relative = false;
+            boolean moving = false; // past a crossroads, every part is a move
+            boolean fresh = true;   // the next ::label opens a machine part from the host's root
+            int dimension = 0;      // 0 the network, 1 the machine, 2 the data
+            int i = 0;
+            while (i < text.length()) {
+                if (2 == dimension) {
+                    // data runs on to the next crossroads, a //. or ::. outside braces (ruling 6)
+                    int at = i;
+                    for (int depth = 0; at < text.length(); at++) {
+                        depth += '{' == text.charAt(at) ? 1 : '}' == text.charAt(at) && 0 < depth ? -1 : 0;
+                        if (0 == depth && (text.startsWith("//.", at) || text.startsWith("::.", at))
+                                && (at + 3 == text.length() || '/' == text.charAt(at + 3) || ':' == text.charAt(at + 3)))
+                            break;
+                    }
+                    data.append(text, i, at);
+                    if (at == text.length())
+                        break;
+                    dimension = text.startsWith("//", at) ? 0 : 1;
+                    moving = true;
+                    fresh = true;
+                    i = at + 3;
+                } else if (text.startsWith("//", i)) {
+                    // an authority runs to its data or its machine part, an IP literal's colons its own
+                    int end = i + 2;
+                    while (end < text.length() && '/' != text.charAt(end) && !text.startsWith("::", end))
+                        end = '[' == text.charAt(end) ? Math.max(end + 1, text.indexOf(']', end) + 1) : end + 1;
+                    final String authority = text.substring(i + 2, end);
+                    i = end;
+                    if (".".equals(authority))
+                        moving |= 0 != dimension;
+                    else if ("..".equals(authority)) {
+                        if (1 == hosts.size())
+                            throw MTronException.of("%s goes back past its own first host, which only a trail answers", text);
+                        hosts.removeLast();
+                        machines.set(machines.size() - 2, machines.removeLast());
+                    } else {
+                        hosts.add(authority);
+                        machines.add(moving ? machines.set(machines.size() - 1, null) : null);
+                        fresh = true;
+                    }
+                    dimension = 0;
+                } else if (text.startsWith("::", i) || text.startsWith("~::", i)) {
+                    if ('~' == text.charAt(i)) {
+                        if (null == machines.getLast())
+                            machines.set(machines.size() - 1, new ArrayList<>(List.of("~")));
+                        fresh = false;
+                        i++;
+                    }
+                    while (text.startsWith("::", i)) {
+                        int end = i + 2;
+                        for (int brace = 0; end < text.length() && (0 != brace || ('/' != text.charAt(end) && ':' != text.charAt(end))); end++)
+                            brace += '{' == text.charAt(end) ? 1 : '}' == text.charAt(end) ? -1 : 0;
+                        final String label = text.substring(i + 2, end);
+                        i = end;
+                        if ("..".equals(label)) {
+                            if (null != machines.getLast() && 1 < machines.getLast().size())
+                                machines.getLast().removeLast();
+                        } else if (!".".equals(label)) {
+                            if (fresh || null == machines.getLast())
+                                machines.set(machines.size() - 1, new ArrayList<>(List.of("")));
+                            if (!label.isEmpty())
+                                machines.getLast().add(label);
+                            fresh = false;
+                        }
+                    }
+                    dimension = 1;
+                } else {
+                    // the data opens: from a crossroads it is set anew, and a single colon opens a variable
+                    if (moving)
+                        data.setLength(0);
+                    relative = '/' != text.charAt(i);
+                    i += ':' == text.charAt(i) ? 1 : 0;
+                    dimension = 2;
+                }
+            }
+            final StringBuilder normal = new StringBuilder();
+            for (int h = 0; h < hosts.size(); h++) {
+                if (null != hosts.get(h))
+                    normal.append("//").append(hosts.get(h));
+                final List<String> machine = machines.get(h);
+                if (null != machine)
+                    normal.append(machine.getFirst()).append("::").append(String.join("::", machine.subList(1, machine.size())));
+            }
+            if (!data.isEmpty())
+                normal.append(!relative ? "" : null != machines.getLast() ? ":" : 1 < hosts.size() ? "/" : "").append(data);
+            return normal.toString();
         }
 
         /**

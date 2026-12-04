@@ -202,8 +202,10 @@ public class fURITest extends AbstractMetatronTest {
             "/a/b/                               % /a/b/",
             "//0                                 % //0",
             "//host//fs:README.txt               % //host//fs:README.txt",
-            // the first hop keeps its machine part
+            // each hop keeps its machine part
             "//0::a//1/x                         % //0::a ; //1/x",
+            "//0::a//1::b/x                      % //0::a ; //1::b/x",
+            "//0//1::b//2/x                      % //0 ; //1::b ; //2/x",
             "::a//1/x                            % ::a ; //1/x",
     })
     public void testARouteSplitsByAuthority(final String route, final String factors) {
@@ -238,6 +240,7 @@ public class fURITest extends AbstractMetatronTest {
             "//+::+/a/b                % //+::+/a/b               % +         % -1   % <><+>         % /a/b",
             "//[::1]:8555::a/x         % //[::1]:8555::a/x        % [::1]     % 8555 % <><a>         % /x",
             "//0::a//1/x               % //0::a//1/x              % 0         % -1   % <><a>         % //1/x",
+            "//0//1::b/x               % //0//1::b/x              % 0         % -1   %               % //1::b/x",
             // past the location every character is data (Marko, 2026-12-04): a :: and a // there are plain data
             "<::a/x::b>                % ::a/x::b                 % null      % -1   % <><a>         % /x::b",
             "//a::b::c/x/y//z          % //a::b::c/x/y//z         % a         % -1   % <><b><c>      % /x/y//z",
@@ -292,11 +295,45 @@ public class fURITest extends AbstractMetatronTest {
     }
 
     /**
-     * A MACHINE PART REFUSES WHAT NO LOCATION SPELLS: an empty label, a label crossing into another context and a brace
-     * that is not a whole label.
+     * THE CROSSROADS (docs/design/furi-location-data.md §4, ruling 7): a {@code .} is "here" on the dimension its
+     * delimiter names, a no-op on the dimension the uri is on and the crossroads on one it already passed, after which
+     * each part moves along its own dimension from here and the other two ride along. A crossroads folds away when the
+     * uri is read, so the printed form is the normal form. Each row: the uri % its normal form.
      */
     @ParameterizedTest
-    @CsvSource(delimiter = '%', value = {"::a::::b", "::a::", "::{b,::c}", "::a{,::b}", "::{b/x,c}"})
+    @CsvSource(delimiter = '%', value = {
+            "<//a//.//e>                     % //a//e",
+            "<::a::.::c>                     % ::a::c",
+            "<//a::.::x>                     % //a::x",
+            "<//.//e>                        % //e",
+            "<//a::b/c/d//.//e>              % //a//e::b/c/d",
+            "<//a::b/c/d//.//e::x>           % //a//e::x/c/d",
+            "<//e::a::b/d/e/f//.//..//f>     % //f::a::b/d/e/f",
+            "<//a::b/c/d::.::x::y>           % //a::x::y/c/d",
+            "<//a::b/c/d::./x>               % //a::b/x",
+            "<//0::a//1::b/c::.::x>          % //0::a//1::x/c",
+            "<//1//2/c/d//.//..>             % //1/c/d",
+            "<//a::b//.//e>                  % //a//e::b",
+            "<//a::b::c/x::.::..>            % //a::b/x",
+            "<::a/x//.//e>                   % //e::a/x",
+            "<//a::b/c/d//.//e/x>            % //a//e::b/x",
+            "<//a::b/c/{d,e}//.//f>          % //a//f::b/c/{d,e}",
+            "<//a/c/d//./x>                  % //a/x",
+    })
+    public void testTheCrossroadsFolds(final String furi, final String normal) {
+        final fURI folded = idem(furi.trim());
+        assertEquals(normal.trim(), folded.toString());
+        assertEquals(f(normal.trim()), folded);
+    }
+
+    /**
+     * A MACHINE PART REFUSES WHAT NO LOCATION SPELLS: an empty label, a label crossing into another context, a brace
+     * that is not a whole label, and a crossroads that goes back past the uri's own first host.
+     */
+    @ParameterizedTest
+    @CsvSource(delimiter = '%', value = {"::a::::b", "::a::", "::{b,::c}", "::a{,::b}", "::{b/x,c}",
+            // the crossroads cannot go back past the text's own first host: only a trail answers that
+            "//e/x//.//..//..", "::a/x//.//.."})
     public void testAMachinePartRefusesWhatNoLocationSpells(final String furi) {
         assertThrows(MTronException.class, () -> f(furi.trim()));
     }
@@ -329,7 +366,7 @@ public class fURITest extends AbstractMetatronTest {
     /**
      * A LOCATION UNDER THE OPERATIONS: its data is absolute unless it is a variable, which stays one, under the raw path
      * setter and under the fold of its dots as under extend and prepend. An empty authority and a scheme with no
-     * authority take no machine part, and a route's later hop takes none until routes are stored.
+     * authority take no machine part, and a route's later hop takes no variable yet.
      */
     @Test
     public void aLocationUnderTheOperations() {
@@ -342,7 +379,7 @@ public class fURITest extends AbstractMetatronTest {
         assertEquals(f("::a/d"), f("::a/c/../d").resolve());
         assertThrows(MTronException.class, () -> f("file:///a").machine(List.of("", "b")), "an empty authority: file://::b reads no host");
         assertThrows(MTronException.class, () -> f("fs:a").machine(List.of("", "b")), "a scheme with no authority names data");
-        assertThrows(MTronException.class, () -> f("//0").mult(f("//1::b/x")), "a later hop's machine part waits for stored routes");
+        assertThrows(MTronException.class, () -> f("//0").mult(f("//1:::c")), "a later hop's variable waits for the variables of §8");
     }
 
     /**
@@ -383,6 +420,7 @@ public class fURITest extends AbstractMetatronTest {
             "//0::a/x                   % ::a/x",
             "//0::a//1/x                % ::a//1/x",
             "//0//{a,b}/x               % //{a,b}/x",
+            "//0//1::b/x                % //1::b/x",
     })
     public void testARouteLocalizesToItsRest(final String address, final String local) {
         assertEquals(local.trim(), f(address.trim()).localize().toString());
@@ -1417,6 +1455,8 @@ public class fURITest extends AbstractMetatronTest {
             , "//0                  | ::b/x                    | //0::b/x"
             , "/x                   | ::b                      | ::b/x"
             , "::a                  | //1/x                    | ::a//1/x"
+            , "//0                  | //1::b/x                 | //0//1::b/x"
+            , "//0::a               | //1::b/x                 | //0::a//1::b/x"
     }, delimiter = '|')
     public void testMult(final String f1, final String f2, final String expected) {
         final fURI furi1 = f(f1);

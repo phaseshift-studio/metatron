@@ -126,7 +126,7 @@ resolved again at the new place:
 | `//..` | network | drop the last host (`fail::T` at home, ruling 2) |
 | `::x::y` | machine | `::x::y` from this host's root |
 | `~::x`, `::..` | machine | a child, the parent |
-| `/x`, `x`, `..` | data | merged as RFC 3986 merges a path: `/x` replaces, `x` appends, `..` pops |
+| `/x`, `:x` | data | `/x` sets the data, its `.` and `..` folding as RFC 3986 folds a path; `:x` sets a variable |
 
 Reading a uri is the same fold, left to right, from where its reader stands. So `//f` has one meaning everywhere,
 a hop from here: at the start of a uri it is f as the reader names it, and after `//e` it is f as e names it. A
@@ -431,9 +431,8 @@ open:
 - **Past the data, `::` is data in the parse, while a `//` there is still read as a hop** by `splitByAuthority`,
   `localize` and the product: main's routes write machine paths with `/` (`//0/a//1/b`). Ruling 6 reaches the route
   readers when phase 3 respells those paths with `::`, and the product with §15's open item 6.
-- **A later hop takes no machine part until routes are stored** (phase 2): the product refuses one
-  (`//0 * //1::b/x`), and the parse reads `//0//1::b/x` as main always did, `1::b` as a path segment, which the
-  readers of the route's text do not take for a hop. `localize()` keeps the first hop's machine part:
+- **A later hop took no machine part** until phase 2 (§17): the product refused one (`//0 * //1::b/x`), and the
+  readers of the route's text did not take `1::b` for a hop. `localize()` keeps the first hop's machine part:
   `//0::a//1/x` hands host 0 `::a//1/x`.
 - **The bare anchors are `::`, `~::` and `//host[:port]::`**. A transport-led location (`ws://h:8555::a`), a span, a
   point, a branch and data holding a `::` are written bracketed. `~` alone is still a data segment, the frame prefix
@@ -450,3 +449,26 @@ open:
 - **`origin()` stays the authority alone**, the address a dial takes.
 - **Gap for phase 5**: a word (`as(lst::T)`) keeps the machine part on its place letter, but it loses a variable's
   relativity: `::a:c` comes back as `::a/c`.
+
+## 17. Phase 2 as built
+
+Phase 2 makes the route carry machine parts and reads the crossroads (ruling 7). It was planned as storing a route's
+hops as a list, and that moves to phase 3: until phase 3 respells machine paths with `::`, a `/` path before a hop
+(`//0/a//1/b`, a machine vid in today's route moves) is still read as the machine it spells, so `path()` keeps its
+meaning for every route, and the hops stay in the path's text.
+
+- **A later hop carries its machine part**: `//0::a//1::b/x`. `splitByAuthority` reads a hop segment as a host, at
+  most a numeric port, and its machine part (`//0//1::b//2/x` is `//0`, `//1::b` and `//2/x`), so `localize()`
+  (`//0//1::b/x` hands host 0 `//1::b/x`), the product (`//0 * //1::b/x` is `//0//1::b/x`) and the uri ↔ lst map
+  read it. A route's bare anchor is `//host//host::` too (`move(//0//1::b)`), and the writer brackets the uri, as it
+  does any path segment holding a `::`. A later hop's variable waits for §8: the product refuses `//0 * //1:::c`.
+- **The parse folds the crossroads**: a location and its data that hold a dot read as moves first, and the normal form
+  they fold to is what is parsed, so a fURI keeps one spelling (`<//a::b/c/d//.//e>` is `//a//e::b/c/d`). The fold
+  is the §4 algorithm over the text: a dot on the dimension the text is on is a no-op, and one on a passed dimension
+  turns every later part into a move, data running on to the next crossroads (ruling 6). In mtron a crossroads is
+  bracketed, as a bare uri ends at a `.`.
+- **Refused**: a crossroads that goes back past the text's own first host (`//e/x//.//..//..`), which only a trail
+  answers (§15, open 5). A leading `//..` stays as written, for phase 4.
+- **Unchanged**: the product of a uri and a location (§15, open 6), and the legacy reading of a `/` path before a hop,
+  both phase 3's. An IP literal as a later hop (`//0//[::1]:8555/x`) does not parse, on main as before, since a `[`
+  in the path opens the poly.
