@@ -32,6 +32,7 @@ import studio.phaseshift.metatron.isa.m.type.Code;
 import studio.phaseshift.metatron.isa.m.type.Inst;
 import studio.phaseshift.metatron.isa.m.type.InstSet;
 import studio.phaseshift.metatron.isa.m.type.Obj;
+import studio.phaseshift.metatron.isa.m.type.RelTest;
 import studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer;
 import studio.phaseshift.metatron.isa.m.type.impl.BranchInst;
 
@@ -45,11 +46,15 @@ import java.util.stream.Stream;
 import static org.junit.jupiter.api.Assertions.*;
 import static studio.phaseshift.metatron.Tokens.HOP;
 import static studio.phaseshift.metatron.Tokens.PEER;
+import static studio.phaseshift.metatron.Tokens.REL_TID;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
 import static studio.phaseshift.metatron.isa.m.mInstSet.BRANCH_INST_TID;
 import static studio.phaseshift.metatron.isa.m.math.mathInstSet.MATH_ISA_TID;
+import static studio.phaseshift.metatron.isa.m.parser.mFluent.StartLess.*;
 import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
 import static studio.phaseshift.metatron.isa.m.type.impl.MCode.code;
+import static studio.phaseshift.metatron.isa.m.type.impl.MRel.rel;
+import static studio.phaseshift.metatron.isa.m.type.impl.MType.T;
 
 /**
  * THE REWRITE POOL, ONE RULE AT A TIME — each rewrite of the machine's pool ({@code Machine.current().instset().rewrites()}),
@@ -232,6 +237,27 @@ public class mInstSetRewriteTest extends AbstractInstSetTest {
         final Obj answered = rewrite(rule, ObjmtronSerializer.parse(chain));
         assertTrue(answered.isCode(), () -> rule + " answers code, not " + answered);
         checkEquality(LOG, ObjmtronSerializer.parse(rewritten), answered.asCode().tryToInst(), true);
+    }
+
+    /**
+     * rel's conv declares its equation ({@link RelTest#conversesEquation}), and derivation_contraction runs it backward:
+     * the declared rhs folds back to {@code conv()} on a rel carrier. It stays where a carrier's conv is another contract
+     * (a lst's reversal, a rec's walks turned), and on a near miss over a rel: the ends unswapped, which is the identity
+     * and no converse, or an end that drops its branch for an end that is no rel.
+     */
+    @Test
+    void testTheConversesEquationContractsOnARelOnly() {
+        final Obj[] ends = {isa_(T(REL_TID)).conv_(), is_(not_(isa_(T(REL_TID))))};
+        for (final String carrier : List.of("(a=>(b=>c))", "{2}(a=>b)", "[a,b]", "[a=>b]")) {
+            final Obj start = Machine.parse(carrier).apply(noobj());
+            final Code declared = start_(start).addInsts(RelTest.conversesEquation().insts());
+            checkEquality(LOG, start.isRel() ? start_(start).conv_() : declared, rewrite("derivation_contraction", declared), true);
+        }
+        final Obj chain = Machine.parse("(a=>(b=>c))").apply(noobj());
+        for (final Code nearMiss : List.<Code>of(
+                start_(chain).split_(rel(dom_().branch_(ends), rng_().branch_(ends))),
+                start_(chain).split_(rel(rng_().branch_(isa_(T(REL_TID)).conv_()), dom_().branch_(ends)))))
+            checkEquality(LOG, nearMiss, rewrite("derivation_contraction", nearMiss), true);
     }
 
     /**

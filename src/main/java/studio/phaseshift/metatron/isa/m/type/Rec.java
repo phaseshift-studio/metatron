@@ -407,7 +407,7 @@ public interface Rec extends Poly<Rec, Map<Obj, Obj>> {
         /**
          * A REC'S SPAN IS ITS POWER under the walk join (Marko, 2026-11-24: record spans, Claim 18 of
          * ring-theoretic-distributed-structures.md), as a uri's span is its power: {@code r{n}} is the join of n copies of
-         * r, {@code r{0}} the unity [_=>_], and a negative span a power of the converse ({@link #converse}), so
+         * r, {@code r{0}} the unity [_=>_], and a negative span a power of the converse ({@link #conv}), so
          * {@code [a=>b]{-1}} is {@code [b=>a]}. A span range is the sum of its powers: {@code {1,2}} is r + r·r. An open
          * side sums its powers until one holds no walk, so {@code [a=>b,b=>c]{+}}, the transitive closure, is
          * {@code [a=>{b,(b=>c)},b=>c]}. A finite span past the typer's unfold bound for recs fails, and so does an open
@@ -498,7 +498,7 @@ public interface Rec extends Poly<Rec, Map<Obj, Obj>> {
         }
 
         /**
-         * a walk reversed onto what came before it ({@link #converse}): its end becomes the key, and the rest runs back
+         * a walk reversed onto what came before it ({@link #conv}): its end becomes the key, and the rest runs back
          * to {@code back}, each object it moves a letter
          */
         private static Rel reversed(final Obj walk, final Obj back) {
@@ -506,7 +506,7 @@ public interface Rec extends Poly<Rec, Map<Obj, Obj>> {
         }
 
         /**
-         * an object the converse can move ({@link #converse}): a letter, a mono a join meets only at itself. Code and a type
+         * an object the converse can move ({@link #conv}): a letter, a mono a join meets only at itself. Code and a type
          * meet every object they answer, a poly every end its entries test as (a lst key holding b/+ meets the end
          * [b/c], while [b/+] meets no key [b/c]), a pattern every path it matches, and a path of more than one segment the
          * paths through it and under it, which its own segments, reversed, never meet, so a walk through any of them has

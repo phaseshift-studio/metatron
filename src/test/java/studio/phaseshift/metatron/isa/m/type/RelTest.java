@@ -36,7 +36,6 @@ import static studio.phaseshift.metatron.Tokens.REL_TID;
 import static studio.phaseshift.metatron.Tokens.RHS;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
 import static studio.phaseshift.metatron.isa.m.mInstSet.CONV_INST_TID;
-import static studio.phaseshift.metatron.isa.m.parser.mFluent.StartLess.start_;
 import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
 import static studio.phaseshift.metatron.isa.m.type.Poly.IMMUTABLE;
 import static studio.phaseshift.metatron.isa.m.type.Poly.MUTABLE;
@@ -895,29 +894,9 @@ public class RelTest extends AbstractObjTest {
     }
 
     /**
-     * The equation runs backward too: derivation_contraction folds its rhs back to {@code conv()} where rel's
-     * converse runs, and leaves it where another carrier's does, since a lst's or a rec's converse is not this equation.
-     */
-    @ParameterizedTest
-    @CsvSource(value = {
-            "(a=>(b=>c))  % true",
-            "{2}(a=>b)    % true",
-            "[a,b]        % false",
-            "[a=>b]       % false",
-    }, delimiter = '%')
-    public void testTheConversesEquationContractsOnARelOnly(final String carrier, final boolean contracts) {
-        final Obj start = Machine.parse(carrier).apply(noobj());
-        final Code expanded = start_(start).addInsts(conversesEquation().insts());
-        final Obj contracted = Machine.current().instset().rewrites().stream()
-                .filter(rewrite -> "derivation_contraction".equals(rewrite.tid().name()))
-                .findFirst().orElseThrow().apply(expanded);
-        checkEquality(LOG, contracts ? start_(start).conv_() : expanded, contracted, true);
-    }
-
-    /**
      * The rhs of the derivation rel's converse declares, read where every declared derivation is kept.
      */
-    private static Code conversesEquation() {
+    public static Code conversesEquation() {
         return Law.Helper.derivations().entrySet().stream()
                 .filter(entry -> CONV_INST_TID.equals(entry.getKey().basePath()) && REL_TID.basePath().equals(entry.getKey().dom().basePath()))
                 .findFirst().orElseThrow(() -> new AssertionError("rel's converse declares no derivation"))
