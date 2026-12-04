@@ -20,6 +20,7 @@ package studio.phaseshift.metatron.isa.m.type;
 
 import studio.phaseshift.metatron.furi.c.cInt;
 import studio.phaseshift.metatron.furi.fURI;
+import studio.phaseshift.metatron.isa.m.type.impl.MRec;
 import studio.phaseshift.metatron.util.Tuple;
 
 import java.util.ArrayList;
@@ -42,6 +43,7 @@ import static studio.phaseshift.metatron.isa.m.type.Poly.Helper.autoToggle;
 import static studio.phaseshift.metatron.isa.m.type.impl.MCode.code;
 import static studio.phaseshift.metatron.isa.m.type.impl.MInst.instA;
 import static studio.phaseshift.metatron.isa.m.type.impl.MObjs.objs;
+import static studio.phaseshift.metatron.isa.m.type.impl.MRec.rec;
 import static studio.phaseshift.metatron.isa.m.type.impl.MRel.rel;
 import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 import static studio.phaseshift.metatron.util.Tuple.Pair;
@@ -430,6 +432,22 @@ public interface Rel extends Poly<Rel, Tuple.Pair<Obj, Obj>> {
             final Stream<Rel> entries = arg.get(true).isEmpty() ? layout(arrows, true, false) :
                     arg.get(true).stream().flatMap(shape -> layout(arrows, Rec.Helper.isIdentity(shape.jvm().get0()), Rec.Helper.isIdentity(shape.jvm().get1())));
             return into.jvm(entries.collect(Collectors.toMap(entry -> entry.jvm().get0(), entry -> entry.jvm().get1(), Obj::append, LinkedHashMap::new)));
+        }
+
+        /**
+         * THE SUM OF RELS, ITS HEADS COUPLED (Marko, 2026-12-04): rec's merge joins the heads and the rec is unwrapped
+         * back into rels, so the sum is a bag of rels with one rel per head. Each rel is split into its {@link #arrows},
+         * each arrow the rec of one entry with its point on its tail, and the recs are added by rec's own merge, which
+         * merges rels of one root below it: {@code (a=>b) + (c=>d)} is {@code {a=>b,c=>d}}, {@code (a=>b) + (a=>c)} is
+         * {@code a=>{b,c}}, {@code (a=>(b=>c)) + (a=>(b=>d))} is {@code a=>(b=>{c,d})}, and arrows that cancel, like the
+         * zero rel with no arrows at all, are noobj.
+         */
+        public static Obj sum(final Obj rels) {
+            return objs(rels.stream().flatMap(rel -> arrows(rel.asRel()))
+                    .map(arrow -> rec(arrow.jvm().get0(), arrow.jvm().get1().c(arrow.c())))
+                    .reduce(Rec::plus)
+                    .orElseGet(MRec::rec)
+                    .elements().map(Obj::as));
         }
 
         /**

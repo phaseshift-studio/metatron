@@ -450,10 +450,10 @@ public class RecTest extends AbstractObjTest {
             "[a=>b].mult([b=>c].mult([c=>d]))                           % [a=>(b=>(c=>d))]",
             "[a=>(b=>c)] * [c=>d]                                       % [a=>(b=>(c=>d))]",
             // a key reached by two walks keeps both, where the contracted product would count them, and a range of
-            // several objects joins each
+            // several objects joins each; walks through one vertex are one rel, coupled below it (2026-12-04)
             "[a=>b,a=>d] * [b=>c,d=>c]                                  % [a=>{(b=>c),(d=>c)}]",
-            "[a=>b] * [b=>{c,d}]                                        % [a=>{(b=>c),(b=>d)}]",
-            "[marko=>{vadas,josh}] * [vadas=>lop,josh=>{ripple,lop}]    % [marko=>{(vadas=>lop),(josh=>ripple),(josh=>lop)}]",
+            "[a=>b] * [b=>{c,d}]                                        % [a=>(b=>{c,d})]",
+            "[marko=>{vadas,josh}] * [vadas=>lop,josh=>{ripple,lop}]    % [marko=>{(vadas=>lop),(josh=>{ripple,lop})}]",
             // a code key acts by existence: it meets an end it answers, once however many objects it answers, and the
             // walk keeps the end, not the key
             "[a=>5] * [?>1=>x]                                          % [a=>(5=>x)]",
@@ -468,11 +468,11 @@ public class RecTest extends AbstractObjTest {
             "[x=>a] * [a=>[b=>1]]                                       % [x=>(a=>(b=>1))]",
             "[x=>a/b] * [a=>[b=>1]]                                     % [x=>(a/b=>1)]",
             "[x=>a/b] * [a/b=>1]                                        % [x=>(a/b=>1)]",
-            "[x=>a] * [a/b=>1,a/c=>2]                                   % [x=>{(a=>(b=>1)),(a=>(c=>2))}]",
+            "[x=>a] * [a/b=>1,a/c=>2]                                   % [x=>(a=>{(b=>1),(c=>2)})]",
             "[x=>b] * [a/b=>35]                                         % [=>]",
             // each term of the argument is read alone, so terms that overlap each join (the product stays bilinear)
-            "[x=>a] * [a/b=>1,a=>[c=>2]]                                % [x=>{(a=>(b=>1)),(a=>(c=>2))}]",
-            "[x=>b/c] * [b/c=>1,b/+=>2]                                 % [x=>{(b/c=>1),(b/c=>2)}]",
+            "[x=>a] * [a/b=>1,a=>[c=>2]]                                % [x=>(a=>{(b=>1),(c=>2)})]",
+            "[x=>b/c] * [b/c=>1,b/+=>2]                                 % [x=>(b/c=>{1,2})]",
             // a key the address runs through is descended, and a pattern key matches as a pattern
             "[x=>a/b/c] * [a/b=>[c=>1]]                                 % [x=>(a/b/c=>1)]",
             "[y=>b] * [b/#=>x]                                          % [y=>(b=>x)]",
@@ -497,8 +497,8 @@ public class RecTest extends AbstractObjTest {
             "[a=>[b=>1]] * [1=>x]                                       % [a=>(b=>(1=>x))]",
             "[a=>[b=>1],a=>[c=>2]] * [1=>x]                             % [a=>(b=>(1=>x))]",
             "[a=>[b=>5]] * [?>1=>x]                                     % [a=>(b=>(5=>x))]",
-            "[a=>b] * [b=>[c=>1,d=>2]]                                  % [a=>{(b=>(c=>1)),(b=>(d=>2))}]",
-            "[a=>b].mult([b=>[c=>1]]).plus([a=>b].mult([b=>[d=>2]]))    % [a=>{(b=>(c=>1)),(b=>(d=>2))}]",
+            "[a=>b] * [b=>[c=>1,d=>2]]                                  % [a=>(b=>{(c=>1),(d=>2)})]",
+            "[a=>b].mult([b=>[c=>1]]).plus([a=>b].mult([b=>[d=>2]]))    % [a=>(b=>{(c=>1),(d=>2)})]",
             // points multiply onto the walk's outermost range: the argument's coefficient is its copies', and the
             // lhs's is the stream's, so it stays on the product
             "[a=>{2}b] * [b=>{3}c]                                      % [a=>{6}(b=>c)]",
@@ -509,8 +509,8 @@ public class RecTest extends AbstractObjTest {
             "[a=>{2}b].mult([b=>{3}c]).plus([a=>{2}b].mult([b=>{3}c]).neg())  % [=>]",
             // a bulked lhs of the merge is the stream's over the whole sum, so the product counts both walks twice,
             // where the summands' products, merged, count one of them twice
-            "[a=>b].mult({2}[b=>c].plus([b=>d]))                        % [a=>{{2}(b=>c),{2}(b=>d)}]",
-            "[a=>{2}(b=>c)] + [a=>(b=>d)]                               % [a=>{{2}(b=>c),(b=>d)}]",
+            "[a=>b].mult({2}[b=>c].plus([b=>d]))                        % [a=>(b=>{{2}c,{2}d})]",
+            "[a=>{2}(b=>c)] + [a=>(b=>d)]                               % [a=>(b=>{{2}c,d})]",
             // a span is the object's, never the walk's (Marko, 2026-11-24, the free algebra). A uri's is its power, one
             // object: b⁵ is not b, so only an equal key or a matching pattern meets it. An int's stays on it, so 5{3} is
             // not 5. A point is the walk's multiplicity
@@ -544,11 +544,11 @@ public class RecTest extends AbstractObjTest {
             // A BAG OF BLOCKS IS THEIR SUM (Marko, 2026-11-28): a matrix sharded by rows reads as the bag of its row
             // blocks, so the join distributes over the bag as over the blocks' merge, A·{B0,B1} = A·(B0 + B1), and the
             // row blocks of A·A sum to the product of the whole (the graph traversal rings article's g)
-            "[a=>b].mult({[b=>c],[b=>d]})                               % [a=>{(b=>c),(b=>d)}]",
+            "[a=>b].mult({[b=>c],[b=>d]})                               % [a=>(b=>{c,d})]",
             "[a=>b].mult({[b=>c],[d=>e]})                               % [a=>(b=>c)]",
             "[a=>b].mult({[b=>c]})                                      % [a=>(b=>c)]",
             "{[a=>b],[c=>d]}.mult({[b=>x],[d=>y]})                      % {[a=>(b=>x)],[c=>(d=>y)]}",
-            "{[marko=>{lop,josh,vadas}],[josh=>{lop,ripple},peter=>lop]}.mult({[marko=>{lop,josh,vadas}],[josh=>{lop,ripple},peter=>lop]}).sum?rec<=rec{*}()  % [marko=>{(josh=>lop),(josh=>ripple)}]",
+            "{[marko=>{lop,josh,vadas}],[josh=>{lop,ripple},peter=>lop]}.mult({[marko=>{lop,josh,vadas}],[josh=>{lop,ripple},peter=>lop]}).sum?rec<=rec{*}()  % [marko=>(josh=>{lop,ripple})]",
     })
     public void testTheWalkJoin(final String code, final String expected) {
         AbstractMetatronTest.checkCodeParseApply(LOG, code, expected);
@@ -1465,6 +1465,26 @@ public class RecTest extends AbstractObjTest {
             // a key's recs are one rec: a rec arriving at a bag merges with the rec the bag holds
             "[a=>1].plus([a=>[b=>1]]).plus([a=>[c=>2]])            % [a=>{1,[b=>1,c=>2]}]",
             "[a=>[b=>1],a=>[c=>2]] + [d=>1]                        % [a=>[b=>1,c=>2],d=>1]",
+            // a key's rels of one root are one rel: => is bilinear, so their tails merge below the root, at any depth,
+            // however bracketed, and tails that cancel leave nothing (Marko, 2026-12-04)
+            "[a=>(b=>c)] + [a=>(b=>d)]                             % [a=>(b=>{c,d})]",
+            "[a=>(b=>(c=>x))] + [a=>(b=>(c=>y))]                   % [a=>(b=>(c=>{x,y}))]",
+            "[a=>(b=>c)] + ([a=>(b=>d)] + [a=>(b=>e)])             % [a=>(b=>{c,d,e})]",
+            "[a=>(b=>c)].plus([a=>(b=>d)]).plus([a=>(b=>e)])       % [a=>(b=>{c,d,e})]",
+            // a lone walk keeps its point on its outermost range; coupled, the point moves onto its tip
+            "[a=>(b=>c)] + [a=>(b=>c)]                             % [a=>{2}(b=>c)]",
+            "[a=>{2}(b=>c)] + [d=>1]                               % [a=>{2}(b=>c),d=>1]",
+            "[a=>{2}(b=>c)] - [a=>(b=>c)] - [a=>(b=>c)]            % [=>]",
+            "[a=>{2}(b=>c)] + [a=>(b=>d)] - [a=>(b=>c)]            % [a=>(b=>{c,d})]",
+            "[a=>(b=>{c,d})] - [a=>(b=>{2}c)]                      % [a=>(b=>{{-1}c,d})]",
+            "[a=>{2}(b=>c)] + [a=>(b=>d)]                          % [a=>(b=>{{2}c,d})]",
+            "[a=>(b=>{c,d})] - [a=>(b=>c)]                         % [a=>(b=>d)]",
+            "[a=>(b=>c)] - [a=>(b=>c)]                             % [=>]",
+            "[a=>(b=>c)] + [a=>(b=>d)] - [a=>(b=>{c,d})]           % [=>]",
+            "[a=>(b=>c)] + [a=>(e=>d)]                             % [a=>{b=>c,e=>d}]",
+            "[a=>({b,e}=>c)] + [a=>(b=>d)]                         % [a=>{b=>{c,d},e=>c}]",
+            "[a=>(b=>c)] + [a=>1] + [a=>(b=>d)]                    % [a=>{1,b=>{c,d}}]",
+            "[a=>(b=>[x=>1])] + [a=>(b=>[x=>2])]                   % [a=>(b=>[x=>{1,2}])]",
             // multi-key
             "[a=>1] + [b=>2] + [c=>3]                          % [a=>1,b=>2,c=>3]",
             // wildcard key _ (doesn't match any literal key → added as new field)

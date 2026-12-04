@@ -224,7 +224,7 @@ public class mInstSetTest extends AbstractInstSetTest {
             "[a=>b,c=>d].meet({[a=>b],[c=>e]})                                        % [a=>b]",
             "[a=>(b=>c),b=>c].meet([b=>c,a=>(b=>c)])                                  % [a=>(b=>c),b=>c]",
             "[a=>(b=>c),b=>(c=>a),c=>(a=>b)].mult([a=>b,b=>c,c=>a,c=>b]).meet([a=>b,b=>c,c=>a,c=>b].mult([a=>(b=>c),b=>(c=>a),c=>(a=>b)])) % [a=>(b=>(c=>a)),b=>(c=>(a=>b)),c=>(a=>(b=>c))]",
-            "[a=>(b=>c),b=>(c=>a),c=>(a=>b)].mult([a=>b,b=>c,c=>a,c=>b])                                                                 % [a=>{b=>(c=>a),b=>(c=>b)},b=>(c=>(a=>b)),c=>(a=>(b=>c))]",
+            "[a=>(b=>c),b=>(c=>a),c=>(a=>b)].mult([a=>b,b=>c,c=>a,c=>b])                                                                 % [a=>(b=>(c=>{a,b})),b=>(c=>(a=>b)),c=>(a=>(b=>c))]",
     }, delimiter = '%', quoteCharacter = '~')
     public void testTheLatticeOfWalks(final String code, final String expected) {
         AbstractMetatronTest.checkCodeParseApply(LOG, code, expected);

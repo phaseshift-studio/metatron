@@ -892,17 +892,20 @@ public final class mInsts {
                         .body((lhs, inst) -> Poly.Helper.selectRelRecursion(lhs.asRel(), inst.arg(0).asRel(), false))
                         .law(Law.pure)
                         .create(),
-                // A RELATION IS A STREAM OF RELS (Marko, 2026-11-28): the sum is one stream of the lhs rel and the argument's
-                // rels, so an argument stream is added once, x+(y+z) is {x,y,z}, where it was added to x per rel. The zero,
-                // an arrow with no object at either end, is no arrow, so it adds nothing, and arrows that cancel leave
-                // nothing. The dom is one rel or none (Marko, 2026-12-04: plus?rel<=rel{?}), so the zero on the left adds
-                // as noobj does, (a=>b).zero().plus(x) is x (a zero computed at run time is an empty stream, which no
-                // instruction is applied to); the fallback vote reads {?} as one obj, so rec's and lst's plus still
-                // resolve. A gathering dom (rel{*}) would take (x+y)+z whole, but it split that vote (the bag carrier below)
-                InstBuilder.build().tid(PLUS_INST_TID, "sum the lhs rel and the argument: one stream of their rels, the argument added once")
+                // A RELATION IS A STREAM OF RELS, ITS HEADS COUPLED (Marko, 2026-11-28 and 2026-12-04): the sum joins the
+                // heads by rec's merge and unwraps the rec back into rels (Rel.Helper.sum), so rels of one head are one rel,
+                // their tails merged below it: (a=>b)+(c=>d) is {a=>b,c=>d}, (a=>b)+(a=>c) is a=>{b,c}, and
+                // (a=>(b=>c))+(a=>(b=>d)) is a=>(b=>{c,d}), each exact as => is bilinear. An argument stream is added
+                // once, x+(y+z) is one bag. The zero, an arrow with no object at either end, is no arrow, so it adds
+                // nothing, and arrows that cancel leave nothing. The dom is one rel or none (Marko, 2026-12-04:
+                // plus?rel<=rel{?}), so the zero on the left adds as noobj does, (a=>b).zero().plus(x) is x (a zero
+                // computed at run time is an empty stream, which no instruction is applied to); the fallback vote reads
+                // {?} as one obj, so rec's and lst's plus still resolve. A gathering dom (rel{*}) would take (x+y)+z
+                // whole, but it split that vote (the bag carrier below)
+                InstBuilder.build().tid(PLUS_INST_TID, "sum the lhs rel and the argument: one stream of their rels, rels of one head one rel")
                         .dom(REL_TID.maybe(), "the lhs rel, the zero included").rng(REL_TID.maybeSome(), "the sum, its rels as a stream")
                         .argLst(T(REL_TID.any()), "the relation to add")
-                        .body((lhs, inst) -> objs(Stream.concat(lhs.stream(), inst.arg(0).stream())))
+                        .body((lhs, inst) -> Rel.Helper.sum(objs(lhs, inst.arg(0))))
                         .law(Law.commutative, Law.pure)
                         .create(),
                 // THE BAG CARRIER, PARKED AND FAULTY (Marko, 2026-12-01: kept in main, commented out, until it resolves).
@@ -927,7 +930,7 @@ public final class mInsts {
                 InstBuilder.build().tid(MINUS_INST_TID, "subtract the argument relation from the lhs rel: the lhs plus the argument's additive inverse")
                         .dom(REL_TID.maybe(), "the lhs rel, the zero included").rng(REL_TID.any(), "the difference, its rels as a stream")
                         .argLst(T(REL_TID.any()), "the relation to subtract")
-                        .body((lhs, inst) -> objs(Stream.concat(lhs.stream(), inst.arg(0).stream().map(Obj::asRel).map(Rel::neg))))
+                        .body((lhs, inst) -> Rel.Helper.sum(objs(Stream.concat(lhs.stream(), inst.arg(0).stream().map(Obj::asRel).map(Rel::neg)))))
                         .law(Law.pure)
                         .create(),
                 InstBuilder.build().tid(MULT_INST_TID, "compose the lhs rel with the argument: (a=>b)·(b=>c) is a=>c")

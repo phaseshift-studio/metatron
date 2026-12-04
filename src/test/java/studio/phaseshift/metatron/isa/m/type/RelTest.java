@@ -251,7 +251,7 @@ public class RelTest extends AbstractObjTest {
             "(a=>b).plus((c=>d).plus((e=>f)))                              % {a=>b,c=>d,e=>f}",
             "(a=>b).plus((c=>d)).plus((e=>f))                              % {a=>b,c=>d,e=>f}",
             "{(a=>b),(c=>d)}.plus((e=>f))                                  % {a=>b,c=>d,e=>f}",
-            "(a=>b).plus((a=>b))                                           % {2}(a=>b)",
+            "(a=>b).plus((a=>b))                                           % (a=>{2}b)",
             "(a=>b).plus((a=>b).neg())                                     % noobj",
             "(a=>b).neg().neg()                                            % a=>b",
             "(a=>{b,c}) * (b=>x)                                           % a=>x",
@@ -281,8 +281,8 @@ public class RelTest extends AbstractObjTest {
             "{(a=>b),(c=>d)}.plus(*x)                                      % {a=>b,c=>d,e=>f}",
             "{2}(a=>b).plus(*x)                                            % {{2}(a=>b),e=>f}",
             "(e=>f).neg().plus(*x)                                         % noobj",
-            "(a=>b).minus(*x)                                              % {a=>b,{-1}(e=>f)}",
-            "(e=>f).zero().minus(*x)                                       % (e=>f).neg()",
+            "(a=>b).minus(*x)                                              % {a=>b,e=>{-1}f}",
+            "(e=>f).zero().minus(*x)                                       % (e=>{-1}f)",
             "(e=>f).zero().plus(*x)                                        % (e=>f)",
             "(a=>b).zero().plus((c=>d))                                    % (c=>d)",
             "(a=>b).zero().plus((c=>d)).plus((e=>f))                       % {c=>d,e=>f}",
@@ -377,8 +377,19 @@ public class RelTest extends AbstractObjTest {
     @ParameterizedTest
     @CsvSource(value = {
             "(a=>1).plus((b=>2))                                           % {(a=>1),(b=>2)}",
-            "(a=>1).plus((a=>2))                                           % {(a=>1),(a=>2)}",
             "(1=>2).plus((3=>4))                                           % {(1=>2),(3=>4)}",
+            // rec's merge couples the heads and the rec is unwrapped into rels: rels of one head are one rel, their tails
+            // merged below it, at any depth (Marko, 2026-12-04)
+            "(a=>1).plus((a=>2))                                           % (a=>{1,2})",
+            "(a=>b).plus((a=>b))                                           % (a=>{2}b)",
+            "(a=>(b=>c)).plus((a=>(b=>d)))                                 % (a=>(b=>{c,d}))",
+            "(a=>(b=>c)).plus((a=>(e=>d)))                                 % (a=>{b=>c,e=>d})",
+            "(a=>(b=>(c=>x))).plus((a=>(b=>(c=>y))))                       % (a=>(b=>(c=>{x,y})))",
+            "({a,c}=>b).plus((a=>d))                                       % {(a=>{b,d}),(c=>b)}",
+            "(a=>{b,c}).minus((a=>b))                                      % (a=>c)",
+            "(a=>(b=>{c,d})).minus((a=>(b=>c)))                            % (a=>(b=>d))",
+            "(a=>(b=>c)).plus((a=>(b=>d)).plus((a=>(b=>e))))               % (a=>(b=>{c,d,e}))",
+            "{2}(a=>b).plus((a=>c))                                        % {2}(a=>{b,c})",
             // plus takes one rel on its left, so a stream there is mapped: the third arrow joins each of the first two
             "(a=>b).plus((c=>d)).plus((e=>f))                              % {(a=>b),{2}(e=>f),(c=>d)}",
     }, delimiter = '%')
@@ -965,10 +976,11 @@ public class RelTest extends AbstractObjTest {
             "{3}(1=>2).mult({(2=>3),{4}(2=>4)})                            % {{3}(1=>3),{12}(1=>4)}",
             "{2}(a=>b).conv()                                          % {2}(b=>a)",
             "{2}(a=>b).conv().conv()                               % {2}(a=>b)",
-            // a coefficient on the lhs scales the whole sum: {5}(x + y) is {5}x + {5}y
+            // a coefficient on the lhs scales the whole sum: {5}(x + y) is {5}x + {5}y, and an argument's points ride
+            // its arrows onto their tails, its rels of one head one rel
             "{5}(a=>b).plus((c=>d))                                        % {{5}(a=>b),{5}(c=>d)}",
-            "{5}(a=>b).plus({(c=>d),{6}({7}c=>{2}e)})                      % {{5}(a=>b),{5}(c=>d),{30}({7}c=>{2}e)}",
-            "{5}(a=>b).plus({3}(c=>d))                                     % {{5}(a=>b),{15}(c=>d)}",
+            "{5}(a=>b).plus({(c=>d),{6}({7}c=>{2}e)})                      % {{5}(a=>b),{5}(c=>{d,{84}e})}",
+            "{5}(a=>b).plus({3}(c=>d))                                     % {{5}(a=>b),{5}(c=>{3}d)}",
     }, delimiter = '%')
     public void testRelRingWithCoefficients(final String code, final String expected) {
         AbstractMetatronTest.checkCodeParseApply(LOG, code, expected);
@@ -1497,7 +1509,8 @@ public class RelTest extends AbstractObjTest {
             "(a=>(b=>(c=>d)))>>z/c/                                                   % noobj",
             "[a=>b=>c=>d=>e]>-.-<                                                     % a=>(b=>(c=>(d=>e)))",
             "[a=>b=>c=>d=>e=>f]>-.-<                                                  % a=>(b=>(c=>(d=>(e=>f))))",
-            "[a=>b,b=>a,b=>c].{0,3}mult([a=>b,b=>a,b=>c])>-.-<.count()                % 12",
+            // twelve walks, nine rels: walks through one vertex are coupled below it (2026-12-04)
+            "[a=>b,b=>a,b=>c].{0,3}mult([a=>b,b=>a,b=>c])>-.-<.count()                % 9",
     }, delimiter = '%')
     public void testAPathDescendsOnlyThroughWhatItMatched(final String code, final String expected) {
         AbstractMetatronTest.checkCodeParseApply(LOG, code, expected);
