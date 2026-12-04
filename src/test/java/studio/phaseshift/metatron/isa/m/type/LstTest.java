@@ -548,11 +548,6 @@ public class LstTest extends AbstractObjTest {
         }), code);
     }
 
-    /// THE WORD RING KEEPS ITS LAWS on lsts that hold braces, sub-words, points, holes and letters of every kind, each
-    /// side compared in the sum's normal form (a product concatenates as written): + is associative and commutative with
-    /// the zero as its identity, * is associative with [,] as its unity and the zero absorbing, * distributes over + on
-    /// both sides, the converse is an involution that reverses a product and distributes over a sum, and a span's powers
-    /// add, a range being the sum of its powers.
     /**
      * THE CYCLES OF A LST (Marko, 2026-12-04): how often the letter at {@code [0]} comes back in its word, summed over
      * the words the lst is by their coefficients. A brace is a sum, a sub-word in a brace is spliced, a lst at point one
@@ -574,6 +569,7 @@ public class LstTest extends AbstractObjTest {
             "[a,{[b,a],c}].cycle()      % 1",
             "[[a,b],[a,b]].cycle()      % 1",
             "[a,b,a]{-1}.cycle()        % 1",
+            "[b,a,a]{-1}.cycle()        % 1",
             "[a,b]{2}.cycle()           % 1",
             "[,].cycle()                % 0",
             "[a,b].zero().cycle()       % 0",
@@ -582,6 +578,11 @@ public class LstTest extends AbstractObjTest {
         AbstractMetatronTest.checkCodeParseApply(LOG, code, expected);
     }
 
+    /// THE WORD RING KEEPS ITS LAWS on lsts that hold braces, sub-words, points, holes and letters of every kind, each
+    /// side compared in the sum's normal form (a product concatenates as written): + is associative and commutative with
+    /// the zero as its identity, * is associative with [,] as its unity and the zero absorbing, * distributes over + on
+    /// both sides, the converse is an involution that reverses a product and distributes over a sum, and a span's powers
+    /// add, a range being the sum of its powers.
     @Test
     public void testTheWordRingKeepsItsLaws() {
         final List<Lst> samples = Stream.of("[a,b,c]", "[a,d,c]", "[1,2]", "[x,{[a,b],c},y]", "[{2}a,b]", "[[1,2],3]",

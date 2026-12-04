@@ -870,8 +870,10 @@ public class RelTest extends AbstractObjTest {
      * along the chain, its ends read in order. The converse chooses the reference end: {@code a=>(b=>(c=>b))} has none
      * relative to {@code a}, and one relative to {@code b}. A stream end is a sum and a point inside weights its word, so
      * the count is linear in the rel, a negative point counting back. The rel's own point is its multiplicity in the
-     * stream, which the monad carries past a mapper: {@code {2}(a=>a)} answers {@code {2}1}, two ones. An end that is no
-     * rel is one letter, a lst or a rec among them, and a lst end is not read for the tail.
+     * stream, which the monad carries past a mapper: {@code {2}(a=>a)} answers {@code {2}1}, two ones. A ranged point
+     * inside makes the count a range, which is no count, unless the word it weights has no cycle. An end that is no rel
+     * is one letter, a lst or a rec among them, and a lst end is not read for the tail. The unity {@code id()=>id()} is
+     * the parametric loop, so it has one.
      */
     @ParameterizedTest
     @CsvSource(value = {
@@ -894,6 +896,10 @@ public class RelTest extends AbstractObjTest {
             "(a=>{2}a).cycle()                    % 2",
             "{2}(a=>{3}a).cycle()                 % {2}3",
             "{-1}(a=>a).cycle()                   % {-1}1",
+            "(a=>{-1}a).cycle()                    % -1",
+            "(a=>{1,5}a).cycle()                   % <ERROR>",
+            "(a=>{1,5}b).cycle()                   % 0",
+            "(a=>b).one().cycle()                  % 1",
             "(a=>[a]).cycle()                     % 0",
             "(a=>[a=>b]).cycle()                  % 0",
             "([a,b]=>[a,b]).cycle()               % 1",

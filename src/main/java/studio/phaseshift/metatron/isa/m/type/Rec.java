@@ -101,17 +101,15 @@ public interface Rec extends Poly<Rec, Map<Obj, Obj>> {
     }
 
     /**
-     * THE CYCLES OF A REC (Marko, 2026-12-04): its walks' cycles summed ({@link Helper#walks}), each walk from its key
+     * THE CYCLES OF A REC (Marko, 2026-12-04): its walks' cycles summed ({@link Helper#masses}), each walk from its key
      * read as a rel's chain is ({@link Rel#cycles}), by the walks' multiplicities and the rec's own coefficient:
      * {@code [a=>b=>a]} has one, {@code [a=>b,b=>a]} none, as neither walk comes back, and {@code [a=>{b,a}]} one.
      */
     @Override
     default long cycles() {
         final Map<List<Obj>, cInt> words = new LinkedHashMap<>();
-        this.p(cInt.ONE()).asRec().elements().forEach(arrow -> Helper.walks(arrow.secondDirect()).forEach(rest ->
-                Rel.Helper.words(rel(arrow.firstDirect(), rest.p(cInt.ONE()))).forEach((word, c) ->
-                        words.merge(word, c.mult(rest.tid().p()).mult(this.tid().p()), cInt::plus))));
-        return Lst.Helper.cycles(words);
+        Helper.masses(this).forEach((walk, mass) -> Rel.Helper.words(walk).forEach((word, c) -> words.merge(word, c.mult(mass), cInt::plus)));
+        return Poly.Helper.cycles(words);
     }
 
     @Override

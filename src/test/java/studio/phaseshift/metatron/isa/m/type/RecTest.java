@@ -627,10 +627,6 @@ public class RecTest extends AbstractObjTest {
     }
 
     /**
-     * A REC'S SPANS KEEP THEIR LAWS: the converse is an involution and reverses a join, (r·s)^-1 = s^-1·r^-1, powers add,
-     * r{2}·r = r{3}, and a range is the sum of its powers, r{1,2} = r + r·r.
-     */
-    /**
      * THE CYCLES OF A REC (Marko, 2026-12-04): each walk's tail is its key, counted where the walk comes back to it, and
      * the walks' counts summed by their multiplicities. Two walks that close a cycle together have none of their own,
      * while their join does: {@code [a=>b,b=>a]} has none and its square {@code [a=>b=>a,b=>a=>b]} two.
@@ -650,6 +646,11 @@ public class RecTest extends AbstractObjTest {
             "[a=>{2}(b=>a)].cycle()               % 2",
             "[a=>b=>a].conv().cycle()             % 1",
             "[a=>b=>c].conv().cycle()             % 0",
+            "[a=>b=>b].cycle()                    % 0",
+            "[a=>b=>b].conv().cycle()             % 1",
+            "[a=>{1,5}a].cycle()                  % <ERROR>",
+            "[a=>{1,5}b].cycle()                  % 0",
+            "[_=>_].cycle()                       % 1",
             "[=>].cycle()                         % 0",
     }, delimiter = '%')
     public void testTheCyclesCountTheTailComingBack(final String code, final String expected) {
@@ -663,11 +664,37 @@ public class RecTest extends AbstractObjTest {
     @Test
     public void testTheCyclesOfAGraphReadFromSpace() {
         Machine.write(f("/cyc/g"), ObjmtronSerializer.parse("[a=>b=>a,b=>c=>d,c=>{c,d}]"));
-        checkEquality(LOG, jnt(2L), jnt(Machine.read(f("/cyc/g")).asRec().cycles()), true);
-        checkEquality(LOG, jnt(2L), Machine.parse("*/cyc/g.cycle()").apply(noobj()), true);
-        Machine.write(f("/cyc/g"), noobj());
+        try {
+            checkEquality(LOG, jnt(2L), jnt(Machine.read(f("/cyc/g")).asRec().cycles()), true);
+            checkEquality(LOG, jnt(2L), Machine.parse("*/cyc/g.cycle()").apply(noobj()), true);
+        } finally {
+            Machine.write(f("/cyc/g"), noobj());
+        }
     }
 
+    /**
+     * The Java count is the whole mass, a poly's own point counted in: what the instruction answers as a coefficient on
+     * its one count ({@code {2}[a=>b=>a].cycle()} is {@code {2}1}), {@code cycles()} answers as the sum.
+     */
+    @ParameterizedTest
+    @CsvSource(value = {
+            "{2}[a=>b=>a]        % 2",
+            "{-1}[a=>b=>a]       % -1",
+            "{2}[a=>{3}(b=>a)]   % 6",
+            "{2}(a=>{3}a)        % 6",
+            "{-1}(a=>a)          % -1",
+            "{2}[a,b,a]          % 2",
+            "{3}[a,{2}a]         % 6",
+    }, delimiter = '%')
+    public void testTheJavaCyclesCountAPolysOwnPoint(final String poly, final long expected) {
+        final Obj parsed = ObjmtronSerializer.parse(poly);
+        checkEquality(LOG, jnt(expected), jnt(((Poly<?, ?>) parsed).cycles()), true);
+    }
+
+    /**
+     * A REC'S SPANS KEEP THEIR LAWS: the converse is an involution and reverses a join, (r·s)^-1 = s^-1·r^-1, powers add,
+     * r{2}·r = r{3}, and a range is the sum of its powers, r{1,2} = r + r·r.
+     */
     @Test
     public void testRecordSpansKeepTheirLaws() {
         final Rec r = rec(uri("a"), uri("b"), uri("b"), uri("c"));

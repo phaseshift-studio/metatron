@@ -91,7 +91,7 @@ public interface Lst extends Poly<Lst, List<Obj>> {
      */
     @Override
     default long cycles() {
-        return Helper.cycles(Helper.words(this.lstValue(), this.tid().p()));
+        return Poly.Helper.cycles(Helper.words(this.lstValue(), this.tid().p()));
     }
 
     default Lst add(final Obj obj) {
@@ -482,21 +482,6 @@ public interface Lst extends Poly<Lst, List<Obj>> {
          * over a sub-word, [{-1}[{-1}[{-1}[{-1}[x,y]{100}]{100}]{100}]{100}]{100}, one word of 2·10^10 letters, held in 596.
          * A lst with a hole is no word at all, so none is built, however many its braces before the hole would make.
          */
-        /**
-         * THE CYCLES OF A SUM OF WORDS ({@link Poly#cycles}): each word's tail, its first letter, counted where it comes
-         * back, the counts summed by the words' coefficients, so the count is linear in the sum. A sum whose coefficients
-         * are ranges counts a range, which is no count.
-         */
-        public static long cycles(final Map<List<Obj>, cInt> words) {
-            final cInt cycles = words.entrySet().stream()
-                    .filter(word -> !word.getKey().isEmpty())
-                    .map(word -> word.getValue().mult(cInt.of(word.getKey().stream().skip(1L).filter(word.getKey().getFirst()::equals).count())))
-                    .reduce(cInt.of(0L), cInt::plus);
-            if (null == cycles.min() || !cycles.min().equals(cycles.max()))
-                throw MTronException.of("a sum whose coefficients are ranges counts no cycles: %s", cycles);
-            return cycles.min();
-        }
-
         public static Map<List<Obj>, cInt> words(final List<Obj> slots, final cInt coefficient) {
             final Map<Obj, long[]> measured = new IdentityHashMap<>();
             if (0L == Typer.Helper.unfolds(Typer.UNFOLD_LST, unfolded(slots, measured)))

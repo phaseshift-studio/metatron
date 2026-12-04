@@ -303,7 +303,7 @@ public interface Rel extends Poly<Rel, Tuple.Pair<Obj, Obj>> {
      */
     @Override
     default long cycles() {
-        return Lst.Helper.cycles(Helper.words(this));
+        return Poly.Helper.cycles(Helper.words(this));
     }
 
     /**

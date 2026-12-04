@@ -172,6 +172,21 @@ public interface Poly<P extends Poly<P, J>, J> extends Obj {
     /// ///////////////////////////////////////////////////////////////////////////////////////
 
     class Helper {
+        /**
+         * THE CYCLES OF A SUM OF WORDS ({@link Poly#cycles}): each word's tail, its first letter, counted where it comes
+         * back, the counts summed by the words' coefficients, so the count is linear in the sum. A sum whose coefficients
+         * are ranges counts a range, which is no count.
+         */
+        public static long cycles(final Map<List<Obj>, cInt> words) {
+            final cInt cycles = words.entrySet().stream()
+                    .filter(word -> !word.getKey().isEmpty())
+                    .map(word -> word.getValue().mult(cInt.of(word.getKey().stream().skip(1L).filter(word.getKey().getFirst()::equals).count())))
+                    .reduce(cInt.of(0L), cInt::plus);
+            if (!(cycles.isExact() && null != cycles.min()))
+                throw MTronException.of("a sum whose coefficients are ranges counts no cycles: %s", cycles);
+            return cycles.min();
+        }
+
         public static <OBJ extends Obj> OBJ autoToggle(final Obj parent, final Obj obj, final boolean autoResolve) {
             return null == obj ? (OBJ) noobj() : (null != parent && autoResolve ? obj.autoResolve(parent) : obj).parent(parent);
         }
