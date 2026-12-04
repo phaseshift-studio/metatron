@@ -800,11 +800,12 @@ public interface Poly<P extends Poly<P, J>, J> extends Obj {
          * left, so the merge drops the key. A value with nothing to drop comes back as itself, unrebuilt. Only a rec of
          * data is walked ({@link Rec.Helper#holdsWalks}): a live one is an atom of the merge, read where it lives.
          */
-        private static Obj withWalks(final Obj value) {
+        static Obj withWalks(final Obj value) {
             if (value.isObjs()) {
                 final List<Obj> original = value.stream().toList();
                 final List<Obj> walked = original.stream().map(Helper::withWalks).filter(Objects::nonNull).toList();
-                final List<Obj> members = coupled(walked);
+                // A KEY'S RELS OF ONE ROOT ARE ONE REL (Marko, 2026-12-04): rels at a root that repeats couple below it
+                final List<Obj> members = Rel.Helper.coupled(walked, false);
                 // A KEY'S RECS ARE ONE REC: recs side by side in a bag fuse, each multiplicity carried into what it holds
                 final List<Obj> recs = members.stream().filter(Rec.Helper::holdsWalks).toList();
                 if (recs.size() > 1) {
@@ -837,30 +838,6 @@ public interface Poly<P extends Poly<P, J>, J> extends Obj {
                 return null;
             return kept.size() == entries.size() && entries.stream().allMatch(entry -> kept.get(entry.firstDirect()) == entry.secondDirect())
                     ? value : rec(kept).self(kept, value.tid(), value.vid());
-        }
-
-        /**
-         * A KEY'S RELS OF ONE ROOT ARE ONE REL (Marko, 2026-12-04): => is bilinear, so {@code (b=>c) + (b=>d)} is
-         * {@code b=>{c,d}}, the walks merging below the root as a key's recs do ({@link #withWalks}). A rel is split into
-         * its arrows, their counts carried onto their tips, and the tips merge in turn: {@code {2}(b=>c) + (b=>d)} is
-         * {@code b=>{{2}c,d}}, the point moving onto a tip only where no one rel is left to hold it, as a lone walk keeps
-         * it on its outermost range ({@code [a=>{2}(b=>c)]}). Rels with no root twice are kept as they are, and so is
-         * every member that is no rel.
-         */
-        private static List<Obj> coupled(final List<Obj> walked) {
-            final List<Rel> rels = walked.stream().filter(Obj::isRel).map(Obj::asRel).toList();
-            final Map<Obj, List<Obj>> roots = new LinkedHashMap<>();
-            rels.stream().flatMap(Rel.Helper::arrows).forEach(arrow ->
-                    roots.computeIfAbsent(arrow.jvm().get0(), _ -> new ArrayList<>()).add(arrow.jvm().get1().c(arrow.c())));
-            if (roots.size() == rels.stream().mapToLong(rel -> rel.jvm().get0().stream().count()).sum())
-                return walked;
-            final List<Obj> members = new ArrayList<>(walked.stream().filter(member -> !member.isRel()).toList());
-            roots.forEach((root, tips) -> {
-                final Obj merged = withWalks(objs(tips.stream()));
-                if (null != merged && !merged.isNoObj())
-                    members.add(rel(root, merged));
-            });
-            return members;
         }
 
         /**

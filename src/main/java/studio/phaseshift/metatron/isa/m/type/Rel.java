@@ -20,14 +20,18 @@ package studio.phaseshift.metatron.isa.m.type;
 
 import studio.phaseshift.metatron.furi.c.cInt;
 import studio.phaseshift.metatron.furi.fURI;
-import studio.phaseshift.metatron.isa.m.type.impl.MRec;
 import studio.phaseshift.metatron.util.Tuple;
 
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
+import java.util.HashMap;
+import java.util.LinkedHashSet;
+import java.util.Set;
 import java.util.List;
 import java.util.Map;
 import java.util.function.BiFunction;
+import java.util.function.Predicate;
+import java.util.function.Function;
 import java.util.function.UnaryOperator;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
@@ -431,23 +435,101 @@ public interface Rel extends Poly<Rel, Tuple.Pair<Obj, Obj>> {
             final List<Rel> arrows = Stream.concat(rels.stream().map(Obj::<Rel>as).flatMap(Helper::arrows), arg.get(false).stream()).toList();
             final Stream<Rel> entries = arg.get(true).isEmpty() ? layout(arrows, true, false) :
                     arg.get(true).stream().flatMap(shape -> layout(arrows, Rec.Helper.isIdentity(shape.jvm().get0()), Rec.Helper.isIdentity(shape.jvm().get1())));
-            return into.jvm(entries.collect(Collectors.toMap(entry -> entry.jvm().get0(), entry -> entry.jvm().get1(), Obj::append, LinkedHashMap::new)));
+            // a gathered value is read in the merge's normal form, so the fold is rec's sum: rels of one root coupled
+            final Map<Obj, Obj> gathered = entries.collect(Collectors.toMap(entry -> entry.jvm().get0(), entry -> entry.jvm().get1(), Obj::append, LinkedHashMap::new));
+            gathered.replaceAll((_, value) -> Poly.Helper.normal(value));
+            gathered.values().removeIf(Obj::isNoObj);
+            return into.jvm(gathered);
         }
 
         /**
          * THE SUM OF RELS, ITS HEADS COUPLED (Marko, 2026-12-04): rec's merge joins the heads and the rec is unwrapped
-         * back into rels, so the sum is a bag of rels with one rel per head. Each rel is split into its {@link #arrows},
-         * each arrow the rec of one entry with its point on its tail, and the recs are added by rec's own merge, which
-         * merges rels of one root below it: {@code (a=>b) + (c=>d)} is {@code {a=>b,c=>d}}, {@code (a=>b) + (a=>c)} is
-         * {@code a=>{b,c}}, {@code (a=>(b=>c)) + (a=>(b=>d))} is {@code a=>(b=>{c,d})}, and arrows that cancel, like the
-         * zero rel with no arrows at all, are noobj.
+         * back into rels, so the sum is a bag of rels with one rel per head and type, every rel {@link #coupled}:
+         * {@code (a=>b) + (c=>d)} is {@code {a=>b,c=>d}}, {@code (a=>b) + (a=>c)} is {@code a=>{b,c}},
+         * {@code (a=>(b=>c)) + (a=>(b=>d))} is {@code a=>(b=>{c,d})}, and arrows that cancel, like the zero rel with no
+         * arrows at all, are noobj.
          */
         public static Obj sum(final Obj rels) {
-            return objs(rels.stream().flatMap(rel -> arrows(rel.asRel()))
-                    .map(arrow -> rec(arrow.jvm().get0(), arrow.jvm().get1().c(arrow.c())))
-                    .reduce(Rec::plus)
-                    .orElseGet(MRec::rec)
-                    .elements().map(Obj::as));
+            return objs(coupled(rels.stream().toList(), true));
+        }
+
+        /**
+         * THE RELS OF ONE HEAD AND ONE GENERIC ARE ONE REL (Marko, 2026-12-04): => is bilinear, so {@code (b=>c) + (b=>d)}
+         * is {@code b=>{c,d}}, the tails merging below the head as a rec's values merge ({@link Poly.Helper#withWalks}).
+         * Each rel that couples ({@link #couples}) is split into its {@link #arrows}, their counts carried onto their
+         * tails, and the tails of one head and generic merge into that head's one rel ({@link #headed}):
+         * {@code {2}(b=>c) + (b=>d)} is {@code b=>{{2}c,d}}. Every rel couples in a sum; in a merge only the rels at a
+         * head that repeats do, the others kept as they are written. A rel that does not couple and every member that
+         * is no rel are kept as they are.
+         */
+        public static List<Obj> coupled(final List<Obj> members, final boolean every) {
+            final Map<fURI, fURI> generics = new HashMap<>();
+            members.stream().filter(Obj::isRel).map(Obj::asRel).forEach(rel -> {
+                final fURI tid = rel.c(cInt.ONE()).tid();
+                if (!generics.containsKey(tid))
+                    generics.put(tid, couples(rel));
+            });
+            final Function<Obj, fURI> generic = member -> generics.get(member.c(cInt.ONE()).tid());
+            final Predicate<Obj> couples = member -> member.isRel() && null != generic.apply(member);
+            final Map<List<Obj>, Long> heads = members.stream().filter(couples).flatMap(rel -> rel.asRel().jvm().get0().stream()
+                            .map(head -> List.of(head.c(cInt.ONE()), uri(generic.apply(rel)))))
+                    .collect(Collectors.groupingBy(Function.identity(), Collectors.counting()));
+            final Predicate<Obj> kept = member -> !couples.test(member) || (!every && member.asRel().jvm().get0().stream()
+                    .allMatch(head -> 1 == heads.get(List.of(head.c(cInt.ONE()), uri(generic.apply(member))))));
+            if (!every && members.stream().allMatch(kept))
+                return members;
+            // each rel read as its arrows, as arrows() reads it, but never built: a typed arrow may not be of its rel's
+            // type ({@code 1=>'tally'} is no rel[int,{2}str]), so only its tail, counted, and its rel's type are kept
+            final Map<List<Obj>, List<Obj>> tails = new LinkedHashMap<>();
+            final Map<List<Obj>, Set<fURI>> tids = new HashMap<>();
+            members.stream().filter(kept.negate()).map(Obj::asRel).forEach(rel -> rel.jvm().get0().stream().forEach(head -> {
+                final List<Obj> key = List.of(head.c(cInt.ONE()), uri(generic.apply(rel)));
+                tids.computeIfAbsent(key, _ -> new LinkedHashSet<>()).add(rel.c(cInt.ONE()).tid());
+                rel.jvm().get1().stream().forEach(tail -> tails.computeIfAbsent(key, _ -> new ArrayList<>())
+                        .add(tail.c(tail.c().mult(head.c()).mult(rel.c()))));
+            }));
+            final List<Obj> coupled = new ArrayList<>(members.stream().filter(kept).toList());
+            tails.forEach((head, counted) -> {
+                final Obj tail = Poly.Helper.withWalks(objs(counted.stream()));
+                if (null != tail && !tail.isNoObj())
+                    coupled.add(headed(head.getFirst(), tail, tids.get(head), head.getLast().uriValue()));
+            });
+            return coupled;
+        }
+
+        /**
+         * THE GENERIC A REL COUPLES UNDER (Marko, 2026-12-04): rels couple when their types refine one generic, the
+         * point of its tail's generic aside, and the coupled rel is typed by that generic, its tail's generic pointed by
+         * the tail's count: {@code route::(1=>'tally') + route::(1=>'mark')}, a route a {@code rel[int,str]}, is
+         * {@code rel[int,{2}str]::(1=>{'tally','mark'})}, which couples with a further route in turn. A plain rel
+         * couples as a rel. A type with no one tail generic (a path type, {@code rel[int,str{?},bool]}) does not
+         * couple: null.
+         */
+        public static fURI couples(final Rel rel) {
+            if (REL_TID.equals(rel.c(cInt.ONE()).tid()))
+                return REL_TID;
+            final fURI type = rel.type().tid();
+            return type.hasPoly() && 2 == type.poly().size()
+                    ? type.poly(List.of(type.poly().getFirst(), f(type.poly().getLast()).s(cInt.ONE()).toString()))
+                    : null;
+        }
+
+        /**
+         * THE ONE REL OF A HEAD (Marko, 2026-12-04): the coupled rels of one head are one rel, {@code head=>tail}. A
+         * lone tail's point is the rel's, as a lone walk keeps its point on its outermost range, and the rel keeps its
+         * rels' type when they share one: {@code (a=>b) + (a=>b)} is {@code {2}(a=>b)}, as {@code -(a=>b)} is
+         * {@code {-1}(a=>b)}, so one sum is written one way. A tail that is a stream keeps its members' points, and a
+         * typed rel is typed by its generic ({@link #couples}), the tail's generic pointed by the tail's count.
+         */
+        public static Obj headed(final Obj head, final Obj tail, final Set<fURI> tids, final fURI generic) {
+            if (!tail.isObjs()) {
+                final fURI tid = 1 == tids.size() ? tids.iterator().next() : generic;
+                return tail.c().isOne() ? rel(head, tail, tid, null) : rel(head, tail.c(cInt.ONE()), tid, null).c(tail.c());
+            }
+            if (REL_TID.equals(generic))
+                return rel(head, tail);
+            final fURI tailType = f(generic.poly().getLast());
+            return rel(head, tail, generic.poly(List.of(generic.poly().getFirst(), tailType.s(tail.c()).toString())), null);
         }
 
         /**

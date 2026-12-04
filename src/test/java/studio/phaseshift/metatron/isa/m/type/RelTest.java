@@ -236,6 +236,9 @@ public class RelTest extends AbstractObjTest {
             "{(a=>c),(b=>c)}>-[#=>_,_=>_]                                  % [{a,b}=>c,a=>c,b=>c]",
             "{(a=>c),(b=>c)}>-[=>]>-.split()                               % {a=>c,b=>c}",
             "({a,b}=>{c,d}).split().merge([=>])                            % [a=>{c,d},b=>{c,d}]",
+            // the fold is rec's sum, so rels of one root are coupled below it, as + couples them
+            "{(a=>(b=>c)),(a=>(b=>d))}>-[=>]                               % [a=>(b=>c)] + [a=>(b=>d)]",
+            "{(a=>(b=>c)),(a=>(b=>d))}>-[=>]                               % [a=>(b=>{c,d})]",
     }, delimiter = '%')
     public void testRelSplitMerge(final String code, final String expected) {
         AbstractMetatronTest.checkCodeParseApply(LOG, code, expected);
@@ -251,7 +254,7 @@ public class RelTest extends AbstractObjTest {
             "(a=>b).plus((c=>d).plus((e=>f)))                              % {a=>b,c=>d,e=>f}",
             "(a=>b).plus((c=>d)).plus((e=>f))                              % {a=>b,c=>d,e=>f}",
             "{(a=>b),(c=>d)}.plus((e=>f))                                  % {a=>b,c=>d,e=>f}",
-            "(a=>b).plus((a=>b))                                           % (a=>{2}b)",
+            "(a=>b).plus((a=>b))                                           % {2}(a=>b)",
             "(a=>b).plus((a=>b).neg())                                     % noobj",
             "(a=>b).neg().neg()                                            % a=>b",
             "(a=>{b,c}) * (b=>x)                                           % a=>x",
@@ -281,8 +284,8 @@ public class RelTest extends AbstractObjTest {
             "{(a=>b),(c=>d)}.plus(*x)                                      % {a=>b,c=>d,e=>f}",
             "{2}(a=>b).plus(*x)                                            % {{2}(a=>b),e=>f}",
             "(e=>f).neg().plus(*x)                                         % noobj",
-            "(a=>b).minus(*x)                                              % {a=>b,e=>{-1}f}",
-            "(e=>f).zero().minus(*x)                                       % (e=>{-1}f)",
+            "(a=>b).minus(*x)                                              % {a=>b,{-1}(e=>f)}",
+            "(e=>f).zero().minus(*x)                                       % (e=>f).neg()",
             "(e=>f).zero().plus(*x)                                        % (e=>f)",
             "(a=>b).zero().plus((c=>d))                                    % (c=>d)",
             "(a=>b).zero().plus((c=>d)).plus((e=>f))                       % {c=>d,e=>f}",
@@ -381,7 +384,9 @@ public class RelTest extends AbstractObjTest {
             // rec's merge couples the heads and the rec is unwrapped into rels: rels of one head are one rel, their tails
             // merged below it, at any depth (Marko, 2026-12-04)
             "(a=>1).plus((a=>2))                                           % (a=>{1,2})",
-            "(a=>b).plus((a=>b))                                           % (a=>{2}b)",
+            "(a=>b).plus((a=>b))                                           % {2}(a=>b)",
+            // the sum of two copies is one pointed rel, and a pointed lhs adds the argument per copy (the pointed-lhs gap)
+            "(a=>b).plus((a=>b)).plus((a=>c))                              % {2}(a=>{b,c})",
             "(a=>(b=>c)).plus((a=>(b=>d)))                                 % (a=>(b=>{c,d}))",
             "(a=>(b=>c)).plus((a=>(e=>d)))                                 % (a=>{b=>c,e=>d})",
             "(a=>(b=>(c=>x))).plus((a=>(b=>(c=>y))))                       % (a=>(b=>(c=>{x,y})))",
@@ -390,6 +395,8 @@ public class RelTest extends AbstractObjTest {
             "(a=>(b=>{c,d})).minus((a=>(b=>c)))                            % (a=>(b=>d))",
             "(a=>(b=>c)).plus((a=>(b=>d)).plus((a=>(b=>e))))               % (a=>(b=>{c,d,e}))",
             "{2}(a=>b).plus((a=>c))                                        % {2}(a=>{b,c})",
+            // a later addend is added per rel of the lhs (the bag carrier), so how often depends on the coupling
+            "(a=>b).plus((a=>c)).plus((e=>f))                              % {(a=>{b,c}),(e=>f)}",
             // plus takes one rel on its left, so a stream there is mapped: the third arrow joins each of the first two
             "(a=>b).plus((c=>d)).plus((e=>f))                              % {(a=>b),{2}(e=>f),(c=>d)}",
     }, delimiter = '%')
@@ -980,7 +987,7 @@ public class RelTest extends AbstractObjTest {
             // its arrows onto their tails, its rels of one head one rel
             "{5}(a=>b).plus((c=>d))                                        % {{5}(a=>b),{5}(c=>d)}",
             "{5}(a=>b).plus({(c=>d),{6}({7}c=>{2}e)})                      % {{5}(a=>b),{5}(c=>{d,{84}e})}",
-            "{5}(a=>b).plus({3}(c=>d))                                     % {{5}(a=>b),{5}(c=>{3}d)}",
+            "{5}(a=>b).plus({3}(c=>d))                                     % {{5}(a=>b),{15}(c=>d)}",
     }, delimiter = '%')
     public void testRelRingWithCoefficients(final String code, final String expected) {
         AbstractMetatronTest.checkCodeParseApply(LOG, code, expected);
@@ -1316,6 +1323,16 @@ public class RelTest extends AbstractObjTest {
             "route::(1=>('tally'=>true))            % <ERROR>",
             // an optional vertex of a named path is skipped as on a base one
             "detour::(1=>true)                      % detour::(1=>true)",
+            // rels of one head and generic couple, typed by that generic, the tail's generic pointed by the tail's
+            // count (Marko, 2026-12-04: rel[int,{2}str]); a plain rel and a route refine no one generic, and a path
+            // type does not couple. A chain of named rel sums (route+route+route) does not resolve its second plus, on
+            // main too, so the bracketings wait on that
+            "route::(1=>'tally').plus(route::(2=>'mark'))           % {route::(1=>'tally'),route::(2=>'mark')}",
+            "route::(1=>'tally').plus(route::(1=>'mark')).plus((1=>'x'))                % {rel[int,{2}str]::(1=>{'tally','mark'}),(1=>'x')}",
+            "route::(1=>'tally').plus(route::(1=>'mark'))           % rel[int,{2}str]::(1=>{'tally','mark'})",
+            "route::(1=>'tally').plus(rel[int,str]::(1=>'mark'))   % rel[int,{2}str]::(1=>{'tally','mark'})",
+            "route::(1=>'tally').plus((1=>'mark'))                  % {route::(1=>'tally'),(1=>'mark')}",
+            "detour::(1=>true).plus(detour::(1=>false))             % {detour::(1=>true),detour::(1=>false)}",
             "detour::(1=>('tally'=>true))           % detour::(1=>('tally'=>true))",
             "detour::(1=>('tally'=>2))              % <ERROR>",
     }, delimiter = '%')
@@ -1509,7 +1526,7 @@ public class RelTest extends AbstractObjTest {
             "(a=>(b=>(c=>d)))>>z/c/                                                   % noobj",
             "[a=>b=>c=>d=>e]>-.-<                                                     % a=>(b=>(c=>(d=>e)))",
             "[a=>b=>c=>d=>e=>f]>-.-<                                                  % a=>(b=>(c=>(d=>(e=>f))))",
-            // twelve walks, nine rels: walks through one vertex are coupled below it (2026-12-04)
+            // nine rels: rels of one root are coupled below it (2026-12-04)
             "[a=>b,b=>a,b=>c].{0,3}mult([a=>b,b=>a,b=>c])>-.-<.count()                % 9",
     }, delimiter = '%')
     public void testAPathDescendsOnlyThroughWhatItMatched(final String code, final String expected) {
