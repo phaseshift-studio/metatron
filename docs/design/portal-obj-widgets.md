@@ -220,6 +220,37 @@ derived": the `flow` travels, the `format` is one rendering of it. The portal ne
 It is a typed widget for an explanation, and it can come early: it needs the widget host (§11, phase 1), not the
 machine side.
 
+### 5.4 The analysis widget — any obj, measured
+
+metatron already measures objs: an `analyzer::T` attaches to any obj and folds the events that touch it with
+commutative monoid operators (counts add, maxima take the max), into one shape, `analysis::T`. The rules are in
+`processor-computer-analysis.md` §7. The portal shows them as a standard widget, **analysis**, on every card.
+
+- **Read.** An analyzer sits at its owner's address: a component's at `~/<component>/analyzer`, a computer's at
+  `/processor/computer/<id>/analyzer`. A data address is read through `?analq`: `*<addr>?analq` (that obj),
+  `*<addr>/+?analq` (its children), `*<addr>/#?analq` (the subtree). The widget reads the card's vid that way.
+- **Attach and detach from the card.** A space measures itself always; a single address is tracked only after an
+  explicit opt-in, `<addr>?analq -> analysis::[=>…]`, whose keys name the stats to keep. The card's **measure**
+  action writes that rec and its detach writes `noobj`, so measuring an obj is a click and costs nothing until then.
+- **Live.** The analysis is the push source §7 needs: `~/+/analyzer/analysis?subq` already publishes each
+  analyzer's reading once per `step` (250 ms by default). The widget renders on publication, never on a timer.
+- **A function, profiled, while it runs.** An analyzer attached to an instruction of a running job measures that
+  instruction alone, as `profile()` measures a whole evaluation (the `profiling::T` keys: apply, flow, per_inst,
+  resolve, rewrite, repeat). The explain table and the topology widget (§5.3) show each instruction's reading
+  beside its row and its node: a profiler at the level of a single function, live.
+- **Click an instruction, attach an analyzer.** Every instruction the portal draws, an explain row, a topology
+  node, an instruction in the editor or in an answer's text, carries one action menu: explain it, read its docs
+  (`?docq` of its tid), **attach analyzer::T**, detach. Attaching writes the opt-in at the instruction's address
+  in the running job; from then on its reading sits beside it as a small live badge (count, time) that opens the
+  full analysis. The hook exists: `explainBadge` in `ui/explain-flow.js` is applied by whoever holds the code,
+  "the same call everywhere", so the menu is that badge grown up, not a feature of each widget.
+- **Merged across the cluster.** Commutative monoids merge in any order, so the readings of several machines fold
+  into one with the same operators that made them. A fan card's analysis (`//+::#/x?analq`, §8) is the cluster's,
+  and on the topology widget a merge node's reading is exactly the sum of its lanes'.
+- **Not an observer loop.** A processor that profiles measures every evaluation, including the deliveries of a
+  subscription to its own analysis, so a subscriber never lets it go quiet (found 2026-11-14, bounded by `step`).
+  The widget subscribes on a session whose evaluations are not profiled, or the analyzer leaves deliveries out.
+
 ## 6. The edit widget — change an obj and write it back
 
 1. **Load** the obj's x-mtron text (the structural form, not the ui form, which clips).
@@ -238,7 +269,7 @@ machine side.
 
 A panel read is a compile on the machine (the panels' own comments say a busy machine "drowns in its own polls").
 `watch` should be pushed where the machine can push: a `?subq` subscription feeding an `SseStream`, which was built
-for exactly that producer. A widget then renders when the value changes instead of asking every few seconds.
+for exactly that producer. Analyses already publish this way (§5.4), so they are the first stream to carry. A widget then renders when the value changes instead of asking every few seconds.
 Polling stays as the fallback, with today's rules: one read in flight, back off when the machine is slow, idle off
 screen.
 
@@ -291,7 +322,8 @@ tiers:
    read and a poll, no bespoke dependencies. The fsspace picker, the memory spaces and the machine tree become
    directory tweaks.
 4. **The rest of the panels** move into space; `mtron-obj-panels.js` shrinks to the standard widgets.
-5. **Push:** `watch` over `?subq` and `SseStream`.
+5. **Push:** `watch` over `?subq` and `SseStream`, analyses first; then the analysis widget's measure/detach and
+   per-instruction readings on the explain and topology widgets (§5.4).
 6. **Locations:** host rotation and fan cards.
 
 ## 12. Open
@@ -306,3 +338,6 @@ tiers:
    at all.
 6. **The tweak rec's keys** for each abstract widget, and how a refinement removes a key it inherits (a merge
    cannot express "less").
+7. **An instruction's address** for attaching an analyzer in a running job: its position in the computer's code,
+   the inst's own vid, or what the explanation's row names; and whether an analyzer attached to an instruction
+   follows it when the job ships a lane to a peer (§5.3), so a lane's readings come back with its flow.
