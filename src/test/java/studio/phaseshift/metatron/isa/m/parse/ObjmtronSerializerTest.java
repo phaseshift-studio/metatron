@@ -139,7 +139,7 @@ public class ObjmtronSerializerTest extends AbstractSerializerTest<String> {
     @ParameterizedTest
     @CsvSource(delimiter = '%', quoteCharacter = '`', value = {
             "::a::b::                   % ::a::b::",
-            "::a::processor/fail        % ::a::processor/fail",
+            "::a::proc/fail        % ::a::proc/fail",
             "::                         % ::",
             "~::c::/x                   % ~::c::/x",
             ":::c                       % :::c",
@@ -369,7 +369,7 @@ public class ObjmtronSerializerTest extends AbstractSerializerTest<String> {
             "start(1).move(//0::a::).plus(1)              % (//0::a::).",
             "start(1).move(~::c::).plus(1)                % (~::c::).",
             "*::a::b::/x.count()                          % *::a::b::/x.",
-            "*::a::processor/fail.count()                 % *::a::processor/fail.",
+            "*::a::proc/fail.count()                 % *::a::proc/fail.",
     }, delimiter = '%')
     void testAProgramIsWrittenAsItReadsBack(final String source, final String written) {
         final Obj parsed = ObjmtronSerializer.parse(source);

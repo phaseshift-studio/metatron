@@ -206,7 +206,7 @@ public class fURITest extends AbstractMetatronTest {
             "//0::a:://1/x                       % //0::a:: ; //1/x",
             "//0::a:://1::b::/x                  % //0::a:: ; //1::b::/x",
             "//0//1::b:://2/x                    % //0 ; //1::b:: ; //2/x",
-            "//0//1::b::processor/fail           % //0 ; //1::b::processor/fail",
+            "//0//1::b::proc/fail           % //0 ; //1::b::proc/fail",
             // a brace after a later hop's // is a sum of names, as the first host's is, never a coefficient
             "//east//{1,2}/n/data                % //east ; //{1,2}/n/data",
             // a hop's variable waits for §8, so its segment is no hop, as on main, and neither is a prefix path's
@@ -222,7 +222,7 @@ public class fURITest extends AbstractMetatronTest {
      * A MACHINE PART IS A SUB-AUTHORITY (docs/design/furi-location-data.md): {@code ::} opens it, leading the uri or
      * right after the authority, which ends there with no slash ({@code //+::+::/a/b}), while a colon followed by digits
      * is still the port ({@code //localhost:1112::c::}). A MACHINE CLOSES WITH {@code ::} (ruling 11): {@code ::a::} is
-     * machine a, its closing an empty last label, while a label left unclosed is a part ({@code ::a::processor}). The
+     * machine a, its closing an empty last label, while a label left unclosed is a part ({@code ::a::proc}). The
      * machine part leads the location and the data follows it: relative data after a machine is a variable
      * ({@code ::a:::c/d}, {@code :::c} the root's), a {@code ::} in the data is data, and a bare root before data is
      * unlocated, so {@code //0::/x} is {@code //0/x} (Marko, 2026-12-04) and {@code ::/x} is {@code /x} (ruling 9). The
@@ -235,13 +235,15 @@ public class fURITest extends AbstractMetatronTest {
             "::                        % ::                       % null      % -1   % <>            % ",
             "::a::b::                  % ::a::b::                 % null      % -1   % <><a><b><>    % ",
             "::a::b::/x/y              % ::a::b::/x/y             % null      % -1   % <><a><b><>    % /x/y",
-            "::a::processor            % ::a::processor           % null      % -1   % <><a><processor> % ",
-            "::a::processor/fail       % ::a::processor/fail      % null      % -1   % <><a><processor> % /fail",
+            "::a::proc            % ::a::proc           % null      % -1   % <><a><proc>      % ",
+            "::a::proc/fail       % ::a::proc/fail      % null      % -1   % <><a><proc>      % /fail",
             "::/x                      % /x                       % null      % -1   %               % /x",
             "~::c::                    % ~::c::                   % null      % -1   % <~><c><>      % ",
             "~::c::/x                  % ~::c::/x                 % null      % -1   % <~><c><>      % /x",
             ":::c                      % :::c                     % null      % -1   % <>            % c",
             "::a:::c/d                 % ::a:::c/d                % null      % -1   % <><a><>       % c/d",
+            ":://1/x                   % :://1/x                  % null      % -1   % <>            % //1/x",
+            "~::..:c                   % ~::..:c                  % null      % -1   % <~><..>       % c",
             "//0::a::/x                % //0::a::/x               % 0         % -1   % <><a><>       % /x",
             "//0::                     % //0                      % 0         % -1   %               % ",
             "//0::/x                   % //0/x                    % 0         % -1   %               % /x",
@@ -275,7 +277,8 @@ public class fURITest extends AbstractMetatronTest {
      * location's data is not another location's, so {@code ::a::/x} is neither {@code /x} nor {@code ::b::/x}, and a
      * machine's data is not its part's ({@code ::a::/x} is not {@code ::a/x}, ruling 11), while a bare root before data
      * is unlocated ({@code //0::/x} is {@code //0/x}, {@code ::/x} is {@code /x}). A machine part matches label by label,
-     * as a path does: {@code +} one label, {@code #} any depth, the root included, whose data is the unlocated data
+     * as a path does: {@code +} one label, a machine's closing among them (as {@code /a/+} matches {@code /a/}), {@code #}
+     * any depth, the root included, whose data is the unlocated data
      * (ruling 9). Each row: a uri % another % equal % the first matches the second % the second is a prefix of the first.
      */
     @ParameterizedTest
@@ -291,6 +294,7 @@ public class fURITest extends AbstractMetatronTest {
             "//0::a::/x  % //0/x      % false % false % false",
             "::a::/x     % ::+::/x    % false % true  % true",
             "::a::b::/x  % ::+::/x    % false % false % false",
+            "::a::/x     % ::+::+/x   % false % true  % true",
             "::a::b::/x  % ::#/x      % false % true  % true",
             "::/x        % ::#/x      % false % true  % true",
             "/x          % ::+::/x    % false % false % false",
@@ -338,8 +342,18 @@ public class fURITest extends AbstractMetatronTest {
             "<//a::b::/c/{d,e}//.//f>        % //a//f::b::/c/{d,e}",
             "<//a/c/d//./x>                  % //a/x",
             // a part rides along as a machine does, and here's part is reached from a crossroads as here's child is
-            "<//a::b::processor/fail//.//e>  % //a//e::b::processor/fail",
-            "<//a::b::/c::.~::processor>     % //a::b::processor/c",
+            "<//a::b::proc/fail//.//e>  % //a//e::b::proc/fail",
+            "<//a::b::/c::.~::proc>     % //a::b::proc/c",
+            // a dot leaves the machine part as it is, the :: before it closing the label it follows, as /a/. is /a/, and
+            // here alone is no move
+            "<::a::./x>                      % ::a::/x",
+            "<//0::a::.>                     % //0::a::",
+            "<::a::.:c>                      % ::a:::c",
+            "<//a::b::proc/c::.~::>          % //a::b::proc/c",
+            "<//a::b::/c::.~::>              % //a::b::/c",
+            // up from a part is to its machine, and up from a machine to the one above it
+            "<//a::b::proc/c::.::..>         % //a::b::/c",
+            "<//a::b::/c::.::..>             % //a/c",
             // a route written as it was taken drops a hop with its machine part (§5); only a move takes the machine back
             "<//0::a::b:://1::c::d:://..>    % //0::a::b::",
             "<::p:://1//..>                  % ::p::",
@@ -421,7 +435,7 @@ public class fURITest extends AbstractMetatronTest {
     @ParameterizedTest
     @CsvSource(delimiter = '%', value = {"::a::::b", "::{b,::c}", "::a{,::b}", "::{b/x,c}",
             // a variable hangs from a machine, never from a part (ruling 11): ::a:::c, not ::a:c
-            "::a:c", "//0::a:c", "::a::processor:c",
+            "::a:c", "//0::a:c", "::a::proc:c",
             // the crossroads cannot go back past the text's own first host, as only a trail answers that; it moves no
             // machine below here onto a host; a variable needs a machine part to hang from; and a later hop takes none
             "//e/x//.//..//..", "::a::/x//.//..", "~::c:://.//e", "//h:x//.//e", "//0:::c//.//1",
@@ -471,7 +485,7 @@ public class fURITest extends AbstractMetatronTest {
     public void aLocationUnderTheOperations() {
         assertEquals(f("//0::a::/x"), f("//0::a::").path(List.of("x")));
         assertEquals(f("::a::/x"), f("::a::").path(List.of("x")));
-        assertEquals(f("::a::processor/fail"), f("::a::processor").path(List.of("fail")));
+        assertEquals(f("::a::proc/fail"), f("::a::proc").path(List.of("fail")));
         assertEquals(f("::a::/x"), f("::a::").extend("x"));
         assertEquals(f("::a:::d"), f("::a:::c").path(List.of("d")));
         assertEquals(f("//0::a:::d"), f("//0::a:::c").path(List.of("d")));
@@ -479,7 +493,10 @@ public class fURITest extends AbstractMetatronTest {
         assertEquals(f("//0::a:::d"), f("//0::a:::c/../d").resolve());
         assertEquals(f("::a::/d"), f("::a::/c/../d").resolve());
         // a variable hangs from a machine, never from a part (ruling 11)
-        assertThrows(MTronException.class, () -> f("::a:c"), "the part ::a keeps no variable");
+        assertTrue(assertThrows(MTronException.class, () -> f("::a:c")).getMessage().contains("keeps no variable"));
+        assertTrue(assertThrows(MTronException.class, () -> f("x").mult(f("::proc"))).getMessage().contains("keeps no variable"));
+        // an empty label only closes a machine: the anchor alone is one already, so ::{,b} names no term ::
+        assertTrue(assertThrows(MTronException.class, () -> f("::{,b}").branches().toList()).getMessage().contains("no machine label"));
         assertThrows(MTronException.class, () -> f("file:///a").machine(List.of("", "b")), "an empty authority: file://::b reads no host");
         assertThrows(MTronException.class, () -> f("fs:a").machine(List.of("", "b")), "a scheme with no authority names data");
         assertThrows(MTronException.class, () -> f("//0").mult(f("//1:::c")), "a later hop's variable waits for the variables of §8");
@@ -1557,7 +1574,9 @@ public class fURITest extends AbstractMetatronTest {
             , "http://              | /a/b                     | http:///a/b"
             // a machine part on the right joins this one, as the normal form appends it
             , "::a::                | ::b::/x                  | ::a::b::/x"
-            , "::a::                | ::processor/fail         | ::a::processor/fail"
+            , "::a::                | ::proc/fail         | ::a::proc/fail"
+            , "::a::                | ::                       | ::a::"
+            , "::a::proc/fail       | ::b::                    | ::a::proc::b::/fail"
             , "//0                  | ::b::/x                  | //0::b::/x"
             , "/x                   | ::b::                    | ::b::/x"
             , "::a::                | //1/x                    | ::a:://1/x"
@@ -1804,7 +1823,7 @@ public class fURITest extends AbstractMetatronTest {
             "/a                          | {b/c,d/e}/  |  /a/{b/c,d/e}/",
             // a location's empty data opens absolute, as an authority's does, and a variable stays one
             "::a::                       | x       |  ::a::/x",
-            "::a::processor              | fail    |  ::a::processor/fail",
+            "::a::proc              | fail    |  ::a::proc/fail",
             "//0::a::                    | x       |  //0::a::/x",
             "::a::/x                     | y       |  ::a::/x/y",
             "::a:::c                     | d       |  ::a:::c/d",

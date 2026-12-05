@@ -70,7 +70,7 @@ public class mParserFaultCorpusTest extends AbstractMetatronTest {
             "int::29@/usr/marko/age               % typed, located int",
             "int::T                               % type reference",
             "::                                   % the root machine, a bare location (docs/design/furi-location-data.md)",
-            "move(::a::b)                         % a bare location as an argument",
+            "move(::a::b::)                       % a bare location as an argument",
             // ── comments ─────────────────────────────────────────────
             "1 [-- a note --]                     % trailing line comment",
             "1 + 2 [== a block ==]                % trailing block comment",

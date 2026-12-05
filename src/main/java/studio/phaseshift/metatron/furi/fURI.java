@@ -461,7 +461,7 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
         // A ROUTE LOCALIZES TO ITS REST (Marko, 2026-11-28: one door for one hop and many): the machine this authority
         // names is handed the route past it, //1/data/g for //0//1/data/g, and reads it through its own door, so each
         // machine takes one hop. A first machine with a path of its own keeps it, /a//1/b for //0/a//1/b
-        // and a first machine part is kept with it, the machine the rest is dialed from: //0::a//1/x hands its host ::a//1/x
+        // and a first machine part is kept with it, the machine the rest is dialed from: //0::a:://1/x hands its host ::a:://1/x
         final List<fURI> factors = this.splitByAuthority();
         if (factors.size() > 1 && 0 == factors.getFirst().segmentLength()) {
             final fURI rest = factors.subList(1, factors.size()).stream().reduce(fURI::mult).orElseThrow();
@@ -550,10 +550,12 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
 
     /**
      * THE MACHINE PART (docs/design/furi-location-data.md): the location's sub-authority, a machine on its host, written
-     * {@code ::a::b} after the authority or leading the uri. Its labels follow the anchor they hang from, the host's root
-     * {@code ""} ({@code ::a::b} is {@code ["", "a", "b"]}, {@code ::} alone {@code [""]}) or here {@code "~"}
-     * ({@code ~::c} is {@code ["~", "c"]}). A uri with none answers the empty list, and so does a host's bare root:
-     * after a host {@code ::} is that host's root, so {@code //0::/x} is {@code //0/x} (Marko, 2026-12-04).
+     * {@code ::a::b::} after the authority or leading the uri. Its labels follow the anchor they hang from, the host's root
+     * {@code ""} ({@code ::a::b::} is {@code ["", "a", "b", ""]}, {@code ::} alone {@code [""]}) or here {@code "~"}
+     * ({@code ~::c::} is {@code ["~", "c", ""]}). A MACHINE CLOSES WITH {@code ::} (ruling 11), its closing the empty
+     * last label, while a label left unclosed is a part ({@code ::a::proc} is {@code ["", "a", "proc"]}). A uri with none
+     * answers the empty list, and so does a bare root before data: after a host {@code ::} is that host's root, so
+     * {@code //0::/x} is {@code //0/x} (Marko, 2026-12-04), and with none {@code ::/x} is {@code /x} (ruling 9).
      *
      * @return the anchor and the labels, or the empty list
      */
@@ -589,15 +591,15 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
      * point: {@code //ab:12/a/b/c//bb:13/d/e/f//c.d/ab} is {@code //ab:12/a/b/c}, {@code //bb:13/d/e/f} and
      * {@code //c.d/ab}. A hop is an empty segment followed by its authority, so neither the root marker nor a
      * branch's trailing one is a hop, and neither is a prefix path, {@code //host//fs:README.txt}: an authority is a
-     * host and at most a numeric port, and a hop's machine part rides with it ({@code //0::a//1::b/x} is
-     * {@code //0::a} and {@code //1::b/x}). A uri with no hop is its own one factor; a sum is split term by term.
+     * host and at most a numeric port, and a hop's machine part rides with it ({@code //0::a:://1::b::/x} is
+     * {@code //0::a::} and {@code //1::b::/x}). A uri with no hop is its own one factor; a sum is split term by term.
      */
     default List<fURI> splitByAuthority() {
         final List<String> path = this.path();
         final List<Integer> hops = IntStream.range(1, Math.max(1, path.size() - 1))
                 .filter(i -> path.get(i).isEmpty() && !path.get(i + 1).isEmpty())
                 .filter(i -> {
-                    // a hop names a host and at most a numeric port, and may carry its machine part (1::b, [::1]:8555::b)
+                    // a hop names a host and at most a numeric port, and may carry its machine part (1::b::, [::1]:8555::b::)
                     final String next = path.get(i + 1);
                     final int bracket = next.startsWith("[") ? Math.max(0, next.indexOf(']')) : 0;
                     final int machine = next.indexOf("::", bracket);
@@ -1308,7 +1310,7 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
          * per step below it, none crossing into another context (no {@code /} and no {@code :}). A brace label is a sum of
          * labels ({@code ::a::{b,c}}), whole or not at all. A MACHINE CLOSES WITH {@code ::} (ruling 11): an empty last
          * label is that closing ({@code ::a::} is machine a), the anchor alone is a machine already ({@code ::},
-         * {@code ~::}), and a label left unclosed is a part, a component ({@code ::a::processor}); no other label is
+         * {@code ~::}), and a label left unclosed is a part, a component ({@code ::a::proc}); no other label is
          * empty. A variable hangs from a machine ({@code ::a:::c}), never from a part. Here hangs from no host, a scheme
          * with no authority names data ({@code fs:README}), and an empty authority has no text a machine part could
          * follow ({@code file://::a} reads no host), so none of them takes a machine part. A bare root before data is
@@ -1324,16 +1326,21 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
                 throw MTronException.of("a machine part hangs from the root (::) or from here (~::), not from %s", anchor);
             if ((null != host && (!anchor.isEmpty() || host.isEmpty())) || (null != scheme && null == host))
                 throw MTronException.of("%s takes no machine part %s", null == host ? "a scheme with no authority" : host.isEmpty() ? "an empty authority" : "a host", machine);
+            // an empty label is a closing, so it ends a machine part and follows a label: the anchor alone is a machine
+            // already, and ["",""] would print as :: and be no ::
             for (int i = 1; i < machine.size(); i++) {
                 final String label = machine.get(i);
-                if (label.isEmpty() ? i < machine.size() - 1 : (label.indexOf('/') >= 0 || label.indexOf(':') >= 0
+                if (label.isEmpty() ? (1 == i || i < machine.size() - 1) : (label.indexOf('/') >= 0 || label.indexOf(':') >= 0
                         || (label.indexOf('{') >= 0 && ('{' != label.charAt(0) || '}' != label.charAt(label.length() - 1)))))
                     throw MTronException.of("'%s' is no machine label: a label is a name, or a sum of names in braces", label);
             }
             final boolean relative = null != path && !path.isEmpty() && !path.getFirst().isEmpty();
             if (relative && 1 < machine.size() && !machine.getLast().isEmpty() && !"..".equals(machine.getLast()))
                 throw MTronException.of("the part %s keeps no variable: a variable hangs from a machine (%s::)", machineText(machine), machineText(machine));
-            if (1 == machine.size() && anchor.isEmpty() && !relative && (null != host || (null != path && !path.isEmpty())))
+            // with no host, a hop that follows the bare root dials from this host's root (:://1/x), which //1/x, a first
+            // host, does not say: the root stays written
+            final boolean hop = null == host && null != path && 1 < path.size() && path.get(0).isEmpty() && path.get(1).isEmpty();
+            if (1 == machine.size() && anchor.isEmpty() && !relative && !hop && (null != host || (null != path && !path.isEmpty())))
                 return List.of();
             return List.copyOf(machine);
         }
@@ -1520,10 +1527,10 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
             final List<fURI> branches = new ArrayList<>();
             // A TERM IS A PATH OF THIS URI, under its own scheme and location: a branch past a route's first host keeps
             // the hosts before it (//east//{1,2}/x is //east//1/x + //east//2/x, where read alone //1/x would name
-            // host 1 as the reader does), a variable keeps its colon (//h::a:{b,c} is //h::a:b + //h::a:c), and a member
-            // that holds a crossroads is read again in place, so it folds as its dots do (//a::b/c/{d//.//e,f} is
-            // //a//e::b/c/d + //a::b/c/f). A uri with no scheme and no location reads each term alone, so a root branch
-            // sums whole uris
+            // host 1 as the reader does), a variable keeps its colon (//h::a:::{b,c} is //h::a:::b + //h::a:::c), and a
+            // member that holds a crossroads is read again in place, so it folds as its dots do (//a::b::/c/{d//.//e,f}
+            // is //a//e::b::/c/d + //a::b::/c/f). A uri with no scheme and no location reads each term alone, so a root
+            // branch sums whole uris
             final String text = furi.pathString();
             final boolean alone = null == furi.scheme() && null == furi.host() && furi.machine().isEmpty();
             for (final Tuple.Pair<String, cInt> term : expand(text, text.startsWith("//"))) {
@@ -1912,7 +1919,7 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
             // THE CROSSROADS (ruling 7): a location and its data that hold a dot read as moves first, and the normal form
             // they fold to is what is parsed. RFC 3986 reads a uri wherever it can (Marko, 2026-12-04: "stick to RFC if
             // possible and natural"), so a scheme's text folds only where it spells a metatron location, a machine part
-            // after its host, its scheme kept on its first host (ws://h::a/x//.//e is ws://h//e::a/x); https://h/docs//./x,
+            // after its host, its scheme kept on its first host (ws://h::a::/x//.//e is ws://h//e::a::/x); https://h/docs//./x,
             // fs:a//.//b and file:///a//./b read as RFC 3986 reads them. A leading //.. stays as written: it goes back past
             // this text's own hosts, which only a trail answers (docs/design/furi-location-data.md §15)
             if ((null == scheme || (null != host && !host.isEmpty() && null != matcher.group(PATH) && matcher.group(PATH).startsWith("::")))
@@ -1984,20 +1991,21 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
         /**
          * THE CROSSROADS (docs/design/furi-location-data.md §4, ruling 7): a location and its data read as moves along
          * three dimensions, the network, the machine and the data. A {@code .} is "here" on the dimension its delimiter
-         * names. On the dimension the text is on it is a no-op ({@code //a//.//e} is {@code //a//e}, {@code ::a::.::c} is
-         * {@code ::a::c}); on one the text already passed it is the crossroads, after which each part is a move from here
+         * names. On the dimension the text is on it is a no-op ({@code //a//.//e} is {@code //a//e}, {@code ::a::.::c::} is
+         * {@code ::a::c::}); on one the text already passed it is the crossroads, after which each part is a move from here
          * along its own dimension, the other two riding along:
          * <ul>
          *   <li>{@code //e} appends e, as the last host names it, dialed from that host's root, so the machine moves on
-         *       to e ({@code //a::b/c/d//.//e} is {@code //a//e::b/c/d});</li>
+         *       to e ({@code //a::b::/c/d//.//e} is {@code //a//e::b::/c/d});</li>
          *   <li>{@code //..} drops the last host, the machine riding back
-         *       ({@code //e::a::b/d/e/f//.//..//f} is {@code //f::a::b/d/e/f});</li>
-         *   <li>{@code ::x} sets the machine from the host's root, {@code ~::x} goes below it, {@code ::..} drops a label;</li>
+         *       ({@code //e::a::b::/d/e/f//.//..//f} is {@code //f::a::b::/d/e/f});</li>
+         *   <li>{@code ::x::} sets the machine from the host's root, {@code ~::x::} goes below it, {@code ~::x} names here's
+         *       part x, {@code ::..} goes up to a machine, and {@code ~::} alone is here, no move (ruling 11);</li>
          *   <li>{@code /x} sets the data, and {@code :x} sets a variable, which hangs from the root when the host wrote
          *       no machine part ({@code //a/c::.:v} is {@code //a:::v}).</li>
          * </ul>
          * Written without a crossroads, a route is as it was taken: {@code //..} drops a hop with its machine part
-         * ({@code //0::a::b//1::c::d//..} is {@code //0::a::b}). A {@code ..} past what the text wrote stays a reference
+         * ({@code //0::a::b:://1::c::d:://..} is {@code //0::a::b::}). A {@code ..} past what the text wrote stays a reference
          * below here ({@code ~::..}) and saturates at the root ({@code ::..} is {@code ::}). Past the data only a crossroads
          * is a move (ruling 6). The answer is the normal form's text, its crossroads and its no-op dots folded. Refused:
          * going back past the text's own first host, which only a trail answers; a machine below here moved onto a host,
@@ -2069,6 +2077,11 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
                             machines.set(machines.size() - 1, new ArrayList<>(List.of("~")));
                         fresh = false;
                         i++;
+                        // here alone names no move: the :: after ~ is the anchor's own, never a closing (~:: after a
+                        // crossroads leaves the part or machine stood on as it is)
+                        if (text.startsWith("::", i) && (i + 2 == text.length() || '/' == text.charAt(i + 2)
+                                || (':' == text.charAt(i + 2) && !text.startsWith("::", i + 2))))
+                            i += 2;
                     }
                     while (text.startsWith("::", i)) {
                         int end = i + 2;
@@ -2076,11 +2089,17 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
                             brace += '{' == text.charAt(end) ? 1 : '}' == text.charAt(end) ? -1 : 0;
                         final String label = text.substring(i + 2, end);
                         i = end;
-                        if (".".equals(label))
+                        if (".".equals(label)) {
+                            // here on the machine dimension: the :: before the dot closed the label it follows, so
+                            // ::a::. is ::a::, as RFC 3986 folds /a/. to /a/
+                            final List<String> machine = machines.getLast();
+                            if (null != machine && 1 < machine.size() && !machine.getLast().isEmpty() && !"..".equals(machine.getLast()))
+                                machine.add("");
                             continue;
-                        // A MACHINE CLOSES WITH :: (ruling 11): the list ends in "" exactly when its last label is a
-                        // machine, and a label left unclosed is a part. A label goes on below a closed machine, an empty
-                        // one closes the machine it ends, and the anchor alone is a machine already
+                        }
+                        // A MACHINE CLOSES WITH :: (ruling 11): a closed machine's list ends in "", and a label left
+                        // unclosed is a part; the anchor alone and a .. reference below here (~::..) are machines without
+                        // one. A label goes on below a closed machine, and an empty one closes the machine it ends
                         if ((fresh && !"..".equals(label)) || null == machines.getLast())
                             machines.set(machines.size() - 1, new ArrayList<>(List.of("")));
                         final List<String> machine = machines.getLast();
@@ -2134,7 +2153,7 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
          * THE MACHINE PART A LOCATION LEADS WITH (docs/design/furi-location-data.md): the text after the authority, or the
          * uri's whole text, opens with {@code ::} from the root or {@code ~::} from here, then one label after each
          * {@code ::}, a brace whole ({@code ::a::{b,c}}). It ends at the data: a {@code /} opens absolute data
-         * ({@code ::a/x}), a single {@code :} a variable, data relative from there ({@code ::a:c/d}), and a {@code //} a
+         * ({@code ::a::/x}), a single {@code :} a variable, data relative from there ({@code ::a:::c/d}), and a {@code //} a
          * later hop. Past it a {@code ::} is data like any other character, as RFC 3986 reads a path: file names and links
          * hold them ({@code fs:/usr/share/man/man3/Data::Dumper.3perl.gz}, {@code https://metacpan.org/pod/Data::Dumper}).
          */

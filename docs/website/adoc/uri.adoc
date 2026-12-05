@@ -181,7 +181,7 @@ Three delimiters mark three dimensions.
 
 A machine is a sub-authority: the name a host gives a machine within its own process, growing rightward after the port as a path does (`//localhost:8555::a::b::`).
 The normal form writes the location first and the data after it, `[scheme:] (//host::machine::)* [part] /data`, and a `uri` goes from a machine to its data, never back.
-A machine closes with `::`, and a label left unclosed is one of its parts, a component: `::a::b::` is the machine `b` in `a`, `::a::processor` is `a`'s processor, `::a::/x` is `a`'s data and `::a::processor/fail` the processor's.
+A machine closes with `::`, and a label left unclosed is one of its parts, a component: `::a::b::` is the machine `b` in `a`, `::a::proc` is `a`'s processor, `::a::/x` is `a`'s data and `::a::proc/fail` the processor's.
 So past the location every character is data: in `//a::b::c::/x/y//z` the data is `/x/y//z`, a legal `uri` that a key may need to name, while `/a/b::x` names no machine.
 
 `::` is this host's root machine, `~::c::` a machine below here, and `//0::a::` the machine `::a::` of the peer `//0`.

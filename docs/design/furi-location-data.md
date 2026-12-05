@@ -449,7 +449,7 @@ Still open:
    which the uri ↔ lst map reads back. Past the data that spelling is plain data (ruling 6), so the product can no
    longer append a hop in the text. Proposed: a uri is a pair, its location and its data, and the product composes
    them part by part, the locations chaining and the data concatenating (`<//a/b/c> * <//d>` is `//a//d/b/c`,
-   `<//1//2/c/d> * <//..>` is `//1/c/d`, and `</x> * <::b>` is `::b/x`, as phase 1's product already does for
+   `<//1//2/c/d> * <//..>` is `//1/c/d`, and `</x> * <::b::>` is `::b::/x`, as phase 1's product already does for
    machine parts). The crossroads already spells its network half (`//a/b/c//.//d` is `//a//d/b/c`); its data half
    concatenates where a crossroads would replace. It changes every route product on main, so phase 2 decides it with
    stored hops.
@@ -609,7 +609,7 @@ gives them their short names there, in the same slice, as every spelling moves a
   - mParser's vid rule and the serializer write `@::a::b::`.
   - An unlocated `/x` stays the root's (ruling 9), so `::/x` reads as `/x`.
 - **(b) Route moves are respelled and hops are stored.**
-  - `//0::a//1::b` replaces the legacy `//0/a//1/b`, and the `/`-before-hop reading retires from `splitByAuthority`
+  - `//0::a:://1::b::` replaces the legacy `//0/a//1/b`, and the `/`-before-hop reading retires from `splitByAuthority`
     and `localize()`.
   - A route's hops are stored as a list, so `path()` is data only.
 - **(c) The product as a pair** (§15, open 6), once Marko rules on it.

@@ -65,7 +65,7 @@ public class UriTest extends AbstractObjTest {
             "//abc.com:234//12.34.5.4:1111", "//ginger//ginger:1111/a",
             // a location's place letter holds its machine part (docs/design/furi-location-data.md)
             "::a::/x", "::a::b::", "~::c::/x", "//0::a::/x", "//0::a:://1/x", "//0//1::b::/x", "//0::a:://1::b:://2/x",
-            "::a::processor/fail",
+            "::a::proc/fail",
     }, delimiter = '%')
     public void testTheWordGoesBackToItsUri(final String furi) {
         idem(f(furi));
