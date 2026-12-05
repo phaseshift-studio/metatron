@@ -3,14 +3,14 @@
 mdns_analyzer -- a fake metatron peer, and a reader of real ones.
 
 It does two things at once by default: ANNOUNCES a DNS-SD service that
-mdnsDiscovery will admit into /network/roster/machine, and BROWSES for the same
+mdnsDiscovery will admit into ::net/rstr/machine, and BROWSES for the same
 service type, printing for every responder it hears the roster entry metatron
 would compute from it.
 
 That second part is the point of the name. The functions below -- scheme(),
 route(), segment(), machine_key(), dialable() -- are line-for-line ports of
 mdnsDiscovery's static helpers, so what this prints is what the roster should
-contain. A disagreement between this output and `*/network/roster` is a bug in
+contain. A disagreement between this output and `*::net/rstr` is a bug in
 one of the two, and the output says which half to look at.
 
 THREE THINGS DETERMINE WHETHER METATRON ADMITS THIS ANNOUNCEMENT:
@@ -252,7 +252,7 @@ def main():
                 machine_key(args.scheme, server),
                 dialable(args.scheme, args.address, port, args.route)))
         print("\n    if metatron serves any of those ports, it will treat this as its own echo\n"
-              "    and ignore it -- check `*/network/roster` and pass --port if nothing lands\n")
+              "    and ignore it -- check `*::net/rstr` and pass --port if nothing lands\n")
 
     browser = None
     if args.mode in ("both", "listen"):

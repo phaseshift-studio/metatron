@@ -221,7 +221,7 @@ import { explanationModel, explainExtension, explainBadge } from './explain-flow
         tables.appendChild(drop);
         const sigCache = new Map();
         let activeKey = null;
-        const vid = String((env && env.vid) || "~/instset").replace(/\/+$/, "");
+        const vid = String((env && env.vid) || "~::isa").replace(/\/+$/, "");
 
         function sigRead(key) {
             if (!sigCache.has(key))
@@ -733,13 +733,13 @@ import { explanationModel, explainExtension, explainBadge } from './explain-flow
            tids and hands every nested rec back as one string, which is why a roster row
            read as a brace dump instead of the endpoints the machine carries. */
         const evalMtron = (api && api.mtron) || (() => Promise.resolve(""));
-        const declared = String((env && env.vid) || "/network");
+        const declared = String((env && env.vid) || "::net");
         const dynamic = declared.charAt(0) === "~";
         let frame = (api && api.currentFrame) ? api.currentFrame() : null;
         /* keep the ~ so the network's parental-prefix inheritance resolves against
-           the frame: an absolute /a/b/network reads only the child's own slot, but
+           the frame: an absolute ::a::b::net reads only the child's own slot, but
            the roster and peers are shared, so they live at the parent */
-        const base = declared.replace(/\/+$/, "") || "/network";
+        const base = declared.replace(/\/+$/, "") || "::net";
         const readFresh = async (vid) => {
             const expr = (dynamic && frame)
                 ? "move(<" + frame + ">).*<" + vid + ">"
@@ -829,7 +829,7 @@ import { explanationModel, explainExtension, explainBadge } from './explain-flow
                         /* THE CONSOLE'S OWN IDIOM, verbatim:
                              map([host=><ws://…>].as(ws_client::T))
                            `map` APPLIES the construction — that is what dials and mints the
-                           peer at <frame>/network/peer. the bare literal
+                           peer at <frame>net/peer. the bare literal
                            `ws_client::[host=><…>]` only annotates: it answered the same rec
                            and registered nothing (the difference Marko pointed at). when the
                            page console sits in a pushed frame, the move rides along — the
@@ -976,15 +976,16 @@ import { explanationModel, explainExtension, explainBadge } from './explain-flow
                     ev.stopPropagation();
                     close.disabled = true;
                     /* THE CLOSING RECIPE (Marko, fully tested):
-                         move(/a)../a/network/peer/<key>.-<[_ * client.@_.>>=noobj,_.@_.>>=noobj]
+                         move(<::a::>)..<::a::net/peer/<key>>.-<[_ * client.@_.>>=noobj,_.@_.>>=noobj]
+                       (respelled for :: locations, slice (a2): a frame is ::a::, its network ::a::net)
                        `.-<[…]` applies the two writes to the member: its client first, then
                        the member itself. the spaces around `*` matter (multiply, not deref),
                        and the machine rides in the move so the write lands at that level.
                        At the root there is nothing to move: the absolute path is enough. */
-                    const machine = (dynamic && frame) ? String(frame).replace(/\/+$/, "") : "";
-                    const peerPath = (machine || "") + base.replace(/^~/, "") + "/peer/" + key;
-                    const recipe = peerPath + ".-<[_ * client.@_.>>=noobj,_.@_.>>=noobj]";
-                    const expr = machine ? "move(" + machine + ").." + recipe : recipe;
+                    const machine = (dynamic && frame && frame !== "::") ? String(frame) : "";
+                    const peerPath = (dynamic ? resolveFrame(base, frame) : base) + "/peer/" + key;
+                    const recipe = "<" + peerPath + ">.-<[_ * client.@_.>>=noobj,_.@_.>>=noobj]";
+                    const expr = machine ? "move(<" + machine + ">).." + recipe : recipe;
                     try {
                         await api.mtron(expr);
                     } catch (ignored) {
@@ -1007,7 +1008,7 @@ import { explanationModel, explainExtension, explainBadge } from './explain-flow
                    server — the machine's own analysis is the honest fallback and the
                    modal says which one it is showing. */
                 const origin = member.origin || member.host;
-                const own = "/network/analyzer/analysis";
+                const own = "::net/analyzer/analysis";
                 const read = async (expr) => {
                     try {
                         const text = String((await api.mtron(expr)) || "").trim();
@@ -1162,7 +1163,7 @@ import { explanationModel, explainExtension, explainBadge } from './explain-flow
     register("/m/mach/component/network", networkPanel, "network");
 
     /* wire — THE MESSAGES THEMSELVES. The network's meters answer "how much"
-       (~/network/analyzer/analysis/wire); this answers "what": every round trip and every
+       (~::net/analyzer/analysis/wire); this answers "what": every round trip and every
        unsolicited frame the VM's sockets saw, one lane per peer. The door computes it from
        the wire's ring (Java-side, bounded), so the page reads a snapshot and never a store. */
     function wirePanel(env, api) {
@@ -1568,7 +1569,7 @@ import { explanationModel, explainExtension, explainBadge } from './explain-flow
        count/total/min/max it keeps. */
     function analysisPanel(env, api) {
         const box = node("div", "mpanel analysis-panel");
-        const vid = String((env && env.vid) || "/network/analyzer/analysis").trim();
+        const vid = String((env && env.vid) || "::net/analyzer/analysis").trim();
         /* A POLL REBUILDS THE PANEL; THE HUMAN'S FOLDS ARE NOT THE DATA'S TO RESET.
            every toggle is remembered by key (a meter group's path, a lane's peer) and
            re-applied when the next poll re-renders the same tree. */
@@ -1774,13 +1775,13 @@ import { explanationModel, explainExtension, explainBadge } from './explain-flow
     register("/m/isa/mach/analysis", analysisPanel, "analysis");
 
     /* memory — the machine's registered spaces: a gateway that lists every space
-       at /memory/space as an accordion (the space uri is the header); opening one
+       at ::mem/space as an accordion (the space uri is the header); opening one
        reads the space obj and lays its key/value fields out as an objTree. */
     function memoryPanel(env, api) {
         const box = node("div", "mpanel memory-panel");
         const evalMtron = (api && api.mtron) || (() => Promise.resolve(""));
         const evalJson = (api && api.evalJson) || (() => Promise.resolve(null));
-        const declared = String((env && env.vid) || "/memory");
+        const declared = String((env && env.vid) || "::mem");
         const dynamic = declared.charAt(0) === "~";
         let frame = (api && api.currentFrame) ? api.currentFrame() : null;
 
@@ -1877,15 +1878,14 @@ import { explanationModel, explainExtension, explainBadge } from './explain-flow
             box.appendChild(spinner("reading spaces…"));
             try {
                 await renderLevel(mem, box);
-                /* A CHILD MACHINE READS ITS ANCESTORS' MEMORY: /a/b/c sees /a/b, /a
-                   and /. one closed accordion per ancestor, read lazily on first open
+                /* A CHILD MACHINE READS ITS ANCESTORS' MEMORY: ::a::b::c:: sees ::a::b::,
+                   ::a:: and ::, one closed accordion per ancestor, read lazily on first open
                    (so opening the panel costs the one read the current level needs). */
-                const here = String(mem).replace(/\/memory$/, "") || "/";
+                const here = String(mem).replace(/mem$/, "") || "::";
+                const labels = here.split("::").filter(Boolean);
                 const ancestors = [];
-                for (let at = here; at && at !== "/";) {
-                    at = at.replace(/\/[^/]+$/, "");
-                    ancestors.push(at || "/");
-                }
+                for (let n = labels.length - 1; n >= 0; n--)
+                    ancestors.push("::" + labels.slice(0, n).map((label) => label + "::").join(""));
                 ancestors.forEach((ancestor) => {
                     const details = document.createElement("details");
                     details.className = "memory-parent";
@@ -1904,7 +1904,7 @@ import { explanationModel, explainExtension, explainBadge } from './explain-flow
                         body.textContent = "";
                         body.appendChild(spinner("reading spaces…"));
                         try {
-                            await renderLevel((ancestor === "/" ? "" : ancestor) + "/memory", body);
+                            await renderLevel(ancestor + "mem", body);
                         } catch (problem) {
                             body.textContent = "";
                             body.appendChild(node("div", "mpanel-empty",
@@ -1936,13 +1936,13 @@ import { explanationModel, explainExtension, explainBadge } from './explain-flow
 
 
     /* the web surfaces: the server obj's own route table, not a probe. the obj's
-       origin/host is a bind wildcard, so the live host is read from /network/host;
+       origin/host is a bind wildcard, so the live host is read from ::net/host;
        each route row's target is a metatron address — click it to resolve (read)
        the object it serves, and a mark beside it names the route's own endpoint
        (an http route opens it as a link, a ws route copies the socket address). */
     async function resolveHost(api, value) {
         try {
-            const raw = await api.evalJson("*/network/host");
+            const raw = await api.evalJson("*<::net/host>");
             const text = raw == null ? "" : String(raw).trim();
             if (text && text !== "noobj") return f(text);
         } catch (ignored) { /* no host — leave the header empty */ }
@@ -2217,7 +2217,7 @@ import { explanationModel, explainExtension, explainBadge } from './explain-flow
         ]);
         const pending = (async () => {
             const map = new Map();
-            const sets = paths(String((await cap(apart("*/instset>>reference"))) || ""));
+            const sets = paths(String((await cap(apart("*<::isa/reference>"))) || ""));
             /* four lanes: the probes are independent reads, so they need not queue */
             const answers = await Promise.all(sets.map((set, index) =>
                 cap(apart(deref(f(set).extend("inst/rewrite/+")), index))));
@@ -3335,7 +3335,7 @@ function compilerPanel(env, api) {
     if (profileBtn) form.appendChild(profileBtn);
     box.appendChild(form);
 
-    /* WHICH COMPONENTS THIS MACHINE COMPOSES: ~/compiler names the parser, rewriter,
+    /* WHICH COMPONENTS THIS MACHINE COMPOSES: ~::cmpl names the parser, rewriter,
        resolver (and its selector/binder) and typer in use — each a rec whose TYPE is
        the implementation (mtron_parser, scoring_resolver, specificity_selector,
        generic_binder, fixpoint_rewriter, typer). shown as a small list above the
@@ -3345,7 +3345,7 @@ function compilerPanel(env, api) {
     const impl = {};
     const componentsReady = (async () => {
         try {
-            const text = String((await api.mtron("*<~/compiler>")) || "").trim();
+            const text = String((await api.mtron("*<~::cmpl>")) || "").trim();
             const rec = text ? parse(text) : null;
             const at = (obj, name) => (obj ? obj.at(name).orElse(null) : null);
             const nameOf = (obj) => {
@@ -3360,7 +3360,7 @@ function compilerPanel(env, api) {
             /* ONE WRAPPING STRIP, NOT A TWO-COLUMN TABLE: the card is four grid columns
                wide for the code, and a name/impl pair per row left most of that width
                blank. the components flow inline and wrap only when the card is narrow. */
-            const base = String((env && env.vid) || "~/compiler").replace(/\/+$/, "");
+            const base = String((env && env.vid) || "~::cmpl").replace(/\/+$/, "");
             /* every pair OPENS the component it names: the modal reads that address and
                shows the rec (mtron/json), the same card any other uri gets */
             const pair = (label, value, sub, path) => {
@@ -3389,25 +3389,25 @@ function compilerPanel(env, api) {
             const separator = () => {
                 if (components.children.length) components.appendChild(node("span", "compiler-sep", "·"));
             };
-            const first = top("parser", nameOf(at(rec, "parser")));
+            const first = top("prsr", nameOf(at(rec, "prsr")));
             separator();
-            const second = top("rewriter", nameOf(at(rec, "rewriter")));
+            const second = top("rwtr", nameOf(at(rec, "rwtr")));
             separator();
             const third = top("resolver", nameOf(resolver));
             /* the resolver's parts sit in one parenthesised group after it */
-            const selector = nameOf(at(resolver, "selector"));
-            const binder = nameOf(at(resolver, "binder"));
+            const selector = nameOf(at(resolver, "slctr"));
+            const binder = nameOf(at(resolver, "bndr"));
             if (third && (selector || binder)) {
                 const group = node("span", "compiler-subgroup");
                 group.appendChild(node("span", "compiler-paren", "("));
                 if (selector) {
                     impl.selector = selector;
-                    group.appendChild(pair("selector", selector, true, "resolver/selector"));
+                    group.appendChild(pair("slctr", selector, true, "resolver/slctr"));
                     if (binder) group.appendChild(node("span", "compiler-sep", "·"));
                 }
                 if (binder) {
                     impl.binder = binder;
-                    group.appendChild(pair("binder", binder, true, "resolver/binder"));
+                    group.appendChild(pair("bndr", binder, true, "resolver/bndr"));
                 }
                 group.appendChild(node("span", "compiler-paren", ")"));
                 components.appendChild(group);
@@ -3542,7 +3542,7 @@ function compilerPanel(env, api) {
             const src = "[" + quote1(expr) + "]";
 
             /* 1. parse — present it the moment it lands */
-            const parsed = await evalObj(src + "==[!*/compiler/parser]");
+            const parsed = await evalObj(src + "==[!*<::cmpl/prsr>]");
             const parsedText = textOf(parsed);
             tree.appendChild(branch(head("_", "parser"), [code(parsedText || "noobj")]));
             explainBtn.disabled = false;   /* it compiled: now it can be explained */
@@ -3550,7 +3550,7 @@ function compilerPanel(env, api) {
 
             /* 2. resolve */
             status.textContent = "resolving …";
-            const resolved = await evalObj(src + "==[!*/compiler/parser]==[!*/compiler/resolver]");
+            const resolved = await evalObj(src + "==[!*<::cmpl/prsr>]==[!*<::cmpl/resolver>]");
             const resolvedText = textOf(resolved);
             /* the binder node reads the component's own map once the resolve has
                run: GenericBinder publishes nothing (its map is local to apply), so
@@ -3561,7 +3561,7 @@ function compilerPanel(env, api) {
                 branch(head("|__", "binder"), [binderKids])
             ]));
             binderKids.appendChild(node("div", "compiler-status", "reading the binder …"));
-            api.mtron("*<~/compiler/resolver/binder/generic_binding>").then((text) => {
+            api.mtron("*<~::cmpl/resolver/bndr/generic_binding>").then((text) => {
                 binderKids.textContent = "";
                 const rows = binderRows(text);
                 if (rows.length) {
@@ -3569,7 +3569,7 @@ function compilerPanel(env, api) {
                 } else {
                     binderKids.appendChild(node("div", "cnode-empty",
                         "no generic bound — this chain bound no generic (the binder publishes what its last "
-                        + "resolve deduced at ~/compiler/resolver/binder/generic_binding)"));
+                        + "resolve deduced at ~::cmpl/resolver/bndr/generic_binding)"));
                 }
             }).catch((error) => {
                 binderKids.textContent = "";
@@ -3578,7 +3578,7 @@ function compilerPanel(env, api) {
 
             /* 3. the registered rewriters */
             status.textContent = "reading rewriters …";
-            const rewriterObj = await evalObj("*/instset/rewrite");
+            const rewriterObj = await evalObj("*<::isa/rewrite>");
             const names = [];
             if (rewriterObj && rewriterObj.isLst()) {
                 rewriterObj.js.forEach((e) => {
@@ -3648,7 +3648,7 @@ function compilerPanel(env, api) {
    the binder works with a Map<fURI,fURI> (A => int, B => str): an all-caps
    generic name bound to the type it met. GenericBinder publishes what its last
    resolve deduced into its own rec (ScoringResolver mints one binder per
-   compiler), read at ~/compiler/resolver/binder/generic_binding. */
+   compiler), read at ~::cmpl/resolver/bndr/generic_binding. */
 function binderRows(text) {
     const source = String(text == null ? "" : text).trim();
     if (!source || source === "noobj") return [];

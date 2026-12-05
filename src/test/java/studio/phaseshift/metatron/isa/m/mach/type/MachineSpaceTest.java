@@ -215,7 +215,7 @@ public class MachineSpaceTest extends AbstractMetatronTest {
         try {
             MFail.fail("filed by the parent, before the push");
             final int parentFails = parent.processor().at(uri("fail")).asRec().jvm().size();
-            final Machine child = parent.push(f("~::child::"));
+            final Machine child = parent.push(f("~::kid::"));
             try {
                 assertNotSame(parent.processor(), child.processor(), "the child's processor is its own");
                 assertTrue(child.processor().at(uri("fail")).isNoObj(), "it holds none of the parent's fails");
@@ -327,13 +327,40 @@ public class MachineSpaceTest extends AbstractMetatronTest {
         }
     }
 
+    /**
+     * A DATA PATTERN NAMES NO LOCATION: the root's store keeps a child's reference under a located key
+     * ({@code /::/space_listed}), and a pattern over the root's data that spells that key, {@code /+/space_listed},
+     * finds no reference there.
+     */
     @Test
-    public void testAChildIsOneLabelBelowAndNoComponentsName() {
+    public void testADataPatternListsNoReference() {
+        final Machine child = Machine.current().push(f("~::space_listed::"));
+        try {
+            final Obj listed = spaceOf(Machine.root()).read(f("/+/space_listed"));
+            assertTrue(listed.isNoObj(), "a data pattern lists no located key: " + listed);
+        } finally {
+            child.pop();
+        }
+    }
+
+    /**
+     * A CHILD IS ONE LABEL BELOW ITS PARENT AND NAMES NO PART OF IT (ruling 14): the parent holds the child's reference at
+     * its label, and the machine's rec (a component, its child slot, its pattern) is read there first, so a label the rec
+     * holds would hide the reference. Each row: the location pushed % why it is refused.
+     */
+    @ParameterizedTest
+    @CsvSource(value = {
+            "~::proc::      % a component's name is no child's",
+            "~::child::     % nor is the machine's child slot",
+            "~::pattern::   % nor its pattern",
+            "~::deep::er::  % a child is one label below its parent",
+            "~::proc        % a part is no machine (ruling 11)",
+            "lost           % a path is no machine (ruling 10)",
+            "foo:bar        % nor is a wire address",
+    }, delimiter = '%')
+    void testAChildIsOneLabelBelowAndNamesNoPart(final String location, final String why) {
         final Machine here = Machine.current();
-        assertThrows(MTronException.class, () -> here.push(f("~::proc::")), "a component's name is no child's");
-        assertThrows(MTronException.class, () -> here.push(f("~::deep::er::")), "a child is one label below its parent");
-        assertThrows(MTronException.class, () -> here.push(f("~::proc")), "a part is no machine (ruling 11)");
-        assertThrows(MTronException.class, () -> here.push(f("lost")), "a path is no machine (ruling 10)");
+        assertThrows(MTronException.class, () -> here.push(f(location.trim())), why.trim());
         assertSame(here, Machine.current(), "and nothing was pushed");
     }
 }

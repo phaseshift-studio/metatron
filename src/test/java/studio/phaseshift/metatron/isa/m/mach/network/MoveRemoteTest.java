@@ -161,8 +161,8 @@ public class MoveRemoteTest extends AbstractMetatronTest {
             "push(~::p::)",
             "~/who -> 'p'",
             "move(<::>)",
-            "push(~::q::)",
-            "~/who -> 'q'",
+            "push(~::s::)",
+            "~/who -> 's'",
             "move(<::>)",
             "push(~::r::)",
             "~/who -> 'r'",
@@ -171,21 +171,21 @@ public class MoveRemoteTest extends AbstractMetatronTest {
     @CsvSource(value = {
             "'>'.move(<::p::>).plus(*~/who).plus(*~/who)                                                                                         % '>pp'",
             "'>'.move(<::p::>).plus(*~/who).back().plus(*~/who)                                                                                  % '>ph'",
-            "'>'.move(<::p::>).plus(*~/who).back().plus(*~/who).move(<::q::>).plus(*~/who).back().plus(*~/who)                                      % '>phqh'",
-            "'>'.move(<::p::>).plus(*~/who).move(<::q::>).plus(*~/who).back().plus(*~/who).move(<::r::>).plus(*~/who).back().plus(*~/who).back().plus(*~/who) % '>pqprph'",
-            "'>'.move(<//self/p>).plus(*~/who).back().plus(*~/who).move(<//self/q>).plus(*~/who).back().plus(*~/who)                          % '>phqh'",
-            "'>'.move(<//self/p>).plus(*~/who).move(<::q::>).plus(*~/who).back().plus(*~/who).back().plus(*~/who)                                % '>pqph'",
-            "'>'.move(<::p::>).plus(*~/who).move(<//self/q>).plus(*~/who).back().plus(*~/who).back().plus(*~/who)                                % '>pqph'",
+            "'>'.move(<::p::>).plus(*~/who).back().plus(*~/who).move(<::s::>).plus(*~/who).back().plus(*~/who)                                      % '>phsh'",
+            "'>'.move(<::p::>).plus(*~/who).move(<::s::>).plus(*~/who).back().plus(*~/who).move(<::r::>).plus(*~/who).back().plus(*~/who).back().plus(*~/who) % '>psprph'",
+            "'>'.move(<//self/p>).plus(*~/who).back().plus(*~/who).move(<//self/s>).plus(*~/who).back().plus(*~/who)                          % '>phsh'",
+            "'>'.move(<//self/p>).plus(*~/who).move(<::s::>).plus(*~/who).back().plus(*~/who).back().plus(*~/who)                                % '>psph'",
+            "'>'.move(<::p::>).plus(*~/who).move(<//self/s>).plus(*~/who).back().plus(*~/who).back().plus(*~/who)                                % '>psph'",
             // A ROUTE MOVES HOP BY HOP (Marko, 2026-12-04), as a route is read: move(<//0/a//1/b>) is move(<//0/a>).move(<//1/b>),
             // each hop resolved where it is taken, and each a move a back() closes
-            "'>'.move(<//self/p//self/q>).plus(*~/who)                                                                                        % '>q'",
-            "'>'.move(<//self/p//self/q>).plus(*~/who).back().plus(*~/who).back().plus(*~/who)                                                % '>qph'",
-            "'>'.move(<//self//self/q>).plus(*~/who)                                                                                          % '>q'",
-            "'>'.move(<//self/p//self/q//self/r>).plus(*~/who).back().back().plus(*~/who)                                                     % '>rp'",
-            "'>'.move(<::p::>).plus(*~/who).move(<//self/q//self/r>).plus(*~/who).back().back().plus(*~/who).back().plus(*~/who)                 % '>prph'",
-            "1.branch(move(<//self/p//self/q>).plus(1),plus(2))                                                                               % {2,3}",
+            "'>'.move(<//self/p//self/s>).plus(*~/who)                                                                                        % '>s'",
+            "'>'.move(<//self/p//self/s>).plus(*~/who).back().plus(*~/who).back().plus(*~/who)                                                % '>sph'",
+            "'>'.move(<//self//self/s>).plus(*~/who)                                                                                          % '>s'",
+            "'>'.move(<//self/p//self/s//self/r>).plus(*~/who).back().back().plus(*~/who)                                                     % '>rp'",
+            "'>'.move(<::p::>).plus(*~/who).move(<//self/s//self/r>).plus(*~/who).back().back().plus(*~/who).back().plus(*~/who)                 % '>prph'",
+            "1.branch(move(<//self/p//self/s>).plus(1),plus(2))                                                                               % {2,3}",
             // a branch member is a chain of its own: its back() returns to the machine the member started in
-            "'>'.move(<::p::>).plus(*~/who).branch(plus(*~/who),move(<::q::>).plus(*~/who).back().plus(*~/who)).plus(*~/who)                        % {'>ppp','>pqpp'}",
+            "'>'.move(<::p::>).plus(*~/who).branch(plus(*~/who),move(<::s::>).plus(*~/who).back().plus(*~/who)).plus(*~/who)                        % {'>ppp','>pspp'}",
             // the statements after a back() run at home, and read home's stack and space
             "7.to(x).move(<::p::>).plus(1).back().plus(*x)                                                                                       % 15",
             "7.to(x).move(<::p::>).plus(1).back(); 2.plus(*x)                                                                                    % 9",
@@ -210,7 +210,7 @@ public class MoveRemoteTest extends AbstractMetatronTest {
             "5.move(<::p::>).back().back()                                                                                                       % <ERROR>",
     }, delimiter = '%', quoteCharacter = '"')
     void testBackClosesTheNearestMove(final String mtron, final String answer) {
-        for (final String frame : List.of("::p::", "::q::", "::r::"))
+        for (final String frame : List.of("::p::", "::s::", "::r::"))
             Machine.Helper.evalAt(f(frame), () -> Network.Helper.connect(Machine.current().network(), f("loop://self")));
         checkCodeParseApply(LOG, mtron.trim(), answer.trim());
     }

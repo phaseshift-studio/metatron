@@ -41,19 +41,19 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
  *   per-step cost is measured). It never writes a rec: the meters are lock-free cells, so a socket frame or a monad step
  *   pays an atomic add — never a map copy, a type check or a store write;</li>
  *   <li><b>reading</b> is anyone's, in mtron: {@code *~::net/analyzer/analysis/wire/sent};</li>
- *   <li><b>subscribing</b> is the space's own pubsub: {@code ~/+/analyzer/analysis?subq -> sub::[code=>…]} receives
+ *   <li><b>subscribing</b> is the space's own pubsub: {@code ~::+/analyzer/analysis?subq -> sub::[code=>…]} receives
  *   {@code pub::[<address>, analysis::T]} at most once per {@code step} (millis), and only after a change;</li>
  *   <li><b>{@code profile}</b> switches on a component's costly instrumentation (the processor's per-evaluation
  *   profiles, each at its computer's {@code ~::proc/comp/<n>/analyzer}), which is off by default;</li>
- *   <li><b>OFF IS NOOBJ</b> (Marko, 2026-11-23): {@code ~/<component>/analyzer -> noobj} removes the analyzer, so every
+ *   <li><b>OFF IS NOOBJ</b> (Marko, 2026-11-23): {@code ~::<component>/analyzer -> noobj} removes the analyzer, so every
  *   verb is handed {@code null} and records nothing, and a rec written there later installs a new one;
- *   {@code ~/<component>/analyzer/analysis/<probe> -> noobj} mutes the one probe, and its subtree (see {@link #mute}).</li>
+ *   {@code ~::<component>/analyzer/analysis/<probe> -> noobj} mutes the one probe, and its subtree (see {@link #mute}).</li>
  * </ul>
  * <p>
  * A PROBE IS A PATH: {@code wire/recv}, {@code resolve/inst_resolve}, {@code per_inst/0/time}. The analysis nests a
  * probe as deep as its path, so a read walks it ({@code *~::net/analyzer/analysis/wire}).
  * <p>
- * An analyzer sits at its owner's address (Marko, 2026-11-22/23): a component's at {@code ~/<component>/analyzer}, in
+ * An analyzer sits at its owner's address (Marko, 2026-11-22/23): a component's at {@code ~::<component>/analyzer}, in
  * the machine's space; a profiled evaluation's at its computer's, {@code ~::proc/comp/<n>/analyzer} (the
  * computer that {@link #claim}s it); a server's in the {@code ?analq} q-proc its socket carries. A DATA SPACE records
  * through the {@code ?analq} q-proc it declares.
@@ -130,7 +130,7 @@ public interface Analyzer extends Rec {
     Analysis analysis();
 
     /**
-     * MUTE {@code probe} — the analysis key written {@code noobj}, {@code ~/<component>/analyzer/analysis/<probe> -> noobj}
+     * MUTE {@code probe} — the analysis key written {@code noobj}, {@code ~::<component>/analyzer/analysis/<probe> -> noobj}
      * — or lift its mute ({@code muted => false}: any other value written there). A muted probe, and every probe below
      * it, records nothing and leaves the analysis; what it had counted is dropped, so a probe written back counts again
      * from zero. A sampled gauge is only hidden: nothing records it, and it is registered once. The muted probes are
@@ -154,13 +154,13 @@ public interface Analyzer extends Rec {
 
     /**
      * AGGREGATOR — the OWNER role: a component whose analyzer is where its producers record, held at
-     * {@code ~/<component>/analyzer}. The analyzer is the meta-construct in the machine's space; the aggregator's
+     * {@code ~::<component>/analyzer}. The analyzer is the meta-construct in the machine's space; the aggregator's
      * {@code analysis::T} is the union of everything recorded into it.
      */
     interface Aggregator extends Rec {
 
         /**
-         * THIS COMPONENT'S STATISTICS — its {@code analyzer} entry, read at {@code ~/<component>/analyzer} — or
+         * THIS COMPONENT'S STATISTICS — its {@code analyzer} entry, read at {@code ~::<component>/analyzer} — or
          * {@code null} when it keeps none: it measures nothing, or its analyzer was written {@code noobj} (switched off).
          * A DIRECT MAP READ that builds nothing, because a producer asks it on every event, where the thing it counts
          * happens, and hands the answer to a verb, which records nothing into {@code null}.
@@ -171,7 +171,7 @@ public interface Analyzer extends Rec {
 
         /**
          * install {@code analyzer} as this component's statistics, or remove them ({@code null}) — what a write at
-         * {@code ~/<component>/analyzer} does. A component whose analyzer samples a gauge registers it here, so a
+         * {@code ~::<component>/analyzer} does. A component whose analyzer samples a gauge registers it here, so a
          * re-installed analyzer samples it too.
          */
         default Aggregator analyzer(final Analyzer analyzer) {

@@ -157,7 +157,7 @@ public abstract class AbstractMachine extends MRec implements Machine {
 
     public AbstractMachine(final Map<Obj, Obj> jvm, final fURI tid, final fURI vid) {
         super(withMemory(jvm), tid, vid);
-        // Mount this machine's own space (pattern <vid>/#) in its memory. Mounted FIRST so a fail thrown during
+        // Mount this machine's own space (its location's parts and their data, <location>+ and <location>+/#). Mounted FIRST so a fail thrown during
         // component adoption (below) already has a space to land in (~::proc/fail).
         Machine.Helper.bootstrap(this);
         // Adopt the components. `at` is what sets a value's parent to the rec holding it, and

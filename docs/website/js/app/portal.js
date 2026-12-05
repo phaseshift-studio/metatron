@@ -865,7 +865,7 @@ function mountObjPanel(objCard, host, env) {
             if (host.at) host.at.textContent = text;
         },
         frame: (vid) => {
-            const next = (!vid || vid === "/.") ? null : String(vid);
+            const next = (!vid || vid === "::") ? null : String(vid);
             if (next !== owner.console.frame) {
                 owner.console.frame = next;
                 /* the tab REMEMBERS where it was: a refresh puts the console back on
@@ -1596,7 +1596,7 @@ function renderActiveStats() {
    the choice; the query answers an OBJS of fsspace recs, which the serializer parses.
    the scheme is the machine's own name for its file system (mfs: on one, fs: on
    another), so it is discovered, never assumed. */
-const FSSPACE_QUERY = "/memory/space.{1,3}mult(+).*_.??(fsspace::T)";
+const FSSPACE_QUERY = "<::mem/space>.{1,3}mult(+).*_.??(fsspace::T)";
 
 function fsspaceOf(rec) {
     if (!rec.isRec()) return null;
@@ -1831,19 +1831,20 @@ function syncChrome() {
 }
 
 /* THE TAB IS A THREAD: it is always AT a machine, so its title is host + frame —
-   "booger/.", "booger/a", "booger/b/c". the machine answers both: /network/host is its
+   "booger::", "booger::a::", "booger::b::c::". the machine answers both: ::net/host is its
    name, and *<~>.vid() is the frame it is at, which a move changes. */
-/* a PLACE IS A NAME AND A PATH: anything else (a quoted string, an `at` expression, a
+/* a PLACE IS A NAME AND A LOCATION: anything else (a quoted string, an `at` expression, a
    vid in angle brackets) is not a place, and a title is no spot for it. `*<~>.vid()`
-   answers `</.>` — the brackets are the serializer's, not the path's. */
+   answers `<::>` — the brackets are the serializer's, not the location's. */
 function cleanName(text) {
     const name = String(text == null ? "" : text).replace(/^<|>$/g, "").trim();
     return /^[A-Za-z0-9][A-Za-z0-9._-]*$/.test(name) ? name : "";
 }
 
 function cleanFrame(vid) {
+    /* a machine is a location, ::a::b:: (ruling 11); anything else is the root, :: */
     const at = String(vid == null ? "" : vid).replace(/^<|>$/g, "").trim();
-    return /^\/[A-Za-z0-9_.\/-]*$/.test(at) && at !== "/" ? at : "/.";
+    return /^::(?:[A-Za-z0-9_.-]+::)*$/.test(at) ? at : "::";
 }
 
 function placeOf(instance) {
@@ -1852,8 +1853,8 @@ function placeOf(instance) {
        (`move(<frame>)`) and what the machine panel sets when it pushes or moves. asking
        `*<~>.vid()` over a reader socket would answer the reader's frame (the root), not
        the thread's. the NAME is machine-wide, so a plain read answers it. */
-    const at = cleanFrame(instance.console && instance.console.frame ? instance.console.frame : "/.");
-    return evalMtronOn(instance, "*</network/host>").then((text) => {
+    const at = cleanFrame(instance.console && instance.console.frame ? instance.console.frame : "::");
+    return evalMtronOn(instance, "*<::net/host>").then((text) => {
         const raw = String(text || "").trim();
         return {
             name: raw && raw !== "noobj" && !/^fail::/.test(raw) ? cleanName(raw) : "",
@@ -1904,8 +1905,8 @@ function restoreFrame(instance) {
     } catch (ignored) {
         return;
     }
-    if (!saved || saved === "/." || saved === "/") return;
-    /* a saved place must still look like a path: an `at` expression or a quoted vid
+    if (!saved || saved === "::") return;
+    /* a saved place must still look like a location: an `at` expression, a quoted vid or a path
        from some earlier console is not a machine and is dropped */
     if (cleanFrame(saved) !== saved) {
         rememberFrame(instance, null);
@@ -2008,7 +2009,7 @@ async function loadServers() {
     if (!bar) return;
     let machines = {};
     try {
-        const roster = await localRead("application/json", "/network/roster");
+        const roster = await localRead("application/json", "::net/rstr");
         machines = roster && roster.machine && typeof roster.machine === "object" ? roster.machine : {};
     } catch (ignored) { }
 
@@ -2279,13 +2280,13 @@ function createPage(instance) {
     }
 
     const BEFORE = [
-        {tid: "/m/web/http/http_server", label: "http server", col: 1, row: 1, vid: "/memory/space/web/http"},
-        {tid: "/m/web/ws/ws_server", label: "ws server", col: 1, row: 1, vid: "/memory/space/web/ws"},
+        {tid: "/m/web/http/http_server", label: "http server", col: 1, row: 1, vid: "::mem/space/web/http"},
+        {tid: "/m/web/ws/ws_server", label: "ws server", col: 1, row: 1, vid: "::mem/space/web/ws"},
         {tid: CONSOLE.tid, label: "console", col: 4, row: 2, vid: CONSOLE.vid}
     ];
     const KNOWN = {
-        http_server: ["/m/web/http/http_server", "/memory/space/web/http"],
-        ws_server: ["/m/web/ws/ws_server", "/memory/space/web/ws"],
+        http_server: ["/m/web/http/http_server", "::mem/space/web/http"],
+        ws_server: ["/m/web/ws/ws_server", "::mem/space/web/ws"],
         console: [CONSOLE.tid, CONSOLE.vid]
     };
     const AFTER = [
@@ -2632,7 +2633,7 @@ function createPage(instance) {
             page.docTitle = page.title;
             if (instance === active) document.title = page.docTitle;
             /* the machine's hostname prefixes the page title: "booger - metatron" */
-            readJsonOn(instance, "/network/host").then((hostName) => {
+            readJsonOn(instance, "::net/host").then((hostName) => {
                 const name = String(hostName == null ? "" : hostName).trim();
                 if (name && name !== "noobj" && !/^fail::/.test(name)) {
                     page.docTitle = name + " - " + page.title;

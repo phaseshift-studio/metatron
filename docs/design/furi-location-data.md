@@ -444,7 +444,8 @@ label: read their `::a/x` as `::a::/x`.
     component is; its reference is. The read decides the anchor (Marko, 2026-12-04): "if the user does @::a::b then the
     space will automagically anchor it. if the user does *::a::b then the space will ensure no vid anchor is
     attahed". Claude's readings, not ruled: the reference is a part of the parent, so a child's
-    label cannot be a component's name (`::a::proc::` would put its reference on the processor); and the spaces form
+    label cannot name a part the parent's rec holds (`::a::proc::` would put its reference on the processor, and
+    `::a::child::` under the child slot); and the spaces form
     one collection that every machine routes into (§20), so the tree is the references alone.
 
 Still open:
@@ -651,7 +652,8 @@ is the design, with the one question it could not answer alone settled by ruling
   `/#` beside its parts. The segment-depth arithmetic and the reserved data roots (`SPHERE`) go.
 - **The tree is references (ruling 14).** `push` writes the child's reference into its parent's space,
   `::a::b -> !*::a::b::`, and `pop` deletes it, so `*::a::b` is the machine `::a::b::`, and the child slot reads a
-  machine's references. A child's label that names a component is refused.
+  machine's references. A child's label that the parent's rec holds (a component, the child slot, its pattern) is
+  refused, as the rec is read before the reference; so is an address with no location (`foo:bar`).
 - **The store keys a location by its labels** (Marko, 2026-12-04). A store keys by path segments, so "::a::b::c::/d/e
   would be rewritten /::/a/::/b/::/c/::/d/e": every `::` is a `::` segment, "so you can nest your data structures", and
   a `+` or a `#` in the machine is the store's own wildcard. "You don't need a MachineDataSpaceWrapper. you need two
@@ -659,7 +661,12 @@ is the design, with the one question it could not answer alone settled by ruling
   form": `Space.Helper.directReaderWrapper` and `directWriterWrapper` wrap a space's raw reader and writer, and the
   machine's space wraps its own. Claude's one addition, not ruled: the `/` that opens a location's data is one `::`
   more (`::a::/b` is `/::/a/::/::/b`), or a machine's data `::a::/kid` and its child's reference `::a::kid` would
-  share a key.
+  share a key. An unlocated pattern (the root's `/#`) lists no located key, so the root's data never shows a child's
+  reference. Open, for Marko: a data segment that is itself `::` (`::a::proc/::/x`) is keyed `/::/a/::/proc/::/x` and
+  reads back as the location `::a::proc::x`; the encoding has no escape for it.
+- **An analq keys a located address's readings by its labels and then its path** (`::mem/space/logs` at
+  `addr/mem/space/logs`, a machine's data `::a::/space` at `addr/a/space`), so addresses that differ only by location
+  keep their own readings.
 - **A located type name is bracketed** (a consequence, found building (a2)). A space mounted at `::mem/space/x` names
   its schema types there (`::mem/space/x/instset/person`), and a bare `…/person::T` reads as a uri: after a
   location's data `::T` is data (ruling 6), and after a part's label it is a machine's label (ruling 11). So the writer

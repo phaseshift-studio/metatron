@@ -306,8 +306,9 @@ public interface Network extends Addressable, Component.Prefix, Closeable {
             return vid;
         // THE WHOLE TAIL RIDES, and so do the qualifiers: an aligned spelling means what the spelled-out twin
         // means, coefficient, poly and query included. THE ORIGIN ALONE IS SPLICED: the row keeps the route its dial
-        // was declared with (/mtron), and kept in front of every tail it read //ginger/a at /mtron/a
-        return Component.Prefix.Helper.substitute(full.origin(), vid, vid.pathString());
+        // was declared with (/mtron), and kept in front of every tail it read //ginger/a at /mtron/a. The MACHINE PART
+        // rides with the tail: //ginger::a:: names the machine ::a:: there, as ws://ginger.local:8555::a:: does
+        return Component.Prefix.Helper.substitute(full.origin().machine(vid.machine()), vid, vid.pathString());
     }
 
     /**

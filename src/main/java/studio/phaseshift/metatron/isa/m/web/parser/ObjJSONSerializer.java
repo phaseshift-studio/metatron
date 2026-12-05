@@ -294,8 +294,7 @@ public class ObjJSONSerializer extends AbstractObjSerializer<JsonElement> {
                 obj = ja.asList().stream().map(e -> rel(read(e.getAsJsonArray().get(0), null), read(e.getAsJsonArray().get(1), null))).collect(new CommonUtil.RecCollector(bid, vid));
             } else if (ja.size() == 2 && bid != null && Tokens.TYPE_TID.equals(bid.basePath())) {
                 final fURI typeName = null != rawTid ? rawTid : tid;
-                // a located name is bracketed before its ::T (ruling 6: after data, ::T is data)
-                final Obj parsed = ObjmtronSerializer.parse((typeName.machine().isEmpty() ? typeName.toString() : "<" + typeName + ">") + "::T");
+                final Obj parsed = ObjmtronSerializer.parse(ObjmtronSerializer.typeName(typeName) + "::T");
                 obj = parsed.isObjCall() ? ((Call) parsed).tryToInst() : parsed;
             } else {
                 List<Obj> list = new ArrayList<>();

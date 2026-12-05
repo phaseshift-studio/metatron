@@ -162,7 +162,7 @@ public class MachineComponentScriptTest extends AbstractMetatronTest {
             "[STATE] *~.pop(_)",
             "*::views_a::views_b::cmpl % noobj % true      [-- POP DISCARDS THE ADDRESS: the components go --]",
             "*<::views_a::views_b::> % noobj % true               [-- the root's registration of the frame --]",
-            "*/views_a/child/views_b % noobj % true         [-- and the parent's child link --]",
+            "*<::views_a::views_b> % noobj % true           [-- and the parent's reference to it (ruling 14) --]",
             "[VIEWS]",
             "*/sys/component/probe/views % 1                [-- and its parent's views are as they were --]",
             "[STATE] move(<::>)",

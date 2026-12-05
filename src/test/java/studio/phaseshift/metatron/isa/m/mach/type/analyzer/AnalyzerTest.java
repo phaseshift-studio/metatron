@@ -765,7 +765,7 @@ public class AnalyzerTest extends AbstractMetatronTest {
                     "into an analyzer of its own");
             assertEquals(during, Machine.read(at.extend(FLOW).extend(MONADS)).intValue(),
                     "and the first evaluation's profile is left as it was");
-            final Machine child = machine.push(f("~::child::"));
+            final Machine child = machine.push(f("~::kid::"));
             try {
                 assertTrue(child.processor().analyzer().atDirect(uri(PROFILE)).boolValue(),
                         "a pushed machine profiles under the settings it was pushed with");
@@ -944,7 +944,7 @@ public class AnalyzerTest extends AbstractMetatronTest {
             Machine.write(f("~::proc/analyzer/mute"), lst(List.of(uri("eval"))));
             assertEquals(List.of(f(TIME)), Machine.read(f("~::proc/analyzer/mute")).asLst().elements().map(Obj::uriValue).toList(),
                     "derived, and so never written: a probe is muted at the analysis");
-            final Machine child = machine.push(f("~::child::"));
+            final Machine child = machine.push(f("~::kid::"));
             try {
                 Machine.parse("{1,2,3}.plus(1)").apply(noobj());
                 assertTrue(Machine.read(f("~::proc/analyzer/analysis/time")).isNoObj(), "a pushed machine mutes what its parent did");

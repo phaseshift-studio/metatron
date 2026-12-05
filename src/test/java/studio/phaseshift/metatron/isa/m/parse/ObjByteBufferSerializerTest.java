@@ -128,6 +128,8 @@ public class ObjByteBufferSerializerTest extends AbstractSerializerTest<ByteBuff
             "start((a=>b)).mult((b=>c))",
             "start(4).partition(mod(2) => {?0 => plus(1), ?1 => plus(2)})",
             "start(5).partition(int::T => map(<int>), str::T => map(<str>))",
+            // a located type name, bracketed before its ::T (ruling 6: after a location's data, ::T is data)
+            "start(5).as(<::mem/space/x/instset/person>::T)",
     })
     void testAProgramReadsBackAsItself(final String source) {
         final Obj program = ObjmtronSerializer.parse(source);

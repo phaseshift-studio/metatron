@@ -66,7 +66,7 @@ public class MemoryUnion extends MRec implements Memory, ComponentUnion<Memory> 
         this.current = new BasicMemory().union(this);
         // The space index is reflected into the union's OWN bindings, exactly as BasicMemory reflects its own
         // (`this.jvm().put(uri(SPACE), this.spaces)`). MachineSpace.read answers a mounted space by walking
-        // owner.at("memory/space/<name>") through the memory rec's jvm, so without this entry a space mounted in a
+        // owner.at("mem/space/<name>") through the memory rec's jvm, so without this entry a space mounted in a
         // pushed machine is unreachable-as-live: the read falls through to a flattened copy and the space's tid
         // degrades to /m/rec. `spaces()` delegates to `current.spaces()`, a stable Rec field, so this is the live index.
         this.jvm().put(uri(SPACE), this.spaces());

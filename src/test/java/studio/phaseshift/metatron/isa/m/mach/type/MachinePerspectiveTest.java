@@ -76,7 +76,9 @@ public class MachinePerspectiveTest extends AbstractMetatronTest {
             "5.move(<~>)            % 5",
             "5.move()               % 5",
             "5.move(<~::..>)           % 5",
-            "5.move(<~>)            % 5",
+            // the path spellings of here and up name no machine (ruling 10)
+            "5.move(<.>)            % <ERROR>",
+            "5.move(<..>)           % <ERROR>",
             "push(~::abc::)..34.to(~/sys/temp).move(<::>).<::abc::>.move(_).from(~/sys/temp)     % 34",
             "push(~::abc::)..34.to(~/sys/temp).move(<::>).from(~/sys/temp)                       % noobj",
             // and an expression continues on the same data after the move

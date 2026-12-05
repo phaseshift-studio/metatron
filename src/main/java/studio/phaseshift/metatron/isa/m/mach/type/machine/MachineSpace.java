@@ -157,17 +157,10 @@ public final class MachineSpace extends memSpace {
     }
 
     /**
-     * the address's path below the part it names: {@code ::a::proc/comp/1} is {@code [comp, 1]}
-     */
-    private static List<String> branch(final fURI vid) {
-        return vid.qLess().segments();
-    }
-
-    /**
      * whether an address it covers names a component's analyzer, {@code ::a::<component>/analyzer[/…]}
      */
     private boolean analyzes(final fURI vid) {
-        final List<String> branch = branch(vid);
+        final List<String> branch = vid.qLess().segments();
         return !branch.isEmpty() && ANALYZER.equals(branch.getFirst());
     }
 
@@ -176,7 +169,7 @@ public final class MachineSpace extends memSpace {
         if (null == this.owner || !this.covers(vid))
             return super.read(vid);
         final String part = this.part(vid.qLess());
-        final List<String> branch = branch(vid);
+        final List<String> branch = vid.qLess().segments();
         // the network answers below itself, a space of its own: fields, and members at their keys' paths (and the
         // q-procs it speaks); the component's own address is read live, as every component's is. ITS ANALYZER is the
         // machine's to answer, as every component's is: one ?subq registry then hears every analyzer
@@ -230,7 +223,7 @@ public final class MachineSpace extends memSpace {
     @Override
     public Function<fURI, Iterator<IdObj>> directReader() {
         final Function<fURI, Iterator<IdObj>> store = Space.Helper.directReaderWrapper(super.directReader());
-        return vid -> null != this.owner && this.covers(vid) && NET.equals(this.part(vid.qLess())) && !branch(vid).isEmpty()
+        return vid -> null != this.owner && this.covers(vid) && NET.equals(this.part(vid.qLess())) && !vid.qLess().segments().isEmpty()
                 && !this.analyzes(vid) && this.owner.network() instanceof Space network
                 ? network.directReader().apply(vid)
                 : store.apply(vid);
@@ -247,7 +240,7 @@ public final class MachineSpace extends memSpace {
     @Override
     public Obj write(final fURI vid, final Obj obj) {
         final String part = null == this.owner || !this.covers(vid) ? null : this.part(vid.qLess());
-        final List<String> branch = branch(vid);
+        final List<String> branch = vid.qLess().segments();
         final boolean analyzes = null != part && this.analyzes(vid);
         // the network writes below itself: a field into its cache, a member's deletion its retraction, a value at a
         // member refused (BasicNetwork); the component's own address is the store's, as every component's is

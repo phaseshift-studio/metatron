@@ -32,8 +32,8 @@ import studio.phaseshift.metatron.util.MTronException;
 
 import java.io.Closeable;
 import java.util.Comparator;
+import java.util.List;
 import java.util.Map;
-import java.util.Optional;
 import java.util.Set;
 
 import static studio.phaseshift.metatron.furi.fURI.Singleton.ALL;
@@ -250,9 +250,8 @@ public interface Memory extends Space, Component, Component.Prefix, Closeable {
     }
 
     /**
-     * An absolute address is a space's to answer, nothing included: the machine's own space ({@code <vid>/#}) answers
-     * the machine's components itself. Only when no space covers it does the machine answer with its own rec — a
-     * machine with no vid, which mounts no space of its own.
+     * An absolute address is a space's to answer, nothing included: the machine's own space ({@code {::a::+,::a::+/#}})
+     * answers the machine's components itself. Only when no space covers it does the machine answer with its own rec.
      * <p>
      * The machine is asked with {@code at}, <b>never</b> {@code read}: a read would come straight back here and
      * a root read would re-enter itself.
@@ -449,12 +448,16 @@ public interface Memory extends Space, Component, Component.Prefix, Closeable {
     }
 
     /**
-     * {@code ::proc} becomes {@code processor}: the root machine's keys are relative to it, and keeping the
-     * whole remaining path (not just {@code name()}) is what lets {@code ::mem/previous} walk into the memory
-     * rather than collapsing to {@code previous} and missing.
+     * THE MACHINE REC'S KEY for an address no space covers: a part of the root is its label and then its path,
+     * {@code ::proc/fail} the key {@code proc/fail} (the whole path, not just {@code name()}, so {@code ::mem/previous}
+     * walks into the memory rather than collapsing to {@code previous} and missing), and any other address its path.
      */
     static String rootRelative(final fURI vid) {
-        final String path = vid.basePath().toString();
+        final List<String> labels = vid.machine();
+        final fURI data = vid.machine(List.of()).basePath();
+        final String path = (2 == labels.size() && labels.getFirst().isEmpty()
+                ? data.isEmpty() ? f(labels.get(1)) : f(labels.get(1)).extend(data.asRelative())
+                : vid.basePath()).toString();
         return path.startsWith("/") ? path.substring(1) : path;
     }
 
@@ -494,11 +497,13 @@ public interface Memory extends Space, Component, Component.Prefix, Closeable {
     @SuppressWarnings("unchecked")
     static <SPACE extends Space> SPACE mostSpecific(final java.util.Collection<? extends Space> spaces, final fURI vid) {
         final fURI at = vid.basePath();
-        final Optional<? extends Space> space = spaces.stream()
+        // each candidate's term is found once, not on every comparison: the root's index holds a space per machine
+        return (SPACE) spaces.stream()
                 .filter(s -> at.test(s.pattern()))
-                .min(Comparator
-                        .comparing((Space s) -> !s.pattern().hasScheme())
-                        .thenComparing(s -> s.pattern().hasBranches() ? s.pattern().branches().filter(at::test).findFirst().orElse(s.pattern()) : s.pattern()));
-        return (SPACE) space.orElse(null);
+                .map(s -> Map.entry(s, s.pattern().hasBranches() ? s.pattern().branches().filter(at::test).findFirst().orElse(s.pattern()) : s.pattern()))
+                .min(Comparator.comparing((Map.Entry<? extends Space, fURI> held) -> !held.getKey().pattern().hasScheme())
+                        .thenComparing(Map.Entry::getValue))
+                .map(Map.Entry::getKey)
+                .orElse(null);
     }
 }

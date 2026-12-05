@@ -321,7 +321,7 @@ public class BranchInst extends MInst {
      * ONE LANE: a {@code virtual::T} running the lane's member, submitted and not awaited (Marko, 2026-11-05). A LANE IS
      * A MOVE (Law.nomadic, stage 2): its member is headed by the cut its move compiles to ({@code <p> => program} is
      * {@code cut(<p>, program)}), so the cut routes it as it routes any move: a path is a machine of this server's tree
-     * ({@code <..>} its parent, {@code </.>} the root, {@code </abc>} from the root, {@code <abc>} a child), switched to
+     * ({@code <~::..>} its parent, {@code <::>} the root, {@code <::abc::>} from the root, {@code <~::abc::>} a child), switched to
      * and compiled there, and a host is a peer, which compiles what it is shipped; and the cut times it, as it holds the
      * lane's {@code ?timeout}. The member runs over {@code start(input)}, so a {@code {*}} dom's bag reaches a
      * {@code {1}} program member by member and the input's coefficient rides the start; a SEEDED lane starts from its own
@@ -355,7 +355,7 @@ public class BranchInst extends MInst {
 
     /**
      * Whether a key names the machine the branch runs in: {@code <~>} or {@code <.>}, whatever its query. Every other
-     * place is another machine, even one that turns out to be this one ({@code </.>} at the root).
+     * place is another machine, even one that turns out to be this one ({@code <::>} at the root).
      */
     public static boolean home(final fURI key) {
         final fURI place = key.qLess();

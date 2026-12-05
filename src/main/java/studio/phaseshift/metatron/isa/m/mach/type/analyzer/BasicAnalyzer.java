@@ -66,7 +66,7 @@ import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
  * later and every change until then rides it, so a subscriber hears at most one analysis per step however hot the probe
  * (and never one its own delivery caused: {@link Analyzer#OBSERVING}),
  * and a quiet analyzer publishes nothing. The subscriptions are found where the analysis is read — its address's
- * {@code ?subq}, which the machine's space answers for every component alike, so {@code ~/+/analyzer/analysis?subq}
+ * {@code ?subq}, which the machine's space answers for every component alike, so {@code ~::+/analyzer/analysis?subq}
  * hears them all — and each is handed {@code pub::[<address>, analysis::T]}.
  *
  * @author Marko A. Rodriguez (http://markorodriguez.com)
@@ -138,7 +138,7 @@ public class BasicAnalyzer extends MRec implements Analyzer {
     }
 
     /**
-     * The analyzer of the machine slot {@code component}, published at {@code ~/<component>/analyzer/analysis}.
+     * The analyzer of the machine slot {@code component}, published at {@code ~::<component>/analyzer/analysis}.
      */
     public BasicAnalyzer(final String component) {
         this(mutableMap(), MACH_ANALYZER_TID, null, component);

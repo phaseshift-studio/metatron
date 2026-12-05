@@ -453,8 +453,9 @@ public interface Machine extends Rec, AutoCloseable {
     }
 
     /**
-     * Push a child machine whose vid strictly extends this machine's by {@code extension}, and return the child.
-     * The extension is a uri because it is an expression: multi-segment, templated and composed steps all work.
+     * Push a child machine one label below this one, at the location {@code extension} names ({@code ~::b::} from
+     * {@code ::a::} is {@code ::a::b::}), and return the child. Its label must name no part of this machine: the parent
+     * holds the child's reference there (ruling 14).
      * <p>
      * A MACHINE IS A FRAME: it has its own vid and its own space — its own memory structure, ISA level and network
      * level — so it may descend from this one and execute within the process. An extension carrying a <b>HOST</b> is
@@ -477,21 +478,20 @@ public interface Machine extends Rec, AutoCloseable {
         // The ADDRESS ARITHMETIC IS SHARED with move and pop (Helper.machineAddress): `.`, `..` and `~` mean the
         // same thing to all three, so a spelling cannot mean "up" to one instruction and something else to
         // another. What differs is only what the instruction then DOES with the address — push mints it, move
-        // walks to it, pop discards it. A machine with NO vid (test machines, and any rootless construct) has no
-        // address to extend, so the extension becomes the child's address outright and the descendant rule below
-        // does not apply: only a machine that HAS a parent address has to stay under it.
+        // walks to it, pop discards it.
         final fURI childVID = Helper.machineAddress(this, extension);
         // A CHILD IS ONE LABEL BELOW ITS PARENT: the parent holds its reference as a part (ruling 14), so a location two
-        // labels down has no machine to hold it. Print the RESOLVED forms, which are what the check compares. This is
-        // the guard for a caller that hands push another location DIRECTLY: the push INSTRUCTION resolves the address
-        // and pushes from the machine at the location above it (push(~::..::b::) == move(~::..).push(~::b::)).
-        if (null != parentVID && !Helper.up(childVID).equals(parentVID))
+        // labels down has no machine to hold it, and an address with no location (a wire address, foo:bar) is no
+        // machine at all. Print the RESOLVED forms, which are what the check compares. This is the guard for a caller
+        // that hands push another location DIRECTLY: the push INSTRUCTION resolves the address and pushes from the
+        // machine at the location above it (push(~::..::b::) == move(~::..).push(~::b::)).
+        if (childVID.machine().isEmpty() || !Helper.up(childVID).equals(parentVID))
             throw MTronException.of("push(%s) is no child of %s: resolved %s is not one label below it", extension, parentVID, childVID);
-        // THE CHILD'S LABEL IS A PART OF THIS MACHINE (ruling 14), where its reference is held: a component's name
-        // would put the reference on the component
-        final String label = null == parentVID ? null : childVID.machine().get(childVID.machine().size() - 2);
-        if (Set.of(ISA, CMPL, MEM, NET, PROC).contains(label))
-            throw MTronException.of("push(%s): %s is a component of %s, so no child is named %s", extension, label, parentVID, label);
+        // THE CHILD'S LABEL IS A PART OF THIS MACHINE (ruling 14), where its reference is held: a key of this machine's
+        // rec (a component, its child slot, its pattern) is read before the reference, so it names no child
+        final String label = childVID.machine().get(childVID.machine().size() - 2);
+        if (this.jvm().containsKey(uri(label)))
+            throw MTronException.of("push(%s): %s is a part of %s, so no child is named %s", extension, label, parentVID, label);
         // THE CHILD OWNS ITS REC. Passing null keeps the clone's OWN copy of the map instead of handing the child
         // this machine's map object. While the map was shared, `machine.at(<component key>)` — which is how an
         // ADDRESS read of `/xyz/instset` is answered — reported the ENCLOSING machine's component, while the
@@ -559,12 +559,10 @@ public interface Machine extends Rec, AutoCloseable {
         child.compiler(Obj.Helper.deepClone(this.compiler()).<Compiler>as());
         // THE PARENT HOLDS A REFERENCE TO THE CHILD, never the child (ruling 14, Marko 2026-12-04: "::a::b -> !*::a::b::
         // then when you: *::a::b you automatically jump to ::a::b::"): an auto_from at the child's label, a part of this
-        // machine, written raw into this machine's space so the write neither fires it nor types it. The child's own
-        // space answers its location, and every machine's space is in the root's index, so the reference resolves from
-        // any machine, and so does move(::a::b::).
-        if (null != parentVID)
-            Machine.root().memory().<MachineSpace>findSpace(parentVID).directWriter()
-                    .apply(Helper.part(parentVID, label), auto_from_(childVID).tryToInst());
+        // machine, which this machine's space stores raw, so the write neither fires it nor types it (pop deletes it the
+        // same way). The child's own space answers its location, and every machine's space is in the root's index, so
+        // the reference resolves from any machine, and so does move(::a::b::).
+        this.memory().write(Helper.part(parentVID, label), auto_from_(childVID).tryToInst());
         return child;
     }
 

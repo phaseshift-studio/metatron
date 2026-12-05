@@ -2,7 +2,7 @@
 [== STRICT-TYPER CONSOLE: the docker profile's type checking, on a console ==]
 [== with no ports. this is the profile under which sys_stat() overflowed the ==]
 [== stack in production (METATRON_TYPER_TYPE_PRED=true in dist/docker/compose.yaml). ==]
-[space  => /memory/space,
+[space  => ::mem/space,
  log    => info,
  typer/stage  => [inst_dom     => true,
                   inst_rng     => true,
@@ -19,7 +19,7 @@ import(/m/sys/ui,ui);
 import(/m/math,math);
 [== spaces ==]
 memspace::[pattern => /usr/#,
-              q => [subq::[=>],docq::[=>]]]@~/memory/space/usr;
+              q => [subq::[=>],docq::[=>]]]@~::mem/space/usr;
 [== the console ==]
 console::[header=>'strict typer']@/usr/ui/console;
 print("{{g}}console created{{X}}\n");

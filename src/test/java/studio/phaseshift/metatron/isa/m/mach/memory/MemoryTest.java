@@ -42,7 +42,9 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
  *   <li>a pattern carrying a scheme outranks one without (so {@code http://#} beats {@code #} for
  *       {@code http://…}, and {@code db:#} beats {@code #} for {@code db:…});</li>
  *   <li>among otherwise-equal patterns, the more concrete path wins ({@code /m/#} beats {@code #});</li>
- *   <li>the catch-all {@code #} is the fallback when nothing else covers the address.</li>
+ *   <li>the catch-all {@code #} is the fallback when nothing else covers the address;</li>
+ *   <li>a branched pattern (a machine's space, {@code {::a::+,::a::+/#}}) is as specific as its term that holds the
+ *       address, never its whole text.</li>
  * </ol>
  */
 public class MemoryTest extends AbstractMetatronTest {
@@ -55,7 +57,10 @@ public class MemoryTest extends AbstractMetatronTest {
                 uri("#"), memSpace.of(f("#"), null),
                 uri("http://#"), memSpace.of(f("http://#"), null),
                 uri("db:#"), memSpace.of(f("db:#"), null),
-                uri("/m/#"), memSpace.of(f("/m/#"), null));
+                uri("/m/#"), memSpace.of(f("/m/#"), null),
+                // a machine's space and the root's: branched patterns, each weighed by the term that holds the address
+                uri("a"), memSpace.of(f("{::a::+,::a::+/#}"), null),
+                uri("root"), memSpace.of(f("{/#,::,::+,::+/#}"), null));
     }
 
     @ParameterizedTest
@@ -65,6 +70,12 @@ public class MemoryTest extends AbstractMetatronTest {
             "db:users/1 % db:#",
             "/m/inst/plus % /m/#",
             "ftp://example.com/file % #",
+            // a branched pattern is as specific as its term that holds the address, never its whole text: the root's /#
+            // loses /m/… to /m/# and wins the rest of the data, and a machine's space answers its parts and their data
+            "/usr/marko/age % {/#,::,::+,::+/#}",
+            "::proc/fail % {/#,::,::+,::+/#}",
+            "::a::proc/fail % {::a::+,::a::+/#}",
+            "::a::proc % {::a::+,::a::+/#}",
     }, delimiter = '%')
     void testMostSpecific(final String vidStr, final String expectedPattern) {
         final Space space = Memory.mostSpecific(spaces, f(vidStr));

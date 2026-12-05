@@ -35,12 +35,14 @@ import studio.phaseshift.metatron.isa.m.web.space.ws.wsServer;
 import studio.phaseshift.metatron.isa.m.web.type.MIME;
 import studio.phaseshift.metatron.util.CommonUtil;
 
+import java.util.List;
 import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static studio.phaseshift.metatron.Tokens.*;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
+import static studio.phaseshift.metatron.isa.m.type.impl.MInt.jnt;
 import static studio.phaseshift.metatron.isa.m.type.impl.MRec.rec;
 import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 import static studio.phaseshift.metatron.isa.m.web.space.ws.handler.mtron_wsHandler.WS_MTRON_HANDLER_TID;
@@ -105,6 +107,27 @@ public class SelfLoopPeerTest extends AbstractMetatronTest {
     }, delimiter = '%')
     void testACutToThisMachineRunsHere(final String mtron, final String answer) {
         checkCodeParseApply(LOG, mtron.trim(), answer.trim());
+    }
+
+    /**
+     * A SELF-LOOP LANDS IN THE MACHINE IT NAMES: a cut whose target reaches this machine's own listener and names a
+     * machine in its tree, {@code //me::kid::} or the legacy route {@code //me/kid}, runs its tail in that machine, which
+     * reads its own data there. Here it would read the root's, which holds none.
+     */
+    @Test
+    void testASelfLoopCutLandsInTheMachineItNames() {
+        final Machine root = Machine.current();
+        final Machine kid = root.push(f("~::self_loop_kid::"));
+        Machine.write(f("~/probe"), jnt(41));
+        try {
+            for (final String target : List.of("//me::self_loop_kid::", "//me/self_loop_kid")) {
+                Machine.current(root);
+                checkCodeParseApply(LOG, "5.cut(<" + target + ">,map(*~/probe))", "41");
+            }
+        } finally {
+            Machine.current(kid);
+            kid.pop();
+        }
     }
 
     /**

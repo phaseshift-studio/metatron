@@ -436,6 +436,28 @@ public class MoveSeamsTest extends AbstractMetatronTest {
     }
 
     /**
+     * A NAMED HOST KEEPS ITS MACHINE PART: the name is replaced by the origin it denotes and everything after it rides,
+     * the machine part included, so {@code //mp::a::} names the machine {@code ::a::} at that origin, as the spelled-out
+     * twin does. Each row: the spelling % what it aligns to.
+     */
+    @ParameterizedTest
+    @CsvSource(value = {
+            "//mp/x         % loop://named/x",
+            "//mp::a::      % loop://named::a::",
+            "//mp::a::/x    % loop://named::a::/x",
+            "//mp::a::b::   % loop://named::a::b::",
+    }, delimiter = '%')
+    void testANamedHostKeepsItsMachinePart(final String spelling, final String aligned) {
+        final Machine root = Machine.root();
+        root.network().registerPrefix(f("mp"), f("loop://named"));
+        try {
+            assertEquals(f(aligned.trim()), root.network().alignPrefix(f(spelling.trim())));
+        } finally {
+            root.network().unregisterPrefix(f("mp"));
+        }
+    }
+
+    /**
      * SHADOW, NEVER OVERWRITE: the child's row wins where it stands, and the root's row is still the root's.
      */
     @Test

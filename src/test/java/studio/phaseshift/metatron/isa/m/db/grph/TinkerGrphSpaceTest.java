@@ -880,7 +880,7 @@ public class TinkerGrphSpaceTest extends AbstractGrphSpaceTest implements SweepT
         final studio.phaseshift.metatron.isa.m.db.grph.space.grphSpace gs =
                 (studio.phaseshift.metatron.isa.m.db.grph.space.grphSpace) Machine.current().memory().getSpaceFor(f("/g"));
         final fURI petName = gs.vid().extend(INSTSET).extend("pet");
-        final String pet = (petName.machine().isEmpty() ? petName.toString() : "<" + petName + ">") + "::T";
+        final String pet = ObjmtronSerializer.typeName(petName) + "::T";
         gs.sjvm().addV("pet").property(org.apache.tinkerpop.gremlin.structure.T.id, 100).property("name", "rex").next();
         gs.sjvm().addV("pet").property(org.apache.tinkerpop.gremlin.structure.T.id, 101).property("name", "fido").next();
         AbstractMetatronTest.checkCodeEvaluate(LOG, "@/g/V/100>>=+[age=>3]", "*/g/V/100.?" + pet + ">>age", "3");

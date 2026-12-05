@@ -75,7 +75,7 @@ public class NetworkUnion extends BasicNetwork {
     public <OBJ extends Obj> OBJ at(final Obj key) {
         // The roster is the ROOT's alone (knowledge is shared), and an ancestor resolving a descendant's address walks
         // the descendant's rec with Rec.at, never network.read — so this level must redirect roster addresses here too,
-        // or */a/b/network/roster read from the root answers noobj (this level's own store holds no roster).
+        // or *::a::b::net/rstr read from the root answers noobj (this level's own store holds no roster).
         if (key.isUri()) {
             final fURI at = this.rostered(key.uriValue());
             if (null != at)

@@ -289,6 +289,15 @@ public class ObjmtronSerializer extends AbstractObjSerializer<String> {
     // ── URI writer ───────────────────────────────────────────────
 
     /**
+     * A TYPE'S NAME AS IT IS WRITTEN BEFORE ITS {@code ::T}: a located name is bracketed, as after a location's data a
+     * {@code ::T} reads as data (ruling 6) and after a part's label as a machine's (ruling 11), so a space's schema type
+     * is {@code <::mem/space/x/instset/person>::T}. Any other name is written as it reads.
+     */
+    public static String typeName(final fURI name) {
+        return name.machine().isEmpty() ? name.toString() : "<" + name + ">";
+    }
+
+    /**
      * Whether a uri VALUE has to be written in the bracketed spelling. The decision is the value's alone — never the
      * value-plus-vid text — so a renderer that draws the brackets itself can ask the same question instead of
      * inferring it from a text that already has the vid appended.
@@ -941,7 +950,7 @@ public class ObjmtronSerializer extends AbstractObjSerializer<String> {
         // A LOCATED NAME IS BRACKETED, its point inside: after a location's data a ::T reads as data (ruling 6) and after a
         // part's label as a machine's (ruling 11), so a space's schema type is <::mem/space/x/instset/person>::T
         if (!unpointed.machine().isEmpty())
-            sb.append(this.handleIds(name.s(cInt.ONE()).toUri(), "<" + name.s(cInt.ONE()) + ">"));
+            sb.append(this.handleIds(name.s(cInt.ONE()).toUri(), typeName(name.s(cInt.ONE()))));
         else if (name.p().isOne() || requiresQuoting(unpointed))
             sb.append(this.writeUri(name.s(cInt.ONE()).toUri()));
         else

@@ -325,7 +325,7 @@ public final class mcpMetatronBuilder {
                             uri(PREFIX), "the instruction sets' short names: <name> => the vid it denotes",
                             uri(PEER), "the network's names for peers: <label> => the origin, usable as //label/path",
                             uri(REDIRECT), "the name index: row count, and the short names that denote more than one home",
-                            uri(ANALYSIS), "what the components have measured: <component> => analysis::T (~/<component>/analyzer/analysis)"),
+                            uri(ANALYSIS), "what the components have measured: <component> => analysis::T (~::<component>/analyzer/analysis)"),
                     "returns what the running machine is, what it is called, and what it calls things"), MUTABLE);
 
             // find_inst — gets lst of loaded /m instructions and documentation

@@ -73,6 +73,7 @@ public class ObjJSONSerializerTest extends AbstractSerializerTest<JsonElement> {
                                                     {"_bid":"/m/type","_tid":"/m/int", "_value":[null,null]}   | /m/int::T
                                                     {"_bid":"/m/inst","_tid":"/m/auto", "_value":"/m/inst/auto(/m/inst/from(abc))"}   | !(*abc)
                                                     {"_bid":"/m/type","_tid":"nat", "_value":[{"_tid":"/m/inst","_value":"is(gt(0))"},null]}   | nat::T[is(gt(0))]
+                                                    {"_bid":"/m/type","_tid":"::mem/space/x/instset/person", "_value":[null,null]}   | <::mem/space/x/instset/person>::T
                                                     {"_tid":"/m/str", "_value": "hello world"} | "hello world"
                                                     {"_tid":"/m/str", "_value": "a/b/c"}        | "a/b/c"
                                                     {"_tid":"/m/uri", "_value": "a/b/c"}        |  a/b/c

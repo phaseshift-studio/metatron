@@ -97,7 +97,7 @@ public class MemorySpaceMountTest extends AbstractMetatronTest {
             assertEquals(2L, spaces.asRec().at(uri("logs")).asRec().at(uri("read")).intValue(), "the spaces answer at ::mem/space/+: " + spaces);
             assertFalse(Machine.read(f("::mem/#?analq")).asRec().at(uri("read/count")).isNoObj(), "and memory's totals at ::mem/#");
             assertInstanceOf(Analyzer.class, Machine.read(f("::mem/analyzer")), "memory's analyzer is read at its address: the one its analq holds");
-            assertEquals(2L, Machine.read(f("::mem/analyzer/analysis/addr/space/logs/read")).intValue(),
+            assertEquals(2L, Machine.read(f("::mem/analyzer/analysis/addr/mem/space/logs/read")).intValue(),
                     "and walked into, a space's readings at its address");
             Machine.evaluate("::mem/space/logs/q -> [analq::[=>]]");
             final Space mounted = Machine.current().memory().spaces().jvm().get(uri("logs")).as();

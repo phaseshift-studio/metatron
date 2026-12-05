@@ -155,13 +155,16 @@ public interface Space extends Addressable, Rec, Closeable {
         /**
          * A RAW READER OF LOCATED ADDRESSES over a store's own ({@link #stored}): the store answers at the key, and each
          * answer is read back as the address its key stands for, so a space keeps its type and its outward form. A pattern
-         * keeps only what it matches as an address. An address that names no location is the store's as it stands.
+         * keeps only what it matches as an address. An address that names no location is the store's as it stands, and a
+         * pattern there lists no located key: the root's {@code /+} is its data, never a child's reference.
          */
         public static Function<fURI, Iterator<IdObj>> directReaderWrapper(final Function<fURI, Iterator<IdObj>> reader) {
             return vid -> {
                 final fURI key = stored(vid);
                 if (key == vid)
-                    return reader.apply(vid);
+                    return !vid.hasPattern() ? reader.apply(vid) : IteratorUtil.stream(reader.apply(vid))
+                            .filter(id -> id.furi().path().size() < 2 || !"::".equals(id.furi().path().get(1)))
+                            .iterator();
                 return IteratorUtil.stream(reader.apply(key))
                         .map(id -> {
                             // the key read back: the anchor and its first label, a label after each further ::, the

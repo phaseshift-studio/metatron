@@ -127,8 +127,7 @@ public interface SchemaSpaceTestContract {
         this.seedCollection(collection, seeds.stream().map(seed -> ObjmtronSerializer.parse(seed).apply().<Rec>as()).toList());
         final fURI address = this.schemaCollection(collection);
         final fURI type = Machine.current().memory().getSpaceFor(address).vid().extend(INSTSET).extend(collection);
-        // a located type name is bracketed before its ::T (ruling 6: after data, ::T is data)
-        final UnaryOperator<String> bind = code -> code.replace("$c", address.toString()).replace("$T", (type.machine().isEmpty() ? type.toString() : "<" + type + ">") + "::T");
+        final UnaryOperator<String> bind = code -> code.replace("$c", address.toString()).replace("$T", ObjmtronSerializer.typeName(type) + "::T");
         final Machine machine = Machine.current();
         for (final String write : writes) {
             final boolean refused = write.startsWith("!");
