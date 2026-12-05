@@ -24,8 +24,10 @@ import studio.phaseshift.metatron.isa.m.type.Obj;
 
 import java.util.Iterator;
 import java.util.function.Function;
+import java.util.stream.Stream;
 
 import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
+import static studio.phaseshift.metatron.isa.m.type.impl.MObjs.objs;
 
 /**
  * A TYPE STORED IN SPACE HOLDS BELOW ITS ADDRESS AS ITS SPAN SAYS (Marko, 2026-12-04). Space.Helper reads what a poly
@@ -60,47 +62,86 @@ public final class TypeHelper {
      * the address the first, and it holds where a run ends: a ranged span at the end of every run it ranges over, an exact
      * span at the end of its one run, as {@code 0.{0,10}plus(1)} answers 0 through 10 and {@code 0.{10}plus(1)} answers
      * 10 alone. So {@code {1,3}int::T} at x holds at x, x/+ and x/+/+ (the span sweeps the space), and {@code {3}int::T}
-     * at x/+/+ alone, x free. The runs that reach below the address go on from there one level shorter for each level
-     * down, {@code {lo,hi}} at depth d being {@code {max(lo-d,1),hi-d}} ({@code {1,2}int::T} at x/a, {@code int::T} at
-     * x/a/b), and the declaration says nothing (noobj) where none reaches. At its own address it is as declared. A
-     * negative span, a run up the tree, is not read yet.
+     * at x/+/+ alone, x free; {@code {0}} is the identity and holds nowhere. The point is what each level it reaches holds
+     * in total, never raised by the span (Marko, 2026-12-05: "{1,3}int{2}::T ... says at each level for 3 steps, that
+     * level has 2 integers"; in mtron {@code {n}a{c}} is c·aⁿ). The runs that reach below the address go on from there one
+     * level shorter for each level down, {@code {lo,hi}} at depth d being {@code {max(lo-d,1),hi-d}} ({@code {1,2}int::T}
+     * at x/a, {@code int::T} at x/a/b), and a term says nothing where none of its runs reaches. An address holds one term
+     * per run of levels it declares (a stream of them), and each is read so. At its own address a declaration is as
+     * declared. A negative span, a run up the tree, is not read yet.
      *
-     * @param declared the declaration, a type or a value
+     * @param declared the declaration, a term or a stream of terms, each a type or a value
      * @param depth    how many levels below its address
-     * @return the declaration as it holds there, noobj where it says nothing
+     * @return the terms that reach there as they hold there, noobj where none does
      */
     public static Obj below(final Obj declared, final int depth) {
         if (0 == depth)
             return declared;
-        final cInt runs = declared.tid().s();
-        if (null != runs.max() && runs.max() - depth < 1L)
-            return noobj();
-        return span(declared, cInt.of(null == runs.min() ? 1L : Math.max(1L, runs.min() - depth),
-                null == runs.max() ? null : runs.max() - depth));
+        return objs(declared.stream().map(term -> {
+            final cInt runs = term.tid().s();
+            return null != runs.max() && runs.max() - depth < 1L ? noobj() :
+                    span(term, cInt.of(null == runs.min() ? 1L : Math.max(1L, runs.min() - depth), null == runs.max() ? null : runs.max() - depth));
+        }).filter(term -> !term.isNoObj()).toList());
     }
 
     /**
-     * WHAT HOLDS AT AN ADDRESS: the nearest type stored at it or above it, read {@link #below} it. The store is read
-     * raw, its entries alone (a directReader, as Space.Helper.storedAt reads one), from the address up. The nearest
-     * entry SHADOWS every one above it, whether or not its span reaches the address (Marko, 2026-12-04: "with shadowing
-     * x/a/b is free. we are using spans to compress data"): a span is the declarations its runs would lay, compressed,
-     * and one stored nearer the address replaces that part of the tree. Here Space.Helper.held differs: it reads on
-     * past an entry that holds nothing at the address.
+     * THE NEAREST DECLARATION AT OR ABOVE AN ADDRESS: the address it is stored at and its terms, the store read raw,
+     * its entries alone (a directReader, as Space.Helper.storedAt reads one), from the address up. The nearest entry
+     * SHADOWS every one above it, whether or not its terms reach the address (Marko, 2026-12-04: "with shadowing x/a/b is
+     * free. we are using spans to compress data"): a span is the declarations its runs would lay, compressed, and one
+     * stored nearer the address replaces that part of the tree. Here Space.Helper.held differs: it reads on past an
+     * entry that holds nothing at the address.
      *
      * @param address      the address
      * @param directReader the store's own entries
-     * @return what the nearest entry says at the address, noobj when there is none or it says nothing there
+     * @return the declaring address and its terms, noobj terms (at the address) when none is stored on the way up
      */
-    public static Obj held(final fURI address, final Function<fURI, Iterator<Space.IdObj>> directReader) {
+    public static Space.IdObj nearest(final fURI address, final Function<fURI, Iterator<Space.IdObj>> directReader) {
         for (fURI at = address; at.segmentLength() > 0; at = at.retract(1)) {
             final Iterator<Space.IdObj> stored = directReader.apply(at);
             while (stored.hasNext()) {
                 final Space.IdObj entry = stored.next();
                 // a wildcard step of the address matches entries, and only the one at it is stored at it
                 if (!at.hasPattern() || entry.furi().equals(at))
-                    return below(entry.obj(), address.segmentLength() - at.segmentLength());
+                    return entry;
             }
         }
-        return noobj();
+        return Space.IdObj.of(address, noobj());
+    }
+
+    /**
+     * WHAT HOLDS AT AN ADDRESS: the {@link #nearest} declaration's terms, read {@link #below} it.
+     *
+     * @param address      the address
+     * @param directReader the store's own entries
+     * @return the terms that reach the address, noobj when none is stored on the way up or none reaches it
+     */
+    public static Obj held(final fURI address, final Function<fURI, Iterator<Space.IdObj>> directReader) {
+        final Space.IdObj nearest = nearest(address, directReader);
+        return nearest.obj().isNoObj() ? noobj() : below(nearest.obj(), address.segmentLength() - nearest.furi().segmentLength());
+    }
+
+    /**
+     * THE TERMS WITHOUT SOME LEVELS: what stays of the terms stored at an address when a declaration there names those
+     * levels, as a declaration replaces the levels it names and no other (Marko, 2026-12-05: a pattern declaration
+     * writes "and/or updates" its head). A term the levels cut through keeps its levels on either side ({1,3}T without
+     * {2} is T and {3}T), and a part that reaches no level, the identity {0} alone, is dropped.
+     *
+     * @param terms  a term or a stream of terms
+     * @param levels the levels to remove
+     * @return what is left, noobj when nothing is
+     */
+    public static Obj without(final Obj terms, final cInt levels) {
+        final long cutLo = null == levels.min() ? 0L : levels.min();
+        final Long cutHi = levels.max();
+        return objs(terms.stream().flatMap(term -> {
+            final cInt runs = term.tid().s();
+            final long lo = null == runs.min() ? 0L : runs.min();
+            final Long hi = runs.max();
+            if ((null != hi && hi < cutLo) || (null != cutHi && lo > cutHi))
+                return Stream.of(term);
+            return Stream.of(lo < cutLo && cutLo - 1L >= 1L ? span(term, cInt.of(lo, cutLo - 1L)) : noobj(),
+                    null != cutHi && (null == hi || hi > cutHi) ? span(term, cInt.of(cutHi + 1L, hi)) : noobj());
+        }).filter(term -> !term.isNoObj()).toList());
     }
 }

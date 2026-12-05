@@ -30,6 +30,8 @@ import studio.phaseshift.metatron.isa.m.space.memSpace;
 import studio.phaseshift.metatron.isa.m.type.Obj;
 import studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer;
 
+import java.util.List;
+
 import static org.junit.jupiter.api.Assertions.*;
 import static studio.phaseshift.metatron.Tokens.AUTO;
 import static studio.phaseshift.metatron.Tokens.PATTERN;
@@ -127,6 +129,10 @@ public interface TypeQTest extends QProcTest {
             "{1,2}int{*}::T % $$/t10  % $$/t10/a -> {1,2,3}     % *$$/t10/a     % {1,2,3}",
             "{1,2}nat::T    % $$/t11  % $$/t11/a -> -5          % *$$/t11/a     % <ERROR>",
             "{1,2}nat::T    % $$/t12  % $$/t12/a -> nat::15     % *$$/t12/a     % nat::15",
+            "int{*}::T      % $$/p1/+ % $$/p1/a -> 1            % *$$/p1/a      % 1",
+            "int{*}::T      % $$/p2/+ % $$/p2/a -> \"x\"        % *$$/p2/a      % <ERROR>",
+            "int{*}::T      % $$/p3/+ % $$/p3 -> \"free\"       % *$$/p3        % \"free\"",
+            "int::T         % $$/p4/+ % $$/p4/a -> {1,2}        % *$$/p4/a      % <ERROR>",
     }, delimiter = '%')
     default void testTypedVID(final String declare, final String declareVID, final String writeTo, final String readFrom, final String result) {
         this.typeQSpace();
@@ -255,7 +261,7 @@ public interface TypeQTest extends QProcTest {
      * using spans to compress data"): below an address with its own declaration that declaration alone holds, so where
      * its span does not reach, the address is free though a span above would sweep it, and the data there is the
      * nearer declaration's to judge when a span above is declared. Withdrawn, it leaves its subtree to the span above.
-     * A pattern declares nothing: a span at its head says it.
+     * A step after a wildcard declares nothing: no span at one address says it.
      */
     @Test
     default void testTheNearestDeclarationShadows() {
@@ -274,14 +280,16 @@ public interface TypeQTest extends QProcTest {
         assertFalse(this.apply("$$/shade2/a?typeq -> str::T").isFail());
         assertFalse(this.apply("$$/shade2/a -> 'held'").isFail());
         assertFalse(this.apply("$$/shade2?typeq -> {1,3}int{?}::T").isFail());
-        assertTrue(this.apply("$$/shade2/+?typeq -> int::T").isFail());
+        assertTrue(this.apply("$$/shade2/+/c?typeq -> int::T").isFail());
         assertEquals(ObjmtronSerializer.parse("str::T"), this.apply("*$$/shade2/a?typeq"));
     }
 
     /**
      * A NEARER DECLARATION KEEPS ITS WHOLE SUBTREE, ITS OWN ADDRESS INCLUDED (Marko, 2026-12-04, shadowing): a span that
      * skips its own address leaves that address free though a span above sweeps it, a {0} span declares no level and so
-     * carves its subtree out of a sweep, and a re-declaration replaces the window it held.
+     * carves its subtree out of a sweep, a re-declaration replaces the levels it names and keeps the others (Marko,
+     * 2026-12-05: a declaration writes "and/or updates" what its address holds), and the address's withdrawal clears
+     * every level it holds.
      */
     @Test
     default void testANearerDeclarationKeepsItsSubtree() {
@@ -300,9 +308,12 @@ public interface TypeQTest extends QProcTest {
         assertFalse(this.apply("$$/nx/d/e -> 'free'").isFail());
         assertEquals(ObjmtronSerializer.parse("#{*}::T"), this.apply("*$$/nx/d/e?typeq"));
         assertFalse(this.apply("$$/nx?typeq -> int::T").isFail());
+        assertTrue(this.apply("$$/nx -> 'x'").isFail());
+        assertTrue(this.apply("$$/nx/c -> 'x'").isFail());
+        assertEquals(ObjmtronSerializer.parse("{1,2}int::T"), this.apply("*$$/nx/c?typeq"));
+        assertFalse(this.apply("$$/nx?typeq -> noobj").isFail());
         assertFalse(this.apply("$$/nx/c -> 'x'").isFail());
         assertEquals(ObjmtronSerializer.parse("#{*}::T"), this.apply("*$$/nx/c?typeq"));
-        assertTrue(this.apply("$$/nx -> 'x'").isFail());
     }
 
     /**
@@ -328,20 +339,21 @@ public interface TypeQTest extends QProcTest {
     }
 
     /**
-     * A PATTERN WRITE IS HELD AT EACH ADDRESS IT LANDS ON: a delete or a write of every child is refused where what holds
-     * at one of them, a sweep from above or the child's own declaration, refuses it, and then nothing is written.
+     * A PATTERN WRITE LANDS ON EVERY ADDRESS IT MATCHES AT ONCE: each level it lands on is judged with all of it, so a
+     * delete of every child is refused where the level's total would fall below its point, a write of every child where
+     * a value is not the level's type or the child's own declaration refuses it, and then nothing is written.
      */
     @Test
     default void testAPatternWriteIsHeldToTheLevelItReaches() {
         this.typeQSpace();
-        assertFalse(this.apply("$$/pd?typeq -> {2}int::T").isFail());
+        assertFalse(this.apply("$$/pd?typeq -> {2}int{+}::T").isFail());
         assertFalse(this.apply("$$/pd/a -> 1").isFail());
         assertFalse(this.apply("$$/pd/b -> 2").isFail());
         assertTrue(this.apply("$$/pd/+ -> noobj").isFail());
         assertTrue(this.apply("$$/pd/+ -> 'x'").isFail());
         assertEquals(this.apply("1"), this.apply("*$$/pd/a"));
         assertEquals(this.apply("2"), this.apply("*$$/pd/b"));
-        assertFalse(this.apply("$$/pe?typeq -> {2}int{?}::T").isFail());
+        assertFalse(this.apply("$$/pe?typeq -> {2}int{*}::T").isFail());
         assertFalse(this.apply("$$/pe/a -> 1").isFail());
         assertFalse(this.apply("$$/pe/+ -> noobj").isFail());
         assertEquals(noobj(), this.apply("*$$/pe/a"));
@@ -357,7 +369,8 @@ public interface TypeQTest extends QProcTest {
 
     /**
      * A WRITE DECLARES DIFFERENCES (AGENTS.md, API design 6): writing back what ?typeq reads below a declaration stores
-     * nothing, so the declaration above still holds there, and a re-declaration above still reaches below.
+     * nothing, so the declaration above still holds there, a re-declaration above still reaches below, and once the
+     * declaration above is withdrawn nothing is left below it.
      */
     @Test
     default void testARestatedDeclarationStoresNothing() {
@@ -370,11 +383,112 @@ public interface TypeQTest extends QProcTest {
         assertEquals(ObjmtronSerializer.parse("{1,2}str::T"), this.apply("*$$/rs/a?typeq"));
         assertEquals(ObjmtronSerializer.parse("str::T"), this.apply("*$$/rs/a/b?typeq"));
         assertFalse(this.apply("$$/rs/c?typeq -> {1,2}str::T").isFail());
-        assertFalse(this.apply("$$/rs?typeq -> int::T").isFail());
+        assertFalse(this.apply("$$/rs?typeq -> noobj").isFail());
         assertEquals(ObjmtronSerializer.parse("#{*}::T"), this.apply("*$$/rs/c?typeq"));
         // a declaration that differs from what the address inherits is its own
         assertFalse(this.apply("$$/rs/d?typeq -> {1,2}int::T").isFail());
         assertEquals(ObjmtronSerializer.parse("{1,2}int::T"), this.apply("*$$/rs/d?typeq"));
+    }
+
+    /**
+     * A PATTERN DECLARES AT ITS LITERAL HEAD (Marko, 2026-12-05): the store keeps no + or # key, so x/a/+?typeq stores
+     * its span at x/a ({2}), a trailing # opens it with the head included ({*}: "# includes the parent"), + then # is the
+     * children and below ({2,}), and a step after a wildcard has no span at one address. The point is what each level
+     * holds in total: int{+}::T over x/a's children is one or more ints among them and never a str, so the last can not
+     * be deleted, and int::T over x's levels is one int on each.
+     */
+    @Test
+    default void testAPatternDeclaresAtItsHead() {
+        this.typeQSpace();
+        assertFalse(this.apply("$$/pat/a/+?typeq -> int{+}::T").isFail());
+        assertEquals(ObjmtronSerializer.parse("{2}int{+}::T"), this.apply("*$$/pat/a?typeq"));
+        assertEquals(ObjmtronSerializer.parse("int{+}::T"), this.apply("*$$/pat/a/+?typeq"));
+        assertTrue(this.apply("$$/pat/a/b -> 'x'").isFail());
+        assertFalse(this.apply("$$/pat/a/b -> 1").isFail());
+        assertFalse(this.apply("$$/pat/a/c -> 2").isFail());
+        assertFalse(this.apply("$$/pat/a/b -> noobj").isFail());
+        assertTrue(this.apply("$$/pat/a/c -> noobj").isFail());
+        assertFalse(this.apply("$$/pat/a -> 'free'").isFail());
+        assertFalse(this.apply("$$/pat/h/#?typeq -> int::T").isFail());
+        assertEquals(ObjmtronSerializer.parse("{*}int::T"), this.apply("*$$/pat/h?typeq"));
+        assertFalse(this.apply("$$/pat/h -> 1").isFail());
+        assertFalse(this.apply("$$/pat/h/a -> 2").isFail());
+        assertTrue(this.apply("$$/pat/h/b -> 3").isFail());
+        assertFalse(this.apply("$$/pat/h/a/b/c -> 4").isFail());
+        assertTrue(this.apply("$$/pat/h/a/b/c/d -> 'x'").isFail());
+        assertFalse(this.apply("$$/pat/k/+/#?typeq -> int{*}::T").isFail());
+        assertEquals(ObjmtronSerializer.parse("{2,}int{*}::T"), this.apply("*$$/pat/k?typeq"));
+        assertFalse(this.apply("$$/pat/k -> 'free'").isFail());
+        assertTrue(this.apply("$$/pat/k/a/b -> 'x'").isFail());
+        assertTrue(this.apply("$$/pat/+/c?typeq -> int::T").isFail());
+        assertTrue(this.apply("$$/pat/#/c?typeq -> int::T").isFail());
+    }
+
+    /**
+     * AN ADDRESS HOLDS A TERM PER RUN OF LEVELS IT DECLARES (Marko, 2026-12-05: a pattern declaration writes "and/or
+     * updates" its head): a declaration replaces the levels it names and keeps the others, splitting a range it cuts
+     * through, a pattern's withdrawal clears its levels alone, and the address's withdrawal clears every one.
+     */
+    @Test
+    default void testAnAddressHoldsALevelPerDeclaration() {
+        this.typeQSpace();
+        assertFalse(this.apply("$$/lv?typeq -> str::T").isFail());
+        assertFalse(this.apply("$$/lv/+?typeq -> int{*}::T").isFail());
+        assertFalse(this.apply("$$/lv -> 'top'").isFail());
+        assertTrue(this.apply("$$/lv -> 5").isFail());
+        assertFalse(this.apply("$$/lv/a -> 5").isFail());
+        assertTrue(this.apply("$$/lv/b -> 'x'").isFail());
+        assertEquals(ObjmtronSerializer.parse("int{*}::T"), this.apply("*$$/lv/+?typeq"));
+        assertFalse(this.apply("$$/lv/+?typeq -> noobj").isFail());
+        assertFalse(this.apply("$$/lv/b -> 'x'").isFail());
+        assertTrue(this.apply("$$/lv -> 5").isFail());
+        assertTrue(this.apply("$$/lv/+?typeq -> int{*}::T").isFail());
+        assertFalse(this.apply("$$/lv?typeq -> noobj").isFail());
+        assertFalse(this.apply("$$/lv -> 5").isFail());
+        assertEquals(ObjmtronSerializer.parse("#{*}::T"), this.apply("*$$/lv?typeq"));
+        assertFalse(this.apply("$$/sp?typeq -> {1,3}int{*}::T").isFail());
+        assertFalse(this.apply("$$/sp/+?typeq -> str{*}::T").isFail());
+        assertFalse(this.apply("$$/sp -> 1").isFail());
+        assertFalse(this.apply("$$/sp/a -> 'x'").isFail());
+        assertTrue(this.apply("$$/sp/b -> 1").isFail());
+        assertFalse(this.apply("$$/sp/a/b -> 2").isFail());
+        assertTrue(this.apply("$$/sp/a/c -> 'y'").isFail());
+        final List<Obj> below = this.apply("*$$/sp/a?typeq").stream().toList();
+        assertEquals(2, below.size());
+        assertTrue(below.contains(ObjmtronSerializer.parse("str{*}::T")));
+        assertTrue(below.contains(ObjmtronSerializer.parse("{2}int{*}::T")));
+    }
+
+    /**
+     * A LEVEL HOLDS ITS POINT IN TOTAL (Marko, 2026-12-05: "{1,3}int{2}::T ... says at each level for 3 steps, that
+     * level has 2 integers"), the span never raising it: two ints on a {2}int{2}::T level go in one write ("the user
+     * writes x/a -> {2}5"), a lone 5 leaves the level holding one, a third int is one too many, and a pattern write is
+     * the level's one change.
+     */
+    @Test
+    default void testALevelHoldsItsPointInTotal() {
+        this.typeQSpace();
+        assertFalse(this.apply("$$/cnt?typeq -> {2}int{2}::T").isFail());
+        assertTrue(this.apply("$$/cnt/a -> 5").isFail());
+        assertFalse(this.apply("$$/cnt/a -> {2}5").isFail());
+        assertTrue(this.apply("$$/cnt/b -> 6").isFail());
+        assertTrue(this.apply("$$/cnt/b -> {2}6").isFail());
+        assertTrue(this.apply("$$/cnt/a -> noobj").isFail());
+        assertTrue(this.apply("$$/cnt/+ -> 7").isFail());
+        assertFalse(this.apply("$$/cnt/+ -> {2}7").isFail());
+        assertEquals(this.apply("{2}7"), this.apply("*$$/cnt/a"));
+        assertFalse(this.apply("$$/rng?typeq -> {1,3}int{2}::T").isFail());
+        assertFalse(this.apply("$$/rng -> {2}1").isFail());
+        assertFalse(this.apply("$$/rng/a -> {2}2").isFail());
+        assertTrue(this.apply("$$/rng/b -> 3").isFail());
+        assertTrue(this.apply("$$/rng/b -> {2}3").isFail());
+        assertFalse(this.apply("$$/rng/a/b -> {3,4}").isFail());
+        assertFalse(this.apply("$$/rng/a/b/c -> 'free'").isFail());
+        // a declaration over data is counted as the level stands
+        assertFalse(this.apply("$$/dc/a -> 1").isFail());
+        assertFalse(this.apply("$$/dc/b -> 2").isFail());
+        assertTrue(this.apply("$$/dc?typeq -> {2}int::T").isFail());
+        assertFalse(this.apply("$$/dc?typeq -> {2}int{2}::T").isFail());
     }
 
     /**

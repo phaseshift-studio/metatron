@@ -440,102 +440,160 @@ public final class QCollection {
         // off"): typeq::[auto=>false]
         final boolean firstWrite = !bool(false).equals(config.at(uri(AUTO)));
         // THE DECLARATIONS, a memspace keyed by the address each declares (Marko, 2026-12-04), so what holds at an address
-        // is found by walking its tree up to the nearest declaration (TypeHelper.held), not by testing every declaration
-        // against every write. A declaration is one obj at one key, so the store is read and written raw, its directReader
-        // and directWriter: a declared value is never laid out below its address, and an address that only leads to
-        // declarations below it declares nothing
+        // is found by walking its tree up to the nearest declaration (TypeHelper.nearest), not by testing every
+        // declaration against every write. An address holds one term per run of levels it declares, a stream of them. A
+        // declaration is held as written, so the store is read and written raw, its directReader and directWriter: a
+        // declared value is never laid out below its address, and an address that only leads to declarations below it
+        // declares nothing
         final memSpace declarations = memSpace.unregistered(ALL, null);
         final java.util.function.Function<fURI, Iterator<Space.IdObj>> stored = declarations.directReader();
         final java.util.function.BiFunction<fURI, Obj, Obj> store = declarations.directWriter();
-        // ONE VALUE AT ONE ADDRESS: what holds there (TypeHelper.held) judges it on the level of its window the address is
-        // on, without its span, so the point is counted at the address alone ({1,3}int{?}::T admits one int or none
-        // there, never {2,45}); a level the window does not sweep, and an address nothing reaches, is free
-        final java.util.function.BiFunction<fURI, Obj, Obj> admits = (at, obj) -> {
-            final Obj declared = TypeHelper.held(at, stored);
-            if (declared.isNoObj() || !cInt.ONE().within(declared.tid().s()))
-                return noobj();
-            final Obj level = TypeHelper.span(declared, null);
-            if (obj.test(level))
-                return noobj();
-            return fail(obj.isNoObj()
-                    ? MTronException.of(TYPEQ_TID, "%s can not be deleted as it is declared %s", at, level)
-                    : MTronException.of(TYPEQ_TID, "%s is not %s, as %s is declared", obj, level, at));
-        };
         return QProc.Helper.build(TYPEQ_TID, TYPEQ_PATTERN)
                 .obj(f(OBJ), declarations)
                 // write: ?typeq declares what an address may hold, and its span the levels below it that hold it too:
-                // {1,3}int::T at x sweeps x, x/+ and x/+/+, {3}int::T holds at x/+/+ alone (TypeHelper.below). Each level
-                // admits as a test admits (Obj.test): a type its instances, a value its equal, a guard what it holds for,
-                // and the point how many at the address, a zeroable one ({?}, {*}) a delete. ?typeq -> noobj withdraws the
-                // declaration. A PATTERN DECLARES NOTHING (Marko, 2026-12-04): a span at its head says it, x/+ being
-                // {2}T at x and x/# being {+}T. A DECLARATION THE DATA ALREADY BREAKS IS REFUSED (Marko, 2026-11-30): each
-                // value at a level the span sweeps is held to it, as a write would be, first, past the addresses a nearer
-                // declaration shadows
+                // {1,3}int::T at x sweeps x, x/+ and x/+/+, {3}int::T holds at x/+/+ alone (TypeHelper.below). Each
+                // level is closed and holds the point in total (typeqJudge). A PATTERN DECLARES AT ITS LITERAL HEAD
+                // (Marko, 2026-12-05): the store keeps no + or # key, so the declaration is its span at the address the
+                // wildcards hang below, its levels k deeper for k + steps (x/a/+ -> int{+}::T is {2}int{+}::T at x/a)
+                // and opened by a trailing # (any depth, the head included: x/a/# -> int::T is {*}int::T, {0} being the
+                // identity). A declaration replaces the levels it names and keeps the others its head holds. ?typeq ->
+                // noobj withdraws: at an address every level it holds, at a pattern the levels the pattern names. A
+                // DECLARATION THE DATA ALREADY BREAKS IS REFUSED (Marko, 2026-11-30): each level it reaches is judged as
+                // it stands, past the addresses a nearer declaration owns
                 .preWrite((vid, obj) -> {
-                    final fURI target = vid.qLess();
-                    if (target.hasPattern())
-                        return fail(MTronException.of(TYPEQ_TID, "%s is a pattern: a span declares the levels below an address (x/+?typeq -> T is x?typeq -> {2}T)", target));
-                    if (!obj.isNoObj()) {
-                        // the deepest level a span names unfolds as a uri's span does, within the typer's bound
-                        final Long deepest = null == obj.tid().s().max() ? obj.tid().s().min() : obj.tid().s().max();
-                        try {
-                            if (null != deepest)
-                                Typer.Helper.unfolds(Typer.UNFOLD_URI, deepest);
-                        } catch (final MTronException e) {
-                            return fail(e);
-                        }
-                        final List<fURI> nearer = IteratorUtil.stream(stored.apply(target.extend(ALL)))
-                                .map(Space.IdObj::furi).filter(declared -> !declared.equals(target)).toList();
-                        fURI at = target;
-                        for (int depth = 0; ; depth++, at = at.extend("+")) {
-                            // what the declaration holds at this depth (TypeHelper.below): nothing past its window, and
-                            // no level where the window skips one
-                            final Obj holds = TypeHelper.below(obj, depth);
-                            if (holds.isNoObj())
-                                break;
-                            if (!cInt.ONE().within(holds.tid().s()))
-                                continue;
-                            final Obj held = Machine.read(at.asBranch());
-                            // nothing at this depth: nothing below it either
-                            if (held.isNoObj())
-                                break;
-                            final Obj level = TypeHelper.span(holds, null);
-                            final Optional<Rel> broken = held.stream().filter(Obj::isRel).map(Obj::asRel)
-                                    .filter(entry -> nearer.stream().noneMatch(entry.first().uriValue()::hasPrefix))
-                                    .filter(entry -> !entry.second().test(level)).findFirst();
-                            if (broken.isPresent())
-                                return fail(MTronException.of(TYPEQ_TID, "%s holds %s, which is not %s", broken.get().first(), broken.get().second(), obj));
-                        }
+                    final fURI declared = vid.qLess();
+                    final List<String> steps = declared.segments();
+                    final int literal = (int) steps.stream().takeWhile(step -> !"+".equals(step) && !"#".equals(step)).count();
+                    final List<String> wild = steps.subList(literal, steps.size());
+                    final boolean open = !wild.isEmpty() && "#".equals(wild.getLast());
+                    final long deeper = wild.stream().filter("+"::equals).count();
+                    if (wild.size() != deeper + (open ? 1 : 0))
+                        return fail(MTronException.of(TYPEQ_TID, "%s has a step after a wildcard: a declaration spans the levels below one address", declared));
+                    final fURI target = wild.isEmpty() ? declared : 0 == literal ? Space.Helper.root(declared) : declared.head(literal);
+                    final cInt runs = obj.isNoObj() ? cInt.ONE() : obj.tid().s();
+                    final long first = (null == runs.min() ? 1L : runs.min()) + deeper;
+                    final cInt levels = open && 1L == first ? cInt.MAYBESOME() : cInt.of(first, open || null == runs.max() ? null : runs.max() + deeper);
+                    final Iterator<Space.IdObj> held = stored.apply(target);
+                    final Obj own = held.hasNext() ? held.next().obj() : noobj();
+                    if (obj.isNoObj()) {
+                        store.apply(target, wild.isEmpty() ? noobj() : TypeHelper.without(own, levels));
+                        // a withdrawal answers what is admitted without the declaration: a noobj answer is no answer,
+                        // and the layer would go on to write it, deleting the data the declaration held
+                        final Obj admitted = TypeHelper.held(declared, stored);
+                        return admitted.isNoObj() ? T(ALL.maybeSome()) : admitted;
+                    }
+                    final Obj term = wild.isEmpty() ? obj : TypeHelper.span(obj, levels);
+                    // the deepest level a span names unfolds as a uri's span does, within the typer's bound
+                    try {
+                        if (null != (null == levels.max() ? levels.min() : levels.max()))
+                            Typer.Helper.unfolds(Typer.UNFOLD_URI, null == levels.max() ? levels.min() : levels.max());
+                    } catch (final MTronException e) {
+                        return fail(e);
+                    }
+                    for (int depth = 0; ; depth++) {
+                        final Obj holds = TypeHelper.below(term, depth);
+                        if (holds.isNoObj())
+                            break;
+                        if (!cInt.ONE().within(holds.tid().s()))
+                            continue;
+                        final Map<fURI, Obj> level = typeqLevel(target, depth, stored);
+                        // nothing at this depth: nothing below it either
+                        if (level.isEmpty())
+                            break;
+                        final Obj judged = typeqJudge(holds, () -> level, level);
+                        if (judged.isFail())
+                            return judged;
                     }
                     // A WRITE DECLARES DIFFERENCES (AGENTS.md, API design 6): a declaration that restates what the address
-                    // inherits from above stores nothing, as a copy would shadow the declaration it restates for good
+                    // inherits from above stores nothing, as a copy would shadow the declaration it restates for good, so
+                    // long as the address keeps no other level, which would shadow it as well
+                    final Obj rest = TypeHelper.without(own, levels);
                     final Obj above = TypeHelper.held(target.retract(1), stored);
-                    store.apply(target, !above.isNoObj() && obj.equals(TypeHelper.below(above, 1)) ? noobj() : obj);
-                    if (!obj.isNoObj())
-                        return obj;
-                    // a withdrawal answers what the address admits without its own declaration: a noobj answer is no
-                    // answer, and the layer would go on to write it, deleting the data the declaration held
-                    final Obj declared = TypeHelper.held(target, stored);
-                    return declared.isNoObj() ? T(ALL.maybeSome()) : declared;
+                    final boolean restates = rest.isNoObj() && !above.isNoObj() && TypeHelper.below(above, 1).stream().anyMatch(term::equals);
+                    store.apply(target, restates ? noobj() : objs(Stream.concat(rest.stream(), Stream.of(term)).toList()));
+                    return obj;
                 })
                 // read: what the address may hold, as the nearest declaration says there, else anything
                 .preRead(vid -> {
                     final Obj declared = TypeHelper.held(vid.qLess(), stored);
                     return declared.isNoObj() ? T(ALL.maybeSome()) : declared;
                 })
-                // qless write: every write to the space is held to the level of the declaration its address is on, a
-                // delete to that level's point. A PATTERN WRITE LANDS ON THE ADDRESSES IT MATCHES, so each is held to
-                // what holds there, and it declares none of them: a first write declares the one address it names
+                // qless write: every write to the space is judged on each level it lands on, the level of an address
+                // being its depth below its nearest declaration and the term that reaches it there. A PATTERN WRITE LANDS
+                // ON THE ADDRESSES IT MATCHES, all at once, so a level is judged with every change on it, and it
+                // declares none of them: a first write declares the one address it names
                 .qlessWrite((vid, obj) -> {
                     final fURI at = vid.qLess();
+                    final Map<fURI, Obj> changes = new LinkedHashMap<>();
                     if (at.hasPattern())
-                        return Machine.read(at.asBranch()).stream().filter(Obj::isRel)
-                                .map(entry -> admits.apply(entry.asRel().first().uriValue(), obj))
-                                .filter(Obj::isFail).findFirst().orElse(noobj());
-                    if (firstWrite && !obj.isNoObj() && TypeHelper.held(at, stored).isNoObj())
-                        store.apply(at, T(obj.typeId().maybeSome()));
-                    return admits.apply(at, obj);
+                        Machine.read(at.asBranch()).stream().filter(Obj::isRel).forEach(entry -> changes.put(entry.asRel().first().uriValue(), obj));
+                    else {
+                        if (firstWrite && !obj.isNoObj() && TypeHelper.held(at, stored).isNoObj())
+                            store.apply(at, T(obj.typeId().maybeSome()));
+                        changes.put(at, obj);
+                    }
+                    for (final fURI address : changes.keySet()) {
+                        final Space.IdObj nearest = TypeHelper.nearest(address, stored);
+                        final int depth = address.segmentLength() - nearest.furi().segmentLength();
+                        final Optional<Obj> reaching = TypeHelper.below(nearest.obj(), depth).stream()
+                                .filter(term -> cInt.ONE().within(term.tid().s())).findFirst();
+                        if (reaching.isEmpty())
+                            continue;
+                        final Map<fURI, Obj> onLevel = 1 == changes.size() ? changes : new LinkedHashMap<>();
+                        if (changes.size() > 1)
+                            changes.forEach((other, value) -> {
+                                if (other.segmentLength() == address.segmentLength() && TypeHelper.nearest(other, stored).furi().equals(nearest.furi()))
+                                    onLevel.put(other, value);
+                            });
+                        final Obj judged = typeqJudge(reaching.get(), () -> 0 == depth ? Map.of() : typeqLevel(nearest.furi(), depth, stored), onLevel);
+                        if (judged.isFail())
+                            return judged;
+                    }
+                    return noobj();
                 }).create();
+    }
+
+    /**
+     * THE LEVEL OF A DECLARATION {@code depth} steps below its address: each address there with what it holds, read
+     * through the space, but for the addresses a nearer declaration owns.
+     */
+    private static Map<fURI, Obj> typeqLevel(final fURI declarer, final int depth, final java.util.function.Function<fURI, Iterator<Space.IdObj>> stored) {
+        final List<fURI> owned = IteratorUtil.stream(stored.apply(declarer.extend(ALL)))
+                .map(Space.IdObj::furi).filter(at -> !at.equals(declarer)).toList();
+        fURI at = declarer;
+        for (int step = 0; step < depth; step++)
+            at = at.extend("+");
+        final Map<fURI, Obj> level = new LinkedHashMap<>();
+        Machine.read(at.asBranch()).stream().filter(Obj::isRel).map(Obj::asRel)
+                .filter(entry -> owned.stream().noneMatch(entry.first().uriValue()::hasPrefix))
+                .forEach(entry -> level.put(entry.first().uriValue(), entry.second()));
+        return level;
+    }
+
+    /**
+     * A LEVEL HOLDS ITS TERM (Marko, 2026-12-05). It is CLOSED: every value written to it is the term's type, whatever
+     * the point ("you can't express that without a union type"). And it holds the point in TOTAL across its addresses,
+     * the span never raising it ("{1,3}int{2}::T ... says at each level for 3 steps, that level has 2 integers"), so two
+     * ints on a {2}int{2}::T level go in one write ({2}5) or none: a lone 5 leaves the level holding one. changes are
+     * what the level takes (address => value, noobj a delete); the level as stored is read only when the point counts.
+     */
+    private static Obj typeqJudge(final Obj term, final java.util.function.Supplier<Map<fURI, Obj>> held, final Map<fURI, Obj> changes) {
+        final Obj type = Type.Helper.unit(term);
+        for (final Map.Entry<fURI, Obj> change : changes.entrySet()) {
+            if (!change.getValue().isNoObj() && !change.getValue().stream().allMatch(member -> Type.Helper.unit(member).test(type)))
+                return fail(MTronException.of(TYPEQ_TID, "%s at %s is not %s", change.getValue(), change.getKey(), term));
+        }
+        final cInt point = term.tid().p();
+        if ((null == point.min() || point.min() <= 0L) && null == point.max())
+            return noobj();
+        final Map<fURI, Obj> after = new LinkedHashMap<>(held.get());
+        after.putAll(changes);
+        final cInt total = after.values().stream().map(Obj::c).reduce(cInt.ZERO(), cInt::plus);
+        if (total.within(point))
+            return noobj();
+        return fail(changes.values().stream().allMatch(Obj::isNoObj)
+                ? MTronException.of(TYPEQ_TID, "%s can not be deleted as its level is declared %s", changes.keySet(), term)
+                : MTronException.of(TYPEQ_TID, "%s leaves its level holding %s, where %s is declared", changes.keySet(), total, term));
     }
 
     /// ///////////////////////////////////////////////////////////////////////////////////////////////////////////
