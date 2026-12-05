@@ -277,7 +277,7 @@ separate axes of a machine.
 | `swarm_processor::T`               | the default: independent monads scheduled across the instruction chain, synchronized at barriers; the objs of the halted monads are the result                                                                                                                                                                                                        |
 | `computer::T`, `swarm_computer::T` | the computer an evaluation runs in: its code and the state of the run                                                                                                                                                                                                                                                                                 |
 | `tracer::T`                        | the processor's diagnostics, in the typer's form: trace points at `~::proc/tracer/stack` (`mtron_stack`, `java_stack`), all off by default, overridden by a boot profile's `tracer/stack => […]`; a pushed machine's processor carries a copy of its parent's                                                                                     |
-| `analyzer::T`                      | any component's statistics at `~/<component>/analyzer`: a live `analysis::T` of `counter::T` (a `nat`, non-negative), `gauge::T` and `timer::T` meters, plus the settings `step`/`profile`; `noobj` written at it switches it off, at `analysis/<probe>` mutes that probe; producers record in Java (`incr`/`record`/`set`); a derived `!` field (a custom aggregate) may be attached beside the analysis (see *analyzer*) |
+| `analyzer::T`                      | any component's statistics at `~::<component>/analyzer`: a live `analysis::T` of `counter::T` (a `nat`, non-negative), `gauge::T` and `timer::T` meters, plus the settings `step`/`profile`; `noobj` written at it switches it off, at `analysis/<probe>` mutes that probe; producers record in Java (`incr`/`record`/`set`); a derived `!` field (a custom aggregate) may be attached beside the analysis (see *analyzer*) |
 
 Each evaluation runs in a computer the processor mints at `~::proc/comp/<n>`; the processor keeps every running
 computer and the newest 100 of the rest (one minted and not yet started among them), so an older computer, its fails and
@@ -289,7 +289,7 @@ evaluation at `~::proc/fail/<k>`. A fail read from a stack is still uncaught, so
 
 The `analyzer::T` is a measuring component's statistics, in the typer's and the tracer's form: a producer records in
 Java (`incr`/`record`/`set`) where the thing it counts happens, and anyone reads the live `analysis::T` — derived from
-the meters as it is read — at `~/<component>/analyzer/analysis`. The meters are `counter::T` (a `nat`, non-negative and
+the meters as it is read — at `~::<component>/analyzer/analysis`. The meters are `counter::T` (a `nat`, non-negative and
 monotonic in practice), `gauge::T` (a point-in-time `real`) and `timer::T` (`count`/`total`/`min`/`max` of nanos); the
 settings `step` and `profile` sit beside them. `Analysis.Helper.merge` folds one analysis into another (a
 machine's components, a cluster's machines).
@@ -311,7 +311,7 @@ included), `time` (a timer over each run) and `fail` (each uncaught fail a run h
 `*~::proc/analyzer/analysis`. With
 `~::proc/analyzer/profile -> true`, each evaluation is also profiled into an analyzer of its own, held by the
 computer that ran it: `*~::proc/comp/<n>/analyzer/analysis` (the monad flow, per-instruction counts and stage
-timings), written as a component's analyzer is (`…/computer/<n>/analyzer/analysis/flow -> noobj`). A `profile()`'s
+timings), written as a component's analyzer is (`…/comp/<n>/analyzer/analysis/flow -> noobj`). A `profile()`'s
 analyzer is held the same way, by the first computer its timed runs mint.
 
 A **data space** is not a component, and its metrics are its `?analq` q-proc rather than a `~/<space>/analyzer` field:
