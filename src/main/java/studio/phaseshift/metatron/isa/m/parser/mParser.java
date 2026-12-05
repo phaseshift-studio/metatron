@@ -468,16 +468,17 @@ public class mParser {
      * extra arguments being dropped. A sugar is the call it stands for, so its arguments lay too: {@code 1?{4}int::T}
      * is that isa. AN INSTRUCTION'S SPAN IS ITS OWN (Marko, 2026-12-03): its axis is code, so {@code 1.map({2}plus(1))}
      * maps {@code plus(1).plus(1)} ({@link Lst.Helper#laid}). A rec of named arguments has no axis and keeps the span
-     * curled. Two instructions take no positions but a stream, which has no axis: {@code start}'s arguments are the
-     * stream it emits, so {@code start(2{3})} keeps its span, and {@code branch}'s are the terms of its sum
-     * ({@code {a,b}}, the ring's +). A BRANCH STAYS CURLED (Marko, 2026-11-18): its terms are meant to be computed by
-     * another processor, a thread or another machine, so a span there is the generator that processor unrolls; laying
-     * it here would generate the data locally and ship the data across the wire instead of the generator.
+     * curled. Three instructions keep their arguments curled. Two take no positions but a stream, which has no axis:
+     * {@code start}'s arguments are the stream it emits, so {@code start(2{3})} keeps its span, and {@code branch}'s are
+     * the terms of its sum ({@code {a,b}}, the ring's +). A BRANCH STAYS CURLED (Marko, 2026-11-18): its terms are meant
+     * to be computed by another processor, a thread or another machine, so a span there is the generator that processor
+     * unrolls; laying it here would generate the data locally and ship the data across the wire instead of the
+     * generator. And {@code ref} (the {@code ->} sugar) writes its argument as it is: {@code x -> 5{3}} stores
+     * {@code 5{3}} at x (Marko, 2026-11-11: "just store {3}5{3} at the space location"), and
+     * {@code x?typeq -> {2}int::T} declares the span, where laid it was {@code ref(int::T,int::T)}, writing
+     * {@code int::T}.
      */
     private static List<Obj> laidArgs(final Object tid, final List<Obj> args) {
-        // start's arg and a branch's members stay curled, and so does a written value: x -> 5{3} stores 5{3} at x (Marko,
-        // 2026-11-11: "just store {3}5{3} at the space location"), and x?typeq -> {2}int::T declares the span, where
-        // laid it was ref(int::T,int::T), writing int::T
         return tid instanceof fURI furi && (START_INST_TID.name().equals(furi.name()) || BRANCH_INST_TID.name().equals(furi.name())
                 || REF_INST_TID.name().equals(furi.name())) ? args : Lst.Helper.laid(args);
     }

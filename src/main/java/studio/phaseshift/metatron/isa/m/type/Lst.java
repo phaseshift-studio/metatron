@@ -20,6 +20,7 @@ package studio.phaseshift.metatron.isa.m.type;
 
 import studio.phaseshift.metatron.furi.c.cInt;
 import studio.phaseshift.metatron.furi.fURI;
+import studio.phaseshift.metatron.isa.TypeHelper;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.Typer;
 import studio.phaseshift.metatron.isa.m.type.impl.MCode;
 import studio.phaseshift.metatron.isa.m.type.impl.MLst;
@@ -416,19 +417,12 @@ public interface Lst extends Poly<Lst, List<Obj>> {
             final Predicate<Obj> lays = entry -> (entry.isMono() || entry.isPoly() || entry.isType()) &&
                     !entry.tid().s().isOne() && entry.tid().s().isExact() && null != entry.tid().s().min();
             return entries.stream().noneMatch(lays) ? entries : entries.stream()
+                    // each index of a laid run is the entry without its span (TypeHelper.span: a base type's vid loses
+                    // it too, as a base type is named by its tid)
                     .flatMap(entry -> lays.test(entry) ?
-                            Stream.generate(() -> withoutSpan(entry)).limit(Typer.Helper.unfolds(Typer.UNFOLD_LST, Math.max(0L, entry.tid().s().min()))) :
+                            Stream.generate(() -> TypeHelper.span(entry, null)).limit(Typer.Helper.unfolds(Typer.UNFOLD_LST, Math.max(0L, entry.tid().s().min()))) :
                             Stream.of(entry))
                     .collect(Collectors.toCollection(ArrayList::new));
-        }
-
-        /**
-         * One index of a laid run: the entry without its span. A type keeps its span on its vid too (a base type is
-         * named by it), so both lose it.
-         */
-        private static Obj withoutSpan(final Obj entry) {
-            final Obj one = entry.tid(entry.tid().s(null));
-            return entry.isType() && null != entry.vid() ? one.vid(entry.vid().s(null)) : one;
         }
 
         /**

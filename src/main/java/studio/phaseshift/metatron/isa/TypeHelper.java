@@ -40,9 +40,10 @@ public final class TypeHelper {
 
     /**
      * THE OBJ WITH ITS SPAN WRITTEN IN PLACE: on its tid, and on a base type's vid too, since a base type is named by
-     * its tid, coefficients and all ({@code {2}int::T} has the vid {@code {2}/m/int}), as Lst.Helper.withoutSpan and
-     * Type.Helper.unit write it. A named type's vid is its name alone ({@code {2}nat::T} has the vid {@code nat}: MType
-     * puts a requested span on the tid), so a span never reaches it. A span of one is no span.
+     * its tid, coefficients and all ({@code {2}int::T} has the vid {@code {2}/m/int}), as Type.Helper.unit writes it; a
+     * lst lays each index of a run with the span removed here (Lst.Helper.laid). A named type's vid is its name alone
+     * ({@code {2}nat::T} has the vid {@code nat}: MType puts a requested span on the tid), so a span never reaches it. A
+     * span of one is no span.
      *
      * @param obj  the obj, a type or a value
      * @param span its new span, none when null

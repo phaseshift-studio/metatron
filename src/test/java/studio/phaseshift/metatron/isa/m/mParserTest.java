@@ -519,10 +519,11 @@ public class mParserTest extends AbstractMetatronTest {
      * along code (Marko, 2026-12-03: {@code 1.xxx({2}plus(1))} keeps one argument): an index for each step of the span,
      * each holding the obj without its span, and none at all for a zero span. A point is mass at its one index and
      * stays there, and a range cannot lay, so it stays a run (a declared var-arg). A sugar's arguments are the call's,
-     * so they lay too ({@code 1?{2}int::T} is {@code 1.isa(int::T,int::T)}). Two instructions keep the span: the
+     * so they lay too ({@code 1?{2}int::T} is {@code 1.isa(int::T,int::T)}). Three instructions keep the span: the
      * arguments of {@code start} are the stream it starts and those of {@code branch} the terms of its sum, and a stream
-     * has no axis to lay it along. The first argument's tid is checked, since a laid span and a kept one are told apart
-     * only there, as in {@link #testValueSpans}.
+     * has no axis to lay it along, and the argument of {@code ref} (the {@code ->} sugar) is the value it writes, stored
+     * as written. The first argument's tid is checked, since a laid span and a kept one are told apart only there, as
+     * in {@link #testValueSpans}.
      */
     @ParameterizedTest
     @CsvSource(value = {
@@ -541,6 +542,9 @@ public class mParserTest extends AbstractMetatronTest {
             "1.branch(2{2})                  % 1 % 2{2}",
             "1.branch({2}plus(1),3)          % 2 % {2}plus(1)",
             "start(2{3})                     % 1 % 2{3}",
+            "x -> 2{3}                       % 1 % 2{3}",
+            "x -> {2}int::T                  % 1 % {2}int::T",
+            "x?typeq -> {3}int::T            % 1 % {3}int::T",
     }, delimiter = '%')
     void testAnArgumentListLaysAValuesSpan(final String code, final int arity, final String first) {
         final Inst inst = mParser.parse(code).asCall().insts().getLast();
@@ -774,6 +778,7 @@ public class mParserTest extends AbstractMetatronTest {
     @ParameterizedTest
     @CsvSource(value = {
             "sn_a -> {3}5; *sn_a                      % {3}5",
+            "sn_c -> 5{3}; *sn_c                      % 5{3}",
             "sn_b -> 5; *sn_b.plus(1)                 % 6",
             "1.plus(1); 2.plus(2); 3.plus(3)          % 6",
             "{3}5; count()                            % 0",

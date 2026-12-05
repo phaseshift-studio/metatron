@@ -30,6 +30,7 @@ import studio.phaseshift.metatron.isa.m.mach.type.Memory;
 import studio.phaseshift.metatron.isa.m.mach.type.analyzer.Analysis;
 import studio.phaseshift.metatron.isa.m.mach.type.analyzer.Analyzer;
 import studio.phaseshift.metatron.isa.m.mach.type.analyzer.BasicAnalyzer;
+import studio.phaseshift.metatron.isa.m.mach.type.compiler.Typer;
 import studio.phaseshift.metatron.isa.m.math.mathInstSet;
 import studio.phaseshift.metatron.isa.m.space.memSpace;
 import studio.phaseshift.metatron.isa.m.type.*;
@@ -446,6 +447,20 @@ public final class QCollection {
         final memSpace declarations = memSpace.unregistered(ALL, null);
         final java.util.function.Function<fURI, Iterator<Space.IdObj>> stored = declarations.directReader();
         final java.util.function.BiFunction<fURI, Obj, Obj> store = declarations.directWriter();
+        // ONE VALUE AT ONE ADDRESS: what holds there (TypeHelper.held) judges it on the level of its window the address is
+        // on, without its span, so the point is counted at the address alone ({1,3}int{?}::T admits one int or none
+        // there, never {2,45}); a level the window does not sweep, and an address nothing reaches, is free
+        final java.util.function.BiFunction<fURI, Obj, Obj> admits = (at, obj) -> {
+            final Obj declared = TypeHelper.held(at, stored);
+            if (declared.isNoObj() || !cInt.ONE().within(declared.tid().s()))
+                return noobj();
+            final Obj level = TypeHelper.span(declared, null);
+            if (obj.test(level))
+                return noobj();
+            return fail(obj.isNoObj()
+                    ? MTronException.of(TYPEQ_TID, "%s can not be deleted as it is declared %s", at, level)
+                    : MTronException.of(TYPEQ_TID, "%s is not %s, as %s is declared", obj, level, at));
+        };
         return QProc.Helper.build(TYPEQ_TID, TYPEQ_PATTERN)
                 .obj(f(OBJ), declarations)
                 // write: ?typeq declares what an address may hold, and its span the levels below it that hold it too:
@@ -461,19 +476,30 @@ public final class QCollection {
                     if (target.hasPattern())
                         return fail(MTronException.of(TYPEQ_TID, "%s is a pattern: a span declares the levels below an address (x/+?typeq -> T is x?typeq -> {2}T)", target));
                     if (!obj.isNoObj()) {
+                        // the deepest level a span names unfolds as a uri's span does, within the typer's bound
+                        final Long deepest = null == obj.tid().s().max() ? obj.tid().s().min() : obj.tid().s().max();
+                        try {
+                            if (null != deepest)
+                                Typer.Helper.unfolds(Typer.UNFOLD_URI, deepest);
+                        } catch (final MTronException e) {
+                            return fail(e);
+                        }
                         final List<fURI> nearer = IteratorUtil.stream(stored.apply(target.extend(ALL)))
                                 .map(Space.IdObj::furi).filter(declared -> !declared.equals(target)).toList();
-                        final Obj level = TypeHelper.span(obj, null);
-                        final cInt runs = obj.tid().s();
-                        final long first = null == runs.min() ? 1L : runs.min();
                         fURI at = target;
-                        for (long depth = 0L; null == runs.max() || depth < runs.max(); depth++, at = at.extend("+")) {
-                            if (depth + 1L < first)
+                        for (int depth = 0; ; depth++, at = at.extend("+")) {
+                            // what the declaration holds at this depth (TypeHelper.below): nothing past its window, and
+                            // no level where the window skips one
+                            final Obj holds = TypeHelper.below(obj, depth);
+                            if (holds.isNoObj())
+                                break;
+                            if (!cInt.ONE().within(holds.tid().s()))
                                 continue;
                             final Obj held = Machine.read(at.asBranch());
                             // nothing at this depth: nothing below it either
                             if (held.isNoObj())
                                 break;
+                            final Obj level = TypeHelper.span(holds, null);
                             final Optional<Rel> broken = held.stream().filter(Obj::isRel).map(Obj::asRel)
                                     .filter(entry -> nearer.stream().noneMatch(entry.first().uriValue()::hasPrefix))
                                     .filter(entry -> !entry.second().test(level)).findFirst();
@@ -481,7 +507,10 @@ public final class QCollection {
                                 return fail(MTronException.of(TYPEQ_TID, "%s holds %s, which is not %s", broken.get().first(), broken.get().second(), obj));
                         }
                     }
-                    store.apply(target, obj);
+                    // A WRITE DECLARES DIFFERENCES (AGENTS.md, API design 6): a declaration that restates what the address
+                    // inherits from above stores nothing, as a copy would shadow the declaration it restates for good
+                    final Obj above = TypeHelper.held(target.retract(1), stored);
+                    store.apply(target, !above.isNoObj() && obj.equals(TypeHelper.below(above, 1)) ? noobj() : obj);
                     if (!obj.isNoObj())
                         return obj;
                     // a withdrawal answers what the address admits without its own declaration: a noobj answer is no
@@ -495,25 +524,17 @@ public final class QCollection {
                     return declared.isNoObj() ? T(ALL.maybeSome()) : declared;
                 })
                 // qless write: every write to the space is held to the level of the declaration its address is on, a
-                // delete to that level's point
+                // delete to that level's point. A PATTERN WRITE LANDS ON THE ADDRESSES IT MATCHES, so each is held to
+                // what holds there, and it declares none of them: a first write declares the one address it names
                 .qlessWrite((vid, obj) -> {
                     final fURI at = vid.qLess();
-                    final Obj declared = TypeHelper.held(at, stored);
-                    if (declared.isNoObj()) {
-                        if (firstWrite && !obj.isNoObj())
-                            store.apply(at, T(obj.typeId().maybeSome()));
-                        return noobj();
-                    }
-                    // a level the span does not sweep is free, and one it sweeps holds the declaration without its span,
-                    // its point counted at this address alone: {1,3}int{?}::T admits one int or none here, never {2,45}
-                    if (!cInt.ONE().within(declared.tid().s()))
-                        return noobj();
-                    final Obj level = TypeHelper.span(declared, null);
-                    if (obj.test(level))
-                        return noobj();
-                    return fail(obj.isNoObj()
-                            ? MTronException.of(TYPEQ_TID, "%s can not be deleted as it is declared %s", at, level)
-                            : MTronException.of(TYPEQ_TID, "%s is not %s, as %s is declared", obj, level, at));
+                    if (at.hasPattern())
+                        return Machine.read(at.asBranch()).stream().filter(Obj::isRel)
+                                .map(entry -> admits.apply(entry.asRel().first().uriValue(), obj))
+                                .filter(Obj::isFail).findFirst().orElse(noobj());
+                    if (firstWrite && !obj.isNoObj() && TypeHelper.held(at, stored).isNoObj())
+                        store.apply(at, T(obj.typeId().maybeSome()));
+                    return admits.apply(at, obj);
                 }).create();
     }
 

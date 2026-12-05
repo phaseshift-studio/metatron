@@ -108,6 +108,8 @@ public interface TypeQTest extends QProcTest {
             "{1,3}int::T    % $$/r4   % $$/r4/b -> noobj        % *$$/r4/b      % <ERROR>",
             "{1,3}int{?}::T % $$/r5   % $$/r5/a/b -> {2,45}     % *$$/r5/a/b    % <ERROR>",
             "{1,3}int{?}::T % $$/r6   % $$/r6/a -> noobj        % *$$/r6/a      % noobj",
+            "{1,3}int{?}::T % $$/r12  % $$/r12 -> {2,45}        % *$$/r12       % <ERROR>",
+            "{1,3}int{?}::T % $$/r13  % $$/r13/a -> {2,45}      % *$$/r13/a     % <ERROR>",
             "{3}int::T      % $$/r7   % $$/r7 -> \"free\"       % *$$/r7        % \"free\"",
             "{3}int::T      % $$/r8   % $$/r8/a/b -> \"abc\"    % *$$/r8/a/b    % <ERROR>",
             "{3}int::T      % $$/r9   % $$/r9/a/b -> 5          % *$$/r9/a/b    % 5",
@@ -326,8 +328,8 @@ public interface TypeQTest extends QProcTest {
     }
 
     /**
-     * A PATTERN WRITE IS HELD TO THE LEVEL IT REACHES: a wildcard step names the level below its literal head, so a
-     * delete or a write of every child is refused where that level's point or type refuses it, and nothing is written.
+     * A PATTERN WRITE IS HELD AT EACH ADDRESS IT LANDS ON: a delete or a write of every child is refused where what holds
+     * at one of them, a sweep from above or the child's own declaration, refuses it, and then nothing is written.
      */
     @Test
     default void testAPatternWriteIsHeldToTheLevelItReaches() {
@@ -343,6 +345,36 @@ public interface TypeQTest extends QProcTest {
         assertFalse(this.apply("$$/pe/a -> 1").isFail());
         assertFalse(this.apply("$$/pe/+ -> noobj").isFail());
         assertEquals(noobj(), this.apply("*$$/pe/a"));
+        assertFalse(this.apply("$$/pf/a?typeq -> int::T").isFail());
+        assertFalse(this.apply("$$/pf/a -> 1").isFail());
+        assertFalse(this.apply("$$/pf/b -> 'free'").isFail());
+        assertTrue(this.apply("$$/pf/+ -> 'x'").isFail());
+        assertEquals(this.apply("1"), this.apply("*$$/pf/a"));
+        assertEquals(this.apply("'free'"), this.apply("*$$/pf/b"));
+        assertFalse(this.apply("$$/pf/+ -> 2").isFail());
+        assertEquals(this.apply("2"), this.apply("*$$/pf/b"));
+    }
+
+    /**
+     * A WRITE DECLARES DIFFERENCES (AGENTS.md, API design 6): writing back what ?typeq reads below a declaration stores
+     * nothing, so the declaration above still holds there, and a re-declaration above still reaches below.
+     */
+    @Test
+    default void testARestatedDeclarationStoresNothing() {
+        this.typeQSpace();
+        assertFalse(this.apply("$$/rs?typeq -> {1,3}int::T").isFail());
+        final Obj inherited = this.apply("*$$/rs/a?typeq");
+        assertEquals(ObjmtronSerializer.parse("{1,2}int::T"), inherited);
+        assertFalse(Machine.write(f(make("$$/rs/a")).addQ(TYPEQ_PATTERN.toString()), inherited).isFail());
+        assertFalse(this.apply("$$/rs?typeq -> {1,3}str::T").isFail());
+        assertEquals(ObjmtronSerializer.parse("{1,2}str::T"), this.apply("*$$/rs/a?typeq"));
+        assertEquals(ObjmtronSerializer.parse("str::T"), this.apply("*$$/rs/a/b?typeq"));
+        assertFalse(this.apply("$$/rs/c?typeq -> {1,2}str::T").isFail());
+        assertFalse(this.apply("$$/rs?typeq -> int::T").isFail());
+        assertEquals(ObjmtronSerializer.parse("#{*}::T"), this.apply("*$$/rs/c?typeq"));
+        // a declaration that differs from what the address inherits is its own
+        assertFalse(this.apply("$$/rs/d?typeq -> {1,2}int::T").isFail());
+        assertEquals(ObjmtronSerializer.parse("{1,2}int::T"), this.apply("*$$/rs/d?typeq"));
     }
 
     /**
@@ -402,6 +434,12 @@ public interface TypeQTest extends QProcTest {
             assertFalse(this.apply("/typeq_auto/s?typeq -> str::T").isFail());
             assertFalse(this.apply("/typeq_auto/s/x -> 5").isFail());
             assertTrue(this.apply("/typeq_auto/s/x -> 'five'").isFail());
+            // a pattern write declares nothing: each address it lands on keeps its declaration and is held to it
+            assertFalse(this.apply("/typeq_auto/p/a?typeq -> int::T").isFail());
+            assertFalse(this.apply("/typeq_auto/p/a -> 1").isFail());
+            assertTrue(this.apply("/typeq_auto/p/+ -> 'abc'").isFail());
+            assertEquals(ObjmtronSerializer.parse("int::T"), this.apply("*/typeq_auto/p/a?typeq"));
+            assertEquals(this.apply("1"), this.apply("*/typeq_auto/p/a"));
             assertFalse(this.apply("/typeq_auto_off/a -> 5").isFail());
             assertFalse(this.apply("/typeq_auto_off/a -> 'five'").isFail(), "with auto off, the first write declares nothing");
             assertEquals(this.apply("'five'"), this.apply("*/typeq_auto_off/a"));
