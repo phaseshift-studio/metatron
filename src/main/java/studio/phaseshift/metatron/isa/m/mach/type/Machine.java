@@ -257,6 +257,16 @@ public interface Machine extends Rec, AutoCloseable {
     static Obj write(final fURI vid, final Obj obj) {
         if (null == ROOT_MACHINE)
             return noobj();
+        // ~ IS RESOLVED BEFORE ANYTHING ELSE (Marko, 2026-12-05: "any ~ gets resolved to its absolute form and then
+        // matters proceed from there...for all ~ uris"): the branch split, the alignment, the network and memory all see
+        // the absolute address, so a peer never receives a ~. An obj written where its own vid says it goes takes the
+        // absolute form too, as a writer's anchor: "we should never save ~ relative uris to the vid of an obj"
+        if (Helper.fromHere(vid)) {
+            final fURI located = Helper.locate(Machine.current().vid(), vid);
+            if (vid.equals(obj.vid()))
+                obj.selfVID(located);
+            return Machine.write(located, obj);
+        }
         // ... and a write to a branch uri writes each of its terms through this door again, each its own copy, as if
         // the obj were written once per term: a write may stamp what it is given (a ?subq registration records its
         // target in the sub), and one obj written to n terms would carry the first term's stamp to the rest. It
@@ -280,11 +290,13 @@ public interface Machine extends Rec, AutoCloseable {
         if (name.hasBranches())
             return Machine.write(name, obj);
         // the same layer as read, under the same host gate: a write the network's q-procs answer (a `?subq`
-        // registration) never reaches the wire, and the write's own answer is the network's reply
+        // registration) never reaches the wire, and the write's own answer is the network's reply. What crosses the
+        // wire is STRIPPED (Space.Helper.strip): a vid of ours shipped in the value would be built on the far side as
+        // a construction, which writes itself to that vid there
         final Network network = machine.network();
         final Obj dispatched = !name.hasHost()
                 ? noobj()
-                : QProc.Layer.write(network, name, obj, () -> network.write(name, obj));
+                : QProc.Layer.write(network, name, obj, () -> network.write(name, Space.Helper.strip(obj)));
         if (!dispatched.isNoObj())
             return dispatched;
         // a machine address that reaches this machine is written here, marked placed, as Machine.read reads it

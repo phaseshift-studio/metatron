@@ -22,6 +22,7 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import studio.phaseshift.metatron.isa.Space;
 import studio.phaseshift.metatron.AbstractMetatronTest;
 import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
@@ -98,7 +99,7 @@ public class NetworkListenerTest extends AbstractMetatronTest {
         assertTrue(Network.Helper.authorities().contains(SOCKET), "a listener is an authority this machine answers on");
         // the entry sits at its key's path, and each of its fields at its own address beneath it
         this.script("*<~::net/listener/ws/localhost/28555/origin> % <ws://0.0.0.0:28555>");
-        checkEquality(LOG, Machine.read(f("~::net/listener/ws/localhost/28555/route")), rec(uri("/mtron"), uri("mtron_ws")), true);
+        checkEquality(LOG, Space.Helper.detach(Machine.read(f("~::net/listener/ws/localhost/28555/route"))), rec(uri("/mtron"), uri("mtron_ws")), true);
         // the owner's unlisten releases the port, and the entry goes
         root.network().unlisten(SOCKET);
         assertEquals(1, server.unbinds.get());

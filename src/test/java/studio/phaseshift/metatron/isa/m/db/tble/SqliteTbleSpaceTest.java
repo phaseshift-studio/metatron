@@ -22,6 +22,7 @@ import org.junit.jupiter.api.*;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
+import studio.phaseshift.metatron.isa.Space;
 import studio.phaseshift.metatron.TestReport;
 import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.isa.SchemaSpaceTestContract;
@@ -287,23 +288,23 @@ public class SqliteTbleSpaceTest extends AbstractTbleSpaceTest implements Schema
 
             // Now read individual fields using poly unrolling
             final Obj nameField = Machine.read(f("db:users/1/name"));
-            assertEquals(str("Alice"), nameField, "Should return just the name field value");
+            assertEquals(str("Alice"), Space.Helper.detach(nameField), "Should return just the name field value");
 
             final Obj ageField = Machine.read(f("db:users/1/age"));
-            assertEquals(jnt(30), ageField, "Should return just the age field value");
+            assertEquals(jnt(30), Space.Helper.detach(ageField), "Should return just the age field value");
 
             final Obj salaryField = Machine.read(f("db:users/1/salary"));
-            assertEquals(real(75000.50), salaryField, "Should return just the salary field value");
+            assertEquals(real(75000.50), Space.Helper.detach(salaryField), "Should return just the salary field value");
 
             final Obj activeField = Machine.read(f("db:users/1/active"));
             try {
-                assertEquals(bool(true), activeField, "Should return just the active field value");
+                assertEquals(bool(true), Space.Helper.detach(activeField), "Should return just the active field value");
             } catch (AssertionError e) {
-                assertEquals(jnt(1), activeField, "Should return just the active field value");
+                assertEquals(jnt(1), Space.Helper.detach(activeField), "Should return just the active field value");
             }
 
             final Obj emailField = Machine.read(f("db:users/1/email"));
-            assertEquals(str("alice@example.com"), emailField, "Should return just the email field value");
+            assertEquals(str("alice@example.com"), Space.Helper.detach(emailField), "Should return just the email field value");
         } finally {
             Machine.current().memory().removeSpace(testSpace.vid());
             testSpace.close();
@@ -332,17 +333,17 @@ public class SqliteTbleSpaceTest extends AbstractTbleSpaceTest implements Schema
 
         // Read the entire record first
         final Obj entireRecord = Machine.read(this.testUri("person/123"));
-        assertEquals(testRecord, entireRecord, "Should return the entire record");
+        assertEquals(testRecord, Space.Helper.detach(entireRecord), "Should return the entire record");
 
         // Now read individual fields using poly unrolling
         final Obj nameField = Machine.read(this.testUri("person/123/name"));
-        assertEquals(str("Bob"), nameField, "Should return just the name field value");
+        assertEquals(str("Bob"), Space.Helper.detach(nameField), "Should return just the name field value");
 
         final Obj ageField = Machine.read(this.testUri("person/123/age"));
-        assertEquals(jnt(25), ageField, "Should return just the age field value");
+        assertEquals(jnt(25), Space.Helper.detach(ageField), "Should return just the age field value");
 
         final Obj cityField = Machine.read(this.testUri("person/123/city"));
-        assertEquals(str("New York"), cityField, "Should return just the city field value");
+        assertEquals(str("New York"), Space.Helper.detach(cityField), "Should return just the city field value");
     }
 
     /**
@@ -362,12 +363,12 @@ public class SqliteTbleSpaceTest extends AbstractTbleSpaceTest implements Schema
 
         // Access nested field
         final Obj userName = Machine.read(this.testUri("data/789/user/name"));
-        assertEquals(str("Charlie"), userName, "Should return nested field value");
+        assertEquals(str("Charlie"), Space.Helper.detach(userName), "Should return nested field value");
 
         final Obj userAge = Machine.read(this.testUri("data/789/user/age"));
-        assertEquals(jnt(35), userAge, "Should return nested field value");
+        assertEquals(jnt(35), Space.Helper.detach(userAge), "Should return nested field value");
 
         final Obj status = Machine.read(this.testUri("data/789/status"));
-        assertEquals(str("active"), status, "Should return top-level field value");
+        assertEquals(str("active"), Space.Helper.detach(status), "Should return top-level field value");
     }
 }

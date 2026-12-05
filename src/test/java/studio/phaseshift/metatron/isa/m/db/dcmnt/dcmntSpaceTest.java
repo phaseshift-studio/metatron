@@ -1714,7 +1714,7 @@ public class dcmntSpaceTest extends AbstractDataPathSpaceTest implements CommonR
             // a subscription answers its write, so an unsubscribe is no delete of the document it names
             Machine.write(f("feed:stages/2"), rec(uri(NAME), str("kept")));
             Machine.write(f("feed:stages/2").addQ(SUBQ), noobj());
-            checkEquality(LOG, str("kept"), Machine.read(f("feed:stages/2/name")), true);
+            checkEquality(LOG, str("kept"), Space.Helper.detach(Machine.read(f("feed:stages/2/name"))), true);
             Machine.write(f("feed:locations/1"), rec(uri(NAME), str("downtown")));
             Machine.write(f("feed:arenas/+").addQ(SUBQ), instLambda((pub, inst) -> {
                 toCollection.add(pub);

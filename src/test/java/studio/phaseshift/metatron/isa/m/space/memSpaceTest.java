@@ -95,12 +95,12 @@ public class memSpaceTest extends AbstractSpaceTest implements SubQTest, LineQTe
                 uri(PATTERN), uri("/tt/#")), f("::mem/space/mem_persist_1"));
         final Map<fURI, Obj> data = generateRandomData(space.pattern().retractPattern(), 10);
         data.forEach(Machine::write);
-        data.forEach((k, v) -> assertEquals(v, Machine.read(k)));
+        data.forEach((k, v) -> assertEquals(v, Space.Helper.detach(Machine.read(k))));
         space.close();
         final memSpace space2 = memSpace.of(rec(
                 uri(DATA), uri("/tmp/memspace-test.mtron"),
                 uri(PATTERN), uri("/tt/#")), f("::mem/space/mem_persist_2"));
-        data.forEach((k, v) -> assertEquals(v, Machine.read(k)));
+        data.forEach((k, v) -> assertEquals(v, Space.Helper.detach(Machine.read(k))));
         space2.close();
     }
 

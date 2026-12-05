@@ -57,8 +57,9 @@ public class VirtualThread extends AbstractThread {
 
     /**
      * A THREAD NEVER LOSES ITS VID, and takes the address a write files it at. Its vid is minted relative,
-     * {@code ~/sys/thread/<id>}, and the save that constructing it makes is the door's: {@code Memory.write} resolves
-     * {@code ~} to the machine's own address, files the thread there, and stamps the thread with that address. Refusing
+     * {@code ~/sys/thread/<id>}, and the save that constructing it makes is the door's: {@code Machine.write} resolves
+     * {@code ~} to the machine's own address, stamps the thread with that address, and files it there (a live obj is
+     * stored as itself, its vid kept: Space.Helper.strip). Refusing
      * the stamp left a virtual thread naming itself by a {@code ~} that every reader resolved against its own machine:
      * its doc, the executor's pointers to it, and a child thread's source all missed it from anywhere else.
      * <p>

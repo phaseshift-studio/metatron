@@ -20,6 +20,7 @@ package studio.phaseshift.metatron.isa.m.web.space.ws;
 
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
+import studio.phaseshift.metatron.isa.Space;
 import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.isa.m.type.Inst;
 import studio.phaseshift.metatron.isa.m.type.Obj;
@@ -116,7 +117,7 @@ public class NetworkWsDialTest extends AbstractWebSocketServerIntegrationTest {
     void testWsWriteLandsAtTheFarSide() {
         Network.Helper.connect(Machine.current().network(), this.dialURI(), WS_CLIENT_TID);
         Machine.write(f("ws://localhost:" + wsPort + "/t/wire/y"), jnt(7));
-        assertEquals(jnt(7), Machine.read(f("/t/wire/y")), "a write through the peer lands at the far side");
+        assertEquals(jnt(7), Space.Helper.detach(Machine.read(f("/t/wire/y"))), "a write through the peer lands at the far side");
     }
 
     @Test
@@ -139,7 +140,7 @@ public class NetworkWsDialTest extends AbstractWebSocketServerIntegrationTest {
         final Inst bound = instB(TO_INST_TID, lst(uri(f("ws://localhost:" + wsPort + "/t/wire/z")))).resolve(jnt(9));
         assertTrue(bound.functionClassName().endsWith("Network$Helper$AtPeer"), "the compiled to is the ws client's: " + bound.functionClassName());
         FutureObj.resolveFuture(bound.apply(jnt(9)));
-        assertEquals(jnt(9), Machine.read(f("/t/wire/z")), "the bound to landed the write at the far side");
+        assertEquals(jnt(9), Space.Helper.detach(Machine.read(f("/t/wire/z"))), "the bound to landed the write at the far side");
     }
 
     @Test

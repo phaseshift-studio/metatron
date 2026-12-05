@@ -648,8 +648,10 @@ public abstract class AbstractMetatronTest {
         final Obj mutationResult = Machine.Helper.evalAt(before, () -> ObjmtronSerializer.parse(mutationCode).apply());
         LOG.debug("testing %s <= %s", stateResult, mutationResult);
         expected.forEach((k, v) -> {
-            final Obj actual = Machine.read(k);
-            final Obj desired = Machine.Helper.evalAt(before, () -> ObjmtronSerializer.parse(v).apply());
+            // THE VALUE STORED AT k, both sides detached (Space.Helper.detach): a stored obj has no vid, so the address is
+            // k itself, and a read answers its value stamped with the address it was read at
+            final Obj actual = Space.Helper.detach(Machine.read(k));
+            final Obj desired = Space.Helper.detach(Machine.Helper.evalAt(before, () -> ObjmtronSerializer.parse(v).apply()));
             LOG.debug("\t%s [expected] == %s [actual]", desired, actual);
             assertEquals(desired, actual);
         });

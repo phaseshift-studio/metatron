@@ -21,6 +21,7 @@ package studio.phaseshift.metatron.isa.m.mach.type.compiler;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import studio.phaseshift.metatron.isa.Space;
 import studio.phaseshift.metatron.AbstractMetatronTest;
 import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.isa.m.mach.type.Compiler;
@@ -269,7 +270,7 @@ public class CompilerTest extends AbstractMetatronTest {
         try {
             if (write) {
                 Machine.write(f("/qc/a"), jnt(5));
-                checkEquality(LOG, jnt(5), Machine.read(f("/qc/a")), true);
+                checkEquality(LOG, jnt(5), Space.Helper.detach(Machine.read(f("/qc/a"))), true);
             }
             checkEquality(LOG, T(f(typed)), T(Parser.Helper.toCode(Machine.parse("*/qc/a")).resolve(noobj()).insts().getFirst().rng().typeId()), true);
         } finally {

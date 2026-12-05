@@ -366,8 +366,8 @@ public class NetworkBranchTest extends AbstractMetatronTest {
             final Network network = child.network();
             final Obj before = network.read(f(HOST));
             checkEquality(LOG, network.write(f(address), probe), lands ? probe : noobj(), true);
-            checkEquality(LOG, network.read(f(HOST)), lands ? probe : before, true);
-            checkEquality(LOG, network.read(Machine.Helper.part(child.vid(), NET).extend(HOST)), lands ? probe : before, true);
+            checkEquality(LOG, Space.Helper.detach(network.read(f(HOST))), lands ? probe : Space.Helper.detach(before), true);
+            checkEquality(LOG, Space.Helper.detach(network.read(Machine.Helper.part(child.vid(), NET).extend(HOST))), lands ? probe : Space.Helper.detach(before), true);
         } finally {
             child.pop();
         }

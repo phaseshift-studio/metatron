@@ -20,6 +20,7 @@ package studio.phaseshift.metatron.isa.m.mach.instset;
 
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
+import studio.phaseshift.metatron.isa.Space;
 import studio.phaseshift.metatron.AbstractMetatronTest;
 import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.isa.AbstractInstSet;
@@ -112,9 +113,9 @@ public class InstSetJurisdictionTest extends AbstractMetatronTest {
             // memory's own rule, kept: the more specific space answers, whichever kind it is
             final memSpace data = memSpace.of(f("/t/claim/data/#"), f("/t/claim/data/space"));
             Machine.write(f("/t/claim/data/tally"), jnt(3));
-            checkEquality(LOG, jnt(3), data.read(f("/t/claim/data/tally")), true);
+            checkEquality(LOG, jnt(3), Space.Helper.detach(data.read(f("/t/claim/data/tally"))), true);
             assertTrue(claim.read(f("/t/claim/data/tally")).isNoObj(), "the instset does not take it");
-            checkEquality(LOG, jnt(3), Machine.read(f("/t/claim/data/tally")), true);
+            checkEquality(LOG, jnt(3), Space.Helper.detach(Machine.read(f("/t/claim/data/tally"))), true);
         } finally {
             child.pop();
         }

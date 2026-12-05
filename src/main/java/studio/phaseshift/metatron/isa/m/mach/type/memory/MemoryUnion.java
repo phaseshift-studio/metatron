@@ -159,12 +159,9 @@ public class MemoryUnion extends MRec implements Memory, ComponentUnion<Memory> 
 
     @Override
     public Obj write(final fURI vid, final Obj obj) {
-        if (Machine.Helper.fromHere(vid)) {
-            final fURI resolved = Machine.Helper.locate(Machine.current().vid(), vid);
-            if (vid.equals(obj.vid()))
-                obj.selfVID(resolved);
-            return this.write(resolved, obj);
-        }
+        // ~ is resolved as Memory.write resolves it (Machine.write resolves it first, the obj's own vid with it)
+        if (Machine.Helper.fromHere(vid))
+            return this.write(Machine.Helper.locate(Machine.current().vid(), vid), obj);
         // A NAME binds in this level's own frame and is never written through to an enclosing level — which is
         // how a child's binding reached the root machine and was readable from its siblings. No alignPrefix here,
         // mirroring Memory.write: a write routes on the vid it was given.

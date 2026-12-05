@@ -77,8 +77,11 @@ public abstract class AbstractSpace<SJVM> extends MRec implements Space {
         // what comes out looks like what went in): recs join into the rec, and anything else, a bag's arrows, streams
         if (!places.isEmpty()) {
             final List<Obj> parts = places.stream().map(place -> Machine.read(Space.Helper.reach(place))).filter(part -> !part.isNoObj()).toList();
+            // ... the joined rec is ONE obj, answered from this address, so it is stamped with it (Space.Helper.stamp):
+            // a merge keeps its first part's vid, a place's. The join is a new rec (each part a stamped copy), so the
+            // stamp is set on it, and no stored obj is touched
             return parts.size() > 1 && parts.stream().allMatch(Obj::isRec)
-                    ? parts.stream().map(Obj::asRec).reduce(Rec::plus).orElseThrow()
+                    ? parts.stream().map(Obj::asRec).reduce(Rec::plus).orElseThrow().selfVID(vid)
                     : objs(parts.stream().flatMap(Obj::stream));
         }
         // ... and an access already placed (?hop=0) is this store's, the mark spent here: a store keys by the whole
@@ -127,9 +130,10 @@ public abstract class AbstractSpace<SJVM> extends MRec implements Space {
         QProc.Helper.checkQProcs(this, address);
         // the write pipeline (pre_write, qless_write, this space's write, post_write) lives in QProc.Layer --
         // the space's own answer is the obj the caller handed in: resolveWrite's return is bookkeeping, and
-        // handing it back would change what `x -> y` evaluates to
+        // handing it back would change what `x -> y` evaluates to. The store keeps the obj STRIPPED (Space.Helper.strip:
+        // a stored obj has no vid), and the caller's obj keeps its own, so an anchor goes on writing back
         return QProc.Layer.write(this, address, obj, () -> {
-            Space.Helper.resolveWrite(this.LOG, this, address, obj, this.directWriter(), this.directReader());
+            Space.Helper.resolveWrite(this.LOG, this, address, Space.Helper.strip(obj), this.directWriter(), this.directReader());
             return obj;
         });
     }

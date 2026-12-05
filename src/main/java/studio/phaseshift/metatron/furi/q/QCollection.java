@@ -356,6 +356,9 @@ public final class QCollection {
                         throw MTronException.of("unknown mime type: %s", mime);
                     if (!mime.equals(mimeType.value))
                         throw MTronException.of("mime-type mismatch: %s %s", mime, mimeType.value);
+                    // A REPRESENTATION IS OF THE VALUE, never of the stamp a read put on it (Space.Helper.stamp): retagged,
+                    // a stamped answer wrote itself back to its address, and rendered, it carried the address as text
+                    obj = Space.Helper.detach(obj);
                     // Determine the content-specific MIME type from the obj's TID,
                     // falling back to URI/file extension if the TID is bare STR_TID.
                     // This is independent of the ?mimeq= value — ?mimeq= controls what

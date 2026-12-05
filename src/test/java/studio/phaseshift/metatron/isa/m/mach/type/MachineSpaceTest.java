@@ -22,6 +22,7 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import studio.phaseshift.metatron.isa.Space;
 import studio.phaseshift.metatron.AbstractMetatronTest;
 import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.isa.m.mach.type.machine.AbstractMachine;
@@ -126,12 +127,12 @@ public class MachineSpaceTest extends AbstractMetatronTest {
         final Machine child = Machine.current().push(f("~::space_data::"));
         try {
             Machine.write(f("~/scratch/x"), jnt(7));
-            checkEquality(LOG, jnt(7), Machine.read(f("~/scratch/x")), true);
+            checkEquality(LOG, jnt(7), Space.Helper.detach(Machine.read(f("~/scratch/x"))), true);
             // data under the vid is no part of the machine, so the space keeps it in its own store
             final fURI at = child.vid().resolve().extend("scratch").extend("x");
             assertFalse(spaceOf(child).covers(at), "data under the vid is not one of the machine's parts");
             assertSame(spaceOf(child), child.memory().findSpace(at), "memory routes it to the machine's space");
-            checkEquality(LOG, jnt(7), spaceOf(child).read(at), true);
+            checkEquality(LOG, jnt(7), Space.Helper.detach(spaceOf(child).read(at)), true);
         } finally {
             child.pop();
         }
@@ -170,8 +171,8 @@ public class MachineSpaceTest extends AbstractMetatronTest {
         final fURI tally = machine.vid().resolve().extend("sys").extend("tally");
         try {
             Machine.write(f("~/sys/tally"), jnt(3));
-            checkEquality(LOG, jnt(3), spaceOf(machine).read(tally), true);
-            checkEquality(LOG, jnt(3), Machine.read(f("~/sys/tally")), true);
+            checkEquality(LOG, jnt(3), Space.Helper.detach(spaceOf(machine).read(tally)), true);
+            checkEquality(LOG, jnt(3), Space.Helper.detach(Machine.read(f("~/sys/tally"))), true);
         } finally {
             Machine.write(f("~/sys/tally"), noobj());
         }
@@ -187,9 +188,9 @@ public class MachineSpaceTest extends AbstractMetatronTest {
         try {
             Machine.write(f("::mem/space/beneath/tally"), jnt(4));
             assertSame(beneath, Machine.root().memory().findSpace(f("::mem/space/beneath/tally")), "the more specific space gains it");
-            checkEquality(LOG, jnt(4), beneath.read(f("::mem/space/beneath/tally")), true);
+            checkEquality(LOG, jnt(4), Space.Helper.detach(beneath.read(f("::mem/space/beneath/tally"))), true);
             assertTrue(spaceOf(Machine.root()).read(f("::mem/space/beneath/tally")).isNoObj(), "the machine's space holds no copy");
-            checkEquality(LOG, jnt(4), Machine.read(f("::mem/space/beneath/tally")), true);
+            checkEquality(LOG, jnt(4), Space.Helper.detach(Machine.read(f("::mem/space/beneath/tally"))), true);
             // the rest of ~/sys is still the machine's space's
             assertSame(spaceOf(Machine.root()), Machine.root().memory().findSpace(f("/sys/tally")));
         } finally {
@@ -254,8 +255,8 @@ public class MachineSpaceTest extends AbstractMetatronTest {
         final fURI note = Machine.Helper.part(Machine.root().vid(), MEM).extend("note");
         try {
             Machine.write(f("~::mem/note"), jnt(11));
-            checkEquality(LOG, jnt(11), Machine.read(f("~::mem/note")), true);
-            checkEquality(LOG, jnt(11), spaceOf(Machine.root()).read(note), true);
+            checkEquality(LOG, jnt(11), Space.Helper.detach(Machine.read(f("~::mem/note"))), true);
+            checkEquality(LOG, jnt(11), Space.Helper.detach(spaceOf(Machine.root()).read(note)), true);
         } finally {
             Machine.write(f("~::mem/note"), noobj());
         }
@@ -281,7 +282,7 @@ public class MachineSpaceTest extends AbstractMetatronTest {
             // same space through the memory it shares; only a pushed child mounts a space of its own
             final Machine copy = ((AbstractMachine) child).clone(null, child.tid(), child.vid());
             assertSame(spaceOf(child), spaceOf(copy), "a copy reaches the machine's space");
-            checkEquality(LOG, jnt(9), copy.memory().read(child.vid().resolve().extend("sys").extend("tally")), true);
+            checkEquality(LOG, jnt(9), Space.Helper.detach(copy.memory().read(child.vid().resolve().extend("sys").extend("tally"))), true);
         } finally {
             child.pop();
         }
@@ -293,7 +294,7 @@ public class MachineSpaceTest extends AbstractMetatronTest {
         final fURI tally = child.vid().resolve().extend("sys").extend("tally");
         try {
             Machine.write(f("~/sys/tally"), jnt(5));
-            checkEquality(LOG, jnt(5), spaceOf(child).read(tally), true);
+            checkEquality(LOG, jnt(5), Space.Helper.detach(spaceOf(child).read(tally)), true);
             assertTrue(spaceOf(Machine.root()).read(f("/sys/tally")).isNoObj(), "the root's ~/sys is untouched");
         } finally {
             child.pop();
@@ -486,7 +487,7 @@ public class MachineSpaceTest extends AbstractMetatronTest {
     public void testAComponentTakesWhatItDoesNotModel() {
         try {
             Machine.write(f("::isa/space_stray"), jnt(5));
-            checkEquality(LOG, jnt(5), Machine.read(f("::isa/space_stray")), true);
+            checkEquality(LOG, jnt(5), Space.Helper.detach(Machine.read(f("::isa/space_stray"))), true);
             assertTrue(spaceOf(Machine.root()).sjvm().entrySet().stream().noneMatch(entry -> entry.getKey().toString().contains("space_stray")),
                     "the machine's store holds none of a component's data");
             assertTrue(spaceOf(Machine.root()).read(f("/+/+/space_stray")).isNoObj(), "a data pattern finds nothing of it");

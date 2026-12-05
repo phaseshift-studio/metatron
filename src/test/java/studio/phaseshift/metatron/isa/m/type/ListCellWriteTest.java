@@ -19,6 +19,7 @@
 package studio.phaseshift.metatron.isa.m.type;
 
 import org.junit.jupiter.api.Test;
+import studio.phaseshift.metatron.isa.Space;
 import studio.phaseshift.metatron.AbstractMetatronTest;
 import studio.phaseshift.metatron.Tokens;
 import studio.phaseshift.metatron.furi.fURI;
@@ -58,7 +59,7 @@ public class ListCellWriteTest extends AbstractMetatronTest {
                     lst(lst(str("a"), str("b"), str("c")), lst(str("d"), str("e"), str("f"))));
             Machine.write(f("~/sys/deepwrite/grid/0/1"), str("Z"));
             assertEquals(lst(lst(str("a"), str("Z"), str("c")), lst(str("d"), str("e"), str("f"))),
-                    Machine.read(f("~/sys/deepwrite/grid")),
+                    Space.Helper.detach(Machine.read(f("~/sys/deepwrite/grid"))),
                     "a deep write sets the addressed cell and leaves every other cell alone");
             assertFalse(Machine.read(f("~/sys/deepwrite")).isObjs(),
                     "and it does not leave the parent holding the grid beside the written value");

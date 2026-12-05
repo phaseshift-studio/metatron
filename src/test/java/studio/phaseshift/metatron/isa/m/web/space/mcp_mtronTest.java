@@ -24,6 +24,7 @@ import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.Isolated;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import studio.phaseshift.metatron.isa.Space;
 import studio.phaseshift.metatron.isa.m.ai.llm.type.mTool;
 import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.isa.EvalMtronCases;
@@ -627,7 +628,7 @@ public class mcp_mtronTest extends AbstractMcpMtronHandlerTest {
             assertEquals(PATH_ENCODING_TID, typed.tid().basePath(), transport + " — the typed value keeps its tid: " + typed);
             assertEquals("ws/typed/8555/mtron", typed.uriValue().toString(), transport + " — and its value: " + typed);
             Machine.write(origin.extend(f("/test/node/written")), jnt(9));
-            checkEquality(LOG, jnt(9), Machine.read(f("/test/node/written")), true);
+            checkEquality(LOG, jnt(9), Space.Helper.detach(Machine.read(f("/test/node/written"))), true);
             checkEquality(LOG, jnt(3), Machine.current().network().submit(origin, mParser.parse("1.plus(2)")), true);
         }
         // closing the client retracts its peer

@@ -1716,7 +1716,7 @@ public abstract class AbstractSpaceTest extends AbstractMetatronTest {
         // Write and read back
         this.space.write(uri, str(unescaped));
         final Obj result = this.space.read(uri);
-        assertEquals(str(unescaped), result, description);
+        assertEquals(str(unescaped), Space.Helper.detach(result), description);
     }
 
     // ========================================

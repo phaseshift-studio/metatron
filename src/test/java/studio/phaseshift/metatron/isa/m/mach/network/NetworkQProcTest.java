@@ -22,6 +22,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import studio.phaseshift.metatron.isa.Space;
 import studio.phaseshift.metatron.AbstractMetatronTest;
 import studio.phaseshift.metatron.furi.QProc;
 import studio.phaseshift.metatron.furi.fURI;
@@ -173,7 +174,7 @@ public class NetworkQProcTest extends AbstractMetatronTest {
         // code compiles.
         for (int waited = 0; waited < 20_000 && Machine.read(FIRED).isNoObj(); waited += 50)
             CommonUtil.sleepThread(50);
-        assertEquals(str("payload"), Machine.read(FIRED),
+        assertEquals(str("payload"), Space.Helper.detach(Machine.read(FIRED)),
                 "the subscriber ran, in this VM, and saw exactly the obj written to the peer address");
     }
 

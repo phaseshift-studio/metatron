@@ -75,7 +75,7 @@ public class QProcIntegrationTest extends AbstractMetatronTest {
 
         // Seed initial data directly (bypass qlessWrite)
         space.directWriter().apply(target, initialObj);
-        checkEquality(LOG, initialObj, space.read(target), true);
+        checkEquality(LOG, initialObj, Space.Helper.detach(space.read(target)), true);
 
         // Register as constant (preWrite stores URI, qlessWrite blocks this write)
         space.write(f(BASE + uri + "?constq"), str("ignored"));
@@ -85,7 +85,7 @@ public class QProcIntegrationTest extends AbstractMetatronTest {
         assertTrue(blocked.isFail(), desc + ": mutation should be blocked");
 
         // Value must remain unchanged
-        checkEquality(LOG, initialObj, space.read(target), true);
+        checkEquality(LOG, initialObj, Space.Helper.detach(space.read(target)), true);
     }
 
     // ================================================================
@@ -120,7 +120,7 @@ public class QProcIntegrationTest extends AbstractMetatronTest {
                 assertTrue(writeResult.isFail(), desc + ": write should be rejected");
             } else {
                 assertFalse(writeResult.isFail(), desc + ": write should succeed");
-                checkEquality(LOG, ObjmtronSerializer.parse(expectedRead), space.read(target), true);
+                checkEquality(LOG, ObjmtronSerializer.parse(expectedRead), Space.Helper.detach(space.read(target)), true);
             }
         } catch (final Exception e) {
             assertTrue(expectFail, "expected an exception");
@@ -150,7 +150,7 @@ public class QProcIntegrationTest extends AbstractMetatronTest {
         final MIME.MIMEType expectedContentType = MIME.MIMEType.of(contentType);
         final Obj mtronObj = ObjmtronSerializer.parse(writeExpr);
         assertEquals(mtronObj, space.write(f(BASE + uri), mtronObj));
-        assertEquals(mtronObj, space.read(f(BASE + uri)));
+        assertEquals(mtronObj, Space.Helper.detach(space.read(f(BASE + uri))));
         assertFalse(mtronObj.isNoObj());
         final Obj result = space.read(f(BASE + uri + "?mimeq=" + contentType));
         assertNotEquals(noobj(), result, desc + ": mimeQ should produce a result");

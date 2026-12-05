@@ -19,6 +19,7 @@
 package studio.phaseshift.metatron.isa.m.mach.type;
 
 import org.junit.jupiter.api.Test;
+import studio.phaseshift.metatron.isa.Space;
 import studio.phaseshift.metatron.AbstractMetatronTest;
 import studio.phaseshift.metatron.furi.fURI;
 
@@ -68,7 +69,7 @@ public class TildeResolutionDiagnosticTest extends AbstractMetatronTest {
         // must change when that lands, which is exactly its job.
         assertEquals(noobj(), Machine.read(f("~/sys/person")),
                 "in the child, ~/sys/person resolves to this level's own /diag/sys/person and MISSES — no fall-through");
-        assertEquals(jnt(7), Machine.read(rootAddress),
+        assertEquals(jnt(7), Space.Helper.detach(Machine.read(rootAddress)),
                 "the value is only at the address the WRITING frame's ~ resolved to: " + rootAddress);
     }
 }

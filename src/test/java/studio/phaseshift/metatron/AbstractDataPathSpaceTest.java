@@ -140,16 +140,16 @@ public abstract class AbstractDataPathSpaceTest extends AbstractDataPathTest {
             final Obj elem0 = this.space.read(entry.extend("a/0"));
             assertTrue(elem0.isInt(),
                     "extension index on a list-valued field must resolve the element, got: " + elem0);
-            assertEquals(jnt(10), elem0);
+            assertEquals(jnt(10), Space.Helper.detach(elem0));
 
             // wildcard index / field navigation on the bare list field
             assertEquals(objs(jnt(10), jnt(20), jnt(30)),
-                    this.space.read(entry.extend("a/+")),
+                    Space.Helper.detach(this.space.read(entry.extend("a/+"))),
                     "wildcard index should enumerate every list element");
-            assertEquals(jnt(10), this.space.read(entry.extend("+/0")),
+            assertEquals(jnt(10), Space.Helper.detach(this.space.read(entry.extend("+/0"))),
                     "wildcard field + index 0 should resolve the first element");
             assertEquals(objs(jnt(10), jnt(20), jnt(30)),
-                    this.space.read(entry.extend("+/+")),
+                    Space.Helper.detach(this.space.read(entry.extend("+/+"))),
                     "wildcard field + wildcard index should enumerate all elements");
 
             // nested Rec holding a list — must keep resolving
@@ -157,13 +157,13 @@ public abstract class AbstractDataPathSpaceTest extends AbstractDataPathTest {
             final Obj deep0 = this.space.read(nested.extend("a/b/0"));
             assertTrue(deep0.isInt(),
                     "extension index on a nested list must resolve the element, got: " + deep0);
-            assertEquals(jnt(11), deep0);
+            assertEquals(jnt(11), Space.Helper.detach(deep0));
 
             // extension-index write: update just element 0 of the bare list field
             this.space.write(entry.extend("a/0"), jnt(99));
-            assertEquals(jnt(99), this.space.read(entry.extend("a/0")),
+            assertEquals(jnt(99), Space.Helper.detach(this.space.read(entry.extend("a/0"))),
                     "extension-index write should update just element 0");
-            assertEquals(jnt(20), this.space.read(entry.extend("a/1")),
+            assertEquals(jnt(20), Space.Helper.detach(this.space.read(entry.extend("a/1"))),
                     "element 1 should be untouched by the element-0 update");
         } finally {
             this.dropDeducedCollection(collection.name());
@@ -219,17 +219,17 @@ public abstract class AbstractDataPathSpaceTest extends AbstractDataPathTest {
         try {
             // bare Rec elements in a Lst — field must resolve via index
             this.space.write(entry, lst(rec(uri("a"), jnt(10)), rec(uri("a"), jnt(20))));
-            assertEquals(jnt(10), this.space.read(entry.extend("0/a")),
+            assertEquals(jnt(10), Space.Helper.detach(this.space.read(entry.extend("0/a"))),
                     "lst index 0 -> rec field a should resolve");
-            assertEquals(jnt(20), this.space.read(entry.extend("1/a")),
+            assertEquals(jnt(20), Space.Helper.detach(this.space.read(entry.extend("1/a"))),
                     "lst index 1 -> rec field a should resolve");
 
             // wildcard index / field navigation on the list of recs
-            assertEquals(objs(jnt(10), jnt(20)), this.space.read(entry.extend("+/a")),
+            assertEquals(objs(jnt(10), jnt(20)), Space.Helper.detach(this.space.read(entry.extend("+/a"))),
                     "wildcard index should enumerate every rec element's field a");
-            assertEquals(jnt(10), this.space.read(entry.extend("0/+")),
+            assertEquals(jnt(10), Space.Helper.detach(this.space.read(entry.extend("0/+"))),
                     "lst index 0 + wildcard field should resolve the rec's value");
-            assertEquals(objs(jnt(10), jnt(20)), this.space.read(entry.extend("+/+")),
+            assertEquals(objs(jnt(10), jnt(20)), Space.Helper.detach(this.space.read(entry.extend("+/+"))),
                     "wildcard index + wildcard field should enumerate all rec values");
         } finally {
             this.dropDeducedCollection(collection.name());

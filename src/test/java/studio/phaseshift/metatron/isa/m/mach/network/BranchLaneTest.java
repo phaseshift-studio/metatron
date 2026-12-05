@@ -22,6 +22,7 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import studio.phaseshift.metatron.isa.Space;
 import studio.phaseshift.metatron.AbstractMetatronTest;
 import studio.phaseshift.metatron.BootLoader;
 import studio.phaseshift.metatron.furi.fURI;
@@ -94,7 +95,7 @@ public class BranchLaneTest extends AbstractMetatronTest {
     public void testAReadOrWriteLaneNeedsNoEval() {
         // reads and writes, as http_client::T does, and runs no program: no eval
         dial("loop://shelf", rec(
-                uri(FROM_INST_TID), Network.Helper.override(FROM_INST_TID, (lhs, inst) -> Machine.read(inst.arg(0).uriValue().localize())),
+                uri(FROM_INST_TID), Network.Helper.override(FROM_INST_TID, (lhs, inst) -> Space.Helper.detach(Machine.read(inst.arg(0).uriValue().localize()))),
                 uri(TO_INST_TID), Network.Helper.override(TO_INST_TID, (lhs, inst) -> Machine.write(inst.arg(0).uriValue().localize(), lhs))));
         try {
             AbstractMetatronTest.checkCodeParseApply(LOG, "7.branch(<loop://shelf> => to(</branch/shelf>))", "7");

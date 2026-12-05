@@ -614,7 +614,7 @@ Consequences:
    `autoResolve`, but values can remain auto pointers: this session's own probe returned
    `"!@/usr/marko/metatron/code/1/classes/mcpServer/0/members/0/LOG"` for a five-field class rec. That is
    correct for a metatron client and useless to a stock browser or MCP client. `autoResolve`,
-   `recursivelyStripVID` and `navigateWithin(…, detached)` are the existing hooks; every projection needs a
+   `Space.Helper.strip` and `navigateWithin(…, detached)` are the existing hooks; every projection needs a
    stated policy, and probably a per-request override, because it changes both payload size and whether the
    response is readable outside metatron.
 6. **The division of labor, finally stated** — the web layer is *only* transport: parse the request into

@@ -320,7 +320,7 @@ public record DataPath(String db, String collection, String entry, String field,
                 // the extension's relation (x/ is x => *x): each address it names, with the obj stored there as is
                 return o.<Space>as().read(extension.asBranch()).stream()
                         .map(Obj::asRel)
-                        .map(rel -> detached ? rel.secondDirect().vid(null) : rel.secondDirect().selfVID(rel.first().uriValue()));
+                        .map(rel -> detached ? rel.secondDirect().vid(null) : Space.Helper.anchor(rel.secondDirect(), rel.first().uriValue()));
             } else if (o.isPoly()) {
                 return o.<Poly<?, ?>>as().at(extension).stream();
             } else if (o.isRec())

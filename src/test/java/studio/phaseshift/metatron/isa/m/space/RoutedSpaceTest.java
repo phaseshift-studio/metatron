@@ -167,7 +167,8 @@ public class RoutedSpaceTest extends AbstractMetatronTest {
      * A PLACED READ OF A WHOLE IS THIS PLACE'S SHARE (Marko, 2026-12-01): a store may hold keys its route places
      * elsewhere (peter's, at //notme, written here marked placed), and a placed read of a pattern keeps the entries the
      * route places at this machine, lop's, by their keys: an anchored value's own address, or the key of each relation a
-     * read postfixed with / answers. A clone read answers bare values, which name no key, and keeps them. A keyed placed
+     * read postfixed with / answers. A clone read keeps this place's share too: the space stamps each answer with its
+     * address (Space.Helper.stamp, Marko 2026-12-05) before * detaches it, where it once answered bare values. A keyed placed
      * read is its key's, whatever the call answers, and a whole rec at the prefix is one obj, kept whole. Each row: the
      * expression % its answer.
      */
@@ -175,7 +176,7 @@ public class RoutedSpaceTest extends AbstractMetatronTest {
     @CsvSource(value = {
             "5.to(</r/h/peter?hop=0>).map(6.to(</r/h/lop?hop=0>)).map(@</r/h/+?hop=0>.count())   % 1",
             "5.to(</r/h/peter?hop=0>).map(6.to(</r/h/lop?hop=0>)).map(*</r/h/+/?hop=0>.count())  % 1",
-            "5.to(</r/h/peter?hop=0>).map(6.to(</r/h/lop?hop=0>)).map(*</r/h/+?hop=0>.count())   % 2",
+            "5.to(</r/h/peter?hop=0>).map(6.to(</r/h/lop?hop=0>)).map(*</r/h/+?hop=0>.count())   % 1",
             "5.to(</r/h/peter?hop=0>).map(*</r/h/peter?hop=0>)                                    % 5",
             "[lop=>1,peter=>2].to(</r/h?hop=0>).map(*</r/h?hop=0>)                                % [lop=>1,peter=>2]",
     }, delimiter = '%')

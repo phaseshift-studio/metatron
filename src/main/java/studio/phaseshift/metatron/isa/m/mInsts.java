@@ -105,17 +105,6 @@ public final class mInsts {
     }
 
     /**
-     * A DEREFERENCED VALUE IS A VALUE, NOT A PLACE: from() and pure_from() hand back a copy with its address stripped,
-     * except a component read through its address (a type, a machine, a mounted space) and a NotDetachable obj, which
-     * is the ONE object stored there (from()'s body says why).
-     */
-    private static Obj detached(final Obj read) {
-        return read.isType() || read.isMachine() || read.isAddressable() || read instanceof NotDetachable
-                ? read
-                : read.clone().selfVID(null);
-    }
-
-    /**
      * {@code int::T}'s operations: the ring's own, the comparisons, and the folds.
      */
     public static Set<Inst> int_insts() {
@@ -2145,7 +2134,7 @@ public final class mInsts {
                                                     // memory, an ISA or a mounted space was possible at all. A NotDetachable obj (a thread)
                                                     // is one too: a copy shared the thread's Java thread but not its rec, so mtron's stop
                                                     // wrote its state into the copy, and pause and resume reached no thread at all.
-                                                    return detached(readObj);
+                                                    return Space.Helper.detach(readObj);
                                                 })
                                                 .law(Law.monoidic)
                                                 .create(), // TODO: only resolves when explicit mono args (not code args)
@@ -2181,7 +2170,7 @@ public final class mInsts {
                                                 if (term.hasHost() && !Network.Helper.reachesSelf(term) && !Network.Helper.reach(machine, term.origin(), FROM_INST_TID).isObjInst()
                                                         && !Network.Helper.reachable(machine, term.origin()))
                                                     throw Network.Helper.unreachable(machine, PURE_FROM_INST_TID, term.origin());
-                                            return detached(Machine.read(address));
+                                            return Space.Helper.detach(Machine.read(address));
                                         })
                                         .law(Law.monoidic, Law.pure)
                                         .create(),

@@ -22,6 +22,7 @@ import studio.phaseshift.metatron.algebra.Law;
 import studio.phaseshift.metatron.furi.c.cInt;
 import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.isa.AbstractInstSet;
+import studio.phaseshift.metatron.isa.Space;
 import studio.phaseshift.metatron.isa.Sugar;
 import studio.phaseshift.metatron.isa.m.mInstSet;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
@@ -677,7 +678,7 @@ public class machInstSet extends AbstractInstSet {
                                             uri(INST), rec(
                                                     uri(EVAL_INST_TID), Network.Helper.override(EVAL_INST_TID,
                                                             (lhs, inst) -> Network.Helper.boundary(Machine.root(), () -> lhs.apply(noobj()))),
-                                                    uri(FROM_INST_TID), Network.Helper.override(FROM_INST_TID, (lhs, inst) -> Machine.read(inst.arg(0).uriValue().localize())),
+                                                    uri(FROM_INST_TID), Network.Helper.override(FROM_INST_TID, (lhs, inst) -> Space.Helper.detach(Machine.read(inst.arg(0).uriValue().localize()))),
                                                     uri(TO_INST_TID), Network.Helper.override(TO_INST_TID, (lhs, inst) -> Network.Helper.written(lhs, inst.arg(0).uriValue().localize()).apply(noobj()))),
                                             // the far side is this machine, so it is live as long as it exists
                                             uri(STATUS), Network.Helper.statusOf(() -> true),

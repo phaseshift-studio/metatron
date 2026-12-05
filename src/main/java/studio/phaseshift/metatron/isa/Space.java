@@ -27,6 +27,19 @@ import studio.phaseshift.metatron.isa.m.mach.type.Network;
 import studio.phaseshift.metatron.isa.m.mach.type.network.Signatures;
 import studio.phaseshift.metatron.isa.m.sys.ui.graphitty.GraphittyLogger;
 import studio.phaseshift.metatron.isa.m.type.*;
+import studio.phaseshift.metatron.isa.m.type.impl.MBool;
+import studio.phaseshift.metatron.isa.m.type.impl.MBytes;
+import studio.phaseshift.metatron.isa.m.type.impl.MCode;
+import studio.phaseshift.metatron.isa.m.type.impl.MFail;
+import studio.phaseshift.metatron.isa.m.type.impl.MInst;
+import studio.phaseshift.metatron.isa.m.type.impl.MInt;
+import studio.phaseshift.metatron.isa.m.type.impl.MLst;
+import studio.phaseshift.metatron.isa.m.type.impl.MObjs;
+import studio.phaseshift.metatron.isa.m.type.impl.MReal;
+import studio.phaseshift.metatron.isa.m.type.impl.MRec;
+import studio.phaseshift.metatron.isa.m.type.impl.MRel;
+import studio.phaseshift.metatron.isa.m.type.impl.MStr;
+import studio.phaseshift.metatron.isa.m.type.impl.MUri;
 import studio.phaseshift.metatron.util.CommonUtil;
 import studio.phaseshift.metatron.util.IteratorUtil;
 import studio.phaseshift.metatron.util.MTronException;
@@ -186,25 +199,118 @@ public interface Space extends Addressable, Rec, Closeable {
             return (vid, obj) -> writer.apply(stored(vid), obj);
         }
 
-        public static Iterator<IdObj> attachVIDs(final Iterator<IdObj> iterator) {
-            return IteratorUtil.map(iterator, kv -> kv.obj().vid() != null ? kv : new IdObj(kv.furi(), kv.obj().selfVID(kv.furi())));
+        /**
+         * A STORED OBJ HAS NO VID (Marko, 2026-12-05: "vids are not store with an obj (nor internal to a poly's objs). The
+         * @ vid stamping is stripped (one write) and added (on read) at the Space.read/write boundary"): what a store keeps
+         * of a written obj, with no vid at any level, its own, its members', a rec's keys and a rel's ends. A vid is how a
+         * writer says where an obj is going, never what is kept there, so the writer's obj is left as it is (an anchor
+         * goes on writing back through it) and the store keeps a copy. Data that carries no vid is answered itself,
+         * copied nowhere. Only {@link #plain} data is stripped: a live obj or a type is stored as itself.
+         */
+        public static Obj strip(final Obj obj) {
+            if (!addressed(obj))
+                return obj;
+            if (obj.isObjs())
+                return objs(obj.stream().map(Helper::strip).toList());
+            if (obj.isRec()) {
+                final Map<Obj, Obj> container = new LinkedHashMap<>();
+                obj.recValue().forEach((key, value) -> container.put(strip(key), strip(value)));
+                return obj.clone().self(container, obj.tid(), null);
+            }
+            if (obj.isLst())
+                return obj.clone().self(obj.lstValue().stream().map(Helper::strip).collect(Collectors.toCollection(ArrayList::new)), obj.tid(), null);
+            if (obj.isRel())
+                return obj.clone().self(Tuple.Pair.with(strip(obj.relValue().get0()), strip(obj.relValue().get1())), obj.tid(), null);
+            return obj.clone().selfVID(null);
         }
 
-        public static void recursivelyStripVID(final Obj obj, final boolean root) {
-            if (obj.isLst()) {
-                obj.lstValue().forEach(e -> recursivelyStripVID(e, false));
-            } else if (obj.isRec()) {
-                obj.recValue().forEach((key, value) -> {
-                    recursivelyStripVID(key, false);
-                    recursivelyStripVID(value, false);
-                });
-            } else if (obj.isRel()) {
-                recursivelyStripVID(obj.relValue().get0(), false);
-                recursivelyStripVID(obj.relValue().get1(), false);
-            }
-            if (!root)
-                obj.selfVID(null);
+        /**
+         * whether a vid lies anywhere in an obj's plain data: {@link #strip} copies nothing otherwise
+         */
+        private static boolean addressed(final Obj obj) {
+            if (!plain(obj))
+                return false;
+            if (null != obj.vid())
+                return true;
+            if (obj.isObjs())
+                return obj.stream().anyMatch(Helper::addressed);
+            if (obj.isRec())
+                return obj.recValue().entrySet().stream().anyMatch(entry -> addressed(entry.getKey()) || addressed(entry.getValue()));
+            if (obj.isLst())
+                return obj.lstValue().stream().anyMatch(Helper::addressed);
+            return obj.isRel() && (addressed(obj.relValue().get0()) || addressed(obj.relValue().get1()));
         }
+
+        /**
+         * A READ STAMPS WHERE IT ANSWERED FROM (Marko, 2026-12-05: "Spaces always communicate the stamped obj"): a copy of
+         * what the store holds, carrying the address it was read at, so {@code *} detaches the copy and {@code @}
+         * anchors mutations to it. The stored obj is never stamped in place. An answer that names itself already is
+         * answered as it is: a live obj or a type ({@link #plain}), an element a store built at its own address (a
+         * graph's vertex), the referent an {@code !@} fired. A live obj is never copied here, so a Java reader holds
+         * the one object stored there.
+         */
+        public static Obj stamp(final Obj obj, final fURI address) {
+            if (null != obj.vid() || !plain(obj))
+                return obj;
+            return obj.isObjs()
+                    ? objs(obj.stream().map(member -> stamp(member, address)).toList())
+                    : obj.clone().selfVID(address);
+        }
+
+        /**
+         * AN ANCHOR FOR MUTATIONS (Marko, 2026-12-05: "it's a way to maintain an anchor for mutations only"): what
+         * {@code @} answers, each answer carrying the address it was read at. An answer with no vid is a stamped copy,
+         * a live obj one too, as {@code *} copies it, so a mutation through it writes back to the address. What is not
+         * {@link #detachable} is the ONE object stored there, answered as itself.
+         */
+        public static Obj anchor(final Obj obj, final fURI address) {
+            return obj.isObjs()
+                    ? objs(obj.stream().map(member -> anchor(member, address)).toList())
+                    : null != obj.vid() || !detachable(obj) ? obj : obj.clone().selfVID(address);
+        }
+
+        /**
+         * A DEREFERENCED VALUE IS A VALUE, NOT A PLACE: what {@code *} answers of a read (Marko, 2026-12-05: "* (from)
+         * deletes the vid from the obj provided by the space"), each answer a copy without its stamp, one answer or many
+         * alike. What is not {@link #detachable} is answered as itself.
+         */
+        public static Obj detach(final Obj read) {
+            return objs(read.stream().map(one -> detachable(one) ? one.clone().selfVID(null) : one).toList());
+        }
+
+        /**
+         * whether a read may copy an obj to detach it ({@code *}) or to anchor it ({@code @}): everything but a type, a
+         * machine, an addressable (a space, a network, a listener) and a {@link NotDetachable} obj (a thread), each the
+         * ONE object stored at its address. A copy of a thread shared its Java thread but not its rec, so a stop wrote
+         * its state into the copy. A type is its name, and a nameless type checks nothing
+         */
+        public static boolean detachable(final Obj obj) {
+            return !(obj.isType() || obj.isMachine() || obj.isAddressable() || obj instanceof NotDetachable);
+        }
+
+        /**
+         * PLAIN DATA, whose vid only says where it was written: an obj of a value class. Anything else is named by its
+         * vid and stored as itself, never copied. A live obj (a thread, a console, an executor, a space) is the ONE object
+         * stored there, and a copy would split it from its own state ({@link #detachable} says why for {@code *}).
+         * <p>
+         * A TYPE IS NOT STRIPPED, though the rule holds for it in theory (Marko, 2026-12-05: "a type is specified such
+         * that: tid is its refined parent's vid. vid is the type's id (name). Theoretically, the same algorithms works
+         * ... But there may be some issues that creep up around coefficients. If so, its okay to ignore the rule for
+         * types"). A type's vid is its name, which {@code MType.self} will not set to null (a nameless type checks
+         * nothing), and a read at a coefficient variant of its name ({@code nat{?*}}) would stamp the variant onto the
+         * canonical type, the renaming MType's constructor guards against. So a type keeps its name in the store.
+         */
+        private static boolean plain(final Obj obj) {
+            return PLAIN.contains(obj.getClass());
+        }
+
+        /**
+         * the value classes {@link #plain} names: the monos, the polys, a stream of them, code, and a fail. A subclass with
+         * Java state of its own is not among them
+         */
+        private static final Set<Class<?>> PLAIN = Set.of(MBool.class, MBytes.class, MInt.class, MReal.class, MStr.class,
+                MUri.class, MRec.class, MLst.class, MRel.class, MObjs.class, MInst.class, MCode.class, MFail.class,
+                MFail.MCaughtFail.class);
 
         public static void spaceCloseLog(final Obj source, final Space space) {
             if (space instanceof InstSet)
@@ -572,7 +678,8 @@ public interface Space extends Addressable, Rec, Closeable {
          *     <li>{@code #} answers the leaves, each at its full flattened uri (a poly is structure, not data), and a
          *     value that is no poly beside what lies below its address;</li>
          *     <li>a trailing {@code /} names the relation from an address to its obj ({@code x/} is {@code x => *x}, and
-         *     {@code x/+/} each child's: Marko, 2026-11-10).</li>
+         *     {@code x/+/} each child's: Marko, 2026-11-10);</li>
+         *     <li>every answer is {@link #stamp}ed with the address it was found at, and the store keeps no vid.</li>
          * </ul>
          */
         public static Obj resolveRead(final Space space, final fURI pattern) {
@@ -592,9 +699,12 @@ public interface Space extends Addressable, Rec, Closeable {
                             : at.getValue().stream().map(obj -> IdObj.of(at.getKey(), obj)))
                     .filter(id -> !id.obj().isNoObj())
                     .toList();
+            // each answer is STAMPED with the address it was found at (stamp): a copy, so the store keeps no vid. A
+            // branch read answers the relation itself, address => obj, and the obj inside it stays as stored (a poly's
+            // ends carry no vid): @ stamps each end it takes out of one
             return pattern.isBranch()
                     ? objs(found.stream().map(id -> rel(uri(id.furi()), id.obj())))
-                    : objs(found.stream().map(IdObj::obj).map(obj -> obj.autoResolve(obj)).toList());
+                    : objs(found.stream().map(id -> stamp(id.obj().autoResolve(id.obj()), id.furi())).toList());
         }
 
         /**

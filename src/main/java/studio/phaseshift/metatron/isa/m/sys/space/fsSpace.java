@@ -210,16 +210,13 @@ public class fsSpace extends AbstractSpace<FileSystem> {
                 new File(f(file.getAbsolutePath()).retract(1).toString()).mkdirs();
                 file.createNewFile();
             }
-            final fURI selfVID = obj.vid();
             try (final FileOutputStream writer = new FileOutputStream(file, vid.hasQ("append"))) { // TODO: writeq=append/replace?
-                if (mimeType.isMtron() && !vid.hasQ("append")) {
-                    //  final String at_vid = selfVID == null ? null : "[-- @<" + selfVID + "> --]\n";
-                    // if (null != at_vid) writer.write(at_vid.getBytes(StandardCharsets.UTF_8));
-                }
-                writer.write(mimeType.toBytes(obj.selfVID(null)));
+                // a file holds no vid, at any level (Space.Helper.strip): a vid written into the text would be read back
+                // as a construction, which writes itself to that vid
+                writer.write(mimeType.toBytes(Space.Helper.strip(obj)));
                 writer.flush();
             }
-            return obj.selfVID(selfVID);
+            return obj;
         } catch (final Exception e) {
             throw MTronException.of(e, vid.toString());
         }

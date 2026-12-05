@@ -21,6 +21,7 @@ package studio.phaseshift.metatron.algebra;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import studio.phaseshift.metatron.isa.Space;
 import studio.phaseshift.metatron.AbstractMetatronTest;
 import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.furi.q.QCollection;
@@ -258,7 +259,7 @@ public class PendingWritesTest extends AbstractMetatronTest {
                 "a declaration is staged, not swept: the first READER publishes it, and the read answers it");
         assertEquals(4, PendingWrites.size(), "the log is retained, so no address left the stage");
         assertEquals(4, PendingWrites.writes().size(), "the ordered snapshot agrees with the count");
-        assertEquals(third, Machine.read(plain),
+        assertEquals(third, Space.Helper.detach(Machine.read(plain)),
                 "the OBJECT residue is what the sweep publishes: no mount claimed this address");
         assertEquals(0, PendingWrites.drainRest(),
                 "a published object is ANSWERED by its space, so a second sweep finds no residue");

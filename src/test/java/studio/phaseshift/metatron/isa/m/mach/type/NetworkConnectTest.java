@@ -22,6 +22,7 @@ import com.sun.net.httpserver.HttpServer;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
+import studio.phaseshift.metatron.isa.Space;
 import studio.phaseshift.metatron.AbstractMetatronTest;
 import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.isa.m.type.Inst;
@@ -229,10 +230,10 @@ public class NetworkConnectTest extends AbstractMetatronTest {
             assertEquals(TO_INST_TID, bound.tid().basePath(), "the bound call is still the to instruction");
             assertTrue(bound.functionClassName().endsWith("Network$Helper$AtPeer"), "its f() is the peer's body, named as such: " + bound.functionClassName());
             bound.apply(jnt(5));
-            assertEquals(jnt(5), Machine.read(f("/t/binder/z")), "applying the bound call runs the peer's to");
+            assertEquals(jnt(5), Space.Helper.detach(Machine.read(f("/t/binder/z"))), "applying the bound call runs the peer's to");
             // the same call through the language reaches the peer's to (end to end; the binding itself is asserted above)
             ObjmtronSerializer.parse("6.to(<loop://binder/t/binder/w>)").apply();
-            assertEquals(jnt(6), Machine.read(f("/t/binder/w")), "a program's .to(<peer address>) runs the peer's to");
+            assertEquals(jnt(6), Space.Helper.detach(Machine.read(f("/t/binder/w"))), "a program's .to(<peer address>) runs the peer's to");
         } finally {
             Machine.current().network().drop(f("loop://binder"));
         }
@@ -241,7 +242,7 @@ public class NetworkConnectTest extends AbstractMetatronTest {
     @Test
     void testResolutionBindsAPeersFromAtCompileTime() {
         final Obj client = rec(uri(HOST), uri(f("loop://lookup")),
-                uri(INST), rec(uri(FROM_INST_TID), Network.Helper.override(FROM_INST_TID, (lhs, inst) -> Machine.read(inst.arg(0).uriValue().localize()))));
+                uri(INST), rec(uri(FROM_INST_TID), Network.Helper.override(FROM_INST_TID, (lhs, inst) -> Space.Helper.detach(Machine.read(inst.arg(0).uriValue().localize())))));
         Network.Helper.index(client);
         try {
             Machine.write(f("/t/lookup/x"), jnt(42));
@@ -277,11 +278,11 @@ public class NetworkConnectTest extends AbstractMetatronTest {
             final Inst bound = instB(TO_INST_TID, lst(uri(f("loop://layered/t/layered/a")))).resolve(str("payload"));
             assertTrue(bound.functionClassName().endsWith("Network$Helper$AtPeer"), "the write is compile-time bound to the peer");
             bound.apply(str("payload"));
-            assertEquals(str("payload"), Machine.read(f("/t/layered/a")), "the peer's to wrote");
+            assertEquals(str("payload"), Space.Helper.detach(Machine.read(f("/t/layered/a"))), "the peer's to wrote");
             final long deadline = System.currentTimeMillis() + 3000;   // the broadcast runs on a virtual thread
             while (System.currentTimeMillis() < deadline && Machine.read(fired).isNoObj())
                 Thread.sleep(25);
-            assertEquals(str("payload"), Machine.read(fired), "and the network's subscription saw it: the layer was not bypassed");
+            assertEquals(str("payload"), Space.Helper.detach(Machine.read(fired)), "and the network's subscription saw it: the layer was not bypassed");
         } finally {
             Machine.current().network().qs().lstValue().stream()
                     .filter(q -> q.tid().equals(SUBQ_TID))
@@ -294,7 +295,7 @@ public class NetworkConnectTest extends AbstractMetatronTest {
     void testReadDispatchesToANativeFromOverride() {
         // a READ-ONLY client: it overrides `from` (reads the localized uri locally) and declares NO eval, hence no
         // transport — the read ladder must reach it through its `from` override alone.
-        final Obj fromBody = Network.Helper.override(FROM_INST_TID, (lhs, inst) -> Machine.read(inst.arg(0).uriValue().localize()));
+        final Obj fromBody = Network.Helper.override(FROM_INST_TID, (lhs, inst) -> Space.Helper.detach(Machine.read(inst.arg(0).uriValue().localize())));
         final Obj client = rec(uri(HOST), uri(f("loop://reader")),
                 uri(INST), rec(uri(FROM_INST_TID), fromBody));
         Network.Helper.index(client);
@@ -317,7 +318,7 @@ public class NetworkConnectTest extends AbstractMetatronTest {
         Network.Helper.index(client);
         try {
             Machine.write(f("loop://sink/t/sink/y"), jnt(7));
-            assertEquals(jnt(7), Machine.read(f("/t/sink/y")),
+            assertEquals(jnt(7), Space.Helper.detach(Machine.read(f("/t/sink/y"))),
                     "a write through a to-only peer dispatches to its `to` override — the local write to the localized uri");
         } finally {
             Machine.current().network().drop(f("loop://sink"));
@@ -437,7 +438,7 @@ public class NetworkConnectTest extends AbstractMetatronTest {
         Network.Helper.connect(Machine.current().network(), SELF);
         assertEquals(jnt(42), Machine.read(f("loop://self/t/loopback/x")),
                 "a read through a loop peer IS the local read of the localized address");
-        assertEquals(Machine.read(f("/t/loopback/x")), Machine.read(f("loop://self/t/loopback/x")),
+        assertEquals(Space.Helper.detach(Machine.read(f("/t/loopback/x"))), Machine.read(f("loop://self/t/loopback/x")),
                 "the self-similarity contract: same function, one authority over");
     }
 
@@ -445,7 +446,7 @@ public class NetworkConnectTest extends AbstractMetatronTest {
     void testLoopWriteIsLocalWrite() {
         Network.Helper.connect(Machine.current().network(), SELF);
         Machine.write(f("loop://self/t/loopback/y"), jnt(7));
-        assertEquals(jnt(7), Machine.read(f("/t/loopback/y")),
+        assertEquals(jnt(7), Space.Helper.detach(Machine.read(f("/t/loopback/y"))),
                 "a write through a loop peer lands at the localized address");
     }
 

@@ -1,0 +1,132 @@
+/*
+ * metatron: a distributed virtual machine and language
+ *  Copyright (C) 2025- PhaseShift Studio, LLC
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU Affero General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU Affero General Public License for more details.
+ *
+ * You should have received a copy of the GNU Affero General Public License
+ * along with this program.  If not, see <http://www.gnu.org/licenses/>.
+ */
+
+package studio.phaseshift.metatron.isa;
+
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
+import studio.phaseshift.metatron.AbstractMetatronTest;
+import studio.phaseshift.metatron.StatefulCSVSource;
+import studio.phaseshift.metatron.StatefulParametrizedTest;
+import studio.phaseshift.metatron.isa.m.mach.type.Machine;
+import studio.phaseshift.metatron.isa.m.mach.type.Network;
+
+import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
+
+/**
+ * A STORED OBJ HAS NO VID (Marko, 2026-12-05): "vids are not store with an obj (nor internal to a poly's objs). The @
+ * vid stamping is stripped (one write) and added (on read) at the Space.read/write boundary." So a write strips every
+ * vid, the root's and every member's ({@link Space.Helper#strip}); a read answers a copy stamped with the address it
+ * answered from ({@link Space.Helper#stamp}); {@code *} detaches that copy and {@code @} anchors mutations to it; and
+ * {@code Machine.write} resolves {@code ~} before anything else, so no relative vid is ever stored.
+ * <p>
+ * What the store holds is read through a DETACHED walk: {@code *x>>a} reads the member the store keeps, with no stamp
+ * of its own, so its vid is the vid stored inside.
+ */
+public class SpaceStampTest extends AbstractMetatronTest {
+
+    @ParameterizedTest
+    @CsvSource(value = {
+            // ~ is resolved before anything else: the stamp is the absolute address (the root's ~/x is /x)
+            "~/stamp/a -> 5; @~/stamp/a.vid()                                        % </stamp/a>",
+            "~/stamp/b -> 5; *~/stamp/b.vid()                                        % noobj",
+            // a read stamps a copy: the store keeps no vid, so a second read stamps the absolute address again
+            "~/stamp/c -> 5; @~/stamp/c; @~/stamp/c.vid()                            % </stamp/c>",
+            // an @ path read leaves the store unstamped, at any depth
+            "/stamp/d -> [a=>1]; @/stamp/d/a; */stamp/d>>a.vid()                     % noobj",
+            "/stamp/e -> [a=>[b=>1]]; @/stamp/e/a/b; */stamp/e                       % [a=>[b=>1]]",
+            "/stamp/f -> [a=>[b=>1]]; @/stamp/f/a/b; */stamp/f>>a>>b.vid()           % noobj",
+            // a member's vid is not stored, but its construction still wrote it where it said it goes
+            "/stamp/g -> [a=>5@/stamp/h]; */stamp/g>>a.vid()                         % noobj",
+            "/stamp/i -> [a=>5@/stamp/j]; */stamp/i                                  % [a=>5]",
+            "/stamp/k -> [a=>5@/stamp/l]; */stamp/l                                  % 5",
+            // a read stamps where it answered from, not where the written obj came from
+            "5@/stamp/m; /stamp/n -> @/stamp/m; @/stamp/n.vid()                      % </stamp/n>",
+            "5@/stamp/o; /stamp/p -> @/stamp/o; */stamp/p.vid()                      % noobj",
+            // @ anchors mutations to the source, through a whole chain; * detaches
+            "/stamp/q -> 5; @/stamp/q.plus(1); */stamp/q                             % 6",
+            "/stamp/r -> 5; @/stamp/r.plus(1).plus(1); */stamp/r                     % 7",
+            "/stamp/s -> 5; */stamp/s.plus(1); */stamp/s                             % 5",
+            "/stamp/t -> [a=>1]; @/stamp/t >>= [a=>2]; */stamp/t                     % [a=>2]",
+            "/stamp/u -> [a=>1]; */stamp/u >>= [a=>2]; */stamp/u                     % [a=>1]",
+            // a pattern @ read stamps each match with its own address, and leaves the store unstamped
+            "/stamp/v -> [a=>1,b=>2]; @/stamp/v/+.vid()                              % {</stamp/v/a>,</stamp/v/b>}",
+            "/stamp/w -> [a=>1,b=>2]; @/stamp/w/+; */stamp/w>>a.vid()                % noobj",
+            // a type keeps its name in the store (Space.Helper.plain: Marko let the rule go for types)
+            "/stamp/x -> int::T[is(gt(0))]@/stamp/posint; */stamp/x.vid()            % </stamp/posint>",
+            // the write answers the writer's own obj: the store strips a copy, never the obj it was handed
+            "</stamp/wa>.ref(5@/stamp/wb).vid()                                      % </stamp/wb>",
+            "/stamp/wc -> 5@/stamp/wd; @/stamp/wc.vid()                              % </stamp/wc>",
+            // every poly strips its members: a list's, an arrow's, a stream's (each member stamped on read)
+            "/stamp/la -> [5@/stamp/lb,6]; */stamp/la>>0.vid()                       % noobj",
+            "/stamp/lc -> [5@/stamp/ld,6]; */stamp/lc                                % [5,6]",
+            "/stamp/ra -> (a=>5@/stamp/rb); */stamp/ra.>>.vid()                      % noobj",
+            "/stamp/sa -> {5@/stamp/sc,6}; */stamp/sa                                % {5,6}",
+            "/stamp/sb -> {1,2}; *</stamp/sb>.vid()                                  % noobj",
+            // a branch write writes each term its own copy, and a pattern write each target: none keeps a vid
+            "/stamp/{ba,bb} -> [a=>5@/stamp/bc]; */stamp/bb>>a.vid()                 % noobj",
+            "/stamp/{bd,be} -> 5; @/stamp/be.vid()                                   % </stamp/be>",
+            "/stamp/pa/a -> 1; /stamp/pa/b -> 2; /stamp/pa/+ -> 7@/stamp/pb; */stamp/pa/+   % {2}7",
+            "/stamp/pc/a -> 1; /stamp/pc/b -> 2; /stamp/pc/+ -> 7@/stamp/pd; @/stamp/pc/b.vid() % </stamp/pc/b>",
+    }, delimiter = '%')
+    void testAStoredObjHasNoVid(final String code, final String expected) {
+        AbstractMetatronTest.checkCodeParseApply(LOG, code, expected);
+    }
+
+    /**
+     * In a pushed frame, {@code ~} is the frame's location: the stamp is {@code ::stampf::/x}, never {@code ~/x}, and a
+     * writer's own {@code ~} vid is resolved with the address it is written to.
+     */
+    @StatefulParametrizedTest
+    @StatefulCSVSource({
+            "[STATE] push(~::stampf::)",
+            "~/x -> 5; @~/x.vid()                         % <::stampf::/x>",
+            "*~/x.vid()                                   % noobj",
+            "@~/x; @~/x.vid()                             % <::stampf::/x>",
+            "~/k -> [q=>1]; @~/k/q.vid()                  % <::stampf::/k/q>",
+            "*~/k>>q.vid()                                % noobj",
+            "(6@~/w).vid()                                % <::stampf::/w>",
+            "@~/w.vid()                                   % <::stampf::/w>",
+            "@~/w.plus(1); *~/w                           % 7",
+            // a component's field is anchored at its absolute address too, never at the store's key below the component
+            "~::net/host -> <ws://stamp.example:8555>; @~::net/host.vid()   % <::stampf::net/host>",
+            "[STATE] pop()",
+            "*~.vid()                                     % <::>",
+    })
+    void testAFrameStampsItsLocation() {
+    }
+
+    /**
+     * A WRITE SHIPPED TO A PEER LANDS AS A LOCAL WRITE DOES: the value crosses with no vid (Machine.write strips what it
+     * ships), and the peer's store keeps none. A loop peer is this machine, so the far side is read back here.
+     */
+    @Test
+    void testAWriteThroughAPeerStoresNoVid() {
+        final Network network = Machine.current().network();
+        Network.Helper.connect(network, f("loop://self"));
+        try {
+            AbstractMetatronTest.checkCodeParseApply(LOG, "/stamp/y -> [a=>1]; <loop://self/stamp/z> -> @/stamp/y; @/stamp/z.vid()", "</stamp/z>");
+            AbstractMetatronTest.checkCodeParseApply(LOG, "<loop://self/stamp/zz> -> [a=>5@/stamp/zy]; */stamp/zz>>a.vid()", "noobj");
+            AbstractMetatronTest.checkCodeParseApply(LOG, "*/stamp/zz", "[a=>5]");
+        } finally {
+            // reach is per level, and a peer left behind would make every later test in this VM look distributed
+            network.drop(f("loop://self"));
+        }
+    }
+}

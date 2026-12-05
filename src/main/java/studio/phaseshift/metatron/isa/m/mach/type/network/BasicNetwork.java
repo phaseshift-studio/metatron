@@ -22,6 +22,7 @@ import studio.phaseshift.metatron.furi.QProc;
 import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.furi.q.QCollection;
 import studio.phaseshift.metatron.isa.AbstractSpace;
+import studio.phaseshift.metatron.isa.Space;
 import studio.phaseshift.metatron.isa.m.mach.type.Component;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 import studio.phaseshift.metatron.isa.m.mach.type.Network;
@@ -226,9 +227,14 @@ public class BasicNetwork extends AbstractSpace<memSpace> implements Network {
         // (Space.Helper#unrollPoly walks a path key like any other)
         final Obj read = this.sjvm.read(at);
         // a branch read answers rels at the store's addresses: they are named where the caller asked (what @ anchors with)
-        return vid.isBranch() && !vid.isRelative()
-                ? objs(read.stream().map(kv -> rel(uri(this.asked(vid, kv.asRel().first().uriValue())), kv.asRel().second())))
-                : read;
+        if (vid.isBranch() && !vid.isRelative())
+            return objs(read.stream().map(kv -> rel(uri(this.asked(vid, kv.asRel().first().uriValue())), kv.asRel().second())));
+        // ... and so is each answer the store stamped with its own key (Space.Helper.stamp), a path relative to the level:
+        // an anchor at a relative address would write into the reader's variables
+        return vid.isRelative() ? read : objs(read.stream()
+                .map(one -> null != one.vid() && one.vid().isRelative() && Space.Helper.detachable(one)
+                        ? one.clone().selfVID(this.asked(vid, one.vid())) : one)
+                .toList());
     }
 
     /**

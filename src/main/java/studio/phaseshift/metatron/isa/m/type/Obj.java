@@ -1648,8 +1648,9 @@ public interface Obj extends PlatonicObj, Function<Obj, Obj>, Streamable<Obj>, I
                                 // A TYPE IS ITS NAME, so it comes back as itself, as from() hands back a type: a
                                 // dereferenced value is detached, but a type stripped of its vid is a nameless type
                                 // that no slot can be checked against (an auto_from element in a lst type slot NPE'd
-                                // in Type.Helper.typeCheck)
-                                return resolved.isType() ? resolved : resolved.vid(null);
+                                // in Type.Helper.typeCheck). A pattern's answers each carry their own stamp, so each is
+                                // detached (Space.Helper.detach)
+                                return Space.Helper.detach(resolved);
                             })
                             .create(),
                     InstBuilder.build()
@@ -1659,8 +1660,9 @@ public interface Obj extends PlatonicObj, Function<Obj, Obj>, Streamable<Obj>, I
                             .argLst(T(ALL.maybe()), "the uri to dereference")
                             .desc("an auto dereference function: reads the obj at the arg uri upon inst access, preserving its spatial location (sugar'd !@)")
                             .body((lhs, inst) -> {
-                                final Obj resolved = Machine.read(inst.arg(0).uriValue()).autoResolve(lhs);
-                                return resolved.hasVID() ? resolved : resolved.selfVID(inst.arg(0).uriValue());
+                                // the anchor is the address read, ~ resolved: an anchor never carries a relative ~
+                                final fURI address = Machine.Helper.locate(Machine.current().vid(), inst.arg(0).uriValue());
+                                return Space.Helper.anchor(Machine.read(address).autoResolve(lhs), address);
                             })
                             .create(),
                     InstBuilder.build()
@@ -1725,13 +1727,13 @@ public interface Obj extends PlatonicObj, Function<Obj, Obj>, Streamable<Obj>, I
                             .argLst(T(URI_TID), "the uri or uri pattern to read")
                             .desc("a spatial read function: reads the obj at the arg uri, preserving its spatial location (sugar'd @)")
                             .body((lhs, inst) -> {
-                                final fURI pattern = inst.arg(0).uriValue();
-                                if (pattern.hasPattern()) {
-                                    return objs(Machine.read(pattern.asBranch()).stream().map(x -> x.asRel().second().selfVID(x.asRel().first().uriValue())));
-                                } else {
-                                    final Obj resolved = Machine.read(pattern);
-                                    return resolved.hasVID() ? resolved : resolved.selfVID(pattern);
-                                }
+                                // A COPY IS ANCHORED, never what the source holds (Space.Helper.anchor): stamping the answer
+                                // in place wrote the vid into the store, a ~ read's relative one included. The address is
+                                // read with ~ resolved, and a pattern answers each match at its own address
+                                final fURI pattern = Machine.Helper.locate(Machine.current().vid(), inst.arg(0).uriValue());
+                                return pattern.hasPattern()
+                                        ? objs(Machine.read(pattern.asBranch()).stream().map(x -> Space.Helper.anchor(x.asRel().second(), x.asRel().first().uriValue())))
+                                        : Space.Helper.anchor(Machine.read(pattern), pattern);
                             })
                             .create(),
                     InstBuilder.build()

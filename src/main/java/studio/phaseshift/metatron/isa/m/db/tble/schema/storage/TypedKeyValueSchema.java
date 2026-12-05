@@ -157,7 +157,8 @@ public class TypedKeyValueSchema implements TableSchema {
         }
 
         try (final PreparedStatement stmt = conn.prepareStatement(sql)) {
-            final Obj writeObj = obj.selfVID(null);
+            // a stored obj has no vid (Space.Helper.strip), and the writer's obj keeps its own
+            final Obj writeObj = Space.Helper.strip(obj);
             stmt.setString(1, furi.toString());
             stmt.setString(2, type);
             // Store the TID if it differs from the base type default

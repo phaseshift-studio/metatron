@@ -285,15 +285,11 @@ public interface Memory extends Space, Component, Component.Prefix, Closeable {
         if (null == vid)
             return obj;
         // ~ IS HERE (§6), resolved to the current machine's location before the relative/absolute split: ~/sys is
-        // ::xyz::/sys and ~::proc/fail ::xyz::proc/fail -- the selfVID stamp then carries the resolved vid
-        if (Machine.Helper.fromHere(vid)) {
-            final fURI resolved = Machine.Helper.locate(Machine.current().vid(), vid);
-            // the obj being written under a ~ vid carries that vid — stamp it to the resolved form so both the
-            // memory address and the obj's own vid are absolute (MObj's constructor writes obj.vid() == this vid).
-            if (vid.equals(obj.vid()))
-                obj.selfVID(resolved);
-            return this.write(resolved, obj);
-        }
+        // ::xyz::/sys and ~::proc/fail ::xyz::proc/fail. Machine.write resolves it first (and the obj's own vid with it),
+        // so this serves a caller handed memory directly, as read's does; the obj is not stamped here, as the space
+        // keeps no vid (Space.Helper.strip)
+        if (Machine.Helper.fromHere(vid))
+            return this.write(Machine.Helper.locate(Machine.current().vid(), vid), obj);
         this.typeGraph().onWrite(vid);
         //     if (vid.isId())
         //         return this.writeAbsolute(hereVID(), obj);

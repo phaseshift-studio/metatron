@@ -20,6 +20,7 @@ package studio.phaseshift.metatron.isa.m.mach;
 
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
+import studio.phaseshift.metatron.isa.Space;
 import studio.phaseshift.metatron.isa.m.mInstSet;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 import studio.phaseshift.metatron.isa.m.mach.type.machine.BasicMachine;
@@ -58,7 +59,7 @@ public class BasicMachineTest extends AbstractMachineTest {
         Assertions.assertTrue(mach.memory().hasSpaceFor(f("/m/test/a")));
         assertTrue(mach.memory().hasSpaceFor(f("/m/test/a")));
         mach.memory().write(f("/m/test/a"), jnt(10));
-        assertEquals(jnt(10), mach.memory().read(f("/m/test/a")));
+        assertEquals(jnt(10), Space.Helper.detach(mach.memory().read(f("/m/test/a"))));
         assertTrue(mach.memory().hasSpaceFor(f("/m/test/a")));
         mach.memory().write(f("/m/test/a"), NoObj.noobj());
         test.close();
