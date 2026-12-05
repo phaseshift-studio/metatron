@@ -778,7 +778,7 @@ root's memory, and no stored reference. A parent's space routes its children.
 
 - **The anti-machine (ruling 18 as refined).** A `..` past the root is counted, not refused, both in fURI's crossroads
   fold (`::..` is `{-1}::`, `::a::..::..` is `{-1}::`, `::..::..` is `{-2}::`) and where a `~` is resolved
-  (`Machine.Helper.locate`): the location carries its span negated once per step (`fURI.s()`, which a fURI writes on
+  (`Machine.Helper.locate`): the location carries its span -n after n steps (`fURI.s()`, which a fURI writes on
   the left, `{s}path{p}`). Whatever needs a machine there refuses it with
   "%s refers to the anti-machine which exists in theory, but in practice does not.", the fURI printed as is:
   `Machine.Helper.machineAddress` for push, move and pop, and `MachineSpace`'s read (a throw) and write (a fail filed

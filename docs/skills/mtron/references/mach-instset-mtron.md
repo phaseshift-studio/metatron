@@ -586,7 +586,7 @@ Three instructions choose where code runs. They share one address dialect, a mac
 machine, `~::a::` its child, `~::..` its parent, `~::..::b::` a sibling, `::a::b::` a machine from the root — and differ in
 what they do with the address. A path (`/a`) names data and a label left unclosed (`::a::proc`) a part, so neither
 names a machine. A `..` past the root reaches the anti-machine, a machine that runs all its operations in reverse:
-the location's span negated once per step (`::..` is `{-1}::`, `::..::..` is `{-2}::`). It exists in theory but not
+the location's span -n after n steps (`::..` is `{-1}::`, `::..::..` is `{-2}::`). It exists in theory but not
 in practice, so the uri reads fine and a push, a move or a read there is refused (`move()` at the root). A branch
 distributes over the `..` that meets it: each term pops, so `::a::{b,c}::..` is `::a::` twice.
 

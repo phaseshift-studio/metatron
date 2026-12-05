@@ -884,6 +884,11 @@ public interface Machine extends Rec, AutoCloseable {
             // `move(<//worker/a>)` must mean the same place, and push/pop have no compile-time extractor to lean on
             // the way move does. One door (align), so a name resolves the same way wherever a frame is addressed.
             final fURI address = align(here, target);
+            // a walk past the root names no machine on any host: a peer's anti-machine is refused here, before the wire
+            // address below is taken as written (the place a cut ships keeps only the machine labels, so it would land at
+            // the peer's root)
+            if (address.s().isNeg())
+                throw MTronException.of("%s refers to the anti-machine which exists in theory, but in practice does not.", address);
             // a wire address names a peer across a process boundary, not a place in this tree: taken as written
             if (address.hasScheme() || address.hasHost())
                 return address;
@@ -915,7 +920,7 @@ public interface Machine extends Rec, AutoCloseable {
         /**
          * WHERE AN ADDRESS'S MACHINE PART POINTS (§6, ruling 11), absolute: its labels walked from the root ({@code ::})
          * or from {@code home} ({@code ~}), a {@code ..} popping one, and each {@code ..} at the root a step into the
-         * anti-machine, the span negated once per step (ruling 18 as Marko refined it, 2026-12-05: "it's {-n} for each
+         * anti-machine, the span -n after n steps (ruling 18 as Marko refined it, 2026-12-05: "it's {-n} for each
          * backwards step past the root"), which whatever needs a machine there refuses. From {@code ::a::b::},
          * {@code ~::proc/fail} is {@code ::a::b::proc/fail}, {@code ~::..::c::} the sibling {@code ::a::c::}, {@code ~::}
          * and {@code ~} here itself, and {@code ~/x} here's data, {@code ::a::b::/x}. An address that names no machine

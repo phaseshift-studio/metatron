@@ -1335,7 +1335,8 @@ public class mParser {
     /**
      * A MACHINE BRANCH, read together with the {@code ::} it follows: {@code ::{b,c}}, {@code ::{0,1}}. A brace right
      * after {@code ::} is a sum of labels, never a coefficient (docs/design/furi-location-data.md), as one right after
-     * {@code //} is a sum of hosts ({@link #m_furi_host_branch}); the text passes through for {@code fURI} to read.
+     * {@code //} is a sum of hosts ({@link #m_furi_host_branch}); the text passes through for {@code fURI} to read, which
+     * takes one whole number last, after a closing with nothing after it, as the location's point ({@code ::a::{2}}).
      */
     public static Parser m_furi_machine_branch() {
         return seq(of("::"), of('{'), m_furi_branch_body(), of('}')).flatten();

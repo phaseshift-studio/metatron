@@ -323,7 +323,7 @@ public class fURITest extends AbstractMetatronTest {
             "<::a::b::..::c::>               % ::a::c::",
             "<~::..>                         % ~::..",
             "<~::..::b::>                    % ~::..::b::",
-            // up from the root is the anti-machine, the span negated once per step (ruling 18 as Marko refined it
+            // up from the root is the anti-machine, the span -n after n steps (ruling 18 as Marko refined it
             // 2026-12-05: "it's {-n} for each backwards step past the root"), a uri like any other; a use refuses it
             "<::..>                          % {-1}::",
             "<::..::..>                      % {-2}::",
@@ -498,6 +498,13 @@ public class fURITest extends AbstractMetatronTest {
             "::a::{..,b}::           % {::,::a::b::}",
             "::a::{b,c}::d::..       % ::a::{b,c}::",
             "::a::{b,c}::/x          % ::a::{b,c}::/x",
+            // an empty term is the location closed without the label; a .. behind a point or in a nested brace walks too
+            "::a::{,..}              % {::,::a::}",
+            "::a::{,..}/x            % {/x,::a::/x}",
+            "::a::{{2}..,b}::        % {{2}::,::a::b::}",
+            "::a::{{..,c},d}::       % {::,::a::c::,::a::d::}",
+            // a host's bare root takes no point: it is written as the host itself
+            "//h::{2}                % //h::{2}",
             "::a::{2}                % ::a::{2}",
             "::{2}                   % ::{2}",
     })
@@ -518,11 +525,43 @@ public class fURITest extends AbstractMetatronTest {
             "/a/{b,c}/../d           % /a/d{2}",
             "a/{..,b}                % {,a/b}",
             "/a/{b,c}/x/..           % /a/{b,c}",
+            // a term a brace hands back whole (its coefficient ends the element) is folded once, never resolved again
+            "//h/{x{2},y}            % //h/{x{2},y}",
+            "::a::/{x{2},y}          % ::a::/{x{2},y}",
     })
     public void testADataBranchDistributesWhenResolved(final String furi, final String normal) {
         final fURI resolved = idem(furi.trim()).resolve();
         assertEquals(normal.trim(), resolved.toString());
         assertEquals(f(normal.trim()).resolve(), resolved);
+    }
+
+    /**
+     * A LOCATION'S POINT FOLLOWS ITS CLOSING: one whole number in braces, last, after a closing, with nothing after it,
+     * counts the location; anywhere else a brace after {@code ::} is labels, and so is one after a host's bare root,
+     * which is written as the host itself. Each row: the uri % what it counts.
+     */
+    @ParameterizedTest
+    @CsvSource(delimiter = '%', value = {
+            "::a::{2}        % 2",
+            "::{2}           % 2",
+            "//h::a::{2}     % 2",
+            "::a::{0}        % 0",
+            "::a::{2}::      % 1",
+            "::a::{2}/x      % 1",
+            "//h::{2}        % 1",
+    })
+    public void testALocationsPointFollowsItsClosing(final String furi, final String count) {
+        assertEquals(cInt.of(count.trim()), idem(furi.trim()).c());
+    }
+
+    /**
+     * A REFUSAL NAMES THE URI AS WRITTEN: the read that decides whether a {@code ..} pops a brace folds a stand-in for it,
+     * and a text that fold refuses is refused by the parse itself, in its own words.
+     */
+    @Test
+    public void testARefusalNamesTheUriAsWritten() {
+        final MTronException refused = assertThrows(MTronException.class, () -> f("::{a,b}::..::/x//.//.."));
+        assertTrue(refused.getMessage().startsWith("::{a,b}::..::/x//.//.."), refused.getMessage());
     }
 
     /**
@@ -536,6 +575,7 @@ public class fURITest extends AbstractMetatronTest {
         assertEquals(cInt.of(2), f("::a::{b,c}::..").c());
         assertEquals(f("::a::").p(cInt.of(2)), f(f("::a::").p(cInt.of(2)).toString()), "a location's point reads back");
         assertEquals(cInt.of(-1), f("::..").s(), "a step past the root negates the span");
+        assertEquals("/a/Data::{x,..}", f("/a/Data::{x,..}").toString(), "a brace in the data is the data's, where :: is any other character");
         assertEquals(List.of(f("::a::"), f("::").s(cInt.of(-1))), f("::a::{..,b}::..").branches().sorted(Comparator.comparing(fURI::toString)).toList(),
                 "the anti-machine is a term of the sum");
     }

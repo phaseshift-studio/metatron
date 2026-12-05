@@ -1510,7 +1510,8 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
                 return terms;
             }
             // A MACHINE BRANCH IS A SUM OF LABELS, as a host branch is of names: ::a::{b,c} is ::a::b + ::a::c, and a brace
-            // after :: is always labels, never a coefficient (::{0,1} is ::0 + ::1)
+            // after :: is labels, never a coefficient (::{0,1} is ::0 + ::1), save one whole number last, after a closing,
+            // with nothing after it: the location's point, which the parse has already taken (::a::{2})
             final List<String> machine = furi.machine();
             for (int i = 1; i < machine.size(); i++) {
                 if (machine.get(i).isEmpty() || '{' != machine.get(i).charAt(0))
@@ -1810,8 +1811,12 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
         private static final Pattern COEFFICIENT_BODY_PATTERN = Pattern.compile(COEFFICIENT_BODY);
         // a location's point after its closing, ::a::{2}: one whole number in braces (a range reads as a branch of labels)
         private static final Pattern POINT_LABEL_PATTERN = Pattern.compile("\\{-?\\d+}");
-        // a label no text spells, standing in for a brace while the fold says whether a .. pops it
+        // a private-use character standing in for a brace while the fold says whether a .. pops it (a text that holds
+        // one itself is left as written)
         private static final String PLACEHOLDER_LABEL = "\uE000";
+        // a .. as a label of a brace's body: a term, a term behind its point ({2}..), a label of a term (b::..) or a term
+        // of a nested brace ({..,c})
+        private static final Pattern DOTS_LABEL_PATTERN = Pattern.compile("(?:^|[{,}]|::)\\.\\.(?:$|[},]|::)");
         // a route's hop text, where every / is half of a //: a brace past it is still in the route's later hops
         private static final Pattern HOP_RUN_PATTERN = Pattern.compile("[^/]*+(?://[^/]*+)*+");
         // An RFC 3986 IP-literal host: `[` an IPv6 address `]`, with an optional zone (`%eth0`, or `%25eth0` as RFC
@@ -1937,7 +1942,7 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
             final boolean locatable = (null == scheme || (null != host && !host.isEmpty() && null != matcher.group(PATH) && matcher.group(PATH).startsWith("::")))
                     && !hasTemplates && !"..".equals(host) && null != matcher.group(PATH);
             if (locatable && furiParse.contains("::{") && furiParse.contains("..")) {
-                final fURI distributed = distributed(furiParse, null == host ? matcher.start(PATH) : matcher.start(HOST) - 2, matcher.end(PATH));
+                final fURI distributed = distributed(furiParse, null == host ? matcher.start(PATH) : matcher.start(HOST) - 2, matcher.start(PATH), matcher.end(PATH));
                 if (null != distributed)
                     return distributed;
             }
@@ -1948,7 +1953,7 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
                 if (null != scheme && !folded.get0().startsWith("//"))
                     throw MTronException.of("%s goes back past its transport's host, and a transport names a host", furiParse);
                 // A WALK PAST THE ROOT REACHES THE ANTI-MACHINE (Marko, 2026-12-05: "the furi level should return the
-                // negatively spanned uri"): the location carries its span negated once per step, and only a use of the
+                // negatively spanned uri"): the location carries its span -n after n steps, and only a use of the
                 // location as a machine refuses it
                 if (!folded.get0().equals(location) || 0 < folded.get1()) {
                     final fURI parsed = parse(furiParse.substring(0, from) + folded.get0() + furiParse.substring(matcher.end(PATH)));
@@ -1986,7 +1991,10 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
             // that is a whole number in braces, with no data after it, is the point of the location before it, never a
             // part, so a sum's ::a:: + ::a:: reads back as written
             final List<String> labels = located.get0();
-            final boolean pointed = 1 < labels.size() && (null == pathStr || pathStr.isEmpty()) && POINT_LABEL_PATTERN.matcher(labels.getLast()).matches();
+            // ... save after a host's bare root, which is written as the host itself (ruling 1), where a point would read as
+            // part of the host's name (//h::{2} stays the label it is)
+            final boolean pointed = 1 < labels.size() && (null == pathStr || pathStr.isEmpty()) && POINT_LABEL_PATTERN.matcher(labels.getLast()).matches()
+                    && !(null != host && 2 == labels.size());
             final cInt coefficient = pointed ? written.mult(cInt.of(labels.getLast().substring(1, labels.getLast().length() - 1))) : written;
             final List<String> machine = pointed ? new ArrayList<>(labels.subList(0, labels.size() - 1)) : labels;
             if (pointed && 1 < machine.size())
@@ -2029,32 +2037,55 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
          *
          * @return the sum of the terms, or {@code null} when no brace in the location is to be distributed
          */
-        private static fURI distributed(final String furiParse, final int from, final int end) {
+        private static fURI distributed(final String furiParse, final int from, final int pathStart, final int end) {
             final String location = furiParse.substring(from, end);
-            for (int open = location.indexOf("::{"); open >= 0; open = location.indexOf("::{", open + 1)) {
+            // THE MACHINE PART THE LOCATION LEADS WITH, read as machineOf reads it: a brace in the data is the data's, where
+            // a :: is any other character (/a/Data::{x,..}), and the data's dots fold in resolve()
+            final int lead = furiParse.startsWith("::", pathStart) ? pathStart : furiParse.startsWith("~::", pathStart) ? pathStart + 1 : -1;
+            if (-1 == lead || location.contains(PLACEHOLDER_LABEL))
+                return null;
+            int machineEnd = lead;
+            while (machineEnd < end && furiParse.startsWith("::", machineEnd)) {
+                machineEnd += 2;
+                for (int depth = 0; machineEnd < end && (0 != depth || ('/' != furiParse.charAt(machineEnd) && ':' != furiParse.charAt(machineEnd))); machineEnd++)
+                    depth += '{' == furiParse.charAt(machineEnd) ? 1 : '}' == furiParse.charAt(machineEnd) ? -1 : 0;
+            }
+            for (int open = furiParse.indexOf("::{", lead); open >= 0 && open < machineEnd; open = furiParse.indexOf("::{", open + 1)) {
                 // the brace whole, as a label only when it is the whole label: a / or a : ends it, or the text does
                 int close = open + 2;
-                for (int depth = 0; close < location.length(); close++) {
-                    depth += '{' == location.charAt(close) ? 1 : '}' == location.charAt(close) ? -1 : 0;
+                for (int depth = 0; close < machineEnd; close++) {
+                    depth += '{' == furiParse.charAt(close) ? 1 : '}' == furiParse.charAt(close) ? -1 : 0;
                     if (0 == depth)
                         break;
                 }
-                if (close >= location.length() || (close + 1 < location.length() && '/' != location.charAt(close + 1) && ':' != location.charAt(close + 1)))
+                if (close >= machineEnd || (close + 1 < end && '/' != furiParse.charAt(close + 1) && ':' != furiParse.charAt(close + 1)))
                     continue;
-                final List<String> terms = splitBranchElements(location.substring(open + 3, close));
-                final boolean dotted = terms.stream().anyMatch(term -> List.of(term.split("::")).contains(".."));
-                if (!dotted && (!location.contains("::.") || crossroads(location.substring(0, open + 2) + PLACEHOLDER_LABEL
-                        + location.substring(close + 1)).get0().contains(PLACEHOLDER_LABEL)))
-                    continue;
-                // each term in the brace's place, with its point: an empty term is the location without the label
-                final String before = furiParse.substring(0, from + open);
-                final String after = furiParse.substring(from + close + 1);
-                return fURI.Helper.sum(terms.stream().map(term -> {
-                    final int lead = term.startsWith("{") ? term.indexOf('}') : -1;
-                    final boolean point = 0 < lead && COEFFICIENT_BODY_PATTERN.matcher(term.substring(1, lead)).matches();
-                    final String label = point ? term.substring(lead + 1) : term;
-                    final fURI parsed = f(before + (label.isEmpty() ? "" : "::" + label) + after);
-                    return point ? parsed.p(parsed.p().mult(cInt.of(term.substring(1, lead)))) : parsed;
+                final String body = furiParse.substring(open + 3, close);
+                // a .. anywhere in the brace, behind a term's point or in a nested brace, is a term that walks
+                if (!DOTS_LABEL_PATTERN.matcher(body).find()) {
+                    if (!location.contains("::."))
+                        continue;
+                    final boolean popped;
+                    try {
+                        popped = !crossroads(furiParse.substring(from, open + 2) + PLACEHOLDER_LABEL + furiParse.substring(close + 1, end))
+                                .get0().contains(PLACEHOLDER_LABEL);
+                    } catch (final MTronException refused) {
+                        // what the fold refuses is refused as written, by the parse that follows
+                        return null;
+                    }
+                    if (!popped)
+                        continue;
+                }
+                // each term in the brace's place, with its point: an empty term is the location without the label, closed
+                // unless what follows brings its own closing
+                final String before = furiParse.substring(0, open);
+                final String after = furiParse.substring(close + 1);
+                return fURI.Helper.sum(splitBranchElements(body).stream().map(term -> {
+                    final int point = term.startsWith("{") ? term.indexOf('}') : -1;
+                    final boolean pointed = 0 < point && COEFFICIENT_BODY_PATTERN.matcher(term.substring(1, point)).matches();
+                    final String label = pointed ? term.substring(point + 1) : term;
+                    final fURI parsed = f(before + (!label.isEmpty() ? "::" + label : after.startsWith("::") ? "" : "::") + after);
+                    return pointed ? parsed.p(parsed.p().mult(cInt.of(term.substring(1, point)))) : parsed;
                 }));
             }
             return null;
@@ -2079,7 +2110,7 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
          * Written without a crossroads, a route is as it was taken: {@code //..} drops a hop with its machine part
          * ({@code //0::a::b:://1::c::d:://..} is {@code //0::a::b::}). A {@code ..} past what the text wrote stays a reference
          * below here ({@code ~::..}), and each one past the root is counted: the location reached is the anti-machine, the
-         * root's span negated once per step ({@code ::..} is {@code {-1}::}, ruling 18 as Marko refined it 2026-12-05), which
+         * root's span -n after n steps ({@code ::..} is {@code {-1}::}, ruling 18 as Marko refined it 2026-12-05), which
          * the parse writes into the span and whatever needs a machine there refuses. Past the data only a crossroads is a
          * move (ruling 6). The answer is the normal form's text, its crossroads and its no-op dots folded, with the steps
          * taken past the root. Refused: going back past the text's own first host, which only a trail answers; a machine

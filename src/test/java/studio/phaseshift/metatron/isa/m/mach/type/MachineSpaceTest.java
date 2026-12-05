@@ -450,7 +450,7 @@ public class MachineSpaceTest extends AbstractMetatronTest {
     /**
      * THE ANTI-MACHINE EXISTS IN THEORY, NOT IN PRACTICE (ruling 18 as Marko refined it, 2026-12-05: "the furi level
      * should return the negatively spanned uri", and the component using it fails): a walk past the root is a location
-     * with its span negated once per step, and a push, a move, a read or a write that needs a machine there refuses it,
+     * with its span -n after n steps, and a push, a move, a read or a write that needs a machine there refuses it,
      * naming the location as it is. The thread stays where it stood.
      */
     @Test
@@ -461,9 +461,14 @@ public class MachineSpaceTest extends AbstractMetatronTest {
         final MTronException moved = assertThrows(MTronException.class, () -> here.move(f("~::..")));
         assertEquals("{-1}:: refers to the anti-machine which exists in theory, but in practice does not.", moved.getMessage());
         assertSame(here, Machine.current(), "and the thread stays where it stood");
-        assertThrows(MTronException.class, () -> Machine.read(f("::..::/x")), "a read there has no machine to answer");
+        final MTronException read = assertThrows(MTronException.class, () -> Machine.read(f("::..::/x")));
+        assertTrue(read.getMessage().endsWith(" refers to the anti-machine which exists in theory, but in practice does not."),
+                "a read there has no machine to answer: " + read.getMessage());
         final Obj written = Machine.write(f("::..::/x"), jnt(5));
-        assertTrue(written.isFail(), "nor a write a machine to take it: " + written);
+        assertTrue(written.isFail() && written.toString().contains("refers to the anti-machine"), "nor a write a machine to take it: " + written);
+        // a peer's anti-machine is refused before its wire address is taken as written
+        final MTronException hosted = assertThrows(MTronException.class, () -> here.move(f("//peer::..")));
+        assertEquals("{-1}//peer refers to the anti-machine which exists in theory, but in practice does not.", hosted.getMessage());
         // a negative POINT is a count, not the anti-machine, and a frame is one machine
         final MTronException counted = assertThrows(MTronException.class, () -> here.push(f("::less::{-1}")));
         assertEquals("::less::{-1} is a location counted -1, and a frame is one machine", counted.getMessage());

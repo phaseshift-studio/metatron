@@ -229,9 +229,11 @@ public abstract class AbstractfURI implements fURI {
         final fURI cached = this.normal;
         if (null != cached)
             return cached;
-        // A BRANCH DISTRIBUTES OVER THE DOTS THAT MEET IT (Marko, 2026-12-05: "a/{b,c}/.. is {2}a"): each term folds on
-        // its own before the terms are summed, so a .. that pops a branch counts every term it popped
-        final fURI computed = fURI.Helper.sum(this.branches().map(fURI::resolve));
+        // A BRANCH DISTRIBUTES OVER THE DOTS THAT MEET IT (Marko, 2026-12-05: "a/{b,c}/.. is {2}a"): each term's dots fold
+        // before the terms are summed, so a .. that pops a branch counts every term it popped. A term is folded, never
+        // resolved again: a term can still hold a brace its own branches() hands back whole (a coefficient that ends an
+        // element, //h/{x{2},y}), and resolving it would recurse without end
+        final fURI computed = fURI.Helper.sum(this.branches().map(term -> term instanceof AbstractfURI form ? form.folded() : term));
         this.normal = computed;
         return computed;
     }

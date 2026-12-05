@@ -1046,7 +1046,7 @@ public class machInstSet extends AbstractInstSet {
                                 .desc("""
                                         choose where the next inst will evaluate, and close nothing. The address is folded
                                         against the current machine, and an address that walks past the root is the
-                                        anti-machine, its span negated once per step, which exists in theory but not in
+                                        anti-machine, its span -n after n steps, which exists in theory but not in
                                         practice, so the move is refused (ruling 18). Followed by more of the chain, a move compiles to the
                                         cut that runs it there, which keeps the move's ?timeout=n and its target's ?hop
                                         budget. Heading a branch member, a move to a written place other than ~ is
