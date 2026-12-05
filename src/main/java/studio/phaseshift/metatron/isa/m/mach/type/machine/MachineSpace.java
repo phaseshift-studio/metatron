@@ -111,7 +111,9 @@ public final class MachineSpace extends memSpace {
      */
     private final List<String> labels;
     /**
-     * the route table, {@code [::a::b:: => λ]}: made once with the space, so pushes into one parent never race to make it
+     * the route table, {@code [::a::b:: => λ]}: made once with the space, so pushes into one parent never race to make it,
+     * and read at its part ({@code ::a::route}, see {@link #read}). It is no field of the space's rec, which would read
+     * as data placement (AbstractSpace asks every read and write of a space that holds a {@code route})
      */
     private final Rec table = rec(new ConcurrentHashMap<>());
 
@@ -126,7 +128,6 @@ public final class MachineSpace extends memSpace {
         this.location = machine.vid();
         final List<String> closed = this.location.machine();
         this.labels = closed.subList(0, Math.max(1, closed.size() - 1));
-        this.jvm().put(uri(ROUTE), this.table);
         // the q-processors the machine's addresses speak: a ?docq, ?subq, ?lockq or ?mimeq lands here, and so does an
         // ?incrq — a fail's on ~::proc/…/fail among them
         this.addQ(QCollection.docQ());
@@ -160,13 +161,14 @@ public final class MachineSpace extends memSpace {
     }
 
     /**
-     * the space of the child at {@code location}, through its route, keyed by the location's labels as {@link #childOf}
-     * builds them: {@code null} when no child stands there. The route is an opaque Java pointer, so it is followed by
-     * its own function, never applied through the processor (every address below a child takes this step)
+     * the space of the child at {@code location}, a machine's location as {@link #childOf} builds it and as a machine's
+     * vid is: {@code null} when no child stands there. The route is an opaque Java pointer, so it is followed by its own
+     * function, never applied through the processor. Every address below a child takes this step, so the key is built
+     * once and is the pointer's argument too
      */
     public MachineSpace child(final fURI location) {
-        final Obj route = this.table.<Map<Obj, Obj>>jvm().get(uri(fURI.Singleton.empty().machine(location.machine())));
-        return route instanceof Inst pointer && pointer.f().apply(uri(location), pointer) instanceof MachineSpace space ? space : null;
+        final Obj key = uri(location);
+        return this.table.<Map<Obj, Obj>>jvm().get(key) instanceof Inst pointer && pointer.f().apply(key, pointer) instanceof MachineSpace space ? space : null;
     }
 
     /**
@@ -184,19 +186,26 @@ public final class MachineSpace extends memSpace {
     /**
      * ROUTE A CHILD (Marko, 2026-12-05: "::'s space has a ::+ route table with a direct Java pointer to the MachineSpace
      * of ::a::"): its location's labels key an opaque lambda answering its space, as no address but the location itself
-     * names the child; {@code null} deletes the route, which is what pop does.
+     * names the child. A location pushed again routes the newer machine: a name is whatever machine stands there now
+     * (ruling 4).
      */
     public void route(final fURI location, final MachineSpace space) {
-        final Obj key = uri(fURI.Singleton.empty().machine(location.machine()));
-        if (null == space)
-            this.table.jvm().remove(key);
-        else
-            this.table.jvm().put(key, instLambda((lhs, inst) -> space));
+        this.table.jvm().put(uri(fURI.Singleton.empty().machine(location.machine())), instLambda((lhs, inst) -> space));
+    }
+
+    /**
+     * UNROUTE A CHILD, which pop does, only while the route is {@code machine}'s: a location pushed again since routes
+     * the newer machine, and that route stays. Atomic with a push that routes the location meanwhile.
+     */
+    public void unroute(final fURI location, final Machine machine) {
+        this.table.<Map<Obj, Obj>>jvm().computeIfPresent(uri(fURI.Singleton.empty().machine(location.machine())),
+                (key, route) -> route instanceof Inst pointer && pointer.f().apply(key, pointer) instanceof MachineSpace space
+                        && space.owner == machine ? null : route);
     }
 
     /**
      * A MACHINE'S SPACE PLACES NO DATA: its route table routes its children ({@link #route}), so the placement routes
-     * AbstractSpace and the planners ask of a space (Space.Helper.places) are none here.
+     * the planners ask of a space (Space.Helper.places) and every redirect asks of it are none here.
      */
     @Override
     public Map<Uri, Obj> routes() {

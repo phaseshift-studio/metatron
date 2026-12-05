@@ -186,6 +186,12 @@ public class MachineIsolationScriptTest extends AbstractMetatronTest {
             "*<::kin::c::route>.dom() % noobj",
             "*<::kin::a::aa::route>.dom() % <::kin::a::aa::aaa::>",
             "*<::kin::a::aa::aaa::route>.dom() % noobj",
+            // the table is push's and pop's to write: a write at it, below it or of noobj is refused, and it keeps every child
+            "<::kin::route> -> 1 % <ERROR>",
+            "<::kin::route/x> -> 1 % <ERROR>",
+            "<::kin::route> -> noobj % <ERROR>",
+            "*<::kin::route/x> % noobj",
+            "*<::kin::route>.dom().count() % 3",
             // the frame a move stands in answers as its address does: the web machine panel reads <location>route
             // (mtron-obj-panels.js childrenOf), and ~::route is here's
             "[STATE] move(<::kin::a::>)",

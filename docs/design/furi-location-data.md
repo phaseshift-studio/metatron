@@ -730,10 +730,12 @@ root's memory, and no stored reference. A parent's space routes its children.
 
 - **The route table (ruling 15).** A MachineSpace keeps a `route` rec keyed by each child's location,
   `[::a::b:: => λ]`, whose value is an opaque inst answering the child's MachineSpace (an `instLambda`, Marko's "direct
-  Java pointer"). The rec is made once, in the constructor, and the space holds it as a field as well as at the part.
-  `MachineSpace.route(location, space)` writes a row and `null` deletes it. `child(location)` reads the row by a direct
-  map read (a path walk would split the location) and follows the pointer by calling its function on the location,
-  never through the processor. `spaceFor(vid)` follows the table down from a space to the one an address lies in. The
+  Java pointer"). The rec is made once, in the constructor, and the space holds it alone: it is no field of the space's
+  rec, where AbstractSpace would read it as data placement on every read and write. `MachineSpace.route(location,
+  space)` writes a row, and `unroute(location, machine)` deletes it only while it answers that machine, atomically: a
+  location pushed again routes the newer machine (ruling 4), whose route the older one's pop leaves alone.
+  `child(location)` reads the row by a direct map read (a path walk would split the location) and follows the pointer
+  by calling its function on the location, never through the processor. `spaceFor(vid)` follows the table down from a space to the one an address lies in. The
   table is the part `<location>route`, so a machine's children are `*<::a::route>.dom()`; the console's frame tree and
   the web machine panel read them there. `AbstractSpace` and `Space.Helper.places` read a space's `route` as data placement,
   so a MachineSpace answers no placement routes (`routes()` is empty). `space::T` declares `route` as `uri? => uri`,
@@ -753,9 +755,9 @@ root's memory, and no stored reference. A parent's space routes its children.
   noobj. Filing the fail would recurse: a thread still standing in a popped frame files its fails in that frame's
   stack, whose route is gone, so the filing comes straight back to the refused write.
 - **Push and pop.** A child's label may name no part of its parent: a key of the parent's rec (a component, its
-  `pattern`) or `route`. Bootstrap routes a pushed child in its parent's space, and pop deletes the route; a parent
-  popped first (frames move across threads) has no route left to delete, and a push from a popped frame is refused
-  (nothing routes it). The machine rec's `child`, `q` and `primary` slots are gone (ruling 17).
+  `pattern`) or `route`. Bootstrap routes a pushed child in its parent's space, and pop deletes its own route; a parent
+  popped first (frames move across threads) has no route left to delete, and a push from a popped frame, or from any
+  frame below one, is refused before anything is minted, so the thread stays where it stood. The machine rec's `child`, `q` and `primary` slots are gone (ruling 17).
 - **The cascade (ruling 16), as it stands.** A foreign host is shipped by the network, as before. A located address
   goes to memory, whose root space routes it down to its machine: a part to its component, data to that machine's
   store, its default data space (ruling 12). An unlocated address is read through the current machine's memory union,

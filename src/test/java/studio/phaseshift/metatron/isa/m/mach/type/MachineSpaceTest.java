@@ -32,8 +32,15 @@ import studio.phaseshift.metatron.isa.m.type.Obj;
 import studio.phaseshift.metatron.isa.m.type.impl.MFail;
 import studio.phaseshift.metatron.util.MTronException;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static studio.phaseshift.metatron.Tokens.*;
@@ -335,7 +342,7 @@ public class MachineSpaceTest extends AbstractMetatronTest {
     public void testNoMachineStandsWhereNoRouteReaches() {
         final Obj written = Machine.write(f("::space_ghost::/x"), jnt(5));
         assertTrue(written.isFail(), "a write where no machine stands is refused: " + written);
-        assertTrue(Machine.read(f("::space_ghost::/x")).isNoObj(), "a read there answers nothing");
+        checkEquality(LOG, noobj(), Machine.read(f("::space_ghost::/x")), true);
         assertFalse(spaceOf(Machine.root()).directReader().apply(f("::space_ghost::/x")).hasNext(), "and the root's store keeps nothing");
         final Machine parent = Machine.current();
         final Machine popped = parent.push(f("~::space_popped::"));
@@ -345,8 +352,98 @@ public class MachineSpaceTest extends AbstractMetatronTest {
             final Obj stranded = Machine.write(f("~/x"), jnt(5));
             assertTrue(stranded.isFail(), "a popped frame's write is refused, its fail filed nowhere: " + stranded);
             assertThrows(MTronException.class, () -> popped.push(f("~::orphan::")), "and no child is pushed from it");
+            assertSame(popped, Machine.current(), "and the thread stays in the frame it stood in");
         } finally {
             Machine.current(parent);
+        }
+    }
+
+    /**
+     * A FRAME BELOW A POPPED ONE IS ROUTED NOWHERE TOO: frames move across threads, so an ancestor may be popped while
+     * its descendants still stand. A push from one is refused, not a NullPointerException through the missing route,
+     * and leaves the thread where it stood; a pop below it lands on its parent with no route left to delete.
+     */
+    @Test
+    public void testAFrameBelowAPoppedOneIsRoutedNowhere() {
+        final Machine here = Machine.current();
+        final Machine top = here.push(f("~::space_top::"));
+        final Machine mid = top.push(f("~::mid::"));
+        final Machine low = mid.push(f("~::low::"));
+        Machine.current(top);
+        top.pop();
+        try {
+            Machine.current(mid);
+            assertThrows(MTronException.class, () -> mid.push(f("~::lost::")), "a frame below a popped one routes no child");
+            assertSame(mid, Machine.current(), "and the thread stays where it stood");
+            Machine.current(low);
+            assertSame(mid, low.pop(), "a pop below a popped frame lands on its parent");
+            checkEquality(LOG, noobj(), Machine.read(mid.vid()), true);
+        } finally {
+            Machine.current(mid);
+            mid.pop();
+            Machine.current(here);
+        }
+    }
+
+    /**
+     * A NAME IS WHATEVER MACHINE STANDS THERE NOW (ruling 4): a location pushed again routes the newer machine, and the
+     * older one's pop leaves that route alone, so the newer machine still answers at the location.
+     */
+    @Test
+    public void testAPopLeavesTheRouteOfAMachinePushedOverIt() {
+        final Machine here = Machine.current();
+        final Machine older = here.push(f("~::space_twice::"));
+        Machine.current(here);
+        final Machine newer = here.push(f("~::space_twice::"));
+        try {
+            assertSame(newer, Machine.read(f("::space_twice::")), "the location routes the newer machine");
+            Machine.current(older);
+            older.pop();
+            assertSame(newer, Machine.read(f("::space_twice::")), "and the older one's pop leaves its route");
+        } finally {
+            Machine.current(newer);
+            newer.pop();
+            Machine.current(here);
+        }
+        checkEquality(LOG, noobj(), Machine.read(f("::space_twice::")), true);
+    }
+
+    /**
+     * CONCURRENT PUSHES INTO ONE PARENT EACH KEEP THEIR ROUTE: the parent's route table is made with its space, so threads
+     * pushing different children at once never each make a table of their own and lose the others' routes.
+     */
+    @Test
+    public void testConcurrentPushesIntoOneParentEachKeepTheirRoute() throws Exception {
+        final Machine here = Machine.current();
+        final Machine parent = here.push(f("~::space_busy::"));
+        Machine.current(here);
+        final int width = 24;
+        final CountDownLatch start = new CountDownLatch(1);
+        final List<Future<Machine>> pushes = new ArrayList<>();
+        final List<Machine> children = new ArrayList<>();
+        try (final ExecutorService pool = Executors.newFixedThreadPool(width)) {
+            for (int i = 0; i < width; i++) {
+                final fURI location = f("::space_busy::k" + i + "::");
+                pushes.add(pool.submit(() -> {
+                    start.await();
+                    return parent.push(location);
+                }));
+            }
+            start.countDown();
+            for (final Future<Machine> push : pushes)
+                children.add(push.get(60, TimeUnit.SECONDS));
+            assertEquals(width, Machine.read(Machine.Helper.part(parent.vid(), ROUTE)).asRec().<Map<Obj, Obj>>jvm().size(),
+                    "every push kept its route");
+            for (final Machine child : children)
+                assertSame(child, Machine.read(child.vid()), "and every child answers at its location");
+        } finally {
+            for (final Machine child : children) {
+                Machine.current(child);
+                child.pop();
+            }
+            Machine.current(parent);
+            parent.pop();
+            Machine.current(here);
         }
     }
 

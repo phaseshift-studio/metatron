@@ -489,6 +489,11 @@ public interface Machine extends Rec, AutoCloseable {
         final String label = childVID.machine().get(childVID.machine().size() - 2);
         if (this.jvm().containsKey(uri(label)) || ROUTE.equals(label))
             throw MTronException.of("push(%s): %s is a part of %s, so no child is named %s", extension, label, parentVID, label);
+        // A FRAME ROUTED NOWHERE (popped, while a thread still stands in it) CAN ROUTE NO CHILD, and the push is refused
+        // before anything is minted, so the thread stays where it stood
+        final MachineSpace routing = Helper.space(this);
+        if (null == routing)
+            throw MTronException.of("%s is routed nowhere (popped), so %s cannot be pushed from it", parentVID, childVID);
         // THE CHILD OWNS ITS REC. Passing null keeps the clone's OWN copy of the map instead of handing the child
         // this machine's map object. While the map was shared, `machine.at(<component key>)` — which is how an
         // ADDRESS read of `/xyz/instset` is answered — reported the ENCLOSING machine's component, while the
@@ -539,7 +544,14 @@ public interface Machine extends Rec, AutoCloseable {
         // so the parent answered for the child's own address with a synthesized rec — and a sibling could not
         // read the child back at its vid, which is what `move(<child>)` resolves.
         CURRENT.set(child);
-        Helper.bootstrap(child);
+        try {
+            Helper.bootstrap(child);
+        } catch (final RuntimeException e) {
+            // A PUSH THAT FAILS LEAVES NO FRAME BEHIND: the half-built child is unrouted and the thread is handed back
+            routing.unroute(childVID, child);
+            CURRENT.set(this);
+            throw e;
+        }
         // ... and its own PROCESSOR, NEW (Marko, 2026-11-13: never a clone, which runs no constructor), handed a shallow
         // copy of this machine's: a processor indexes the computers its machine mints and holds that machine's fail
         // stacks (~::proc/comp/<n>, ~::proc/fail), and the constructor makes what it is handed its own -- an empty index
@@ -579,10 +591,11 @@ public interface Machine extends Rec, AutoCloseable {
         // POP DISCARDS THE ADDRESS: the route push wrote into the parent's space goes with the frame, or the closed frame
         // and its components still answer at its location and the parent still routes to it. Only a move leaves a frame
         // standing at its address.
-        // a parent popped first (frames move across threads) has no space left to route through
+        // A parent popped first (frames move across threads) has no space left to route through, and a location pushed
+        // again since routes the newer machine, whose route stays (MachineSpace.unroute)
         final MachineSpace routing = Helper.space(parentMachine);
         if (null != routing)
-            routing.route(machine.vid(), null);
+            routing.unroute(machine.vid(), machine);
         return parentMachine;
     }
 

@@ -464,7 +464,7 @@ public class StatusLineTest extends AbstractMetatronTest {
                     mine.stream().map(CommonUtil.TreeEntry::uri).toList(),
                     "parents before children, one entry per frame");
             assertEquals(List.of(1, 2, 2), mine.stream().map(CommonUtil.TreeEntry::depth).toList(),
-                    "a sibling is a child of the shared parent, not of its neighbour");
+                    "a sibling is a child of the shared parent, not of its neighbor");
             assertFalse(mine.get(1).isLast(), "the first of two siblings draws an arm");
             assertTrue(mine.get(2).isLast(), "the last of two siblings draws the corner");
         } finally {

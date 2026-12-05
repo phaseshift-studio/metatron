@@ -377,7 +377,9 @@ turns a monoidic reducer into a distributed gather over `/usr/compute` peers —
   stale (a pushed child's kept its parent's processor). `push` routes each child in its parent's space: the `route`
   rec, keyed by the child's location, holds an opaque `instLambda` whose body answers the child's space (ruling 15,
   Marko 2026-12-05: "a direct Java pointer to the MachineSpace"). Memory's `findSpace` follows the routes down from
-  the space in its index (`MachineSpace.spaceFor`), which is what `move` reads; `pop` drops the route. Where no
+  the space in its index (`MachineSpace.spaceFor`), which is what `move` reads; `pop` drops the route while it is its
+  own (`unroute`: a location pushed again routes the newer machine). A push from a frame no route reaches is refused
+  before anything is minted. Where no
   machine stands, a write fails without being filed (a popped frame's own fails would come straight back) and a read
   answers `noobj`. An address with a scheme or a host is no machine's part (`ws://peer/sys/…` is the peer's), and a
   query on the machine or a component (`~::proc?docq`) is answered by the space's q-procs. `~/sys` is a holding
