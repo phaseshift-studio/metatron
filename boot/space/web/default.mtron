@@ -11,12 +11,12 @@ portal_page::[
       obj_card::[tid => </m/inst/explain/explanation>, vid => <~>,                   label => 'explain',            view => panel, span => [col => 4, row => 2]]
     ]],
     obj_card::[label => 'server', card => [
-      obj_card::[tid => </m/web/http/http_server>,    vid => <::net/web/http>,    label => 'http server',        view => panel, span => [col => 2, row => 1]],
-      obj_card::[tid => </m/web/ws/ws_server>,        vid => <::net/web/ws>,      label => 'ws server',          view => panel, span => [col => 2, row => 1]]
+      obj_card::[tid => </m/web/http/http_server>,    vid => </network/web/http>, label => 'http server',        view => panel, span => [col => 2, row => 1]],
+      obj_card::[tid => </m/web/ws/ws_server>,        vid => </network/web/ws>,   label => 'ws server',          view => panel, span => [col => 2, row => 1]]
     ]],
     obj_card::[label => 'agent', card => [
         obj_card::[tid => </m/ai/llm/agent>,             vid => <dr>,                  label => 'agent',                view => panel, span => [col => 2, row => 2]],
-        obj_card::[tid => </m/db/tble/space/tblespace>, vid => <::mem/space/usr/dr>, label => 'persistence',         view => panel, span => [col => 4, row => 2]]
+        obj_card::[tid => </m/db/tble/space/tblespace>, vid => </memory/space/usr/dr>, label => 'persistence',         view => panel, span => [col => 4, row => 2]]
     ]]
   ]
 ]

@@ -2280,13 +2280,13 @@ function createPage(instance) {
     }
 
     const BEFORE = [
-        {tid: "/m/web/http/http_server", label: "http server", col: 1, row: 1, vid: "::mem/space/web/http"},
-        {tid: "/m/web/ws/ws_server", label: "ws server", col: 1, row: 1, vid: "::mem/space/web/ws"},
+        {tid: "/m/web/http/http_server", label: "http server", col: 1, row: 1, vid: "/network/web/http"},
+        {tid: "/m/web/ws/ws_server", label: "ws server", col: 1, row: 1, vid: "/network/web/ws"},
         {tid: CONSOLE.tid, label: "console", col: 4, row: 2, vid: CONSOLE.vid}
     ];
     const KNOWN = {
-        http_server: ["/m/web/http/http_server", "::mem/space/web/http"],
-        ws_server: ["/m/web/ws/ws_server", "::mem/space/web/ws"],
+        http_server: ["/m/web/http/http_server", "/network/web/http"],
+        ws_server: ["/m/web/ws/ws_server", "/network/web/ws"],
         console: [CONSOLE.tid, CONSOLE.vid]
     };
     const AFTER = [
