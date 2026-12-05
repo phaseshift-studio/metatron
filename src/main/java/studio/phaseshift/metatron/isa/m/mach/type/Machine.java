@@ -57,10 +57,7 @@ import static studio.phaseshift.metatron.BootLoader.ROOT_MACHINE;
 import static studio.phaseshift.metatron.Tokens.*;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
 import static studio.phaseshift.metatron.isa.m.mach.machInstSet.MACH_MACHINE_TID;
-import static studio.phaseshift.metatron.isa.m.parser.mFluent.StartLess.auto_;
-import static studio.phaseshift.metatron.isa.m.parser.mFluent.StartLess.auto_from_;
 import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
-import static studio.phaseshift.metatron.isa.m.type.impl.MInst.instC;
 import static studio.phaseshift.metatron.isa.m.type.impl.MLst.lst;
 import static studio.phaseshift.metatron.isa.m.type.impl.MObjs.objs;
 import static studio.phaseshift.metatron.isa.m.type.impl.MStr.str;
@@ -487,10 +484,11 @@ public interface Machine extends Rec, AutoCloseable {
         // machine at the location above it (push(~::..::b::) == move(~::..).push(~::b::)).
         if (childVID.machine().isEmpty() || !Helper.up(childVID).equals(parentVID))
             throw MTronException.of("push(%s) is no child of %s: resolved %s is not one label below it", extension, parentVID, childVID);
-        // THE CHILD'S LABEL IS A PART OF THIS MACHINE (ruling 14), where its reference is held: a key of this machine's
-        // rec (a component, its child slot, its pattern) is read before the reference, so it names no child
+        // A CHILD'S LABEL NAMES NO PART OF THIS MACHINE (Marko, 2026-12-05: "anything that is a legal uri under the machine
+        // space's pattern can be mounted in the MachineSpace"): a key of its rec (a component, its pattern) and its space's
+        // route table are its parts
         final String label = childVID.machine().get(childVID.machine().size() - 2);
-        if (this.jvm().containsKey(uri(label)))
+        if (this.jvm().containsKey(uri(label)) || ROUTE.equals(label))
             throw MTronException.of("push(%s): %s is a part of %s, so no child is named %s", extension, label, parentVID, label);
         // THE CHILD OWNS ITS REC. Passing null keeps the clone's OWN copy of the map instead of handing the child
         // this machine's map object. While the map was shared, `machine.at(<component key>)` — which is how an
@@ -557,12 +555,6 @@ public interface Machine extends Rec, AutoCloseable {
         // push stays this machine's. The child compiles as this machine did at the push. Through the setter, which drops
         // the compiler the clone carried in its cache.
         child.compiler(Obj.Helper.deepClone(this.compiler()).<Compiler>as());
-        // THE PARENT HOLDS A REFERENCE TO THE CHILD, never the child (ruling 14, Marko 2026-12-04: "::a::b -> !*::a::b::
-        // then when you: *::a::b you automatically jump to ::a::b::"): an auto_from at the child's label, a part of this
-        // machine, which this machine's space stores raw, so the write neither fires it nor types it (pop deletes it the
-        // same way). The child's own space answers its location, and every machine's space is in the root's index, so
-        // the reference resolves from any machine, and so does move(::a::b::).
-        this.memory().write(Helper.part(parentVID, label), auto_from_(childVID).tryToInst());
         return child;
     }
 
@@ -585,12 +577,13 @@ public interface Machine extends Rec, AutoCloseable {
             return this;
         machine.close();
         CURRENT.set(parentMachine);
-        // POP DISCARDS THE ADDRESS: the reference push wrote into the parent goes with the frame (ruling 14), and so does
-        // its space from the collection every location is routed through, or the closed frame and its components still
-        // answer at its location and the parent still lists it. Only a move leaves a frame standing at its address.
-        final List<String> labels = machine.vid().machine();
-        parentMachine.memory().write(Helper.part(parentMachine.vid(), labels.get(labels.size() - 2)), noobj());
-        Machine.root().memory().removeSpace(machine.vid().extend(SPACE));
+        // POP DISCARDS THE ADDRESS: the route push wrote into the parent's space goes with the frame, or the closed frame
+        // and its components still answer at its location and the parent still routes to it. Only a move leaves a frame
+        // standing at its address.
+        // a parent popped first (frames move across threads) has no space left to route through
+        final MachineSpace routing = Helper.space(parentMachine);
+        if (null != routing)
+            routing.route(machine.vid(), null);
         return parentMachine;
     }
 
@@ -719,26 +712,14 @@ public interface Machine extends Rec, AutoCloseable {
                 // goes stale (a pushed child's kept the processor it had before its own, and its store unrolled the
                 // parent's fails for the child's stacks).
                 final MachineSpace space = new MachineSpace(machine);
-                // ONE COLLECTION OF SPACES (ruling 14, Marko 2026-12-04: "the tree of machines are a collection of spaces
-                // with uri references linking them together in a tree"): a pushed machine's space is in the ROOT's index,
-                // where locations never overlap (a machine's pattern holds none of its children's), so a location routes
-                // from any machine and a parent's reference resolves wherever it is read. The root's is in its own
-                // memory, which is the root's index, and so is the space of a machine built outside push.
-                (machine.parent() instanceof Machine ? Machine.root().memory() : machine.memory()).addSpace(space);
-                // THE CHILD SLOT READS THE REFERENCES (ruling 14): a machine's children are the parts its space holds a
-                // reference at (::a::b -> !*::a::b::), push writes each and pop deletes it, so the slot is set once and
-                // answers the same on every handle of this machine. The store is read raw, at the machine's parts
-                // (::a::+, a pattern its store keys by label), so a reference comes back unfired, and each child is read at
-                // the location it names: the reference fired would answer a copy (an auto_from dereferences by value).
-                final fURI parts = Helper.part(machine.vid(), "+");
-                machine.jvm().put(uri(CHILD), auto_(instC(M_ISA_INST_TID.rng(ALL_STAR), lst(), (lhs, inst) -> {
-                    final List<Obj> children = new ArrayList<>();
-                    space.directReader().apply(parts).forEachRemaining(part -> {
-                        if (part.obj().isAutoFrom() && Machine.read(Obj.Helper.autoPointerVID(part.obj())) instanceof Machine child)
-                            children.add(child);
-                    });
-                    return objs(children);
-                })).tryToInst());
+                // A PARENT ROUTES ITS CHILDREN (Marko, 2026-12-05: "the root machine, like any other machine only indexes
+                // his children through the route=> table"): a pushed machine's space is reached through its parent's
+                // route table, and only a machine with no parent, the root or one built outside push, mounts its space in
+                // its own memory, where it covers every location below it
+                if (!(machine.parent() instanceof Machine parent))
+                    machine.memory().addSpace(space);
+                else if (null != Helper.space(parent))
+                    Helper.space(parent).route(machine.vid(), space);
                 // THE NETWORK ANSWERS BELOW ITS BRANCH, through the machine's space: every field at its own address and a
                 // peer or a listener at its key's path, held in the network's store, and a noobj write on a member that
                 // member's retraction. mount stamps the branch; the network is not a space in memory.
@@ -753,6 +734,16 @@ public interface Machine extends Rec, AutoCloseable {
             return machine;
         }
 
+
+        /**
+         * A MACHINE'S OWN SPACE: the root's is in its memory's index, at its location, and every other machine's is
+         * routed by its parent's (Marko, 2026-12-05), so it is found from the root, one label at a time.
+         */
+        public static MachineSpace space(final Machine machine) {
+            return machine.parent() instanceof Machine parent
+                    ? space(parent).child(machine.vid())
+                    : machine.memory().spaces().jvm().get(uri(machine.vid())) instanceof MachineSpace space ? space : null;
+        }
 
         /**
          * Evaluate a source FILE as a program: read it, parse it, run each statement in turn.

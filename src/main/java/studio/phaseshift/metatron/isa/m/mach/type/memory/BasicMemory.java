@@ -22,6 +22,7 @@ import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.isa.Space;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 import studio.phaseshift.metatron.isa.m.mach.type.Memory;
+import studio.phaseshift.metatron.isa.m.mach.type.machine.MachineSpace;
 import studio.phaseshift.metatron.isa.m.mach.type.instset.BasicInstSet;
 import studio.phaseshift.metatron.isa.m.mach.type.machine.BasicMachine;
 import studio.phaseshift.metatron.isa.m.sys.ui.graphitty.Graphitty;
@@ -327,10 +328,14 @@ public class BasicMemory extends MRec implements Memory {
     }
 
     @Override
+    @SuppressWarnings("unchecked")
     public <SPACE extends Space> SPACE findSpace(final fURI vid) {
         final List<Space> candidates = new ArrayList<>(Memory.spaces(this.spaces()));
         candidates.addAll(this.libraries());
-        return Memory.mostSpecific(candidates, vid);
+        final Space found = Memory.mostSpecific(candidates, vid);
+        // A MACHINE'S SPACE ROUTES ITS CHILDREN (ruling 15): an address below a child is that machine's space's, followed
+        // down the route tables, so a caller handed the space (a q-proc it declares, the store it reads) holds that one
+        return (SPACE) (found instanceof MachineSpace machine ? machine.target(vid) : found);
     }
 
     @Override

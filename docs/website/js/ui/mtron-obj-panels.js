@@ -458,16 +458,13 @@ import { explanationModel, explainExtension, explainBadge } from './explain-flow
         }
 
         async function childrenOf(vid) {
-            const value = (vid === "::")
-                ? await evalJson("*<::>.>>child.vid()")
-                : await evalJson("move(<" + vid + ">).@~::child.vid()");
+            const value = await evalJson("*<" + vid + "route>.dom()");
             if (value == null) return [];
             if (Array.isArray(value)) return value.map((kid) => String(kid));
             return [String(value)];
         }
 
-        /* a node answers its children with @~::child (the part, ruling 11) once the session stands in it;
-           the root's first child comes from its >>child field. */
+        /* a node's children are its route table's keys, <location>route (ruling 15), read from any frame */
         async function loadTree() {
             const my = ++treeToken;
             const root = "::";

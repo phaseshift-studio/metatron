@@ -31,6 +31,7 @@ import org.slf4j.event.Level;
 import studio.phaseshift.metatron.BootLoader;
 import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
+import studio.phaseshift.metatron.isa.m.mach.type.machine.MachineSpace;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.Typer;
 import studio.phaseshift.metatron.isa.m.mach.type.processor.Tracer;
 import studio.phaseshift.metatron.isa.m.sys.LogObj;
@@ -55,6 +56,7 @@ import studio.phaseshift.metatron.util.CommonUtil;
 import java.io.PrintStream;
 import java.nio.file.Paths;
 import java.util.*;
+import java.util.stream.Stream;
 
 import static org.jline.keymap.KeyMap.*;
 import static studio.phaseshift.metatron.Tokens.*;
@@ -980,7 +982,12 @@ public final class CommandPalette extends MRec {
                                   final List<CommonUtil.TreeEntry> entries, final int maxEntries) {
         if (entries.size() >= maxEntries)
             return;
-        final List<Machine> children = machine.at(uri(CHILD)).stream()
+        // a frame's children are its space's routes (ruling 15), each read at the location it keys
+        final MachineSpace space = Machine.Helper.space(machine);
+        final Obj routes = null == space ? noobj() : space.atDirect(uri(ROUTE));
+        final List<Machine> children = (routes.isRec() ? routes.asRec().<Map<Obj, Obj>>jvm().keySet().stream() : Stream.<Obj>empty())
+                .map(location -> Machine.read(location.uriValue()))
+                .filter(Obj::isMachine)
                 .map(Obj::asMachine)
                 .sorted(Comparator.comparing(child -> child.vid().toString()))
                 .toList();

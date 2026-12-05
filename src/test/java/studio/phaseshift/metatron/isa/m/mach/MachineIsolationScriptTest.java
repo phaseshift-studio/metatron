@@ -150,16 +150,16 @@ public class MachineIsolationScriptTest extends AbstractMetatronTest {
     }
 
     /**
-     * THE TREE IS WALKED BY ITS {@code child} SLOT (Marko, 2026-11-13): every machine holds its children, so
-     * {@code >>child} steps one level down from any machine and {@code count()} counts that level. A pop takes the
-     * frame out of its parent's slot and leaves exactly its siblings, whether it had none, one or two. The tree hangs
-     * off {@code /kin}, a name's length its depth: the root also holds whatever frames the other scripts leave
-     * standing, so the root's own slot is read for {@code /kin} alone.
+     * THE TREE IS WALKED BY ITS ROUTES (ruling 15, Marko 2026-12-05): every machine's space routes its children, so a
+     * machine's {@code route} part lists them, keyed by their locations, and {@code dom()} counts them, read from any
+     * frame. A pop takes the frame out of its parent's routes and leaves exactly its siblings, whether it had none, one
+     * or two. The tree hangs off {@code ::kin::}, a name's length its depth: the root also routes whatever frames the
+     * other scripts leave standing, so the root's routes are read for {@code ::kin::} alone.
      * <pre>
-     *   /kin ── a ── aa ── aaa
-     *        │     └ ab
-     *        ├ b ── ba
-     *        └ c
+     *   ::kin:: ── a ── aa ── aaa
+     *           │     └ ab
+     *           ├ b ── ba
+     *           └ c
      * </pre>
      */
     @StatefulParametrizedTest
@@ -177,58 +177,51 @@ public class MachineIsolationScriptTest extends AbstractMetatronTest {
             "[STATE] move(<::kin::>)",
             "[STATE] *~.push(<~::c::>)",
             "[STATE] move(<::>)",
-            "*<::>.>>child.is(vid().eq(<::kin::>)).count() % 1",
-            // one level down at a time: kin's three children, their three, and the one below those
-            "*<::kin::>.>>child.count() % 3",
-            "*<::kin::>.>>child.>>child.count() % 3",
-            "*<::kin::>.>>child.>>child.>>child.count() % 1",
-            "*<::kin::>.>>child.>>child.>>child.>>child.count() % 0",
-            "*<::kin::a::>.>>child.count() % 2",
-            "*<::kin::b::>.>>child.count() % 1",
-            "*<::kin::c::>.>>child.count() % 0",
-            // the frame a move stands in answers as its address does, and c's snapshot of kin's keys (its siblings) is
-            // no child of c
+            "*<::route>.dom().is(eq(<::kin::>)) % <::kin::>",
+            // one level at a time: kin's three children, a's two, b's one, c's none, and the one below aa (a lone child
+            // is named, none is noobj)
+            "*<::kin::route>.dom().count() % 3",
+            "*<::kin::a::route>.dom().count() % 2",
+            "*<::kin::b::route>.dom() % <::kin::b::ba::>",
+            "*<::kin::c::route>.dom() % noobj",
+            "*<::kin::a::aa::route>.dom() % <::kin::a::aa::aaa::>",
+            "*<::kin::a::aa::aaa::route>.dom() % noobj",
+            // the frame a move stands in answers as its address does: the web machine panel reads <location>route
+            // (mtron-obj-panels.js childrenOf), and ~::route is here's
             "[STATE] move(<::kin::a::>)",
-            "*~.>>child.count() % 2",
-            // ... and the slot read as an address, the web machine panel's read of a node (mtron-obj-panels.js childrenOf):
-            // a machine's field is a part of it (ruling 11), ~::child
-            "@~::child.count() % 2",
+            "*<~::route>.dom().count() % 2",
             "[STATE] move(<::kin::c::>)",
-            "*~.>>child.count() % 0",
+            "*<~::route>.dom() % noobj",
             "[STATE] move(<::>)",
-            // a pop takes an only child out of its parent's slot ...
+            // a pop takes an only child out of its parent's routes ...
             "[STATE] move(<::kin::a::aa::aaa::>)",
             "[STATE] pop()",
             "*~.vid() % <::kin::a::aa::>",
-            "*<::kin::a::aa::>.>>child.count() % 0",
-            "*<::kin::>.>>child.>>child.>>child.count() % 0",
+            "*<::kin::a::aa::route>.dom() % noobj",
             // ... one of two, and its sibling stays
             "[STATE] move(<::kin::a::ab::>)",
             "[STATE] pop()",
-            "*<::kin::a::>.>>child.count() % 1",
-            "*<::kin::a::>.>>child.vid() % <::kin::a::aa::>",
-            "*<::kin::>.>>child.>>child.count() % 2",
+            "*<::kin::a::route>.dom() % <::kin::a::aa::>",
             // ... and one of three, and both its siblings stay
             "[STATE] move(<::kin::c::>)",
             "[STATE] pop()",
-            "*<::kin::>.>>child.count() % 2",
-            "*<::kin::>.>>child.>>child.count() % 2",
-            // down to nothing, bottom up, and the root no longer holds /kin
+            "*<::kin::route>.dom().count() % 2",
+            // down to nothing, bottom up, and the root no longer routes ::kin::
             "[STATE] move(<::kin::a::aa::>)",
             "[STATE] pop()",
             "[STATE] pop()",
             "*~.vid() % <::kin::>",
-            "*<::kin::>.>>child.count() % 1",
+            "*<::kin::route>.dom() % <::kin::b::>",
             "[STATE] move(<::kin::b::ba::>)",
             "[STATE] pop()",
             "[STATE] pop()",
-            "*~.>>child.count() % 0",
+            "*<~::route>.dom() % noobj",
             "[STATE] pop()",
             "*~.vid() % <::>",
-            "*<::>.>>child.is(vid().eq(<::kin::>)).count() % 0",
+            "*<::route>.dom().is(eq(<::kin::>)) % noobj",
             "[STATE] move(<::>)"
     })
-    void testTheTreeIsWalkedByItsChildSlotAndAPopLeavesTheRest() {
+    void testTheTreeIsWalkedByItsRoutesAndAPopLeavesTheRest() {
     }
 
     /**

@@ -446,7 +446,39 @@ label: read their `::a/x` as `::a::/x`.
     attahed". Claude's readings, not ruled: the reference is a part of the parent, so a child's
     label cannot name a part the parent's rec holds (`::a::proc::` would put its reference on the processor, and
     `::a::child::` under the child slot); and the spaces form
-    one collection that every machine routes into (§20), so the tree is the references alone.
+    one collection that every machine routes into (§20), so the tree is the references alone. Superseded by ruling 15:
+    the parent routes, it holds no reference, and there is no collection.
+15. **A machine's space routes its children** (Marko, 2026-12-05, after (a2) landed): "So machine space :: has a
+    different addressing scheme than data space / / ... MachineSpace, when getting a reference to a component that is
+    not his, redirects the reference to obj he has indexed for it." Like the network's prefix table ("This is called
+    the router of the space"), "MachineSpace also has a route => [] table": on `push(a)`, "::'s space has a ::+ route
+    table with a direct Java pointer to the MachineSpace of ::a:: and redirects the write/read to
+    ::a::.write()/read(). now when ::a::b:: is dereferenced, the closet space to it is ::a::, so then in the routing
+    table of ::a::, there is [::a::b:: => pointer] to ::a::b::'s machine space." The pointer is an opaque inst:
+    "the pointer can't be an auto_from because there is not "addr" that can be refered to and be the child machine.
+    that's why I put it into a instLambda so its an opaque obj that is just a Java pointer." And: "I wouldn't mount
+    every space in the root machine's index.the root machine,like any other machine only indexes his children through
+    the route=> table." Non-descendants: "whatever is easiest and then over time we'll optimize the routing. we could
+    even add known non ancestor/decscendent routes between machine spaces so things go fast."
+16. **The read cascade** (Marko, 2026-12-05): "Does it have a host component that's not my host, yes -- ship it. no,
+    continue. Is uri referencing a machine? yes, is it me? no. is a decscendent of mine? yes ... route table, find
+    closest descendet pass it on. Does it end with a label prior to data path? Yes? give it to the respective
+    component. No? Does it have a data path? Yes -- give it to Memory.read()." Reachability is unchanged: "Before, any
+    machine couold address any other machine. Hence the ../../a/b to get to your siblings. Note that Network, InstSet,
+    Compiler, and Memory have corresponding XXXUnionSpace that specifies the rules of what a child machine can see and
+    what a parent machine can see".
+17. **A machine's parts** (Marko, 2026-12-05): "child isn't needed. q can go away. pattern is necessary"; `primary`
+    was a seed nothing read. "anything that is a legal uri under the machine space's pattern can be mounted in the
+    MachineSpace. thus, ::pattern ::network ::memory etc. however, once a / happens, then its now under the control of
+    the last reference ::obj to handle it." Names: "types definately keep their longer names and proc, net, etc. for
+    the segment ids."
+18. **`.` switches dimensions; `..` stops at the root** (Marko, 2026-12-05): "move(<.>) should be move(~) ... we should
+    reseve <.> for context switching movements between dimensions." And `::..::d`: "I would say that is a throw. you
+    are popping the root machine with ::..". A branch distributes ("is there a problem that that would caues? if not, I
+    say allow it to work"): `::a::{b,c}::..` is `{2}::a::`.
+19. **`/space` and `/sys` leave the data dimension** (Marko, 2026-12-05): "/space is dumb. it should go away. along
+    with /sys/ ... perhaps /memory/sys so parallel to /memory/space where all the cross machine spaces are mounted",
+    then "::mem/sys yea." The store's extra `::` (§20) goes where it can: "I wouldn't have it if you can avoid it."
 
 Still open:
 
@@ -689,3 +721,42 @@ whether a process-wide index or each parent should hold its children, Marko rule
 to each child, an auto_from at the child's label, and that each machine has its own space. The registration and its
 walk retire. The references live in the parent's space, which every handle of the parent shares, so the stored list
 that failed on 2026-11-13 (a list on one Java copy of the frame) does not come back.
+
+## 21. Slice (a3), as built
+
+Rulings 15 to 19 (Marko, 2026-12-05) redesign (a2)'s machine index: no collection of every machine's space in the
+root's memory, and no stored reference. A parent's space routes its children.
+
+- **The route table (ruling 15).** A MachineSpace keeps a `route` rec keyed by each child's location,
+  `[::a::b:: => λ]`, whose value is an opaque inst answering the child's MachineSpace (built with `instC`, applied to
+  the location it routes: an inst applied to noobj answers the zero, never its body). `MachineSpace.route(location,
+  space)` writes it and `null` deletes it, `child(location)` reads it by a direct map read (a path walk would split the
+  location), and `target(vid)` follows the table down from a space to the one an address lies in. The table is the
+  part `<location>route`, so a machine's children are `*<::a::route>.dom()`; the console's frame tree and the web
+  machine panel read them there. `AbstractSpace` and `Space.Helper.places` read a space's `route` as data placement,
+  so a MachineSpace answers no placement routes (`routes()` is empty).
+- **What memory holds.** Only a machine with no parent (the root, or one built outside push) mounts its space in its
+  memory, at its location (the root's index key is `::`, no longer `/space`). Its pattern covers everything at or below
+  it, `{/#,::#,::#/#}` (a `#` in the machine part spans any number of labels), and a child's space covers
+  `{::a::#,::a::#/#}`. `BasicMemory.findSpace` follows the routes from the space it finds, so a caller handed "the
+  space for this address" (a q-proc declared there, a raw store read) holds the machine's own; a MachineSpace's
+  `read` and `write` also route when called directly.
+- **A label before the closing.** `*::a::b::` is the child; the bare label `*::a::b` names no part and answers noobj.
+  A write where no machine stands is refused with a fail filed nowhere (`MFail.transientFail`): filing it would write
+  the fail stack of the machine that is missing, which is exactly where a new child's clone saves itself before push
+  routes it.
+- **Push and pop.** A child's label may name no part of its parent: a key of the parent's rec (a component, its
+  `pattern`) or `route`. Bootstrap routes a pushed child in its parent's space, and pop deletes the route; a parent
+  popped first (frames move across threads) has no route left to delete. The machine rec's `child`, `q` and `primary`
+  slots are gone (ruling 17).
+- **The cascade (ruling 16), as it stands.** A foreign host is shipped by the network, as before. A located address
+  goes to memory, whose root space routes it down to its machine: a part to its component, data to that machine's
+  store, its default data space (ruling 1b). An unlocated address is read through the current machine's memory union,
+  as before (ruling 9: `/x` is the root's). Non-descendants route from the root (Marko: "whatever is easiest");
+  shortcut routes between machine spaces can come later.
+
+Still to build in (a3): `..` past the root throws and `.` is reserved for dimension switches (ruling 18; `BranchInst`
+still reads a `.` key as home); a branch distributes (`::a::{b,c}::..` is `{2}::a::`); a write below a part goes to its
+component, so the store holds only data and its extra `::` can go (ruling 19); `/sys` moves to `::mem/sys`. Open:
+`count()` after a one-member stream of uris resolves its rec variant under the strict typer (a lone child is named in
+the isolation script instead of counted).

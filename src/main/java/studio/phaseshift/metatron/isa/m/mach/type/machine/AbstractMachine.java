@@ -21,7 +21,6 @@ package studio.phaseshift.metatron.isa.m.mach.type.machine;
 import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.isa.m.type.InstSet;
 import studio.phaseshift.metatron.isa.m.type.Obj;
-import studio.phaseshift.metatron.isa.m.type.Uri;
 import studio.phaseshift.metatron.isa.m.type.impl.MRec;
 import studio.phaseshift.metatron.isa.m.mach.type.*;
 import studio.phaseshift.metatron.isa.m.mach.type.memory.BasicMemory;
@@ -53,7 +52,6 @@ import static studio.phaseshift.metatron.isa.m.mach.machInstSet.MACH_MACHINE_TID
  */
 public abstract class AbstractMachine extends MRec implements Machine {
 
-    public static final Uri PRIMARY = uri("primary");
     private final GraphittyLogger LOG = Graphitty.log(this);
 
     private Memory resolvedMemory = null;
@@ -142,7 +140,6 @@ public abstract class AbstractMachine extends MRec implements Machine {
         final Memory memory = seedMemory();
         return new ConcurrentHashMap<>(Map.of(
                 uri(PATTERN), uri(pattern),
-                PRIMARY, uri(M_ISA_TID),
                 uri(MEM), memory));
     }
 

@@ -32,6 +32,9 @@ import studio.phaseshift.metatron.isa.m.type.Obj;
 import studio.phaseshift.metatron.isa.m.type.impl.MFail;
 import studio.phaseshift.metatron.util.MTronException;
 
+import java.util.Map;
+import java.util.Set;
+
 import static org.junit.jupiter.api.Assertions.*;
 import static studio.phaseshift.metatron.Tokens.*;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
@@ -56,10 +59,10 @@ public class MachineSpaceTest extends AbstractMetatronTest {
     }
 
     /**
-     * a machine's own space, as memory finds it at the space's own vid ({@code <vid>/space})
+     * a machine's own space: the root's in its memory's index, any other's through its parent's route table
      */
     private static MachineSpace spaceOf(final Machine machine) {
-        return machine.memory().findSpace(machine.vid().resolve().extend("space"));
+        return Machine.Helper.space(machine);
     }
 
     @Test
@@ -291,55 +294,51 @@ public class MachineSpaceTest extends AbstractMetatronTest {
         assertTrue(Machine.read(tally).isNoObj(), "a frame's ~/sys leaves with the frame");
     }
     /**
-     * A PARENT HOLDS A REFERENCE TO EACH CHILD, never the child (ruling 14, Marko 2026-12-04: "::a::b -> !*::a::b:: then
-     * when you: *::a::b you automatically jump to ::a::b::"): push writes it at the child's label, a part of the parent,
-     * and pop deletes it, with the child's space, which answers the child's location from any machine.
+     * A PARENT ROUTES EACH CHILD (ruling 15, Marko 2026-12-05: "::'s space has a ::+ route table with a direct Java
+     * pointer to the MachineSpace of ::a::"): push writes the child's route into the parent's space, an opaque pointer
+     * keyed by the child's location, and pop deletes it. The child's location answers through its parent's route from
+     * any machine, the route table is a part of the parent, the bare label names no part, and only the root's space is
+     * in memory's index.
      */
     @Test
-    public void testAParentHoldsAReferenceToItsChild() {
+    public void testAParentRoutesItsChild() {
         final Machine parent = Machine.current().push(f("~::space_parent::"));
-        final fURI reference = Machine.Helper.part(parent.vid(), "kid");
         try {
             final Machine child = parent.push(f("~::kid::"));
             try {
                 assertEquals(f("::space_parent::kid::"), child.vid(), "a child is one label below its parent");
-                assertTrue(spaceOf(parent).covers(reference), "the reference is a part of the parent");
-                assertFalse(spaceOf(parent).covers(child.vid()), "the child's location is its own space's");
-                assertTrue(Machine.read(child.vid()).isMachine(), "which answers it from any machine");
-                // an auto_from dereferences BY VALUE, so the jump answers the child as a value (its @vid not carried)
-                final Obj jumped = Machine.read(reference);
-                assertTrue(jumped.isMachine(), "reading the reference jumps to the child: " + jumped);
-                // THE READ DECIDES THE ANCHOR (Marko, 2026-12-04: "if the user does @::a::b then the space will
-                // automagically anchor it. if the user does *::a::b then the space will ensure no vid anchor is attahed")
-                final Obj valued = Machine.parse("*<" + reference + ">").apply(noobj());
-                assertTrue(valued.isMachine() && null == valued.vid(), "*::a::b answers the child with no anchor: " + valued);
-                final Obj anchored = Machine.parse("@<" + reference + ">").apply(noobj());
-                assertTrue(anchored.isMachine() && null != anchored.vid(), "@::a::b answers it anchored: " + anchored);
-                assertTrue(parent.<Obj>at(uri(CHILD)).stream().anyMatch(kid -> child.vid().equals(kid.vid())), "and the child slot lists it");
-                assertTrue(Machine.read(Machine.Helper.part(parent.vid(), PROC)) instanceof Processor, "the parent's components stay its parts");
+                assertSame(spaceOf(child), spaceOf(parent).child(child.vid()), "the parent's route points at the child's space");
+                assertSame(spaceOf(child), Machine.current().memory().findSpace(Machine.Helper.part(child.vid(), PROC)),
+                        "memory follows the routes to it");
+                assertEquals(Set.of(uri(child.vid())), Machine.read(Machine.Helper.part(parent.vid(), ROUTE)).asRec().<Map<Obj, Obj>>jvm().keySet(),
+                        "the route table is a part of the parent, keyed by the child's location");
+                assertTrue(Machine.read(child.vid()).isMachine(), "the child's location answers from any machine");
+                assertTrue(Machine.read(Machine.Helper.part(child.vid(), PROC)) instanceof Processor, "and so do its parts");
+                assertTrue(Machine.read(Machine.Helper.part(parent.vid(), "kid")).isNoObj(), "the bare label names no part of the parent");
+                assertNull(Machine.root().memory().spaces().jvm().get(uri(child.vid())), "only the root's space is in memory's index");
             } finally {
                 child.pop();
             }
-            assertTrue(Machine.read(reference).isNoObj(), "pop deletes the reference");
-            assertTrue(Machine.read(f("::space_parent::kid::")).isNoObj(), "and the child's space leaves the collection");
+            assertNull(spaceOf(parent).child(f("::space_parent::kid::")), "pop deletes the route");
+            assertTrue(Machine.read(f("::space_parent::kid::")).isNoObj(), "so the location answers nothing");
         } finally {
             parent.pop();
         }
     }
 
     /**
-     * A DATA PATTERN NAMES NO LOCATION: the root's store keeps a child's reference under a located key
-     * ({@code /::/space_listed}), and a pattern over the root's data that spells that key, {@code /+/space_listed},
-     * finds no reference there.
+     * A DATA PATTERN NAMES NO LOCATION: the root's store keeps a part's stray write under a located key
+     * ({@code ::isa/space_stray} at {@code /::/isa/space_stray}), and a pattern over the root's data that spells that
+     * key, {@code /+/+/space_stray}, finds nothing there.
      */
     @Test
-    public void testADataPatternListsNoReference() {
-        final Machine child = Machine.current().push(f("~::space_listed::"));
+    public void testADataPatternListsNoLocatedKey() {
         try {
-            final Obj listed = spaceOf(Machine.root()).read(f("/+/space_listed"));
-            assertTrue(listed.isNoObj(), "a data pattern lists no located key: " + listed);
+            Machine.write(f("::isa/space_stray"), jnt(5));
+            checkEquality(LOG, jnt(5), Machine.read(f("::isa/space_stray")), true);
+            assertTrue(spaceOf(Machine.root()).read(f("/+/+/space_stray")).isNoObj(), "a data pattern lists no located key");
         } finally {
-            child.pop();
+            Machine.write(f("::isa/space_stray"), noobj());
         }
     }
 
@@ -351,7 +350,7 @@ public class MachineSpaceTest extends AbstractMetatronTest {
     @ParameterizedTest
     @CsvSource(value = {
             "~::proc::      % a component's name is no child's",
-            "~::child::     % nor is the machine's child slot",
+            "~::route::     % nor is its space's route table",
             "~::pattern::   % nor its pattern",
             "~::deep::er::  % a child is one label below its parent",
             "~::proc        % a part is no machine (ruling 11)",
