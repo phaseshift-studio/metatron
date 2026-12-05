@@ -256,6 +256,37 @@ commutative monoid operators (counts add, maxima take the max), into one shape, 
   subscription to its own analysis, so a subscriber never lets it go quiet (found 2026-11-14, bounded by `step`).
   The widget subscribes on a session whose evaluations are not profiled, or the analyzer leaves deliveries out.
 
+### 5.5 The algebra widget — every algebra that exists
+
+The goal (Marko): show all the algebras metatron has. They are already in space, as data:
+
+- **A type's declarations.** `*rec?decq` answers `decs::[obj=>rec::T, theory=>[…]]`: one entry per role the type
+  plays, each an instance of a theory whose fields are the type's own instructions and constants.
+
+  ```
+  ring=>ring_theory::[add=>!*</m/inst/plus?rng=/m/rec&dom=/m/rec>,
+                      mul=>!*</m/inst/mult?rng=/m/rec&dom=/m/rec>, zero=>[=>], one=>[id()=>id()]]
+  lattice=>lattice_theory::[meet=>…, join=>…, bottom=>[=>]]
+  ```
+
+  `rec` is a ring, an additive group, additive and multiplicative monoids, a commutative monoid, a lattice and a
+  multi-graph (with `converse`); `int` is a ring, its groups and monoids, and a poset (`order=>id()`).
+- **The theories.** Each lives at `/m/theory/<name>` and declares its slots and its laws by name:
+  `*ring_theory` is `theory::T[?[add=>inst::T, mul=>inst::T, zero=>…, one=>…, {?}law=>[monoidic, unit,
+  commutative, involution, left_distributive, right_distributive]]]`, and its `?docq` states the theory in LaTeX
+  (`\(\langle R, +, \cdot, 0, 1 \rangle\)`, distributive on both sides), which the portal's lazy MathJax renders.
+
+The widget reads those and shows them two ways:
+
+- **From a type to its algebras.** On any card, the obj's type's declarations: one block per role, with the
+  theory's statement in math, its operators (each an instruction with the §5.4 menu: docs, explain, attach an
+  analyzer), its constants, and its laws by name with their statements. Later, a law can be checked live: the
+  machine evaluates it on sample values of the type and the law turns green or red, because the laws are the spec.
+- **From an algebra to every type that has it.** The theory space (`/m/theory/+`) as a directory (§5.2), and the
+  whole picture as a table (§5.1): types down the side, theories across the top, each cell the role a type plays
+  in that theory and the instructions that play it. A theory's own slots show what it contains (a ring is an
+  abelian group and a monoid, distributive), so the theories also draw as a lattice of their own.
+
 ## 6. The edit widget — change an obj and write it back
 
 1. **Load** the obj's x-mtron text (the structural form, not the ui form, which clips).
@@ -346,3 +377,6 @@ tiers:
 7. **An instruction's address** for attaching an analyzer in a running job: its position in the computer's code,
    the inst's own vid, or what the explanation's row names; and whether an analyzer attached to an instruction
    follows it when the job ships a lane to a peer (§5.3), so a lane's readings come back with its flow.
+8. **Reading every algebra at once:** whether a pattern read of the declarations (`?decq` over the type space)
+   answers them all, or the widget walks the types it knows; and where a law's statement lives (the theory's
+   `?docq` today), so a live law check can evaluate it.
