@@ -173,6 +173,53 @@ dimension the node is on: `*<uri/+>` lists data, `*<::a::+::>` the machines belo
 the default directory walks a location's three dimensions — cluster, machine, data — and the machine tree is no
 longer a special panel, only the directory standing on the `::` dimension.
 
+### 5.3 The topology widget — a distributed plan, drawn and live
+
+The TUI draws a distributed chain's topology in ascii: the seed fanning out to each peer's lane, the coefficients
+each lane's instructions leave, the lanes merging at home, a repeat's back edge.
+
+```
+      ┌─►//0─{10}─{1}─┐
+{15}──┼─►//1─{2}──{1}─┼─►//local─{3}─{1}
+      └─►//2─{3}──{1}─┘
+```
+
+The drawing is derived from data, and the portal draws from the same data. `explain()>>ext/topology` answers
+`[flow => …, format => …]`, and `Topology.java` (Marko, 2026-11-20) rules that "the topology is data, its drawing is
+derived": the `flow` travels, the `format` is one rendering of it. The portal never parses the ascii; it draws the
+`flow`, as the TUI does.
+
+- **What exists.** `ui/explain-flow.js` reads the flow into a model (runs, fans of lanes with their places and
+  coefficient stages, a lane's nested plan, loops), pinned by `test/explain_flow_test.js`, and draws it as nested
+  boxes. The model is the hard part, and it is done.
+- **The case it must handle.** `start?hop=4(0).{0,2000}plus(1).explain()>>format` over four peers (Marko's capture,
+  2026-12-04) is a tree reduction four hops deep: 2001 objs split 1067/534/267/133 across `//localhost:8777`,
+  `//192.168.1.37:8555`, `//192.168.1.72:8555` and `//0.0.0.0:8555`; every lane with hop budget left plans again
+  and fans out again, down to shares of `{3}` and `{1}`; the sums merge back up (`{38}`, `{303}`, `{1067}`) to
+  `{2001}` at `//local`. In ascii that is a drawing about 200 columns wide, and it grows with every hop and peer.
+- **What the widget adds.** SVG: one track per lane, labeled with the peer's name as the planning machine's network
+  calls it, coefficient nodes along it; the fan-out, the merge at home and a repeat's back edge as paths. Beyond
+  the ascii:
+  - **fold by depth:** a lane's nested plan opens in place as a subtree, and a closed subtree is one edge carrying
+    its sum, so a four-hop tree reads at whatever depth is useful;
+  - **weight:** an edge's width scales with its coefficient on a log scale (`{1067}` beside `{3}`), and a range
+    `{0,3}` draws its bounds;
+  - **color by host:** one color per peer at every depth, so where each machine works across the levels shows at a
+    glance, with a per-host total of what it handled;
+  - **the lane's code on hover:** the explanation's branch rows carry each lane's program
+    (`start?hop=3(0).{0,1066}plus(1)`) and its remaining hop budget.
+- **Live.** The plan states what should flow; the wire trace (`~/network/analyzer/analysis/trace`, per peer
+  exchanges and timings) states what did. Watched (§4), it lays measured traffic over the planned edges, so a slow
+  or silent peer stands out on the same picture.
+- **One flow, two renderings, one set of tests.** The flows `Topology`'s Java tests pin go into shared fixtures
+  (as the fURI rows did, `src/test/resources/furi/`) that `explain_flow_test.js` reads too, so the ascii and the SVG
+  cannot drift apart.
+- **After the refactor** a lane's place is a location (`//0::a::`): clicking a lane opens that peer's card, the host
+  rotation of §8.
+
+It is a typed widget for an explanation, and it can come early: it needs the widget host (§11, phase 1), not the
+machine side.
+
 ## 6. The edit widget — change an obj and write it back
 
 1. **Load** the obj's x-mtron text (the structural form, not the ui form, which clips).
@@ -238,6 +285,7 @@ tiers:
    Nothing changes on screen.
 2. **Abstract and standard widgets:** table, tree, directory, form, edit (text and json exist), each taking a
    tweak rec.
+   The topology widget (§5.3) can land here: its model exists.
 3. **The machine side:** the widget media type and its `as` rows, the answer to "which widgets", tweak recs
    cascading down the type chain, and one panel moved into space as the proof. The wire panel is the candidate: one
    read and a poll, no bespoke dependencies. The fsspace picker, the memory spaces and the machine tree become
