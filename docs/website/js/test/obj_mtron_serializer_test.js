@@ -343,3 +343,20 @@ test('a uri query arg keeps its quoted polys', () => {
     eq(list.js.length, 2, 'the member after the query-arg rec survives');
     eq(list.js[1].tid.toString(), 'system_feature', 'and keeps its tid');
 });
+
+test('reader — malformed text is an error, never a value', () => {
+    /* while the fail::[…] reader shared the name of the reader's error helper, none of
+       these threw: [1,,2] read as [1,<>,2], a lone quote as noobj, and an unterminated
+       string inside brackets looped forever */
+    assert.throws(() => parse('[1,,2]'), /empty list entry/);
+    assert.throws(() => parse("'never closed"), /unterminated string/);
+    assert.throws(() => parse('[a=>1'), /expected/);
+});
+
+test('reader — a fail value still reads as a fail, with its causes', () => {
+    const failed = parse("fail::['no route']['ws://ginger.local:8555 refused']");
+    assert.ok(failed.isFail());
+    assert.equal(failed.js, 'no route');
+    assert.equal(failed.cause.js, 'ws://ginger.local:8555 refused');
+    assert.equal(write(failed), "fail::['no route']['ws://ginger.local:8555 refused']");
+});

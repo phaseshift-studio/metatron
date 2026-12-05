@@ -364,7 +364,9 @@ class Reader {
         this.i = 0;
     }
 
-    fail(message) { throw new Error(message + ' at ' + this.i); }
+    /* a reading that cannot go on (named error, not fail: fail() below reads a fail::[…] obj,
+       and while both were named fail the reader's own checks never threw) */
+    error(message) { throw new Error(message + ' at ' + this.i); }
     skip() { while (this.i < this.text.length && WS.test(this.text[this.i])) this.i += 1; }
     peek() { return this.text[this.i]; }
     peekAt(k) { return this.text[this.i + k]; }
@@ -374,7 +376,7 @@ class Reader {
     read() {
         const v = this.value();
         this.skip();
-        if (!this.eof()) this.fail('trailing input');
+        if (!this.eof()) this.error('trailing input');
         return v;
     }
 
@@ -481,7 +483,7 @@ class Reader {
     core() {
         this.skip();
         const c = this.peek();
-        if (c === undefined) this.fail('value expected');
+        if (c === undefined) this.error('value expected');
         if (c === "'" || c === '"') return this.string();
         if (c === '<') return new Uri(this.bracketedUri(), f('uri'), null);
         if (c === '[') return this.bracket();
@@ -536,7 +538,7 @@ class Reader {
             this.i = start;
             return this.instOrCode();
         }
-        if (!token) this.fail('value expected');
+        if (!token) this.error('value expected');
         return new Uri(f(token), f('uri'), null);
     }
 
@@ -557,7 +559,7 @@ class Reader {
     bracketedUri() {
         this.i += 1;
         const end = this.text.indexOf('>', this.i);
-        if (end < 0) this.fail('unterminated uri');
+        if (end < 0) this.error('unterminated uri');
         const text = this.text.slice(this.i, end);
         this.i = end + 1;
         return f(text);
@@ -575,12 +577,12 @@ class Reader {
 
     number() {
         const m = /^[+-]?(?:0x[0-9a-fA-F]+|(?:\d+\.\d*|\.\d+|\d+)(?:[eE][+-]?\d+)?)/.exec(this.text.slice(this.i));
-        if (!m) this.fail('bad number');
+        if (!m) this.error('bad number');
         const raw = m[0];
         this.i += raw.length;
         if (/^[+-]?0x/.test(raw)) {
             const hex = raw.replace(/^[+-]?0x/, '');
-            if (hex.length % 2 !== 0) this.fail('odd hex byte count');
+            if (hex.length % 2 !== 0) this.error('odd hex byte count');
             return new Bytes(Uint8Array.from(hex.match(/../g).map((p) => parseInt(p, 16))), f('bytes'), null);
         }
         if (/[.eE]/.test(raw)) return new Real(Number(raw), f('real'), null);
@@ -592,7 +594,7 @@ class Reader {
         if (q === '"' && this.startsWith('"""')) {
             this.i += 3;
             const end = this.text.indexOf('"""', this.i);
-            if (end < 0) this.fail('unterminated triple string');
+            if (end < 0) this.error('unterminated triple string');
             const text = this.text.slice(this.i, end);
             this.i = end + 3;
             return new Str(text, f('str'), null);
@@ -613,12 +615,12 @@ class Reader {
             } else if (c === q) {
                 return new Str(out, f('str'), null);
             } else if (c === '\n' || c === '\r') {
-                this.fail('newline in single-line string');
+                this.error('newline in single-line string');
             } else {
                 out += c;
             }
         }
-        this.fail('unterminated string');
+        this.error('unterminated string');
     }
 
     /* [ … ] — a lst or a rec */
@@ -629,7 +631,7 @@ class Reader {
         if (this.startsWith('=>')) {
             this.i += 2;
             this.skip();
-            if (this.peek() !== ']') this.fail('] expected after =>');
+            if (this.peek() !== ']') this.error('] expected after =>');
             this.i += 1;
             return new Rec(new Map(), f('rec'), null);
         }
@@ -673,16 +675,16 @@ class Reader {
         while (true) {
             this.skip();
             if (this.peek() === ']') { this.i += 1; return new Rec(out, f('rec'), null); }
-            if (this.peek() === ',') this.fail('empty rec entry');
+            if (this.peek() === ',') this.error('empty rec entry');
             const key = this.key();
             this.skip();
-            if (!this.startsWith('=>')) this.fail('=> expected');
+            if (!this.startsWith('=>')) this.error('=> expected');
             this.i += 2;
             out.set(f(key), this.value());
             this.skip();
             if (this.peek() === ',') { this.i += 1; continue; }
             if (this.peek() === ']') { this.i += 1; return new Rec(out, f('rec'), null); }
-            this.fail('] expected');
+            this.error('] expected');
         }
     }
 
@@ -693,7 +695,7 @@ class Reader {
         const start = this.i;
         while (this.i < this.text.length && !(this.text[this.i] === '=' && this.text[this.i + 1] === '>')) this.i += 1;
         const k = this.text.slice(start, this.i).trim();
-        if (!k) this.fail('key expected');
+        if (!k) this.error('key expected');
         return k;
     }
 
@@ -702,12 +704,12 @@ class Reader {
         while (true) {
             this.skip();
             if (this.peek() === ']') { this.i += 1; return new Lst(out, f('lst'), null); }
-            if (this.peek() === ',') this.fail('empty list entry');
+            if (this.peek() === ',') this.error('empty list entry');
             out.push(this.value());
             this.skip();
             if (this.peek() === ',') { this.i += 1; continue; }
             if (this.peek() === ']') { this.i += 1; return new Lst(out, f('lst'), null); }
-            this.fail('] expected');
+            this.error('] expected');
         }
     }
 
@@ -724,7 +726,7 @@ class Reader {
             this.skip();
             if (this.peek() === ',') { this.i += 1; continue; }
             if (this.peek() === '}') { this.i += 1; break; }
-            this.fail('} expected');
+            this.error('} expected');
         }
         return out.length === 0 ? noobj : (out.length === 1 ? out[0] : new Objs(out, f('objs'), null));
     }
@@ -733,7 +735,7 @@ class Reader {
         this.i += 1;
         const inner = this.value();
         this.skip();
-        if (this.peek() !== ')') this.fail(') expected');
+        if (this.peek() !== ')') this.error(') expected');
         this.i += 1;
         return inner;
     }
@@ -752,7 +754,7 @@ class Reader {
                 const rec = this.value();
                 predicate = new Inst(new Lst([rec], f('lst'), null), f('isa'), null);
                 this.skip();
-                if (this.peek() !== ']') this.fail('] expected after predicate');
+                if (this.peek() !== ']') this.error('] expected after predicate');
                 this.i += 1;
             } else {
                 this.i += 1;
@@ -899,7 +901,7 @@ class Reader {
             return this.sugarInst(AUTO_INST_TID);
         }
         if (c === '*') { this.i += 1; return this.sugarInst(FROM_INST_TID); }
-        this.fail('sugar expected');
+        this.error('sugar expected');
     }
 
     sugarInst(tid) {
@@ -933,7 +935,7 @@ class Reader {
             this.skip();
             if (this.peek() === ',') { this.i += 1; continue; }
             if (this.peek() === ')') { this.i += 1; break; }
-            this.fail(') expected');
+            this.error(') expected');
         }
         return new Lst(out, f('lst'), null);
     }
