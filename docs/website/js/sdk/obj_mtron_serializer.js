@@ -448,8 +448,12 @@ class Reader {
     value() {
         this.skip();
         const cc = this.findColonColon();
-        if (cc >= 0) {
-            const tidText = this.text.slice(this.i, cc).trim();
+        const tidText = cc >= 0 ? this.text.slice(this.i, cc).trim() : null;
+        /* A VALUE THAT STARTS AT A MACHINE ANCHOR IS A LOCATION, never a type ascription, which always puts a name
+           before its :: (docs/design/furi-location-data.md §12): ::, ~:: and a host's //h:: lead one, and the
+           machine writes them bare (vid=>::, vid=>~::net); the bare token below reads it whole */
+        const located = cc >= 0 && (tidText === '' || tidText === '~' || tidText.startsWith('//'));
+        if (cc >= 0 && !located) {
             this.i = cc + 2;
             this.skip();
             const tid = f(tidText);

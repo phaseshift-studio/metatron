@@ -376,3 +376,15 @@ test('plain — an obj as plain js: uris spelled, recs keyed, code as its mtron 
     const code = parse('[a=>/m/inst/map(1)./m/inst/plus(2)]').at('a');   // a rec value the machine answers
     assert.equal(plain(code), '/m/inst/map(1)./m/inst/plus(2)');
 });
+
+test('reader — a value that starts at a machine anchor is a location, never a type', () => {
+    /* the machine writes locations bare (docs/design/furi-location-data.md §12): a page's cards carry
+       vid=>:: and vid=>~::net, and a vid after @ reads by the same anchor rule */
+    for (const text of ['[vid=>::,net=>~::net,host=>//0::a::/x,data=>::a::b::/age]',
+                        'nat::29@::a::b::/age', 'int{4}::T@::a::', 'x@//0::c::/y', 'machine::[name=>root]@::'])
+        assert.equal(write(parse(text)), text, text);
+    const card = parse('obj_card::[tid=>/m/mach/machine,vid=>::,label=>\'machine\']');
+    assert.equal(card.at('vid').isUri(), true);
+    assert.deepEqual(card.at('vid').js.machine(), ['']);
+    assert.equal(parse('nat::29@::a::b::/age').tid.toString(), 'nat', 'a name before :: still types the value');
+});
