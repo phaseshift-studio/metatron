@@ -21,6 +21,7 @@ package studio.phaseshift.metatron.furi;
 import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvFileSource;
 import org.junit.jupiter.params.provider.CsvSource;
 import studio.phaseshift.metatron.AbstractMetatronTest;
 import studio.phaseshift.metatron.furi.c.cInt;
@@ -228,41 +229,11 @@ public class fURITest extends AbstractMetatronTest {
      * unlocated, so {@code //0::/x} is {@code //0/x} (Marko, 2026-12-04) and {@code ::/x} is {@code /x} (ruling 9). The
      * string parse, mParser and the printed form agree ({@link #idem}); a transport-led location is bracketed, as a bare
      * location reads from its anchor. Each row: the uri % its normal form % host % port % the machine part, each label in
-     * angle brackets ({@code <>} is the root's anchor, or a machine's closing) % the data.
+     * angle brackets ({@code <>} is the root's anchor, or a machine's closing) % the data. The rows are shared with the
+     * JS port (docs/website/js/sdk/furi.js, its test reads the same file), so a grammar change here reaches both.
      */
     @ParameterizedTest
-    @CsvSource(delimiter = '%', nullValues = "null", value = {
-            "::                        % ::                       % null      % -1   % <>            % ",
-            "::a::b::                  % ::a::b::                 % null      % -1   % <><a><b><>    % ",
-            "::a::b::/x/y              % ::a::b::/x/y             % null      % -1   % <><a><b><>    % /x/y",
-            "::a::proc            % ::a::proc           % null      % -1   % <><a><proc>      % ",
-            "::a::proc/fail       % ::a::proc/fail      % null      % -1   % <><a><proc>      % /fail",
-            "::/x                      % /x                       % null      % -1   %               % /x",
-            "~::c::                    % ~::c::                   % null      % -1   % <~><c><>      % ",
-            "~::c::/x                  % ~::c::/x                 % null      % -1   % <~><c><>      % /x",
-            ":::c                      % :::c                     % null      % -1   % <>            % c",
-            "::a:::c/d                 % ::a:::c/d                % null      % -1   % <><a><>       % c/d",
-            ":://1/x                   % :://1/x                  % null      % -1   % <>            % //1/x",
-            "~::..:c                   % ~::..:c                  % null      % -1   % <~><..>       % c",
-            "//0::a::/x                % //0::a::/x               % 0         % -1   % <><a><>       % /x",
-            "//0::                     % //0                      % 0         % -1   %               % ",
-            "//0::/x                   % //0/x                    % 0         % -1   %               % /x",
-            "//0:::c                   % //0:::c                  % 0         % -1   % <>            % c",
-            "//localhost:1112::c::     % //localhost:1112::c::    % localhost % 1112 % <><c><>       % ",
-            "<ws://ginger:8555::a::b::/x> % ws://ginger:8555::a::b::/x % ginger % 8555 % <><a><b><>   % /x",
-            "//+::+::/a/b              % //+::+::/a/b             % +         % -1   % <><+><>       % /a/b",
-            "//[::1]:8555::a::/x       % //[::1]:8555::a::/x      % [::1]     % 8555 % <><a><>       % /x",
-            "//0::a:://1/x             % //0::a:://1/x            % 0         % -1   % <><a><>       % //1/x",
-            "//0//1::b::/x             % //0//1::b::/x            % 0         % -1   %               % //1::b::/x",
-            // past the location every character is data (Marko, 2026-12-04): a :: and a // there are plain data
-            "<::a::/x::b>              % ::a::/x::b               % null      % -1   % <><a><>       % /x::b",
-            "//a::b::c::/x/y//z        % //a::b::c::/x/y//z       % a         % -1   % <><b><c><>    % /x/y//z",
-            "</a/b::x>                 % /a/b::x                  % null      % -1   %               % /a/b::x",
-            "::a::{b,c}::/x            % ::a::{b,c}::/x           % null      % -1   % <><a><{b,c}><> % /x",
-            "::{0,1}::                 % ::{0,1}::                % null      % -1   % <><{0,1}><>   % ",
-            "::a{2}                    % ::a{2}                   % null      % -1   % <><a>         % ",
-            "<{2}::a::>                % {2}::a::                 % null      % -1   % <><a><>       % ",
-    })
+    @CsvFileSource(resources = "/furi/machine-part.csv", delimiter = '%', nullValues = "null")
     public void testAMachinePartIsASubAuthority(final String furi, final String normal, final String host, final int port, final String machine, final String data) {
         final fURI location = idem(furi.trim());
         assertEquals(normal.trim(), location.toString());
@@ -280,29 +251,10 @@ public class fURITest extends AbstractMetatronTest {
      * as a path does: {@code +} one label, a machine's closing among them (as {@code /a/+} matches {@code /a/}), {@code #}
      * any depth, the root included, whose data is the unlocated data
      * (ruling 9). Each row: a uri % another % equal % the first matches the second % the second is a prefix of the first.
+     * The rows are shared with the JS port (docs/website/js/sdk/furi.js), whose test reads the same file.
      */
     @ParameterizedTest
-    @CsvSource(delimiter = '%', value = {
-            "::a::/x     % ::a::/x    % true  % true  % true",
-            "::a::/x     % /x         % false % false % false",
-            "/x          % ::a::/x    % false % false % false",
-            "::a::/x     % ::b::/x    % false % false % false",
-            "::a::/x     % ~::a::/x   % false % false % false",
-            "::a::/x     % ::a/x      % false % false % false",
-            "//0::/x     % //0/x      % true  % true  % true",
-            "::/x        % /x         % true  % true  % true",
-            "//0::a::/x  % //0/x      % false % false % false",
-            "::a::/x     % ::+::/x    % false % true  % true",
-            "::a::b::/x  % ::+::/x    % false % false % false",
-            "::a::/x     % ::+::+/x   % false % true  % true",
-            "::a::b::/x  % ::#/x      % false % true  % true",
-            "::/x        % ::#/x      % false % true  % true",
-            "/x          % ::+::/x    % false % false % false",
-            "::a::/x/y   % ::a::/x    % false % false % true",
-            "/x/y        % ::a::/x    % false % false % false",
-            "::a::/x/y   % /x         % false % false % false",
-            "::a::/x     % #          % false % true  % true",
-    })
+    @CsvFileSource(resources = "/furi/machine-identity.csv", delimiter = '%')
     public void testAMachinePartIsPartOfTheUrisIdentity(final String uri, final String other, final boolean equal, final boolean matches, final boolean prefix) {
         final fURI a = f(uri.trim());
         final fURI b = f(other.trim());

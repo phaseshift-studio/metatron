@@ -524,6 +524,75 @@ function extractTemplates(schemeStr, hostStr, portStr, pathStr, queryStr) {
     return templates.length === 0 ? null : templates;
 }
 
+/* ---- THE MACHINE PART (docs/design/furi-location-data.md, the Java fURI.Helper) ----
+   a location's sub-authority, a machine on its host: the anchor (the host's root '' or here '~'), then one
+   label per step below it. A MACHINE CLOSES WITH :: (ruling 11): its closing is an empty last label (::a:: is
+   ['', 'a', '']), the anchor alone is a machine already (:: is ['']), and a label left unclosed is a part, a
+   component (::a::proc). Data hangs off either: ::a::/x is the machine's, ::a::proc/fail the part's. */
+
+/* a machine part as written: the anchor, then :: before each label; nothing for none */
+function machineText(machine) {
+    return machine.length === 0 ? '' : machine[0] + '::' + machine.slice(1).join('::');
+}
+
+/* the machine part a location leads with, and the text after it. it opens with :: from the root or ~:: from
+   here, takes one label after each ::, a brace whole (::a::{b,c}), and ends at the data: a / opens absolute
+   data (::a::/x), a single : a variable, data relative from there (::a:::c/d), a // a later hop. past it a ::
+   is data like any other character (fs:/usr/share/man/man3/Data::Dumper.3perl.gz) */
+function machineOf(text) {
+    const open = text.startsWith('::') ? 0 : text.startsWith('~::') ? 1 : -1;
+    if (open === -1) return [[], text];
+    const machine = [open === 0 ? '' : '~'];
+    let i = open;
+    while (text.startsWith('::', i)) {
+        const start = i += 2;
+        for (let brace = 0; i < text.length && (brace !== 0 || (text[i] !== '/' && text[i] !== ':')); i++)
+            brace += text[i] === '{' ? 1 : text[i] === '}' ? -1 : 0;
+        const label = text.slice(start, i);
+        if (label === '' && text.startsWith('::', i)) throw new Error('an empty machine label in ' + text);
+        /* a closing :: makes the labels before it a machine; the anchor alone is a machine already */
+        if (label !== '' || machine.length > 1) machine.push(label);
+    }
+    return [machine, text.startsWith(':', i) ? text.slice(i + 1) : text.slice(i)];
+}
+
+/* the machine part's rule, checked where every fURI is built. a label is a name or a sum of names in braces;
+   an empty label is a closing, so it ends the part and follows a label; a variable hangs from a machine
+   (::a:::c), never from a part; here hangs from no host, and a scheme with no authority (fs:README) or an
+   empty one takes no machine part. A bare root before data is unlocated: after a host it is that host's root
+   (//0:: is //0), with none it is this host's (ruling 9: ::/x is /x), unless relative data hangs from it
+   (:::c, the root's variable) or a hop follows it (:://1/x) */
+function machineRule(machine, scheme, host, path) {
+    if (machine == null || machine.length === 0) return [];
+    const anchor = machine[0];
+    if (anchor !== '' && anchor !== '~')
+        throw new Error('a machine part hangs from the root (::) or from here (~::), not from ' + anchor);
+    if ((host != null && (anchor !== '' || host === '')) || (scheme != null && host == null))
+        throw new Error((host == null ? 'a scheme with no authority' : host === '' ? 'an empty authority' : 'a host')
+            + ' takes no machine part ' + machineText(machine));
+    for (let i = 1; i < machine.length; i++) {
+        const label = machine[i];
+        if (label === '' ? (i === 1 || i < machine.length - 1)
+            : (label.includes('/') || label.includes(':')
+                || (label.includes('{') && (label[0] !== '{' || label[label.length - 1] !== '}'))))
+            throw new Error("'" + label + "' is no machine label: a label is a name, or a sum of names in braces");
+    }
+    const relative = path != null && path.length !== 0 && path[0] !== '';
+    if (relative && machine.length > 1 && machine[machine.length - 1] !== '' && machine[machine.length - 1] !== '..')
+        throw new Error('the part ' + machineText(machine) + ' keeps no variable: a variable hangs from a machine ('
+            + machineText(machine) + '::)');
+    const hop = host == null && path != null && path.length > 1 && path[0] === '' && path[1] === '';
+    if (machine.length === 1 && anchor === '' && !relative && !hop && (host != null || (path != null && path.length !== 0)))
+        return [];
+    return [...machine];
+}
+
+/* a uri's data is made absolute where a location leads it: an authority with no machine part, or a machine
+   part that holds no variable (::a::b:: extended by x is ::a::b::/x) */
+function located(uri) {
+    return uri._machine.length === 0 ? uri._host != null : !uri.isRelative();
+}
+
 function parseQuery(query) {
     const map = new Map();
     if (query == null || query === '') return map;
@@ -543,12 +612,13 @@ function parseQuery(query) {
  * fURI — the immutable uri value
  * ------------------------------------------------------------------------- */
 class fURI {
-    constructor(span, scheme, host, port, path, point, poly, query, templates) {
+    constructor(span, scheme, host, port, machine, path, point, poly, query, templates) {
         this._span = span == null ? cInt.ONE_ : span;   // the span {b}… (type slots)
         this._scheme = scheme;                          // string | null
         this._host = host;                              // string | null
         this._port = port == null ? -1 : port;          // int, -1 = absent
-        this._path = path == null ? [] : path;          // string[]
+        this._path = path == null ? [] : path;          // string[] — the data
+        this._machine = machineRule(machine, scheme, host, this._path);   // string[] — the machine part, [] for none
         this._point = point == null ? cInt.ONE_ : point; // the point …{d}
         this._poly = poly == null ? [] : poly;          // string[] (the [bracket])
         this._query = canonicalQ(query);                // Map (canonical order)
@@ -556,8 +626,8 @@ class fURI {
     }
 
     /* ---- the builder factory: f().scheme(HTTP).host(host).port(port) ---- */
-    static of(b, scheme, host, port, path, d, poly, query, templates) {
-        return new fURI(b, scheme, host, port, path, d, poly, query, templates);
+    static of(b, scheme, host, port, machine, path, d, poly, query, templates) {
+        return new fURI(b, scheme, host, port, machine, path, d, poly, query, templates);
     }
 
     static empty() {
@@ -571,26 +641,33 @@ class fURI {
     /* ---- component getters/setters (one method each; no args = get) ---- */
     scheme(s) {
         if (arguments.length === 0) return this._scheme;
-        return _of(this._span, s, this._host, this._port, this._path, this._point, this._poly, this._query, this._templates);
+        return _of(this._span, s, this._host, this._port, this._machine, this._path, this._point, this._poly, this._query, this._templates);
     }
 
     host(h) {
         if (arguments.length === 0) return this._host;
-        return _of(this._span, this._scheme, h, this._port, this._path, this._point, this._poly, this._query, this._templates);
+        return _of(this._span, this._scheme, h, this._port, this._machine, this._path, this._point, this._poly, this._query, this._templates);
     }
 
     port(p) {
         if (arguments.length === 0) return this._port;
-        return _of(this._span, this._scheme, this._host, p, this._path, this._point, this._poly, this._query, this._templates);
+        return _of(this._span, this._scheme, this._host, p, this._machine, this._path, this._point, this._poly, this._query, this._templates);
+    }
+
+    /* the machine part: the anchor ('' the host's root, '~' here), then its labels, a closing :: an empty
+       last label (::a::b:: is ['', 'a', 'b', '']); [] when the uri names no machine */
+    machine(labels) {
+        if (arguments.length === 0) return this._machine;
+        return _of(this._span, this._scheme, this._host, this._port, labels, this._path, this._point, this._poly, this._query, this._templates);
     }
 
     path(arg) {
         if (arguments.length === 0) return this._path;
         if (typeof arg === 'string') return this.path(arg.split('/'));
         let p = arg;
-        if (this._host != null && p.length && p[0] !== '' && !p[0].startsWith('/'))
+        if (located(this) && p.length && p[0] !== '' && !p[0].startsWith('/'))
             p = ['', ...p];
-        return _of(this._span, this._scheme, this._host, this._port, p, this._point, this._poly, this._query, this._templates);
+        return _of(this._span, this._scheme, this._host, this._port, this._machine, p, this._point, this._poly, this._query, this._templates);
     }
 
     poly(...args) {
@@ -598,19 +675,19 @@ class fURI {
         const list = (args.length === 1 && Array.isArray(args[0])) ? args[0] : args;
         const strings = list.map((x) => String(x));
         if (arraysEqual(this._poly, strings)) return this;
-        return _of(this._span, this._scheme, this._host, this._port, this._path, this._point, strings, this._query, this._templates);
+        return _of(this._span, this._scheme, this._host, this._port, this._machine, this._path, this._point, strings, this._query, this._templates);
     }
 
     b(span) {
         if (arguments.length === 0) return this._span;
         if (this._span.equals(span == null ? cInt.ONE_ : span)) return this;
-        return _of(span, this._scheme, this._host, this._port, this._path, this._point, this._poly, this._query, this._templates);
+        return _of(span, this._scheme, this._host, this._port, this._machine, this._path, this._point, this._poly, this._query, this._templates);
     }
 
     d(point) {
         if (arguments.length === 0) return this._point;
         if ((this._point).equals(point)) return this;
-        return _of(this._span, this._scheme, this._host, this._port, this._path, point, this._poly, this._query, this._templates);
+        return _of(this._span, this._scheme, this._host, this._port, this._machine, this._path, point, this._poly, this._query, this._templates);
     }
 
     c(coefficient) {
@@ -671,7 +748,7 @@ class fURI {
     }
 
     isEmpty() {
-        return !this.hasScheme() && !this.hasHost() && !this.hasPort() &&
+        return !this.hasScheme() && !this.hasHost() && !this.hasPort() && this._machine.length === 0 &&
             this._path.length === 0 && !this.hasQ();
     }
 
@@ -768,11 +845,11 @@ class fURI {
         if (arguments.length >= 2) {
             const newQ = canonicalQ(this._query);
             newQ.set(typeof keyOrQuery === 'object' ? keyOrQuery.toString() : keyOrQuery, value == null ? '' : String(value));
-            return _of(this._span, this._scheme, this._host, this._port, this._path, this._point, this._poly, newQ, this._templates);
+            return _of(this._span, this._scheme, this._host, this._port, this._machine, this._path, this._point, this._poly, newQ, this._templates);
         }
         const newQ = canonicalQ(keyOrQuery);
         if (mapsEqual(this._query, newQ)) return this;
-        return _of(this._span, this._scheme, this._host, this._port, this._path, this._point, this._poly, newQ, this._templates);
+        return _of(this._span, this._scheme, this._host, this._port, this._machine, this._path, this._point, this._poly, newQ, this._templates);
     }
 
     qString() {
@@ -964,28 +1041,28 @@ class fURI {
         if (this._path.length && this._path[0] === '') return this;
         const p = [...this._path];
         if (p.length && p[0] !== '') p.unshift('');
-        return _of(this._span, this._scheme, this._host, this._port, p, this._point, this._poly, this._query, this._templates);
+        return _of(this._span, this._scheme, this._host, this._port, this._machine, p, this._point, this._poly, this._query, this._templates);
     }
 
     asRelative() {
         if (this._path.length === 0 || this._path[0] !== '') return this;
         const p = [...this._path];
         if (p.length && p[0] === '') p.shift();
-        return _of(this._span, this._scheme, this._host, this._port, p, this._point, this._poly, this._query, this._templates);
+        return _of(this._span, this._scheme, this._host, this._port, this._machine, p, this._point, this._poly, this._query, this._templates);
     }
 
     asNode() {
         if (this._path.length === 0 || this._path[this._path.length - 1] !== '') return this;
         const p = [...this._path];
         if (p.length && p[p.length - 1] === '') p.pop();
-        return _of(this._span, this._scheme, this._host, this._port, p, this._point, this._poly, this._query, this._templates);
+        return _of(this._span, this._scheme, this._host, this._port, this._machine, p, this._point, this._poly, this._query, this._templates);
     }
 
     asBranch() {
         if (this._path.length && this._path[this._path.length - 1] === '') return this;
         const p = [...this._path];
         if (p.length && p[p.length - 1] !== '') p.push('');
-        return _of(this._span, this._scheme, this._host, this._port, p, this._point, this._poly, this._query, this._templates);
+        return _of(this._span, this._scheme, this._host, this._port, this._machine, p, this._point, this._poly, this._query, this._templates);
     }
 
     trim() {
@@ -1006,15 +1083,16 @@ class fURI {
         if (newPath.length && prefix.length && prefix[0] === '') prefix = prefix.slice(1);
         newPath.push(...prefix);
         if (this._path.length === 1 && this._path[0] === '') newPath.unshift('');
+        if (located(this) && newPath.length && newPath[0] !== '') newPath.unshift('');
         let f;
         if (segment.includes('?')) {
             const qs = canonicalQ(this._query);
             for (const [k, v] of _parse(segment).qMap()) qs.set(k, v);
-            f = _of(this._span, this._scheme, this._host, this._port, newPath, this._point, this._poly, qs, this._templates);
+            f = _of(this._span, this._scheme, this._host, this._port, this._machine, newPath, this._point, this._poly, qs, this._templates);
         } else {
-            f = _of(this._span, this._scheme, this._host, this._port, newPath, this._point, this._poly, this._query, this._templates);
+            f = _of(this._span, this._scheme, this._host, this._port, this._machine, newPath, this._point, this._poly, this._query, this._templates);
         }
-        return f.hasHost() ? f.asAbsolute() : f;
+        return f;
     }
 
     extendBranch(...siblings) {
@@ -1027,12 +1105,12 @@ class fURI {
         if (segment === '' && this._path.length && this._path[0] === '') return this;
         const newPath = [];
         const prefix = segment.split('/');
-        if ((segment.startsWith('/') && !this.pathString().startsWith('/')) || this.hasHost())
+        if ((segment.startsWith('/') && !this.pathString().startsWith('/')) || located(this))
             newPath.push('');
         newPath.push(...prefix);
         const rest = this._path.length && this._path[0] === '' ? this._path.slice(1) : this._path;
         newPath.push(...rest);
-        return _of(this._span, this._scheme, this._host, this._port, newPath, this._point, this._poly, this._query, this._templates);
+        return _of(this._span, this._scheme, this._host, this._port, this._machine, newPath, this._point, this._poly, this._query, this._templates);
     }
 
     _hasBlankCap(prefix) {
@@ -1041,29 +1119,29 @@ class fURI {
     }
 
     head(steps) {
-        if (steps === 0) return _of(this._span, this._scheme, this._host, this._port, [], this._point, this._poly, this._query, this._templates);
+        if (steps === 0) return _of(this._span, this._scheme, this._host, this._port, this._machine, [], this._point, this._poly, this._query, this._templates);
         if (steps >= this.pathLength()) return this;
         const hasBlankRight = this._hasBlankCap(false);
         const hasBlankLeft = this._hasBlankCap(true);
         const newPath = this._path.slice(0, steps + (hasBlankLeft ? 1 : 0));
         if (hasBlankRight && newPath.length && newPath[newPath.length - 1] !== '') newPath.push('');
-        return _of(this._span, this._scheme, this._host, this._port, newPath, this._point, this._poly, this._query, this._templates);
+        return _of(this._span, this._scheme, this._host, this._port, this._machine, newPath, this._point, this._poly, this._query, this._templates);
     }
 
     tail(steps) {
-        if (steps === 0) return _of(this._span, this._scheme, this._host, this._port, [], this._point, this._poly, this._query, this._templates);
+        if (steps === 0) return _of(this._span, this._scheme, this._host, this._port, this._machine, [], this._point, this._poly, this._query, this._templates);
         if (steps >= this.pathLength()) return this;
         const hasBlankRight = this._hasBlankCap(false);
         const hasBlankLeft = this._hasBlankCap(true);
         const newPath = this._path.slice(this._path.length - steps - (hasBlankRight ? 1 : 0));
         if (hasBlankLeft && newPath.length && newPath[0] !== '') newPath.unshift('');
-        return _of(this._span, this._scheme, this._host, this._port, newPath, this._point, this._poly, this._query, this._templates);
+        return _of(this._span, this._scheme, this._host, this._port, this._machine, newPath, this._point, this._poly, this._query, this._templates);
     }
 
     retract(arg) {
         if (typeof arg === 'string') {
             if (this.hasPrefix(arg))
-                return _of(this._span, this._scheme, this._host, this._port,
+                return _of(this._span, this._scheme, this._host, this._port, this._machine,
                     this._path.slice(0, this._path.length - arg.split('/').length),
                     this._point, this._poly, this._query, this._templates);
             return this;
@@ -1071,14 +1149,14 @@ class fURI {
         const steps = arg;
         if (steps === 0) return this;
         if (steps >= this.pathLength())
-            return _of(this._span, this._scheme, this._host, this._port, [], this._point, this._poly, this._query, this._templates);
+            return _of(this._span, this._scheme, this._host, this._port, this._machine, [], this._point, this._poly, this._query, this._templates);
         const hasBlank = this._hasBlankCap(false);
         const newPath = [...this._path];
         if (hasBlank) newPath.pop();
         for (let i = 0; i < steps; i++) newPath.pop();
         if (hasBlank) newPath.push('');
         if (newPath.length && newPath.every((s) => s === '')) newPath.length = 0;
-        return _of(this._span, this._scheme, this._host, this._port, newPath, this._point, this._poly, this._query, this._templates);
+        return _of(this._span, this._scheme, this._host, this._port, this._machine, newPath, this._point, this._poly, this._query, this._templates);
     }
 
     retractPattern() {
@@ -1089,14 +1167,14 @@ class fURI {
         (newPath[newPath.length - 1] === '' || newPath[newPath.length - 1] === '#' || newPath[newPath.length - 1] === '+'))
             newPath.pop();
         if (hasBlank && newPath.length && newPath[newPath.length - 1] !== '') newPath.push('');
-        return _of(this._span, this._scheme, this._host, this._port, newPath, this._point, this._poly, this._query, this._templates);
+        return _of(this._span, this._scheme, this._host, this._port, this._machine, newPath, this._point, this._poly, this._query, this._templates);
     }
 
     pretract(arg) {
         if (typeof arg === 'string') {
             if (arg == null) return this;
             if (arg === '' && this._path.length && this._path[0] === '')
-                return _of(this._span, this._scheme, this._host, this._port, this._path.slice(1),
+                return _of(this._span, this._scheme, this._host, this._port, this._machine, this._path.slice(1),
                     this._point, this._poly, this._query, this._templates);
             if (this.hasPrefix(arg)) return this.pretract(arg.split('/').length);
             return this;
@@ -1104,13 +1182,13 @@ class fURI {
         const steps = arg;
         if (steps === 0) return this;
         if (steps >= this.pathLength())
-            return _of(this._span, this._scheme, this._host, this._port, [], this._point, this._poly, this._query, this._templates);
+            return _of(this._span, this._scheme, this._host, this._port, this._machine, [], this._point, this._poly, this._query, this._templates);
         const hasBlank = this._hasBlankCap(true);
         const newPath = [...this._path];
         if (hasBlank) newPath.shift();
         for (let i = 0; i < steps; i++) newPath.shift();
         if (hasBlank && newPath.length && newPath[0] !== '') newPath.unshift('');
-        return _of(this._span, this._scheme, this._host, this._port, newPath, this._point, this._poly, this._query, this._templates);
+        return _of(this._span, this._scheme, this._host, this._port, this._machine, newPath, this._point, this._poly, this._query, this._templates);
     }
 
     hasPrefix(prefix) {
@@ -1126,6 +1204,7 @@ class fURI {
         }
         if (prefix.hasScheme() && (!this.hasScheme() || this.scheme() !== prefix.scheme())) return false;
         if (prefix.hasAuthority() && (!this.hasAuthority() || this.authority() !== prefix.authority())) return false;
+        if (!arraysEqual(this._machine, prefix._machine)) return false;
         let prefixLen = prefix.pathLength();
         if (prefixLen > 0 && prefix.path()[prefixLen - 1] === '') prefixLen--;
         for (let i = 0; i < prefixLen; i++) {
@@ -1159,15 +1238,15 @@ class fURI {
 
     origin(o) {
         if (arguments.length === 0)
-            return _of(null, this._scheme, this._host, this._port, [], null, null, new Map(), null);
-        return _of(this._span, o.scheme(), o.host(), o.port(), this._path, this._point, this._poly, this._query, this._templates);
+            return _of(null, this._scheme, this._host, this._port, [], [], null, null, new Map(), null);
+        return _of(this._span, o.scheme(), o.host(), o.port(), this._machine, this._path, this._point, this._poly, this._query, this._templates);
     }
 
     localize() {
         if (this._scheme == null && this._host == null) return this;
         if (this._path.length > 2 && this._path[0] === '' && this._path[1] === '')
-            return _of(this._span, null, null, -1, this._path.slice(2), this._point, this._poly, this._query, this._templates);
-        return _of(this._span, null, null, -1, this._path, this._point, this._poly, this._query, this._templates);
+            return _of(this._span, null, null, -1, this._machine, this._path.slice(2), this._point, this._poly, this._query, this._templates);
+        return _of(this._span, null, null, -1, this._machine, this._path, this._point, this._poly, this._query, this._templates);
     }
 
     toPath() {
@@ -1227,6 +1306,7 @@ class fURI {
                 el.scheme() == null ? this._scheme : el.scheme(),
                 el.host() == null ? this._host : el.host(),
                 el.port() === -1 ? this._port : el.port(),
+                this._machine,
                 el.path(),
                 this._point.mult(point).mult(el.d()),
                 el.poly().length === 0 ? this._poly : el.poly(),
@@ -1238,12 +1318,13 @@ class fURI {
 
     hasPattern(pattern) {
         if (pattern !== undefined) {
-            if (this._scheme === pattern || this._host === pattern) return true;
+            if (this._scheme === pattern || this._host === pattern || this._machine.includes(pattern)) return true;
             for (const seg of this._path) if (seg === pattern) return true;
             for (const [k, v] of this._query) if (v === pattern || k === pattern) return true;
             return false;
         }
         if (this._scheme === '#' || this._scheme === '+' || this._host === '#' || this._host === '+') return true;
+        if (this._machine.includes('#') || this._machine.includes('+')) return true;
         for (const seg of this._path) if (seg === '#' || seg === '+') return true;
         for (const [k, v] of this._query) if (v === '#' || v === '+' || k === '#' || k === '+') return true;
         return false;
@@ -1334,6 +1415,15 @@ class fURI {
             if (this._port !== -1 && (rhs.port() === -1 || (rhs.port() !== 0 && this._port !== rhs.port())))
                 return false;
         }
+        /* a machine part matches label by label, as a path does: + is one label, a machine's closing among them
+           (as /a/+ matches /a/), and # every one after it. unlocated data is the root's (ruling 9), so it meets a
+           pattern that hangs from the root as the root does (/x under ::#/x) */
+        const rhsMachine = rhs.machine();
+        const machine = this._machine.length === 0 && rhsMachine.length !== 0 && rhsMachine[0] === '' ? [''] : this._machine;
+        const rest = rhsMachine.indexOf('#');
+        if (rest === -1 ? machine.length !== rhsMachine.length : machine.length < rest) return false;
+        for (let i = 0; i < (rest === -1 ? rhsMachine.length : rest); i++)
+            if (rhsMachine[i] !== '+' && rhsMachine[i] !== machine[i]) return false;
         if (!rhs.hasPattern()) return arraysEqual(this._path, rhs.path());
         if (rhs.path().length === 1 && rhs.path()[0] === '#') return true;
         if (this.isAbsolute() !== rhs.isAbsolute()) return false;
@@ -1368,12 +1458,12 @@ class fURI {
         }
         const newQ = canonicalQ(this._query);
         for (const [k, v] of o.qMap()) newQ.set(k, v);
-        return _of(this._span, this._scheme, this._host, this._port, newPath,
+        return _of(this._span, this._scheme, this._host, this._port, this._machine, newPath,
             this._point.mult(o.d()), this._poly, newQ, this._templates).folded();
     }
 
     neg() {
-        return _of(this._span, this._scheme, this._host, this._port, this._path,
+        return _of(this._span, this._scheme, this._host, this._port, this._machine, this._path,
             this._point.neg(), this._poly, this._query, this._templates);
     }
 
@@ -1393,6 +1483,7 @@ class fURI {
             if (h != null) sb.push('//' + h);
             const p = this._template('PORT') ?? (this._port === -1 ? null : '' + this._port);
             if (p != null) sb.push(':' + p);
+            sb.push(machineText(this._machine) + (this._machine.length !== 0 && this.isRelative() ? ':' : ''));
             if (this._path.length === 1 && this._path[0] === '') sb.push('/');
             else sb.push(this._path.join('/'));
             const q = this._template('QUERY') ?? (this.qString() === '' ? null : this.qString());
@@ -1403,6 +1494,7 @@ class fURI {
                 sb.push('//' + this._host);
                 if (this._port !== -1) sb.push(':' + this._port);
             }
+            sb.push(machineText(this._machine) + (this._machine.length !== 0 && this.isRelative() ? ':' : ''));
             if (this._path.length === 1 && this._path[0] === '') sb.push('/');
             else sb.push(this._path.join('/'));
             if (this._poly.length) sb.push('[' + this._poly.join(',') + ']');
@@ -1419,6 +1511,7 @@ class fURI {
         return a._scheme === b._scheme &&
             a._host === b._host &&
             a._port === b._port &&
+            arraysEqual(a._machine, b._machine) &&
             arraysEqual(a._path, b._path) &&
             ((!a.hasPoly() && !b.hasPoly()) || arraysEqual(a._poly, b._poly)) &&
             a._point.equals(b._point) &&
@@ -1432,6 +1525,7 @@ class fURI {
         let h = 1;
         h = 31 * h + (a._scheme == null ? 0 : hashString(a._scheme));
         h = 31 * h + hashArray(a._path);
+        if (a._machine.length) h = 31 * h + hashArray(a._machine);
         h = 31 * h + a._point.hashCode();
         h = 31 * h + a._span.hashCode();
         h = 31 * h + (a._templates == null ? 0 : hashArray(a._templates.map((t) => t.component + '\u0000' + t.expr)));
@@ -1452,8 +1546,8 @@ const _templatesEqual = (a, b) =>
  * Construction funnel + parser + factory
  * ------------------------------------------------------------------------- */
 
-function _of(b, scheme, host, port, path, d, poly, query, templates) {
-    return new fURI(b, scheme, host, port, path, d, poly, query, templates);
+function _of(b, scheme, host, port, machine, path, d, poly, query, templates) {
+    return new fURI(b, scheme, host, port, machine, path, d, poly, query, templates);
 }
 
 function _parse(raw) {
@@ -1461,7 +1555,7 @@ function _parse(raw) {
     if (s.startsWith('<') && s.endsWith('>')) s = s.slice(1, -1);
     if (s === '') return fURI.EMPTY;
     if (s === '{0}') return fURI.NOOBJ;
-    if (s === '/') return _of(null, null, null, -1, ['', ''], cInt.ONE_, [], new Map(), null);
+    if (s === '/') return _of(null, null, null, -1, [], ['', ''], cInt.ONE_, [], new Map(), null);
 
     const hasTemplates = s.includes('${');
 
@@ -1490,7 +1584,7 @@ function _parse(raw) {
 
     // 3. leading span {b} before a `/` or a lone atom (type slots)
     let span = cInt.ONE_;
-    const spanMatch = /^\{([^{}]+)\}(?=\/|[^/{}?&[\]:]+($|[\{[?]))/.exec(head);
+    const spanMatch = /^\{([^{}]+)\}(?=\/|~?::|[^/{}?&[\]:]+($|[\{[?]))/.exec(head);
     if (spanMatch && COEFFICIENT_BODY_RE.test(spanMatch[1])) {
         span = cInt.of(spanMatch[1]);
         head = head.slice(spanMatch[1].length + 2);
@@ -1500,7 +1594,8 @@ function _parse(raw) {
     let scheme = null, host = null, port = -1, rest = head;
     const colon = rest.indexOf(':');
     const slash = rest.indexOf('/');
-    if (colon !== -1 && (slash === -1 || colon < slash)) {
+    /* a location's machine part (::a, ~::c) opens with no scheme */
+    if (colon > 0 && (slash === -1 || colon < slash) && !rest.startsWith('~::')) {
         scheme = rest.slice(0, colon);
         rest = rest.slice(colon + 1);
     }
@@ -1508,15 +1603,14 @@ function _parse(raw) {
     // 5. authority `//host[:port]` (IPv6 IP-literal bracketed)
     if (rest.startsWith('//')) {
         rest = rest.slice(2);
-        const slash2 = rest.indexOf('/');
-        let auth;
-        if (slash2 === -1) {
-            auth = rest;
-            rest = '';
-        } else {
-            auth = rest.slice(0, slash2);
-            rest = rest.slice(slash2);
-        }
+        /* the authority ends at its path or at a machine part, :: with no slash (//localhost:1112::c::); an IPv6
+           host is bracketed, so its own :: stays in the host */
+        const bracket = rest.startsWith('[') ? rest.indexOf(']') : -1;
+        let end = rest.indexOf('/', bracket + 1);
+        const machineAt = rest.indexOf('::', bracket + 1);
+        if (machineAt !== -1 && (end === -1 || machineAt < end)) end = machineAt;
+        const auth = end === -1 ? rest : rest.slice(0, end);
+        rest = end === -1 ? '' : rest.slice(end);
         if (auth.startsWith('[')) {
             const close = auth.indexOf(']');
             host = auth.slice(0, close + 1);
@@ -1545,8 +1639,9 @@ function _parse(raw) {
         pathStr = rest.slice(0, ps);
     }
     if (coeffText == null) {
+        /* the point closes the text (a braced machine label, ::{0,1}::, is no point) */
         const brace = lastTopLevelBrace(pathStr);
-        if (brace && COEFFICIENT_BODY_RE.test(pathStr.slice(brace[0] + 1, brace[1]))) {
+        if (brace && brace[1] === pathStr.length - 1 && COEFFICIENT_BODY_RE.test(pathStr.slice(brace[0] + 1, brace[1]))) {
             coeffText = pathStr.slice(brace[0], brace[1] + 1);
             pathStr = pathStr.slice(0, brace[0]);
         }
@@ -1555,13 +1650,17 @@ function _parse(raw) {
     if (coeffText && coeffText.startsWith('{') && coeffText.endsWith('}'))
         d = cInt.of(coeffText.slice(1, -1));
 
-    // 7. path segments (branch-aware)
+    // 7. the machine part a location leads with (a scheme with no authority names opaque data), then the data
+    let machine = [];
+    if (!hasTemplates && (scheme == null || host != null)) [machine, pathStr] = machineOf(pathStr);
+
+    // 8. path segments (branch-aware)
     let path = pathStr === '' ? [] : splitPath(pathStr);
     if (pathStr !== '' && pathStr.endsWith('/')) path.push('');
     if (path.length && path.every((x) => x === '')) path = [];
 
     const templates = hasTemplates ? extractTemplates(scheme, host, pathStr, pathStr, queryStr) : null;
-    return _of(span, scheme, host, port, path, d, poly, q, templates);
+    return _of(span, scheme, host, port, machine, path, d, poly, q, templates);
 }
 
 function f(arg) {
@@ -1571,8 +1670,8 @@ function f(arg) {
 }
 
 /* the empty uri is one shared value */
-fURI.EMPTY = new fURI(cInt.ONE_, null, null, -1, [], cInt.ONE_, [], new Map(), null);
-fURI.NOOBJ = new fURI(null, null, null, -1, ['noobj'], cInt.ZERO_, [], new Map(), null);
+fURI.EMPTY = new fURI(cInt.ONE_, null, null, -1, [], [], cInt.ONE_, [], new Map(), null);
+fURI.NOOBJ = new fURI(null, null, null, -1, [], ['noobj'], cInt.ZERO_, [], new Map(), null);
 fURI.ALL = f('#');
 fURI.WILD_ONE = f('+');
 

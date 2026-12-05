@@ -18,7 +18,16 @@
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import {cInt, f} from '../sdk/furi.js';
+
+/* the rows Java's fURITest reads (@CsvFileSource): one file, two ports, so a grammar change reaches both.
+   a cell that is empty or "null" is null, as JUnit reads it; a line opening with # is a comment */
+function sharedRows(name) {
+    const text = readFileSync(new URL('../../../../src/test/resources/furi/' + name, import.meta.url), 'utf8');
+    return text.split('\n').map((line) => line.trim()).filter((line) => line && !line.startsWith('#'))
+        .map((line) => line.split('%').map((cell) => cell.trim()).map((cell) => (cell === '' || cell === 'null' ? null : cell)));
+}
 
 function eq(actual, expected, label) { assert.equal(actual, expected, label); }
 function t(cond, label) { assert.ok(cond, label); }
@@ -110,4 +119,48 @@ eq(f('@a/b').stripAnchor().toString(), 'a/b', 'stripAnchor');
 t(f('127.0.0.1').isLoopbackHost() === false && f('//localhost/a').isLoopbackHost(), 'loopback');
 eq(f('').isEmpty(), true, 'empty isEmpty');
 
+});
+test('furi — a machine part is a sub-authority (the rows fURITest reads)', () => {
+    const wrong = [];
+    for (const [furi, normal, host, port, machine, data] of sharedRows('machine-part.csv')) {
+        let uri;
+        try { uri = f(furi); } catch (error) { wrong.push(furi + ': throws ' + error.message); continue; }
+        const got = [uri.toString(), uri.host(), uri.port(), uri.machine().map((label) => '<' + label + '>').join(''), uri.pathString()];
+        const want = [normal, host, Number(port), machine || '', data || ''];
+        if (JSON.stringify(got) !== JSON.stringify(want)) wrong.push(furi + ': ' + JSON.stringify(got) + ' wanted ' + JSON.stringify(want));
+    }
+    assert.deepEqual(wrong, []);
+});
+
+test('furi — a machine part is part of the uri\'s identity (the rows fURITest reads)', () => {
+    const wrong = [];
+    for (const [uri, other, equal, matches, prefix] of sharedRows('machine-identity.csv')) {
+        const a = f(uri), b = f(other);
+        const got = [a.equals(b), a.test(b), a.hasPrefix(b)];
+        const want = [equal === 'true', matches === 'true', prefix === 'true'];
+        if (JSON.stringify(got) !== JSON.stringify(want)) wrong.push(uri + ' vs ' + other + ': ' + JSON.stringify(got) + ' wanted ' + JSON.stringify(want));
+        if (equal === 'true' && a.hashCode() !== b.hashCode()) wrong.push(uri + ' vs ' + other + ': equal, but hashed apart');
+    }
+    assert.deepEqual(wrong, []);
+});
+
+test('furi — a location keeps its machine part through every data operation', () => {
+    assert.equal(f('::a::b::').extend('x').toString(), '::a::b::/x', 'a machine\'s data is absolute');
+    assert.equal(f('::a::proc').extend('fail').toString(), '::a::proc/fail', 'a part\'s too, built absolute, never refused');
+    assert.equal(f('::a:::c').extend('d').toString(), '::a:::c/d', 'a variable stays relative');
+    assert.equal(f('//0::a::/x/y').retract(1).toString(), '//0::a::/x');
+    assert.equal(f('::a::/x/y').retract(2).toString(), '::a::', 'all the data gone, the machine stays');
+    assert.equal(f('::a::/x/y').name(), 'y');
+    assert.deepEqual(f('::a::/x/y').segments(), ['x', 'y'], 'segments are the data');
+    assert.equal(f('//0::a::/x').localize().toString(), '::a::/x', 'localize drops the host, not the machine');
+    assert.equal(f('::a::b::/x').q('docq', '').toString(), '::a::b::/x?docq');
+    assert.equal(f('/x').machine(['', 'a', '']).toString(), '::a::/x', 'the builder');
+    assert.equal(f('::a::b::/x').machine([]).toString(), '/x');
+});
+
+test('furi — a machine part that breaks the rule is refused, not misread', () => {
+    assert.throws(() => f('/x').machine(['a', 'b']), /hangs from the root \(::\) or from here \(~::\)/);
+    assert.throws(() => f('::a:c'), /the part ::a keeps no variable/, 'a variable hangs from a machine (::a:::c), never a part');
+    assert.throws(() => f('fs:README').machine(['', 'a', '']), /a scheme with no authority takes no machine part/);
+    assert.throws(() => f('::a::::b'), /an empty machine label/);
 });

@@ -1,0 +1,35 @@
+# THE MACHINE PART IS A SUB-AUTHORITY: one uri per row, read by both fURI ports.
+#   Java: fURITest.testAMachinePartIsASubAuthority (@CsvFileSource, nullValues = "null")
+#   JS:   docs/website/js/test/furi_test.js
+# columns: the uri % its normal form % host % port % the machine part, one <label> per label % the data (pathString)
+# a change to the grammar changes these rows, and both suites read them, so the ports cannot drift apart.
+::                        % ::                       % null      % -1   % <>            % 
+::a::b::                  % ::a::b::                 % null      % -1   % <><a><b><>    % 
+::a::b::/x/y              % ::a::b::/x/y             % null      % -1   % <><a><b><>    % /x/y
+::a::proc            % ::a::proc           % null      % -1   % <><a><proc>      % 
+::a::proc/fail       % ::a::proc/fail      % null      % -1   % <><a><proc>      % /fail
+::/x                      % /x                       % null      % -1   %               % /x
+~::c::                    % ~::c::                   % null      % -1   % <~><c><>      % 
+~::c::/x                  % ~::c::/x                 % null      % -1   % <~><c><>      % /x
+:::c                      % :::c                     % null      % -1   % <>            % c
+::a:::c/d                 % ::a:::c/d                % null      % -1   % <><a><>       % c/d
+:://1/x                   % :://1/x                  % null      % -1   % <>            % //1/x
+~::..:c                   % ~::..:c                  % null      % -1   % <~><..>       % c
+//0::a::/x                % //0::a::/x               % 0         % -1   % <><a><>       % /x
+//0::                     % //0                      % 0         % -1   %               % 
+//0::/x                   % //0/x                    % 0         % -1   %               % /x
+//0:::c                   % //0:::c                  % 0         % -1   % <>            % c
+//localhost:1112::c::     % //localhost:1112::c::    % localhost % 1112 % <><c><>       % 
+<ws://ginger:8555::a::b::/x> % ws://ginger:8555::a::b::/x % ginger % 8555 % <><a><b><>   % /x
+//+::+::/a/b              % //+::+::/a/b             % +         % -1   % <><+><>       % /a/b
+//[::1]:8555::a::/x       % //[::1]:8555::a::/x      % [::1]     % 8555 % <><a><>       % /x
+//0::a:://1/x             % //0::a:://1/x            % 0         % -1   % <><a><>       % //1/x
+//0//1::b::/x             % //0//1::b::/x            % 0         % -1   %               % //1::b::/x
+# past the location every character is data (Marko, 2026-12-04): a :: and a // there are plain data
+<::a::/x::b>              % ::a::/x::b               % null      % -1   % <><a><>       % /x::b
+//a::b::c::/x/y//z        % //a::b::c::/x/y//z       % a         % -1   % <><b><c><>    % /x/y//z
+</a/b::x>                 % /a/b::x                  % null      % -1   %               % /a/b::x
+::a::{b,c}::/x            % ::a::{b,c}::/x           % null      % -1   % <><a><{b,c}><> % /x
+::{0,1}::                 % ::{0,1}::                % null      % -1   % <><{0,1}><>   % 
+::a{2}                    % ::a{2}                   % null      % -1   % <><a>         % 
+<{2}::a::>                % {2}::a::                 % null      % -1   % <><a><>       % 

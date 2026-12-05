@@ -1,0 +1,23 @@
+# A MACHINE PART IS PART OF THE URI'S IDENTITY: equality, the hash, pattern matching and a prefix all read it.
+#   Java: fURITest.testAMachinePartIsPartOfTheUrisIdentity (@CsvFileSource)
+#   JS:   docs/website/js/test/furi_test.js
+# columns: a uri % another % equal % the first matches the second (test) % the second is a prefix of the first
+::a::/x     % ::a::/x    % true  % true  % true
+::a::/x     % /x         % false % false % false
+/x          % ::a::/x    % false % false % false
+::a::/x     % ::b::/x    % false % false % false
+::a::/x     % ~::a::/x   % false % false % false
+::a::/x     % ::a/x      % false % false % false
+//0::/x     % //0/x      % true  % true  % true
+::/x        % /x         % true  % true  % true
+//0::a::/x  % //0/x      % false % false % false
+::a::/x     % ::+::/x    % false % true  % true
+::a::b::/x  % ::+::/x    % false % false % false
+::a::/x     % ::+::+/x   % false % true  % true
+::a::b::/x  % ::#/x      % false % true  % true
+::/x        % ::#/x      % false % true  % true
+/x          % ::+::/x    % false % false % false
+::a::/x/y   % ::a::/x    % false % false % true
+/x/y        % ::a::/x    % false % false % false
+::a::/x/y   % /x         % false % false % false
+::a::/x     % #          % false % true  % true
