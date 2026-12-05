@@ -976,11 +976,9 @@ public interface Obj extends PlatonicObj, Function<Obj, Obj>, Streamable<Obj>, I
          * it ({@code g:V/1}, its members, a constructed value, the trip's tag), and reading it must not write it into
          * this machine's spaces. A mutation made later, outside the read, writes as any mutation does, and once the vid
          * is global that write goes back to the source (Marko, 2026-11-22). Declared FIRST among Helper's statics:
-         * initializing {@code SERIALIZER} builds objs, every build reads this, and a later declaration is still null then.
+         * every obj build reads this, and a later declaration is still null while an earlier one builds objs.
          */
         public static final ScopedValue<Boolean> SELF_VID = ScopedValue.newInstance();
-
-        private static final ObjSerializer<String> SERIALIZER = ObjmtronSerializer.single();
 
         public static fURI specificTypeId(final Obj obj) {
             return obj.isType() && obj.hasVID() ? obj.vid() : obj.tid();
@@ -1183,7 +1181,10 @@ public interface Obj extends PlatonicObj, Function<Obj, Obj>, Streamable<Obj>, I
         }
 
         public static String objToString(final Obj obj) {
-            return SERIALIZER.write(obj);
+            // THE SERIALIZER IS ASKED FOR WHEN WRITING, never held in a static: ObjmtronSerializer builds its instance from
+            // objs, so when it is the first to load it initializes this Helper mid-build, and a static read of
+            // single() there kept null for the life of the JVM (every later VM boot in that test fork failed)
+            return ObjmtronSerializer.single().write(obj);
         }
 
         /**
