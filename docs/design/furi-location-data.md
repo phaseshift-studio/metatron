@@ -436,6 +436,14 @@ label: read their `::a/x` as `::a::/x`.
     rulings 11 and 12's long names read as these. Until Marko says otherwise, this record reads the list as complete:
     a name it leaves out keeps its spelling (`typer`, `tracer`, `analyzer`, `fail`), and a type keeps its name
     (`processor::T`), as only addresses change.
+14. **A parent holds a reference to each child, and each machine has its own space** (Marko, 2026-12-04: "the
+    parent machine should maintain a *reference to the child machine in it's MachineSpace, but each machine has its
+    own space and thus, the tree of machines are a collection of spaces with uri references linking them together in
+    a tree"). The reference is an auto_from at the child's label, a part of the parent: "`::a::b -> !*::a::b::` then
+    when you: `*::a::b` you automatically jump to `::a::b::`". A child is not held in its parent's space the way a
+    component is; its reference is. Claude's readings, not ruled: the reference is a part of the parent, so a child's
+    label cannot be a component's name (`::a::proc::` would put its reference on the processor); and the spaces form
+    one collection that every machine routes into (§20), so the tree is the references alone.
 
 Still open:
 
@@ -621,7 +629,7 @@ Phase 4 (`//..` for `back()`) and phase 5 (`:var` and the trail) follow.
 ## 20. Slice (a2), as designed
 
 Slice (a1) is on main (f6f8e1723): the grammar reads a closing `::`. Slice (a2) moves the run time onto it. What follows
-is the design for Marko to read before it is built; the one question it cannot answer alone is the last item.
+is the design, with the one question it could not answer alone settled by ruling 14 (the last item).
 
 - **Names: addresses short, types long (ruling 13).** The type ids are built from the component tokens
   (`MACH_PROCESSOR_TID` extends `PROCESSOR`, `MACH_COMPUTER_TID` extends `COMPUTER`), so the tokens' values cannot
@@ -635,28 +643,28 @@ is the design for Marko to read before it is built; the one question it cannot a
 - **`~` is the machine stood on.** `~/x` is `<here>/x`, and `~::proc/fail` is here's processor, resolved once in
   `Machine.Helper` beside `machineAddress`. Memory's union resolves `~` through it, as it now extends the home vid.
 - **A machine's space.** `MachineSpace` answers its machine's own addresses: the machine at its location, a part one
-  label past it (`::a::proc/…` the processor, `::a::mem/…` memory's own fields), and the machine's data
-  (`::a::/x`) in its store. One label past the machine covers the closing and the parts, never a child, which is two
-  labels past (`::a::b::`). The root's data is unlocated (ruling 9), so the root covers `/#` beside its parts. The
-  segment-depth arithmetic and the reserved data roots (`SPHERE`) go.
-- **Another machine's address.** A location whose machine is not the one stood on is answered by that machine, as a
-  host is answered by its peer: `Machine.read`/`write` hand `::a::b::/x` to `::a::b::`'s own memory.
+  label past it (`::a::proc/…` the processor, `::a::mem/…` memory's own fields, `::a::b` the reference to its child
+  b), and the machine's data (`::a::/x`) in its store. One label past the machine covers the closing and the parts,
+  never a child, which is two labels past (`::a::b::`). The root's data is unlocated (ruling 9), so the root covers
+  `/#` beside its parts. The segment-depth arithmetic and the reserved data roots (`SPHERE`) go.
+- **The tree is references (ruling 14).** `push` writes the child's reference into its parent's space,
+  `::a::b -> !*::a::b::`, and `pop` deletes it, so `*::a::b` is the machine `::a::b::`, and the child slot reads a
+  machine's references. A child's label that names a component is refused.
+- **Another machine's address.** Every machine's space is mounted in the root's memory index, one collection
+  (Claude's reading of ruling 14). Locations never overlap (§18: `::/#` holds none of `::a::/#`), so plain routing
+  finds `::a::b::/x` from any machine, `move(::a::b::)` included, and a reference resolves wherever it is read. The
+  cost: the root's routing weighs one more space per machine, where today each machine's space sits in its own
+  level. A lookup keyed by location is the fix if that ever shows.
 - **Spellings move at once (ruling 10).** A census on 2026-12-04 counted 1,243 component spellings in 227 files (746
   in tests, 185 in main code, 162 in skills, 52 in boot files, the rest docs), with the inner renames riding along
   (`processor/computer` 83, `network/roster` 39, `compiler/rewriter` 4, `compiler/parser` 3), and about 102 vid
   spellings. A root component spelled `/network/peer` must become `::net/peer`, as under ruling 9 it would read as the
   root's data, so the sweep is a script whose every change is read.
 
-**Open, for Marko: what holds machines by location.** `::a::b::` must be found from any machine. Today the root's
+**Ruled: what holds machines by location (ruling 14).** `::a::b::` must be found from any machine. Today the root's
 store registers each machine at its vid (`/a/b`, Marko 2026-12-02: "the root's registration of it"), and the child
-slot walks that registration (2026-11-13: "a walk, not a list"). Under ruling 12 `/a/b` is the root's data, so the
-key has to move. Two shapes:
-
-1. **A process-wide index keyed by location**: today's registration, its key moved off the data dimension, the child
-   slot still a walk over it. One lookup finds any machine.
-2. **Each machine answers its own parts**: a machine keeps a live index of the children it pushed, keyed by label,
-   held by the machine and not as keys in its rec, so a pushed child's snapshot of its parent's keys never copies its
-   siblings. A location then resolves level by level, as §3 has it ("the host resolves `::a`, and `::a` resolves
-   `::b`"), and `::a::+::` lists a's children.
-
-Claude leans to 2, as it is the parts view of rulings 11 and 12. Either keeps the walk Marko asked for.
+slot walks that registration (2026-11-13: "a walk, not a list"); under ruling 12 `/a/b` is the root's data. Asked
+whether a process-wide index or each parent should hold its children, Marko ruled that a parent holds a reference
+to each child, an auto_from at the child's label, and that each machine has its own space. The registration and its
+walk retire. The references live in the parent's space, which every handle of the parent shares, so the stored list
+that failed on 2026-11-13 (a list on one Java copy of the frame) does not come back.
