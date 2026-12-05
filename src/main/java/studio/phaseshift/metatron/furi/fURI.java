@@ -1671,7 +1671,11 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
                     .map(entry -> entry.getKey().p(entry.getValue())).toList();
             if (live.isEmpty())
                 return points.isEmpty() ? Singleton.NOOBJ : points.keySet().iterator().next().p(cInt.ZERO());
-            if (1 == live.stream().map(term -> term.p(cInt.ONE()).path(List.of())).distinct().count())
+            // A TERM WITH NO PATH BRANCHES AT THE ROOT: a path branch would hold the empty path beside the others, and a
+            // location's data is absolute (ruling 11), so ::a::+ + ::a::+/# would read ::a::+/{,/#}, which no data
+            // matches. At the root the empty uri is spelled as before ({,a} is a + <>), and a lone term is itself.
+            if (1 == live.size() || (1 == live.stream().map(term -> term.p(cInt.ONE()).path(List.of())).distinct().count()
+                    && live.stream().noneMatch(term -> term.path().isEmpty())))
                 return pathSum(live);
             final boolean shared = 1 == live.stream().map(fURI::p).distinct().count();
             return Singleton.f(live.stream()

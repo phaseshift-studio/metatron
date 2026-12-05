@@ -647,7 +647,23 @@ public class fURITest extends AbstractMetatronTest {
             "a/{b,c}/{d,e/f}               | a/c/d         | true   | x",
             "a/{b,c}/{d,e/f}               | a/c/          | false  | x",
             "a/{b,c}/{d,e/f}               | a/c/#         | true   | x",
-            "a/{b,c}/{+,e/f}               | a/c/z         | false  | x"
+            "a/{b,c}/{+,e/f}               | a/c/z         | false  | x",
+            // a machine's space: its location, its parts and their data, never a child (two labels past)
+            "::a::                         | {::a::+,::a::+/#} | true  | x",
+            "::a::/x                       | {::a::+,::a::+/#} | true  | x",
+            "::a::proc                     | {::a::+,::a::+/#} | true  | x",
+            "::a::proc/fail                | {::a::+,::a::+/#} | true  | x",
+            "::a::b                        | {::a::+,::a::+/#} | true  | x",
+            "::a::b::                      | {::a::+,::a::+/#} | false | x",
+            "::a::b::/x                    | {::a::+,::a::+/#} | false | x",
+            "/x                            | {::a::+,::a::+/#} | false | x",
+            // the root's: itself, its parts and their data, and the unlocated data (ruling 9)
+            "::                            | {/#,::,::+,::+/#} | true  | x",
+            "::proc/fail                   | {/#,::,::+,::+/#} | true  | x",
+            "::a                           | {/#,::,::+,::+/#} | true  | x",
+            "/x                            | {/#,::,::+,::+/#} | true  | x",
+            "::a::                         | {/#,::,::+,::+/#} | false | x",
+            "::a::/x                       | {/#,::,::+,::+/#} | false | x"
     }, delimiter = '|', nullValues = "null")
     public void testBranchTest(final String furiA, final String furiB, final boolean matches, final String summed) {
         final fURI fa = f(furiA);
@@ -1638,6 +1654,11 @@ public class fURITest extends AbstractMetatronTest {
             "/m/inst/gt           | <{/m/inst/eq,/m/inst/lt}>   | /m/inst/{eq,gt,lt}",
             // terms that differ in their host branch at the root, a hosted spelling as surely as a schemed one
             "//east/x             | //west/x                    | {//east/x,//west/x}",
+            // a location and its data branch at the root: a location's data is absolute, so no path branch holds both
+            "::a::+               | ::a::+/#                    | {::a::+,::a::+/#}",
+            "::a::                | ::a::/x                     | {::a::,::a::/x}",
+            "::a::proc            | ::a::proc/fail              | {::a::proc,::a::proc/fail}",
+            "//0::a::             | //0::a::/x                  | {//0::a::,//0::a::/x}",
             "//west/x{2}          | //east/x                    | {//east/x,{2}//west/x}",
             "//east/x             | ws://west:1/x               | {//east/x,ws://west:1/x}",
             "<//{west,east}/x>    | //north/x                   | {//east/x,//north/x,//west/x}"
