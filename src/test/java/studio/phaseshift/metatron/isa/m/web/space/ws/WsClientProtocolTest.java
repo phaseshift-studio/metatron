@@ -148,8 +148,8 @@ public class WsClientProtocolTest extends AbstractMetatronTest {
             ObjmtronSerializer.parse("ws_client::[host=><ws://localhost:" + farPort + "/mtron>,protocol=>mtron_ws]@self").apply();
             final WebSocket conn = session.get(10, TimeUnit.SECONDS);
             // a client's frames arrive on a socket thread, which stands in no machine: they count on this machine's wire
-            final long before = Machine.read(f("/network/analyzer/analysis/wire/recv")).orElse(jnt(0)).intValue();
-            conn.send("reply(*/network/analyzer/analysis/wire/recv.gt(" + before + "),<" + tag + ">)");
+            final long before = Machine.read(f("::net/analyzer/analysis/wire/recv")).orElse(jnt(0)).intValue();
+            conn.send("reply(*::net/analyzer/analysis/wire/recv.gt(" + before + "),<" + tag + ">)");
             final String reply = answer.get(10, TimeUnit.SECONDS);
             assertTrue(reply.contains("true"), "the request read the wire with its own frame already counted: " + reply);
         } finally {

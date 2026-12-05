@@ -60,7 +60,7 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 
 /**
  * A remote peer — one mtron instance in its own OS process — both the SPAWNER and the NODE. {@link #spawn} forks a JVM
- * (whose entry point is {@link #main}), declares it in the {@code /network/roster} roster, and reaps it with the machine
+ * (whose entry point is {@link #main}), declares it in the {@code ::net/rstr} roster, and reaps it with the machine
  * that holds its connection ({@link #reap}, from {@code pop()} and {@code close()}). The spawned node also exits with
  * the process that forked it ({@link #PARENT}), so a parent that dies unreaped leaves no node behind.
  * <p>
@@ -207,9 +207,9 @@ public final class RemotePeerNode implements PeerNode {
     public static void reap(final Machine machine) {
         if (null == machine)
             return;
-        final Obj network = machine.atDirect(uri(NETWORK));
+        final Obj network = machine.atDirect(uri(NET));
         final Obj parent = machine.parent();
-        if (parent instanceof Machine parentMachine && network == parentMachine.atDirect(uri(NETWORK)))
+        if (parent instanceof Machine parentMachine && network == parentMachine.atDirect(uri(NET)))
             return;
         network.<Network>as().peers().jvm().values().stream()
                 .filter(Obj::isRec)

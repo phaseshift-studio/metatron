@@ -75,18 +75,18 @@ public class MachineAsyncFrameTest extends AbstractMetatronTest {
 
     @Test
     void testAsyncPushPushPopPopLandsBackAtTheRoot() throws Exception {
-        executeLine("push(async-a)");
-        assertEquals(f("/async-a"), Machine.current().vid(), "push(a) must land the session in /async-a");
+        executeLine("push(~::async-a::)");
+        assertEquals(f("::async-a::"), Machine.current().vid(), "push(~::a::) must land the session in <::async-a::>");
 
-        executeLine("push(async-b)");
-        assertEquals(f("/async-a/async-b"), Machine.current().vid(),
-                "push(b) must nest under the frame, not mint a root sibling");
+        executeLine("push(~::async-b::)");
+        assertEquals(f("::async-a::async-b::"), Machine.current().vid(),
+                "push(~::b::) must nest under the frame, not mint a root sibling");
 
         executeLine("pop()");
-        assertEquals(f("/async-a"), Machine.current().vid(),
+        assertEquals(f("::async-a::"), Machine.current().vid(),
                 "pop() must land the session on the discarded frame's parent");
 
         executeLine("pop()");
-        assertEquals(f("/"), Machine.current().vid(), "pop() must land the session back at the root");
+        assertEquals(f("::"), Machine.current().vid(), "pop() must land the session back at the root");
     }
 }

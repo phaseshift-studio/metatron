@@ -196,7 +196,7 @@ public class NetworkFunnelTest extends AbstractMetatronTest {
         final Probe server = new Probe(origin, root.network());
         final Obj rootEntry = listener(server, rec(uri("/m"), uri("m")));
         root.network().index(rootEntry);
-        final Machine child = root.push(f("funnel_child"));
+        final Machine child = root.push(f("~::funnel_child::"));
         root.network(); // the root level, explicitly
         try {
             final Obj childEntry = listener(server, rec(uri("/m"), uri("hijack")));

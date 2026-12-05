@@ -48,7 +48,7 @@ import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
 /**
  * The TAP, not the ring: a real {@code sendRecv} against a real loopback peer must land in the trace as one
  * exchange in that peer's lane, carrying the request that was sent and the reply that came back — and in the
- * network's meters ({@code ~/network/analyzer/analysis/wire}) as the frames it was.
+ * network's meters ({@code ~::net/analyzer/analysis/wire}) as the frames it was.
  * <p>
  * {@link WireTraceTest} proves the window; this proves that the window and the meters are fed by the wire they claim
  * to watch.
@@ -80,7 +80,7 @@ public class WireTraceTapTest extends AbstractMetatronTest {
             // monotonic, never reset -- are read as what this round trip adds to them
             WireTrace.clear();
             final ToLongFunction<String> wire = probe ->
-                    Machine.read(f("/network/analyzer/analysis/wire").extend(probe)).orElse(jnt(0)).intValue();
+                    Machine.read(f("::net/analyzer/analysis/wire").extend(probe)).orElse(jnt(0)).intValue();
             final long sent = wire.applyAsLong(SENT);
             final long received = wire.applyAsLong(RECV);
 

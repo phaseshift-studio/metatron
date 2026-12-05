@@ -98,7 +98,7 @@ public class ListenerBindTest extends AbstractMetatronTest {
         final int port = generatePort();
         try {
             checkCodeEvaluate(LOG, construction.replace("{{socket}}", socket(scheme, port).toString()),
-                    "*<~/network/listener/" + scheme + "/localhost/" + port + "/origin>", "<" + socket(scheme, port) + ">");
+                    "*<~::net/listener/" + scheme + "/localhost/" + port + "/origin>", "<" + socket(scheme, port) + ">");
             // no settle: a dial right away must find the socket bound
             new Socket(InetAddress.getLoopbackAddress(), port).close();
         } finally {

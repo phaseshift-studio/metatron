@@ -88,7 +88,7 @@ public class AlgebraToolTest extends AbstractMetatronTest {
      */
     @BeforeEach
     protected void pushOwnMachine() {
-        Machine.current().push(f("algebra_tool_" + MACHINES.incrementAndGet()));
+        Machine.current().push(f("~::algebra_tool_" + MACHINES.incrementAndGet() + "::"));
     }
 
     @AfterEach
@@ -375,7 +375,7 @@ public class AlgebraToolTest extends AbstractMetatronTest {
      * THE AUDIT SAYS WHERE A TYPE'S ALGEBRA COMES FROM (Marko, 2026-12-02: a tool for users and for creating types): its
      * own declaration; an ancestor's read exactly, with no predicate between; an ancestor's read across a predicate,
      * where the type's operations can leave it; or nothing on its whole path. A user asks it through the typer, as
-     * {@code ~/compiler/typer/audit(T)}.
+     * {@code ~::cmpl/typer/audit(T)}.
      */
     @Test
     public void theAuditSaysWhereATypesAlgebraComesFrom() {
@@ -419,7 +419,7 @@ public class AlgebraToolTest extends AbstractMetatronTest {
         assertTrue(none.atDirect(uri(OBJ)).isNoObj(), "a type refining the root reads no declaration, got " + none);
         assertTrue(none.atDirect(uri(THEORY)).asLst().lstValue().isEmpty(), "so it names no instances, got " + none);
         assertEquals(bool(false), none.atDirect(uri(ORDER)), "so it cannot be compared, got " + none);
-        final Obj asked = ObjmtronSerializer.parse("~/compiler/typer/audit(int::T)").apply();
+        final Obj asked = ObjmtronSerializer.parse("~::cmpl/typer/audit(int::T)").apply();
         assertEquals(INT_TID, asked.asRec().atDirect(uri(OBJ)).asType().vid().basePath(), "the typer answers the same report, got " + asked);
     }
 
@@ -437,8 +437,8 @@ public class AlgebraToolTest extends AbstractMetatronTest {
         final fURI kilo = f("/m/algebratool/kilo");
         TypeBuilder.build().tid(f("grams")).vid(kilo).create();
         PendingWrites.drainUnder(f("/m/algebratool"));
-        checkCodeParseApply(LOG, "~/compiler/typer/audit(/m/algebratool/kilo::T)>>obj.vid()", "/m/real");
-        final Obj audited = ObjmtronSerializer.parse("~/compiler/typer/audit(grams::T)").apply();
+        checkCodeParseApply(LOG, "~::cmpl/typer/audit(/m/algebratool/kilo::T)>>obj.vid()", "/m/real");
+        final Obj audited = ObjmtronSerializer.parse("~::cmpl/typer/audit(grams::T)").apply();
         assertEquals(REAL_TID, audited.asRec().atDirect(uri(OBJ)).asType().vid().basePath(),
                 "a one-off type's audit names its parent's declaration, got " + audited);
         assertEquals(bool(false), audited.asRec().atDirect(uri(STRUCTURAL)), "with no predicate between, got " + audited);

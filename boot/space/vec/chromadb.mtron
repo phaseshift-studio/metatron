@@ -33,4 +33,4 @@
      host     => <http://${!*saddr}:${!*sport}/api/v2>,
      driver   => <studio.phaseshift.metatron.isa.m.db.vec.space.ChromaV2Client>,
      q        => [incrq::[=>],embedq::[model=>!*</sys/model/embed>]],
-     route    => -< [embed: => <>]]@</memory/space/vec/chroma>.as(vecspace::T) }
+     route    => -< [embed: => <>]]@<::mem/space/vec/chroma>.as(vecspace::T) }

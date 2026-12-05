@@ -646,7 +646,7 @@ public class mInstSet extends AbstractInstSet {
                     uri(SCHEME).maybe(), "an instset defining the type structure of the space objs",
                     uri(ON_CLOSE).maybe(), "an optional shutdown down hook"))
             .desc("storage systems structured as uri addressed objs")
-            .example("memspace::[pattern=>/usr/marko/#,q=>[mimeq::[=>]]]@~/memory/space/usr/marko")
+            .example("memspace::[pattern=>/usr/marko/#,q=>[mimeq::[=>]]]@~::mem/space/usr/marko")
             .create();
 
     public static final fURI EXPLANATION_TID = EXPLAIN_INST_TID.extend("explanation");
@@ -2274,7 +2274,7 @@ public class mInstSet extends AbstractInstSet {
 
     /**
      * THE MACHINE THIS REPORT WAS GENERATED ON — the host the network answers at composed with the vid of
-     * the machine the profile ran in, i.e. the mtron {@code /network/host} applied to the machine's own vid
+     * the machine the profile ran in, i.e. the mtron {@code ::net/host} applied to the machine's own vid
      * ({@code booger/abc}). Written without the dereference marker in this comment on purpose: the literal
      * sequence would terminate the javadoc block.
      * <p>
@@ -2423,7 +2423,7 @@ public class mInstSet extends AbstractInstSet {
                     uri(TIME), real(read.applyAsLong(at.extend(TIME).extend(TOTAL)) / ms / iters, MILLIS_TYPE.vid(), null)));
         }
         final Map<Obj, Obj> fields = mutableMap(
-                // WHICH MACHINE PRODUCED THIS REPORT — `*/network/host.mult(*~/.vid())`, e.g. booger/abc.
+                // WHICH MACHINE PRODUCED THIS REPORT — `*::net/host.mult(*~/.vid())`, e.g. booger/abc.
                 // Without it a collated report cannot say where a number came from; with it, the master
                 // keys the shards' reports by origin instead of by arrival order.
                 uri(MACHINE), machineIdentity(),

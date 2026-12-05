@@ -469,7 +469,7 @@ public class webInstSet extends AbstractInstSet {
                                         fd 1 is the wire, so the VM's ordinary output (logs, banners, renders) is moved to stderr.
                                         the session ends at EOF on stdin, which is how a client shuts the server down.
                                         """,
-                                "mcp_stdio::[server => !*<~/memory/space/mcp/basic_server>]@/sys/io/mcp/stdio"),
+                                "mcp_stdio::[server => !*<~::mem/space/mcp/basic_server>]@/sys/io/mcp/stdio"),
                         docWrap(WEB_HTTP_HANDLER_TYPE, "a http handler serving web content from a router-backed space"),
                         /// //////////////////////////////
                         docWrap(MCP_MTRON_SERVER_TYPE, "a transport-agnostic mcp server exposing metatron-native tools (eval_mtron, list_space, machine_info, find_inst)"),
@@ -552,7 +552,7 @@ public class webInstSet extends AbstractInstSet {
                                         uri(STATUS).maybe().asUri(), BOOL_TYPE), Map.of(
                                         uri(STATUS), "true while this handler is live and finding machines — the one field discovery::T requires. OPTIONAL here and required there, deliberately: the constructor installs it, so demanding it of the rec a user writes would reject every one of them. derived on read, never stored, so an interface that went away reads false rather than stale true"))
                                 .constructor(mdns -> new mdnsDiscovery(new LinkedHashMap<>(mdns.asRec().jvm()), mdns.asRec().vid()))
-                                .example("mdns_discovery::[=>]", "~/network/roster/discover/+.?[status=>false] [-- the discovery protocols that are down --]")
+                                .example("mdns_discovery::[=>]", "~::net/rstr/discover/+.?[status=>false] [-- the discovery protocols that are down --]")
                                 .create(),
                         // declared *after* its members so their Type objects exist when the union is built
                         PROTOCOL_TYPE = TypeBuilder.build()

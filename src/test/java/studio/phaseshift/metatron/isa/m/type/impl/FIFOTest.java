@@ -69,7 +69,7 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 
 /**
  * A BOUNDED HISTORY (Marko, 2026-11-25): {@link FIFOLst} and {@link FIFORec}, and the two places that keep one, the
- * executor's ended threads ({@code /sys/thread/executor/stop}) and a processor's computers ({@code ~/processor/computer}).
+ * executor's ended threads ({@code /sys/thread/executor/stop}) and a processor's computers ({@code ~::proc/comp}).
  * Isolated: the tests of those two places end a burst of threads and computers, which would hurry the history of every
  * test that ran beside them.
  */
@@ -248,7 +248,7 @@ public class FIFOTest extends AbstractMetatronTest {
      */
     @Test
     void shouldDropAnAsyncComputerFromTheThreadsAndLeaveItsRecordToItsProcessor() throws Exception {
-        final Machine machine = Machine.current().push(f("async_computer"));
+        final Machine machine = Machine.current().push(f("~::async_computer::"));
         try {
             final AbstractThread computer = (AbstractThread) machine.processor().apply(MCode.of(List.of(instLambda(obj -> obj))));
             computer.applyAsync(jnt(1)).get(5, TimeUnit.SECONDS);
@@ -263,12 +263,12 @@ public class FIFOTest extends AbstractMetatronTest {
 
     /**
      * A PROCESSOR KEEPS EVERY RUNNING COMPUTER AND THE NEWEST {@link BasicSwarmProcessor#HISTORY} OF THE REST: past the
-     * history the eldest computer that is not running is dropped from {@code ~/processor/computer}, a run that outlasts
+     * history the eldest computer that is not running is dropped from {@code ~::proc/comp}, a run that outlasts
      * them all keeps its computer indexed, and once that run has ended its computer goes next.
      */
     @Test
     void shouldKeepEveryRunningComputerAndTheNewestOfTheRest() throws Exception {
-        final Machine machine = Machine.current().push(f("computer_history"));
+        final Machine machine = Machine.current().push(f("~::computer_history::"));
         final CountDownLatch release = new CountDownLatch(1);
         try {
             final CountDownLatch underway = new CountDownLatch(1);

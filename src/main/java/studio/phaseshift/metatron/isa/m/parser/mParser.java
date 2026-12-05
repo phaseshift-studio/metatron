@@ -1021,7 +1021,7 @@ public class mParser {
 
     /**
      * A PARSE FAULT IS MINTED UNFILED. {@code MFail.fail} writes the fail into the machine's fail space as it mints
-     * it ({@code ~/processor/fail/_?incrq}), which is right for a failure being REPORTED and wrong for one being
+     * it ({@code ~::proc/fail/_?incrq}), which is right for a failure being REPORTED and wrong for one being
      * INSPECTED: a read that merely asks "is this text mtron?" — a JSON string value, a docker label, an MQTT
      * discovery field — produced a parse fail per non-mtron string and so added a frame to the fail stack of a
      * machine that had never failed. The fault travels as an ordinary {@code fail::T} either way, addressable once
@@ -1186,7 +1186,7 @@ public class mParser {
     /**
      * A BARE URI NEVER ENDS IN A '~' IT DID NOT START WITH (docs/design/smooth-crumple-relations.md): past its first
      * character, a '~' is part of the uri only when another uri character follows it. The path sugars ~T~ and ~T~>
-     * close on that '~' (~knows~ is smooth(knows)), while ~ (the frame), ~/processor/fail and a~b stay one uri.
+     * close on that '~' (~knows~ is smooth(knows)), while ~ (the frame), ~::proc/fail and a~b stay one uri.
      */
     private static Parser m_furi_rest(final Parser element) {
         return seq(of('~').not(), element).or(seq(of('~'), element.and()));

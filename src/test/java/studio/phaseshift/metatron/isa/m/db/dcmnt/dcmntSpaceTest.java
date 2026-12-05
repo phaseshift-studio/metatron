@@ -129,7 +129,7 @@ public class dcmntSpaceTest extends AbstractDataPathSpaceTest implements CommonR
     protected static MongoServer mongoServer;
     protected static String connectionString;
     protected static final String DB_NAME = "testdb";
-    protected static final fURI SPACE_VID = f("/memory/space/doc/test");
+    protected static final fURI SPACE_VID = f("::mem/space/doc/test");
 
     public dcmntSpaceTest() {
         super(f("mongo:test_collection/rewrite_test"), () -> dcmntSpace.of(
@@ -439,7 +439,7 @@ public class dcmntSpaceTest extends AbstractDataPathSpaceTest implements CommonR
                 MongoClients.create(connectionString + "/" + DB_NAME),
                 config,
                 DCMNT_SPACE_TID,
-                f("/memory/space/doc/test_pushdown")
+                f("::mem/space/doc/test_pushdown")
         ) {
             @Override
             public Obj processDocument(final Document doc) {
@@ -1654,9 +1654,9 @@ public class dcmntSpaceTest extends AbstractDataPathSpaceTest implements CommonR
      */
     @ParameterizedTest
     @CsvSource(delimiter = '%', quoteCharacter = '^', value = {
-            "*/memory/space/doc/test.mql(<arenas>,[name=>'main_stage'])>>name                  % 'main_stage'",
-            "*/memory/space/doc/test.mql(<arenas>,[name=>'main_stage'])>>{<_id>,name}.count()  % 1",
-            "*/memory/space/doc/test.mql(<arenas>,[name=>'main_stage'])>>venue>>name           % 'downtown'",
+            "*::mem/space/doc/test.mql(<arenas>,[name=>'main_stage'])>>name                  % 'main_stage'",
+            "*::mem/space/doc/test.mql(<arenas>,[name=>'main_stage'])>>{<_id>,name}.count()  % 1",
+            "*::mem/space/doc/test.mql(<arenas>,[name=>'main_stage'])>>venue>>name           % 'downtown'",
     })
     public void testTheMqlInstructionAnswersAsTheQuery(final String code, final String expected) {
         Machine.write(f("mongo:locations/1"), rec(uri(NAME), str("downtown")));
@@ -1707,7 +1707,7 @@ public class dcmntSpaceTest extends AbstractDataPathSpaceTest implements CommonR
                         uri(ROUTE), rec(uri("feed:"), uri("")),
                         uri(COLLECTION), lst()
                 ).jvm(),
-                f("/memory/space/doc/feed_test"));
+                f("::mem/space/doc/feed_test"));
         final List<Obj> toCollection = new java.util.concurrent.CopyOnWriteArrayList<>();
         final List<Obj> toDocument = new java.util.concurrent.CopyOnWriteArrayList<>();
         try (final MongoClient client = MongoClients.create(store.toString())) {
@@ -1786,7 +1786,7 @@ public class dcmntSpaceTest extends AbstractDataPathSpaceTest implements CommonR
                         uri(ROUTE), rec(uri("amongo:"), uri("/amongo/")),
                         uri(COLLECTION), lst()
                 ).jvm(),
-                f("/memory/space/doc/absolute_route_test"));
+                f("::mem/space/doc/absolute_route_test"));
         try {
             if (null != write)
                 ObjmtronSerializer.parse(write).apply();
@@ -2796,7 +2796,7 @@ public class dcmntSpaceTest extends AbstractDataPathSpaceTest implements CommonR
     @Test
     public void testCrossSpaceAutoFromRoundTrip() {
         final dcmntSpace space = (dcmntSpace) this.spaceSupplier.get();
-        final fURI memSpaceVid = f("/memory/space/mem/dcmnt_xspace_target");
+        final fURI memSpaceVid = f("::mem/space/mem/dcmnt_xspace_target");
         final memSpace targetSpace = memSpace.of(f("grph:#"), memSpaceVid);
         Machine.current().memory().addSpace(targetSpace);
         try {

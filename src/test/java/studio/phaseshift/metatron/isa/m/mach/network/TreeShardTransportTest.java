@@ -122,7 +122,7 @@ public class TreeShardTransportTest extends AbstractMetatronTest {
      * whether peer 1's network holds a dialed peer for each of its two children
      */
     private static boolean holdsChildren() {
-        final String network = cluster.node(1).eval(ObjmtronSerializer.parse("*/network")).toString();
+        final String network = cluster.node(1).eval(ObjmtronSerializer.parse("*::net")).toString();
         return network.contains(String.valueOf(cluster.node(2).authority().port())) && network.contains(String.valueOf(cluster.node(3).authority().port()));
     }
 
@@ -203,7 +203,7 @@ public class TreeShardTransportTest extends AbstractMetatronTest {
     @Training.SkipTraining(reason = "the rows run over a tree of forked peers; the drawing is the subject")
     @ParameterizedTest
     @CsvSource(value = {
-            "branch?<={0}(<~> => start?hop=1({1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16}).plus(1).sum(), </.> => start(5)) % ─►//local─[{]16[}]──[┤┼] % 1",
+            "branch?<={0}(<~> => start?hop=1({1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16}).plus(1).sum(), <::> => start(5)) % ─►//local─[{]16[}]──[┤┼] % 1",
             "branch?<={0}(<P1> => start({1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16}).plus(1).sum())       % [{]16[}]──┤                 % 1",
             "branch?<={0}(<P1> => start({1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16}).plus(1).sum?hop=1()) % [{]16[}]──┤                 % 1",
             "branch?<={0}(<P1> => start({1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16}).plus(1).sum().plus(1).sum?hop=0()) % [{]16[}]──┤ % 1",
@@ -212,7 +212,7 @@ public class TreeShardTransportTest extends AbstractMetatronTest {
             "branch?<={0}(<P1> => start({1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16}).plus?hop=1(1).sum?hop=-1()) % [{]16[}]──┤ % 1",
             "branch?<={0}(<P1> => start?hop=-1({1,2}).plus(1).sum())            % cannot be read as a hop    % 1",
             "branch?<={0}(<P1> => start({1,2}).plus(1).sum?hop=-1())            % cannot be read as a hop    % 0",
-            "branch?<={0}(</nowhere> => start({1,2,3,4}).plus(1).sum(), <~> => start(5)) % found no machine % 1",
+            "branch?<={0}(<::nowhere::> => start({1,2,3,4}).plus(1).sum(), <~> => start(5)) % found no machine % 1",
     }, delimiter = '%')
     void testAHandWrittenLaneIsExplainedWhereItRuns(final String branch, final String pattern, final int expected) {
         checkCodeParseApply(LOG, branch.replace("P1", endpoint(1)) + ".explain()>>ext/topology/format.has('"

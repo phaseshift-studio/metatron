@@ -938,7 +938,11 @@ public class ObjmtronSerializer extends AbstractObjSerializer<String> {
         // grammar reads it there (<a/{b,c}{3}>::T parses, <a/{b,c}>{3}::T does not; after a query a trailing {3}
         // would read as the query value's point)
         final fURI unpointed = name.s(cInt.ONE()).p(cInt.ONE());
-        if (name.p().isOne() || requiresQuoting(unpointed))
+        // A LOCATED NAME IS BRACKETED, its point inside: after a location's data a ::T reads as data (ruling 6) and after a
+        // part's label as a machine's (ruling 11), so a space's schema type is <::mem/space/x/instset/person>::T
+        if (!unpointed.machine().isEmpty())
+            sb.append(this.handleIds(name.s(cInt.ONE()).toUri(), "<" + name.s(cInt.ONE()) + ">"));
+        else if (name.p().isOne() || requiresQuoting(unpointed))
             sb.append(this.writeUri(name.s(cInt.ONE()).toUri()));
         else
             sb.append(this.writeUri(unpointed.toUri())).append('{').append(name.p()).append('}');

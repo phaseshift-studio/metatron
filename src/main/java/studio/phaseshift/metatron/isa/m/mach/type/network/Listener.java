@@ -48,7 +48,7 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
  * <p>
  * A port binds once per physical machine, so the network level that opens a socket OWNS it, and that level's close
  * (its machine's pop) releases the port. Every machine below the owner inherits the socket and serves through it by
- * keeping its OWN routing table in its own level — a {@code listener::T} at {@code ~/network/listener/<key>} — so a pop
+ * keeping its OWN routing table in its own level — a {@code listener::T} at {@code ~::net/listener/<key>} — so a pop
  * takes that machine's routes with its level and touches nothing else. The listener only remembers WHICH levels keep a
  * table on it; the tables stay in the levels and are read live, so a route written there is served at once.
  * <p>

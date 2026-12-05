@@ -6,7 +6,7 @@ import(/m/web,web);
 [== all peer to discover peers ==]
 mdns_discovery::[=>];
 fsspace::[pattern=>fs:#,
-          route  => [fs: => <~>]]@~/memory/space/fs;
+          route  => [fs: => <~>]]@~::mem/space/fs;
 harvest?rec<=int{*}(uri{?}::T){
   spawn?uri<=int(<//localhost:${_ + 1111}/${_}>,<//${_}>,*0).
     -<[host=>_].as(ws_client::T).barrier()>>host.>-[,].as(rec::T)}@harvest;

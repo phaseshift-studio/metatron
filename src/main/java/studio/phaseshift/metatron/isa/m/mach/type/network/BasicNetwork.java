@@ -61,18 +61,18 @@ import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
  * member maps, {@code peer} and {@code listener}, each ONE entry keyed by its members' path encodings
  * ({@code ws/localhost/8555/mtron => peer::T}). A path-keyed rec is addressed through its keys as in any space, so a
  * member and its fields are read at their keys' paths and the uri tree walks a map a segment at a time.
- * {@link #mount} stamps the branch, {@code <vid>/network/#}, and the machine's own space
+ * {@link #mount} stamps the branch, {@code <location>net/#}, and the machine's own space
  * ({@link studio.phaseshift.metatron.isa.m.mach.type.machine.MachineSpace}) hands every address below it here:
  * <pre>
- *   *</network/roster>                                   [-- what the system knows --]
- *   *<~/network/peer>                                    [-- what this machine reaches: <key> => peer::T --]
- *   *<~/network/peer/ws/localhost/8555/mtron>            [-- the peer::T --]
- *   *<~/network/peer/ws/localhost/8555/mtron/origin>     [-- one of its fields --]
- *   </network>.>>.>>.>>                                   [-- the level's uri tree, through the maps' keys --]
- *   </network/peer/ws/localhost/8555/mtron> -> noobj      [-- hang up: the member leaves the map --]
- *   </network/peer/#> -> noobj                            [-- hang up every member --]
- *   *<~/network/listener/ws/localhost/8555/route>        [-- this machine's routes on its socket --]
- *   <~/network/listener/ws/localhost/8555> -> noobj       [-- stop serving --]
+ *   *<::net/rstr>                                   [-- what the system knows --]
+ *   *<~::net/peer>                                    [-- what this machine reaches: <key> => peer::T --]
+ *   *<~::net/peer/ws/localhost/8555/mtron>            [-- the peer::T --]
+ *   *<~::net/peer/ws/localhost/8555/mtron/origin>     [-- one of its fields --]
+ *   <::net>.>>.>>.>>                                   [-- the level's uri tree, through the maps' keys --]
+ *   <::net/peer/ws/localhost/8555/mtron> -> noobj      [-- hang up: the member leaves the map --]
+ *   <::net/peer/#> -> noobj                            [-- hang up every member --]
+ *   *<~::net/listener/ws/localhost/8555/route>        [-- this machine's routes on its socket --]
+ *   <~::net/listener/ws/localhost/8555> -> noobj       [-- stop serving --]
  * </pre>
  * <b>WHAT IT INTERCEPTS.</b> An address that is not this level's — another machine's, carrying a host — is the
  * authority dispatch ({@link Network#read}, {@link Network#write}). A MEMBER (a peer, a listener) is constructed,
@@ -90,7 +90,7 @@ public class BasicNetwork extends AbstractSpace<memSpace> implements Network {
      * the pattern a network carries until it is mounted: the network branch of the machine it serves, unresolved. It
      * claims no address (a resolved vid never begins with {@code ~}), and {@link #mount} stamps the resolved branch.
      */
-    private static final fURI UNMOUNTED = f("~/network/#");
+    private static final fURI UNMOUNTED = f("~::net/#");
 
     public BasicNetwork() {
         this(mutableMap());
@@ -106,9 +106,9 @@ public class BasicNetwork extends AbstractSpace<memSpace> implements Network {
         // THE WIRE'S METERS: every level carries its own analyzer, exactly as a processor does. The frame taps count
         // into it where the frame crosses (WebSocketObj.send; wsServer.evaluate and WebSocketRecClient.received as a
         // frame arrives), and the machine's space answers it at
-        // ~/network/analyzer. It is a CONSTRUCTED component field, never a config the caller supplies -- a network
+        // ~::net/analyzer. It is a CONSTRUCTED component field, never a config the caller supplies -- a network
         // with no meters could not record the sockets it holds, and every wire read would throw in the tap.
-        jvm.putIfAbsent(uri(ANALYZER), new BasicAnalyzer(NETWORK));
+        jvm.putIfAbsent(uri(ANALYZER), new BasicAnalyzer(NET));
         return jvm;
     }
 
@@ -134,14 +134,14 @@ public class BasicNetwork extends AbstractSpace<memSpace> implements Network {
                     this.jvm().remove(field.getKey());
                     this.write(field.getKey().uriValue(), field.getValue());
                 });
-        // the status METHOD is an entry like any other: `*/network/status` evaluates it, closing over this level
+        // the status METHOD is an entry like any other: `*::net/status` evaluates it, closing over this level
         this.write(f(STATUS), this.status());
         this.analyzer(this.analyzer());
     }
 
     /**
      * THE PEERS THIS LEVEL HOLDS, a gauge sampled whenever the analysis is read, registered with each analyzer the level
-     * is given (one written at {@code ~/network/analyzer} after it was switched off too): a peer comes and goes by a
+     * is given (one written at {@code ~::net/analyzer} after it was switched off too): a peer comes and goes by a
      * dial, a drop, a redial, an inbound co-mount or the supervisor, and a sampled gauge can miss none of them -- so a
      * bare connect, before any frame crosses, already shows in the analysis
      */
@@ -153,14 +153,14 @@ public class BasicNetwork extends AbstractSpace<memSpace> implements Network {
     }
 
     /**
-     * Mount this level as {@code machine}'s network branch, {@code <vid>/network/#}: the pattern is stamped resolved, and
-     * the branch is answered through the machine's own space
+     * Mount this level as {@code machine}'s network branch, {@code <location>net/#} (the part {@code net}, ruling 13): the
+     * pattern is stamped, and the branch is answered through the machine's own space
      * ({@link studio.phaseshift.metatron.isa.m.mach.type.machine.MachineSpace}), which hands every address below it to
      * this level — the network is not a space in memory. A pushed frame's network answers for that frame alone and
      * leaves with it, as its space does.
      */
     public BasicNetwork mount(final Machine machine) {
-        this.at(uri(PATTERN), uri(machine.vid().resolve().extend(NETWORK).extend(ALL)), MUTABLE);
+        this.at(uri(PATTERN), uri(Machine.Helper.part(machine.vid(), NET).extend(ALL)), MUTABLE);
         return this;
     }
 
@@ -175,7 +175,7 @@ public class BasicNetwork extends AbstractSpace<memSpace> implements Network {
     }
 
     /**
-     * the address below which this level answers ({@code <vid>/network})
+     * the address below which this level answers ({@code <location>net})
      */
     private fURI branch() {
         return this.pattern().retractPattern().asNode();
@@ -188,7 +188,7 @@ public class BasicNetwork extends AbstractSpace<memSpace> implements Network {
      */
     protected fURI stored(final fURI vid) {
         if (vid.isRelative())
-            return vid.hasPrefix(f("~")) ? null : vid;
+            return Machine.Helper.fromHere(vid) ? null : vid;
         final fURI at = vid.qLess().resolve();
         final fURI branch = this.branch();
         return at.hasPrefix(branch) && !at.equals(branch) ? at.removePrefix(branch).q(vid.qMap()) : null;
@@ -218,7 +218,7 @@ public class BasicNetwork extends AbstractSpace<memSpace> implements Network {
         if (f(PREFIX).equals(at))
             return Network.Helper.markedTable(Component.Prefix.Helper.effectivePrefixes(this));
         // THE q-PROCS ARE THE REC'S, not the store's: they are a config field (addQ put them at `q`), so
-        // `@~/network/q` must read the list the layer actually consults
+        // `@~::net/q` must read the list the layer actually consults
         if (f(QPROC).equals(at))
             return this.at(uri(QPROC));
         // EVERYTHING ELSE IS THE STORE'S, read as any space's data is: a member map is one entry keyed by its members'
@@ -281,7 +281,7 @@ public class BasicNetwork extends AbstractSpace<memSpace> implements Network {
         // a q-proc's registration is the store's, which speaks this level's q-procs
         if (at.hasQ())
             return this.sjvm.write(at, obj);
-        // THE q-PROCS ARE THE REC'S: `@~/network/q >>= …` declares the level's processors, and the layer reads them
+        // THE q-PROCS ARE THE REC'S: `@~::net/q >>= …` declares the level's processors, and the layer reads them
         // from here. The store mirrors them so a registration below a branch speaks the same set.
         if (f(QPROC).equals(at)) {
             this.at(uri(QPROC), obj, MUTABLE);

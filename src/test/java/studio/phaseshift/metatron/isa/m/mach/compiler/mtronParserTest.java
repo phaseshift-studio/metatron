@@ -122,10 +122,10 @@ public class mtronParserTest extends AbstractMetatronTest {
     @Test
     public void testDefaultStagesCarryAllFourInTheRec() {
         final Compiler compiler = BasicCompiler.defaults();
-        assertInstanceOf(mtronParser.class, compiler.at(uri(PARSER)), "the parse stage is a rec entry, not a fallback");
+        assertInstanceOf(mtronParser.class, compiler.at(uri(PRSR)), "the parse stage is a rec entry, not a fallback");
         assertInstanceOf(Parser.class, compiler.parser(), "the accessor reads it back");
         assertEquals(MACH_MTRON_PARSER_TID, compiler.parser().tid(), "the default parse stage is mtron_parser::T");
-        assertFalse(compiler.at(uri(REWRITER)).isNoObj(), "the rewrite stage is present");
+        assertFalse(compiler.at(uri(RWTR)).isNoObj(), "the rewrite stage is present");
         assertFalse(compiler.at(uri(RESOLVER)).isNoObj(), "the resolve stage is present");
         assertFalse(compiler.at(uri(TYPER)).isNoObj(), "the type stage is present");
     }
@@ -143,9 +143,9 @@ public class mtronParserTest extends AbstractMetatronTest {
         // only has to make an absent field LEGAL, which the {?} key does.)
         final Compiler compiler = ObjmtronSerializer.parse("compiler::[=>]");
         assertInstanceOf(BasicCompiler.class, compiler, "compiler::[=>] mints the rec-backed compiler");
-        assertInstanceOf(mtronParser.class, compiler.at(uri(PARSER)), "mtron reads the parse stage off a compiler::[=>]");
+        assertInstanceOf(mtronParser.class, compiler.at(uri(PRSR)), "mtron reads the parse stage off a compiler::[=>]");
         assertEquals(MACH_MTRON_PARSER_TID, compiler.parser().tid(), "the default parse stage is mtron_parser::T");
-        assertEquals(MACH_FIXPOINT_REWRITER_TID, compiler.at(uri(REWRITER)).tid(), "the default rewriter is fixpoint_rewriter::T");
+        assertEquals(MACH_FIXPOINT_REWRITER_TID, compiler.at(uri(RWTR)).tid(), "the default rewriter is fixpoint_rewriter::T");
         assertEquals(MACH_SCORING_RESOLVER_TID, compiler.at(uri(RESOLVER)).tid(), "the default resolver is scoring_resolver::T");
         assertEquals(MACH_TYPER_TID, compiler.at(uri(TYPER)).tid(), "the default typer is typer::T");
     }
@@ -158,8 +158,8 @@ public class mtronParserTest extends AbstractMetatronTest {
         final Parser parser = ObjmtronSerializer.parse("mtron_parser::[=>]");
         assertInstanceOf(mtronParser.class, parser, "mtron_parser::[=>] constructs the parser");
         assertEquals(MACH_MTRON_PARSER_TID, parser.tid());
-        final Compiler compiler = ObjmtronSerializer.parse("compiler::[parser=>mtron_parser::[=>]]");
-        assertInstanceOf(mtronParser.class, compiler.at(uri(PARSER)), "a compiler wired to a parser keeps it");
+        final Compiler compiler = ObjmtronSerializer.parse("compiler::[prsr=>mtron_parser::[=>]]");
+        assertInstanceOf(mtronParser.class, compiler.at(uri(PRSR)), "a compiler wired to a parser keeps it");
     }
 
     /**
@@ -274,7 +274,7 @@ public class mtronParserTest extends AbstractMetatronTest {
         assertEquals(ObjmtronSerializer.parse("6.plus(1)"), lowered,
                 "the foreign source lowers to mtron code and nothing else — no new node type, no new inst");
         final Compiler toy = new BasicCompiler(
-                BasicCompiler.stages(mutableMap(uri(PARSER), new ToyLanguageParser())), MACH_COMPILER_TID, null);
+                BasicCompiler.stages(mutableMap(uri(PRSR), new ToyLanguageParser())), MACH_COMPILER_TID, null);
         assertEquals(ObjmtronSerializer.parse("7"), toy.apply(str("add 6 to 1")).apply(noobj()),
                 "a foreign surface syntax becomes a running mtron program, on mtron's own plus");
         assertThrows(MTronException.class, () -> toy.apply(str("multiply 6 by 1")),

@@ -33,7 +33,7 @@ import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
 import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 
 /**
- * THE NAME INDEX IS AN OBJ — a PROJECTION of memory's routing table at {@code *</memory/redirect>}. The resolver reads
+ * THE NAME INDEX IS AN OBJ — a PROJECTION of memory's routing table at {@code *<::mem/redirect>}. The resolver reads
  * the raw tables directly ({@code fURI.big()/small()}), because an {@code Obj}-keyed lookup re-enters {@code MObj}'s
  * constructor and the lookup becomes a recursion; the {@code Obj}-keyed rows are built only when this rec is
  * dereferenced, and a Java field cannot be read from the language, which is why the projection exists at all.
@@ -45,7 +45,7 @@ public class RedirectTableTest extends AbstractMetatronTest {
 
     @Test
     void testTheIndexAnswersAtItsAddress() {
-        final Obj table = Machine.read(f("/memory/redirect"));
+        final Obj table = Machine.read(f("::mem/redirect"));
         assertTrue(table.isRec(), "the name index is an obj: " + table);
         // `count` is an inst of the core vocabulary, so its short name is in the table with its home as the value
         final Obj count = table.asRec().at(uri("count"));
@@ -56,7 +56,7 @@ public class RedirectTableTest extends AbstractMetatronTest {
     void testTheIndexBacksBig() {
         // the relation the table exposes IS the one big() consults
         assertEquals(f("/m/inst/count"), f("count").big(), "count's home is /m/inst/count");
-        assertEquals(f("/m/inst/count"), Machine.read(f("/memory/redirect")).asRec()
+        assertEquals(f("/m/inst/count"), Machine.read(f("::mem/redirect")).asRec()
                 .at(uri("count")).uriValue(), "and the exposed row says the same thing");
     }
 
@@ -82,7 +82,7 @@ public class RedirectTableTest extends AbstractMetatronTest {
      */
     @Test
     void testEveryExposedRowAgreesWithTheIndex() {
-        final Obj table = Machine.read(f("/memory/redirect"));
+        final Obj table = Machine.read(f("::mem/redirect"));
         assertTrue(table.isRec(), "the name index is an obj: " + table);
         int rows = 0;
         for (final Obj key : table.asRec().jvm().keySet().stream().toList()) {
@@ -103,7 +103,7 @@ public class RedirectTableTest extends AbstractMetatronTest {
     }
 
     /**
-     * THE DELIBERATE WRITE, through the address: {@code </memory/redirect/count> -> <new/home>} retargets what the name
+     * THE DELIBERATE WRITE, through the address: {@code <::mem/redirect/count> -> <new/home>} retargets what the name
      * means, and {@code -> noobj} unbinds it. The projection follows because the write bumps the table version; the
      * reverse is pruned so the name's OLD home keeps no stale alias.
      */
@@ -114,18 +114,18 @@ public class RedirectTableTest extends AbstractMetatronTest {
         final fURI moved = f("/m/inst/sum");
         assertEquals(home, name.big(), "count starts at " + home);
 
-        Machine.write(f("/memory/redirect/count"), uri(moved.toString()));
+        Machine.write(f("::mem/redirect/count"), uri(moved.toString()));
         try {
             assertEquals(moved, name.big(), "the rewrite is what the name means now");
-            assertTrue(Machine.read(f("/memory/redirect")).asRec().at(uri("count")).stream()
+            assertTrue(Machine.read(f("::mem/redirect")).asRec().at(uri("count")).stream()
                             .anyMatch(o -> o.isUri() && o.uriValue().equals(moved)),
                     "the exposed projection follows the version bump");
             assertEquals(home, home.small(), "the old home keeps no stale alias");
         } finally {
-            Machine.write(f("/memory/redirect/count"), noobj());
+            Machine.write(f("::mem/redirect/count"), noobj());
             assertEquals(name, name.big(), "an unbound name denotes nothing, so big() answers the spelling");
             // RESTORE THE VOCABULARY: this row unbinds `count` on purpose, and every other row in the class reads it
-            Machine.write(f("/memory/redirect/count"), uri(home.toString()));
+            Machine.write(f("::mem/redirect/count"), uri(home.toString()));
         }
     }
 }

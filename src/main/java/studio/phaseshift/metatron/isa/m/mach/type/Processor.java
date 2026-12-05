@@ -51,7 +51,7 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 /**
  * processor::T — the architecture: a machine component (never a thread). It is the schema of computation, one per
  * machine, and a computation's state is its computer's, not its own: it only indexes the computers it mints
- * ({@code ~/processor/computer/<n>}) and holds the machine's fail stack ({@code ~/processor/fail}).
+ * ({@code ~::proc/comp/<n>}) and holds the machine's fail stack ({@code ~::proc/fail}).
  * {@link #apply(Code)} instantiates a {@link Computer} — the instance that runs the code. The per-instruction runtime
  * lives in {@link Helper} (resolve-one → guards → function application → coefficient), inherited by every call path.
  *
@@ -60,7 +60,7 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 public interface Processor extends Component {
 
     /**
-     * THE MACHINE'S EVALUATIONS, in its processor's analyzer ({@code ~/processor/analyzer/analysis}), on by default and
+     * THE MACHINE'S EVALUATIONS, in its processor's analyzer ({@code ~::proc/analyzer/analysis}), on by default and
      * kept by the processor, so they outlive the computers that ran them: {@code eval} counts each run as it starts,
      * {@code time} times it to its end, and {@code fail} counts each uncaught fail a run halts with — as {@code eval}
      * counts a nested run, a fail a nested evaluation raised counts again in each evaluation it fails.
@@ -77,7 +77,7 @@ public interface Processor extends Component {
 
     /**
      * @return the computers this architecture has minted — its index, a Rec field keyed by each computer's number
-     * ({@code ~/processor/computer/<n>}).
+     * ({@code ~::proc/comp/<n>}).
      */
     Rec computers();
 
@@ -88,7 +88,7 @@ public interface Processor extends Component {
     void close();
 
     /**
-     * @return the tracer ({@code tracer::T}) — the rec entry, which CARRIES THE STATE ({@code ~/processor/tracer/stack}),
+     * @return the tracer ({@code tracer::T}) — the rec entry, which CARRIES THE STATE ({@code ~::proc/tracer/stack}),
      * as the compiler's typer carries its check points
      */
     default Tracer tracer() {

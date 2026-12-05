@@ -43,7 +43,7 @@ import static studio.phaseshift.metatron.isa.m.web.webInstSet.WEB_ISA_TID;
 
 /**
  * HTTP_CLIENT — a connectionless reader and writer of the web, and a PEER once constructed: like every client, its
- * constructor indexes it into the network ({@code ~/network/peer/<key>}), and the network reaches it through the
+ * constructor indexes it into the network ({@code ~::net/peer/<key>}), and the network reaches it through the
  * instructions it declares — {@code from} as an HTTP GET and {@code to} as an HTTP POST, and NO {@code eval}: a POST
  * stores what it is sent and evaluates nothing, so this client is never a place to ship a program.
  * <pre>

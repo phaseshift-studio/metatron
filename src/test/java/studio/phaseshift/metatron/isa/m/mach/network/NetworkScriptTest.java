@@ -70,7 +70,7 @@ import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
  * which asks the predicates directly — and a suite that needs a mounted authority can add its own directive;
  * {@code NetworkIdentityTest}'s {@code mountListener} is the recipe.
  * <p>
- * THE ROSTER IS A CONTAINER, AND THAT IS A TRAP WORTH NAMING. The address {@code /network/roster} holds
+ * THE ROSTER IS A CONTAINER, AND THAT IS A TRAP WORTH NAMING. The address {@code ::net/rstr} holds
  * {@code [discover, machine]}, so {@code network().roster()} answers the CONTAINER — not the list of machines
  * anyone means by "the roster". The listing is {@code network().machines()}, its {@code machine} field. The
  * directive is therefore named {@code [PROBE_MACHINES]} and counts machine rows; naming it after
@@ -80,7 +80,7 @@ import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
  * the count is "rows in the machine table", not "servers declared by this script": a suite that wants the latter
  * clears the roster first ({@code [ROSTER_CLEAR]}) and runs no discovery source, which is what these suites do.
  * <p>
- * These scripts drive the KNOWN-SERVER ROSTER at {@code /network/roster} — one shared address rather than
+ * These scripts drive the KNOWN-SERVER ROSTER at {@code ::net/rstr} — one shared address rather than
  * per-machine state. The CONNECTIONS a machine holds are a different question and live on the component
  * ({@code network.peer}); {@code NetworkWireScriptTest} is what pins those.
  * <p>

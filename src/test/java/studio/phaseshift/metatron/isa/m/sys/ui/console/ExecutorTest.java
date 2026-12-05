@@ -199,7 +199,7 @@ public class ExecutorTest extends AbstractMetatronTest {
         checkEquality(this.LOG, executor.answered(job.vid(), 10_000).at(uri(OBJ)), jnt(42), true);
         assertTrue(System.currentTimeMillis() - asked < 5_000, "the waiter woke when the answer landed, not at its budget's end");
         assertEquals(1L, executor.at(uri(RESULT)).asLst().count(), "whoever is handed the answer finds it on the ledger too");
-        assertTrue(executor.answered(f("~/processor/computer/987654321"), 50).isEmpty(), "a job this executor never ran never answers");
+        assertTrue(executor.answered(f("~::proc/comp/987654321"), 50).isEmpty(), "a job this executor never ran never answers");
     }
 
     @Test
@@ -319,7 +319,7 @@ public class ExecutorTest extends AbstractMetatronTest {
         assertEquals(50L, executor.at(uri(SUBMIT)).asLst().count(), "the submit door holds the submits that remain");
         assertEquals(50L, executor.at(uri(RESULT)).asLst().count(), "the result door holds the answers that remain");
         checkEquality(this.LOG, stream.getLast().at(uri(OBJ)), jnt(149), true);
-        assertTrue(executor.answered(f("~/processor/computer/987654321"), 0).isEmpty(), "nothing answers for a job it never ran");
+        assertTrue(executor.answered(f("~::proc/comp/987654321"), 0).isEmpty(), "nothing answers for a job it never ran");
     }
 
     @Test

@@ -255,7 +255,7 @@
                 }
                 /* the sockets this machine holds open, as the machine itself lists them:
                    `origin` is where it binds, `server` is the kind that answers there */
-                const listenerText = await ask("*/network/listener/+");
+                const listenerText = await ask("*::net/listener/+");
                 const found = [];
                 const pattern = /origin=><([^>]+)>,server=>([A-Za-z_]+)::/g;
                 let hit = null;

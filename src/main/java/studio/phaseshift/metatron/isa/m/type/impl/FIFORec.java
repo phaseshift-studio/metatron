@@ -33,7 +33,7 @@ import static studio.phaseshift.metatron.Tokens.REC_TID;
 /**
  * FIFORec — a rec that keeps a bounded history (Marko, 2026-11-25): a write past the cap drops the eldest entries whose
  * value is not live, so the rec holds every live entry and the newest {@code cap} of the rest, in the order they
- * arrived. Keyed, so an entry keeps its name while it is kept ({@code ~/processor/computer/<n>}). The trim runs on the
+ * arrived. Keyed, so an entry keeps its name while it is kept ({@code ~::proc/comp/<n>}). The trim runs on the
  * map a write builds, before the write installs it, so no reader ever walks a map the trim is changing.
  *
  * @author Marko A. Rodriguez (http://markorodriguez.com)

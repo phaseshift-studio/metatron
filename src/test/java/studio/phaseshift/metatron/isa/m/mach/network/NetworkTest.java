@@ -135,7 +135,7 @@ public class NetworkTest extends AbstractMetatronTest {
      */
     @Test
     void testStatusIsReachableAndReportsPerPeerFromThePath() {
-        final Obj report = ObjmtronSerializer.parse("*/network/status").apply();
+        final Obj report = ObjmtronSerializer.parse("*::net/status").apply();
         assertFalse(report.isFail(), "the path spelling should not fail, got " + report);
         assertFalse(report.isNoObj(), "one declared peer should yield one entry, got noobj");
         assertEquals(1, report.stream().count(), "one declared peer should yield one entry: " + report);

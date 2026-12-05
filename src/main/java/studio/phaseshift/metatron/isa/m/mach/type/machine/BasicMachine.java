@@ -112,23 +112,23 @@ public class BasicMachine extends AbstractMachine {
                 // index is a throwaway map and every addSpace into it would be silently lost.
                 uri(PATTERN), uri(ALL),
                 uri(QPROC), lst(QCollection.docQ(), QCollection.decQ()),
-                uri(MEMORY), memory,
-                uri(NETWORK), network,
+                uri(MEM), memory,
+                uri(NET), network,
                 // the ISA is bound as ITSELF, like every other component — there is no template to apply, which is
                 // what keeps a slot from needing a compiler (or a machine) before one exists.
-                uri(INSTSET), instset,
-                uri(COMPILER), BasicCompiler.defaults(),
-                uri(PROCESSOR), BasicSwarmProcessor.processor(mutableMap(), MACH_SWARM_PROCESSOR_TID, vid.extend(PROCESSOR))), tid, vid);
+                uri(ISA), instset,
+                uri(CMPL), BasicCompiler.defaults(),
+                uri(PROC), BasicSwarmProcessor.processor(mutableMap(), MACH_SWARM_PROCESSOR_TID, Machine.Helper.part(vid, PROC))), tid, vid);
     }
 
     // ======================== hot slot reads ========================
 
     @Override
     public <OBJ extends Obj> OBJ at(final Obj key) {
-        if (key.equals(uri(PROCESSOR)))
-            return (OBJ) this.jvm().getOrDefault(uri(PROCESSOR), noobj());
-        if (key.equals(uri(COMPILER)))
-            return (OBJ) this.jvm().getOrDefault(uri(COMPILER), noobj());
+        if (key.equals(uri(PROC)))
+            return (OBJ) this.jvm().getOrDefault(uri(PROC), noobj());
+        if (key.equals(uri(CMPL)))
+            return (OBJ) this.jvm().getOrDefault(uri(CMPL), noobj());
         return super.at(key);
     }
 
@@ -137,19 +137,19 @@ public class BasicMachine extends AbstractMachine {
     @Override
     public Processor processor() {
         // every evaluation asks: the refusal, and the type its message names, are built only when there is none
-        final Obj proto = this.at(PROCESSOR);
+        final Obj proto = this.at(PROC);
         if (proto.isNoObj())
             throw MTronException.of("machine has no processor: %s", this.type().vid());
         return proto.isCall() ? proto.apply().as() : proto.as();
     }
 
-    // the compiler ITSELF, as every view of it answers (~/compiler, the rec's slot): a copy per call took a write at
-    // ~/compiler/<stage> into a throwaway, so a replaced stage never reached the machine (MachineComponentScriptTest)
+    // the compiler ITSELF, as every view of it answers (~::cmpl, the rec's slot): a copy per call took a write at
+    // ~::cmpl/<stage> into a throwaway, so a replaced stage never reached the machine (MachineComponentScriptTest)
     @Override
     public Compiler compiler() {
         if (null != this.cachedCompiler)
             return this.cachedCompiler;
-        final Obj proto = this.at(COMPILER);
+        final Obj proto = this.at(CMPL);
         if (proto.isNoObj())
             throw MTronException.of("machine has no compiler: %s", this.type().vid());
         return this.cachedCompiler = proto.isCall() ? proto.apply().as() : proto.as();
@@ -159,7 +159,7 @@ public class BasicMachine extends AbstractMachine {
     public Network network() {
         if (null != this.cachedNetwork)
             return this.cachedNetwork.clone().as();
-        final Obj proto = this.at(NETWORK).orThrow(MTronException.of("machine has no network: %s", this.type().vid()));
+        final Obj proto = this.at(NET).orThrow(MTronException.of("machine has no network: %s", this.type().vid()));
         return (this.cachedNetwork = proto.isCall() ? proto.apply().as() : proto.as()).clone().as();
     }*/
 

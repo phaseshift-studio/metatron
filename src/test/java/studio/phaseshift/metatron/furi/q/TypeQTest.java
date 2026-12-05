@@ -159,7 +159,7 @@ public interface TypeQTest extends QProcTest {
      */
     @Test
     default void testTheFirstWriteDeclares() {
-        final fURI vid = f("/memory/space/typeq_auto");
+        final fURI vid = f("::mem/space/typeq_auto");
         final Space space = memSpace.of(rec(uri(PATTERN), uri(f("/typeq_auto/#"))), vid);
         space.addQ(QCollection.typeQ(rec(uri(AUTO), uri(FIRST_WRITE))));
         try {

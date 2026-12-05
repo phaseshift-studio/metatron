@@ -557,7 +557,7 @@ public class mInstSetTest extends AbstractInstSetTest {
     @CsvSource(value = {
             "1.branch(<~> => plus(2))                                                                        % 3",
             "1.branch(<.> => plus(2))                                                                        % 3",
-            "1.branch(<~> => plus(2), </.> => plus(3))                                                       % {3,4}",
+            "1.branch(<~> => plus(2), <::> => plus(3))                                                       % {3,4}",
             "1.branch(local => plus(2))                                                                      % <ERROR>",
             "1.branch(<~> => 23)                                                                             % 23",
             "1.branch(<~> => plus(2), <~> => plus(3))                                                        % {3,4}",
@@ -565,10 +565,10 @@ public class mInstSetTest extends AbstractInstSetTest {
             "1.branch(+2, +4, +8, +16, +32)                                                                  % {3,5,9,17,33}",
             "1.map{2}(2).neg()                                                                               % {2}-2",
             "1.branch(map{2}(2).neg(), map(4).neg())                                                         % {{2}-2,-4}",
-            "{1,2,3,4}.branch?<=int{*}(<~> => plus(100), </.> => plus(200)).sum()                            % 1220",
-            "{1,2,3,4}.branch(<~> => plus(100), </.> => plus(200))                                           % {101,102,103,104,201,202,203,204}",
-            "{1,2,3,4}.branch?dom=int{*}&split=part(<~> => count(), </.> => count())                         % <ERROR>",
-            "{1,2,3,4}.branch?split=copy(<~> => plus(100), </.> => plus(200))                                % <ERROR>",
+            "{1,2,3,4}.branch?<=int{*}(<~> => plus(100), <::> => plus(200)).sum()                            % 1220",
+            "{1,2,3,4}.branch(<~> => plus(100), <::> => plus(200))                                           % {101,102,103,104,201,202,203,204}",
+            "{1,2,3,4}.branch?dom=int{*}&split=part(<~> => count(), <::> => count())                         % <ERROR>",
+            "{1,2,3,4}.branch?split=copy(<~> => plus(100), <::> => plus(200))                                % <ERROR>",
             "{1,2,3,4}.branch?<=int{*}(</.?split=part> => count(), <~> => count())                           % <ERROR>",
             "{1,2,3,4}.branch?<=int{*}(</.?split=part> => count(), <~?split=part> => count())                % <ERROR>",
             "{1,2,3,4,5,6,7,8}.branch?<=int{*}(<~> => count(), </.?split={3}part> => count())                % <ERROR>",
@@ -578,9 +578,9 @@ public class mInstSetTest extends AbstractInstSetTest {
             "{1,2,3,4,5,6,7,8}.partition(hash([<east>,<west>]) => {<east> => plus(100), <west> => plus(200)}).sum()  % 1236",
             "1.partition(hash([<east>,<west>]) => {<east> => count(), <west> => count()})                            % 1",
             "{1,2,3,4,5,6,7,8}.partition?<=int{?}(hash([<east>,<west>]) => {<east> => plus(100), <west> => plus(200)}) % {201,202,203,204,105,106,107,108}",
-            "branch?<={0}(<~> => start({1,2}).plus(10), </.> => start({3,4}).plus(20))                       % {11,12,23,24}",
-            "branch?<={0}(<~> => start({1,2}).plus(10), </.> => start({3,4}).plus(20)).sum()                 % 70",
-            "{5,6}.branch(<~> => start({1,2}).plus(10), </.> => plus(20))                                    % {{2}11,{2}12,25,26}",
+            "branch?<={0}(<~> => start({1,2}).plus(10), <::> => start({3,4}).plus(20))                       % {11,12,23,24}",
+            "branch?<={0}(<~> => start({1,2}).plus(10), <::> => start({3,4}).plus(20)).sum()                 % 70",
+            "{5,6}.branch(<~> => start({1,2}).plus(10), <::> => plus(20))                                    % {{2}11,{2}12,25,26}",
     }, delimiter = '%')
     public void testBranchRoutes(final String code, final String expected) {
         AbstractMetatronTest.checkCodeParseApply(LOG, code, expected);
@@ -850,7 +850,7 @@ public class mInstSetTest extends AbstractInstSetTest {
             "{1,2,3,4}.sum{2}().count()                                             % 2",
             "{1,2,3,4,5,6}.sum?int<=int{2}().count()                                % 3",
             // a pager answers one page at a time, so the cut after it gathers every page's answer: it states no dom
-            "{1,2,3,4,5,6}.sum?int<=int{2}().move(<..>).count()                     % 3",
+            "{1,2,3,4,5,6}.sum?int<=int{2}().move(<~::..>).count()                     % 3",
             "{1,2,3,4}.sum?int<=int{+}()                                            % 10",
             "{1,2,3,4}.count?int<=int()                                             % int{4}::1",
             //  "{1,2,3,4}.count?int<=int{2}()                                          % int{2}::2",
@@ -2093,13 +2093,13 @@ public class mInstSetTest extends AbstractInstSetTest {
             "1.plus(2).explain()>>format.has('//local').count()  % 0            % ... and its table has nothing appended",
             // a head branch's seed: lanes that start from parts of it sum to it, lanes that start from one seed hold it
             // once, and a span from 0 keeps the lhs as its zero step (three, and their sum, four)
-            "branch?<={0}(<~> => start({1,2,3}).plus(10), </.> => start({4}).plus(20)).explain()>>ext/topology/format.has('[{]4[}]──┤').count()  % 1 % parts of a seed sum to it",
-            "branch?<={0}(<~> => start({1,2}).plus(10), </.> => start({1,2}).plus(20)).explain()>>ext/topology/format.has('[{]2[}]──┤').count()  % 1 % one seed copied is held once",
-            "branch?<={0}(<~> => start({1,2,3}).{0,1}sum(), </.> => start({4}).plus(1)).explain()>>ext/topology/format.has('─►//local─[{]3[}]─[{]4[}]').count() % 1 % the zero step is the lhs",
+            "branch?<={0}(<~> => start({1,2,3}).plus(10), <::> => start({4}).plus(20)).explain()>>ext/topology/format.has('[{]4[}]──┤').count()  % 1 % parts of a seed sum to it",
+            "branch?<={0}(<~> => start({1,2}).plus(10), <::> => start({1,2}).plus(20)).explain()>>ext/topology/format.has('[{]2[}]──┤').count()  % 1 % one seed copied is held once",
+            "branch?<={0}(<~> => start({1,2,3}).{0,1}sum(), <::> => start({4}).plus(1)).explain()>>ext/topology/format.has('─►//local─[{]3[}]─[{]4[}]').count() % 1 % the zero step is the lhs",
             // negative steps walk the declared converse, one pointed step per exponent, else one limbo per obj
-            "branch?<={0}(<~> => start(5).{-2,0}plus(1), </.> => start(1)).explain()>>ext/topology/format.has('─►//local─[{]1[}]─[{]3[}]').count()          % 1 % int plus declares its converse: three",
-            "branch?<={0}(<~> => start('marko').{-2,0}plus('a'), </.> => start(1)).explain()>>ext/topology/format.has('─►//local─[{]1[}]─[{]2[}]').count() % 1 % str plus declares none: a limbo and the lhs",
-            "branch?<={0}(<~> => start(5).{-1,1}plus{3}(1), </.> => start(1)).explain()>>ext/topology/format.has('─►//local─[{]1[}]─[{]9[}]').count()       % 1 % every step is pointed: nine",
+            "branch?<={0}(<~> => start(5).{-2,0}plus(1), <::> => start(1)).explain()>>ext/topology/format.has('─►//local─[{]1[}]─[{]3[}]').count()          % 1 % int plus declares its converse: three",
+            "branch?<={0}(<~> => start('marko').{-2,0}plus('a'), <::> => start(1)).explain()>>ext/topology/format.has('─►//local─[{]1[}]─[{]2[}]').count() % 1 % str plus declares none: a limbo and the lhs",
+            "branch?<={0}(<~> => start(5).{-1,1}plus{3}(1), <::> => start(1)).explain()>>ext/topology/format.has('─►//local─[{]1[}]─[{]9[}]').count()       % 1 % every step is pointed: nine",
     }, delimiter = '%')
     public void testExplain(final String code, final String expected, final String desc) {
         AbstractMetatronTest.checkCodeParseApply(LOG, code, expected);

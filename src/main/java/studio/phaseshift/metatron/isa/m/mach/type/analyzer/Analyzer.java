@@ -40,21 +40,21 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
  *   {@link Helper} (the per-step probes of the processor and {@code repeat()} still record directly, until their
  *   per-step cost is measured). It never writes a rec: the meters are lock-free cells, so a socket frame or a monad step
  *   pays an atomic add — never a map copy, a type check or a store write;</li>
- *   <li><b>reading</b> is anyone's, in mtron: {@code *~/network/analyzer/analysis/wire/sent};</li>
+ *   <li><b>reading</b> is anyone's, in mtron: {@code *~::net/analyzer/analysis/wire/sent};</li>
  *   <li><b>subscribing</b> is the space's own pubsub: {@code ~/+/analyzer/analysis?subq -> sub::[code=>…]} receives
  *   {@code pub::[<address>, analysis::T]} at most once per {@code step} (millis), and only after a change;</li>
  *   <li><b>{@code profile}</b> switches on a component's costly instrumentation (the processor's per-evaluation
- *   profiles, each at its computer's {@code ~/processor/computer/<n>/analyzer}), which is off by default;</li>
+ *   profiles, each at its computer's {@code ~::proc/comp/<n>/analyzer}), which is off by default;</li>
  *   <li><b>OFF IS NOOBJ</b> (Marko, 2026-11-23): {@code ~/<component>/analyzer -> noobj} removes the analyzer, so every
  *   verb is handed {@code null} and records nothing, and a rec written there later installs a new one;
  *   {@code ~/<component>/analyzer/analysis/<probe> -> noobj} mutes the one probe, and its subtree (see {@link #mute}).</li>
  * </ul>
  * <p>
  * A PROBE IS A PATH: {@code wire/recv}, {@code resolve/inst_resolve}, {@code per_inst/0/time}. The analysis nests a
- * probe as deep as its path, so a read walks it ({@code *~/network/analyzer/analysis/wire}).
+ * probe as deep as its path, so a read walks it ({@code *~::net/analyzer/analysis/wire}).
  * <p>
  * An analyzer sits at its owner's address (Marko, 2026-11-22/23): a component's at {@code ~/<component>/analyzer}, in
- * the machine's space; a profiled evaluation's at its computer's, {@code ~/processor/computer/<n>/analyzer} (the
+ * the machine's space; a profiled evaluation's at its computer's, {@code ~::proc/comp/<n>/analyzer} (the
  * computer that {@link #claim}s it); a server's in the {@code ?analq} q-proc its socket carries. A DATA SPACE records
  * through the {@code ?analq} q-proc it declares.
  *
@@ -68,7 +68,7 @@ public interface Analyzer extends Rec {
     Obj KEY = uri(ANALYZER);
 
     /**
-     * the key its muted probes are read under, {@code *~/processor/analyzer/mute}: derived as it is read, as the analysis
+     * the key its muted probes are read under, {@code *~::proc/analyzer/mute}: derived as it is read, as the analysis
      * is, and written only through the analysis ({@link #mute})
      */
     Obj MUTE = uri("mute");
@@ -148,7 +148,7 @@ public interface Analyzer extends Rec {
     /**
      * THE FIRST CLAIM HOLDS IT: whether {@code owner} is the one that holds this analyzer at its own address. Only the
      * first owner to claim it is, and that one again: a profiled evaluation's nested computers record into their run's
-     * analyzer, which only the outermost — the first minted under it — holds at {@code ~/processor/computer/<n>/analyzer}.
+     * analyzer, which only the outermost — the first minted under it — holds at {@code ~::proc/comp/<n>/analyzer}.
      */
     boolean claim(fURI owner);
 

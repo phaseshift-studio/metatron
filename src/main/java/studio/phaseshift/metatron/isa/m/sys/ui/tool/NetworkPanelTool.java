@@ -271,7 +271,7 @@ public class NetworkPanelTool extends AccordionWidget {
             if (listening)
                 return;
             listening = true;
-            Machine.write(Machine.root().vid().resolve().extend(NETWORK).extend(ANALYZER).extend(ANALYSIS).addQ(SUBQ),
+            Machine.write(Machine.Helper.part(Machine.root().vid(), NET).extend(ANALYZER).extend(ANALYSIS).addQ(SUBQ),
                     instLambda((lhs, inst) -> {
                         // the console already knows how to redraw at the next prompt boundary; asking it is cheaper
                         // and calmer than rendering from the publishing thread

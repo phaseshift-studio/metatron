@@ -295,7 +295,7 @@ public class BasicInstSet extends AbstractInstSet implements ComponentUnion<Inst
     /**
      * A REC-KEY READ WALKS THE FRAME CHAIN, own-first — the contract every other component union has
      * ({@code MemoryUnion} answers own then {@code previous}). Without it the membership was not reflectively
-     * readable inside a frame: {@code *~/instset/reference} was {@code noobj} in a child even though that child
+     * readable inside a frame: {@code *~::isa/reference} was {@code noobj} in a child even though that child
      * resolved every ISA its parent had imported, so the single locus went unaskable in the one place a frame makes
      * it matter. The rec stays LAZY — nothing is copied up front — so an import the parent makes later is still seen.
      * The PREFIX table is the one key the door answers from the EFFECTIVE view (see the override where the old
@@ -463,7 +463,7 @@ public class BasicInstSet extends AbstractInstSet implements ComponentUnion<Inst
      * Writes reach only this machine's own structure: the enclosing level and the libraries are read-only here.
      * <p>
      * THE TABLE DOORS (Marko, 2026-11-10): {@code <table>/<name>} ({@code rewrite}, {@code inst}, {@code type} or
-     * {@code const}) names the entries of a table by name ({@code ~/instset/rewrite/law_absorbing}), and a write there is
+     * {@code const}) names the entries of a table by name ({@code ~::isa/rewrite/law_absorbing}), and a write there is
      * this level's own, so it declares a DIFFERENCE. An entry (a rewrite's inactive shadow, say) replaces this level's
      * own entry of its identity and overrides what the level inherits, while the very entry this level inherits adds
      * nothing, and noobj clears this level's entries of that name, so a read written back changes nothing.

@@ -165,7 +165,7 @@ public class wsServerTest extends AbstractMetatronTest {
         final Machine root = Machine.current();
         final Listener server = wsServer.serve(this.socket, mtron("/mtron"));
         Machine.write(f("/probe/where"), str("root"));
-        final Machine child = root.push(f("ws_server_child"));
+        final Machine child = root.push(f("~::ws_server_child::"));
         assertSame(server, wsServer.serve(this.socket, mtron("/child")), "a child joins the socket its parent holds");
         Machine.write(f("~/probe/where"), str("child"));
         // the root dials both routes: each connection evaluates as the machine whose route it took
@@ -352,7 +352,7 @@ public class wsServerTest extends AbstractMetatronTest {
     @Test
     void testTheInboundPeerIsHeldByTheRoutesMachine() {
         final Machine root = Machine.current();
-        final Machine child = root.push(f("ws_server_child"));
+        final Machine child = root.push(f("~::ws_server_child::"));
         try {
             final Listener.Route route = new Listener.Route(child.network(), f("/drstynx"), uri(WS_MTRON_HANDLER_TID.toString()));
             final WebSocketRec session = new WebSocketRec(new LinkedHashMap<>(), WS_HANDLER_TID, null);
@@ -428,8 +428,8 @@ public class wsServerTest extends AbstractMetatronTest {
         final Obj warm = network.submit(this.socket, ObjmtronSerializer.parse("1.plus(1)"));
         assertFalse(warm.isFail(), "the socket answers: " + warm);
         // client and server share this machine's network, so its wire counts the server's arrivals and the client's
-        final long before = Machine.read(f("/network/analyzer/analysis/wire/recv")).orElse(jnt(0)).intValue();
-        final Obj seen = network.submit(this.socket, ObjmtronSerializer.parse("*/network/analyzer/analysis/wire/recv"));
+        final long before = Machine.read(f("::net/analyzer/analysis/wire/recv")).orElse(jnt(0)).intValue();
+        final Obj seen = network.submit(this.socket, ObjmtronSerializer.parse("*::net/analyzer/analysis/wire/recv"));
         assertFalse(seen.isFail(), "the program answered: " + seen);
         assertEquals(before + 1L, seen.orElse(jnt(0)).intValue(),
                 "the program read the wire with its own frame already counted: " + seen);
@@ -448,10 +448,10 @@ public class wsServerTest extends AbstractMetatronTest {
         try {
             assertTrue(client.connectBlocking(2, TimeUnit.SECONDS), "the client dials the route");
             // the raw client's own frames are no machine's: this machine's wire counts only what the server takes
-            final long before = Machine.read(f("/network/analyzer/analysis/wire/recv")).orElse(jnt(0)).intValue();
+            final long before = Machine.read(f("::net/analyzer/analysis/wire/recv")).orElse(jnt(0)).intValue();
             client.send("{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"ping\"}");
             assertNotNull(replies.poll(5, TimeUnit.SECONDS), "the server answers the ping");
-            assertEquals(before + 1L, Machine.read(f("/network/analyzer/analysis/wire/recv")).orElse(jnt(0)).intValue(),
+            assertEquals(before + 1L, Machine.read(f("::net/analyzer/analysis/wire/recv")).orElse(jnt(0)).intValue(),
                     "the request crossed the wire into this machine");
             assertEquals(1L, this.reads(1L).at(uri("count")).intValue(), "and is a read in the socket's own analysis");
         } finally {
@@ -501,8 +501,8 @@ public class wsServerTest extends AbstractMetatronTest {
         wsServer.serve(this.socket, mtron("/mtron"));
         final Network network = Machine.current().network();
         Network.Helper.connect(network, this.socket.extend("mtron"), WS_CLIENT_TID);
-        final Obj held = Machine.read(f("/network/analyzer/analysis/peer"));
-        assertFalse(held.isNoObj(), "a connect shows in the analysis: " + Machine.read(f("/network/analyzer/analysis")));
+        final Obj held = Machine.read(f("::net/analyzer/analysis/peer"));
+        assertFalse(held.isNoObj(), "a connect shows in the analysis: " + Machine.read(f("::net/analyzer/analysis")));
         // at least the dialed peer: a loopback socket also admits the inbound end as a peer, on the server's own thread,
         // so whether it is there yet is a race this test does not pin
         assertTrue(held.realValue() >= 1.0d, "the peer this level holds is counted: " + held);
@@ -510,7 +510,7 @@ public class wsServerTest extends AbstractMetatronTest {
         final long deadline = System.currentTimeMillis() + 5000;
         while (System.currentTimeMillis() < deadline && network.peers().elements().count() > 0)
             Thread.sleep(50);
-        assertEquals(0.0d, Machine.read(f("/network/analyzer/analysis/peer")).realValue(), 0.0d,
+        assertEquals(0.0d, Machine.read(f("::net/analyzer/analysis/peer")).realValue(), 0.0d,
                 "and a drop takes it away, with no event to tell the gauge");
     }
 
@@ -526,7 +526,7 @@ public class wsServerTest extends AbstractMetatronTest {
         Network.Helper.connect(network, this.socket.extend("mtron"), WS_CLIENT_TID);
         checkEquality(LOG, jnt(2), network.submit(this.socket, ObjmtronSerializer.parse("1.plus(1)")), true);
         final Analyzer before = network.analyzer();
-        Machine.write(f("/network/analyzer"), noobj());
+        Machine.write(f("::net/analyzer"), noobj());
         try {
             assertNull(network.analyzer(), "noobj removes the network's analyzer");
             final long received = before.analysis().at(uri("wire/recv")).orElse(jnt(0)).intValue();
@@ -536,12 +536,12 @@ public class wsServerTest extends AbstractMetatronTest {
             assertEquals(received, before.analysis().at(uri("wire/recv")).orElse(jnt(0)).intValue(), "and counts none it receives");
             assertEquals(sent, before.analysis().at(uri("wire/sent")).orElse(jnt(0)).intValue(), "and none it sends");
         } finally {
-            Machine.write(f("/network/analyzer"), rec());
+            Machine.write(f("::net/analyzer"), rec());
         }
         final Analyzer after = network.analyzer();
         assertNotSame(before, after, "a rec written at it switches it back on, with meters of its own");
         assertTrue(after.analysis().at(uri("wire")).isNoObj(), "which count from zero: " + after.analysis());
-        assertTrue(Machine.read(f("/network/analyzer/analysis/peer")).realValue() >= 1.0d, "the peer gauge registered with them");
+        assertTrue(Machine.read(f("::net/analyzer/analysis/peer")).realValue() >= 1.0d, "the peer gauge registered with them");
         checkEquality(LOG, jnt(4), network.submit(this.socket, ObjmtronSerializer.parse("1.plus(3)")), true);
         assertTrue(after.analysis().at(uri("wire/sent")).orElse(jnt(0)).intValue() > 0, "and the frames counted again");
     }
@@ -556,7 +556,7 @@ public class wsServerTest extends AbstractMetatronTest {
     void testAnObserversRoundTripAnnouncesNothing() {
         final Machine root = Machine.current();
         wsServer.serve(this.socket, mtron("/mtron"));
-        final Machine child = root.push(f("ws_server_observer"));
+        final Machine child = root.push(f("~::ws_server_observer::"));
         wsServer.serve(this.socket, mtron("/child"));
         Machine.current(root);
         final Network network = root.network();
@@ -565,7 +565,7 @@ public class wsServerTest extends AbstractMetatronTest {
         final List<Obj> answers = Collections.synchronizedList(new ArrayList<>());
         try {
             checkEquality(LOG, jnt(2), network.submit(this.socket, ObjmtronSerializer.parse("1.plus(1)")), true);
-            Machine.write(f("/network/analyzer/analysis").addQ(SUBQ), instLambda((pub, inst) -> {
+            Machine.write(f("::net/analyzer/analysis").addQ(SUBQ), instLambda((pub, inst) -> {
                 heard.incrementAndGet();
                 answers.add(network.submit(this.socket, ObjmtronSerializer.parse("1.plus(2)")));
                 return noobj();
@@ -584,7 +584,7 @@ public class wsServerTest extends AbstractMetatronTest {
             assertTrue(settled >= 1, "the network went quiet after the subscriber's round trip: heard " + heard.get() + ", answers " + answers);
             checkEquality(LOG, jnt(3), answers.getFirst(), true);
         } finally {
-            Machine.write(f("/network/analyzer/analysis").addQ(SUBQ), noobj());
+            Machine.write(f("::net/analyzer/analysis").addQ(SUBQ), noobj());
             network.drop(this.socket);
             Machine.current(child);
             child.pop();
@@ -606,7 +606,7 @@ public class wsServerTest extends AbstractMetatronTest {
     @Test
     void testAnObserversRoundTripFromTheServerAnnouncesNothing() throws Exception {
         final Machine root = Machine.current();
-        final Machine child = root.push(f("ws_server_observed"));
+        final Machine child = root.push(f("~::ws_server_observed::"));
         final CompletableFuture<mtron_wsHandler> accepted = new CompletableFuture<>();
         final Type kept = TypeBuilder.build().tid(WS_MTRON_HANDLER_TID).vid(f("/t/ws_server/kept_ws"))
                 .constructor(instC(INST_CTOR_TID.dom(ALL.maybe()).rng(WS_MTRON_HANDLER_TID), lst(T(REC_TID)), (_, inst) -> {
@@ -628,7 +628,7 @@ public class wsServerTest extends AbstractMetatronTest {
             Machine.current(child);
             final Analyzer analyzer = child.network().analyzer();
             final long received = analyzer.analysis().at(uri("wire/recv")).orElse(jnt(0)).intValue();
-            Machine.write(f("~/network/analyzer/analysis").addQ(SUBQ), instLambda((pub, inst) -> {
+            Machine.write(f("~::net/analyzer/analysis").addQ(SUBQ), instLambda((pub, inst) -> {
                 heard.incrementAndGet();
                 answers.add(FutureObj.resolveFuture(session.apply(ObjmtronSerializer.parse("1.plus(2)"))));
                 return noobj();
@@ -651,7 +651,7 @@ public class wsServerTest extends AbstractMetatronTest {
                     "every reply is counted on the wire of the machine whose route it took");
         } finally {
             Machine.current(child);
-            Machine.write(f("~/network/analyzer/analysis").addQ(SUBQ), noobj());
+            Machine.write(f("~::net/analyzer/analysis").addQ(SUBQ), noobj());
             Machine.current(root);
             network.drop(this.socket);
             Machine.write(kept.vid(), noobj());
@@ -669,10 +669,10 @@ public class wsServerTest extends AbstractMetatronTest {
         wsServer.serve(this.socket, mtron("/mtron"));
         final Machine root = Machine.current();
         Network.Helper.connect(root.network(), this.socket.extend("mtron"), WS_CLIENT_TID);
-        assertTrue(Machine.read(f("~/network/analyzer/analysis/peer")).realValue() >= 1.0d, "the dialing level counts its peer");
-        final Machine child = root.push(f("ws_server_peer_gauge"));
+        assertTrue(Machine.read(f("~::net/analyzer/analysis/peer")).realValue() >= 1.0d, "the dialing level counts its peer");
+        final Machine child = root.push(f("~::ws_server_peer_gauge::"));
         try {
-            assertEquals(0.0d, Machine.read(f("~/network/analyzer/analysis/peer")).realValue(), 0.0d,
+            assertEquals(0.0d, Machine.read(f("~::net/analyzer/analysis/peer")).realValue(), 0.0d,
                     "a pushed frame holds no peer of its own, and inherits none");
         } finally {
             Machine.current(child);

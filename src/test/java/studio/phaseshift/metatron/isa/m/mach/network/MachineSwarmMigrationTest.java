@@ -97,8 +97,8 @@ public class MachineSwarmMigrationTest extends AbstractMetatronTest {
     @Test
     public void testTheCascadeAcrossThreeMachines() throws Exception {
         final Machine a = Machine.current();
-        final Machine b = newMachineAt(f("/mach/swarmB"));
-        final Machine c = newMachineAt(f("/mach/swarmC"));
+        final Machine b = newMachineAt(f("::swarmB::"));
+        final Machine c = newMachineAt(f("::swarmC::"));
         registerBarrierSpace(a, b, c);
 
         // A gathers from B and C and reduces; B gathers from C, folds, and reports up; C is a leaf that reports.

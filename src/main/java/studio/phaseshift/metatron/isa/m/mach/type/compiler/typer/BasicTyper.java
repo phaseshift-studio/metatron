@@ -89,7 +89,7 @@ public class BasicTyper extends MRec implements Typer {
             return AlgebraTool.analyzeType(inst.arg(0).asType(), inst.arg(1).orElse(lst()).lstValue().stream().map(u -> Law.valueOf(u.uriValue().name())).toList()).toRec();
         }));
         // where a type's algebra comes from: its own declaration, an ancestor's, or none, and whether a predicate stands
-        // between (AlgebraTool.audit), called as ~/compiler/typer/audit(age::T)
+        // between (AlgebraTool.audit), called as ~::cmpl/typer/audit(age::T)
         this.jvm().put(uri(AUDIT), instLambda(lst(ALL_TYPE), (_, inst) -> AlgebraTool.audit(inst.arg(0).asType())));
     }
 

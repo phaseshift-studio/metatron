@@ -61,7 +61,7 @@ public class DistributedComputingWSTest extends AbstractDistributedComputingTest
             }
 
             /**
-             * the constructor dials, and indexing mints the {@code peer::T} into {@code /network/peer}: the idiomatic
+             * the constructor dials, and indexing mints the {@code peer::T} into {@code ::net/peer}: the idiomatic
              * construction, spelled {@code ws_client::[host=>…]} in mtron
              */
             @Override

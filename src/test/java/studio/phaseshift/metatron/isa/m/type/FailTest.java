@@ -97,10 +97,10 @@ public class FailTest extends AbstractObjTest {
     @Disabled
     @TestData(value = {"1.plus(b)"}, oneTime = true)
     @CsvSource(value = {
-            "*~/processor/computer/+/fail/+.count().to(xyzabc).gt(0)                                           % true",
-            "*~/processor/computer/+/fail/+.count()                                                            % *xyzabc",
-            "*~/processor/computer/+/fail/+.catch(_).count().eq(*xyzabc)                                       % true",
-            //"*~/processor/computer/+/fail/+.catch(_).count()                                                   % 0",
+            "*~::proc/comp/+/fail/+.count().to(xyzabc).gt(0)                                           % true",
+            "*~::proc/comp/+/fail/+.count()                                                            % *xyzabc",
+            "*~::proc/comp/+/fail/+.catch(_).count().eq(*xyzabc)                                       % true",
+            //"*~::proc/comp/+/fail/+.catch(_).count()                                                   % 0",
     }, delimiter = '%')
     public void testFailStackAndCatch(final String code, final String expected) {
         AbstractMetatronTest.checkCodeParseApply(LOG, code, expected);
@@ -117,7 +117,7 @@ public class FailTest extends AbstractObjTest {
      * is not a fail::T"), so it could not be WRITTEN. Under the strict typer ({@code type_pred => true},
      * the docker profile's default) that meant the answer to a frame whose evaluation overflowed the
      * stack was never sent, and the ill-typed fail it had already filed made every later read of
-     * {@code /} (which holds {@code /processor/fail}) answer a fail about a fail.
+     * {@code /} (which holds {@code ::proc/fail}) answer a fail about a fail.
      */
     @Test
     public void testAFailCarryingARawErrorIsWritable() {
@@ -258,7 +258,7 @@ public class FailTest extends AbstractObjTest {
 
     /**
      * MINTING FILES NOTHING; REPORTING GIVES THE ADDRESS. A fail is a value the moment it is minted — tid, message,
-     * cause chain — but the {@code ~/processor/fail/N} address belongs to the boundary that shows it to someone (the
+     * cause chain — but the {@code ~::proc/fail/N} address belongs to the boundary that shows it to someone (the
      * console result line, a ws/http/mcp reply, the headless {@code -e} output). That is what keeps a PROBE free:
      * a type test or a rewrite matcher asks its question with an application, and "no" must not leave a frame in
      * the machine's ledger.
@@ -313,33 +313,33 @@ public class FailTest extends AbstractObjTest {
     @Test
     public void testCatchingAStackAtItsAddressesClearsIt() {
         final Fail filed = MFail.fail("a lone fail, caught out of the machine's stack");
-        ObjmtronSerializer.parse("@~/processor/fail/+.catch(_)").apply();
+        ObjmtronSerializer.parse("@~::proc/fail/+.catch(_)").apply();
         assertTrue(Machine.read(filed.vid()).isNoObj(), "catching " + filed.vid() + " at its address removes it");
         ObjmtronSerializer.parse("1.plus(b)").apply();
-        assertNotEquals(0L, Machine.read(f("~/processor/computer/+/fail/+")).stream().count(), "the evaluation filed its fail");
-        ObjmtronSerializer.parse("@~/processor/computer/+/fail/+.catch(_)").apply();
-        assertEquals(0L, Machine.read(f("~/processor/computer/+/fail/+")).stream().count(), "catching the stacks cleared them");
+        assertNotEquals(0L, Machine.read(f("~::proc/comp/+/fail/+")).stream().count(), "the evaluation filed its fail");
+        ObjmtronSerializer.parse("@~::proc/comp/+/fail/+.catch(_)").apply();
+        assertEquals(0L, Machine.read(f("~::proc/comp/+/fail/+")).stream().count(), "catching the stacks cleared them");
     }
 
     /**
-     * AN EMPTY STACK READS EMPTY. A read under {@code ~/processor} is the machine's space's to answer, nothing
+     * AN EMPTY STACK READS EMPTY. A read under {@code ~::proc} is the machine's space's to answer, nothing
      * included: falling through on its empty answer, memory's machine-key fallback walked the branch pattern {@code @}
      * reads into the machine rec and answered every computer, so a catch over cleared stacks counted the processor's
      * whole index.
      */
     @Test
     public void testAnEmptyStackReadsEmpty() {
-        ObjmtronSerializer.parse("@~/processor/computer/+/fail/+.catch(_)").apply();
-        assertTrue(Machine.read(f("~/processor/computer/+/fail/+/")).isNoObj(), "the cleared stacks hold nothing");
-        checkEquality(LOG, jnt(0), ObjmtronSerializer.parse("@~/processor/computer/+/fail/+.catch(_).count()").apply(), true);
+        ObjmtronSerializer.parse("@~::proc/comp/+/fail/+.catch(_)").apply();
+        assertTrue(Machine.read(f("~::proc/comp/+/fail/+/")).isNoObj(), "the cleared stacks hold nothing");
+        checkEquality(LOG, jnt(0), ObjmtronSerializer.parse("@~::proc/comp/+/fail/+.catch(_).count()").apply(), true);
     }
 
     /**
      * every fail filed in this machine: its own stack, and each evaluation's under the computer that ran it
      */
     private static long failStackDepth() {
-        return Machine.read(f("~/processor/fail/+")).stream().count()
-                + Machine.read(f("~/processor/computer/+/fail/+")).stream().count();
+        return Machine.read(f("~::proc/fail/+")).stream().count()
+                + Machine.read(f("~::proc/comp/+/fail/+")).stream().count();
     }
 
     @Test
@@ -395,10 +395,10 @@ public class FailTest extends AbstractObjTest {
     @Test
     public void testReadingTheFailStackDoesNotGrowIt() {
         fail("loop probe: reading the stack must not stack");
-        final long before = ObjmtronSerializer.parse("*~/processor/fail/+").apply().stream().count();
+        final long before = ObjmtronSerializer.parse("*~::proc/fail/+").apply().stream().count();
         for (int i = 0; i < 3; i++)
-            ObjmtronSerializer.parse("*~/processor/fail/").apply();
-        assertEquals(before, ObjmtronSerializer.parse("*~/processor/fail/+").apply().stream().count(),
+            ObjmtronSerializer.parse("*~::proc/fail/").apply();
+        assertEquals(before, ObjmtronSerializer.parse("*~::proc/fail/+").apply().stream().count(),
                 "reading the fail stack must not append to it");
     }
 
@@ -412,7 +412,7 @@ public class FailTest extends AbstractObjTest {
     @Test
     public void testABodysExceptionIsTheFailsReason() {
         // one door refuses a literal and a blocked (computed) argument alike, and both fails carry the door's reason
-        for (final String refused : List.of("~/instset/type/int -> 5", "~/instset/type/int -> |plus(1)")) {
+        for (final String refused : List.of("~::isa/type/int -> 5", "~::isa/type/int -> |plus(1)")) {
             final Obj result = ObjmtronSerializer.parse(refused).apply();
             final Fail failed = result.stream().filter(Obj::isFail).map(Obj::asFail).findFirst()
                     .orElseThrow(() -> new AssertionError(refused + " did not fail: " + result));

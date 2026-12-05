@@ -81,7 +81,7 @@ public final class Reduction {
      * THE FIRST LAYOUT IS THE FAN-OUT read here ({@code BranchInst#isLayout}: a branch whose lanes are headed by the
      * cuts their moves compile to or start from the parts the plan dealt them, or a partition by hash).
      * {@code PlanInterpreter.shard} emits one per cut whose run ships: at the head when the plan dealt a literal seed
-     * into the lanes ({@code branch?<={0}(cut(<p>, start(part)…), …).<combiner>}), after the prefix that stays home
+     * into the lanes ({@code branch?<={0}(cut(<~::p::>, start(part)…), …).<combiner>}), after the prefix that stays home
      * when the bag is computed ({@code <prefix>.partition?<=T{*}(hash(…) => {…}).<combiner>}), and after each later
      * cut's combiner. The plan never plans around a layout, so a chain it declined holds none it emitted; a test reads
      * a later layout by handing this reader the chain from that layout on.

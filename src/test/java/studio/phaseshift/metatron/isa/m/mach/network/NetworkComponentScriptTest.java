@@ -39,9 +39,9 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
  * THE COMPONENT AS A SPACE — the network reference script suite (the memory half is {@code MemoryScriptTest}, the
  * processor half {@code ProcessorScriptTest}).
  * <p>
- * A component is a SPACE, not a rec beside a private cache. {@code ~/network} answers the network space itself,
- * carrying its configuration ({@code pattern}, {@code q}); a processor attached after boot at {@code ~/network/q}
- * answers at the branch ({@code ~/network/q?analq}); and every address below the branch — {@code roster},
+ * A component is a SPACE, not a rec beside a private cache. {@code ~::net} answers the network space itself,
+ * carrying its configuration ({@code pattern}, {@code q}); a processor attached after boot at {@code ~::net/q}
+ * answers at the branch ({@code ~::net/q?analq}); and every address below the branch — {@code roster},
  * {@code peer}, a mounted {@code ws_server} — is the space's own field or data, not a Java side table reached by a
  * bespoke door.
  * <p>
@@ -52,33 +52,33 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 public class NetworkComponentScriptTest extends AbstractMetatronTest {
 
     /**
-     * {@code *~/network} IS the network space: it answers, its type is a {@code memSpace}, its vid is the branch
+     * {@code *~::net} IS the network space: it answers, its type is a {@code memSpace}, its vid is the branch
      * address, and its configuration is read below it.
      */
     @StatefulParametrizedTest
     @StatefulCSVSource({
-            "*~/network.count()                               % 1                  [-- the branch answers the network --]",
-            "*~/network.?/m/mach/component/network::T.count()  % 1                  [-- it is a network::T --]",
-            "*~/network.?/m/space/memspace::T.count()          % 1                  [-- BasicNetwork IS a memSpace --]",
-            // "@~/network.vid()                                 % </network>         [-- the branch address is its vid --]",
-            "*~/network.>>pattern.?uri::T.count()                % 1                  [-- the space carries its pattern --]",
-            "*~/network/q.?lst::T.count()                      % 1                  [-- the space carries its q list, a lst::T --]"
+            "*~::net.count()                               % 1                  [-- the branch answers the network --]",
+            "*~::net.?/m/mach/component/network::T.count()  % 1                  [-- it is a network::T --]",
+            "*~::net.?/m/space/memspace::T.count()          % 1                  [-- BasicNetwork IS a memSpace --]",
+            // "@~::net.vid()                                 % <::net>         [-- the branch address is its vid --]",
+            "*~::net.>>pattern.?uri::T.count()                % 1                  [-- the space carries its pattern --]",
+            "*~::net/q.?lst::T.count()                      % 1                  [-- the space carries its q list, a lst::T --]"
     })
     void testTheNetworkBranchIsTheNetworkSpace() {
     }
 
     /**
-     * A q-proc attached after boot at {@code ~/network/q} is in the LIVE list, answers at the branch, and is
-     * retracted by {@code /network/q -> noobj}.
+     * A q-proc attached after boot at {@code ~::net/q} is in the LIVE list, answers at the branch, and is
+     * retracted by {@code ::net/q -> noobj}.
      */
     @StatefulParametrizedTest
     @StatefulCSVSource({
-            "*~/network/q.>>.?~analq::T.count()                % 0                  [-- no analq processor yet --]",
-            "[STATE] @~/network/q >>= mult([analq::T])",
-            "*~/network/q.>>.?~analq::T.count()                % 1                  [-- the update landed on the live network --]",
-            "*~/network/q?analq.?/m/mach/analysis::T.count()    % 1                  [-- the attached processor answers at the branch --]",
-            "[STATE] /network/q -> noobj",
-            "*~/network/q.>>.?~analq::T.count()                % 0                  [-- the deletion retracts it --]"
+            "*~::net/q.>>.?~analq::T.count()                % 0                  [-- no analq processor yet --]",
+            "[STATE] @~::net/q >>= mult([analq::T])",
+            "*~::net/q.>>.?~analq::T.count()                % 1                  [-- the update landed on the live network --]",
+            "*~::net/q?analq.?/m/mach/analysis::T.count()    % 1                  [-- the attached processor answers at the branch --]",
+            "[STATE] ::net/q -> noobj",
+            "*~::net/q.>>.?~analq::T.count()                % 0                  [-- the deletion retracts it --]"
     })
     void testAQProcLandsOnTheLiveNetwork() {
     }
@@ -89,8 +89,8 @@ public class NetworkComponentScriptTest extends AbstractMetatronTest {
      */
     @StatefulParametrizedTest
     @StatefulCSVSource({
-            "*~/network/roster.?rec::T.count()                 % 1                  [-- the roster is a rec at its address --]",
-            "*~/network/peer.count()                           % 0                  [-- no peer has been dialed --]"
+            "*~::net/rstr.?rec::T.count()                 % 1                  [-- the roster is a rec at its address --]",
+            "*~::net/peer.count()                           % 0                  [-- no peer has been dialed --]"
     })
     void testTheRosterAndPeerAreAddresses() {
     }
@@ -101,10 +101,10 @@ public class NetworkComponentScriptTest extends AbstractMetatronTest {
      */
     @StatefulParametrizedTest
     @StatefulCSVSource({
-            "[STATE] ws_server::[origin=><ws://localhost:1111>]@~/network/web/ws",
-            "*~/network/web/ws.?ws_server::T.count()           % 1                  [-- the mounted server answers at its address --]",
-            "*~/network/peer.count()                           % 1                  [-- the self-loop is in the peer table --]",
-            "[STATE] /network/web/ws -> noobj"
+            "[STATE] ws_server::[origin=><ws://localhost:1111>]@~::net/web/ws",
+            "*~::net/web/ws.?ws_server::T.count()           % 1                  [-- the mounted server answers at its address --]",
+            "*~::net/peer.count()                           % 1                  [-- the self-loop is in the peer table --]",
+            "[STATE] ::net/web/ws -> noobj"
     })
     void testAServerMountedBelowTheNetworkIsReadBack() {
     }

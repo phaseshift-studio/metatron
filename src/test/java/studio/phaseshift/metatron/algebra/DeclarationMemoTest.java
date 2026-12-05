@@ -280,7 +280,7 @@ public class DeclarationMemoTest extends AbstractMetatronTest {
         final AtomicReference<Set<Obj>> first = new AtomicReference<>();
         final AtomicReference<Set<Obj>> second = new AtomicReference<>();
         final Thread declaring = new Thread(() -> {
-            Machine.current().push(f("ledger_first"));
+            Machine.current().push(f("~::ledger_first::"));
             try {
                 Machine.write(vellum.addQ(DECQ), declaration(intTheory));
                 first.set(instances(vellum));
@@ -291,7 +291,7 @@ public class DeclarationMemoTest extends AbstractMetatronTest {
         declaring.start();
         declaring.join();
         final Thread reading = new Thread(() -> {
-            Machine.current().push(f("ledger_second"));
+            Machine.current().push(f("~::ledger_second::"));
             try {
                 second.set(instances(vellum));
             } finally {

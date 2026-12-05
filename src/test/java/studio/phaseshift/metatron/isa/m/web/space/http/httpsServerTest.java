@@ -99,7 +99,7 @@ public class httpsServerTest extends AbstractHTTPServerIntegrationTest {
         }
         fsSpace.of(FileSystems.getDefault(), rec(
                 uri(PATTERN), uri("local:#"),
-                uri(ROUTE), rec(uri("local:"), uri(WEB_DATA_DIR + "/"))), f("/memory/space/fs"));
+                uri(ROUTE), rec(uri("local:"), uri(WEB_DATA_DIR + "/"))), f("::mem/space/fs"));
         return httpServer.of(rec(
                 uri(ORIGIN), uri("https://127.0.0.1:" + generatePort()),
                 uri(KEYSTORE), uri(TlsTestKeys.keystore().toAbsolutePath().toString()),
@@ -136,7 +136,7 @@ public class httpsServerTest extends AbstractHTTPServerIntegrationTest {
     }
 
     private static String listener(final int port) {
-        return "~/network/listener/https/localhost/" + port;
+        return "~::net/listener/https/localhost/" + port;
     }
 
     // ========================================
@@ -171,7 +171,7 @@ public class httpsServerTest extends AbstractHTTPServerIntegrationTest {
     }
 
     /**
-     * the certificate is the socket's: the listener entry any reader of ~/network/listener sees carries the server, its
+     * the certificate is the socket's: the listener entry any reader of ~::net/listener sees carries the server, its
      * authority and its routes, and neither the keystore nor its pass
      */
     @Test

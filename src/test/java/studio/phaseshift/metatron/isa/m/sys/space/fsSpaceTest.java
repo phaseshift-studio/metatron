@@ -82,7 +82,7 @@ public class fsSpaceTest extends AbstractSpaceTest implements LineQTest, SweepTe
                                 uri("perl"), uri("/usr/bin/perl"),
                                 uri("mtron"), uri("/bin/mtron")),
                         uri(ROUTE), rec(uri("test:"), uri("/tmp/fsspace_test"))),
-                f("/memory/space/fs")));
+                f("::mem/space/fs")));
     }
 
     private static void wipeFsSpaceDir() {

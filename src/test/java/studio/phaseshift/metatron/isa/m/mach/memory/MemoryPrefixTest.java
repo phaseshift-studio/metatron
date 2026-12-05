@@ -104,7 +104,7 @@ public class MemoryPrefixTest extends AbstractMetatronTest {
         final Memory rootMemory = root.memory();
         final fURI name = f("mem" + Math.abs(RANDOM.nextInt(1_000_000)));
         rootMemory.registerPrefix(name, HOME);
-        final Machine child = root.push(f("mem_prefix_child"));
+        final Machine child = root.push(f("~::mem_prefix_child::"));
         final Memory childMemory = child.memory();
         Machine.current(root);
         try {
@@ -120,7 +120,7 @@ public class MemoryPrefixTest extends AbstractMetatronTest {
                     .effectivePrefix(childMemory, name), "and withdrawing the shadow gives it back");
         } finally {
             Machine.current(root);
-            studio.phaseshift.metatron.isa.m.mach.type.Machine.Helper.evalAt(f("/mem_prefix_child"), () -> Machine.current().pop());
+            studio.phaseshift.metatron.isa.m.mach.type.Machine.Helper.evalAt(f("::mem_prefix_child::"), () -> Machine.current().pop());
             Machine.current(root);
             rootMemory.unregisterPrefix(name);
         }
@@ -153,7 +153,7 @@ public class MemoryPrefixTest extends AbstractMetatronTest {
         final Memory rootMemory = root.memory();
         final fURI name = f("mem" + Math.abs(RANDOM.nextInt(1_000_000)));
         rootMemory.registerPrefix(name, HOME);
-        final Machine child = root.push(f("mem_prefix_withdraw"));
+        final Machine child = root.push(f("~::mem_prefix_withdraw::"));
         final Memory childMemory = child.memory();
         Machine.current(root);
         try {
@@ -163,7 +163,7 @@ public class MemoryPrefixTest extends AbstractMetatronTest {
                     .effectivePrefix(childMemory, name), "and the child still inherits it");
         } finally {
             Machine.current(root);
-            Machine.Helper.evalAt(f("/mem_prefix_withdraw"), () -> Machine.current().pop());
+            Machine.Helper.evalAt(f("::mem_prefix_withdraw::"), () -> Machine.current().pop());
             Machine.current(root);
             rootMemory.unregisterPrefix(name);
         }

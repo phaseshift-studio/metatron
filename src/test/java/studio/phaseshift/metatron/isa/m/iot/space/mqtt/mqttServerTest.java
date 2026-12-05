@@ -102,9 +102,9 @@ public class mqttServerTest extends AbstractMetatronTest {
     }
 
     public mqttServerTest() {
-        final memSpace foundry = memSpace.of(FOUNDRY.extend(ALL), f("~/memory/space/mqtt/foundry"));
+        final memSpace foundry = memSpace.of(FOUNDRY.extend(ALL), f("~::mem/space/mqtt/foundry"));
         foundry.addQ(QCollection.subQ());
-        memSpace.of(PLAIN.extend(ALL), f("~/memory/space/mqtt/plain"));
+        memSpace.of(PLAIN.extend(ALL), f("~::mem/space/mqtt/plain"));
     }
 
     // ======================== one exchange at a time ========================

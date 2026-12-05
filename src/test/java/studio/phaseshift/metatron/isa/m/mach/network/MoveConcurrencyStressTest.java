@@ -64,7 +64,7 @@ public class MoveConcurrencyStressTest extends AbstractMetatronTest {
     void concurrentMovesIntoOneFrameLoseNothingAndLeakNothing() throws Exception {
         final Machine root = Machine.current();
         Network.Helper.connect(root.network(), SELF);
-        root.push(f("hot"));
+        root.push(f("~::hot::"));
         Machine.current(root);
         final ExecutorService pool = Executors.newFixedThreadPool(THREADS);
         try {
@@ -92,7 +92,7 @@ public class MoveConcurrencyStressTest extends AbstractMetatronTest {
                             "the write shipped by thread " + t + " round " + r + " survived the concurrent moves");
         } finally {
             pool.shutdownNow();
-            Machine.Helper.evalAt(f("/hot"), () -> Machine.current().pop());
+            Machine.Helper.evalAt(f("::hot::"), () -> Machine.current().pop());
             Machine.current(root);
             root.network().drop(SELF);
         }

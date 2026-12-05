@@ -122,6 +122,82 @@ public interface Space extends Addressable, Rec, Closeable {
 
     class Helper {
 
+        /**
+         * THE KEY A LOCATED ADDRESS IS STORED AT (Marko, 2026-12-04: "::a::b::c::/d/e would be rewritten
+         * /::/a/::/b/::/c/::/d/e"): a store keys by path segments, so every {@code ::} of the address is a {@code ::}
+         * segment and every label a segment, and the machine nests in the store as data does: {@code ::a::} is above
+         * {@code ::a::/b}, a part {@code ::a::proc} above its branch {@code ::a::proc/fail}, and a {@code +} or a {@code #}
+         * in the machine is the store's own wildcard. The {@code /} that opens a location's data is one {@code ::} more,
+         * {@code /::/a/::/::/b}, or the machine a's data {@code ::a::/b} would be its part {@code ::a::b}. An address that
+         * names no location is its own key.
+         */
+        private static fURI stored(final fURI vid) {
+            final List<String> machine = vid.machine();
+            if (machine.isEmpty())
+                return vid;
+            final boolean closed = 1 < machine.size() && machine.getLast().isEmpty();
+            final List<String> labels = machine.subList(1, closed ? machine.size() - 1 : machine.size());
+            final List<String> data = !vid.path().isEmpty() && vid.path().getFirst().isEmpty() ? vid.path().subList(1, vid.path().size()) : vid.path();
+            final List<String> key = new ArrayList<>(List.of("", "::"));
+            for (int i = 0; i < labels.size(); i++) {
+                if (0 < i)
+                    key.add("::");
+                key.add(labels.get(i));
+            }
+            if (closed)
+                key.add("::");
+            if (closed && !data.isEmpty())
+                key.add("::");
+            key.addAll(data);
+            return vid.machine(List.of()).path(key);
+        }
+
+        /**
+         * A RAW READER OF LOCATED ADDRESSES over a store's own ({@link #stored}): the store answers at the key, and each
+         * answer is read back as the address its key stands for, so a space keeps its type and its outward form. A pattern
+         * keeps only what it matches as an address. An address that names no location is the store's as it stands.
+         */
+        public static Function<fURI, Iterator<IdObj>> directReaderWrapper(final Function<fURI, Iterator<IdObj>> reader) {
+            return vid -> {
+                final fURI key = stored(vid);
+                if (key == vid)
+                    return reader.apply(vid);
+                return IteratorUtil.stream(reader.apply(key))
+                        .map(id -> {
+                            // the key read back: the anchor and its first label, a label after each further ::, the
+                            // closing where a :: ends the key or a second :: follows it (and opens the data), and the data
+                            // past the labels
+                            final List<String> segments = id.furi().path();
+                            if (segments.size() < 2 || !"::".equals(segments.get(1)))
+                                return id;
+                            final List<String> machine = new ArrayList<>(List.of(""));
+                            int i = 2;
+                            if (i < segments.size())
+                                machine.add(segments.get(i++));
+                            while (i < segments.size() && "::".equals(segments.get(i))) {
+                                if (i + 1 == segments.size() || "::".equals(segments.get(i + 1))) {
+                                    machine.add("");
+                                    i += i + 1 == segments.size() ? 1 : 2;
+                                    break;
+                                }
+                                machine.add(segments.get(i + 1));
+                                i += 2;
+                            }
+                            final List<String> data = segments.subList(i, segments.size());
+                            return IdObj.of(id.furi().path(data.isEmpty() ? List.of() : Stream.concat(Stream.of(""), data.stream()).toList()).machine(machine), id.obj());
+                        })
+                        .filter(id -> !vid.hasPattern() || id.furi().test(vid))
+                        .iterator();
+            };
+        }
+
+        /**
+         * A RAW WRITER OF LOCATED ADDRESSES over a store's own, at the key {@link #directReaderWrapper} reads back.
+         */
+        public static BiFunction<fURI, Obj, Obj> directWriterWrapper(final BiFunction<fURI, Obj, Obj> writer) {
+            return (vid, obj) -> writer.apply(stored(vid), obj);
+        }
+
         public static Iterator<IdObj> attachVIDs(final Iterator<IdObj> iterator) {
             return IteratorUtil.map(iterator, kv -> kv.obj().vid() != null ? kv : new IdObj(kv.furi(), kv.obj().selfVID(kv.furi())));
         }
@@ -618,8 +694,9 @@ public interface Space extends Addressable, Rec, Closeable {
             for (fURI base = address.retract(1); base.segmentLength() > 0; base = base.retract(1)) {
                 final Obj above = storedAt(base, directReader);
                 if (!above.isNoObj()) {
-                    // the rest below the base, a bare relative path: a rec's key is a path, never a scheme, a host or a q
-                    final fURI rest = address.pretract(base.segmentLength()).asRelative().scheme(null).host(null).qLess();
+                    // the rest below the base, a bare relative path: a rec's key is a path, never a scheme, a host, a
+                    // location (a part keeps no relative path) or a q
+                    final fURI rest = address.pretract(base.segmentLength()).machine(List.of()).asRelative().scheme(null).host(null).qLess();
                     // what each poly stored there holds below it, read in its normal form (Poly.Helper.readsBelow) one
                     // poly at a time: the polys of a stream stored at one address are the store's answers there, kept
                     // apart (a graph answers a step with each element it reaches)
@@ -734,7 +811,7 @@ public interface Space extends Addressable, Rec, Closeable {
             final List<IdObj> entries = new ArrayList<>();
             directReader.apply(address.extend(fURI.Singleton.ALL)).forEachRemaining(id -> {
                 if (runsThrough(address, id.furi()) && !id.furi().hasQ() && !id.obj().isNoObj())
-                    entries.add(IdObj.of(id.furi().pretract(address.segmentLength()).asRelative().scheme(null).host(null).qLess(), id.obj()));
+                    entries.add(IdObj.of(id.furi().pretract(address.segmentLength()).machine(List.of()).asRelative().scheme(null).host(null).qLess(), id.obj()));
             });
             return nest(entries);
         }

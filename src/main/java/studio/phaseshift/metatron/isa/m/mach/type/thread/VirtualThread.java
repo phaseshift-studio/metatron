@@ -63,7 +63,7 @@ public class VirtualThread extends AbstractThread {
      * its doc, the executor's pointers to it, and a child thread's source all missed it from anywhere else.
      * <p>
      * A computer ({@code BasicSwarmComputer}) keeps an override of its own that still refuses the stamp: its vid
-     * stays {@code ~/processor/computer/<n>}, and so does the source of every thread its evaluation spawns.
+     * stays {@code ~::proc/comp/<n>}, and so does the source of every thread its evaluation spawns.
      */
     @Override
     public VirtualThread self(final Object jvm, final fURI tid, final fURI vid) {

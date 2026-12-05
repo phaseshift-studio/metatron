@@ -192,19 +192,19 @@ public class MoveSeamsTest extends AbstractMetatronTest {
      */
     @ParameterizedTest
     @CsvSource(value = {
-            "5.move(<persist>)                           % 5",
-            "5.move(<persist>).plus(1)                   % 6",
-            "5.move(<persist>).plus(1).mult(2)           % 12",
-            "5.move?timeout=2(<persist>).plus(1)         % 6",
-            "5.move?timeout=2(<persist>).plus(1).mult(2) % 12",
+            "5.move(<~::persist::>)                           % 5",
+            "5.move(<~::persist::>).plus(1)                   % 6",
+            "5.move(<~::persist::>).plus(1).mult(2)           % 12",
+            "5.move?timeout=2(<~::persist::>).plus(1)         % 6",
+            "5.move?timeout=2(<~::persist::>).plus(1).mult(2) % 12",
     }, delimiter = '%')
     void aHostlessMoveRehomesAndPersists(final String mtron, final int answer) {
         final Machine before = Machine.current();
-        Machine.current().push(f("persist"));
+        Machine.current().push(f("~::persist::"));
         Machine.current(before);
         try {
             assertEquals(jnt(answer), Machine.evaluate(mtron.trim()));
-            assertEquals(f("/persist"), Machine.current().vid().resolve(),
+            assertEquals(f("::persist::"), Machine.current().vid().resolve(),
                     "a host-less move leaves the calling thread re-homed");
         } finally {
             Machine.current().pop();
@@ -221,22 +221,22 @@ public class MoveSeamsTest extends AbstractMetatronTest {
      */
     @ParameterizedTest
     @CsvSource(value = {
-            "{1.5,2.5}.move(<persist>).sum()                        % 4.0",
-            "{1.5,2.5}.is(gt(5.0)).move(<persist>).sum()            % 0.0",
-            "{1.5,2.5}.is(gt(2.0)).move(<persist>).plus(1.0).sum()  % 3.5",
-            "{[a=>1],[b=>2]}.is(false).move(<persist>).sum()        % [=>]",
-            "{1,2}.is(gt(5)).move(<persist>).sum()                  % 0",
+            "{1.5,2.5}.move(<~::persist::>).sum()                        % 4.0",
+            "{1.5,2.5}.is(gt(5.0)).move(<~::persist::>).sum()            % 0.0",
+            "{1.5,2.5}.is(gt(2.0)).move(<~::persist::>).plus(1.0).sum()  % 3.5",
+            "{[a=>1],[b=>2]}.is(false).move(<~::persist::>).sum()        % [=>]",
+            "{1,2}.is(gt(5)).move(<~::persist::>).sum()                  % 0",
             "{1.5,2.5}.is(gt(5.0)).move(<loop://self>).sum()        % 0.0",
     }, delimiter = '%')
     void aMovesTailShipsTyped(final String mtron, final String answer) {
         final Machine before = Machine.current();
-        Machine.current().push(f("persist"));
+        Machine.current().push(f("~::persist::"));
         Machine.current(before);
         try {
             checkEquality(LOG, ObjmtronSerializer.parse(answer.trim()), Machine.evaluate(mtron.trim()), true);
         } finally {
             Machine.current(before);
-            Machine.Helper.evalAt(f("/persist"), () -> Machine.current().pop());
+            Machine.Helper.evalAt(f("::persist::"), () -> Machine.current().pop());
         }
     }
 
@@ -247,13 +247,13 @@ public class MoveSeamsTest extends AbstractMetatronTest {
      */
     @ParameterizedTest
     @CsvSource({
-            "5.move(<persist>).plus(1).explain()",
-            "5.push(<rehome>).plus(1).explain()",
-            "5.move(<persist>).plus(1).profile()",
+            "5.move(<~::persist::>).plus(1).explain()",
+            "5.push(<~::rehome::>).plus(1).explain()",
+            "5.move(<~::persist::>).plus(1).profile()",
     })
     void explainAndProfileAreTheReturnHome(final String mtron) {
         final Machine before = Machine.current();
-        Machine.current().push(f("persist"));
+        Machine.current().push(f("~::persist::"));
         Machine.current(before);
         try {
             final Obj answer = Machine.evaluate(mtron.trim());
@@ -261,33 +261,33 @@ public class MoveSeamsTest extends AbstractMetatronTest {
             assertEquals(before.vid().resolve(), Machine.current().vid().resolve(), "the caller ends where it stood");
         } finally {
             Machine.current(before);
-            Machine.Helper.evalAt(f("/persist"), () -> Machine.current().pop());
+            Machine.Helper.evalAt(f("::persist::"), () -> Machine.current().pop());
         }
     }
 
     /**
      * A SPAN WALKS UP A TREE OF MACHINES AND A POINT MULTIPLIES (Marko, 2026-11-24): from /walk/up/top,
-     * {@code {2}move(<..>)} lands two levels up, each step resolved from where the last one landed, and a point is
+     * {@code {2}move(<~::..>)} lands two levels up, each step resolved from where the last one landed, and a point is
      * the value's, so a fold in the tail counts it. Each row: the expression % its answer % where the caller lands.
      */
     @ParameterizedTest
     @CsvSource(value = {
-            "5.{2}move(<..>).plus(1)     % 6    % /walk",
-            "5.move{3}(<..>).plus(1)     % {3}6 % /walk/up",
-            "5.move{3}(<..>).count()     % 3    % /walk/up",
-            "5.{2}move{3}(<..>).plus(1)  % {3}6 % /walk",
+            "5.{2}move(<~::..>).plus(1)     % 6    % <::walk::>",
+            "5.move{3}(<~::..>).plus(1)     % {3}6 % <::walk::up::>",
+            "5.move{3}(<~::..>).count()     % 3    % <::walk::up::>",
+            "5.{2}move{3}(<~::..>).plus(1)  % {3}6 % <::walk::>",
     }, delimiter = '%')
     void aSpanWalksAndAPointMultiplies(final String mtron, final String answer, final String landed) {
         final Machine before = Machine.current();
-        Machine.current().push(f("walk"));
-        Machine.current().push(f("up"));
-        Machine.current().push(f("top"));
+        Machine.current().push(f("~::walk::"));
+        Machine.current().push(f("~::up::"));
+        Machine.current().push(f("~::top::"));
         try {
             assertEquals(ObjmtronSerializer.parse(answer.trim()), Machine.evaluate(mtron.trim()));
             assertEquals(f(landed.trim()), Machine.current().vid().resolve(), "the walk lands where its span says");
         } finally {
             Machine.current(before);
-            for (final String frame : new String[]{"/walk/up/top", "/walk/up", "/walk"})
+            for (final String frame : new String[]{"::walk::up::top::", "::walk::up::", "::walk::"})
                 Machine.Helper.evalAt(f(frame), () -> Machine.current().pop());
         }
     }
@@ -333,10 +333,10 @@ public class MoveSeamsTest extends AbstractMetatronTest {
     @Test
     void theRefusalNamesTheLevelThatHoldsTheDial() {
         final Machine root = Machine.root();
-        final Machine child = root.push(f("noreach"));
+        final Machine child = root.push(f("~::noreach::"));
         Machine.current(root);
         try {
-            final Obj answer = Machine.Helper.evalAt(f("/noreach"),
+            final Obj answer = Machine.Helper.evalAt(f("::noreach::"),
                     () -> Machine.evaluate("5.move(<loop://self>).plus(1)"));
             assertTrue(answer.isFail(), "a crossing move from a frame that dialed nothing must fail: " + answer);
             final String message = answer.asFail().message();
@@ -344,7 +344,7 @@ public class MoveSeamsTest extends AbstractMetatronTest {
             assertTrue(message.contains("dialed at"), "and names the level that holds the dial: " + message);
         } finally {
             Machine.current(root);
-            Machine.Helper.evalAt(f("/noreach"), () -> Machine.current().pop());
+            Machine.Helper.evalAt(f("::noreach::"), () -> Machine.current().pop());
             Machine.current(root);
         }
     }
@@ -359,13 +359,13 @@ public class MoveSeamsTest extends AbstractMetatronTest {
     @Test
     void aMoveDoesNotRehomeTheCaller() {
         final Machine before = Machine.current();
-        Machine.current().push(f("hopland"));
+        Machine.current().push(f("~::hopland::"));
         Machine.current(before);
         try {
             assertEquals(jnt(6), Machine.evaluate("5.move(<loop://self/hopland>).plus(1)"));
             assertEquals(before.vid(), Machine.current().vid(), "the caller is where it stood");
         } finally {
-            Machine.current().move(f("/hopland")).pop();
+            Machine.current().move(f("::hopland::")).pop();
             Machine.current(before);
         }
     }
@@ -442,7 +442,7 @@ public class MoveSeamsTest extends AbstractMetatronTest {
     void aChildsRowShadowsTheRoots() {
         final Machine root = Machine.root();
         root.network().registerPrefix(f("sh"), f("loop://rooted"));
-        final Machine child = Machine.current().push(f("shadow"));
+        final Machine child = Machine.current().push(f("~::shadow::"));
         Machine.current(root);
         try {
             child.network().registerPrefix(f("sh"), f("loop://shadowed"));
@@ -462,16 +462,16 @@ public class MoveSeamsTest extends AbstractMetatronTest {
     @Test
     void aDescendantInheritsTheNearestRow() {
         final Machine root = Machine.root();
-        final Machine child = Machine.current().push(f("chain"));
+        final Machine child = Machine.current().push(f("~::chain::"));
         child.network().registerPrefix(f("na"), f("loop://chained"));
         Machine.current(root);
         try {
-            final Machine leaf = Machine.Helper.evalAt(f("/chain"), () -> Machine.current().push(f("deep")));
+            final Machine leaf = Machine.Helper.evalAt(f("::chain::"), () -> Machine.current().push(f("~::deep::")));
             Machine.current(root);
             assertEquals("loop://chained/na", leaf.network().alignPrefix(f("//na/na")).toString());
         } finally {
             Machine.current(root);
-            Machine.Helper.evalAt(f("/chain/deep"), () -> Machine.current().pop());
+            Machine.Helper.evalAt(f("::chain::deep::"), () -> Machine.current().pop());
             child.network().unregisterPrefix(f("na"));
             Machine.current(root);
         }
@@ -485,10 +485,10 @@ public class MoveSeamsTest extends AbstractMetatronTest {
     void aSiblingNeverSeesTheOtherBranchesRow() {
         final Machine root = Machine.root();
         root.network().registerPrefix(f("si"), f("loop://common"));
-        final Machine left = Machine.current().push(f("left"));
+        final Machine left = Machine.current().push(f("~::left::"));
         left.network().registerPrefix(f("si"), f("loop://leftonly"));
         Machine.current(root);
-        final Machine right = Machine.current().push(f("right"));
+        final Machine right = Machine.current().push(f("~::right::"));
         Machine.current(root);
         try {
             assertEquals("loop://leftonly/left", left.network().alignPrefix(f("//si/left")).toString());
@@ -507,7 +507,7 @@ public class MoveSeamsTest extends AbstractMetatronTest {
     void unshadowingGivesTheParentsMeaningBack() {
         final Machine root = Machine.root();
         root.network().registerPrefix(f("un"), f("loop://parent"));
-        final Machine child = Machine.current().push(f("unshadow"));
+        final Machine child = Machine.current().push(f("~::unshadow::"));
         Machine.current(root);
         try {
             child.network().registerPrefix(f("un"), f("loop://childdo"));
@@ -525,14 +525,14 @@ public class MoveSeamsTest extends AbstractMetatronTest {
 
     /**
      * THE VIEW, NOT THE STORAGE. A frame sees its own rows AND every ancestor's, nearest winning — the question the
-     * console session asked, where {@code //ginger} resolved in a pushed frame while {@code *~/network/prefix} printed
+     * console session asked, where {@code //ginger} resolved in a pushed frame while {@code *~::net/prefix} printed
      * nothing. {@code prefixes()} stays the frame's own rows; {@code Component.Prefix.Helper.effectivePrefixes} is the vocabulary it has.
      */
     @Test
     void theEffectiveViewMergesTheAncestorChain() {
         final Machine root = Machine.root();
         root.network().registerPrefix(f("ev"), f("loop://effectiveparent"));
-        final Machine child = Machine.current().push(f("effectiveview"));
+        final Machine child = Machine.current().push(f("~::effectiveview::"));
         child.network().registerPrefix(f("cv"), f("loop://effectivechild"));
         Machine.current(root);
         try {
@@ -543,7 +543,7 @@ public class MoveSeamsTest extends AbstractMetatronTest {
         } finally {
             Machine.current(root);
             root.network().unregisterPrefix(f("ev"));
-            Machine.Helper.evalAt(f("/effectiveview"), () -> Machine.current().pop());
+            Machine.Helper.evalAt(f("::effectiveview::"), () -> Machine.current().pop());
             Machine.current(root);
         }
     }
@@ -555,7 +555,7 @@ public class MoveSeamsTest extends AbstractMetatronTest {
     void theEffectiveViewShadowsNearestFirst() {
         final Machine root = Machine.root();
         root.network().registerPrefix(f("nv"), f("loop://viewparent"));
-        final Machine child = Machine.current().push(f("viewshadow"));
+        final Machine child = Machine.current().push(f("~::viewshadow::"));
         child.network().registerPrefix(f("nv"), f("loop://viewchild"));
         Machine.current(root);
         try {
@@ -566,7 +566,7 @@ public class MoveSeamsTest extends AbstractMetatronTest {
         } finally {
             Machine.current(root);
             root.network().unregisterPrefix(f("nv"));
-            Machine.Helper.evalAt(f("/viewshadow"), () -> Machine.current().pop());
+            Machine.Helper.evalAt(f("::viewshadow::"), () -> Machine.current().pop());
             Machine.current(root);
         }
     }
@@ -578,7 +578,7 @@ public class MoveSeamsTest extends AbstractMetatronTest {
     void theEffectiveViewFollowsAnUnshadowedRow() {
         final Machine root = Machine.root();
         root.network().registerPrefix(f("uv"), f("loop://viewback"));
-        final Machine child = Machine.current().push(f("viewunshadow"));
+        final Machine child = Machine.current().push(f("~::viewunshadow::"));
         child.network().registerPrefix(f("uv"), f("loop://viewgone"));
         Machine.current(root);
         try {
@@ -588,7 +588,7 @@ public class MoveSeamsTest extends AbstractMetatronTest {
         } finally {
             Machine.current(root);
             root.network().unregisterPrefix(f("uv"));
-            Machine.Helper.evalAt(f("/viewunshadow"), () -> Machine.current().pop());
+            Machine.Helper.evalAt(f("::viewunshadow::"), () -> Machine.current().pop());
             Machine.current(root);
         }
     }
@@ -601,7 +601,7 @@ public class MoveSeamsTest extends AbstractMetatronTest {
     void theEffectiveViewAgreesWithResolution() {
         final Machine root = Machine.root();
         root.network().registerPrefix(f("av"), f("loop://viewagrees"));
-        final Machine child = Machine.current().push(f("viewagrees"));
+        final Machine child = Machine.current().push(f("~::viewagrees::"));
         child.network().registerPrefix(f("bv"), f("loop://viewals"));
         Machine.current(root);
         try {
@@ -614,31 +614,31 @@ public class MoveSeamsTest extends AbstractMetatronTest {
         } finally {
             Machine.current(root);
             root.network().unregisterPrefix(f("av"));
-            Machine.Helper.evalAt(f("/viewagrees"), () -> Machine.current().pop());
+            Machine.Helper.evalAt(f("::viewagrees::"), () -> Machine.current().pop());
             Machine.current(root);
         }
     }
 
     /**
      * THE CONSOLE QUESTION, and the exact demo: the root declares a name, and a pushed frame reads
-     * {@code *~/network/prefix} — the door answers every row the frame SEES, shadowing included, even though the frame
+     * {@code *~::net/prefix} — the door answers every row the frame SEES, shadowing included, even though the frame
      * itself declares nothing (the Java accessor {@code prefixes()} still answers its OWN rows).
      */
     @Test
     void theDoorShowsWhatAFrameSees() {
         final Machine root = Machine.root();
         root.network().registerPrefix(f("ginger"), f("loop://ginger.local:8555"));
-        final Machine child = Machine.current().push(f("seesnames"));
+        final Machine child = Machine.current().push(f("~::seesnames::"));
         Machine.current(root);
         try {
-            final Obj seen = Machine.Helper.evalAt(f("/seesnames"), () -> Machine.read(f("~/network/prefix")));
+            final Obj seen = Machine.Helper.evalAt(f("::seesnames::"), () -> Machine.read(f("~::net/prefix")));
             assertTrue(seen.isRec(), "the door answers the frame's vocabulary: " + seen);
             assertEquals(Set.of("//ginger"), labels(seen.asRec()), "the ancestor's row, marked for display: " + seen);
             assertTrue(child.network().prefixes().jvm().isEmpty(), "while the frame still DECLARES nothing");
         } finally {
             Machine.current(root);
             root.network().unregisterPrefix(f("ginger"));
-            Machine.Helper.evalAt(f("/seesnames"), () -> Machine.current().pop());
+            Machine.Helper.evalAt(f("::seesnames::"), () -> Machine.current().pop());
             Machine.current(root);
         }
     }
@@ -652,25 +652,25 @@ public class MoveSeamsTest extends AbstractMetatronTest {
     void writingTheSeenTableBackCopiesNothing() {
         final Machine root = Machine.root();
         root.network().registerPrefix(f("rtg"), f("loop://roundtrip"));
-        final Machine child = Machine.current().push(f("roundtrip"));
+        final Machine child = Machine.current().push(f("~::roundtrip::"));
         Machine.current(root);
         try {
             // 1. an untouched frame: writing back what it sees stores nothing
-            final Obj seen = Machine.Helper.evalAt(f("/roundtrip"), () -> Machine.read(f("~/network/prefix")));
-            Machine.Helper.evalAt(f("/roundtrip"), () -> Machine.write(f("~/network/prefix"), seen));
+            final Obj seen = Machine.Helper.evalAt(f("::roundtrip::"), () -> Machine.read(f("~::net/prefix")));
+            Machine.Helper.evalAt(f("::roundtrip::"), () -> Machine.write(f("~::net/prefix"), seen));
             assertTrue(child.network().prefixes().jvm().isEmpty(),
                     "the inherited row was not copied in: " + child.network().prefixes());
             // 2. after a declaration: the frame's own row survives, the inherited one still does not
-            Machine.Helper.evalAt(f("/roundtrip"),
+            Machine.Helper.evalAt(f("::roundtrip::"),
                     () -> Machine.current().network().registerPrefix(f("new"), f("loop://fresh")));
-            final Obj withNew = Machine.Helper.evalAt(f("/roundtrip"), () -> Machine.read(f("~/network/prefix")));
-            Machine.Helper.evalAt(f("/roundtrip"), () -> Machine.write(f("~/network/prefix"), withNew));
+            final Obj withNew = Machine.Helper.evalAt(f("::roundtrip::"), () -> Machine.read(f("~::net/prefix")));
+            Machine.Helper.evalAt(f("::roundtrip::"), () -> Machine.write(f("~::net/prefix"), withNew));
             assertEquals(Set.of("new"), labels(child.network().prefixes()),
                     "the declared row is re-stored, the inherited one is not: " + child.network().prefixes());
         } finally {
             Machine.current(root);
             root.network().unregisterPrefix(f("rtg"));
-            Machine.Helper.evalAt(f("/roundtrip"), () -> Machine.current().pop());
+            Machine.Helper.evalAt(f("::roundtrip::"), () -> Machine.current().pop());
             Machine.current(root);
         }
     }
@@ -680,24 +680,24 @@ public class MoveSeamsTest extends AbstractMetatronTest {
     @Test
     void evalAtRestoresWhenTheTargetNamesNoMachine() {
         final Machine before = Machine.current();
-        assertThrows(MTronException.class, () -> Machine.Helper.evalAt(f("/no/such/machine"), () -> noobj()));
+        assertThrows(MTronException.class, () -> Machine.Helper.evalAt(f("::no::such::machine::"), () -> noobj()));
         assertEquals(before.vid(), Machine.current().vid(), "a failed resolution must not move the caller");
     }
 
     @Test
     void evalAtFoldsARelativeTargetAgainstTheCaller() {
         final Machine before = Machine.current();
-        Machine.current().push(f("folded"));
+        Machine.current().push(f("~::folded::"));
         Machine.current(before);
         try {
             final AtomicReference<fURI> inside = new AtomicReference<>();
-            Machine.Helper.evalAt(f("folded"), () -> {
+            Machine.Helper.evalAt(f("~::folded::"), () -> {
                 inside.set(Machine.current().vid().resolve());
                 return noobj();
             });
-            assertEquals(f("/folded"), inside.get(), "a relative target folds against the caller, like move");
+            assertEquals(f("::folded::"), inside.get(), "a relative target folds against the caller, like move");
         } finally {
-            Machine.Helper.evalAt(f("/folded"), () -> Machine.current().pop());
+            Machine.Helper.evalAt(f("::folded::"), () -> Machine.current().pop());
             Machine.current(before);
         }
     }
@@ -705,15 +705,15 @@ public class MoveSeamsTest extends AbstractMetatronTest {
     @Test
     void evalAtRestoresWhenTheBodyThrows() {
         final Machine before = Machine.current();
-        Machine.current().push(f("throwing"));
+        Machine.current().push(f("~::throwing::"));
         Machine.current(before);
         try {
-            assertThrows(IllegalStateException.class, () -> Machine.Helper.evalAt(f("/throwing"), () -> {
+            assertThrows(IllegalStateException.class, () -> Machine.Helper.evalAt(f("::throwing::"), () -> {
                 throw new IllegalStateException("boom");
             }));
             assertEquals(before.vid(), Machine.current().vid(), "the finally still restores");
         } finally {
-            Machine.Helper.evalAt(f("/throwing"), () -> Machine.current().pop());
+            Machine.Helper.evalAt(f("::throwing::"), () -> Machine.current().pop());
             Machine.current(before);
         }
     }
@@ -721,21 +721,21 @@ public class MoveSeamsTest extends AbstractMetatronTest {
     @Test
     void nestedEvalAtRestoresInOrder() {
         final Machine before = Machine.current();
-        Machine.current().push(f("outer"));
-        Machine.current().push(f("inner"));
+        Machine.current().push(f("~::outer::"));
+        Machine.current().push(f("~::inner::"));
         Machine.current(before);
         try {
             final AtomicReference<fURI> afterInner = new AtomicReference<>();
-            Machine.Helper.evalAt(f("/outer"), () -> {
-                Machine.Helper.evalAt(f("/outer/inner"), () -> noobj());
+            Machine.Helper.evalAt(f("::outer::"), () -> {
+                Machine.Helper.evalAt(f("::outer::inner::"), () -> noobj());
                 afterInner.set(Machine.current().vid().resolve());
                 return noobj();
             });
-            assertEquals(f("/outer"), afterInner.get(), "the inner scope restores the outer, not the root");
+            assertEquals(f("::outer::"), afterInner.get(), "the inner scope restores the outer, not the root");
             assertEquals(before.vid(), Machine.current().vid(), "and the outer restores the caller");
         } finally {
-            Machine.Helper.evalAt(f("/outer/inner"), () -> Machine.current().pop());
-            Machine.Helper.evalAt(f("/outer"), () -> Machine.current().pop());
+            Machine.Helper.evalAt(f("::outer::inner::"), () -> Machine.current().pop());
+            Machine.Helper.evalAt(f("::outer::"), () -> Machine.current().pop());
             Machine.current(before);
         }
     }

@@ -81,7 +81,7 @@ public class MTronExceptionTest extends AbstractMetatronTest {
      */
     @BeforeEach
     public void pushATracingMachine() {
-        Machine.current().push(f("tracing_" + MACHINES.incrementAndGet()));
+        Machine.current().push(f("~::tracing_" + MACHINES.incrementAndGet() + "::"));
         ExecutionStack.clear();
     }
 

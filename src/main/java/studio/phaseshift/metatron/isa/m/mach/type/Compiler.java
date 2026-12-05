@@ -78,14 +78,14 @@ public interface Compiler extends Component, Rec {
      * code::T is another language on metatron. All subsequent stages process code::T.
      */
     default Parser parser() {
-        return this.at(PARSER).orThrow("compiler has no resolver: %s", this);
+        return this.at(PRSR).orThrow("compiler has no resolver: %s", this);
     }
 
     /**
      * @return the rewriter stage component ({@code rewriter::T}) — fixpoint_rewriter::T by default
      */
     default Rewriter rewriter() {
-        return this.at(REWRITER).orThrow("compiler has no rewriter: %s", this);
+        return this.at(RWTR).orThrow("compiler has no rewriter: %s", this);
     }
 
     /**
@@ -97,7 +97,7 @@ public interface Compiler extends Component, Rec {
 
     /**
      * @return the typer stage component ({@code typer::T}) — the rec entry, which CARRIES THE STATE
-     * ({@code /compiler/typer/check}), falling back to a defaulting typer for a compiler that names none
+     * ({@code ::cmpl/typer/check}), falling back to a defaulting typer for a compiler that names none
      */
     default Typer typer() {
         return this.at(TYPER).orThrow("compiler has no typer: %s", this);

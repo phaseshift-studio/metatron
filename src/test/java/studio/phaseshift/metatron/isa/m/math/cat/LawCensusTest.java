@@ -146,7 +146,7 @@ public class LawCensusTest extends AbstractMetatronTest {
      */
     @BeforeEach
     protected void pushOwnMachine() {
-        Machine.current().push(f("law_census_" + MACHINES.incrementAndGet()));
+        Machine.current().push(f("~::law_census_" + MACHINES.incrementAndGet() + "::"));
     }
 
     @AfterEach

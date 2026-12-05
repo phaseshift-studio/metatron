@@ -28,7 +28,7 @@ import studio.phaseshift.metatron.util.IteratorUtil;
 import java.util.Iterator;
 import java.util.function.Function;
 
-import static studio.phaseshift.metatron.Tokens.ROSTER;
+import static studio.phaseshift.metatron.Tokens.RSTR;
 
 /**
  * NetworkUnion — one machine's OWN level of reach in a frame stack: the network's seat in the same
@@ -37,7 +37,7 @@ import static studio.phaseshift.metatron.Tokens.ROSTER;
  * <ol>
  *     <li><b>knowledge is shared</b> — the roster is ONE listing, the root's (like Memory's base frame, but
  *     machine-global rather than per variable stack), so this level keeps none of its own: a call at or below its
- *     {@code roster} is the root's, {@code ~/network/roster/x/y/z} answered as {@code /network/roster/x/y/z} — read,
+ *     {@code roster} is the root's, {@code ~::net/rstr/x/y/z} answered as {@code ::net/rstr/x/y/z} — read,
  *     written, and walked by the uri tree there. A declaration made from a child lands in the one listing and
  *     outlives the frame.</li>
  *     <li><b>reach is not</b> — peers are neither inherited from the parent (not even shadowed) nor
@@ -62,7 +62,7 @@ public class NetworkUnion extends BasicNetwork {
      */
     private fURI rostered(final fURI vid) {
         final fURI at = this.stored(vid);
-        return null != at && !at.segments().isEmpty() && ROSTER.equals(at.segments().getFirst()) ? at : null;
+        return null != at && !at.segments().isEmpty() && RSTR.equals(at.segments().getFirst()) ? at : null;
     }
 
     @Override

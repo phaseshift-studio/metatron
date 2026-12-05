@@ -48,7 +48,7 @@ public class BasicMachineTest extends AbstractMachineTest {
 
     @Override
     protected Machine newMachine() {
-        return BasicMachine.of(MACH_MACHINE_TID, f("/abc"));
+        return BasicMachine.of(MACH_MACHINE_TID, f("::abc::"));
     }
 
     @Test

@@ -329,7 +329,7 @@ public abstract class AbstractMachineTest extends AbstractMetatronTest {
         assertTrue(machine.test(machine.type()), "the booted machine is a machine::T");
         final Compiler original = machine.compiler();
         try {
-            machine.compiler(ObjmtronSerializer.<Compiler>parse("compiler::[rewriter=>identity_rewriter::[=>]]"));
+            machine.compiler(ObjmtronSerializer.<Compiler>parse("compiler::[rwtr=>identity_rewriter::[=>]]"));
             assertInstanceOf(IdentityRewriter.class, machine.compiler().rewriter(), "the identity rewriter is the bound stage");
         } finally {
             machine.compiler(original);
@@ -408,17 +408,17 @@ public abstract class AbstractMachineTest extends AbstractMetatronTest {
     }
 
     /**
-     * The machine's own level must stay covered by the machine's space in memory: {@code ~/processor/fail}, which it
+     * The machine's own level must stay covered by the machine's space in memory: {@code ~::proc/fail}, which it
      * holds in the processor, and {@code ~/thread}, which it keeps in its store — a narrowed pattern or a lost mount
      * de-homes either silently.
      */
     @Test
     public void testBootstrapInfraSpaceCoversTheMachinesOwnLevel() {
-        assertInstanceOf(MachineSpace.class, Machine.root().memory().findSpace(f("/processor/fail/_")),
-                "~/processor/fail must stay covered by the machine's space");
+        assertInstanceOf(MachineSpace.class, Machine.root().memory().findSpace(f("::proc/fail/_")),
+                "~::proc/fail must stay covered by the machine's space");
         assertInstanceOf(MachineSpace.class, Machine.root().memory().findSpace(f("/thread/main")),
                 "~/thread must stay covered by the machine's space");
         assertInstanceOf(Rec.class, Machine.root().network().roster(),
-                "the roster registers at /network/roster, the network's own branch");
+                "the roster registers at ::net/rstr, the network's own branch");
     }
 }

@@ -361,7 +361,7 @@ public interface Inst extends Call {
 
     /**
      * RUNTIME RESOLUTION GOES THROUGH THE MACHINE (Marko, 2026-11-10): the current machine's resolver, its selector and
-     * binder ({@code ~/compiler/resolver}), so an instruction resolved at run time meets the strategy its compile did.
+     * binder ({@code ~::cmpl/resolver}), so an instruction resolved at run time meets the strategy its compile did.
      */
     @Override
     default Inst resolve(final Obj lhs) {

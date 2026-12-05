@@ -47,9 +47,9 @@ import java.util.Arrays;
  * {@link Machine.Helper#evalAt(studio.phaseshift.metatron.furi.fURI, java.util.function.Supplier)}).
  * <p>
  * <b>WHAT IT DOES.</b> Each entry is parsed and evaluated in order as a top-level program — {@code push(a)},
- * {@code move(</.>)}, {@code "/network/prefix -> [//self=>loop://self]"} — and the thread's PERSPECTIVE CARRIES
+ * {@code move(<::>)}, {@code "::net/prefix -> [//self=>loop://self]"} — and the thread's PERSPECTIVE CARRIES
  * ACROSS entries, so a {@code push} in one entry is still standing in that frame for the next, and a
- * {@code move(</.>)} at the end is what puts the test method back at the root. A failing entry fails the method
+ * {@code move(<::>)} at the end is what puts the test method back at the root. A failing entry fails the method
  * ({@link MTronTestException}); entries in a {@code source()} file are evaluated line by line and a failing line is
  * logged and skipped rather than failing the run.
  * <p>

@@ -285,10 +285,10 @@ public interface Memory extends Space, Component, Component.Prefix, Closeable {
         // every write may touch a cached type resolution; invalidate before routing (relative or absolute)
         if (null == vid)
             return obj;
-        // ~ resolves to the current machine's vid, before the relative/absolute split: ~/sys → /xyz/sys.
-        // The extension resolves (. collapses): ~/thread → /thread — the selfVID stamp then carries the resolved vid.
-        if (vid.hasPrefix(f("~"))) {
-            final fURI resolved = Machine.current().vid().extend(vid.pretract(1)).resolve();
+        // ~ IS HERE (§6), resolved to the current machine's location before the relative/absolute split: ~/sys is
+        // ::xyz::/sys and ~::proc/fail ::xyz::proc/fail -- the selfVID stamp then carries the resolved vid
+        if (Machine.Helper.fromHere(vid)) {
+            final fURI resolved = Machine.Helper.locate(Machine.current().vid(), vid);
             // the obj being written under a ~ vid carries that vid — stamp it to the resolved form so both the
             // memory address and the obj's own vid are absolute (MObj's constructor writes obj.vid() == this vid).
             if (vid.equals(obj.vid()))
@@ -443,14 +443,14 @@ public interface Memory extends Space, Component, Component.Prefix, Closeable {
         final SPACE space = this.findSpace(vid);
         if (null != space)
             return space;
-        // The machine's own keys (/processor, /memory, …) are the read/write path's fallback, handled in
+        // The machine's own keys (::proc, ::mem, …) are the read/write path's fallback, handled in
         // readAbsolute/writeAbsolute — never returned here as a cast-to-Space machine (Machine is a Rec, not a Space).
         return noobjSpace.single();
     }
 
     /**
-     * {@code /processor} becomes {@code processor}: the root machine's keys are relative to it, and keeping the
-     * whole remaining path (not just {@code name()}) is what lets {@code /memory/previous} walk into the memory
+     * {@code ::proc} becomes {@code processor}: the root machine's keys are relative to it, and keeping the
+     * whole remaining path (not just {@code name()}) is what lets {@code ::mem/previous} walk into the memory
      * rather than collapsing to {@code previous} and missing.
      */
     static String rootRelative(final fURI vid) {
@@ -460,7 +460,7 @@ public interface Memory extends Space, Component, Component.Prefix, Closeable {
 
     /**
      * EVERY SPACE THE INDEX HOLDS, walking the mount tree: a mounted space lives at its MOUNT ADDRESS
-     * ({@code ~/memory/space/web/http} is {@code space => web => http => space}), so an intermediate node is a
+     * ({@code ~::mem/space/web/http} is {@code space => web => http => space}), so an intermediate node is a
      * grouping rec, not a space. One walk for every consumer — find/get/has/remove and the tools — so no caller casts
      * an index VALUE and dies on a grouping.
      */
@@ -486,15 +486,19 @@ public interface Memory extends Space, Component, Component.Prefix, Closeable {
 
     /**
      * The space among {@code spaces} whose pattern holds {@code vid} most specifically — the one rule memory picks a
-     * space by, and the machine picks an instruction set by ("the most specific gains the write", Marko 2026-10-25).
+     * space by, and the machine picks an instruction set by ("the most specific gains the write", Marko 2026-10-25). A
+     * BRANCHED pattern is as specific as the term that holds the address: a machine's space answers its location, its
+     * parts and their data ({@code {::a::+,::a::+/#}}, the root's also {@code /#}), and the order compares one term with
+     * one term, as a branch weighed whole compares by its text.
      */
     @SuppressWarnings("unchecked")
     static <SPACE extends Space> SPACE mostSpecific(final java.util.Collection<? extends Space> spaces, final fURI vid) {
+        final fURI at = vid.basePath();
         final Optional<? extends Space> space = spaces.stream()
-                .filter(s -> vid.basePath().test(s.pattern()))
+                .filter(s -> at.test(s.pattern()))
                 .min(Comparator
                         .comparing((Space s) -> !s.pattern().hasScheme())
-                        .thenComparing(Space::pattern));
+                        .thenComparing(s -> s.pattern().hasBranches() ? s.pattern().branches().filter(at::test).findFirst().orElse(s.pattern()) : s.pattern()));
         return (SPACE) space.orElse(null);
     }
 }

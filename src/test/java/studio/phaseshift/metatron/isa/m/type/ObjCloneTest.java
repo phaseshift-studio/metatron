@@ -135,7 +135,7 @@ public class ObjCloneTest extends AbstractObjTest {
      */
     @Test
     public void testACoefficientChangeOnAConstructedTypeRetags() {
-        final Obj analyzer = Machine.read(f("~/network/analyzer"));
+        final Obj analyzer = Machine.read(f("~::net/analyzer"));
         assertFalse(analyzer.isNoObj(), "the machine's network keeps an analyzer");
         final Obj analyzerType = Machine.read(analyzer.tid().one());
         assertTrue(analyzerType.isType() && analyzerType.asType().hasConstructor(),

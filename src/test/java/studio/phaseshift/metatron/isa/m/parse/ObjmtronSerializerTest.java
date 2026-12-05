@@ -162,6 +162,10 @@ public class ObjmtronSerializerTest extends AbstractSerializerTest<String> {
             "5@:::c                     % 5@:::c",
             "[a=>::a::b::,b=>~::c::]    % [a=>::a::b::,b=>~::c::]",
             "nat::29                    % nat::29",
+            // a located TYPE NAME is bracketed before its ::T: after a location's data ::T is data (ruling 6), and after
+            // a part's label a machine's label (ruling 11), so a space's schema type crosses as <…>::T
+            "<::mem/space/x/instset/person>::T % <::mem/space/x/instset/person>::T",
+            "<::a::proc>::T             % <::a::proc>::T",
     })
     void testALocationCrossesTheWireAsItReads(final String typed, final String wire) {
         final Obj value = ObjmtronSerializer.single().read(typed.trim());

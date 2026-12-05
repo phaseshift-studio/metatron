@@ -56,7 +56,7 @@ public final class TransportRewriteHarness {
 
     /**
      * The seed a {@code start}-leading code runs from. A program a lane ships that the cut to its place in the peer
-     * leads ({@code cut(</.>, start(part)…)}, a seeded lane's) runs from its tail's start.
+     * leads ({@code cut(<::>, start(part)…)}, a seeded lane's) runs from its tail's start.
      */
     public static List<Obj> seedOf(final Code code) {
         final Inst head = code.insts().getFirst();

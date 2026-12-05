@@ -27,9 +27,9 @@ import studio.phaseshift.metatron.StatefulParametrizedTest;
  * THE COMPONENT AS A SPACE — the processor half of the component contract (the network half is
  * {@code NetworkComponentScriptTest}, the memory half {@code MemoryScriptTest}).
  * <p>
- * The processor is the machine's EXECUTION space: {@code ~/processor} answers the processor space itself, carrying
- * its configuration; its computers are {@code ~/processor/computer}; its uncaught fails are {@code ~/processor/fail};
- * and a processor attached after boot at {@code ~/processor/q} answers at the branch.
+ * The processor is the machine's EXECUTION space: {@code ~::proc} answers the processor space itself, carrying
+ * its configuration; its computers are {@code ~::proc/comp}; its uncaught fails are {@code ~::proc/fail};
+ * and a processor attached after boot at {@code ~::proc/q} answers at the branch.
  * <p>
  * {@code BasicSwarmProcessor} does not satisfy this yet — it is a rec whose writes the machine space folds by hand —
  * so these scripts state the contract and the refactor is measured against them.
@@ -38,33 +38,33 @@ import studio.phaseshift.metatron.StatefulParametrizedTest;
 public class ProcessorScriptTest extends AbstractMetatronTest {
 
     /**
-     * {@code *~/processor} IS the processor space: it answers, its type is a {@code memSpace}, its vid is the branch
+     * {@code *~::proc} IS the processor space: it answers, its type is a {@code memSpace}, its vid is the branch
      * address, and its configuration is read below it.
      */
     @StatefulParametrizedTest
     @StatefulCSVSource({
-            "*~/processor.count()                              % 1                  [-- the branch answers the processor --]",
-            "*~/processor.?/m/mach/component/processor::T.count() % 1                [-- it is a processor::T --]",
-            "*~/processor.?/m/space/memspace::T.count()         % 1                  [-- BasicSwarmProcessor IS a memSpace --]",
-            "@~/processor.vid()                                % </processor>       [-- the branch address is its vid --]",
-            "*~/processor/pattern.?uri::T.count()               % 1                  [-- the space carries its pattern --]",
-            "*~/processor/q.?lst::T.count()                     % 1                  [-- the space carries its q list, a lst::T --]"
+            "*~::proc.count()                              % 1                  [-- the branch answers the processor --]",
+            "*~::proc.?/m/mach/component/processor::T.count() % 1                [-- it is a processor::T --]",
+            "*~::proc.?/m/space/memspace::T.count()         % 1                  [-- BasicSwarmProcessor IS a memSpace --]",
+            "@~::proc.vid()                                % <::proc>       [-- the branch address is its vid --]",
+            "*~::proc/pattern.?uri::T.count()               % 1                  [-- the space carries its pattern --]",
+            "*~::proc/q.?lst::T.count()                     % 1                  [-- the space carries its q list, a lst::T --]"
     })
     void testTheProcessorBranchIsTheProcessorSpace() {
     }
 
     /**
-     * A q-proc attached after boot at {@code ~/processor/q} is in the LIVE list, answers at the branch, and is
-     * retracted by {@code /processor/q -> noobj}.
+     * A q-proc attached after boot at {@code ~::proc/q} is in the LIVE list, answers at the branch, and is
+     * retracted by {@code ::proc/q -> noobj}.
      */
     @StatefulParametrizedTest
     @StatefulCSVSource({
-            "*~/processor/q.>>.?~analq::T.count()               % 0                  [-- no analq processor yet --]",
-            "[STATE] @~/processor/q >>= mult([analq::T])",
-            "*~/processor/q.>>.?~analq::T.count()               % 1                  [-- the update landed on the live processor --]",
-            "*~/processor/q?analq.?/m/mach/analysis::T.count()   % 1                  [-- the attached processor answers at the branch --]",
-            "[STATE] /processor/q -> noobj",
-            "*~/processor/q.>>.?~analq::T.count()               % 0                  [-- the deletion retracts it --]"
+            "*~::proc/q.>>.?~analq::T.count()               % 0                  [-- no analq processor yet --]",
+            "[STATE] @~::proc/q >>= mult([analq::T])",
+            "*~::proc/q.>>.?~analq::T.count()               % 1                  [-- the update landed on the live processor --]",
+            "*~::proc/q?analq.?/m/mach/analysis::T.count()   % 1                  [-- the attached processor answers at the branch --]",
+            "[STATE] ::proc/q -> noobj",
+            "*~::proc/q.>>.?~analq::T.count()               % 0                  [-- the deletion retracts it --]"
     })
     void testAQProcLandsOnTheLiveProcessor() {
     }
@@ -75,8 +75,8 @@ public class ProcessorScriptTest extends AbstractMetatronTest {
      */
     @StatefulParametrizedTest
     @StatefulCSVSource({
-            "*~/processor/computer.count()                     % 1                  [-- the computer index answers at its address --]",
-            "*~/processor/fail.?rec::T.count()                  % 1                  [-- the fail stack answers at its address --]"
+            "*~::proc/comp.count()                     % 1                  [-- the computer index answers at its address --]",
+            "*~::proc/fail.?rec::T.count()                  % 1                  [-- the fail stack answers at its address --]"
     })
     void testTheComputerIndexAndFailStackAreAddresses() {
     }

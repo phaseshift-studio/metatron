@@ -39,7 +39,7 @@ public interface Computer extends mThread {
     Computer add(mThread worker);
 
     /**
-     * the swappable, persistable computation state — a single Rec addressed at {@code /processor/<vid>/cache/<field>}.
+     * the swappable, persistable computation state — a single Rec addressed at {@code ::proc/<vid>/cache/<field>}.
      * One key to swap, one Rec to persist.
      */
     Rec cache();

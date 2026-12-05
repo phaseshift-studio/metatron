@@ -237,7 +237,7 @@ public class AbstractPlacementTest extends AbstractInstSetTest {
     /**
      * A DECLARED (ROSTER) MACHINE IS KNOWLEDGE, NOT REACH: with nothing dialed it is no distribution candidate, so the
      * place-class word is empty and {@code law_shard} is not live. Peers are explicit (Marko, 2026-11-23): a suite that
-     * needs them dials them, e.g. {@code *~/network/roster/machine/+/mtron/ws.-<[host=>_].as(ws_client::T)} in a
+     * needs them dials them, e.g. {@code *~::net/rstr/machine/+/mtron/ws.-<[host=>_].as(ws_client::T)} in a
      * {@code @BeforeAll}, and a roster machine is a target only when a place set names it ({@code //host}).
      */
     @Test

@@ -115,7 +115,7 @@ public class InstSetReferenceTest extends AbstractMetatronTest {
      * A CHILD'S MEMBERSHIP IS THE UNION. Its own level is EMPTY — the rec stays lazy, the parent's list lives in
      * {@code previous} rather than being copied — yet every inherited reference RESOLVES and is reflectively
      * readable. That is what makes {@code instset()} one locus instead of one per level: measured before this, a
-     * child reported {@code referVids()} = 4 but {@code references()} = 0, and {@code *~/instset/reference} was
+     * child reported {@code referVids()} = 4 but {@code references()} = 0, and {@code *~::isa/reference} was
      * {@code noobj}, so the union could be used but not asked about inside a frame.
      */
     @Test
@@ -124,7 +124,7 @@ public class InstSetReferenceTest extends AbstractMetatronTest {
         final int inherited = ((BasicInstSet) root.instset()).referVids().size();
         assertTrue(inherited > 0, "the root imported something to inherit: " + root.instset());
 
-        final Machine child = root.push(f("xyz"));
+        final Machine child = root.push(f("~::xyz::"));
         try {
             final BasicInstSet union = (BasicInstSet) child.instset();
             assertTrue(union.ownReferVids().isEmpty(),
@@ -134,7 +134,7 @@ public class InstSetReferenceTest extends AbstractMetatronTest {
                     "every inherited vid RESOLVES — references() is the union's, not the own level's");
             assertFalse(union.at(uri(REFERENCE)).isNoObj(),
                     "the membership is reflectively readable inside a frame: " + union.at(uri(REFERENCE)));
-            assertFalse(Machine.read(f("~/instset/reference")).isNoObj(),
+            assertFalse(Machine.read(f("~::isa/reference")).isNoObj(),
                     "and so is the address spelling inside a frame");
         } finally {
             child.pop();

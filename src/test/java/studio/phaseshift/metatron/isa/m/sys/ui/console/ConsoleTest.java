@@ -276,7 +276,7 @@ public class ConsoleTest extends AbstractMetatronTest {
     void anExecutorInASpaceWithoutSubqPublishesNothingAndRunsAsEver() {
         // a space that declares no subq refuses a ?subq read outright (a console cannot even stand there: its panes
         // subscribe at its address); an executor there asks first, publishes nothing, and its lines run once
-        final Space space = memSpace.of(f("/t/nosubq/#"), f("/memory/space/nosubq"));
+        final Space space = memSpace.of(f("/t/nosubq/#"), f("::mem/space/nosubq"));
         try {
             final Executor executor = new Executor(f("/usr/marko"), f("/t/nosubq/console/executor"));
             final Obj answer = executor.submit(ObjmtronSerializer.parse("6.mult(7)"), uri("/usr/claude"));
@@ -288,7 +288,7 @@ public class ConsoleTest extends AbstractMetatronTest {
                     "one submit and one answer: the line ran once");
             assertTrue(space.isSpace(), "the space stood for the test");
         } finally {
-            Machine.write(f("/memory/space/nosubq"), noobj());
+            Machine.write(f("::mem/space/nosubq"), noobj());
         }
     }
 

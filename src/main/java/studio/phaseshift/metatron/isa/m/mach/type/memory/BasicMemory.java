@@ -85,7 +85,7 @@ public class BasicMemory extends MRec implements Memory {
     private final fURI primary = M_ISA_TID;
 
     /**
-     * THE PROJECTION — never the resolver's source. {@code *</memory/redirect>} is how the language reads the table,
+     * THE PROJECTION — never the resolver's source. {@code *<::mem/redirect>} is how the language reads the table,
      * so the {@code Obj}-keyed rows exist only for that cold read: the rec is built on the first dereference (with NO
      * vid — a vid-bearing rec is saved back to the address it names, and memory's rows live in the machine's rec) and
      * the hot path reads the raw maps above.
@@ -109,7 +109,26 @@ public class BasicMemory extends MRec implements Memory {
      * memory's backing map on every write, so an index stored as a rec entry would be orphaned by the next
      * relative write. A field cannot be orphaned that way, which is what makes {@code addSpace}'s put stick.
      */
-    private final Rec spaces = rec(mutableMap());
+    // SHARED ACROSS THREADS since every pushed machine's space mounts in the root's index (ruling 14): pushes and pops on
+    // any thread put and remove here while others route through it, and a plain map handed a reader a null mid-put. The
+    // map STAYS concurrent: a path write through the index (an unmount by address, ::mem/space/<s> -> noobj, a space's
+    // own field) is applied to it in place, where Rec.at installs a plain copy of the map it wrote
+    private final Rec spaces = new MRec(new ConcurrentHashMap<>(), REC_TID, null) {
+        @Override
+        @SuppressWarnings("unchecked")
+        public Rec self(final Object jvm, final fURI tid, final fURI vid) {
+            // construction sets the map through here first: only a written map is applied to the one in place
+            if (null != this.jvm() && jvm instanceof Map<?, ?> written && written != this.jvm()) {
+                this.jvm().keySet().retainAll(written.keySet());
+                ((Map<Obj, Obj>) written).forEach((key, value) -> {
+                    if (null != value)
+                        this.jvm().put(key, value);
+                });
+                return super.self(this.jvm(), tid, vid);
+            }
+            return super.self(jvm, tid, vid);
+        }
+    };
     // SHARED ACROSS THREADS: every thread's relative write lands here while others read it (variableStack), so the
     // map is concurrent. A put into a plain map broke another thread's Rec.at walk with a
     // ConcurrentModificationException (ten threads defining @names in one machine, CodeUpdateTest).
@@ -154,7 +173,7 @@ public class BasicMemory extends MRec implements Memory {
     }
 
     /**
-     * THE PROJECTION, built on first dereference: {@code *</memory/redirect>} is a cold read of a hot table, so the
+     * THE PROJECTION, built on first dereference: {@code *<::mem/redirect>} is a cold read of a hot table, so the
      * rec that exposes it is not constructed until something asks for it (see {@link NameIndexRec}).
      */
     private NameIndexRec index() {
@@ -181,7 +200,7 @@ public class BasicMemory extends MRec implements Memory {
         if (key.equals(uri(SPACE)))
             return (OBJ) this.jvm().getOrDefault(uri(SPACE), noobj());
         // THE PROJECTION ANSWERS AT ITS ADDRESS WITHOUT BEING A ROW: nothing was written into this rec at construction,
-        // so reading /memory/redirect is what mints the index -- cold, and only then.
+        // so reading ::mem/redirect is what mints the index -- cold, and only then.
         if (key.equals(uri(REDIRECT)))
             return (OBJ) this.index();
         return super.at(key);
@@ -236,33 +255,33 @@ public class BasicMemory extends MRec implements Memory {
         //if (null == space.vid())
         //   return; // TODO: spaces with null vids should not be indexed
         final Obj key = null == space.vid() ? space.pattern().retractPattern().toUri() : this.mountKey(space.vid()).toUri();
-        // the index is keyed by the space's MOUNT (the path below <machine>/memory/space, else its vid), and holds the
-        // LIVE space object: ~/memory/space/<name> reads that object, so reads and writes below it reach the space.
+        // the index is keyed by the space's MOUNT (the path below <location>mem/space, else its vid), and holds the
+        // LIVE space object: ~::mem/space/<name> reads that object, so reads and writes below it reach the space.
         final Obj displaced = this.spaces().jvm().put(key, space);
         Space.Helper.mounted(this, key, displaced, space);
     }
 
     /**
-     * A space's key in the index: the path below {@code <machine-vid>/memory/space} for a space mounted there, so
-     * {@code /memory/space/dev} is indexed as {@code dev} and is addressed as {@code ~/memory/space/dev}; the space's
+     * A space's key in the index: the path below {@code <location>mem/space} for a space mounted there, so
+     * {@code ::mem/space/dev} is indexed as {@code dev} and is addressed as {@code ~::mem/space/dev}; the space's
      * whole vid otherwise (a space mounted anywhere else keeps its own address as its key).
      * <p>
-     * The relative key is what makes the memory the SOLE owner of its spaces: the index at {@code ~/memory/space} is
-     * the address, the space it holds is the live object, and a mount ({@code memspace::[…]}<code>@~/memory/space/dev</code>)
+     * The relative key is what makes the memory the SOLE owner of its spaces: the index at {@code ~::mem/space} is
+     * the address, the space it holds is the live object, and a mount ({@code memspace::[…]}<code>@~::mem/space/dev</code>)
      * writes that entry rather than a copy into some store beside it.
      */
     private fURI mountKey(final fURI mountVID) {
         // the own level's machine is reached through the union (this level is never parented), exactly as
         // vocabulary() does -- this.machine() answers mach0() here and would key the mount under the wrong address
         final Machine machine = null != this.union ? this.union.machine() : this.machine();
-        // a machine-relative mount (~/memory/space/dev) is resolved before keying: the constructor receives the spelling
+        // a machine-relative mount (~::mem/space/dev) is resolved before keying: the constructor receives the spelling
         // the mount expression used, and an unresolved ~ would key the space beside its own address
-        final fURI vid = mountVID.hasPrefix(f("~")) && null != Machine.current() && null != Machine.current().vid()
-                ? Machine.current().vid().extend(mountVID.pretract(1)).resolve()
+        final fURI vid = null != Machine.current() && null != Machine.current().vid()
+                ? Machine.Helper.locate(Machine.current().vid(), mountVID)
                 : mountVID;
         final fURI mount = null == machine || null == machine.vid()
                 ? null
-                : machine.vid().resolve().extend(MEMORY).extend(SPACE);
+                : Machine.Helper.part(machine.vid(), MEM).extend(SPACE);
         return null != mount && vid.hasPrefix(mount) && vid.segmentLength() > mount.segmentLength()
                 ? vid.removePrefix(mount)
                 : vid;
@@ -481,7 +500,7 @@ public class BasicMemory extends MRec implements Memory {
 
     /**
      * WRITING A ROW IS THE SAME ACT AS THE VERB, so the address is an address and not a second implementation:
-     * {@code <...>/memory/redirect/<name> -> <home>} retargets, {@code -> noobj} unbinds.
+     * {@code <location>mem/redirect/<name> -> <home>} retargets, {@code -> noobj} unbinds.
      */
     @Override
     public Obj write(final fURI vid, final Obj obj) {
@@ -504,12 +523,10 @@ public class BasicMemory extends MRec implements Memory {
             return noobj();
         if (vid.equals(this.vid()) || vid.equals(vid.id()))
             return this;
-        if (vid.hasPrefix(f("~"))) {
-            // ~ resolves to the current machine's vid, before the relative/absolute split: ~/sys → /xyz/sys.
-            // The bare ~ is the node vid (/. for the root); any extension resolves (. collapses): ~/thread → /thread.
-            final fURI home = Machine.current().vid();
-            return this.read(vid.equals(f("~")) ? home : home.extend(vid.pretract(1)).resolve());
-        }
+        // ~ IS HERE (§6), resolved to the current machine's location before the relative/absolute split: ~/sys is
+        // ::xyz::/sys, ~::proc/fail ::xyz::proc/fail, and the bare ~ the location itself (:: for the root)
+        if (Machine.Helper.fromHere(vid))
+            return this.read(Machine.Helper.locate(Machine.current().vid(), vid));
 
         // the gatekeeper aligned the spelling once (Machine.Helper.align), so what reaches here is already canonical
         // and only the coefficient is normalized -- a prefixed spelling can no longer match an ISA's tables by a

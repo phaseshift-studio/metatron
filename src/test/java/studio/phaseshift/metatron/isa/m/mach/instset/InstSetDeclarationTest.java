@@ -94,7 +94,7 @@ public class InstSetDeclarationTest extends AbstractMetatronTest {
 
     @Test
     public void testADeclarationAtAnotherSetsAddressIsRecordedByItsAuthor() {
-        final Machine child = Machine.current().push(f("isa_declaration"));
+        final Machine child = Machine.current().push(f("~::isa_declaration::"));
         try {
             final InstSet owner = library(OWNER_ISA);
             mount(owner);
@@ -116,7 +116,7 @@ public class InstSetDeclarationTest extends AbstractMetatronTest {
 
     @Test
     public void testATypeDeclaredInstructionIsRecordedByTheSetThatRegistersTheType() {
-        final Machine child = Machine.current().push(f("isa_type_declaration"));
+        final Machine child = Machine.current().push(f("~::isa_type_declaration::"));
         try {
             final InstSet owner = library(OWNER_ISA);
             mount(owner);

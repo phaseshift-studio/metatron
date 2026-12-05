@@ -65,7 +65,7 @@ public class NetworkSupervisorShutdownTest extends AbstractMetatronTest {
         try {
             // a dial at the root, and one in a frame that is never popped
             Network.Helper.connect(Machine.current().network(), f("ws://localhost:" + port + "/mtron"), WS_CLIENT_TID);
-            Machine.current().push(f("never-popped"));
+            Machine.current().push(f("~::never-popped::"));
             Network.Helper.connect(Machine.current().network(), f("ws://localhost:" + port + "/mtron"), WS_CLIENT_TID);
             assertTrue(NetworkSupervisor.supervised() >= 2,
                     "both levels that dialed a link are supervised: " + NetworkSupervisor.supervised());

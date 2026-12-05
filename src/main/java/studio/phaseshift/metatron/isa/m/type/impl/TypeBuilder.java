@@ -289,8 +289,8 @@ public final class TypeBuilder extends AbstractObjBuilder<TypeBuilder, Type> {
      * {@code machInstSet} uses for {@code machine::T}:
      * <pre>{@code
      * .isaPredicate(
-     *     DocArg.of(uri(INSTSET).maybe().asUri(),  INSTSET_TYPE,       "the machine's instruction set architecture"),
-     *     DocArg.of(uri(COMPILER).maybe().asUri(), MACH_COMPILER_TYPE, "the lowering axis: parser, rewriter, resolver, typer"))
+     *     DocArg.of(uri(ISA).maybe().asUri(),  INSTSET_TYPE,       "the machine's instruction set architecture"),
+     *     DocArg.of(uri(CMPL).maybe().asUri(), MACH_COMPILER_TYPE, "the lowering axis: parser, rewriter, resolver, typer"))
      * }</pre>
      * A record per slot rather than a positional {@code Object...}: the arity and the types are checked by the
      * compiler, a missing doc is a null field rather than a shifted triple, and the call reads as the table it is.

@@ -143,7 +143,7 @@ public abstract class AbstractMachine extends MRec implements Machine {
         return new ConcurrentHashMap<>(Map.of(
                 uri(PATTERN), uri(pattern),
                 PRIMARY, uri(M_ISA_TID),
-                uri(MEMORY), memory));
+                uri(MEM), memory));
     }
 
     /**
@@ -158,7 +158,7 @@ public abstract class AbstractMachine extends MRec implements Machine {
     public AbstractMachine(final Map<Obj, Obj> jvm, final fURI tid, final fURI vid) {
         super(withMemory(jvm), tid, vid);
         // Mount this machine's own space (pattern <vid>/#) in its memory. Mounted FIRST so a fail thrown during
-        // component adoption (below) already has a space to land in (~/processor/fail).
+        // component adoption (below) already has a space to land in (~::proc/fail).
         Machine.Helper.bootstrap(this);
         // Adopt the components. `at` is what sets a value's parent to the rec holding it, and
         // Component.machine() walks exactly that — seeding through the constructor map alone would leave
@@ -188,13 +188,13 @@ public abstract class AbstractMachine extends MRec implements Machine {
     private static Map<Obj, Obj> withMemory(final Map<Obj, Obj> jvm) {
         // bound as THEMSELVES, not as deferred seeds: a slot already holding its component is handed straight back
         // by the accessor, so nothing is applied and no compiler is needed while the machine is being built
-        if (!jvm.containsKey(uri(MEMORY))) {
+        if (!jvm.containsKey(uri(MEM))) {
             final BasicMemory memory = new BasicMemory();
-            jvm.put(uri(MEMORY), memory);
+            jvm.put(uri(MEM), memory);
         }
-        if (!jvm.containsKey(uri(NETWORK))) {
+        if (!jvm.containsKey(uri(NET))) {
             final BasicNetwork network = new BasicNetwork();
-            jvm.put(uri(NETWORK), network);
+            jvm.put(uri(NET), network);
         }
         // No INSTSET seed is needed: BasicMachine declares the slot unbound, and instset()'s cache turns that
         // into ONE stable empty BasicInstSet per machine. A seed here would only add a second source of truth.

@@ -35,7 +35,7 @@ import java.util.List;
  * bind must not be selectable, so binding gates selection and therefore runs inside the selector's
  * candidate walk rather than after it. The binder is handed to the selector by the resolver, so any
  * selector composes with any binder:
- * {@code resolver::[selector=>specificity_selector::T, binder=>strict_binder::T]}.
+ * {@code resolver::[slctr=>specificity_selector::T, bndr=>strict_binder::T]}.
  * <p>
  * A binder's lane is narrow: make the candidate concrete or reject it. It does not re-type (that is
  * {@code typer::T}) and does not choose between type-equivalent forms (that is {@code rewriter::T}).

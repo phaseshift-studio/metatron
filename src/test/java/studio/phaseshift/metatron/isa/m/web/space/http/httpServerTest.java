@@ -82,7 +82,7 @@ public class httpServerTest extends AbstractMetatronTest {
         fsSpace.of(FileSystems.getDefault(), rec(
                 uri(QPROC), lst(QCollection.mimeQ()),
                 uri(PATTERN), uri("local:#"),
-                uri(ROUTE), rec(uri("local:"), uri(WEB_DATA_DIR + "/"))), f("/memory/space/fs"));
+                uri(ROUTE), rec(uri("local:"), uri(WEB_DATA_DIR + "/"))), f("::mem/space/fs"));
         SERVER = httpServer.of(rec(
                 uri(ORIGIN), uri(BASE_URL),
                 uri(ROUTE), rec(uri("/"), uri("local:web"))));

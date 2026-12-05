@@ -139,7 +139,7 @@ public class StatusLine implements Runnable, AutoCloseable {
         this.addWidget(f(TYPE_CHECK), () -> "{{w&[%s]}} T {{X}}".formatted(Typer.Helper.colorLevel()));
         // the strictness level is the bar's first segment, and a click on it is the pointer's alt+t
         this.onSegment(TYPE_CHECK, CommandPalette::cycleTyper);
-        // the wire, read off the network's meters (~/network/analyzer/analysis/wire) -- the bar's thread is the root's
+        // the wire, read off the network's meters (~::net/analyzer/analysis/wire) -- the bar's thread is the root's
         this.addWidget(f("net"), () -> netMarkup(getForegroundColor(), getBackgroundColor(),
                 Analyzer.Helper.analysis(Machine.current().network().analyzer())));
         // the wire is the panel's subject, so the gauge is the pointer's way in
@@ -247,7 +247,7 @@ public class StatusLine implements Runnable, AutoCloseable {
     }
 
     /**
-     * The wire's gauge: frames received, frames sent — the network's meters ({@code ~/network/analyzer/analysis/wire}).
+     * The wire's gauge: frames received, frames sent — the network's meters ({@code ~::net/analyzer/analysis/wire}).
      * <p>
      * It replaces the bytes-in/out widgets, which read a counter fed by LLM token bytes, MQTT payloads and database
      * reads as well as sockets, so it never measured the network — and which were computed once at construction and
@@ -538,7 +538,7 @@ public class StatusLine implements Runnable, AutoCloseable {
 
     /**
      * How many columns the machine widget may spend — a bar has better uses for its width than a full nested path,
-     * and {@code /network/peer/ws/host/port/ns} is longer than anything it could usefully displace.
+     * and {@code ::net/peer/ws/host/port/ns} is longer than anything it could usefully displace.
      */
     private static final int MACHINE_BUDGET = 28;
 

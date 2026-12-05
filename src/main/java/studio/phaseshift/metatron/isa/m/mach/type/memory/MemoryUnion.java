@@ -133,10 +133,9 @@ public class MemoryUnion extends MRec implements Memory, ComponentUnion<Memory> 
 
     @Override
     public Obj read(final fURI vid) {
-        if (vid.hasPrefix(f("~"))) {
-            final fURI home = Machine.current().vid();
-            return this.read(vid.equals(f("~")) ? home : home.extend(vid.pretract(1)).resolve());
-        }
+        // ~ IS HERE (§6): ~/x is here's data, ~::proc/fail here's part, ~::..::c:: a sibling, resolved to the location
+        if (Machine.Helper.fromHere(vid))
+            return this.read(Machine.Helper.locate(Machine.current().vid(), vid));
         // A NAME is answered by the innermost frame that bound it, so THIS level answers first and only a miss
         // falls through. Asking `previous` first is what let an ancestor's frame answer for a child — and it is
         // also why the ordering matters rather than the walk: an ancestor's catch-all # space covers every name,
@@ -160,8 +159,8 @@ public class MemoryUnion extends MRec implements Memory, ComponentUnion<Memory> 
 
     @Override
     public Obj write(final fURI vid, final Obj obj) {
-        if (vid.hasPrefix(f("~"))) {
-            final fURI resolved = Machine.current().vid().extend(vid.pretract(1)).resolve();
+        if (Machine.Helper.fromHere(vid)) {
+            final fURI resolved = Machine.Helper.locate(Machine.current().vid(), vid);
             if (vid.equals(obj.vid()))
                 obj.selfVID(resolved);
             return this.write(resolved, obj);

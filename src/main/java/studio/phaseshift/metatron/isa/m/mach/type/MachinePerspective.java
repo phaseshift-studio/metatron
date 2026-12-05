@@ -34,7 +34,7 @@ import studio.phaseshift.metatron.furi.fURI;
  * the user changing where they stand, and publishing it would make the bar flicker through frames nobody asked for.
  * <p>
  * The address is always LOCAL. A frame that stands in a peer is registered at a local path
- * ({@code /network/peer/ws/host/port/ns}), never at the wire address — so there is no {@code ws://} to draw here.
+ * ({@code ::net/peer/ws/host/port/ns}), never at the wire address — so there is no {@code ws://} to draw here.
  * <p>
  * It is deliberately LAST-WRITER-WINS: several threads may stand in frames at once, and a glanceable bar reports the
  * most recent move rather than pretending to aggregate them. The thread and the time are carried so a reader can

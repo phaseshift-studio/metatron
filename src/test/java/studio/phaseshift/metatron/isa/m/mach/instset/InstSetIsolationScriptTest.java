@@ -124,7 +124,7 @@ public class InstSetIsolationScriptTest extends AbstractMetatronTest {
             "[IMPORT /m/math]",
             // ... and a machine created inside it still has it. Necessary: without this a pushed machine has no
             // instructions and its code cannot run.
-            "[STATE] *~.push(xyz)",
+            "[STATE] *~.push(~::xyz::)",
             "[REFERENCE_HAS /m/math]",
             "*/sys/instset/probe/reference_has % 1 % true",
             "[STATE] *~.pop(_)",
@@ -138,14 +138,14 @@ public class InstSetIsolationScriptTest extends AbstractMetatronTest {
     @StatefulParametrizedTest
     @StatefulCSVSource({
             // ADDING to a vocabulary: an inst written while standing in a child resolves there
-            "[STATE] *~.push(xyz)",
+            "[STATE] *~.push(~::xyz::)",
             "[STATE] inst(a=>int::T){ + *a}@dbl",
             "3.dbl(4) % 7",
             "[STATE] *~.pop(_)",
             // and is gone with the child — it did not leak up to the parent
             "3.dbl(4) % <ERROR>",
             // nor across to a sibling, which never saw it
-            "[STATE] *~.push(other)",
+            "[STATE] *~.push(~::other::)",
             "3.dbl(4) % <ERROR>"
     })
     void testAddingToAVocabularyIsLocalToTheMachine() {
@@ -156,13 +156,13 @@ public class InstSetIsolationScriptTest extends AbstractMetatronTest {
             // nesting does not compound a vocabulary: each level of the nest reports the SAME reference list it
             // inherited, so pushing twice is not the same as importing twice
             "[IMPORT /m/math]",
-            "[STATE] *~.push(outer)",
-            "[STATE] *~.push(inner)",
+            "[STATE] *~.push(~::outer::)",
+            "[STATE] *~.push(~::inner::)",
             "[REFERENCE_HAS /m/math]",
             "*/sys/instset/probe/reference_has % 1 % true",
             "[REFERENCE_COUNT]",
             "*/sys/instset/probe/reference_count % 0 % false",
-            "[STATE] move(/.)"
+            "[STATE] move(<::>)"
     })
     void testNestingDoesNotCompoundTheVocabulary() {
     }
@@ -180,7 +180,7 @@ public class InstSetIsolationScriptTest extends AbstractMetatronTest {
             "[TYPE_HAS /m/iso/outer]",
             "*/sys/instset/probe/type_has % 1 % true",
             // INHERIT: a child that declares nothing of its own still answers the enclosing machine's declaration
-            "[STATE] *~.push(xyz)",
+            "[STATE] *~.push(~::xyz::)",
             "[READ_COUNT /m/iso/outer]",
             "*/sys/instset/probe/read_count % 1 % true",
             // OWN in the child
@@ -192,7 +192,7 @@ public class InstSetIsolationScriptTest extends AbstractMetatronTest {
             "[READ_EMPTY /m/iso/inner]",
             "*/sys/instset/probe/read_empty % 1 % true",
             // NO LEAK ACROSS: and a sibling never saw it
-            "[STATE] *~.push(other)",
+            "[STATE] *~.push(~::other::)",
             "[READ_EMPTY /m/iso/inner]",
             "*/sys/instset/probe/read_empty % 1 % true",
             "[READ_COUNT /m/iso/outer]",
@@ -212,9 +212,9 @@ public class InstSetIsolationScriptTest extends AbstractMetatronTest {
     @StatefulParametrizedTest
     @StatefulCSVSource({
             "[WRITE_TYPE /m/iso/deep]",
-            "[STATE] *~.push(a)",
+            "[STATE] *~.push(~::a::)",
             "[WRITE_TYPE /m/iso/deep]",
-            "[STATE] *~.push(b)",
+            "[STATE] *~.push(~::b::)",
             "[WRITE_TYPE /m/iso/deep]",
             "[READ_COUNT /m/iso/deep]",
             "*/sys/instset/probe/read_count % 1 % true",

@@ -30,19 +30,21 @@ import studio.phaseshift.metatron.isa.m.space.memSpace;
 import studio.phaseshift.metatron.isa.m.type.Fail;
 import studio.phaseshift.metatron.isa.m.type.Obj;
 import studio.phaseshift.metatron.isa.m.type.impl.MFail;
+import studio.phaseshift.metatron.util.MTronException;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static studio.phaseshift.metatron.Tokens.*;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
 import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
 import static studio.phaseshift.metatron.isa.m.type.impl.MInt.jnt;
 import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 
 /**
- * THE MACHINE'S OWN SPACE (Marko, 2026-10-25), mounted in its memory (2026-11-05: "necessary and sufficient"). Each
- * machine mounts a {@link MachineSpace} at {@code <vid>/#}, and memory's ordinary routing reaches it: it answers the
- * machine itself and its components live, and keeps its system information ({@code ~/sys}) and its data in its own
- * store. A more specific space still wins its own addresses. A child's space is its own vid; an address outside every
- * enclosing machine's parts, or carrying a scheme or a host, is no machine's part.
+ * THE MACHINE'S OWN SPACE (Marko, 2026-10-25), routed through memory (2026-11-05: "necessary and sufficient"). Each
+ * machine's {@link MachineSpace} answers its LOCATION (docs/design/furi-location-data.md, rulings 11 to 14): the machine
+ * itself and its components live, a child's reference, and its data ({@code ~/sys} among it, ruling 12) in its own store.
+ * A more specific space still wins its own addresses. No machine's space covers another's, and an address carrying a
+ * scheme or a host is no machine's part.
  */
 //@Isolated
 //@Execution(ExecutionMode.SAME_THREAD)
@@ -65,29 +67,29 @@ public class MachineSpaceTest extends AbstractMetatronTest {
         final Machine root = Machine.root();
         final MachineSpace space = spaceOf(root);
         assertNotNull(space, "every machine with a vid mounts its own space");
-        assertTrue(space.covers(f("/")), "the machine itself");
-        assertTrue(space.covers(f("/network/roster")), "a component");
-        assertTrue(space.covers(f("/sys/log")), "its system information");
+        assertTrue(space.covers(f("::")), "the machine itself");
+        assertTrue(space.covers(f("::net/rstr")), "a component");
+        assertFalse(space.covers(f("/sys/log")), "its system information is plain machine data (ruling 12)");
         assertFalse(space.covers(f("/scratch/x")), "the machine's data is not one of its parts");
-        assertSame(space, root.memory().findSpace(f("/network")), "memory routes a component to the machine's space");
+        assertSame(space, root.memory().findSpace(f("::net")), "memory routes a component to the machine's space");
         assertSame(space, root.memory().findSpace(f("/scratch/x")), "and the machine's data");
-        assertSame(root, Machine.read(f("/.")), "/. is the root machine, answered by its space");
-        assertSame(root.memory(), root.memory().read(f("/memory")), "memory alone answers a component, live");
-        assertSame(root.network(), Machine.read(f("/network")), "the network reads as itself");
+        assertSame(root, Machine.read(f("::")), ":: is the root machine, answered by its space");
+        assertSame(root.memory(), root.memory().read(f("::mem")), "memory alone answers a component, live");
+        assertSame(root.network(), Machine.read(f("::net")), "the network reads as itself");
     }
 
     @Test
     public void testAChildsSpaceIsItsOwnAndTheRootsIsReachedByWalkingUp() {
         final Machine parent = Machine.current();
-        final Machine child = parent.push(f("space_child"));
+        final Machine child = parent.push(f("~::space_child::"));
         try {
             assertNotSame(spaceOf(parent), spaceOf(child), "a pushed frame mounts a space of its own");
-            assertSame(child.memory(), Machine.read(f("~/memory")), "~ is the child's own space");
-            assertSame(child.network(), Machine.read(f("~/network")));
+            assertSame(child.memory(), Machine.read(f("~::mem")), "~ is the child's own space");
+            assertSame(child.network(), Machine.read(f("~::net")));
             // an address the child's space does not cover is an enclosing level's: memory walks up to the root
-            assertSame(Machine.root().network(), Machine.read(f("/network")), "the root's components stay reachable from a child");
-            assertSame(spaceOf(child), child.memory().findSpace(child.vid().resolve().extend("network")));
-            assertSame(spaceOf(Machine.root()), child.memory().findSpace(f("/network")));
+            assertSame(Machine.root().network(), Machine.read(f("::net")), "the root's components stay reachable from a child");
+            assertSame(spaceOf(child), child.memory().findSpace(Machine.Helper.part(child.vid(), NET)));
+            assertSame(spaceOf(Machine.root()), child.memory().findSpace(f("::net")));
         } finally {
             child.pop();
         }
@@ -96,10 +98,10 @@ public class MachineSpaceTest extends AbstractMetatronTest {
     @Test
     public void testASiblingsComponentsAreNoPartOfMine() {
         final Machine parent = Machine.current();
-        final Machine sibling = parent.push(f("space_sibling"));
-        final fURI siblingNetwork = sibling.vid().resolve().extend("network");
+        final Machine sibling = parent.push(f("~::space_sibling::"));
+        final fURI siblingNetwork = Machine.Helper.part(sibling.vid(), NET);
         sibling.pop();
-        final Machine child = parent.push(f("space_child"));
+        final Machine child = parent.push(f("~::space_child::"));
         try {
             assertFalse(spaceOf(child).covers(siblingNetwork), "a sibling's components are not my parts");
             assertFalse(spaceOf(Machine.root()).covers(siblingNetwork), "nor the root's");
@@ -110,7 +112,7 @@ public class MachineSpaceTest extends AbstractMetatronTest {
 
     @Test
     public void testTheMachinesDataIsInItsSpace() {
-        final Machine child = Machine.current().push(f("space_data"));
+        final Machine child = Machine.current().push(f("~::space_data::"));
         try {
             Machine.write(f("~/scratch/x"), jnt(7));
             checkEquality(LOG, jnt(7), Machine.read(f("~/scratch/x")), true);
@@ -126,19 +128,23 @@ public class MachineSpaceTest extends AbstractMetatronTest {
 
     @ParameterizedTest
     @CsvSource(delimiter = '%', value = {
-            "/                                  % true",
-            "/network/roster                    % true",
-            "/processor/fail/_?incrq            % true",
-            "/processor/computer/7/fail/1       % true",
-            "/memory?docq                       % true",
+            "::                                 % true",
+            "/                                  % false",
+            "::a                                % true",
+            "::a::                              % false",
+            "::a::net                           % false",
+            "::net/rstr                    % true",
+            "::proc/fail/_?incrq            % true",
+            "::proc/comp/7/fail/1       % true",
+            "::mem?docq                       % true",
             "/scratch/x                         % false",
             "ws://10.0.0.9:8555/                % false",
-            "ws://10.0.0.9:8555/network/roster  % false",
+            "ws://10.0.0.9:8555::net/rstr       % false",
             "ws://10.0.0.9:8555/sys/log         % false",
             "ide:command                        % false"})
     public void testTheRootsSpaceCoversOnlyItsOwnParts(final String address, final boolean covered) {
-        // the root's vid, /, prefixes every path, so a scheme or a host must be refused on its own: a peer's /network or
-        // /sys is the peer's, never one of this machine's parts
+        // a scheme or a host is refused on its own: a peer's ::net or /sys is the peer's, never one of this machine's
+        // parts; and a child's location is its own space's, while its reference (::a) is a part of the root
         assertEquals(covered, spaceOf(Machine.root()).covers(f(address)), address);
     }
 
@@ -163,16 +169,16 @@ public class MachineSpaceTest extends AbstractMetatronTest {
 
     @Test
     public void testASpaceBeneathSysStillGainsItsAddresses() {
-        // a space mounted beneath ~/sys (a tbleSpace's schema instset at /memory/space/<name>/instset/# is one) claims its
+        // a space mounted beneath ~/sys (a tbleSpace's schema instset at ::mem/space/<name>/instset/# is one) claims its
         // addresses more specifically than the machine's space does, so it answers them
-        final fURI vid = f("/memory/space/beneath/space");
-        final memSpace beneath = memSpace.of(f("/memory/space/beneath/#"), vid);
+        final fURI vid = f("::mem/space/beneath/space");
+        final memSpace beneath = memSpace.of(f("::mem/space/beneath/#"), vid);
         try {
-            Machine.write(f("/memory/space/beneath/tally"), jnt(4));
-            assertSame(beneath, Machine.root().memory().findSpace(f("/memory/space/beneath/tally")), "the more specific space gains it");
-            checkEquality(LOG, jnt(4), beneath.read(f("/memory/space/beneath/tally")), true);
-            assertTrue(spaceOf(Machine.root()).read(f("/memory/space/beneath/tally")).isNoObj(), "the machine's space holds no copy");
-            checkEquality(LOG, jnt(4), Machine.read(f("/memory/space/beneath/tally")), true);
+            Machine.write(f("::mem/space/beneath/tally"), jnt(4));
+            assertSame(beneath, Machine.root().memory().findSpace(f("::mem/space/beneath/tally")), "the more specific space gains it");
+            checkEquality(LOG, jnt(4), beneath.read(f("::mem/space/beneath/tally")), true);
+            assertTrue(spaceOf(Machine.root()).read(f("::mem/space/beneath/tally")).isNoObj(), "the machine's space holds no copy");
+            checkEquality(LOG, jnt(4), Machine.read(f("::mem/space/beneath/tally")), true);
             // the rest of ~/sys is still the machine's space's
             assertSame(spaceOf(Machine.root()), Machine.root().memory().findSpace(f("/sys/tally")));
         } finally {
@@ -183,11 +189,11 @@ public class MachineSpaceTest extends AbstractMetatronTest {
     @Test
     public void testAFailIsMintedInTheMachinesSpace() {
         final Machine machine = Machine.current();
-        // a fail mints its own key under ~/processor/fail through the space's ?incrq
+        // a fail mints its own key under ~::proc/fail through the space's ?incrq
         final Fail minted = MFail.fail("a fail the space keeps for its machine");
         assertNotNull(minted.vid(), "the fail was written, and carries the key it was minted at");
         try {
-            assertTrue(spaceOf(machine).covers(minted.vid()), "its key is in the machine's ~/processor");
+            assertTrue(spaceOf(machine).covers(minted.vid()), "its key is in the machine's ~::proc");
             assertSame(spaceOf(machine), machine.memory().findSpace(minted.vid()), "memory routes it to the machine's space");
             assertFalse(Machine.read(minted.vid()).isNoObj(), "it reads back");
             assertFalse(machine.processor().at(uri(f("fail").extend(minted.vid().name()))).isNoObj(),
@@ -205,11 +211,11 @@ public class MachineSpaceTest extends AbstractMetatronTest {
      */
     @Test
     public void testAPushedMachinesProcessorIsNew() {
-        final Machine parent = Machine.current().push(f("processor_parent"));
+        final Machine parent = Machine.current().push(f("~::processor_parent::"));
         try {
             MFail.fail("filed by the parent, before the push");
             final int parentFails = parent.processor().at(uri("fail")).asRec().jvm().size();
-            final Machine child = parent.push(f("child"));
+            final Machine child = parent.push(f("~::child::"));
             try {
                 assertNotSame(parent.processor(), child.processor(), "the child's processor is its own");
                 assertTrue(child.processor().at(uri("fail")).isNoObj(), "it holds none of the parent's fails");
@@ -232,15 +238,15 @@ public class MachineSpaceTest extends AbstractMetatronTest {
 
     @Test
     public void testAWriteUnderAComponentThatIsNoPartOfItReadsBack() {
-        // ~/memory/note is no field of the memory: the write lands in the space's store, and the read finds it there
+        // ~::mem/note is no field of the memory: the write lands in the space's store, and the read finds it there
         // once the component has no answer
-        final fURI note = Machine.root().vid().resolve().extend("memory").extend("note");
+        final fURI note = Machine.Helper.part(Machine.root().vid(), MEM).extend("note");
         try {
-            Machine.write(f("~/memory/note"), jnt(11));
-            checkEquality(LOG, jnt(11), Machine.read(f("~/memory/note")), true);
+            Machine.write(f("~::mem/note"), jnt(11));
+            checkEquality(LOG, jnt(11), Machine.read(f("~::mem/note")), true);
             checkEquality(LOG, jnt(11), spaceOf(Machine.root()).read(note), true);
         } finally {
-            Machine.write(f("~/memory/note"), noobj());
+            Machine.write(f("~::mem/note"), noobj());
         }
         assertTrue(Machine.read(note).isNoObj(), "and a noobj write is its deletion");
     }
@@ -249,15 +255,15 @@ public class MachineSpaceTest extends AbstractMetatronTest {
     public void testAQueryOnAComponentIsTheSpacesQProcs() {
         final MachineSpace space = spaceOf(Machine.root());
         // the q-processors that answer a ?docq are the space's: the component is not its own documentation
-        assertSame(Machine.root().memory(), space.read(f("/memory")), "the component reads live");
-        final Obj doc = space.read(f("/memory?docq"));
+        assertSame(Machine.root().memory(), space.read(f("::mem")), "the component reads live");
+        final Obj doc = space.read(f("::mem?docq"));
         assertFalse(doc.isNoObj(), "a query on it is answered by the space's q-processors");
         assertNotSame(Machine.root().memory(), doc, "not by the component");
     }
 
     @Test
     public void testACopyOfAMachineReachesItsSpace() {
-        final Machine child = Machine.current().push(f("space_copy"));
+        final Machine child = Machine.current().push(f("~::space_copy::"));
         try {
             Machine.write(f("~/sys/tally"), jnt(9));
             // a copy is the same machine — what move reads back at its address, or a pop lands on — so it reaches the
@@ -272,7 +278,7 @@ public class MachineSpaceTest extends AbstractMetatronTest {
 
     @Test
     public void testAChildsSysIsItsOwnAndLeavesWithIt() {
-        final Machine child = Machine.current().push(f("space_sys"));
+        final Machine child = Machine.current().push(f("~::space_sys::"));
         final fURI tally = child.vid().resolve().extend("sys").extend("tally");
         try {
             Machine.write(f("~/sys/tally"), jnt(5));
@@ -283,5 +289,51 @@ public class MachineSpaceTest extends AbstractMetatronTest {
         }
         // from the root, the popped frame's ~/sys left with the frame's space
         assertTrue(Machine.read(tally).isNoObj(), "a frame's ~/sys leaves with the frame");
+    }
+    /**
+     * A PARENT HOLDS A REFERENCE TO EACH CHILD, never the child (ruling 14, Marko 2026-12-04: "::a::b -> !*::a::b:: then
+     * when you: *::a::b you automatically jump to ::a::b::"): push writes it at the child's label, a part of the parent,
+     * and pop deletes it, with the child's space, which answers the child's location from any machine.
+     */
+    @Test
+    public void testAParentHoldsAReferenceToItsChild() {
+        final Machine parent = Machine.current().push(f("~::space_parent::"));
+        final fURI reference = Machine.Helper.part(parent.vid(), "kid");
+        try {
+            final Machine child = parent.push(f("~::kid::"));
+            try {
+                assertEquals(f("::space_parent::kid::"), child.vid(), "a child is one label below its parent");
+                assertTrue(spaceOf(parent).covers(reference), "the reference is a part of the parent");
+                assertFalse(spaceOf(parent).covers(child.vid()), "the child's location is its own space's");
+                assertTrue(Machine.read(child.vid()).isMachine(), "which answers it from any machine");
+                // an auto_from dereferences BY VALUE, so the jump answers the child as a value (its @vid not carried)
+                final Obj jumped = Machine.read(reference);
+                assertTrue(jumped.isMachine(), "reading the reference jumps to the child: " + jumped);
+                // THE READ DECIDES THE ANCHOR (Marko, 2026-12-04: "if the user does @::a::b then the space will
+                // automagically anchor it. if the user does *::a::b then the space will ensure no vid anchor is attahed")
+                final Obj valued = Machine.parse("*<" + reference + ">").apply(noobj());
+                assertTrue(valued.isMachine() && null == valued.vid(), "*::a::b answers the child with no anchor: " + valued);
+                final Obj anchored = Machine.parse("@<" + reference + ">").apply(noobj());
+                assertTrue(anchored.isMachine() && null != anchored.vid(), "@::a::b answers it anchored: " + anchored);
+                assertTrue(parent.<Obj>at(uri(CHILD)).stream().anyMatch(kid -> child.vid().equals(kid.vid())), "and the child slot lists it");
+                assertTrue(Machine.read(Machine.Helper.part(parent.vid(), PROC)) instanceof Processor, "the parent's components stay its parts");
+            } finally {
+                child.pop();
+            }
+            assertTrue(Machine.read(reference).isNoObj(), "pop deletes the reference");
+            assertTrue(Machine.read(f("::space_parent::kid::")).isNoObj(), "and the child's space leaves the collection");
+        } finally {
+            parent.pop();
+        }
+    }
+
+    @Test
+    public void testAChildIsOneLabelBelowAndNoComponentsName() {
+        final Machine here = Machine.current();
+        assertThrows(MTronException.class, () -> here.push(f("~::proc::")), "a component's name is no child's");
+        assertThrows(MTronException.class, () -> here.push(f("~::deep::er::")), "a child is one label below its parent");
+        assertThrows(MTronException.class, () -> here.push(f("~::proc")), "a part is no machine (ruling 11)");
+        assertThrows(MTronException.class, () -> here.push(f("lost")), "a path is no machine (ruling 10)");
+        assertSame(here, Machine.current(), "and nothing was pushed");
     }
 }

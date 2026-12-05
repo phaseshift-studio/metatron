@@ -34,9 +34,9 @@ import(/m/ai/llm);
 import(/m/db/tble);
 [== mount computing spaces ==]
  memspace::[pattern   => /usr/#,                                 
-                  q   => [mintq::[=>],docq::[=>],subq::[=>],incrq::[=>]]]@~/memory/space/usr;       
+                  q   => [mintq::[=>],docq::[=>],subq::[=>],incrq::[=>]]]@~::mem/space/usr;       
  fsspace::[pattern    => local:#,
-            route     => [local:=><~/>]]@~/memory/space/fs/home;
+            route     => [local:=><~/>]]@~::mem/space/fs/home;
  http_server::[origin => !*boot/args/web/http/origin,
                route  => [/portal    => <metatronfs:boot/space/web>,
                           /css       => <metatronfs:docs/website/css>,

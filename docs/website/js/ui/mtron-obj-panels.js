@@ -68,12 +68,12 @@ import { explanationModel, explainExtension, explainBadge } from './explain-flow
         }
     }
 
-    /* resolve a ~-prefixed address against the current frame (null, "/." and "/"
-       are the root): ~/network at /foo is /foo/network, at the root is /network */
+    /* resolve a ~-written address against the current frame, a location (null and "::" are the
+       root): ~::net at ::foo:: is ::foo::net and ~/x is ::foo::/x; at the root ::net and /x */
     function resolveFrame(vid, frame) {
         if (typeof vid !== "string" || vid.charAt(0) !== "~") return vid;
-        const rest = vid.slice(1);
-        return (frame && frame !== "/." && frame !== "/") ? frame + rest : rest;
+        const here = frame && frame !== "::" ? String(frame) : "";
+        return vid.startsWith("~::") ? (here || "::") + vid.slice(3) : here + vid.slice(1);
     }
 
     /* a spinner + label for slow panel reads (schema discovery, table load) */
@@ -388,8 +388,8 @@ import { explanationModel, explainExtension, explainBadge } from './explain-flow
         const run = (api && api.eval) || (() => Promise.reject(new Error("no mtron connection")));
         const setFrame = (api && api.frame) || (() => { });
         const evalJson = (api && api.evalJson) || (() => Promise.resolve([]));
-        let frame = (env && env.vid) || "/.";
-        let treeVids = ["/."];
+        let frame = (env && env.vid) || "::";
+        let treeVids = ["::"];
         let treeToken = 0;
         let token = 0;
 
@@ -430,22 +430,21 @@ import { explanationModel, explainExtension, explainBadge } from './explain-flow
         box.appendChild(note);
 
         function base() {
-            return frame === "/." || frame === "/" ? "" : String(frame);
+            return frame === "::" ? "" : String(frame);
         }
 
+        /* a machine's vid is a location, ::a::b:: (the root's ::): its ancestors are its labels' prefixes */
         function ancestors(vid) {
-            const path = String(vid || "/.").replace(/\/+$/, "") || "/.";
-            if (path === "/." || path === "/" || path === "") return ["/."];
-            const parts = path.split("/").filter(Boolean);
-            const nodes = ["/."];
-            let at = "";
-            parts.forEach((part) => { at += "/" + part; nodes.push(at); });
+            const labels = String(vid || "::").split("::").filter(Boolean);
+            const nodes = ["::"];
+            let at = "::";
+            labels.forEach((label) => { at += label + "::"; nodes.push(at); });
             return nodes;
         }
 
         function parentOf(vid) {
             const nodes = ancestors(vid);
-            return nodes.length > 1 ? nodes[nodes.length - 2] : "/.";
+            return nodes.length > 1 ? nodes[nodes.length - 2] : "::";
         }
 
         function fail(message) {
@@ -453,24 +452,25 @@ import { explanationModel, explainExtension, explainBadge } from './explain-flow
             note.textContent = message || "";
         }
 
+        /* the locations a machine answer names: :: and ::a::b::, never a type's :: (machine::[...]) */
         function uiVids(text) {
-            return String(text == null ? "" : text).match(/\/[A-Za-z0-9_.\/-]+/g) || [];
+            return String(text == null ? "" : text).match(/(?<![\w:])::(?:[A-Za-z0-9_.-]+::)*(?![\w:\[])/g) || [];
         }
 
         async function childrenOf(vid) {
-            const value = (vid === "/." || vid === "/")
-                ? await evalJson("*</.>.>>child.vid()")
-                : await evalJson("move(<" + vid + ">).@~/child.vid()");
+            const value = (vid === "::")
+                ? await evalJson("*<::>.>>child.vid()")
+                : await evalJson("move(<" + vid + ">).@~::child.vid()");
             if (value == null) return [];
             if (Array.isArray(value)) return value.map((kid) => String(kid));
             return [String(value)];
         }
 
-        /* a node answers its children with @~/child once the session stands in it;
+        /* a node answers its children with @~::child (the part, ruling 11) once the session stands in it;
            the root's first child comes from its >>child field. */
         async function loadTree() {
             const my = ++treeToken;
-            const root = "/.";
+            const root = "::";
             const seen = new Set([root]);
             const vids = [root];
             const queue = [root];
@@ -494,7 +494,7 @@ import { explanationModel, explainExtension, explainBadge } from './explain-flow
             treeVids = vids;
             /* a frame popped elsewhere must not leave the page standing in it */
             if (!treeVids.includes(frame)) {
-                const existing = ancestors(frame).slice().reverse().find((vid) => treeVids.includes(vid)) || "/.";
+                const existing = ancestors(frame).slice().reverse().find((vid) => treeVids.includes(vid)) || "::";
                 frame = existing;
                 setFrame(frame);
                 vidLabel.textContent = frame;
@@ -505,7 +505,7 @@ import { explanationModel, explainExtension, explainBadge } from './explain-flow
 
         function siblingsOf(vid) {
             const parent = parentOf(vid);
-            return treeVids.filter((other) => other !== "/." && parentOf(other) === parent).sort();
+            return treeVids.filter((other) => other !== "::" && parentOf(other) === parent).sort();
         }
 
         function isLastOf(vid) {
@@ -516,7 +516,7 @@ import { explanationModel, explainExtension, explainBadge } from './explain-flow
         /* the connected set: a │ for every ancestor branch that continues below this
            node, and a ├/└ elbow into the node itself. */
         function treePrefix(vid) {
-            if (vid === "/." || vid === "/") return "";
+            if (vid === "::") return "";
             const chain = ancestors(vid);
             let prefix = "";
             for (let level = 1; level < chain.length - 1; level += 1) {
@@ -541,7 +541,7 @@ import { explanationModel, explainExtension, explainBadge } from './explain-flow
                     button.appendChild(spine);
                 }
                 button.appendChild(node("span", "", vid));
-                if (vid === "/.") button.appendChild(node("span", "machine-tag", "root"));
+                if (vid === "::") button.appendChild(node("span", "machine-tag", "root"));
                 if (vid === frame) button.appendChild(node("span", "machine-tag", "current"));
                 button.addEventListener("click", () => {
                     if (vid === frame) return;
@@ -578,12 +578,13 @@ import { explanationModel, explainExtension, explainBadge } from './explain-flow
         }
 
         /* a frame's unions fall through to the enclosing machine; the rec read only
-           shows the frame's own level, so an empty component is shown from the root */
+           shows the frame's own level, so an empty component is shown from the root.
+           A component is a part of the machine (::a::net/peer, the root's ::net/peer) */
         async function effective(component, empty) {
             const here = base();
-            const own = await readJson(here + component);
+            const own = await readJson((here || "::") + component);
             if (!here || !empty(own)) return { value: own, inherited: false };
-            return { value: await readJson(component), inherited: true };
+            return { value: await readJson("::" + component), inherited: true };
         }
 
         async function load() {
@@ -592,16 +593,16 @@ import { explanationModel, explainExtension, explainBadge } from './explain-flow
             fail("");
             try {
                 const [compilerR, peerR, rosterR, listenerR, computerR, tracerR, instsetR] = await Promise.all([
-                    effective("/compiler", (value) => !value || !value.typer),
-                    effective("/network/peer", (value) => !value || !Object.keys(value).length),
-                    effective("/network/roster", (value) => !value || !value.machine),
+                    effective("cmpl", (value) => !value || !value.typer),
+                    effective("net/peer", (value) => !value || !Object.keys(value).length),
+                    effective("net/rstr", (value) => !value || !value.machine),
                     /* the LISTENERS are the machine's own server sockets, not the roster's
-                       discovery entries: the listener table (/network/listener) has one row
+                       discovery entries: the listener table (::net/listener) has one row
                        per bound socket, so its size is the count */
-                    effective("/network/listener", (value) => !value || !Object.keys(value).length),
-                    effective("/processor/computer", (value) => !value || !Object.keys(value).length),
-                    effective("/processor/tracer", (value) => !value || !value.stack),
-                    effective("/instset", (value) => !value || !Array.isArray(value.reference) || !value.reference.length)
+                    effective("net/listener", (value) => !value || !Object.keys(value).length),
+                    effective("proc/comp", (value) => !value || !Object.keys(value).length),
+                    effective("proc/tracer", (value) => !value || !value.stack),
+                    effective("isa", (value) => !value || !Array.isArray(value.reference) || !value.reference.length)
                 ]);
                 if (my !== token) return;
                 const compiler = compilerR.value;
@@ -614,7 +615,7 @@ import { explanationModel, explainExtension, explainBadge } from './explain-flow
                 const checks = compiler && compiler.typer && compiler.typer.check ? compiler.typer.check : {};
                 const checksOn = Object.keys(checks).filter((key) => checks[key] === true).length;
                 const stages = compiler
-                    ? ["parser", "rewriter", "resolver", "typer"].filter((key) => compiler[key]).length
+                    ? ["prsr", "rwtr", "resolver", "typer"].filter((key) => compiler[key]).length
                     : 0;
                 const peers = peer && typeof peer === "object" ? Object.keys(peer).length : 0;
                 const listeners = listener && typeof listener === "object" ? Object.keys(listener).length : 0;
@@ -627,14 +628,14 @@ import { explanationModel, explainExtension, explainBadge } from './explain-flow
                     ? Object.keys(instset.prefix).length
                     : 0;
                 setTiles([
-                    { label: "instset", metric: sets + " sets", sub: aliases + " aliases", inherited: instsetR.inherited, tid: "/m/instset", vid: here + "/instset" },
-                    { label: "compiler", metric: stages + " stages", sub: checksOn + "/" + (Object.keys(checks).length || 5) + " checks on", inherited: compilerR.inherited, tid: "/m/mach/component/compiler", vid: here + "/compiler" },
-                    { label: "network", metric: peers + " peers", sub: listeners + " listeners", inherited: peerR.inherited || rosterR.inherited || listenerR.inherited, tid: "/m/mach/component/network", vid: here + "/network" },
-                    { label: "processor", metric: computers + " computers", sub: traceStacks + " trace stacks", inherited: computerR.inherited || tracerR.inherited, tid: "/m/mach/component/processor", vid: here + "/processor" }
+                    { label: "instset", metric: sets + " sets", sub: aliases + " aliases", inherited: instsetR.inherited, tid: "/m/instset", vid: (here || "::") + "isa" },
+                    { label: "compiler", metric: stages + " stages", sub: checksOn + "/" + (Object.keys(checks).length || 5) + " checks on", inherited: compilerR.inherited, tid: "/m/mach/component/compiler", vid: (here || "::") + "cmpl" },
+                    { label: "network", metric: peers + " peers", sub: listeners + " listeners", inherited: peerR.inherited || rosterR.inherited || listenerR.inherited, tid: "/m/mach/component/network", vid: (here || "::") + "net" },
+                    { label: "processor", metric: computers + " computers", sub: traceStacks + " trace stacks", inherited: computerR.inherited || tracerR.inherited, tid: "/m/mach/component/processor", vid: (here || "::") + "proc" }
                 ]);
             } catch (problem) {
                 if (my !== token) return;
-                fail("cannot read " + (here || "/") + ": " + (problem && problem.message ? problem.message : problem));
+                fail("cannot read " + (here || "::") + ": " + (problem && problem.message ? problem.message : problem));
                 setTiles([]);
             }
         }
@@ -642,23 +643,24 @@ import { explanationModel, explainExtension, explainBadge } from './explain-flow
         form.addEventListener("submit", (ev) => {
             ev.preventDefault();
             const raw = input.value.trim();
-            const name = raw.replace(/^\/+/, "");
             fail("");
-            /* THE FIELD TAKES A SEGMENT OR A CALL: a bare name is wrapped as push(<name>);
-               an EMPTY field is push() — the machine mints a uuid; anything already
+            /* THE FIELD TAKES A LABEL, A LOCATION OR A CALL: a bare label is a child here,
+               push(<~::label::>), and a location (::a::b::, ~::b::) is pushed as written;
+               an EMPTY field is push() — the machine mints a label; anything already
                written as a call (`push(c)`, a pasted expression) is evaluated as-is, not
                wrapped into a uri literal (that is the `push(<push(c)>)` parse error). */
-            const made = !raw ? "push()" : (/[()<>\s]/.test(raw) ? raw : "push(<" + name + ">)");
+            const made = !raw ? "push()" : (/[()<>\s]/.test(raw) ? raw
+                : (/^~?::/.test(raw) ? "push(<" + raw + ">)" : "push(<~::" + raw + "::>)"));
             const expr = made.indexOf("@~.vid()") >= 0 ? made : made + ".@~.vid()";
             run(expr).then(async (text) => {
                 if (/^fail::/.test(String(text))) {
                     fail(String(text));
                     return;
                 }
-                /* a frame's vid is a PATH: an `at` expression's answer or a quoted uri
+                /* a frame's vid is a LOCATION: an `at` expression's answer or a quoted uri
                    is not one, and putting it in the frame would drag every later
                    evaluation (and the tab's title) to a place that is not a machine */
-                const landed = uiVids(text).find((vid) => /^\/[A-Za-z0-9_.\/-]+$/.test(vid));
+                const landed = uiVids(text).find((vid) => /^::(?:[A-Za-z0-9_.-]+::)*$/.test(vid));
                 if (!landed) {
                     fail("push returned no usable frame: " + text);
                     return;
@@ -673,7 +675,7 @@ import { explanationModel, explainExtension, explainBadge } from './explain-flow
         });
 
         pop.addEventListener("click", () => {
-            if (frame === "/.") {
+            if (frame === "::") {
                 fail("the root machine cannot be popped");
                 return;
             }
@@ -831,11 +833,11 @@ import { explanationModel, explainExtension, explainBadge } from './explain-flow
                            `ws_client::[host=><…>]` only annotates: it answered the same rec
                            and registered nothing (the difference Marko pointed at). when the
                            page console sits in a pushed frame, the move rides along — the
-                           call seam is one dot (`move(/b).map(…)`). */
+                           call seam is one dot (`move(<::b::>).map(…)`). */
                         const frame = (typeof api.currentFrame === "function") ? api.currentFrame() : null;
                         const code = "map([host=><" + shown + ">].as(" + client + "::T))";
-                        const expr = (frame && frame !== "/." && frame !== "/")
-                            ? "move(" + frame + ")." + code
+                        const expr = (frame && frame !== "::")
+                            ? "move(<" + frame + ">)." + code
                             : code;
                         /* A DOOR DIALS — it does not open a modal: the construction
                            registers the peer, then the panel re-reads so the new member

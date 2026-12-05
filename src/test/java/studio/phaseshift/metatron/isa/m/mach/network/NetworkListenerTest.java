@@ -97,8 +97,8 @@ public class NetworkListenerTest extends AbstractMetatronTest {
         assertSame(server, Network.Helper.listenerFor(SOCKET), "the entry holds the server itself");
         assertTrue(Network.Helper.authorities().contains(SOCKET), "a listener is an authority this machine answers on");
         // the entry sits at its key's path, and each of its fields at its own address beneath it
-        this.script("*<~/network/listener/ws/localhost/28555/origin> % <ws://0.0.0.0:28555>");
-        checkEquality(LOG, Machine.read(f("~/network/listener/ws/localhost/28555/route")), rec(uri("/mtron"), uri("mtron_ws")), true);
+        this.script("*<~::net/listener/ws/localhost/28555/origin> % <ws://0.0.0.0:28555>");
+        checkEquality(LOG, Machine.read(f("~::net/listener/ws/localhost/28555/route")), rec(uri("/mtron"), uri("mtron_ws")), true);
         // the owner's unlisten releases the port, and the entry goes
         root.network().unlisten(SOCKET);
         assertEquals(1, server.unbinds.get());
@@ -130,10 +130,10 @@ public class NetworkListenerTest extends AbstractMetatronTest {
         final Machine root = Machine.current();
         final Recorder server = new Recorder(SOCKET, root.network());
         Network.Helper.listen(root.network(), server, rec(uri("/mtron"), uri("mtron_ws")));
-        this.script("[STATE] <~/network/listener/ws/localhost/28555/origin> -> <ws://0.0.0.0:9999>");
-        this.script("*<~/network/listener/ws/localhost/28555/origin> % <ws://0.0.0.0:28555>");
+        this.script("[STATE] <~::net/listener/ws/localhost/28555/origin> -> <ws://0.0.0.0:9999>");
+        this.script("*<~::net/listener/ws/localhost/28555/origin> % <ws://0.0.0.0:28555>");
         assertFalse(server.closed(), "a refused write touches nothing");
-        this.script("[STATE] <~/network/listener/ws/localhost/28555> -> noobj");
+        this.script("[STATE] <~::net/listener/ws/localhost/28555> -> noobj");
         checkEquality(LOG, root.network().listener(SOCKET.pathEncoding()), noobj(), true);
         assertEquals(1, server.unbinds.get(), "the owner's deletion releases the port");
         assertTrue(server.closed());
@@ -151,13 +151,13 @@ public class NetworkListenerTest extends AbstractMetatronTest {
         final Recorder second = new Recorder(CHILD_SOCKET, root.network());
         Network.Helper.listen(root.network(), first, rec(uri("/mtron"), uri("mtron_ws")));
         Network.Helper.listen(root.network(), second, rec(uri("/mtron"), uri("mtron_ws")));
-        this.script("[STATE] <~/network/listener/ws/localhost/28556> -> noobj");
+        this.script("[STATE] <~::net/listener/ws/localhost/28556> -> noobj");
         assertTrue(second.closed(), "the exact address retracts its member");
         assertFalse(first.closed(), "and only its member");
-        this.script("[STATE] <~/network/listener/http/#> -> noobj");
+        this.script("[STATE] <~::net/listener/http/#> -> noobj");
         assertFalse(first.closed(), "a pattern that matches no key retracts nothing");
-        this.script("*<~/network/listener/ws/localhost/28555/origin> % <ws://0.0.0.0:28555>");
-        this.script("[STATE] <~/network/listener/#> -> noobj");
+        this.script("*<~::net/listener/ws/localhost/28555/origin> % <ws://0.0.0.0:28555>");
+        this.script("[STATE] <~::net/listener/#> -> noobj");
         assertTrue(first.closed(), "# names every key the map holds");
         checkEquality(LOG, root.network().listener(SOCKET.pathEncoding()), noobj(), true);
     }
@@ -170,11 +170,11 @@ public class NetworkListenerTest extends AbstractMetatronTest {
         final Machine root = Machine.current();
         final Recorder server = new Recorder(SOCKET, root.network());
         Network.Helper.listen(root.network(), server, rec(uri("/"), uri("site:")));
-        final Machine child = root.push(f("listener_child"));
+        final Machine child = root.push(f("~::listener_child::"));
         try {
             Network.Helper.listen(child.network(), server, rec(uri("/drstynx"), uri("drstynx:")));
             assertSame(child, server.route(f("/drstynx")).orElseThrow().machine());
-            this.script("[STATE] <~/network/listener> -> noobj");
+            this.script("[STATE] <~::net/listener> -> noobj");
             checkEquality(LOG, child.network().listener(SOCKET.pathEncoding()), noobj(), true);
             assertSame(root, server.route(f("/drstynx")).orElseThrow().machine(), "the child's route left with its entry");
             assertEquals(0, server.unbinds.get(), "a sharer's deletion never releases the owner's socket");
@@ -192,7 +192,7 @@ public class NetworkListenerTest extends AbstractMetatronTest {
         final Machine root = Machine.current();
         final Recorder server = new Recorder(SOCKET, root.network());
         Network.Helper.listen(root.network(), server, rec(uri("/"), uri("site:")));
-        final Machine child = root.push(f("listener_child"));
+        final Machine child = root.push(f("~::listener_child::"));
         try {
             Network.Helper.listen(child.network(), server, rec(uri("/drstynx"), uri("drstynx:")));
             server.close();
@@ -210,7 +210,7 @@ public class NetworkListenerTest extends AbstractMetatronTest {
         final Machine root = Machine.current();
         final Recorder server = new Recorder(SOCKET, root.network());
         Network.Helper.listen(root.network(), server, rec(uri("/"), uri("site:")));
-        final Machine child = root.push(f("listener_child"));
+        final Machine child = root.push(f("~::listener_child::"));
         try {
             assertSame(server, Network.Helper.listenerFor(SOCKET), "a child serves through its parent's socket");
             assertTrue(Network.Helper.authorities().contains(SOCKET), "a child answers on its parent's socket");
@@ -242,7 +242,7 @@ public class NetworkListenerTest extends AbstractMetatronTest {
                 uri("/"), uri("site:"),
                 uri("/mcp"), uri("mcp_mtron"),
                 uri("/people/#"), uri("people:")));
-        final Machine child = root.push(f("listener_child"));
+        final Machine child = root.push(f("~::listener_child::"));
         try {
             Network.Helper.listen(child.network(), Network.Helper.listenerFor(SOCKET), rec(
                     uri("/drstynx"), uri("drstynx:"),
@@ -260,7 +260,7 @@ public class NetworkListenerTest extends AbstractMetatronTest {
         final Machine root = Machine.current();
         final Recorder server = new Recorder(SOCKET, root.network());
         Network.Helper.listen(root.network(), server, rec(uri("/mcp"), uri("mcp_mtron")));
-        final Machine child = root.push(f("listener_child"));
+        final Machine child = root.push(f("~::listener_child::"));
         try {
             assertThrows(MTronException.class, () -> Network.Helper.listen(child.network(), server, rec(uri("/mcp"), uri("hijack:"))));
             checkEquality(LOG, child.network().listener(SOCKET.pathEncoding()), noobj(), true);
@@ -275,7 +275,7 @@ public class NetworkListenerTest extends AbstractMetatronTest {
         final Machine root = Machine.current();
         final Recorder server = new Recorder(SOCKET, root.network());
         Network.Helper.listen(root.network(), server, rec(uri("/"), uri("site:")));
-        final Machine child = root.push(f("listener_child"));
+        final Machine child = root.push(f("~::listener_child::"));
         Network.Helper.listen(child.network(), server, rec(uri("/drstynx"), uri("drstynx:")));
         assertSame(child, server.route(f("/drstynx")).orElseThrow().machine());
         assertEquals(2, server.sharers().size());
@@ -291,7 +291,7 @@ public class NetworkListenerTest extends AbstractMetatronTest {
     @Test
     public void testTheOwnersPopReleasesTheSocket() {
         final Machine root = Machine.current();
-        final Machine child = root.push(f("listener_child"));
+        final Machine child = root.push(f("~::listener_child::"));
         final Recorder server = new Recorder(CHILD_SOCKET, child.network());
         Network.Helper.listen(child.network(), server, rec(uri("/compute"), uri("compute:")));
         assertTrue(Network.Helper.authorities().contains(CHILD_SOCKET));

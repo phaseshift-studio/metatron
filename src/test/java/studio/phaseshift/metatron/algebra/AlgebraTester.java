@@ -248,7 +248,7 @@ public final class AlgebraTester {
             }
             AlgebraTool.registerSample(type.vid(), registration.sample(), registration.partner());
             final Predicate<String> waits = check -> registration.waiting().stream().anyMatch(regex -> regex.matcher(check).find());
-            final Machine machine = Machine.current().push(f("algebra_" + MACHINES.incrementAndGet()));
+            final Machine machine = Machine.current().push(f("~::algebra_" + MACHINES.incrementAndGet() + "::"));
             try {
                 if (waits.test("?decq"))
                     LOG.warn("%s: the claims its theories entail, %s, wait on %s", type.namedType(), claims, registration.gap());

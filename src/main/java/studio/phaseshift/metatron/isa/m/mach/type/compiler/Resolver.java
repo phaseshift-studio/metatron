@@ -32,8 +32,8 @@ import java.util.List;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.stream.IntStream;
 
-import static studio.phaseshift.metatron.Tokens.BINDER;
-import static studio.phaseshift.metatron.Tokens.SELECTOR;
+import static studio.phaseshift.metatron.Tokens.BNDR;
+import static studio.phaseshift.metatron.Tokens.SLCTR;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
 import static studio.phaseshift.metatron.isa.m.mInstSet.BRANCH_INST_TID;
 import static studio.phaseshift.metatron.isa.m.mInstSet.START_INST_TID;
@@ -49,8 +49,8 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
  * fetches and orders the candidates) and a {@link Binder} (which makes the chosen candidate
  * concrete or rejects it). The two are collaborators of the one stage, not stages themselves:
  * binding gates selection, so it runs inside the selector's candidate walk. Any selector therefore
- * composes with any binder — {@code resolver::[selector=>specificity_selector::T,
- * binder=>generic_binder::T]}.
+ * composes with any binder — {@code resolver::[slctr=>specificity_selector::T,
+ * bndr=>generic_binder::T]}.
  *
  * @author Marko A. Rodriguez (http://markorodriguez.com)
  */
@@ -98,11 +98,11 @@ public interface Resolver extends Component {
     }
 
     default Selector selector() {
-        return this.at(uri(SELECTOR)).orThrow("resolver has no selector: %s", this);
+        return this.at(uri(SLCTR)).orThrow("resolver has no selector: %s", this);
     }
 
     default Binder binder() {
-        return this.at(uri(BINDER)).orThrow("resolver has no binder: %s", this);
+        return this.at(uri(BNDR)).orThrow("resolver has no binder: %s", this);
     }
 
     public static class Helper {

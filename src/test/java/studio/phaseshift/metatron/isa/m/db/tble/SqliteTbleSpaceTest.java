@@ -147,7 +147,7 @@ public class SqliteTbleSpaceTest extends AbstractTbleSpaceTest implements Schema
                         uri(ROUTE), rec(uri("db:"), uri("")),
                         uri(TABLE), lst()
                 ).jvm(),
-                f("/memory/space/tabledb/test2")
+                f("::mem/space/tabledb/test2")
         );
 
         try {
@@ -199,7 +199,7 @@ public class SqliteTbleSpaceTest extends AbstractTbleSpaceTest implements Schema
                         uri(ROUTE), rec(uri("tblekv:"), uri("")),
                         uri(TABLE), lst()
                 ).jvm(),
-                f("/memory/space/tble/typed")
+                f("::mem/space/tble/typed")
         );
 
         try {
@@ -276,7 +276,7 @@ public class SqliteTbleSpaceTest extends AbstractTbleSpaceTest implements Schema
                         uri(ROUTE), rec(uri("db:"), uri("")),
                         uri(TABLE), lst()
                 ).jvm(),
-                f("/memory/space/tble/polytest")
+                f("::mem/space/tble/polytest")
         );
 
         try {

@@ -76,7 +76,7 @@ import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
  * </pre>
  * THE CONSTRUCTOR SERVES. A socket no machine at or above this one holds is bound here, and this machine's network owns
  * it (its pop releases the port); a socket already held above is JOINED — this machine adds its own routes to it, and
- * its pop withdraws them. Either way the routes are the machine's own, in its {@code ~/network/listener/<key>}.
+ * its pop withdraws them. Either way the routes are the machine's own, in its {@code ~::net/listener/<key>}.
  * <p>
  * A CONNECTION BELONGS TO THE MACHINE WHOSE ROUTE IT TOOK. Per connection the most specific route across every sharer
  * answers ({@link Listener#route}), and that route's machine resolves the route's handler, owns the session — it

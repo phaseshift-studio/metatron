@@ -431,8 +431,8 @@ public final class MtronPreprocessor {
                     outputs.add(resultLine(SER.write(input)));
                 }
                 // clear the machine's fail stack so errors don't leak across blocks (a block's own evaluation files
-                // its fails under the computer that ran it, ~/processor/computer/<n>/fail)
-                if (!hidden) SER.inputBytes("~/processor/fail -> noobj").apply();
+                // its fails under the computer that ran it, ~::proc/comp/<n>/fail)
+                if (!hidden) SER.inputBytes("~::proc/fail -> noobj").apply();
             } catch (final Exception e) {
                 if (!hidden) outputs.add("==>ERROR: " + e.getMessage());
             }

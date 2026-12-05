@@ -41,7 +41,7 @@ import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
  * {@code Obj} builds an {@code MUri} to look itself up, that constructor asks {@code big()} again, and the lookup
  * overflows the stack in the shape of a recursion. So the hot path never reaches this rec.
  * <p>
- * What reaches it is a language read ({@code *</memory/redirect>}), which is cold by definition. The {@code Obj}-keyed
+ * What reaches it is a language read ({@code *<::mem/redirect>}), which is cold by definition. The {@code Obj}-keyed
  * rows are built <b>then</b> — {@link #project()}, once per table version — and handed to the {@link StoreRec} store,
  * which is what makes {@code at(uri("count"))} a plain map get afterwards. Building it here, on a dereference, is also
  * what keeps a rec out of the machine's own bindings: the index carries <b>no vid</b>, so nothing it constructs can be

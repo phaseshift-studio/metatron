@@ -76,7 +76,7 @@ public class dckrSpaceTest extends AbstractSpaceTest implements SweepTest {
         super(() -> {
             return dckrSpace.of(rec(
                     uri(PATTERN), uri("dtest:#"),
-                    uri(ROUTE), rec(uri("dtest:"), uri(""))), f("/memory/space/docker_test"));
+                    uri(ROUTE), rec(uri("dtest:"), uri(""))), f("::mem/space/docker_test"));
         });
         dockerAvailable = probeDocker();
     }
@@ -362,12 +362,12 @@ public class dckrSpaceTest extends AbstractSpaceTest implements SweepTest {
     @Test
     @Order(6)
     void testOnCloseRunsWhenTheSpaceCloses() {
-        memSpace.of(f("dtocprobe:#"), f("/memory/space/dtocprobe"));
+        memSpace.of(f("dtocprobe:#"), f("::mem/space/dtocprobe"));
         final dckrSpace closing = dckrSpace.of(rec(
                         uri(PATTERN), uri("dtoc:#"),
                         uri(ROUTE), rec(uri("dtoc:"), uri("")),
                         uri(ON_CLOSE), mParser.parse("dtocprobe:reaped -> 42")),
-                f("/memory/space/docker_onclose"));
+                f("::mem/space/docker_onclose"));
 
         closing.close();
 
@@ -390,7 +390,7 @@ public class dckrSpaceTest extends AbstractSpaceTest implements SweepTest {
                         uri(ROUTE), rec(uri("ddown:"), uri("")),
                         uri("owner"), uri(owner),
                         uri(ON_CLOSE), mParser.parse("ddown:compose/" + stack + " -> noobj")),
-                f("/memory/space/docker_owned"));
+                f("::mem/space/docker_owned"));
 
         owned.write(f("ddown:compose/" + stack), rec(uri("services"),
                 rec(uri("probe"), rec(uri("image"), str("alpine:latest"),

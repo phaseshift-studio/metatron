@@ -282,13 +282,13 @@ public class BranchLaneTest extends AbstractMetatronTest {
     @CsvSource(value = {
             "{1,2,3}.branch?<=int{*}&split=part(count(),count())                           % start().branch()        %",
             "5.branch(<~?split=part> => plus(1)).branch(plus(2))                           % start().branch().plus() %",
-            "5.branch(</a?split=part> => plus(1),</b> => plus(2)).move(</c>).plus(1)       % start().branch().cut()  %",
-            "1.branch(<~> => move(<branch_away>).plus(1))                                 % start().branch()        %",
-            "5.branch(map(move(<branch_away>).plus(1)))                                   % start().branch()        %",
-            "5.branch(repeat(code=>move(<branch_away>).plus(1),until=>loop()?>0))         % start().branch()        %",
-            "5.branch(push(<branch_kid>).plus(1))                                         % start().branch()        %",
+            "5.branch(</a?split=part> => plus(1),</b> => plus(2)).move(<::c::>).plus(1)       % start().branch().cut()  %",
+            "1.branch(<~> => move(<~::branch_away::>).plus(1))                                 % start().branch()        %",
+            "5.branch(map(move(<~::branch_away::>).plus(1)))                                   % start().branch()        %",
+            "5.branch(repeat(code=>move(<~::branch_away::>).plus(1),until=>loop()?>0))         % start().branch()        %",
+            "5.branch(push(<~::branch_kid::>).plus(1))                                         % start().branch()        %",
             "5.branch(pop().plus(1))                                                      % start().branch()        %",
-            "1.branch(<~?timeout=5> => move(<branch_away>).plus(1))                       % start().branch()        %",
+            "1.branch(<~?timeout=5> => move(<~::branch_away::>).plus(1))                       % start().branch()        %",
             "{1,2}.branch?<=int{*}(<peer> => count()).branch(plus(2))                      % start().branch().plus() %",
             "1.branch(plus(2))                                                             % start().plus()          % 3",
             "{1,2,3}.branch?timeout=5(sum())                                               % start().cut()           % 6",
@@ -349,15 +349,15 @@ public class BranchLaneTest extends AbstractMetatronTest {
             AbstractMetatronTest.checkEquality(LOG, bool(true), bool(shipped.get().isCode()), true);
             // A KEYED LANE IS A MOVE, ALREADY CUT: the place is shipped what a move to it ships, the lhs and the cut to
             // where in it the program runs (its root, as the key names no machine past the place's surface)
-            AbstractMetatronTest.checkEquality(LOG, Machine.parse("start(1).cut(</.>,plus(1))"), shipped.get(), true);
+            AbstractMetatronTest.checkEquality(LOG, Machine.parse("start(1).cut(<::>,plus(1))"), shipped.get(), true);
             // ... and the program is the cut's tail whole: a lane's own explain() runs where the lane runs, where in a
             // chain the stretch after a move ends before it, the return home
             Machine.Helper.evalAt(Machine.current(), () -> Machine.parse("1.branch(<loop://probe> => plus(1).explain())").apply(noobj()));
-            AbstractMetatronTest.checkEquality(LOG, Machine.parse("start(1).cut(</.>,plus(1).explain())"), shipped.get(), true);
+            AbstractMetatronTest.checkEquality(LOG, Machine.parse("start(1).cut(<::>,plus(1).explain())"), shipped.get(), true);
             // A LANE'S BUDGET RIDES ON ITS CUT'S TARGET (Marko, 2026-11-24), shipped on the cut the place runs, which
             // hands it to the head of the tail it compiles
             AbstractMetatronTest.checkCodeParseApply(LOG, "1.branch(move(<loop://probe?hop=0>).plus(1))", "2");
-            AbstractMetatronTest.checkEquality(LOG, Machine.parse("start(1).cut(</.?hop=0>,plus(1))"), shipped.get(), true);
+            AbstractMetatronTest.checkEquality(LOG, Machine.parse("start(1).cut(<::?hop=0>,plus(1))"), shipped.get(), true);
         } finally {
             Machine.current().network().drop(f("loop://probe"));
         }
@@ -418,7 +418,7 @@ public class BranchLaneTest extends AbstractMetatronTest {
             // later one's, wherever it stands
             AbstractMetatronTest.checkCodeParseApply(LOG, "1.branch(<~> => move?timeout=10(<loop://slower>).plus(1),<loop://slower?timeout=10> => plus(2))", "{2,3}");
             AbstractMetatronTest.checkCodeParseApply(LOG, "1.branch(<~> => move(<~>).move?timeout=10(<loop://slower>).plus(1),<loop://slower?timeout=10> => plus(2))", "{2,3}");
-            AbstractMetatronTest.checkCodeParseApply(LOG, "1.branch(<~> => move(</.>).move?timeout=10(<loop://slower>).plus(1),<loop://slower?timeout=10> => plus(2))", "{2,3}");
+            AbstractMetatronTest.checkCodeParseApply(LOG, "1.branch(<~> => move(<::>).move?timeout=10(<loop://slower>).plus(1),<loop://slower?timeout=10> => plus(2))", "{2,3}");
             // a branch in the lane, not yet compiled to its cuts, is timed by its keys or by its own timeout
             AbstractMetatronTest.checkCodeParseApply(LOG, "1.branch(<~> => branch(<loop://slower?timeout=10> => plus(2)),<loop://slower?timeout=10> => plus(1))", "{3,2}");
             AbstractMetatronTest.checkCodeParseApply(LOG, "1.branch(<~> => branch?timeout=10(move(<loop://slower>).plus(2)),<loop://slower?timeout=10> => plus(1))", "{3,2}");
@@ -436,10 +436,10 @@ public class BranchLaneTest extends AbstractMetatronTest {
     @Test
     public void testATimedOutRunIsStopped() {
         final Machine root = Machine.current();
-        final Machine late = root.push(f("branch_late"));
+        final Machine late = root.push(f("~::branch_late::"));
         Machine.current(root);
         try {
-            AbstractMetatronTest.checkCodeParseApply(LOG, "1.move?timeout=1(<branch_late>).sleep(second::2.0).to(<~/branch/late>)", "<ERROR>");
+            AbstractMetatronTest.checkCodeParseApply(LOG, "1.move?timeout=1(<~::branch_late::>).sleep(second::2.0).to(<~/branch/late>)", "<ERROR>");
             AbstractMetatronTest.checkEquality(LOG, uri(root.vid()), uri(Machine.current().vid()), true);
             CommonUtil.sleepThread(4000);
             Machine.Helper.evalAt(late, () -> {
@@ -447,7 +447,7 @@ public class BranchLaneTest extends AbstractMetatronTest {
                 return noobj();
             });
             // the same run given the time it needs writes, so the write above was stopped, not missed
-            AbstractMetatronTest.checkCodeParseApply(LOG, "1.move?timeout=5(<branch_late>).sleep(second::2.0).to(<~/branch/late>)", "1");
+            AbstractMetatronTest.checkCodeParseApply(LOG, "1.move?timeout=5(<~::branch_late::>).sleep(second::2.0).to(<~/branch/late>)", "1");
             Machine.Helper.evalAt(late, () -> {
                 AbstractMetatronTest.checkCodeParseApply(LOG, "*<~/branch/late>", "1");
                 return noobj();
@@ -518,17 +518,17 @@ public class BranchLaneTest extends AbstractMetatronTest {
         // them is refused (a deal is a partition's, whose labels run here); a path naming no machine is refused, and so
         // is a bare key, a path relative to this machine
         final Machine root = Machine.current();
-        final Machine machine = root.push(f("branch_m"));
+        final Machine machine = root.push(f("~::branch_m::"));
         try {
             Machine.Helper.evalAt(root, () -> {
-                AbstractMetatronTest.checkCodeParseApply(LOG, "7.branch(</branch_m> => to(<~/branch/lane>))", "7");
+                AbstractMetatronTest.checkCodeParseApply(LOG, "7.branch(<::branch_m::> => to(<~/branch/lane>))", "7");
                 AbstractMetatronTest.checkCodeParseApply(LOG, "{1,2,3,4,5,6}.branch?dom=int{*}(<~> => count(), "
-                        + "</branch_m> => count(), </.> => count())", "{3}6");
+                        + "<::branch_m::> => count(), <::> => count())", "{3}6");
                 AbstractMetatronTest.checkCodeParseApply(LOG, "{1,2,3,4,5,6}.branch?dom=int{*}&split=part(<~> => count(), "
-                        + "</branch_m> => count(), </.> => count())", "<ERROR>");
+                        + "<::branch_m::> => count(), <::> => count())", "<ERROR>");
                 AbstractMetatronTest.checkCodeParseApply(LOG, "{1,2,3,4,5,6}.branch?dom=int{*}(<~?split=part> => count(), "
-                        + "</branch_m?split={2}part> => count())", "<ERROR>");
-                AbstractMetatronTest.checkCodeParseApply(LOG, "7.branch(</branch_none> => plus(1))", "<ERROR>");
+                        + "<::branch_m::?split={2}part> => count())", "<ERROR>");
+                AbstractMetatronTest.checkCodeParseApply(LOG, "7.branch(<::branch_none::> => plus(1))", "<ERROR>");
                 AbstractMetatronTest.checkCodeParseApply(LOG, "7.branch(a => plus(1))", "<ERROR>");
                 return noobj();
             });
@@ -538,7 +538,7 @@ public class BranchLaneTest extends AbstractMetatronTest {
                 // <..> is the parent, so that lane writes the root's
                 AbstractMetatronTest.checkCodeParseApply(LOG, "8.branch(<~> => to(<~/branch/here>))", "8");
                 AbstractMetatronTest.checkCodeParseApply(LOG, "*<~/branch/here>", "8");
-                AbstractMetatronTest.checkCodeParseApply(LOG, "9.branch(<..> => to(<~/branch/up>))", "9");
+                AbstractMetatronTest.checkCodeParseApply(LOG, "9.branch(<~::..> => to(<~/branch/up>))", "9");
                 return noobj();
             });
             Machine.Helper.evalAt(root, () -> {
@@ -553,7 +553,7 @@ public class BranchLaneTest extends AbstractMetatronTest {
 
     /**
      * A HOST KEY'S PATH IS WHERE ITS LANE RUNS, past the surface its peer was dialed at: a keyed lane is a move, so
-     * {@code <loop://left/branch_far>} ships {@code move(</branch_far>)} ahead of the program and the place runs it in
+     * {@code <loop://left/branch_far>} ships {@code move(<::branch_far::>)} ahead of the program and the place runs it in
      * that machine, whose {@code ~} the lane writes, as {@code move(<loop://left/branch_far>)} does. A peer dialed at
      * {@code loop://surf/mtron} answers there, its route an endpoint, never one of its machines, so a key or a move
      * naming the dial lands where the place's eval runs it and {@code <loop://surf/mtron/branch_far>} is its
@@ -566,7 +566,7 @@ public class BranchLaneTest extends AbstractMetatronTest {
         dial("loop://left", rec(uri(EVAL_INST_TID), Network.Helper.override(EVAL_INST_TID, run)));
         dial("loop://surf/mtron", rec(uri(EVAL_INST_TID), Network.Helper.override(EVAL_INST_TID, run)));
         final Machine root = Machine.current();
-        final Machine far = root.push(f("branch_far"));
+        final Machine far = root.push(f("~::branch_far::"));
         Machine.current(root);
         // a peer whose eval stands in a machine of its own, as a ws peer stands in the machine that owns its route
         dial("loop://deep", rec(uri(EVAL_INST_TID), Network.Helper.override(EVAL_INST_TID,
@@ -622,18 +622,18 @@ public class BranchLaneTest extends AbstractMetatronTest {
      */
     @ParameterizedTest
     @CsvSource(value = {
-            "5.branch(move(<branch_away>).plus(1),*<~/branch/where>)                  % {6,1}",
-            "5.branch(move(<branch_away>).plus(1),plus(2)).map(*<~/branch/where>)     % {2}1",
-            "5.branch(move(<branch_away>).map(*<~/branch/where>),*<~/branch/where>)   % {2,1}",
-            "5.branch?<=int{*}(move(<branch_away>).plus(1),*<~/branch/where>)         % {6,1}",
-            "5.branch(<branch_away> => *<~/branch/where>,<~> => *<~/branch/where>)    % {2,1}",
-            "5.branch(<~> => move(<branch_away>).plus(1)).map(*<~/branch/where>)       % 1",
-            "5.branch(map(move(<branch_away>).plus(1))).map(*<~/branch/where>)        % 1",
-            "5.branch(<~?timeout=5> => move(<branch_away>).plus(1)).map(*<~/branch/where>) % 1",
+            "5.branch(move(<~::branch_away::>).plus(1),*<~/branch/where>)                  % {6,1}",
+            "5.branch(move(<~::branch_away::>).plus(1),plus(2)).map(*<~/branch/where>)     % {2}1",
+            "5.branch(move(<~::branch_away::>).map(*<~/branch/where>),*<~/branch/where>)   % {2,1}",
+            "5.branch?<=int{*}(move(<~::branch_away::>).plus(1),*<~/branch/where>)         % {6,1}",
+            "5.branch(<~::branch_away::> => *<~/branch/where>,<~> => *<~/branch/where>)    % {2,1}",
+            "5.branch(<~> => move(<~::branch_away::>).plus(1)).map(*<~/branch/where>)       % 1",
+            "5.branch(map(move(<~::branch_away::>).plus(1))).map(*<~/branch/where>)        % 1",
+            "5.branch(<~?timeout=5> => move(<~::branch_away::>).plus(1)).map(*<~/branch/where>) % 1",
     }, delimiter = '%')
     public void testTheMergeIsAReturnHome(final String mtron, final String answer) {
         final Machine root = Machine.current();
-        final Machine away = root.push(f("branch_away"));
+        final Machine away = root.push(f("~::branch_away::"));
         Machine.current(root);
         try {
             Machine.write(f("/branch/where"), jnt(1));

@@ -62,12 +62,12 @@ public class llmInstSetTest extends AbstractInstSetTest {
         fsSpace.of(FileSystems.getDefault(), rec(
                 uri(PATTERN), uri("local:#"),
                 uri(ROUTE), rec(uri("local:"), uri("src/test/resources/isa/sys/space/llm/"))
-        ), f("/memory/space/fs"));
+        ), f("::mem/space/fs"));
     }
 
     @AfterAll
     public static void unloadFileSystem() {
-        Machine.current().memory().removeSpace(f("/memory/space/fs"));
+        Machine.current().memory().removeSpace(f("::mem/space/fs"));
     }
 
     @ParameterizedTest

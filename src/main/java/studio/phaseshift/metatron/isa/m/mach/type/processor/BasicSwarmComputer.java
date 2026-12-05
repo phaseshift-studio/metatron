@@ -112,11 +112,11 @@ public class BasicSwarmComputer extends VirtualThread implements Computer, Analy
         // set before super: the write that files this computer, made there, is trimmed by its processor's history,
         // which asks whether the computer is running (a re-coded copy filed as its run starts is)
         this.runs = runs;
-        // ~/processor/computer/<n>: the computer is written into the processor of the machine it is minted in, which
+        // ~::proc/comp/<n>: the computer is written into the processor of the machine it is minted in, which
         // indexes it by <n> (~ resolves to that machine's vid on write) -- its evaluation's fails are filed beneath it
-        super(jvm, tid, null == vid ? f("~/processor/computer").extend(String.valueOf(PROCESSOR_COUNTER.incrementAndGet())) : vid);
+        super(jvm, tid, null == vid ? f("~::proc/comp").extend(String.valueOf(PROCESSOR_COUNTER.incrementAndGet())) : vid);
         // A PROFILED EVALUATION'S STATISTICS ARE ITS COMPUTER'S: the first computer minted under a profile claims it and
-        // holds it at ~/processor/computer/<n>/analyzer, past the run (the computers nested in the run record into it)
+        // holds it at ~::proc/comp/<n>/analyzer, past the run (the computers nested in the run record into it)
         Analyzer.Helper.claim(this, this.profile);
         Analyzer.Helper.incr(this.profile, FLOW_PROCESSORS_PROBE, 1L);
         // Ensure machine state fields exist with defaults
@@ -333,10 +333,10 @@ public class BasicSwarmComputer extends VirtualThread implements Computer, Analy
                     && !"profile_compute".equals(name) && !"explain_compute".equals(name))
                 LOG.debug("processor %s evaluating a %d-instruction code sequence: %s", this.vid(), submittedInsts.size(), submitted);
         }
-        // THE RUN IS COUNTED BY THE MACHINE'S PROCESSOR as it starts and timed to its end, into ~/processor/analyzer,
+        // THE RUN IS COUNTED BY THE MACHINE'S PROCESSOR as it starts and timed to its end, into ~::proc/analyzer,
         // which outlives this computer (read off the slot, so a machine with no processor of its own -- mach0 -- or one
         // switched off counts nothing, and a processor template is never applied to count)...
-        final Analyzer statistics = Machine.loaded() && Machine.current().atDirect(uri(PROCESSOR)) instanceof Processor processor
+        final Analyzer statistics = Machine.loaded() && Machine.current().atDirect(uri(PROC)) instanceof Processor processor
                 ? processor.analyzer() : null;
         Analyzer.Helper.incr(statistics, Processor.EVAL_PROBE, 1L);
         final long t0 = Analyzer.Helper.start(statistics);
@@ -364,7 +364,7 @@ public class BasicSwarmComputer extends VirtualThread implements Computer, Analy
     }
 
     /**
-     * A COMPUTER IS NEVER NAMED: its vid is its number in its processor (~/processor/computer/<n>), and the processor's
+     * A COMPUTER IS NEVER NAMED: its vid is its number in its processor (~::proc/comp/<n>), and the processor's
      * history keeps or drops it, so the executor lists it under stop like any thread whose vid was minted.
      */
     @Override

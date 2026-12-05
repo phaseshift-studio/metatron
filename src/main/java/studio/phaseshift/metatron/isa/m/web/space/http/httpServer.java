@@ -82,7 +82,7 @@ import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
  * THE CONSTRUCTOR SERVES, as {@code ws_server}'s does. A socket no machine at or above this one holds is bound here, and
  * this machine's network owns it (its pop releases the port); a socket already held above is JOINED — this machine adds
  * its own routes to it, and its pop withdraws them. Either way the routes are the machine's own, in its
- * {@code ~/network/listener/<key>}.
+ * {@code ~::net/listener/<key>}.
  * <p>
  * A REQUEST BELONGS TO THE MACHINE WHOSE ROUTE IT TOOK. The socket mounts one root context and routes every request
  * itself ({@link Listener#route}): the most specific key across every sharer's table answers — a wildcard key matches
@@ -94,7 +94,7 @@ import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
  * <p>
  * TLS IS THE SOCKET'S. An {@code https://} host serves with the certificate in its {@code keystore}, opened by its
  * {@code pass}: both are read once, at the bind, and neither enters the listener entry, which any reader of
- * {@code ~/network/listener} sees.
+ * {@code ~::net/listener} sees.
  * <p>
  * A HANDLER IS NOT AN ADDRESS. The protocol engines that answer requests are held here, by (machine, mount, session,
  * target), and never written to an address.

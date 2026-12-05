@@ -147,7 +147,7 @@ public abstract class AbstractMetatronTest {
      * {@code [..]@vid} anchors the config rec at the vid whether or not the construction it feeds succeeds.
      * <p>
      * The index is keyed by the space's MOUNT — the path below {@code <machine>/memory/space}
-     * ({@code BasicMemory.mountKey}) — so a space mounted at {@code /memory/space/<name>} is indexed under
+     * ({@code BasicMemory.mountKey}) — so a space mounted at {@code ::mem/space/<name>} is indexed under
      * {@code <name>}. The address is therefore matched against each mounted space's own vid, never used as the key.
      */
     protected static Obj mounted(final String vid) {
@@ -686,7 +686,7 @@ public abstract class AbstractMetatronTest {
             assertEquals(inherited, Component.Prefix.Helper.effectivePrefix(parent, name).uriValue(),
                     label + " is declared at the parent");
             Machine.current(level);
-            final Machine child = level.push(f("p" + suffix));
+            final Machine child = level.push(f("~::p" + suffix + "::"));
             try {
                 final Component.Prefix below = parent.on(child);
                 assertEquals(inherited, Component.Prefix.Helper.effectivePrefix(below, name).uriValue(),

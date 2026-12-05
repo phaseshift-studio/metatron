@@ -283,7 +283,7 @@ public class BasicAnalyzer extends MRec implements Analyzer {
         // THE WIRE'S HISTORY hangs under the analysis it measures: `analysis/trace` is the network's, built on
         // read from the bounded ring (so a reader disturbs nothing), and NOT a meter -- an analysis merges
         // pointwise, a trace does not merge.
-        if (NETWORK.equals(this.component))
+        if (NET.equals(this.component))
             // LAZY, like the analysis itself: the trace is built only when someone reads analysis/trace, so a
             // whole-analysis read (a status line, a poll) pays an inst and not the window's recs
             analysis.put(uri(TRACE), auto_(instLambda(lhs -> WireTrace.trace(WireTrace.DOOR_ROWS))).tryToInst());
@@ -315,7 +315,7 @@ public class BasicAnalyzer extends MRec implements Analyzer {
             this.pending.set(false);
             return this;
         }
-        final fURI analyzer = machine.vid().resolve().extend(this.component).extend(ANALYZER);
+        final fURI analyzer = Machine.Helper.part(machine.vid(), this.component).extend(ANALYZER);
         final fURI address = analyzer.extend(ANALYSIS);
         // THE PUBLICATION IS AN OBSERVATION: its thread is started marked, so it reads its subscriptions and starts each
         // delivery marked, and whatever a delivery runs is the observer's work

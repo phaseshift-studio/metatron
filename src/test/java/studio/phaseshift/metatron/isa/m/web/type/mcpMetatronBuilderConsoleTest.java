@@ -272,7 +272,7 @@ public class mcpMetatronBuilderConsoleTest extends AbstractMetatronTest {
 
     @Test
     public void aJobThisConsoleNeverRanIsNoJob() {
-        final Obj never = uri("~/processor/computer/987654321");
+        final Obj never = uri("~::proc/comp/987654321");
         assertTrue(call(this.statusInst, uri(MACHINE), never).isFail(), "no status for a job this console never ran");
         assertTrue(call(this.haltInst, uri(MACHINE), never).isFail(), "no halt for a job this console never ran");
     }
@@ -402,7 +402,7 @@ public class mcpMetatronBuilderConsoleTest extends AbstractMetatronTest {
             new studio.phaseshift.metatron.isa.m.sys.ui.console.CommandPalette(this.console).attach(rec());
             this.console.at("menu/collab").apply(str(collab));
         }
-        final Obj refused = call(inst, uri(CODE), str("7"), uri(MACHINE), uri("~/processor/computer/987654321"));
+        final Obj refused = call(inst, uri(CODE), str("7"), uri(MACHINE), uri("~::proc/comp/987654321"));
         assertTrue(refused.isFail(), tool + " is refused: " + refused);
         assertTrue(refused.toString().contains("does not allow"), "and says why: " + refused);
     }

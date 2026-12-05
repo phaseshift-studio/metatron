@@ -35,8 +35,8 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.function.Predicate;
 
-import static studio.phaseshift.metatron.Tokens.COMPUTER;
-import static studio.phaseshift.metatron.Tokens.PROCESSOR;
+import static studio.phaseshift.metatron.Tokens.COMP;
+import static studio.phaseshift.metatron.Tokens.PROC;
 import static studio.phaseshift.metatron.Tokens.PROFILE;
 import static studio.phaseshift.metatron.Tokens.TRACER;
 import static studio.phaseshift.metatron.isa.m.mach.machInstSet.MACH_ANALYZER_TID;
@@ -50,7 +50,7 @@ import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
  * BasicSwarmProcessor — the swarm architecture: a machine component (never a thread) that mints a
  * {@link BasicSwarmComputer} per {@link #apply(Code)} and indexes it. Zero Java fields; the computers index lives in
  * the Rec jvm map under {@code computer}, keyed by each computer's number: a computer is written at
- * {@code ~/processor/computer/<n>} when it is minted, and that write is the indexing. The index is a bounded history
+ * {@code ~::proc/comp/<n>} when it is minted, and that write is the indexing. The index is a bounded history
  * ({@link FIFORec}): every running computer and the newest {@link #HISTORY} of the rest.
  *
  * @author Marko A. Rodriguez (http://markorodriguez.com)
@@ -70,7 +70,7 @@ public class BasicSwarmProcessor extends MRec implements Processor {
         // A CONSTRUCTED PROCESSOR IS NEW, whatever rec it is built from: a template, or the shallow copy of the processor
         // a pushed machine descends from (Machine.push). It has minted no computer and filed no fail, so its index and
         // its fail stack are its own. The index is a bounded history, so a long-lived machine's evaluations stop piling up
-        this.jvm().put(uri(COMPUTER), new FIFORec(HISTORY, RUNNING));
+        this.jvm().put(uri(COMP), new FIFORec(HISTORY, RUNNING));
         this.jvm().remove(uri("fail"));
         // its diagnostics, as a compiler carries its typer: a COPY of the tracer it is handed, else the boot default.
         // A copy, because the trace points are a rec a nested write rewrites in place: shared, a change on one side
@@ -79,7 +79,7 @@ public class BasicSwarmProcessor extends MRec implements Processor {
         this.jvm().put(uri(TRACER), null == tracer ? new BasicTracer() : Obj.Helper.deepClone(tracer));
         // ... and its statistics (see Analyzer): new meters under the settings of the analyzer it is handed
         this.jvm().put(Analyzer.KEY, new BasicAnalyzer(this.jvm().get(Analyzer.KEY) instanceof Analyzer settings
-                ? new LinkedHashMap<>(settings.jvm()) : mutableMap(), MACH_ANALYZER_TID, null, PROCESSOR));
+                ? new LinkedHashMap<>(settings.jvm()) : mutableMap(), MACH_ANALYZER_TID, null, PROC));
     }
 
     public static BasicSwarmProcessor processor(final Map<Obj, Obj> state, final fURI tid, final fURI vid) {
@@ -87,13 +87,13 @@ public class BasicSwarmProcessor extends MRec implements Processor {
     }
 
     public static BasicSwarmProcessor of() {
-        return new BasicSwarmProcessor(new LinkedHashMap<>(), MACH_SWARM_PROCESSOR_TID, Machine.current().vid().extend(PROCESSOR));
+        return new BasicSwarmProcessor(new LinkedHashMap<>(), MACH_SWARM_PROCESSOR_TID, Machine.Helper.part(Machine.current().vid(), PROC));
     }
 
     /**
      * Mint a computer for {@code code}. A PROCESSOR THAT PROFILES (its analyzer's {@code profile => true}; switched off,
      * it has no analyzer and profiles nothing) mints each evaluation under an analyzer of the evaluation's own, which its
-     * computer claims: the evaluation's profile is at {@code ~/processor/computer/<n>/analyzer}, beside its code and its
+     * computer claims: the evaluation's profile is at {@code ~::proc/comp/<n>/analyzer}, beside its code and its
      * fails, and the processor's own analyzer keeps the machine's totals. An evaluation already profiled is left to its
      * profile (a {@code profile()} times its runs into an analyzer of its own; a nested evaluation records into its run's).
      */
@@ -113,7 +113,7 @@ public class BasicSwarmProcessor extends MRec implements Processor {
 
     @Override
     public Rec computers() {
-        return this.at(uri(COMPUTER)).orElse(rec()).asRec();
+        return this.at(uri(COMP)).orElse(rec()).asRec();
     }
 
     @Override
@@ -122,6 +122,6 @@ public class BasicSwarmProcessor extends MRec implements Processor {
             if (obj instanceof Computer computer)
                 computer.stop();
         });
-        this.at(uri(COMPUTER), new FIFORec(HISTORY, RUNNING), MUTABLE);
+        this.at(uri(COMP), new FIFORec(HISTORY, RUNNING), MUTABLE);
     }
 }

@@ -120,13 +120,13 @@ public interface Network extends Addressable, Component.Prefix, Closeable {
     /**
      * this machine's connections, and the root's — {@code ~} follows {@code move}.
      */
-    fURI CURRENT_PEER = f("~/network/peer");
-    fURI ROOT_PEER = f("/network/peer");
+    fURI CURRENT_PEER = f("~::net/peer");
+    fURI ROOT_PEER = f("::net/peer");
     /**
      * known endpoints: knowledge is the root's, reach is this machine's.
      */
-    fURI CURRENT_ROSTER = f("~/network/roster");
-    fURI ROOT_ROSTER = f("/network/roster");
+    fURI CURRENT_ROSTER = f("~::net/rstr");
+    fURI ROOT_ROSTER = f("::net/rstr");
     /**
      * THE WIRE'S PROBES in a level's analyzer: the frames that crossed its sockets each way, counted where each one
      * crosses, and {@code peer}, a gauge of the peers the level holds, sampled when the analysis is read.
@@ -147,7 +147,7 @@ public interface Network extends Addressable, Component.Prefix, Closeable {
     /**
      * This level's members: {@code <key> => peer::T}, where the KEY is the dial's own address as a valid local path,
      * one per surface ({@link fURI#pathEncoding()}: {@code ws://localhost:8555/mtron} is {@code ws/localhost/8555/mtron}). So a
-     * member is addressable at {@code ~/network/peer/<key>} — read field by field, deleted to hang it up — and the
+     * member is addressable at {@code ~::net/peer/<key>} — read field by field, deleted to hang it up — and the
      * service it reaches is the {@code origin} it carries, never its key.
      */
     Rec peers();
@@ -166,7 +166,7 @@ public interface Network extends Addressable, Component.Prefix, Closeable {
     /**
      * This level's PRESENCE: {@code <key> => listener::T}, one per socket this machine serves through — one it opened,
      * or one inherited from above that it keeps its own routes on — keyed like a peer ({@link fURI#pathEncoding()}:
-     * {@code ws://0.0.0.0:8555} is {@code ws/localhost/8555}, a wildcard bind being a loopback alias) and so addressable at {@code ~/network/listener/<key>}.
+     * {@code ws://0.0.0.0:8555} is {@code ws/localhost/8555}, a wildcard bind being a loopback alias) and so addressable at {@code ~::net/listener/<key>}.
      * The entries are this level's alone; a machine reaches the sockets above it through {@link Helper#listenerFor}.
      */
     Rec listeners();
@@ -197,7 +197,7 @@ public interface Network extends Addressable, Component.Prefix, Closeable {
      * address whose TRANSPORT IS ITS OWN SCHEME ({@code ws} at {@code ws://…}, {@code http} at {@code http://…}), the
      * addresses whose client the scheme names. mtron carried by {@code mcp} rides {@code ws://} and {@code http://}
      * too, and a scheme's client cannot speak it, so it is read at its own address
-     * ({@code /network/roster/machine/<host>/mtron/mcp}) and not here. KNOWLEDGE, NEVER REACH: a row is not a way to
+     * ({@code ::net/rstr/machine/<host>/mtron/mcp}) and not here. KNOWLEDGE, NEVER REACH: a row is not a way to
      * talk to the machine — reaching it is dialing it and the client that dial constructs brings the instructions it
      * is talked to with ({@code inst}).
      * <p>
@@ -241,7 +241,7 @@ public interface Network extends Addressable, Component.Prefix, Closeable {
      * THIS LEVEL'S OWN ROWS, not the effective view: a name is denotation, and denotation ACCUMULATES down the frame
      * stack — a child's row shadows its ancestors', and a machine with none of its own inherits the meaning (see
      * {@link Component.Prefix.Helper#effectivePrefix(Component.Prefix, fURI)}, the resolution rule). Registration is what this accessor exists for; ask
-     * {@link Component.Prefix.Helper#effectivePrefixes(Component.Prefix)} what a name means here -- which is what {@code *~/network/prefix} shows.
+     * {@link Component.Prefix.Helper#effectivePrefixes(Component.Prefix)} what a name means here -- which is what {@code *~::net/prefix} shows.
      * <p>
      * The fourth question this component answers, beside the three it already did: {@code roster} is what the system
      * KNOWS, {@code peer} is what this machine has DIALED, {@code listener} is what it ANSWERS ON, and {@code prefix}
@@ -789,7 +789,7 @@ public interface Network extends Addressable, Component.Prefix, Closeable {
         }
 
         /**
-         * THE TABLE AS THE DOOR SHOWS IT: every row keyed by the marked spelling, so what {@code *</network/prefix>}
+         * THE TABLE AS THE DOOR SHOWS IT: every row keyed by the marked spelling, so what {@code *<::net/prefix>}
          * answers is exactly what may be written back to it — which is what makes a legacy row (a marked key stored
          * beside the component, resolvable by nothing) repairable by writing back what the door shows.
          */

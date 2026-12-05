@@ -58,7 +58,7 @@ public class memSpaceTest extends AbstractSpaceTest implements SubQTest, LineQTe
             final File file = new File("/tmp/memspace-test.mtron");
             if (file.exists())
                 file.delete();*/
-            final Space space = memSpace.of(rec(uri(PATTERN), uri("/t/#")), /*uri(PERSIST), uri("/tmp/memspace-test.mtron"),*/ f("/memory/space/mem"));
+            final Space space = memSpace.of(rec(uri(PATTERN), uri("/t/#")), /*uri(PERSIST), uri("/tmp/memspace-test.mtron"),*/ f("::mem/space/mem"));
             space.addQ(QCollection.subQ());
             space.addQ(QCollection.lockQ());
             space.addQ(QCollection.typeQ());
@@ -92,14 +92,14 @@ public class memSpaceTest extends AbstractSpaceTest implements SubQTest, LineQTe
         assert !file.exists() || file.delete();
         final memSpace space = memSpace.of(rec(
                 uri(DATA), uri("/tmp/memspace-test.mtron"),
-                uri(PATTERN), uri("/tt/#")), f("/memory/space/mem_persist_1"));
+                uri(PATTERN), uri("/tt/#")), f("::mem/space/mem_persist_1"));
         final Map<fURI, Obj> data = generateRandomData(space.pattern().retractPattern(), 10);
         data.forEach(Machine::write);
         data.forEach((k, v) -> assertEquals(v, Machine.read(k)));
         space.close();
         final memSpace space2 = memSpace.of(rec(
                 uri(DATA), uri("/tmp/memspace-test.mtron"),
-                uri(PATTERN), uri("/tt/#")), f("/memory/space/mem_persist_2"));
+                uri(PATTERN), uri("/tt/#")), f("::mem/space/mem_persist_2"));
         data.forEach((k, v) -> assertEquals(v, Machine.read(k)));
         space2.close();
     }
@@ -115,8 +115,8 @@ public class memSpaceTest extends AbstractSpaceTest implements SubQTest, LineQTe
      */
     @Test
     public void testAReadBelowALiveValueKeepsItsParent() {
-        final memSpace live = memSpace.of(rec(uri(PATTERN), uri("/live_parent/#")), f("/memory/space/live_parent"));
-        final memSpace other = memSpace.of(rec(uri(PATTERN), uri("/live_other/#")), f("/memory/space/live_other"));
+        final memSpace live = memSpace.of(rec(uri(PATTERN), uri("/live_parent/#")), f("::mem/space/live_parent"));
+        final memSpace other = memSpace.of(rec(uri(PATTERN), uri("/live_other/#")), f("::mem/space/live_other"));
         final Obj parent = live.parent();
         final Obj otherParent = other.parent();
         final fURI holder = this.baseURI.extend("holder");
@@ -261,7 +261,7 @@ public class memSpaceTest extends AbstractSpaceTest implements SubQTest, LineQTe
     @TestData(value = {
             // branches in different spaces are written to, and read from, each their own space. Per row, not oneTime:
             // the class rebuilds its /t space before every row, so a oneTime write to /t/br reached the first row only
-            "memspace::[pattern=>/u/#]@/memory/space/mem_u",
+            "memspace::[pattern=>/u/#]@::mem/space/mem_u",
             "/{t,u}/br -> 23"
     })
     @CsvSource(value = {

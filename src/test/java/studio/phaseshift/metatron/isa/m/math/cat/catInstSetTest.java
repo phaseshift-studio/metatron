@@ -85,7 +85,7 @@ public class catInstSetTest extends AbstractInstSetTest {
     @BeforeEach
     public void installCategoryCompiler() {
         // in a machine of the test's own: a fork's classes share the root, and run at once
-        Machine.current().push(f("cat_suite_" + MACHINES.incrementAndGet())).compiler(COMPILER);
+        Machine.current().push(f("~::cat_suite_" + MACHINES.incrementAndGet() + "::")).compiler(COMPILER);
     }
 
     @AfterEach
@@ -1929,7 +1929,7 @@ public class catInstSetTest extends AbstractInstSetTest {
             // machine (<~>) runs here and inlines; and a keyed pair never collapses (lanes under different keys run at
             // different places)
             "start(1).branch(<loop://self> => plus(2))                 % branch_inline    % false",
-            "start(1).branch(</.> => plus(2))                          % branch_inline    % false",
+            "start(1).branch(<::> => plus(2))                          % branch_inline    % false",
             "start(1).branch(<~> => plus(2))                           % branch_inline    % true",
             "start(1).branch(<loop://x> => plus(2), <loop://y> => plus(2)) % branch_collapse % false",
             // a chain with no branch carries neither edge
@@ -1976,12 +1976,12 @@ public class catInstSetTest extends AbstractInstSetTest {
     @Test
     void testASwitchedOffRewriteIsNoEdge() {
         final Code code = ObjmtronSerializer.parse("start(5).neg().neg()");
-        final Machine child = Machine.current().push(f("path_edges"));
+        final Machine child = Machine.current().push(f("~::path_edges::"));
         try {
             assertTrue(catInstSet.PATH_TYPE.constructor().apply(code).asRec().has(uri("law_involution")), "a live rewrite is an edge");
-            Machine.evaluate(ObjmtronSerializer.<Code>parse("*~/instset/rewrite/law_involution.inactive().to(~/instset/rewrite/law_involution)"));
+            Machine.evaluate(ObjmtronSerializer.<Code>parse("*~::isa/rewrite/law_involution.inactive().to(~::isa/rewrite/law_involution)"));
             assertFalse(catInstSet.PATH_TYPE.constructor().apply(code).asRec().has(uri("law_involution")), "a rewrite switched off is no edge");
-            Machine.write(f("~/instset/rewrite/law_involution"), noobj());
+            Machine.write(f("~::isa/rewrite/law_involution"), noobj());
             assertTrue(catInstSet.PATH_TYPE.constructor().apply(code).asRec().has(uri("law_involution")), "back on, it is an edge again");
         } finally {
             child.pop();
@@ -1997,9 +1997,9 @@ public class catInstSetTest extends AbstractInstSetTest {
     @Test
     void testARewriteThatRefusesTheChainIsNoEdge() {
         final Code code = ObjmtronSerializer.parse("start(5).plus(1)");
-        final Machine child = Machine.current().push(f("refusing_edges"));
+        final Machine child = Machine.current().push(f("~::refusing_edges::"));
         try {
-            Machine.write(f("~/instset/rewrite/refusing_rule"), InstSet.Helper.rewriter(M_ISA_REWRITE_TID.extend("refusing_rule"),
+            Machine.write(f("~::isa/rewrite/refusing_rule"), InstSet.Helper.rewriter(M_ISA_REWRITE_TID.extend("refusing_rule"),
                     refused -> {
                         throw MTronException.of("the rule refuses %s", refused);
                     }));

@@ -40,7 +40,7 @@ public class SpaceSweeperTest extends AbstractMetatronTest {
 
     @Test
     void testTheSweepOfMemspace() throws IOException {
-        Machine.evaluate("memspace::[pattern=>/sweep/#]@/memory/space/sweep");
+        Machine.evaluate("memspace::[pattern=>/sweep/#]@::mem/space/sweep");
         try {
             final List<SpaceSweeper.Cell> cells = SpaceSweeper.sweep(f("/sweep"), SpaceSweeper.SHAPES, 0);
             final String table = SpaceSweeper.table(cells);
@@ -52,7 +52,7 @@ public class SpaceSweeperTest extends AbstractMetatronTest {
             Files.writeString(file, table);
             assertTrue(off.isEmpty(), () -> "cells off the spec:\n" + String.join("\n", off.stream().map(SpaceSweeper.Cell::toString).toList()) + "\n" + table);
         } finally {
-            Machine.current().memory().removeSpace(f("/memory/space/sweep"));
+            Machine.current().memory().removeSpace(f("::mem/space/sweep"));
         }
     }
 }

@@ -76,7 +76,7 @@ public abstract class AbstractHTTPServerTest extends AbstractMetatronTest {
         this.testSpace = memSpace.of(rec(
                 uri(PATTERN), uri(testSpacePattern()),
                 uri(ROUTE), rec()
-        ), f("/memory/space/test/http/" + getClass().getSimpleName()));
+        ), f("::mem/space/test/http/" + getClass().getSimpleName()));
         this.handler = createHandler(createTestVid());
     }
 

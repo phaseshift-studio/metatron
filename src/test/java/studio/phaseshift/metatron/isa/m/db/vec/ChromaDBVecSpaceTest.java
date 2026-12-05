@@ -163,7 +163,7 @@ public class ChromaDBVecSpaceTest extends AbstractVecSpaceTest {
         final String space = "<" + endpoint + ">.-<[pattern => fnembed:#, host => <" + endpoint + ">, " +
                 "driver => <studio.phaseshift.metatron.isa.m.db.vec.space.ChromaV2Client>, q => [embedq::[=>]], " +
                 "route => -< [fnembed: => <>], config => [embed => [# => inst?lst[real]<=#{?}(doc=>#::T){ *doc>>n }]]]" +
-                "@</memory/space/vec/fnembed>.as(vecspace::T)";
+                "@<::mem/space/vec/fnembed>.as(vecspace::T)";
         try {
             AbstractMetatronTest.checkEquality(LOG, uri("fnembed:#"), ObjmtronSerializer.parse(space).apply().asRec().at(uri(PATTERN)), true);
             AbstractMetatronTest.checkCodeParseApply(LOG, "<fnembed:pile/volta> -> [n=>[3.0,0.25]]", "[n=>[3.0,0.25]]");
@@ -171,7 +171,7 @@ public class ChromaDBVecSpaceTest extends AbstractVecSpaceTest {
             AbstractMetatronTest.checkCodeParseApply(LOG, "*<fnembed:pile/volta?embedq>", "[3.0,0.25]");
             AbstractMetatronTest.checkCodeParseApply(LOG, "*<fnembed:pile/faraday?embedq>", "[5.0,0.25]");
         } finally {
-            unmount(f("/memory/space/vec/fnembed"));
+            unmount(f("::mem/space/vec/fnembed"));
         }
     }
 
@@ -201,12 +201,12 @@ public class ChromaDBVecSpaceTest extends AbstractVecSpaceTest {
             ObjmtronSerializer.parse("<" + endpoint + ">.-<[pattern => flatembed:#, host => <" + endpoint + ">, " +
                     "driver => <studio.phaseshift.metatron.isa.m.db.vec.space.ChromaV2Client>, q => [embedq::[=>]], " +
                     "route => -< [flatembed: => <>], config => [embed => [# => inst?#{?}<=#{?}(doc=>#::T){ " + answer + " }]]]" +
-                    "@</memory/space/vec/flatembed>.as(vecspace::T)").apply();
+                    "@<::mem/space/vec/flatembed>.as(vecspace::T)").apply();
             final Obj written = ObjmtronSerializer.parse("<flatembed:pile/volta> -> " + document).apply();
             assertTrue(written.isFail() && written.toString().contains(refusal),
                     document + " under a function answering " + answer + " fails naming its source: " + written);
         } finally {
-            unmount(f("/memory/space/vec/flatembed"));
+            unmount(f("::mem/space/vec/flatembed"));
         }
     }
 
@@ -248,9 +248,9 @@ public class ChromaDBVecSpaceTest extends AbstractVecSpaceTest {
             ObjmtronSerializer.parse(build).apply();
             AbstractMetatronTest.checkEquality(LOG, jnt(1), jnt(builds.get()), true);
             AbstractMetatronTest.checkEquality(LOG, uri(LLM_MODEL_TID), uri(Machine.read(location).tid()), true);
-            memSpace.of(f("docker:#"), f("/memory/space/docker"));
+            memSpace.of(f("docker:#"), f("::mem/space/docker"));
             ObjmtronSerializer.parse("<docker:container/metatron_chroma> -> [state=>'running']").apply();
-            ObjmtronSerializer.parse("fsspace::[pattern => fs:#, q => [mimeq::[=>]], route => [fs: => <.>]]@/memory/space/fs/boot").apply();
+            ObjmtronSerializer.parse("fsspace::[pattern => fs:#, q => [mimeq::[=>]], route => [fs: => <.>]]@::mem/space/fs/boot").apply();
             final Obj space = ObjmtronSerializer.parse("<fs:boot/space/vec/chromadb.mtron>(saddr => <" + endpoint.host() + ">, sport => " +
                     endpoint.port() + ", simg => 'chromadb/chroma:1.5.3')").apply();
             AbstractMetatronTest.checkEquality(LOG, uri("embed:#"), space.asRec().at(uri(PATTERN)), true);
@@ -259,15 +259,15 @@ public class ChromaDBVecSpaceTest extends AbstractVecSpaceTest {
             AbstractMetatronTest.checkCodeParseApply(LOG, "<embed:notes/given> -> [obj=>\"spark\",embed=>[0.25,0.75]]", "[obj=>\"spark\",embed=>[0.25,0.75]]");
             AbstractMetatronTest.checkCodeParseApply(LOG, "*<embed:notes/given?embedq>", "[0.25,0.75]");
             // the embedq keeps the reference itself, unresolved
-            assertTrue(embedq(f("/memory/space/vec/chroma")).atDirect(uri(MODEL)).isAuto(),
-                    "the embedq keeps its reference: " + embedq(f("/memory/space/vec/chroma")).atDirect(uri(MODEL)));
+            assertTrue(embedq(f("::mem/space/vec/chroma")).atDirect(uri(MODEL)).isAuto(),
+                    "the embedq keeps its reference: " + embedq(f("::mem/space/vec/chroma")).atDirect(uri(MODEL)));
             // a plain write embeds with the model at the address, which reading the embedq's model gives
             AbstractMetatronTest.checkCodeParseApply(LOG, "<embed:notes/volta> -> [note=>\"pile\"]", "[note=>\"pile\"]");
             AbstractMetatronTest.checkCodeParseApply(LOG, "*<embed:notes/volta?embedq>", "[0.5,0.25]");
-            AbstractMetatronTest.checkEquality(LOG, uri(LLM_MODEL_TID), uri(embedq(f("/memory/space/vec/chroma")).at(uri(MODEL)).tid()), true);
+            AbstractMetatronTest.checkEquality(LOG, uri(LLM_MODEL_TID), uri(embedq(f("::mem/space/vec/chroma")).at(uri(MODEL)).tid()), true);
             // later writes build nothing either, a write from a pushed machine among them
             AbstractMetatronTest.checkCodeParseApply(LOG, "<embed:notes/faraday> -> [note=>\"cage\"]", "[note=>\"cage\"]");
-            final Machine pushed = Machine.current().push(f("embedder"));
+            final Machine pushed = Machine.current().push(f("~::embedder::"));
             try {
                 AbstractMetatronTest.checkCodeParseApply(LOG, "<embed:notes/ampere> -> [note=>\"law\"]", "[note=>\"law\"]");
             } finally {
@@ -289,7 +289,7 @@ public class ChromaDBVecSpaceTest extends AbstractVecSpaceTest {
             Machine.write(f("boot/args/ollama").extend(HOST), uri(otherStand));
             ObjmtronSerializer.parse(build).apply();
             AbstractMetatronTest.checkEquality(LOG, jnt(1), jnt(otherBuilds.get()), true);
-            AbstractMetatronTest.checkEquality(LOG, uri(otherStand), embedq(f("/memory/space/vec/chroma")).at(uri(MODEL)).asRec().at(uri(HOST)), true);
+            AbstractMetatronTest.checkEquality(LOG, uri(otherStand), embedq(f("::mem/space/vec/chroma")).at(uri(MODEL)).asRec().at(uri(HOST)), true);
             AbstractMetatronTest.checkCodeParseApply(LOG, "<embed:notes/kelvin> -> [note=>\"scale\"]", "[note=>\"scale\"]");
             AbstractMetatronTest.checkCodeParseApply(LOG, "*<embed:notes/kelvin?embedq>", "[0.125,0.5]");
             AbstractMetatronTest.checkCodeParseApply(LOG, "*<embed:notes/volta?embedq>", "[0.5,0.25]");
@@ -303,7 +303,7 @@ public class ChromaDBVecSpaceTest extends AbstractVecSpaceTest {
             Machine.write(f("boot/args/ollama"), noobj());
             ollama.stop(0);
             other.stop(0);
-            unmount(f("/memory/space/vec/chroma"), f("/memory/space/fs/boot"), f("/memory/space/docker"));
+            unmount(f("::mem/space/vec/chroma"), f("::mem/space/fs/boot"), f("::mem/space/docker"));
         }
     }
 
@@ -328,7 +328,7 @@ public class ChromaDBVecSpaceTest extends AbstractVecSpaceTest {
         final fURI unbuilt = f("/sys/test/chroma/unbuilt");
         final String space = "<" + endpoint + ">.-<[pattern => %1$s:#, host => <" + endpoint + ">, " +
                 "driver => <studio.phaseshift.metatron.isa.m.db.vec.space.ChromaV2Client>, q => [embedq::[%2$s]], " +
-                "route => -< [%1$s: => <>]%3$s]@</memory/space/vec/%1$s>.as(vecspace::T)";
+                "route => -< [%1$s: => <>]%3$s]@<::mem/space/vec/%1$s>.as(vecspace::T)";
         try {
             ObjmtronSerializer.parse("[provider=>ollama,protocol=>ollama,host=><" + stand + ">,llm=><qwen3-embedding:4b>].as(model::T).to(" + served + ")").apply();
             ObjmtronSerializer.parse("<" + unserved + "> -> [provider=>ollama,protocol=>ollama,host=><" + closed + ">,llm=><qwen3-embedding:4b>]").apply();
@@ -372,8 +372,8 @@ public class ChromaDBVecSpaceTest extends AbstractVecSpaceTest {
             Machine.write(hollowSpec, noobj());
             ollama.stop(0);
             hollow.stop(0);
-            unmount(f("/memory/space/vec/firstembed"), f("/memory/space/vec/specembed"), f("/memory/space/vec/failembed"),
-                    f("/memory/space/vec/hollowembed"), f("/memory/space/vec/noembed"));
+            unmount(f("::mem/space/vec/firstembed"), f("::mem/space/vec/specembed"), f("::mem/space/vec/failembed"),
+                    f("::mem/space/vec/hollowembed"), f("::mem/space/vec/noembed"));
         }
     }
 

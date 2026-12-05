@@ -54,7 +54,7 @@ public class CodeUpdateTest extends AbstractMetatronTest {
      */
     @BeforeEach
     protected void pushOwnMachine() {
-        Machine.current().push(f("code_update_" + MACHINES.incrementAndGet()));
+        Machine.current().push(f("~::code_update_" + MACHINES.incrementAndGet() + "::"));
     }
 
     @AfterEach
@@ -239,7 +239,7 @@ public class CodeUpdateTest extends AbstractMetatronTest {
                 final int id = t;
                 threads.add(pool.submit(() -> Machine.Helper.evalAt(machine, () -> {
                     if (ownMachine)
-                        Machine.current().push(f("scratch_" + id));
+                        Machine.current().push(f("~::scratch_" + id + "::"));
                     try {
                         for (int r = 1; r <= ROUNDS; r++)
                             AbstractMetatronTest.checkCodeParseApply(LOG, code.apply(id, r), expected.apply(id, r));

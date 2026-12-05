@@ -706,7 +706,9 @@ public final class QCollection {
         // its parent's reading is, and a wildcard access names no address: both count in the totals alone
         final java.util.function.Predicate<fURI> measurable = at -> !at.hasPattern()
                 && at.segments().stream().noneMatch(ANALQ_EVENTS::contains);
-        final java.util.function.Function<fURI, fURI> readings = at -> ANALQ_ADDR.extend(at.asRelative());
+        // a reading is keyed by the address's path, the location dropped (a part keeps no relative path): memory's analq
+        // sees its spaces at ::mem/space/<s>, read back by the space's key
+        final java.util.function.Function<fURI, fURI> readings = at -> ANALQ_ADDR.extend(at.machine(List.of()).asRelative());
         // the request an address falls under: its own, else the most specific pattern that covers it
         final java.util.function.Function<fURI, Map<String, fURI>> asked = at -> {
             final Map<String, fURI> own = requests.get(at);

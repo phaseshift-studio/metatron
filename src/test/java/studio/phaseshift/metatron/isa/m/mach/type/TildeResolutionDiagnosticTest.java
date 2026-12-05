@@ -50,7 +50,7 @@ public class TildeResolutionDiagnosticTest extends AbstractMetatronTest {
         Machine.write(f("~/sys/person"), jnt(7));
         final fURI rootAddress = null == rootVID ? null : rootVID.extend(f("/sys/person")).resolve();
 
-        final Machine child = root.push(f("diag"));
+        final Machine child = root.push(f("~::diag::"));
         final fURI childVID = child.vid();
         final fURI childAddress = null == childVID ? null : childVID.extend(f("/sys/person")).resolve();
 

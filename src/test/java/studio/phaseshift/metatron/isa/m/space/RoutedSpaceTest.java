@@ -64,14 +64,14 @@ public class RoutedSpaceTest extends AbstractMetatronTest {
         CommonUtil.sleepThread(500);
         Machine.current().network().registerPrefix(f("me"), f("ws://localhost:" + port));
         Machine.current().network().registerPrefix(f("notme"), f("ws://localhost:" + generatePort()));
-        Machine.evaluate("memspace::[pattern=>/r/#,route=>[/r/f=></r/x>,/r/g=>hash(<//me/r/g>),/r/h=>hash(<//{me,notme}/r/h>),/r/w/+=>hash(<//me/r/w/+>),/r/n=>hash(<//me/r/m>),/r/a=><//{me,notme}/r/a>,/r/b=><//me/r/b>,/r/z=>hash(<//me>)]]@/memory/space/r");
-        Machine.evaluate("memspace::[pattern=>g:#,route=>[g:+=>hash(<//me>)]]@/memory/space/g");
+        Machine.evaluate("memspace::[pattern=>/r/#,route=>[/r/f=></r/x>,/r/g=>hash(<//me/r/g>),/r/h=>hash(<//{me,notme}/r/h>),/r/w/+=>hash(<//me/r/w/+>),/r/n=>hash(<//me/r/m>),/r/a=><//{me,notme}/r/a>,/r/b=><//me/r/b>,/r/z=>hash(<//me>)]]@::mem/space/r");
+        Machine.evaluate("memspace::[pattern=>g:#,route=>[g:+=>hash(<//me>)]]@::mem/space/g");
     }
 
     @AfterEach
     void unmount() {
-        Machine.current().memory().removeSpace(f("/memory/space/r"));
-        Machine.current().memory().removeSpace(f("/memory/space/g"));
+        Machine.current().memory().removeSpace(f("::mem/space/r"));
+        Machine.current().memory().removeSpace(f("::mem/space/g"));
         Machine.current().network().unregisterPrefix(f("me"));
         Machine.current().network().unregisterPrefix(f("notme"));
         this.self.close();
@@ -158,7 +158,7 @@ public class RoutedSpaceTest extends AbstractMetatronTest {
 
     @Test
     void testARouteToAPlacesRootNamesTheRouteItMeans() {
-        final Space space = (Space) Machine.read(f("/memory/space/r"));
+        final Space space = (Space) Machine.read(f("::mem/space/r"));
         final MTronException refused = assertThrows(MTronException.class, () -> Space.Helper.places(space.routes(), f("/r/z"), true));
         assertTrue(refused.getMessage().contains("/r/z => //me/r/z"), refused::getMessage);
     }
@@ -230,7 +230,7 @@ public class RoutedSpaceTest extends AbstractMetatronTest {
      */
     @Test
     void testARouteToPlacesSubstitutesNoPrefix() {
-        final Space space = (Space) Machine.read(f("/memory/space/r"));
+        final Space space = (Space) Machine.read(f("::mem/space/r"));
         assertEquals(f("/r/a/x"), space.redirect(f("/r/a/x"), true));
         assertEquals(2, Space.Helper.places(space.routes(), f("/r/a/x"), true).size());
         assertEquals(1, Space.Helper.places(f("/r/a/x")).size());
@@ -242,7 +242,7 @@ public class RoutedSpaceTest extends AbstractMetatronTest {
      */
     @Test
     void testAnAddressRouteStillSubstitutes() {
-        final Space space = (Space) Machine.read(f("/memory/space/r"));
+        final Space space = (Space) Machine.read(f("::mem/space/r"));
         assertEquals(f("/r/x/a"), space.redirect(f("/r/f/a"), true));
         assertEquals(f("/r/f/a"), space.redirect(f("/r/x/a"), false));
         assertEquals(f("/r/g/a"), space.redirect(f("/r/g/a"), true));

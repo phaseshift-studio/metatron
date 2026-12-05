@@ -38,7 +38,7 @@ import static org.junit.jupiter.api.Assertions.*;
 import static studio.phaseshift.metatron.Tokens.CLOSE;
 import static studio.phaseshift.metatron.Tokens.HOST;
 import static studio.phaseshift.metatron.Tokens.INST;
-import static studio.phaseshift.metatron.Tokens.PROCESSOR;
+import static studio.phaseshift.metatron.Tokens.PROC;
 import static studio.phaseshift.metatron.Tokens.SEND;
 import static studio.phaseshift.metatron.Tokens.SEND_RECV;
 import static studio.phaseshift.metatron.Tokens.STATUS;
@@ -283,13 +283,13 @@ public class ObjmtronSerializerPurityTest extends AbstractMetatronTest {
      */
     @Test
     public void testTheMachinesProcessorIsPrintable() {
-        final Obj processor = Machine.current().atDirect(uri(PROCESSOR));
+        final Obj processor = Machine.current().atDirect(uri(PROC));
         final String written = ObjmtronSerializer.single().write(processor);
         LOG.debug("the machine's processor => %s", written);
-        assertTrue(written.contains("computer=>"),
+        assertTrue(written.contains("comp=>"),
                 String.format("the seeded halted queue is the noobj it is: %s", written));
         final String diagnostic = ObjmtronUISerializer.diagnostic().write(processor);
-        assertTrue(diagnostic.contains("computer=>"), String.format("and the display serializer renders it too: %s", diagnostic));
+        assertTrue(diagnostic.contains("comp=>"), String.format("and the display serializer renders it too: %s", diagnostic));
     }
 
     /**
@@ -352,8 +352,8 @@ public class ObjmtronSerializerPurityTest extends AbstractMetatronTest {
      * every fail filed in this machine: its own stack, and each evaluation's under the computer that ran it
      */
     private static long failStackDepth() {
-        return Machine.read(f("~/processor/fail/+")).stream().count()
-                + Machine.read(f("~/processor/computer/+/fail/+")).stream().count();
+        return Machine.read(f("~::proc/fail/+")).stream().count()
+                + Machine.read(f("~::proc/comp/+/fail/+")).stream().count();
     }
 
     @Test

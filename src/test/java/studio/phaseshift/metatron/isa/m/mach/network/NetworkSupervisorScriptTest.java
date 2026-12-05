@@ -66,7 +66,7 @@ import static studio.phaseshift.metatron.isa.m.web.webInstSet.WEB_ISA_TID;
 
 /**
  * PEER SUPERVISION AND ADDRESSING, OVER LIVE SOCKETS — connection on creation, destruction on deletion, and everything
- * between kept true. A member sits at its dial's own path ({@code ~/network/peer/ws/localhost/<port>/mtron}), one per
+ * between kept true. A member sits at its dial's own path ({@code ~::net/peer/ws/localhost/<port>/mtron}), one per
  * surface: it is read and deleted there, and dialing the same surface again replaces it. {@code NetworkWireScriptTest} pins what a dialed connection CARRIES; this suite pins what happens to
  * it when it breaks: a far side that goes away is a failure (the peer stays listed, offline, and is redialed in
  * place), and only the owner's hang-up — the client closed or deleted, the frame popped — retracts it.
@@ -165,11 +165,11 @@ public class NetworkSupervisorScriptTest extends AbstractMetatronTest {
             final Network.Link link = (Network.Link) this.held.get(args[0]);
             this.probe("connected", bool(link.connected()));
             this.probe("hungup", bool(link.hungUp()));
-            // supervised = the level's filed supervisor rec is live (~/network/supervisor), read through the level's own
+            // supervised = the level's filed supervisor rec is live (~::net/supervisor), read through the level's own
             // door rather than the static registry
             this.probe("supervised", bool(this.heldLevels.get(args[0]).read(f(SUPERVISOR)) instanceof NetworkSupervisor supervisor && supervisor.supervising()));
         });
-        // the status METHOD, applied to this level the way `*/network/status` applies it
+        // the status METHOD, applied to this level the way `*::net/status` applies it
         all.put("PROBE_STATUS", args -> {
             final Obj first = this.network().status(this.network()).stream().findFirst().orElse(noobj());
             final Obj status = first.isRec() ? first.asRec().at(uri(STATUS)) : noobj();
@@ -346,7 +346,7 @@ public class NetworkSupervisorScriptTest extends AbstractMetatronTest {
     @StatefulCSVSource({
             "[NETWORK_CLEAR]",
             "[WS_SERVER a]",
-            "[STATE] *~.push(dialer)",
+            "[STATE] *~.push(~::dialer::)",
             "[STATE] ws_client::[pattern=><{{a}}/mtron>]",
             "[AWAIT_PEERS 1]                               [-- the dial is the child frame's own reach --]",
             "[HOLD {{a}} framed]",
@@ -385,7 +385,7 @@ public class NetworkSupervisorScriptTest extends AbstractMetatronTest {
 
     /**
      * A PEER SITS AT ITS DIAL'S OWN PATH. The key is the dial uri as a path, one per surface — scheme, host, port,
-     * route, no {@code ?q} — so the member is addressable at {@code /network/peer/...}, field by field.
+     * route, no {@code ?q} — so the member is addressable at {@code ::net/peer/...}, field by field.
      */
     @StatefulParametrizedTest
     @StatefulCSVSource({
@@ -393,8 +393,8 @@ public class NetworkSupervisorScriptTest extends AbstractMetatronTest {
             "[WS_SERVER a]",
             "[STATE] ws_client::[pattern=><{{a}}/mtron>]",
             "[AWAIT_PEERS 1]",
-            "*</network/peer/ws/localhost/{{a_port}}/mtron/origin> % <{{a}}>   [-- the dial's own path names the member --]",
-            "*</network/peer/ws/localhost/{{a_port}}/mtron/host> % <{{a}}/mtron> [-- the dial, identity included, is its host --]"
+            "*<::net/peer/ws/localhost/{{a_port}}/mtron/origin> % <{{a}}>   [-- the dial's own path names the member --]",
+            "*<::net/peer/ws/localhost/{{a_port}}/mtron/host> % <{{a}}/mtron> [-- the dial, identity included, is its host --]"
     })
     public void testAPeerIsAddressableAtItsDialsPath() {
     }
@@ -410,7 +410,7 @@ public class NetworkSupervisorScriptTest extends AbstractMetatronTest {
             "[STATE] ws_client::[pattern=><{{a}}/mtron>]",
             "[AWAIT_PEERS 1]",
             "[HOLD {{a}} deleted]",
-            "[STATE] </network/peer/ws/localhost/{{a_port}}/mtron> -> noobj",
+            "[STATE] <::net/peer/ws/localhost/{{a_port}}/mtron> -> noobj",
             "[PROBE_PEERS]",
             "*/m/networkProbe/peers % 0                    [-- the member left the map --]",
             "[PROBE_HELD deleted]",
@@ -453,9 +453,9 @@ public class NetworkSupervisorScriptTest extends AbstractMetatronTest {
             "[STATE] ws_client::[pattern=><{{a}}/mtron>]",
             "[STATE] ws_client::[pattern=><{{a}}/eval>]",
             "[AWAIT_PEERS 2]                               [-- the two surfaces of one service coexist --]",
-            "[STATE] </network/peer/ws/localhost/{{a_port}}/eval> -> noobj",
+            "[STATE] <::net/peer/ws/localhost/{{a_port}}/eval> -> noobj",
             "[AWAIT_PEERS 1]                               [-- deleting one leaves the other --]",
-            "*</network/peer/ws/localhost/{{a_port}}/mtron/origin> % <{{a}}>",
+            "*<::net/peer/ws/localhost/{{a_port}}/mtron/origin> % <{{a}}>",
             "[STATE] </t/peer/s> -> 'surface'",
             "*<{{a}}/t/peer/s> % 'surface'                 [-- and the wire still reaches the service --]"
     })
@@ -469,11 +469,11 @@ public class NetworkSupervisorScriptTest extends AbstractMetatronTest {
     @StatefulCSVSource({
             "[NETWORK_CLEAR]",
             "[WS_SERVER a]",
-            "[STATE] *~.push(dialer)",
+            "[STATE] *~.push(~::dialer::)",
             "[STATE] ws_client::[pattern=><{{a}}/mtron>]",
             "[AWAIT_PEERS 1]",
-            "*<~/network/peer/ws/localhost/{{a_port}}/mtron/origin> % <{{a}}>   [-- the frame's own member --]",
-            "*</network/peer/ws/localhost/{{a_port}}/mtron/origin> % noobj      [-- the root never held it --]",
+            "*<~::net/peer/ws/localhost/{{a_port}}/mtron/origin> % <{{a}}>   [-- the frame's own member --]",
+            "*<::net/peer/ws/localhost/{{a_port}}/mtron/origin> % noobj      [-- the root never held it --]",
             "[STATE] *~.pop(_)"
     })
     public void testAFramesPeersSitAtItsOwnPath() {
@@ -481,14 +481,14 @@ public class NetworkSupervisorScriptTest extends AbstractMetatronTest {
 
     /**
      * CONSTRUCTION IS CONNECTION. {@code network_supervisor::[=>]} mints the level's supervisor, files it at
-     * {@code ~/network/supervisor}, and its {@code status} reads {@code supervising} — a first-class rec, not a
+     * {@code ~::net/supervisor}, and its {@code status} reads {@code supervising} — a first-class rec, not a
      * sidecar.
      */
     @StatefulParametrizedTest
     @StatefulCSVSource({
             "[NETWORK_CLEAR]",
             "[STATE] network_supervisor::[=>]",
-            "*<~/network/supervisor/status> % <supervising>   [-- construction filed it, supervising --]"
+            "*<~::net/supervisor/status> % <supervising>   [-- construction filed it, supervising --]"
     })
     public void testAConstructionFilesTheSupervisor() {
     }
@@ -503,7 +503,7 @@ public class NetworkSupervisorScriptTest extends AbstractMetatronTest {
             "[WS_SERVER a]",
             "[STATE] ws_client::[pattern=><{{a}}/mtron>]",
             "[AWAIT_PEERS 1]",
-            "*<~/network/supervisor/status> % <supervising>   [-- the dial's supervision filed it --]"
+            "*<~::net/supervisor/status> % <supervising>   [-- the dial's supervision filed it --]"
     })
     public void testADialFilesTheSupervisor() {
     }

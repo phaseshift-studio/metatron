@@ -75,8 +75,8 @@ public class NetworkQProcTest extends AbstractMetatronTest {
      */
     @BeforeEach
     void resetNetworkSubscriptions() {
-        if (Machine.read(f("/memory/space/tnet")).isNoObj())
-            memSpace.of(f("/t/net/#"), f("/memory/space/tnet"));
+        if (Machine.read(f("::mem/space/tnet")).isNoObj())
+            memSpace.of(f("/t/net/#"), f("::mem/space/tnet"));
         Machine.current().network().qs().lstValue().stream()
                 .filter(q -> q.tid().equals(SUBQ_TID))
                 .forEach(q -> q.asRec().at(uri(OBJ)).asLst().lstValue().clear());
@@ -115,20 +115,20 @@ public class NetworkQProcTest extends AbstractMetatronTest {
     }
 
     /**
-     * A q-proc attached AFTER boot at the network's own {@code q} address: {@code @~/network/q >>= mult([analq::[=>]])}
+     * A q-proc attached AFTER boot at the network's own {@code q} address: {@code @~::net/q >>= mult([analq::[=>]])}
      * lands on the LIVE network's processor list, and the layer then records the level's accesses into it (read back
-     * at {@code ~/network/q?analq}). No peer is needed: the read is addressed at an unreachable authority, which the
+     * at {@code ~::net/q?analq}). No peer is needed: the read is addressed at an unreachable authority, which the
      * network declines locally.
      */
     @Test
     void shouldAcceptAQProcAttachedAtTheNetworkQ() {
         final Network network = Machine.current().network();
         assertFalse(network.hasQ(ANALQ_PATTERN), "no analq processor yet");
-        Machine.evaluate("@~/network/q >>= mult([analq::[=>]])");
+        Machine.evaluate("@~::net/q >>= mult([analq::[=>]])");
         assertTrue(network.hasQ(ANALQ_PATTERN), "the update landed on the LIVE network's q");
         try {
             Machine.read(f(UNREACHABLE + "/probe"));
-            final Obj analysis = Machine.read(f("~/network/q?analq"));
+            final Obj analysis = Machine.read(f("~::net/q?analq"));
             assertEquals(1L, analysis.asRec().at(uri("read")).asRec().at(uri("count")).intValue(),
                     "the network read was recorded under read/count");
         } finally {

@@ -264,7 +264,7 @@ public class PlaceResolverTest extends AbstractMetatronTest {
      * lists the dialed services again at their mtron route, as a spawn files them: a dial is its service's transport,
      * so no service is a place twice, and the one address nothing dialed is a place when the host is named. Each row:
      * the place set % its resolution, with {@code //p0}, {@code //p1}, {@code //pdown} and {@code //pq} bound in the
-     * current machine's prefix table ({@code ~/network/prefix}) for the row.
+     * current machine's prefix table ({@code ~::net/prefix}) for the row.
      */
     @ParameterizedTest
     @CsvSource(value = {

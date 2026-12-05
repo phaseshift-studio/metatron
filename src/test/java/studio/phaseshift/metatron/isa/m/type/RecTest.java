@@ -734,7 +734,7 @@ public class RecTest extends AbstractObjTest {
     })
     public void testTheRingIsJudgedOnWalks(final String law, final String walks) {
         AlgebraTool.registerSample(REC_TYPE.tid(), this.sample(), null);
-        final Machine machine = Machine.current().push(f("rec_ring_walks_" + law));
+        final Machine machine = Machine.current().push(f("~::rec_ring_walks_" + law + "::"));
         try {
             final List<Obj> held = AlgebraTool.analyzeType(REC_TYPE, List.of(Law.valueOf(law))).holds().<Obj>elements()
                     .filter(result -> result.asRec().at(uri(LHS)).strValue().contains(".mult("))
@@ -756,7 +756,7 @@ public class RecTest extends AbstractObjTest {
     @Test
     public void testTheWalkJoinIsJudgedNotCommuting() {
         AlgebraTool.registerSample(REC_TYPE.tid(), this.sample(), null);
-        final Machine machine = Machine.current().push(f("rec_ring_commute"));
+        final Machine machine = Machine.current().push(f("~::rec_ring_commute::"));
         try {
             final AlgebraTool.Report join = AlgebraTool.analyzeTypeInst(REC_TYPE, instB(MULT_INST_TID, lst()), List.of(Law.commutative));
             assertEquals(1L, join.failed().<Obj>elements().count(), () -> "the join is judged and does not commute: " + join.toRec());

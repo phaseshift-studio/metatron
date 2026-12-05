@@ -75,14 +75,14 @@ public class MachinePerspectiveTest extends AbstractMetatronTest {
             // the value flows through every move spelling: move is a re-homing identity
             "5.move(<~>)            % 5",
             "5.move()               % 5",
-            "5.move(<..>)           % 5",
-            "5.move(<.>)            % 5",
-            "push(abc)..34.to(~/sys/temp).move(</.>).abc.move(_).from(~/sys/temp)           % 34",
-            "push(abc)..34.to(~/sys/temp).move(</.>).from(~/sys/temp)                       % noobj",
+            "5.move(<~::..>)           % 5",
+            "5.move(<~>)            % 5",
+            "push(~::abc::)..34.to(~/sys/temp).move(<::>).<::abc::>.move(_).from(~/sys/temp)     % 34",
+            "push(~::abc::)..34.to(~/sys/temp).move(<::>).from(~/sys/temp)                       % noobj",
             // and an expression continues on the same data after the move
             "5.move(<~>).plus(1)    % 6",
             "5.move().mult(2)       % 10",
-            "5.move(<..>).plus(3)   % 8",
+            "5.move(<~::..>).plus(3)   % 8",
             // the value flows through regardless of its type
             "[1,2,3].move(<~>)      % [1,2,3]",
             "[1,2,3].move().>-.sum()   % 6",

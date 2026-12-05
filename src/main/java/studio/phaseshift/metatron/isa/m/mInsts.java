@@ -1854,8 +1854,8 @@ public final class mInsts {
                                                 an ordered call is the local branch: each member applied at current machine, from the
                                                 machine the branch stands in, and the merge returns there.
                                                 a LANE is a member headed by a move, move(<place>).program, which compiles to the cut
-                                                cut(<place>, program): a path names a local machine (<..> its parent, </.> the root,
-                                                </abc>, <abc> a child), whose compiler compiles the lane and whose processor runs it; a
+                                                cut(<place>, program): a location names a local machine (<~::..> its parent, <::> the root,
+                                                <::abc::> from the root, <~::abc::> a child), whose compiler compiles the lane and whose processor runs it; a
                                                 host names a peer, and the path past the surface it was dialed at names the machine in it
                                                 the lane runs at; a host with no dialed peer is unreachable. a program that is one
                                                 from(</path>) or one to(</path>) of one obj, at the peer itself, needs only that verb
@@ -2140,7 +2140,7 @@ public final class mInsts {
                                                     // and SPACES are exempt from the detaching copy: everything else may be copied and
                                                     // have its address stripped (a dereferenced value is a value, not a place), but a
                                                     // component read through an address is the ONE object stored there. Copying one made
-                                                    // every dereference of `*~/instset` a different object from `*</instset>` — two
+                                                    // every dereference of `*~::isa` a different object from `*<::isa>` — two
                                                     // reads of one slot that could not be compared — and no identity-stable read of a
                                                     // memory, an ISA or a mounted space was possible at all. A NotDetachable obj (a thread)
                                                     // is one too: a copy shared the thread's Java thread but not its rec, so mtron's stop

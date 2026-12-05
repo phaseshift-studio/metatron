@@ -792,7 +792,7 @@ public class mParserTest extends AbstractMetatronTest {
      * <ul>
      *   <li>An ISA's sugar reaches the grammar, because addSugar re-sets the sugar choice.</li>
      *   <li>The longest wrap wins, so {@code ~T~>} is never {@code ~T~} and a stray {@code >}.</li>
-     *   <li>A bare uri never ends in a {@code ~} it did not start with, so {@code ~}, {@code ~/processor/fail} and
+     *   <li>A bare uri never ends in a {@code ~} it did not start with, so {@code ~}, {@code ~::proc/fail} and
      *       {@code a~b} stay one uri.</li>
      * </ul>
      */
@@ -819,7 +819,7 @@ public class mParserTest extends AbstractMetatronTest {
         assertFalse(mParser.parse("x.~knows::T~").isFail(), "a typed edge type in ~T~");
         assertFalse(mParser.parse("[1,2]._/knows::[weight=>?>0.4]\\_").isFail(), "a typed middle in within's wrap");
         // the uris a '~' already belongs to
-        assertEquals(uri("~/processor/fail"), ObjmtronSerializer.parse("~/processor/fail"));
+        assertEquals(uri("~::proc/fail"), ObjmtronSerializer.parse("~::proc/fail"));
         assertEquals(uri("a~b"), ObjmtronSerializer.parse("a~b"));
         assertEquals(uri("~"), ObjmtronSerializer.parse("~"));
         assertFalse(mParser.parse("*~.vid()").isFail(), "~ alone is the frame");

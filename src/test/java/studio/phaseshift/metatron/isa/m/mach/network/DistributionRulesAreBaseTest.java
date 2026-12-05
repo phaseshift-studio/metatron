@@ -180,20 +180,20 @@ public class DistributionRulesAreBaseTest extends AbstractMetatronTest {
      */
     @ParameterizedTest
     @CsvSource(value = {
-            "{1,2,3,4}.move(<..>).plus(1).sum()                                % 1 % .. % plus?int<=int(1).sum?int<=int{*}()",
-            "{1,2,3,4}.move(<a>).plus(1).sum()                                 % 1 % a  % plus?int<=int(1).sum?int<=int{*}()",
-            "{1,2,3,4}.push(<a>).plus(1).sum()                                 % 2 % ~  % plus?int<=int(1).sum?int<=int{*}()",
+            "{1,2,3,4}.move(<~::..>).plus(1).sum()                                % 1 % ~::.. % plus?int<=int(1).sum?int<=int{*}()",
+            "{1,2,3,4}.move(<~::a::>).plus(1).sum()                                 % 1 % ~::a::  % plus?int<=int(1).sum?int<=int{*}()",
+            "{1,2,3,4}.push(<~::a::>).plus(1).sum()                                 % 2 % ~  % plus?int<=int(1).sum?int<=int{*}()",
             "{1,2,3,4}.pop().plus(1).sum()                                     % 2 % ~  % plus?int<=int(1).sum?int<=int{*}()",
-            "{1,2,3}.move(<a>).repeat?<=int{*}(code=>plus(1),until=>loop()?>3) % 1 % a  % repeat?<=int{*}(code=>plus(1),until=>loop()?>3)",
+            "{1,2,3}.move(<~::a::>).repeat?<=int{*}(code=>plus(1),until=>loop()?>3) % 1 % ~::a::  % repeat?<=int{*}(code=>plus(1),until=>loop()?>3)",
             // a bare move is a move up
-            "{1,2,3,4}.move().plus(1).sum()                                    % 1 % .. % plus?int<=int(1).sum?int<=int{*}()",
+            "{1,2,3,4}.move().plus(1).sum()                                    % 1 % ~::.. % plus?int<=int(1).sum?int<=int{*}()",
             // the extractor runs first: a tail no rule of this machine has touched
-            "5.move(<a>).plus(0)                                               % 1 % a  % plus?int<=int(0)",
+            "5.move(<~::a::>).plus(0)                                               % 1 % ~::a::  % plus?int<=int(0)",
             // a move to ~ is stay(), and a target computed when the move runs is not known here: the move stays
             "{1,2,3,4}.move(<~>).plus(1).sum()                                 % 2 % ~  % plus?int<=int(1).sum?int<=int{*}()",
             "{1,2,3,4}.move(_).plus(1).sum()                                   % 2 % ~  % plus?int<=int(1).sum?int<=int{*}()",
             // a chain with no seed only guesses its types, so its tail ships as written
-            "move(<a>).plus(1).sum()                                           % 0 % a  % plus(1).sum()",
+            "move(<~::a::>).plus(1).sum()                                           % 0 % ~::a::  % plus(1).sum()",
     }, delimiter = '%')
     void testAMachineChangeCutsTheChainAsWritten(final String mtron, final int kept, final String target, final String shipped) {
         Network.Helper.connect(Machine.current().network(), SIBLING);
@@ -222,8 +222,8 @@ public class DistributionRulesAreBaseTest extends AbstractMetatronTest {
      */
     @ParameterizedTest
     @CsvSource(value = {
-            "5.move(<..>).plus(1).mult(2) % 1 % ..",
-            "5.push(<a>).plus(1).mult(2)  % 2 % ~",
+            "5.move(<~::..>).plus(1).mult(2) % 1 % ~::..",
+            "5.push(<~::a::>).plus(1).mult(2)  % 2 % ~",
     }, delimiter = '%')
     void testAResolvedChainIsCutAtTheSamePlace(final String mtron, final int kept, final String target) {
         final Code resolved = ObjmtronSerializer.parse(mtron.trim()).asCode().resolve(noobj()).asCode();
@@ -246,10 +246,10 @@ public class DistributionRulesAreBaseTest extends AbstractMetatronTest {
     @ParameterizedTest
     @CsvSource(value = {
             "5.move(<loop://sibling:8555>) % true",
-            "5.move(<..>)                  % false",
+            "5.move(<~::..>)                  % false",
             "5.move(<~>)                   % false",
             "5.move(_)                     % false",
-            "5.push(<a>)                   % false",
+            "5.push(<~::a::>)                   % false",
             "5.pop()                       % false",
     }, delimiter = '%')
     void testANomadicInstructionThatEndsTheChain(final String mtron, final boolean cuts) {
@@ -272,8 +272,8 @@ public class DistributionRulesAreBaseTest extends AbstractMetatronTest {
      */
     @ParameterizedTest
     @CsvSource(value = {
-            "{1,2,3,4}.move(<..>).plus(1).sum()",
-            "5.push(<a>).plus(1).mult(2)",
+            "{1,2,3,4}.move(<~::..>).plus(1).sum()",
+            "5.push(<~::a::>).plus(1).mult(2)",
             "5.pop().plus(1).mult(2)",
     }, delimiter = '%')
     void testTheCompilerLeavesACutsTailToItsTarget(final String mtron) {
@@ -293,13 +293,13 @@ public class DistributionRulesAreBaseTest extends AbstractMetatronTest {
      */
     @ParameterizedTest
     @CsvSource(value = {
-            "5.move(<a>).plus(1).explain()       % start(5).cut?<=int(<a>,plus?int<=int(1)).explain()",
-            "5.move(<a>).plus(1).profile()       % start(5).cut?<=int(<a>,plus?int<=int(1)).profile()",
-            "5.move(<a>).plus(1).explain()>>format % start(5).cut?<=int(<a>,plus?int<=int(1)).explain()>>format",
-            "5.push(<a>).plus(1).explain()       % start(5).push(<a>).cut(<~>,plus?int<=int(1)).explain()",
-            "5.move(<a>).explain()               % start(5).move(<a>).explain()",
-            "5.cut(<a>,plus(1)).mult(2)          % start(5).cut(<a>,plus(1)).cut(<~>,mult(2))",
-            "5.cut(<a>,plus(1)).explain()        % start(5).cut(<a>,plus(1)).explain()",
+            "5.move(<~::a::>).plus(1).explain()       % start(5).cut?<=int(<~::a::>,plus?int<=int(1)).explain()",
+            "5.move(<~::a::>).plus(1).profile()       % start(5).cut?<=int(<~::a::>,plus?int<=int(1)).profile()",
+            "5.move(<~::a::>).plus(1).explain()>>format % start(5).cut?<=int(<~::a::>,plus?int<=int(1)).explain()>>format",
+            "5.push(<~::a::>).plus(1).explain()       % start(5).push(<~::a::>).cut(<~>,plus?int<=int(1)).explain()",
+            "5.move(<~::a::>).explain()               % start(5).move(<~::a::>).explain()",
+            "5.cut(<~::a::>,plus(1)).mult(2)          % start(5).cut(<~::a::>,plus(1)).cut(<~>,mult(2))",
+            "5.cut(<~::a::>,plus(1)).explain()        % start(5).cut(<~::a::>,plus(1)).explain()",
     }, delimiter = '%')
     void testExplainAndProfileAreTheReturnHome(final String mtron, final String extracted) {
         final Inst rule = rule("nomadic_extract");
@@ -316,8 +316,8 @@ public class DistributionRulesAreBaseTest extends AbstractMetatronTest {
      */
     @ParameterizedTest
     @CsvSource(value = {
-            "{1,2,3,4}.plus(1).sum().move(<..>).plus(1).profile() % true",
-            "5.move(<a>).plus(1).profile()                         % false",
+            "{1,2,3,4}.plus(1).sum().move(<~::..>).plus(1).profile() % true",
+            "5.move(<~::a::>).plus(1).profile()                         % false",
     }, delimiter = '%')
     void testLawShardPlansOnlyUpToACut(final String mtron, final boolean plansBefore) {
         Network.Helper.connect(Machine.current().network(), SIBLING);
@@ -340,8 +340,8 @@ public class DistributionRulesAreBaseTest extends AbstractMetatronTest {
     @ParameterizedTest
     @CsvSource(value = {
             "*abc.plus(2)                        % true",
-            "5.move(<..>).*abc.plus(2)           % false",
-            "{1,2,3,4}.move(<..>).plus(1).sum()  % false",
+            "5.move(<~::..>).*abc.plus(2)           % false",
+            "{1,2,3,4}.move(<~::..>).plus(1).sum()  % false",
             "1.plus(2).profile()                 % false",
     }, delimiter = '%')
     void testWhatACompiledLineLeavesOpenHere(final String mtron, final boolean open) {
@@ -350,7 +350,7 @@ public class DistributionRulesAreBaseTest extends AbstractMetatronTest {
     }
 
     /**
-     * A SPAN WALKS AND A POINT MULTIPLIES (Marko, 2026-11-24: {@code {3}move(<..>)} walks up a tree of machines). A move
+     * A SPAN WALKS AND A POINT MULTIPLIES (Marko, 2026-11-24: {@code {3}move(<~::..>)} walks up a tree of machines). A move
      * in this server's tree that carries either stays a move, followed by {@code cut(<~>, tail)}; a host target is
      * absolute, so its span is idempotent, and its point rides on the instruction before it, so the cut gathers that
      * many ({@code cut?<=int{3}}). The rule is applied twice, as the fixpoint applies it. Each row: the chain % what the
@@ -358,8 +358,8 @@ public class DistributionRulesAreBaseTest extends AbstractMetatronTest {
      */
     @ParameterizedTest
     @CsvSource(value = {
-            "5.{2}move(<..>).plus(1)                    % start(5).{2}move(<..>).cut(<~>,plus(1))",
-            "5.move{3}(<a>).plus(1)                     % start(5).move{3}(<a>).cut(<~>,plus?int<=int(1))",
+            "5.{2}move(<~::..>).plus(1)                    % start(5).{2}move(<~::..>).cut(<~>,plus(1))",
+            "5.move{3}(<~::a::>).plus(1)                     % start(5).move{3}(<~::a::>).cut(<~>,plus?int<=int(1))",
             "5.move{3}(<loop://sibling:8555>).plus(1)   % start{3}(5).cut?<=int{3}(<loop://sibling:8555>,plus?int<=int(1))",
             "5.{2}move(<loop://sibling:8555>).plus(1)   % start(5).cut?<=int(<loop://sibling:8555>,plus(1))",
     }, delimiter = '%')
@@ -376,7 +376,7 @@ public class DistributionRulesAreBaseTest extends AbstractMetatronTest {
     @Test
     void testLawShardPlansTheFoldBeforeACut() {
         Network.Helper.connect(Machine.current().network(), SIBLING);
-        final Code planned = planned("{1,2,3,4}.plus(1).sum().move(<..>).plus(1)");
+        final Code planned = planned("{1,2,3,4}.plus(1).sum().move(<~::..>).plus(1)");
         final Inst cut = planned.insts().getLast();
         checkEquality(LOG, uri(CUT_INST_TID), uri(cut.tid().basePath()), true);
         checkEquality(LOG, ObjmtronSerializer.parse("plus?int<=int(1)").asCode().tryToInst(), cut.arg(1), true);
@@ -390,7 +390,7 @@ public class DistributionRulesAreBaseTest extends AbstractMetatronTest {
     @Test
     void testACutsTailCompilesWhereItLands() {
         Network.Helper.connect(Machine.current().network(), SIBLING);
-        checkCodeParseApply(LOG, "{1,2,3,4}.move(</.>).plus(1).sum()", "14");
+        checkCodeParseApply(LOG, "{1,2,3,4}.move(<::>).plus(1).sum()", "14");
     }
 
     /**

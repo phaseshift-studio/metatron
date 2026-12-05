@@ -137,7 +137,7 @@ public class AnalyzerTest extends AbstractMetatronTest {
 
     /**
      * the computers of {@code machine}'s processor that hold a profile, in the order they were minted — what
-     * {@code ~/processor/computer/+/analyzer} reads
+     * {@code ~::proc/comp/+/analyzer} reads
      */
     private static List<BasicSwarmComputer> profiled(final Machine machine) {
         return machine.processor().computers().jvm().values().stream()
@@ -289,12 +289,12 @@ public class AnalyzerTest extends AbstractMetatronTest {
      * network is the network's: the machine's space answers it, live.
      */
     @ParameterizedTest
-    @CsvSource(value = {"network", "processor"}, delimiter = '%')
+    @CsvSource(value = {"net", "proc"}, delimiter = '%')
     void shouldReadAnAnalyzerLiveAtItsAddress(final String component) {
-        final Machine machine = Machine.current().push(f("analyzer_read"));
+        final Machine machine = Machine.current().push(f("~::analyzer_read::"));
         try {
             final Analyzer analyzer = machine.<Component>at(uri(component)).analyzer();
-            final fURI at = f("~").extend(component).extend(ANALYZER);
+            final fURI at = f("~::" + component).extend(ANALYZER);
             assertInstanceOf(Analyzer.class, Machine.read(at), "the analyzer is read at its address");
             analyzer.incr(f(FLOW).extend(f(MONADS)), 7L);
             assertEquals(7L, Machine.read(at.extend(ANALYSIS).extend(FLOW).extend(MONADS)).intValue(),
@@ -311,13 +311,13 @@ public class AnalyzerTest extends AbstractMetatronTest {
      * declares its settings (the analyzer and its meters stay the component's), and its analysis takes no write.
      */
     @ParameterizedTest
-    @CsvSource(value = {"network", "processor"}, delimiter = '%')
+    @CsvSource(value = {"net", "proc"}, delimiter = '%')
     void shouldWriteAnAnalyzersSettingsInPlace(final String component) {
-        final Machine machine = Machine.current().push(f("analyzer_write"));
+        final Machine machine = Machine.current().push(f("~::analyzer_write::"));
         try {
             final Analyzer analyzer = machine.<Component>at(uri(component)).analyzer();
             analyzer.incr(f(WIRE).extend(f(SENT)), 2L);
-            final fURI at = f("~").extend(component).extend(ANALYZER);
+            final fURI at = f("~::" + component).extend(ANALYZER);
             Machine.write(at.extend(STEP), jnt(400));
             assertEquals(400L, analyzer.atDirect(uri(STEP)).intValue(), "a field write lands in the analyzer itself");
             assertEquals(400L, Machine.read(at.extend(STEP)).intValue(), "and is read back at its address");
@@ -329,7 +329,7 @@ public class AnalyzerTest extends AbstractMetatronTest {
             assertEquals(2L, Machine.read(at.extend(ANALYSIS).extend(WIRE).extend(SENT)).intValue(),
                     "an analysis is derived from its meters, and takes no write");
             // the mtron spelling of the same declaration: an update of the analyzer read where it lives
-            ObjmtronSerializer.parse("@~/" + component + "/analyzer >>= [step => 200]").apply();
+            ObjmtronSerializer.parse("@~::" + component + "/analyzer >>= [step => 200]").apply();
             assertEquals(200L, machine.<Component>at(uri(component)).analyzer().atDirect(uri(STEP)).intValue(),
                     "an update declares a setting");
             assertEquals(2L, read(machine.<Component>at(uri(component)).analyzer().analysis(), "wire/sent"),
@@ -347,11 +347,11 @@ public class AnalyzerTest extends AbstractMetatronTest {
      */
     @Test
     void shouldPublishOneAnalysisPerStepAfterAChange() {
-        final Machine machine = Machine.current().push(f("analyzer_publish"));
+        final Machine machine = Machine.current().push(f("~::analyzer_publish::"));
         try {
             final AtomicInteger heard = new AtomicInteger();
             final AtomicReference<Obj> last = new AtomicReference<>(noobj());
-            Machine.write(f("~/network/analyzer/analysis").addQ(SUBQ), instLambda((pub, inst) -> {
+            Machine.write(f("~::net/analyzer/analysis").addQ(SUBQ), instLambda((pub, inst) -> {
                 heard.incrementAndGet();
                 last.set(pub.asLst().lstValue().get(1));
                 return noobj();
@@ -368,7 +368,7 @@ public class AnalyzerTest extends AbstractMetatronTest {
             CommonUtil.sleepThread(PUBLISHED_MS);
             assertEquals(2, heard.get(), "the next change is the next publication");
             assertEquals(201L, read(last.get(), "wire/sent"), "carrying the meters as they stand");
-            Machine.write(f("~/network/analyzer/analysis").addQ(SUBQ), noobj());
+            Machine.write(f("~::net/analyzer/analysis").addQ(SUBQ), noobj());
             network.incr(f(WIRE).extend(f(SENT)), 1L);
             CommonUtil.sleepThread(PUBLISHED_MS);
             assertEquals(2, heard.get(), "an unsubscribed analyzer reaches no one");
@@ -384,11 +384,11 @@ public class AnalyzerTest extends AbstractMetatronTest {
     @ParameterizedTest
     @CsvSource(value = {"50", "0", "-5"}, delimiter = '%')
     void shouldPublishAtTheStepTheAnalyzerStates(final long step) {
-        final Machine machine = Machine.current().push(f("analyzer_step"));
+        final Machine machine = Machine.current().push(f("~::analyzer_step::"));
         try {
             final AtomicInteger heard = new AtomicInteger();
-            Machine.write(f("~/processor/analyzer/step"), jnt(step));
-            Machine.write(f("~/processor/analyzer/analysis").addQ(SUBQ), instLambda((pub, inst) -> {
+            Machine.write(f("~::proc/analyzer/step"), jnt(step));
+            Machine.write(f("~::proc/analyzer/analysis").addQ(SUBQ), instLambda((pub, inst) -> {
                 heard.incrementAndGet();
                 return noobj();
             }));
@@ -407,10 +407,10 @@ public class AnalyzerTest extends AbstractMetatronTest {
      */
     @Test
     void shouldPublishFromAThreadTheExecutorLists() {
-        final Machine machine = Machine.current().push(f("analyzer_thread"));
+        final Machine machine = Machine.current().push(f("~::analyzer_thread::"));
         try {
             final AtomicReference<AbstractThread> heardOn = new AtomicReference<>();
-            Machine.write(f("~/network/analyzer/analysis").addQ(SUBQ), instLambda((pub, inst) -> {
+            Machine.write(f("~::net/analyzer/analysis").addQ(SUBQ), instLambda((pub, inst) -> {
                 heardOn.compareAndSet(null, BootLoader.CURRENT_THREAD.get());
                 return noobj();
             }));
@@ -437,7 +437,7 @@ public class AnalyzerTest extends AbstractMetatronTest {
     private static fURI publishedFromItsAnalyzer(final Machine machine, final String component, final Runnable record)
             throws Exception {
         final AtomicReference<AbstractThread> heardOn = new AtomicReference<>();
-        Machine.write(f("~").extend(component).extend(ANALYZER).extend(ANALYSIS).addQ(SUBQ), instLambda((pub, inst) -> {
+        Machine.write(f("~::" + component).extend(ANALYZER).extend(ANALYSIS).addQ(SUBQ), instLambda((pub, inst) -> {
             heardOn.compareAndSet(null, BootLoader.CURRENT_THREAD.get());
             return noobj();
         }));
@@ -449,7 +449,7 @@ public class AnalyzerTest extends AbstractMetatronTest {
         await(() -> null != heardOn.get(), "the subscriber to hear the change");
         final AbstractThread publication = assertInstanceOf(AbstractThread.class,
                 Machine.read(heardOn.get().sourceVid().orElseThrow()), "the delivery's source is the publication");
-        final fURI analyzer = machine.vid().extend(f(component)).extend(ANALYZER).resolve();
+        final fURI analyzer = Machine.Helper.part(machine.vid(), component).extend(ANALYZER);
         assertEquals(Optional.of(analyzer), publication.sourceVid(), "the publication is its analyzer's thread");
         // run before stop: the executor takes an ended thread off run before it lists it under stop
         final List<fURI> running = listedThreads(RUN);
@@ -467,9 +467,9 @@ public class AnalyzerTest extends AbstractMetatronTest {
      */
     @Test
     void shouldSourceAPublicationAtItsAnalyzerNotAtTheThreadThatRecorded() throws Exception {
-        final Machine machine = Machine.current().push(f("analyzer_source"));
+        final Machine machine = Machine.current().push(f("~::analyzer_source::"));
         try {
-            final fURI analyzer = publishedFromItsAnalyzer(machine, "network",
+            final fURI analyzer = publishedFromItsAnalyzer(machine, NET,
                     () -> machine.network().analyzer().incr(f(FLOW).extend(f(MONADS)), 1L));
             assertEquals(1L, Machine.read(analyzer.extend(ANALYSIS).extend(FLOW).extend(MONADS)).intValue(),
                     "the source reads back as the analyzer that counted the change");
@@ -487,11 +487,11 @@ public class AnalyzerTest extends AbstractMetatronTest {
     @ParameterizedTest
     @CsvSource(value = {"1.plus(1)", "{1,2,3}.plus(1)", "[1,2,3].sum()"}, delimiter = '%')
     void shouldSourceAnEvaluationsPublicationAtTheProcessor(final String code) throws Exception {
-        final Machine machine = Machine.current().push(f("analyzer_eval"));
+        final Machine machine = Machine.current().push(f("~::analyzer_eval::"));
         try {
             final Analyzer processor = machine.processor().analyzer();
             final long before = quiet(() -> read(processor.analysis(), "eval"), "the processor's eval");
-            final fURI analyzer = publishedFromItsAnalyzer(machine, PROCESSOR,
+            final fURI analyzer = publishedFromItsAnalyzer(machine, PROC,
                     () -> Machine.parse(code).apply(noobj()).stream().toList());
             assertTrue(Machine.read(analyzer.extend(ANALYSIS).extend(Processor.EVAL_PROBE)).intValue() > before,
                     "the source reads back as the processor's analyzer, which counted the run");
@@ -507,11 +507,11 @@ public class AnalyzerTest extends AbstractMetatronTest {
      */
     @Test
     void shouldPublishAfterAPublicationThatCouldNotBeMade() {
-        final Machine machine = Machine.current().push(f("analyzer_refused"));
+        final Machine machine = Machine.current().push(f("~::analyzer_refused::"));
         try {
             final AtomicInteger heard = new AtomicInteger();
             final AtomicReference<Obj> last = new AtomicReference<>(noobj());
-            Machine.write(f("~/network/analyzer/analysis").addQ(SUBQ), instLambda((pub, inst) -> {
+            Machine.write(f("~::net/analyzer/analysis").addQ(SUBQ), instLambda((pub, inst) -> {
                 heard.incrementAndGet();
                 last.set(pub.asLst().lstValue().get(1));
                 return noobj();
@@ -538,10 +538,10 @@ public class AnalyzerTest extends AbstractMetatronTest {
      */
     @Test
     void shouldHearEveryComponentOnTheWildcardBus() {
-        final Machine machine = Machine.current().push(f("analyzer_bus"));
+        final Machine machine = Machine.current().push(f("~::analyzer_bus::"));
         try {
             final Set<String> heard = ConcurrentHashMap.newKeySet();
-            Machine.write(f("~/+/analyzer/analysis").addQ(SUBQ), instLambda((pub, inst) -> {
+            Machine.write(f("~::+/analyzer/analysis").addQ(SUBQ), instLambda((pub, inst) -> {
                 heard.add(pub.asLst().lstValue().getFirst().uriValue().toString());
                 return noobj();
             }));
@@ -549,9 +549,9 @@ public class AnalyzerTest extends AbstractMetatronTest {
             machine.processor().analyzer().incr(f(FLOW).extend(f(MONADS)), 1L);
             CommonUtil.sleepThread(PUBLISHED_MS);
             final fURI root = machine.vid().resolve();
-            assertTrue(heard.contains(root.extend(NETWORK).extend(ANALYZER).extend(ANALYSIS).toString()),
+            assertTrue(heard.contains(Machine.Helper.part(root, NET).extend(ANALYZER).extend(ANALYSIS).toString()),
                     "the network's analyzer is heard on the bus: " + heard);
-            assertTrue(heard.contains(root.extend(PROCESSOR).extend(ANALYZER).extend(ANALYSIS).toString()),
+            assertTrue(heard.contains(Machine.Helper.part(root, PROC).extend(ANALYZER).extend(ANALYSIS).toString()),
                     "and the processor's: " + heard);
         } finally {
             machine.pop();
@@ -641,12 +641,12 @@ public class AnalyzerTest extends AbstractMetatronTest {
      */
     @Test
     void shouldAnnounceNothingAMutedProbeIsHanded() {
-        final Machine machine = Machine.current().push(f("analyzer_muted_quiet"));
+        final Machine machine = Machine.current().push(f("~::analyzer_muted_quiet::"));
         try {
             final Analyzer network = new BasicAnalyzer("muted_quiet");
             final AtomicInteger heard = new AtomicInteger();
             final AtomicReference<Obj> last = new AtomicReference<>(noobj());
-            Machine.write(f("~/muted_quiet/analyzer/analysis").addQ(SUBQ), instLambda((pub, inst) -> {
+            Machine.write(f("~::muted_quiet/analyzer/analysis").addQ(SUBQ), instLambda((pub, inst) -> {
                 heard.incrementAndGet();
                 last.set(pub);
                 return noobj();
@@ -701,7 +701,7 @@ public class AnalyzerTest extends AbstractMetatronTest {
      */
     @Test
     void shouldMeasureOnlyTheRunsAProfileScopes() {
-        final Machine machine = Machine.current().push(f("analyzer_scope"));
+        final Machine machine = Machine.current().push(f("~::analyzer_scope::"));
         try {
             final Analyzer processor = machine.processor().analyzer();
             Machine.parse("{1,2,3}.plus(1).sum()").apply(noobj());
@@ -734,15 +734,15 @@ public class AnalyzerTest extends AbstractMetatronTest {
 
     /**
      * A PROCESSOR THAT PROFILES gives each evaluation a profile of its own, held by the computer that ran it at
-     * {@code ~/processor/computer/<n>/analyzer}, while its own analyzer keeps only the machine's totals — until it stops; a
+     * {@code ~::proc/comp/<n>/analyzer}, while its own analyzer keeps only the machine's totals — until it stops; a
      * pushed machine profiles as its parent did at the push, into computers of its own.
      */
     @Test
     void shouldProfileEachEvaluationAtTheComputerThatRanIt() {
-        final Machine machine = Machine.current().push(f("analyzer_profile"));
+        final Machine machine = Machine.current().push(f("~::analyzer_profile::"));
         try {
             final Analyzer processor = machine.processor().analyzer();
-            Machine.write(f("~/processor/analyzer/profile"), bool(true));
+            Machine.write(f("~::proc/analyzer/profile"), bool(true));
             final long before = read(processor.analysis(), "eval");
             Machine.parse("{1,2,3}.plus(2.plus(3).mult(4)).count()").apply(noobj());
             assertTrue(read(processor.analysis(), "eval") - before > 1, "an evaluation that runs nested computers: " + processor.analysis());
@@ -765,7 +765,7 @@ public class AnalyzerTest extends AbstractMetatronTest {
                     "into an analyzer of its own");
             assertEquals(during, Machine.read(at.extend(FLOW).extend(MONADS)).intValue(),
                     "and the first evaluation's profile is left as it was");
-            final Machine child = machine.push(f("child"));
+            final Machine child = machine.push(f("~::child::"));
             try {
                 assertTrue(child.processor().analyzer().atDirect(uri(PROFILE)).boolValue(),
                         "a pushed machine profiles under the settings it was pushed with");
@@ -775,7 +775,7 @@ public class AnalyzerTest extends AbstractMetatronTest {
             } finally {
                 child.pop();
             }
-            Machine.write(f("~/processor/analyzer/profile"), bool(false));
+            Machine.write(f("~::proc/analyzer/profile"), bool(false));
             Machine.parse("{1,2,3}.plus(1)").apply(noobj());
             assertEquals(2, profiled(machine).size(), "nothing more is profiled once the profile is off");
         } finally {
@@ -790,9 +790,9 @@ public class AnalyzerTest extends AbstractMetatronTest {
      */
     @Test
     void shouldWriteAComputersProfileAsAComponentsAnalyzer() {
-        final Machine machine = Machine.current().push(f("analyzer_computer_write"));
+        final Machine machine = Machine.current().push(f("~::analyzer_computer_write::"));
         try {
-            Machine.write(f("~/processor/analyzer/profile"), bool(true));
+            Machine.write(f("~::proc/analyzer/profile"), bool(true));
             Machine.parse("{1,2,3}.plus(1)").apply(noobj());
             final BasicSwarmComputer computer = profiled(machine).getFirst();
             final Analyzer profile = computer.analyzer();
@@ -819,10 +819,10 @@ public class AnalyzerTest extends AbstractMetatronTest {
     @Test
     void shouldHoldAProfileAtTheFirstComputerItsRunsMint() {
         final Analyzer claimed = new BasicAnalyzer();
-        assertTrue(claimed.claim(f("~/processor/computer/1")), "the first claim holds an analyzer");
-        assertTrue(claimed.claim(f("~/processor/computer/1")), "and holds it again");
-        assertFalse(claimed.claim(f("~/processor/computer/2")), "and no later one does");
-        final Machine machine = Machine.current().push(f("analyzer_claim"));
+        assertTrue(claimed.claim(f("~::proc/comp/1")), "the first claim holds an analyzer");
+        assertTrue(claimed.claim(f("~::proc/comp/1")), "and holds it again");
+        assertFalse(claimed.claim(f("~::proc/comp/2")), "and no later one does");
+        final Machine machine = Machine.current().push(f("~::analyzer_claim::"));
         try {
             final Obj flow = ObjmtronSerializer.eval("{1,2,3}.plus(1).profile()>>flow");
             final List<BasicSwarmComputer> held = profiled(machine);
@@ -848,7 +848,7 @@ public class AnalyzerTest extends AbstractMetatronTest {
      */
     @Test
     void shouldCountEveryEvaluationAtTheProcessor() {
-        final Machine machine = Machine.current().push(f("analyzer_evaluations"));
+        final Machine machine = Machine.current().push(f("~::analyzer_evaluations::"));
         try {
             final Analyzer processor = machine.processor().analyzer();
             final long before = read(processor.analysis(), "eval");
@@ -887,28 +887,28 @@ public class AnalyzerTest extends AbstractMetatronTest {
      */
     @Test
     void shouldSwitchAnAnalyzerOffAndOnByWritingIt() {
-        final Machine machine = Machine.current().push(f("analyzer_off"));
+        final Machine machine = Machine.current().push(f("~::analyzer_off::"));
         try {
             final Analyzer original = machine.processor().analyzer();
-            Machine.write(f("~/processor/analyzer/profile"), bool(true));
+            Machine.write(f("~::proc/analyzer/profile"), bool(true));
             final long evals = read(original.analysis(), "eval");
             final int profiles = profiled(machine).size();
             Machine.parse("{1,2,3}.plus(1)").apply(noobj());
             final long one = read(original.analysis(), "eval") - evals;
             final int profiledOne = profiled(machine).size() - profiles;
             assertTrue(one > 0 && profiledOne > 0, "an evaluation is counted and profiled while the analyzer is on");
-            Machine.write(f("~/processor/analyzer"), noobj());
+            Machine.write(f("~::proc/analyzer"), noobj());
             assertNull(machine.processor().analyzer(), "noobj removes the analyzer");
-            assertTrue(Machine.read(f("~/processor/analyzer")).isNoObj(), "so its address reads noobj");
+            assertTrue(Machine.read(f("~::proc/analyzer")).isNoObj(), "so its address reads noobj");
             final long counted = read(original.analysis(), "eval");
             Machine.parse("{1,2,3}.plus(1)").apply(noobj());
             Machine.parse("1.plus(b)").apply(noobj());
             assertEquals(counted, read(original.analysis(), "eval"), "an evaluation is counted nowhere");
             assertTrue(original.analysis().at(uri("fail")).isNoObj(), "nor a fail");
             assertEquals(profiles + profiledOne, profiled(machine).size(), "and profiled nowhere, though the profile was on");
-            assertTrue(Machine.write(f("~/processor/analyzer/step"), jnt(100)).isNoObj(), "a field written while it is off is refused");
+            assertTrue(Machine.write(f("~::proc/analyzer/step"), jnt(100)).isNoObj(), "a field written while it is off is refused");
             assertNull(machine.processor().analyzer(), "and installs nothing");
-            Machine.write(f("~/processor/analyzer"), rec(uri(PROFILE), bool(true)));
+            Machine.write(f("~::proc/analyzer"), rec(uri(PROFILE), bool(true)));
             final Analyzer installed = machine.processor().analyzer();
             assertNotNull(installed, "a rec written at the analyzer installs one");
             assertNotSame(original, installed, "a new one");
@@ -928,40 +928,40 @@ public class AnalyzerTest extends AbstractMetatronTest {
      */
     @Test
     void shouldMuteAProbeWrittenNoobjAtItsAddress() {
-        final Machine machine = Machine.current().push(f("analyzer_mute"));
+        final Machine machine = Machine.current().push(f("~::analyzer_mute::"));
         try {
             final Analyzer processor = machine.processor().analyzer();
             Machine.parse("{1,2,3}.plus(1)").apply(noobj());
-            assertFalse(Machine.read(f("~/processor/analyzer/analysis/time")).isNoObj(), "an evaluation is timed");
-            Machine.write(f("~/processor/analyzer/analysis/time/count"), noobj());
-            assertTrue(Machine.read(f("~/processor/analyzer/mute")).isNoObj(), "a key inside a meter's reading is no probe to mute");
-            assertTrue(Machine.write(f("~/processor/analyzer"), bool(true)).isNoObj(), "an analyzer is written a rec or noobj, never a bool");
+            assertFalse(Machine.read(f("~::proc/analyzer/analysis/time")).isNoObj(), "an evaluation is timed");
+            Machine.write(f("~::proc/analyzer/analysis/time/count"), noobj());
+            assertTrue(Machine.read(f("~::proc/analyzer/mute")).isNoObj(), "a key inside a meter's reading is no probe to mute");
+            assertTrue(Machine.write(f("~::proc/analyzer"), bool(true)).isNoObj(), "an analyzer is written a rec or noobj, never a bool");
             assertSame(processor, machine.processor().analyzer(), "and the refused write changed nothing");
-            Machine.write(f("~/processor/analyzer/analysis/time"), noobj());
-            assertTrue(Machine.read(f("~/processor/analyzer/analysis/time")).isNoObj(), "until its probe is written noobj");
-            assertEquals(List.of(f(TIME)), Machine.read(f("~/processor/analyzer/mute")).asLst().elements().map(Obj::uriValue).toList(),
+            Machine.write(f("~::proc/analyzer/analysis/time"), noobj());
+            assertTrue(Machine.read(f("~::proc/analyzer/analysis/time")).isNoObj(), "until its probe is written noobj");
+            assertEquals(List.of(f(TIME)), Machine.read(f("~::proc/analyzer/mute")).asLst().elements().map(Obj::uriValue).toList(),
                     "and the mute is read where the analyzer is");
-            Machine.write(f("~/processor/analyzer/mute"), lst(List.of(uri("eval"))));
-            assertEquals(List.of(f(TIME)), Machine.read(f("~/processor/analyzer/mute")).asLst().elements().map(Obj::uriValue).toList(),
+            Machine.write(f("~::proc/analyzer/mute"), lst(List.of(uri("eval"))));
+            assertEquals(List.of(f(TIME)), Machine.read(f("~::proc/analyzer/mute")).asLst().elements().map(Obj::uriValue).toList(),
                     "derived, and so never written: a probe is muted at the analysis");
-            final Machine child = machine.push(f("child"));
+            final Machine child = machine.push(f("~::child::"));
             try {
                 Machine.parse("{1,2,3}.plus(1)").apply(noobj());
-                assertTrue(Machine.read(f("~/processor/analyzer/analysis/time")).isNoObj(), "a pushed machine mutes what its parent did");
-                assertFalse(Machine.read(f("~/processor/analyzer/analysis/eval")).isNoObj(), "and counts the rest");
+                assertTrue(Machine.read(f("~::proc/analyzer/analysis/time")).isNoObj(), "a pushed machine mutes what its parent did");
+                assertFalse(Machine.read(f("~::proc/analyzer/analysis/eval")).isNoObj(), "and counts the rest");
             } finally {
                 child.pop();
             }
             final long evals = read(processor.analysis(), "eval");
             Machine.parse("{1,2,3}.plus(1)").apply(noobj());
-            assertTrue(Machine.read(f("~/processor/analyzer/analysis/time")).isNoObj(), "then it times nothing: " + processor.analysis());
+            assertTrue(Machine.read(f("~::proc/analyzer/analysis/time")).isNoObj(), "then it times nothing: " + processor.analysis());
             assertTrue(read(processor.analysis(), "eval") > evals, "while its sibling counts on: " + processor.analysis());
-            Machine.write(f("~/processor/analyzer/analysis/time"), bool(true));
+            Machine.write(f("~::proc/analyzer/analysis/time"), bool(true));
             final long lifted = read(processor.analysis(), "eval");
             Machine.parse("{1,2,3}.plus(1)").apply(noobj());
             assertEquals(read(processor.analysis(), "eval") - lifted, read(processor.analysis(), "time/count"),
                     "written back, it times again, from zero: " + processor.analysis());
-            assertTrue(Machine.write(f("~/processor/analyzer/analysis"), noobj()).isNoObj(), "the analysis as a whole takes no write");
+            assertTrue(Machine.write(f("~::proc/analyzer/analysis"), noobj()).isNoObj(), "the analysis as a whole takes no write");
             assertFalse(processor.analysis().isEmpty(), "so nothing is muted by one");
         } finally {
             machine.pop();
@@ -976,12 +976,12 @@ public class AnalyzerTest extends AbstractMetatronTest {
      */
     @Test
     void shouldCountAnObserversWorkWithoutAnnouncingIt() {
-        final Machine machine = Machine.current().push(f("analyzer_observer"));
+        final Machine machine = Machine.current().push(f("~::analyzer_observer::"));
         final fURI heard = f("/usr/analyzer_observer");
         Machine.write(heard, noobj());
         try {
             final Analyzer processor = machine.processor().analyzer();
-            ObjmtronSerializer.parse("~/processor/analyzer/analysis?subq -> sub::[code=>>>1.to(/usr/analyzer_observer)]").apply();
+            ObjmtronSerializer.parse("~::proc/analyzer/analysis?subq -> sub::[code=>>>1.to(/usr/analyzer_observer)]").apply();
             // the subscription's own evaluation is a change; its delivery is counted as it starts, before its write lands
             await(() -> !Machine.read(heard).isNoObj(), "the first delivery");
             final long settled = quiet(() -> read(processor.analysis(), "eval"), "the processor's eval");
@@ -1000,7 +1000,7 @@ public class AnalyzerTest extends AbstractMetatronTest {
             CommonUtil.sleepThread(PUBLISHED_MS);
             assertEquals(settled + 2, read(processor.analysis(), "eval"), "and then nothing: " + processor.analysis());
         } finally {
-            Machine.write(f("~/processor/analyzer/analysis").addQ(SUBQ), noobj());
+            Machine.write(f("~::proc/analyzer/analysis").addQ(SUBQ), noobj());
             Machine.write(heard, noobj());
             machine.pop();
         }
@@ -1041,19 +1041,19 @@ public class AnalyzerTest extends AbstractMetatronTest {
 
     /**
      * A NETWORK SWITCHED BACK ON GAUGES ITS PEERS AGAIN: the peer gauge is registered with every analyzer the network
-     * is given, so one written at {@code ~/network/analyzer} after a noobj samples them as the first did.
+     * is given, so one written at {@code ~::net/analyzer} after a noobj samples them as the first did.
      */
     @Test
     void shouldGaugePeersThroughAReinstalledNetworkAnalyzer() {
-        final Machine machine = Machine.current().push(f("analyzer_network_on"));
+        final Machine machine = Machine.current().push(f("~::analyzer_network_on::"));
         try {
-            assertEquals(0.0d, Machine.read(f("~/network/analyzer/analysis/peer")).realValue(), 0.0d, "a level with no peer gauges none");
-            Machine.write(f("~/network/analyzer"), noobj());
+            assertEquals(0.0d, Machine.read(f("~::net/analyzer/analysis/peer")).realValue(), 0.0d, "a level with no peer gauges none");
+            Machine.write(f("~::net/analyzer"), noobj());
             assertNull(machine.network().analyzer(), "noobj removes the network's analyzer");
-            assertTrue(Machine.read(f("~/network/analyzer/analysis/peer")).isNoObj(), "and its gauge with it");
-            Machine.write(f("~/network/analyzer"), rec());
+            assertTrue(Machine.read(f("~::net/analyzer/analysis/peer")).isNoObj(), "and its gauge with it");
+            Machine.write(f("~::net/analyzer"), rec());
             assertNotNull(machine.network().analyzer(), "an empty rec installs one");
-            final Obj peer = Machine.read(f("~/network/analyzer/analysis/peer"));
+            final Obj peer = Machine.read(f("~::net/analyzer/analysis/peer"));
             assertEquals(Analysis.GAUGE_TID, peer.tid().basePath(), "which gauges the peers again: " + peer);
         } finally {
             machine.pop();
@@ -1069,24 +1069,24 @@ public class AnalyzerTest extends AbstractMetatronTest {
      */
     @Test
     void shouldComputeADerivedFieldOverTheAnalysis() {
-        final Machine machine = Machine.current().push(f("analyzer_derived"));
+        final Machine machine = Machine.current().push(f("~::analyzer_derived::"));
         try {
             // a pushed machine's network is a level of its own, with meters of its own: they start at zero
             final Analyzer analyzer = machine.network().analyzer();
             analyzer.incr(f(WIRE).extend(f(SENT)), 100L);
             analyzer.incr(f(WIRE).extend(f(RECV)), 50L);
             // total = wire/sent + wire/recv, attached to the analyzer as a derived (auto) field
-            Machine.write(f("~/network/analyzer/total"),
+            Machine.write(f("~::net/analyzer/total"),
                     auto_(instLambda(lhs -> {
                         final Analysis analysis = analyzer.analysis();
                         return jnt(analysis.at(uri("wire/sent")).intValue() + analysis.at(uri("wire/recv")).intValue());
                     })).tryToInst());
-            assertEquals(150L, Machine.read(f("~/network/analyzer/total")).intValue(),
+            assertEquals(150L, Machine.read(f("~::net/analyzer/total")).intValue(),
                     "a derived field computes over the live analysis");
             analyzer.incr(f(WIRE).extend(f(SENT)), 5L);
-            assertEquals(155L, Machine.read(f("~/network/analyzer/total")).intValue(),
+            assertEquals(155L, Machine.read(f("~::net/analyzer/total")).intValue(),
                     "and re-derives as the meters move");
-            assertTrue(Machine.read(f("~/network/analyzer/analysis")).asRec().at(uri("total")).isNoObj(),
+            assertTrue(Machine.read(f("~::net/analyzer/analysis")).asRec().at(uri("total")).isNoObj(),
                     "a derived field is a sibling of the analysis, never inside it");
         } finally {
             machine.pop();

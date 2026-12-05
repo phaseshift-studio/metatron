@@ -321,8 +321,8 @@ public class LstTest extends AbstractObjTest {
     /// network among them, passes a value on, and a parser parses a str and passes anything else on.
     @Test
     public void testALiveRecInAFoldRunsItsOwnApply() {
-        final Obj network = Machine.parse("*~/network").apply(noobj());
-        final Obj parser = Machine.parse("*~/compiler/parser").apply(noobj());
+        final Obj network = Machine.parse("*~::net").apply(noobj());
+        final Obj parser = Machine.parse("*~::cmpl/prsr").apply(noobj());
         checkEquality(LOG, jnt(1), Lst.Helper.fold(lst(jnt(1), network), noobj()), true);
         checkEquality(LOG, ObjmtronSerializer.parse("[a,b]"), Lst.Helper.fold(lst(str("[a,b]"), parser), noobj()), true);
         checkEquality(LOG, jnt(1), Lst.Helper.fold(lst(jnt(1), parser), noobj()), true);

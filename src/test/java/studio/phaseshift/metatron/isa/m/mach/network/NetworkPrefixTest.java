@@ -88,7 +88,7 @@ public class NetworkPrefixTest extends AbstractMetatronTest {
         Machine.current().network().unregisterPrefix(GINGER);
         Machine.current().network().unregisterPrefix(OTHER);
         // a row a test declared is not the next test's: the class proves the door's dialect, so it must not inherit one
-        Machine.write(f("/network/prefix"), noobj());
+        Machine.write(f("::net/prefix"), noobj());
         Machine.current().network().drop(LOOP);
     }
 
@@ -151,7 +151,7 @@ public class NetworkPrefixTest extends AbstractMetatronTest {
      */
     @Test
     void testTheWildcardNameIsEveryName() {
-        Machine.write(f("/network/prefix"), noobj());
+        Machine.write(f("::net/prefix"), noobj());
         Machine.current().network().registerPrefix(NAME, LOOP);
         Machine.current().network().registerPrefix(OTHER, OTHER_LOOP);
         assertEquals(f("<{loop://other/a,loop://self/a}>"), Machine.Helper.align(Machine.current(), f("//+/a")),
@@ -159,7 +159,7 @@ public class NetworkPrefixTest extends AbstractMetatronTest {
         // the path's branch flattens first (//+/{a,b} is //+/a + //+/b), and each term is every name's
         assertEquals(f("<{loop://other/a,loop://other/b,loop://self/a,loop://self/b}>"),
                 Machine.Helper.align(Machine.current(), f("//+/{a,b}")), "//+/{a,b} is every name's /a and /b");
-        Machine.write(f("/network/prefix"), noobj());
+        Machine.write(f("::net/prefix"), noobj());
         assertEquals(fURI.Singleton.NOOBJ, Machine.Helper.align(Machine.current(), f("//+/a")), "no name, no term");
     }
 
@@ -220,8 +220,8 @@ public class NetworkPrefixTest extends AbstractMetatronTest {
             "loop://other/a/b?c=1             % loop://other/a/b?c=1      % loop://other/sys/thread/main",
     })
     void testTheDoorKeepsTheRowAsDeclared(final String written, final String stored, final String aligned) {
-        Machine.write(f("/network/prefix"), rec(uri("//svc"), uri(written)));
-        assertEquals(f(stored), Machine.read(f("/network/prefix/svc")).uriValue(), "the row is what was declared");
+        Machine.write(f("::net/prefix"), rec(uri("//svc"), uri(written)));
+        assertEquals(f(stored), Machine.read(f("::net/prefix/svc")).uriValue(), "the row is what was declared");
         assertEquals(f(aligned), Machine.Helper.align(Machine.current(), f("//svc/sys/thread/main")), "the tail rides on the origin");
     }
 
@@ -231,7 +231,7 @@ public class NetworkPrefixTest extends AbstractMetatronTest {
      */
     @Test
     void testANameDialsItsRowAsDeclared() {
-        Machine.write(f("/network/prefix"), rec(uri("//svc"), uri("loop://self/mtron")));
+        Machine.write(f("::net/prefix"), rec(uri("//svc"), uri("loop://self/mtron")));
         final Obj client = Network.Helper.dial(f("//svc"), null);
         assertTrue(client.isRec(), () -> "the dial answers a client: " + client);
         assertEquals(f("loop://self/mtron"), client.asRec().atDirect(uri(HOST)).uriValue(), "the dial keeps the declared route");
@@ -246,7 +246,7 @@ public class NetworkPrefixTest extends AbstractMetatronTest {
      */
     @Test
     void testARowWrittenWithItsRouteReadsWhereItsOriginDoes() {
-        Machine.write(f("/network/prefix"), rec(uri("//svc"), uri("loop://self/mtron")));
+        Machine.write(f("::net/prefix"), rec(uri("//svc"), uri("loop://self/mtron")));
         assertFalse(Machine.read(f("loop://self/sys/thread/main")).isNoObj(), "the origin answers");
         assertEquals(Machine.read(f("loop://self/sys/thread/main")), Machine.read(f("//svc/sys/thread/main")),
                 "the name reads where its origin does, not under the route");
@@ -312,9 +312,9 @@ public class NetworkPrefixTest extends AbstractMetatronTest {
     @Test
     void testTheNameIsDeclaredAndRetractedByAWrite() {
         this.script(
-                "[STATE] </network/prefix/svc> -> <loop://self>",
+                "[STATE] <::net/prefix/svc> -> <loop://self>",
                 "//svc/sys/thread/main % loop://self/sys/thread/main % true",
-                "[STATE] </network/prefix> -> noobj",
+                "[STATE] <::net/prefix> -> noobj",
                 "//svc/sys/thread/main % noobj % true");
     }
 
@@ -331,20 +331,20 @@ public class NetworkPrefixTest extends AbstractMetatronTest {
     })
     void testTheDoorShowsTheMarkerAndTheTableStoresTheLabel(final String shownKey, final String storedKey,
                                                             final String origin) {
-        final Obj shown = Machine.read(f("/network/prefix"));
+        final Obj shown = Machine.read(f("::net/prefix"));
         assertTrue(shown.isRec(), "the network keeps its names: " + shown);
         assertTrue(keys(shown.asRec()).contains(shownKey), "the door reads the spelling a peer is called by: " + shown);
         assertTrue(keys(Machine.current().network().prefixes()).contains(storedKey),
                 "the table stores the label resolution asks for: " + Machine.current().network().prefixes());
         // AN ENTRY IS ADDRESSED BY THE LABEL -- the only form a path can carry
-        final Obj entry = Machine.read(f("/network/prefix/" + storedKey));
+        final Obj entry = Machine.read(f("::net/prefix/" + storedKey));
         assertTrue(entry.isUri(), "the entry is the row: " + entry);
         assertEquals(origin, entry.uriValue().toString(), "the entry is the origin it denotes");
     }
 
     @Test
     void testTheTableIsAddressableAndRetractable() {
-        final Obj table = Machine.read(f("/network/prefix"));
+        final Obj table = Machine.read(f("::net/prefix"));
         assertTrue(table.isRec(), "the network keeps its names: " + table);
         final Obj entry = table.asRec().elements()
                 .filter(row -> row.first().isUri() && row.first().uriValue().toString().equals("//self"))
@@ -367,10 +367,10 @@ public class NetworkPrefixTest extends AbstractMetatronTest {
             "//ginger2              % ginger2",
     })
     void testTheWholeTableDoorStripsTheMarker(final String written, final String stored) {
-        final Obj answer = Machine.write(f("/network/prefix"), rec(uri(written), uri(LOOP.toString())));
+        final Obj answer = Machine.write(f("::net/prefix"), rec(uri(written), uri(LOOP.toString())));
         assertFalse(answer.isNoObj(), written + " is a prefix and is accepted: " + answer);
         assertTrue(keys(answer.asRec()).contains(written), "the write answers the spelling it was given: " + answer);
-        assertTrue(keys(Machine.read(f("/network/prefix")).asRec()).contains(written), "what is written is what is read");
+        assertTrue(keys(Machine.read(f("::net/prefix")).asRec()).contains(written), "what is written is what is read");
         assertTrue(keys(Machine.current().network().prefixes()).contains(stored), "the row is stored as its label");
         assertFalse(Machine.read(f(written + "/sys/thread/main")).isNoObj(), "the row the door wrote resolves");
     }
@@ -381,7 +381,7 @@ public class NetworkPrefixTest extends AbstractMetatronTest {
      */
     @Test
     void testTheConsoleLineBindsAndEchoesTheMarkedSpelling() {
-        final Obj echo = Machine.evaluate("/network/prefix -> [//svc => <loop://self>]");
+        final Obj echo = Machine.evaluate("::net/prefix -> [//svc => <loop://self>]");
         assertTrue(echo.isRec(), "the write answers the table it wrote: " + echo);
         assertTrue(keys(echo.asRec()).contains("//svc"), "the echo keeps the spelling: " + echo);
         assertTrue(keys(Machine.current().network().prefixes()).contains("svc"), "the table keeps the label");
@@ -401,7 +401,7 @@ public class NetworkPrefixTest extends AbstractMetatronTest {
             "ginger.local",  // a dotted host is a HOSTNAME, which a binding must not shadow
     })
     void testAKeyThatIsNotANameIsRefused(final String written) {
-        final Obj refused = Machine.write(f("/network/prefix"), rec(uri(written), uri(LOOP.toString())));
+        final Obj refused = Machine.write(f("::net/prefix"), rec(uri(written), uri(LOOP.toString())));
         assertTrue(refused.isNoObj(), written + " is not a prefix: " + refused);
         assertTrue(Machine.read(f("//svc/sys/thread/main")).isNoObj(), "nothing was stored under it");
         assertEquals(Machine.read(f("loop://self/sys/thread/main")), Machine.read(f("//self/sys/thread/main")),

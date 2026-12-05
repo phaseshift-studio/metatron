@@ -87,7 +87,7 @@ public interface Addressable {
     /**
      * THE ANALYZER THIS SOURCE'S {@code ?analq} HOLDS, or {@code null} when it declares none: where its accesses are
      * measured, read at {@code <holder>/analyzer} for a source that keeps no analyzer of its own (a space,
-     * {@code ~/memory/space/<s>/analyzer}; the memory, {@code ~/memory/analyzer}). A thought of Marko's (2026-11-23) is to
+     * {@code ~::mem/space/<s>/analyzer}; the memory, {@code ~::mem/analyzer}). A thought of Marko's (2026-11-23) is to
      * make the analyzer a function of addressability; until a component's own analyzer and its analq's are one, this
      * is named apart from {@code Aggregator.analyzer()}.
      */

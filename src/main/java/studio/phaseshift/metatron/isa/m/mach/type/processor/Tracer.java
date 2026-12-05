@@ -29,7 +29,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 
-import static studio.phaseshift.metatron.Tokens.PROCESSOR;
+import static studio.phaseshift.metatron.Tokens.PROC;
 import static studio.phaseshift.metatron.Tokens.TRACER;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
 import static studio.phaseshift.metatron.isa.m.type.Bool.BOOL_FALSE;
@@ -43,7 +43,7 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
  * Tracer like Typer ... they should have similar forms"): stack traces, computational tracing (in development), and
  * the control of a processor's stack.
  * <p>
- * THE STATE IS THE TRACER'S REC ({@code ~/processor/tracer}), not a registry: a {@code stack} field holds one flag
+ * THE STATE IS THE TRACER'S REC ({@code ~::proc/tracer}), not a registry: a {@code stack} field holds one flag
  * per trace point ({@link #MTRON_STACK}, {@link #JAVA_STACK}), a {@code bool::T} each, and grouping them under
  * {@code stack} leaves the tracer free to acquire more features beside it.
  * <pre>
@@ -139,7 +139,7 @@ public interface Tracer extends Component {
             final Machine machine = Machine.current();
             if (null == machine)
                 return noobj();
-            final Obj processor = machine.atDirect(uri(PROCESSOR));
+            final Obj processor = machine.atDirect(uri(PROC));
             final Obj tracer = processor.isRec() ? processor.asRec().atDirect(uri(TRACER)) : noobj();
             return tracer.isRec() ? tracer.asRec().atDirect(uri(STACK)) : noobj();
         }
@@ -163,12 +163,12 @@ public interface Tracer extends Component {
 
         /**
          * turn a trace point on or off in the current machine's tracer — the ordinary nested write, whose mtron
-         * spelling is {@code @~/processor/tracer/stack >>= [java_stack => true]}.
+         * spelling is {@code @~::proc/tracer/stack >>= [java_stack => true]}.
          */
         public static void set(final fURI flag, final boolean value) {
             if (!Machine.loaded() || null == Machine.current())
                 return;
-            final Obj processor = Machine.current().atDirect(uri(PROCESSOR));
+            final Obj processor = Machine.current().atDirect(uri(PROC));
             final Obj tracer = processor.isRec() ? processor.asRec().atDirect(uri(TRACER)) : noobj();
             if (tracer.isRec())
                 tracer.asRec().at(uri(STACK.name() + "/" + flag.name()), bool(value), MUTABLE);

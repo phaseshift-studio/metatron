@@ -135,7 +135,7 @@ import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
  * therefore never inherited. A test that only pushes a frame, or only writes a roster row, leaves that map
  * empty and the plan declines to the identity; the rewrite then equals the original and a layout assertion
  * would be asserting nothing. So each peer here is a real forked JVM ({@link PeerCluster}) and is dialed
- * through its own client, which self-registers into {@code /network/peer} — the exact trigger the guard reads.
+ * through its own client, which self-registers into {@code ::net/peer} — the exact trigger the guard reads.
  *
  * <h2>one suite, one protocol per subclass</h2>
  *
@@ -231,7 +231,7 @@ public abstract class AbstractDistributedComputingTest extends AbstractMetatronT
         // other, so a write a place routes reaches the place its route names (the shuffle between places)
         final String places = "[" + NUMBERS.get(0) + " => <" + protocol.endpoint(1) + ">, " + NUMBERS.get(1) + " => <" + protocol.endpoint(2) + ">]";
         for (int i = 1; i <= 2; i++)
-            cluster.node(i).script("/network/prefix -> " + places);
+            cluster.node(i).script("::net/prefix -> " + places);
         // THE MATRIX ROWS' DATA (M): this machine mounts the spaces the peers boot with, each placed by PLACED_BY, and
         // routes them as the peers do (it holds none of the data itself). The graph traversal rings article's g is written
         // here once, each row going whole to the place its key's name hashes to: josh's to peer 1, marko's and peter's
@@ -242,13 +242,13 @@ public abstract class AbstractDistributedComputingTest extends AbstractMetatronT
         // here for the steps a graph row writes (out(), outE()), as the peers mount it
         InstSet.importInstSet(GRPH_ISA_TID);
         memSpace.of(new MRec(mutableMap(uri(PATTERN), uri(f("/d/#")), uri(ROUTE), rec(uri(f("/d/+")), Machine.parse("hash(<//{1,2}/d/+>)"))),
-                MEM_SPACE_TID, f("/memory/space/d")), f("/memory/space/d"));
+                MEM_SPACE_TID, f("::mem/space/d")), f("::mem/space/d"));
         memSpace.of(new MRec(mutableMap(uri(PATTERN), uri(f("g:#")), uri(ROUTE), rec(uri(f("g:+")), Machine.parse(PLACED_BY))),
-                MEM_SPACE_TID, f("/memory/space/g")), f("/memory/space/g"));
+                MEM_SPACE_TID, f("::mem/space/g")), f("::mem/space/g"));
         memSpace.of(new MRec(mutableMap(uri(PATTERN), uri(f("/i/#")), uri(ROUTE), rec(uri(f("/i/+")), Machine.parse("hash(<//{1,2}/i/+>)"))),
-                MEM_SPACE_TID, f("/memory/space/i")), f("/memory/space/i"));
+                MEM_SPACE_TID, f("::mem/space/i")), f("::mem/space/i"));
         memSpace.of(new MRec(mutableMap(uri(PATTERN), uri(f("/q/#")), uri(ROUTE), rec(uri(f("/q/+")), Machine.parse("hash([{100}<//1/q/+>,<//2/q/+>])"))),
-                MEM_SPACE_TID, f("/memory/space/q")), f("/memory/space/q"));
+                MEM_SPACE_TID, f("::mem/space/q")), f("::mem/space/q"));
         named(NUMBERS, () -> Stream.of(
                         "[marko=>{lop,vadas,josh},josh=>{lop,ripple},peter=>lop].to(</d/g>)",
                         // h holds marko's row alone, so its part at peer 1 is empty
@@ -286,7 +286,7 @@ public abstract class AbstractDistributedComputingTest extends AbstractMetatronT
     @AfterAll
     static void stopPeers() {
         Machine.write(f("/n/data"), noobj());
-        Stream.of("/memory/space/d", "/memory/space/g", "/memory/space/i", "/memory/space/q").forEach(space -> Machine.current().memory().removeSpace(f(space)));
+        Stream.of("::mem/space/d", "::mem/space/g", "::mem/space/i", "::mem/space/q").forEach(space -> Machine.current().memory().removeSpace(f(space)));
         for (final AutoCloseable client : clients)
             try {
                 client.close();
@@ -935,7 +935,7 @@ public abstract class AbstractDistributedComputingTest extends AbstractMetatronT
 
     /**
      * T, A MOVE'S TAIL SHIPS TYPED (Marko, 2026-12-02: "type the post-parse code::T instructions, just don't rewrite
-     * them"). A move to a peer ships cut(<landing>, tail), and with nothing to hand on no start ships before it, so the
+     * them"). A move to a peer ships cut(<~::landing::>, tail), and with nothing to hand on no start ships before it, so the
      * peer has no objs to type the tail by. Each tail instruction states the types this machine resolved, so a fold over
      * a stream emptied before the move folds its own seed at the peer, 0.0 for reals, where untyped it folded the int 0.
      * Recs a step computed reach the peer as that many recs, each as itself, never joined into one, and an emptied rec
@@ -1501,8 +1501,8 @@ public abstract class AbstractDistributedComputingTest extends AbstractMetatronT
         named(NUMBERS, () -> {
             final Rec space = new MRec(mutableMap(uri(PATTERN), uri(f("/r/#")), uri(ROUTE),
                     rec(uri(f("/r/g")), Machine.parse(route), uri(f("/r/a")), Machine.parse("<//{1,2}/r/a>"))),
-                    MEM_SPACE_TID, f("/memory/space/r"));
-            memSpace.of(space, f("/memory/space/r"));
+                    MEM_SPACE_TID, f("::mem/space/r"));
+            memSpace.of(space, f("::mem/space/r"));
             try {
                 for (int i = 1; i <= 2; i++)
                     checkEquality(LOG, jnt(1), cluster.node(i).eval(start_(space).count_()), true);
@@ -1522,7 +1522,7 @@ public abstract class AbstractDistributedComputingTest extends AbstractMetatronT
                                 .collect(java.util.stream.Collectors.joining(",", "[", "]"))),
                         Machine.evaluate(Machine.parse("*/r/g * */r/a.sum()").asCode()), true);
             } finally {
-                Machine.current().memory().removeSpace(f("/memory/space/r"));
+                Machine.current().memory().removeSpace(f("::mem/space/r"));
             }
         });
     }
@@ -1544,8 +1544,8 @@ public abstract class AbstractDistributedComputingTest extends AbstractMetatronT
             // ONE SPACE AT EVERY PLACE: constructed here in Java (this machine's compiler takes no source), and sent to each
             // peer as a value, constructed there
             final Rec space = new MRec(mutableMap(uri(PATTERN), uri(f("/r/#")), uri(ROUTE), rec(uri(f("/r/g")), Machine.parse(route))),
-                    MEM_SPACE_TID, f("/memory/space/r"));
-            memSpace.of(space, f("/memory/space/r"));
+                    MEM_SPACE_TID, f("::mem/space/r"));
+            memSpace.of(space, f("::mem/space/r"));
             try {
                 for (int i = 1; i <= 2; i++)
                     checkEquality(LOG, jnt(1), cluster.node(i).eval(start_(space).count_()), true);
@@ -1574,7 +1574,7 @@ public abstract class AbstractDistributedComputingTest extends AbstractMetatronT
                 checkEquality(LOG, Machine.evaluate(Machine.parse("*//{1,2}/r/g.sum()").asCode()), whole, true);
                 assertEquals(keys.size(), whole.stream().mapToLong(part -> part.asRec().elements().count()).sum());
             } finally {
-                Machine.current().memory().removeSpace(f("/memory/space/r"));
+                Machine.current().memory().removeSpace(f("::mem/space/r"));
             }
         });
     }
@@ -1595,8 +1595,8 @@ public abstract class AbstractDistributedComputingTest extends AbstractMetatronT
             checkCodeParseApply(LOG, "{lop,ripple}.to?uri{*}<=uri{*}(<//2/n/bag>)", "{lop,ripple}");
             checkCodeParseApply(LOG, "*//2/n/bag", "{lop,ripple}");
             final Rec space = new MRec(mutableMap(uri(PATTERN), uri(f("/r/#")), uri(ROUTE), rec(uri(f("/r/g")), Machine.parse(route))),
-                    MEM_SPACE_TID, f("/memory/space/r"));
-            memSpace.of(space, f("/memory/space/r"));
+                    MEM_SPACE_TID, f("::mem/space/r"));
+            memSpace.of(space, f("::mem/space/r"));
             try {
                 for (int i = 1; i <= 2; i++)
                     checkEquality(LOG, jnt(1), cluster.node(i).eval(start_(space).count_()), true);
@@ -1606,7 +1606,7 @@ public abstract class AbstractDistributedComputingTest extends AbstractMetatronT
                 checkCodeParseApply(LOG, "*/r/g/peter", "lop");
                 checkCodeParseApply(LOG, "*/r/g.sum?rec<=rec{*}()", "[marko=>{lop,vadas,josh},josh=>{lop,ripple},peter=>lop]");
             } finally {
-                Machine.current().memory().removeSpace(f("/memory/space/r"));
+                Machine.current().memory().removeSpace(f("::mem/space/r"));
             }
         });
     }

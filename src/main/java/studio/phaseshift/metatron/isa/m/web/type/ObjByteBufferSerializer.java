@@ -208,7 +208,9 @@ public class ObjByteBufferSerializer extends AbstractObjSerializer<ByteBuffer> {
 
     @Override
     public ByteBuffer writeType(final Type type) {
-        String typeString = (Machine.loaded() ? Machine.current().memory().redirect(type.tid(), false) : type.tid()) + "::T";
+        final fURI name = Machine.loaded() ? Machine.current().memory().redirect(type.tid(), false) : type.tid();
+        // a located name is bracketed before its ::T, as the mtron writer brackets it (ruling 6: after data, ::T is data)
+        String typeString = (name.machine().isEmpty() ? name.toString() : "<" + name + ">") + "::T";
         if (type.hasPredicate())
             typeString += ("[" + type.predicate() + "]");
         if (type.hasConstructor()) {

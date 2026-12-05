@@ -38,16 +38,16 @@ public class MFail extends MObj implements Fail {
 
     /**
      * The per-machine fail stack: a fail raised outside any evaluation lands in the processor of the machine it
-     * executes in ({@code ~/processor/fail}).
+     * executes in ({@code ~::proc/fail}).
      */
     public static fURI failStackPattern() {
-        // ~ resolves to the current machine's vid (<vid>/processor/fail/_) when written
-        return failStackPattern(f("~/processor"));
+        // ~ resolves to the current machine's vid (<location>proc/fail/_) when written
+        return failStackPattern(f("~::proc"));
     }
 
     /**
      * The fail stack of {@code baseVID}: its fails are filed at {@code <baseVID>/fail/_?incrq}. An evaluation's stack
-     * is under the computer that ran it ({@code ~/processor/computer/<n>/fail}).
+     * is under the computer that ran it ({@code ~::proc/comp/<n>/fail}).
      */
     public static fURI failStackPattern(final fURI baseVID) {
         return baseVID.extend("fail").extend("_").addQ(INCRQ);
@@ -65,7 +65,7 @@ public class MFail extends MObj implements Fail {
 
     /**
      * THE FAIL-STACK ENTRY POINT: address an unaddressed fail at {@code pattern} — the machine's
-     * {@code ~/processor/fail/_?incrq} ({@link #failStackPattern()}) — and answer it with that address. A fail that
+     * {@code ~::proc/fail/_?incrq} ({@link #failStackPattern()}) — and answer it with that address. A fail that
      * already has a vid is answered as it stands (it is already filed).
      */
     public static Fail incrStackWrap(final Fail fail, final fURI pattern) {

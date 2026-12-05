@@ -83,13 +83,13 @@ public class WireTraceTest extends AbstractMetatronTest {
     }
 
     /**
-     * THE DOOR ITSELF: {@code /network/analyzer/analysis/trace} answers through the machine's read — a child of
+     * THE DOOR ITSELF: {@code ::net/analyzer/analysis/trace} answers through the machine's read — a child of
      * the analysis, not a store entry.
      */
     @Test
     void shouldAnswerUnderTheAnalysisAddress() {
         ok("ws://ginger:8555/mtron", "marco");
-        final Obj trace = Machine.read("/network/analyzer/analysis/trace");
+        final Obj trace = Machine.read("::net/analyzer/analysis/trace");
         assertFalse(trace.isNoObj(), "analysis/trace answers");
         assertTrue(trace.toString().contains("peer"), "with the lane table under it: " + trace);
     }

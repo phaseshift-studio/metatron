@@ -83,7 +83,7 @@ public class InstSetJurisdictionTest extends AbstractMetatronTest {
 
     @Test
     public void testTheMostSpecificInstSetGainsTheWrite() {
-        final Machine child = Machine.current().push(f("isa_route"));
+        final Machine child = Machine.current().push(f("~::isa_route::"));
         try {
             final InstSet outer = library("/t/route");
             InstSet.mount(outer);
@@ -105,7 +105,7 @@ public class InstSetJurisdictionTest extends AbstractMetatronTest {
 
     @Test
     public void testADataSpaceMoreSpecificThanAnInstSetKeepsItsAddresses() {
-        final Machine child = Machine.current().push(f("isa_claim"));
+        final Machine child = Machine.current().push(f("~::isa_claim::"));
         try {
             final InstSet claim = library("/t/claim");
             InstSet.mount(claim);
@@ -130,7 +130,7 @@ public class InstSetJurisdictionTest extends AbstractMetatronTest {
 
     @Test
     public void testUnmountingStopsTheRoutingAndKeepsTheMember() {
-        final Machine child = Machine.current().push(f("isa_unmount"));
+        final Machine child = Machine.current().push(f("~::isa_unmount::"));
         try {
             final InstSet lib = library("/t/unmount");
             InstSet.mount(lib);

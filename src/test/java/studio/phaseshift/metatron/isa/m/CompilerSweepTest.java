@@ -81,7 +81,7 @@ public class CompilerSweepTest extends AbstractMetatronTest {
     /**
      * The machine a moved form lands in, a child of this server's root.
      */
-    private static final fURI MOVED_TO = f("sweep_m");
+    private static final fURI MOVED_TO = f("~::sweep_m::");
 
     /**
      * The seed a fold over nothing answers, where it is ruled (Marko, 2026-11-22; lst's, 2026-11-25), by fold and kind,

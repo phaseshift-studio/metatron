@@ -67,7 +67,7 @@ public class DialedPeerAuthorityTest extends AbstractMetatronTest {
         // one peer, forked in its own JVM, holding $index/$index*10/$index*100 at /n/{a,b,c}
         cluster = PeerCluster.build(1).wsServers().create();
         cluster.script(1, "1.to(/n/a)", "10.to(/n/b)", "100.to(/n/c)", "'peer-1-store-probe'.to(/n/probe)");
-        // dialed as a console dials: the ws_client constructor indexes a peer::T into /network/peer
+        // dialed as a console dials: the ws_client constructor indexes a peer::T into ::net/peer
         final WebSocketRec wsRec = new WebSocketRec(mutableMap(
                 uri(HOST), uri("ws://localhost:" + cluster.node(1).authority().port() + RemotePeerNode.MTRON_ROUTE),
                 uri(IN), uri(MIME.MIMEType.APPLICATION_MTRON.value),

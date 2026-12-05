@@ -622,21 +622,21 @@ public class BootLoader implements Rec, Feature.SelfClone {
             /// CREATE A ROUTER AND ATTACH IT TO SYS
             // minted from the template at /sys/mach, so the root has all five slots. Built by the
             // pattern/vid constructor it had only pattern, primary, memory and network — an address space
-            // that could not execute, and whose /compiler and /processor were simply absent.
+            // that could not execute, and whose ::cmpl and ::proc were simply absent.
             // The root's vid is `/` — the one address that is not inside any space, which is the honest
             // description of a frame of reference. It is deliberately NOT written into /sys any more: a root
             // stored inside the address space it defines is what forced the old /sys/router self-reference.
             // `*` reaches it instead, through Memory's fallback to the machine's own rec.
-            ROOT_MACHINE = BasicMachine.of(MACH_MACHINE_TID, f("/."));
+            ROOT_MACHINE = BasicMachine.of(MACH_MACHINE_TID, f("::"));
             Machine.current(Machine.root());   // the boot runs as root: every library registers where it is written
             //Machine.current().memory().addSpace(sysSpace.self(sysSpace.jvm(), sysSpace.tid(), SYS_VID.extend("space/sys")).as());
             LOG.debug("router location: %s", ROOT_MACHINE.vid());
-            // the typer is the compiler's fourth stage, so its state lives at /compiler/typer — install the instance
+            // the typer is the compiler's fourth stage, so its state lives at ::cmpl/typer — install the instance
             // the boot configured rather than a global registry
             final java.util.Map<Obj, Obj> stages = new java.util.LinkedHashMap<>(BasicCompiler.defaultStages());
             stages.put(uri(TYPER), typer);
             ROOT_MACHINE.compiler(new BasicCompiler(stages, MACH_COMPILER_TID, null));
-            // the tracer is the processor's, so its state lives at /processor/tracer, as the typer's at /compiler/typer
+            // the tracer is the processor's, so its state lives at ::proc/tracer, as the typer's at ::cmpl/typer
             ROOT_MACHINE.processor().at(uri(TRACER), tracer, MUTABLE);
             Machine.write(f("/sys/tmp"), str("""
                     

@@ -186,6 +186,9 @@ public final class Tokens {
     public static final String RATE = "rate";
     public static final String THOUGHT = "thought";
     public static final String MEMORY = "memory";
+    // A COMPONENT'S ADDRESS IS ITS SHORT NAME (ruling 13, Marko 2026-12-04): a machine's part (::a::mem, ::a::proc/comp/1)
+    // and the rec key it is held at, while the type keeps the long name (memory::T is built from MEMORY)
+    public static final String MEM = "mem";
     public static final String SESSION = "session";
     public static final String ITERATION = "iteration";
     public static final String PREV = "prev";
@@ -272,12 +275,14 @@ public final class Tokens {
     public static final String ORIGIN = "origin";
     public static final String PEER = "peer";
     public static final String ROSTER = "roster";
+    public static final String RSTR = "rstr";
     /**
      * a socket a machine answers on — the network's presence, beside its {@link #ROSTER} (knowledge) and
      * {@link #PEER} (reach)
      */
     public static final String LISTENER = "listener";
     public static final String NETWORK = "network";
+    public static final String NET = "net";
     public static final String DISCOVERY = "discovery";
     public static final String SUPERVISOR = "supervisor";
     public static final String CACHE = "cache";
@@ -496,12 +501,18 @@ public final class Tokens {
     public static final String HOSTNAME = "HOSTNAME";
     public static final String SCHEMA = "schema";
     public static final String INSTSET = "instset";
+    public static final String ISA = "isa";
     public static final String COMPILER = "compiler";
+    public static final String CMPL = "cmpl";
     public static final String PROCESSOR = "processor";
+    public static final String PROC = "proc";
     public static final String COMPONENT = "component";
     public static final String COMPUTER = "computer";
+    public static final String COMP = "comp";
     public static final String PARSER = "parser";
+    public static final String PRSR = "prsr";
     public static final String REWRITER = "rewriter";
+    public static final String RWTR = "rwtr";
     public static final String RESOLVER = "resolver";
     public static final String TYPER = "typer";
     public static final String TRACER = "tracer";
@@ -517,7 +528,9 @@ public final class Tokens {
     public static final String SENT = "sent";
     public static final String RECV = "recv";
     public static final String SELECTOR = "selector";
+    public static final String SLCTR = "slctr";
     public static final String BINDER = "binder";
+    public static final String BNDR = "bndr";
     // profiling::T rec keys — the structured profile() report
     public static final String RESOLVE = "resolve";
     public static final String APPLY = "apply";

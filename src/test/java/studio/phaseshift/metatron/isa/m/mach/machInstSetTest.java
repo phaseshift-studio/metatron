@@ -57,8 +57,8 @@ public class machInstSetTest extends AbstractInstSetTest {
     }
 
     /**
-     * A MOVE TO AN UNREACHABLE AUTHORITY IS AN ERROR, NOT A NO-OP. {@code move(<authority>)} is a scatter: the
-     * compiler cuts it into {@code cut(<authority>, |tail|)}, which ships the tail through {@code eval(<origin>)}.
+     * A MOVE TO AN UNREACHABLE AUTHORITY IS AN ERROR, NOT A NO-OP. {@code move(<~::authority::>)} is a scatter: the
+     * compiler cuts it into {@code cut(<~::authority::>, |tail|)}, which ships the tail through {@code eval(<origin>)}.
      * With no peer dialed there, the eval bound to nothing, the NATIVE eval ran the shipped program locally, and the
      * authority disappeared — {@code 1.move(//abc)} answered {@code 1}, exactly as if it had moved. Both the cut and
      * the binding now refuse: a machine is a place you reach, and "not reachable" is a failure with a name, not a

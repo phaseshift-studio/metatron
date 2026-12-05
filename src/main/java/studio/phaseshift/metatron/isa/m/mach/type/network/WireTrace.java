@@ -52,7 +52,7 @@ import java.util.concurrent.atomic.AtomicLong;
 /**
  * THE WIRE'S HISTORY — a bounded, ordered window of the exchanges that crossed this VM's peers, one lane per peer.
  * <p>
- * The network's analyzer answers "how much" ({@code ~/network/analyzer/analysis/wire}); this answers "what". Events are
+ * The network's analyzer answers "how much" ({@code ~::net/analyzer/analysis/wire}); this answers "what". Events are
  * not meters: the meters are counted at the taps, beside the rows, and this keeps only what a human reads. The unit is
  * the {@link Exchange}: one
  * {@code sendRecv} round trip (a request, the reply it was answered with, and how long that took), or a frame that

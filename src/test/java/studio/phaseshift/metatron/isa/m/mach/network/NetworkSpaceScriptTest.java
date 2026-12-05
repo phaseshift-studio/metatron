@@ -32,9 +32,9 @@ import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
  * THE NETWORK IS A SPACE, AND ITS MAPS ARE ITS DATA. A level's peers and its listeners are each ONE entry of the
  * level's space — {@code peer} and {@code listener}, maps keyed by a member's path encoding
  * ({@code ws/lab/8555/mtron => peer::T}) — beside {@code host}, {@code status} and the root's {@code roster}. So every
- * read is the space's own addressing and none is a bespoke door: {@code *</network/+>} hands the maps out with the other
- * entries, {@code *</network/peer>} is a read like any other, a member and its fields are read at their keys' paths, and
- * the uri tree ({@code /network.>>.>>.>>}) walks down through a map's keys to its members and their fields, exactly
+ * read is the space's own addressing and none is a bespoke door: {@code *<::net/+>} hands the maps out with the other
+ * entries, {@code *<::net/peer>} is a read like any other, a member and its fields are read at their keys' paths, and
+ * the uri tree ({@code ::net.>>.>>.>>}) walks down through a map's keys to its members and their fields, exactly
  * as it walks a path-keyed rec in any space ({@code /a -> [b/c=>1]} walks {@code /a/b}, then {@code /a/b/c}).
  * <p>
  * The members are dialed silently ({@code [DIAL_SILENT]}: a client that declares what a peer is talked to with and is
@@ -53,7 +53,7 @@ public class NetworkSpaceScriptTest extends NetworkScriptTest {
     }
 
     /**
-     * {@code *</network/+>} HANDS OUT THE PEER MAP, and the map is read like any entry. Its members sit at their keys,
+     * {@code *<::net/+>} HANDS OUT THE PEER MAP, and the map is read like any entry. Its members sit at their keys,
      * and the uri tree enters the map through those keys, a path segment at a time, down to the members and then into
      * their fields: the http member's key is one segment shorter than the ws member's, so the fourth step reaches the
      * ws member and the http member's fields at once.
@@ -62,13 +62,13 @@ public class NetworkSpaceScriptTest extends NetworkScriptTest {
     @StatefulCSVSource({
             "[DIAL_SILENT ws://lab:8555/mtron]",
             "[DIAL_SILENT http://quarry:8777]",
-            "*/network/+.>>ws/lab/8555/mtron.>>origin             % <ws://lab:8555>             [-- /network/+ hands out the peer map, its member at its key --]",
-            "*/network/peer.>>.count()                             % 2                           [-- the map is read like any entry --]",
-            "*/network/peer/ws/lab/8555/mtron/origin               % <ws://lab:8555>             [-- a member's field, at its key's path --]",
-            "/network/peer.>>                                      % {</network/peer/ws>,</network/peer/http>}",
-            "/network/peer.>>.>>.>>                                % {</network/peer/ws/lab/8555>,</network/peer/http/quarry/8777>}",
-            "/network/peer.>>.>>.>>.>>                             % {</network/peer/ws/lab/8555/mtron>,</network/peer/http/quarry/8777/origin>,</network/peer/http/quarry/8777/host>,</network/peer/http/quarry/8777/client>}",
-            "/network/peer/ws/lab/8555/mtron.>>                    % {</network/peer/ws/lab/8555/mtron/origin>,</network/peer/ws/lab/8555/mtron/host>,</network/peer/ws/lab/8555/mtron/client>}"
+            "*::net/+.>>ws/lab/8555/mtron.>>origin             % <ws://lab:8555>             [-- ::net/+ hands out the peer map, its member at its key --]",
+            "*::net/peer.>>.count()                             % 2                           [-- the map is read like any entry --]",
+            "*::net/peer/ws/lab/8555/mtron/origin               % <ws://lab:8555>             [-- a member's field, at its key's path --]",
+            "::net/peer.>>                                      % {<::net/peer/ws>,<::net/peer/http>}",
+            "::net/peer.>>.>>.>>                                % {<::net/peer/ws/lab/8555>,<::net/peer/http/quarry/8777>}",
+            "::net/peer.>>.>>.>>.>>                             % {<::net/peer/ws/lab/8555/mtron>,<::net/peer/http/quarry/8777/origin>,<::net/peer/http/quarry/8777/host>,<::net/peer/http/quarry/8777/client>}",
+            "::net/peer/ws/lab/8555/mtron.>>                    % {<::net/peer/ws/lab/8555/mtron/origin>,<::net/peer/ws/lab/8555/mtron/host>,<::net/peer/ws/lab/8555/mtron/client>}"
     })
     void testThePeerMapIsAnEntryOfTheRootLevel() {
     }
@@ -80,16 +80,16 @@ public class NetworkSpaceScriptTest extends NetworkScriptTest {
      */
     @StatefulParametrizedTest
     @StatefulCSVSource({
-            "[STATE] *~.push(network_lab)",
-            "/network_lab/network.>>                               % {</network_lab/network/host>,</network_lab/network/status>}                               [-- nothing dialed --]",
-            "*/network_lab/network/peer.count()                    % 0",
+            "[STATE] *~.push(~::network_lab::)",
+            "::network_lab::net.>>                               % {<::network_lab::net/host>,<::network_lab::net/status>}                               [-- nothing dialed --]",
+            "*::network_lab::net/peer.count()                    % 0",
             "[DIAL_SILENT ws://lab:8555/mtron]",
-            "/network_lab/network.>>                               % {</network_lab/network/host>,</network_lab/network/peer>,</network_lab/network/status>}  [-- the map is an entry of the level --]",
-            "*</network_lab/network/peer/>.>>                      % *</network_lab/network/peer>   % true   [-- x/ is x => *x: its range is the map --]",
-            "*</network_lab/network/peer/>.>>ws/lab/8555/mtron.>>origin  % <ws://lab:8555>",
-            "[STATE] </network_lab/network/peer/ws/lab/8555/mtron> -> noobj",
-            "*/network_lab/network/peer.count()                    % 0                           [-- the last member gone, the map is gone with it --]",
-            "/network_lab/network.>>                               % {</network_lab/network/host>,</network_lab/network/status>}",
+            "::network_lab::net.>>                               % {<::network_lab::net/host>,<::network_lab::net/peer>,<::network_lab::net/status>}  [-- the map is an entry of the level --]",
+            "*<::network_lab::net/peer/>.>>                      % *<::network_lab::net/peer>   % true   [-- x/ is x => *x: its range is the map --]",
+            "*<::network_lab::net/peer/>.>>ws/lab/8555/mtron.>>origin  % <ws://lab:8555>",
+            "[STATE] <::network_lab::net/peer/ws/lab/8555/mtron> -> noobj",
+            "*::network_lab::net/peer.count()                    % 0                           [-- the last member gone, the map is gone with it --]",
+            "::network_lab::net.>>                               % {<::network_lab::net/host>,<::network_lab::net/status>}",
             "[STATE] *~.pop(_)"
     })
     void testALevelsUriTreeIsItsEntries() {
@@ -101,16 +101,16 @@ public class NetworkSpaceScriptTest extends NetworkScriptTest {
      */
     @StatefulParametrizedTest
     @StatefulCSVSource({
-            "[STATE] *~.push(network_lab)",
+            "[STATE] *~.push(~::network_lab::)",
             "[DIAL_SILENT ws://lab:8555/mtron]",
             "[DIAL_SILENT ws://lab:8555/mcp]",
-            "*/network_lab/network/peer/ws/lab/8555/+.>>host       % {<ws://lab:8555/mtron>,<ws://lab:8555/mcp>}",
-            "/network_lab/network/peer/ws/lab/8555.>>              % {</network_lab/network/peer/ws/lab/8555/mtron>,</network_lab/network/peer/ws/lab/8555/mcp>}",
-            "[STATE] </network_lab/network/peer/ws/lab/8555/mcp> -> noobj",
-            "/network_lab/network/peer/ws/lab/8555.>>              % </network_lab/network/peer/ws/lab/8555/mtron>               [-- one surface hung up, its sibling stays --]",
-            "*/network_lab/network/peer.>>.count()                 % 1",
-            "[STATE] </network_lab/network/peer/#> -> noobj",
-            "*/network_lab/network/peer.count()                    % 0",
+            "*::network_lab::net/peer/ws/lab/8555/+.>>host       % {<ws://lab:8555/mtron>,<ws://lab:8555/mcp>}",
+            "::network_lab::net/peer/ws/lab/8555.>>              % {<::network_lab::net/peer/ws/lab/8555/mtron>,<::network_lab::net/peer/ws/lab/8555/mcp>}",
+            "[STATE] <::network_lab::net/peer/ws/lab/8555/mcp> -> noobj",
+            "::network_lab::net/peer/ws/lab/8555.>>              % <::network_lab::net/peer/ws/lab/8555/mtron>               [-- one surface hung up, its sibling stays --]",
+            "*::network_lab::net/peer.>>.count()                 % 1",
+            "[STATE] <::network_lab::net/peer/#> -> noobj",
+            "*::network_lab::net/peer.count()                    % 0",
             "[STATE] *~.pop(_)"
     })
     void testAPatternReachesTheMembersAtTheirKeysDepth() {
@@ -124,17 +124,17 @@ public class NetworkSpaceScriptTest extends NetworkScriptTest {
      */
     @StatefulParametrizedTest
     @StatefulCSVSource({
-            "[STATE] *~.push(network_lab)",
+            "[STATE] *~.push(~::network_lab::)",
             "[DIAL_SILENT http://#]",
             "[DIAL_SILENT http://quarry:8777]",
             "[PROBE_PEERCOUNT]",
             "*/m/networkProbe/peercount                             % 2                           [-- the accessor reads the entry the space holds --]",
-            "[STATE] </network_lab/network/peer/http/#> -> noobj",
-            "*</network_lab/network/peer>.>>.>>host                 % <http://quarry:8777>        [-- the gateway alone left: its key is literal, not a pattern --]",
-            "[STATE] </network_lab/network/peer/http/quarry/8777/host> -> <http://elsewhere:1>",
-            "*</network_lab/network/peer/http/quarry/8777/host>     % <http://quarry:8777>        [-- a member's field is not written --]",
-            "[STATE] </network_lab/network/peer> -> [quarry=>1]",
-            "*</network_lab/network/peer>.>>.count()                % 1                           [-- nor is the map --]",
+            "[STATE] <::network_lab::net/peer/http/#> -> noobj",
+            "*<::network_lab::net/peer>.>>.>>host                 % <http://quarry:8777>        [-- the gateway alone left: its key is literal, not a pattern --]",
+            "[STATE] <::network_lab::net/peer/http/quarry/8777/host> -> <http://elsewhere:1>",
+            "*<::network_lab::net/peer/http/quarry/8777/host>     % <http://quarry:8777>        [-- a member's field is not written --]",
+            "[STATE] <::network_lab::net/peer> -> [quarry=>1]",
+            "*<::network_lab::net/peer>.>>.count()                % 1                           [-- nor is the map --]",
             "[PROBE_PEERCOUNT]",
             "*/m/networkProbe/peercount                             % 1",
             "[STATE] *~.pop(_)"
@@ -145,14 +145,14 @@ public class NetworkSpaceScriptTest extends NetworkScriptTest {
     /**
      * THE LISTENER MAP IS AN ENTRY TOO. A socket this machine serves through is its {@code listener} member, keyed by
      * the socket's path encoding (a loopback host keys as {@code localhost}), so it is handed out by
-     * {@code *</network/+>}, read at {@code *</network/listener>}, and walked to by the uri tree.
+     * {@code *<::net/+>}, read at {@code *<::net/listener>}, and walked to by the uri tree.
      */
     @ParameterizedTest
     @CsvSource(value = {
-            "*/network/listener.>>.count()                         % 1",
-            "*/network/+.>>ws/localhost/{{port}}.>>origin          % <ws://127.0.0.1:{{port}}>",
-            "/network/listener.>>.>>.>>                            % </network/listener/ws/localhost/{{port}}>",
-            "*/network/listener/ws/localhost/{{port}}/origin       % <ws://127.0.0.1:{{port}}>",
+            "*::net/listener.>>.count()                         % 1",
+            "*::net/+.>>ws/localhost/{{port}}.>>origin          % <ws://127.0.0.1:{{port}}>",
+            "::net/listener.>>.>>.>>                            % <::net/listener/ws/localhost/{{port}}>",
+            "*::net/listener/ws/localhost/{{port}}/origin       % <ws://127.0.0.1:{{port}}>",
     }, delimiter = '%')
     void testTheListenerMapIsAnEntry(final String code, final String expected) {
         final String port = String.valueOf(generatePort());

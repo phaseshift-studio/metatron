@@ -132,7 +132,7 @@ public class StatusLineTest extends AbstractMetatronTest {
     @CsvSource(value = {
             ".                                 % .                        % the root is one character",
             "/usr/marko/scratch                % /usr/marko/scratch       % a local frame that fits is shown whole",
-            "/network/peer/ws/host/8555/mtron   % …/peer/ws/host/8555/mtron % a deep frame keeps its identifying tail",
+            "::net/peer/ws/host/8555/mtron   % …/peer/ws/host/8555/mtron % a deep frame keeps its identifying tail",
     }, delimiter = '%')
     void testMachineText(final String vid, final String expected, final String description) {
         assertEquals(expected, StatusLine.machineText(f(vid)), description);
@@ -155,7 +155,7 @@ public class StatusLineTest extends AbstractMetatronTest {
 
     /**
      * THE BAR READS THE MACHINE'S NETWORK, not a ledger of its own: a frame the network's analyzer counts is a frame the
-     * gauge shows, so the bar and ~/network/analyzer/analysis/wire can never disagree.
+     * gauge shows, so the bar and ~::net/analyzer/analysis/wire can never disagree.
      */
     @Test
     void shouldReadTheGaugeOffTheNetworkAnalyzer() {
@@ -352,7 +352,7 @@ public class StatusLineTest extends AbstractMetatronTest {
             assertEquals(machine.start(), popup.getStyle().left(), "its left edge is the clicked segment");
             assertFalse(tree.entries().isEmpty(), "the popup's rows are the walk's entries");
             assertEquals(Machine.root().vid(), tree.entries().getFirst().uri(), "rooted at the root machine");
-            assertTrue(Graphitty.strip(Graphitty.string(popup.format())).contains("/."),
+            assertTrue(Graphitty.strip(Graphitty.string(popup.format())).contains("::"),
                     "the panel draws the tree's rows inside its frame: " + popup.format());
             assertFalse(console.clickAt(row - 6, 2), "a click outside the popup is not consumed");
             assertTrue(console.getFloatingWidgets().stream().noneMatch(w -> w instanceof PanelWidget),
@@ -394,7 +394,7 @@ public class StatusLineTest extends AbstractMetatronTest {
                     .contains("frame walked"), "the history took the tree's place");
             assertTrue(console.clickAt(row, machine), "the tree's segment after the history");
             assertTrue(Graphitty.strip(Graphitty.string(onlyPanel(console, "the history went").format()))
-                    .contains("/."), "opens the tree: the one it floated before was dismissed, not open to close");
+                    .contains("::"), "opens the tree: the one it floated before was dismissed, not open to close");
             assertTrue(console.clickAt(row, envelope), "the history's segment, with the tree up");
             assertTrue(console.clickAt(row, envelope), "and again");
             assertEquals(0, panels(console), "closes the history it opened");
@@ -446,21 +446,21 @@ public class StatusLineTest extends AbstractMetatronTest {
      */
     @Test
     void shouldWalkTheMachineTreeThroughChildLinks() {
-        final Machine a = Machine.current().push(f("mt_palette_a"));
-        Machine.current().push(f("mt_palette_b"));
-        Machine.current(a).push(f("mt_palette_c"));
+        final Machine a = Machine.current().push(f("~::mt_palette_a::"));
+        Machine.current().push(f("~::mt_palette_b::"));
+        Machine.current(a).push(f("~::mt_palette_c::"));
         Machine.current(Machine.root());
         try {
             final List<CommonUtil.TreeEntry> entries = new ArrayList<>();
             CommandPalette.walkFrames(entries, 1000);
             // the walk starts at the root, so the VM's other frames ride along — this fixture's subtree is the test
             final List<CommonUtil.TreeEntry> mine = entries.stream()
-                    .filter(entry -> entry.uri().toString().startsWith("/mt_palette_a"))
+                    .filter(entry -> entry.uri().toString().startsWith("::mt_palette_a::"))
                     .toList();
             assertEquals(List.of(
-                            f("/mt_palette_a"),
-                            f("/mt_palette_a/mt_palette_b"),
-                            f("/mt_palette_a/mt_palette_c")),
+                            f("::mt_palette_a::"),
+                            f("::mt_palette_a::mt_palette_b::"),
+                            f("::mt_palette_a::mt_palette_c::")),
                     mine.stream().map(CommonUtil.TreeEntry::uri).toList(),
                     "parents before children, one entry per frame");
             assertEquals(List.of(1, 2, 2), mine.stream().map(CommonUtil.TreeEntry::depth).toList(),
@@ -470,10 +470,10 @@ public class StatusLineTest extends AbstractMetatronTest {
         } finally {
             Machine.current(Machine.root());
         }
-        assertEquals("move(</mt_palette_a/mt_palette_b>)",
-                CommandPalette.moveLine(f("/mt_palette_a/mt_palette_b")), "a row's click line is its move");
-        Machine.evaluate(CommandPalette.moveLine(f("/mt_palette_a/mt_palette_b")));
-        assertEquals(f("/mt_palette_a/mt_palette_b"), Machine.current().vid(),
+        assertEquals("move(<::mt_palette_a::mt_palette_b::>)",
+                CommandPalette.moveLine(f("::mt_palette_a::mt_palette_b::")), "a row's click line is its move");
+        Machine.evaluate(CommandPalette.moveLine(f("::mt_palette_a::mt_palette_b::")));
+        assertEquals(f("::mt_palette_a::mt_palette_b::"), Machine.current().vid(),
                 "the submitted line walks the thread to the frame");
         Machine.evaluate(CommandPalette.moveLine(Machine.root().vid()));
         assertEquals(Machine.root().vid(), Machine.current().vid(), "and the root row's line walks home");

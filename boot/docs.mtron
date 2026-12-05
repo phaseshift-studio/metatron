@@ -1,5 +1,5 @@
 [== boot args ==]
-[space  => /memory/space,
+[space  => ::mem/space,
  web    => [
    http/origin  => <http://localhost:8777>,
    ws/origin    => <ws://localhost:8555>],
@@ -39,12 +39,12 @@ import(/m/web);
    
 [== mount computing spaces ==]
  memspace::[pattern => /usr/#,
-            q       => [typeq::[=>],mintq::[=>],docq::[=>],subq::[=>],incrq::[=>]]]@~/memory/space/usr;
+            q       => [typeq::[=>],mintq::[=>],docq::[=>],subq::[=>],incrq::[=>]]]@~::mem/space/usr;
  fsspace::[pattern  => local:#,
            route    => [local:=><~/>],
-           script   => !*boot/script]@~/memory/space/fs;
+           script   => !*boot/script]@~::mem/space/fs;
  fsspace::[pattern  => mtronfs:#,
-           route    => [mtronfs:=><.metatron>]]@~/memory/space/mtronfs;
+           route    => [mtronfs:=><.metatron>]]@~::mem/space/mtronfs;
 memspace::[pattern  => </usr/marko/#>,
            q        => [mintq::[=>],
                           docq::[=>],
@@ -55,7 +55,7 @@ memspace::[pattern  => </usr/marko/#>,
                           analq::[=>],
                           refq::[=>],
                           typeq::[=>],
-                          incrq::[=>]]]@<~/memory/space/usr/marko>;
+                          incrq::[=>]]]@<~::mem/space/usr/marko>;
 [== mount the web gateway: every http(s) read goes through these two clients ==]
 http_client::[host => <http://#>];
 http_client::[host => <https://#>];

@@ -70,7 +70,7 @@ import(/m/dev/dckr);
 [== module files — pull the boot modules out of the repo (cwd under bin/metatron) ==]
 fsspace::[pattern => fs:#,
           q       => [mimeq::[=>]],
-          route   => [fs: => <.>]]@~/memory/space/fs/root;
+          route   => [fs: => <.>]]@~::mem/space/fs/root;
 [== the docker space itself ==]
 print("{{y}}dckrspace via the docker socket\n{{X}}");
 <unix:///var/run/docker.sock>.<fs:boot/space/dckr/socket.mtron>();
@@ -102,9 +102,9 @@ embed:notes/welcome -> [msg=>'metatron docker boot', n=>1];
 [== console ==]
 console::[header=>!*boot/args/header]@/usr/avatar/console;
 ["",
- "*~/memory/space/+/+/.<<",
+ "*~::mem/space/+/+/.<<",
  "*g:V.count()",
- "*~/memory/space/+/.<<"].mapp(|plus("\n"))>-.sum?str<=str{*}().to(body);
+ "*~::mem/space/+/.<<"].mapp(|plus("\n"))>-.sum?str<=str{*}().to(body);
 panel::[title=>"{{y}}expression to explore{{b}}",
         style=>[border=>continuous,foreground=>"{{b}}"],
         body=>!*body].display();

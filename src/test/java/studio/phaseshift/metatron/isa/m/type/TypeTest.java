@@ -60,7 +60,7 @@ public class TypeTest extends AbstractMetatronTest {
      * (its tracer/stack boot arg), so a type-check failure otherwise reports the message plus a Java
      * frame list — which names the leaf type and says nothing about which level of a predicate stack
      * rejected the value. Runs after AbstractMetatronTest.begin(), so the Router is live and a tracer write
-     * (~/processor/tracer/stack, Tracer.Helper.set) lands.
+     * (~::proc/tracer/stack, Tracer.Helper.set) lands.
      */
     @BeforeAll
     public static void enableMtronStackTrace() {

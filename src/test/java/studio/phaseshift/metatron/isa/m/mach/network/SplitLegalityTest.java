@@ -188,7 +188,7 @@ public class SplitLegalityTest extends AbstractMetatronTest {
             "{1,2,3,4}.branch?<=int{*}&split=part(count(),count())",
             "{1,2,3,4}.branch?split=copy(plus(1),plus(2))",
             "{1,2,3,4}.branch?<=int{*}&split=[{2}local,//left](count(),count())",
-            "{1,2,3,4}.branch?<=int{*}(<~?split=part> => count(),</.> => count())",
+            "{1,2,3,4}.branch?<=int{*}(<~?split=part> => count(),<::> => count())",
             "{1,2,3,4}.branch?<=int{*}(<~?split={2}part> => count())",
     }, delimiter = '%')
     void testABranchThatStatesASplitFailsByName(final String expression) {

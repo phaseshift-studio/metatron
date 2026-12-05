@@ -37,7 +37,7 @@ import static studio.phaseshift.metatron.isa.m.mach.machInstSet.MACH_TRACER_TID;
 
 /**
  * THE TRACER IS THE PROCESSOR'S, IN THE TYPER'S FORM (Marko, 2026-11-10): its state is its rec at
- * {@code ~/processor/tracer/stack}, as the typer's is at {@code ~/compiler/typer/check}. There are two spellings of one
+ * {@code ~::proc/tracer/stack}, as the typer's is at {@code ~::cmpl/typer/check}. There are two spellings of one
  * nested write, java and mtron; every trace point is off by default; and a pushed machine's processor carries a copy
  * of its parent's tracer, so the child traces as its parent did at the push and a later change stays on its side.
  */
@@ -46,7 +46,7 @@ public class TracerTest extends AbstractMetatronTest {
     @Test
     public void theTracerStateIsTheProcessorsStage() {
         // a machine of the test's own: a fork's classes share its root
-        final Machine machine = Machine.current().push(f("tracing"));
+        final Machine machine = Machine.current().push(f("~::tracing::"));
         try {
             assertTrue(Machine.read(MACH_TRACER_TID).isType(), "tracer::T lives at /m/mach/component/processor/tracer");
             assertFalse(Tracer.Helper.javaStack(), "java_stack is off by default");
@@ -57,13 +57,13 @@ public class TracerTest extends AbstractMetatronTest {
             assertTrue(Tracer.Helper.javaStack(), "the java write turns a trace point on");
 
             // the mtron spelling: the same act through the space
-            ObjmtronSerializer.parse("@~/processor/tracer/stack >>= [java_stack => false]").apply();
+            ObjmtronSerializer.parse("@~::proc/tracer/stack >>= [java_stack => false]").apply();
             assertFalse(Tracer.Helper.javaStack(), "the mtron write turns it off");
 
             Tracer.Helper.set(Tracer.MTRON_STACK, true);
-            assertTrue(Machine.read(f("~/processor/tracer/stack/mtron_stack")).boolValue(), "the helper writes what the address reads");
+            assertTrue(Machine.read(f("~::proc/tracer/stack/mtron_stack")).boolValue(), "the helper writes what the address reads");
 
-            final Machine child = machine.push(f("child"));
+            final Machine child = machine.push(f("~::child::"));
             try {
                 assertTrue(Tracer.Helper.mtronStack(), "a pushed machine's processor carries a copy of its parent's tracer");
                 Tracer.Helper.set(Tracer.MTRON_STACK, false);
@@ -83,7 +83,7 @@ public class TracerTest extends AbstractMetatronTest {
      */
     @Test
     public void theConsoleCyclesTheTracersFourStates() {
-        final Machine machine = Machine.current().push(f("cycling"));
+        final Machine machine = Machine.current().push(f("~::cycling::"));
         try {
             final List<Set<fURI>> states = new ArrayList<>();
             for (int i = 0; i < 4; i++) {

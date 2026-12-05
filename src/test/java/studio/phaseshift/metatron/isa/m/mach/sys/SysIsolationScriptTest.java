@@ -63,15 +63,15 @@ public class SysIsolationScriptTest extends AbstractMetatronTest {
             "[STATE] ~/sys/iso -> 1",
             "*~/sys/iso % */sys/iso % true",
             // a frame's ~/sys is a different address: the same key written there is not the root's
-            "[STATE] *~.push(xyz)",
+            "[STATE] *~.push(~::xyz::)",
             "[STATE] ~/sys/iso -> 2",
             "*~/sys/iso % 2 % true",
-            "*/xyz/sys/iso % 2 % true                  [-- the ~ spelling and the absolute one are one address --]",
+            "*<::xyz::/sys/iso> % 2 % true                  [-- the ~ spelling and the absolute one are one address --]",
             "*/sys/iso % 1 % true                      [-- and the PROCESS's copy is untouched --]",
             // no leak up, and the frame's own went with the frame
             "[STATE] *~.pop(_)",
             "*~/sys/iso % 1 % true",
-            "*/xyz/sys/iso % noobj % true"
+            "*<::xyz::/sys/iso> % noobj % true"
     })
     void testSysIsMachineLocalWhileSysIsTheProcess() {
     }
@@ -84,20 +84,20 @@ public class SysIsolationScriptTest extends AbstractMetatronTest {
             // INHERIT: every frame is born with a log sink of its own, at its own address, seeded from the enclosing machine
             "*~/sys/log % noobj % false",
             "*~/sys/log/level % noobj % false",
-            "[STATE] *~.push(xyz)",
+            "[STATE] *~.push(~::xyz::)",
             "*~/sys/log % noobj % false",
-            "*~/sys/log % */xyz/sys/log % true        [-- the frame's sink is ITS address, spelled both ways --]",
+            "*~/sys/log % *<::xyz::/sys/log> % true        [-- the frame's sink is ITS address, spelled both ways --]",
             "*~/sys/log/level.count() % */sys/log/level.count() % true [-- seeded from the enclosing machine --]",
             // OWN: a key written into a frame's sys stays there and is NOT inherited by a frame inside it
             "[STATE] ~/sys/iso -> 1",
-            "[STATE] *~.push(inner)",
+            "[STATE] *~.push(~::inner::)",
             "*~/sys/iso % noobj % true                 [-- a different address is not an inheritance --]",
             "[STATE] *~.pop(_)",
             "*~/sys/iso % 1 % true",
             "[STATE] *~.pop(_)",
             // NO LEAK UP: the frame's write is gone from the root's view
             "*~/sys/iso % noobj % true",
-            "*/xyz/sys/iso % noobj % true"
+            "*<::xyz::/sys/iso> % noobj % true"
     })
     void testSysIsolationInheritOwnNoLeakUp() {
     }
@@ -107,19 +107,19 @@ public class SysIsolationScriptTest extends AbstractMetatronTest {
      */
     @StatefulParametrizedTest
     @StatefulCSVSource({
-            "[STATE] *~.push(xyz1)",
+            "[STATE] *~.push(~::xyz1::)",
             "[STATE] ~/sys/iso -> 1",
             "*~/sys/iso % 1 % true",
             // move, not pop: xyz1 stays alive and xyz2 never sees its write
-            "[STATE] move(/.)",
-            "[STATE] *~.push(xyz2)",
+            "[STATE] move(<::>)",
+            "[STATE] *~.push(~::xyz2::)",
             "*~/sys/iso % noobj % true",
-            "[STATE] move(/xyz1)",
+            "[STATE] move(::xyz1::)",
             "*~/sys/iso % 1 % true                     [-- each frame reads only its own --]",
-            "[STATE] move(/xyz2)",
+            "[STATE] move(::xyz2::)",
             "*~/sys/iso % noobj % true",
             // and the root, which wrote neither, sees neither
-            "[STATE] move(/.)",
+            "[STATE] move(<::>)",
             "*~/sys/iso % noobj % true"
     })
     void testSysWriteIsolationNoLeakAcross() {
@@ -133,7 +133,7 @@ public class SysIsolationScriptTest extends AbstractMetatronTest {
             // bootstrap seeds one, so no frame is ever in that state
             "*~/sys/log % noobj % false",
             "*~/sys/log/level.count().gt(0) % true",
-            "[STATE] *~.push(xyz)",
+            "[STATE] *~.push(~::xyz::)",
             "*~/sys/log % noobj % false",
             // shared until written: one mtron obj, many Java faces
             "*~/sys/log/level.count() % */sys/log/level.count() % true",
@@ -143,7 +143,7 @@ public class SysIsolationScriptTest extends AbstractMetatronTest {
             "*~/sys/log % */sys/log % false            [-- the frame's sink now differs in CONTENT --]",
             "[STATE] *~.pop(_)",
             "*~/sys/log/iso % noobj % true             [-- the parent's sink never took the frame's key --]",
-            "*/xyz/sys/log/iso % noobj % true"
+            "*<::xyz::/sys/log/iso> % noobj % true"
     })
     void testTheLogSinkIsPerMachineAndBifurcatesOnWrite() {
     }
@@ -173,16 +173,16 @@ public class SysIsolationScriptTest extends AbstractMetatronTest {
             "[STATE] 1.plus(b)                          [-- produce and stack a fail --]",
             // filed in the stack of the computer that ran it. A fail read back is uncaught and propagates past
             // count(), so it is the stacks that are counted, not their fails
-            "*~/processor/computer/+/fail.count().gt(0) % true",
+            "*~::proc/comp/+/fail.count().gt(0) % true",
             // the counter REPLACED the `_`, so the stack holds numbered addresses — not the `_?incrq` pattern
-            "*~/processor/computer/+/fail/1 % noobj % false",
+            "*~::proc/comp/+/fail/1 % noobj % false",
             // the old paths are orphaned — nothing writes there now
             "*~/sys/fail/+.count() % 0 % true",
             "*~/fail/+.count() % 0 % true",
             // and the stacks are per machine: a frame that has failed nothing has empty ones
-            "[STATE] *~.push(xyz)",
-            "*~/processor/computer/+/fail/+ % noobj % true",
-            "*~/processor/fail/+ % noobj % true",
+            "[STATE] *~.push(~::xyz::)",
+            "*~::proc/comp/+/fail/+ % noobj % true",
+            "*~::proc/fail/+ % noobj % true",
             "[STATE] *~.pop(_)"
     })
     void testFailsLandInTheMachinesProcessor() {

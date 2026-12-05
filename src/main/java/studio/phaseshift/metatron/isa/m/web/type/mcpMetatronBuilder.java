@@ -295,8 +295,8 @@ public final class mcpMetatronBuilder {
                                 // COUNTS AND NAMES, NEVER THE TABLES. 500+ redirect rows in a tool result would burn an
                                 // agent's whole budget; the actionable facts are the spellings it may write and the short
                                 // names that are AMBIGUOUS, because those are the ones that bite.
-                                final Obj isaPrefix = Machine.read(f("/instset/prefix"));
-                                final Obj redirect = Machine.read(f("/memory/redirect"));
+                                final Obj isaPrefix = Machine.read(f("::isa/prefix"));
+                                final Obj redirect = Machine.read(f("::mem/redirect"));
                                 return rec(
                                         uri(MACHINE), rec(uri(VID), uri(machine.vid()), uri(TID), uri(machine.tid())),
                                         uri("spaces"), jnt(Memory.spaces(machine.memory().spaces()).size()),
@@ -317,8 +317,8 @@ public final class mcpMetatronBuilder {
                                         // what the components have measured -- the network's wire and peers, and
                                         // the processor's evaluations (eval, time, fail); a switched-off one, nothing
                                         uri(ANALYSIS), rec(
-                                                uri(NETWORK), Analyzer.Helper.analysis(machine.network().analyzer()),
-                                                uri(PROCESSOR), Analyzer.Helper.analysis(machine.processor().analyzer())));
+                                                uri(NET), Analyzer.Helper.analysis(machine.network().analyzer()),
+                                                uri(PROC), Analyzer.Helper.analysis(machine.processor().analyzer())));
                             }), "noobj lhs", "the machine's vid and tid, its spaces, and the three naming tables it answers to",
                     Map.of(uri(MACHINE), "the frame you are standing in: vid and tid",
                             uri("spaces"), "how many spaces are mounted",

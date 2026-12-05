@@ -89,7 +89,7 @@ public class NetworkWriteRoutingTest extends AbstractMetatronTest {
     @Test
     void aDialAskedOnAFramesNetworkIsHeldByThatFrame() {
         final Machine root = Machine.current();
-        final Machine child = root.push(f("routedDial"));
+        final Machine child = root.push(f("~::routedDial::"));
         Machine.current(root);
         try {
             assertTrue(Network.Helper.connect(child.network(), SELF).isRec(), "the dial answers the member it made");
@@ -98,7 +98,7 @@ public class NetworkWriteRoutingTest extends AbstractMetatronTest {
         } finally {
             hangUp(child.network());
             hangUp(root.network());
-            Machine.Helper.evalAt(f("/routedDial"), () -> Machine.current().pop());
+            Machine.Helper.evalAt(f("::routedDial::"), () -> Machine.current().pop());
             Machine.current(root);
         }
     }
@@ -113,7 +113,7 @@ public class NetworkWriteRoutingTest extends AbstractMetatronTest {
     @Test
     void aConstructedClientAlsoIndexesWhereItWasConstructed() {
         final Machine root = Machine.current();
-        final Machine child = root.push(f("routedConstruct"));
+        final Machine child = root.push(f("~::routedConstruct::"));
         Machine.current(root);
         try {
             Network.Helper.connect(child.network(), SELF);
@@ -125,7 +125,7 @@ public class NetworkWriteRoutingTest extends AbstractMetatronTest {
         } finally {
             hangUp(child.network());
             hangUp(root.network());
-            Machine.Helper.evalAt(f("/routedConstruct"), () -> Machine.current().pop());
+            Machine.Helper.evalAt(f("::routedConstruct::"), () -> Machine.current().pop());
             Machine.current(root);
         }
     }
@@ -137,7 +137,7 @@ public class NetworkWriteRoutingTest extends AbstractMetatronTest {
     @Test
     void aRetractionAskedOnAFramesNetworkRetractsOnlyThatFrame() {
         final Machine root = Machine.current();
-        final Machine child = root.push(f("routedRetract"));
+        final Machine child = root.push(f("~::routedRetract::"));
         Machine.current(root);
         try {
             Network.Helper.connect(child.network(), SELF);
@@ -153,7 +153,7 @@ public class NetworkWriteRoutingTest extends AbstractMetatronTest {
         } finally {
             hangUp(child.network());
             hangUp(root.network());
-            Machine.Helper.evalAt(f("/routedRetract"), () -> Machine.current().pop());
+            Machine.Helper.evalAt(f("::routedRetract::"), () -> Machine.current().pop());
             Machine.current(root);
         }
     }
@@ -205,7 +205,7 @@ public class NetworkWriteRoutingTest extends AbstractMetatronTest {
     @Test
     void aPrefixRowIsThisLevelsWhateverTheCallerStandsIn() {
         final Machine root = Machine.current();
-        final Machine child = root.push(f("routedPrefix"));
+        final Machine child = root.push(f("~::routedPrefix::"));
         Machine.current(root);
         try {
             child.network().registerPrefix(f("rt"), f("loop://routed"));
@@ -217,7 +217,7 @@ public class NetworkWriteRoutingTest extends AbstractMetatronTest {
                     "no row leaked to the caller's level: " + root.network().prefixes());
         } finally {
             child.network().unregisterPrefix(f("rt"));
-            Machine.Helper.evalAt(f("/routedPrefix"), () -> Machine.current().pop());
+            Machine.Helper.evalAt(f("::routedPrefix::"), () -> Machine.current().pop());
             Machine.current(root);
         }
     }

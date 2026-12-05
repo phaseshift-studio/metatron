@@ -38,7 +38,7 @@ import studio.phaseshift.metatron.isa.m.mach.type.Network;
 
 /**
  * move(uri) with an authority is a scatter: the nomadic extractor cuts the chain at the move into
- * {@code cut(<uri>, tail)}, the cut ships {@code start(lhs).move(clipped).<tail>} through the peer's eval, and the
+ * {@code cut(<~::uri::>, tail)}, the cut ships {@code start(lhs).move(clipped).<tail>} through the peer's eval, and the
  * reply scatters.
  * The loop peer is the identity client, so a shipped program evaluates against the local machine.
  * <p>
@@ -71,14 +71,14 @@ public class MoveRemoteTest extends AbstractMetatronTest {
     }
 
     @TestData(value = {
-            // THE SAME NAME DECLARED AS DATA, in the spelling the door validates: the table is /network/prefix and
+            // THE SAME NAME DECLARED AS DATA, in the spelling the door validates: the table is ::net/prefix and
             // its rows are keyed by the marked name the accessor shows (`//self`), stored under the bare label.
-            "/network/prefix -> [//self=>loop://self]",
-            "push(a)",
-            "push(<../b>)",
-            "move(</.>)",
-            "push(c)",
-            "move(</.>)"}, oneTime = true)
+            "::net/prefix -> [//self=>loop://self]",
+            "push(~::a::)",
+            "push(<~::..::b::>)",
+            "move(<::>)",
+            "push(~::c::)",
+            "move(<::>)"}, oneTime = true)
     @ParameterizedTest
     @CsvSource(value = {
             "5.move(<//self/a>).plus(1).mult(2)                                                                                  % start(5).cut?<=int(<loop://self/a>,plus?int<=int(1).mult?int<=int(2))                                                                                  % 12",
@@ -111,26 +111,26 @@ public class MoveRemoteTest extends AbstractMetatronTest {
             // change, so the tail is the cut's, compiled by the machine the move lands in. `..` from the root
             // saturates at the root, which is where every row starts -- checkCodeRewrite re-stands the caller's
             // machine before each evaluation, so no earlier row can leave the thread somewhere else.
-            "5.move(<..>).plus(1)                                                                                                     % start(5).cut?<=int(<..>,plus?int<=int(1))                                                                                               % 6",
+            "5.move(<~::..>).plus(1)                                                                                                     % start(5).cut?<=int(<~::..>,plus?int<=int(1))                                                                                               % 6",
             // A BARE MOVE IS A MOVE UP, and the extractor runs before every other rule: the tail is as written
-            "5.move().plus(1)                                                                                                         % start(5).cut?<=int(<..>,plus?int<=int(1))                                                                                               % 6",
-            "5.move(<a>).plus(0)                                                                                                      % start(5).cut?<=int(<a>,plus?int<=int(0))                                                                                                % 5",
+            "5.move().plus(1)                                                                                                         % start(5).cut?<=int(<~::..>,plus?int<=int(1))                                                                                               % 6",
+            "5.move(<~::a::>).plus(0)                                                                                                      % start(5).cut?<=int(<~::a::>,plus?int<=int(0))                                                                                                % 5",
             // THE CUT GATHERS ITS STREAM (dom A{*}), and a tail of one instruction maps over all of it
-            "{1,2,3}.move(<..>).plus(1)                                                                                               % start({1,2,3}).cut?<=int{3}(<..>,plus?int<=int(1))                                                                                         % {2,3,4}",
+            "{1,2,3}.move(<~::..>).plus(1)                                                                                               % start({1,2,3}).cut?<=int{3}(<~::..>,plus?int<=int(1))                                                                                         % {2,3,4}",
             // THE TAIL IS COMPILED BY THE MACHINE IT LANDS IN: only /b's network calls loop://self `//only`, so the
             // move inside the tail reaches the peer only because /b compiled it (the root would ship to a name it never
             // declared). A tail of one instruction too: /b compiles move(<//only/c>) into the cut that reaches the peer,
             // where run as it was written, a move instruction cannot leave this server
-            "5.move(<b>).move(<//only/c>).plus(1)                                                                                     % start(5).cut?<=int(<b>,move(<//only/c>).plus?int<=int(1))                                                                               % 6",
-            "5.move(<b>).move(<//only/c>)                                                                                             % start(5).cut?<=int(<b>,move(<//only/c>))                                                                                       % 5",
+            "5.move(<~::b::>).move(<//only/c>).plus(1)                                                                                     % start(5).cut?<=int(<~::b::>,move(<//only/c>).plus?int<=int(1))                                                                               % 6",
+            "5.move(<~::b::>).move(<//only/c>)                                                                                             % start(5).cut?<=int(<~::b::>,move(<//only/c>))                                                                                       % 5",
             // BACK() ENDS THE CUT (Marko, 2026-12-04: "back() would stop the cut()"): what follows it is cut to the machine the
             // move was made in, the root here, and a move closed where it is made goes nowhere, so the pair is dropped
-            "5.move(<a>).plus(1).back().plus(2)                                                                                       % start(5).cut?<=int(<a>,plus?int<=int(1)).cut(</.>,plus(2))                                                                     % 8",
-            "5.move(<a>).back().plus(1)                                                                                               % start(5).plus(1)                                                                                                                % 6",
+            "5.move(<~::a::>).plus(1).back().plus(2)                                                                                       % start(5).cut?<=int(<~::a::>,plus?int<=int(1)).cut(<::>,plus(2))                                                                     % 8",
+            "5.move(<~::a::>).back().plus(1)                                                                                               % start(5).plus(1)                                                                                                                % 6",
             // a chain that ends at a back() lands where the move was made
-            "5.move(<a>).plus(1).back()                                                                                               % start(5).cut?<=int(<a>,plus?int<=int(1)).cut(<~>,move(</.>))                                                                 % 6",
+            "5.move(<~::a::>).plus(1).back()                                                                                               % start(5).cut?<=int(<~::a::>,plus?int<=int(1)).cut(<~>,move(<::>))                                                                 % 6",
             // a cut written after a move that stays a move is not the one the extractor gave it: what follows is cut again
-            "5.move{2}(<..>).cut(<~>,plus(1)).plus(2)                                                                                 % start(5).move{2}(<..>).cut(<~>,cut?<=int{*}(<~>,plus(1)).plus(2))                                                              % {2}8",
+            "5.move{2}(<~::..>).cut(<~>,plus(1)).plus(2)                                                                                 % start(5).move{2}(<~::..>).cut(<~>,cut?<=int{*}(<~>,plus(1)).plus(2))                                                              % {2}8",
             // a route moves hop by hop: the first hop is the cut, and the rest is a move its receiver resolves
             "5.move(<//self/a//self/b>).plus(1)                                                                                       % start(5).cut?<=int(<loop://self/a>,move(<//self/b>).plus?int<=int(1))                                                          % 6",
     }, delimiter = '%')
@@ -140,10 +140,10 @@ public class MoveRemoteTest extends AbstractMetatronTest {
         // is what `push` refuses), and a branch may address the sibling frames, so each of them declares the peer a
         // receiving machine's own frames would have. connect is ensure-peered, so the declaration is idempotent, and
         // evalAt puts the thread back before the row runs.
-        for (final String frame : List.of("/a", "/b", "/c"))
+        for (final String frame : List.of("::a::", "::b::", "::c::"))
             Machine.Helper.evalAt(f(frame), () -> Network.Helper.connect(Machine.current().network(), f("loop://self")));
         // A NAME ONLY /b DECLARED: a prefix row lands in its own level's table, so the root has no //only
-        Machine.Helper.evalAt(f("/b"), () -> Machine.current().network().registerPrefix(f("only"), f("loop://self")));
+        Machine.Helper.evalAt(f("::b::"), () -> Machine.current().network().registerPrefix(f("only"), f("loop://self")));
         checkCodeRewrite(LOG, code, expected, expectedResult, false);
     }
 
@@ -158,59 +158,59 @@ public class MoveRemoteTest extends AbstractMetatronTest {
      */
     @TestData(value = {
             "~/who -> 'h'",
-            "push(p)",
+            "push(~::p::)",
             "~/who -> 'p'",
-            "move(</.>)",
-            "push(q)",
+            "move(<::>)",
+            "push(~::q::)",
             "~/who -> 'q'",
-            "move(</.>)",
-            "push(r)",
+            "move(<::>)",
+            "push(~::r::)",
             "~/who -> 'r'",
-            "move(</.>)"}, oneTime = true)
+            "move(<::>)"}, oneTime = true)
     @ParameterizedTest
     @CsvSource(value = {
-            "'>'.move(</p>).plus(*~/who).plus(*~/who)                                                                                         % '>pp'",
-            "'>'.move(</p>).plus(*~/who).back().plus(*~/who)                                                                                  % '>ph'",
-            "'>'.move(</p>).plus(*~/who).back().plus(*~/who).move(</q>).plus(*~/who).back().plus(*~/who)                                      % '>phqh'",
-            "'>'.move(</p>).plus(*~/who).move(</q>).plus(*~/who).back().plus(*~/who).move(</r>).plus(*~/who).back().plus(*~/who).back().plus(*~/who) % '>pqprph'",
+            "'>'.move(<::p::>).plus(*~/who).plus(*~/who)                                                                                         % '>pp'",
+            "'>'.move(<::p::>).plus(*~/who).back().plus(*~/who)                                                                                  % '>ph'",
+            "'>'.move(<::p::>).plus(*~/who).back().plus(*~/who).move(<::q::>).plus(*~/who).back().plus(*~/who)                                      % '>phqh'",
+            "'>'.move(<::p::>).plus(*~/who).move(<::q::>).plus(*~/who).back().plus(*~/who).move(<::r::>).plus(*~/who).back().plus(*~/who).back().plus(*~/who) % '>pqprph'",
             "'>'.move(<//self/p>).plus(*~/who).back().plus(*~/who).move(<//self/q>).plus(*~/who).back().plus(*~/who)                          % '>phqh'",
-            "'>'.move(<//self/p>).plus(*~/who).move(</q>).plus(*~/who).back().plus(*~/who).back().plus(*~/who)                                % '>pqph'",
-            "'>'.move(</p>).plus(*~/who).move(<//self/q>).plus(*~/who).back().plus(*~/who).back().plus(*~/who)                                % '>pqph'",
+            "'>'.move(<//self/p>).plus(*~/who).move(<::q::>).plus(*~/who).back().plus(*~/who).back().plus(*~/who)                                % '>pqph'",
+            "'>'.move(<::p::>).plus(*~/who).move(<//self/q>).plus(*~/who).back().plus(*~/who).back().plus(*~/who)                                % '>pqph'",
             // A ROUTE MOVES HOP BY HOP (Marko, 2026-12-04), as a route is read: move(<//0/a//1/b>) is move(<//0/a>).move(<//1/b>),
             // each hop resolved where it is taken, and each a move a back() closes
             "'>'.move(<//self/p//self/q>).plus(*~/who)                                                                                        % '>q'",
             "'>'.move(<//self/p//self/q>).plus(*~/who).back().plus(*~/who).back().plus(*~/who)                                                % '>qph'",
             "'>'.move(<//self//self/q>).plus(*~/who)                                                                                          % '>q'",
             "'>'.move(<//self/p//self/q//self/r>).plus(*~/who).back().back().plus(*~/who)                                                     % '>rp'",
-            "'>'.move(</p>).plus(*~/who).move(<//self/q//self/r>).plus(*~/who).back().back().plus(*~/who).back().plus(*~/who)                 % '>prph'",
+            "'>'.move(<::p::>).plus(*~/who).move(<//self/q//self/r>).plus(*~/who).back().back().plus(*~/who).back().plus(*~/who)                 % '>prph'",
             "1.branch(move(<//self/p//self/q>).plus(1),plus(2))                                                                               % {2,3}",
             // a branch member is a chain of its own: its back() returns to the machine the member started in
-            "'>'.move(</p>).plus(*~/who).branch(plus(*~/who),move(</q>).plus(*~/who).back().plus(*~/who)).plus(*~/who)                        % {'>ppp','>pqpp'}",
+            "'>'.move(<::p::>).plus(*~/who).branch(plus(*~/who),move(<::q::>).plus(*~/who).back().plus(*~/who)).plus(*~/who)                        % {'>ppp','>pqpp'}",
             // the statements after a back() run at home, and read home's stack and space
-            "7.to(x).move(</p>).plus(1).back().plus(*x)                                                                                       % 15",
-            "7.to(x).move(</p>).plus(1).back(); 2.plus(*x)                                                                                    % 9",
+            "7.to(x).move(<::p::>).plus(1).back().plus(*x)                                                                                       % 15",
+            "7.to(x).move(<::p::>).plus(1).back(); 2.plus(*x)                                                                                    % 9",
             "7.to(x).move(<//self/p>).plus(1).back(); 2.plus(*x)                                                                              % 9",
-            "7.to(x).move(</p>).plus(1); 2.plus(*x)                                                                                           % 2",
-            "'>'.move(</p>).back(); *~/who                                                                                                    % 'h'",
-            "'>'.move(</p>); *~/who                                                                                                           % 'p'",
+            "7.to(x).move(<::p::>).plus(1); 2.plus(*x)                                                                                           % 2",
+            "'>'.move(<::p::>).back(); *~/who                                                                                                    % 'h'",
+            "'>'.move(<::p::>); *~/who                                                                                                           % 'p'",
             "{1,2,3}.move(<//self/p>).plus(1).back().sum()                                                                                    % 9",
             // a fold after an in-tree back() and an empty stream into it answer as their twins without the moves
-            "{1,2,3}.move(</p>).plus(1).back().sum()                                                                                          % 9",
-            "5.move(</p>).is(gt(9)).back().count()                                                                                            % 0",
+            "{1,2,3}.move(<::p::>).plus(1).back().sum()                                                                                          % 9",
+            "5.move(<::p::>).is(gt(9)).back().count()                                                                                            % 0",
             // a move closed where it is made goes nowhere, but its point is the value's and is kept: {3}5 counts 3
-            "5.move{3}(</p>).back().count()                                                                                                   % 3",
-            "5.move{0}(</p>).back().count()                                                                                                   % 0",
+            "5.move{3}(<::p::>).back().count()                                                                                                   % 3",
+            "5.move{0}(<::p::>).back().count()                                                                                                   % 0",
             // explain() after a back() is still the return home: it explains the whole chain, cuts included, and runs
             // nothing, where the returned cut would have run the stretch and explained only what follows the back()
-            "5.move(</p>).plus(1).back().plus(2).explain()>>format.has('cut').count()                                                         % 1",
+            "5.move(<::p::>).plus(1).back().plus(2).explain()>>format.has('cut').count()                                                         % 1",
             // explain() before the back() already returned home, so that back() closes no move
-            "5.move(</p>).plus(1).explain().back()                                                                                            % <ERROR>",
+            "5.move(<::p::>).plus(1).explain().back()                                                                                            % <ERROR>",
             // a back() with no open move is refused where it runs
             "5.back()                                                                                                                         % <ERROR>",
-            "5.move(</p>).back().back()                                                                                                       % <ERROR>",
+            "5.move(<::p::>).back().back()                                                                                                       % <ERROR>",
     }, delimiter = '%', quoteCharacter = '"')
     void testBackClosesTheNearestMove(final String mtron, final String answer) {
-        for (final String frame : List.of("/p", "/q", "/r"))
+        for (final String frame : List.of("::p::", "::q::", "::r::"))
             Machine.Helper.evalAt(f(frame), () -> Network.Helper.connect(Machine.current().network(), f("loop://self")));
         checkCodeParseApply(LOG, mtron.trim(), answer.trim());
     }

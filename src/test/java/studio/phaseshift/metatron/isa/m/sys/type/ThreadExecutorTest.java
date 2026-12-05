@@ -785,7 +785,7 @@ public class ThreadExecutorTest extends AbstractMetatronTest {
     @ParameterizedTest
     @CsvSource(value = {"core", "virtual"}, delimiter = '%')
     void testAThreadIsNamedByTheAddressItIsFiledAt(final String kind) {
-        final Machine kiln = Machine.current().push(f("kiln"));
+        final Machine kiln = Machine.current().push(f("~::kiln::"));
         try {
             final Inst code = instLambda(_ -> noobj());
             final AbstractThread thread = docWrap("core".equals(kind) ? CoreThread.core(code) : VirtualThread.virtual(code),
@@ -794,7 +794,7 @@ public class ThreadExecutorTest extends AbstractMetatronTest {
                     uri(thread.vid()), true);
             checkEquality(LOG, str("the kiln's thermocouple poller"),
                     Machine.read(thread.vid().addQ(DOCQ)).orElse(rec0()).at(uri(DESC)), true);
-            final Machine below = Machine.current().push(f("probe"));
+            final Machine below = Machine.current().push(f("~::probe::"));
             try {
                 checkEquality(LOG, uri(thread.tid()), uri(Machine.read(thread.vid()).tid()), true);
                 checkEquality(LOG, str("the kiln's thermocouple poller"),
