@@ -142,7 +142,7 @@ The crossroads never names again, so it never needs to know.
 //a::b::/c/d::.::x::y::       =  //a::x::y::/c/d       in the machine
 //a::b::/c/d::./x             =  //a::b::/x            in the data
 //0::a:://1::b::/c::.::x::    =  //0::a:://1::x::/c    a route's last machine
-//a::b::/c::.~::processor     =  //a::b::processor/c   a part of here
+//a::b::/c::.~::proc          =  //a::b::proc/c        a part of here
 ```
 
 A crossroads hop is dialed from the host's root, which keeps the dimensions orthogonal: the route holds hosts and
@@ -203,7 +203,7 @@ The anchors are:
 
 - `::` is this host's root machine;
 - `~` is here;
-- `~::c::` is a child of here, `~::processor` a part of here, and `~::..` its parent;
+- `~::c::` is a child of here, `~::proc` a part of here, and `~::..` its parent;
 - `//host::…` is a peer.
 
 **A peer is a host::machine** (Marko, 2026-12-04). When a peer talks to a peer, a host::machine talks to a
@@ -267,17 +267,17 @@ unclosed:
 | address | names |
 |---|---|
 | `::`, `::a::`, `::a::b::` | the root machine, machine a, machine b in a |
-| `::processor`, `::a::processor`, `::a::b::processor` | their processors |
+| `::proc`, `::a::proc`, `::a::b::proc` | their processors (ruling 13's short names) |
 | `::a::/usr/marko/console` | a's data: a resource one of memory's spaces holds |
-| `::a::memory/space/marko_space` | the space object that indexes it, not its contents |
-| `::a::processor/fail` | the processor's branch of the datascape: its fail stack |
+| `::a::mem/space/marko_space` | the space object that indexes it, not its contents |
+| `::a::proc/fail` | the processor's branch of the datascape: its fail stack |
 
 - Memory is the one component whose data is the machine's own: the data off a machine starts at memory's indexed
-  spaces. Every other component's data is its own branch (`::a::network/peer/+`, `::a::compiler/typer/check`).
+  spaces. Every other component's data is its own branch (`::a::net/peer/+`, `::a::cmpl/typer/check`).
 - The data dimension has no reserved roots, so `/processor` is data like any other address.
 - `sys` is no part ("a 2 refactors ago blemish", Marko): `~/sys/log` is the machine's data, `::a::/sys/log`, until it
   is retired.
-- Every component is addressable across the network: `//0::a::processor/computer/+` lists what runs on `::a::` at
+- Every component is addressable across the network: `//0::a::proc/comp/+` lists what runs on `::a::` at
   host 0.
 
 ## 10. Schemes
@@ -365,7 +365,7 @@ Authority
 | the memory mount pattern: `/a/b/#` becomes `::a::b::/#` | ISA tids |
 | `push`, `move`, `pop` arguments | space routing |
 | `splitByAuthority`, `localize()`, the route move | `~/x` |
-| the component roots: `~/processor/…` becomes `~::processor/…` (rulings 11, 12) | |
+| the component roots: `~/processor/…` becomes `~::proc/…` (rulings 11 to 13) | |
 | the machine registry walk (`<vid>/+/`) | |
 | mParser's anchors and vid rule; ObjmtronSerializer's vid writing | |
 | `back()` becomes `move(<//..>)` | |
@@ -429,6 +429,13 @@ label: read their `::a/x` as `::a::/x`.
     start of memory's indexed spaces", while `::a::processor/fail` is "on a different branch of the datascape than
     memory". So the data dimension holds no reserved roots, and `sys` ("a 2 refactors ago blemish") is plain machine
     data until it is retired.
+13. **The components take their short names** (Marko, 2026-12-04, choosing them for slice (a2), with this mapping:
+    compiler => cmpl, parser => prsr, rewriter => rwtr, selector => slctr, binder => bndr; instset => isa; memory
+    => mem, space => space; network => net, peer => peer, roster => rstr; processor => proc, computer => comp). A
+    machine's parts are `::cmpl`, `::isa`, `::mem`, `::net` and `::proc` (`::a::proc/comp/1`, `::a::net/rstr`), so
+    rulings 11 and 12's long names read as these. Until Marko says otherwise, this record reads the list as complete:
+    a name it leaves out keeps its spelling (`typer`, `tracer`, `analyzer`, `fail`), and a type keeps its name
+    (`processor::T`), as only addresses change.
 
 Still open:
 
@@ -579,8 +586,8 @@ dot fold reads a branch as one segment today, folding before it sums: `/a/{b,c}/
 ## 19. Phase 3, as planned
 
 Phase 3 respells machines with `::` and moves the route onto that spelling, in slices that each land on their own.
-Marko, 2026-12-04: the vids go first, and renaming the components (`/proc`, `/mem`, …) stays out of phase 3. Rulings
-11 and 12 move the components into the machine dimension under their own names.
+Marko, 2026-12-04: the vids go first. Rulings 11 and 12 move the components into the machine dimension, and ruling 13
+gives them their short names there, in the same slice, as every spelling moves anyway.
 
 - **(a1) A machine closes with `::` (ruling 11), in the grammar.**
   - fURI reads a closing `::` as the machine marker, where phase 1 refused it, and a label left unclosed as a part:
@@ -588,7 +595,7 @@ Marko, 2026-12-04: the vids go first, and renaming the components (`/proc`, `/me
   - The crossroads, the route readers (`splitByAuthority`, `localize()`), the product, mParser and the serializer
     follow.
   - Phase 1 and 2's rows, this document's examples and uri.adoc are respelled (`//0::a/x` becomes `//0::a::/x`).
-- **(a2) Vids and components move to `::` (rulings 9 to 12), at run time.**
+- **(a2) Vids and components move to `::` (rulings 9 to 13), at run time.**
   - The root is `::` and a pushed child is `::a::b::`.
   - `push`, `move` and `pop` take machines only (rulings 10 and 11), and the address arithmetic
     (`Machine.Helper.machineAddress`) walks the machine part.
@@ -597,7 +604,8 @@ Marko, 2026-12-04: the vids go first, and renaming the components (`/proc`, `/me
     Its segment arithmetic and its reserved data roots go.
   - A machine is reached from any other through its parent, which answers its parts: components, and children as a
     live view of the machines it parents.
-  - Every component spelling moves: `~/processor/fail` becomes `~::processor/fail`.
+  - Every component spelling moves, to its short name (ruling 13): `~/processor/fail` becomes `~::proc/fail`,
+    `~/processor/computer/1` becomes `~::proc/comp/1`.
   - mParser's vid rule and the serializer write `@::a::b::`.
   - An unlocated `/x` stays the root's (ruling 9), so `::/x` reads as `/x`.
 - **(b) Route moves are respelled and hops are stored.**
