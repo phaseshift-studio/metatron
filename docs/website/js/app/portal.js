@@ -722,9 +722,14 @@ function emptyObjCard() {
         prettyLoaded: false,
         jsonLoaded: false,
         objPanel: null,
+        /* the mounted panel's lifetime: its polls and listeners end when this aborts */
+        life: null,
         history: []
     };
 }
+
+/* pinned card root -> its objCard, so a card that leaves the page can end its panel */
+const CARDS = new WeakMap();
 
 function objCardButton(host, tab) {
     return host.tabs.querySelector('[data-tab="' + tab + '"]');
@@ -742,6 +747,13 @@ function objCardDot(host, state) {
 }
 
 function resetObjCard(objCard, host, keepHistory) {
+    /* the panel on screen ends here — unless a nested open just pushed it onto the back
+       stack, where it lives until the stack lets it go */
+    if (!keepHistory) {
+        if (objCard.life) objCard.life.abort();
+        objCard.history.forEach((state) => state.life && state.life.abort());
+    }
+    objCard.life = null;
     objCard.views = {};
     objCard.tab = "mtron";
     objCard.env = null;
@@ -848,7 +860,10 @@ function mountObjPanel(objCard, host, env) {
        when another instance is the active one at that moment */
     const owner = instOf(host);
     setObjCardView(objCard, host, "panel", "panel…", "sys");
+    objCard.life = new AbortController();
     const api = {
+        /* aborts when the card lets this panel go: its polls and listeners end with it */
+        signal: objCard.life.signal,
         json: () => env.vid ? readJsonOn(owner, env.vid) : Promise.resolve(null),
         pretty: () => env.vid ? readPrettyOn(owner, env.vid) : Promise.resolve(env.raw),
         /* a panel that acts on the machine does it over that machine's mtron socket */
@@ -1003,7 +1018,8 @@ function nestedObjCard(objCard, host, obj) {
         env: objCard.env,
         prettyLoaded: objCard.prettyLoaded,
         jsonLoaded: objCard.jsonLoaded,
-        objPanel: objCard.objPanel
+        objPanel: objCard.objPanel,
+        life: objCard.life
     });
     inspectObjCard(objCard, host, {
             tid: obj.tid,
@@ -1018,6 +1034,8 @@ function nestedObjCard(objCard, host, obj) {
 function backObjCard(objCard, host) {
     const state = objCard.history.pop();
     if (!state) return;
+    if (objCard.life) objCard.life.abort();
+    objCard.life = state.life;
     objCard.views = state.views;
     objCard.tab = state.tab;
     objCard.env = state.env;
@@ -1255,6 +1273,7 @@ function mountPinnedObjCard(env, options) {
         })
     };
     const objCard = emptyObjCard();
+    CARDS.set(root, objCard);
     /* EXPAND: the same object, in the modal — the card stays pinned underneath, and the
        modal is the resizeable form (its corner grip). the modal reads from the ACTIVE
        machine, so a card of another instance is activated first. */
@@ -1772,6 +1791,16 @@ function createInstance(name, endpoint) {
         pinned: main.querySelector("#pinned")
     };
     main.dataset.instance = instance.name;
+    /* A CARD THAT LEAVES THIS <main> FOR GOOD (unpinned, removed, replaced by a page load)
+       ends its panel. the <main> itself leaving the document is a tab switch, not an end,
+       and a card a drag moves is back in place before the observer looks. */
+    new MutationObserver((records) => records.forEach((record) => record.removedNodes.forEach((node) => {
+        if (!node.querySelectorAll) return;
+        [node, ...node.querySelectorAll(".obj-card")].forEach((root) => {
+            const card = CARDS.get(root);
+            if (card && card.life && !main.contains(root)) card.life.abort();
+        });
+    }))).observe(main, {childList: true, subtree: true});
     /* the static cards carry their span in data-col/data-row, and the example
        chips are real action links — both are per <main>, so a clone needs them */
     $$("[data-col]", main).forEach((el) => applySpan(el, el.dataset.col, el.dataset.row));
@@ -2143,6 +2172,9 @@ $("#popup").addEventListener("click", (ev) => {
 });
 $("#popup").addEventListener("close", () => {
     setDot($("#popup-dot"), "");
+    /* a closed dialog is still in the document, so its panel would poll on unseen */
+    if (modalObjCard.life) modalObjCard.life.abort();
+    modalObjCard.history.forEach((state) => state.life && state.life.abort());
     modalObjCard.history = [];
     updateBack(modalObjCard, modalHost);
 });

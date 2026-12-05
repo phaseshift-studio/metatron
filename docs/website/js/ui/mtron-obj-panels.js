@@ -22,8 +22,15 @@ import { explanationModel, explainExtension, explainBadge } from './explain-flow
 
     const panels = new Map();
 
-    function register(tid, factory) {
-        panels.set(tid, factory);
+    /* ONE PANEL PER TYPE. a type registers under its tid and, where answers spell it by
+       name (`machine::[…]`), under that alias too. a second registration for any key is
+       refused, never a silent replacement — two mcp_client panels once lived that way,
+       and which one a card got depended on how its tid was spelled. */
+    function register(tid, factory, ...aliases) {
+        const keys = [tid, ...aliases];
+        const taken = keys.find((key) => panels.has(key));
+        if (taken) throw new Error("a panel is already registered for " + taken);
+        keys.forEach((key) => panels.set(key, factory));
         return factory;
     }
 
@@ -299,227 +306,6 @@ import { explanationModel, explainExtension, explainBadge } from './explain-flow
         return box;
     });
 
-    /* mcp_client — a tool runner over metatron, not a JSON-RPC client.
-       the mcp_client obj names its tools; a tool is called by addressing its inst:
-         <vid>/tool/<tool>/inst(<arg>=>"value", …)
-       so the read and the call both go over the page's mtron socket (api.json/api.eval). */
-    function mcpClientPanel(env, api) {
-        const box = node("div", "mcp-client");
-        const vid = env && env.vid;
-        if (!vid) {
-            box.appendChild(node("div", "mpanel-empty", "pin an mcp_client to run its tools"));
-            return box;
-        }
-        const readJson = (api && api.json) || (() => Promise.resolve(null));
-        const runMtron = (api && api.eval) || (() => Promise.reject(new Error("no mtron connection")));
-        const paint = (api && api.paint) || ((el, text) => { el.textContent = text; });
-        const announce = (tools) => { if (api && api.announce) api.announce(tools); };
-
-        const head = node("div", "tool-head");
-        const host = node("code", "", "");
-        const status = node("span", "meta", "");
-        head.appendChild(host);
-        head.appendChild(status);
-        box.appendChild(head);
-
-        const hint = node("p", "tool-empty mcp-hint", "reading " + vid + "…");
-        box.appendChild(hint);
-
-        const body = node("div", "tool-split");
-        body.hidden = true;
-        const pick = node("div", "tool-pick");
-        const filter = document.createElement("input");
-        filter.type = "search";
-        filter.className = "tools-filter";
-        filter.placeholder = "filter…";
-        filter.spellcheck = false;
-        const list = document.createElement("ol");
-        list.className = "tools";
-        pick.appendChild(filter);
-        pick.appendChild(list);
-
-        const run = node("div", "tool-run");
-        run.innerHTML =
-            '<p class="tool-empty tool-prompt">select a tool</p>' +
-            '<div class="tool-form-wrap" hidden>' +
-            '<div class="tool-head"><code class="tool-name"></code><span class="meta tool-status"></span></div>' +
-            '<p class="tool-desc"></p>' +
-            '<form class="tool-form"></form>' +
-            '<div class="tool-out"><pre class="tool-result"></pre></div>' +
-            '<p class="tool-expr" hidden><code></code></p>' +
-            '</div>';
-        body.appendChild(pick);
-        body.appendChild(run);
-        box.appendChild(body);
-
-        const $ = (sel) => box.querySelector(sel);
-        const $$ = (sel) => Array.from(box.querySelectorAll(sel));
-        const prompt = $(".tool-prompt");
-        const wrap = $(".tool-form-wrap");
-        const form = $(".tool-form");
-
-        let tools = [];
-        let current = null;
-        let running = false;
-
-        function literal(value) {
-            return "'" + String(value).replace(/\\/g, "\\\\").replace(/'/g, "\\'")
-                .replace(/\n/g, "\\n").replace(/\r/g, "\\r") + "'";
-        }
-
-        /* the tool's arg rec is name -> description/type; empty keys are not arguments */
-        function argsOf(tool) {
-            const args = tool && tool.arg;
-            if (!args || typeof args !== "object") return [];
-            return Object.keys(args)
-                .filter((key) => key && key !== "<>" && key !== "")
-                .map((key) => ({ key: key, note: String(args[key] == null ? "" : args[key]) }));
-        }
-
-        function markSelected(tool) {
-            $$("li[data-name]").forEach((li) => li.classList.toggle("selected", li.dataset.name === tool.name));
-        }
-
-        function select(tool) {
-            current = tool;
-            markSelected(tool);
-            prompt.hidden = true;
-            wrap.hidden = false;
-            $(".tool-name").textContent = tool.name;
-            $(".tool-desc").textContent = tool.desc || "(no description)";
-            $(".tool-status").textContent = "idle";
-            $(".tool-result").textContent = "";
-            $(".tool-expr").hidden = true;
-            buildForm(tool);
-        }
-
-        function buildForm(tool) {
-            form.textContent = "";
-            const args = argsOf(tool);
-            if (!args.length) form.appendChild(node("p", "tool-empty", "no parameters"));
-            args.forEach((arg) => {
-                const field = node("label", "field");
-                field.appendChild(node("span", "field-name", arg.key));
-                const input = document.createElement("input");
-                input.type = "text";
-                input.name = arg.key;
-                input.placeholder = arg.note || "value";
-                input.spellcheck = false;
-                field.appendChild(input);
-                if (arg.note) field.appendChild(node("span", "field-note", arg.note));
-                form.appendChild(field);
-            });
-            const actions = node("div", "form-actions");
-            const error = node("span", "form-error", "");
-            const submit = document.createElement("button");
-            submit.type = "submit";
-            submit.className = "primary";
-            submit.textContent = "run";
-            actions.appendChild(error);
-            actions.appendChild(submit);
-            form.appendChild(actions);
-            form.onsubmit = (ev) => {
-                ev.preventDefault();
-                if (running) return;
-                error.textContent = "";
-                const fields = $$(".tool-form [name]")
-                    .map((input) => ({ key: input.name, value: input.value }));
-                call(tool, fields).catch((problem) => {
-                    error.textContent = problem && problem.message ? problem.message : String(problem);
-                });
-            };
-        }
-
-        function expression(tool, fields) {
-            const args = fields
-                .filter((field) => field.value !== "")
-                .map((field) => field.key + "=>" + literal(field.value));
-            return vid + "/tool/" + tool.name + "/inst(" + args.join(",") + ")";
-        }
-
-        async function call(tool, fields) {
-            running = true;
-            $(".tool-status").textContent = "running…";
-            $(".tool-result").textContent = "";
-            const expr = expression(tool, fields);
-            $(".tool-expr").hidden = false;
-            $(".tool-expr code").textContent = expr;
-            try {
-                const text = String(await runMtron(expr));
-                if (/^fail::/.test(text)) throw new Error(text);
-                $(".tool-status").textContent = "ok";
-                paint($(".tool-result"), text, "mtron");
-            } catch (problem) {
-                $(".tool-status").textContent = "error";
-                paint($(".tool-result"), String(problem && problem.message ? problem.message : problem), "err");
-            } finally {
-                running = false;
-            }
-        }
-
-        function renderTools() {
-            const query = (filter.value || "").toLowerCase().trim();
-            list.textContent = "";
-            if (!tools.length) {
-                list.appendChild(node("li", "empty", "the mcp_client offers no tools"));
-                return;
-            }
-            tools.forEach((tool) => {
-                const hay = (tool.name + " " + (tool.desc || "")).toLowerCase();
-                const li = document.createElement("li");
-                li.dataset.name = tool.name;
-                li.tabIndex = 0;
-                li.setAttribute("role", "button");
-                li.title = tool.name;
-                li.style.display = !query || hay.indexOf(query) !== -1 ? "" : "none";
-                li.appendChild(node("code", "name", tool.name));
-                li.appendChild(node("span", "desc", tool.desc || "(no description)"));
-                const choose = () => select(tool);
-                li.addEventListener("click", choose);
-                li.addEventListener("keydown", (ev) => {
-                    if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); choose(); }
-                });
-                list.appendChild(li);
-            });
-            if (current) markSelected(current);
-        }
-
-        filter.addEventListener("input", renderTools);
-
-        async function load() {
-            try {
-                const value = await readJson();
-                if (!value || typeof value !== "object") throw new Error("no mcp_client value at " + vid);
-                host.textContent = value.host ? String(value.host) : vid;
-                host.title = vid;
-                status.textContent = value.status ? "connected" : "—";
-                const map = value.tool && typeof value.tool === "object" ? value.tool : {};
-                tools = Object.keys(map).map((key) => {
-                    const tool = map[key] && typeof map[key] === "object" ? map[key] : {};
-                    return {
-                        name: String(tool.name || key),
-                        desc: tool.desc ? String(tool.desc) : "",
-                        arg: tool.arg
-                    };
-                });
-                hint.hidden = true;
-                body.hidden = false;
-                renderTools();
-                announce(tools);
-            } catch (problem) {
-                hint.textContent = "cannot read " + vid + ": " +
-                    (problem && problem.message ? problem.message : problem);
-            }
-        }
-
-        load();
-        return box;
-    }
-
-    register("/m/web/mcp/mcp_client", mcpClientPanel);
-    register("mcp_client", mcpClientPanel);
-
-
     /* mcp_server — the server spec: the tools, resources and prompts it exposes.
        a tool's value is its inst signature (the address you would call), so the
        panel is a catalog, not a runner: running a tool is the client panel's job. */
@@ -593,8 +379,7 @@ import { explanationModel, explainExtension, explainBadge } from './explain-flow
         return box;
     }
 
-    register("/m/web/mcp/mcp_server", mcpServerPanel);
-    register("mcp_server", mcpServerPanel);
+    register("/m/web/mcp/mcp_server", mcpServerPanel, "mcp_server");
 
 
     /* machine — the frame card: the machine stack (push/pop/move) plus the four
@@ -933,12 +718,11 @@ import { explanationModel, explainExtension, explainBadge } from './explain-flow
         pollPanel(box, async () => {
             await loadTree();
             await load();
-        }, 8000);
+        }, 8000, api.signal);
         return box;
     }
 
-    register("/m/mach/machine", machinePanel);
-    register("machine", machinePanel);
+    register("/m/mach/machine", machinePanel, "machine");
 
     /* network — the machine's membership and reachability boundary: what it knows
        (the roster: discovery sources plus the machine authorities and the
@@ -1332,7 +1116,7 @@ import { explanationModel, explainExtension, explainBadge } from './explain-flow
                 if (!box.isConnected) return;
                 frame = ev.detail;
                 load();
-            });
+            }, {signal: api.signal});
         }
         load();
         /* the roster and the peers move; the api.read cache would pin them, so the
@@ -1347,8 +1131,8 @@ import { explanationModel, explainExtension, explainBadge } from './explain-flow
            (and vice versa). */
         document.addEventListener("metatron:network-changed", () => {
             if (box.isConnected) load();
-        });
-        pollPanel(box, () => load(), 12000);
+        }, {signal: api.signal});
+        pollPanel(box, () => load(), 12000, api.signal);
         return box;
     }
 
@@ -1356,17 +1140,20 @@ import { explanationModel, explainExtension, explainBadge } from './explain-flow
        the next tick is pushed back (5 s → 10 s → 20 s → 40 s → 60 s) instead of queueing
        another read behind the one that is still running. a labouring machine otherwise
        drowns in its own polls — which is what "the page hangs" looks like. */
-    function pollPanel(box, task, fast) {
-        let delay = fast || 5000;
+    function pollPanel(box, task, fast, signal) {
+        const pace = fast || 5000;
+        let delay = pace;
         let timer = null;
         let busy = false;
         const schedule = (wait) => {
-            if (timer) clearTimeout(timer);
-            timer = setTimeout(tick, wait);
+            clearTimeout(timer);
+            if (!(signal && signal.aborted)) timer = setTimeout(tick, wait);
         };
         const tick = async () => {
-            if (!box.isConnected) return;
-            if (document.hidden || busy) {
+            /* A PANEL OFF SCREEN KEEPS ITS PLACE: its machine's tab is in the back, its card
+               shows another view, or the page is hidden. it reads nothing until it is back,
+               and only its signal (the card is gone) ends it. */
+            if (busy || document.hidden || !box.isConnected) {
                 schedule(delay);
                 return;
             }
@@ -1380,19 +1167,17 @@ import { explanationModel, explainExtension, explainBadge } from './explain-flow
                 busy = false;
             }
             const spent = Date.now() - began;
-            delay = spent > (fast || 5000) * 0.6 ? Math.min(delay * 2, 60000) : (fast || 5000);
-            if (box.isConnected) schedule(delay);
+            delay = spent > pace * 0.6 ? Math.min(delay * 2, 60000) : pace;
+            schedule(delay);
         };
+        if (signal) signal.addEventListener("abort", () => clearTimeout(timer), {once: true});
         /* a STAGGERED first tick: several panels mounting together would otherwise fire
            their first read in the same frame — the one burst a slowly-booting page pays
            for on every load */
         schedule(delay * (0.5 + Math.random()));
-        return () => {
-            if (timer) clearTimeout(timer);
-        };
     }
 
-    register("/m/mach/component/network", networkPanel);
+    register("/m/mach/component/network", networkPanel, "network");
 
     /* wire — THE MESSAGES THEMSELVES. The network's meters answer "how much"
        (~/network/analyzer/analysis/wire); this answers "what": every round trip and every
@@ -1463,7 +1248,7 @@ import { explanationModel, explainExtension, explainBadge } from './explain-flow
 
         const load = async () => {
             try {
-                const value = await evalJson();
+                const value = env && env.vid ? await evalJson("*<" + env.vid + ">") : null;
                 const text = JSON.stringify(value || {});
                 if (text === painted) return;
                 painted = text;
@@ -1490,7 +1275,7 @@ import { explanationModel, explainExtension, explainBadge } from './explain-flow
             }
         };
 
-        pollPanel(box, () => load(), 4000);
+        pollPanel(box, () => load(), 4000, api.signal);
         load();
         return box;
     }
@@ -1999,14 +1784,12 @@ import { explanationModel, explainExtension, explainBadge } from './explain-flow
             trace(box, window);
         };
 
-        pollPanel(box, () => load(), 8000);
+        pollPanel(box, () => load(), 8000, api.signal);
         load();
         return box;
     }
 
-    register("/m/isa/mach/analysis", analysisPanel);
-    register("analysis", analysisPanel);
-    register("network", networkPanel);
+    register("/m/isa/mach/analysis", analysisPanel, "analysis");
 
     /* memory — the machine's registered spaces: a gateway that lists every space
        at /memory/space as an accordion (the space uri is the header); opening one
@@ -2178,15 +1961,14 @@ import { explanationModel, explainExtension, explainBadge } from './explain-flow
                 if (!box.isConnected) return;
                 frame = ev.detail;
                 loadSpaces();
-            });
+            }, {signal: api.signal});
         }
         loadSpaces();
 
         return box;
     }
 
-    register("/m/mach/component/memory", memoryPanel);
-    register("memory", memoryPanel);
+    register("/m/mach/component/memory", memoryPanel, "memory");
 
 
     /* the web surfaces: the server obj's own route table, not a probe. the obj's
@@ -2818,7 +2600,7 @@ import { explanationModel, explainExtension, explainBadge } from './explain-flow
         }
     }
 
-    register("/m/web/mcp/mcp_client", async function (env, api) {
+    async function mcpClientPanel(env, api) {
         const box = node("div", "mpanel mcp-panel");
         const note = node("div", "mpanel-empty", "reading the client …");
         box.appendChild(note);
@@ -2966,7 +2748,9 @@ import { explanationModel, explainExtension, explainBadge } from './explain-flow
             box.appendChild(line);
         });
         return box;
-    });
+    }
+
+    register("/m/web/mcp/mcp_client", mcpClientPanel, "mcp_client");
 
     register("/m/db/tble/space/tblespace", async function (env, api) {
         const box = node("div", "mpanel tblespace");
@@ -4478,16 +4262,12 @@ function explanationPanel(env, api) {
     });
 }
 
-register("/m/sys/space/fsspace", fsspacePanel);
-register("fsspace", fsspacePanel);
+register("/m/sys/space/fsspace", fsspacePanel, "fsspace");
 
-register("/m/code", codePanel);
-register("code", codePanel);
+register("/m/code", codePanel, "code");
 
-register("/m/inst/explain/explanation", explanationPanel);
-register("explanation", explanationPanel);
+register("/m/inst/explain/explanation", explanationPanel, "explanation");
 
-register("/m/mach/component/compiler", compilerPanel);
-register("compiler", compilerPanel);
+register("/m/mach/component/compiler", compilerPanel, "compiler");
 
-export { register, resolve, binderRows };
+export { register, resolve, pollPanel, binderRows };
