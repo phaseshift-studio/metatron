@@ -617,3 +617,46 @@ gives them their short names there, in the same slice, as every spelling moves a
   ancestors' peers: `peer(f("::..::.././+"))`.
 
 Phase 4 (`//..` for `back()`) and phase 5 (`:var` and the trail) follow.
+
+## 20. Slice (a2), as designed
+
+Slice (a1) is on main (f6f8e1723): the grammar reads a closing `::`. Slice (a2) moves the run time onto it. What follows
+is the design for Marko to read before it is built; the one question it cannot answer alone is the last item.
+
+- **Names: addresses short, types long (ruling 13).** The type ids are built from the component tokens
+  (`MACH_PROCESSOR_TID` extends `PROCESSOR`, `MACH_COMPUTER_TID` extends `COMPUTER`), so the tokens' values cannot
+  change without renaming `processor::T`. The addresses get their own tokens beside them, none of which exists today:
+  `PROC`, `MEM`, `NET`, `CMPL`, `ISA`, `COMP`, `RSTR`, `PRSR`, `RWTR`, `SLCTR`, `BNDR`. A machine's rec keys and every
+  address use these; the type ids keep theirs.
+- **Vids.** The root's vid is `::` (`ROOT_MACHINE_VID`, `BootLoader`). `push` mints a child below its parent and
+  closes it (`::a::b::`). `Machine.Helper.machineAddress`, the one definition of `.`, `..` and `~` that `push`, `move`
+  and `pop` share, walks the machine part: `::x::y::` from the host's root, `~::x::` below here, `::..` up (the root
+  saturates), `~` here. A `/` path is refused (ruling 10), and so is a part (`move(::a::proc)`, ruling 11).
+- **`~` is the machine stood on.** `~/x` is `<here>/x`, and `~::proc/fail` is here's processor, resolved once in
+  `Machine.Helper` beside `machineAddress`. Memory's union resolves `~` through it, as it now extends the home vid.
+- **A machine's space.** `MachineSpace` answers its machine's own addresses: the machine at its location, a part one
+  label past it (`::a::proc/…` the processor, `::a::mem/…` memory's own fields), and the machine's data
+  (`::a::/x`) in its store. One label past the machine covers the closing and the parts, never a child, which is two
+  labels past (`::a::b::`). The root's data is unlocated (ruling 9), so the root covers `/#` beside its parts. The
+  segment-depth arithmetic and the reserved data roots (`SPHERE`) go.
+- **Another machine's address.** A location whose machine is not the one stood on is answered by that machine, as a
+  host is answered by its peer: `Machine.read`/`write` hand `::a::b::/x` to `::a::b::`'s own memory.
+- **Spellings move at once (ruling 10).** A census on 2026-12-04 counted 1,243 component spellings in 227 files (746
+  in tests, 185 in main code, 162 in skills, 52 in boot files, the rest docs), with the inner renames riding along
+  (`processor/computer` 83, `network/roster` 39, `compiler/rewriter` 4, `compiler/parser` 3), and about 102 vid
+  spellings. A root component spelled `/network/peer` must become `::net/peer`, as under ruling 9 it would read as the
+  root's data, so the sweep is a script whose every change is read.
+
+**Open, for Marko: what holds machines by location.** `::a::b::` must be found from any machine. Today the root's
+store registers each machine at its vid (`/a/b`, Marko 2026-12-02: "the root's registration of it"), and the child
+slot walks that registration (2026-11-13: "a walk, not a list"). Under ruling 12 `/a/b` is the root's data, so the
+key has to move. Two shapes:
+
+1. **A process-wide index keyed by location**: today's registration, its key moved off the data dimension, the child
+   slot still a walk over it. One lookup finds any machine.
+2. **Each machine answers its own parts**: a machine keeps a live index of the children it pushed, keyed by label,
+   held by the machine and not as keys in its rec, so a pushed child's snapshot of its parent's keys never copies its
+   siblings. A location then resolves level by level, as §3 has it ("the host resolves `::a`, and `::a` resolves
+   `::b`"), and `::a::+::` lists a's children.
+
+Claude leans to 2, as it is the parts view of rulings 11 and 12. Either keeps the walk Marko asked for.
