@@ -21,14 +21,21 @@ package studio.phaseshift.metatron.isa;
 import studio.phaseshift.metatron.furi.c.cInt;
 import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.isa.m.type.Obj;
+import studio.phaseshift.metatron.isa.m.type.Poly;
 import studio.phaseshift.metatron.isa.m.type.Type;
 import studio.phaseshift.metatron.util.CommonUtil;
 
 import java.util.Iterator;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
 import java.util.function.Function;
 import java.util.stream.Stream;
 
 import static studio.phaseshift.metatron.Tokens.LST_TID;
+import static studio.phaseshift.metatron.Tokens.REC_TID;
+import static studio.phaseshift.metatron.Tokens.REL_TID;
+import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
 import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
 import static studio.phaseshift.metatron.isa.m.type.impl.MObjs.objs;
 
@@ -47,8 +54,8 @@ public final class TypeHelper {
      * THE OBJ WITH ITS SPAN WRITTEN IN PLACE: on its tid, and on a base type's vid too, since a base type is named by
      * its tid, coefficients and all ({@code {2}int::T} has the vid {@code {2}/m/int}), as Type.Helper.unit writes it; a
      * lst lays each index of a run with the span removed here (Lst.Helper.laid). A named type's vid is its name alone
-     * ({@code {2}nat::T} has the vid {@code nat}: MType puts a requested span on the tid), so a span never reaches it. A
-     * span of one is no span.
+     * ({@code {2}nat::T} has the vid {@code nat}: MType puts a requested span on the tid), so a span never reaches it,
+     * spanned or not. A span of one is no span.
      *
      * @param obj  the obj, a type or a value
      * @param span its new span, none when null
@@ -57,7 +64,7 @@ public final class TypeHelper {
     public static Obj span(final Obj obj, final cInt span) {
         final cInt written = null == span || span.isOne() ? null : span;
         final Obj spanned = obj.tid(obj.tid().s(written));
-        return obj.isType() && null != obj.vid() && obj.vid().s().equals(obj.tid().s()) ? spanned.vid(obj.vid().s(written)) : spanned;
+        return obj.isType() && null != obj.vid() && obj.vid().cLess().equals(obj.tid().cLess()) ? spanned.vid(obj.vid().s(written)) : spanned;
     }
 
     /**
@@ -113,15 +120,75 @@ public final class TypeHelper {
     }
 
     /**
-     * WHAT HOLDS AT AN ADDRESS: the {@link #nearest} declaration's terms, read {@link #below} it.
+     * WHAT HOLDS AT AN ADDRESS, as its {@link #nearest} declaration says there: the terms whose runs reach it
+     * ({@link #below}), and below a lst type declared at the declaring address, the type's {@link #slot} at it (Marko,
+     * 2026-12-05: "If they look at x/0, then an int::T ... x/1 a str::T").
      *
-     * @param address      the address
-     * @param directReader the store's own entries
-     * @return the terms that reach the address, noobj when none is stored on the way up or none reaches it
+     * @param nearest the nearest declaration at or above the address
+     * @param address the address
+     * @return the terms that hold there, noobj when none does
      */
-    public static Obj held(final fURI address, final Function<fURI, Iterator<Space.IdObj>> directReader) {
-        final Space.IdObj nearest = nearest(address, directReader);
-        return nearest.obj().isNoObj() ? noobj() : below(nearest.obj(), address.segmentLength() - nearest.furi().segmentLength());
+    public static Obj held(final Space.IdObj nearest, final fURI address) {
+        if (nearest.obj().isNoObj())
+            return noobj();
+        final fURI rest = rest(nearest.furi(), address);
+        final Obj slot = 0 == rest.segmentLength() ? noobj() : nearest.obj().stream()
+                .filter(term -> cInt.ONE().within(term.tid().s()))
+                .map(term -> slot(span(term, null), rest))
+                .filter(type -> !type.isNoObj()).findFirst().orElse(noobj());
+        return objs(Stream.concat(below(nearest.obj(), rest.segmentLength()).stream(), slot.stream()).toList());
+    }
+
+    /**
+     * THE POLY A DECLARATION HOLDS AT ITS OWN ADDRESS THAT HOLDS AN ADDRESS BELOW IT AS ITS PART (Marko, 2026-12-05:
+     * "they need not write a lst[int,str]::T to edit index 0"): a lst type holds its indices, a name no index spells
+     * lying beside the lst (Space.Helper.resolveWrite), and a rec or rel type each key. A write to the part is a write to
+     * the poly, which judges it.
+     *
+     * @param nearest the nearest declaration at or above the address
+     * @param address the address
+     * @return the lst, rec or rel term that holds the address, noobj when none does
+     */
+    public static Obj whole(final Space.IdObj nearest, final fURI address) {
+        final fURI rest = rest(nearest.furi(), address);
+        return 0 == rest.segmentLength() ? noobj() : nearest.obj().stream()
+                .filter(term -> cInt.ONE().within(term.tid().s()))
+                .filter(term -> LST_TID.basePath().equals(term.tid().basePath()) ? CommonUtil.isInt(rest.segments().getFirst())
+                        : REC_TID.basePath().equals(term.tid().basePath()) || REL_TID.basePath().equals(term.tid().basePath()))
+                .findFirst().orElse(noobj());
+    }
+
+    /**
+     * THE PATH OF AN ADDRESS BELOW ONE AT OR ABOVE IT, relative and bare, as a poly at the upper address keys it.
+     *
+     * @param above   the address at or above
+     * @param address the address
+     * @return the path between them, empty when they are one
+     */
+    public static fURI rest(final fURI above, final fURI address) {
+        return address.pretract(above.segmentLength()).asRelative().scheme(null).host(null).qLess();
+    }
+
+    /**
+     * WHAT A VALUE PUTS BELOW ITS ADDRESS, at every depth: each slot of the poly it holds, at the address its key names,
+     * read as a read below the address reads it (Space.Helper's children walk: x -> [a=>[b=>1]] has x/a hold [b=>1] and
+     * x/a/b hold 1), a stream's polys in their normal form (Poly.Helper.normal: a bag's recs fused). A type is no data,
+     * and a value that is no poly puts nothing below its address.
+     *
+     * @param address the address the value is written at
+     * @param value   the value
+     * @return each address below with what it holds
+     */
+    public static Map<fURI, Obj> parts(final fURI address, final Obj value) {
+        final Map<fURI, Obj> parts = new LinkedHashMap<>();
+        Poly.Helper.normal(value).stream().filter(poly -> poly.isPoly() && !poly.isType())
+                .forEach(poly -> poly.<Poly<?, ?>>as().indexedStream().filter(slot -> null != slot.jvm().get1()).forEach(slot -> {
+                    final fURI key = f(slot.jvm().get0().jvm().toString());
+                    if (key.segmentLength() > 0)
+                        parts.put(address.extend(key), slot.secondDirect());
+                }));
+        List.copyOf(parts.entrySet()).forEach(part -> parts.putAll(parts(part.getKey(), part.getValue())));
+        return parts;
     }
 
     /**

@@ -22,6 +22,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import studio.phaseshift.metatron.TestData;
+import studio.phaseshift.metatron.Training;
 import studio.phaseshift.metatron.furi.QProc;
 import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.isa.Space;
@@ -75,10 +76,11 @@ public interface TypeQTest extends QProcTest {
      * A DECLARED ADDRESS HOLDS WHAT ITS DECLARATION ADMITS (Marko, 2026-11-30): a type its instances, a value its
      * equal, and a point how many, a zeroable one ({?}) a delete too. A SPAN SWEEPS THE LEVELS BELOW (Marko,
      * 2026-12-04): {1,3}int::T holds at the address, at each address one level below it and at each two levels below,
-     * {3}int::T two levels below alone, the address free, and each level counts its point at one address. A write the
-     * declaration does not admit, a delete included, yields a fail and leaves the address as it was. Each row: the
-     * declaration % the address declared % the write % the read % its answer.
+     * {3}int::T two levels below alone, the address free, and each level holds its point in total across its addresses.
+     * A write the declaration does not admit, a delete included, yields a fail and leaves the address as it was. Each
+     * row: the declaration % the address declared % the write % the read % its answer.
      */
+    @Training.SkipTraining(reason = "the subject is a space's typeq write policy: a declaration, then a write accepted or rejected under it; the expected column is the state read back after the policy, not an evaluation of the input")
     @ParameterizedTest
     @TestData(oneTime = true, value = {"nat -> int::T[?>0]"})
     @CsvSource(value = {
@@ -193,10 +195,10 @@ public interface TypeQTest extends QProcTest {
     }
 
     /**
-     * A SPAN SWEEPS THE SPACE (Marko, 2026-12-04): {1,3}int::T at x holds at x, x/+ and x/+/+, so each address there
-     * holds one int and keeps it (a delete is refused), and the addresses below the sweep are free. With int{?} each
-     * address may also be emptied, and the point is counted at each address alone: two ints at one are refused, though
-     * the span times the point counts three. Below its address the declaration reads one level shorter per level down.
+     * A SPAN SWEEPS THE SPACE (Marko, 2026-12-04): {1,3}int::T at x holds at x, x/+ and x/+/+, so each level there holds
+     * one int in total and keeps it (a delete is refused), and the addresses below the sweep are free. With int{?} a
+     * level may also be emptied, and two ints on one are refused, the span never raising the point. Below its address
+     * the declaration reads one level shorter per level down.
      */
     @Test
     default void testASpanSweepsTheSpace() {
@@ -223,8 +225,10 @@ public interface TypeQTest extends QProcTest {
      * over and an exact span at the end of its one run, as 0.{0,10}plus(1) answers 0 through 10 and 0.{10}plus(1)
      * answers 10. Below its address the runs that reach go on one level shorter per level down, and where none reaches
      * the address may hold anything. A value's span reads alike, and a named type's (its vid is its name, never
-     * spanned). Each row: the declaration % the address declared % the address read % what ?typeq answers there.
+     * spanned). A pattern declares at its head, a run of no steps below each address it names being no level of the head.
+     * Each row: the declaration % the address declared % the address read % what ?typeq answers there.
      */
+    @Training.SkipTraining(reason = "the subject is what ?typeq answers at an address under a declaration made at another; the expected column is that answer, not an evaluation of the declaration column")
     @ParameterizedTest
     @TestData(oneTime = true, value = {"nat -> int::T[?>0]"})
     @CsvSource(value = {
@@ -249,6 +253,12 @@ public interface TypeQTest extends QProcTest {
             "{2,3}int::T    % $$/so  % $$/so/a/b     % int::T",
             "{*}int::T      % $$/sp  % $$/sp/a/b/c   % {+}int::T",
             "{1,2}int{2}::T % $$/sq  % $$/sq/a       % int{2}::T",
+            "{*}int::T      % $$/pz/+ % $$/pz        % {2,}int::T",
+            "{*}int::T      % $$/pz/+ % $$/pz/a      % {+}int::T",
+            "{?}int::T      % $$/py/+ % $$/py        % {2}int::T",
+            "{0,2}int::T    % $$/px/+ % $$/px        % {2,3}int::T",
+            "nat::T         % $$/pn/+ % $$/pn        % {2}nat::T",
+            "nat::T         % $$/pn/+ % $$/pn/a      % nat::T",
     }, delimiter = '%')
     default void testWhatASpanSaysBelowItsAddress(final String declare, final String declareVID, final String readAt, final String answer) {
         this.typeQSpace();
@@ -422,6 +432,22 @@ public interface TypeQTest extends QProcTest {
         assertTrue(this.apply("$$/pat/k/a/b -> 'x'").isFail());
         assertTrue(this.apply("$$/pat/+/c?typeq -> int::T").isFail());
         assertTrue(this.apply("$$/pat/#/c?typeq -> int::T").isFail());
+        // below each address a pattern names, its run of no steps is no level of the head: x stays free
+        assertFalse(this.apply("$$/pat/z/+?typeq -> {*}int::T").isFail());
+        assertEquals(ObjmtronSerializer.parse("{2,}int::T"), this.apply("*$$/pat/z?typeq"));
+        assertFalse(this.apply("$$/pat/z -> 'free'").isFail());
+        assertTrue(this.apply("$$/pat/z/a -> 'x'").isFail());
+        assertFalse(this.apply("$$/pat/z/a/b -> 1").isFail());
+        assertFalse(this.apply("$$/pat/q/+?typeq -> {?}int::T").isFail());
+        assertFalse(this.apply("$$/pat/q -> 'free'").isFail());
+        assertTrue(this.apply("$$/pat/q/a -> 'x'").isFail());
+        assertFalse(this.apply("$$/pat/q/a/b -> 'free'").isFail());
+        // {0} at a pattern frees no one address, and a pattern that opens with a wildcard hangs below none
+        assertTrue(Machine.write(f(make("$$/pat/o/+")).addQ(TYPEQ_PATTERN.toString()), ObjmtronSerializer.parse("{0}int::T")).isFail());
+        assertTrue(Machine.write(f(make("$$/pat/o/#")).addQ(TYPEQ_PATTERN.toString()), ObjmtronSerializer.parse("{0}int::T")).isFail());
+        final QProc.OnWrite guard = QCollection.typeQ(rec(uri(AUTO), bool(false))).onWrite().orElseThrow();
+        List.of("+", "/+", "#", "/#", "test:+", "/").forEach(head -> assertTrue(
+                guard.preWrite(f(head).addQ(TYPEQ_PATTERN.toString()), ObjmtronSerializer.parse("int::T")).orElseThrow().isFail(), head));
     }
 
     /**
@@ -438,8 +464,10 @@ public interface TypeQTest extends QProcTest {
         assertTrue(this.apply("$$/lv -> 5").isFail());
         assertFalse(this.apply("$$/lv/a -> 5").isFail());
         assertTrue(this.apply("$$/lv/b -> 'x'").isFail());
+        // a pattern is read, and withdrawn, at its head: a child's own declaration matches the + and is no head
+        assertFalse(this.apply("$$/lv/c?typeq -> bool::T").isFail());
         assertEquals(ObjmtronSerializer.parse("int{*}::T"), this.apply("*$$/lv/+?typeq"));
-        assertFalse(this.apply("$$/lv/+?typeq -> noobj").isFail());
+        assertEquals(ObjmtronSerializer.parse("#{*}::T"), this.apply("$$/lv/+?typeq -> noobj"));
         assertFalse(this.apply("$$/lv/b -> 'x'").isFail());
         assertTrue(this.apply("$$/lv -> 5").isFail());
         assertTrue(this.apply("$$/lv/+?typeq -> int{*}::T").isFail());
@@ -511,6 +539,37 @@ public interface TypeQTest extends QProcTest {
         assertFalse(this.apply("$$/pl/1 -> 'b'").isFail());
         assertTrue(this.apply("$$/pl/1 -> 6").isFail());
         assertEquals(this.apply("[5,'b']"), this.apply("*$$/pl"));
+        // a name no index spells lies beside the lst, no part of it; a delete of a part, and a pattern write over every
+        // part, are judged by what the lst holds after them
+        assertFalse(this.apply("$$/pl/note -> 'n'").isFail());
+        assertEquals(this.apply("'n'"), this.apply("*$$/pl/note"));
+        assertTrue(this.apply("$$/pl/0 -> noobj").isFail());
+        assertTrue(this.apply("$$/pl/+ -> 5").isFail());
+        assertEquals(this.apply("[5,'b']"), this.apply("*$$/pl"));
+        // past its finite runs the lst's tail is open, and an index a ranged run may or may not reach is the data's
+        assertEquals(ObjmtronSerializer.parse("#{*}::T"), this.apply("*$$/pl/2?typeq"));
+        assertFalse(this.apply("$$/pq?typeq -> lst[int{1,2},str]::T").isFail());
+        assertEquals(ObjmtronSerializer.parse("int::T"), this.apply("*$$/pq/0?typeq"));
+        assertEquals(ObjmtronSerializer.parse("#{*}::T"), this.apply("*$$/pq/1?typeq"));
+        // a rec in a lst (a lst in a lst's brackets is no fURI): a write two steps down is judged by the whole, and
+        // ?typeq reads no slot past the rec, whose fields sit in its predicate
+        assertFalse(this.apply("$$/pn?typeq -> lst[int,tqwalker]::T").isFail());
+        assertFalse(this.apply("$$/pn -> [1,tqwalker::[name=>'ada',age=>36]]").isFail());
+        assertTrue(this.apply("$$/pn/1/age -> 'old'").isFail());
+        assertFalse(this.apply("$$/pn/1/age -> 37").isFail());
+        assertEquals(this.apply("37"), this.apply("*$$/pn/1/age"));
+        assertEquals(ObjmtronSerializer.parse("#{*}::T"), this.apply("*$$/pn/1/age?typeq"));
+        // a bag of declared lsts: each member holds the write
+        assertFalse(this.apply("$$/pb?typeq -> lst[int,str]{*}::T").isFail());
+        assertFalse(this.apply("$$/pb -> {[1,'a'],[2,'b']}").isFail());
+        assertTrue(this.apply("$$/pb/0 -> 'z'").isFail());
+        assertFalse(this.apply("$$/pb/0 -> 9").isFail());
+        // a rel holds its arrow's head at the address its tail names, judged by the rel declared
+        assertFalse(Machine.write(f(make("$$/pv")).addQ(TYPEQ_PATTERN.toString()), ObjmtronSerializer.parse("(#::T=>int::T)")).isFail());
+        assertFalse(this.apply("$$/pv -> (a=>1)").isFail());
+        assertTrue(this.apply("$$/pv/a -> 'z'").isFail());
+        assertFalse(this.apply("$$/pv/a -> 2").isFail());
+        assertEquals(this.apply("2"), this.apply("*$$/pv/a"));
         assertFalse(this.apply("$$/pk?typeq -> lst[int{*}]::T").isFail());
         assertFalse(this.apply("$$/pk -> [1,2,3]").isFail());
         assertEquals(ObjmtronSerializer.parse("int::T"), this.apply("*$$/pk/2?typeq"));
@@ -525,8 +584,46 @@ public interface TypeQTest extends QProcTest {
     }
 
     /**
+     * A LEVEL IS CLOSED WHATEVER WRITES IT: a poly written at an address puts its parts on the levels below it, judged
+     * as the parts written one by one would be, by the declaration nearest each, and a branch lays its value out below
+     * it. A poly written again replaces the parts it held, so a level counts the new ones alone.
+     */
+    @Test
+    default void testAPolyWrittenAtAHeadIsHeldToItsLevels() {
+        this.typeQSpace();
+        assertFalse(this.apply("$$/ph?typeq -> {2}int{*}::T").isFail());
+        assertTrue(this.apply("$$/ph -> [a=>'s']").isFail());
+        assertTrue(this.apply("$$/ph/a -> 's'").isFail());
+        assertEquals(noobj(), this.apply("*$$/ph/a"));
+        assertFalse(this.apply("$$/ph -> [a=>1]").isFail());
+        assertEquals(this.apply("1"), this.apply("*$$/ph/a"));
+        assertTrue(this.apply("$$/ph -> [1,'s']").isFail());
+        assertTrue(this.apply("$$/ph/ -> [c=>'s']").isFail());
+        assertEquals(noobj(), this.apply("*$$/ph/c"));
+        assertFalse(this.apply("$$/ph/ -> [c=>3]").isFail());
+        assertEquals(this.apply("3"), this.apply("*$$/ph/c"));
+        assertFalse(this.apply("$$/pi?typeq -> {3}int::T").isFail());
+        assertTrue(this.apply("$$/pi -> [a=>[b=>'deep']]").isFail());
+        assertFalse(this.apply("$$/pi -> [a=>[b=>4]]").isFail());
+        assertEquals(this.apply("4"), this.apply("*$$/pi/a/b"));
+        // a declaration below the address judges its own part
+        assertFalse(this.apply("$$/pj/a?typeq -> str::T").isFail());
+        assertTrue(this.apply("$$/pj -> [a=>5]").isFail());
+        assertFalse(this.apply("$$/pj -> [a=>'ok',b=>5]").isFail());
+        // the point is the level's: a rec written again replaces the parts the old one put there
+        assertFalse(this.apply("$$/pc?typeq -> {2}int{2}::T").isFail());
+        assertTrue(this.apply("$$/pc -> [a=>1]").isFail());
+        assertFalse(this.apply("$$/pc -> [a=>1,b=>2]").isFail());
+        assertFalse(this.apply("$$/pc -> [c=>3,d=>4]").isFail());
+        assertTrue(this.apply("$$/pc -> [c=>3,d=>4,e=>5]").isFail());
+        assertEquals(this.apply("3"), this.apply("*$$/pc/c"));
+        assertEquals(noobj(), this.apply("*$$/pc/a"));
+    }
+
+    /**
      * THE DATA CHECK READS THE LEVELS THE SPAN SWEEPS AND NO OTHER: a value above the window or below it never refuses
-     * a declaration, and an open window reads down until a level holds nothing.
+     * a declaration, an open window reads down until a level holds nothing, and a span unfolds no further than the
+     * typer's bound for a uri's span (::cmpl/typer/unfold/uri, 100 by default).
      */
     @Test
     default void testTheDataCheckReadsTheSweptLevels() {
@@ -543,6 +640,9 @@ public interface TypeQTest extends QProcTest {
         assertFalse(this.apply("$$/dl/a/b/c -> 'deep'").isFail());
         assertTrue(this.apply("$$/dl?typeq -> {+}int::T").isFail());
         assertFalse(this.apply("$$/dl?typeq -> {1,3}int::T").isFail());
+        assertFalse(Machine.write(f(make("$$/du")).addQ(TYPEQ_PATTERN.toString()), ObjmtronSerializer.parse("{100}int::T")).isFail());
+        assertTrue(Machine.write(f(make("$$/dv")).addQ(TYPEQ_PATTERN.toString()), ObjmtronSerializer.parse("{101}int::T")).isFail());
+        assertTrue(Machine.write(f(make("$$/dw/+")).addQ(TYPEQ_PATTERN.toString()), ObjmtronSerializer.parse("{100}int::T")).isFail());
     }
 
     /**
@@ -587,6 +687,21 @@ public interface TypeQTest extends QProcTest {
             assertTrue(this.apply("/typeq_auto/p/+ -> 'abc'").isFail());
             assertEquals(ObjmtronSerializer.parse("int::T"), this.apply("*/typeq_auto/p/a?typeq"));
             assertEquals(this.apply("1"), this.apply("*/typeq_auto/p/a"));
+            // a declared poly holds its parts: the first write to one declares nothing of its own, the poly judges it
+            assertFalse(this.apply("/typeq_auto/l?typeq -> lst[int,str]::T").isFail());
+            assertFalse(this.apply("/typeq_auto/l -> [1,'a']").isFail());
+            assertTrue(this.apply("/typeq_auto/l/0 -> 'b'").isFail());
+            assertEquals(ObjmtronSerializer.parse("int::T"), this.apply("*/typeq_auto/l/0?typeq"));
+            assertEquals(this.apply("[1,'a']"), this.apply("*/typeq_auto/l"));
+            // so are a first-written lst's cells, whether written one by one or by a pattern
+            assertFalse(this.apply("/typeq_auto/m -> [1,2]").isFail());
+            assertFalse(this.apply("/typeq_auto/m/+ -> 'x'").isFail());
+            assertFalse(this.apply("/typeq_auto/m/0 -> 5").isFail());
+            assertEquals(ObjmtronSerializer.parse("#{*}::T"), this.apply("*/typeq_auto/m/0?typeq"));
+            assertTrue(this.apply("/typeq_auto/m -> 'flat'").isFail());
+            // a branch names no address of its own, so it declares none
+            assertFalse(this.apply("/typeq_auto/n/ -> [a=>1]").isFail());
+            assertEquals(ObjmtronSerializer.parse("#{*}::T"), this.apply("*/typeq_auto/n?typeq"));
             assertFalse(this.apply("/typeq_auto_off/a -> 5").isFail());
             assertFalse(this.apply("/typeq_auto_off/a -> 'five'").isFail(), "with auto off, the first write declares nothing");
             assertEquals(this.apply("'five'"), this.apply("*/typeq_auto_off/a"));
