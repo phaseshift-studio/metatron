@@ -410,7 +410,7 @@ A declaration is not documentation, and mtron acts on it:
 | identities      | the monoid ids, the ring's zero and one | `zero()`, `one()`                                           |
 | comparison      | the poset's projection                  | `gt`, `gte`, `lt`, `lte`, `order()`, `kmerge`, `sup`, `inf` |
 | rewriting       | every instance                          | `x + 0` and `x + 3 - 3` compile to `x` (see *rewrites*)     |
-| verification    | the laws you name                       | `~/compiler/typer/verify(T,[laws])` (see *the typer*)       |
+| verification    | the laws you name                       | `~::cmpl/typer/verify(T,[laws])` (see *the typer*)       |
 
 ### inheritance
 
@@ -454,7 +454,7 @@ ring and must state its own:
 ```mtron_pre
 int::T[?>=0]@/farm/eggs
 /farm/eggs?decq -> decs::[obj=>/farm/eggs::T,theory=>[rig=>rig_theory::[add=>!*</m/inst/plus?rng=/m/int&dom=/m/int>,mul=>!*</m/inst/mult?rng=/m/int&dom=/m/int>,zero=>0,one=>1],add_monoid=>monoid_theory::[op=>!*</m/inst/plus?rng=/m/int&dom=/m/int>,id=>0],mul_monoid=>monoid_theory::[op=>!*</m/inst/mult?rng=/m/int&dom=/m/int>,id=>1],poset=>poset_theory::[order=>id()]]]
-~/compiler/typer/audit(/farm/eggs::T)>>theory       [-- the declaration replaced int's ring --]
+~::cmpl/typer/audit(/farm/eggs::T)>>theory       [-- the declaration replaced int's ring --]
 ```
 
 A declaration replaces the inherited one whole; it does not merge with it. Writing back a declaration identical to the
@@ -512,13 +512,13 @@ type:
 /farm/age::118.plus(3).minus(3)                     [-- 118: the pair was rewritten away, so 121 never arose --]
 ```
 
-The rewrite pool is `~/instset/rewrite`, one rule per entry, and a rule is switched off for a machine by writing its
+The rewrite pool is `~::isa/rewrite`, one rule per entry, and a rule is switched off for a machine by writing its
 inactive shadow there. Do it in a frame of your own, as here; `pop()` returns to the machine you came from, where the
 rule still runs.
 
 ```mtron_pre
-push(sandbox)
-*~/instset/rewrite/inverse_cancellation.inactive().to(~/instset/rewrite/inverse_cancellation)
+push(~::sandbox::)
+*~::isa/rewrite/inverse_cancellation.inactive().to(~::isa/rewrite/inverse_cancellation)
 [ERROR] /farm/age::118.plus(3).minus(3)             [-- without the rule, the chain runs as written --]
 pop()
 ```
@@ -532,8 +532,8 @@ derivations that `derivation_contraction` reads, and the rewrites that distribut
 The typer stage answers two questions about a type's algebra. `audit(T)` reports where `T`'s algebra comes from:
 
 ```mtron_pre
-~/compiler/typer/audit(/farm/grams::T)
-~/compiler/typer/audit(/farm/age::T)>>structural     [-- true: a predicate stands between age and nat's declaration --]
+~::cmpl/typer/audit(/farm/grams::T)
+~::cmpl/typer/audit(/farm/age::T)>>structural     [-- true: a predicate stands between age and nat's declaration --]
 ```
 
 | key          | answers                                                                                                                |
@@ -548,8 +548,8 @@ The typer stage answers two questions about a type's algebra. `audit(T)` reports
 failed (with the counterexample) and what could not be checked. Concatenation is not commutative, and verify says so:
 
 ```mtron_pre
-~/compiler/typer/verify(str::T,[commutative])>>failed
-~/compiler/typer/verify(int::T,[commutative])>>failed     [-- [,]: the empty lst, nothing failed --]
+~::cmpl/typer/verify(str::T,[commutative])>>failed
+~::cmpl/typer/verify(int::T,[commutative])>>failed     [-- [,]: the empty lst, nothing failed --]
 ```
 
 ## poly types: three readings of the bracket

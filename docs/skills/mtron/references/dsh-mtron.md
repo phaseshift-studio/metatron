@@ -222,7 +222,7 @@ Consequences that follow without new infrastructure:
   the same idiom a build system uses over its own logs.
 - **Assertable migration** — counts in = counts out, printed per run; an
   adapter that cannot be checked is not an adapter, it is a copy.
-- **N adapters, one contract** — Claude `~/.claude/projects/*/memory/*.md`,
+- **N adapters, one contract** — Claude `~/.claude/projects/*::mem/*.md`,
   OpenAI chat-completions JSONL, the `@Training` datasets already in
   `assets/` — each is another thin emitter into the same five TIDs.
 

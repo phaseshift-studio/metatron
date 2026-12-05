@@ -98,7 +98,7 @@ Declaring a `?decq` of its own is how a type says its algebra differs (nat decla
 it replaces the inherited one; writing an inherited declaration back stores nothing.
 
 A one-off type, one a frame binds by a relative name (`real::T@grams`), has its parent's algebra as well: `order()`,
-the law rewrites and `~/compiler/typer/audit(T)` read it through the same walk. Its own `?decq` is not that read: a frame
+the law rewrites and `~::cmpl/typer/audit(T)` read it through the same walk. Its own `?decq` is not that read: a frame
 answers a relative name with its binding, so `*grams?decq` is `grams` itself. An algebra worth declaring is declared at
 a stable, absolute address. (An unnamed refinement is named by its tid, so `int::T[?>0]` reads int's declaration as int
 does.)
@@ -321,8 +321,8 @@ derivations instructions declare beside themselves: both are data already, so bo
 The process laws' rules are `/m`'s too, one rewrite per rule (Marko, 2026-11-10), so each can be added to or
 removed from the machine's rewrite pool on its own, and `path::T` draws one edge per rule. A rule is switched off by
 its shadow, `inactive()`: the identity on code under the rule's own tid, listed in the pool in the rule's place, and
-`active()` answers the rule back. The pool is `~/instset/rewrite`, and a rule is written there by name, in the
-machine's own level: `*~/instset/rewrite/law_absorbing.inactive().to(~/instset/rewrite/law_absorbing)` switches it
+`active()` answers the rule back. The pool is `~::isa/rewrite`, and a rule is written there by name, in the
+machine's own level: `*~::isa/rewrite/law_absorbing.inactive().to(~::isa/rewrite/law_absorbing)` switches it
 off for that machine, and writing back `.active()`, or `-> noobj`, switches it on. The shadow is written with `to`, the
 obj flowing in: an argument that is an instruction is code, and a block (`-> |inst`) hands over a literal instruction,
 not the value an expression computes. A rewrite's declared
@@ -524,7 +524,7 @@ three steps below are the same vertex after each application — the path shrink
 ```
 
 **Liveness.** An edge is live iff its rule changes the code: the lift applies each rewrite of the machine's pool
-(`*~/instset/rewrite`) once, and a rule that leaves the code as it is draws no edge. The edges are the pool, so a rule
+(`*~::isa/rewrite`) once, and a rule that leaves the code as it is draws no edge. The edges are the pool, so a rule
 switched off with `inactive()` draws none.
 
 ### `abstraction::T` — the α-word
@@ -600,10 +600,10 @@ turns nothing live:
 
 ```mtron_pre
 0.spawn(<//localhost/peer>,<//peer>).-<[host=>_].as(ws_client::T)>>host
-*/network
+*::net
 ```
 
-`*~/network` reads back the current machine's network block — the dialed `peer::T` at the spawned node's address.
+`*~::net` reads back the current machine's network block — the dialed `peer::T` at the spawned node's address.
 With the `machine::T` now holding that `peer::T`, the `path::T` lists `law_shard` among its out-edges.
 
 ```mtron_pre

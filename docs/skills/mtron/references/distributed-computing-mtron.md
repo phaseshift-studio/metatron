@@ -34,8 +34,8 @@ menu, fix the five pieces a row names:
 | type                           | where                 | the role it plays                                                                                                                                                                                                                                                                                                                                                                                   |
 |--------------------------------|-----------------------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
 | `machine::T`                   | `~/`                  | the topology. `push`/`pop` is a call stack; a child machine is a subproblem; a *mini-cluster* is a child machine + the peers its network declares + the URI space they share. The authority is the boundary — an address names work this machine owns or work a peer owns.                                                                                                                          |
-| `network::T`                   | `~/network`           | the reach. `roster` is what the system **knows** (connectionless endpoints); `peer` is what **this** machine has **dialed**. Knowledge is inherited, reach is not. A `peer::T` carries a `host` (where to dial it back) — the marker that makes it a fan-out target; an inbound accept has none and never receives a shard.                                                                         |
-| `rewriter::T`                  | `~/compiler/rewriter` | the stage. The compiler's first atomic pass lowers `code::T → code::T` to a fixpoint over the machine's **rewrite pool** (`instset().rewrites()`); `fixpoint_rewriter::[max=>N]` is one such stage. A distribution rule is one rule of that pool, applied in place — `law_shard` and `law_bsp` live in `/m` beside its local laws, every instset's rules run in the order they declare (`?pre`/`?post` families, then `?zindex`; `Rewriter.Helper.sort`), and every emitted layout is itself re-planned where it lands. |
+| `network::T`                   | `~::net`           | the reach. `roster` is what the system **knows** (connectionless endpoints); `peer` is what **this** machine has **dialed**. Knowledge is inherited, reach is not. A `peer::T` carries a `host` (where to dial it back) — the marker that makes it a fan-out target; an inbound accept has none and never receives a shard.                                                                         |
+| `rewriter::T`                  | `~::cmpl/rwtr` | the stage. The compiler's first atomic pass lowers `code::T → code::T` to a fixpoint over the machine's **rewrite pool** (`instset().rewrites()`); `fixpoint_rewriter::[max=>N]` is one such stage. A distribution rule is one rule of that pool, applied in place — `law_shard` and `law_bsp` live in `/m` beside its local laws, every instset's rules run in the order they declare (`?pre`/`?post` families, then `?zindex`; `Rewriter.Helper.sort`), and every emitted layout is itself re-planned where it lands. |
 | `instset::T`                   | `/m/math/cat`         | the declaration surface. `object::T` holds a type's structural theories; `morphism::T` holds an inst's process laws, `form`, `class`, and `analysis`; `path::T` lifts *code* to a vertex whose out-edges are the live rewrite rules, each a `plan::T`. `lower(plan::T)` and `bind(plan::T)` are the two applications.                                                                               |
 | `law::T`, `plan::T`, `path::T` | —                     | the engine. A `plan::T` assembles `[name, cut, where]` (a value, validated against its axes' law obligations) and lowers to a layout; the combiner a fold's partials recombine through is read off the `law::T` declarations — never named, always computed.                                                                                                                                        |
 
@@ -138,7 +138,7 @@ and concurrency). Repetition is multiplicity: `[//ginger,//ginger,//booger]` is 
 | `peer`               | the **dialed** set (host-bearing, online, `serves`-positive), never this machine |
 | `#`                  | every reachable place the other entries did not name                             |
 | `//host[:port]`      | the roster's place (a redirect); the port is not a selector                      |
-| `//alias`            | a `~/network/prefix` name; a row's port names one transport                      |
+| `//alias`            | a `~::net/prefix` name; a row's port names one transport                      |
 | `scheme://host:port` | one authority, as written                                                        |
 
 `?place=[local,peer]` is S (the master takes a share); `[{4}local]` is four home lanes on a peerless machine, still a
@@ -874,12 +874,12 @@ A pattern is a declaration, not a new subsystem. The recipe, in the order the ma
    server's machine tree switches the current machine and compiles the tail there; a cut to a host ships the lhs and
    the cut to the tail's place in that peer, `cut(</path>, tail)` (the peer's root when the target names no machine
    past the surface it was dialed at), which the receiver runs as any cut. `explain()` and `profile()` are the
-   return home: the tail ends before them, so `1.move(<a>).plus(1).explain()` compiles to
-   `1.cut?<=int(<a>, plus(1)).explain()`, explained here with nothing run, and a profile times the cut here, every run
+   return home: the tail ends before them, so `1.move(<~::a::>).plus(1).explain()` compiles to
+   `1.cut?<=int(<~::a::>, plus(1)).explain()`, explained here with nothing run, and a profile times the cut here, every run
    starting from home. A `back()` ends the tail too (Marko 2026-12-04): it closes the nearest open move, and what
-   follows it runs where that move was made, so `1.move(<a>).plus(1).back().plus(2)` compiles to
-   `1.cut?<=int(<a>, plus(1)).cut(</.>, plus(2))` from the root (a host's cut comes home by itself, so after one the
-   rest is home code), and a move closed where it is made, `move(<a>).back()`, is dropped. A route moves hop by hop:
+   follows it runs where that move was made, so `1.move(<~::a::>).plus(1).back().plus(2)` compiles to
+   `1.cut?<=int(<~::a::>, plus(1)).cut(<::>, plus(2))` from the root (a host's cut comes home by itself, so after one the
+   rest is home code), and a move closed where it is made, `move(<~::a::>).back()`, is dropped. A route moves hop by hop:
    `move(<//0/a//1/b>)` is `move(<//0/a>).move(<//1/b>)`, so the cut goes to the first hop and its receiver resolves
    the next. The cut's dom is the stream that flows into the move (the rng of the instruction before it is
    the dom of the next), `int` for `1` and `int{4}` for `{1,2,3,4}`, wherever a chain that starts from its own seed

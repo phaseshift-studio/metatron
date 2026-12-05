@@ -81,10 +81,10 @@ child.instset().write(rule.tid(), noobj());      // on again: the inherited rewr
 An instruction written under the tid of a rewrite the set answers IS that rewrite (`AbstractInstSet.write`). A code dom
 alone makes no rewrite: code's own operations (`end`, `id`, `update`) are instructions.
 
-From mtron, every table of a machine's instruction set has a door at `~/instset/<table>` (`rewrite`, `inst`, `type`,
+From mtron, every table of a machine's instruction set has a door at `~::isa/<table>` (`rewrite`, `inst`, `type`,
 `const`). A read there answers the live table (the effective view, nearer levels shadowing), and `<table>/<name>` its
 entries by name, a rewrite or an instruction by its tid's name and a type or a const by its vid's, walked as a path or
-projected with `>>` (`AbstractInstSet.at`). A write at `~/instset/<table>/<name>` lands in the machine's own level
+projected with `>>` (`AbstractInstSet.at`). A write at `~::isa/<table>/<name>` lands in the machine's own level
 (`MachineSpace` routes it to `BasicInstSet.write`) and declares a difference: an entry overrides what the level
 inherits, while the inherited entry itself adds nothing and noobj clears the level's own entries of that name, so a
 read written back changes nothing. An argument that is an instruction is code, applied to the lhs, so a literal
@@ -93,9 +93,9 @@ an expression unevaluated, so an instruction an expression computes (a shadow) i
 obj flowing in:
 
 ```text
-*~/instset/rewrite/law_absorbing.inactive().to(~/instset/rewrite/law_absorbing)    off here, and listed
-*~/instset/rewrite/law_absorbing.active().to(~/instset/rewrite/law_absorbing)      on again: the override goes
-~/instset/rewrite/law_absorbing -> noobj                                           on again, the same way
+*~::isa/rewrite/law_absorbing.inactive().to(~::isa/rewrite/law_absorbing)    off here, and listed
+*~::isa/rewrite/law_absorbing.active().to(~::isa/rewrite/law_absorbing)      on again: the override goes
+~::isa/rewrite/law_absorbing -> noobj                                           on again, the same way
 ```
 
 An instruction set's own path walks its rec: what no table holds is the rec's, so `*/m/rewrite` answers what

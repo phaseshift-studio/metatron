@@ -41,7 +41,7 @@ declaration wins.
 | `network` | an authority                         | `//ginger/a` → `ws://ginger.local:8555/a` |
 | `memory`  | a path (the redirect table)          | `cos` → `/m/inst/cos`                     |
 
-A table is an address (`~/network/prefix`, `~/memory/redirect`); declaring and withdrawing a name are writes to it, so
+A table is an address (`~::net/prefix`, `~::mem/redirect`); declaring and withdrawing a name are writes to it, so
 what the table answers may be written back. A declaration shadows an enclosing one until `pop`. An address carrying a
 host is aligned against the network's names, a scheme-less address against the instset's, and memory's redirects are
 consulted by the instset's resolver; the three slots are disjoint, so the order is unobservable.
@@ -65,22 +65,22 @@ lookup that weighs the machine's libraries against its data spaces.
 
 ### the table doors
 
-Each table is read and written at `~/instset/<table>/<name>`, $\mathit{table} \in \{$`rewrite`, `inst`, `type`,
+Each table is read and written at `~::isa/<table>/<name>`, $\mathit{table} \in \{$`rewrite`, `inst`, `type`,
 `const`$\}$. A read answers the frame's live, effective table. A write declares a **difference** in the frame's own
 level: an entry replaces this level's entry of the same identity, an inherited entry written back adds nothing, and
 `noobj` clears this level's entries of that name. The entry's own name must match the door's. Identity is the
 schema's: an instruction or a rewrite by its tid, a type or a const by its vid.
 
 ```mtron_pre
-*~/instset/type/int.vid()
+*~::isa/type/int.vid()
 ```
 
 A literal instruction is written blocked, `addr -> |inst`; one an expression computes is written with `to()`, which
 writes the obj flowing in. A rewrite is thereby switched off in one frame:
 
 ```mtron
-push(rules)
-*~/instset/rewrite/law_absorbing.inactive().to(~/instset/rewrite/law_absorbing)
+push(~::rules::)
+*~::isa/rewrite/law_absorbing.inactive().to(~::isa/rewrite/law_absorbing)
 pop()
 ```
 
@@ -126,12 +126,12 @@ $$\mathrm{compile} = \mathrm{type} \circ \mathrm{resolve} \circ \mathrm{rewrite}
 code; every later stage maps `code::T` to `code::T`.
 
 ```mtron_pre
-compiler::[parser=>mtron_parser::[=>]]
-compiler::[rewriter=>fixpoint_rewriter::[max=>3]]
+compiler::[prsr=>mtron_parser::[=>]]
+compiler::[rwtr=>fixpoint_rewriter::[max=>3]]
 ```
 
 The typer also answers two questions about a type's algebra, as calls to its entries.
-`~/compiler/typer/verify(T,[laws])` judges the laws `T` claims over its elements, and `~/compiler/typer/audit(T)`
+`~::cmpl/typer/verify(T,[laws])` judges the laws `T` claims over its elements, and `~::cmpl/typer/audit(T)`
 reports where `T`'s algebra comes from: `obj`, the type that declared the algebra `T` reads (`T` itself, an ancestor, or
 `noobj` when nothing on its path declares one; a one-off type, bound by a relative name, reads its parent's);
 `theory`, the names of that declaration's instances; `structural`, whether a predicate stands between `T` and that
@@ -139,8 +139,8 @@ declaration, so that `T`'s operations can leave it while a rewrite still uses th
 compared. Audited over an instruction set's types, it is the report of what each of them is missing.
 
 ```mtron_pre
-~/compiler/typer/audit(int::T)>>structural
-~/compiler/typer/audit(int::T)>>order
+~::cmpl/typer/audit(int::T)>>structural
+~::cmpl/typer/audit(int::T)>>order
 ```
 
 ### a machine's compiler
@@ -151,13 +151,13 @@ is applied to the address and the write is refused. A compiler write is type-che
 by the stage being installed:
 
 ```mtron
-push(literal)
-~/compiler/rewriter -> |identity_rewriter::[=>]   [-- this frame compiles without rewrites --]
+push(~::literal::)
+~::cmpl/rwtr -> |identity_rewriter::[=>]   [-- this frame compiles without rewrites --]
 pop()
 ```
 
 **Not yet**: a stage of the wrong kind is refused when written, with one exception. An instruction is admitted into a
-structural stage slot (`~/compiler/resolver -> |plus(1)`), because a call is tested against a structural type by its
+structural stage slot (`~::cmpl/resolver -> |plus(1)`), because a call is tested against a structural type by its
 coefficient only; the nominal `rewriter::T` refuses it by name.
 
 ### parse
@@ -166,7 +166,7 @@ coefficient only; the nominal `rewriter::T` refuses it by name.
 processor and distribution.
 
 ```mtron
-compiler::[parser=>a_lang::[=>]]   [-- a_lang::T, a registered parser::T subtype --]
+compiler::[prsr=>a_lang::[=>]]   [-- a_lang::T, a registered parser::T subtype --]
 ```
 
 The stage is total over objs: an obj that is not a `str` is lifted as it stands, not re-read. mtron's grammar yields
@@ -212,7 +212,7 @@ any selector composes with any binder:
 
 ```mtron_pre
 firstfind_resolver::[=>]
-scoring_resolver::[selector=>firstfind_selector::[=>]]
+scoring_resolver::[slctr=>firstfind_selector::[=>]]
 identity_resolver::[=>]
 ```
 
@@ -230,15 +230,15 @@ semi-resolved, not failed.
 
 ### type
 
-`typer::T` holds the frame's check points at `~/compiler/typer/check`, one `bool::T` each: `code_resolve`, `inst_rng`,
+`typer::T` holds the frame's check points at `~::cmpl/typer/check`, one `bool::T` each: `code_resolve`, `inst_rng`,
 `inst_dom`, `type_pred`, `obj_write`. The boot default enables every point except `code_resolve`; a boot profile
 overrides points with `typer/check => [code_resolve => true]`. The state is changed by a nested write and, since each
 machine owns its compiler, the change is the frame's own:
 
 ```mtron_pre
-push(lenient)
-@~/compiler/typer/check >>= [inst_dom => false]
-*~/compiler/typer/check
+push(~::lenient::)
+@~::cmpl/typer/check >>= [inst_dom => false]
+*~::cmpl/typer/check
 pop()
 ```
 
@@ -246,7 +246,7 @@ The stages query the state through `Typer.Helper`: the processor before invoking
 a
 write (`objWrite`), a predicate test (`typePred`), and the selector before a dynamic resolution (`codeResolve`).
 
-Beside `check`, `~/compiler/typer/unfold` bounds how many copies a span may unfold into, one `int::T` each, 100 by
+Beside `check`, `~::cmpl/typer/unfold` bounds how many copies a span may unfold into, one `int::T` each, 100 by
 default: `uri` for a uri's path (`<a>{n}`, `pow(n)`, a span a uri takes from its lhs), `lst` for the copies laid
 along a lst axis (`[5{n}]`, an argument list), a lst's power (`[1,2]{n}`, `pow(n)`, `{n}[a].prod()`) and the
 copies of a lst's own letters it holds that the words a sum or `as(uri::T)` expands it into come to, a range's powers
@@ -256,7 +256,7 @@ walk). A span past its bound fails, so a cycle's closure does, and a boot profil
 `typer/unfold => [uri => 1000]`:
 
 ```mtron_pre
-*~/compiler/typer/unfold
+*~::cmpl/typer/unfold
 <a/b>{2}
 [5{3}]
 [a=>b,b=>c]{+}
@@ -276,13 +276,13 @@ separate axes of a machine.
 | `processor::T`                     | the runtime contract: executes a `code::T`, reports `state` (`stop`, `run`, `pause`) and `result`                                                                                                                                                                                                                                                     |
 | `swarm_processor::T`               | the default: independent monads scheduled across the instruction chain, synchronized at barriers; the objs of the halted monads are the result                                                                                                                                                                                                        |
 | `computer::T`, `swarm_computer::T` | the computer an evaluation runs in: its code and the state of the run                                                                                                                                                                                                                                                                                 |
-| `tracer::T`                        | the processor's diagnostics, in the typer's form: trace points at `~/processor/tracer/stack` (`mtron_stack`, `java_stack`), all off by default, overridden by a boot profile's `tracer/stack => […]`; a pushed machine's processor carries a copy of its parent's                                                                                     |
+| `tracer::T`                        | the processor's diagnostics, in the typer's form: trace points at `~::proc/tracer/stack` (`mtron_stack`, `java_stack`), all off by default, overridden by a boot profile's `tracer/stack => […]`; a pushed machine's processor carries a copy of its parent's                                                                                     |
 | `analyzer::T`                      | any component's statistics at `~/<component>/analyzer`: a live `analysis::T` of `counter::T` (a `nat`, non-negative), `gauge::T` and `timer::T` meters, plus the settings `step`/`profile`; `noobj` written at it switches it off, at `analysis/<probe>` mutes that probe; producers record in Java (`incr`/`record`/`set`); a derived `!` field (a custom aggregate) may be attached beside the analysis (see *analyzer*) |
 
-Each evaluation runs in a computer the processor mints at `~/processor/computer/<n>`; the processor keeps every running
+Each evaluation runs in a computer the processor mints at `~::proc/comp/<n>`; the processor keeps every running
 computer and the newest 100 of the rest (one minted and not yet started among them), so an older computer, its fails and
-profile with it, reads `noobj`. The processor holds the fail stacks: an evaluation's uncaught fail is filed at `~/processor/computer/<n>/fail/<k>`, a fail raised outside any
-evaluation at `~/processor/fail/<k>`. A fail read from a stack is still uncaught, so it is used as a value through
+profile with it, reads `noobj`. The processor holds the fail stacks: an evaluation's uncaught fail is filed at `~::proc/comp/<n>/fail/<k>`, a fail raised outside any
+evaluation at `~::proc/fail/<k>`. A fail read from a stack is still uncaught, so it is used as a value through
 `catch(_)`. A read with `@` keeps each fail's address, so catching it removes it; `*` returns a detached copy.
 
 ### analyzer
@@ -294,23 +294,23 @@ monotonic in practice), `gauge::T` (a point-in-time `real`) and `timer::T` (`cou
 settings `step` and `profile` sit beside them. `Analysis.Helper.merge` folds one analysis into another (a
 machine's components, a cluster's machines).
 
-A subscriber's own work is counted but never published: a code subscriber (`~/processor/analyzer/analysis?subq ->
+A subscriber's own work is counted but never published: a code subscriber (`~::proc/analyzer/analysis?subq ->
 sub::[code=>…]`) is evaluated on each delivery, and that evaluation, with the reply to any round trip it makes, counts
 in the analysis without scheduling another publication, so each outside change is heard once. A request another
 machine sends is not this one's observer work: two machines whose subscribers push to each other still trade at most
 one publication per step, and a reply that misses its round trip's deadline announces.
 
-**Off is `noobj`.** `~/processor/analyzer -> noobj` removes the analyzer, so nothing records into it (its address then
-reads `noobj`), and a rec written there later — `~/processor/analyzer -> [profile=>true]` — installs a new one whose
-meters start at zero. `~/processor/analyzer/analysis/time -> noobj` mutes the one probe and everything below it, and any
-other value written at that probe lifts the mute; `*~/processor/analyzer/mute` lists what is muted, and a pushed machine
+**Off is `noobj`.** `~::proc/analyzer -> noobj` removes the analyzer, so nothing records into it (its address then
+reads `noobj`), and a rec written there later — `~::proc/analyzer -> [profile=>true]` — installs a new one whose
+meters start at zero. `~::proc/analyzer/analysis/time -> noobj` mutes the one probe and everything below it, and any
+other value written at that probe lifts the mute; `*~::proc/analyzer/mute` lists what is muted, and a pushed machine
 starts with its parent's mutes, as with its settings.
 
 **The processor counts the machine's evaluations**, always on: `eval` (each computer's run, nested evaluations
 included), `time` (a timer over each run) and `fail` (each uncaught fail a run halts with) at
-`*~/processor/analyzer/analysis`. With
-`~/processor/analyzer/profile -> true`, each evaluation is also profiled into an analyzer of its own, held by the
-computer that ran it: `*~/processor/computer/<n>/analyzer/analysis` (the monad flow, per-instruction counts and stage
+`*~::proc/analyzer/analysis`. With
+`~::proc/analyzer/profile -> true`, each evaluation is also profiled into an analyzer of its own, held by the
+computer that ran it: `*~::proc/comp/<n>/analyzer/analysis` (the monad flow, per-instruction counts and stage
 timings), written as a component's analyzer is (`…/computer/<n>/analyzer/analysis/flow -> noobj`). A `profile()`'s
 analyzer is held the same way, by the first computer its timed runs mint.
 
@@ -330,16 +330,16 @@ answers `analysis::[read=>counter::12]`. The request is the type of its answer: 
   slot from the start. The cap and the requests are read in the analyzer (`cap`, `request`).
 - **Wider reads.** `*/t/+?analq` reads the children, and `*/t/#?analq` the space's totals.
 
-**Memory is a space of spaces.** With `/memory/q -> [analq::[=>]]`, a space asks at its mount
-(`/memory/space/logs?analq -> analysis::[read=>counter::T]`) without declaring anything itself.
-`*/memory/space/+?analq` reads every space, and `*/memory/analyzer` (or `*/memory/space/logs/analyzer`, for a space
+**Memory is a space of spaces.** With `::mem/q -> [analq::[=>]]`, a space asks at its mount
+(`::mem/space/logs?analq -> analysis::[read=>counter::T]`) without declaring anything itself.
+`*::mem/space/+?analq` reads every space, and `*::mem/analyzer` (or `*::mem/space/logs/analyzer`, for a space
 with its own analq) reads the analyzer where it is held.
 
 A **server is an addressable source too**, and its metrics are its own `?analq` (one its config declares, `ws_server::[…, q=>[analq::[read=>counter::T]]]`, takes the built-in one's place on a socket the config binds). A listener is instrumented at
 construction, so `<scheme>://host:port/#?analq` answers that socket's analysis: a request or a received message is a
 `read` at its wire address, a sent message a `write` there, a hang-up a write of `noobj` (the `delete` subset), and
 `connections` a gauge beside them. Each socket's q-proc holds its own analyzer, so two servers on one machine never
-share meters — and the network's `~/network/analyzer` still counts the WIRE (`wire/sent`, `wire/recv`, every frame
+share meters — and the network's `~::net/analyzer` still counts the WIRE (`wire/sent`, `wire/recv`, every frame
 either way), which is a different question from the work one server did, and gauges the peers it holds (`peer`,
 sampled when the analysis is read, so a connect shows before any frame is sent). An `?analq` read of a local socket is
 answered locally even while a peer is declared at that origin: the meters of a socket this machine holds are not a
@@ -349,10 +349,10 @@ A metric no producer records can be attached to the analyzer as a **derived `!` 
 analysis, pulled on demand (the mtron form of a recording rule):
 
 ```mtron_pre
-[NO_OUTPUT] ~/network/analyzer/total -> !*~/network/analyzer/analysis/wire/sent.plus(*~/network/analyzer/analysis/wire/recv)
+[NO_OUTPUT] ~::net/analyzer/total -> !*~::net/analyzer/analysis/wire/sent.plus(*~::net/analyzer/analysis/wire/recv)
 ```
 
-`*~/network/analyzer/total` then answers the sum, re-derived each read, and stays a sibling of the mergeable
+`*~::net/analyzer/total` then answers the sum, re-derived each read, and stays a sibling of the mergeable
 `analysis` — never inside it.
 
 ### threads
@@ -419,15 +419,15 @@ mtron over websockets and over its mcp server are two lists of one row. A row is
 stays until both take it back, and a read nets the terms.
 
 ```mtron
-@/network/roster >>= +[machine=>[lab=>[mtron=>[ws=><ws://192.168.1.42:8555/mtron>]]]]   [-- file one address --]
-@/network/roster >>= +[machine=>[lab=>[mtron=>[mcp=><ws://192.168.1.42:8555/mcp>]]]]    [-- the same box, carried by mcp --]
-@/network/roster >>= -[machine=>[lab=>[mtron=>[ws=><ws://192.168.1.42:8555/mtron>]]]]   [-- take it back --]
+@::net/rstr >>= +[machine=>[lab=>[mtron=>[ws=><ws://192.168.1.42:8555/mtron>]]]]   [-- file one address --]
+@::net/rstr >>= +[machine=>[lab=>[mtron=>[mcp=><ws://192.168.1.42:8555/mcp>]]]]    [-- the same box, carried by mcp --]
+@::net/rstr >>= -[machine=>[lab=>[mtron=>[ws=><ws://192.168.1.42:8555/mtron>]]]]   [-- take it back --]
 ```
 
 mDNS files each announcing instance's rows this way and takes them back by the instance's name, which is all a removal
 carries. A filer takes back only what it filed, and only while it is still listed, so a row taken back by hand stays gone
 until it is filed again. A row dials nothing. Reaching a machine is dialing one of its addresses with the client its transport names, and
-`*~/network/status` reports a ws or http address never dialed `known` (an mcp-carried one is read at its own address).
+`*~::net/status` reports a ws or http address never dialed `known` (an mcp-carried one is read at its own address).
 
 ### reach
 
@@ -471,8 +471,8 @@ writes the network's indexes. `index` dispatches on the handle's nominal type:
 Dialing a surface already held closes the old connection, and the new one takes its key.
 
 ```mtron_pre
-</network/peer/ws/localhost/8555/mtron> -> noobj      [-- hang up one member --]
-</network/peer/#> -> noobj                            [-- hang up every member --]
+<::net/peer/ws/localhost/8555/mtron> -> noobj      [-- hang up one member --]
+<::net/peer/#> -> noobj                            [-- hang up every member --]
 ```
 
 ### presence
@@ -521,7 +521,7 @@ evaluate against the local machine, so a read through a loop peer equals the loc
 
 Every client and server answers `status`, a `bool` derived on each read: a `ws_client` while its socket is open, an
 `http_client` while its host answers `HEAD`, a loop client always, an `mcp_client` by its health check, an `mcp_server`
-while its dispatch answers a ping, a server while its socket is bound. `*~/network/status` reports a dialed peer `up` or
+while its dispatch answers a ping, a server while its socket is bound. `*~::net/status` reports a dialed peer `up` or
 `down`, and a peer without a client or a roster address never dialed `known`. A read never dials.
 
 ### supervision
@@ -545,7 +545,7 @@ A dial made before the far side is up is an offline peer. Deleting the address t
 /usr/peer/local -> noobj                                               [-- hang up --]
 ```
 
-While a peer is offline, `*~/network/status` reports it `down` without a round trip, a round trip in flight fails at
+While a peer is offline, `*~::net/status` reports it `down` without a round trip, a round trip in flight fails at
 once, and `law_shard` plans over the peers that answer.
 
 ### prefix
@@ -554,38 +554,40 @@ once, and `law_shard` plans over the peers that answer.
 is called.
 
 ```mtron
-/network/prefix -> [//ginger => <ws://ginger.local:8555>];  [-- bind, spelled as called --]
-</network/prefix/ginger> -> <ws://ginger.local:8555>;       [-- the same row, by its label --]
+::net/prefix -> [//ginger => <ws://ginger.local:8555>];  [-- bind, spelled as called --]
+<::net/prefix/ginger> -> <ws://ginger.local:8555>;       [-- the same row, by its label --]
 //ginger/mtron                                              [-- = ws://ginger.local:8555/mtron --]
-/network/prefix -> noobj                                    [-- unbind every name at this level --]
+::net/prefix -> noobj                                    [-- unbind every name at this level --]
 ```
 
 A name is spelled `//name` and stored `name`: the door reads and writes the spelling, and the table keeps the label,
 which is the key resolution queries. A key that is not a single dot-free label is refused. A row is addressed by its
-label (`</network/prefix/ginger>`), since `//` is not a path segment. The spelling is the slot `//name/…`, with no port
+label (`<::net/prefix/ginger>`), since `//` is not a path segment. The spelling is the slot `//name/…`, with no port
 and no scheme: an explicit port is literal, a scheme is never rewritten, and a dotted host is a hostname. The tail is
 kept, `//ginger/a/b/c` ↦ `ws://ginger.local:8555/a/b/c`, so `move(<//ginger/a>)` ships to the resolved origin. Binding a
 name and dialing a peer are separate acts:
 
 ```mtron
-</network/prefix/ginger> -> <ws://ginger.local:8555>;
+<::net/prefix/ginger> -> <ws://ginger.local:8555>;
 ws_client::[pattern=><ws://ginger.local:8555/mtron>];
 ```
 
 ## frames — `push`, `move`, `pop`
 
-Three instructions choose where code runs. They share one address dialect — `~` the current frame, `a` (or `~/a`) its
-child, `..` its parent, `../b` a sibling — and differ in what they do with the address:
+Three instructions choose where code runs. They share one address dialect, a machine's LOCATION — `~` the current
+machine, `~::a::` its child, `~::..` its parent, `~::..::b::` a sibling, `::a::b::` a machine from the root — and differ in
+what they do with the address. A path (`/a`) names data and a label left unclosed (`::a::proc`) a part, so neither
+names a machine:
 
 | instruction | effect                                                                                                                                                            |
 |-------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------|
 | `push(t)`   | mints the machine at `t` and makes it current; only the leaf is new: $\mathrm{push}(t) = \mathrm{move}(\mathrm{parent}(t)) \cdot \mathrm{push}(\mathrm{name}(t))$ |
-| `move(t)`   | walks to the machine at `t` and closes nothing; `move()` is `move(<..>)`                                                                                          |
+| `move(t)`   | walks to the machine at `t` and closes nothing; `move()` is `move(~::..)`                                                                                          |
 | `pop()`     | discards the current machine — its components and its address — and lands on `..`                                                                                 |
-| `back()`    | closes the nearest open `move`: what follows it runs where that move was made, so `move(a)…back()…move(b)…back()` visits a, home, b, home                         |
+| `back()`    | closes the nearest open `move`: what follows it runs where that move was made, so `move(~::a::)…back()…move(~::b::)…back()` visits a, home, b, home                         |
 
 A `move` relocates the rest of the whole chain, the statements after a `;` included, so a chain that should come home
-says so with `back()`. The pairs nest like parentheses: `move(a).move(b).back().move(c).back().back()` walks a, b, a,
+says so with `back()`. The pairs nest like parentheses: `move(~::a::).move(~::b::).back().move(~::c::).back().back()` walks a, b, a,
 c, a, home, with no nested scope, and a move left open runs to the end of the chain. A `back()` with no open move is
 refused where it runs.
 
@@ -597,10 +599,10 @@ A frame is an address. A `>>` without `*` walks the uri graph (what is written u
 obj graph.
 
 ```mtron_pre
-push(xyz)
+push(~::xyz::)
 *~.vid()
-/.>>
-/xyz.>>
+<::>.>>
+<::xyz::>.>>
 pop()
 *~.vid()
 ```
@@ -653,7 +655,7 @@ connects the receiving peer to the same backend:
 [db   =>tblespace::[pattern=></usr/data/#>,
                     host=><mariadb://…>,
                     driver=><org.mariadb.jdbc.Driver>,
-                    route=>[</usr/data>=><>]]@~/memory/space/data,
+                    route=>[</usr/data>=><>]]@~::mem/space/data,
  xyz  =>'east',
  code =>|(*</usr/data/${*workload/xyz}/+/amount>.sum().to(</usr/data/result/${*workload/xyz}/total>))](workload=>_){ !*workload/code.apply() }
 ```
@@ -691,11 +693,11 @@ before it is counted. A peer that catches its own failure answers the recovery:
 **Not yet**: an uncaught failure does not arrive as itself; the master waits out its $2\,\mathrm{s}$ future and holds a
 timeout fail (`future get timed out after 2000 ms`) in that peer's place.
 
-`*~/network/host` answers the host the current machine runs on; peers forked on one host are told apart by their
+`*~::net/host` answers the host the current machine runs on; peers forked on one host are told apart by their
 service authority.
 
 ```mtron_pre
-*~/network/host
+*~::net/host
 ```
 
 ## appendix — registered types
@@ -715,7 +717,7 @@ A language is a parser that emits `code::T`:
 1. register a `parser::T` subtype with a constructor;
 2. emit mtron code — a value, an instruction or a `code::T`, each of which lifts into a program;
 3. lift a non-`str` obj unchanged, so the compiler accepts what is already parsed;
-4. wire it, `compiler::[parser=>my_lang::[=>]]`, or place it in a machine's `compiler` slot.
+4. wire it, `compiler::[prsr=>my_lang::[=>]]`, or place it in a machine's `compiler` slot.
 
 Rewriting, resolution, the type system, the processor and distribution are inherited. The smallest instance is a
 two-word syntax (`add 6 to 1`) whose parser emits `6.plus(1)`.

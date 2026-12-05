@@ -41,9 +41,9 @@ They are distinct, and knowing which is which is most of the uri grammar:
 
 | spelling     | resolved by                                                         | declared by                                                                                         |
 |--------------|---------------------------------------------------------------------|-----------------------------------------------------------------------------------------------------|
-| `math:cos`   | an **isa prefix** — a scheme with no host names a vocabulary        | `import(/m/math, math)`; the table is `*</instset/prefix>`                                          |
-| `//ginger/a` | a **network name** — a host with no scheme and no port names a peer | `/network/prefix -> [//ginger => <ws://ginger.local:8555>]`, or `</network/prefix/ginger>` by label |
-| `cos`        | a **redirect** — the short name an address already has              | derived from what is mounted; `*</memory/redirect>`                                                 |
+| `math:cos`   | an **isa prefix** — a scheme with no host names a vocabulary        | `import(/m/math, math)`; the table is `*<::isa/prefix>`                                          |
+| `//ginger/a` | a **network name** — a host with no scheme and no port names a peer | `::net/prefix -> [//ginger => <ws://ginger.local:8555>]`, or `<::net/prefix/ginger>` by label |
+| `cos`        | a **redirect** — the short name an address already has              | derived from what is mounted; `*<::mem/redirect>`                                                 |
 | `/mcp`       | a **route** — a path prefix a space serves                          | the space's own `route` field, e.g. `http_server::[route=>[/mcp => mcp_mtron]]`                     |
 
 `big()` / `small()` covers the first three: a primordial uri helper at metatron's own level, for humans. A space's
@@ -91,7 +91,7 @@ have actually cost someone an afternoon.
 | `route`            | a space's own path→target table, applied when **it** serves a read or write                       |
 | `mount` / `import` | making a space or an instruction set available (`InstSet.mount`, `@vid` writes)                   |
 | `frame`            | a child machine: `push`/`pop` are the call stack, `move` chooses a machine without closing one    |
-| `redirect`         | a short name's home, `big()`/`small()`. Exposed at `*</memory/redirect>`, rewritable deliberately |
+| `redirect`         | a short name's home, `big()`/`small()`. Exposed at `*<::mem/redirect>`, rewritable deliberately |
 | `prefix` (isa)     | a vocabulary's short scheme, bound by the import that mounted it                                  |
 | `rewrite`          | a **compiler** rule over code. Not a name, not an address — it transforms programs                |
 

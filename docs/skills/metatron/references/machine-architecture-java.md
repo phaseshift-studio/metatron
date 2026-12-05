@@ -47,7 +47,7 @@ isa/mach/type/machine/MachineSpace.java     ← the machine's own space, mounted
 isa/mach/type/network/BasicNetwork.java     ← one level of network, a space over a memSpace store (the dckrSpace
                                         pattern); answers <vid>/network/# when the machine's space hands it an address
 isa/mach/type/network/NetworkUnion.java     ← a pushed frame's own level: reach is never inherited; its roster is the
-                                        root's, at /network/roster
+                                        root's, at ::net/rstr
 isa/mach/type/network/PeerSupervisor.java   ← per-level supervision of Network.Link members: redial failures, drop hang-ups
 isa/mach/type/machine/BasicInstSet.java     ← one machine's ISA LEVEL: own structure over its imports, over the
                                         enclosing machine's (via `previous`)
@@ -63,7 +63,7 @@ isa/mach/machInstSet.java                    ← type registration (machine::T e
 | Component | Interface (extends)                               | One-line job                                                                                                                         | Frame behaviour                                                                                                                                                     |
 |-----------|---------------------------------------------------|--------------------------------------------------------------------------------------------------------------------------------------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------|
 | Memory    | `Space, Component.Prefix, Closeable`              | relative bindings (names) + absolute index of DATA spaces (no ISAs; its lookup weighs the instset's libraries)                       | accumulates (`MemoryUnion`)                                                                                                                                         |
-| Network   | `Addressable, Component.Prefix, Closeable`        | this frame's peers `service → peer::T` + the root-shared roster and names (`~/network/prefix`), `own`/`isPeer`, supervision of links | a level of its own (`NetworkUnion`): knowledge (the roster at `/network/roster`) is shared, reach (`peer`) is never inherited, and a pop hangs up the frame's dials |
+| Network   | `Addressable, Component.Prefix, Closeable`        | this frame's peers `service → peer::T` + the root-shared roster and names (`~::net/prefix`), `own`/`isPeer`, supervision of links | a level of its own (`NetworkUnion`): knowledge (the roster at `::net/rstr`) is shared, reach (`peer`) is never inherited, and a pop hangs up the frame's dials |
 | InstSet   | `Space, Component.Prefix` (via `AbstractInstSet`) | the vocabulary: types/insts/rewrites/sugars; `import` lands here                                                                     | accumulates — `BasicInstSet` is own structure over its imports over the enclosing machine's ISA; membership in the rec under `reference`                            |
 | Compiler  | `Component, Rec`                                  | `code::T → code::T` in three stages                                                                                                  | constructive (inherited/replaced)                                                                                                                                   |
 | Processor | `mThread, Component`                              | `code::T → obj`; the monadic execution engine                                                                                        | constructive                                                                                                                                                        |
@@ -118,7 +118,7 @@ Nesting is **read-through via `previous`**, built at push time, one level per co
 |-----------|----------------------------------------------------------------------------------------------------------------------------------------------------|
 | memory    | `MemoryUnion(this.memory())` — the child's own spaces over the enclosing memory's                                                                  |
 | instset   | `BasicInstSet(this.instset())` — the child's own declarations over the enclosing vocabulary                                                        |
-| network   | `NetworkUnion()` — a fresh level, NOT a read-through: reach starts empty, knowledge is the one root roster (a child's `~/network/roster[/…]` is read, written and walked at the root's `/network/roster`), and the level's supervision is its own |
+| network   | `NetworkUnion()` — a fresh level, NOT a read-through: reach starts empty, knowledge is the one root roster (a child's `~::net/rstr[/…]` is read, written and walked at the root's `::net/rstr`), and the level's supervision is its own |
 
 Reads go **through** (own first, then `previous`), writes reach only the own level, and a popped frame takes its own
 spaces and imports with it: it can never close what it inherited. Release is structural, not bookkeeping.
@@ -164,13 +164,13 @@ knows in its store, an unregistered `memSpace` (its `sjvm`), at addresses RELATI
 `roster`, `prefix`, `host`, `status`, `supervisor`), so a network holds its state before it has a machine. Each member
 map is ONE entry keyed by its members' path encodings (`peer => [<ws/localhost/8555/mtron> => peer::T]`, the shape
 `network::T` declares). `Machine.bootstrap()` stamps the branch `<vid>/network/#`, and the machine's `MachineSpace`
-hands it every address below the component, its raw reader included, so the uri tree (`</network>.>>.>>`) walks the
+hands it every address below the component, its raw reader included, so the uri tree (`<::net>.>>.>>`) walks the
 level (the component itself, `<vid>/network`, is read live like any component); `BasicNetwork` takes the branch off,
 and its own methods use the relative form. Its raw reader is the store's, and every read is derived from it once, by
 `Space.Helper` (an interior node reads as its subtree, a member through its map's path key, literal keys first, and
 inside a stored poly every key an address meets adds, as in `Rec.at`):
-`*</network/+>` hands out the maps with the other entries, `*</network/peer>` is a read like any other, and
-`*</network/peer/ws/localhost/8555/mtron/origin>` walks a member through its map's path key.
+`*<::net/+>` hands out the maps with the other entries, `*<::net/peer>` is a read like any other, and
+`*<::net/peer/ws/localhost/8555/mtron/origin>` walks a member through its map's path key.
 Writes are intercepted on the way: a member is put into its map at its key LITERALLY (a key is an encoded origin, and
 the web gateway's is the wildcard `http/#`) and only as a typed `peer::T`/`listener::T` — any other value at a member is
 refused (a peer is constructed, not written); a noobj write retracts the member at exactly that key, else every member
@@ -254,12 +254,12 @@ re-enter), which is what makes `/` the root with no space mounted inside itself.
 
 Stages are rec entries, not Java fields: `BasicCompiler.defaultStages()` supplies all four and `BasicCompiler.stages`
 merges a caller's over them, so `compiler::[=>]` mints the default compiler *with* its stages and
-`compiler::[rewriter=>fixpoint_rewriter::[max=>3]]` overrides one.
+`compiler::[rwtr=>fixpoint_rewriter::[max=>3]]` overrides one.
 
 `Parser` is where a **language is hosted**. Its contract is `Code apply(Obj source)`: read source text, emit
 `code::T`. Because the three stages after it, the processor and the distributed runtime all take code, a parser that
 emits mtron code *is* another language on metatron — no new instruction set, no new evaluator, no new type system;
-wire it as `compiler::[parser=>my_parser::T]`. mtron is a deliberate substrate for this (Turing complete, rich type
+wire it as `compiler::[prsr=>my_parser::T]`. mtron is a deliberate substrate for this (Turing complete, rich type
 system, object-oriented and functional), so a new surface syntax lowers into a language worth lowering into rather
 than into an IR. A language whose syntax is elaborate but whose semantics are mtron's is a parser and nothing else:
 the default rewriter already runs on the code it produced. The stage is total over objs — an obj that is not a `str`
@@ -329,7 +329,7 @@ deleted at its vid, and so is its doc, which holds the thread (`QCollection.docD
 
 `machInstSet.setup()` registers the whole `machine::T` family under `/m/mach/component/…` — `processor::T`,
 `monad_processor::T`, `swarm_processor::T`, `compiler::T` (with its `BasicCompiler` constructor, so
-`compiler::[parser=>…,rewriter=>…,resolver=>…,typer=>…]` mints one), the parser family (`parser::T`,
+`compiler::[prsr=>…,rwtr=>…,resolver=>…,typer=>…]` mints one), the parser family (`parser::T`,
 `mtron_parser::T`), the rewriter/resolver/typer families,
 `memory::T`, `network::T`, and `machine::T` (whose shape is `instset`/`compiler`/`memory`/`network`/`processor`). The
 default machine lives at `/sys/mach/default` (a `const` built by `BasicMachine.of`). `sum_gather` — the rewrite that
@@ -351,7 +351,7 @@ turns a monoidic reducer into a distributed gather over `/usr/compute` peers —
 - **`ComponentUnion.previous()` is a rec entry (`>>previous`), never a Java field, and never `Obj.orElse`.** The parent
   fallback must be lazy — `orElse` evaluates the parent unconditionally on every hit.
 - **Never write a roster under `/sys/mach`.** The machine claims that address and `AbstractSpace`'s default writer is a
-  no-op, so writes there are silently dropped. The roster lives at `/network/roster`.
+  no-op, so writes there are silently dropped. The roster lives at `::net/rstr`.
 - **`push()` must mint a child, not the parent.** Use the 3-arg `clone` — `selfVID` *pins* an already-set vid, so a
   2-arg clone would silently keep the parent's address.
 - **A machine's own addresses are its space's** (`MachineSpace`, mounted in its memory at `<vid>/#`; Marko,
@@ -360,7 +360,7 @@ turns a monoidic reducer into a distributed gather over `/usr/compute` peers —
   covers it (`readAbsolute`/`writeAbsolute`) — which is why a bulk wildcard write reaches the space it names rather
   than the argument stack — and a covering space's answer is final, empty or not. The machine-key fallback
   (`machine.at(…)`) answers only where no space covers, a machine with no vid. A more specific space (a schema instset
-  at `~/memory/space/<name>/instset/#`) still gains its own addresses.
+  at `~::mem/space/<name>/instset/#`) still gains its own addresses.
 - **`~/sys` is in the machine's space's own store** (Marko, 2026-10-25: "sys/# simply go into MachineSpace"), with
   the q-procs the machine's addresses speak (docq, decq, subq, incrq, mimeq, lockq). A closing root REMOVES its space
   with memory's other spaces and never closes its values: the system thread's executor lives in `~/sys`, and closing
@@ -371,12 +371,12 @@ turns a monoidic reducer into a distributed gather over `/usr/compute` peers —
   store answers. The machine itself answers live at its vid and is never stored in its own space: a stored copy goes
   stale (a pushed child's kept its parent's processor). `push` still registers each child in the root's store, which
   is what `move` reads. An address with a scheme or a host is no machine's part (`ws://peer/sys/…` is the peer's), and a
-  query on the machine or a component (`~/processor?docq`) is answered by the space's q-procs. `~/sys` is a holding
+  query on the machine or a component (`~::proc?docq`) is answered by the space's q-procs. `~/sys` is a holding
   area: its parts are expected to move into the components.
 - **Fails are filed in the processor** (Marko, 2026-11-04), through the machine's space's `incrq`: a fail raised outside any
-  evaluation at `~/processor/fail/_?incrq`, and an evaluation's at `~/processor/computer/<n>/fail/_?incrq`, under the
-  computer that ran it. The processor indexes its computers by number (`computer => [<n> => computer::[…]]`): a
-  computer is written at `~/processor/computer/<n>` when it is minted, and that write is the indexing. So the
+  evaluation at `~::proc/fail/_?incrq`, and an evaluation's at `~::proc/comp/<n>/fail/_?incrq`, under the
+  computer that ran it. The processor indexes its computers by number (`comp => [<n> => computer::[…]]`): a
+  computer is written at `~::proc/comp/<n>` when it is minted, and that write is the indexing. So the
   processor is per machine: `push()` mints the child's own, of its parent's architecture, beside its memory, ISA and
   network levels. The index is a bounded history (`FIFORec`, Marko 2026-11-25): every running computer and the newest
   100 of the rest, a computer minted and not yet started among them.
@@ -482,12 +482,12 @@ InstSet, and data spaces in Memory."
 * **The vocabulary's pattern is the members' "lowest common denominator"** (Marko: "thus /m/#").
     - `BasicInstSet.refer` writes the deepest path every referred ISA's pattern lies beneath.
     - A level that refers nothing reports its enclosing machine's.
-    - With a schema instset at `~/memory/space/…` among the members, the pattern is `/#` until schema instsets leave
-      `~/memory/space`.
+    - With a schema instset at `~::mem/space/…` among the members, the pattern is `/#` until schema instsets leave
+      `~::mem/space`.
 * **Inherited references resolve through the enclosing levels** (`BasicInstSet.resolve`), not memory's index.
 * **Code enumerating instruction sets asks `instset().members()`**, never `memory().spaces()` (`catInstSetTest`).
 * `~/sys` yields to a deeper claimant named by memory's lookup (`MachineSpace.yields`), an ISA included, so a schema
-  instset at `~/memory/space/<name>/instset/#` keeps its table types.
+  instset at `~::mem/space/<name>/instset/#` keeps its table types.
 * **The registration — an ISA also being a space — is the last artifact of that era.** Removing it is blocked on three
   measured things: migration writes that find the owning ISA by address, spaces that must decline a vid they cannot
   interpret instead of throwing, and documentation ownership, which resolves the owning space through the address index

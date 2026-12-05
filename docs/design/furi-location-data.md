@@ -441,7 +441,9 @@ label: read their `::a/x` as `::a::/x`.
     own space and thus, the tree of machines are a collection of spaces with uri references linking them together in
     a tree"). The reference is an auto_from at the child's label, a part of the parent: "`::a::b -> !*::a::b::` then
     when you: `*::a::b` you automatically jump to `::a::b::`". A child is not held in its parent's space the way a
-    component is; its reference is. Claude's readings, not ruled: the reference is a part of the parent, so a child's
+    component is; its reference is. The read decides the anchor (Marko, 2026-12-04): "if the user does @::a::b then the
+    space will automagically anchor it. if the user does *::a::b then the space will ensure no vid anchor is
+    attahed". Claude's readings, not ruled: the reference is a part of the parent, so a child's
     label cannot be a component's name (`::a::proc::` would put its reference on the processor); and the spaces form
     one collection that every machine routes into (§20), so the tree is the references alone.
 
@@ -650,6 +652,18 @@ is the design, with the one question it could not answer alone settled by ruling
 - **The tree is references (ruling 14).** `push` writes the child's reference into its parent's space,
   `::a::b -> !*::a::b::`, and `pop` deletes it, so `*::a::b` is the machine `::a::b::`, and the child slot reads a
   machine's references. A child's label that names a component is refused.
+- **The store keys a location by its labels** (Marko, 2026-12-04). A store keys by path segments, so "::a::b::c::/d/e
+  would be rewritten /::/a/::/b/::/c/::/d/e": every `::` is a `::` segment, "so you can nest your data structures", and
+  a `+` or a `#` in the machine is the store's own wildcard. "You don't need a MachineDataSpaceWrapper. you need two
+  directReaderWrapper and a directWriterWrapper", so "the spaces that leverage it maintain their types and outward
+  form": `Space.Helper.directReaderWrapper` and `directWriterWrapper` wrap a space's raw reader and writer, and the
+  machine's space wraps its own. Claude's one addition, not ruled: the `/` that opens a location's data is one `::`
+  more (`::a::/b` is `/::/a/::/::/b`), or a machine's data `::a::/kid` and its child's reference `::a::kid` would
+  share a key.
+- **A located type name is bracketed** (a consequence, found building (a2)). A space mounted at `::mem/space/x` names
+  its schema types there (`::mem/space/x/instset/person`), and a bare `…/person::T` reads as a uri: after a
+  location's data `::T` is data (ruling 6), and after a part's label it is a machine's label (ruling 11). So the writer
+  brackets a located name, `<::mem/space/x/instset/person>::T`, as it already brackets a uri the bare form misreads.
 - **Another machine's address.** Every machine's space is mounted in the root's memory index, one collection
   (Claude's reading of ruling 14). Locations never overlap (§18: `::/#` holds none of `::a::/#`), so plain routing
   finds `::a::b::/x` from any machine, `move(::a::b::)` included, and a reference resolves wherever it is read. The
