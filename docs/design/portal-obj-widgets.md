@@ -1,0 +1,217 @@
+# Portal — an obj widget dashboard
+
+*Status: design record, 2026-12-04, from a session between Marko and Claude. Nothing here is built. It is the web
+counterpart of `space-native-guis.md` (`as(view::T)`, the terminal one) and rests on `webspace.md` (§3.2 the
+content types, §4 the `as` graph as the registry). Start after the fURI/machine refactor
+(`furi-location-data.md`): a card's address becomes a location plus data, and §8 depends on it.*
+
+---
+
+## 0. The thesis, in one paragraph
+
+In metatron everything is an obj at a uri, so the portal is one thing: a dashboard of objs. A card holds a uri.
+What the card shows is a **representation** of the obj, chosen the way every representation is chosen already,
+with `?mimeq` and the `as` graph: the media type names the leaf, `MIME.MIMEType.toTid()` gives its type, and the
+most specific `as` row from the obj's type to that leaf produces it. A **widget** is the representation whose leaf
+is an interactive one, an ES module the browser runs. Every obj has the **standard widgets** (text, json, tree,
+table, edit); a type that wants a rich one declares an `as` row to it, written in mtron and stored in space like any
+other row. The browser keeps no registry of its own and no per-type code: it fetches an obj, asks which widgets it
+has, and mounts the one the card shows.
+
+## 1. What exists
+
+| piece | today | where |
+|---|---|---|
+| the shell | top bar, server tabs, obj modal, layout sidepanel; one `<main>` per machine | `boot/space/web/index.html`, `docs/website/js/app/portal.js` |
+| the page | a `portal_page` obj in space: `obj_card::[tid, vid, label, view, span]` and groups | `boot/space/web/default.mtron` |
+| a card's views | `[panel][mtron][json]`; mtron and json for every obj, panel when a type has one | `portal.js` (`inspectObjCard`) |
+| panels | ~25 JS factories `(env, api) => HTMLElement`, keyed by tid in a browser-side registry that walks a tid's parents | `docs/website/js/ui/mtron-obj-panels.js` |
+| the wire | one session per output codec; one frame in, one answer out, queued | `sdk/mtron-session.js` |
+| the codecs | the obj model, the mtron reader/writer, fURI | `sdk/mtron-obj.js`, `sdk/obj_mtron_serializer.js`, `sdk/furi.js` |
+| representation per read | `*</usr/marko/console?mimeq=application/json>` answers the console as json text | `QCollection` `mimeQ` |
+| push | `SseStream`, a server-sent-events channel a `?subq` subscription can write into | `isa/m/web/space/http/SseStream.java` |
+
+The panels are where the cost is. Each one re-implements the same few shapes (read some fields, draw a table or a
+tree, poll, sometimes write), and the registry that picks them duplicates what the `as` graph already does on the
+machine, refinement-aware and audited (`Inst.Helper.checkAsGraph`).
+
+## 2. The model
+
+```
+obj at a uri ──?mimeq=<media type>──▶ as(<leaf type>) ──▶ representation
+                                         │
+                     standard leaves:    text (x-mtron-ui), json, tree, table, edit      every obj
+                     typed leaves:       declared as-rows, most specific dom wins         rich types
+                     attached:           named on the card                                 per person
+```
+
+- **Standard widgets** answer for every obj. They are rows at the top of the lattice (dom `#`), so any typed row
+  outranks them in `scoreSpecificity` and they never shadow a rich widget.
+- **Typed widgets** are `as` rows from a type to the widget leaf, so a type and every refinement of it share one
+  (`implicitAsGraph` closes the rows under subtyping). This replaces the browser's parent walk.
+- **Attached widgets** are named on the card. A person writes a widget into space and attaches it to any card;
+  nothing about the obj's type has to change.
+
+The question "which widgets does this obj have" is itself a read: the machine answers the leaves the `as` graph can
+reach from the obj's type (standard plus typed), and the card adds its attached ones.
+
+## 3. The web contract — a widget is a custom element
+
+A widget module's default export is a **custom element** class. Custom elements are the platform's own widget
+lifecycle, which is exactly the lifecycle the panels lacked (polls that died after a tab switch, listeners that
+outlived their card):
+
+```js
+import { deref } from 'metatron/obj_mtron_serializer.js';
+
+export default class WireWidget extends HTMLElement {
+    /* the portal sets these before it connects the element */
+    obj;        // {tid, vid, raw}: the obj the card shows
+    machine;    // the machine context (§4)
+
+    constructor() {
+        super();
+        this.attachShadow({mode: 'open'});   // once: an element connects and disconnects many times
+    }
+
+    async connectedCallback() {    // on screen: start
+        this.life = new AbortController();
+        for await (const trace of this.machine.watch(deref(this.obj.vid), {every: 4000, signal: this.life.signal}))
+            this.render(trace);
+    }
+
+    disconnectedCallback() {       // off screen (another machine's tab, another tab of the card) or gone
+        this.life.abort();         // ends the watch, so the loop above returns
+    }
+}
+```
+
+- **Lifecycle for free.** `connectedCallback` runs whenever the element enters the document and
+  `disconnectedCallback` whenever it leaves: a machine switch, another tab of the card, a closed modal, an unpin.
+  A widget that starts its work on connect and aborts it on disconnect pauses off screen and resumes on return, and
+  a dropped element is garbage once nothing holds it. Nothing has to track lifetimes from outside.
+- **Shadow DOM** keeps a widget's styles in, and the shell's out, which matters once widgets come from space. The
+  theme crosses the boundary as CSS custom properties (`portal.css` already keeps its palette in variables).
+- **Import map.** `index.html` maps bare names to the SDK (`"metatron/": "/js/sdk/"`, `"metatron/ui/": "/js/ui/"`),
+  so a widget imports the SDK the same way wherever its own code came from.
+- **No framework, no build step,** as today: ES modules, `<template>`, custom elements, the SDK.
+- **Events up, not calls across:** a widget asks the shell for things with DOM events (`mtron-open` with a uri to
+  open another card, `mtron-wrote` after a write), so it never reaches into the shell.
+
+Today's factories keep working during the move: a small host element wraps `(env, api) => HTMLElement`, giving it
+the same connect/disconnect lifetime through `api.signal`.
+
+## 4. The machine context
+
+A widget talks to its machine through one small object, the card's machine context. It replaces the panel `api`'s
+sixteen members (`json`, `read`, `pretty`, `eval`, `evalJson`, `mtron`, `mtronApart`, …), several of which were
+the same read at different codecs:
+
+| member | does | over |
+|---|---|---|
+| `read(uri, {as})` | the obj at a uri: x-mtron parsed to an obj by default, `as: 'json'` or `'text'` for the other codecs | the session for that codec |
+| `eval(expr)` | an expression's answer, parsed | the x-mtron session |
+| `write(uri, value)` | `<uri> -> value`, value written by the serializer (never concatenated) | the x-mtron session |
+| `watch(uri, {every, signal})` | an async iterable of the value over time: pushed (§7) where the machine can, polled with backoff where not | |
+| `location` | the card's location (§8) | |
+
+Every member takes a uri or an obj, never a string to splice into mtron: `deref`, `angleQuoted` and the serializer
+build the text. Each card gets its own context, so a widget can only act on the machine its card names.
+
+## 5. The standard widgets
+
+| widget | for | does |
+|---|---|---|
+| **text** | every obj | the x-mtron-ui rendering, highlighted; every address in it opens its card (today's mtron view) |
+| **json** | every obj | the json rendering (today's json view) |
+| **tree** | recs, lsts | an outline that reads a child's value only when it is opened, by address, so a large rec costs nothing up front |
+| **table** | an objs of recs, a lst of recs, a space read (`/x/+`) | columns from the recs' keys; the tblespace grid generalized |
+| **edit** | every obj with a vid | §6 |
+| **form** | objs whose type has a predicate rec | one input per field of the type's `?[…]`, with optional (`{?}`) fields marked; writes through `write` |
+| **docs** | every obj | its type's `?docq` |
+| **type** | every obj | `*<tid>`, its type, as a card of its own |
+| **explain** | code | the explain flow (today's explain panel) |
+
+The rich panels that are really bespoke (the machine tree, the explain flow, the wire, the compiler) become typed
+widgets: the same code, moved into space (§9).
+
+## 6. The edit widget — change an obj and write it back
+
+1. **Load** the obj's x-mtron text (the structural form, not the ui form, which clips).
+2. **Edit** in a code editor. Start with no dependency: a `<textarea>` with the highlight.js layer the console
+   already uses. Move to CodeMirror 6 (an ES module build kept under `docs/website/lib/`, no outside request) when
+   editing wants more: folding, the instset's signatures as completion, error marks.
+3. **Check** before writing: the serializer parses the text in the browser, and a parse error is shown at its
+   position, so a malformed obj never reaches the machine.
+4. **Write** `<vid> -> value` through `write`. The vid is the obj's own address, so the write lands where the obj
+   came from; a rec field written alone is `@vid/field >>= value`, the same write-back path
+   `space-native-guis.md` uses for its cells.
+5. **Conflict:** before writing, read the obj again; if it changed since it was loaded, show both and let the
+   person choose, instead of silently overwriting. (Later, `watch` makes the change visible as it happens.)
+
+## 7. Push, not polls
+
+A panel read is a compile on the machine (the panels' own comments say a busy machine "drowns in its own polls").
+`watch` should be pushed where the machine can push: a `?subq` subscription feeding an `SseStream`, which was built
+for exactly that producer. A widget then renders when the value changes instead of asking every few seconds.
+Polling stays as the fallback, with today's rules: one read in flight, back off when the machine is slow, idle off
+screen.
+
+## 8. Locations — one card, any host (after the refactor)
+
+With the machine part in the uri, a card's address is a location plus data: `//ginger.local::a::/usr/dr/today`.
+The JS fURI reads the machine part too (the port is committed and waits for the refactor), so it keeps the three
+apart (`host()`, `machine()`, the data):
+
+- **Rotate the host.** Swap only the host and the same widget shows the same data on another machine:
+  `uri.host('chibi.local')` keeps the machine part and the data. The server tabs become the host component of the
+  cards on screen, not separate pages.
+- **Fan across the cluster.** A card whose location is a pattern, `//+::#/usr/dr/today`, shows the same data on
+  every host and machine that has it, one row per match (the machine answers the read; `test()` decides the
+  members). Moving through the data path of a fan card moves every row at once.
+
+## 9. Widgets in space
+
+A typed widget is an `as` row whose body answers the widget's module text. Its code lives in space, so a person can
+write one, a boot file can declare one, and a machine carries its own.
+
+- **Loading, best first.** (a) An http route serves widget modules with `Content-Type: text/javascript`
+  (`MIME.MIMEType.TEXT_JAVASCRIPT` exists), so the browser imports them natively: `import('/widget/<tid>.js')`,
+  cached by the browser, allowed by a strict content security policy (`script-src 'self'`). (b) Until that route
+  exists, the module text comes over the session and is imported from a `Blob` URL (`script-src blob:`).
+- **One contract both ways:** the default export is a custom element class (§3); the import map gives it the SDK.
+- **The type chain is the machine's job.** The browser asks for the widget of an obj; the `as` graph answers with
+  the most specific row. A refinement inherits its parent's widget unless it declares its own.
+
+## 10. Trust
+
+A widget runs with whatever its page can reach, and the portal holds sessions to every machine it has open. Three
+tiers:
+
+1. **shipped** with the portal (`/js`): trusted, as today;
+2. **from the machine that serves the page:** trusted like the page;
+3. **from any other machine or person:** run in a sandboxed iframe (`sandbox="allow-scripts"`, no same origin),
+   given a machine context over `postMessage` that is narrowed to its card's obj, so it cannot read or write
+   elsewhere.
+
+## 11. The move, in phases
+
+1. **The widget host.** Custom element hosts; today's factories wrapped; the machine context replaces `api`.
+   Nothing changes on screen.
+2. **Standard widgets:** tree, table, edit, form (text and json exist).
+3. **The machine side:** the widget media type and its `as` rows, the answer to "which widgets", and one panel
+   moved into space as the proof. The wire panel is the candidate: one read and a poll, no bespoke dependencies.
+4. **The rest of the panels** move into space; `mtron-obj-panels.js` shrinks to the standard widgets.
+5. **Push:** `watch` over `?subq` and `SseStream`.
+6. **Locations:** host rotation and fan cards.
+
+## 12. Open
+
+1. **The media type's name.** `application/x-mtron-portal` (Marko's spelling) for the widget leaf, beside
+   `application/x-mtron` and `application/x-mtron-ui`?
+2. **Where a widget's module text lives:** in the `as` row's body, or as a str obj at an address the row reads
+   (a widget space keyed by tid), which an http route can serve directly.
+3. **Trust:** confirm the three tiers, and whether a person's own widgets (tier 3 by origin) may opt into tier 2.
+4. **The editor:** zero-dependency first, CodeMirror 6 later, or CodeMirror 6 from the start.
+5. **Widget state** (a table's sort, a tree's open nodes): kept on the card in the page obj, in the browser, or not
+   at all.
