@@ -244,6 +244,11 @@ commutative monoid operators (counts add, maxima take the max), into one shape, 
   in the running job; from then on its reading sits beside it as a small live badge (count, time) that opens the
   full analysis. The hook exists: `explainBadge` in `ui/explain-flow.js` is applied by whoever holds the code,
   "the same call everywhere", so the menu is that badge grown up, not a feature of each widget.
+- **Red when it throws.** A fail is an event like any other, and a count of fails is a monoid too. When an
+  attached instruction's fails rise, its badge turns red and shows the latest `fail::T` (its message and its cause
+  chain), which opens as a card of its own; the processor keeps the fail objs (`~/processor/fail`, `::proc/fail`
+  after the refactor). On the topology widget the lane that holds the instruction turns red with it, so a failing
+  peer stands out in the cluster picture, and the merge node above it says how many of its lanes are failing.
 - **Merged across the cluster.** Commutative monoids merge in any order, so the readings of several machines fold
   into one with the same operators that made them. A fan card's analysis (`//+::#/x?analq`, §8) is the cluster's,
   and on the topology widget a merge node's reading is exactly the sum of its lanes'.
