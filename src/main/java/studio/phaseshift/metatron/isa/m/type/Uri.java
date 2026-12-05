@@ -466,7 +466,7 @@ public interface Uri extends Mono, Comparable<Uri> {
                 for (int i = 0; i < factors.size(); i++) {
                     final fURI factor = factors.get(i);
                     // the place is the location: its authority and its machine part (<//0::a>, <::a>)
-                    if (null != factor.host() || (0 == i && !factor.machine().isEmpty()))
+                    if (null != factor.host() || (0 == i && factor.hasMachine()))
                         letters.add(uri(fURI.of(cInt.ONE(), 0 == i ? factor.scheme() : null, factor.host(), factor.port(),
                                 factor.machine(), List.of(), cInt.ONE(), List.of(), new TreeMap<>(), List.of())));
                     else if (0 == i && null != factor.scheme())

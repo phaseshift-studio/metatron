@@ -27,7 +27,9 @@ import studio.phaseshift.metatron.furi.QProc;
 import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.isa.Space;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
+import studio.phaseshift.metatron.isa.m.mach.type.compiler.Typer;
 import studio.phaseshift.metatron.isa.m.type.Obj;
+import studio.phaseshift.metatron.isa.m.type.Poly;
 import studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer;
 
 import java.util.List;
@@ -35,12 +37,14 @@ import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
 import java.util.stream.IntStream;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
 import static studio.phaseshift.metatron.furi.q.QCollection.TYPEQ_PATTERN;
 import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
+import static studio.phaseshift.metatron.isa.m.type.impl.MInt.jnt;
 
 /*
  * @author Marko A. Rodriguez (http://markorodriguez.com)
@@ -567,6 +571,32 @@ public interface TypeQTest extends QProcTest {
         assertTrue(this.apply("$$/pv/a -> 'z'").isFail());
         assertFalse(this.apply("$$/pv/a -> 2").isFail());
         assertEquals(this.apply("2"), this.apply("*$$/pv/a"));
+        // a poly a span sweeps holds its parts too: x/+ -> lst[int,str]::T, stored as {2}lst[int,str]::T at x, makes
+        // each child of x a lst[int,str], so a write into one is a write to that lst
+        assertFalse(this.apply("$$/sl/+?typeq -> lst[int,str]::T").isFail());
+        assertFalse(this.apply("$$/sl/a -> [1,'a']").isFail());
+        assertTrue(this.apply("$$/sl/a/0 -> 'b'").isFail());
+        assertFalse(this.apply("$$/sl/a/0 -> 5").isFail());
+        assertEquals(this.apply("[5,'a']"), this.apply("*$$/sl/a"));
+        assertFalse(this.apply("$$/pp/+?typeq -> tqwalker::T").isFail());
+        assertFalse(this.apply("$$/pp/ada -> tqwalker::[name=>'ada',age=>36]").isFail());
+        assertTrue(this.apply("$$/pp/ada/age -> 'old'").isFail());
+        assertFalse(this.apply("$$/pp/ada/age -> 37").isFail());
+        // a declared lst that holds nothing has each part judged by the type it registers there (Marko, 2026-12-05)
+        assertFalse(this.apply("$$/pe?typeq -> lst[int,str]::T").isFail());
+        assertTrue(this.apply("$$/pe/0 -> 'b'").isFail());
+        assertFalse(this.apply("$$/pe/0 -> 5").isFail());
+        assertTrue(this.apply("$$/pe/1 -> 6").isFail());
+        assertFalse(this.apply("$$/pe/1 -> 'a'").isFail());
+        // what each lst of a bag holds at an index is read there together, so every one is judged
+        assertFalse(this.apply("$$/bh?typeq -> {2}int{*}::T").isFail());
+        assertTrue(this.apply("$$/bh -> {['s'],[1]}").isFail());
+        assertFalse(this.apply("$$/bh -> {[2],[1]}").isFail());
+        // re-declaring what a lst's slot already says stores nothing: withdrawn with the lst, the address is free
+        assertFalse(this.apply("$$/rt?typeq -> lst[int,str]::T").isFail());
+        assertFalse(this.apply("$$/rt/0?typeq -> int::T").isFail());
+        assertFalse(this.apply("$$/rt?typeq -> noobj").isFail());
+        assertEquals(ObjmtronSerializer.parse("#{*}::T"), this.apply("*$$/rt/0?typeq"));
         assertFalse(this.apply("$$/pk?typeq -> lst[int{*}]::T").isFail());
         assertFalse(this.apply("$$/pk -> [1,2,3]").isFail());
         assertEquals(ObjmtronSerializer.parse("int::T"), this.apply("*$$/pk/2?typeq"));
@@ -640,6 +670,18 @@ public interface TypeQTest extends QProcTest {
         assertFalse(Machine.write(f(make("$$/du")).addQ(TYPEQ_PATTERN.toString()), ObjmtronSerializer.parse("{100}int::T")).isFail());
         assertTrue(Machine.write(f(make("$$/dv")).addQ(TYPEQ_PATTERN.toString()), ObjmtronSerializer.parse("{101}int::T")).isFail());
         assertTrue(Machine.write(f(make("$$/dw/+")).addQ(TYPEQ_PATTERN.toString()), ObjmtronSerializer.parse("{100}int::T")).isFail());
+        // a span with a last level is judged by it before any data is read, an open one level by level as deep as the data
+        assertTrue(Machine.write(f(make("$$/dx")).addQ(TYPEQ_PATTERN.toString()), ObjmtronSerializer.parse("{1,101}int::T")).isFail());
+        assertFalse(this.apply("$$/ob -> 1").isFail());
+        assertFalse(this.apply("$$/ob/a -> 2").isFail());
+        assertFalse(this.apply("$$/ob/a/b -> 3").isFail());
+        try {
+            Machine.current().compiler().typer().at("unfold/uri", jnt(2), Poly.MUTABLE);
+            assertTrue(this.apply("$$/ob?typeq -> {+}int::T").isFail());
+        } finally {
+            Machine.current().compiler().typer().at("unfold/uri", jnt(Typer.UNFOLD_DEFAULT), Poly.MUTABLE);
+        }
+        assertFalse(this.apply("$$/ob?typeq -> {+}int::T").isFail());
     }
 
     /**
@@ -653,15 +695,31 @@ public interface TypeQTest extends QProcTest {
         assertFalse(this.apply("$$/fw -> 5").isFail());
         assertEquals(ObjmtronSerializer.parse("#{*}::T"), this.apply("*$$/fw?typeq"));
         assertFalse(this.apply("$$/fw -> 'five'").isFail());
+        assertEquals(this.apply("'five'"), this.apply("*$$/fw"));
         assertFalse(this.apply("$$/fw -> noobj").isFail());
         assertFalse(this.apply("$$/fx -> [1,2]").isFail());
         assertFalse(this.apply("$$/fx/+ -> 'x'").isFail());
         assertEquals(ObjmtronSerializer.parse("#{*}::T"), this.apply("*$$/fx/0?typeq"));
         assertFalse(this.apply("$$/fx/0 -> 5").isFail());
         assertFalse(this.apply("$$/fx -> 'flat'").isFail());
+        assertEquals(this.apply("'flat'"), this.apply("*$$/fx"));
         assertFalse(this.apply("$$/fy/ -> [a=>1]").isFail());
         assertEquals(ObjmtronSerializer.parse("#{*}::T"), this.apply("*$$/fy/a?typeq"));
         assertFalse(this.apply("$$/fy/a -> 'one'").isFail());
+        assertEquals(this.apply("'one'"), this.apply("*$$/fy/a"));
+    }
+
+    /**
+     * ONLY DATA PATHS ARE TYPED (Marko, 2026-12-05: "I would not allow machine typing quite yet"): a declaration at an
+     * address with a machine part is refused, the root's (::) included, while a bare root before data is no machine
+     * (::/x is /x).
+     */
+    @Test
+    default void testOnlyDataPathsAreTyped() {
+        final QProc.OnWrite guard = QCollection.typeQ().onWrite().orElseThrow();
+        List.of("::", "::a::/x", "//0::a::/x", "~::c::").forEach(path -> assertTrue(
+                guard.preWrite(f(path).addQ(TYPEQ_PATTERN.toString()), ObjmtronSerializer.parse("int::T")).orElseThrow().isFail(), path));
+        assertFalse(guard.preWrite(f("::/typeq_data").addQ(TYPEQ_PATTERN.toString()), ObjmtronSerializer.parse("int::T")).orElseThrow().isFail());
     }
 
     /**
@@ -676,14 +734,17 @@ public interface TypeQTest extends QProcTest {
         final List<fURI> patterns = IntStream.rangeClosed(1, writers)
                 .mapToObj(depth -> f(make("$$/many" + "/+".repeat(depth))).addQ(TYPEQ_PATTERN.toString())).toList();
         final CountDownLatch start = new CountDownLatch(1);
-        try (final ExecutorService pool = Executors.newVirtualThreadPerTaskExecutor()) {
+        final ExecutorService pool = Executors.newVirtualThreadPerTaskExecutor();
+        try {
             final List<Future<Obj>> declared = patterns.stream().map(pattern -> pool.submit(() -> {
                 start.await();
                 return Machine.write(pattern, type);
             })).toList();
             start.countDown();
             for (final Future<Obj> each : declared)
-                assertFalse(each.get().isFail());
+                assertFalse(each.get(60, TimeUnit.SECONDS).isFail());
+        } finally {
+            pool.shutdownNow();
         }
         assertEquals(writers, this.apply("*$$/many?typeq").stream().count());
     }

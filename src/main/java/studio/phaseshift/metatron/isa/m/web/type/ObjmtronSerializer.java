@@ -294,7 +294,7 @@ public class ObjmtronSerializer extends AbstractObjSerializer<String> {
      * is {@code <::mem/space/x/instset/person>::T}. Any other name is written as it reads.
      */
     public static String typeName(final fURI name) {
-        return name.machine().isEmpty() ? name.toString() : "<" + name + ">";
+        return !name.hasMachine() ? name.toString() : "<" + name + ">";
     }
 
     /**
@@ -334,7 +334,7 @@ public class ObjmtronSerializer extends AbstractObjSerializer<String> {
                 uriString.contains(".") ||
                 // A LOCATION READS BARE FROM ITS ANCHOR (::, ~::, //host::), so one led by a transport (ws://h::a) is
                 // bracketed
-                (null != furi.scheme() && !furi.machine().isEmpty()) ||
+                (null != furi.scheme() && furi.hasMachine()) ||
                 colons ||
                 // A URI THAT CARRIES A QUERY (Marko, 2026-12-01): a bare query reads on to the next delimiter, so what
                 // follows it is read into its last value, a vid (/a?b=1@t read back as the one uri </a?b=1@t>) and,
@@ -949,7 +949,7 @@ public class ObjmtronSerializer extends AbstractObjSerializer<String> {
         final fURI unpointed = name.s(cInt.ONE()).p(cInt.ONE());
         // A LOCATED NAME IS BRACKETED, its point inside: after a location's data a ::T reads as data (ruling 6) and after a
         // part's label as a machine's (ruling 11), so a space's schema type is <::mem/space/x/instset/person>::T
-        if (!unpointed.machine().isEmpty())
+        if (unpointed.hasMachine())
             sb.append(this.handleIds(name.s(cInt.ONE()).toUri(), typeName(name.s(cInt.ONE()))));
         else if (name.p().isOne() || requiresQuoting(unpointed))
             sb.append(this.writeUri(name.s(cInt.ONE()).toUri()));

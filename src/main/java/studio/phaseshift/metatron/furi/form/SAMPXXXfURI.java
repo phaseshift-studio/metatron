@@ -39,4 +39,9 @@ public class SAMPXXXfURI extends SAXPXXXfURI {
     public List<String> machine() {
         return this.machine;
     }
+
+    @Override
+    public boolean hasMachine() {
+        return !this.machine.isEmpty();
+    }
 }

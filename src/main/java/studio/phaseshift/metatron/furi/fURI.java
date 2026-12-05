@@ -411,7 +411,7 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
     }
 
     default boolean isEmpty() {
-        return !this.hasScheme() && !this.hasHost() && !this.hasPort() && this.machine().isEmpty() && this.path().isEmpty() && !this.hasQ();
+        return !this.hasScheme() && !this.hasHost() && !this.hasPort() && !this.hasMachine() && this.path().isEmpty() && !this.hasQ();
     }
 
     /**
@@ -465,7 +465,7 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
         final List<fURI> factors = this.splitByAuthority();
         if (factors.size() > 1 && 0 == factors.getFirst().segmentLength()) {
             final fURI rest = factors.subList(1, factors.size()).stream().reduce(fURI::mult).orElseThrow();
-            return factors.getFirst().machine().isEmpty() ? rest : Singleton.empty().machine(factors.getFirst().machine()).mult(rest);
+            return !factors.getFirst().hasMachine() ? rest : Singleton.empty().machine(factors.getFirst().machine()).mult(rest);
         }
         // A PREFIX PATH LOCALIZES TO THE ADDRESS IT WRITES (Marko, 2026-12-01): //host//fs:README.txt hands its machine
         // fs:README.txt, and //1//g:V/1 hands it g:V/1, the scheme its own, so a space mounted at g:# takes it. Kept as
@@ -561,6 +561,12 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
      */
     List<String> machine();
 
+    /**
+     * @return whether the uri names a machine: its {@link #machine()} part is not empty ({@code ::} alone is the root's,
+     * while a bare root before data is none, {@code ::/x} being {@code /x})
+     */
+    boolean hasMachine();
+
     fURI machine(final List<String> machine);
 
     List<String> path();
@@ -615,7 +621,7 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
         final List<fURI> factors = new ArrayList<>();
         final List<String> first = path.subList(0, hops.getFirst());
         factors.add(fURI.of(this.s(), this.scheme(), this.host(), this.port(), this.machine(),
-                (null != this.host() || !this.machine().isEmpty()) && 1 == first.size() && first.getFirst().isEmpty() ? List.of() : first,
+                (null != this.host() || this.hasMachine()) && 1 == first.size() && first.getFirst().isEmpty() ? List.of() : first,
                 cInt.ONE(), this.poly(), new TreeMap<>(), this.templates()));
         for (int h = 0; h < hops.size(); h++) {
             final int at = hops.get(h);
@@ -1533,7 +1539,7 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
             // is //a//e::b::/c/d + //a::b::/c/f). A uri with no scheme and no location reads each term alone, so a root
             // branch sums whole uris
             final String text = furi.pathString();
-            final boolean alone = null == furi.scheme() && null == furi.host() && furi.machine().isEmpty();
+            final boolean alone = null == furi.scheme() && null == furi.host() && !furi.hasMachine();
             for (final Tuple.Pair<String, cInt> term : expand(text, text.startsWith("//"))) {
                 if (alone) {
                     final fURI element = Singleton.f(term.get0());
@@ -1541,7 +1547,7 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
                             null == element.scheme() ? furi.scheme() : element.scheme(),
                             null == element.host() ? furi.host() : element.host(),
                             -1 == element.port() ? furi.port() : element.port(),
-                            element.machine().isEmpty() ? furi.machine() : element.machine(),
+                            !element.hasMachine() ? furi.machine() : element.machine(),
                             element.path(),
                             furi.p().mult(term.get1()).mult(element.p()),
                             element.poly().isEmpty() ? furi.poly() : element.poly(),
@@ -1680,7 +1686,7 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
             // matches. Any other term is spelled as before ({,a} is a + <>, //east{,/x} is //east + //east/x), and a lone
             // term is itself.
             if (1 == live.size() || (1 == live.stream().map(term -> term.p(cInt.ONE()).path(List.of())).distinct().count()
-                    && live.stream().noneMatch(term -> term.path().isEmpty() && !term.machine().isEmpty())))
+                    && live.stream().noneMatch(term -> term.path().isEmpty() && term.hasMachine())))
                 return pathSum(live);
             final boolean shared = 1 == live.stream().map(fURI::p).distinct().count();
             return Singleton.f(live.stream()

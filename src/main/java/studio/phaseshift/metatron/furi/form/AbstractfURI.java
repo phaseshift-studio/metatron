@@ -347,6 +347,11 @@ public abstract class AbstractfURI implements fURI {
     }
 
     @Override
+    public boolean hasMachine() {
+        return false;
+    }
+
+    @Override
     public fURI machine(final List<String> machine) {
         if (Objects.equals(this.machine(), machine))
             return this;
@@ -365,7 +370,7 @@ public abstract class AbstractfURI implements fURI {
 
     @Override
     public fURI path(final List<String> path) {
-        if ((this.machine().isEmpty() ? this.host() != null : !this.isRelative()) && (!path.isEmpty() && !path.getFirst().isEmpty() && !path.getFirst().startsWith("/"))) {
+        if ((!this.hasMachine() ? this.host() != null : !this.isRelative()) && (!path.isEmpty() && !path.getFirst().isEmpty() && !path.getFirst().startsWith("/"))) {
             final List<String> newPath = new ArrayList<>(path);
             newPath.addFirst("");
             return fURI.of(this.s(), this.scheme(), this.host(), this.port(), this.machine(), newPath, this.p(), this.poly(), this.qMap(), this.templates());
@@ -646,7 +651,7 @@ public abstract class AbstractfURI implements fURI {
         // matches /a/, and # every one after it. Unlocated data is the root's (ruling 9), so it meets a pattern that hangs
         // from the root as the root does (/x under ::#/x)
         final List<String> rhsMachine = rhs.machine();
-        final List<String> machine = this.machine().isEmpty() && !rhsMachine.isEmpty() && rhsMachine.getFirst().isEmpty()
+        final List<String> machine = !this.hasMachine() && !rhsMachine.isEmpty() && rhsMachine.getFirst().isEmpty()
                 ? ROOT_MACHINE : this.machine();
         final int rest = rhsMachine.indexOf("#");
         if (-1 == rest ? machine.size() != rhsMachine.size() : machine.size() < rest)
@@ -692,7 +697,7 @@ public abstract class AbstractfURI implements fURI {
         final List<String> newPath = new ArrayList<>();
         final List<String> prefix = fURI.Helper.split(segment);
         // an authority's path is absolute, an empty one's too (file:///a prepended with x is file:///x/a)
-        if ((segment.startsWith("/") && !this.pathString().startsWith("/")) || (this.machine().isEmpty() ? null != this.host() : !this.isRelative()))
+        if ((segment.startsWith("/") && !this.pathString().startsWith("/")) || (!this.hasMachine() ? null != this.host() : !this.isRelative()))
             newPath.add("");
         newPath.addAll(prefix);
         //   if (segment.endsWith("/"))
@@ -720,7 +725,7 @@ public abstract class AbstractfURI implements fURI {
             newPath.addFirst("");
         // a location's data is absolute (::a:: extended by x is ::a::/x), unless it is a variable, which stays one
         // (::a:::c by d is ::a:::c/d): made so before the uri is built, as a part keeps no variable (ruling 11)
-        if ((this.machine().isEmpty() ? null != this.host() : !this.isRelative()) && !newPath.isEmpty() && !newPath.getFirst().isEmpty())
+        if ((!this.hasMachine() ? null != this.host() : !this.isRelative()) && !newPath.isEmpty() && !newPath.getFirst().isEmpty())
             newPath.addFirst("");
         if (segment.contains("?")) {
             final SortedMap<String, String> qs = mutableQ(this.qMap());
@@ -810,7 +815,7 @@ public abstract class AbstractfURI implements fURI {
                 return other;
             final SortedMap<String, String> qs = mutableQ(this.qMap());
             qs.putAll(other.qMap());
-            if (null == this.host() && this.machine().isEmpty() && 0 == this.segmentLength())
+            if (null == this.host() && !this.hasMachine() && 0 == this.segmentLength())
                 return fURI.of(other.s(), null, other.host(), other.port(), other.machine(), other.path(), this.p().mult(other.p()), other.poly(), qs, other.templates());
             final List<String> path = new ArrayList<>(this.path().isEmpty() ? List.of("") : this.path());
             if (path.size() > 1 && path.getLast().isEmpty())
@@ -818,7 +823,7 @@ public abstract class AbstractfURI implements fURI {
             path.add("");
             // a later hop carries its machine part in the route's text (//0 times //1::b::/x is //0//1::b::/x), which
             // splitByAuthority reads back; a variable there waits for the variables of docs/design/furi-location-data.md §8
-            if (!other.machine().isEmpty() && other.isRelative())
+            if (other.hasMachine() && other.isRelative())
                 throw MTronException.of("a route's later hop takes no variable yet: %s times %s", this, other);
             path.add(other.authority() + fURI.Helper.machineText(other.machine()));
             if (!other.path().isEmpty())
@@ -840,7 +845,7 @@ public abstract class AbstractfURI implements fURI {
         // is ::a::)
         final List<String> left = this.machine();
         final boolean below = 1 < other.machine().size();
-        final fURI located = other.machine().isEmpty() ? this : this.machine(left.isEmpty() ? other.machine() :
+        final fURI located = !other.hasMachine() ? this : this.machine(left.isEmpty() ? other.machine() :
                 Stream.concat(left.subList(0, below && 1 < left.size() && left.getLast().isEmpty() ? left.size() - 1 : left.size()).stream(),
                         other.machine().stream().skip(1)).toList());
         final fURI product = other.path().isEmpty() ? located.addQ(other.qMap()) : located.extend(other);
@@ -1232,7 +1237,7 @@ public abstract class AbstractfURI implements fURI {
             this.getTemplate(SCHEME).map(s -> "${" + s + "}").or(() -> Optional.ofNullable(this.scheme())).ifPresent(s -> sb.append(s).append(":"));
             this.getTemplate(HOST).map(s -> "${" + s + "}").or(() -> Optional.ofNullable(this.host())).ifPresent(s -> sb.append("//").append(s));
             this.getTemplate(PORT).map(s -> "${" + s + "}").or(() -> Optional.ofNullable(-1 == this.port() ? null : "" + this.port())).ifPresent(s -> sb.append(":").append(s));
-            sb.append(fURI.Helper.machineText(this.machine())).append(!this.machine().isEmpty() && this.isRelative() ? ":" : "");
+            sb.append(fURI.Helper.machineText(this.machine())).append(this.hasMachine() && this.isRelative() ? ":" : "");
             // Output path for template URIs (same logic as non-template)
             if (this.path().size() == 1 && this.path().getFirst().isEmpty())
                 sb.append("/");
@@ -1250,7 +1255,7 @@ public abstract class AbstractfURI implements fURI {
             }
             // THE NORMAL FORM (docs/design/furi-location-data.md): the location, then the data. The machine part follows
             // the authority, and relative data after it is a variable, opened by a single colon (::a:::c)
-            sb.append(fURI.Helper.machineText(this.machine())).append(!this.machine().isEmpty() && this.isRelative() ? ":" : "");
+            sb.append(fURI.Helper.machineText(this.machine())).append(this.hasMachine() && this.isRelative() ? ":" : "");
             // NOTE: the leading separator for an authority-bearing uri is NOT added here. "An authority implies an
             // absolute path" is enforced once, in fURI.of, for every construction — so by the time anything renders,
             // an authority's path already begins with the empty marker and the join below supplies the `/`. Adding
@@ -1290,7 +1295,7 @@ public abstract class AbstractfURI implements fURI {
         h = 31 * h + (null == thisResolved.p() ? 0 : thisResolved.p().hashCode());
         h = 31 * h + thisResolved.s().hashCode();
         h = 31 * h + (null == thisResolved.templates() ? 0 : thisResolved.templates().hashCode());
-        if (!thisResolved.machine().isEmpty())
+        if (thisResolved.hasMachine())
             h = 31 * h + thisResolved.machine().hashCode();
         if (0 == h)
             h = -1; // keep 0 as the not-yet-computed sentinel; any stable value satisfies the contract

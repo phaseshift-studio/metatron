@@ -159,20 +159,22 @@ public final class TypeHelper {
     }
 
     /**
-     * THE PATH OF AN ADDRESS BELOW ONE AT OR ABOVE IT, relative and bare, as a poly at the upper address keys it.
+     * THE PATH OF AN ADDRESS BELOW ONE AT OR ABOVE IT, relative and bare, as a poly at the upper address keys it: a rec's
+     * key is a path, never a location (Space.Helper slices so).
      *
      * @param above   the address at or above
      * @param address the address
      * @return the path between them, empty when they are one
      */
     public static fURI rest(final fURI above, final fURI address) {
-        return address.pretract(above.segmentLength()).asRelative().scheme(null).host(null).qLess();
+        return address.pretract(above.segmentLength()).machine(List.of()).asRelative().scheme(null).host(null).qLess();
     }
 
     /**
      * WHAT A VALUE PUTS BELOW ITS ADDRESS, at every depth: each slot of the poly it holds, at the address its key names,
      * read as a read below the address reads it (Space.Helper's children walk: x -> [a=>[b=>1]] has x/a hold [b=>1] and
-     * x/a/b hold 1), a stream's polys in their normal form (Poly.Helper.normal: a bag's recs fused). A type is no data,
+     * x/a/b hold 1), a stream's polys in their normal form (Poly.Helper.normal: a bag's recs fused), and what each of a
+     * bag's other polys holds at one address read together there ({['s'],[1]} has x/0 hold {'s',1}). A type is no data,
      * and a value that is no poly puts nothing below its address.
      *
      * @param address the address the value is written at
@@ -185,7 +187,7 @@ public final class TypeHelper {
                 .forEach(poly -> poly.<Poly<?, ?>>as().indexedStream().filter(slot -> null != slot.jvm().get1()).forEach(slot -> {
                     final fURI key = f(slot.jvm().get0().jvm().toString());
                     if (key.segmentLength() > 0)
-                        parts.put(address.extend(key), slot.secondDirect());
+                        parts.merge(address.extend(key), slot.secondDirect(), (one, other) -> objs(Stream.concat(one.stream(), other.stream()).toList()));
                 }));
         List.copyOf(parts.entrySet()).forEach(part -> parts.putAll(parts(part.getKey(), part.getValue())));
         return parts;

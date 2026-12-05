@@ -226,7 +226,7 @@ public final class QCollection {
     public static final Type TYPEQ_TYPE = TypeBuilder.build()
             .tid(QPROC_TID)
             .vid(TYPEQ_TID)
-            .constructor(rec -> QCollection.typeQ())
+            .constructor(QCollection::typeQ)
             .create();
     //
     public static final fURI SUBQ_PATTERN = f("subq");
@@ -539,6 +539,9 @@ public final class QCollection {
                     // levels, so two at one head (x/+ and x/+/+ both store at x) would each keep only their own
                     synchronized (declarations) {
                         final fURI declared = vid.qLess();
+                        // ONLY DATA PATHS ARE TYPED (Marko, 2026-12-05: "I would not allow machine typing quite yet")
+                        if (declared.hasMachine())
+                            return fail(MTronException.of(TYPEQ_TID, "%s names a machine: only data paths can be typed", declared));
                         final List<String> steps = declared.segments();
                         final int literal = (int) steps.stream().takeWhile(step -> !"+".equals(step) && !"#".equals(step)).count();
                         final List<String> wild = steps.subList(literal, steps.size());
@@ -569,9 +572,12 @@ public final class QCollection {
                             return admitted.isNoObj() ? T(ALL.maybeSome()) : admitted;
                         }
                         final Obj term = wild.isEmpty() ? obj : TypeHelper.span(obj, levels);
-                        // each level a run reaches, as it stands, the span unfolding level by level as a uri's span does,
-                        // within the typer's bound: an exact one to its last level, an open one as deep as the data runs
+                        // each level a run reaches, as it stands, the span unfolding as a uri's span does, within the
+                        // typer's bound: a span with a last level is judged by it before any data is read, an open one level
+                        // by level, as deep as the data runs
                         try {
+                            if (null != levels.max())
+                                Typer.Helper.unfolds(Typer.UNFOLD_URI, levels.max());
                             for (int depth = 0; ; depth++) {
                                 final Obj holds = TypeHelper.below(term, depth);
                                 if (holds.isNoObj())
@@ -619,6 +625,8 @@ public final class QCollection {
                 .qlessWrite((vid, obj) -> {
                     final fURI at = vid.qLess();
                     final Map<fURI, Obj> changes = new LinkedHashMap<>();
+                    // a pattern's matches are judged here together; a store that then writes them one by one (memSpace's
+                    // targets) has each of those writes judged again, alone
                     if (at.hasPattern())
                         Machine.read(at.asBranch()).stream().filter(Obj::isRel).forEach(entry -> changes.put(entry.asRel().first().uriValue(), obj));
                     else if (at.isBranch())
@@ -627,8 +635,6 @@ public final class QCollection {
                         changes.put(at, obj);
                     final Map<fURI, Space.IdObj> nearest = new LinkedHashMap<>();
                     changes.keySet().forEach(address -> nearest.put(address, TypeHelper.nearest(address, stored)));
-                    // a pattern's matches are judged here together; a store that then writes them one by one (memSpace's
-                    // targets) has each of those writes judged again, alone
                     // the parts a value puts below its address, where a run reaches below the address or a declaration is
                     // stored below it: elsewhere nothing judges them
                     if (!at.isBranch() || at.hasPattern())
@@ -671,22 +677,44 @@ public final class QCollection {
                             if (judged.isFail())
                                 return judged;
                         }
-                        // a poly written at the declarer was judged whole at its own level
-                        final Obj whole = declared.getValue().keySet().stream().map(address -> TypeHelper.whole(Space.IdObj.of(declarer, terms), address))
-                                .filter(part -> !part.isNoObj()).findFirst().orElse(noobj());
-                        if (whole.isNoObj() || declared.getValue().containsKey(declarer))
-                            continue;
-                        final Obj type = Type.Helper.unit(whole);
-                        // each poly the declarer holds, a bag's every member, with the writes set in it
-                        final Obj broken = Machine.read(declarer).stream().map(member -> {
-                            final Obj edited = declared.getValue().entrySet().stream()
-                                    .filter(change -> !TypeHelper.whole(Space.IdObj.of(declarer, terms), change.getKey()).isNoObj())
-                                    .reduce(member, (poly, change) -> poly.isPoly() ? poly.<Poly<?, ?>>as().at(TypeHelper.rest(declarer, change.getKey()), change.getValue(), Poly.IMMUTABLE) : poly,
-                                            (one, other) -> other);
-                            return edited == member || Type.Helper.unit(edited).test(type) ? noobj() : edited;
-                        }).filter(edited -> !edited.isNoObj()).findFirst().orElse(noobj());
-                        if (!broken.isNoObj())
-                            return fail(MTronException.of(TYPEQ_TID, "%s leaves %s holding %s, which is not %s", declared.getValue().keySet(), declarer, broken, TypeHelper.span(whole, null)));
+                        // the polys a declaration holds, at its own level (x?typeq -> lst[int,str]::T) or at one its span
+                        // sweeps (x/+?typeq -> lst[int,str]::T, stored as {2}lst[int,str]::T at x, makes each x/a a lst):
+                        // each change below one is a write to it, and a poly the write lands on was judged at its level
+                        final Map<fURI, Obj> polys = new LinkedHashMap<>();
+                        final Map<fURI, Map<fURI, Obj>> edits = new LinkedHashMap<>();
+                        declared.getValue().forEach((address, value) -> {
+                            for (int depth = 0; declarer.segmentLength() + depth < address.segmentLength(); depth++) {
+                                final fURI head = address.head(declarer.segmentLength() + depth);
+                                final Obj poly = TypeHelper.whole(Space.IdObj.of(head, TypeHelper.below(terms, depth)), address);
+                                if (!poly.isNoObj() && !changes.containsKey(head)) {
+                                    polys.putIfAbsent(head, poly);
+                                    edits.computeIfAbsent(head, holder -> new LinkedHashMap<>()).put(address, value);
+                                }
+                            }
+                        });
+                        for (final Map.Entry<fURI, Map<fURI, Obj>> edit : edits.entrySet()) {
+                            final fURI head = edit.getKey();
+                            final Obj type = Type.Helper.unit(polys.get(head));
+                            final boolean lst = LST_TID.basePath().equals(type.tid().basePath());
+                            // each poly of the declared kind the head holds, a bag's every member, with the writes set in it
+                            // (Poly.IMMUTABLE, a clone); entries below a head that stores no lst read as a rec, no lst to edit
+                            final List<Obj> held = Machine.read(head).stream().filter(member -> member.isPoly() && lst == member.isLst()).toList();
+                            final Obj broken = held.isEmpty()
+                                    // a head that holds none has each part judged by the type its declaration registers there,
+                                    // the slot ?typeq reads (Marko, 2026-12-05: "check against the typeq's registered type")
+                                    ? edit.getValue().entrySet().stream().filter(change -> {
+                                        final Obj slot = TypeHelper.slot(type, TypeHelper.rest(head, change.getKey()));
+                                        return !slot.isNoObj() && !change.getValue().isNoObj()
+                                                && !change.getValue().stream().allMatch(member -> Type.Helper.unit(member).test(Type.Helper.unit(slot)));
+                                    }).map(Map.Entry::getValue).findFirst().orElse(noobj())
+                                    : held.stream().map(member -> {
+                                        final Obj edited = edit.getValue().entrySet().stream().reduce(member, (poly, change) ->
+                                                poly.<Poly<?, ?>>as().at(TypeHelper.rest(head, change.getKey()), change.getValue(), Poly.IMMUTABLE), (one, other) -> other);
+                                        return Type.Helper.unit(edited).test(type) ? noobj() : edited;
+                                    }).filter(edited -> !edited.isNoObj()).findFirst().orElse(noobj());
+                            if (!broken.isNoObj())
+                                return fail(MTronException.of(TYPEQ_TID, "%s leaves %s holding %s, which is not %s", edit.getValue().keySet(), head, broken, TypeHelper.span(polys.get(head), null)));
+                        }
                     }
                     return noobj();
                 }).create();
@@ -948,7 +976,7 @@ public final class QCollection {
                 && at.segments().stream().noneMatch(ANALQ_EVENTS::contains);
         // a located address's readings are keyed by its labels and then its path, ::mem/space/logs at mem/space/logs and a
         // machine's data ::a::/space at a/space, so addresses that differ only by their location keep their own readings
-        final java.util.function.Function<fURI, fURI> readings = at -> ANALQ_ADDR.extend(at.machine().isEmpty() ? at.asRelative()
+        final java.util.function.Function<fURI, fURI> readings = at -> ANALQ_ADDR.extend(!at.hasMachine() ? at.asRelative()
                 : fURI.Singleton.empty().path(Stream.concat(at.machine().stream().filter(label -> !label.isEmpty()),
                 at.machine(List.of()).segments().stream()).toList()));
         // the request an address falls under: its own, else the most specific pattern that covers it

@@ -63,6 +63,11 @@ public class SAMPPCQTfURI extends SAXPPCQfURI {
     }
 
     @Override
+    public boolean hasMachine() {
+        return !this.machine.isEmpty();
+    }
+
+    @Override
     public cInt s() {
         return this.span;
     }

@@ -1763,7 +1763,7 @@ public class machInstSet extends AbstractInstSet {
          * {@code otherwise}. A peer's cut lands at the peer's root when the place names none, a self-loop's stays here.
          */
         public static fURI landing(final fURI place, final fURI otherwise) {
-            return !place.machine().isEmpty() ? fURI.Singleton.empty().machine(place.machine())
+            return place.hasMachine() ? fURI.Singleton.empty().machine(place.machine())
                     : 0 < place.segmentLength() ? fURI.Singleton.empty().machine(Stream.of(Stream.of(""), place.segments().stream(), Stream.of(""))
                     .flatMap(labels -> labels).toList())
                     : otherwise;

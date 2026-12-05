@@ -482,7 +482,7 @@ public interface Machine extends Rec, AutoCloseable {
         // the RESOLVED forms, which are what the check compares. This is the guard for a caller that hands push another
         // location DIRECTLY: the push INSTRUCTION resolves the address and pushes from the
         // machine at the location above it (push(~::..::b::) == move(~::..).push(~::b::)).
-        if (childVID.machine().isEmpty() || !Helper.up(childVID).equals(parentVID))
+        if (!childVID.hasMachine() || !Helper.up(childVID).equals(parentVID))
             throw MTronException.of("push(%s) is no child of %s: resolved %s is not one label below it", extension, parentVID, childVID);
         // A CHILD'S LABEL NAMES NO PART OF THIS MACHINE (Marko, 2026-12-05: "anything that is a legal uri under the machine
         // space's pattern can be mounted in the MachineSpace"): a key of its rec (a component, its pattern) and its space's
@@ -914,7 +914,7 @@ public interface Machine extends Rec, AutoCloseable {
          * from here, {@code ~::proc/fail}.
          */
         public static boolean fromHere(final fURI vid) {
-            return vid.hasPrefix(f("~")) || (!vid.machine().isEmpty() && "~".equals(vid.machine().getFirst()));
+            return vid.hasPrefix(f("~")) || (vid.hasMachine() && "~".equals(vid.machine().getFirst()));
         }
 
         /**

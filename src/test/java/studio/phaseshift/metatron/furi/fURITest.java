@@ -427,7 +427,7 @@ public class fURITest extends AbstractMetatronTest {
     })
     public void testAColonPairOutsideALocationIsData(final String text, final String scheme, final String data) {
         final fURI furi = f(text.trim());
-        assertTrue(furi.machine().isEmpty(), () -> text + " holds no machine part");
+        assertFalse(furi.hasMachine(), () -> text + " holds no machine part");
         assertEquals(scheme, furi.scheme());
         assertEquals(data.trim(), furi.pathString());
         assertEquals(text.trim(), furi.toString());
@@ -3179,5 +3179,29 @@ public class fURITest extends AbstractMetatronTest {
     void testQueryLiteralRoundTrip(final String value) {
         final fURI once = f("http://x.com/a").q("x", value);
         assertEquals(value, f(once.toString()).q("x"));
+    }
+    /**
+     * A URI HAS A MACHINE when its machine part names one, whichever species holds it: a species with no machine part
+     * answers no, and one that can hold one answers whether it does ({@code ::} alone is the root's machine, while a bare
+     * root before data is none). Each row: the uri % whether it has a machine.
+     */
+    @ParameterizedTest
+    @CsvSource(value = {
+            "::                  % true",
+            "::a::/x             % true",
+            "//0::a::/x          % true",
+            "~::c::              % true",
+            "::a::proc           % true",
+            "::/x                % false",
+            "//0::/x             % false",
+            "a/b                 % false",
+            "/a/b/               % false",
+            "http://h:80/x?q=1   % false",
+            "<a>{2}              % false",
+    }, delimiter = '%')
+    public void testHasMachine(final String uri, final boolean machine) {
+        final fURI furi = f(uri.trim());
+        assertEquals(machine, furi.hasMachine(), uri);
+        assertEquals(!furi.machine().isEmpty(), furi.hasMachine(), uri);
     }
 }
