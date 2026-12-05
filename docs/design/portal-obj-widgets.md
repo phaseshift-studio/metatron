@@ -258,7 +258,9 @@ commutative monoid operators (counts add, maxima take the max), into one shape, 
 
 ### 5.5 The algebra widget — every algebra that exists
 
-The goal (Marko): show all the algebras metatron has. They are already in space, as data:
+The goal (Marko): show all the algebras metatron has. The reason is how people learn: a person who writes a
+data-processing job and sees it explained in abstract algebra learns the algebra through code they already
+understand, its rings, monoids and lattices doing the work in front of them. They are already in space, as data:
 
 - **A type's declarations.** `*rec?decq` answers `decs::[obj=>rec::T, theory=>[…]]`: one entry per role the type
   plays, each an instance of a theory whose fields are the type's own instructions and constants.
