@@ -3,6 +3,7 @@ import { parse as parseValue } from '../sdk/obj_mtron_serializer.js';
 import * as MtronIO from '../sdk/mtron-io.js';
 import * as MtronObjPanels from '../ui/mtron-obj-panels.js';
 import { typesetMath } from '../ui/mathjax.js';
+import { Session, codecUrl } from '../sdk/mtron-session.js';
 import { forgetPage, hash as hashText, readPage, writePage } from './browser-pages.js';
 
 /* ── configuration ─────────────────────────────────────────────────────── */
@@ -13,27 +14,6 @@ const metaContent = (name) => {
 };
 const host = location.hostname || "localhost";
 const secure = location.protocol === "https:";
-
-/* bin/wsplus appends the codecs it speaks to the endpoint; so does the console, so the uri in the
-   page is the uri you would hand the CLI. a ?ws= that already names codecs keeps its own. */
-function codecUrl(base, inMime, outMime) {
-    try {
-        const url = new URL(base, location.href);
-        /* a MIME type is a query value with a slash. the websocket server matches the codec
-           string LITERALLY, and wsplus writes it unescaped (python's quote() leaves '/'),
-           so this writes it unescaped too — URLSearchParams would spell %2F and miss. */
-        const add = (key, value) => {
-            if (url.searchParams.has(key)) return;
-            const pair = key + "=" + encodeURIComponent(value).replace(/%2F/gi, "/");
-            url.search += (url.search ? "&" : "?") + pair;
-        };
-        add("in", inMime || "application/x-mtron");
-        add("out", outMime || "application/x-mtron-ui");   // human form: pretty, indented, readable
-        return url.toString();
-    } catch (ignored) {
-        return base;
-    }
-}
 
 /* the page object is the APP's, never the instance's: a deployment names it in
    metatron:page, else it sits beside the app (the served directory), else the
@@ -400,16 +380,6 @@ async function loadHighlighter() {
    the module-level names below (line, run, evaluateThen) drive, so the page
    code and the panels keep calling them unchanged. */
 
-/* a reply frame is text OR bytes: application/x-mtron comes back as a text frame, the UI
-   (and other binary serializations) as a binary frame — bin/wsplus decodes bytes before it
-   prints, so the browser does the same rather than reporting a frame it cannot read. */
-async function frameText(data) {
-    if (typeof data === "string") return data;
-    if (data instanceof Blob) return await data.text();
-    if (data instanceof ArrayBuffer) return new TextDecoder().decode(data);
-    return String(data);
-}
-
 function shortVid(vid) {
     if (!vid) return "(no vid)";
     return vid.length > 30 ? "…" + vid.slice(-27) : vid;
@@ -418,8 +388,6 @@ function shortVid(vid) {
 function createConsole(instance) {
     const out = instance.out;
     const REPL = {
-        socket: null,
-        chain: Promise.resolve(),
         /* the machine frame this console stands in; null means the root. every
            evaluation is framed so the console and its panels act in one machine. */
         frame: null,
@@ -486,31 +454,30 @@ function createConsole(instance) {
         out.scrollTop = out.scrollHeight;
     }
 
-    /* a one-shot x-mtron read on this instance — the console's own preamble must not
-       go through the REPL socket (its answers are printed as results) */
-    function readOnce(expr) {
-        return new Promise((resolve, reject) => {
-            const ws = new WebSocket(codecUrl(instance.wsBase, "application/x-mtron", "application/x-mtron"));
-            const timer = setTimeout(() => { try { ws.close(); } catch (ignored) { } reject(new Error("read timeout")); }, 5000);
-            ws.onopen = () => ws.send(expr);
-            ws.onmessage = (ev) => {
-                clearTimeout(timer);
-                try { ws.close(); } catch (ignored) { }
-                resolve(ev.data);
-            };
-            ws.onerror = () => {
-                clearTimeout(timer);
-                reject(new Error("read failed"));
-            };
-        });
-    }
+    /* the console's own session carries the pair of codecs showing in its head (a ?ws=
+       that names codecs keeps its own): a change hangs up, and the next expression dials
+       with the new pair */
+    const consoleUrl = () => codecUrl(instance.wsBase, instance.inMime, instance.outMime, true);
+    const session = new Session(consoleUrl(), {
+        connectTimeout: 4000,
+        onopen: () => {
+            instance.mConsole.textContent = "connected";
+        },
+        onerror: () => {
+            instance.mConsole.textContent = "not connected";
+        },
+        onclose: () => {
+            instance.mConsole.textContent = "closed";
+        }
+    });
 
     async function header() {
         /* the console's whole preamble: its banner (the console object's own header),
-           then what goes in and what comes out */
+           then what goes in and what comes out. it is read on the instance's readers,
+           never the console's session, whose answers are printed as results */
         out.textContent = "";
         try {
-            const text = String((await readOnce("*</usr/marko/console/header>")) || "").trim();
+            const text = String((await evalMtronOn(instance, "*</usr/marko/console/header>")) || "").trim();
             const value = parseValue(text);
             const banner = value && value.isStr && value.isStr() ? value.js : "";
             String(banner).split("\n").forEach((row) => {
@@ -520,7 +487,7 @@ function createConsole(instance) {
             /* a machine without a console header just gets the codec line */
         }
         try {
-            const text = String((await readOnce("*boot/file")) || "").trim();
+            const text = String((await evalMtronOn(instance, "*boot/file")) || "").trim();
             const value = parseValue(text);
             const uri = value && value.isUri && value.isUri() ? value.js : null;
             const path = uri ? String(uri) : "";
@@ -538,42 +505,6 @@ function createConsole(instance) {
         line("sys", "in " + instance.inMime + "  ·  out " + instance.outMime);
     }
 
-    /* the console's socket carries the pair of codecs showing in its head: a change
-       drops the socket, so the next expression reconnects with the new pair */
-    function consoleUrl() {
-        instance.wsUrl = codecUrl(instance.wsBase, instance.inMime, instance.outMime);
-        return instance.wsUrl;
-    }
-
-    function connect() {
-        if (REPL.socket && REPL.socket.readyState === WebSocket.OPEN) return Promise.resolve(REPL.socket);
-        if (REPL.socket && REPL.socket.readyState === WebSocket.CONNECTING) {
-            return new Promise((resolve, reject) => {
-                REPL.socket.addEventListener("open", () => resolve(REPL.socket), {once: true});
-                REPL.socket.addEventListener("error", () => reject(new Error("cannot reach " + instance.wsUrl)), {once: true});
-            });
-        }
-        return new Promise((resolve, reject) => {
-            const ws = new WebSocket(consoleUrl());
-            const timer = setTimeout(() => reject(new Error("connect timeout")), 4000);
-            ws.onopen = () => {
-                clearTimeout(timer);
-                REPL.socket = ws;
-                instance.mConsole.textContent = "connected";
-                resolve(ws);
-            };
-            ws.onerror = () => {
-                clearTimeout(timer);
-                instance.mConsole.textContent = "not connected";
-                reject(new Error("cannot reach " + instance.wsUrl));
-            };
-            ws.onclose = () => {
-                if (REPL.socket === ws) REPL.socket = null;
-                instance.mConsole.textContent = "closed";
-            };
-        });
-    }
-
     function framePrefix() {
         /* TWO DOTS, NOT ONE: a move quotes the frame and the next expression continues
            with `..` — `move(</a>).ws_client::[…]` is a parse error, `move(</a>)..…` is
@@ -581,35 +512,9 @@ function createConsole(instance) {
         return REPL.frame ? "move(<" + REPL.frame + ">).." : "";
     }
 
-    function evaluate(expr) {
-        const framed = framePrefix() + String(expr == null ? "" : expr);
-        return connect().then((ws) => new Promise((resolve, reject) => {
-            const done = (value, error) => {
-                clearTimeout(timer);
-                ws.removeEventListener("message", answer);
-                cleanup();
-                if (error) reject(error);
-                else resolve(value);
-            };
-            const cleanup = settleOnClose(ws, () => done(null, new Error("connection closed")));
-            const timer = setTimeout(() => done(null, new Error("no answer in 30 s")), 30000);
-            const answer = async (ev) => {
-                try {
-                    done(await frameText(ev.data));
-                } catch (error) {
-                    done(null, error);
-                }
-            };
-            ws.addEventListener("message", answer);
-            ws.send(framed);
-        }));
-    }
-
+    /* one expression, moved to the console's frame, on the console's session (30 s) */
     function evaluateThen(expr) {
-        const pending = REPL.chain.then(() => evaluate(expr));
-        REPL.chain = pending.catch(() => {
-        });
-        return pending;
+        return session.request(framePrefix() + String(expr == null ? "" : expr), 30000);
     }
 
     /* ── references: what the console just named ──────────────────────────
@@ -721,18 +626,13 @@ function createConsole(instance) {
         el.value = instance[field];
         el.addEventListener("change", () => {
             instance[field] = el.value;
-            instance.wsUrl = codecUrl(instance.wsBase, instance.inMime, instance.outMime);
+            instance.wsUrl = consoleUrl();
             if (instance.wsEp) {
                 instance.wsEp.textContent = instance.wsUrl;
                 instance.wsEp.title = instance.wsUrl;
             }
-            if (REPL.socket) {
-                try {
-                    REPL.socket.close();
-                } catch (ignored) {
-                }
-                REPL.socket = null;
-            }
+            session.url = instance.wsUrl;
+            session.close();
             instance.mConsole.textContent = "codecs changed";
             line("sys", "in " + instance.inMime + "  ·  out " + instance.outMime);
         });
@@ -742,7 +642,7 @@ function createConsole(instance) {
 
     instance.mConsole.textContent = "not connected";
     header();
-    return Object.assign(REPL, {line, header, connect, evaluate, evaluateThen, run, remember});
+    return Object.assign(REPL, {line, header, evaluateThen, run, remember});
 }
 
 /* the ACTIVE instance's console — the names the page code and the panels call */
@@ -752,96 +652,37 @@ const line = (kind, text) => {
 const evaluateThen = (expr) => active.console.evaluateThen(expr);
 const run = (expr, echo) => active.console.run(expr, echo);
 
-/* readers: one socket per output codec. x-mtron is the machine form, x-mtron-ui the
+/* readers: one session per output codec. x-mtron is the machine form, x-mtron-ui the
    human form (clipped), json the structure. each keeps its own queue and cache —
    per instance, so one cache per machine; the local pool serves only the roster. */
 const localReaders = new Map();
 
-function readerUrlFor(base, mime) {
-    const url = new URL(base, location.href);
-    const query = url.search.replace(/^\?/, "").split("&")
-        .filter((part) => part && !/^in=/.test(part) && !/^out=/.test(part));
-    query.push("in=application/x-mtron");
-    query.push("out=" + mime);
-    url.search = "?" + query.join("&");
-    return url.toString();
-}
-
-function readerFor(mime, pool) {
+function readerFor(pool, base, mime) {
     let reader = pool.get(mime);
     if (!reader) {
-        reader = {socket: null, chain: Promise.resolve(), cache: new Map()};
+        reader = {session: new Session(codecUrl(base, "application/x-mtron", mime)), cache: new Map()};
         pool.set(mime, reader);
     }
     return reader;
 }
 
-function connectReader(mime, base, pool) {
-    const reader = readerFor(mime, pool);
-    if (reader.socket && reader.socket.readyState === WebSocket.OPEN) return Promise.resolve(reader.socket);
-    return new Promise((resolve, reject) => {
-        const socket = new WebSocket(readerUrlFor(base, mime));
-        const timer = setTimeout(() => reject(new Error(mime + " reader timeout")), 5000);
-        socket.onopen = () => {
-            clearTimeout(timer);
-            reader.socket = socket;
-            resolve(socket);
-        };
-        socket.onerror = () => {
-            clearTimeout(timer);
-            reject(new Error("cannot open the " + mime + " reader"));
-        };
-        socket.onclose = () => {
-            if (reader.socket === socket) reader.socket = null;
-        };
-    });
-}
-
-/* A PENDING FRAME SETTLES WHEN ITS SOCKET GOES AWAY. the readers are queued (one
-   socket per codec), so a request whose connection dies must answer at once: a
-   machine whose sys_stat aborts the connection otherwise holds every panel read
-   behind it for the full timeout (15 s), which reads as a page that loads but never
-   reacts. returns the cleanup the normal settle paths call. */
-function settleOnClose(socket, settle) {
-    const gone = () => settle();
-    socket.addEventListener("close", gone, {once: true});
-    socket.addEventListener("error", gone, {once: true});
-    return () => {
-        socket.removeEventListener("close", gone);
-        socket.removeEventListener("error", gone);
-    };
+/* a json answer is structure; anything else (noobj, a fail, a ui rendering) stays text */
+function jsonOrText(text) {
+    try {
+        return JSON.parse(text);
+    } catch (ignored) {
+        return text;
+    }
 }
 
 function readVia(mime, vid, base, pool) {
-    const reader = readerFor(mime, pool);
+    const reader = readerFor(pool, base, mime);
     if (reader.cache.has(vid)) return Promise.resolve(reader.cache.get(vid));
-    const run = reader.chain.then(() => connectReader(mime, base, pool)).then((socket) => new Promise((resolve, reject) => {
-        const done = (value, error) => {
-            clearTimeout(timer);
-            socket.removeEventListener("message", answer);
-            cleanup();
-            if (error) reject(error);
-            else resolve(value);
-        };
-        const cleanup = settleOnClose(socket, () => done(null, new Error(mime + " reader closed")));
-        const timer = setTimeout(() => done(null, new Error("no " + mime + " answer in 15 s")), 15000);
-        const answer = async (ev) => {
-            const text = await frameText(ev.data);
-            let value;
-            try {
-                value = JSON.parse(text);
-            } catch (ignored) {
-                value = text;
-            }
-            reader.cache.set(vid, value);
-            done(value);
-        };
-        socket.addEventListener("message", answer);
-        socket.send(vid.charAt(0) === "<" ? "*" + vid : "*<" + vid + ">");
-    }));
-    reader.chain = run.catch(() => {
+    return reader.session.request(vid.charAt(0) === "<" ? "*" + vid : "*<" + vid + ">").then((text) => {
+        const value = jsonOrText(text);
+        reader.cache.set(vid, value);
+        return value;
     });
-    return run;
 }
 
 /* one instance's data */
@@ -866,32 +707,7 @@ function readPrettyOn(instance, vid) {
 /* evaluate an arbitrary expression on the JSON socket — a panel that needs a
    projection (a tree, a count) instead of one object's value. */
 function evalJsonOn(instance, expr) {
-    const mime = "application/json";
-    const reader = readerFor(mime, instance.readers);
-    const run = reader.chain.then(() => connectReader(mime, instance.wsBase, instance.readers)).then((socket) => new Promise((resolve, reject) => {
-        const done = (value, error) => {
-            clearTimeout(timer);
-            socket.removeEventListener("message", answer);
-            cleanup();
-            if (error) reject(error);
-            else resolve(value);
-        };
-        const cleanup = settleOnClose(socket, () => done(null, new Error("connection closed")));
-        const timer = setTimeout(() => done(null, new Error("no json answer in 15 s")), 15000);
-        const answer = async (ev) => {
-            const text = await frameText(ev.data);
-            try {
-                done(JSON.parse(text));
-            } catch (ignored) {
-                done(text);
-            }
-        };
-        socket.addEventListener("message", answer);
-        socket.send(String(expr));
-    }));
-    reader.chain = run.catch(() => {
-    });
-    return run;
+    return readerFor(instance.readers, instance.wsBase, "application/json").session.request(String(expr)).then(jsonOrText);
 }
 
 /* ── the object card ──────────────────────────────────────────────────────
@@ -1808,39 +1624,16 @@ async function loadFsspaces(instance) {
 
 /* evaluate one expression on the x-mtron (structural) socket — unit- and
    vid-preserving; the json codec drops tids/vids, so the stats strip and
-   the panels that need the raw machine form read through here. */
+   the panels that need the raw machine form read through here. a BACKGROUND read
+   passes its own pool: its queue is separate, so a panel's probes (several reads deep)
+   never hold the page's polls behind them. A CALL THAT RUNS FOR MINUTES ASKS FOR ITS OWN
+   WAIT — a chat answers when the model is done, and 0 means no timer at all; every other
+   read keeps the 15 s ceiling. a machine that does not answer (a timeout, a dropped
+   socket) answers "" at once, so one aborted sys_stat() never stalls the reads queued
+   behind it. */
 function evalMtronOn(instance, expr, pool, timeoutMs) {
-    const mime = "application/x-mtron";
-    /* a BACKGROUND read passes its own pool: its chain is separate, so a panel's probes
-       (which are several reads deep) never queue the page's polls behind them */
-    const readers = pool || instance.readers;
-    const reader = readerFor(mime, readers);
-    const run = reader.chain.then(() => connectReader(mime, instance.wsBase, readers)).then((socket) => new Promise((resolve) => {
-        /* a dead socket answers "" at once, not at the timeout: the reader is
-           queued, so one aborted request (a sys_stat the machine drops) must not
-           stall every panel read behind it */
-        let timer = null;
-        const done = (text) => {
-            if (timer) clearTimeout(timer);
-            socket.removeEventListener("message", answer);
-            cleanup();
-            resolve(text);
-        };
-        const cleanup = settleOnClose(socket, () => done(""));
-        /* A CALL THAT RUNS FOR MINUTES ASKS FOR ITS OWN WAIT — a chat answers when the
-           model is done, and 0 means "no timer at all" (the socket closing is then the
-           only end). Every other read keeps the page's 15 s ceiling: a panel must not
-           hang behind a machine that will not answer. */
-        if (timeoutMs !== 0) timer = setTimeout(() => done(""), timeoutMs || 15000);
-        const answer = (ev) => {
-            frameText(ev.data).then((text) => done(text)).catch(() => done(""));
-        };
-        socket.addEventListener("message", answer);
-        socket.send(String(expr));
-    }));
-    reader.chain = run.catch(() => {
-    });
-    return run;
+    const reader = readerFor(pool || instance.readers, instance.wsBase, "application/x-mtron");
+    return reader.session.request(String(expr), timeoutMs).catch(() => "");
 }
 
 /* sys_stat() on the ACTIVE machine: its numbers, read over its own socket. a machine
@@ -1949,7 +1742,7 @@ function createInstance(name, endpoint) {
     const instance = {
         name: String(name || authorityOf(base)),
         wsBase: base,
-        wsUrl: codecUrl(base),
+        wsUrl: codecUrl(base, "application/x-mtron", "application/x-mtron-ui", true),
         /* the console's codecs: in reads a frame, out writes an answer */
         inMime: "application/x-mtron",
         outMime: "application/x-mtron-ui",
