@@ -556,7 +556,8 @@ public class mInstSetTest extends AbstractInstSetTest {
     @ParameterizedTest
     @CsvSource(value = {
             "1.branch(<~> => plus(2))                                                                        % 3",
-            "1.branch(<.> => plus(2))                                                                        % 3",
+            // . is reserved for switching dimensions (ruling 18): no place a lane runs at
+            "1.branch(<.> => plus(2))                                                                        % <ERROR>",
             "1.branch(<~> => plus(2), <::> => plus(3))                                                       % {3,4}",
             "1.branch(local => plus(2))                                                                      % <ERROR>",
             "1.branch(<~> => 23)                                                                             % 23",
@@ -850,7 +851,7 @@ public class mInstSetTest extends AbstractInstSetTest {
             "{1,2,3,4}.sum{2}().count()                                             % 2",
             "{1,2,3,4,5,6}.sum?int<=int{2}().count()                                % 3",
             // a pager answers one page at a time, so the cut after it gathers every page's answer: it states no dom
-            "{1,2,3,4,5,6}.sum?int<=int{2}().move(<~::..>).count()                     % 3",
+            "{1,2,3,4,5,6}.sum?int<=int{2}().move(<::>).count()                        % 3",
             "{1,2,3,4}.sum?int<=int{+}()                                            % 10",
             "{1,2,3,4}.count?int<=int()                                             % int{4}::1",
             //  "{1,2,3,4}.count?int<=int{2}()                                          % int{2}::2",

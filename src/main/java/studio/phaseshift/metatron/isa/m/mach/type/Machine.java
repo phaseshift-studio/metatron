@@ -886,7 +886,8 @@ public interface Machine extends Rec, AutoCloseable {
 
         /**
          * WHERE AN ADDRESS'S MACHINE PART POINTS (§6, ruling 11), absolute: its labels walked from the root ({@code ::})
-         * or from {@code home} ({@code ~}), a {@code ..} popping one and the root saturating. From {@code ::a::b::},
+         * or from {@code home} ({@code ~}), a {@code ..} popping one, and a {@code ..} at the root refused (ruling 18,
+         * Marko 2026-12-05: "you are popping the root machine with ::.."). From {@code ::a::b::},
          * {@code ~::proc/fail} is {@code ::a::b::proc/fail}, {@code ~::..::c::} the sibling {@code ::a::c::}, {@code ~::}
          * and {@code ~} here itself, and {@code ~/x} here's data, {@code ::a::b::/x}. An address that names no machine
          * part and does not start at {@code ~} is answered as written. The walk runs only for an address written from
@@ -902,8 +903,9 @@ public interface Machine extends Rec, AutoCloseable {
             final List<String> labels = new ArrayList<>(base.subList(0, Math.max(1, base.size() - 1)));
             for (final String label : written.subList(1, written.size()))
                 if ("..".equals(label)) {
-                    if (labels.size() > 1)
-                        labels.removeLast();
+                    if (1 == labels.size())
+                        throw MTronException.of("%s pops past the root: :: has no machine above it (ruling 18)", vid);
+                    labels.removeLast();
                 } else if (!label.isEmpty() && !".".equals(label))
                     labels.add(label);
             // a location closes, a part does not: ~::.. and ~:: are machines, ~::proc a part

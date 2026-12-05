@@ -2112,11 +2112,14 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
                             machine.removeLast();
                         if ("..".equals(label)) {
                             // up from the machine the text stands on, to a machine: past what the text wrote, a reference
-                            // below here stays as written, and the root saturates
+                            // below here stays as written, and up from the root is refused (ruling 18, Marko 2026-12-05:
+                            // "you are popping the root machine with ::..")
                             if (1 < machine.size() && !"..".equals(machine.getLast()))
                                 machine.removeLast();
                             else if ("~".equals(machine.getFirst()))
                                 machine.add(label);
+                            else
+                                throw MTronException.of("%s pops past the root: :: has no machine above it (ruling 18)", text);
                             if (1 < machine.size() && !"..".equals(machine.getLast()))
                                 machine.add("");
                         } else if (!label.isEmpty() || (1 < machine.size() && !machine.getLast().isEmpty() && !"..".equals(machine.getLast())))

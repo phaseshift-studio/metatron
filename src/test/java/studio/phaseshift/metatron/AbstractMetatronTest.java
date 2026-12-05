@@ -713,6 +713,24 @@ public abstract class AbstractMetatronTest {
         }
     }
 
+    /**
+     * an evaluation answers {@code expected}, or, where it is null (an {@code <ERROR>} row), fails: a fail answered or an
+     * exception thrown
+     */
+    private static void answers(final Obj expected, final Supplier<Obj> evaluation) {
+        if (null != expected) {
+            assertEquals(expected, evaluation.get());
+            return;
+        }
+        final Obj actual;
+        try {
+            actual = evaluation.get();
+        } catch (final RuntimeException e) {
+            return;
+        }
+        assertTrue(actual.stream().anyMatch(obj -> obj.isFail() || obj.isCaughtFail()), "expected an error but got " + actual);
+    }
+
     public static void checkCodeRewrite(final GraphittyLogger LOG, final String code, final String expected, final String expectedResult, final boolean checkTIDs) {
         final Obj first = ObjmtronSerializer.parse(code);
         if (!first.isCall()) {
@@ -722,7 +740,9 @@ public abstract class AbstractMetatronTest {
             final Call firstStage = first.asCall();
             final Call secondStage = ObjmtronSerializer.parse(expected);
             final Call compilation = firstStage.isCode() ? firstStage.asCode().rewrite().tryToInst() : firstStage;
-            final Obj result = null == expectedResult ? null : ObjmtronSerializer.parse(expectedResult);
+            // AN <ERROR> ROW EXPECTS EACH EVALUATION TO FAIL, the rewrite checked as any row's
+            final boolean refused = null != expectedResult && expectedResult.trim().equals("<ERROR>");
+            final Obj result = null == expectedResult || refused ? null : ObjmtronSerializer.parse(expectedResult);
             // ONE STARTING MACHINE, THREE INDEPENDENT EVALUATIONS. A program that crosses a move boundary RE-HOMES the
             // thread -- that is what `move` is -- so the stage evaluated second would otherwise stand in the machine the
             // first one moved to. A frame pushed by a test's own @TestData dialed nothing, and a cut from it is rightly
@@ -748,20 +768,14 @@ public abstract class AbstractMetatronTest {
                             }
                         }
                     }
-                    if (null != result)
-                        assertEquals(result, applyFrom(before, firstStage));
-                } else if (null != result) {
+                    if (null != result || refused)
+                        answers(result, () -> applyFrom(before, firstStage));
+                } else if (null != result || refused) {
                     LOG.debug("testing compilation %s => %s [expected:%s]", firstStage, secondStage, compilation);
                     assertEquals(secondStage, compilation);
-                    Obj actual = applyFrom(before, firstStage);
-                    LOG.debug("testing evaluation 1 %s => %s [expected:%s]", firstStage, actual, result);
-                    assertEquals(result, actual);
-                    actual = applyFrom(before, secondStage);
-                    LOG.debug("testing evaluation 2 %s => %s [expected:%s]", secondStage, actual, result);
-                    assertEquals(result, actual);
-                    actual = applyFrom(before, compilation);
-                    LOG.debug("testing evaluation 3 %s => %s [expected:%s]", compilation, actual, result);
-                    assertEquals(result, actual);
+                    answers(result, () -> applyFrom(before, firstStage));
+                    answers(result, () -> applyFrom(before, secondStage));
+                    answers(result, () -> applyFrom(before, compilation));
                 }
             } finally {
                 Machine.current(before);

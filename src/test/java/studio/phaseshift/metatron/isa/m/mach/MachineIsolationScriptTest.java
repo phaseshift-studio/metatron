@@ -262,33 +262,30 @@ public class MachineIsolationScriptTest extends AbstractMetatronTest {
     }
 
     /**
-     * ABOVE THE ROOT. A displacement ({@code ../../..}) is a direction, not a place, and an instruction that
-     * chooses where code runs has to stand somewhere — so a base popped past the root SATURATES at the root
-     * rather than escaping the tree. It is a no-op, not a teardown: the frame it climbed from is intact, and
-     * bare {@code move()} is the same instruction as {@code move(<~::..>)}.
+     * ABOVE THE ROOT IS REFUSED (ruling 18, Marko 2026-12-05: "you are popping the root machine with ::.."). A
+     * displacement that pops past the root ({@code ~::..::..} from a depth-1 frame) names no machine, so the move fails
+     * and the thread stays where it stood, its frame intact. Bare {@code move()} is the same instruction as
+     * {@code move(<~::..>)}.
      */
     @StatefulParametrizedTest
     @StatefulCSVSource({
-            // already at the root: `..` has nowhere to go and stays put
-            "[STATE] move(<~::..>)",
+            // already at the root: `..` has nowhere to go, so the move is refused and the thread stays put
+            "move(<~::..>) % <ERROR>",
             "*~.vid() % <::>",
-            "[STATE] move(<~::..::..>)",
-            "*~.vid() % <::>",
+            "move(<~::..::..>) % <ERROR>",
             "[STATE] *~.push(<~::sat::>)",
             "*~.vid() % <::sat::>",
-            // three steps up from a depth-1 frame is two past the root: it saturates
-            "[STATE] move(<~::..::..::..>)",
-            "*~.vid() % <::>",
-            // saturation walked up, so the frame it left is a live machine
-            "*<::sat::>.tid().eq(/m/mach/machine) % true",
-            // bare move() IS move(<~::..>) — down is push, up is move, up-and-destroy is pop
-            "[STATE] move(<~::sat::>)",
+            // three steps up from a depth-1 frame is two past the root: refused, and the thread stays in the frame
+            "move(<~::..::..::..>) % <ERROR>",
             "*~.vid() % <::sat::>",
+            // bare move() IS move(<~::..>) — down is push, up is move, up-and-destroy is pop — and the frame it left lives
             "[STATE] move()",
             "*~.vid() % <::>",
+            "*<::sat::>.tid().eq(/m/mach/machine) % true",
+            "move() % <ERROR>",
             "[STATE] move(<::>)"
     })
-    void testAPathThatEscapesTheRootSaturatesAtTheRoot() {
+    void testAPathThatEscapesTheRootIsRefused() {
     }
 
     /**

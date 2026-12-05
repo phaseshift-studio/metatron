@@ -36,7 +36,7 @@ public class MachinePerspectiveTest extends AbstractMetatronTest {
 
     @Test
     void shouldPublishWhereMoveTakesTheThread() {
-        Machine.evaluate("move()");   // up from the root saturates at the root, but it is still a move
+        Machine.evaluate("move(<::>)");   // a move to where the thread stands is still a move
         final MachinePerspective.Step step = MachinePerspective.last();
         assertNotNull(step, "move() publishes the perspective");
         assertEquals(Machine.root(), step.machine(), "the machine the thread moved to");
@@ -46,9 +46,9 @@ public class MachinePerspectiveTest extends AbstractMetatronTest {
 
     @Test
     void shouldTimestampEveryMove() {
-        Machine.evaluate("move()");
+        Machine.evaluate("move(<::>)");
         final long first = MachinePerspective.last().at();
-        Machine.evaluate("move()");
+        Machine.evaluate("move(<::>)");
         assertTrue(MachinePerspective.last().at() >= first, "each move carries its own time, so a reader can age it");
     }
 
@@ -74,8 +74,11 @@ public class MachinePerspectiveTest extends AbstractMetatronTest {
     @CsvSource(value = {
             // the value flows through every move spelling: move is a re-homing identity
             "5.move(<~>)            % 5",
-            "5.move()               % 5",
-            "5.move(<~::..>)           % 5",
+            "push(~::flow_a::)..5.move()                    % 5",
+            "push(~::flow_b::)..5.move(<~::..>)             % 5",
+            // up from the root pops past it (ruling 18)
+            "5.move()               % <ERROR>",
+            "5.move(<~::..>)        % <ERROR>",
             // the path spellings of here and up name no machine (ruling 10)
             "5.move(<.>)            % <ERROR>",
             "5.move(<..>)           % <ERROR>",
@@ -83,11 +86,11 @@ public class MachinePerspectiveTest extends AbstractMetatronTest {
             "push(~::abc::)..34.to(~/sys/temp).move(<::>).from(~/sys/temp)                       % noobj",
             // and an expression continues on the same data after the move
             "5.move(<~>).plus(1)    % 6",
-            "5.move().mult(2)       % 10",
-            "5.move(<~::..>).plus(3)   % 8",
+            "push(~::flow_c::)..5.move().mult(2)            % 10",
+            "push(~::flow_d::)..5.move(<~::..>).plus(3)     % 8",
             // the value flows through regardless of its type
             "[1,2,3].move(<~>)      % [1,2,3]",
-            "[1,2,3].move().>-.sum()   % 6",
+            "push(~::flow_e::)..[1,2,3].move().>-.sum()     % 6",
             "{1,2,3}.move(<~>).sum()% 6",
     }, delimiter = '%')
     void testMoveFlowsData(final String code, final String expected) {
@@ -100,7 +103,7 @@ public class MachinePerspectiveTest extends AbstractMetatronTest {
      */
     @Test
     void shouldFlowDataThroughMove() {
-        final Obj result = Machine.evaluate("5.move().plus(1)");
+        final Obj result = Machine.evaluate("5.move(<::>).plus(1)");
         assertEquals(jnt(6), result, "move re-homes the machine; the value flows through so plus(1) sees 5");
     }
 }

@@ -319,9 +319,8 @@ public class fURITest extends AbstractMetatronTest {
             "<ws://h::a::/x//.//e>           % ws://h//e::a::/x",
             "<ws://h:8555::a::/x::.::b::>    % ws://h:8555::b::/x",
             "<//a::b::/c::.~::x::>           % //a::b::x::/c",
-            // up from the machine stood on, to a machine: the root saturates (§5), and a reference below here stays as
-            // written
-            "<::..>                          % ::",
+            // up from the machine stood on, to a machine, and a reference below here stays as written (up from the root
+            // is refused, ruling 18)
             "<::a::b::..::c::>               % ::a::c::",
             "<~::..>                         % ~::..",
             "<~::..::b::>                    % ~::..::b::",
@@ -392,7 +391,9 @@ public class fURITest extends AbstractMetatronTest {
             // machine below here onto a host; a variable needs a machine part to hang from; and a later hop takes none
             "//e/x//.//..//..", "::a::/x//.//..", "~::c:://.//e", "//h:x//.//e", "//0:::c//.//1",
             // nor does a transport's location go back past its host, as a transport names a host
-            "ws://h::a::/x//.//.."})
+            "ws://h::a::/x//.//..",
+            // and no machine is above the root (ruling 18, Marko 2026-12-05: "you are popping the root machine with ::..")
+            "::..", "::..::d::", "::a::..::..", "//a/c::.::.."})
     public void testAMachinePartRefusesWhatNoLocationSpells(final String furi) {
         assertThrows(MTronException.class, () -> f(furi.trim()));
     }

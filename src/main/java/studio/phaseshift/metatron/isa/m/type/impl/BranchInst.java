@@ -354,12 +354,13 @@ public class BranchInst extends MInst {
     }
 
     /**
-     * Whether a key names the machine the branch runs in: {@code <~>} or {@code <.>}, whatever its query. Every other
+     * Whether a key names the machine the branch runs in: {@code <~>}, whatever its query ({@code .} is reserved for
+     * switching dimensions, ruling 18). Every other
      * place is another machine, even one that turns out to be this one ({@code <::>} at the root).
      */
     public static boolean home(final fURI key) {
         final fURI place = key.qLess();
-        return fURI.Singleton.f("~").equals(place) || fURI.Singleton.f(".").equals(place);
+        return fURI.Singleton.f("~").equals(place);
     }
 
 }
