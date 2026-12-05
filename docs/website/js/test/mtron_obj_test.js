@@ -87,3 +87,21 @@ eq(name.toString(), 'code', 'render Str');
 eq(noobj.toString(), 'noobj', 'render noobj');
 
 });
+
+test('at — a rec answers its entry; a missing key and every other obj answer noobj', () => {
+    const age = new Int(29, f('nat'), f('/usr/dr/age'));
+    const rec = new Rec(new Map([[f('age'), age], [f('home'), new Uri(f('/usr/dr'), f('uri'), null)]]), f('person'), null);
+    assert.equal(rec.at('age'), age);
+    assert.equal(rec.at(f('home')).js.toString(), '/usr/dr', 'a key is matched by its spelling, fURI or string');
+    assert.equal(rec.at('missing'), noobj);
+    assert.equal(age.at('anything'), noobj);
+    assert.equal(noobj.at('anything'), noobj);
+    assert.equal(rec.at('missing').at('deeper'), noobj, 'a read through an absent value composes');
+});
+
+test('orElse — noobj gives way to the other, every other obj stands', () => {
+    const age = new Int(29, f('nat'), null);
+    assert.equal(noobj.orElse(age), age);
+    assert.equal(noobj.orElse(null), null);
+    assert.equal(age.orElse(null), age);
+});

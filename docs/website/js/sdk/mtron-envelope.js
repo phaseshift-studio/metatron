@@ -20,6 +20,9 @@
     const OPENERS = { "[": true, "(": true, "{": true };
     const CLOSERS = { "]": true, ")": true, "}": true };
 
+    /** a location is the ADDRESS, never its spelling: `@<a.b>` names a.b */
+    const unquoted = (text) => text.charAt(0) === "<" && text.charAt(text.length - 1) === ">" ? text.slice(1, -1) : text;
+
     /** a `<` that opens an angle-quoted uri (`<=` is the rng<=dom pair of an inst head) */
     const opensUri = (text, i) => text[i] === "<" && text[i + 1] !== "=";
 
@@ -77,7 +80,7 @@
             // value already names a type — a relative name (`protocol::T@http`). a bare
             // `http://h/a@b` must not become vid `b`.
             if (candidate && (tid || candidate[0] === "/" || candidate[0] === "<" || candidate.startsWith("::")))
-                vid = candidate;
+                vid = unquoted(candidate);
         }
 
         if (!tid && !vid)
@@ -195,7 +198,7 @@
                         if (source[end] === "@") {
                             const ve = vidEnd(source, end + 1);
                             if (ve > end + 1) {
-                                vid = source.slice(end + 1, ve);
+                                vid = unquoted(source.slice(end + 1, ve));
                                 stop = ve;
                             }
                         }
@@ -216,7 +219,7 @@
                         if (source[stop] === "@") {
                             const ve = vidEnd(source, stop + 1);
                             if (ve > stop + 1) {
-                                vid = source.slice(stop + 1, ve);
+                                vid = unquoted(source.slice(stop + 1, ve));
                                 end = ve;
                             }
                         }

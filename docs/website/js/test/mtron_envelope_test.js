@@ -44,6 +44,11 @@ test('envelope — an angle-quoted uri is one token: its :: and @ are the addres
     assert.deepEqual(envelope('uri::<::a::/x>@/usr/link'), {tid: 'uri', vid: '/usr/link'});
 });
 
+test('envelope — a location is the address, not its angle-quoted spelling', () => {
+    assert.deepEqual(envelope('nat::29@<usr/dr.age>'), {tid: 'nat', vid: 'usr/dr.age'});
+    assert.equal(objects('[a=>machine::[n=>1]@</.>]')[0].vid, '/.');
+});
+
 test('envelope — strings and brackets shield both separators', () => {
     assert.deepEqual(envelope("[note=>'meet @ noon',kind=>nat::3]@/usr/dr/today"), {tid: null, vid: '/usr/dr/today'});
     assert.equal(parse("'a::b@c'"), null);

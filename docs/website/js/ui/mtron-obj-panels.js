@@ -13,7 +13,7 @@
  * ES module: a panel touches the DOM only when its factory runs, so node imports
  * this file for tests.
  */
-import { parse, write, quote, writeCodeForm, FORMS, FULL_FORM, nextForm } from '../sdk/obj_mtron_serializer.js';
+import { parse, write, quote, deref, plain, writeCodeForm, FORMS, FULL_FORM, nextForm } from '../sdk/obj_mtron_serializer.js';
 import { f } from '../sdk/furi.js';
 import { parse as envelope } from '../sdk/mtron-envelope.js';
 import { toElement, iconButton, ICONS } from './mtron-dom.js';
@@ -36,8 +36,8 @@ import { explanationModel, explainExtension, explainBadge } from './explain-flow
 
     function parentOf(tid) {
         if (!tid) return null;
-        const cut = tid.lastIndexOf("/");
-        return cut > 0 ? tid.slice(0, cut) : null;
+        const uri = f(tid);
+        return uri.segmentLength() > 1 ? uri.retract(1).toString() : null;
     }
 
     /** the nearest registered panel on the tid's chain, or null (the card then shows mtron/json) */
@@ -131,7 +131,7 @@ import { explanationModel, explainExtension, explainBadge } from './explain-flow
         let params = query;
         if (args) params += (params ? "&" : "?") + "args=[" + args + "]";
         params += (params ? "&" : "?") + q;
-        return "*<" + namePath + params + ">";
+        return deref(namePath + params);
     }
 
     /* split an x-mtron table list into signature strings: a type's vid (its
@@ -193,10 +193,7 @@ import { explanationModel, explainExtension, explainBadge } from './explain-flow
             box.appendChild(node("div", "mpanel-empty", "no instset value"));
             return box;
         }
-        const at = (name) => {
-            for (const [key, value] of rec.js) if (key.toString() === name) return value;
-            return null;
-        };
+        const at = (name) => rec.at(name).orElse(null);
         const head = node("div", "mpanel-head");
         head.appendChild(node("span", "mpanel-k", "instset"));
         head.appendChild(node("span", "mpanel-pattern", String(at("pattern") || "")));
@@ -734,23 +731,6 @@ import { explanationModel, explainExtension, explainBadge } from './explain-flow
            tids and hands every nested rec back as one string, which is why a roster row
            read as a brace dump instead of the endpoints the machine carries. */
         const evalMtron = (api && api.mtron) || (() => Promise.resolve(""));
-        const plain = (obj) => {
-            if (obj == null) return undefined;
-            if (typeof obj !== "object") return obj;
-            if (obj.isNoObj && obj.isNoObj()) return null;
-            if (obj.isUri && obj.isUri()) return obj.js.toString();
-            if (obj.isStr && obj.isStr()) return obj.js;
-            if (obj.isInt && obj.isInt()) return obj.js;
-            if (obj.isReal && obj.isReal()) return obj.js;
-            if (obj.isBool && obj.isBool()) return obj.js;
-            if (obj.isLst && obj.isLst()) return obj.js.map(plain);
-            if (obj.isRec && obj.isRec()) {
-                const rec = {};
-                for (const [key, value] of obj.js) rec[key.toString()] = plain(value);
-                return rec;
-            }
-            return obj.js;
-        };
         const declared = String((env && env.vid) || "/network");
         const dynamic = declared.charAt(0) === "~";
         let frame = (api && api.currentFrame) ? api.currentFrame() : null;
@@ -761,7 +741,7 @@ import { explanationModel, explainExtension, explainBadge } from './explain-flow
         const readFresh = async (vid) => {
             const expr = (dynamic && frame)
                 ? "move(<" + frame + ">).*<" + vid + ">"
-                : "*<" + vid + ">";
+                : deref(vid);
             const text = String((await evalMtron(expr)) || "").trim();
             if (!text) return null;
             try {
@@ -1035,10 +1015,10 @@ import { explanationModel, explainExtension, explainBadge } from './explain-flow
                     }
                 };
                 let address = origin ? String(origin).replace(/\/+$/, "") + "/#?analq" : own;
-                let raw = origin ? await read("*<" + address + ">") : "";
+                let raw = origin ? await read(deref(address)) : "";
                 if (!raw) {
                     address = own;
-                    raw = await read("*<" + own + ">");
+                    raw = await read(deref(own));
                 }
                 if (api && api.open)
                     api.open({tid: "/m/isa/mach/analysis", vid: address, raw, shortTid: "analysis"});
@@ -1248,7 +1228,7 @@ import { explanationModel, explainExtension, explainBadge } from './explain-flow
 
         const load = async () => {
             try {
-                const value = env && env.vid ? await evalJson("*<" + env.vid + ">") : null;
+                const value = env && env.vid ? await evalJson(deref(env.vid)) : null;
                 const text = JSON.stringify(value || {});
                 if (text === painted) return;
                 painted = text;
@@ -1336,7 +1316,7 @@ import { explanationModel, explainExtension, explainBadge } from './explain-flow
             }));
         };
         const readAgent = async () => {
-            const text = String(vid ? await api.mtron("*<" + vid + ">") : await api.pretty()).trim();
+            const text = String(vid ? await api.mtron(deref(vid)) : await api.pretty()).trim();
             if (!text || text === "noobj") throw new Error(vid ? "nothing at " + vid : "no address");
             if (/^fail::/.test(text)) throw new Error(text);
             return parse(text);
@@ -1764,8 +1744,8 @@ import { explanationModel, explainExtension, explainBadge } from './explain-flow
                 /* TWO READS, as the machine spells them:
                      *<vid>        the analysis rec (peer gauge, wire counters)
                      *<vid>/trace   the wire's window (lanes of exchanges) */
-                analysis = await read("*<" + vid + ">");
-                window = await read("*<" + vid + "/trace>");
+                analysis = await read(deref(vid));
+                window = await read(deref(f(vid).extend("trace")));
             } catch (problem) {
                 box.appendChild(node("div", "mpanel-empty",
                     "cannot read the analysis: " + (problem && problem.message ? problem.message : problem)));
@@ -1804,24 +1784,6 @@ import { explanationModel, explainExtension, explainBadge } from './explain-flow
 
         /* PlatonicObj -> plain JS, exactly as the network panel reads its own data:
            x-mtron keeps the tids and rec structure that JSON would flatten. */
-        const plain = (obj) => {
-            if (obj == null) return undefined;
-            if (typeof obj !== "object") return obj;
-            if (obj.isNoObj && obj.isNoObj()) return null;
-            if (obj.isUri && obj.isUri()) return obj.js.toString();
-            if (obj.isStr && obj.isStr()) return obj.js;
-            if (obj.isInt && obj.isInt()) return obj.js;
-            if (obj.isReal && obj.isReal()) return obj.js;
-            if (obj.isBool && obj.isBool()) return obj.js;
-            if (obj.isLst && obj.isLst()) return obj.js.map(plain);
-            if (obj.isRec && obj.isRec()) {
-                const rec = {};
-                for (const [key, value] of obj.js) rec[key.toString()] = plain(value);
-                return rec;
-            }
-            /* a code / inst carries its structure in `.js`; render it as its mtron text */
-            try { return write(obj); } catch (ignored) { return obj.js; }
-        };
 
         /* one space, projected to a parse-friendly rec: {q => [tids], route => {k=>v}}.
            the projection drops the q-procs' inst bodies (their `<j>` Java closures), which
@@ -1829,7 +1791,7 @@ import { explanationModel, explainExtension, explainBadge } from './explain-flow
            name is the tid's last segment (`/m/qproc/incrq` -> `incrq`). read with the mtron
            parser, never JSON. */
         async function readSpace(vid) {
-            const text = String((await evalMtron("*<" + vid + ">.==[q => >-.tid()>-[,], route => __]")) || "").trim();
+            const text = String((await evalMtron(deref(vid) + ".==[q => >-.tid()>-[,], route => __]")) || "").trim();
             if (!text) return null;
             try {
                 return plain(parse(text));
@@ -1895,7 +1857,7 @@ import { explanationModel, explainExtension, explainBadge } from './explain-flow
 
         /* read + render the spaces of one memory level into `into` */
         async function renderLevel(mem, into) {
-            const raw = await evalJson("*<" + mem + ">>>space.>>.vid()");
+            const raw = await evalJson(deref(mem) + ">>space.>>.vid()");
             const list = raw == null ? [] : (Array.isArray(raw) ? raw : [raw]);
             const vids = list.map((v) => String(v)).filter((v) => v && v !== "noobj").sort();
             const rows = await Promise.all(vids.map((vid) => readSpace(vid)));
@@ -2256,7 +2218,7 @@ import { explanationModel, explainExtension, explainBadge } from './explain-flow
             const sets = paths(String((await cap(apart("*/instset>>reference"))) || ""));
             /* four lanes: the probes are independent reads, so they need not queue */
             const answers = await Promise.all(sets.map((set, index) =>
-                cap(apart("*<" + set + "/inst/rewrite/+>", index))));
+                cap(apart(deref(f(set).extend("inst/rewrite/+")), index))));
             answers.forEach((answer) => {
                 paths(answer).forEach((vid) => {
                     /* a vid carries its signature as a query: the address is the path */
@@ -2286,7 +2248,7 @@ import { explanationModel, explainExtension, explainBadge } from './explain-flow
         const box = node("div", "mpanel prof-panel");
         const note = node("div", "mpanel-empty", "reading the profile …");
         box.appendChild(note);
-        const source = env.vid ? "*<" + env.vid + ">" : String(env.expr || env.raw || "").trim();
+        const source = env.vid ? deref(env.vid) : String(env.expr || env.raw || "").trim();
         if (!source) {
             note.textContent = "no profile to read";
             return box;
@@ -2296,11 +2258,7 @@ import { explanationModel, explainExtension, explainBadge } from './explain-flow
     });
 
     async function fillProfile(env, api, box, note, source) {
-        const field = (rec, name) => {
-            if (!rec || !rec.isRec || !rec.isRec()) return null;
-            for (const [key, value] of rec.js) if (key.toString() === name) return value;
-            return null;
-        };
+        const field = (rec, name) => (rec ? rec.at(name).orElse(null) : null);
         const num = (obj) => {
             if (obj == null || (obj.isNoObj && obj.isNoObj())) return null;
             const n = Number(obj.js);
@@ -2352,7 +2310,7 @@ import { explanationModel, explainExtension, explainBadge } from './explain-flow
             }
             const value = parse(text);
             profile = value && value.isRec && value.isRec() ? value
-                : (value && value.isObjs && value.isObjs() ? [...value.js].find((m) => m && m.isRec && m.isRec()) : null);
+                : (value ? [...value.stream()].find((m) => m.isRec()) || null : null);
         } catch (problem) {
             note.textContent = "cannot read the profile: " + (problem && problem.message ? problem.message : problem);
             return box;
@@ -2565,7 +2523,7 @@ import { explanationModel, explainExtension, explainBadge } from './explain-flow
             formatBtn.disabled = true;
             formatBtn.textContent = "formatting…";
             try {
-                const text = String((await read(env.vid ? "*<" + env.vid + ">>>format" : source + ">>format", 1)) || "").trim();
+                const text = String((await read(env.vid ? deref(env.vid) + ">>format" : source + ">>format", 1)) || "").trim();
                 const value = parse(text);
                 formatBox.textContent = value && value.isStr && value.isStr() ? value.js : text;
                 formatBox.hidden = false;
@@ -2606,22 +2564,18 @@ import { explanationModel, explainExtension, explainBadge } from './explain-flow
         box.appendChild(note);
         /* the client is read by ADDRESS when the card has one, else the expression the
            card was opened with constructs it (how a server's handler opens this card) */
-        const source = env.vid ? "*<" + env.vid + ">" : String(env.expr || env.raw || "").trim();
+        const source = env.vid ? deref(env.vid) : String(env.expr || env.raw || "").trim();
         if (!source) {
             note.textContent = "no client to read";
             return box;
         }
-        const field = (rec, name) => {
-            if (!rec || !rec.isRec || !rec.isRec()) return null;
-            for (const [key, value] of rec.js) if (key.toString() === name) return value;
-            return null;
-        };
+        const field = (rec, name) => (rec ? rec.at(name).orElse(null) : null);
         let client = null;
         try {
             const text = String((await api.mtron(source)) || "").trim();
             const value = parse(text);
             client = value && value.isRec && value.isRec() ? value
-                : (value && value.isObjs && value.isObjs() ? [...value.js].find((m) => m && m.isRec && m.isRec()) : null);
+                : (value ? [...value.stream()].find((m) => m.isRec()) || null : null);
         } catch (problem) {
             note.textContent = "cannot read the client: " + (problem && problem.message ? problem.message : problem);
             return box;
@@ -2761,16 +2715,13 @@ import { explanationModel, explainExtension, explainBadge } from './explain-flow
         let data = "";
         try {
             if (!env.vid) throw new Error("no address");
-            const text = String((await api.mtron("*<" + env.vid + ">")) || "").trim();
+            const text = String((await api.mtron(deref(env.vid))) || "").trim();
             const value = parse(text);
-            const members = value && value.isObjs && value.isObjs() ? [...value.js] : (value ? [value] : []);
+            const members = value ? [...value.stream()] : [];
             const patternKey = (rec) => rec && rec.isRec && rec.isRec()
                 && [...rec.js.keys()].find((key) => key.toString() === "pattern");
             const space = members.find((rec) => patternKey(rec) !== undefined) || members[0] || null;
-            let pattern = null;
-            if (space && space.isRec && space.isRec()) {
-                for (const [key, field] of space.js) if (key.toString() === "pattern") pattern = field;
-            }
+            const pattern = space ? space.at("pattern").orElse(null) : null;
             data = pattern ? String(pattern).replace(/\/#.*$/, "").replace(/\/+$/, "") : "";
         } catch (ignored) { }
         if (!data) {
@@ -2784,7 +2735,7 @@ import { explanationModel, explainExtension, explainBadge } from './explain-flow
         const grid = node("div", "tble-grid");
         grid.appendChild(spinner("discovering tables…"));
         try {
-            const schemaText = await api.mtron("*<" + data + "/+/>");
+            const schemaText = await api.mtron(deref(f(data).extend("+/")));
             const tables = schemaTableNames(schemaText);
             grid.textContent = "";
             tables.forEach((name) => pick.appendChild(new Option(name, name)));
@@ -3004,7 +2955,7 @@ import { explanationModel, explainExtension, explainBadge } from './explain-flow
         function loadTable(name, offset) {
             page.name = name;
             page.offset = Math.max(0, Number(offset) || 0);
-            const source = "*<" + data + "/" + name + "/+>.range(" + page.offset + "," + page.size + ")";
+            const source = deref(f(data).extend(name).extend("+")) + ".range(" + page.offset + "," + page.size + ")";
             expr.value = source;
             pager.hidden = false;
             paintPager();
@@ -3094,8 +3045,8 @@ import { explanationModel, explainExtension, explainBadge } from './explain-flow
         if (!vid) { box.appendChild(node("div", "mpanel-empty", "no type address")); return box; }
 
         const [decon, doc] = await Promise.all([
-            (api && api.evalJson ? api.evalJson("*<" + vid + ">.as(rec::T)") : Promise.resolve(null)).catch(() => null),
-            (api && api.evalJson ? api.evalJson("*<" + vid + "?docq>.-<[>>desc,>>args.>-.as(lst::T).>-[,],>>example]") : Promise.resolve(null)).catch(() => null)
+            (api && api.evalJson ? api.evalJson(deref(vid) + ".as(rec::T)") : Promise.resolve(null)).catch(() => null),
+            (api && api.evalJson ? api.evalJson(deref(f(vid).q("docq", "")) + ".-<[>>desc,>>args.>-.as(lst::T).>-[,],>>example]") : Promise.resolve(null)).catch(() => null)
         ]);
 
         const refined = decon && decon.tid ? String(decon.tid).trim() : "";
@@ -3394,11 +3345,7 @@ function compilerPanel(env, api) {
         try {
             const text = String((await api.mtron("*<~/compiler>")) || "").trim();
             const rec = text ? parse(text) : null;
-            const at = (obj, name) => {
-                if (!obj || !obj.isRec || !obj.isRec()) return null;
-                for (const [key, value] of obj.js) if (key.toString() === name) return value;
-                return null;
-            };
+            const at = (obj, name) => (obj ? obj.at(name).orElse(null) : null);
             const nameOf = (obj) => {
                 if (!obj || !obj.tid) return null;
                 try {
@@ -3424,9 +3371,9 @@ function compilerPanel(env, api) {
                     el.title = "open " + vid;
                     el.addEventListener("click", () => api.open({
                         vid: vid,
-                        raw: "*<" + vid + ">",
+                        raw: deref(vid),
                         shortTid: label,
-                        expr: "*<" + vid + ">"
+                        expr: deref(vid)
                     }));
                 }
                 return el;
@@ -3822,7 +3769,7 @@ function fsspacePanel(env, api) {
             if (!text || text === "noobj" || /^fail::/.test(text)) return null;
             const value = parse(text);
             if (!value) return null;
-            const members = value.isObjs && value.isObjs() ? [...value.js] : [value];
+            const members = [...value.stream()];
             return members.map((m) => m && m.isUri && m.isUri() ? m.js.toString() : String(m));
         } catch (ignored) {
             return null;
@@ -3831,11 +3778,7 @@ function fsspacePanel(env, api) {
 
     /* the last path segment; a child of the space root has none, so the name is what
        follows the scheme (mfs:boot -> boot) */
-    const nameOf = (uri) => {
-        const at = uri.indexOf(":");
-        const cut = uri.lastIndexOf("/");
-        return cut > at ? uri.slice(cut + 1) : uri.slice(at + 1);
-    };
+    const nameOf = (uri) => f(uri).name();
 
     const entriesOf = async (uri) => {
         const all = await spine(uri);
@@ -3990,7 +3933,7 @@ function codePanel(env, api) {
     }
     if (env && env.vid) {
         body.appendChild(node("div", "mpanel-empty", "reading " + env.vid + "…"));
-        return Promise.resolve(api.mtron("*<" + String(env.vid).replace(/^</, "").replace(/>$/, "") + ">"))
+        return Promise.resolve(api.mtron(deref(env.vid)))
             .then((value) => show(value))
             .catch((error) => {
                 body.textContent = "";
@@ -4048,7 +3991,7 @@ function explanationPanel(env, api) {
         const rootAddress = /^(~|\.|\/\.|\/)$/;
         const attempts = [];
         if (env.vid && !rootAddress.test(String(env.vid).trim()))
-            attempts.push(() => api.mtron("*<" + String(env.vid).replace(/^</, "").replace(/>$/, "") + ">"));
+            attempts.push(() => api.mtron(deref(env.vid)));
         if (env.expr) attempts.push(() => api.mtron(String(env.expr)));
         if (env.raw) attempts.push(() => Promise.resolve(env.raw));
         for (const attempt of attempts) {

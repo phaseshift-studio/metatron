@@ -76,6 +76,13 @@ class PlatonicObj {
     /* every obj is a function that maps an obj to an obj: this(a) -> b */
     apply(lhs) { return this; }
 
+    /* the value at a key: a rec answers its entry, every other obj (and a missing key)
+       answers noobj, so a read through an absent value composes (Java's at()) */
+    at(key) { return noobj; }
+
+    /* this obj, or the other when this is noobj (Java's orElse) */
+    orElse(other) { return this; }
+
     /* whether this obj carries a location (vid) */
     hasVID() { return this.vid != null; }
 
@@ -91,6 +98,7 @@ class PlatonicObj {
 }
 
 class NoObj extends PlatonicObj {
+    orElse(other) { return other; }
     constructor() { super(null, fURI.NOOBJ, null); }
     isNoObj() { return true; }
     *stream() { /* the empty stream */ }
@@ -103,7 +111,16 @@ class Real extends PlatonicObj { isReal() { return true; } }
 class Str extends PlatonicObj { isStr() { return true; } }
 class Uri extends PlatonicObj { isUri() { return true; } }
 class Lst extends PlatonicObj { isLst() { return true; } }
-class Rec extends PlatonicObj { isRec() { return true; } }
+class Rec extends PlatonicObj {
+    isRec() { return true; }
+
+    /* the value at a key (an fURI or its spelling), noobj when there is none (Java's Rec.at) */
+    at(key) {
+        const name = String(key);
+        for (const [k, v] of this.js) if (k.toString() === name) return v;
+        return noobj;
+    }
+}
 class Rel extends PlatonicObj { isRel() { return true; } }
 class Fail extends PlatonicObj {
     constructor(js, tid, vid, cause = null) {

@@ -17,7 +17,7 @@
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { parse, write, real, int, quote, writeCodeForm, FORMS, FULL_FORM, nextForm } from '../sdk/obj_mtron_serializer.js';
+import { parse, write, real, int, quote, angleQuoted, deref, plain, writeCodeForm, FORMS, FULL_FORM, nextForm } from '../sdk/obj_mtron_serializer.js';
 import { f } from '../sdk/furi.js';
 import { Int, Real, Str, Uri, Lst, Rec, Rel, Type, Inst, noobj } from '../sdk/mtron-obj.js';
 
@@ -359,4 +359,20 @@ test('reader — a fail value still reads as a fail, with its causes', () => {
     assert.equal(failed.js, 'no route');
     assert.equal(failed.cause.js, 'ws://ginger.local:8555 refused');
     assert.equal(write(failed), "fail::['no route']['ws://ginger.local:8555 refused']");
+});
+
+test('deref and angleQuoted — an address in an expression is quoted exactly once', () => {
+    assert.equal(angleQuoted('/usr/dr/today'), '</usr/dr/today>');
+    assert.equal(angleQuoted('</usr/dr/today>'), '</usr/dr/today>', 'a quoted spelling is not quoted again');
+    assert.equal(angleQuoted(f('~/network').extend('trace')), '<~/network/trace>');
+    assert.equal(deref('/memory/space/usr/dr'), '*</memory/space/usr/dr>');
+    assert.equal(deref(f('/usr/dr/person').q('docq', '')) + '.-<[>>desc]', '*</usr/dr/person?docq>.-<[>>desc]');
+});
+
+test('plain — an obj as plain js: uris spelled, recs keyed, code as its mtron text', () => {
+    const card = parse("obj_card::[tid=></m/mach/machine>,vid=></.>,label=>'machine',span=>[col=>4],tags=>[a,b],pair=>(1=>2)]");
+    assert.deepEqual(plain(card), {tid: '/m/mach/machine', vid: '/.', label: 'machine', span: {col: 4}, tags: ['a', 'b'], pair: [1, 2]});
+    assert.equal(plain(noobj), null);
+    const code = parse('[a=>/m/inst/map(1)./m/inst/plus(2)]').at('a');   // a rec value the machine answers
+    assert.equal(plain(code), '/m/inst/map(1)./m/inst/plus(2)');
 });

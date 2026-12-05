@@ -1,5 +1,6 @@
 import * as MtronEnvelope from '../sdk/mtron-envelope.js';
-import { parse as parseValue } from '../sdk/obj_mtron_serializer.js';
+import { parse as parseValue, plain, quote, angleQuoted, deref } from '../sdk/obj_mtron_serializer.js';
+import { f } from '../sdk/furi.js';
 import * as MtronObjPanels from '../ui/mtron-obj-panels.js';
 import { typesetMath } from '../ui/mathjax.js';
 import { Session, codecUrl } from '../sdk/mtron-session.js';
@@ -29,7 +30,11 @@ function defaultPage() {
 /* this page's own machine: the roster is read here, and it is the machine the
    "local" link returns to. everything else — the page object, the data, the
    console — belongs to the instance a tab stands for. */
-const localBase = (secure ? "wss:" : "ws:") + "//" + host + ":8555/mtron";
+const localBase = f().scheme(secure ? "wss" : "ws").host(host).port(8555).path(["mtron"]).toString();
+
+/* the console obj the page reads its banner from: the drstynx boot writes it here, and the
+   shipped page (default.mtron) names the same address on its console card */
+const CONSOLE = {tid: "/m/sys/ui/console", vid: "/usr/marko/console"};
 
 /* the machine the page boots on: ?ws= (or the meta tag), else this machine.
    activating a tab rewrites ?ws=, so a reload reopens the same machine. */
@@ -125,25 +130,6 @@ const ms = (n) => n + " ms";
 /* ── card span ──────────────────────────────────────────────────────────
    a obj_card's span is [col=>n,row=>n]; a field the page leaves out is
    the UI's choice (1). the grid is 4 columns, so col is clamped to it. */
-/* a PlatonicObj collapsed to a plain JS value (uris -> strings, recs -> objects).
-   the page config (portal_page/card) is consumed through this; the browsed objs
-   stay PlatonicObj. */
-function plain(obj) {
-    if (obj == null) return undefined;
-    if (typeof obj !== "object") return obj;
-    if (obj.isNoObj()) return null;
-    if (obj.isUri()) return obj.js.toString();
-    if (obj.isStr() || obj.isInt() || obj.isReal() || obj.isBool() || obj.isBytes() || obj.isFail()) return obj.js;
-    if (obj.isLst()) return obj.js.map(plain);
-    if (obj.isRel()) return [plain(obj.js[0]), plain(obj.js[1])];
-    if (obj.isRec()) {
-        const o = {};
-        for (const [k, v] of obj.js) o[k.toString()] = plain(v);
-        return o;
-    }
-    return obj.js;
-}
-
 function spanOf(value) {
     const rec = value && value.isRec ? plain(value) : (value && typeof value === "object" ? value : {});
     return {
@@ -476,7 +462,7 @@ function createConsole(instance) {
            never the console's session, whose answers are printed as results */
         out.textContent = "";
         try {
-            const text = String((await evalMtronOn(instance, "*</usr/marko/console/header>")) || "").trim();
+            const text = String((await evalMtronOn(instance, deref(f(CONSOLE.vid).extend("header")))) || "").trim();
             const value = parseValue(text);
             const banner = value && value.isStr && value.isStr() ? value.js : "";
             String(banner).split("\n").forEach((row) => {
@@ -491,9 +477,7 @@ function createConsole(instance) {
             const uri = value && value.isUri && value.isUri() ? value.js : null;
             const path = uri ? String(uri) : "";
             /* the uri's own name() — the same answer `*boot/file.name()` gives */
-            const name = uri && typeof uri.name === "function"
-                ? String(uri.name())
-                : (path.split("/").filter(Boolean).pop() || "");
+            const name = uri ? String(uri.name()) : "";
             if (name) {
                 instance.boot = {name: name, path: path};
                 if (instance === active) paintBoot(instance);
@@ -508,7 +492,7 @@ function createConsole(instance) {
         /* TWO DOTS, NOT ONE: a move quotes the frame and the next expression continues
            with `..` — `move(</a>).ws_client::[…]` is a parse error, `move(</a>)..…` is
            the code it names (Marko's rule: the parser's move seam is `..`) */
-        return REPL.frame ? "move(<" + REPL.frame + ">).." : "";
+        return REPL.frame ? "move(" + angleQuoted(REPL.frame) + ").." : "";
     }
 
     /* one expression, moved to the console's frame, on the console's session (30 s) */
@@ -677,7 +661,7 @@ function jsonOrText(text) {
 function readVia(mime, vid, base, pool) {
     const reader = readerFor(pool, base, mime);
     if (reader.cache.has(vid)) return Promise.resolve(reader.cache.get(vid));
-    return reader.session.request(vid.charAt(0) === "<" ? "*" + vid : "*<" + vid + ">").then((text) => {
+    return reader.session.request(deref(vid)).then((text) => {
         const value = jsonOrText(text);
         reader.cache.set(vid, value);
         return value;
@@ -950,7 +934,8 @@ function annotateObjects(root, text, open) {
                 ev.preventDefault();
                 ev.stopPropagation();
                 if (ev.shiftKey && obj.vid) {
-                    open({tid: null, vid: obj.vid + "?docq", raw: "!*<" + obj.vid + "?docq>", shortTid: "docs"});
+                    const docq = f(obj.vid).q("docq", "");
+                    open({tid: null, vid: docq.toString(), raw: "!" + deref(docq), shortTid: "docs"});
                 } else {
                     open(obj);
                 }
@@ -988,7 +973,7 @@ function inspectObjCard(objCard, host, env, options) {
     /* a type's label is its vid's last segment (its name), not its tid */
     if (host.title) {
         const label = (env.isType && env.vid)
-            ? String(env.vid).split("/").pop()
+            ? f(env.vid).name()
             : (env.shortTid || "value");
         host.title.textContent = label;
     }
@@ -1112,7 +1097,7 @@ function saveTrail() {
 }
 const modalNav = {prev: null, pick: null, next: null};
 const trailLabel = (env) => {
-    const name = env.shortTid || env.label || (env.vid ? String(env.vid).split("/").filter(Boolean).pop() : "") || env.tid || "obj";
+    const name = env.shortTid || env.label || (env.vid ? f(env.vid).asNode().name() : "") || env.tid || "obj";
     const at = env.vid ? String(env.vid) : (env.tid ? String(env.tid) : "");
     return at && at !== name ? name + "  ·  " + at : String(name);
 };
@@ -1539,7 +1524,7 @@ function statVal(v) {
 
 function statBytes(v) {
     if (!v || typeof v !== "object" || !("js" in v) || !v.tid) return NaN;
-    const unit = String(v.tid.toString()).split("/").pop();
+    const unit = v.tid.name();
     return (v.js || 0) * (BYTE_UNITS[unit] || 1);
 }
 
@@ -1578,10 +1563,7 @@ function renderStats(s, instance) {
     const chips = [statChip("at", instance.name, instance.wsBase)];
     const rec = s && typeof s.isRec === "function" && s.isRec() ? s : null;
     if (rec) {
-        const g = (key) => {
-            for (const [k, v] of rec.js) if (k.toString() === key) return v;
-            return undefined;
-        };
+        const g = (key) => rec.at(key).orElse(undefined);
         const memFree = statBytes(g("free_mem_phys"));
         const memTotal = statBytes(g("total_mem_phys"));
         const diskFree = statBytes(g("disk_free"));
@@ -1617,27 +1599,20 @@ function renderActiveStats() {
 const FSSPACE_QUERY = "/memory/space.{1,3}mult(+).*_.??(fsspace::T)";
 
 function fsspaceOf(rec) {
-    const field = (name) => {
-        for (const [key, value] of rec.js) if (key.toString() === name) return value;
-        return null;
-    };
-    const pattern = field("pattern");
-    if (!pattern) return null;
+    if (!rec.isRec()) return null;
+    const pattern = rec.at("pattern");
+    if (pattern.isNoObj()) return null;
     const scheme = String(pattern).replace(/#.*$/, "").replace(/:$/, "").trim();
     if (!scheme) return null;
-    const route = field("route");
-    const root = route && route.isRec && route.isRec() ? [...route.js.values()].map((value) => String(value))[0] : null;
-    const vid = rec.vid ? rec.vid.toString() : null;
-    return {scheme: scheme, root: root || null, vid: vid, name: vid ? vid.split("/").pop() : scheme};
+    const route = rec.at("route");
+    const root = route.isRec() ? [...route.js.values()].map((value) => String(value))[0] : null;
+    return {scheme: scheme, root: root || null, vid: rec.vid ? rec.vid.toString() : null, name: rec.vid ? rec.vid.name() : scheme};
 }
 
 async function loadFsspaces(instance) {
     const text = String((await evalMtronOn(instance, FSSPACE_QUERY)) || "").trim();
     if (!text || text === "noobj" || /^fail::/.test(text)) return [];
-    const value = parseValue(text);
-    if (!value) return [];
-    const members = value.isObjs && value.isObjs() ? [...value.js] : [value];
-    return members.map(fsspaceOf).filter(Boolean);
+    return [...parseValue(text).stream()].map(fsspaceOf).filter(Boolean);
 }
 
 /* evaluate one expression on the x-mtron (structural) socket — unit- and
@@ -1712,7 +1687,7 @@ function renderIdentity() {
     const boot = metaContent("metatron:boot");
     const bootEl = $("#boot-file");
     if (boot && bootEl && !(active && active.boot) && instanceIsLocal(active)) {
-        bootEl.textContent = boot.split("/").filter(Boolean).pop() || boot;
+        bootEl.textContent = f(boot).asNode().name() || boot;
         bootEl.title = boot;
     }
 }
@@ -1937,7 +1912,7 @@ function restoreFrame(instance) {
         return;
     }
     /* a machine answers `machine::[…]` at its root; a stale vid answers nothing */
-    evalMtronOn(instance, "*<" + saved + ">").then((text) => {
+    evalMtronOn(instance, deref(saved)).then((text) => {
         const answer = String(text || "").trim();
         if (/^machine::/.test(answer)) {
             if (!instance.console.frame) {
@@ -2194,7 +2169,7 @@ $("#popup-copy").addEventListener("click", async () => {
     const env = (modalObjCard && modalObjCard.env) || {};
     const text = (view && view.text != null && String(view.text).trim())
         ? String(view.text)
-        : (env.expr ? String(env.expr) : (env.vid ? "*<" + env.vid + ">" : ""));
+        : (env.expr ? String(env.expr) : (env.vid ? deref(env.vid) : ""));
     if (!text.trim()) {
         line("err", "nothing copyable in this view");
         return;
@@ -2306,12 +2281,12 @@ function createPage(instance) {
     const BEFORE = [
         {tid: "/m/web/http/http_server", label: "http server", col: 1, row: 1, vid: "/memory/space/web/http"},
         {tid: "/m/web/ws/ws_server", label: "ws server", col: 1, row: 1, vid: "/memory/space/web/ws"},
-        {tid: "/m/sys/ui/console", label: "console", col: 4, row: 2, vid: "/usr/marko/console"}
+        {tid: CONSOLE.tid, label: "console", col: 4, row: 2, vid: CONSOLE.vid}
     ];
     const KNOWN = {
         http_server: ["/m/web/http/http_server", "/memory/space/web/http"],
         ws_server: ["/m/web/ws/ws_server", "/memory/space/web/ws"],
-        console: ["/m/sys/ui/console", "/usr/marko/console"]
+        console: [CONSOLE.tid, CONSOLE.vid]
     };
     const AFTER = [
         {tid: "mcp_client", label: "mcp tools", col: 2, row: 1}
@@ -2360,9 +2335,8 @@ function createPage(instance) {
     }
 
     function suggestPage() {
-        const value = String(page.PAGE == null ? "" : page.PAGE).replace(/^</, "").replace(/>$/, "");
-        const cut = value.lastIndexOf("/");
-        return (cut > 0 ? value.slice(0, cut + 1) : "mfs:boot/") + "my_portal_page.mtron";
+        const at = f(String(page.PAGE == null ? "" : page.PAGE).replace(/^<|>$/g, ""));
+        return (at.segmentLength() > 1 ? at.retract(1) : f("mfs:boot")).extend("my_portal_page.mtron").toString();
     }
 
     function saveFail(message) {
@@ -2685,7 +2659,7 @@ function createPage(instance) {
     function serializeCard(card) {
         if (card.card) {
             const parts = [];
-            if (card.label) parts.push("label=>'" + String(card.label).replace(/'/g, "\\'") + "'");
+            if (card.label) parts.push("label=>" + quote(String(card.label)));
             if (card.col > 1 || card.row != null) {
                 const sp = [];
                 if (card.col > 1) sp.push("col=>" + card.col);
@@ -2695,9 +2669,9 @@ function createPage(instance) {
             parts.push("card=>[" + card.card.map(serializeCard).join(",") + "]");
             return "obj_card::[" + parts.join(",") + "]";
         }
-        const parts = ["tid=><" + card.tid + ">"];
-        if (card.vid) parts.push("vid=><" + card.vid + ">");
-        if (card.label) parts.push("label=>'" + String(card.label).replace(/'/g, "\\'") + "'");
+        const parts = ["tid=>" + angleQuoted(card.tid)];
+        if (card.vid) parts.push("vid=>" + angleQuoted(card.vid));
+        if (card.label) parts.push("label=>" + quote(String(card.label)));
         if (card.view && card.view !== "panel") parts.push("view=>" + card.view);
         if (card.col > 1 || card.row != null) {
             const sp = [];
@@ -2716,9 +2690,8 @@ function createPage(instance) {
         }
         try {
             const layout = pageCards().map(serializeCard);
-            const value = "[title=>'" + String(page.title).replace(/'/g, "\\'") + "',layout=>[" + layout.join(",") + "]]";
-            const target = String(vid).charAt(0) === "<" ? String(vid) : "<" + vid + ">";
-            const expr = target + " -> portal_page::" + value;
+            const value = "[title=>" + quote(String(page.title)) + ",layout=>[" + layout.join(",") + "]]";
+            const expr = angleQuoted(vid) + " -> portal_page::" + value;
             const result = await pageEval(expr);
             const text = String(result == null ? "" : result);
             if (/^fail::/.test(text)) throw new Error(text);
@@ -2910,7 +2883,8 @@ $$(".page-tabs .popup-tab").forEach((button) => button.addEventListener("click",
         if (!dialog.open) dialog.showModal();
         const factory = MtronObjPanels.resolve("/m/sys/space/fsspace");
         const page = String(active.page.PAGE || "");
-        const dir = page.lastIndexOf("/") > 0 ? page.slice(0, page.lastIndexOf("/")) : ".";
+        const at = f(page);
+        const dir = at.segmentLength() > 1 ? at.retract(1).toString() : ".";
         const panel = await factory({
             tid: "/m/sys/space/fsspace",
             vid: dir,
@@ -3045,7 +3019,7 @@ $$(".page-tabs .popup-tab").forEach((button) => button.addEventListener("click",
         return button;
     };
     const nameOf = (card) => card.label
-        || (card.tid ? String(card.tid).split("/").pop() : (Array.isArray(card.card) ? "group" : "card"));
+        || (card.tid ? f(card.tid).name() : (Array.isArray(card.card) ? "group" : "card"));
 
     function openCard(instance, card) {
         if (!card || (!card.tid && !card.vid)) return;

@@ -150,6 +150,19 @@ function wrapUri(furi) {
     return requiresQuoting(furi) ? ('<' + furi.toString() + '>') : furi.toString();
 }
 
+/* an address as an EXPRESSION names it: always angle-quoted, so the quotes end the uri
+   wherever the expression goes on (`*<a/b>>>format`, `<a/b?docq>.…`), which wrapUri's
+   bare spelling cannot promise. takes an fURI, or its spelling with or without quotes. */
+function angleQuoted(address) {
+    const text = String(address).trim();
+    return text.charAt(0) === '<' && text.charAt(text.length - 1) === '>' ? text : '<' + text + '>';
+}
+
+/* the read of an address: *<a/b> */
+function deref(address) {
+    return '*' + angleQuoted(address);
+}
+
 /* ---------------------------------------------------------------------------
  * TID / VID rendering
  * ------------------------------------------------------------------------- */
@@ -352,6 +365,22 @@ function write(obj, form) {
     if (obj.isInt()) return writeInt(obj);
     if (obj.isReal()) return writeReal(obj);
     return String(obj.js);
+}
+
+/* an obj as plain JS: a uri is its spelling, a rec an object keyed by its keys' spellings,
+   a lst an array, a rel a pair, noobj null; a code, an inst or a type is its mtron text.
+   the page config and the panels' projections are read this way; a browsed obj stays
+   a PlatonicObj. */
+function plain(obj) {
+    if (obj == null) return undefined;
+    if (typeof obj !== 'object') return obj;
+    if (obj.isNoObj()) return null;
+    if (obj.isUri()) return obj.js.toString();
+    if (obj.isStr() || obj.isInt() || obj.isReal() || obj.isBool() || obj.isBytes() || obj.isFail()) return obj.js;
+    if (obj.isLst()) return obj.js.map(plain);
+    if (obj.isRel()) return [plain(obj.js[0]), plain(obj.js[1])];
+    if (obj.isRec()) return Object.fromEntries([...obj.js].map(([k, v]) => [k.toString(), plain(v)]));
+    return write(obj);
 }
 
 /* ---------------------------------------------------------------------------
@@ -1020,5 +1049,5 @@ function writeCodeForm(text, form) {
     return write(parse(String(text == null ? '' : text).trim()), form);
 }
 
-export { parse, write, writeStrBody as quote, real, int, bytes, escaped, parseInsts, writeCodeForm, FORMS, FULL_FORM, nextForm };
+export { parse, write, writeStrBody as quote, angleQuoted, deref, plain, real, int, bytes, escaped, parseInsts, writeCodeForm, FORMS, FULL_FORM, nextForm };
 export default { parse, write, real, int, bytes };
