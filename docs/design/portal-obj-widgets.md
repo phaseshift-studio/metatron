@@ -286,6 +286,14 @@ The widget reads those and shows them two ways:
   whole picture as a table (§5.1): types down the side, theories across the top, each cell the role a type plays
   in that theory and the instructions that play it. A theory's own slots show what it contains (a ring is an
   abelian group and a monoid, distributive), so the theories also draw as a lattice of their own.
+- **In play.** metatron is layers of coupled algebras, and an expression shows them at work. The explanation
+  already writes an expression as math: `explain()>>equation` answers `([a=>1]+[b=>2])·[c=>3]` for
+  `[a=>1].plus([b=>2]).mult([c=>3])`, and for a distributed chain the plan it runs
+  (`Σ(g·g) = Σₚ Σ((Δₚg)·g)`). The explain card shows that equation typeset, and every operator in it links to the
+  role it plays for its operands: `+` here is rec's `ring.add`, `·` its `ring.mul`, each with the theory's laws.
+  The layers are visible as layers: the same `+` on a rec's values is int's `ring.add`, so a program over recs of
+  ints shows two rings coupled, one inside the other. A distributed equation's `Σₚ` is the topology widget's fan
+  (§5.3), the same plan in another notation.
 
 ## 6. The edit widget — change an obj and write it back
 
