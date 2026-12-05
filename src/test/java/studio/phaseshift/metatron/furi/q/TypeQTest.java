@@ -71,9 +71,11 @@ public interface TypeQTest extends QProcTest {
 
     /**
      * A DECLARED ADDRESS HOLDS WHAT ITS DECLARATION ADMITS (Marko, 2026-11-30): a type its instances, a value its
-     * equal, and a coefficient how many, a zeroable one ({?}) a delete too. A pattern declares every address it covers.
-     * A write the declaration does not admit, a delete included, yields a fail and leaves the address as it was. Each
-     * row: the declaration % the address or pattern declared % the write % the read % its answer.
+     * equal, and a point how many, a zeroable one ({?}) a delete too. A SPAN SWEEPS THE LEVELS BELOW (Marko,
+     * 2026-12-04): {1,3}int::T holds at the address, at each address one level below it and at each two levels below,
+     * {3}int::T two levels below alone, the address free, and each level counts its point at one address. A write the
+     * declaration does not admit, a delete included, yields a fail and leaves the address as it was. Each row: the
+     * declaration % the address declared % the write % the read % its answer.
      */
     @ParameterizedTest
     @TestData(oneTime = true, value = {"nat -> int::T[?>0]"})
@@ -95,9 +97,22 @@ public interface TypeQTest extends QProcTest {
             "324          % $$/n    % $$/n -> 325         % *$$/n        % <ERROR>",
             "324          % $$/o    % $$/o -> noobj       % *$$/o        % <ERROR>",
             "{?}324       % $$/p    % $$/p -> noobj       % *$$/p        % noobj",
-            "int::T       % $$/q/+  % $$/q/r -> 123       % *$$/q/r      % 123",
-            "int::T       % $$/s/+  % $$/s/t -> \"hello\" % *$$/s/t      % <ERROR>",
-            "int::T       % $$/u/#  % $$/u/v/w -> \"x\"   % *$$/u/v/w    % <ERROR>",
+            "{2}int::T      % $$/q    % $$/q/r -> 123           % *$$/q/r       % 123",
+            "{2}int::T      % $$/s    % $$/s/t -> \"hello\"     % *$$/s/t       % <ERROR>",
+            "{+}int::T      % $$/u    % $$/u/v/w -> \"x\"       % *$$/u/v/w     % <ERROR>",
+            "{2}int::T      % $$/q2   % $$/q2 -> \"free\"       % *$$/q2        % \"free\"",
+            "{2}int::T      % $$/q3   % $$/q3/r/t -> \"free\"   % *$$/q3/r/t    % \"free\"",
+            "{1,3}int::T    % $$/r1   % $$/r1/b/c -> \"abc\"    % *$$/r1/b/c    % <ERROR>",
+            "{1,3}int::T    % $$/r2   % $$/r2/b/c/d -> \"abc\"  % *$$/r2/b/c/d  % \"abc\"",
+            "{1,3}int::T    % $$/r3   % $$/r3/b/c -> 1          % *$$/r3/b/c    % 1",
+            "{1,3}int::T    % $$/r4   % $$/r4/b -> noobj        % *$$/r4/b      % <ERROR>",
+            "{1,3}int{?}::T % $$/r5   % $$/r5/a/b -> {2,45}     % *$$/r5/a/b    % <ERROR>",
+            "{1,3}int{?}::T % $$/r6   % $$/r6/a -> noobj        % *$$/r6/a      % noobj",
+            "{3}int::T      % $$/r7   % $$/r7 -> \"free\"       % *$$/r7        % \"free\"",
+            "{3}int::T      % $$/r8   % $$/r8/a/b -> \"abc\"    % *$$/r8/a/b    % <ERROR>",
+            "{3}int::T      % $$/r9   % $$/r9/a/b -> 5          % *$$/r9/a/b    % 5",
+            "{0}int::T      % $$/r10  % $$/r10 -> \"free\"      % *$$/r10       % \"free\"",
+            "324{2}         % $$/r11  % $$/r11/a -> 325         % *$$/r11/a     % <ERROR>",
     }, delimiter = '%')
     default void testTypedVID(final String declare, final String declareVID, final String writeTo, final String readFrom, final String result) {
         this.typeQSpace();
@@ -117,13 +132,13 @@ public interface TypeQTest extends QProcTest {
     }
 
     /**
-     * THE MOST SPECIFIC DECLARATION HOLDS (Marko, 2026-11-30): an address's own declaration holds over a pattern's,
-     * and a withdrawn declaration (?typeq -> noobj) leaves the address to the pattern again.
+     * THE MOST SPECIFIC DECLARATION HOLDS (Marko, 2026-11-30): an address's own declaration holds over a span that
+     * sweeps it from above, and a withdrawn declaration (?typeq -> noobj) leaves the address to the span again.
      */
     @Test
     default void testTheMostSpecificDeclarationHolds() {
         this.typeQSpace();
-        assertFalse(this.apply("$$/x/+?typeq -> int::T").isFail());
+        assertFalse(this.apply("$$/x?typeq -> {2}int::T").isFail());
         assertFalse(this.apply("$$/x/y?typeq -> str::T").isFail());
         assertEquals(ObjmtronSerializer.parse("str::T"), this.apply("*$$/x/y?typeq"));
         assertEquals(ObjmtronSerializer.parse("int::T"), this.apply("*$$/x/z?typeq"));
@@ -136,8 +151,8 @@ public interface TypeQTest extends QProcTest {
     }
 
     /**
-     * A DECLARATION THE DATA ALREADY BREAKS IS REFUSED (Marko, 2026-11-30): declaring an address or a pattern holds each
-     * value it covers to the declaration first, and a refused declaration declares nothing.
+     * A DECLARATION THE DATA ALREADY BREAKS IS REFUSED (Marko, 2026-11-30): declaring an address holds each value at a
+     * level its span sweeps to the declaration first, and a refused declaration declares nothing.
      */
     @Test
     default void testADeclarationTheDataBreaksIsRefused() {
@@ -147,19 +162,105 @@ public interface TypeQTest extends QProcTest {
         assertFalse(this.apply("$$/v -> 'still free'").isFail());
         assertFalse(this.apply("$$/w/a -> 1").isFail());
         assertFalse(this.apply("$$/w/b -> 'x'").isFail());
-        assertTrue(this.apply("$$/w/+?typeq -> int::T").isFail());
+        assertTrue(this.apply("$$/w?typeq -> {2}int::T").isFail());
         assertFalse(this.apply("$$/w/c -> 'y'").isFail());
         assertFalse(this.apply("$$/v?typeq -> str::T").isFail());
         assertTrue(this.apply("$$/v -> noobj").isFail());
         assertEquals(this.apply("'still free'"), this.apply("*$$/v"));
+        // a span is held to the levels it sweeps alone: w and the strs one level below it are no level of {3}
+        assertFalse(this.apply("$$/w?typeq -> {3}int::T").isFail());
+        assertTrue(this.apply("$$/w/c/d -> 'z'").isFail());
+    }
+
+    /**
+     * A SPAN SWEEPS THE SPACE (Marko, 2026-12-04): {1,3}int::T at x holds at x, x/+ and x/+/+, so each address there
+     * holds one int and keeps it (a delete is refused), and the addresses below the sweep are free. With int{?} each
+     * address may also be emptied, and the point is counted at each address alone: two ints at one are refused, though
+     * the span times the point counts three. Below its address the declaration reads one level shorter per level down.
+     */
+    @Test
+    default void testASpanSweepsTheSpace() {
+        this.typeQSpace();
+        assertFalse(this.apply("$$/sweep/x?typeq -> {1,3}int::T").isFail());
+        assertTrue(this.apply("$$/sweep/x/b/c -> 'abc'").isFail());
+        assertFalse(this.apply("$$/sweep/x/b/c/d -> 'abc'").isFail());
+        assertFalse(this.apply("$$/sweep/x/b/c -> 1").isFail());
+        assertTrue(this.apply("$$/sweep/x/b/c -> noobj").isFail());
+        assertEquals(this.apply("1"), this.apply("*$$/sweep/x/b/c"));
+        assertFalse(this.apply("$$/sweep/y?typeq -> {1,3}int{?}::T").isFail());
+        assertFalse(this.apply("$$/sweep/y/a -> 34").isFail());
+        assertFalse(this.apply("$$/sweep/y/a -> noobj").isFail());
+        assertTrue(this.apply("$$/sweep/y/a/b -> {2,45}").isFail());
+        assertFalse(this.apply("$$/sweep/y/a/c/d -> 'abc'").isFail());
+        assertFalse(this.apply("$$/sweep/y/a/c/d -> noobj").isFail());
+        assertEquals(ObjmtronSerializer.parse("int{?}::T"), this.apply("*$$/sweep/y/a/b?typeq"));
+        assertEquals(ObjmtronSerializer.parse("{1,2}int{?}::T"), this.apply("*$$/sweep/y/a?typeq"));
+        assertEquals(ObjmtronSerializer.parse("{1,3}int{?}::T"), this.apply("*$$/sweep/y?typeq"));
+    }
+
+    /**
+     * WHAT A SPAN SAYS BELOW ITS ADDRESS (Marko, 2026-12-04): a ranged span holds at the end of every run it ranges
+     * over and an exact span at the end of its one run, as 0.{0,10}plus(1) answers 0 through 10 and 0.{10}plus(1)
+     * answers 10. Below its address the runs that reach go on one level shorter per level down, and where none reaches
+     * the address may hold anything. A value's span reads alike. Each row: the declaration % the address declared % the
+     * address read % what ?typeq answers there.
+     */
+    @ParameterizedTest
+    @CsvSource(value = {
+            "{1,3}int{?}::T % $$/sw  % $$/sw         % {1,3}int{?}::T",
+            "{1,3}int{?}::T % $$/sw  % $$/sw/a       % {1,2}int{?}::T",
+            "{1,3}int{?}::T % $$/sw  % $$/sw/a/b     % int{?}::T",
+            "{1,3}int{?}::T % $$/sw  % $$/sw/a/c/d   % #{*}::T",
+            "{3}int::T      % $$/sx  % $$/sx         % {3}int::T",
+            "{3}int::T      % $$/sx  % $$/sx/a       % {2}int::T",
+            "{3}int::T      % $$/sx  % $$/sx/a/b     % int::T",
+            "{3}int::T      % $$/sx  % $$/sx/a/b/c   % #{*}::T",
+            "{+}str::T      % $$/sy  % $$/sy/a/b/c/d % {+}str::T",
+            "{0,2}int::T    % $$/sz  % $$/sz         % {0,2}int::T",
+            "{0,2}int::T    % $$/sz  % $$/sz/a       % int::T",
+            "{0,2}int::T    % $$/sz  % $$/sz/a/b     % #{*}::T",
+            "324{2}         % $$/sv  % $$/sv/a       % 324",
+    }, delimiter = '%')
+    default void testWhatASpanSaysBelowItsAddress(final String declare, final String declareVID, final String readAt, final String answer) {
+        this.typeQSpace();
+        assertFalse(Machine.write(f(make(declareVID)).addQ(TYPEQ_PATTERN.toString()), ObjmtronSerializer.parse(declare)).isFail());
+        assertEquals(ObjmtronSerializer.parse(answer), Machine.read(f(make(readAt)).addQ(TYPEQ_PATTERN.toString())));
+    }
+
+    /**
+     * THE NEAREST DECLARATION SHADOWS EVERY ONE ABOVE IT (Marko, 2026-12-04: "with shadowing x/a/b is free. we are
+     * using spans to compress data"): below an address with its own declaration that declaration alone holds, so where
+     * its span does not reach, the address is free though a span above would sweep it, and the data there is the
+     * nearer declaration's to judge when a span above is declared. Withdrawn, it leaves its subtree to the span above.
+     * A pattern declares nothing: a span at its head says it.
+     */
+    @Test
+    default void testTheNearestDeclarationShadows() {
+        this.typeQSpace();
+        assertFalse(this.apply("$$/shade?typeq -> {1,5}int::T").isFail());
+        assertFalse(this.apply("$$/shade/a?typeq -> str::T").isFail());
+        assertFalse(this.apply("$$/shade/a -> 'held'").isFail());
+        assertTrue(this.apply("$$/shade/a -> 5").isFail());
+        assertFalse(this.apply("$$/shade/a/b -> 'free'").isFail());
+        assertEquals(ObjmtronSerializer.parse("#{*}::T"), this.apply("*$$/shade/a/b?typeq"));
+        assertTrue(this.apply("$$/shade/c/d -> 'abc'").isFail());
+        assertFalse(this.apply("$$/shade/a?typeq -> noobj").isFail());
+        assertEquals(ObjmtronSerializer.parse("{1,4}int::T"), this.apply("*$$/shade/a?typeq"));
+        assertTrue(this.apply("$$/shade/a/b -> 'again'").isFail());
+        assertFalse(this.apply("$$/shade2 -> 7").isFail());
+        assertFalse(this.apply("$$/shade2/a?typeq -> str::T").isFail());
+        assertFalse(this.apply("$$/shade2/a -> 'held'").isFail());
+        assertFalse(this.apply("$$/shade2?typeq -> {1,3}int{?}::T").isFail());
+        assertTrue(this.apply("$$/shade2/+?typeq -> int::T").isFail());
+        assertEquals(ObjmtronSerializer.parse("str::T"), this.apply("*$$/shade2/a?typeq"));
     }
 
     /**
      * AUTO, FIRST WRITE (Marko, 2026-11-30), THE DEFAULT (Marko, 2026-12-05: "make the default write_on_first"): a typeq
      * with no auto has the first write to an undeclared address declare its kind, any number of it, so another count
-     * and a delete stay admitted and another kind is refused; a pattern declared as any declaration is holds over the
-     * addresses it covers. Only false turns it off (Marko, 2026-12-05): typeq::[auto=>true] declares as the default
-     * does, and typeq::[auto=>false] declares nothing itself, so another kind is admitted there.
+     * and a delete stay admitted and another kind is refused; a span declared as any declaration is holds over the
+     * levels it sweeps. Only false turns it off (Marko, 2026-12-05): typeq::[auto=>true] declares as the default does,
+     * and typeq::[auto=>false] declares nothing itself, so another kind is admitted there.
      */
     @Test
     default void testTheFirstWriteDeclares() {
@@ -178,7 +279,7 @@ public interface TypeQTest extends QProcTest {
             assertFalse(this.apply("/typeq_auto/a -> {6,7}").isFail());
             assertTrue(this.apply("/typeq_auto/a -> 'five'").isFail());
             assertFalse(this.apply("/typeq_auto/a -> noobj").isFail());
-            assertFalse(this.apply("/typeq_auto/b/+?typeq -> str::T").isFail());
+            assertFalse(this.apply("/typeq_auto/b?typeq -> {2}str::T").isFail());
             assertTrue(this.apply("/typeq_auto/b/c -> 5").isFail());
             assertFalse(this.apply("/typeq_auto_off/a -> 5").isFail());
             assertFalse(this.apply("/typeq_auto_off/a -> 'five'").isFail(), "with auto off, the first write declares nothing");

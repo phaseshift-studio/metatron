@@ -24,6 +24,7 @@ import studio.phaseshift.metatron.furi.c.cInt;
 import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.isa.AbstractInstSet;
 import studio.phaseshift.metatron.isa.Space;
+import studio.phaseshift.metatron.isa.TypeHelper;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 import studio.phaseshift.metatron.isa.m.mach.type.Memory;
 import studio.phaseshift.metatron.isa.m.mach.type.analyzer.Analysis;
@@ -37,6 +38,7 @@ import studio.phaseshift.metatron.isa.m.type.impl.MStr;
 import studio.phaseshift.metatron.isa.m.type.impl.TypeBuilder;
 import studio.phaseshift.metatron.isa.m.web.type.MIME;
 import studio.phaseshift.metatron.util.CommonUtil;
+import studio.phaseshift.metatron.util.IteratorUtil;
 import studio.phaseshift.metatron.util.MTronException;
 import studio.phaseshift.metatron.util.TriConsumer;
 import studio.phaseshift.metatron.util.Tuple;
@@ -432,71 +434,87 @@ public final class QCollection {
     public static QProc typeQ(final Rec config) {
         // AUTO, FIRST WRITE (Marko, 2026-11-30): typeq::[auto=>first_write] has the first write to an address no
         // declaration covers declare its kind, any number of it ({*}): a later write of another count, or a delete,
-        // stays admitted, and an exact count or a pattern is declared as any declaration is. It is the DEFAULT (Marko,
+        // stays admitted, and an exact count or a span is declared as any declaration is. It is the DEFAULT (Marko,
         // 2026-12-05: "make the default write_on_first"), and only false turns it off (Marko, 2026-12-05: "Only false is
         // off"): typeq::[auto=>false]
         final boolean firstWrite = !bool(false).equals(config.at(uri(AUTO)));
-        // THE DECLARATIONS, each [target=>address,type=>declared], the address or pattern held as written: a pattern is
-        // no key a space stores (a pattern write lands on the entries it matches), so they are kept as lockq keeps its
-        // locks and matched against each address written
-        final Lst declarations = lst(new CopyOnWriteArrayList<>());
+        // THE DECLARATIONS, a memspace keyed by the address each declares (Marko, 2026-12-04), so what holds at an address
+        // is found by walking its tree up to the nearest declaration (TypeHelper.held), not by testing every declaration
+        // against every write. A declaration is one obj at one key, so the store is read and written raw, its directReader
+        // and directWriter: a declared value is never laid out below its address, and an address that only leads to
+        // declarations below it declares nothing
+        final memSpace declarations = memSpace.unregistered(ALL, null);
+        final java.util.function.Function<fURI, Iterator<Space.IdObj>> stored = declarations.directReader();
+        final java.util.function.BiFunction<fURI, Obj, Obj> store = declarations.directWriter();
         return QProc.Helper.build(TYPEQ_TID, TYPEQ_PATTERN)
                 .obj(f(OBJ), declarations)
-                // write: ?typeq declares what an address, or every address a pattern covers, may hold, admitted as a
-                // test admits it (Obj.test): a type its instances, a value its equal, a guard what it holds for, and a
-                // coefficient how many, a zeroable one ({?}, {*}) a delete. ?typeq -> noobj withdraws the declaration.
-                // A DECLARATION THE DATA ALREADY BREAKS IS REFUSED (Marko, 2026-11-30): each value it covers is held to
-                // it, as a write would be, first
+                // write: ?typeq declares what an address may hold, and its span the levels below it that hold it too:
+                // {1,3}int::T at x sweeps x, x/+ and x/+/+, {3}int::T holds at x/+/+ alone (TypeHelper.below). Each level
+                // admits as a test admits (Obj.test): a type its instances, a value its equal, a guard what it holds for,
+                // and the point how many at the address, a zeroable one ({?}, {*}) a delete. ?typeq -> noobj withdraws the
+                // declaration. A PATTERN DECLARES NOTHING (Marko, 2026-12-04): a span at its head says it, x/+ being
+                // {2}T at x and x/# being {+}T. A DECLARATION THE DATA ALREADY BREAKS IS REFUSED (Marko, 2026-11-30): each
+                // value at a level the span sweeps is held to it, as a write would be, first, past the addresses a nearer
+                // declaration shadows
                 .preWrite((vid, obj) -> {
                     final fURI target = vid.qLess();
+                    if (target.hasPattern())
+                        return fail(MTronException.of(TYPEQ_TID, "%s is a pattern: a span declares the levels below an address (x/+?typeq -> T is x?typeq -> {2}T)", target));
                     if (!obj.isNoObj()) {
-                        final Optional<Rel> broken = Machine.read(target.asBranch()).stream().filter(Obj::isRel).map(Obj::asRel)
-                                .filter(held -> !held.second().test(obj)).findFirst();
-                        if (broken.isPresent())
-                            return fail(MTronException.of(TYPEQ_TID, "%s holds %s, which is not %s", broken.get().first(), broken.get().second(), obj));
+                        final List<fURI> nearer = IteratorUtil.stream(stored.apply(target.extend(ALL)))
+                                .map(Space.IdObj::furi).filter(declared -> !declared.equals(target)).toList();
+                        final Obj level = TypeHelper.span(obj, null);
+                        final cInt runs = obj.tid().s();
+                        final long first = null == runs.min() ? 1L : runs.min();
+                        fURI at = target;
+                        for (long depth = 0L; null == runs.max() || depth < runs.max(); depth++, at = at.extend("+")) {
+                            if (depth + 1L < first)
+                                continue;
+                            final Obj held = Machine.read(at.asBranch());
+                            // nothing at this depth: nothing below it either
+                            if (held.isNoObj())
+                                break;
+                            final Optional<Rel> broken = held.stream().filter(Obj::isRel).map(Obj::asRel)
+                                    .filter(entry -> nearer.stream().noneMatch(entry.first().uriValue()::hasPrefix))
+                                    .filter(entry -> !entry.second().test(level)).findFirst();
+                            if (broken.isPresent())
+                                return fail(MTronException.of(TYPEQ_TID, "%s holds %s, which is not %s", broken.get().first(), broken.get().second(), obj));
+                        }
                     }
-                    declarations.lstValue().removeIf(declared -> target.equals(declared.asRec().atDirect(uri(TARGET)).uriValue()));
-                    if (!obj.isNoObj()) {
-                        declarations.lstValue().add(rec(uri(TARGET), uri(target), uri(TYPE), obj));
+                    store.apply(target, obj);
+                    if (!obj.isNoObj())
                         return obj;
-                    }
                     // a withdrawal answers what the address admits without its own declaration: a noobj answer is no
                     // answer, and the layer would go on to write it, deleting the data the declaration held
-                    final Obj declared = declared(declarations, target);
+                    final Obj declared = TypeHelper.held(target, stored);
                     return declared.isNoObj() ? T(ALL.maybeSome()) : declared;
                 })
-                // read: what the address may hold, as its most specific declaration says, else anything
+                // read: what the address may hold, as the nearest declaration says there, else anything
                 .preRead(vid -> {
-                    final Obj declared = declared(declarations, vid.qLess());
+                    final Obj declared = TypeHelper.held(vid.qLess(), stored);
                     return declared.isNoObj() ? T(ALL.maybeSome()) : declared;
                 })
-                // qless write: every write to the space is held to the declaration that covers its address, a delete
-                // to its coefficient
+                // qless write: every write to the space is held to the level of the declaration its address is on, a
+                // delete to that level's point
                 .qlessWrite((vid, obj) -> {
-                    final Obj declared = declared(declarations, vid.qLess());
-                    if (declared.isNoObj() && firstWrite && !obj.isNoObj())
-                        declarations.lstValue().add(rec(uri(TARGET), uri(vid.qLess()), uri(TYPE), T(obj.typeId().maybeSome())));
-                    if (declared.isNoObj() || obj.test(declared))
+                    final fURI at = vid.qLess();
+                    final Obj declared = TypeHelper.held(at, stored);
+                    if (declared.isNoObj()) {
+                        if (firstWrite && !obj.isNoObj())
+                            store.apply(at, T(obj.typeId().maybeSome()));
+                        return noobj();
+                    }
+                    // a level the span does not sweep is free, and one it sweeps holds the declaration without its span,
+                    // its point counted at this address alone: {1,3}int{?}::T admits one int or none here, never {2,45}
+                    if (!cInt.ONE().within(declared.tid().s()))
+                        return noobj();
+                    final Obj level = TypeHelper.span(declared, null);
+                    if (obj.test(level))
                         return noobj();
                     return fail(obj.isNoObj()
-                            ? MTronException.of(TYPEQ_TID, "%s can not be deleted as it is declared %s", vid.qLess(), declared)
-                            : MTronException.of(TYPEQ_TID, "%s is not %s, as %s is declared", obj, declared, vid.qLess()));
+                            ? MTronException.of(TYPEQ_TID, "%s can not be deleted as it is declared %s", at, level)
+                            : MTronException.of(TYPEQ_TID, "%s is not %s, as %s is declared", obj, level, at));
                 }).create();
-    }
-
-    /**
-     * THE DECLARATION THAT COVERS AN ADDRESS (Marko, 2026-11-30): of the declarations whose address or pattern it
-     * matches, the most specific, the longest winning as a route's does and then by text, which ranks a literal segment
-     * above {@code +} and {@code +} above {@code #}, so an address's own declaration holds over a pattern's; noobj when
-     * none covers it. A declaration is read as declared, never fired (atDirect).
-     */
-    private static Obj declared(final Lst declarations, final fURI address) {
-        return declarations.elements().map(Obj::asRec)
-                .filter(declaration -> address.test(declaration.atDirect(uri(TARGET)).uriValue()))
-                .max(Comparator.comparingInt((Rec declaration) -> declaration.atDirect(uri(TARGET)).uriValue().pathLength())
-                        .thenComparing(declaration -> declaration.atDirect(uri(TARGET)).uriValue().toString()))
-                .map(declaration -> declaration.<Obj>atDirect(uri(TYPE)))
-                .orElse(noobj());
     }
 
     /// ///////////////////////////////////////////////////////////////////////////////////////////////////////////

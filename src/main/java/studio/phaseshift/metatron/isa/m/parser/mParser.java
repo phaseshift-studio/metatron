@@ -475,8 +475,11 @@ public class mParser {
      * it here would generate the data locally and ship the data across the wire instead of the generator.
      */
     private static List<Obj> laidArgs(final Object tid, final List<Obj> args) {
-        return tid instanceof fURI furi && (START_INST_TID.name().equals(furi.name()) || BRANCH_INST_TID.name().equals(furi.name())) ?
-                args : Lst.Helper.laid(args);
+        // start's arg and a branch's members stay curled, and so does a written value: x -> 5{3} stores 5{3} at x (Marko,
+        // 2026-11-11: "just store {3}5{3} at the space location"), and x?typeq -> {2}int::T declares the span, where
+        // laid it was ref(int::T,int::T), writing int::T
+        return tid instanceof fURI furi && (START_INST_TID.name().equals(furi.name()) || BRANCH_INST_TID.name().equals(furi.name())
+                || REF_INST_TID.name().equals(furi.name())) ? args : Lst.Helper.laid(args);
     }
 
     /**
