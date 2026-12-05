@@ -464,6 +464,10 @@ public class MachineSpaceTest extends AbstractMetatronTest {
         assertThrows(MTronException.class, () -> Machine.read(f("::..::/x")), "a read there has no machine to answer");
         final Obj written = Machine.write(f("::..::/x"), jnt(5));
         assertTrue(written.isFail(), "nor a write a machine to take it: " + written);
+        // a negative POINT is a count, not the anti-machine, and a frame is one machine
+        final MTronException counted = assertThrows(MTronException.class, () -> here.push(f("::less::{-1}")));
+        assertEquals("::less::{-1} is a location counted -1, and a frame is one machine", counted.getMessage());
+        assertSame(here, Machine.current());
     }
 
     /**
@@ -493,6 +497,9 @@ public class MachineSpaceTest extends AbstractMetatronTest {
             "~::route::     % nor is its space's route table",
             "~::pattern::   % nor its pattern",
             "~::deep::er::  % a child is one label below its parent",
+            "~::many::{2}   % a location counted twice names no single frame",
+            "~::less::{-1}  % nor does one counted minus once (a negative point, not the anti-machine's span)",
+            "{2}::twice::   % nor one with a span past one",
             "~::proc        % a part is no machine (ruling 11)",
             "lost           % a path is no machine (ruling 10)",
             "foo:bar        % nor is a wire address",

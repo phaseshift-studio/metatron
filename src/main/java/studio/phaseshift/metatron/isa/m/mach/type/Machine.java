@@ -892,6 +892,10 @@ public interface Machine extends Rec, AutoCloseable {
             // discarded
             if (located.s().isNeg())
                 throw MTronException.of("%s refers to the anti-machine which exists in theory, but in practice does not.", located);
+            // ... and a frame is one machine: a location counted by a point (::a::{-1}, since a location's point reads after
+            // its closing) or by a span past one names no single frame
+            if (!located.s().isOne() || !located.p().isOne())
+                throw MTronException.of("%s is a location counted %s, and a frame is one machine", located, located.c());
             final List<String> labels = located.machine();
             if (labels.isEmpty() || !located.path().isEmpty())
                 throw MTronException.of("%s names no machine: a machine is a location, ::a::b:: from the root or ~::b:: from here (rulings 10 and 11)", target);
