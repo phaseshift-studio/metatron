@@ -30,6 +30,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Function;
+import java.util.stream.IntStream;
 import java.util.stream.Stream;
 
 import static studio.phaseshift.metatron.Tokens.LST_TID;
@@ -121,8 +122,10 @@ public final class TypeHelper {
 
     /**
      * WHAT HOLDS AT AN ADDRESS, as its {@link #nearest} declaration says there: the terms whose runs reach it
-     * ({@link #below}), and below a lst type declared at the declaring address, the type's {@link #slot} at it (Marko,
-     * 2026-12-05: "If they look at x/0, then an int::T ... x/1 a str::T").
+     * ({@link #below}), and below a lst type the declaration holds at a head above the address, its own address or a level
+     * its span sweeps ({@code x/+?typeq -> lst[int,str]::T} makes each x/a a lst), the type's {@link #slot} at it (Marko,
+     * 2026-12-05: "If they look at x/0, then an int::T ... x/1 a str::T"). ?typeq reads this, and the write check judges
+     * a part below a head that holds no lst by the same slot.
      *
      * @param nearest the nearest declaration at or above the address
      * @param address the address
@@ -131,21 +134,25 @@ public final class TypeHelper {
     public static Obj held(final Space.IdObj nearest, final fURI address) {
         if (nearest.obj().isNoObj())
             return noobj();
-        final fURI rest = rest(nearest.furi(), address);
-        final Obj slot = 0 == rest.segmentLength() ? noobj() : nearest.obj().stream()
-                .filter(term -> cInt.ONE().within(term.tid().s()))
-                .map(term -> slot(span(term, null), rest))
-                .filter(type -> !type.isNoObj()).findFirst().orElse(noobj());
-        return objs(Stream.concat(below(nearest.obj(), rest.segmentLength()).stream(), slot.stream()).toList());
+        final int depth = address.segmentLength() - nearest.furi().segmentLength();
+        final Stream<Obj> slots = IntStream.range(0, depth).boxed().flatMap(level -> {
+            final fURI head = address.head(nearest.furi().segmentLength() + level);
+            return below(nearest.obj(), level).stream()
+                    .filter(term -> cInt.ONE().within(term.tid().s()))
+                    .map(term -> slot(span(term, null), rest(head, address)))
+                    .filter(type -> !type.isNoObj()).limit(1);
+        });
+        return objs(Stream.concat(below(nearest.obj(), depth).stream(), slots).toList());
     }
 
     /**
-     * THE POLY A DECLARATION HOLDS AT ITS OWN ADDRESS THAT HOLDS AN ADDRESS BELOW IT AS ITS PART (Marko, 2026-12-05:
+     * THE POLY A DECLARATION HOLDS AT A HEAD THAT HOLDS AN ADDRESS BELOW IT AS ITS PART, the declaration read at the
+     * head (its own address, or a level its span sweeps, {@link #below}) (Marko, 2026-12-05:
      * "they need not write a lst[int,str]::T to edit index 0"): a lst type holds its indices, a name no index spells
      * lying beside the lst (Space.Helper.resolveWrite), and a rec or rel type each key. A write to the part is a write to
      * the poly, which judges it.
      *
-     * @param nearest the nearest declaration at or above the address
+     * @param nearest the head and the declaration's terms as they hold there
      * @param address the address
      * @return the lst, rec or rel term that holds the address, noobj when none does
      */
@@ -159,15 +166,15 @@ public final class TypeHelper {
     }
 
     /**
-     * THE PATH OF AN ADDRESS BELOW ONE AT OR ABOVE IT, relative and bare, as a poly at the upper address keys it: a rec's
-     * key is a path, never a location (Space.Helper slices so).
+     * THE PATH OF AN ADDRESS BELOW ONE AT OR ABOVE IT, relative and bare, as a poly at the upper address keys it. A typed
+     * address is a data path (typeq refuses a machine part), so there is no location to clear.
      *
      * @param above   the address at or above
      * @param address the address
      * @return the path between them, empty when they are one
      */
     public static fURI rest(final fURI above, final fURI address) {
-        return address.pretract(above.segmentLength()).machine(List.of()).asRelative().scheme(null).host(null).qLess();
+        return address.pretract(above.segmentLength()).asRelative().scheme(null).host(null).qLess();
     }
 
     /**

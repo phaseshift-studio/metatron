@@ -489,8 +489,9 @@ public final class QCollection {
      * the identity, and {@code x/a/+/#} stores {@code {2,}}. Below each address a pattern names, its run of no steps is
      * that identity, no level of the head, so {@code x/+?typeq -> {*}int::T} stores {@code {2,}int::T} and x stays free,
      * and a {@code {0}} span at a pattern, which would free each address it names alone, is refused. So is a step after a
-     * wildcard ({@code x/+/c}), which has no span at one address, and a pattern that opens with a wildcard: the root is no
-     * address to declare at. An address holds one term per run of levels; a declaration replaces the levels it names and
+     * wildcard ({@code x/+/c}), which has no span at one address, a pattern that opens with a wildcard, as the root is no
+     * address to declare at, and an address with a machine part (Marko, 2026-12-05: "only data paths can be typed"). An
+     * address holds one term per run of levels; a declaration replaces the levels it names and
      * keeps the rest ("write (and/or update) x/a"); a withdrawal at an address clears every level, at a pattern its own.
      * <p>
      * THE NEAREST DECLARATION OWNS ITS SUBTREE. What holds at an address is the nearest declaration at or above it, read
@@ -502,9 +503,11 @@ public final class QCollection {
      * <p>
      * WHAT COMES BACK IS WHAT WAS PUT IN: "how the backend stores the data (whether through nested recs, lsts, or mono per
      * address) is up to the backend. However, what comes back must be what the user put in." A lst, rec or rel type
-     * declared at x holds its parts: under {@code lst[int,str]::T}, x/0 reads int::T and x/1 str::T on ?typeq, and a write
-     * at x/0 is judged by the lst x holds after it, so "they need not write a lst[int,str]::T to edit index 0". A lst of
-     * only ints is {@code lst[int{*}]::T}, its run claiming every index; in {@code lst[{*}int]::T} the {*} is index 0's mass.
+     * declared at x holds its parts, and so does one at a level its span sweeps ({@code x/+?typeq -> lst[int,str]::T} makes
+     * each x/a a lst): under {@code lst[int,str]::T}, x/0 reads int::T and x/1 str::T on ?typeq, and a write at x/0 is
+     * judged by the lst x holds after it, so "they need not write a lst[int,str]::T to edit index 0", or, where x holds
+     * no lst, by that slot ("check against the typeq's registered type"). A lst of only ints is {@code lst[int{*}]::T},
+     * its run claiming every index; in {@code lst[{*}int]::T} the {*} is index 0's mass.
      * <p>
      * A DECLARATION THE DATA ALREADY BREAKS IS REFUSED (Marko, 2026-11-30): each level it reaches is judged as it stands.
      * Open: an address that stores nothing reads as its subtree (Space.Helper.valueAt), so a level whose addresses only
@@ -619,9 +622,9 @@ public final class QCollection {
                 // A LEVEL IS CLOSED WHATEVER WRITES IT: a poly written at an address puts its parts on the levels below
                 // (x -> [a=>'s'] puts 's' at x/a, as x/a -> 's' does), so its parts are judged where a declaration
                 // reaches them. A WRITE BELOW A DECLARED POLY EDITS IT (Marko, 2026-12-05: "they need not write a
-                // lst[int,str]::T to edit index 0"): where the nearest declaration's address holds a lst, rec or rel its
-                // own level declares, the poly with the writes set in it (Poly.IMMUTABLE, a clone) is judged by that
-                // declaration, so x/0 holds what lst[int,str]::T says index 0 holds
+                // lst[int,str]::T to edit index 0"): where a lst, rec or rel is declared at the nearest declaration's
+                // address or at a level its span sweeps, the poly the head holds with the writes set in it
+                // (Poly.IMMUTABLE, a clone) is judged by that type, so x/0 holds what lst[int,str]::T says index 0 holds
                 .qlessWrite((vid, obj) -> {
                     final fURI at = vid.qLess();
                     final Map<fURI, Obj> changes = new LinkedHashMap<>();
@@ -682,16 +685,20 @@ public final class QCollection {
                         // each change below one is a write to it, and a poly the write lands on was judged at its level
                         final Map<fURI, Obj> polys = new LinkedHashMap<>();
                         final Map<fURI, Map<fURI, Obj>> edits = new LinkedHashMap<>();
-                        declared.getValue().forEach((address, value) -> {
-                            for (int depth = 0; declarer.segmentLength() + depth < address.segmentLength(); depth++) {
-                                final fURI head = address.head(declarer.segmentLength() + depth);
-                                final Obj poly = TypeHelper.whole(Space.IdObj.of(head, TypeHelper.below(terms, depth)), address);
-                                if (!poly.isNoObj() && !changes.containsKey(head)) {
-                                    polys.putIfAbsent(head, poly);
-                                    edits.computeIfAbsent(head, holder -> new LinkedHashMap<>()).put(address, value);
+                        final Map<Integer, Obj> reach = new HashMap<>();
+                        if (terms.stream().anyMatch(term -> Stream.of(LST_TID, REC_TID, REL_TID).anyMatch(kind -> kind.basePath().equals(term.tid().basePath()))))
+                            declared.getValue().forEach((address, value) -> {
+                                for (int depth = 0; declarer.segmentLength() + depth < address.segmentLength(); depth++) {
+                                    final fURI head = address.head(declarer.segmentLength() + depth);
+                                    if (changes.containsKey(head))
+                                        continue;
+                                    final Obj poly = TypeHelper.whole(Space.IdObj.of(head, reach.computeIfAbsent(depth, level -> TypeHelper.below(terms, level))), address);
+                                    if (!poly.isNoObj()) {
+                                        polys.putIfAbsent(head, poly);
+                                        edits.computeIfAbsent(head, holder -> new LinkedHashMap<>()).put(address, value);
+                                    }
                                 }
-                            }
-                        });
+                            });
                         for (final Map.Entry<fURI, Map<fURI, Obj>> edit : edits.entrySet()) {
                             final fURI head = edit.getKey();
                             final Obj type = Type.Helper.unit(polys.get(head));
@@ -699,19 +706,23 @@ public final class QCollection {
                             // each poly of the declared kind the head holds, a bag's every member, with the writes set in it
                             // (Poly.IMMUTABLE, a clone); entries below a head that stores no lst read as a rec, no lst to edit
                             final List<Obj> held = Machine.read(head).stream().filter(member -> member.isPoly() && lst == member.isLst()).toList();
-                            final Obj broken = held.isEmpty()
-                                    // a head that holds none has each part judged by the type its declaration registers there,
-                                    // the slot ?typeq reads (Marko, 2026-12-05: "check against the typeq's registered type")
-                                    ? edit.getValue().entrySet().stream().filter(change -> {
-                                        final Obj slot = TypeHelper.slot(type, TypeHelper.rest(head, change.getKey()));
-                                        return !slot.isNoObj() && !change.getValue().isNoObj()
-                                                && !change.getValue().stream().allMatch(member -> Type.Helper.unit(member).test(Type.Helper.unit(slot)));
-                                    }).map(Map.Entry::getValue).findFirst().orElse(noobj())
-                                    : held.stream().map(member -> {
-                                        final Obj edited = edit.getValue().entrySet().stream().reduce(member, (poly, change) ->
-                                                poly.<Poly<?, ?>>as().at(TypeHelper.rest(head, change.getKey()), change.getValue(), Poly.IMMUTABLE), (one, other) -> other);
-                                        return Type.Helper.unit(edited).test(type) ? noobj() : edited;
-                                    }).filter(edited -> !edited.isNoObj()).findFirst().orElse(noobj());
+                            if (held.isEmpty()) {
+                                // a head that holds none has each part judged by the type its declaration registers there,
+                                // the slot ?typeq reads, its point the mass at that index (Marko, 2026-12-05: "check against
+                                // the typeq's registered type")
+                                for (final Map.Entry<fURI, Obj> change : edit.getValue().entrySet()) {
+                                    final Obj slot = TypeHelper.slot(type, TypeHelper.rest(head, change.getKey()));
+                                    final Obj judged = slot.isNoObj() ? noobj() : typeqJudge(slot, LinkedHashMap::new, Map.of(change.getKey(), change.getValue()));
+                                    if (judged.isFail())
+                                        return judged;
+                                }
+                                continue;
+                            }
+                            final Obj broken = held.stream().map(member -> {
+                                final Obj edited = edit.getValue().entrySet().stream().reduce(member, (poly, change) ->
+                                        poly.<Poly<?, ?>>as().at(TypeHelper.rest(head, change.getKey()), change.getValue(), Poly.IMMUTABLE), (one, other) -> other);
+                                return Type.Helper.unit(edited).test(type) ? noobj() : edited;
+                            }).filter(edited -> !edited.isNoObj()).findFirst().orElse(noobj());
                             if (!broken.isNoObj())
                                 return fail(MTronException.of(TYPEQ_TID, "%s leaves %s holding %s, which is not %s", edit.getValue().keySet(), head, broken, TypeHelper.span(polys.get(head), null)));
                         }

@@ -260,6 +260,8 @@ public interface TypeQTest extends QProcTest {
             "{0,2}int::T    % $$/px/+ % $$/px        % {2,3}int::T",
             "nat::T         % $$/pn/+ % $$/pn        % {2}nat::T",
             "nat::T         % $$/pn/+ % $$/pn/a      % nat::T",
+            "lst[int,str]::T % $$/sm/+ % $$/sm/a/0   % int::T",
+            "lst[int,str]::T % $$/sm/+ % $$/sm/a/1   % str::T",
     }, delimiter = '%')
     default void testWhatASpanSaysBelowItsAddress(final String declare, final String declareVID, final String readAt, final String answer) {
         this.typeQSpace();
@@ -578,6 +580,12 @@ public interface TypeQTest extends QProcTest {
         assertTrue(this.apply("$$/sl/a/0 -> 'b'").isFail());
         assertFalse(this.apply("$$/sl/a/0 -> 5").isFail());
         assertEquals(this.apply("[5,'a']"), this.apply("*$$/sl/a"));
+        // a swept lst that holds nothing is judged by the slot ?typeq reads there, and restating that slot stores nothing
+        assertEquals(ObjmtronSerializer.parse("int::T"), this.apply("*$$/sl/b/0?typeq"));
+        assertTrue(this.apply("$$/sl/b/0 -> 'b'").isFail());
+        assertFalse(this.apply("$$/sl/b/0?typeq -> int::T").isFail());
+        assertFalse(this.apply("$$/sl/+?typeq -> noobj").isFail());
+        assertEquals(ObjmtronSerializer.parse("#{*}::T"), this.apply("*$$/sl/b/0?typeq"));
         assertFalse(this.apply("$$/pp/+?typeq -> tqwalker::T").isFail());
         assertFalse(this.apply("$$/pp/ada -> tqwalker::[name=>'ada',age=>36]").isFail());
         assertTrue(this.apply("$$/pp/ada/age -> 'old'").isFail());
@@ -588,6 +596,10 @@ public interface TypeQTest extends QProcTest {
         assertFalse(this.apply("$$/pe/0 -> 5").isFail());
         assertTrue(this.apply("$$/pe/1 -> 6").isFail());
         assertFalse(this.apply("$$/pe/1 -> 'a'").isFail());
+        // and by its point, the mass at that index: two ints at one, or none, are refused
+        assertTrue(this.apply("$$/pe/0 -> {5,6}").isFail());
+        assertTrue(this.apply("$$/pe/0 -> noobj").isFail());
+        assertEquals(this.apply("5"), this.apply("*$$/pe/0"));
         // what each lst of a bag holds at an index is read there together, so every one is judged
         assertFalse(this.apply("$$/bh?typeq -> {2}int{*}::T").isFail());
         assertTrue(this.apply("$$/bh -> {['s'],[1]}").isFail());
@@ -714,12 +726,18 @@ public interface TypeQTest extends QProcTest {
      * address with a machine part is refused, the root's (::) included, while a bare root before data is no machine
      * (::/x is /x).
      */
-    @Test
-    default void testOnlyDataPathsAreTyped() {
+    @ParameterizedTest
+    @CsvSource(value = {
+            "::               % true",
+            "::a::/x          % true",
+            "//0::a::/x       % true",
+            "~::c::           % true",
+            "::a::/x?q=1      % true",
+            "::/typeq_data    % false",
+    }, delimiter = '%')
+    default void testOnlyDataPathsAreTyped(final String path, final boolean refused) {
         final QProc.OnWrite guard = QCollection.typeQ().onWrite().orElseThrow();
-        List.of("::", "::a::/x", "//0::a::/x", "~::c::").forEach(path -> assertTrue(
-                guard.preWrite(f(path).addQ(TYPEQ_PATTERN.toString()), ObjmtronSerializer.parse("int::T")).orElseThrow().isFail(), path));
-        assertFalse(guard.preWrite(f("::/typeq_data").addQ(TYPEQ_PATTERN.toString()), ObjmtronSerializer.parse("int::T")).orElseThrow().isFail());
+        assertEquals(refused, guard.preWrite(f(path.trim()).addQ(TYPEQ_PATTERN.toString()), ObjmtronSerializer.parse("int::T")).orElseThrow().isFail(), path);
     }
 
     /**
