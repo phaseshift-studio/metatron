@@ -32,11 +32,11 @@ import studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static studio.phaseshift.metatron.Tokens.AUTO;
-import static studio.phaseshift.metatron.Tokens.FIRST_WRITE;
 import static studio.phaseshift.metatron.Tokens.PATTERN;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
 import static studio.phaseshift.metatron.furi.q.QCollection.TYPEQ_PATTERN;
 import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
+import static studio.phaseshift.metatron.isa.m.type.impl.MBool.bool;
 import static studio.phaseshift.metatron.isa.m.type.impl.MRec.rec;
 import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 
@@ -57,12 +57,14 @@ public interface TypeQTest extends QProcTest {
     }
 
     /**
-     * The space with {@code typeQ} attached, adding it when the backend did not.
+     * The space with {@code typeQ} attached, adding it when the backend did not. The space is the backend's shared one,
+     * whose contract rows change a value's kind at an address, so the typeq added declares nothing itself (auto off):
+     * {@link #testTheFirstWriteDeclares} runs the first-write default on a space of its own.
      */
     default Space typeQSpace() {
         final Space space = this.getSpace();
         if (space.qs().lstValue().stream().noneMatch(q -> ((QProc) q).pattern().equals(TYPEQ_PATTERN)))
-            space.addQ(QCollection.typeQ());
+            space.addQ(QCollection.typeQ(rec(uri(AUTO), bool(false))));
         this.setupTypeQ();
         return space;
     }
@@ -153,15 +155,19 @@ public interface TypeQTest extends QProcTest {
     }
 
     /**
-     * AUTO, FIRST WRITE (Marko, 2026-11-30): typeq::[auto=>first_write] has the first write to an undeclared address
-     * declare its kind, any number of it, so another count and a delete stay admitted and another kind is refused; a
-     * pattern declared as any declaration is holds over the addresses it covers.
+     * AUTO, FIRST WRITE (Marko, 2026-11-30), THE DEFAULT (Marko, 2026-12-05: "make the default write_on_first"): a typeq
+     * with no auto has the first write to an undeclared address declare its kind, any number of it, so another count
+     * and a delete stay admitted and another kind is refused; a pattern declared as any declaration is holds over the
+     * addresses it covers. typeq::[auto=>false] declares nothing itself, so another kind is admitted there.
      */
     @Test
     default void testTheFirstWriteDeclares() {
         final fURI vid = f("::mem/space/typeq_auto");
         final Space space = memSpace.of(rec(uri(PATTERN), uri(f("/typeq_auto/#"))), vid);
-        space.addQ(QCollection.typeQ(rec(uri(AUTO), uri(FIRST_WRITE))));
+        space.addQ(QCollection.typeQ());
+        final fURI offVid = f("::mem/space/typeq_auto_off");
+        final Space off = memSpace.of(rec(uri(PATTERN), uri(f("/typeq_auto_off/#"))), offVid);
+        off.addQ(QCollection.typeQ(rec(uri(AUTO), bool(false))));
         try {
             assertFalse(this.apply("/typeq_auto/a -> 5").isFail());
             assertEquals(ObjmtronSerializer.parse("int{*}::T"), this.apply("*/typeq_auto/a?typeq"));
@@ -170,8 +176,12 @@ public interface TypeQTest extends QProcTest {
             assertFalse(this.apply("/typeq_auto/a -> noobj").isFail());
             assertFalse(this.apply("/typeq_auto/b/+?typeq -> str::T").isFail());
             assertTrue(this.apply("/typeq_auto/b/c -> 5").isFail());
+            assertFalse(this.apply("/typeq_auto_off/a -> 5").isFail());
+            assertFalse(this.apply("/typeq_auto_off/a -> 'five'").isFail(), "with auto off, the first write declares nothing");
+            assertEquals(this.apply("'five'"), this.apply("*/typeq_auto_off/a"));
         } finally {
             Machine.current().memory().removeSpace(vid);
+            Machine.current().memory().removeSpace(offVid);
         }
     }
 
