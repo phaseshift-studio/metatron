@@ -14,10 +14,7 @@
  *
  * Machine-to-machine values come from `out=application/x-mtron`. The UI serializer
  * (`x-mtron-ui`) clips and elides, so it is for human reading and NOT for this parser.
- *
- * UMD: `window.MtronEnvelope` in a browser, `module.exports` under node (for tests).
  */
-"use strict";
 
     const OPENERS = { "[": true, "(": true, "{": true };
     const CLOSERS = { "]": true, ")": true, "}": true };

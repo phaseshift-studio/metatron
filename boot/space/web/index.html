@@ -2,42 +2,38 @@
 <!--
   ~ metatron portal — boot/space/web/index.html
   ~
-  ~ served as the default page of the http_server mounted in boot/space/web/http.mtron:
-  ~     route => [/mcp       => mcp_mtron,
-  ~               /highlight => fs:docs/website/highlight,
+  ~ served by the http_server in boot/space/web/http.mtron, which mounts this
+  ~ directory beside the code and the design it loads:
+  ~     route => [/portal    => fs:boot/space/web,
+  ~               /js        => fs:docs/website/js,
   ~               /css       => fs:docs/website/css,
-  ~               /          => fs:boot/space/web]
+  ~               /highlight => fs:docs/website/highlight, …]
   ~
-  ~ DESIGN — three bands, each one a seed of the web console:
-  ~  1. surfaces   what this machine exposes, probed live (http, ws, mcp).
-  ~  2. console    an mtron REPL over ws_server's /mtron route. One message is one
-  ~                expression, evaluated on this machine; the answer comes back as mtron.
-  ~  3. explore    the objs of a *full* boot (spaces, instruction sets, the dr.stynx agent)
-  ~                as one-click reads against the console, plus the live MCP tool catalog.
-  ~
-  ~ EXTENDING INTO A WEB CONSOLE — the contract this page keeps:
-  ~  · every panel is a <section class="card"> with a heading; adding a panel means adding
-  ~    a section (the grid reflows). no framework, no build step.
-  ~  · three data planes, all same-origin, all already served by metatron:
-  ~      reads   GET <address>?mimeq=application/json   (any mounted space)
-  ~      eval    WS  /mtron                             (this page's console)
-  ~      tools   POST /mcp  {jsonrpc:2.0}               (mcp_server over http)
-  ~    future push (agent tokens, logs, ?subq) is one more WS route, not a rewrite.
-  ~  · the page is a pure client: it holds no state the VM does not, so a panel that
-  ~    grows into a console view (space browser, instset docs, agent chat, ledger) only
-  ~    adds a renderer — never a second source of truth.
+  ~ DESIGN — one shell, one view per machine:
+  ~  · this file is the shell (top bar, server tabs, obj modal, layout sidepanel); the
+  ~    code is js/app/portal.js over js/sdk (no DOM) and js/ui, the design is
+  ~    css/portal.css. no framework, no build step.
+  ~  · every machine the page opens wears its own copy of <main>: its console, its
+  ~    sockets, its page object (a portal_page — default.mtron here). only the active
+  ~    machine's <main> is in the document.
+  ~  · a card is an obj (tid + vid). a panel registered for its tid renders it
+  ~    (js/ui/mtron-obj-panels.js); the mtron and json views come with every card.
+  ~  · every read and evaluation rides ws_server's /mtron route: the console's own
+  ~    socket, and one reader socket per output codec.
+  ~  · the machine holds the page: save as… writes the portal_page there. the browser
+  ~    keeps only its copy of a layout edited here (IndexedDB, js/app/browser-pages.js)
+  ~    and its histories (localStorage).
   ~
   ~ PROTOCOL — the web console is bin/wsplus's protocol in a browser:
   ~   one text frame = one mtron expression; one reply frame = its answer;
   ~   the session carries across frames; the connection uri picks the codecs:
-  ~     ?in=application/x-mtron  (what a frame IS — mtron text)
-  ~     ?out=application/x-mtron    (the MACHINE form: structural, complete, no clipping —
-  ~                                  the console parses its envelope; x-mtron-ui is for
-  ~                                  human reading only: it clips and elides, and answers
-  ~                                  in a BINARY frame)
-  ~   the same two query keys the CLI builds. the browser keeps the structural
-  ~   x-mtron answer and colours it locally; x-mtron-ui is the ANSI terminal
-  ~   rendering, which a terminal wants and a DOM does not.
+  ~     ?in=application/x-mtron     (what a frame IS — mtron text)
+  ~     ?out=application/x-mtron-ui (the console's default: the HUMAN form — it clips,
+  ~                                  elides and answers in a BINARY frame; paint()
+  ~                                  strips its ANSI and colours the text itself)
+  ~   the same two query keys the CLI builds. the page's own reads ask for
+  ~   out=application/x-mtron, the MACHINE form (structural, complete, no clipping),
+  ~   and parse it with js/sdk/obj_mtron_serializer.js.
   ~
   ~ ACTION LINKS — the console's own url protocol, one expression + one surface:
   ~     ?mtron=<expr>&at=<surface>
@@ -49,16 +45,17 @@
   ~   that starts with `.` is meant to apply to the address in the path — the next
   ~   step toward <address>?mtron=.plus(1).
   ~
-  ~ KNOBS (override in the <meta> tags below, or per-visit with ?ws=…&http=…):
-  ~    metatron:ws     the mtron REPL endpoint      default ws://<host>:8555/mtron
-  ~    metatron:root   the fs root this page is served from (fallback detection)
-  ~    metatron:boot   the boot file named in the footer
+  ~ KNOBS (override in the <meta> tags below, or per-visit with ?ws=, ?page=, ?css=, ?hl=):
+  ~    metatron:ws         the mtron REPL endpoint      default ws://<host>:8555/mtron
+  ~    metatron:page       the page object to load      default mfs:boot/space/web/default.mtron
+  ~    metatron:boot       the boot file named in the top bar
   ~    metatron:highlight  where highlight.min.js + languages/mtron.min.js live (/highlight/)
   ~    metatron:style      where portal.css lives (/css/portal.css)
   ~
-  ~ no external requests beyond its own origin: the page is one file, and the
-  ~ mtron syntax colour is an optional two-script load from a boot-mounted path
-  ~ (metatron:highlight) — without it the console is plain text and still works.
+  ~ beyond its own origin the page fetches only MathJax (cdn.jsdelivr.net), and only
+  ~ when a panel shows LaTeX (js/ui/mathjax.js). the syntax colour is an optional
+  ~ two-script load from metatron:highlight — without it the console is plain text
+  ~ and still works.
   -->
 <html lang="en">
 <head>
@@ -68,7 +65,6 @@
     <meta name="theme-color" content="#0b0e13">
     <meta name="description" content="metatron — a ring-oriented language and virtual machine">
     <meta name="metatron:ws" content="">
-    <meta name="metatron:root" content="fs:boot/space/web">
     <meta name="metatron:boot" content="docs/website/skills/drstynx/assets/drstynx.boot.mtron">
     <meta name="metatron:highlight" content="/highlight/">
     <title>metatron — PhaseShift Studio</title>
@@ -147,10 +143,7 @@
 <div class="wrap" id="page-panel">
     <main>
         <div class="grid page-loaded" id="page-loaded" hidden></div>
-        <!-- ── 1. surfaces ───────────────────────────────────── -->
-        <div class="grid" aria-label="surfaces">
-        </div>
-        <!-- ── 2. console ────────────────────────────────────── -->
+        <!-- ── the console ───────────────────────────────────── -->
         <section class="card wide" id="console-card" data-tid="console" data-label="console" data-col="4" data-row="2">
             <div class="console-head">
                 <span class="hl-note" id="hl-note">syntax: loading</span>
@@ -186,7 +179,7 @@
                 <span class="ps1" aria-hidden="true">mtron&gt;</span>
                 <label class="sr" for="expr">mtron expression</label>
                 <input id="expr" name="expr" type="text" spellcheck="false" autocapitalize="off"
-                       placeholder="1.plus(2)" aria-describedby="h-console" data-history="off">
+                       placeholder="1.plus(2)" data-history="off">
                 <button class="primary" type="submit">run</button>
                 <button class="ghost" type="button" id="clear" title="clear the console">clear</button>
             </form>

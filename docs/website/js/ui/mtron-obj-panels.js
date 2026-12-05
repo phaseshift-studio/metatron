@@ -10,9 +10,9 @@
  * `env` is `{tid, vid, raw}` and `api` is `{json(), pretty()}`. A panel must not
  * own sockets or dialogs; it renders the object and stops there.
  *
- * UMD: `window.MtronObjPanels` in a page, `module.exports` under node (for tests).
+ * ES module: a panel touches the DOM only when its factory runs, so node imports
+ * this file for tests.
  */
-import { read } from '../sdk/mtron-io.js';
 import { parse, write, quote, writeCodeForm, FORMS, FULL_FORM, nextForm } from '../sdk/obj_mtron_serializer.js';
 import { f } from '../sdk/furi.js';
 import { parse as envelope } from '../sdk/mtron-envelope.js';
@@ -20,24 +20,15 @@ import { toElement, iconButton, ICONS } from './mtron-dom.js';
 import { typesetMath } from './mathjax.js';
 import { explanationModel, explainExtension, explainBadge } from './explain-flow.js';
 
-"use strict";
-
     const panels = new Map();
-    const parents = new Map();
 
     function register(tid, factory) {
         panels.set(tid, factory);
         return factory;
     }
 
-    /** explicit type-chain step; without one, a tid's parent is its uri minus the last segment */
-    function registerParent(tid, parent) {
-        parents.set(tid, parent);
-    }
-
     function parentOf(tid) {
         if (!tid) return null;
-        if (parents.has(tid)) return parents.get(tid) || null;
         const cut = tid.lastIndexOf("/");
         return cut > 0 ? tid.slice(0, cut) : null;
     }
@@ -4499,4 +4490,4 @@ register("explanation", explanationPanel);
 register("/m/mach/component/compiler", compilerPanel);
 register("compiler", compilerPanel);
 
-export { register, registerParent, resolve, parentOf, panels, parents, binderRows };
+export { register, resolve, binderRows };

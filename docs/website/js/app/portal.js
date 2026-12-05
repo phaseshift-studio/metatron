@@ -5,8 +5,6 @@ import * as MtronObjPanels from '../ui/mtron-obj-panels.js';
 import { typesetMath } from '../ui/mathjax.js';
 import { forgetPage, hash as hashText, readPage, writePage } from './browser-pages.js';
 
-"use strict";
-
 /* ── configuration ─────────────────────────────────────────────────────── */
 const params = new URLSearchParams(location.search);
 const metaContent = (name) => {
@@ -15,9 +13,6 @@ const metaContent = (name) => {
 };
 const host = location.hostname || "localhost";
 const secure = location.protocol === "https:";
-const offline = location.protocol === "file:";
-const httpBase = params.get("http") ||
-    (offline ? "http://" + host + ":8777" : location.origin);
 
 /* bin/wsplus appends the codecs it speaks to the endpoint; so does the console, so the uri in the
    page is the uri you would hand the CLI. a ?ws= that already names codecs keeps its own. */
@@ -56,15 +51,12 @@ function defaultPage() {
    "local" link returns to. everything else — the page object, the data, the
    console — belongs to the instance a tab stands for. */
 const localBase = (secure ? "wss:" : "ws:") + "//" + host + ":8555/mtron";
-const localUrl = codecUrl(localBase);
 
 /* the machine the page boots on: ?ws= (or the meta tag), else this machine.
    activating a tab rewrites ?ws=, so a reload reopens the same machine. */
 const bootBase = params.get("ws") || metaContent("metatron:ws") || localBase;
 
-const rootAddr = metaContent("metatron:root");
-
-const $ = (sel, root) => (root || document).querySelector(sel);
+const $ =(sel, root) => (root || document).querySelector(sel);
 const $$ = (sel, root) => Array.from((root || document).querySelectorAll(sel));
 
 /* every instance wears its own copy of this page's <main>, cloned here — before
@@ -78,13 +70,6 @@ const MAIN_TEMPLATE = PAGE_PANEL.querySelector("main").cloneNode(true);
 
 /* the instance on screen; its <main> is the one in the document */
 let active = null;
-
-/* ── small utilities ───────────────────────────────────────────────────── */
-function withTimeout(ms) {
-    const ctrl = new AbortController();
-    const timer = setTimeout(() => ctrl.abort(), ms);
-    return {signal: ctrl.signal, done: () => clearTimeout(timer)};
-}
 
 /* ── the brand's pulse: is the machine on screen reachable? ────────────────
    the ring beside "metatron" reports the WEBSOCKET, not the page's mood: one
@@ -250,20 +235,6 @@ function nearestObjCard(grid, root, x, y) {
 function makeDraggable(root) {
     const grip = root.querySelector(".obj-card-grip");
     if (!grip) return;
-    /* a double-click on the grip returns the dialog to its own size (and forgets the
-       stored one), so a drag is never a trap */
-    grip.addEventListener("dblclick", (ev) => {
-        ev.preventDefault();
-        ev.stopPropagation();
-        dialog.style.width = "";
-        dialog.style.height = "";
-        dialog.classList.remove("sized");
-        try {
-            localStorage.removeItem(KEY);
-        } catch (ignored) {
-        }
-    });
-
     grip.addEventListener("pointerdown", (ev) => {
         if (ev.button !== 0) return;
         ev.preventDefault();
@@ -352,65 +323,6 @@ function makeResizable(root) {
         grip.addEventListener("pointermove", move);
         grip.addEventListener("pointerup", up);
         grip.addEventListener("pointercancel", up);
-    });
-}
-
-/* ── http probes ───────────────────────────────────────────────────────── */
-async function probe(path, msTimeout) {
-    const t = performance.now();
-    const guard = withTimeout(msTimeout || 3000);
-    try {
-        const r = await fetch(new URL(path, httpBase), {
-            method: "GET",
-            cache: "no-store",
-            redirect: "follow",
-            headers: {"Accept": "application/json, text/plain;q=0.9, */*;q=0.8"},
-            signal: guard.signal
-        });
-        const body = await r.text();
-        return {reachable: true, status: r.status, body: body, ms: Math.round(performance.now() - t)};
-    } catch (e) {
-        return {reachable: false, status: 0, body: "", ms: Math.round(performance.now() - t), error: e.name};
-    } finally {
-        guard.done();
-    }
-}
-
-/* ── websocket probe ───────────────────────────────────────────────────── */
-function probeWs(url, msTimeout) {
-    return new Promise((resolve) => {
-        const t = performance.now();
-        let settled = false;
-        let socket = null;
-        const finish = (ok, why) => {
-            if (settled) return;
-            settled = true;
-            try {
-                if (socket) socket.close();
-            } catch (ignored) {
-            }
-            resolve({ok: ok, ms: Math.round(performance.now() - t), why: why});
-        };
-        const timer = setTimeout(() => finish(false, "timeout"), msTimeout || 2200);
-        try {
-            socket = new WebSocket(url);
-        } catch (e) {
-            clearTimeout(timer);
-            finish(false, "unsupported");
-            return;
-        }
-        socket.onopen = () => {
-            clearTimeout(timer);
-            finish(true);
-        };
-        socket.onerror = () => {
-            clearTimeout(timer);
-            finish(false, "error");
-        };
-        socket.onclose = (e) => {
-            clearTimeout(timer);
-            finish(false, "closed " + e.code);
-        };
     });
 }
 
@@ -647,19 +559,16 @@ function createConsole(instance) {
             ws.onopen = () => {
                 clearTimeout(timer);
                 REPL.socket = ws;
-                setDot(instance.dConsole, "up");
                 instance.mConsole.textContent = "connected";
                 resolve(ws);
             };
             ws.onerror = () => {
                 clearTimeout(timer);
-                setDot(instance.dConsole, "bad");
                 instance.mConsole.textContent = "not connected";
                 reject(new Error("cannot reach " + instance.wsUrl));
             };
             ws.onclose = () => {
                 if (REPL.socket === ws) REPL.socket = null;
-                setDot(instance.dConsole, "down");
                 instance.mConsole.textContent = "closed";
             };
         });
@@ -730,7 +639,7 @@ function createConsole(instance) {
     }
 
     function reference(text, expr) {
-        const env = MtronEnvelope ? MtronEnvelope.parse(text) : null;
+        const env = MtronEnvelope.parse(text);
         if (!env) return;
         env.expr = expr ? String(expr).trim() : null;
         /* one chip per (tid, vid) — and two answers can share both: every explain()
@@ -824,7 +733,6 @@ function createConsole(instance) {
                 }
                 REPL.socket = null;
             }
-            setDot(instance.dConsole, "down");
             instance.mConsole.textContent = "codecs changed";
             line("sys", "in " + instance.inMime + "  ·  out " + instance.outMime);
         });
@@ -832,7 +740,6 @@ function createConsole(instance) {
     wireMime(instance.inMimeEl, "inMime");
     wireMime(instance.outMimeEl, "outMime");
 
-    setDot(instance.dConsole, "down");
     instance.mConsole.textContent = "not connected";
     header();
     return Object.assign(REPL, {line, header, connect, evaluate, evaluateThen, run, remember});
@@ -942,11 +849,6 @@ function readAsOn(instance, mime, vid) {
     return readVia(mime, vid, instance.wsBase, instance.readers);
 }
 
-/* the active instance's data — the names the page code and the panels call */
-function readAs(mime, vid) {
-    return readAsOn(active, mime, vid);
-}
-
 /* the app's own page object */
 function localRead(mime, vid) {
     return readVia(mime, vid, localBase, localReaders);
@@ -956,17 +858,9 @@ function readJsonOn(instance, vid) {
     return readAsOn(instance, "application/json", vid);
 }
 
-function readJson(vid) {
-    return readJsonOn(active, vid);
-}
-
 function readPrettyOn(instance, vid) {
     return readAsOn(instance, "application/x-mtron-ui", vid)
         .then((value) => typeof value === "string" ? value : String(value));
-}
-
-function readPretty(vid) {
-    return readPrettyOn(active, vid);
 }
 
 /* evaluate an arbitrary expression on the JSON socket — a panel that needs a
@@ -998,10 +892,6 @@ function evalJsonOn(instance, expr) {
     reader.chain = run.catch(() => {
     });
     return run;
-}
-
-function evalJson(expr) {
-    return evalJsonOn(active, expr);
 }
 
 /* ── the object card ──────────────────────────────────────────────────────
@@ -1135,10 +1025,6 @@ function objCardTabTo(objCard, host, tab) {
     renderObjCard(objCard, host);
 }
 
-function resolveObjPanel(tid) {
-    return MtronObjPanels && MtronObjPanels.resolve ? MtronObjPanels.resolve(tid) : null;
-}
-
 function mountObjPanel(objCard, host, env) {
     const factory = objCard.objPanel;
     if (!factory) return;
@@ -1175,8 +1061,7 @@ function mountObjPanel(objCard, host, env) {
             }
         },
         currentFrame: () => owner.console.frame,
-        paint: (el, text, kind) => paint(el, text, kind),
-        announce: (tools) => announceMcpTools(tools)
+        paint: (el, text, kind) => paint(el, text, kind)
     };
     Promise.resolve().then(() => factory(env, api)).then((node) => {
         if (node) setObjCardView(objCard, host, "panel", node, "dom");
@@ -1191,8 +1076,7 @@ function mountObjPanel(objCard, host, env) {
    text keeps its look, only the cursor changes. shift-click opens its ?docq. */
 function annotateObjects(root, text, open) {
     const clean = root && root._text ? root._text : String(text == null ? "" : text);
-    const objects = MtronEnvelope && MtronEnvelope.objects
-        ? MtronEnvelope.objects(clean) : [];
+    const objects = MtronEnvelope.objects(clean);
     if (!objects.length) return;
     const filtered = objects.filter((o) => !(o.start === 0 && o.end === clean.length));
     if (!filtered.length) return;
@@ -1265,7 +1149,7 @@ function inspectObjCard(objCard, host, env, options) {
     objCard.env = env;
     /* a type obj serializes as tid::T[…]@vid — route it to the type panel
        regardless of which tid (base type) it refines */
-    objCard.objPanel = resolveObjPanel(env.isType ? "type" : env.tid);
+    objCard.objPanel = MtronObjPanels.resolve(env.isType ? "type" : env.tid);
     if (objCard.objPanel) {
         const button = objCardButton(host, "panel");
         button.hidden = false;
@@ -1599,7 +1483,6 @@ function pinObjCard() {
     mountPinnedObjCard(env, {
         label: env.shortTid,
         view: modalObjCard.tab || "panel",
-        span: 1,
         instance: active,
         parent: target,
         close: true
@@ -1720,45 +1603,6 @@ document.addEventListener("change", (ev) => {
     if (key) rememberFieldHistory(key, field.value);
 });
 
-/* the mcp tools card is the first card rendered through the panel mapping */
-/* the mcp_server card is the surface readout of an mcp_client's tool catalog */
-function announceMcpTools(tools) {
-    const count = tools.length;
-    const set = (sel, text) => {
-        const el = $(sel);
-        if (el) el.textContent = text;
-    };
-    set("#m-tools", count + (count === 1 ? " tool" : " tools"));
-    set("#m-mcp", count + " tools");
-    set("#note-tools", count + " exposed");
-    set("#r-tools", "ok");
-    const evalTool = tools.some((tool) => /eval_mtron/.test(tool.name || ""));
-    const evalCell = $("#r-eval");
-    if (evalCell) {
-        evalCell.textContent = evalTool ? "available" : "—";
-        evalCell.style.color = evalTool ? "var(--ok)" : "";
-    }
-    setDot($("#d-toolpanel"), "up");
-    setDot($("#d-mcp"), "up");
-}
-
-/* the static mcp_client card (the fallback page and the pre-load paint) has no vid,
-   so it asks for one; a page card with a vid gets the real runner through mountObjPanel */
-(function mountStaticMcpPanel() {
-    const factory = MtronObjPanels && MtronObjPanels.resolve
-        ? MtronObjPanels.resolve("mcp_client") : null;
-    const host = $("#mcp-panel-host");
-    if (!factory || !host) return;
-    host.appendChild(factory(
-        {tid: "mcp_client", vid: null, raw: ""},
-        {
-            eval: (expr) => evaluateThen(expr),
-            paint: (el, text, kind) => paint(el, text, kind),
-            announce: (tools) => announceMcpTools(tools)
-        }
-    ));
-})();
-
 /* ── actions: an expression and the surface it lands on ──────────────────
    the console's url protocol, carried on any page: ?mtron=<expr>&at=<surface>.
    every clickable action renders as a real anchor, so copy-link works. */
@@ -1808,7 +1652,7 @@ function showPopup(action) {
     objCardDot(host, "busy");
     if (!host.dialog.open) host.dialog.showModal();
     evaluateThen(action.expr).then((result) => {
-        const env = MtronEnvelope ? MtronEnvelope.parse(result) : null;
+        const env = MtronEnvelope.parse(result);
         objCardDot(host, "up");
         inspectObjCard(modalObjCard, host, env || {raw: result}, {open: true, expr: "mtron> " + action.expr});
     }).catch((error) => {
@@ -1999,10 +1843,6 @@ function evalMtronOn(instance, expr, pool, timeoutMs) {
     return run;
 }
 
-function evalMtron(expr) {
-    return evalMtronOn(active, expr);
-}
-
 /* sys_stat() on the ACTIVE machine: its numbers, read over its own socket. a machine
    that cannot answer is REMEMBERED — some builds abort the websocket on sys_stat()
    (the reply never comes, the connection closes), and the strip must say so instead
@@ -2055,19 +1895,6 @@ function renderIdentity() {
     active.wsEp.title = active.wsUrl;
     paintBoot(active);
     watchPulse(active);
-    const instanceEl = $("#instance");
-    if (instanceEl) {
-        instanceEl.textContent = active.name || "this machine";
-        instanceEl.title = active.wsUrl;
-    }
-    const localEl = $("#instance-local");
-    if (localEl) {
-        localEl.hidden = instanceIsLocal(active);
-        localEl.onclick = (ev) => {
-            ev.preventDefault();
-            activateEndpoint("");
-        };
-    }
     /* the shell's own meta names the boot file it was served from: the fast path for the
        local machine, until its live `*boot/file` answers (the meta describes the shell,
        not whichever server is on screen) */
@@ -2145,7 +1972,6 @@ function createInstance(name, endpoint) {
         pending: main.querySelector("#pending"),
         pendingExpr: main.querySelector("#pending-expr"),
         pendingAt: main.querySelector("#pending-at"),
-        dConsole: main.querySelector("#d-console"),
         mConsole: main.querySelector("#m-console"),
         hlNote: main.querySelector("#hl-note"),
         wsEp: main.querySelector("#ws-ep"),
@@ -3259,11 +3085,7 @@ $$(".page-tabs .popup-tab").forEach((button) => button.addEventListener("click",
         if (!active) return;
         reset();
         if (!dialog.open) dialog.showModal();
-        const factory = MtronObjPanels && MtronObjPanels.resolve ? MtronObjPanels.resolve("/m/sys/space/fsspace") : null;
-        if (!factory) {
-            if (chosen) chosen.textContent = "the file system panel is not available";
-            return;
-        }
+        const factory = MtronObjPanels.resolve("/m/sys/space/fsspace");
         const page = String(active.page.PAGE || "");
         const dir = page.lastIndexOf("/") > 0 ? page.slice(0, page.lastIndexOf("/")) : ".";
         const panel = await factory({
@@ -3694,6 +3516,20 @@ $$(".page-tabs .popup-tab").forEach((button) => button.addEventListener("click",
         apply(JSON.parse(localStorage.getItem(KEY) || "null"));
     } catch (ignored) {
     }
+
+    /* a double-click on the grip returns the dialog to its own size (and forgets the
+       stored one), so a drag is never a trap */
+    grip.addEventListener("dblclick", (ev) => {
+        ev.preventDefault();
+        ev.stopPropagation();
+        dialog.style.width = "";
+        dialog.style.height = "";
+        dialog.classList.remove("sized");
+        try {
+            localStorage.removeItem(KEY);
+        } catch (ignored) {
+        }
+    });
 
     grip.addEventListener("pointerdown", (ev) => {
         if (ev.button !== 0) return;

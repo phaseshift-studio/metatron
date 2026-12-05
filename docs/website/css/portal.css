@@ -3249,10 +3249,6 @@ button.machine-tile:focus-visible {
 .network-peer.instance:hover { background: rgba(255, 255, 255, .035); }
 .network-peer.instance .network-target { color: var(--fg); }
 
-#instance { color: var(--fg); }
-#instance-local { margin-left: .5rem; font-size: 10.5px; }
-#instance-local[hidden] { display: none; }
-
 /* a pinned card: the same object view, without the dialog's chrome */
 .obj-card {
     position: relative;
