@@ -9,8 +9,9 @@
  * top-level `@` starts the location (vid). objects() walks the whole text and reports every
  * nested `<tid>::[ … ]` (optionally `@<vid>`) — the clickable objects inside a value.
  *
- * Brackets ([ ( {) and single/double quotes shield both separators, so a nested rec, a
- * string containing `@`, or a uri containing `::` cannot split an envelope.
+ * Brackets ([ ( {), single/double quotes and an angle-quoted uri (`<…>`) shield both
+ * separators, so a nested rec, a string containing `@`, or a uri containing `::` cannot
+ * split an envelope. A location's machine part (`3@::a::/x`) is the vid's, not a type.
  *
  * Machine-to-machine values come from `out=application/x-mtron`. The UI serializer
  * (`x-mtron-ui`) clips and elides, so it is for human reading and NOT for this parser.
@@ -18,6 +19,9 @@
 
     const OPENERS = { "[": true, "(": true, "{": true };
     const CLOSERS = { "]": true, ")": true, "}": true };
+
+    /** a `<` that opens an angle-quoted uri (`<=` is the rng<=dom pair of an inst head) */
+    const opensUri = (text, i) => text[i] === "<" && text[i + 1] !== "=";
 
     /** first top-level `::` (the type separator) and last top-level `@` (the vid separator) */
     function split(text) {
@@ -36,9 +40,15 @@
             if (OPENERS[c]) { depth++; continue; }
             if (CLOSERS[c]) { if (depth > 0) depth--; continue; }
             if (depth !== 0) continue;
+            if (opensUri(text, i)) {
+                const close = text.indexOf(">", i + 1);
+                if (close > i) { i = close; continue; }
+            }
             if (c === ":" && text[i + 1] === ":" && typeAt < 0) { typeAt = i; i++; continue; }
             if (c === "@") vidAt = i;
         }
+        /* a `::` past the vid's `@` is the location's machine part (3@::a::/x), not a type */
+        if (vidAt >= 0 && typeAt > vidAt) typeAt = -1;
         return { typeAt: typeAt, vidAt: vidAt };
     }
 
@@ -63,9 +73,10 @@
         let vid = null;
         if (splitAt.vidAt > splitAt.typeAt && splitAt.vidAt < raw.length - 1) {
             const candidate = raw.slice(splitAt.vidAt + 1).trim();
-            // a location is a path, an angle-uri, or — only when the value already names a type —
-            // a relative name (`protocol::T@http`). a bare `http://h/a@b` must not become vid `b`.
-            if (candidate && (tid || candidate[0] === "/" || candidate[0] === "<"))
+            // a location is a path, an angle-uri, a machine part (`::a::/x`), or — only when the
+            // value already names a type — a relative name (`protocol::T@http`). a bare
+            // `http://h/a@b` must not become vid `b`.
+            if (candidate && (tid || candidate[0] === "/" || candidate[0] === "<" || candidate.startsWith("::")))
                 vid = candidate;
         }
 
@@ -154,7 +165,7 @@
         while (i < source.length) {
             const c = source[i];
             if (c === "'" || c === '"') { i = skipString(source, i); continue; }
-            if (c === "<") {
+            if (opensUri(source, i)) {
                 // a bare angle-uri: <path> — the address is itself the object
                 const close = source.indexOf(">", i + 1);
                 if (close < 0) { i++; continue; }

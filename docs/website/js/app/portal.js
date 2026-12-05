@@ -1,6 +1,5 @@
 import * as MtronEnvelope from '../sdk/mtron-envelope.js';
 import { parse as parseValue } from '../sdk/obj_mtron_serializer.js';
-import * as MtronIO from '../sdk/mtron-io.js';
 import * as MtronObjPanels from '../ui/mtron-obj-panels.js';
 import { typesetMath } from '../ui/mathjax.js';
 import { Session, codecUrl } from '../sdk/mtron-session.js';
@@ -1683,7 +1682,7 @@ async function loadStatsNow() {
     }
     if (text && !/^fail::/.test(text)) {
         try {
-            instance.stats = MtronIO.read(text);
+            instance.stats = parseValue(text);
         } catch (error) {
             problem = error && error.message ? error.message : String(error);
         }
@@ -2602,7 +2601,6 @@ function createPage(instance) {
             if (vid.charAt(0) === "<" && vid.charAt(vid.length - 1) === ">") vid = vid.slice(1, -1);
         } catch (ignored) {
         }
-        if (!MtronIO) throw new Error("mtron-io.js is not loaded");
         /* the vid is used exactly as given: mfs:boot/... is the mfs scheme, not the /mfs space path.
            the INSTANCE is asked for the page object first — an older deployment names its
            source tree fs: where the current one says mfs:, so both spellings are tried — and
@@ -2627,7 +2625,7 @@ function createPage(instance) {
                 sourceText = String(raw == null ? "" : raw).trim();
                 if (!sourceText || sourceText === "noobj" || /^fail::/.test(sourceText))
                     throw new Error(sourceText || "noobj");
-                const value = plain(MtronIO.read(sourceText));
+                const value = plain(parseValue(sourceText));
                 if (!value || !value.layout) throw new Error("no portal_page object at " + attempt.vid);
                 config = value;
                 loaded = attempt;
