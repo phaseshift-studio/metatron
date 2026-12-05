@@ -205,10 +205,10 @@ ws_server::[origin     => !*<boot/args/external/web/ws>,
 [== discovery is LAST of the listeners: it announces every surface mounted above, so it must
     come after the web servers or it publishes an incomplete set (http but not ws) ==]
 mdns_discovery::[=>];
-mqttspace::[host    => <mqtt://ginger.local:1883>,
+[==mqttspace::[host    => <mqtt://ginger.local:1883>,
             pattern => z2m:#,
             q       => [subq::[=>]],
-            route   => [z2m: => z2m/]]@~/network/iot/z2m;
+            route   => [z2m: => z2m/]]@~/network/iot/z2m;==]
         [=====================]
         [======== LLM ========]
         [=====================]                
