@@ -158,7 +158,8 @@ public interface TypeQTest extends QProcTest {
      * AUTO, FIRST WRITE (Marko, 2026-11-30), THE DEFAULT (Marko, 2026-12-05: "make the default write_on_first"): a typeq
      * with no auto has the first write to an undeclared address declare its kind, any number of it, so another count
      * and a delete stay admitted and another kind is refused; a pattern declared as any declaration is holds over the
-     * addresses it covers. typeq::[auto=>false] declares nothing itself, so another kind is admitted there.
+     * addresses it covers. Only false turns it off (Marko, 2026-12-05): typeq::[auto=>true] declares as the default
+     * does, and typeq::[auto=>false] declares nothing itself, so another kind is admitted there.
      */
     @Test
     default void testTheFirstWriteDeclares() {
@@ -168,6 +169,9 @@ public interface TypeQTest extends QProcTest {
         final fURI offVid = f("::mem/space/typeq_auto_off");
         final Space off = memSpace.of(rec(uri(PATTERN), uri(f("/typeq_auto_off/#"))), offVid);
         off.addQ(QCollection.typeQ(rec(uri(AUTO), bool(false))));
+        final fURI onVid = f("::mem/space/typeq_auto_on");
+        final Space on = memSpace.of(rec(uri(PATTERN), uri(f("/typeq_auto_on/#"))), onVid);
+        on.addQ(QCollection.typeQ(rec(uri(AUTO), bool(true))));
         try {
             assertFalse(this.apply("/typeq_auto/a -> 5").isFail());
             assertEquals(ObjmtronSerializer.parse("int{*}::T"), this.apply("*/typeq_auto/a?typeq"));
@@ -179,9 +183,12 @@ public interface TypeQTest extends QProcTest {
             assertFalse(this.apply("/typeq_auto_off/a -> 5").isFail());
             assertFalse(this.apply("/typeq_auto_off/a -> 'five'").isFail(), "with auto off, the first write declares nothing");
             assertEquals(this.apply("'five'"), this.apply("*/typeq_auto_off/a"));
+            assertFalse(this.apply("/typeq_auto_on/a -> 5").isFail());
+            assertTrue(this.apply("/typeq_auto_on/a -> 'five'").isFail(), "auto=>true declares as the default does");
         } finally {
             Machine.current().memory().removeSpace(vid);
             Machine.current().memory().removeSpace(offVid);
+            Machine.current().memory().removeSpace(onVid);
         }
     }
 
