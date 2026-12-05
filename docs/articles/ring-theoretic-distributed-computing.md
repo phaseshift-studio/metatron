@@ -127,7 +127,7 @@ imported out of view; `law_shard` and `law_bsp` are rules of the base instset `/
 [HIDDEN]grphspace::[pattern => g:#, q => [incrq::[=>],subq::[=>]], schema => !*/m/db/grph/schema/modern, /
   config => [dataset => <org.apache.tinkerpop.gremlin.LoadGraphWith.GraphData.MODERN>, /
              <gremlin.graph> => <org.apache.tinkerpop.gremlin.tinkergraph.structure.TinkerGraph>], /
-  route => [g: => <>]]@<~/memory/space/grph/g>
+  route => [g: => <>]]@<~::mem/space/grph/g>
 [NO_OUTPUT] harvest?rec<=int{*}(uri{?}::T){ /
   spawn?uri<=int(<//localhost:${_ + 1111}/${_}>,<//${_}>,*0). /
     -<[host=>_].as(ws_client::T).barrier()>>host.>-[,].as(rec::T)}@harvest

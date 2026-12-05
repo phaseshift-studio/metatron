@@ -393,7 +393,7 @@ The graph at `g:` is TinkerPop's modern graph, where vertex 1 is marko and verte
 [HIDDEN]grphspace::[pattern => g:#, q => [incrq::[=>],subq::[=>]], schema => !*/m/db/grph/schema/modern, /
   config => [dataset => <org.apache.tinkerpop.gremlin.LoadGraphWith.GraphData.MODERN>, /
              <gremlin.graph> => <org.apache.tinkerpop.gremlin.tinkergraph.structure.TinkerGraph>], /
-  route => [g: => <>]]@<~/memory/space/grph/g>
+  route => [g: => <>]]@<~::mem/space/grph/g>
 [NO_OUTPUT]{marko=>vadas,marko=>josh}.to?rel{*}<=rel{*}(knowsR)
 [NO_OUTPUT]{marko=>lop,josh=>ripple,josh=>lop,peter=>lop}.to?rel{*}<=rel{*}(createdR)
 *g:V/1.out(knows)>>name
@@ -521,7 +521,7 @@ the route of the space that holds it. A route maps a prefix to new prefixes, one
 same memspace, and home mounts it too. Its route for `/data/a` is a copy at every place, used below:
 
 ```mtron_pre
-memspace::[pattern=>/data/#,route=>[/data/+=>hash(<//{0,1}/data/+>),/data/a=><//{0,1}/data/a>]]@~/memory/space/data
+memspace::[pattern=>/data/#,route=>[/data/+=>hash(<//{0,1}/data/+>),/data/a=><//{0,1}/data/a>]]@~::mem/space/data
 ```
 
 The graph is written once, at home, and each place is written its share, the rows whose keys hash to it, replacing the
@@ -770,7 +770,7 @@ so the planner runs each place's converse against its own part of the inbox. Cap
 longer walks into the next inbox, below their new ends, and no walk comes home:
 
 ```mtron_pre
-memspace::[pattern=>/i/#,route=>[/i/+=>hash(<//{0,1}/i/+>)]]@~/memory/space/i
+memspace::[pattern=>/i/#,route=>[/i/+=>hash(<//{0,1}/i/+>)]]@~::mem/space/i
 */data/c.conv().to(</i/w1/>)
 */data/c.conv() * */i/w1.explain()>>format
 */data/c.conv() * */i/w1.to(</i/w2/>);
