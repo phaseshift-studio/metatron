@@ -28,7 +28,6 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 
 import static studio.phaseshift.metatron.isa.m.mach.machInstSet.MACH_TRACER_TID;
-import static studio.phaseshift.metatron.isa.m.type.impl.MRec.rec;
 import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
 
@@ -41,9 +40,8 @@ public class BasicTracer extends MRec implements Tracer {
     /**
      * A tracer whose {@code stack} state is {@code stack} — what the boot installs into the root's processor.
      */
-    public static BasicTracer of(final Rec stack) {
-        final BasicTracer tracer = new BasicTracer(mutableMap(), MACH_TRACER_TID, null);
-        tracer.jvm().put(uri(Tracer.STACK), stack);
+    public static BasicTracer of(final Rec tracerConfig) {
+        final BasicTracer tracer = new BasicTracer(mutableMap(tracerConfig.jvm()), MACH_TRACER_TID, null);
         return tracer;
     }
 

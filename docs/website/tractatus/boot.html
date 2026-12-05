@@ -73,45 +73,50 @@
             display: none;
         }
 
-        .switch {
-            border-width: 1px 1px 0 1px;
-            border-style: solid;
-            border-color: #7a2518;
-            display: inline-block;
-            border-radius: 4px 4px 0 0;
-        }
+            .switch {
+                border-width: 1px 1px 0 1px;
+                border-style: solid;
+                border-color: #7a2518;
+                display: inline-block;
+                border-radius: 4px 4px 0 0;
+            }
 
-        .switch--item {
-            padding: 4px 14px;
-            font-size: 0.85rem;
-            background-color: #ffffff;
-            color: #7a2518;
-            display: inline-block;
-            cursor: pointer;
-        }
+            .mjx-container {
+                font-size: 1.0rem;
+            }
 
-        .switch--item:first-child {
-            border-radius: 3px 0 0 0;
-        }
+            .switch--item {
+                padding: 4px 14px;
+                font-size: 0.85rem;
+                background-color: #ffffff;
+                color: #7a2518;
+                display: inline-block;
+                cursor: pointer;
+            }
 
-        .switch--item:last-child {
-            border-radius: 0 3px 0 0;
-        }
+            .switch--item:first-child {
+                border-radius: 3px 0 0 0;
+            }
 
-        .switch--item.selected {
-            background-color: #7a2519;
-            color: #ffffff;
-        }
+            .switch--item:last-child {
+                border-radius: 0 3px 0 0;
+            }
 
-        /* click-to-copy download commands: the whole block is the copy target */
-        .click-to-copy {
-            cursor: pointer;
-            -webkit-user-select: none;
-            user-select: none;
-        }
+            .switch--item.selected {
+                background-color: #7a2519;
+                color: #ffffff;
+            }
 
-        .click-to-copy:active {
-            background-color: var(--mred);
+            /* click-to-copy download commands: the whole block is the copy target */
+            .click-to-copy {
+                cursor: pointer;
+                -webkit-user-select: none;
+                user-select: none;
+            }
+
+            .click-to-copy:active {
+                background-color: var(--mred);
+            }
         }
     </style>
     <script src="../js/metatron.js" type="text/javascript"></script>
@@ -593,23 +598,23 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
 ==&gt;[stdin=&gt;block(/sys/io/stdin?str&lt;=(){&lt;j&gt;}),
     stdout=&gt;/sys/io/stdout?#{?}&lt;=(#{?}::T){&lt;j&gt;}]
 ==&gt;[executor=&gt;thread_executor::[
-     stop=&gt;[!*/sys/thread/d37519bc],
+     stop=&gt;[!*/sys/thread/22691fbc],
      run=&gt;[!*/sys/thread/main]]@/sys/thread/executor,
-    d37519bc=&gt;virtual::[
+    &lt;22691fbc&gt;=&gt;virtual::[
      code=&gt;λ(#{*}::T){&lt;j&gt;},
      source=&gt;!*/processor/analyzer,
      rhs=&gt;!λawait(){&lt;j&gt;},
      lhs=&gt;noobj,
      state=&gt;stop,
-     time=&gt;datetime::&lt;//2026.12:4/06/42/36/696?tz=-0700&gt;,
+     time=&gt;datetime::&lt;//2026.12:4/15/29/20/706?tz=-0700&gt;,
      runtime=&gt;!λ(){&lt;j&gt;},
-     ...(1 more)]@/sys/thread/d37519bc,
+     ...(1 more)]@/sys/thread/22691fbc,
     main=&gt;core::[
      code=&gt;λ(#{*}::T){&lt;j&gt;},
      rhs=&gt;!λawait(){&lt;j&gt;},
      lhs=&gt;noobj,
      state=&gt;run,
-     time=&gt;datetime::&lt;//2026.12:4/06/42/36/769?tz=-0700&gt;,
+     time=&gt;datetime::&lt;//2026.12:4/15/29/20/839?tz=-0700&gt;,
      runtime=&gt;!λ(){&lt;j&gt;}]@/sys/thread/main]
 ==&gt;[PATH=&gt;'/home/killswitch/.local/bin:/home/...',
     XAUTHORITY=&gt;'/home/killswitch/.Xauthority',
@@ -618,7 +623,7 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
     XDG_DATA_DIRS=&gt;'/usr/share/cinnamon:/home/killswit...',
     HSA_OVERRIDE_GFX_VERSION=&gt;'10.3.0',
     HERMES_HOME=&gt;'/home/killswitch/.hermes_clone',
-    ...(65 more)]</code></pre>
+    ...(66 more)]</code></pre>
 </div>
 </div></div></td>
 <td class="tableblock halign-left valign-top"><div class="content"><div class="listingblock">

@@ -73,45 +73,50 @@
             display: none;
         }
 
-        .switch {
-            border-width: 1px 1px 0 1px;
-            border-style: solid;
-            border-color: #7a2518;
-            display: inline-block;
-            border-radius: 4px 4px 0 0;
-        }
+            .switch {
+                border-width: 1px 1px 0 1px;
+                border-style: solid;
+                border-color: #7a2518;
+                display: inline-block;
+                border-radius: 4px 4px 0 0;
+            }
 
-        .switch--item {
-            padding: 4px 14px;
-            font-size: 0.85rem;
-            background-color: #ffffff;
-            color: #7a2518;
-            display: inline-block;
-            cursor: pointer;
-        }
+            .mjx-container {
+                font-size: 1.0rem;
+            }
 
-        .switch--item:first-child {
-            border-radius: 3px 0 0 0;
-        }
+            .switch--item {
+                padding: 4px 14px;
+                font-size: 0.85rem;
+                background-color: #ffffff;
+                color: #7a2518;
+                display: inline-block;
+                cursor: pointer;
+            }
 
-        .switch--item:last-child {
-            border-radius: 0 3px 0 0;
-        }
+            .switch--item:first-child {
+                border-radius: 3px 0 0 0;
+            }
 
-        .switch--item.selected {
-            background-color: #7a2519;
-            color: #ffffff;
-        }
+            .switch--item:last-child {
+                border-radius: 0 3px 0 0;
+            }
 
-        /* click-to-copy download commands: the whole block is the copy target */
-        .click-to-copy {
-            cursor: pointer;
-            -webkit-user-select: none;
-            user-select: none;
-        }
+            .switch--item.selected {
+                background-color: #7a2519;
+                color: #ffffff;
+            }
 
-        .click-to-copy:active {
-            background-color: var(--mred);
+            /* click-to-copy download commands: the whole block is the copy target */
+            .click-to-copy {
+                cursor: pointer;
+                -webkit-user-select: none;
+                user-select: none;
+            }
+
+            .click-to-copy:active {
+                background-color: var(--mred);
+            }
         }
     </style>
     <script src="../js/metatron.js" type="text/javascript"></script>
@@ -1322,12 +1327,15 @@ read of a copy at every place names no place, so each lane reads <code>/data/a</
 <p><img src="images/graph-traversal-rings/fig-03.svg" alt="figure 3" /></p>
 <pre><code class="language-mtron">mtron&gt; */data/g * */data/a.explain()&gt;&gt;format
 ==&gt;&quot;&quot;&quot;
-    op      dom      rng      args                                                                          f    desc      c_dom  c_rng  c_out 
-    branch  A{?}::T  #{*}::T  [cut(&lt;ws://localhost:1111?hop=0&gt;,*&lt;/data/g?hop=0&gt;.mult(pure_from(/data/a))),  &lt;j&gt;  standard  {?}    {*}    {*}   
-                               cut(&lt;ws://localhost:1112?hop=0&gt;,*&lt;/data/g?hop=0&gt;.mult(pure_from(/data/a)))]                                     
+    op      dom        rng        args                                                                f    desc      c_dom  c_rng  c_out 
+    branch  A{?}::T    rec{*}::T  [cut(&lt;ws://localhost:1111?hop=0&gt;,                                   &lt;j&gt;  standard  {?}    {*}    {*}   
+                                       *&lt;/data/g?hop=0&gt;.mult?rec&lt;=rec(pure_from?&lt;=rec{?}(/data/a))),                                     
+                                   cut(&lt;ws://localhost:1112?hop=0&gt;,                                                                      
+                                       *&lt;/data/g?hop=0&gt;.mult?rec&lt;=rec(pure_from?&lt;=rec{?}(/data/a)))]                                     
+    sum     rec{*}::T  rec::T                                                                         &lt;j&gt;  reducer   {*}    {1}    {1}   
    
         ┌─►//0─{*}─{*}─{*}─┐
-   {*}──┤                  ├─►//local─{*}
+   {*}──┤                  ├─►//local─{*}─{1}
         └─►//1─{*}─{*}─{*}─┘
     g·a = Σₚ (Δₚg)·a
    &quot;&quot;&quot;
@@ -1464,22 +1472,22 @@ so the planner runs each place's converse against its own part of the inbox. Cap
 longer walks into the next inbox, below their new ends, and no walk comes home:</p>
 <pre><code class="language-mtron">mtron&gt; memspace::[pattern=&gt;/i/#,route=&gt;[/i/+=&gt;hash(&lt;//{0,1}/i/+&gt;)]]@~/memory/space/i
 mtron&gt; */data/c.conv().to(&lt;/i/w1/&gt;)
-==&gt;[lop=&gt;{josh,peter},
+==&gt;[lop=&gt;{josh,peter,marko},
     ripple=&gt;josh,
-    marko=&gt;ripple]
-==&gt;[lop=&gt;marko,josh=&gt;marko,vadas=&gt;marko]
+    marko=&gt;ripple,
+    josh=&gt;marko,
+    vadas=&gt;marko]
 mtron&gt; */data/c.conv() * */i/w1.explain()&gt;&gt;format
 ==&gt;&quot;&quot;&quot;
-    op      dom      rng      args                                                                                                               f    desc      c_dom  c_rng  c_out 
-    branch  A{?}::T  #{*}::T  [cut(&lt;ws://localhost:1111?hop=0&gt;,                                                                                  &lt;j&gt;  standard  {?}    {*}    {*}   
-                                   *&lt;/data/c?hop=0&gt;.conv().mult(pure_from(&lt;{ws://localhost:1111/i/w1?hop=0,ws://localhost:1112/i/w1?hop=0}&gt;))),                                     
-                               cut(&lt;ws://localhost:1112?hop=0&gt;,                                                                                                                     
-                                   *&lt;/data/c?hop=0&gt;.conv().mult(pure_from(&lt;{ws://localhost:1111/i/w1?hop=0,ws://localhost:1112/i/w1?hop=0}&gt;)))]                                     
+    op      dom      rng      args                                                                      f    desc      c_dom  c_rng  c_out 
+    branch  A{?}::T  #{*}::T  [cut(&lt;//0?hop=0&gt;,*&lt;/data/c?hop=0&gt;.conv?rec&lt;=rec().mult(*&lt;/i/w1?hop=0&gt;)),  &lt;j&gt;  standard  {?}    {*}    {*}   
+                               cut(&lt;//1?hop=0&gt;,*&lt;/data/c?hop=0&gt;.conv?rec&lt;=rec().mult(*&lt;/i/w1?hop=0&gt;))]                                     
+    sum     #{*}::T  rec::T                                                                             &lt;j&gt;  reducer   {*}    {1}    {1}   
    
         ┌─►//0─{*}─{*}─{*}─{*}─┐
-   {*}──┤                      ├─►//local─{*}
+   {*}──┤                      ├─►//local─{*}─{1}
         └─►//1─{*}─{*}─{*}─{*}─┘
-    c.conv()·w1 = Σₚ (Δₚc).conv()·w1
+    c.conv()·w1 = Σₚ (Δₚc).conv()·(Δₚw1)
    &quot;&quot;&quot;
 mtron&gt; */data/c.conv() * */i/w1.to(&lt;/i/w2/&gt;);
 mtron&gt; *//0/i/w2
@@ -1491,8 +1499,8 @@ mtron&gt; *//1/i/w2
 ==&gt;[marko=&gt;[ripple=&gt;josh]]
 mtron&gt; */i/w2.conv()
 ==&gt;[marko=&gt;josh=&gt;{ripple,lop},
-    ripple=&gt;marko=&gt;{vadas,josh,lop}]
-==&gt;[josh=&gt;ripple=&gt;marko]
+    ripple=&gt;marko=&gt;{vadas,josh,lop},
+    josh=&gt;ripple=&gt;marko]
 mtron&gt; *looped * *looped
 ==&gt;[marko=&gt;josh=&gt;{lop,ripple},
     josh=&gt;ripple=&gt;marko,
@@ -1562,11 +1570,11 @@ mtron&gt; */data/k.mult(*/data/k).mult(*/data/k.conv())
 ==&gt;marko=&gt;marko
 mtron&gt; */data/k.mult(*/data/k).mult(*/data/k.conv()).explain()&gt;&gt;format
 ==&gt;&quot;&quot;&quot;
-    op      dom      rng      args                                                                                                                                                                                                          f    desc      c_dom  c_rng  c_out 
-    branch  A{?}::T  #{*}::T  [cut(&lt;ws://localhost:1111?hop=0&gt;,                                                                                                                                                                             &lt;j&gt;  standard  {?}    {*}    {*}   
-                                   *&lt;/data/k?hop=0&gt;.mult(pure_from(&lt;{ws://localhost:1111/data/k?hop=0,ws://localhost:1112/data/k?hop=0}&gt;)).mult(pure_from(&lt;{ws://localhost:1111/data/k?hop=0,ws://localhost:1112/data/k?hop=0}&gt;).conv())),                                     
-                               cut(&lt;ws://localhost:1112?hop=0&gt;,                                                                                                                                                                                                                
-                                   *&lt;/data/k?hop=0&gt;.mult(pure_from(&lt;{ws://localhost:1111/data/k?hop=0,ws://localhost:1112/data/k?hop=0}&gt;)).mult(pure_from(&lt;{ws://localhost:1111/data/k?hop=0,ws://localhost:1112/data/k?hop=0}&gt;).conv()))]                                     
+    op      dom      rng        args                                                                                                                                                                                                                                                    f    desc      c_dom  c_rng  c_out 
+    branch  A{?}::T  rel{*}::T  [cut(&lt;ws://localhost:1111?hop=0&gt;,                                                                                                                                                                                                                       &lt;j&gt;  standard  {?}    {*}    {*}   
+                                     *&lt;/data/k?hop=0&gt;.mult?rel{*}&lt;=rel(pure_from?&lt;=rel{?}(&lt;{ws://localhost:1111/data/k?hop=0,ws://localhost:1112/data/k?hop=0}&gt;)).mult?rel{*}&lt;=rel(pure_from?&lt;=rel{?}(&lt;{ws://localhost:1111/data/k?hop=0,ws://localhost:1112/data/k?hop=0}&gt;).conv())),                                     
+                                 cut(&lt;ws://localhost:1112?hop=0&gt;,                                                                                                                                                                                                                                                          
+                                     *&lt;/data/k?hop=0&gt;.mult?rel{*}&lt;=rel(pure_from?&lt;=rel{?}(&lt;{ws://localhost:1111/data/k?hop=0,ws://localhost:1112/data/k?hop=0}&gt;)).mult?rel{*}&lt;=rel(pure_from?&lt;=rel{?}(&lt;{ws://localhost:1111/data/k?hop=0,ws://localhost:1112/data/k?hop=0}&gt;).conv()))]                                     
    
         ┌─►//0─{*}─{*}─{*}─{*}─┐
    {*}──┤                      ├─►//local─{*}

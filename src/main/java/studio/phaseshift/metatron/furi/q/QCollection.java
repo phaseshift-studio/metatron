@@ -433,7 +433,7 @@ public final class QCollection {
         // AUTO, FIRST WRITE (Marko, 2026-11-30): typeq::[auto=>first_write] has the first write to an address no
         // declaration covers declare its kind, any number of it ({*}): a later write of another count, or a delete,
         // stays admitted, and an exact count or a pattern is declared as any declaration is
-        final boolean firstWrite = uri(FIRST_WRITE).equals(config.at(uri(AUTO)));
+        final boolean firstWrite = uri(FIRST_WRITE).equals(config.at(uri(AUTO)).orElse(uri(FIRST_WRITE)));
         // THE DECLARATIONS, each [target=>address,type=>declared], the address or pattern held as written: a pattern is
         // no key a space stores (a pattern write lands on the entries it matches), so they are kept as lockq keeps its
         // locks and matched against each address written

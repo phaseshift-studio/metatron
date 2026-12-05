@@ -895,12 +895,15 @@ read of a copy at every place names no place, so each lane reads `/data/a` where
 ```mtron
 mtron> */data/g * */data/a.explain()>>format
 ==>"""
-    op      dom      rng      args                                                                          f    desc      c_dom  c_rng  c_out 
-    branch  A{?}::T  #{*}::T  [cut(<ws://localhost:1111?hop=0>,*</data/g?hop=0>.mult(pure_from(/data/a))),  <j>  standard  {?}    {*}    {*}   
-                               cut(<ws://localhost:1112?hop=0>,*</data/g?hop=0>.mult(pure_from(/data/a)))]                                     
+    op      dom        rng        args                                                                f    desc      c_dom  c_rng  c_out 
+    branch  A{?}::T    rec{*}::T  [cut(<ws://localhost:1111?hop=0>,                                   <j>  standard  {?}    {*}    {*}   
+                                       *</data/g?hop=0>.mult?rec<=rec(pure_from?<=rec{?}(/data/a))),                                     
+                                   cut(<ws://localhost:1112?hop=0>,                                                                      
+                                       *</data/g?hop=0>.mult?rec<=rec(pure_from?<=rec{?}(/data/a)))]                                     
+    sum     rec{*}::T  rec::T                                                                         <j>  reducer   {*}    {1}    {1}   
    
         ┌─►//0─{*}─{*}─{*}─┐
-   {*}──┤                  ├─►//local─{*}
+   {*}──┤                  ├─►//local─{*}─{1}
         └─►//1─{*}─{*}─{*}─┘
     g·a = Σₚ (Δₚg)·a
    """
@@ -1063,22 +1066,22 @@ longer walks into the next inbox, below their new ends, and no walk comes home:
 ```mtron
 mtron> memspace::[pattern=>/i/#,route=>[/i/+=>hash(<//{0,1}/i/+>)]]@~/memory/space/i
 mtron> */data/c.conv().to(</i/w1/>)
-==>[lop=>{josh,peter},
+==>[lop=>{josh,peter,marko},
     ripple=>josh,
-    marko=>ripple]
-==>[lop=>marko,josh=>marko,vadas=>marko]
+    marko=>ripple,
+    josh=>marko,
+    vadas=>marko]
 mtron> */data/c.conv() * */i/w1.explain()>>format
 ==>"""
-    op      dom      rng      args                                                                                                               f    desc      c_dom  c_rng  c_out 
-    branch  A{?}::T  #{*}::T  [cut(<ws://localhost:1111?hop=0>,                                                                                  <j>  standard  {?}    {*}    {*}   
-                                   *</data/c?hop=0>.conv().mult(pure_from(<{ws://localhost:1111/i/w1?hop=0,ws://localhost:1112/i/w1?hop=0}>))),                                     
-                               cut(<ws://localhost:1112?hop=0>,                                                                                                                     
-                                   *</data/c?hop=0>.conv().mult(pure_from(<{ws://localhost:1111/i/w1?hop=0,ws://localhost:1112/i/w1?hop=0}>)))]                                     
+    op      dom      rng      args                                                                      f    desc      c_dom  c_rng  c_out 
+    branch  A{?}::T  #{*}::T  [cut(<//0?hop=0>,*</data/c?hop=0>.conv?rec<=rec().mult(*</i/w1?hop=0>)),  <j>  standard  {?}    {*}    {*}   
+                               cut(<//1?hop=0>,*</data/c?hop=0>.conv?rec<=rec().mult(*</i/w1?hop=0>))]                                     
+    sum     #{*}::T  rec::T                                                                             <j>  reducer   {*}    {1}    {1}   
    
         ┌─►//0─{*}─{*}─{*}─{*}─┐
-   {*}──┤                      ├─►//local─{*}
+   {*}──┤                      ├─►//local─{*}─{1}
         └─►//1─{*}─{*}─{*}─{*}─┘
-    c.conv()·w1 = Σₚ (Δₚc).conv()·w1
+    c.conv()·w1 = Σₚ (Δₚc).conv()·(Δₚw1)
    """
 mtron> */data/c.conv() * */i/w1.to(</i/w2/>);
 mtron> *//0/i/w2
@@ -1090,8 +1093,8 @@ mtron> *//1/i/w2
 ==>[marko=>[ripple=>josh]]
 mtron> */i/w2.conv()
 ==>[marko=>josh=>{ripple,lop},
-    ripple=>marko=>{vadas,josh,lop}]
-==>[josh=>ripple=>marko]
+    ripple=>marko=>{vadas,josh,lop},
+    josh=>ripple=>marko]
 mtron> *looped * *looped
 ==>[marko=>josh=>{lop,ripple},
     josh=>ripple=>marko,
@@ -1168,11 +1171,11 @@ mtron> */data/k.mult(*/data/k).mult(*/data/k.conv())
 ==>marko=>marko
 mtron> */data/k.mult(*/data/k).mult(*/data/k.conv()).explain()>>format
 ==>"""
-    op      dom      rng      args                                                                                                                                                                                                          f    desc      c_dom  c_rng  c_out 
-    branch  A{?}::T  #{*}::T  [cut(<ws://localhost:1111?hop=0>,                                                                                                                                                                             <j>  standard  {?}    {*}    {*}   
-                                   *</data/k?hop=0>.mult(pure_from(<{ws://localhost:1111/data/k?hop=0,ws://localhost:1112/data/k?hop=0}>)).mult(pure_from(<{ws://localhost:1111/data/k?hop=0,ws://localhost:1112/data/k?hop=0}>).conv())),                                     
-                               cut(<ws://localhost:1112?hop=0>,                                                                                                                                                                                                                
-                                   *</data/k?hop=0>.mult(pure_from(<{ws://localhost:1111/data/k?hop=0,ws://localhost:1112/data/k?hop=0}>)).mult(pure_from(<{ws://localhost:1111/data/k?hop=0,ws://localhost:1112/data/k?hop=0}>).conv()))]                                     
+    op      dom      rng        args                                                                                                                                                                                                                                                    f    desc      c_dom  c_rng  c_out 
+    branch  A{?}::T  rel{*}::T  [cut(<ws://localhost:1111?hop=0>,                                                                                                                                                                                                                       <j>  standard  {?}    {*}    {*}   
+                                     *</data/k?hop=0>.mult?rel{*}<=rel(pure_from?<=rel{?}(<{ws://localhost:1111/data/k?hop=0,ws://localhost:1112/data/k?hop=0}>)).mult?rel{*}<=rel(pure_from?<=rel{?}(<{ws://localhost:1111/data/k?hop=0,ws://localhost:1112/data/k?hop=0}>).conv())),                                     
+                                 cut(<ws://localhost:1112?hop=0>,                                                                                                                                                                                                                                                          
+                                     *</data/k?hop=0>.mult?rel{*}<=rel(pure_from?<=rel{?}(<{ws://localhost:1111/data/k?hop=0,ws://localhost:1112/data/k?hop=0}>)).mult?rel{*}<=rel(pure_from?<=rel{?}(<{ws://localhost:1111/data/k?hop=0,ws://localhost:1112/data/k?hop=0}>).conv()))]                                     
    
         ┌─►//0─{*}─{*}─{*}─{*}─┐
    {*}──┤                      ├─►//local─{*}

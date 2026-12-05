@@ -19,6 +19,7 @@
 package studio.phaseshift.metatron.isa.m.mach.type.thread;
 
 import studio.phaseshift.metatron.furi.fURI;
+import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 import studio.phaseshift.metatron.isa.m.type.Call;
 import studio.phaseshift.metatron.isa.m.type.Obj;
 import studio.phaseshift.metatron.isa.m.type.impl.MObj;
@@ -31,7 +32,11 @@ import java.util.concurrent.atomic.AtomicReference;
 import java.util.stream.Stream;
 
 import static studio.phaseshift.metatron.Tokens.M_ISA_TID;
+import static studio.phaseshift.metatron.Tokens.TIMEOUT;
+import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
+import static studio.phaseshift.metatron.isa.m.math.mathInstSet.MATH_MILLIS_TID;
 import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
+import static studio.phaseshift.metatron.isa.m.type.impl.MReal.real;
 
 
 /*
@@ -70,6 +75,7 @@ public class FutureObj<T extends Obj> extends MObj implements Future<T> {
         this.tid = FUTURE_TID;
         this.vid = null;
         this.isCanceled = false;
+        this.timeout = Machine.current().processor().tracer().at(f(TIMEOUT).extend("future")).orElse(real(5000.0).tid(MATH_MILLIS_TID)).realValue().intValue();
     }
 
     // ---- Async: a call on its own virtual thread ----

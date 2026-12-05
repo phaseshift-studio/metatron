@@ -1,0 +1,27 @@
+% the traversal takes the site's --mred (#7a2518): its walk on the left, the entries it uses on the right
+% https://q.uiver.app/#q=WzAsMTcsWzMsMCwiXFx0ZXh0dHR7Ojp9Il0sWzIsMiwiXFx0ZXh0dHR7Ojppc2F9Il0sWzMsMSwiXFx0ZXh0dHR7OjptZW19Il0sWzQsMiwiXFx0ZXh0dHR7OjpuZXR9Il0sWzUsMiwiXFx0ZXh0dHR7Ojpwcm9jfSJdLFsxLDIsIlxcdGV4dHR0ezo6Y21wbH0iXSxbMywyLCJcXHRleHR0dHtzcGFjZX0iXSxbNSw0LCJcXHRleHR0dHtwZWVyfSJdLFs0LDQsIlxcdGV4dHR0e3JzdHJ9Il0sWzIsMywiXFx0ZXh0dHR7bX0iXSxbMSw0LCJcXHRleHR0dHtkYn0iXSxbMiw0LCJcXHRleHR0dHttYXRofSJdLFsxLDMsIlxcdGV4dHR0e3J3dHJ9Il0sWzAsMywiXFx0ZXh0dHR7cHJzcn0iXSxbNSwzLCJcXHRleHR0dHt0cmFjZXJ9Il0sWzYsMywiXFx0ZXh0dHR7Y29tcH0iXSxbMywzLCJcXGJ1bGxldCJdLFswLDEsIiIsMCx7ImN1cnZlIjoxfV0sWzAsMl0sWzAsMywiIiwyLHsiY3VydmUiOi0xfV0sWzAsNCwiIiwwLHsiY3VydmUiOi0yfV0sWzAsNSwiIiwwLHsiY3VydmUiOjJ9XSxbMiwwLCIiLDIseyJsYWJlbF9wb3NpdGlvbiI6NjAsIm9mZnNldCI6LTMsImNvbG91ciI6WzAsNjAsNjBdfV0sWzAsMiwiIiwwLHsib2Zmc2V0IjotMywiY29sb3VyIjpbMCw2MCw2MF19XSxbMiw2XSxbMyw3XSxbMyw4XSxbMSw5XSxbOSwxMF0sWzksMTFdLFs1LDEyXSxbNSwxM10sWzQsMTRdLFs0LDE1XSxbNiwxNiwiIiwwLHsibGV2ZWwiOjN9XV0=
+\begin{tikzpicture}
+    &&& {\texttt{::}} &&& \\
+    &&& {\texttt{::mem}} \\
+    & {\texttt{::cmpl}} & {\texttt{::isa}} & {\texttt{space}} & {\texttt{::net}} & {\texttt{::proc}} \\
+    {\texttt{prsr}} & {\texttt{rwtr}} & {\texttt{m}} & \bullet && {\texttt{tracer}} & {\texttt{comp}} \\
+    & {\texttt{db}} & {\texttt{math}} && {\texttt{rstr}} & {\texttt{peer}}
+    \arrow[from=1-4, to=2-4]
+    \arrow[shift left=3, draw={rgb,255:red,214;green,92;blue,92}, from=1-4, to=2-4]
+    \arrow[curve={height=12pt}, from=1-4, to=3-2]
+    \arrow[curve={height=6pt}, from=1-4, to=3-3]
+    \arrow[curve={height=-6pt}, from=1-4, to=3-5]
+    \arrow[curve={height=-12pt}, from=1-4, to=3-6]
+    \arrow[shift left=3, draw={rgb,255:red,214;green,92;blue,92}, from=2-4, to=1-4]
+    \arrow[from=2-4, to=3-4]
+    \arrow[from=3-2, to=4-1]
+    \arrow[from=3-2, to=4-2]
+    \arrow[from=3-3, to=4-3]
+    \arrow[Rightarrow, scaling nfold=3, from=3-4, to=4-4]
+    \arrow[from=3-5, to=5-5]
+    \arrow[from=3-5, to=5-6]
+    \arrow[from=3-6, to=4-6]
+    \arrow[from=3-6, to=4-7]
+    \arrow[from=4-3, to=5-2]
+    \arrow[from=4-3, to=5-3]
+\end{tikzpicture}

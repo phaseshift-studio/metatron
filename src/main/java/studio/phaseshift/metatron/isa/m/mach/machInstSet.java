@@ -384,10 +384,13 @@ public class machInstSet extends AbstractInstSet {
                                 .vid(MACH_TRACER_TID, "the processor's diagnostics, in the form of the compiler's typer: stack traces on an uncaught fail::T (mtron's and java's), computational tracing (in development), and control of the processor's stack. Its stages surface the java state an mtron instruction triggers but cannot introspect. The state is its stack field, at ~/processor/tracer/stack, and the boot default is every point off.")
                                 // every slot is optional: a BasicTracer is checked against this type while its rec is
                                 // still empty (MObj's constructor), and an absent point reads the boot default
-                                .isaPredicate(rec(uri(Tracer.STACK).maybe().asUri(), rec(
-                                        uri(Tracer.MTRON_STACK.name()).maybe().asUri(), BOOL_TYPE,
-                                        uri(Tracer.JAVA_STACK.name()).maybe(), BOOL_TYPE)), Map.of(
-                                        uri(Tracer.STACK).maybe(), "the trace points: mtron_stack (render mtron stack traces on an uncaught fail::T), java_stack (render java stack traces on an uncaught fail::T)"))
+                                .isaPredicate(rec(uri(Tracer.STACK).maybe().asUri(),
+                                                rec(
+                                                        uri(Tracer.MTRON_STACK.name()).maybe().asUri(), BOOL_TYPE,
+                                                        uri(Tracer.JAVA_STACK.name()).maybe(), BOOL_TYPE),
+                                                T(f(TIMEOUT).maybe()), rec(uri("future").maybe().asUri(), TIME_TYPE)),
+                                        Map.of(uri("timeout").maybe(), "various processor timeout checkpoints",
+                                                uri(Tracer.STACK).maybe(), "the trace points: mtron_stack (render mtron stack traces on an uncaught fail::T), java_stack (render java stack traces on an uncaught fail::T)"))
                                 // the tracer fills in its rec, so it gets a copy, never the caller's
                                 .constructor(arg -> new BasicTracer(mutableMap(arg.asRec().jvm()), MACH_TRACER_TID, arg.vid()))
                                 .create(),

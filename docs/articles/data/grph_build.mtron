@@ -6,16 +6,19 @@
   {0,1}.harvest(<boot/space/grph/peer.boot.mtron>);
   {0,1}.move(//1).harvest();
   {0,1}.move(//0).harvest();
-  1.{1,200}map(-<[<a${random(200)}>=><a${random(200)}>]).sum().to(/data/g);
+}@cluster;
+
+|inst?{?}(){
+  1.{1,600}map(-<[<a${random(600)}>=><a${random(600)}>]).sum().plus(*/data/g).to(/data/g);
   {0,1}.(i=>int::T){ <//${*i}/data/g/+>.*_.count().to(<result/${*i}/count>) };
   */data/g.==[_=>count()].conv()==[_=>count()].to(result/g/degree_dist);
   *result
-}@setup;
+}@load;
 
 [== graph analysis ==]
 |inst?{?}() {
   */data/g * */data/g;
   */data/g.{0,10}mult(*/data/g);
-  */data/g.{0,10}mult(*/data/g).explain()>>format
-}@analysis;
+  [--*/data/g.{0,10}mult(*/data/g).explain()>>format--]
+}@runner;
 

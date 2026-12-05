@@ -73,45 +73,50 @@
             display: none;
         }
 
-        .switch {
-            border-width: 1px 1px 0 1px;
-            border-style: solid;
-            border-color: #7a2518;
-            display: inline-block;
-            border-radius: 4px 4px 0 0;
-        }
+            .switch {
+                border-width: 1px 1px 0 1px;
+                border-style: solid;
+                border-color: #7a2518;
+                display: inline-block;
+                border-radius: 4px 4px 0 0;
+            }
 
-        .switch--item {
-            padding: 4px 14px;
-            font-size: 0.85rem;
-            background-color: #ffffff;
-            color: #7a2518;
-            display: inline-block;
-            cursor: pointer;
-        }
+            .mjx-container {
+                font-size: 1.0rem;
+            }
 
-        .switch--item:first-child {
-            border-radius: 3px 0 0 0;
-        }
+            .switch--item {
+                padding: 4px 14px;
+                font-size: 0.85rem;
+                background-color: #ffffff;
+                color: #7a2518;
+                display: inline-block;
+                cursor: pointer;
+            }
 
-        .switch--item:last-child {
-            border-radius: 0 3px 0 0;
-        }
+            .switch--item:first-child {
+                border-radius: 3px 0 0 0;
+            }
 
-        .switch--item.selected {
-            background-color: #7a2519;
-            color: #ffffff;
-        }
+            .switch--item:last-child {
+                border-radius: 0 3px 0 0;
+            }
 
-        /* click-to-copy download commands: the whole block is the copy target */
-        .click-to-copy {
-            cursor: pointer;
-            -webkit-user-select: none;
-            user-select: none;
-        }
+            .switch--item.selected {
+                background-color: #7a2519;
+                color: #ffffff;
+            }
 
-        .click-to-copy:active {
-            background-color: var(--mred);
+            /* click-to-copy download commands: the whole block is the copy target */
+            .click-to-copy {
+                cursor: pointer;
+                -webkit-user-select: none;
+                user-select: none;
+            }
+
+            .click-to-copy:active {
+                background-color: var(--mred);
+            }
         }
     </style>
     <script src="../js/metatron.js" type="text/javascript"></script>
@@ -593,11 +598,9 @@ mtron&gt; *lite:person     ​4​
 mtron&gt; *lite:person/+/name     ​5​
 ==&gt;'marko'
 ==&gt;'grant'
-==&gt;'alex'
 mtron&gt; *lite:person/+/id     ​6​
 ==&gt;1
-==&gt;2
-==&gt;3</code></pre>
+==&gt;2</code></pre>
 </div>
 </div>
 <div class="colist arabic">
@@ -641,21 +644,7 @@ mtron&gt; *lite:person/+/id     ​6​
 </div>
 <div class="listingblock">
 <div class="content">
-<pre class="highlightjs highlight"><code class="language-mtron hljs" data-lang="mtron">mtron&gt; *lite:+
-==&gt;rec::T[?[trophy=&gt;str::T,
-            recipient=&gt;isa(person/+/id).!*id(),
-            uri{?}::T=&gt;&lt;#&gt;::T]]@/sys/space/lite/instset/award
-==&gt;rec::T[?[name=&gt;str::T,
-            age=&gt;int::T,
-            {?}skill=&gt;uri::T,
-            uri{?}::T=&gt;&lt;#&gt;::T]]@/sys/space/lite/instset/person
-==&gt;rec::T[?[player=&gt;str::T,
-            points=&gt;int::T,
-            uri{?}::T=&gt;&lt;#&gt;::T]]@/sys/space/lite/instset/score
-==&gt;rec::T[?[name=&gt;str::T,
-            {?}parent=&gt;&lt;#&gt;::T,
-            location=&gt;isa(area:V/+/id).!*id(),
-            uri{?}::T=&gt;&lt;#&gt;::T]]@/sys/space/lite/instset/venue</code></pre>
+<pre class="highlightjs highlight"><code class="language-mtron hljs" data-lang="mtron">mtron&gt; *lite:+</code></pre>
 </div>
 </div>
 <div class="paragraph">
@@ -665,21 +654,7 @@ mtron&gt; *lite:person/+/id     ​6​
 <div class="content">
 <pre class="highlightjs highlight"><code class="language-mtron hljs" data-lang="mtron">mtron&gt; lite:person/3 -&gt; [name=&gt;'alex', age=&gt;25, skill=&gt;graph]
 ==&gt;[name=&gt;'alex',age=&gt;25,skill=&gt;graph]
-mtron&gt; *lite:+
-==&gt;rec::T[?[trophy=&gt;str::T,
-            recipient=&gt;isa(person/+/id).!*id(),
-            uri{?}::T=&gt;&lt;#&gt;::T]]@/sys/space/lite/instset/award
-==&gt;rec::T[?[name=&gt;str::T,
-            age=&gt;int::T,
-            {?}skill=&gt;uri::T,
-            uri{?}::T=&gt;&lt;#&gt;::T]]@/sys/space/lite/instset/person
-==&gt;rec::T[?[player=&gt;str::T,
-            points=&gt;int::T,
-            uri{?}::T=&gt;&lt;#&gt;::T]]@/sys/space/lite/instset/score
-==&gt;rec::T[?[name=&gt;str::T,
-            {?}parent=&gt;&lt;#&gt;::T,
-            location=&gt;isa(area:V/+/id).!*id(),
-            uri{?}::T=&gt;&lt;#&gt;::T]]@/sys/space/lite/instset/venue</code></pre>
+mtron&gt; *lite:+</code></pre>
 </div>
 </div>
 </div>
