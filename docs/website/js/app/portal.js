@@ -2803,8 +2803,15 @@ function createPage(instance) {
         return true;
     }
 
+    /* THE LAYOUT IS WHICH CARDS SIT WHERE: a card added, removed or moved (a child of the grid or of a group's
+       body) and a card's span or address (its data-* attributes). A panel drawing inside its card changes the
+       card's content, not the page; counted, every poll marked the page "edited here" and rewrote its copy. */
+    const layoutChanged = (record) => !record.target.closest(".popup-out") && (record.type === "attributes"
+        || record.target === loadedGrid || record.target.classList.contains("multi-card-body"));
     if (loadedGrid && typeof MutationObserver === "function") {
-        new MutationObserver(saveBrowser).observe(loadedGrid, {
+        new MutationObserver((records) => {
+            if (records.some(layoutChanged)) saveBrowser();
+        }).observe(loadedGrid, {
             childList: true,
             subtree: true,
             attributes: true,
