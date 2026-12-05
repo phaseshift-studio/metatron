@@ -432,6 +432,81 @@ public final class QCollection {
         return typeQ(rec());
     }
 
+    /**
+     * TYPEQ: WHAT AN ADDRESS MAY HOLD, AND WHAT THE LEVELS BELOW IT MAY HOLD. {@code x?typeq -> T} declares it, and a
+     * write the declaration does not admit, a delete included, is a fail that leaves the space as it was. The theory
+     * below was worked out with Marko on 2026-12-04 and 2026-12-05; his rulings are quoted where they land.
+     * <p>
+     * SPACE TYPING IS NOT POLY TYPING. A poly (lst, rec, rel) is a container with its own axis, positions or keys, and its
+     * type speaks for each of them apart: {@code lst[int,str]::T} says index 0 is an int and index 1 a str. Space has no
+     * such axis. Every address one depth below a declaration stands on equal footing with every other, so a declaration
+     * can only say something of a whole depth at once, a LEVEL: "With polys (lst/rec/rel), you create containers with
+     * their own internal structure that space can't express when all addresses are on equal footing." The two meet where
+     * a lst, rec or rel type is declared at an address: the type holds the poly's parts, and a span describes the uniform
+     * levels of space around it.
+     * <p>
+     * A SPAN IS A RUN OF LEVELS, AND IT STARTS AT {1}. A type is {@code {span}T{point}} (a value reads the other way,
+     * {@code {point}v{span}}). In space the span runs down uri segments, the ring's product, one level per step. "{0}int::T
+     * is the identity. {1}int::T is the current step. {2}int::T is the current step's children": {@code {0}} is the run of
+     * no steps, P⁰, which reaches no level and constrains nothing, so a {@code {0}} declaration only shadows, freeing its
+     * subtree from a span above; {@code {1}} is the address itself; {@code {2}} its children; {@code {3}} theirs. A run
+     * holds where it ends. An exact span holds at the end of its one run and a ranged span at the end of every run it
+     * ranges over, as {@code 0.{10}plus(1)} answers 10 alone and {@code 0.{0,10}plus(1)} answers 0 through 10. So
+     * {@code {1,3}int::T} at x sweeps x, x/+ and x/+/+, while {@code {3}int::T} holds at x/+/+ alone ("x can be anything,
+     * but x/+/+ better be a int::T"). Below its address a declaration reads one level shorter per level down,
+     * {@code {lo,hi}} at depth d being {@code {max(lo-d,1),hi-d}}: {@code {1,3}int{?}::T} at x reads {@code {1,2}int{?}::T}
+     * at x/a and {@code int{?}::T} at x/a/b (TypeHelper.below).
+     * <p>
+     * THE POINT IS WHAT A LEVEL HOLDS IN TOTAL, AND THE SPAN DOES NOT RAISE IT. The point, the right coefficient, is the
+     * level's breadth, counted across every address on the level: "{1,3}int{2}::T ... says at each level for 3 steps, that
+     * level has 2 integers. {3}int{2}::T ... says nothing about 1 2 depth, but that level 3 has 2 integers." That is the
+     * point ON the run, c·aⁿ, which is what {@code {n}a{c}} means in mtron (span-and-point-coefficient-algebra.md,
+     * Corollary 3). The run OF the pointed term does raise it, (ca)ⁿ = cⁿaⁿ (Theorem 7 there, the third equality of
+     * Theorem 6 of stream ring theory): int{2} run down three levels would hold 2, 4 and 8. mtron spells that term as a
+     * span on the branch its point stands for, never as {@code {3}int{2}::T}. The two agree only where cⁿ = c, so with a
+     * point of one, {@code {1,3}int::T}, each level holds one int either way. Two ints on a {@code {2}int{2}::T} level go
+     * in one write, {@code x/a -> {2}5}; a lone 5 leaves the level holding one.
+     * <p>
+     * A LEVEL IS CLOSED. Every value on a level a span reaches is the declared type, whatever the point:
+     * {@code {2}int{2}::T} puts two ints on x's children and nothing beside them. A lst can say "two ints, then anything"
+     * with coefficients alone, {@code lst[int{2}]}, because its positions separate the run from its tail. There a finite
+     * run leaves the tail open, an infinite one ({@code int{*}}, {@code int{+}}) claims it ("open world is closed world when
+     * infinite bounds come into play"), and a trailing zero term, {@code lst[int{1},{0}#{*}]}, closes it outright: zero of
+     * anything at every position after ("{0} span is how you also make it closed world"). A level has no positions, so
+     * nothing separates the n of T from the rest. Saying "n of T and anything else" takes a union ("you can't express
+     * that without a union type"), and even {@code int{2} + #{*}} reads as at least two ints, an extra int counting as #.
+     * <p>
+     * + IS BREADTH, # IS DEPTH, AND A PATTERN IS A SPAN AT ITS LITERAL HEAD. The store is a memspace, which keeps no + or #
+     * key (a pattern write lands on the entries it matches), so a pattern declaration is stored as its span at the
+     * address its wildcards hang below. A + is one more level, and what it matches is the level's breadth, counted by the
+     * point: the type of a/b/+ over {@code a/b/x -> 1} and {@code a/b/y -> 2} is {@code int{2}::T}. So
+     * {@code x/a/+?typeq -> int{+}::T} stores {@code {2}int{+}::T} at x/a ("x/a stores {2}int{+}::T"), and k + steps store
+     * {@code {k+1}}. A # is every depth, so it opens the span, and it includes the head ("# includes the parent as it
+     * represents the address a/b, a/b/a, a/b/b"): {@code x/a/#?typeq -> int::T} stores {@code {*}int::T}, whose {0} run is
+     * the identity, and {@code x/a/+/#} stores {@code {2,}}. A step after a wildcard ({@code x/+/c}) has no span at one
+     * address and is refused. An address holds one term per run of levels; a declaration replaces the levels it names and
+     * keeps the rest ("write (and/or update) x/a"); a withdrawal at an address clears every level, at a pattern its own.
+     * <p>
+     * THE NEAREST DECLARATION OWNS ITS SUBTREE. What holds at an address is the nearest declaration at or above it, read
+     * below it, and it shadows every declaration above, whether or not it reaches the address: "with shadowing x/a/b is
+     * free. we are using spans to compress data". A span is the declarations its runs would lay, compressed, and one
+     * stored nearer replaces that part of the tree. The walk is the memspace's tree: one lookup per level from the address
+     * up (TypeHelper.nearest), never a scan of every declaration. A declaration that restates what its address inherits
+     * stores nothing, as a copy would shadow the declaration it restates for good (AGENTS.md, API design 6).
+     * <p>
+     * WHAT COMES BACK IS WHAT WAS PUT IN: "how the backend stores the data (whether through nested recs, lsts, or mono per
+     * address) is up to the backend. However, what comes back must be what the user put in." A lst, rec or rel type
+     * declared at x holds its parts: under {@code lst[int,str]::T}, x/0 reads int::T and x/1 str::T on ?typeq, and a write
+     * at x/0 is judged by the lst x holds after it, so "they need not write a lst[int,str]::T to edit index 0". A lst of
+     * only ints is {@code lst[int{*}]::T}, its run claiming every index; in {@code lst[{*}int]::T} the {*} is index 0's mass.
+     * <p>
+     * A DECLARATION THE DATA ALREADY BREAKS IS REFUSED (Marko, 2026-11-30): each level it reaches is judged as it stands.
+     * Open: an address that stores nothing reads as its subtree (Space.Helper.valueAt), so a level whose addresses only
+     * lead to data further down is judged by that view, until Space.Helper can tell a stored value from a view.
+     *
+     * @param config {@code typeq::[auto=>false]} turns off the first-write declaration, which is the default
+     * @return the typeq q-proc, its declarations held in its own memspace (the q-proc's obj)
+     */
     public static QProc typeQ(final Rec config) {
         // AUTO, FIRST WRITE (Marko, 2026-11-30): typeq::[auto=>first_write] has the first write to an address no
         // declaration covers declare its kind, any number of it ({*}): a later write of another count, or a delete,
