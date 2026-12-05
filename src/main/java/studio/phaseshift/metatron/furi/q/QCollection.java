@@ -513,15 +513,27 @@ public final class QCollection {
                     store.apply(target, restates ? noobj() : objs(Stream.concat(rest.stream(), Stream.of(term)).toList()));
                     return obj;
                 })
-                // read: what the address may hold, as the nearest declaration says there, else anything
+                // read: what the address may hold, as the nearest declaration says there, its levels and, below a
+                // declared lst type, the slot the type declares at the address (Marko, 2026-12-05: "If they look at x/0,
+                // then an int::T ... x/1 a str::T"), else anything
                 .preRead(vid -> {
-                    final Obj declared = TypeHelper.held(vid.qLess(), stored);
+                    final fURI at = vid.qLess();
+                    final Space.IdObj nearest = TypeHelper.nearest(at, stored);
+                    final Obj slot = at.equals(nearest.furi()) ? noobj() : nearest.obj().stream()
+                            .filter(term -> cInt.ONE().within(term.tid().s()))
+                            .map(term -> TypeHelper.slot(TypeHelper.span(term, null), at.pretract(nearest.furi().segmentLength()).asRelative().scheme(null).host(null)))
+                            .filter(type -> !type.isNoObj()).findFirst().orElse(noobj());
+                    final Obj declared = objs(Stream.concat(TypeHelper.held(at, stored).stream(), slot.stream()).toList());
                     return declared.isNoObj() ? T(ALL.maybeSome()) : declared;
                 })
                 // qless write: every write to the space is judged on each level it lands on, the level of an address
                 // being its depth below its nearest declaration and the term that reaches it there. A PATTERN WRITE LANDS
                 // ON THE ADDRESSES IT MATCHES, all at once, so a level is judged with every change on it, and it
-                // declares none of them: a first write declares the one address it names
+                // declares none of them: a first write declares the one address it names. A WRITE BELOW A DECLARED POLY
+                // EDITS IT (Marko, 2026-12-05: "they need not write a lst[int,str]::T to edit index 0"): where the
+                // nearest declaration's address holds a lst, rec or rel its own level declares, the poly with the writes
+                // set in it (Poly.IMMUTABLE, a clone) is judged by that declaration, so x/0 holds what lst[int,str]::T
+                // says index 0 holds
                 .qlessWrite((vid, obj) -> {
                     final fURI at = vid.qLess();
                     final Map<fURI, Obj> changes = new LinkedHashMap<>();
@@ -532,22 +544,50 @@ public final class QCollection {
                             store.apply(at, T(obj.typeId().maybeSome()));
                         changes.put(at, obj);
                     }
-                    for (final fURI address : changes.keySet()) {
+                    // the changes by the declaration that holds each, the nearest at or above it
+                    final Map<fURI, Obj> declarers = new LinkedHashMap<>();
+                    final Map<fURI, Map<fURI, Obj>> governed = new LinkedHashMap<>();
+                    changes.forEach((address, value) -> {
                         final Space.IdObj nearest = TypeHelper.nearest(address, stored);
-                        final int depth = address.segmentLength() - nearest.furi().segmentLength();
-                        final Optional<Obj> reaching = TypeHelper.below(nearest.obj(), depth).stream()
-                                .filter(term -> cInt.ONE().within(term.tid().s())).findFirst();
-                        if (reaching.isEmpty())
+                        if (!nearest.obj().isNoObj()) {
+                            declarers.putIfAbsent(nearest.furi(), nearest.obj());
+                            governed.computeIfAbsent(nearest.furi(), declarer -> new LinkedHashMap<>()).put(address, value);
+                        }
+                    });
+                    for (final Map.Entry<fURI, Map<fURI, Obj>> declared : governed.entrySet()) {
+                        final fURI declarer = declared.getKey();
+                        final Obj terms = declarers.get(declarer);
+                        final Map<Integer, Map<fURI, Obj>> levels = new TreeMap<>();
+                        declared.getValue().forEach((address, value) -> levels.computeIfAbsent(address.segmentLength() - declarer.segmentLength(),
+                                depth -> new LinkedHashMap<>()).put(address, value));
+                        for (final Map.Entry<Integer, Map<fURI, Obj>> level : levels.entrySet()) {
+                            final int depth = level.getKey();
+                            final Optional<Obj> reaching = TypeHelper.below(terms, depth).stream()
+                                    .filter(term -> cInt.ONE().within(term.tid().s())).findFirst();
+                            if (reaching.isEmpty())
+                                continue;
+                            final Obj judged = typeqJudge(reaching.get(), () -> 0 == depth ? Map.of() : typeqLevel(declarer, depth, stored), level.getValue());
+                            if (judged.isFail())
+                                return judged;
+                        }
+                        final Optional<Obj> whole = terms.stream().filter(term -> cInt.ONE().within(term.tid().s()))
+                                .filter(term -> LST_TID.equals(term.tid().basePath()) || REC_TID.equals(term.tid().basePath()) || REL_TID.equals(term.tid().basePath()))
+                                .findFirst();
+                        if (whole.isEmpty() || levels.keySet().stream().noneMatch(depth -> depth > 0))
                             continue;
-                        final Map<fURI, Obj> onLevel = 1 == changes.size() ? changes : new LinkedHashMap<>();
-                        if (changes.size() > 1)
-                            changes.forEach((other, value) -> {
-                                if (other.segmentLength() == address.segmentLength() && TypeHelper.nearest(other, stored).furi().equals(nearest.furi()))
-                                    onLevel.put(other, value);
-                            });
-                        final Obj judged = typeqJudge(reaching.get(), () -> 0 == depth ? Map.of() : typeqLevel(nearest.furi(), depth, stored), onLevel);
-                        if (judged.isFail())
-                            return judged;
+                        final Obj holds = Machine.read(declarer);
+                        if (!holds.isPoly())
+                            continue;
+                        Obj edited = holds;
+                        for (final Map.Entry<fURI, Obj> change : declared.getValue().entrySet()) {
+                            final fURI rest = change.getKey().pretract(declarer.segmentLength()).asRelative().scheme(null).host(null).qLess();
+                            // a name no index spells is no cell of a lst: an address beside it (Space.Helper.resolveWrite)
+                            if (rest.segmentLength() > 0 && !(edited.isLst() && !CommonUtil.isInt(rest.segments().getFirst())))
+                                edited = edited.<Poly<?, ?>>as().at(rest, change.getValue(), Poly.IMMUTABLE);
+                        }
+                        final Obj type = TypeHelper.span(whole.get(), null);
+                        if (edited != holds && !edited.test(type))
+                            return fail(MTronException.of(TYPEQ_TID, "%s leaves %s holding %s, which is not %s", declared.getValue().keySet(), declarer, edited, type));
                     }
                     return noobj();
                 }).create();

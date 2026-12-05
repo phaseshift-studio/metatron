@@ -492,6 +492,39 @@ public interface TypeQTest extends QProcTest {
     }
 
     /**
+     * A DECLARED POLY HOLDS ITS PARTS (Marko, 2026-12-05: "if they reference the root addr of the lst::T, then a
+     * lst[int,str]::T is what they should expect and be constrained to. If they look at x/0, then an int::T ... x/1 a
+     * str::T. So, they need not write a lst[int,str]::T to edit index 0"): a write below an address holding a declared
+     * lst or rec is judged by what the address holds after it, ?typeq below a lst type reads its slot, and a lst of only
+     * ints is lst[int{*}], its infinite run closing the lst.
+     */
+    @Test
+    @TestData(value = {"tqwalker -> rec::T[?[name=>str::T,age=>int::T]]@tqwalker"})
+    default void testADeclaredPolyHoldsItsParts() {
+        this.typeQSpace();
+        assertFalse(this.apply("$$/pl?typeq -> lst[int,str]::T").isFail());
+        assertFalse(this.apply("$$/pl -> [1,'a']").isFail());
+        assertEquals(ObjmtronSerializer.parse("int::T"), this.apply("*$$/pl/0?typeq"));
+        assertEquals(ObjmtronSerializer.parse("str::T"), this.apply("*$$/pl/1?typeq"));
+        assertFalse(this.apply("$$/pl/0 -> 5").isFail());
+        assertTrue(this.apply("$$/pl/0 -> 'b'").isFail());
+        assertFalse(this.apply("$$/pl/1 -> 'b'").isFail());
+        assertTrue(this.apply("$$/pl/1 -> 6").isFail());
+        assertEquals(this.apply("[5,'b']"), this.apply("*$$/pl"));
+        assertFalse(this.apply("$$/pk?typeq -> lst[int{*}]::T").isFail());
+        assertFalse(this.apply("$$/pk -> [1,2,3]").isFail());
+        assertEquals(ObjmtronSerializer.parse("int::T"), this.apply("*$$/pk/2?typeq"));
+        assertTrue(this.apply("$$/pk/1 -> 'x'").isFail());
+        assertFalse(this.apply("$$/pk/1 -> 7").isFail());
+        assertTrue(this.apply("$$/pk -> [1,'x']").isFail());
+        assertFalse(this.apply("$$/pw?typeq -> tqwalker::T").isFail());
+        assertFalse(this.apply("$$/pw -> tqwalker::[name=>'ada',age=>36]").isFail());
+        assertTrue(this.apply("$$/pw/age -> 'old'").isFail());
+        assertFalse(this.apply("$$/pw/age -> 37").isFail());
+        assertEquals(this.apply("37"), this.apply("*$$/pw/age"));
+    }
+
+    /**
      * THE DATA CHECK READS THE LEVELS THE SPAN SWEEPS AND NO OTHER: a value above the window or below it never refuses
      * a declaration, and an open window reads down until a level holds nothing.
      */

@@ -21,11 +21,14 @@ package studio.phaseshift.metatron.isa;
 import studio.phaseshift.metatron.furi.c.cInt;
 import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.isa.m.type.Obj;
+import studio.phaseshift.metatron.isa.m.type.Type;
+import studio.phaseshift.metatron.util.CommonUtil;
 
 import java.util.Iterator;
 import java.util.function.Function;
 import java.util.stream.Stream;
 
+import static studio.phaseshift.metatron.Tokens.LST_TID;
 import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
 import static studio.phaseshift.metatron.isa.m.type.impl.MObjs.objs;
 
@@ -119,6 +122,44 @@ public final class TypeHelper {
     public static Obj held(final fURI address, final Function<fURI, Iterator<Space.IdObj>> directReader) {
         final Space.IdObj nearest = nearest(address, directReader);
         return nearest.obj().isNoObj() ? noobj() : below(nearest.obj(), address.segmentLength() - nearest.furi().segmentLength());
+    }
+
+    /**
+     * WHAT A LST TYPE DECLARES BELOW IT (Marko, 2026-12-05: under lst[int,str]::T at x, "if they look at x/0, then an
+     * int::T ... x/1 a str::T"): the slot at each index of the path, read along the type's runs (Type.lstIndices,
+     * {span}T{mass}: a run of span indices, each holding mass), and that slot's own slots further down. An infinite run
+     * holds every index from where it starts, which closes the lst. It declares nothing (noobj) at an index past finite
+     * runs (the lst's open tail), at an index a ranged run may or may not reach (the data decides), and below anything
+     * but a lst type: a rec type's fields sit in its predicate, which is not read here.
+     *
+     * @param type the declared type, its span stripped
+     * @param rest the path below the address it is declared at
+     * @return the type declared at the path, noobj where none is
+     */
+    public static Obj slot(final Obj type, final fURI rest) {
+        Obj at = type;
+        for (final String step : rest.segments()) {
+            if (!at.isType() || !LST_TID.basePath().equals(at.tid().basePath()) || !CommonUtil.isInt(step))
+                return noobj();
+            final long index = Long.parseLong(step);
+            long start = 0L;
+            Obj slot = noobj();
+            for (final Type entry : at.asType().lstIndices()) {
+                final cInt run = entry.tid().s();
+                final long least = null == run.min() ? 0L : run.min();
+                if (index >= start && (null == run.max() || index < start + least)) {
+                    slot = span(entry, null);
+                    break;
+                }
+                if (!run.isExact())
+                    break;
+                start += least;
+            }
+            if (slot.isNoObj())
+                return noobj();
+            at = slot;
+        }
+        return at;
     }
 
     /**
