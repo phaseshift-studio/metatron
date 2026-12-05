@@ -448,6 +448,25 @@ public class MachineSpaceTest extends AbstractMetatronTest {
     }
 
     /**
+     * THE ANTI-MACHINE EXISTS IN THEORY, NOT IN PRACTICE (ruling 18 as Marko refined it, 2026-12-05: "the furi level
+     * should return the negatively spanned uri", and the component using it fails): a walk past the root is a location
+     * with its span negated once per step, and a push, a move, a read or a write that needs a machine there refuses it,
+     * naming the location as it is. The thread stays where it stood.
+     */
+    @Test
+    public void testTheAntiMachineIsRefusedWhereAMachineIsNeeded() {
+        final Machine here = Machine.current();
+        final MTronException pushed = assertThrows(MTronException.class, () -> here.push(f("::..::anti::")));
+        assertEquals("{-1}::anti:: refers to the anti-machine which exists in theory, but in practice does not.", pushed.getMessage());
+        final MTronException moved = assertThrows(MTronException.class, () -> here.move(f("~::..")));
+        assertEquals("{-1}:: refers to the anti-machine which exists in theory, but in practice does not.", moved.getMessage());
+        assertSame(here, Machine.current(), "and the thread stays where it stood");
+        assertThrows(MTronException.class, () -> Machine.read(f("::..::/x")), "a read there has no machine to answer");
+        final Obj written = Machine.write(f("::..::/x"), jnt(5));
+        assertTrue(written.isFail(), "nor a write a machine to take it: " + written);
+    }
+
+    /**
      * A DATA PATTERN NAMES NO LOCATION: the root's store keeps a part's stray write under a located key
      * ({@code ::isa/space_stray} at {@code /::/isa/space_stray}), and a pattern over the root's data that spells that
      * key, {@code /+/+/space_stray}, finds nothing there.

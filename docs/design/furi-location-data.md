@@ -188,8 +188,8 @@ What this means for the `back()` that `768ebe0a2` landed:
   machine case is plain `move(..)`, which is structural.
 - A route move pushes one hop per authority (`a24398c05`), and one `//..` pops one.
 - `//..` at home answers `fail::T` (Marko, 2026-12-04), as today's unmatched `back()` refuses: popping a hop that
-  was never taken is a miscounted trail, not a no-op. `::..` at the root is refused the same way since ruling 18
-  (§15): there is no machine above the root.
+  was never taken is a miscounted trail, not a no-op. `::..` at the root is no move either since ruling 18 (§15): it
+  reaches the anti-machine, `{-1}::`, which a push, a move or a read refuses.
 
 ## 6. `~` is a location
 
@@ -473,10 +473,22 @@ label: read their `::a/x` as `::a::/x`.
     MachineSpace. thus, ::pattern ::network ::memory etc. however, once a / happens, then its now under the control of
     the last reference ::obj to handle it." Names: "types definately keep their longer names and proc, net, etc. for
     the segment ids."
-18. **`.` switches dimensions; `..` stops at the root** (Marko, 2026-12-05): "move(<.>) should be move(~) ... we should
-    reseve <.> for context switching movements between dimensions." And `::..::d`: "I would say that is a throw. you
-    are popping the root machine with ::..". A branch distributes ("is there a problem that that would caues? if not, I
-    say allow it to work"): `::a::{b,c}::..` is `{2}::a::`.
+18. **`.` switches dimensions; `..` past the root is the anti-machine** (Marko, 2026-12-05): "move(<.>) should be
+    move(~) ... we should reseve <.> for context switching movements between dimensions." And `::..::d`: "I would say
+    that is a throw. you are popping the root machine with ::..", refined the same day: "<./..> would be {-1}<.>.
+    thus, it's the anti-machine", "a negative span it what it would be (not a negative point) . it's a machine that
+    runs all its operations in reverse", "it's {-n} for each backwards step past the root", and "I don't think this
+    should an error at the fURI level. It's an error at the push() or whatever level is using machine uri components.
+    the furi level should return the negatively spanned uri", the refusal reading
+    `fail("%s refers to the anti-machine which exists in theory, but in practice does not.", furi)` with the fURI
+    printed as is. So `::..` is `{-1}::` and `::..::..` is `{-2}::`, and `::..::d::` is `{-1}::d::`, "the anti-machine's
+    child. the same exception above should throw as that is an "anti-machine" just not the root anti-machine". The
+    refusal stays off the fURI level because "There could be a complex set of calculation that create anti-machine and
+    normal machines so the anti-machine fURI comes into exsitence, but then upon a final sum (or something calcultion)
+    a normal machine fURI is the result, then great, push(), move() ,etc. works as expected." A branch distributes ("is there a
+    problem that that would caues? if not, I say allow it to work"): `::a::{b,c}::..` is `::a::` twice ("ah... wow.
+    clever and true ...... a/{b,c}/.. is {2}a"). `a/..` is the empty path `<>`, the product's one ("its the
+    multiplicative identity path, not the zero path"), so `a/{..,b}` is `<{,a/b}>`.
 19. **`/space` and `/sys` leave the data dimension** (Marko, 2026-12-05): "/space is dumb. it should go away. along
     with /sys/ ... perhaps /memory/sys so parallel to /memory/space where all the cross machine spaces are mounted",
     then "::mem/sys yea." The store's extra `::` (§20) goes where it can: "I wouldn't have it if you can avoid it."
@@ -764,12 +776,27 @@ root's memory, and no stored reference. A parent's space routes its children.
   as before (ruling 9: `/x` is the root's). Non-descendants route from the root (Marko: "whatever is easiest");
   shortcut routes between machine spaces can come later.
 
-- **No machine above the root (ruling 18).** A `..` past the root throws, both where a location is resolved
-  (`Machine.Helper.locate`) and in fURI's crossroads fold (`::..`, `::a::..::..`), so `move()` at the root fails and
-  the thread stays where it stood. `BranchInst.home` is `~` alone: `.` is reserved for dimension switches, so a
-  branch keyed `<.>` is refused, and `move(<.>)` and `move(<..>)` name no machine (ruling 10).
+- **The anti-machine (ruling 18 as refined).** A `..` past the root is counted, not refused, both in fURI's crossroads
+  fold (`::..` is `{-1}::`, `::a::..::..` is `{-1}::`, `::..::..` is `{-2}::`) and where a `~` is resolved
+  (`Machine.Helper.locate`): the location carries its span negated once per step (`fURI.s()`, which a fURI writes on
+  the left, `{s}path{p}`). Whatever needs a machine there refuses it with
+  "%s refers to the anti-machine which exists in theory, but in practice does not.", the fURI printed as is:
+  `Machine.Helper.machineAddress` for push, move and pop, and `MachineSpace`'s read (a throw) and write (a fail filed
+  nowhere). So `move()` at the root fails and the thread stays where it stood. `BranchInst.home` is `~` alone: `.` is
+  reserved for dimension switches, so a branch keyed `<.>` is refused, and `move(<.>)` and `move(<..>)` name no machine
+  (ruling 10).
+- **A branch distributes over the dots that meet it (ruling 18).** In the machine part the sum is made as the uri is
+  read (`fURI.Singleton.distributed`): a braced label that a later `..` pops, or one that holds a `..`, is the sum of
+  its terms, each parsed and folded alone, so `::a::{b,c}::..` is `::a::{2}` and `::a::{..,b}::..` is the anti-machine
+  plus `::a::`. Whether a `..` pops the brace is the fold's own answer: the brace is read once as a plain label, and a
+  label gone from the folded text was popped. In the data the dots fold lazily, so `resolve()` folds each term before
+  it sums them: `a/{b,c}/..` resolves to `a{2}` and `a/{..,b}` to `{,a/b}`. Two readings were fixed for this:
+  - a location's point is written after its closing, `::a::{2}`, and now reads back as the point (a last label that
+    is one whole number in braces, with no data after it), so the sum `::a:: + ::a::` round-trips;
+  - in a sum of whole uris, a coefficient that opens a location after an element's point is that element's span
+    (`{1}{-1}::`), as a uri is written, where it used to read as a second point.
 
-Still to build in (a3): a branch distributes (`::a::{b,c}::..` is `{2}::a::`); a write below a part goes to its
-component, so the store holds only data and its extra `::` can go (ruling 19); `/sys` moves to `::mem/sys`. Open:
+Still to build in (a3): a write below a part goes to its component, so the store holds only data and its extra `::`
+can go (ruling 19); `/sys` moves to `::mem/sys`. Open:
 `count()` after a one-member stream of uris resolves its rec variant under the strict typer (a lone child is named in
 the isolation script instead of counted).

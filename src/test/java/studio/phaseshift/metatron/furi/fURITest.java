@@ -319,11 +319,17 @@ public class fURITest extends AbstractMetatronTest {
             "<ws://h::a::/x//.//e>           % ws://h//e::a::/x",
             "<ws://h:8555::a::/x::.::b::>    % ws://h:8555::b::/x",
             "<//a::b::/c::.~::x::>           % //a::b::x::/c",
-            // up from the machine stood on, to a machine, and a reference below here stays as written (up from the root
-            // is refused, ruling 18)
+            // up from the machine stood on, to a machine, and a reference below here stays as written
             "<::a::b::..::c::>               % ::a::c::",
             "<~::..>                         % ~::..",
             "<~::..::b::>                    % ~::..::b::",
+            // up from the root is the anti-machine, the span negated once per step (ruling 18 as Marko refined it
+            // 2026-12-05: "it's {-n} for each backwards step past the root"), a uri like any other; a use refuses it
+            "<::..>                          % {-1}::",
+            "<::..::..>                      % {-2}::",
+            "<::a::..::..>                   % {-1}::",
+            "<::..::d::>                     % {-1}::d::",
+            "<//a/c::.::..>                  % {-1}//a/c",
     })
     public void testTheCrossroadsFolds(final String furi, final String normal) {
         final fURI folded = idem(furi.trim());
@@ -391,9 +397,7 @@ public class fURITest extends AbstractMetatronTest {
             // machine below here onto a host; a variable needs a machine part to hang from; and a later hop takes none
             "//e/x//.//..//..", "::a::/x//.//..", "~::c:://.//e", "//h:x//.//e", "//0:::c//.//1",
             // nor does a transport's location go back past its host, as a transport names a host
-            "ws://h::a::/x//.//..",
-            // and no machine is above the root (ruling 18, Marko 2026-12-05: "you are popping the root machine with ::..")
-            "::..", "::..::d::", "::a::..::..", "//a/c::.::.."})
+            "ws://h::a::/x//.//.."})
     public void testAMachinePartRefusesWhatNoLocationSpells(final String furi) {
         assertThrows(MTronException.class, () -> f(furi.trim()));
     }
@@ -474,6 +478,66 @@ public class fURITest extends AbstractMetatronTest {
         final fURI sum = idem(furi.trim());
         assertEquals(f(normal.trim()), sum.resolve());
         assertEquals(Stream.of(terms.split(";")).map(String::trim).map(fURI.Singleton::f).toList(), sum.branches().toList());
+    }
+
+    /**
+     * A BRANCH DISTRIBUTES OVER THE DOTS THAT MEET IT (ruling 18, Marko 2026-12-05: "a/{b,c}/.. is {2}a"): a {@code ..}
+     * that pops a branch pops each term, so the terms sum, and a {@code ..} in a branch is a term like any other. In the
+     * machine part the sum is made as the uri is read, where the location is folded; a dot that meets no branch leaves it
+     * a branch. A location's point follows its closing ({@code ::a::{2}}), as a path's does ({@code /a{2}}), so a sum
+     * reads back as written. Each row: the uri % the uri as read.
+     */
+    @ParameterizedTest
+    @CsvSource(delimiter = '%', value = {
+            "::a::{b,c}::..          % ::a::{2}",
+            "::a::{{2}b,c}::..       % ::a::{3}",
+            "::{a,b}::..             % ::{2}",
+            "~::{b,c}::..            % ~::{2}",
+            "::a::{b,c}::..::d::     % ::a::d::{2}",
+            "::a::{b::c,d}::..       % {::a::,::a::b::}",
+            "::a::{..,b}::           % {::,::a::b::}",
+            "::a::{b,c}::d::..       % ::a::{b,c}::",
+            "::a::{b,c}::/x          % ::a::{b,c}::/x",
+            "::a::{2}                % ::a::{2}",
+            "::{2}                   % ::{2}",
+    })
+    public void testAMachineBranchDistributesOverTheDotsThatMeetIt(final String furi, final String read) {
+        final fURI parsed = idem(furi.trim());
+        assertEquals(read.trim(), parsed.toString());
+        assertEquals(f(read.trim()), parsed);
+    }
+
+    /**
+     * A DATA BRANCH DISTRIBUTES WHEN THE URI IS RESOLVED, as the data's dots fold there ({@link fURI#resolve()}): each
+     * term folds on its own before the terms sum, so {@code a/{b,c}/..} counts {@code a} twice. Each row: the uri % its
+     * normal form.
+     */
+    @ParameterizedTest
+    @CsvSource(delimiter = '%', value = {
+            "a/{b,c}/..              % a{2}",
+            "/a/{b,c}/../d           % /a/d{2}",
+            "a/{..,b}                % {,a/b}",
+            "/a/{b,c}/x/..           % /a/{b,c}",
+    })
+    public void testADataBranchDistributesWhenResolved(final String furi, final String normal) {
+        final fURI resolved = idem(furi.trim()).resolve();
+        assertEquals(normal.trim(), resolved.toString());
+        assertEquals(f(normal.trim()).resolve(), resolved);
+    }
+
+    /**
+     * THE ANTI-MACHINE'S COUNT AND A LOCATION'S POINT: {@code ::a::{b,c}::..} counts two of {@code ::a::}, the same uri
+     * as {@code ::a::} written with the point 2, and {@code ::a::{..,b}::..} is the anti-machine and {@code ::a::}, a
+     * sum whose anti-machine term carries its negated span.
+     */
+    @Test
+    public void testABranchPoppedIsCountedAndTheAntiMachineIsATerm() {
+        assertEquals(f("::a::").p(cInt.of(2)), f("::a::{b,c}::.."), "two walks land on ::a::");
+        assertEquals(cInt.of(2), f("::a::{b,c}::..").c());
+        assertEquals(f("::a::").p(cInt.of(2)), f(f("::a::").p(cInt.of(2)).toString()), "a location's point reads back");
+        assertEquals(cInt.of(-1), f("::..").s(), "a step past the root negates the span");
+        assertEquals(List.of(f("::a::"), f("::").s(cInt.of(-1))), f("::a::{..,b}::..").branches().sorted(Comparator.comparing(fURI::toString)).toList(),
+                "the anti-machine is a term of the sum");
     }
 
     /**

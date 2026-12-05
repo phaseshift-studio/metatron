@@ -1045,8 +1045,9 @@ public class machInstSet extends AbstractInstSet {
                                 .argLst(T(URI_TID.maybe()), "\\(t\\), the location to stand in (ruling 10): `~` is the current machine, `~::a::` its child, `~::..` its parent, `~::..::b::` the sibling \\(b\\), `::a::b::` a machine from the root, and `~::..::..::..` walks up. Absent, \\(t = \\;\\sim::..\\) — bare `move()` is `move(~::..)`")
                                 .desc("""
                                         choose where the next inst will evaluate, and close nothing. The address is folded
-                                        against the current machine, and an address that walks past the root is refused
-                                        (ruling 18): no machine is above it. Followed by more of the chain, a move compiles to the
+                                        against the current machine, and an address that walks past the root is the
+                                        anti-machine, its span negated once per step, which exists in theory but not in
+                                        practice, so the move is refused (ruling 18). Followed by more of the chain, a move compiles to the
                                         cut that runs it there, which keeps the move's ?timeout=n and its target's ?hop
                                         budget. Heading a branch member, a move to a written place other than ~ is
                                         a lane, handed the whole lhs, and its point is copies of what the lane answers,
@@ -1056,7 +1057,7 @@ public class machInstSet extends AbstractInstSet {
                                 .example("move(~::..::b::)    [-- across, to the sibling b --]")
                                 .example("move(~::a::c::)     [-- down two machines in one step --]")
                                 .example("move(::a::)         [-- the machine a below the root, from anywhere --]")
-                                .example("move(~::..::..::..) [-- past the root: refused, no machine is above it --]")
+                                .example("move(~::..::..::..) [-- past the root: the anti-machine, refused --]")
                                 .law(Law.nomadic)
                                 .body((lhs, inst) -> {
                                     final fURI target = inst.arg(0).isNoObj() ? UP : inst.arg(0).uriValue();

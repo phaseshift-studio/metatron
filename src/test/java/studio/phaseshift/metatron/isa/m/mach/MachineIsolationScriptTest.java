@@ -268,10 +268,10 @@ public class MachineIsolationScriptTest extends AbstractMetatronTest {
     }
 
     /**
-     * ABOVE THE ROOT IS REFUSED (ruling 18, Marko 2026-12-05: "you are popping the root machine with ::.."). A
-     * displacement that pops past the root ({@code ~::..::..} from a depth-1 frame) names no machine, so the move fails
-     * and the thread stays where it stood, its frame intact. Bare {@code move()} is the same instruction as
-     * {@code move(<~::..>)}.
+     * ABOVE THE ROOT IS THE ANTI-MACHINE, REFUSED (ruling 18 as Marko refined it, 2026-12-05: "it's {-n} for each
+     * backwards step past the root", a machine that exists in theory but not in practice). A displacement that pops past
+     * the root ({@code ~::..::..} from a depth-1 frame) reaches no machine, so the move fails and the thread stays where
+     * it stood, its frame intact. Bare {@code move()} is the same instruction as {@code move(<~::..>)}.
      */
     @StatefulParametrizedTest
     @StatefulCSVSource({

@@ -224,13 +224,14 @@ public abstract class AbstractfURI implements fURI {
      */
     @Override
     public fURI resolve() {
-        final fURI folded = this.folded();
-        if (!folded.hasBranches())
-            return folded;
+        if (!this.hasBranches())
+            return this.folded();
         final fURI cached = this.normal;
         if (null != cached)
             return cached;
-        final fURI computed = fURI.Helper.sum(Stream.of(folded));
+        // A BRANCH DISTRIBUTES OVER THE DOTS THAT MEET IT (Marko, 2026-12-05: "a/{b,c}/.. is {2}a"): each term folds on
+        // its own before the terms are summed, so a .. that pops a branch counts every term it popped
+        final fURI computed = fURI.Helper.sum(this.branches().map(fURI::resolve));
         this.normal = computed;
         return computed;
     }

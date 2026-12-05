@@ -246,6 +246,9 @@ public final class MachineSpace extends memSpace {
 
     @Override
     public Obj read(final fURI vid) {
+        // a location past the root is the anti-machine (Marko, 2026-12-05): no machine stands there to answer
+        if (vid.s().isNeg())
+            throw MTronException.of("%s refers to the anti-machine which exists in theory, but in practice does not.", vid);
         // A CHILD'S ADDRESS IS ITS SPACE'S, handed down the route table (Marko, 2026-12-05)
         final fURI child = this.childOf(vid.qLess());
         if (null != child) {
@@ -326,6 +329,9 @@ public final class MachineSpace extends memSpace {
 
     @Override
     public Obj write(final fURI vid, final Obj obj) {
+        // a location past the root is the anti-machine (Marko, 2026-12-05): no machine stands there to take a write
+        if (vid.s().isNeg())
+            return transientFail(MTronException.of("%s refers to the anti-machine which exists in theory, but in practice does not.", vid));
         // A CHILD'S ADDRESS IS ITS SPACE'S, handed down the route table (Marko, 2026-12-05). Where no machine stands the
         // write is refused with a fail filed nowhere: a thread standing in a popped frame files its fails in that frame's
         // stack, whose route is gone, so filing would come straight back here

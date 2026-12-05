@@ -112,7 +112,9 @@ the instance-seeded slots are for.
 a thread-local), gives it its own rec, and the parent's space routes it (ruling 15); `push(extension)` takes the child's
 location from the extension. `pop()` restores the parent, drops its route and releases what the frame opened;
 `move(extension)` unifies the two through the coefficient's sign (positive = descend, negative = ascend one step). A
-`..` past the root names no machine, so the move is refused (ruling 18). A push carrying a
+`..` past the root is the anti-machine, the location's span negated once per step (`::..` is `{-1}::`): fURI and
+`Machine.Helper.locate` answer it, and `Helper.machineAddress` (push, move, pop) and `MachineSpace`'s read and write
+refuse it, "%s refers to the anti-machine which exists in theory, but in practice does not." (ruling 18). A push carrying a
 **host** names a **peer** — a network member with its own identity and lifetime, reached by dialing rather than
 descending — so `Extension.hasHost()` refuses it: a machine is a frame, a peer is not.
 

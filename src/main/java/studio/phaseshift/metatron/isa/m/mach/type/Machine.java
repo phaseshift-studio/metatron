@@ -20,6 +20,7 @@ package studio.phaseshift.metatron.isa.m.mach.type;
 
 import studio.phaseshift.metatron.BootLoader;
 import studio.phaseshift.metatron.furi.QProc;
+import studio.phaseshift.metatron.furi.c.cInt;
 import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.isa.Space;
 import studio.phaseshift.metatron.isa.m.mach.machInstSet;
@@ -869,7 +870,7 @@ public interface Machine extends Rec, AutoCloseable {
          * from the host's root, {@code ~::b::} from here, {@code ~} (or {@code ~::}) here itself and {@code ~::..} the
          * machine above. A path names data and a label left unclosed names a part ({@code ::a::proc}), so both are
          * refused, as is a location with data after it. The walk is over the machine part's labels: {@code ..} pops one,
-         * so {@code ~::..::b::} is the sibling b, and a walk past the root is refused (ruling 18). A machine with no vid
+         * so {@code ~::..::b::} is the sibling b, and a walk past the root reaches the anti-machine, refused (ruling 18). A machine with no vid
          * has nothing to walk from, so its {@code ~} is the root.
          *
          * @param here   the machine the address is written in, whose location {@code ~} names
@@ -887,6 +888,10 @@ public interface Machine extends Rec, AutoCloseable {
             if (address.hasScheme() || address.hasHost())
                 return address;
             final fURI located = Helper.locate(null == here || null == here.vid() ? machInstSet.ROOT_MACHINE_VID : here.vid(), address);
+            // a location past the root is the anti-machine (Marko, 2026-12-05), which no frame can be made at, entered or
+            // discarded
+            if (located.s().isNeg())
+                throw MTronException.of("%s refers to the anti-machine which exists in theory, but in practice does not.", located);
             final List<String> labels = located.machine();
             if (labels.isEmpty() || !located.path().isEmpty())
                 throw MTronException.of("%s names no machine: a machine is a location, ::a::b:: from the root or ~::b:: from here (rulings 10 and 11)", target);
@@ -905,8 +910,9 @@ public interface Machine extends Rec, AutoCloseable {
 
         /**
          * WHERE AN ADDRESS'S MACHINE PART POINTS (§6, ruling 11), absolute: its labels walked from the root ({@code ::})
-         * or from {@code home} ({@code ~}), a {@code ..} popping one, and a {@code ..} at the root refused (ruling 18,
-         * Marko 2026-12-05: "you are popping the root machine with ::.."). From {@code ::a::b::},
+         * or from {@code home} ({@code ~}), a {@code ..} popping one, and each {@code ..} at the root a step into the
+         * anti-machine, the span negated once per step (ruling 18 as Marko refined it, 2026-12-05: "it's {-n} for each
+         * backwards step past the root"), which whatever needs a machine there refuses. From {@code ::a::b::},
          * {@code ~::proc/fail} is {@code ::a::b::proc/fail}, {@code ~::..::c::} the sibling {@code ::a::c::}, {@code ~::}
          * and {@code ~} here itself, and {@code ~/x} here's data, {@code ::a::b::/x}. An address that names no machine
          * part and does not start at {@code ~} is answered as written. The walk runs only for an address written from
@@ -920,17 +926,20 @@ public interface Machine extends Rec, AutoCloseable {
                 return vid;
             final List<String> base = written.getFirst().isEmpty() ? List.of("") : home.machine();
             final List<String> labels = new ArrayList<>(base.subList(0, Math.max(1, base.size() - 1)));
+            int pastRoot = 0;
             for (final String label : written.subList(1, written.size()))
                 if ("..".equals(label)) {
                     if (1 == labels.size())
-                        throw MTronException.of("%s pops past the root: :: has no machine above it (ruling 18)", vid);
-                    labels.removeLast();
+                        pastRoot++;
+                    else
+                        labels.removeLast();
                 } else if (!label.isEmpty() && !".".equals(label))
                     labels.add(label);
             // a location closes, a part does not: ~::.. and ~:: are machines, ~::proc a part
             if (labels.size() > 1 && (1 == written.size() || written.getLast().isEmpty() || "..".equals(written.getLast())))
                 labels.add("");
-            return vid.machine(labels);
+            final fURI located = vid.machine(labels);
+            return 0 == pastRoot ? located : located.s(located.s().mult(cInt.of(-pastRoot)));
         }
 
         /**
