@@ -946,7 +946,7 @@ public class mInstSet extends AbstractInstSet {
                                 "abc?typeq -> 324                [-- abc can only reference 324 --]",
                                 "abc?typeq -> {1,3}int{*}::T     [-- abc and the levels one and two below it hold integers only --]",
                                 "/people/+?typeq -> person{*}::T [-- every entry under /people is a person: {2}person{*}::T at /people --]",
-                                "xyz -> 5                        [-- undeclared: the first write declares xyz's kind, int (not under typeq::[auto=>false]) --]"),
+                                "xyz -> 5                        [-- undeclared: xyz may hold anything, and the write declares nothing --]"),
                         docWrap(DOCS_TYPE, "a documentation structure to attach to objs and access via docq query processor"),
                         docWrap(DECS_TYPE, "an algebraic declaration to attach to objs and access via decq query processor"),
                         docWrap(DOCQ_TYPE, "addr documentation qproc",

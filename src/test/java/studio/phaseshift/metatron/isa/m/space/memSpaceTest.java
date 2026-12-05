@@ -41,12 +41,10 @@ import java.util.Map;
 import java.util.concurrent.atomic.AtomicInteger;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static studio.phaseshift.metatron.Tokens.AUTO;
 import static studio.phaseshift.metatron.Tokens.DATA;
 import static studio.phaseshift.metatron.Tokens.PATTERN;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
 import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
-import static studio.phaseshift.metatron.isa.m.type.impl.MBool.bool;
 import static studio.phaseshift.metatron.isa.m.type.impl.MObjs.objs;
 import static studio.phaseshift.metatron.isa.m.type.impl.MRec.rec;
 import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
@@ -63,9 +61,7 @@ public class memSpaceTest extends AbstractSpaceTest implements SubQTest, LineQTe
             final Space space = memSpace.of(rec(uri(PATTERN), uri("/t/#")), /*uri(PERSIST), uri("/tmp/memspace-test.mtron"),*/ f("::mem/space/mem"));
             space.addQ(QCollection.subQ());
             space.addQ(QCollection.lockQ());
-            // the space's contract rows change a value's kind at an address, so its typeq admits what is declared and
-            // declares nothing itself (auto off); TypeQTest's first-write row runs on a space of its own
-            space.addQ(QCollection.typeQ(rec(uri(AUTO), bool(false))));
+            space.addQ(QCollection.typeQ());
             return space;
         });
     }

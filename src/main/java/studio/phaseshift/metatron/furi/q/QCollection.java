@@ -226,7 +226,7 @@ public final class QCollection {
     public static final Type TYPEQ_TYPE = TypeBuilder.build()
             .tid(QPROC_TID)
             .vid(TYPEQ_TID)
-            .constructor(rec -> QCollection.typeQ(rec.isRec() ? rec.asRec() : rec()))
+            .constructor(rec -> QCollection.typeQ())
             .create();
     //
     public static final fURI SUBQ_PATTERN = f("subq");
@@ -428,14 +428,15 @@ public final class QCollection {
     /// ///////////////////////////////////////////////////////////////////////////////////////////////////////////
     /// ///////////////////////////////////////////////////////////////////////////////////////////////////////////
 
-    public static QProc typeQ() {
-        return typeQ(rec());
-    }
-
     /**
      * TYPEQ: WHAT AN ADDRESS MAY HOLD, AND WHAT THE LEVELS BELOW IT MAY HOLD. {@code x?typeq -> T} declares it, and a
      * write the declaration does not admit, a delete included, is a fail that leaves the space as it was. The theory
      * below was worked out with Marko on 2026-12-04 and 2026-12-05; his rulings are quoted where they land.
+     * <p>
+     * A DECLARATION IS EXPLICIT. typeq infers nothing from the data: a write never declares, so an address no declaration
+     * covers may hold anything. (A first write that declared its own kind, 2026-11-30 to 12-05, was retired: an inferred
+     * declaration shadowed every span declared above it later, outlived the data it was read from, and broke the space
+     * contract, whose addresses change kind.)
      * <p>
      * SPACE TYPING IS NOT POLY TYPING. A poly (lst, rec, rel) is a container with its own axis, positions or keys, and its
      * type speaks for each of them apart: {@code lst[int,str]::T} says index 0 is an int and index 1 a str. Space has no
@@ -502,25 +503,16 @@ public final class QCollection {
      * WHAT COMES BACK IS WHAT WAS PUT IN: "how the backend stores the data (whether through nested recs, lsts, or mono per
      * address) is up to the backend. However, what comes back must be what the user put in." A lst, rec or rel type
      * declared at x holds its parts: under {@code lst[int,str]::T}, x/0 reads int::T and x/1 str::T on ?typeq, and a write
-     * at x/0 is judged by the lst x holds after it, so "they need not write a lst[int,str]::T to edit index 0". The poly's
-     * parts are its own: the first write to one declares nothing of its own (TypeHelper.whole). A lst of only ints is
-     * {@code lst[int{*}]::T}, its run claiming every index; in {@code lst[{*}int]::T} the {*} is index 0's mass.
+     * at x/0 is judged by the lst x holds after it, so "they need not write a lst[int,str]::T to edit index 0". A lst of
+     * only ints is {@code lst[int{*}]::T}, its run claiming every index; in {@code lst[{*}int]::T} the {*} is index 0's mass.
      * <p>
      * A DECLARATION THE DATA ALREADY BREAKS IS REFUSED (Marko, 2026-11-30): each level it reaches is judged as it stands.
      * Open: an address that stores nothing reads as its subtree (Space.Helper.valueAt), so a level whose addresses only
      * lead to data further down is judged by that view, until Space.Helper can tell a stored value from a view.
      *
-     * @param config {@code typeq::[auto=>false]} turns off the first-write declaration, which is the default
      * @return the typeq q-proc, its declarations held in its own memspace (the q-proc's obj)
      */
-    public static QProc typeQ(final Rec config) {
-        // AUTO, FIRST WRITE (Marko, 2026-11-30): typeq::[auto=>first_write] has the first write to an address no
-        // declaration covers (no run reaches it, no declared poly holds it) declare its kind, any number of it ({*}): a
-        // later write of another count, or a delete,
-        // stays admitted, and an exact count or a span is declared as any declaration is. It is the DEFAULT (Marko,
-        // 2026-12-05: "make the default write_on_first"), and only false turns it off (Marko, 2026-12-05: "Only false is
-        // off"): typeq::[auto=>false]
-        final boolean firstWrite = !bool(false).equals(config.at(uri(AUTO)));
+    public static QProc typeQ() {
         // THE DECLARATIONS, a memspace keyed by the address each declares (Marko, 2026-12-04), so what holds at an address
         // is found by walking its tree up to the nearest declaration (TypeHelper.nearest), not by testing every
         // declaration against every write. An address holds one term per run of levels it declares, a stream of them. A
@@ -543,65 +535,69 @@ public final class QCollection {
                 // DECLARATION THE DATA ALREADY BREAKS IS REFUSED (Marko, 2026-11-30): each level it reaches is judged as
                 // it stands, past the addresses a nearer declaration owns
                 .preWrite((vid, obj) -> {
-                    final fURI declared = vid.qLess();
-                    final List<String> steps = declared.segments();
-                    final int literal = (int) steps.stream().takeWhile(step -> !"+".equals(step) && !"#".equals(step)).count();
-                    final List<String> wild = steps.subList(literal, steps.size());
-                    final boolean open = !wild.isEmpty() && "#".equals(wild.getLast());
-                    final long deeper = wild.stream().filter("+"::equals).count();
-                    if (wild.size() != deeper + (open ? 1 : 0))
-                        return fail(MTronException.of(TYPEQ_TID, "%s has a step after a wildcard: a declaration spans the levels below one address", declared));
-                    // the root is no address of the store's tree (TypeHelper.nearest walks up to the first step), so a
-                    // declaration there, or at a pattern that opens with a wildcard, would hold nowhere
-                    if (0 == literal)
-                        return fail(MTronException.of(TYPEQ_TID, "%s has no step before its wildcards: a declaration spans the levels below one address", declared));
-                    // below each address a pattern names, a run of no steps is the identity, a level of none of them: {0}
-                    // at a pattern would shadow every one alone, which no span at their head says
-                    final cInt runs = obj.isNoObj() ? cInt.ONE() : obj.tid().s();
-                    if (!wild.isEmpty() && null != runs.max() && 0L == runs.max())
-                        return fail(MTronException.of(TYPEQ_TID, "%s declares the identity {0}, which holds at no level: declare it at the address it frees", declared));
-                    final fURI target = wild.isEmpty() ? declared : declared.head(literal);
-                    final long least = null == runs.min() ? 1L : runs.min();
-                    final long first = (wild.isEmpty() ? least : Math.max(1L, least)) + deeper;
-                    final cInt levels = open && 1L == first ? cInt.MAYBESOME() : cInt.of(first, open || null == runs.max() ? null : runs.max() + deeper);
-                    final Iterator<Space.IdObj> held = stored.apply(target);
-                    final Obj own = held.hasNext() ? held.next().obj() : noobj();
-                    if (obj.isNoObj()) {
-                        store.apply(target, wild.isEmpty() ? noobj() : TypeHelper.without(own, levels));
-                        // a withdrawal answers what is admitted without the declaration: a noobj answer is no answer,
-                        // and the layer would go on to write it, deleting the data the declaration held
-                        final Obj admitted = TypeHelper.held(TypeHelper.nearest(declared, stored), declared);
-                        return admitted.isNoObj() ? T(ALL.maybeSome()) : admitted;
-                    }
-                    final Obj term = wild.isEmpty() ? obj : TypeHelper.span(obj, levels);
-                    // each level a run reaches, as it stands, the span unfolding level by level as a uri's span does,
-                    // within the typer's bound: an exact one to its last level, an open one as deep as the data runs
-                    try {
-                        for (int depth = 0; ; depth++) {
-                            final Obj holds = TypeHelper.below(term, depth);
-                            if (holds.isNoObj())
-                                break;
-                            Typer.Helper.unfolds(Typer.UNFOLD_URI, depth + 1L);
-                            if (!cInt.ONE().within(holds.tid().s()))
-                                continue;
-                            final Map<fURI, Obj> level = typeqLevel(target, depth, stored);
-                            // nothing at this depth: nothing below it either
-                            if (level.isEmpty())
-                                break;
-                            final Obj judged = typeqJudge(holds, () -> level, level);
-                            if (judged.isFail())
-                                return judged;
+                    // ONE DECLARATION AT A TIME: a declaration reads what its head holds and stores it back with its own
+                    // levels, so two at one head (x/+ and x/+/+ both store at x) would each keep only their own
+                    synchronized (declarations) {
+                        final fURI declared = vid.qLess();
+                        final List<String> steps = declared.segments();
+                        final int literal = (int) steps.stream().takeWhile(step -> !"+".equals(step) && !"#".equals(step)).count();
+                        final List<String> wild = steps.subList(literal, steps.size());
+                        final boolean open = !wild.isEmpty() && "#".equals(wild.getLast());
+                        final long deeper = wild.stream().filter("+"::equals).count();
+                        if (wild.size() != deeper + (open ? 1 : 0))
+                            return fail(MTronException.of(TYPEQ_TID, "%s has a step after a wildcard: a declaration spans the levels below one address", declared));
+                        // the root is no address of the store's tree (TypeHelper.nearest walks up to the first step), so a
+                        // declaration there, or at a pattern that opens with a wildcard, would hold nowhere
+                        if (0 == literal)
+                            return fail(MTronException.of(TYPEQ_TID, "%s has no step before its wildcards: a declaration spans the levels below one address", declared));
+                        // below each address a pattern names, a run of no steps is the identity, a level of none of them: {0}
+                        // at a pattern would shadow every one alone, which no span at their head says
+                        final cInt runs = obj.isNoObj() ? cInt.ONE() : obj.tid().s();
+                        if (!wild.isEmpty() && null != runs.max() && 0L == runs.max())
+                            return fail(MTronException.of(TYPEQ_TID, "%s declares the identity {0}, which holds at no level: declare it at the address it frees", declared));
+                        final fURI target = wild.isEmpty() ? declared : declared.head(literal);
+                        final long least = null == runs.min() ? 1L : runs.min();
+                        final long first = (wild.isEmpty() ? least : Math.max(1L, least)) + deeper;
+                        final cInt levels = open && 1L == first ? cInt.MAYBESOME() : cInt.of(first, open || null == runs.max() ? null : runs.max() + deeper);
+                        final Iterator<Space.IdObj> held = stored.apply(target);
+                        final Obj own = held.hasNext() ? held.next().obj() : noobj();
+                        if (obj.isNoObj()) {
+                            store.apply(target, wild.isEmpty() ? noobj() : TypeHelper.without(own, levels));
+                            // a withdrawal answers what is admitted without the declaration: a noobj answer is no answer,
+                            // and the layer would go on to write it, deleting the data the declaration held
+                            final Obj admitted = TypeHelper.held(TypeHelper.nearest(declared, stored), declared);
+                            return admitted.isNoObj() ? T(ALL.maybeSome()) : admitted;
                         }
-                    } catch (final MTronException e) {
-                        return fail(e);
+                        final Obj term = wild.isEmpty() ? obj : TypeHelper.span(obj, levels);
+                        // each level a run reaches, as it stands, the span unfolding level by level as a uri's span does,
+                        // within the typer's bound: an exact one to its last level, an open one as deep as the data runs
+                        try {
+                            for (int depth = 0; ; depth++) {
+                                final Obj holds = TypeHelper.below(term, depth);
+                                if (holds.isNoObj())
+                                    break;
+                                Typer.Helper.unfolds(Typer.UNFOLD_URI, depth + 1L);
+                                if (!cInt.ONE().within(holds.tid().s()))
+                                    continue;
+                                final Map<fURI, Obj> level = typeqLevel(target, depth, stored);
+                                // nothing at this depth: nothing below it either
+                                if (level.isEmpty())
+                                    break;
+                                final Obj judged = typeqJudge(holds, () -> level, level);
+                                if (judged.isFail())
+                                    return judged;
+                            }
+                        } catch (final MTronException e) {
+                            return fail(e);
+                        }
+                        // A WRITE DECLARES DIFFERENCES (AGENTS.md, API design 6): a declaration that restates what the address
+                        // inherits from above stores nothing, as a copy would shadow the declaration it restates for good, so
+                        // long as the address keeps no other level, which would shadow it as well
+                        final Obj rest = TypeHelper.without(own, levels);
+                        final boolean restates = rest.isNoObj() && TypeHelper.held(TypeHelper.nearest(target.retract(1), stored), target).stream().anyMatch(term::equals);
+                        store.apply(target, restates ? noobj() : objs(Stream.concat(rest.stream(), Stream.of(term)).toList()));
+                        return obj;
                     }
-                    // A WRITE DECLARES DIFFERENCES (AGENTS.md, API design 6): a declaration that restates what the address
-                    // inherits from above stores nothing, as a copy would shadow the declaration it restates for good, so
-                    // long as the address keeps no other level, which would shadow it as well
-                    final Obj rest = TypeHelper.without(own, levels);
-                    final boolean restates = rest.isNoObj() && TypeHelper.held(TypeHelper.nearest(target.retract(1), stored), target).stream().anyMatch(term::equals);
-                    store.apply(target, restates ? noobj() : objs(Stream.concat(rest.stream(), Stream.of(term)).toList()));
-                    return obj;
                 })
                 // read: what the address may hold, as the nearest declaration says there, its levels and, below a
                 // declared lst type, the slot the type declares at the address, else anything
@@ -631,15 +627,8 @@ public final class QCollection {
                         changes.put(at, obj);
                     final Map<fURI, Space.IdObj> nearest = new LinkedHashMap<>();
                     changes.keySet().forEach(address -> nearest.put(address, TypeHelper.nearest(address, stored)));
-                    // THE FIRST WRITE to an address no declaration covers declares its kind, at the address it names. A
-                    // declaration covers what its runs reach and, a declared poly, the parts it holds, which the poly
-                    // judges. A pattern names no address and a branch its own alone, though a store that writes a
-                    // pattern's matches one by one (memSpace) has each of those writes guarded, and declared, again
-                    if (firstWrite && !at.hasPattern() && !at.isBranch() && !obj.isNoObj()
-                            && TypeHelper.held(nearest.get(at), at).isNoObj() && TypeHelper.whole(nearest.get(at), at).isNoObj()) {
-                        nearest.put(at, Space.IdObj.of(at, T(obj.typeId().maybeSome())));
-                        store.apply(at, nearest.get(at).obj());
-                    }
+                    // a pattern's matches are judged here together; a store that then writes them one by one (memSpace's
+                    // targets) has each of those writes judged again, alone
                     // the parts a value puts below its address, where a run reaches below the address or a declaration is
                     // stored below it: elsewhere nothing judges them
                     if (!at.isBranch() || at.hasPattern())

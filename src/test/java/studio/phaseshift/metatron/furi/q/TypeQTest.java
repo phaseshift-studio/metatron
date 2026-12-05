@@ -27,21 +27,20 @@ import studio.phaseshift.metatron.furi.QProc;
 import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.isa.Space;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
-import studio.phaseshift.metatron.isa.m.space.memSpace;
 import studio.phaseshift.metatron.isa.m.type.Obj;
 import studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer;
 
 import java.util.List;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.stream.IntStream;
 
 import static org.junit.jupiter.api.Assertions.*;
-import static studio.phaseshift.metatron.Tokens.AUTO;
-import static studio.phaseshift.metatron.Tokens.PATTERN;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
 import static studio.phaseshift.metatron.furi.q.QCollection.TYPEQ_PATTERN;
 import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
-import static studio.phaseshift.metatron.isa.m.type.impl.MBool.bool;
-import static studio.phaseshift.metatron.isa.m.type.impl.MRec.rec;
-import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 
 /*
  * @author Marko A. Rodriguez (http://markorodriguez.com)
@@ -60,14 +59,12 @@ public interface TypeQTest extends QProcTest {
     }
 
     /**
-     * The space with {@code typeQ} attached, adding it when the backend did not. The space is the backend's shared one,
-     * whose contract rows change a value's kind at an address, so the typeq added declares nothing itself (auto off):
-     * {@link #testTheFirstWriteDeclares} runs the first-write default on a space of its own.
+     * The space with {@code typeQ} attached, adding it when the backend did not.
      */
     default Space typeQSpace() {
         final Space space = this.getSpace();
         if (space.qs().lstValue().stream().noneMatch(q -> ((QProc) q).pattern().equals(TYPEQ_PATTERN)))
-            space.addQ(QCollection.typeQ(rec(uri(AUTO), bool(false))));
+            space.addQ(QCollection.typeQ());
         this.setupTypeQ();
         return space;
     }
@@ -445,7 +442,7 @@ public interface TypeQTest extends QProcTest {
         // {0} at a pattern frees no one address, and a pattern that opens with a wildcard hangs below none
         assertTrue(Machine.write(f(make("$$/pat/o/+")).addQ(TYPEQ_PATTERN.toString()), ObjmtronSerializer.parse("{0}int::T")).isFail());
         assertTrue(Machine.write(f(make("$$/pat/o/#")).addQ(TYPEQ_PATTERN.toString()), ObjmtronSerializer.parse("{0}int::T")).isFail());
-        final QProc.OnWrite guard = QCollection.typeQ(rec(uri(AUTO), bool(false))).onWrite().orElseThrow();
+        final QProc.OnWrite guard = QCollection.typeQ().onWrite().orElseThrow();
         List.of("+", "/+", "#", "/#", "test:+", "/").forEach(head -> assertTrue(
                 guard.preWrite(f(head).addQ(TYPEQ_PATTERN.toString()), ObjmtronSerializer.parse("int::T")).orElseThrow().isFail(), head));
     }
@@ -646,72 +643,49 @@ public interface TypeQTest extends QProcTest {
     }
 
     /**
-     * AUTO, FIRST WRITE (Marko, 2026-11-30), THE DEFAULT (Marko, 2026-12-05: "make the default write_on_first"): a typeq
-     * with no auto has the first write to an undeclared address declare its kind, any number of it, so another count
-     * and a delete stay admitted and another kind is refused; a span declared as any declaration is holds over the
-     * levels it sweeps. Only false turns it off (Marko, 2026-12-05): typeq::[auto=>true] declares as the default does,
-     * and typeq::[auto=>false] declares nothing itself, so another kind is admitted there.
+     * A DECLARATION IS EXPLICIT: typeq infers nothing from the data, so a write declares nothing, whether it names one
+     * address, a pattern's matches or a branch's entries: another kind written there later is admitted, and ?typeq
+     * answers anything where nothing is declared.
      */
     @Test
-    default void testTheFirstWriteDeclares() {
-        final fURI vid = f("::mem/space/typeq_auto");
-        final Space space = memSpace.of(rec(uri(PATTERN), uri(f("/typeq_auto/#"))), vid);
-        space.addQ(QCollection.typeQ());
-        final fURI offVid = f("::mem/space/typeq_auto_off");
-        final Space off = memSpace.of(rec(uri(PATTERN), uri(f("/typeq_auto_off/#"))), offVid);
-        off.addQ(QCollection.typeQ(rec(uri(AUTO), bool(false))));
-        final fURI onVid = f("::mem/space/typeq_auto_on");
-        final Space on = memSpace.of(rec(uri(PATTERN), uri(f("/typeq_auto_on/#"))), onVid);
-        on.addQ(QCollection.typeQ(rec(uri(AUTO), bool(true))));
-        try {
-            assertFalse(this.apply("/typeq_auto/a -> 5").isFail());
-            assertEquals(ObjmtronSerializer.parse("int{*}::T"), this.apply("*/typeq_auto/a?typeq"));
-            assertFalse(this.apply("/typeq_auto/a -> {6,7}").isFail());
-            assertTrue(this.apply("/typeq_auto/a -> 'five'").isFail());
-            assertFalse(this.apply("/typeq_auto/a -> noobj").isFail());
-            assertFalse(this.apply("/typeq_auto/b?typeq -> {2}str::T").isFail());
-            assertTrue(this.apply("/typeq_auto/b/c -> 5").isFail());
-            // a level a window leaves free stays the window's: a first write there declares nothing, which would
-            // shadow the window below it
-            assertFalse(this.apply("/typeq_auto/w?typeq -> {3}int::T").isFail());
-            assertFalse(this.apply("/typeq_auto/w/a -> 'free'").isFail());
-            assertEquals(ObjmtronSerializer.parse("{2}int::T"), this.apply("*/typeq_auto/w/a?typeq"));
-            assertTrue(this.apply("/typeq_auto/w/a/b -> 'x'").isFail());
-            // an address a nearer declaration leaves free is declared by its first write
-            assertFalse(this.apply("/typeq_auto/s?typeq -> str::T").isFail());
-            assertFalse(this.apply("/typeq_auto/s/x -> 5").isFail());
-            assertTrue(this.apply("/typeq_auto/s/x -> 'five'").isFail());
-            // a pattern write declares nothing: each address it lands on keeps its declaration and is held to it
-            assertFalse(this.apply("/typeq_auto/p/a?typeq -> int::T").isFail());
-            assertFalse(this.apply("/typeq_auto/p/a -> 1").isFail());
-            assertTrue(this.apply("/typeq_auto/p/+ -> 'abc'").isFail());
-            assertEquals(ObjmtronSerializer.parse("int::T"), this.apply("*/typeq_auto/p/a?typeq"));
-            assertEquals(this.apply("1"), this.apply("*/typeq_auto/p/a"));
-            // a declared poly holds its parts: the first write to one declares nothing of its own, the poly judges it
-            assertFalse(this.apply("/typeq_auto/l?typeq -> lst[int,str]::T").isFail());
-            assertFalse(this.apply("/typeq_auto/l -> [1,'a']").isFail());
-            assertTrue(this.apply("/typeq_auto/l/0 -> 'b'").isFail());
-            assertEquals(ObjmtronSerializer.parse("int::T"), this.apply("*/typeq_auto/l/0?typeq"));
-            assertEquals(this.apply("[1,'a']"), this.apply("*/typeq_auto/l"));
-            // so are a first-written lst's cells, whether written one by one or by a pattern
-            assertFalse(this.apply("/typeq_auto/m -> [1,2]").isFail());
-            assertFalse(this.apply("/typeq_auto/m/+ -> 'x'").isFail());
-            assertFalse(this.apply("/typeq_auto/m/0 -> 5").isFail());
-            assertEquals(ObjmtronSerializer.parse("#{*}::T"), this.apply("*/typeq_auto/m/0?typeq"));
-            assertTrue(this.apply("/typeq_auto/m -> 'flat'").isFail());
-            // a branch names no address of its own, so it declares none
-            assertFalse(this.apply("/typeq_auto/n/ -> [a=>1]").isFail());
-            assertEquals(ObjmtronSerializer.parse("#{*}::T"), this.apply("*/typeq_auto/n?typeq"));
-            assertFalse(this.apply("/typeq_auto_off/a -> 5").isFail());
-            assertFalse(this.apply("/typeq_auto_off/a -> 'five'").isFail(), "with auto off, the first write declares nothing");
-            assertEquals(this.apply("'five'"), this.apply("*/typeq_auto_off/a"));
-            assertFalse(this.apply("/typeq_auto_on/a -> 5").isFail());
-            assertTrue(this.apply("/typeq_auto_on/a -> 'five'").isFail(), "auto=>true declares as the default does");
-        } finally {
-            Machine.current().memory().removeSpace(vid);
-            Machine.current().memory().removeSpace(offVid);
-            Machine.current().memory().removeSpace(onVid);
+    default void testAWriteDeclaresNothing() {
+        this.typeQSpace();
+        assertFalse(this.apply("$$/fw -> 5").isFail());
+        assertEquals(ObjmtronSerializer.parse("#{*}::T"), this.apply("*$$/fw?typeq"));
+        assertFalse(this.apply("$$/fw -> 'five'").isFail());
+        assertFalse(this.apply("$$/fw -> noobj").isFail());
+        assertFalse(this.apply("$$/fx -> [1,2]").isFail());
+        assertFalse(this.apply("$$/fx/+ -> 'x'").isFail());
+        assertEquals(ObjmtronSerializer.parse("#{*}::T"), this.apply("*$$/fx/0?typeq"));
+        assertFalse(this.apply("$$/fx/0 -> 5").isFail());
+        assertFalse(this.apply("$$/fx -> 'flat'").isFail());
+        assertFalse(this.apply("$$/fy/ -> [a=>1]").isFail());
+        assertEquals(ObjmtronSerializer.parse("#{*}::T"), this.apply("*$$/fy/a?typeq"));
+        assertFalse(this.apply("$$/fy/a -> 'one'").isFail());
+    }
+
+    /**
+     * ONE DECLARATION AT A TIME: a declaration reads what its head holds and stores it back with its own levels, so
+     * declarations made at once at one head each keep their levels, none lost to another's store.
+     */
+    @Test
+    default void testDeclarationsAtOneHeadAreAllKept() throws Exception {
+        this.typeQSpace();
+        final int writers = 16;
+        final Obj type = ObjmtronSerializer.parse("int{*}::T");
+        final List<fURI> patterns = IntStream.rangeClosed(1, writers)
+                .mapToObj(depth -> f(make("$$/many" + "/+".repeat(depth))).addQ(TYPEQ_PATTERN.toString())).toList();
+        final CountDownLatch start = new CountDownLatch(1);
+        try (final ExecutorService pool = Executors.newVirtualThreadPerTaskExecutor()) {
+            final List<Future<Obj>> declared = patterns.stream().map(pattern -> pool.submit(() -> {
+                start.await();
+                return Machine.write(pattern, type);
+            })).toList();
+            start.countDown();
+            for (final Future<Obj> each : declared)
+                assertFalse(each.get().isFail());
         }
+        assertEquals(writers, this.apply("*$$/many?typeq").stream().count());
     }
 
     private Obj apply(final String expression) {
