@@ -48,7 +48,8 @@ obj at a uri ──?mimeq=<media type>──▶ as(<leaf type>) ──▶ repres
 - **Standard widgets** answer for every obj. They are rows at the top of the lattice (dom `#`), so any typed row
   outranks them in `scoreSpecificity` and they never shadow a rich widget.
 - **Typed widgets** are `as` rows from a type to the widget leaf, so a type and every refinement of it share one
-  (`implicitAsGraph` closes the rows under subtyping). This replaces the browser's parent walk.
+  (`implicitAsGraph` closes the rows under subtyping). This replaces the browser's parent walk. Most of them are no
+  new code: a typed widget is usually an **abstract widget plus a tweak rec** (§5.1), so the row answers data.
 - **Attached widgets** are named on the card. A person writes a widget into space and attaches it to any card;
   nothing about the obj's type has to change.
 
@@ -132,8 +133,45 @@ build the text. Each card gets its own context, so a widget can only act on the 
 | **type** | every obj | `*<tid>`, its type, as a card of its own |
 | **explain** | code | the explain flow (today's explain panel) |
 
-The rich panels that are really bespoke (the machine tree, the explain flow, the wire, the compiler) become typed
-widgets: the same code, moved into space (§9).
+The rich panels that are really bespoke (the explain flow, the wire, the compiler) become typed widgets: the same
+code, moved into space (§9). The machine tree is not among them: it is a directory (§5.2).
+
+### 5.1 Abstract widgets, and a type's tweaks
+
+Most widgets are a handful of **abstract** kinds: table, tree, directory, form, editor, log, chart. Each is one
+custom element, parameterized by a rec. A type's rich widget is usually one of them plus a **tweak rec**: which
+columns, which keys label a row, what a click does, which children to walk. So the `as` row of a typed widget
+answers data, not code, and a new module is needed only for an interaction no kind has.
+
+```mtron
+[-- a table, tweaked for a tblespace: its rows are the table's records, one column per schema field --]
+table::[rows=>*<data/+>, columns=>schema, open=>record]
+```
+
+**Tweaks cascade down the type chain.** A refinement's tweak rec merges over its parent's, the most specific key
+winning, as a refinement inherits its parent's widget in the `as` graph. `space` declares a directory; `fsspace`
+inherits it and adds what a file system wants (a file opens in the edit widget, the open… dialog picks with it);
+nothing is copied. The same holds for a person's attached widget: it can be a kind plus a tweak, kept on their card.
+
+### 5.2 The directory widget — walking a uri's components
+
+A directory is a folder view of addresses: a root, the step that lists a node's children, and what a leaf does.
+Every hierarchy in the portal is one, and today each panel builds its own:
+
+| today | root | children | a leaf |
+|---|---|---|---|
+| the fsspace picker (`fsspacePanel`) | the space's root (`mfs:boot`) | `<uri>.{0,1}>>.take(600)` | open, or pick a page |
+| the memory panel's spaces | `~/memory` | `>>space.>>.vid()` | open the space |
+| the machine panel's frame tree | `/.` | `>>child.vid()` | move the console there |
+
+They become one widget with three tweak recs, and `fsspace::T` has its file browser by declaring the directory with
+its own root. The widget draws the tree once (the machine panel's `├─ └─` connectors), reads a node's children
+only when it is opened, and keeps the open nodes as the card's state.
+
+After the refactor the default children step is the uri's own wildcard read, one level down, on whichever
+dimension the node is on: `*<uri/+>` lists data, `*<::a::+::>` the machines below `::a::`, `*<//+>` the hosts. So
+the default directory walks a location's three dimensions — cluster, machine, data — and the machine tree is no
+longer a special panel, only the directory standing on the `::` dimension.
 
 ## 6. The edit widget — change an obj and write it back
 
@@ -198,9 +236,12 @@ tiers:
 
 1. **The widget host.** Custom element hosts; today's factories wrapped; the machine context replaces `api`.
    Nothing changes on screen.
-2. **Standard widgets:** tree, table, edit, form (text and json exist).
-3. **The machine side:** the widget media type and its `as` rows, the answer to "which widgets", and one panel
-   moved into space as the proof. The wire panel is the candidate: one read and a poll, no bespoke dependencies.
+2. **Abstract and standard widgets:** table, tree, directory, form, edit (text and json exist), each taking a
+   tweak rec.
+3. **The machine side:** the widget media type and its `as` rows, the answer to "which widgets", tweak recs
+   cascading down the type chain, and one panel moved into space as the proof. The wire panel is the candidate: one
+   read and a poll, no bespoke dependencies. The fsspace picker, the memory spaces and the machine tree become
+   directory tweaks.
 4. **The rest of the panels** move into space; `mtron-obj-panels.js` shrinks to the standard widgets.
 5. **Push:** `watch` over `?subq` and `SseStream`.
 6. **Locations:** host rotation and fan cards.
@@ -215,3 +256,5 @@ tiers:
 4. **The editor:** zero-dependency first, CodeMirror 6 later, or CodeMirror 6 from the start.
 5. **Widget state** (a table's sort, a tree's open nodes): kept on the card in the page obj, in the browser, or not
    at all.
+6. **The tweak rec's keys** for each abstract widget, and how a refinement removes a key it inherits (a merge
+   cannot express "less").
