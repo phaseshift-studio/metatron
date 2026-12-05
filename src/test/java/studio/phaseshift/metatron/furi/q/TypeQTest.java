@@ -113,6 +113,18 @@ public interface TypeQTest extends QProcTest {
             "{3}int::T      % $$/r9   % $$/r9/a/b -> 5          % *$$/r9/a/b    % 5",
             "{0}int::T      % $$/r10  % $$/r10 -> \"free\"      % *$$/r10       % \"free\"",
             "324{2}         % $$/r11  % $$/r11/a -> 325         % *$$/r11/a     % <ERROR>",
+            "{2,3}int::T    % $$/t1   % $$/t1 -> \"free\"       % *$$/t1        % \"free\"",
+            "{2,3}int::T    % $$/t2   % $$/t2/a -> \"x\"        % *$$/t2/a      % <ERROR>",
+            "{2,3}int::T    % $$/t3   % $$/t3/a/b -> \"x\"      % *$$/t3/a/b    % <ERROR>",
+            "{2,3}int::T    % $$/t4   % $$/t4/a/b/c -> \"x\"    % *$$/t4/a/b/c  % \"x\"",
+            "{*}int::T      % $$/t5   % $$/t5 -> \"x\"          % *$$/t5        % <ERROR>",
+            "{*}int::T      % $$/t6   % $$/t6/a/b/c/d -> \"x\"  % *$$/t6/a/b/c/d % <ERROR>",
+            "{1,2}int{2}::T % $$/t7   % $$/t7/a -> {12,34}      % *$$/t7/a      % {12,34}",
+            "{1,2}int{2}::T % $$/t8   % $$/t8/a -> 12           % *$$/t8/a      % <ERROR>",
+            "{1,2}int{2}::T % $$/t9   % $$/t9/a -> noobj        % *$$/t9/a      % <ERROR>",
+            "{1,2}int{*}::T % $$/t10  % $$/t10/a -> {1,2,3}     % *$$/t10/a     % {1,2,3}",
+            "{1,2}nat::T    % $$/t11  % $$/t11/a -> -5          % *$$/t11/a     % <ERROR>",
+            "{1,2}nat::T    % $$/t12  % $$/t12/a -> nat::15     % *$$/t12/a     % nat::15",
     }, delimiter = '%')
     default void testTypedVID(final String declare, final String declareVID, final String writeTo, final String readFrom, final String result) {
         this.typeQSpace();
@@ -202,10 +214,11 @@ public interface TypeQTest extends QProcTest {
      * WHAT A SPAN SAYS BELOW ITS ADDRESS (Marko, 2026-12-04): a ranged span holds at the end of every run it ranges
      * over and an exact span at the end of its one run, as 0.{0,10}plus(1) answers 0 through 10 and 0.{10}plus(1)
      * answers 10. Below its address the runs that reach go on one level shorter per level down, and where none reaches
-     * the address may hold anything. A value's span reads alike. Each row: the declaration % the address declared % the
-     * address read % what ?typeq answers there.
+     * the address may hold anything. A value's span reads alike, and a named type's (its vid is its name, never
+     * spanned). Each row: the declaration % the address declared % the address read % what ?typeq answers there.
      */
     @ParameterizedTest
+    @TestData(oneTime = true, value = {"nat -> int::T[?>0]"})
     @CsvSource(value = {
             "{1,3}int{?}::T % $$/sw  % $$/sw         % {1,3}int{?}::T",
             "{1,3}int{?}::T % $$/sw  % $$/sw/a       % {1,2}int{?}::T",
@@ -220,6 +233,14 @@ public interface TypeQTest extends QProcTest {
             "{0,2}int::T    % $$/sz  % $$/sz/a       % int::T",
             "{0,2}int::T    % $$/sz  % $$/sz/a/b     % #{*}::T",
             "324{2}         % $$/sv  % $$/sv/a       % 324",
+            "{3}nat::T      % $$/sn  % $$/sn         % {3}nat::T",
+            "{3}nat::T      % $$/sn  % $$/sn/a       % {2}nat::T",
+            "{3}nat::T      % $$/sn  % $$/sn/a/b     % nat::T",
+            "{2,3}int::T    % $$/so  % $$/so         % {2,3}int::T",
+            "{2,3}int::T    % $$/so  % $$/so/a       % {1,2}int::T",
+            "{2,3}int::T    % $$/so  % $$/so/a/b     % int::T",
+            "{*}int::T      % $$/sp  % $$/sp/a/b/c   % {+}int::T",
+            "{1,2}int{2}::T % $$/sq  % $$/sq/a       % int{2}::T",
     }, delimiter = '%')
     default void testWhatASpanSaysBelowItsAddress(final String declare, final String declareVID, final String readAt, final String answer) {
         this.typeQSpace();
@@ -256,6 +277,96 @@ public interface TypeQTest extends QProcTest {
     }
 
     /**
+     * A NEARER DECLARATION KEEPS ITS WHOLE SUBTREE, ITS OWN ADDRESS INCLUDED (Marko, 2026-12-04, shadowing): a span that
+     * skips its own address leaves that address free though a span above sweeps it, a {0} span declares no level and so
+     * carves its subtree out of a sweep, and a re-declaration replaces the window it held.
+     */
+    @Test
+    default void testANearerDeclarationKeepsItsSubtree() {
+        this.typeQSpace();
+        assertFalse(this.apply("$$/nx?typeq -> {1,3}int::T").isFail());
+        assertFalse(this.apply("$$/nx -> 1").isFail());
+        assertFalse(this.apply("$$/nx/a?typeq -> {2}str::T").isFail());
+        assertFalse(this.apply("$$/nx/a -> 'free'").isFail());
+        assertFalse(this.apply("$$/nx/a -> 5").isFail());
+        assertTrue(this.apply("$$/nx/a/b -> 5").isFail());
+        assertFalse(this.apply("$$/nx/a/b -> 'held'").isFail());
+        assertTrue(this.apply("$$/nx/c -> 'x'").isFail());
+        // written as the obj it is: through mtron, -> {0}int::T is -> id(), which declares the address's own uri
+        assertFalse(Machine.write(f(make("$$/nx/d")).addQ(TYPEQ_PATTERN.toString()), ObjmtronSerializer.parse("{0}int::T")).isFail());
+        assertFalse(this.apply("$$/nx/d -> 'free'").isFail());
+        assertFalse(this.apply("$$/nx/d/e -> 'free'").isFail());
+        assertEquals(ObjmtronSerializer.parse("#{*}::T"), this.apply("*$$/nx/d/e?typeq"));
+        assertFalse(this.apply("$$/nx?typeq -> int::T").isFail());
+        assertFalse(this.apply("$$/nx/c -> 'x'").isFail());
+        assertEquals(ObjmtronSerializer.parse("#{*}::T"), this.apply("*$$/nx/c?typeq"));
+        assertTrue(this.apply("$$/nx -> 'x'").isFail());
+    }
+
+    /**
+     * A WITHDRAWAL TOUCHES NO DATA (Marko, 2026-11-30): ?typeq -> noobj answers what the address admits without its own
+     * declaration, never noobj, so the layer writes nothing at the address, whether the address declared anything or
+     * not, and what it admits afterwards is the sweep above it, if any reaches it.
+     */
+    @Test
+    default void testAWithdrawalKeepsTheData() {
+        this.typeQSpace();
+        assertFalse(this.apply("$$/wd -> 5").isFail());
+        assertFalse(this.apply("$$/wd?typeq -> noobj").isFail());
+        assertEquals(this.apply("5"), this.apply("*$$/wd"));
+        assertFalse(this.apply("$$/wd?typeq -> {1,2}int::T").isFail());
+        assertFalse(this.apply("$$/wd/a -> 6").isFail());
+        assertFalse(this.apply("$$/wd/a?typeq -> noobj").isFail());
+        assertEquals(this.apply("6"), this.apply("*$$/wd/a"));
+        assertEquals(ObjmtronSerializer.parse("int::T"), this.apply("*$$/wd/a?typeq"));
+        assertFalse(this.apply("$$/wd?typeq -> noobj").isFail());
+        assertEquals(this.apply("5"), this.apply("*$$/wd"));
+        assertEquals(this.apply("6"), this.apply("*$$/wd/a"));
+        assertFalse(this.apply("$$/wd/a -> 'now free'").isFail());
+    }
+
+    /**
+     * A PATTERN WRITE IS HELD TO THE LEVEL IT REACHES: a wildcard step names the level below its literal head, so a
+     * delete or a write of every child is refused where that level's point or type refuses it, and nothing is written.
+     */
+    @Test
+    default void testAPatternWriteIsHeldToTheLevelItReaches() {
+        this.typeQSpace();
+        assertFalse(this.apply("$$/pd?typeq -> {2}int::T").isFail());
+        assertFalse(this.apply("$$/pd/a -> 1").isFail());
+        assertFalse(this.apply("$$/pd/b -> 2").isFail());
+        assertTrue(this.apply("$$/pd/+ -> noobj").isFail());
+        assertTrue(this.apply("$$/pd/+ -> 'x'").isFail());
+        assertEquals(this.apply("1"), this.apply("*$$/pd/a"));
+        assertEquals(this.apply("2"), this.apply("*$$/pd/b"));
+        assertFalse(this.apply("$$/pe?typeq -> {2}int{?}::T").isFail());
+        assertFalse(this.apply("$$/pe/a -> 1").isFail());
+        assertFalse(this.apply("$$/pe/+ -> noobj").isFail());
+        assertEquals(noobj(), this.apply("*$$/pe/a"));
+    }
+
+    /**
+     * THE DATA CHECK READS THE LEVELS THE SPAN SWEEPS AND NO OTHER: a value above the window or below it never refuses
+     * a declaration, and an open window reads down until a level holds nothing.
+     */
+    @Test
+    default void testTheDataCheckReadsTheSweptLevels() {
+        this.typeQSpace();
+        assertFalse(this.apply("$$/dk -> 'above'").isFail());
+        assertFalse(this.apply("$$/dk/a -> 1").isFail());
+        assertFalse(this.apply("$$/dk/a/b -> 'below'").isFail());
+        assertFalse(this.apply("$$/dk?typeq -> {2}int::T").isFail());
+        assertTrue(this.apply("$$/dk?typeq -> {2,3}int::T").isFail());
+        assertEquals(ObjmtronSerializer.parse("{2}int::T"), this.apply("*$$/dk?typeq"));
+        assertFalse(this.apply("$$/dl -> 1").isFail());
+        assertFalse(this.apply("$$/dl/a -> 2").isFail());
+        assertFalse(this.apply("$$/dl/a/b -> 3").isFail());
+        assertFalse(this.apply("$$/dl/a/b/c -> 'deep'").isFail());
+        assertTrue(this.apply("$$/dl?typeq -> {+}int::T").isFail());
+        assertFalse(this.apply("$$/dl?typeq -> {1,3}int::T").isFail());
+    }
+
+    /**
      * AUTO, FIRST WRITE (Marko, 2026-11-30), THE DEFAULT (Marko, 2026-12-05: "make the default write_on_first"): a typeq
      * with no auto has the first write to an undeclared address declare its kind, any number of it, so another count
      * and a delete stay admitted and another kind is refused; a span declared as any declaration is holds over the
@@ -281,6 +392,16 @@ public interface TypeQTest extends QProcTest {
             assertFalse(this.apply("/typeq_auto/a -> noobj").isFail());
             assertFalse(this.apply("/typeq_auto/b?typeq -> {2}str::T").isFail());
             assertTrue(this.apply("/typeq_auto/b/c -> 5").isFail());
+            // a level a window leaves free stays the window's: a first write there declares nothing, which would
+            // shadow the window below it
+            assertFalse(this.apply("/typeq_auto/w?typeq -> {3}int::T").isFail());
+            assertFalse(this.apply("/typeq_auto/w/a -> 'free'").isFail());
+            assertEquals(ObjmtronSerializer.parse("{2}int::T"), this.apply("*/typeq_auto/w/a?typeq"));
+            assertTrue(this.apply("/typeq_auto/w/a/b -> 'x'").isFail());
+            // an address a nearer declaration leaves free is declared by its first write
+            assertFalse(this.apply("/typeq_auto/s?typeq -> str::T").isFail());
+            assertFalse(this.apply("/typeq_auto/s/x -> 5").isFail());
+            assertTrue(this.apply("/typeq_auto/s/x -> 'five'").isFail());
             assertFalse(this.apply("/typeq_auto_off/a -> 5").isFail());
             assertFalse(this.apply("/typeq_auto_off/a -> 'five'").isFail(), "with auto off, the first write declares nothing");
             assertEquals(this.apply("'five'"), this.apply("*/typeq_auto_off/a"));

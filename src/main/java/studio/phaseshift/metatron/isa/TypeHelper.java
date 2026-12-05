@@ -39,9 +39,10 @@ public final class TypeHelper {
     }
 
     /**
-     * THE OBJ WITH ITS SPAN WRITTEN IN PLACE: on its tid and, for a type, on its vid too, since a base type is named by
-     * it ({@code {2}int::T} has the vid {@code {2}/m/int}), as Lst.Helper.withoutSpan and Type.Helper.unit write it. A
-     * span of one is no span.
+     * THE OBJ WITH ITS SPAN WRITTEN IN PLACE: on its tid, and on a base type's vid too, since a base type is named by
+     * its tid, coefficients and all ({@code {2}int::T} has the vid {@code {2}/m/int}), as Lst.Helper.withoutSpan and
+     * Type.Helper.unit write it. A named type's vid is its name alone ({@code {2}nat::T} has the vid {@code nat}: MType
+     * puts a requested span on the tid), so a span never reaches it. A span of one is no span.
      *
      * @param obj  the obj, a type or a value
      * @param span its new span, none when null
@@ -50,7 +51,7 @@ public final class TypeHelper {
     public static Obj span(final Obj obj, final cInt span) {
         final cInt written = null == span || span.isOne() ? null : span;
         final Obj spanned = obj.tid(obj.tid().s(written));
-        return obj.isType() && null != obj.vid() ? spanned.vid(obj.vid().s(written)) : spanned;
+        return obj.isType() && null != obj.vid() && obj.vid().s().equals(obj.tid().s()) ? spanned.vid(obj.vid().s(written)) : spanned;
     }
 
     /**
