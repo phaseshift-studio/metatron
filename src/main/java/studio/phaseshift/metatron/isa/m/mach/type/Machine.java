@@ -58,7 +58,6 @@ import static studio.phaseshift.metatron.Tokens.*;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
 import static studio.phaseshift.metatron.isa.m.mach.machInstSet.MACH_MACHINE_TID;
 import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
-import static studio.phaseshift.metatron.isa.m.type.impl.MLst.lst;
 import static studio.phaseshift.metatron.isa.m.type.impl.MObjs.objs;
 import static studio.phaseshift.metatron.isa.m.type.impl.MStr.str;
 import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
@@ -451,8 +450,8 @@ public interface Machine extends Rec, AutoCloseable {
 
     /**
      * Push a child machine one label below this one, at the location {@code extension} names ({@code ~::b::} from
-     * {@code ::a::} is {@code ::a::b::}), and return the child. Its label must name no part of this machine: the parent
-     * holds the child's reference there (ruling 14).
+     * {@code ::a::} is {@code ::a::b::}), and return the child. Its label must name no part of this machine, and its
+     * route is written into this machine's space (ruling 15).
      * <p>
      * A MACHINE IS A FRAME: it has its own vid and its own space — its own memory structure, ISA level and network
      * level — so it may descend from this one and execute within the process. An extension carrying a <b>HOST</b> is
@@ -477,10 +476,10 @@ public interface Machine extends Rec, AutoCloseable {
         // another. What differs is only what the instruction then DOES with the address — push mints it, move
         // walks to it, pop discards it.
         final fURI childVID = Helper.machineAddress(this, extension);
-        // A CHILD IS ONE LABEL BELOW ITS PARENT: the parent holds its reference as a part (ruling 14), so a location two
-        // labels down has no machine to hold it, and an address with no location (a wire address, foo:bar) is no
-        // machine at all. Print the RESOLVED forms, which are what the check compares. This is the guard for a caller
-        // that hands push another location DIRECTLY: the push INSTRUCTION resolves the address and pushes from the
+        // A CHILD IS ONE LABEL BELOW ITS PARENT: the parent routes it (ruling 15), so a location two labels down has no
+        // machine to route it, and an address with no location (a wire address, foo:bar) is no machine at all. Print
+        // the RESOLVED forms, which are what the check compares. This is the guard for a caller that hands push another
+        // location DIRECTLY: the push INSTRUCTION resolves the address and pushes from the
         // machine at the location above it (push(~::..::b::) == move(~::..).push(~::b::)).
         if (childVID.machine().isEmpty() || !Helper.up(childVID).equals(parentVID))
             throw MTronException.of("push(%s) is no child of %s: resolved %s is not one label below it", extension, parentVID, childVID);
@@ -693,9 +692,9 @@ public interface Machine extends Rec, AutoCloseable {
 
         /**
          * Mount this machine's own space. The space ({@link MachineSpace}) answers the machine's location, so every
-         * address of the machine resolves there through memory: the machine itself and its parts, its components live (a
-         * fail stack, such as {@code ~::proc/fail}, is written into the processor) and its children's references, and its
-         * data ({@code ~/sys/log}, {@code ~/thread}, …) in its store. Called for the root in {@link AbstractMachine}'s
+         * address of the machine resolves there: the machine itself and its parts, its components live (a fail stack, such
+         * as {@code ~::proc/fail}, is written into the processor), its route table (its children), and its data
+         * ({@code ~/sys/log}, {@code ~/thread}, …) in its store. Called for the root in {@link AbstractMachine}'s
          * constructor and for each child in {@link #push(fURI)}.
          * <p>
          * Everything here goes through {@code machine.memory()} or the space itself at a resolved address, because
@@ -718,8 +717,13 @@ public interface Machine extends Rec, AutoCloseable {
                 // its own memory, where it covers every location below it
                 if (!(machine.parent() instanceof Machine parent))
                     machine.memory().addSpace(space);
-                else if (null != Helper.space(parent))
-                    Helper.space(parent).route(machine.vid(), space);
+                else {
+                    // a frame whose own route is gone (popped, while a thread still stands in it) can route no child
+                    final MachineSpace routing = Helper.space(parent);
+                    if (null == routing)
+                        throw MTronException.of("%s is routed nowhere (popped), so %s cannot be pushed from it", parent.vid(), machine.vid());
+                    routing.route(machine.vid(), space);
+                }
                 // THE NETWORK ANSWERS BELOW ITS BRANCH, through the machine's space: every field at its own address and a
                 // peer or a listener at its key's path, held in the network's store, and a noobj write on a member that
                 // member's retraction. mount stamps the branch; the network is not a space in memory.
@@ -740,9 +744,11 @@ public interface Machine extends Rec, AutoCloseable {
          * routed by its parent's (Marko, 2026-12-05), so it is found from the root, one label at a time.
          */
         public static MachineSpace space(final Machine machine) {
-            return machine.parent() instanceof Machine parent
-                    ? space(parent).child(machine.vid())
-                    : machine.memory().spaces().jvm().get(uri(machine.vid())) instanceof MachineSpace space ? space : null;
+            if (!(machine.parent() instanceof Machine parent))
+                return machine.memory().spaces().jvm().get(uri(machine.vid())) instanceof MachineSpace space ? space : null;
+            // a machine below a popped one is routed nowhere: frames move across threads, so any ancestor may be gone
+            final MachineSpace above = space(parent);
+            return null == above ? null : above.child(machine.vid());
         }
 
         /**
@@ -850,8 +856,8 @@ public interface Machine extends Rec, AutoCloseable {
          * from the host's root, {@code ~::b::} from here, {@code ~} (or {@code ~::}) here itself and {@code ~::..} the
          * machine above. A path names data and a label left unclosed names a part ({@code ::a::proc}), so both are
          * refused, as is a location with data after it. The walk is over the machine part's labels: {@code ..} pops one,
-         * so {@code ~::..::b::} is the sibling b, and a walk past the root <b>saturates</b> there, as {@link #pop()} does
-         * at a machine with no parent. A machine with no vid has nothing to walk from, so its {@code ~} is the root.
+         * so {@code ~::..::b::} is the sibling b, and a walk past the root is refused (ruling 18). A machine with no vid
+         * has nothing to walk from, so its {@code ~} is the root.
          *
          * @param here   the machine the address is written in, whose location {@code ~} names
          * @param target the address as spelled
@@ -916,8 +922,7 @@ public interface Machine extends Rec, AutoCloseable {
 
         /**
          * A MACHINE'S PART (ruling 11): the label one past its location, {@code ::a::b::} and {@code proc} making
-         * {@code ::a::b::proc} and the root's {@code ::proc}. A component is a part, and so is the reference a parent
-         * holds to a child (ruling 14).
+         * {@code ::a::b::proc} and the root's {@code ::proc}. A component is a part, and so is a space's route table.
          */
         public static fURI part(final fURI location, final String label) {
             return location.mult(fURI.Singleton.empty().machine(List.of("", label)));

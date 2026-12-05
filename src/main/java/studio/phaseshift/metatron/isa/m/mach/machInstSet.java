@@ -1045,10 +1045,10 @@ public class machInstSet extends AbstractInstSet {
                                 .argLst(T(URI_TID.maybe()), "\\(t\\), the location to stand in (ruling 10): `~` is the current machine, `~::a::` its child, `~::..` its parent, `~::..::b::` the sibling \\(b\\), `::a::b::` a machine from the root, and `~::..::..::..` walks up. Absent, \\(t = \\;\\sim::..\\) — bare `move()` is `move(~::..)`")
                                 .desc("""
                                         choose where the next inst will evaluate, and close nothing. The address is folded
-                                        against the current machine, and an address that walks past the root saturates
-                                        there rather than failing. Followed by more of the chain, a move compiles to the
+                                        against the current machine, and an address that walks past the root is refused
+                                        (ruling 18): no machine is above it. Followed by more of the chain, a move compiles to the
                                         cut that runs it there, which keeps the move's ?timeout=n and its target's ?hop
-                                        budget. Heading a branch member, a move to a written place other than ~ or . is
+                                        budget. Heading a branch member, a move to a written place other than ~ is
                                         a lane, handed the whole lhs, and its point is copies of what the lane answers,
                                         never a share of the lhs.""")
                                 .example("move(~::..)         [-- up: the parent machine, without closing this one --]")
@@ -1056,7 +1056,7 @@ public class machInstSet extends AbstractInstSet {
                                 .example("move(~::..::b::)    [-- across, to the sibling b --]")
                                 .example("move(~::a::c::)     [-- down two machines in one step --]")
                                 .example("move(::a::)         [-- the machine a below the root, from anywhere --]")
-                                .example("move(~::..::..::..) [-- past the root: saturates at the root --]")
+                                .example("move(~::..::..::..) [-- past the root: refused, no machine is above it --]")
                                 .law(Law.nomadic)
                                 .body((lhs, inst) -> {
                                     final fURI target = inst.arg(0).isNoObj() ? UP : inst.arg(0).uriValue();
@@ -1658,8 +1658,8 @@ public class machInstSet extends AbstractInstSet {
         /**
          * A KEYED BRANCH IS SUGAR (Law.nomadic, stage 3; Marko, 2026-11-24: "whole lane at p straight to cut"): each key
          * {@code <p> => program} is the lane {@code cut(<p>, program)}, whole at p (its own explain() or profile() run
-         * there), the key's {@code ?timeout} the cut's and its {@code ?hop} the target's, and a home key ({@code <~>},
-         * {@code <.>}) is its program, in a cut that stays when it states a timeout or when the program's head names
+         * there), the key's {@code ?timeout} the cut's and its {@code ?hop} the target's, and the home key
+         * ({@code <~>}) is its program, in a cut that stays when it states a timeout or when the program's head names
          * another place, which would otherwise read as a lane there ({@link BranchInst#lanes}). Every lane is handed the
          * whole lhs, keyed or not. A branch its lanes refuse (a {@code ?split}, retired: a deal is a partition's) stays
          * keyed here and is refused where it runs ({@link BranchInst#lanes}), and so does a key that is a designator
@@ -1741,8 +1741,8 @@ public class machInstSet extends AbstractInstSet {
          * push), then a read. The address is resolved before it is read — never matched — because these instructions
          * name a PLACE, and a place with a {@code ..} in it is an expression rather than a key.
          * <p>
-         * The root is answered directly: {@code ::} and the saturated {@code ~::..} are one location, so the equality
-         * check catches every spelling of it. Anything that resolves to something other than a frame is refused BY
+         * The root is answered directly: {@code ::} is its one spelling once resolved (a {@code ..} past it is refused,
+         * ruling 18), so the equality check catches it. Anything that resolves to something other than a frame is refused BY
          * ADDRESS, so the message names what was asked for rather than what was found.
          */
         public static Machine machineAt(final Machine here, final fURI target, final String instruction) {

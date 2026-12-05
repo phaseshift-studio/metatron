@@ -8,38 +8,39 @@ description: |
 
 # mach instruction set (`/m/mach`)
 
-A **machine** is the unit of process: every evaluation runs in one, and `/` is the root machine. `machine::T`
-(`/m/mach/machine`, a `rec::T`) has five optional component slots:
+A **machine** is the unit of process: every evaluation runs in one, and `::` is the root machine. `machine::T`
+(`/m/mach/machine`, a `rec::T`) has five optional component slots, each a part of the machine's location (`::a::proc`
+is the processor of the machine at `::a::`):
 
-| slot        | holds                                                                 |
-|-------------|-----------------------------------------------------------------------|
-| `instset`   | the visible vocabulary: types, instructions, rewrites, sugars         |
-| `compiler`  | the map from source to `code::T`                                      |
-| `memory`    | the address space: relative bindings and the index of absolute spaces |
-| `network`   | reach (peers), presence (listeners) and names (prefixes)              |
-| `processor` | the runtime that executes `code::T`                                   |
+| slot   | type           | holds                                                                 |
+|--------|----------------|-----------------------------------------------------------------------|
+| `isa`  | `instset::T`   | the visible vocabulary: types, instructions, rewrites, sugars         |
+| `cmpl` | `compiler::T`  | the map from source to `code::T`                                      |
+| `mem`  | `memory::T`    | the address space: relative bindings and the index of absolute spaces |
+| `net`  | `network::T`   | reach (peers), presence (listeners) and names (prefixes)              |
+| `proc` | `processor::T` | the runtime that executes `code::T`                                   |
 
 ## components
 
 Each slot holds a `component::T` (`/m/mach/component`), a `rec::T`. A component is reached by its accessor, by the
-machine rec's slot, by `~/<slot>` and by `<vid>/<slot>`; the four views answer one object. `push` gives each component
-its own semantics:
+machine rec's slot, by `~::<slot>` and by `<location><slot>` (`::a::proc`); the four views answer one object. `push`
+gives each component its own semantics:
 
-| component           | in a pushed child                                                                           |
-|---------------------|---------------------------------------------------------------------------------------------|
-| `memory`, `instset` | a level over the parent's: the parent's later writes read through, the child's stay its own |
-| `network`           | a level of its own: peers and listeners are not inherited; names inherit by shadowing       |
-| `processor`         | a fresh processor of the parent's architecture, with its own computers and fail stacks      |
-| `compiler`          | a deep clone of the parent's at the push: a later write on either side stays on that side   |
+| slot          | in a pushed child                                                                           |
+|---------------|---------------------------------------------------------------------------------------------|
+| `mem`, `isa`  | a level over the parent's: the parent's later writes read through, the child's stay its own |
+| `net`         | a level of its own: peers and listeners are not inherited; names inherit by shadowing       |
+| `proc`        | a fresh processor of the parent's architecture, with its own computers and fail stacks      |
+| `cmpl`        | a deep clone of the parent's at the push: a later write on either side stays on that side   |
 
 Three components are **prefixed**: each keeps a table of names, and the three tables resolve by one rule, the nearest
 declaration wins.
 
-| component | a name denotes                       | example                                   |
-|-----------|--------------------------------------|-------------------------------------------|
-| `instset` | a scheme alias for a vocabulary root | `math:cos` → `/m/math/inst/cos`           |
-| `network` | an authority                         | `//ginger/a` → `ws://ginger.local:8555/a` |
-| `memory`  | a path (the redirect table)          | `cos` → `/m/inst/cos`                     |
+| slot  | a name denotes                       | example                                   |
+|-------|--------------------------------------|-------------------------------------------|
+| `isa` | a scheme alias for a vocabulary root | `math:cos` → `/m/math/inst/cos`           |
+| `net` | an authority                         | `//ginger/a` → `ws://ginger.local:8555/a` |
+| `mem` | a path (the redirect table)          | `cos` → `/m/inst/cos`                     |
 
 A table is an address (`~::net/prefix`, `~::mem/redirect`); declaring and withdrawing a name are writes to it, so
 what the table answers may be written back. A declaration shadows an enclosing one until `pop`. An address carrying a
@@ -52,7 +53,7 @@ consulted by the instset's resolver; the three slots are disjoint, so the order 
 */m/instset?docq
 ```
 
-`instset` is a frame's visible vocabulary, the union of
+`isa` is a frame's visible vocabulary, the union of
 
 1. the frame's own `type`, `inst`, `rewrite` and `sugar` entries;
 2. `reference`, an ordered list of the vids of the sets it imported, held by reference, never copied;
@@ -117,8 +118,8 @@ $$\mathrm{compile} = \mathrm{type} \circ \mathrm{resolve} \circ \mathrm{rewrite}
 
 | stage   | key        | default                | settles                                         |
 |---------|------------|------------------------|-------------------------------------------------|
-| parse   | `parser`   | `mtron_parser::T`      | the obj the source denotes, hence the language  |
-| rewrite | `rewriter` | `fixpoint_rewriter::T` | the instruction chain, before any type is known |
+| parse   | `prsr`     | `mtron_parser::T`      | the obj the source denotes, hence the language  |
+| rewrite | `rwtr`     | `fixpoint_rewriter::T` | the instruction chain, before any type is known |
 | resolve | `resolver` | `scoring_resolver::T`  | the concrete instruction each call becomes      |
 | type    | `typer`    | `typer::T`             | the type-check points in force                  |
 
@@ -204,8 +205,8 @@ collaborators:
 
 | collaborator | question                                 | default                   |
 |--------------|------------------------------------------|---------------------------|
-| `selector`   | which candidates, and in what order      | `specificity_selector::T` |
-| `binder`     | whether a candidate can be made concrete | `generic_binder::T`       |
+| `slctr`      | which candidates, and in what order      | `specificity_selector::T` |
+| `bndr`       | whether a candidate can be made concrete | `generic_binder::T`       |
 
 Binding gates selection (it runs inside the selector's candidate walk), so the pair are two entries of one stage, and
 any selector composes with any binder:
@@ -276,7 +277,7 @@ separate axes of a machine.
 | `processor::T`                     | the runtime contract: executes a `code::T`, reports `state` (`stop`, `run`, `pause`) and `result`                                                                                                                                                                                                                                                     |
 | `swarm_processor::T`               | the default: independent monads scheduled across the instruction chain, synchronized at barriers; the objs of the halted monads are the result                                                                                                                                                                                                        |
 | `computer::T`, `swarm_computer::T` | the computer an evaluation runs in: its code and the state of the run                                                                                                                                                                                                                                                                                 |
-| `tracer::T`                        | the processor's diagnostics, in the typer's form: trace points at `~::proc/tracer/stack` (`mtron_stack`, `java_stack`), all off by default, overridden by a boot profile's `tracer/stack => […]`; a pushed machine's processor carries a copy of its parent's                                                                                     |
+| `tracer::T`                        | the processor's diagnostics, in the typer's form: trace points at `~::proc/tracer/stack` (`mtron_stack`, `java_stack`), all off by default, overridden by a boot profile's `tracer/stack => […]`, and timeouts at `~::proc/tracer/timeout` (`future`, how many milliseconds a future waits for its result, 5000 by default); a pushed machine's processor carries a copy of its parent's |
 | `analyzer::T`                      | any component's statistics at `~::<component>/analyzer`: a live `analysis::T` of `counter::T` (a `nat`, non-negative), `gauge::T` and `timer::T` meters, plus the settings `step`/`profile`; `noobj` written at it switches it off, at `analysis/<probe>` mutes that probe; producers record in Java (`incr`/`record`/`set`); a derived `!` field (a custom aggregate) may be attached beside the analysis (see *analyzer*) |
 
 Each evaluation runs in a computer the processor mints at `~::proc/comp/<n>`; the processor keeps every running
@@ -314,7 +315,7 @@ computer that ran it: `*~::proc/comp/<n>/analyzer/analysis` (the monad flow, per
 timings), written as a component's analyzer is (`…/comp/<n>/analyzer/analysis/flow -> noobj`). A `profile()`'s
 analyzer is held the same way, by the first computer its timed runs mint.
 
-A **data space** is not a component, and its metrics are its `?analq` q-proc rather than a `~/<space>/analyzer` field:
+A **data space** is not a component, and its metrics are its `?analq` q-proc rather than an `analyzer` field:
 the q-proc holds the `analyzer::T`, so it travels with the space, and `read`/`write`/`delete` counts and latencies are
 read flat at the space's `?analq` (e.g. `*/t/#?analq` → `read => [count, latency], write => [count, latency, delete =>
 [count, latency]]`). A space records when it declares the q-proc; nothing is recorded for a space that does not.
@@ -386,6 +387,13 @@ dropped from it is deleted at its vid, its doc with it.
 spaces is its `space` entry. A child reads through to its parent's memory. Its name table is the redirect table, which
 maps a short name to its home path; the table is per level, and a relative home is not a row.
 
+A machine's own addresses are its **machine space**'s: the machine at its location, its parts (`::a::proc`) and its
+data (`::a::/x`). Only a machine with no parent has its space in the index, the root's at `::`. Every other machine's
+space is routed by its parent's: the parent's route table, the part `<location>route`, keys each child's location to an
+opaque pointer to that child's space. An address below a child is handed down the tables one label at a time, so
+`::a::b::/x` reaches `::a::b::`'s space through `::`'s and `::a::`'s. Where no machine stands, a read answers `noobj`
+and a write fails.
+
 A read of an address $a$ answers the first non-empty of $\mathrm{network}(a)$, $\mathrm{memory}(a)$ and
 $\mathrm{instset}(a)$: the network answers an address carrying an authority a peer declared. Data memory routes names to
 addresses, and instruction memory answers addresses. A read made while answering an instset read (resolving a pattern's
@@ -408,7 +416,7 @@ reach and presence and restores a shadowed name.
 
 ### knowledge
 
-| `roster` field | value                                                                                                                    |
+| `rstr` field   | value                                                                                                                    |
 |----------------|--------------------------------------------------------------------------------------------------------------------------|
 | `discover`     | where the discovery protocols are mounted (`mdns_discovery::T`, a `discovery::T`); `discover/+.?[status=>false]` is what is down, and deleting one at its own address stops it |
 | `machine`      | `<host> => [<protocol> => [<transport> => uri{+}]]`: the dialect a machine answers in, the client that carries it there |
@@ -550,7 +558,7 @@ once, and `law_shard` plans over the peers that answer.
 
 ### prefix
 
-`roster` is what the system knows, `peer` what this level dialed, `listener` what it serves on, and `prefix` what a peer
+`rstr` (the roster) is what the system knows, `peer` what this level dialed, `listener` what it serves on, and `prefix` what a peer
 is called.
 
 ```mtron
@@ -577,13 +585,14 @@ ws_client::[pattern=><ws://ginger.local:8555/mtron>];
 Three instructions choose where code runs. They share one address dialect, a machine's LOCATION — `~` the current
 machine, `~::a::` its child, `~::..` its parent, `~::..::b::` a sibling, `::a::b::` a machine from the root — and differ in
 what they do with the address. A path (`/a`) names data and a label left unclosed (`::a::proc`) a part, so neither
-names a machine:
+names a machine. Nothing is above the root, so a `..` past it is refused (`::..`, `move()` at the root), and `.` is no
+place: it is kept for switching dimensions, so `move(<.>)` is refused and here is `~`:
 
 | instruction | effect                                                                                                                                                            |
 |-------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------|
 | `push(t)`   | mints the machine at `t` and makes it current; only the leaf is new: $\mathrm{push}(t) = \mathrm{move}(\mathrm{parent}(t)) \cdot \mathrm{push}(\mathrm{name}(t))$ |
 | `move(t)`   | walks to the machine at `t` and closes nothing; `move()` is `move(~::..)`                                                                                          |
-| `pop()`     | discards the current machine — its components and its address — and lands on `..`                                                                                 |
+| `pop()`     | discards the current machine — its components, its address and its route — and lands on `..`; the root is not popped                                             |
 | `back()`    | closes the nearest open `move`: what follows it runs where that move was made, so `move(~::a::)…back()…move(~::b::)…back()` visits a, home, b, home                         |
 
 A `move` relocates the rest of the whole chain, the statements after a `;` included, so a chain that should come home
@@ -596,15 +605,18 @@ A route moves hop by hop, as it is read (`*//0//1/data/g`): `move(<//0/a/b//1/c/
 `back()` closes.
 
 A frame is an address. A `>>` without `*` walks the uri graph (what is written under an address), and `*…>>` walks the
-obj graph.
+obj graph. A child is not written under its parent: the parent routes it, so its children are the keys of its route
+table, and a `pop` takes the child's key away.
 
 ```mtron_pre
 push(~::xyz::)
 *~.vid()
 <::>.>>
 <::xyz::>.>>
+*<::route>.dom()
 pop()
 *~.vid()
+*<::route>.dom()
 ```
 
 A pushed frame is its own scope (*components*): what it writes, imports and dials, and the fails its evaluations file,
@@ -717,7 +729,7 @@ A language is a parser that emits `code::T`:
 1. register a `parser::T` subtype with a constructor;
 2. emit mtron code — a value, an instruction or a `code::T`, each of which lifts into a program;
 3. lift a non-`str` obj unchanged, so the compiler accepts what is already parsed;
-4. wire it, `compiler::[prsr=>my_lang::[=>]]`, or place it in a machine's `compiler` slot.
+4. wire it, `compiler::[prsr=>my_lang::[=>]]`, or place it in a machine's `cmpl` slot.
 
 Rewriting, resolution, the type system, the processor and distribution are inherited. The smallest instance is a
 two-word syntax (`add 6 to 1`) whose parser emits `6.plus(1)`.

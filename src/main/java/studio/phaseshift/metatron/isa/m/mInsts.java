@@ -1862,7 +1862,7 @@ public final class mInsts {
                                                 there, so a client that reads and writes but runs no program serves it. every lane runs on
                                                 its own virtual::T, so the lanes run concurrently. a member with no move is a home lane.
                                                 a keyed call is sugar for its lanes, and compiles to them: `place => program` is the lane
-                                                cut(<place>, program), whole at its place, <~> or <.> a home lane, and a key's ?timeout its
+                                                cut(<place>, program), whole at its place, <~> a home lane, and a key's ?timeout its
                                                 cut's. a designator key, <peer> or <#>, is a lane at each place it names when the branch
                                                 runs, as ?place resolves it: no place, no lane.
                                                 a branch deals nothing: every lane gets the whole lhs, and a deal is partition's, by the

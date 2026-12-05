@@ -541,17 +541,17 @@ public class mInstSetTest extends AbstractInstSetTest {
     }
 
     /**
-     * A keyed branch call routes by its keys. A path names a local machine ({@code <~>} and {@code <.>} this one,
-     * {@code </.>} the root, which is this test's own), and a host would ship. A bare key ({@code local}) is a path
-     * relative to this machine, and one that names no machine is refused. EVERY KEY IS HANDED THE WHOLE LHS (Marko,
-     * 2026-11-28: a branch is the + of its members), so a {@code ?split} on the branch or on a key, the deal it once
-     * stated, fails, a copy as much as a part. A DEAL IS A PARTITION BY HASH: each member goes down the lane of the
-     * label it hashes to ({@code east} or {@code west}, labels run here), a weight drawing more members to its label
-     * ({@code {3}<east>} draws 2, 3 and 4), and a hash places each member alike whatever the partition's grain, where a
-     * positional deal under a {@code {1}} dom handed every member to the first key. A query on the branch itself is
-     * every key's default, and a key's own overrides it. A SEEDED lane — a program that starts from its own {@code start(...)} —
-     * takes none of the lhs, and a branch of seeded lanes alone is the initial form, {@code branch?<={0}(…)} (Marko,
-     * 2026-11-05).
+     * A keyed branch call routes by its keys. A location names a local machine ({@code <~>} this one, {@code <::>} the
+     * root, which is this test's own; {@code <.>} is no place, reserved for switching dimensions), and a host would
+     * ship. A bare key ({@code local}) is a path relative to this machine, and one that names no machine is refused.
+     * EVERY KEY IS HANDED THE WHOLE LHS (Marko, 2026-11-28: a branch is the + of its members), so a {@code ?split} on
+     * the branch or on a key, the deal it once stated, fails, a copy as much as a part. A DEAL IS A PARTITION BY HASH:
+     * each member goes down the lane of the label it hashes to ({@code east} or {@code west}, labels run here), a
+     * weight drawing more members to its label ({@code {3}<east>} draws 2, 3 and 4), and a hash places each member
+     * alike whatever the partition's grain, where a positional deal under a {@code {1}} dom handed every member to the
+     * first key. A query on the branch itself is every key's default, and a key's own overrides it. A SEEDED lane — a
+     * program that starts from its own {@code start(...)} — takes none of the lhs, and a branch of seeded lanes alone
+     * is the initial form, {@code branch?<={0}(…)} (Marko, 2026-11-05).
      */
     @ParameterizedTest
     @CsvSource(value = {

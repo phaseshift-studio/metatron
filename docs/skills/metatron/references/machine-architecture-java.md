@@ -14,9 +14,10 @@ description: |
 A **Machine** is a *space of spaces* — the container in which address resolution happens. The interface is
 `Machine extends Rec, AutoCloseable` and the concrete body is `AbstractMachine extends MRec`. Its five members
 (`isa`, `mem`, `net`, `cmpl`, `proc`, ruling 13's short names) are rec entries shaped as `machine::T`. Its own address
-surface is its **space** — `MachineSpace`, a `memSpace` over its location's parts and their data (`{::a::+,::a::+/#}`,
-the root's also `/#`), one per machine, all in the root memory's index (2026-11-05: the machine's sphere and its data
-level are one space; ruling 14). `Machine.read`/`write` ask the network (host addresses only), then
+surface is its **space** — `MachineSpace`, a `memSpace` over its location's parts and their data (`{::a::#,::a::#/#}`,
+the root's also `/#`), one per machine (2026-11-05: the machine's sphere and its data level are one space; ruling 14).
+Only a parentless machine's space is in its memory's index: each space routes its children (ruling 15), so an address
+under `::a::b::` reaches `::a::b::`'s space through `::`'s and `::a::`'s. `Machine.read`/`write` ask the network (host addresses only), then
 memory, then instruction memory, and memory's ordinary routing reaches the machine's space: it answers the machine
 itself and its components live, and keeps `~/sys` and the machine's data in its own store. Of the five:
 
@@ -43,8 +44,8 @@ isa/mach/type/memory/MemoryUnion.java ← the ONE read-through union today: fram
 isa/mach/type/machine/AbstractMachine.java  ← the concrete body: routes, authority guard, read/write
 isa/mach/type/machine/BasicMachine.java     ← concrete machine; cached compiler/processor; slot templates
 isa/mach/type/machine/BasicMemory.java      ← one level of memory (no Java fields)
-isa/mach/type/machine/MachineSpace.java     ← the machine's own space, {<loc>+,<loc>+/#} in the root's index: the
-                                        machine and its components live; its data and its children's references in its store
+isa/mach/type/machine/MachineSpace.java     ← the machine's own space, {<loc>#,<loc>#/#}: the machine and its
+                                        components live, its data in its store, its children through its route table
 isa/mach/type/network/BasicNetwork.java     ← one level of network, a space over a memSpace store (the dckrSpace
                                         pattern); answers <location>net/# when the machine's space hands it an address
 isa/mach/type/network/NetworkUnion.java     ← a pushed frame's own level: reach is never inherited; its roster is the
@@ -107,10 +108,11 @@ the instance-seeded slots are for.
 ## Frames and the component union (nesting)
 
 **The frame is the machine.** `push()` clones this machine into a **child** one label below it (`::a::` pushes
-`::a::b::`; a label the parent's rec holds, a component's or its child slot's, is refused), makes it current (`CURRENT`,
-a thread-local), gives it its own rec and writes the parent's reference to it at the child's label (ruling 14);
-`push(extension)` takes the child's location from the extension. `pop()` restores the parent and releases what the frame opened; `move(extension)`
-unifies the two through the coefficient's sign (positive = descend, negative = ascend one step). A push carrying a
+`::a::b::`; a label the parent's rec holds, a component's or `route`, is refused), makes it current (`CURRENT`,
+a thread-local), gives it its own rec, and the parent's space routes it (ruling 15); `push(extension)` takes the child's
+location from the extension. `pop()` restores the parent, drops its route and releases what the frame opened;
+`move(extension)` unifies the two through the coefficient's sign (positive = descend, negative = ascend one step). A
+`..` past the root names no machine, so the move is refused (ruling 18). A push carrying a
 **host** names a **peer** — a network member with its own identity and lifetime, reached by dialing rather than
 descending — so `Extension.hasHost()` refuses it: a machine is a frame, a peer is not.
 
@@ -356,9 +358,9 @@ turns a monoidic reducer into a distributed gather over `/usr/compute` peers —
   no-op, so writes there are silently dropped. The roster lives at `::net/rstr`.
 - **`push()` must mint a child, not the parent.** Use the 3-arg `clone` — `selfVID` *pins* an already-set vid, so a
   2-arg clone would silently keep the parent's address.
-- **A machine's own addresses are its space's** (`MachineSpace`, `{::a::+,::a::+/#}` in the root's index; Marko,
-  2026-11-05: "necessary and sufficient"): the machine at its location, a component at its part, `~/sys` and the
-  machine's data.
+- **A machine's own addresses are its space's** (`MachineSpace`, `{::a::#,::a::#/#}`, reached through its ancestors'
+  route tables; Marko, 2026-11-05: "necessary and sufficient"): the machine at its location, a component at its part,
+  `~/sys` and the machine's data.
   There is no lookup beside memory's: `BasicMemory.read`/`write` route an address to the most specific space that
   covers it (`readAbsolute`/`writeAbsolute`) — which is why a bulk wildcard write reaches the space it names rather
   than the argument stack — and a covering space's answer is final, empty or not. The machine-key fallback
@@ -372,9 +374,12 @@ turns a monoidic reducer into a distributed gather over `/usr/compute` peers —
   scan instruction memory on a miss. The space folds writes to the network branch, the compiler and the processor into
   those components and stores the rest; a component's address reads live, and what the component does not hold, the
   store answers. The machine itself answers live at its vid and is never stored in its own space: a stored copy goes
-  stale (a pushed child's kept its parent's processor). `push` writes the parent's reference to each child at the
-  child's label (`::a::b -> !*::a::b::`, ruling 14), and the child's own space answers its location from the root's
-  index, which is what `move` reads; `pop` deletes both. An address with a scheme or a host is no machine's part (`ws://peer/sys/…` is the peer's), and a
+  stale (a pushed child's kept its parent's processor). `push` routes each child in its parent's space: the `route`
+  rec, keyed by the child's location, holds an opaque `instLambda` whose body answers the child's space (ruling 15,
+  Marko 2026-12-05: "a direct Java pointer to the MachineSpace"). Memory's `findSpace` follows the routes down from
+  the space in its index (`MachineSpace.spaceFor`), which is what `move` reads; `pop` drops the route. Where no
+  machine stands, a write fails without being filed (a popped frame's own fails would come straight back) and a read
+  answers `noobj`. An address with a scheme or a host is no machine's part (`ws://peer/sys/…` is the peer's), and a
   query on the machine or a component (`~::proc?docq`) is answered by the space's q-procs. `~/sys` is a holding
   area: its parts are expected to move into the components.
 - **Fails are filed in the processor** (Marko, 2026-11-04), through the machine's space's `incrq`: a fail raised outside any

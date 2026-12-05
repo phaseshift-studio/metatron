@@ -335,7 +335,7 @@ public class BasicMemory extends MRec implements Memory {
         final Space found = Memory.mostSpecific(candidates, vid);
         // A MACHINE'S SPACE ROUTES ITS CHILDREN (ruling 15): an address below a child is that machine's space's, followed
         // down the route tables, so a caller handed the space (a q-proc it declares, the store it reads) holds that one
-        return (SPACE) (found instanceof MachineSpace machine ? machine.target(vid) : found);
+        return (SPACE) (found instanceof MachineSpace machine ? machine.spaceFor(vid) : found);
     }
 
     @Override

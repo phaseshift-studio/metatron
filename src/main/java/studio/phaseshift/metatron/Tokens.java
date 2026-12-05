@@ -30,7 +30,6 @@ import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
  */
 public final class Tokens {
     public static final fURI MACH = f("mach");
-    public static final String CHILD = "child";
 
     private Tokens() {
         // do nothing

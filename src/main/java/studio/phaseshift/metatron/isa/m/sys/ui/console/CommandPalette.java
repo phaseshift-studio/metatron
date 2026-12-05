@@ -31,7 +31,6 @@ import org.slf4j.event.Level;
 import studio.phaseshift.metatron.BootLoader;
 import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
-import studio.phaseshift.metatron.isa.m.mach.type.machine.MachineSpace;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.Typer;
 import studio.phaseshift.metatron.isa.m.mach.type.processor.Tracer;
 import studio.phaseshift.metatron.isa.m.sys.LogObj;
@@ -56,7 +55,6 @@ import studio.phaseshift.metatron.util.CommonUtil;
 import java.io.PrintStream;
 import java.nio.file.Paths;
 import java.util.*;
-import java.util.stream.Stream;
 
 import static org.jline.keymap.KeyMap.*;
 import static studio.phaseshift.metatron.Tokens.*;
@@ -64,6 +62,7 @@ import static studio.phaseshift.metatron.furi.fURI.Singleton.ALL;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
 import static studio.phaseshift.metatron.isa.m.sys.ui.uiInstSet.*;
 import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
+import static studio.phaseshift.metatron.isa.m.type.impl.MRec.rec0;
 import static studio.phaseshift.metatron.isa.m.type.impl.MInst.instC;
 import static studio.phaseshift.metatron.isa.m.type.impl.MInst.instLambda;
 import static studio.phaseshift.metatron.isa.m.type.impl.MInt.jnt;
@@ -963,8 +962,7 @@ public final class CommandPalette extends MRec {
 
     /**
      * The VM's frames walked into {@code entries}, depth-first and parents before children: each frame's children are
-     * its {@code child} slot, the machines the root registry holds one segment below its address (Machine.Helper's
-     * bootstrap), ordered by address.
+     * the keys of its route table, {@code <location>route} (ruling 15), ordered by address.
      *
      * @param entries    the tree's entries ({@link TreeWidget#entries()})
      * @param maxEntries the row budget: the walk stops once the popup could not draw another row
@@ -982,10 +980,9 @@ public final class CommandPalette extends MRec {
                                   final List<CommonUtil.TreeEntry> entries, final int maxEntries) {
         if (entries.size() >= maxEntries)
             return;
-        // a frame's children are its space's routes (ruling 15), each read at the location it keys
-        final MachineSpace space = Machine.Helper.space(machine);
-        final Obj routes = null == space ? noobj() : space.atDirect(uri(ROUTE));
-        final List<Machine> children = (routes.isRec() ? routes.asRec().<Map<Obj, Obj>>jvm().keySet().stream() : Stream.<Obj>empty())
+        // a frame's children are its route table's keys (ruling 15), each read at the location it keys
+        final List<Machine> children = Machine.read(Machine.Helper.part(machine.vid(), ROUTE)).orElse(rec0()).asRec()
+                .<Map<Obj, Obj>>jvm().keySet().stream()
                 .map(location -> Machine.read(location.uriValue()))
                 .filter(Obj::isMachine)
                 .map(Obj::asMachine)

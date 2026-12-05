@@ -27,11 +27,17 @@ import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 import studio.phaseshift.metatron.isa.m.type.Code;
 import studio.phaseshift.metatron.isa.m.type.Obj;
 import studio.phaseshift.metatron.isa.m.type.Rec;
+import studio.phaseshift.metatron.isa.m.type.impl.MStr;
 import studio.phaseshift.metatron.isa.m.web.type.ObjByteBufferSerializer;
 import studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer;
 import studio.phaseshift.metatron.isa.m.web.type.ObjmtronUISerializer;
 import studio.phaseshift.metatron.util.MTronException;
 
+import java.io.File;
+import java.net.URL;
+import java.net.URLClassLoader;
+import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -389,5 +395,26 @@ public class ObjmtronSerializerPurityTest extends AbstractMetatronTest {
         assertEquals((Obj) built.atDirect(uri(HOST)), rebuilt.atDirect(uri(HOST)), String.format("the data travels: %s", written));
         assertTrue(rebuilt.atDirect(uri(STATUS)).isObjInst() && rebuilt.atDirect(uri(SEND)).isObjInst(),
                 String.format("the read derives them again: %s", rebuilt));
+    }
+
+    /**
+     * THE SERIALIZER MAY LOAD FIRST. Building {@link ObjmtronSerializer}'s instance builds objs, and every obj build
+     * initializes {@code Obj.Helper}, so a static there that read {@code single()} read it mid-build and kept null for
+     * the life of the JVM (a no-VM docs test loaded the serializer first, and every later VM boot in that fork failed in
+     * objToString). This JVM loaded both long ago, so a fresh class loader replays the order: the serializer first, then
+     * a write through {@code Obj.Helper}.
+     */
+    @Test
+    public void testTheSerializerLoadingFirstLeavesObjToStringWorking() throws Exception {
+        final List<URL> urls = new ArrayList<>();
+        for (final String entry : System.getProperty("surefire.test.class.path", System.getProperty("java.class.path")).split(File.pathSeparator))
+            urls.add(Path.of(entry).toUri().toURL());
+        try (final URLClassLoader fresh = new URLClassLoader(urls.toArray(URL[]::new), ClassLoader.getPlatformClassLoader())) {
+            Class.forName(ObjmtronSerializer.class.getName(), true, fresh);
+            final Object kiln = Class.forName(MStr.class.getName(), true, fresh).getMethod("str", String.class).invoke(null, "kiln");
+            final Class<?> obj = Class.forName(Obj.class.getName(), true, fresh);
+            assertEquals("'kiln'", Class.forName(Obj.Helper.class.getName(), true, fresh).getMethod("objToString", obj).invoke(null, kiln),
+                    "the serializer loaded first, and objToString still writes");
+        }
     }
 }

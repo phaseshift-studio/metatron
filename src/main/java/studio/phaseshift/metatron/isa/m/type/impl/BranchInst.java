@@ -237,8 +237,8 @@ public class BranchInst extends MInst {
 
     /**
      * Whether a member CHANGES MACHINES: a Law.nomadic instruction anywhere in it ({@link Shard#departure}), an
-     * argument's code included, as a map's move re-homes the thread the map runs on. A cut or a move to {@code <~>} or
-     * {@code <.>} stays ({@link #home}), and its tail is read in turn; a move whose target is computed when it runs is a
+     * argument's code included, as a map's move re-homes the thread the map runs on. A cut or a move to {@code <~>} stays
+     * ({@link #home}), and its tail is read in turn; a move whose target is computed when it runs is a
      * move.
      */
     public static boolean moves(final Obj member) {

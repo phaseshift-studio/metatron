@@ -29,6 +29,7 @@ import studio.phaseshift.metatron.isa.m.mach.type.analyzer.Analysis;
 import studio.phaseshift.metatron.isa.m.mach.type.analyzer.Analyzer;
 import studio.phaseshift.metatron.isa.m.mach.type.analyzer.BasicAnalyzer;
 import studio.phaseshift.metatron.isa.m.space.memSpace;
+import studio.phaseshift.metatron.isa.m.type.Inst;
 import studio.phaseshift.metatron.isa.m.type.Obj;
 import studio.phaseshift.metatron.isa.m.type.Rec;
 import studio.phaseshift.metatron.isa.m.type.Uri;
@@ -52,8 +53,7 @@ import static studio.phaseshift.metatron.isa.m.mInstSet.MEM_SPACE_TID;
 import static studio.phaseshift.metatron.isa.m.mach.machInstSet.MACH_ANALYZER_TID;
 import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
 import static studio.phaseshift.metatron.isa.m.type.impl.MFail.transientFail;
-import static studio.phaseshift.metatron.isa.m.type.impl.MInst.instC;
-import static studio.phaseshift.metatron.isa.m.type.impl.MLst.lst;
+import static studio.phaseshift.metatron.isa.m.type.impl.MInst.instLambda;
 import static studio.phaseshift.metatron.isa.m.type.impl.MRec.rec;
 import static studio.phaseshift.metatron.isa.m.type.impl.MObjs.objs;
 import static studio.phaseshift.metatron.isa.m.type.impl.MRel.rel;
@@ -63,10 +63,10 @@ import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
 /**
  * MACHINE SPACE — a machine's own address space (Marko, 2026-10-25: "this space will be the primary space when
  * accessing a Machine and will be used solely for the Machine sphere of influence"), and its ONLY one, answering the
- * machine's LOCATION (docs/design/furi-location-data.md, rulings 11 to 14): {@code ::a::b::} and one label past it, the
- * root also every unlocated address ({@code /x} is {@code ::/x}, ruling 9). No machine's space covers another's: the
- * data dimension is orthogonal to the machine dimension (Marko, 2026-12-04: {@code ::/#} "isn't a superset of
- * {@code ::a::/#}"), so a child's location, two labels past, is its own space's. A MACHINE'S SPACE ROUTES ITS CHILDREN
+ * machine's LOCATION (docs/design/furi-location-data.md, rulings 11 to 19): {@code ::a::b::}, its parts and its data,
+ * the root also every unlocated address ({@code /x} is {@code ::/x}, ruling 9). The data dimension is orthogonal to the
+ * machine dimension (Marko, 2026-12-04: {@code ::/#} "isn't a superset of {@code ::a::/#}"), so a child's location and
+ * its data are its own space's. A MACHINE'S SPACE ROUTES ITS CHILDREN
  * (Marko, 2026-12-05): its {@code route} table holds, at each child's location, an opaque Java pointer to the child's
  * space ({@code ::a::b:: => λ}), so an address below a child is handed down the table one label at a time. Only the
  * root's space is in memory's index, covering every location ({@code ::#}); a more specific space (a schema instset at
@@ -110,6 +110,10 @@ public final class MachineSpace extends memSpace {
      * label past them
      */
     private final List<String> labels;
+    /**
+     * the route table, {@code [::a::b:: => λ]}: made once with the space, so pushes into one parent never race to make it
+     */
+    private final Rec table = rec(new ConcurrentHashMap<>());
 
     /**
      * The space of {@code machine}, which must have a vid, its location: its pattern is everything at or below the
@@ -122,6 +126,7 @@ public final class MachineSpace extends memSpace {
         this.location = machine.vid();
         final List<String> closed = this.location.machine();
         this.labels = closed.subList(0, Math.max(1, closed.size() - 1));
+        this.jvm().put(uri(ROUTE), this.table);
         // the q-processors the machine's addresses speak: a ?docq, ?subq, ?lockq or ?mimeq lands here, and so does an
         // ?incrq — a fail's on ~::proc/…/fail among them
         this.addQ(QCollection.docQ());
@@ -155,42 +160,38 @@ public final class MachineSpace extends memSpace {
     }
 
     /**
-     * the space of the child at {@code location}, through its route, which is applied to the location it routes (an
-     * inst applied to noobj answers the zero, never its body): {@code null} when no child stands there
+     * the space of the child at {@code location}, through its route, keyed by the location's labels as {@link #childOf}
+     * builds them: {@code null} when no child stands there. The route is an opaque Java pointer, so it is followed by
+     * its own function, never applied through the processor (every address below a child takes this step)
      */
     public MachineSpace child(final fURI location) {
-        // a direct map read: the route is keyed by the location as written, which a path walk would split, and every
-        // address below a child takes this step
-        final Obj table = this.atDirect(uri(ROUTE));
-        final Obj pointer = table.isRec() ? table.asRec().<Map<Obj, Obj>>jvm().get(uri(location)) : null;
-        return null != pointer && pointer.isInst() && pointer.asInst().apply(uri(location)) instanceof MachineSpace space ? space : null;
+        final Obj route = this.table.<Map<Obj, Obj>>jvm().get(uri(fURI.Singleton.empty().machine(location.machine())));
+        return route instanceof Inst pointer && pointer.f().apply(uri(location), pointer) instanceof MachineSpace space ? space : null;
     }
 
     /**
-     * THE SPACE AN ADDRESS LIES IN, followed down the route tables from this one: a child's for an address below that
-     * child, this one for its own, and this one where no machine stands below (whose write it refuses). Memory hands an
-     * address to this space ({@link studio.phaseshift.metatron.isa.m.mach.type.memory.BasicMemory#findSpace}), so a
-     * caller handed the space for an address (a q-proc it declares there, the store it reads) holds the machine's own.
+     * THE SPACE FOR AN ADDRESS, followed down the route tables from this one: a child's for an address below that child,
+     * this one for its own, and this one where no machine stands below (whose write it refuses). Memory hands an address
+     * to this space ({@link studio.phaseshift.metatron.isa.m.mach.type.memory.BasicMemory#findSpace}), so a caller
+     * handed the space for an address (a q-proc it declares there, the store it reads) holds the machine's own.
      */
-    public MachineSpace target(final fURI vid) {
+    public MachineSpace spaceFor(final fURI vid) {
         final fURI child = this.childOf(vid.qLess());
         final MachineSpace space = null == child ? null : this.child(child);
-        return null == space ? this : space.target(vid);
+        return null == space ? this : space.spaceFor(vid);
     }
 
     /**
      * ROUTE A CHILD (Marko, 2026-12-05: "::'s space has a ::+ route table with a direct Java pointer to the MachineSpace
-     * of ::a::"): its location keys an opaque inst answering its space, as no address but the location itself names
-     * the child; {@code null} deletes the route, which is what pop does.
+     * of ::a::"): its location's labels key an opaque lambda answering its space, as no address but the location itself
+     * names the child; {@code null} deletes the route, which is what pop does.
      */
     public void route(final fURI location, final MachineSpace space) {
-        final Obj held = this.atDirect(uri(ROUTE));
-        final Rec table = held.isRec() ? held.asRec() : rec(new ConcurrentHashMap<>());
+        final Obj key = uri(fURI.Singleton.empty().machine(location.machine()));
         if (null == space)
-            table.jvm().remove(uri(location));
+            this.table.jvm().remove(key);
         else
-            table.jvm().put(uri(location), instC(M_ISA_INST_TID.dom(ALL.maybe()).rng(ALL), lst(), _ -> space));
-        this.jvm().put(uri(ROUTE), table);
+            this.table.jvm().put(key, instLambda((lhs, inst) -> space));
     }
 
     /**
@@ -247,7 +248,7 @@ public final class MachineSpace extends memSpace {
         final String part = this.part(vid.qLess());
         final List<String> branch = vid.qLess().segments();
         if (ROUTE.equals(part) && branch.isEmpty() && !vid.hasQ())
-            return this.atDirect(uri(ROUTE));
+            return this.table;
         // the network answers below itself, a space of its own: fields, and members at their keys' paths (and the
         // q-procs it speaks); the component's own address is read live, as every component's is. ITS ANALYZER is the
         // machine's to answer, as every component's is: one ?subq registry then hears every analyzer
@@ -317,8 +318,8 @@ public final class MachineSpace extends memSpace {
     @Override
     public Obj write(final fURI vid, final Obj obj) {
         // A CHILD'S ADDRESS IS ITS SPACE'S, handed down the route table (Marko, 2026-12-05). Where no machine stands the
-        // write is refused with a fail filed nowhere: filing it would write the stack of the machine that is missing
-        // (a new child's own save, made by its clone before push routes it, lands here)
+        // write is refused with a fail filed nowhere: a thread standing in a popped frame files its fails in that frame's
+        // stack, whose route is gone, so filing would come straight back here
         final fURI child = this.childOf(vid.qLess());
         if (null != child) {
             final MachineSpace space = this.child(child);
@@ -326,6 +327,9 @@ public final class MachineSpace extends memSpace {
         }
         final String part = null == this.owner || !this.covers(vid) ? null : this.part(vid.qLess());
         final List<String> branch = vid.qLess().segments();
+        // the route table is push's and pop's to write, never an address's
+        if (ROUTE.equals(part))
+            return transientFail(MTronException.of("a machine's route table is written by push and pop, never at %s", vid));
         final boolean analyzes = null != part && this.analyzes(vid);
         // the network writes below itself: a field into its cache, a member's deletion its retraction, a value at a
         // member refused (BasicNetwork); the component's own address is the store's, as every component's is

@@ -108,16 +108,17 @@ public class MoveRemoteTest extends AbstractMetatronTest {
             // table (`self:` through the ISA's), so `//self/a` ends at the very same cut.
             "5.move(<//self/a>).plus(1).mult(2)                                                                                        % start(5).cut?<=int(<loop://self/a>,plus?int<=int(1).mult?int<=int(2))                                                                                        % 12",
             // ... AND A LOCAL MOVE IS A CUT TOO (Law.nomadic, Marko 2026-11-24): code is never compiled past a machine
-            // change, so the tail is the cut's, compiled by the machine the move lands in. `..` from the root
-            // saturates at the root, which is where every row starts -- checkCodeRewrite re-stands the caller's
-            // machine before each evaluation, so no earlier row can leave the thread somewhere else.
-            // up from the root pops past it (ruling 18): the move compiles to its cut, which the root refuses
+            // change, so the tail is the cut's, compiled by the machine the move lands in. Every row starts at the root
+            // (checkCodeRewrite re-stands the caller's machine before each evaluation, so no earlier row can leave the
+            // thread somewhere else), and up from the root pops past it (ruling 18): the move compiles to its cut, which
+            // the root refuses
             "5.move(<~::..>).plus(1)                                                                                                     % start(5).cut?<=int(<~::..>,plus?int<=int(1))                                                                                               % <ERROR>",
             // A BARE MOVE IS A MOVE UP, and the extractor runs before every other rule: the tail is as written
             "5.move().plus(1)                                                                                                         % start(5).cut?<=int(<~::..>,plus?int<=int(1))                                                                                               % <ERROR>",
             "5.move(<~::a::>).plus(0)                                                                                                      % start(5).cut?<=int(<~::a::>,plus?int<=int(0))                                                                                                % 5",
             // THE CUT GATHERS ITS STREAM (dom A{*}), and a tail of one instruction maps over all of it
             "{1,2,3}.move(<~::..>).plus(1)                                                                                               % start({1,2,3}).cut?<=int{3}(<~::..>,plus?int<=int(1))                                                                                         % <ERROR>",
+            "{1,2,3}.move(<::>).plus(1)                                                                                                  % start({1,2,3}).cut?<=int{3}(<::>,plus?int<=int(1))                                                                                            % {2,3,4}",
             // THE TAIL IS COMPILED BY THE MACHINE IT LANDS IN: only /b's network calls loop://self `//only`, so the
             // move inside the tail reaches the peer only because /b compiled it (the root would ship to a name it never
             // declared). A tail of one instruction too: /b compiles move(<//only/c>) into the cut that reaches the peer,
@@ -132,6 +133,7 @@ public class MoveRemoteTest extends AbstractMetatronTest {
             "5.move(<~::a::>).plus(1).back()                                                                                               % start(5).cut?<=int(<~::a::>,plus?int<=int(1)).cut(<~>,move(<::>))                                                                 % 6",
             // a cut written after a move that stays a move is not the one the extractor gave it: what follows is cut again
             "5.move{2}(<~::..>).cut(<~>,plus(1)).plus(2)                                                                                 % start(5).move{2}(<~::..>).cut(<~>,cut?<=int{*}(<~>,plus(1)).plus(2))                                                              % <ERROR>",
+            "5.move{2}(<::>).cut(<~>,plus(1)).plus(2)                                                                                    % start(5).move{2}(<::>).cut(<~>,cut?<=int{*}(<~>,plus(1)).plus(2))                                                                 % {2}8",
             // a route moves hop by hop: the first hop is the cut, and the rest is a move its receiver resolves
             "5.move(<//self/a//self/b>).plus(1)                                                                                       % start(5).cut?<=int(<loop://self/a>,move(<//self/b>).plus?int<=int(1))                                                          % 6",
     }, delimiter = '%')

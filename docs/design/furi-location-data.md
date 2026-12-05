@@ -188,8 +188,8 @@ What this means for the `back()` that `768ebe0a2` landed:
   machine case is plain `move(..)`, which is structural.
 - A route move pushes one hop per authority (`a24398c05`), and one `//..` pops one.
 - `//..` at home answers `fail::T` (Marko, 2026-12-04), as today's unmatched `back()` refuses: popping a hop that
-  was never taken is a miscounted trail, not a no-op. This differs from `::..` at the root, which saturates today
-  (`move(<..>)` from the root stays at the root).
+  was never taken is a miscounted trail, not a no-op. `::..` at the root is refused the same way since ruling 18
+  (§15): there is no machine above the root.
 
 ## 6. `~` is a location
 
@@ -467,8 +467,9 @@ label: read their `::a/x` as `::a::/x`.
     machine couold address any other machine. Hence the ../../a/b to get to your siblings. Note that Network, InstSet,
     Compiler, and Memory have corresponding XXXUnionSpace that specifies the rules of what a child machine can see and
     what a parent machine can see".
-17. **A machine's parts** (Marko, 2026-12-05): "child isn't needed. q can go away. pattern is necessary"; `primary`
-    was a seed nothing read. "anything that is a legal uri under the machine space's pattern can be mounted in the
+17. **A machine's parts** (Marko, 2026-12-05): "child isn't needed. q can go away. pattern is necessary". Of
+    `primary` he said "I don't know what that is"; Claude's reading, not ruled: it was a seed nothing read, so it
+    went with the others. "anything that is a legal uri under the machine space's pattern can be mounted in the
     MachineSpace. thus, ::pattern ::network ::memory etc. however, once a / happens, then its now under the control of
     the last reference ::obj to handle it." Names: "types definately keep their longer names and proc, net, etc. for
     the segment ids."
@@ -728,13 +729,19 @@ Rulings 15 to 19 (Marko, 2026-12-05) redesign (a2)'s machine index: no collectio
 root's memory, and no stored reference. A parent's space routes its children.
 
 - **The route table (ruling 15).** A MachineSpace keeps a `route` rec keyed by each child's location,
-  `[::a::b:: => λ]`, whose value is an opaque inst answering the child's MachineSpace (built with `instC`, applied to
-  the location it routes: an inst applied to noobj answers the zero, never its body). `MachineSpace.route(location,
-  space)` writes it and `null` deletes it, `child(location)` reads it by a direct map read (a path walk would split the
-  location), and `target(vid)` follows the table down from a space to the one an address lies in. The table is the
-  part `<location>route`, so a machine's children are `*<::a::route>.dom()`; the console's frame tree and the web
-  machine panel read them there. `AbstractSpace` and `Space.Helper.places` read a space's `route` as data placement,
-  so a MachineSpace answers no placement routes (`routes()` is empty).
+  `[::a::b:: => λ]`, whose value is an opaque inst answering the child's MachineSpace (an `instLambda`, Marko's "direct
+  Java pointer"). The rec is made once, in the constructor, and the space holds it as a field as well as at the part.
+  `MachineSpace.route(location, space)` writes a row and `null` deletes it. `child(location)` reads the row by a direct
+  map read (a path walk would split the location) and follows the pointer by calling its function on the location,
+  never through the processor. `spaceFor(vid)` follows the table down from a space to the one an address lies in. The
+  table is the part `<location>route`, so a machine's children are `*<::a::route>.dom()`; the console's frame tree and
+  the web machine panel read them there. `AbstractSpace` and `Space.Helper.places` read a space's `route` as data placement,
+  so a MachineSpace answers no placement routes (`routes()` is empty). `space::T` declares `route` as `uri? => uri`,
+  and a pointer passes because code and instructions type-check as any type today (Marko, 2026-12-05: "you don't know
+  what the instruction or code will return so we consider it a "wildcard" ... in the futurue, we will type check
+  code/inst to their rng specificaiton. that is, if a type slot requires str::T, only inst?str<=() will be accepted").
+  Once they are checked by their range, a pointer, which answers a space and not a uri, no longer fits that
+  declaration.
 - **What memory holds.** Only a machine with no parent (the root, or one built outside push) mounts its space in its
   memory, at its location (the root's index key is `::`, no longer `/space`). Its pattern covers everything at or below
   it, `{/#,::#,::#/#}` (a `#` in the machine part spans any number of labels), and a child's space covers
@@ -742,21 +749,25 @@ root's memory, and no stored reference. A parent's space routes its children.
   space for this address" (a q-proc declared there, a raw store read) holds the machine's own; a MachineSpace's
   `read` and `write` also route when called directly.
 - **A label before the closing.** `*::a::b::` is the child; the bare label `*::a::b` names no part and answers noobj.
-  A write where no machine stands is refused with a fail filed nowhere (`MFail.transientFail`): filing it would write
-  the fail stack of the machine that is missing, which is exactly where a new child's clone saves itself before push
-  routes it.
+  A write where no machine stands is refused with a fail filed nowhere (`MFail.transientFail`), and a read answers
+  noobj. Filing the fail would recurse: a thread still standing in a popped frame files its fails in that frame's
+  stack, whose route is gone, so the filing comes straight back to the refused write.
 - **Push and pop.** A child's label may name no part of its parent: a key of the parent's rec (a component, its
   `pattern`) or `route`. Bootstrap routes a pushed child in its parent's space, and pop deletes the route; a parent
-  popped first (frames move across threads) has no route left to delete. The machine rec's `child`, `q` and `primary`
-  slots are gone (ruling 17).
+  popped first (frames move across threads) has no route left to delete, and a push from a popped frame is refused
+  (nothing routes it). The machine rec's `child`, `q` and `primary` slots are gone (ruling 17).
 - **The cascade (ruling 16), as it stands.** A foreign host is shipped by the network, as before. A located address
   goes to memory, whose root space routes it down to its machine: a part to its component, data to that machine's
-  store, its default data space (ruling 1b). An unlocated address is read through the current machine's memory union,
+  store, its default data space (ruling 12). An unlocated address is read through the current machine's memory union,
   as before (ruling 9: `/x` is the root's). Non-descendants route from the root (Marko: "whatever is easiest");
   shortcut routes between machine spaces can come later.
 
-Still to build in (a3): `..` past the root throws and `.` is reserved for dimension switches (ruling 18; `BranchInst`
-still reads a `.` key as home); a branch distributes (`::a::{b,c}::..` is `{2}::a::`); a write below a part goes to its
+- **No machine above the root (ruling 18).** A `..` past the root throws, both where a location is resolved
+  (`Machine.Helper.locate`) and in fURI's crossroads fold (`::..`, `::a::..::..`), so `move()` at the root fails and
+  the thread stays where it stood. `BranchInst.home` is `~` alone: `.` is reserved for dimension switches, so a
+  branch keyed `<.>` is refused, and `move(<.>)` and `move(<..>)` name no machine (ruling 10).
+
+Still to build in (a3): a branch distributes (`::a::{b,c}::..` is `{2}::a::`); a write below a part goes to its
 component, so the store holds only data and its extra `::` can go (ruling 19); `/sys` moves to `::mem/sys`. Open:
 `count()` after a one-member stream of uris resolves its rec variant under the strict typer (a lone child is named in
 the isolation script instead of counted).

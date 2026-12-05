@@ -44,10 +44,10 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 
 /**
  * THE MACHINE'S OWN SPACE (Marko, 2026-10-25), routed through memory (2026-11-05: "necessary and sufficient"). Each
- * machine's {@link MachineSpace} answers its LOCATION (docs/design/furi-location-data.md, rulings 11 to 14): the machine
- * itself and its components live, a child's reference, and its data ({@code ~/sys} among it, ruling 12) in its own store.
- * A more specific space still wins its own addresses. No machine's space covers another's, and an address carrying a
- * scheme or a host is no machine's part.
+ * machine's {@link MachineSpace} answers its LOCATION (docs/design/furi-location-data.md, rulings 11 to 19): the machine
+ * itself and its components live, its route table (its children), and its data ({@code ~/sys} among it, ruling 12) in
+ * its own store. A more specific space still wins its own addresses. A child's addresses are its own space's, reached
+ * through its parent's route (ruling 15), and an address carrying a scheme or a host is no machine's part.
  */
 //@Isolated
 //@Execution(ExecutionMode.SAME_THREAD)
@@ -147,7 +147,7 @@ public class MachineSpaceTest extends AbstractMetatronTest {
             "ide:command                        % false"})
     public void testTheRootsSpaceCoversOnlyItsOwnParts(final String address, final boolean covered) {
         // a scheme or a host is refused on its own: a peer's ::net or /sys is the peer's, never one of this machine's
-        // parts; and a child's location is its own space's, while its reference (::a) is a part of the root
+        // parts; and a child's location is its own space's, while a bare label (::a) is spelled as a part of the root
         assertEquals(covered, spaceOf(Machine.root()).covers(f(address)), address);
     }
 
@@ -307,12 +307,11 @@ public class MachineSpaceTest extends AbstractMetatronTest {
             final Machine child = parent.push(f("~::kid::"));
             try {
                 assertEquals(f("::space_parent::kid::"), child.vid(), "a child is one label below its parent");
-                assertSame(spaceOf(child), spaceOf(parent).child(child.vid()), "the parent's route points at the child's space");
+                assertSame(child, Machine.read(child.vid()), "the parent's route reaches the live child");
                 assertSame(spaceOf(child), Machine.current().memory().findSpace(Machine.Helper.part(child.vid(), PROC)),
                         "memory follows the routes to it");
                 assertEquals(Set.of(uri(child.vid())), Machine.read(Machine.Helper.part(parent.vid(), ROUTE)).asRec().<Map<Obj, Obj>>jvm().keySet(),
                         "the route table is a part of the parent, keyed by the child's location");
-                assertTrue(Machine.read(child.vid()).isMachine(), "the child's location answers from any machine");
                 assertTrue(Machine.read(Machine.Helper.part(child.vid(), PROC)) instanceof Processor, "and so do its parts");
                 assertTrue(Machine.read(Machine.Helper.part(parent.vid(), "kid")).isNoObj(), "the bare label names no part of the parent");
                 assertNull(Machine.root().memory().spaces().jvm().get(uri(child.vid())), "only the root's space is in memory's index");
@@ -323,6 +322,31 @@ public class MachineSpaceTest extends AbstractMetatronTest {
             assertTrue(Machine.read(f("::space_parent::kid::")).isNoObj(), "so the location answers nothing");
         } finally {
             parent.pop();
+        }
+    }
+
+    /**
+     * WHERE NO MACHINE STANDS, NOTHING IS WRITTEN: a write below a location no route reaches is refused with a fail filed
+     * nowhere, and no store keeps it (the root's would, were the refusal gone, and the read routing would hide it). A
+     * thread standing in a popped frame is the case the unfiled fail is for: its fails go to that frame's stack, whose
+     * route is gone, so filing one would come straight back. Nor is a child pushed from such a frame.
+     */
+    @Test
+    public void testNoMachineStandsWhereNoRouteReaches() {
+        final Obj written = Machine.write(f("::space_ghost::/x"), jnt(5));
+        assertTrue(written.isFail(), "a write where no machine stands is refused: " + written);
+        assertTrue(Machine.read(f("::space_ghost::/x")).isNoObj(), "a read there answers nothing");
+        assertFalse(spaceOf(Machine.root()).directReader().apply(f("::space_ghost::/x")).hasNext(), "and the root's store keeps nothing");
+        final Machine parent = Machine.current();
+        final Machine popped = parent.push(f("~::space_popped::"));
+        popped.pop();
+        Machine.current(popped);
+        try {
+            final Obj stranded = Machine.write(f("~/x"), jnt(5));
+            assertTrue(stranded.isFail(), "a popped frame's write is refused, its fail filed nowhere: " + stranded);
+            assertThrows(MTronException.class, () -> popped.push(f("~::orphan::")), "and no child is pushed from it");
+        } finally {
+            Machine.current(parent);
         }
     }
 
@@ -343,9 +367,9 @@ public class MachineSpaceTest extends AbstractMetatronTest {
     }
 
     /**
-     * A CHILD IS ONE LABEL BELOW ITS PARENT AND NAMES NO PART OF IT (ruling 14): the parent holds the child's reference at
-     * its label, and the machine's rec (a component, its child slot, its pattern) is read there first, so a label the rec
-     * holds would hide the reference. Each row: the location pushed % why it is refused.
+     * A CHILD IS ONE LABEL BELOW ITS PARENT AND NAMES NO PART OF IT (rulings 15 and 17): the parent routes the child by
+     * its location, and its parts (a component, its pattern, its route table) are read at the child's bare label, so a
+     * label naming one would be no child's. Each row: the location pushed % why it is refused.
      */
     @ParameterizedTest
     @CsvSource(value = {

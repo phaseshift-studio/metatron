@@ -283,6 +283,8 @@ public class MachineIsolationScriptTest extends AbstractMetatronTest {
             "*~.vid() % <::>",
             "*<::sat::>.tid().eq(/m/mach/machine) % true",
             "move() % <ERROR>",
+            // and a read that walks past the root names nothing to read: refused the same way
+            "*<~::..> % <ERROR>",
             "[STATE] move(<::>)"
     })
     void testAPathThatEscapesTheRootIsRefused() {
@@ -471,7 +473,7 @@ public class MachineIsolationScriptTest extends AbstractMetatronTest {
             // and it is a working frame, not an address that merely resolves: it runs code
             "[STATE] move(<~::aaa::>)",
             "*~.vid() % <::a::aa::aaa::>",
-            // four steps up from depth three is past the root: saturation, not a displacement
+            // three steps up from depth three is the root itself (a fourth would be refused, as above)
             "[STATE] move(<~::..::..::..>)",
             "*~.vid() % <::>",
             "[STATE] move(<::>)"

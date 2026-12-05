@@ -2011,7 +2011,7 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
          * </ul>
          * Written without a crossroads, a route is as it was taken: {@code //..} drops a hop with its machine part
          * ({@code //0::a::b:://1::c::d:://..} is {@code //0::a::b::}). A {@code ..} past what the text wrote stays a reference
-         * below here ({@code ~::..}) and saturates at the root ({@code ::..} is {@code ::}). Past the data only a crossroads
+         * below here ({@code ~::..}), and one past the root is refused ({@code ::..}, ruling 18). Past the data only a crossroads
          * is a move (ruling 6). The answer is the normal form's text, its crossroads and its no-op dots folded. Refused:
          * going back past the text's own first host, which only a trail answers; a machine below here moved onto a host,
          * where here is not; a variable right after a host, where a colon reads a port; and a later hop's variable,

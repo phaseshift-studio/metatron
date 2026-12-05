@@ -490,14 +490,14 @@ public interface Memory extends Space, Component, Component.Prefix, Closeable {
     /**
      * The space among {@code spaces} whose pattern holds {@code vid} most specifically — the one rule memory picks a
      * space by, and the machine picks an instruction set by ("the most specific gains the write", Marko 2026-10-25). A
-     * BRANCHED pattern is as specific as the term that holds the address: a machine's space answers its location, its
-     * parts and their data ({@code {::a::+,::a::+/#}}, the root's also {@code /#}), and the order compares one term with
-     * one term, as a branch weighed whole compares by its text.
+     * BRANCHED pattern is as specific as the term that holds the address: the root's space answers every location and its
+     * data, and the unlocated data ({@code {/#,::#,::#/#}}), and the order compares one term with one term, as a branch
+     * weighed whole compares by its text.
      */
     @SuppressWarnings("unchecked")
     static <SPACE extends Space> SPACE mostSpecific(final java.util.Collection<? extends Space> spaces, final fURI vid) {
         final fURI at = vid.basePath();
-        // each candidate's term is found once, not on every comparison: the root's index holds a space per machine
+        // each candidate's term is found once, not on every comparison: every routed read weighs the index
         return (SPACE) spaces.stream()
                 .filter(s -> at.test(s.pattern()))
                 .map(s -> Map.entry(s, s.pattern().hasBranches() ? s.pattern().branches().filter(at::test).findFirst().orElse(s.pattern()) : s.pattern()))

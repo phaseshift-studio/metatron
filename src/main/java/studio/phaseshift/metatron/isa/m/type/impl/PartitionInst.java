@@ -258,8 +258,8 @@ public class PartitionInst extends MInst {
     }
 
     /**
-     * THE LAST PLACE A WALK PASSES before its code, or null for here: a hosted uri on it, or home ({@code <~>},
-     * {@code <.>}), which brings the lane back here past a place a selector answered ({@code _ => <~> => code}).
+     * THE LAST PLACE A WALK PASSES before its code, or null for here: a hosted uri on it, or home ({@code <~>}), which
+     * brings the lane back here past a place a selector answered ({@code _ => <~> => code}).
      */
     private static fURI place(final List<Obj> walk) {
         return walk.subList(0, walk.size() - 1).stream()
