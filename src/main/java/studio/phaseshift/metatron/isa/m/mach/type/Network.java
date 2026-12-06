@@ -710,9 +710,11 @@ public interface Network extends Addressable, Component.Prefix, Closeable {
                 // handed the address as written
                 final fURI placed = Space.Helper.placed(vid);
                 final Inst call = placed.equals(vid) ? inst : inst.args(lst(placed.toUri()));
+                // ... and what a write ships is STRIPPED, as the run-time door strips it (Machine.write): a vid of ours in
+                // the value would be built on the far side as a construction, which writes itself to that vid there
                 return this.read
                         ? QProc.Layer.read(this.network, vid, () -> this.body.apply(lhs, call))
-                        : QProc.Layer.write(this.network, vid, lhs, () -> this.body.apply(lhs, call));
+                        : QProc.Layer.write(this.network, vid, lhs, () -> this.body.apply(Space.Helper.strip(lhs), call));
             }
 
             @Override

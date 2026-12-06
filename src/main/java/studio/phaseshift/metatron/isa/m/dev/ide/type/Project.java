@@ -18,6 +18,7 @@
 
 package studio.phaseshift.metatron.isa.m.dev.ide.type;
 
+import studio.phaseshift.metatron.isa.Space;
 import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.isa.m.dev.ide.parser.ObjJavaIDESerializer;
 import studio.phaseshift.metatron.isa.m.type.*;
@@ -118,12 +119,13 @@ public class Project extends MRec {
                     .map(e -> rel(uri(e.name().replace(".java", "")), instLambda((lhs2, inst2) -> {
                         final Obj javaSource = Machine.read(e.scheme(scheme));
                         final Rec ideJava = ObjJavaIDESerializer.parse(javaSource.strValue()).asRec().at(uri("location"), uri(e.scheme(scheme)), MUTABLE);
-                        final Lst codeLst = Machine.read(this.vid().extend(CODE)).orElse(lst());
+                        // the lst and the index read DETACHED: anchored, each MUTABLE step below would write them back before the write
+                        final Lst codeLst = Space.Helper.detach(Machine.read(this.vid().extend(CODE))).orElse(lst());
                         final int c = (int) codeLst.count();
                         final fURI codeID = this.vid().extend(CODE).extend(c);
                         Machine.write(this.vid().extend(CODE), codeLst.add(ideJava, MUTABLE));
                         //////////////////////////////////////////////////////////////////////////
-                        final Rec idx = Machine.read(this.vid().extend("idx")).orElse(rec());
+                        final Rec idx = Space.Helper.detach(Machine.read(this.vid().extend("idx"))).orElse(rec());
                         for (int cc = 0; cc < 1000; cc++) {
                             final fURI classSegment = f("classes").extend("+").extend(cc);
                             final Obj classStream = ideJava.at(classSegment);

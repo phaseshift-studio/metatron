@@ -175,7 +175,9 @@ public class web_httpHandler extends HttpRec {
                                 MIME.MIMEType.fromType(requestObj,
                                         MIME.MIMEType.fromExtension(contentTypeHint.name(),
                                                 requestObj.isRec() ? MIME.MIMEType.TEXT_PLAIN : MIME.MIMEType.APPLICATION_MTRON));
-                this.send(requestObj, contentType);
+                // a response is the value DETACHED, never the stamp a read put on it (Space.Helper.stamp), which a renderer
+                // prints as @address
+                this.send(Space.Helper.detach(requestObj), contentType);
                 LOG.debug("served %s [contentType=%s, objTid=%s]", requestURI, contentType.value, requestObj.tid());
                 return requestObj;
 
@@ -341,7 +343,8 @@ public class web_httpHandler extends HttpRec {
         }
         final fURI fileURI = resolveAddress(exchange);
         try {
-            final Obj base = Machine.read(fileURI);
+            // the base DETACHED: an anchored base would write the update back itself, before the write below
+            final Obj base = Space.Helper.detach(Machine.read(fileURI));
             if (base.isNoObj()) {
                 sendErrorQuiet(404, "Not Found: " + fileURI);
                 return noobj();

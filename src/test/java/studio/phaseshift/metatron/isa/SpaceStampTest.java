@@ -68,8 +68,6 @@ public class SpaceStampTest extends AbstractMetatronTest {
             // a pattern @ read stamps each match with its own address, and leaves the store unstamped
             "/stamp/v -> [a=>1,b=>2]; @/stamp/v/+.vid()                              % {</stamp/v/a>,</stamp/v/b>}",
             "/stamp/w -> [a=>1,b=>2]; @/stamp/w/+; */stamp/w>>a.vid()                % noobj",
-            // a type keeps its name in the store (Space.Helper.plain: Marko let the rule go for types)
-            "/stamp/x -> int::T[is(gt(0))]@/stamp/posint; */stamp/x.vid()            % </stamp/posint>",
             // the write answers the writer's own obj: the store strips a copy, never the obj it was handed
             "</stamp/wa>.ref(5@/stamp/wb).vid()                                      % </stamp/wb>",
             "/stamp/wc -> 5@/stamp/wd; @/stamp/wc.vid()                              % </stamp/wc>",
@@ -77,8 +75,8 @@ public class SpaceStampTest extends AbstractMetatronTest {
             "/stamp/la -> [5@/stamp/lb,6]; */stamp/la>>0.vid()                       % noobj",
             "/stamp/lc -> [5@/stamp/ld,6]; */stamp/lc                                % [5,6]",
             "/stamp/ra -> (a=>5@/stamp/rb); */stamp/ra.>>.vid()                      % noobj",
-            "/stamp/sa -> {5@/stamp/sc,6}; */stamp/sa                                % {5,6}",
-            "/stamp/sb -> {1,2}; *</stamp/sb>.vid()                                  % noobj",
+            // !* detaches each answer of a pattern it reads, as * does
+            "/stamp/pp/a -> 1; /stamp/pp/b -> 2; /stamp/pq -> [c=>!*</stamp/pp/+>]; @/stamp/pq/c.vid()  % noobj",
             // a branch write writes each term its own copy, and a pattern write each target: none keeps a vid
             "/stamp/{ba,bb} -> [a=>5@/stamp/bc]; */stamp/bb>>a.vid()                 % noobj",
             "/stamp/{bd,be} -> 5; @/stamp/be.vid()                                   % </stamp/be>",
@@ -106,6 +104,12 @@ public class SpaceStampTest extends AbstractMetatronTest {
             "@~/w.plus(1); *~/w                           % 7",
             // a component's field is anchored at its absolute address too, never at the store's key below the component
             "~::net/host -> <ws://stamp.example:8555>; @~::net/host.vid()   % <::stampf::net/host>",
+            // a bag stored at one address keeps no member's vid, and carries no anchor: no member writes itself back
+            // over the bag (an anchored bag's mutation is open). One statement a row: a ; chain after a bag ends in noobj
+            "[STATE] ~/bag -> {5@/stamp/bagm,6}",
+            "*~/bag                                       % {5,6}",
+            "@~/bag.plus(1)                               % {6,7}",
+            "*~/bag                                       % {5,6}",
             "[STATE] pop()",
             "*~.vid()                                     % <::>",
     })
@@ -113,8 +117,9 @@ public class SpaceStampTest extends AbstractMetatronTest {
     }
 
     /**
-     * A WRITE SHIPPED TO A PEER LANDS AS A LOCAL WRITE DOES: the value crosses with no vid (Machine.write strips what it
-     * ships), and the peer's store keeps none. A loop peer is this machine, so the far side is read back here.
+     * A WRITE THROUGH A PEER LANDS AS A LOCAL WRITE DOES: the peer's store keeps no vid, and a read there stamps the
+     * address it answered from. A loop peer is this machine and serializes nothing, so the far side is read back here;
+     * that what crosses a wire carries no vid is pinned over a real socket (NetworkWsDialTest).
      */
     @Test
     void testAWriteThroughAPeerStoresNoVid() {

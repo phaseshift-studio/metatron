@@ -120,6 +120,26 @@ public class NetworkWsDialTest extends AbstractWebSocketServerIntegrationTest {
         assertEquals(jnt(7), Space.Helper.detach(Machine.read(f("/t/wire/y"))), "a write through the peer lands at the far side");
     }
 
+    /**
+     * A PEER NEVER RECEIVES A VID OF OURS (Marko, 2026-12-05): what a write ships is stripped at both doors, the run-time
+     * one (Machine.write) and the compile-time one (a bound to, Network.Helper.AtPeer). A member that carries an address
+     * of ours without being written there (selfVID) would be built by the far side's parse as a construction, which
+     * writes itself to its vid: this JVM is the far side, so that stray write would land here.
+     */
+    @Test
+    void testAWriteShipsNoVidAtEitherDoor() {
+        Network.Helper.connect(Machine.current().network(), this.dialURI(), WS_CLIENT_TID);
+        Machine.write(f("ws://localhost:" + wsPort + "/t/wire/v"), rec(uri("a"), jnt(5).selfVID(f("/t/wire/stray_run"))));
+        assertEquals(rec(uri("a"), jnt(5)), Space.Helper.detach(Machine.read(f("/t/wire/v"))), "the run-time door lands the value");
+        assertTrue(Machine.read(f("/t/wire/stray_run")).isNoObj(), "and builds nothing at the member's vid");
+        final Obj value = rec(uri("a"), jnt(6).selfVID(f("/t/wire/stray_bound")));
+        final Inst bound = instB(TO_INST_TID, lst(uri(f("ws://localhost:" + wsPort + "/t/wire/w")))).resolve(value);
+        assertTrue(bound.functionClassName().endsWith("Network$Helper$AtPeer"), "the compile-time door: " + bound.functionClassName());
+        FutureObj.resolveFuture(bound.apply(value));
+        assertEquals(rec(uri("a"), jnt(6)), Space.Helper.detach(Machine.read(f("/t/wire/w"))), "the compile-time door lands the value");
+        assertTrue(Machine.read(f("/t/wire/stray_bound")).isNoObj(), "and builds nothing at the member's vid");
+    }
+
     @Test
     void testWsClientDeclaresEvalFromAndTo() {
         Network.Helper.connect(Machine.current().network(), this.dialURI(), WS_CLIENT_TID);

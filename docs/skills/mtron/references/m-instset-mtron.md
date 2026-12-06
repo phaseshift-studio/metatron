@@ -280,9 +280,12 @@ code cannot state are written on its tid, `inst?law=[involution](…){…}`.
 `*` dereferences a uri to its referent in space:
 `@` anchors a uri to its referent in space
 
+A stored obj carries no vid: a write strips it, and a read answers a copy stamped with the address it was read at.
+`*` drops that stamp, so the copy is a value; `@` keeps it, so a mutation of the copy writes back to the address.
+
 ```mtron
-*/path/to/obj              [-- read obj at uri (detached) --]
-@/path/to/obj              [-- real obj at uri (attached) --]
+*/path/to/obj              [-- read obj at uri (detached: no vid) --]
+@/path/to/obj              [-- read obj at uri (anchored: vid is the uri) --]
 *local:software/           [-- the relation local:software=>obj --]
 *</pa.th/to/o b .j>        [-- angle-bracket handles special chars --]
 ```

@@ -439,7 +439,7 @@ public class NetworkConnectTest extends AbstractMetatronTest {
         assertEquals(jnt(42), Machine.read(f("loop://self/t/loopback/x")),
                 "a read through a loop peer IS the local read of the localized address");
         assertEquals(Space.Helper.detach(Machine.read(f("/t/loopback/x"))), Machine.read(f("loop://self/t/loopback/x")),
-                "the self-similarity contract: same function, one authority over");
+                "the self-similarity contract: the loop peer answers the local read's value, detached as from answers it, one authority over");
     }
 
     @Test

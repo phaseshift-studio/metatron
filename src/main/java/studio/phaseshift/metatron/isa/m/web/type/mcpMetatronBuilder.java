@@ -50,6 +50,7 @@ import static studio.phaseshift.metatron.furi.fURI.Singleton.ALL;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
 import static studio.phaseshift.metatron.furi.q.QCollection.DOCQ;
 import static studio.phaseshift.metatron.furi.q.QCollection.docWrap;
+import static studio.phaseshift.metatron.isa.m.parser.mFluent.StartLess.auto_at_;
 import static studio.phaseshift.metatron.isa.m.mInstSet.*;
 import static studio.phaseshift.metatron.isa.m.mInstSet.MUTABLE;
 import static studio.phaseshift.metatron.isa.m.mInstSet.rec;
@@ -229,11 +230,14 @@ public final class mcpMetatronBuilder {
                                 final Obj previousMemory = Machine.read(inst.arg(f("previous_memory"), 1).uriValue());
                                 final fURI memoryBasePath = previousMemory.vid().retract(1).basePath();
                                 final Obj currentMemory = inst.arg(f("current_memory"), 0).vid(CommonUtil.mintShortUUID(memoryBasePath, true));
-                                return rel(previousMemory, currentMemory, REL_TID, CommonUtil.mintShortUUID(memoryBasePath, true));
-                            }), "noobj lhs", "an memory chain relation (previous => current)@<vid> w/ id for future lookup",
+                                // THE LINKS ARE REFERENCES: a stored obj keeps no vid (Space.Helper.strip), so a member's own vid
+                                // links nothing once the chain is stored, and each end is an !@ at its memory's vid
+                                return rel(auto_at_(previousMemory.vid()).tryToInst(), auto_at_(currentMemory.vid()).tryToInst(),
+                                        REL_TID, CommonUtil.mintShortUUID(memoryBasePath, true));
+                            }), "noobj lhs", "an memory chain relation (!@<previous> => !@<current>)@<vid> w/ id for future lookup",
                     Map.of(uri("current_memory"), "the memory to remember -- e.g. a str::T, a markdown::T, etc.",
                             uri("previous_memory"), "a previous memory vid to chain current memory to"),
-                    "(experimental) returns a memory relation of the form (current@<vid> => previous@<vid>)@<vid>"), MUTABLE);
+                    "(experimental) returns a memory relation of the form (!@<previous> => !@<current>)@<vid>, each end a reference that answers its memory anchored at its vid"), MUTABLE);
             tools.at(uri(mTool.toolName(toolTid("read_memory"))), docWrap(instC(toolTid("read_memory").dom(ALL.maybe()).rng(ALL.maybeSome()),
                             rec(uri("memory_vid").maybe().asUri(), URI_TYPE), (lhs, inst) -> {
                                 final Obj memId = inst.arg(f("memory_vid"), 0);

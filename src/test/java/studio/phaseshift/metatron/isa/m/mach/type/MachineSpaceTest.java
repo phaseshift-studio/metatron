@@ -529,7 +529,7 @@ public class MachineSpaceTest extends AbstractMetatronTest {
             Machine.write(f("~/x"), jnt(4));
             assertEquals(List.of("/::/space_mounts/::/x"), spaceOf(kid).sjvm().entrySet().stream().map(entry -> entry.getKey().toString())
                     .filter(key -> key.endsWith("/x")).toList(), "the data keyed by the location's labels and then the data");
-            checkEquality(LOG, jnt(4), Machine.read(f("~/x")), true);
+            checkEquality(LOG, jnt(4), Space.Helper.detach(Machine.read(f("~/x"))), true);
         } finally {
             Machine.current(kid);
             kid.pop();
