@@ -356,14 +356,7 @@ public class tbleInstSet extends AbstractInstSet {
                                         while (rs.next()) {
                                             final Rec row = space.existingTableSchema.readRow(rs, tableName);
                                             final fURI prefix = externalPrefix.apply(space);
-                                            final fURI rowVID =
-                                                    pkColumns.isEmpty()
-                                                            ? prefix.extend(tableName).extend(row.at(uri("id")).toString())
-                                                            : pkColumns.stream()
-                                                            .map(col -> row.at(uri(col)).toString())
-                                                            .reduce(prefix.extend(tableName),
-                                                                    (vid, seg) -> vid.extend(seg),
-                                                                    (a, b) -> b);
+                                            final fURI rowVID = rowVID(prefix.extend(tableName), rs, row, pkColumns);
 
                                             rows.append(row.selfVID(rowVID));
                                         }
@@ -408,14 +401,7 @@ public class tbleInstSet extends AbstractInstSet {
                                                     ? space.existingTableSchema.coerceRow(tableName, row)
                                                     : row;*/
                                             final fURI prefix = externalPrefix.apply(space);
-                                            final fURI rowVID =
-                                                    pkColumns.isEmpty()
-                                                            ? prefix.extend(tableName).extend(coerced.at(uri("id")).toString())
-                                                            : pkColumns.stream()
-                                                            .map(col -> coerced.at(uri(col)).toString())
-                                                            .reduce(prefix.extend(tableName),
-                                                                    (vid, seg) -> vid.extend(seg),
-                                                                    (a, b) -> b);
+                                            final fURI rowVID = rowVID(prefix.extend(tableName), rs, coerced, pkColumns);
 
                                             rows.append(coerced.selfVID(rowVID));
                                         }
@@ -473,14 +459,7 @@ public class tbleInstSet extends AbstractInstSet {
                                         while (rs.next()) {
                                             final Rec row = space.existingTableSchema.readRow(rs, tableName);
                                             final fURI prefix = externalPrefix.apply(space);
-                                            final fURI rowVID =
-                                                    pkColumns.isEmpty()
-                                                            ? prefix.extend(tableName).extend(row.at(uri("id")).toString())
-                                                            : pkColumns.stream()
-                                                            .map(col -> row.at(uri(col)).toString())
-                                                            .reduce(prefix.extend(tableName),
-                                                                    (vid, seg) -> vid.extend(seg),
-                                                                    (a, b) -> b);
+                                            final fURI rowVID = rowVID(prefix.extend(tableName), rs, row, pkColumns);
 
                                             rows.append(row.selfVID(rowVID));
                                         }
@@ -525,14 +504,7 @@ public class tbleInstSet extends AbstractInstSet {
                                         while (rs.next()) {
                                             final Rec row = space.existingTableSchema.readRow(rs, tableName);
                                             final fURI prefix = externalPrefix.apply(space);
-                                            final fURI rowVID =
-                                                    pkColumns.isEmpty()
-                                                            ? prefix.extend(tableName).extend(row.at(uri("id")).toString())
-                                                            : pkColumns.stream()
-                                                            .map(col -> row.at(uri(col)).toString())
-                                                            .reduce(prefix.extend(tableName),
-                                                                    (vid, seg) -> vid.extend(seg),
-                                                                    (a, b) -> b);
+                                            final fURI rowVID = rowVID(prefix.extend(tableName), rs, row, pkColumns);
 
                                             rows.append(row.selfVID(rowVID));
                                         }
@@ -573,14 +545,7 @@ public class tbleInstSet extends AbstractInstSet {
                                             final Rec row = space.existingTableSchema.readRow(rs, tableName);
                                             final Rec coerced = row;
                                             final fURI prefix = externalPrefix.apply(space);
-                                            final fURI rowVID =
-                                                    pkColumns.isEmpty()
-                                                            ? prefix.extend(tableName).extend(coerced.at(uri("id")).toString())
-                                                            : pkColumns.stream()
-                                                            .map(col -> coerced.at(uri(col)).toString())
-                                                            .reduce(prefix.extend(tableName),
-                                                                    (vid, seg) -> vid.extend(seg),
-                                                                    (a, b) -> b);
+                                            final fURI rowVID = rowVID(prefix.extend(tableName), rs, coerced, pkColumns);
 
                                             rows.append(coerced.selfVID(rowVID));
                                         }
@@ -625,14 +590,7 @@ public class tbleInstSet extends AbstractInstSet {
                                         while (rs.next()) {
                                             final Rec row = space.existingTableSchema.readRow(rs, tableName);
                                             final fURI prefix = externalPrefix.apply(space);
-                                            final fURI rowVID =
-                                                    pkColumns.isEmpty()
-                                                            ? prefix.extend(tableName).extend(row.at(uri("id")).toString())
-                                                            : pkColumns.stream()
-                                                            .map(col -> row.at(uri(col)).toString())
-                                                            .reduce(prefix.extend(tableName),
-                                                                    (vid, seg) -> vid.extend(seg),
-                                                                    (a, b) -> b);
+                                            final fURI rowVID = rowVID(prefix.extend(tableName), rs, row, pkColumns);
 
                                             rows.append(row.selfVID(rowVID));
                                         }
@@ -666,14 +624,7 @@ public class tbleInstSet extends AbstractInstSet {
                                         while (rs.next()) {
                                             final Rec row = space.existingTableSchema.readRow(rs, tableName);
                                             final fURI prefix = externalPrefix.apply(space);
-                                            final fURI rowVID =
-                                                    pkColumns.isEmpty()
-                                                            ? prefix.extend(tableName).extend(row.at(uri("id")).toString())
-                                                            : pkColumns.stream()
-                                                            .map(col -> row.at(uri(col)).toString())
-                                                            .reduce(prefix.extend(tableName),
-                                                                    (vid, seg) -> vid.extend(seg),
-                                                                    (a, b) -> b);
+                                            final fURI rowVID = rowVID(prefix.extend(tableName), rs, row, pkColumns);
 
                                             rows.append(row.selfVID(rowVID));
                                         }
@@ -751,14 +702,7 @@ public class tbleInstSet extends AbstractInstSet {
                                         while (rs.next()) {
                                             final Rec row = space.existingTableSchema.readRow(rs, tableName);
                                             final fURI prefix = externalPrefix.apply(space);
-                                            final fURI rowVID =
-                                                    pkColumns.isEmpty()
-                                                            ? prefix.extend(tableName).extend(row.at(uri("id")).toString())
-                                                            : pkColumns.stream()
-                                                            .map(col -> row.at(uri(col)).toString())
-                                                            .reduce(prefix.extend(tableName),
-                                                                    (vid, seg) -> vid.extend(seg),
-                                                                    (a, b) -> b);
+                                            final fURI rowVID = rowVID(prefix.extend(tableName), rs, row, pkColumns);
 
                                             rows.add(row.selfVID(rowVID));
                                         }
@@ -879,6 +823,25 @@ public class tbleInstSet extends AbstractInstSet {
                 "relational tables, typed rows, and SQL rewrites within the metatron",
                 "*acme:customer.where[person=>[name=>_=>age=>?>29]]");
         super.setup();
+    }
+
+    /**
+     * A ROW'S VID IS ITS TABLE AND ITS KEY (2026-12-05): the key columns are read off the result set, as sql_limit reads
+     * them, since readRow leaves them out of the row's body (the key lives in the vid). Read from the body, every
+     * plan's row was keyed noobj (tbledoc:person/noobj), and an @ plan's walk anchored its fields there, so
+     * {@code @tbledoc:person/+.isa([age=>?<30])>>age + 1} wrote tbledoc:person/noobj/age. A table with no key is keyed
+     * by its id column.
+     */
+    private static fURI rowVID(final fURI table, final ResultSet rs, final Rec row, final List<String> pkColumns) throws SQLException {
+        if (pkColumns.isEmpty())
+            return table.extend(row.at(uri("id")).toString());
+        fURI vid = table;
+        for (final String pk : pkColumns) {
+            final String key = rs.getString(pk);
+            if (null != key)
+                vid = vid.extend(key);
+        }
+        return vid;
     }
 
     // =========================================================================

@@ -37,6 +37,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
+import java.util.function.BiFunction;
 import java.util.function.BiPredicate;
 import java.util.function.Function;
 import java.util.function.Predicate;
@@ -316,6 +317,18 @@ public class DBRewriteBuilder<S extends Space> {
     }
 
     /**
+     * THE NATIVE READ A {@code *} BECAME (2026-12-05): its answer's plain data stripped (Space.Helper.strip), as the
+     * {@code *} it stands for answers values. A later pass that replaces this read (mql_where.take(n)) knows it by this
+     * class and strips its own; a native read that stood for an {@code @} is not wrapped, so its chain keeps the anchors
+     */
+    private record Stripping(Inst read) implements BiFunction<Obj, Inst, Obj> {
+        @Override
+        public Obj apply(final Obj lhs, final Inst inst) {
+            return Space.Helper.strip(this.read.f().apply(lhs, this.read));
+        }
+    }
+
+    /**
      * Build the final Inst rewrite.
      *
      * <p>This creates an instruction that will search for the match pattern
@@ -366,20 +379,21 @@ public class DBRewriteBuilder<S extends Space> {
                                 (inst.tid().basePath().equals(TAKE_INST_TID.basePath()) || inst.tid().basePath().equals(SKIP_INST_TID.basePath()))
                                         && inst.arg(0).isInt() && inst.arg(0).asInt().jvm() < 0))
                             return List.copyOf(map.values());
-                        // A NATIVE PLAN ANSWERS VALUES UNLESS IT STANDS FOR AN @ (2026-12-05): a * answers values, while a
-                        // store's native read may answer what it holds at its own address (a dcmnt document carries its
-                        // _id's), so a step into such an answer was anchored and wrote back into the store:
-                        // *mongo:t/+>>value.plus(1) incremented every stored value. The native instruction that replaced
-                        // anything but an @ (a *, or an earlier pass's native read, as mql_where.take(n) is) answers its
-                        // plain data stripped (Space.Helper.strip), and a store's live element (a graph's vertex) stays the
-                        // place it is. Only the pass that replaces an @ answers as read
+                        // A NATIVE PLAN ANSWERS AS THE READ IT STANDS FOR (2026-12-05): a * answers values, while a store's
+                        // native read may answer what it holds at its own address (a dcmnt document carries its _id's), so
+                        // a step into such an answer was anchored and wrote back into the store: *mongo:t/+>>value.plus(1)
+                        // incremented every stored value. The native instruction that replaced a * answers its plain data
+                        // stripped (Stripping), a store's live element (a graph's vertex) staying the place it is, and so
+                        // does a later pass that replaces that read (mql_where.take(n)); one that stood for an @ is not
+                        // wrapped, so a chain from an @ keeps its anchors
                         final List<Inst> rewritten = rewrite.apply(map);
                         final Inst source = map.values().iterator().next();
                         final Inst first = rewritten.getFirst();
-                        if (first == source || source.tid().basePath().equals(AT_INST_TID.basePath()))
+                        if (first == source || !(source.tid().basePath().equals(FROM_INST_TID.basePath())
+                                || (null != source.f() && source.f().func() instanceof Stripping)))
                             return rewritten;
                         final List<Inst> stripping = new ArrayList<>(rewritten);
-                        stripping.set(0, instC(first.tid(), first.args(), (lhs, inst) -> Space.Helper.strip(first.f().apply(lhs, first))));
+                        stripping.set(0, instC(first.tid(), first.args(), new Stripping(first)));
                         return stripping;
                     })
             ).asCode();

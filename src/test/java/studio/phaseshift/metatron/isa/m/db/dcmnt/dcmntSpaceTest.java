@@ -1532,6 +1532,8 @@ public class dcmntSpaceTest extends AbstractDataPathSpaceTest implements CommonR
             // a native plan answers as the read it stands in for: a * a value, an @ the document at its address
             "*mongo:arenas/+.take(1).vid()                                          % noobj        % mql_limit",
             "@mongo:arenas/+.take(1).vid()                                          % <mongo:arenas/1> % mql_limit",
+            // a chain from an @ keeps the anchor: the second pass's source is the first pass's native read
+            "@mongo:arenas/+.isa([name=>'main_stage']).take(1).vid()                % <mongo:arenas/1> % mql_where_limit",
             "*mongo:arenas/+.isa([name=>'main_stage'])>>venue>>name                 % 'downtown'   % mql_where",
             "*mongo:arenas/+.isa([name=>'main_stage']).take(1)>>name                % 'main_stage' % mql_where_limit",
             "*mongo:arenas/+>>venue>>name                                           % 'downtown'   % mql_select",
@@ -1636,7 +1638,8 @@ public class dcmntSpaceTest extends AbstractDataPathSpaceTest implements CommonR
         }
         try {
             final Obj arena = space.mql("arenas", rec(uri(NAME), str("main_stage")));
-            assertEquals(dcmntSpace.MQL_DETACHES ? null : f("mongo:arenas/1"), arena.vid(), "the _id is the name of the document's vid");
+            assertEquals(dcmntSpace.MQL_DETACHES ? null : f("mongo:arenas/1"), arena.vid(),
+                    "a query answering values answers no vid, else the _id is the name of the document's vid");
             checkEquality(LOG, noobj(), arena.asRec().at(uri(dcmntSpace.ID_FIELD)), true);
             checkEquality(LOG, str("downtown"), arena.asRec().at(uri("venue")).asRec().at(uri(NAME)), true);
             checkEquality(LOG, jnt(1), jnt(space.mql("wrapped", rec()).stream().filter(Obj::isInt).count()), true);

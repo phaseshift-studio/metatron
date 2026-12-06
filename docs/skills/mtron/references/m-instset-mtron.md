@@ -459,7 +459,9 @@ menu entry X of the [distributed computing reference](distributed-computing-mtro
 a `rec`, the second of a `rel`. An obj reached by `>>` keeps a link to the poly it came from, and `<<` follows that link
 back. A `rec`'s keys and a `rel`'s first are its `dom()`, not its parent, so a literal has no parent. On an anchored
 read (`@`) each step by key or index is anchored at its own address, so `@x>>a` is `@x/a` and a mutation through the
-step writes back (see uri dereferencing).
+step writes back (see uri dereferencing). A step that names no one address answers a value: a pattern's matches, a
+branch (`<{a,b}>`), a trailing `/` (the relation), `..`, a key with a query, a rel's step, and a step into a graph's
+vertex or edge, which is its own place.
 
 ### lsts
 

@@ -2862,6 +2862,10 @@ public abstract class AbstractTbleSpaceTest extends AbstractDataPathSpaceTest im
             "*db:rewrite_test/+>>'value'                  % noobj  % from",
             "*db:rewrite_test/+>>[value,name]             % noobj  % from",
             "*db:rewrite_test/+>>value/name               % noobj  % from",
+            // an @ plan answers each row at its own key, read off the result set, never one read from the row's body,
+            // which holds no key (db:rewrite_test/noobj); a chain from an @ keeps that anchor
+            "@db:rewrite_test/+.isa([value=>9]).vid()           % <db:rewrite_test/9>  % sql_where",
+            "@db:rewrite_test/+.isa([value=>9]).take(1).vid()   % <db:rewrite_test/9>  % sql_where_limit",
     })
     public void testANativeProjectionAnswersAsTheWalk(final String code, final String expected, final String reads) {
         checkCodeParseApply(LOG, code, expected);

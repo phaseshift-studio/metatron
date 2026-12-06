@@ -111,9 +111,13 @@ public class SpaceStampTest extends AbstractMetatronTest {
             "/stamp/wk/i -> [1,2,3]; @/stamp/wk/i>>1 + 10; */stamp/wk/i              % [1,12,3]",
             "/stamp/wk/j -> [1,2,3]; @/stamp/wk/j>>(-1).vid()                        % </stamp/wk/j/2>",
             "/stamp/wk/k -> [5,6]; @/stamp/wk/k.>>.vid()                             % {</stamp/wk/k/0>,</stamp/wk/k/1>}",
-            // a key that names no one address steps as it is: a pattern's match, a relation
+            // a key that names no one address steps as it is: a pattern's match, a relation, a branch (whose write would
+            // land on every term: [a=>1] became [a=>2,b=>2]), a key with a query, an ascent
             "/stamp/wk/l -> [a=>1]; @/stamp/wk/l>><+>.vid()                          % noobj",
             "/stamp/wk/m -> [a=>1]; @/stamp/wk/m>><a/>.vid()                         % noobj",
+            "/stamp/wk/n -> [a=>1]; @/stamp/wk/n>><{a,b}> + 1; */stamp/wk/n          % [a=>1]",
+            "/stamp/wk/o -> [a=>1]; @/stamp/wk/o>><a?k=v>.vid()                      % noobj",
+            "/stamp/wk/p -> [a=>[b=>1],c=>2]; @/stamp/wk/p>>a>><../c>.vid()          % noobj",
     }, delimiter = '%')
     void testAStoredObjHasNoVid(final String code, final String expected) {
         AbstractMetatronTest.checkCodeParseApply(LOG, code, expected);

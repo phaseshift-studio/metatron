@@ -841,12 +841,14 @@ public class llmInstSet extends AbstractInstSet {
                                 mutableMap(jnt(0), "the message to send the model", jnt(1), "the desired response format"), // args
                                 "communicate with am llm enriched by tools, skills, etc. and receive response in particular format", // desc
                                 "*<ollama:qwen3:latest>+[response=>[to=>print(_)],think=>to(/ai/thoughts/_?incrq)].chat('what is 4+2?',[answer=>int::T])"),
-                        // SUMMARIZE INSTRUCTION — distill a session into claim::T recs
+                        // SUMMARIZE INSTRUCTION — distill a session into claim::T recs. A session's model is its agent's,
+                        // read and then stepped into: the session is anchored, so >>agent is too (Space.Helper.anchor), and
+                        // the uri product >>agent * model, which keeps its vid, wrote <agent>/model over the session's agent
                         docWrap(instC(LLM_INST_TID.extend("summary").dom(LLM_ISA_TID.extend("session_or_agent").maybe()).rng(REC_TID), rec(
                                                 uri("session_or_agent").maybe().asUri(), T(LLM_ISA_TID.extend("session_or_agent").maybe()),
                                                 uri(MODEL).maybe().asUri(), choose_(rec(
                                                         isa_(LLM_MODEL_TYPE).tryToInst(), id_().tryToInst(),
-                                                        isa_(LLM_SESSION_TYPE).tryToInst(), from_(rshift_(uri(AGENT)).mult_(uri(MODEL))).tryToInst()))
+                                                        isa_(LLM_SESSION_TYPE).tryToInst(), from_(rshift_(uri(AGENT))).rshift_(uri(MODEL)).tryToInst()))
                                                         .rshift_().tryToInst(),
                                                 uri(SCOPE).maybe().asUri(), union_(T(MATH_TIME_TID), T(MATH_DATETIME_TID)).tryToInst(),
                                                 uri(KIND).maybe().asUri(), LST_TYPE,
