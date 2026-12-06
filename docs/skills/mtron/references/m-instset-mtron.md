@@ -286,7 +286,7 @@ A stored obj carries no vid: a write strips it, and a read answers a copy stampe
 ```mtron
 */path/to/obj              [-- read obj at uri (detached: no vid) --]
 @/path/to/obj              [-- read obj at uri (anchored: vid is the uri) --]
-*local:software/           [-- the relation local:software=>obj --]
+*local:software/           [-- its children, keyed below it --]
 *</pa.th/to/o b .j>        [-- angle-bracket handles special chars --]
 ```
 

@@ -86,8 +86,9 @@ public final class SpaceSweeper {
             new Column("x/y -> 7, x -> noobj, *x", List.of(WRITE, (x, shape) -> "<" + x.extend("y") + "> -> 7", (x, shape) -> "<" + x + "> -> noobj", (x, shape) -> "*<" + x + ">")));
 
     /**
-     * THE TABLE IS THE SPEC (Marko, 2026-12-02), memspace's answers, {@code $x} a cell's fresh address. What lies below
-     * an address is a part of the value kept there, or beside it. A KEYED value (a rec, a lst by index, a rel, a bag of
+     * THE TABLE IS THE SPEC (Marko, 2026-12-02), memspace's answers. What lies below an address is a part of the value
+     * kept there, or beside it, and a branch read keys each arrow by its path below x (Marko, 2026-12-05), so a value
+     * kept at x itself is keyed by the empty path ({@code <>}). A KEYED value (a rec, a lst by index, a rel, a bag of
      * keyed members) has its keys as the addresses below it, so a write below it replaces the parts its key names, every
      * arrow of a key held twice, and a new key adds a part. A KEYLESS value (a mono, {1,3,3}), and a lst under a name no
      * index spells, is the address's own, and a write below it lies beside it: the value reads on, the listing shows
@@ -95,26 +96,26 @@ public final class SpaceSweeper {
      * leaves nothing of a keyed value.
      */
     public static final Map<String, List<String>> SPEC = Map.of(
-            "rec", List.of("[a=>1,b=>2]", "[a=>1,b=>2]", "1", "{<$x/a>=>1,<$x/b>=>2}",
-                    "[a=>9,b=>2]", "{<$x/a>=>9,<$x/b>=>2}", "[a=>1,b=>2,y=>7]", "{<$x/a>=>1,<$x/b>=>2,<$x/y>=>7}", "noobj", "noobj", "noobj"),
-            "rel", List.of("(a=>1)", "(a=>1)", "1", "<$x/a>=>1",
-                    "(a=>9)", "<$x/a>=>9", "{a=>1,y=>7}", "{<$x/a>=>1,<$x/y>=>7}", "noobj", "noobj", "noobj"),
-            "bag of rels", List.of("{a=>1,b=>2}", "{a=>1,b=>2}", "1", "{<$x/a>=>1,<$x/b>=>2}",
-                    "{a=>9,b=>2}", "{<$x/a>=>9,<$x/b>=>2}", "{a=>1,b=>2,y=>7}", "{<$x/a>=>1,<$x/b>=>2,<$x/y>=>7}", "noobj", "noobj", "noobj"),
-            "bag, a key twice", List.of("{a=>1,a=>2,b=>3}", "{a=>1,a=>2,b=>3}", "{1,2}", "{<$x/a>=>1,<$x/a>=>2,<$x/b>=>3}",
-                    "{a=>9,b=>3}", "{<$x/a>=>9,<$x/b>=>3}", "{a=>1,a=>2,b=>3,y=>7}", "{<$x/a>=>1,<$x/a>=>2,<$x/b>=>3,<$x/y>=>7}", "noobj", "noobj", "noobj"),
-            "bag, int tails", List.of("{0=>a,1=>b}", "{0=>a,1=>b}", "a", "{<$x/0>=>a,<$x/1>=>b}",
-                    "{0=>9,1=>b}", "{<$x/0>=>9,<$x/1>=>b}", "{0=>a,1=>b,y=>7}", "{<$x/0>=>a,<$x/1>=>b,<$x/y>=>7}", "noobj", "noobj", "noobj"),
-            "bag of a rel and a rec", List.of("{a=>1,[b=>2]}", "{a=>1,[b=>2]}", "2", "{<$x/a>=>1,<$x/b>=>2}",
-                    "{a=>1,[b=>9]}", "{<$x/a>=>1,<$x/b>=>9}", "{a=>1,[b=>2],y=>7}", "{<$x/a>=>1,<$x/b>=>2,<$x/y>=>7}", "noobj", "noobj", "noobj"),
-            "rel holding a rec", List.of("(a=>[z=>1])", "(a=>[z=>1])", "1", "<$x/a/z>=>1",
-                    "(a=>[z=>9])", "<$x/a/z>=>9", "{a=>[z=>1],y=>7}", "{<$x/a/z>=>1,<$x/y>=>7}", "noobj", "noobj", "noobj"),
-            "keyless bag", List.of("{1,3,3}", "{1,3,3}", "noobj", "{<$x>=>1,<$x>=>{2}3}",
-                    "{1,3,3}", "{<$x>=>1,<$x>=>{2}3,<$x/0>=>9}", "{1,3,3}", "{<$x>=>1,<$x>=>{2}3,<$x/y>=>7}", "noobj", "noobj", "[y=>7]"),
-            "lst", List.of("[1,2,3]", "[1,2,3]", "1", "{<$x/0>=>1,<$x/1>=>2,<$x/2>=>3}",
-                    "[9,2,3]", "{<$x/0>=>9,<$x/1>=>2,<$x/2>=>3}", "[1,2,3]", "{<$x/0>=>1,<$x/1>=>2,<$x/2>=>3,<$x/y>=>7}", "noobj", "noobj", "[y=>7]"),
-            "mono", List.of("5", "5", "noobj", "<$x>=>5",
-                    "5", "{<$x>=>5,<$x/a>=>9}", "5", "{<$x>=>5,<$x/y>=>7}", "noobj", "noobj", "[y=>7]"));
+            "rec", List.of("[a=>1,b=>2]", "[a=>1,b=>2]", "1", "{a=>1,b=>2}",
+                    "[a=>9,b=>2]", "{a=>9,b=>2}", "[a=>1,b=>2,y=>7]", "{a=>1,b=>2,y=>7}", "noobj", "noobj", "noobj"),
+            "rel", List.of("(a=>1)", "(a=>1)", "1", "a=>1",
+                    "(a=>9)", "a=>9", "{a=>1,y=>7}", "{a=>1,y=>7}", "noobj", "noobj", "noobj"),
+            "bag of rels", List.of("{a=>1,b=>2}", "{a=>1,b=>2}", "1", "{a=>1,b=>2}",
+                    "{a=>9,b=>2}", "{a=>9,b=>2}", "{a=>1,b=>2,y=>7}", "{a=>1,b=>2,y=>7}", "noobj", "noobj", "noobj"),
+            "bag, a key twice", List.of("{a=>1,a=>2,b=>3}", "{a=>1,a=>2,b=>3}", "{1,2}", "{a=>1,a=>2,b=>3}",
+                    "{a=>9,b=>3}", "{a=>9,b=>3}", "{a=>1,a=>2,b=>3,y=>7}", "{a=>1,a=>2,b=>3,y=>7}", "noobj", "noobj", "noobj"),
+            "bag, int tails", List.of("{0=>a,1=>b}", "{0=>a,1=>b}", "a", "{<0>=>a,<1>=>b}",
+                    "{0=>9,1=>b}", "{<0>=>9,<1>=>b}", "{0=>a,1=>b,y=>7}", "{<0>=>a,<1>=>b,y=>7}", "noobj", "noobj", "noobj"),
+            "bag of a rel and a rec", List.of("{a=>1,[b=>2]}", "{a=>1,[b=>2]}", "2", "{a=>1,b=>2}",
+                    "{a=>1,[b=>9]}", "{a=>1,b=>9}", "{a=>1,[b=>2],y=>7}", "{a=>1,b=>2,y=>7}", "noobj", "noobj", "noobj"),
+            "rel holding a rec", List.of("(a=>[z=>1])", "(a=>[z=>1])", "1", "<a/z>=>1",
+                    "(a=>[z=>9])", "<a/z>=>9", "{a=>[z=>1],y=>7}", "{<a/z>=>1,y=>7}", "noobj", "noobj", "noobj"),
+            "keyless bag", List.of("{1,3,3}", "{1,3,3}", "noobj", "{<>=>1,<>=>{2}3}",
+                    "{1,3,3}", "{<>=>1,<>=>{2}3,<0>=>9}", "{1,3,3}", "{<>=>1,<>=>{2}3,y=>7}", "noobj", "noobj", "[y=>7]"),
+            "lst", List.of("[1,2,3]", "[1,2,3]", "1", "{<0>=>1,<1>=>2,<2>=>3}",
+                    "[9,2,3]", "{<0>=>9,<1>=>2,<2>=>3}", "[1,2,3]", "{<0>=>1,<1>=>2,<2>=>3,y=>7}", "noobj", "noobj", "[y=>7]"),
+            "mono", List.of("5", "5", "noobj", "<>=>5",
+                    "5", "{<>=>5,a=>9}", "5", "{<>=>5,y=>7}", "noobj", "noobj", "[y=>7]"));
 
     private SpaceSweeper() {
     }
@@ -169,8 +170,8 @@ public final class SpaceSweeper {
     public static List<Cell> offSpec(final List<Cell> cells) {
         final List<String> columns = columns();
         return cells.stream()
-                .filter(cell -> !Outcome.of(() -> Machine.evaluate(SPEC.get(cell.shape().name()).get(columns.indexOf(cell.column()))
-                        .replace("$x", cell.x().toString()))).same(cell.outcome()))
+                .filter(cell -> !Outcome.of(() -> Machine.evaluate(SPEC.get(cell.shape().name()).get(columns.indexOf(cell.column()))))
+                        .same(cell.outcome()))
                 .toList();
     }
 

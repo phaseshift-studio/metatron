@@ -91,10 +91,10 @@ import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
  *     live through the component that carries it, written in place (a write declares its settings, never replaces it),
  *     and subscribed to here, so one {@code ?subq} registry hears every analyzer's publication. A data space's metrics
  *     are its {@code ?analq} q-proc, not a component analyzer;</li>
- *     <li>{@code ::a::<component>/…} — any component, read live; a branch pattern answers each match at its address
- *     ({@code vid => obj}), as a space's does, which is what {@code @} needs to anchor a value. A component is the
- *     machine's own mount, never written whole, and takes only what it models: the instset its table doors
- *     ({@code ~::isa/<table>/<name>}), the memory its space index;</li>
+ *     <li>{@code ::a::<component>/…} — any component, read live; a branch answers each match keyed by its path below
+ *     the head ({@code key => obj}), as a space's does, which {@code @} extends the head by to anchor a value. A
+ *     component is the machine's own mount, never written whole, and takes only what it models: the instset its table
+ *     doors ({@code ~::isa/<table>/<name>}), the memory its space index;</li>
  *     <li>{@code ::a::<label>/…} — A PART IS A MOUNT (ruling 17): a write at any other label mounts its obj in this
  *     space's mount table and noobj unmounts it; below the label the mount answers and takes the write (a space
  *     through its own read and write), and where nothing is mounted the write fails;</li>
@@ -333,13 +333,14 @@ public final class MachineSpace extends memSpace {
             return this.owner.network().read(vid);
         // A SPACE MOUNTED AT A LABEL answers below it, its query and all, as the network does below itself: what follows
         // the / is "under the control of the last reference ::obj" (ruling 17). It is handed the path past the label, and
-        // what it answers is named where the caller asked: a branch read's rels and each answer's stamp
-        // (Space.Helper.stamp) are its own addresses, which name nothing in this machine, so an anchor taken there would
-        // write elsewhere
+        // what it answers is named where the caller asked: each answer's stamp (Space.Helper.stamp) is its own address,
+        // which names nothing in this machine, so an anchor taken there would write elsewhere. A branch read's arrows
+        // are keyed below the head (Space.Helper.head), the same path below the mounted space's head as below the
+        // caller's, so they pass as they are
         if (!branch.isEmpty() && this.mountAt(part) instanceof Space space) {
             final List<String> at = Machine.Helper.part(this.location, part).machine();
             return objs(space.read(vid.machine(List.of())).stream()
-                    .map(one -> vid.isBranch() && one.isRel() ? rel(uri(one.asRel().first().uriValue().machine(at)), one.asRel().second())
+                    .map(one -> vid.isBranch() && one.isRel() ? one
                             : null != one.vid() && Space.Helper.detachable(one) ? one.clone().selfVID(one.vid().machine(at)) : one)
                     .toList());
         }
@@ -368,16 +369,19 @@ public final class MachineSpace extends memSpace {
         }
         // ANY OTHER PART IS READ WHERE IT IS MOUNTED, live, and never in the store, which holds the machine's data alone:
         // the branch walked into the mount as it stands (the whole branch, so ~::mem/previous walks into the memory
-        // rather than collapsing to its name). A BRANCH PATTERN (what @ reads) answers each match at its address,
-        // vid => obj, as a space's pattern read does: @ stamps the value with it, so a fail read that way from a stack can
-        // be caught out of it
+        // rather than collapsing to its name). A BRANCH (what @ reads) reads the arrows below its head, as a space's
+        // does: u/ as u/+/, each match keyed by its path below the head (Space.Helper.head), and @ stamps the value
+        // with the head extended by it, so a fail read that way from a stack can be caught out of it
         final Obj mount = this.mounted(part, uri(part));
-        final Obj live = vid.isBranch() && vid.hasPattern() && mount.isPoly()
-                ? objs(Space.Helper.unrollPoly(Machine.Helper.part(this.location, part), mount.as(), vid.qLess().asNode())
-                        .stream()
-                        .filter(id -> !id.obj().isNoObj())
-                        .map(id -> rel(id.furi().toUri(), id.obj())))
-                : branch.isEmpty() ? mount : this.mounted(part, uri(part + "/" + String.join("/", branch)));
+        final Obj live;
+        if (vid.isBranch() && mount.isPoly()) {
+            final fURI walked = vid.hasPattern() ? vid.qLess().asNode() : vid.qLess().asNode().extend("+");
+            final fURI head = Space.Helper.head(walked);
+            live = objs(Space.Helper.unrollPoly(Machine.Helper.part(this.location, part), mount.as(), walked).stream()
+                    .filter(id -> !id.obj().isNoObj())
+                    .map(id -> rel(uri(Space.Helper.rest(head, id.furi())), id.obj())));
+        } else
+            live = branch.isEmpty() ? mount : this.mounted(part, uri(part + "/" + String.join("/", branch)));
         // WHAT THE INSTSET'S REC DOES NOT HOLD, ITS OWN READ ANSWERS, under its union: below ::isa is the instset's
         // (ruling 17), so ~::isa/plus reads the plus vocabulary, as a write there is refused by the instset itself
         return live.isNoObj() && ISA.equals(part) && !branch.isEmpty() ? this.owner.instset().read(vid.qLess().machine(List.of()).asRelative()) : live;

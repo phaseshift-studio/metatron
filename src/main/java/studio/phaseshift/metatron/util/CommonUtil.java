@@ -994,7 +994,7 @@ public final class CommonUtil {
      * <p>
      * Starting from {@code root}, each node's children are discovered by reading
      * the branch URI {@code uri.extend("+/")}, which returns {@link Rel Rel}
-     * objects mapping each child URI to its value.
+     * objects mapping each child's path below {@code uri} to its value.
      * <p>
      * The consumer receives nodes in DFS pre-order so that a {@code TreeWidget}
      * can reconstruct the visual tree structure from the sequence of
@@ -1039,13 +1039,13 @@ public final class CommonUtil {
         final List<fURI> childUris = new ArrayList<>();
         final Map<fURI, fURI> childXrefs = new HashMap<>();
         if (depth < maxDepth || forceExpand.contains(uri)) {
-            // Read direct children via +/ on the specific parent URI: each child's relation (x/+/ is every
-            // child => *child), with the stored obj as is, so a child whose value is an auto pointer (!* / !@)
-            // reveals its canonical target here with no extra reads.
+            // Read direct children via +/ on the specific parent URI: each child keyed below the parent (a branch
+            // read keys its arrows below its head, Space.Helper.head), with the stored obj as is, so a child whose
+            // value is an auto pointer (!* / !@) reveals its canonical target here with no extra reads.
             Machine.read(uri.extend("+/")).stream()
                     .map(Obj::asRel)
                     .forEach(rel -> {
-                        final fURI childUri = rel.first().uriValue();
+                        final fURI childUri = uri.extend(rel.first().uriValue());
                         if (childUri.equals(uri) || childUri.hasPattern())
                             return;
                         childUris.add(childUri);

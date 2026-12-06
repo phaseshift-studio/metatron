@@ -267,10 +267,12 @@ public class SpaceChatSessionStore implements ChatMemoryStore {
             if (!sentinelStopsHere)
                 start = adjustSkipToPreservePairs(projected, start);
             final List<Rec> window = new ArrayList<>();
-            // each message ANCHORED at its ledger address, the relation's first: a stored message keeps no vid
-            // (Space.Helper.strip), and its readers address it by one (a repair, a receipt's location)
+            // each message ANCHORED at its ledger address, the ledger extended by the relation's first (a branch read
+            // keys each message below its head): a stored message keeps no vid (Space.Helper.strip), and its readers
+            // address it by one (a repair, a receipt's location)
+            final fURI ledger = SpaceChatSessionStore.this.memoryRoot.extend(MESSAGE);
             for (int i = start; i < projected.size(); i++)
-                window.add(Space.Helper.anchor(projected.get(i).second(), projected.get(i).first().uriValue()).asRec());
+                window.add(Space.Helper.anchor(projected.get(i).second(), ledger.extend(projected.get(i).first().uriValue())).asRec());
             return window;
         }
 

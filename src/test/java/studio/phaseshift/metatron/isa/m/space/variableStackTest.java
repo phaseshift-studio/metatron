@@ -65,6 +65,25 @@ public class variableStackTest extends AbstractMetatronTest {
         checkCodeParseApply(LOG, code, expected);
     }
 
+    /**
+     * A TRAILING / READS THE ARROWS BELOW A HEAD (Marko, 2026-12-05), a variable's as a space's: vs/ reads as vs/+/,
+     * each arrow keyed by its path below the pattern's literal head, a dot segment no level of the tree, and a mono has
+     * nothing below it. Each row: the expression % its answer.
+     */
+    @ParameterizedTest
+    @CsvSource(value = {
+            "vs -> [a=>[b=>1],c=>2]; *vs/                % [a=>[b=>1],c=>2]>-",
+            "vs -> [a=>[b=>1],c=>2]; *vs/a/              % [b=>1]>-",
+            "vs -> [a=>[b=>1],c=>2]; *vs/+/+/            % [<a/b>=>1]>-",
+            "vs -> [a=>[b=>1],c=>2]; *vs/c/              % noobj",
+            "vs -> [1,2]; *vs/+/                         % [<0>=>1,<1>=>2]>-",
+            "vs -> [1,2]; *<vs/./+/>                     % [<0>=>1,<1>=>2]>-",
+            "vs -> [1,2]; *<vs/0/../+/>                  % [<0>=>1,<1>=>2]>-",
+    }, delimiter = '%')
+    void testATrailingSlashReadsBelowTheHead(final String code, final String expected) {
+        checkCodeParseApply(LOG, code, expected);
+    }
+
     @Test
     void testConstructingAStackInAChildDoesNotShadowTheParent() {
         final Machine parent = Machine.current();

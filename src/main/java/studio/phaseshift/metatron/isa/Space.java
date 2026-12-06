@@ -511,11 +511,11 @@ public interface Space extends Addressable, Rec, Closeable {
          * THE SHARE A PLACE HOLDS (Marko, 2026-12-01), the converse of {@link #places(Map, fURI, boolean)}: a placed read of a
          * call route's prefix, or of a pattern below it, keeps the entries the call places at this machine, those whose
          * place reaches itself (Δ_self). A store may hold more than its share, as every peer that loads the whole graph
-         * does, and a store that holds only its share keeps every entry. An entry's key is its own address, as the stamp
-         * every space read puts on its answers ({@link #stamp}) and a graph element carry it, or the key of the relation it
-         * is, as a read postfixed with / answers {@code k => v}. A keyed placed read is its key's place's, and an obj no
-         * keyed address names is kept whole: a whole rec at the prefix, or a bare value a source other than a space
-         * answers.
+         * does, and a store that holds only its share keeps every entry. An entry's key is its own address, as the
+         * stamp every space read puts on its answers ({@link #stamp}) and a graph element carry it, or the read's head
+         * extended by the key of the relation it is, as a read postfixed with / answers {@code k => v} ({@link #head}).
+         * A keyed placed read is its key's place's, and an obj no keyed address names is kept whole: a whole rec at the
+         * prefix, or a bare value a source other than a space answers.
          */
         public static Obj share(final Map<Uri, Obj> routes, final fURI vid, final Obj read) {
             return placing(routes, vid)
@@ -527,9 +527,10 @@ public interface Space extends Addressable, Rec, Closeable {
                         if (vid.segmentLength() > depth && !vid.qLess().head(depth + 1).hasPattern())
                             return read;
                         final Map<fURI, Boolean> here = new HashMap<>();
+                        final fURI head = head(vid);
                         return objs(read.stream().filter(entry -> {
                             final fURI key = entry.hasVID() ? entry.vid()
-                                    : entry.isRel() && entry.asRel().first().isUri() ? entry.asRel().first().uriValue() : null;
+                                    : entry.isRel() && entry.asRel().first().isUri() ? head.extend(entry.asRel().first().uriValue()) : null;
                             return null == key || key.segmentLength() <= depth
                                     || here.computeIfAbsent(route.getValue().apply(uri(key.qLess().head(depth + 1))).uriValue(),
                                     place -> Network.Helper.reachesSelf(Machine.Helper.align(Machine.current(), place).origin()));
@@ -677,8 +678,11 @@ public interface Space extends Addressable, Rec, Closeable {
          *     stored below lie under;</li>
          *     <li>{@code #} answers the leaves, each at its full flattened uri (a poly is structure, not data), and a
          *     value that is no poly beside what lies below its address;</li>
-         *     <li>a trailing {@code /} names the relation from an address to its obj ({@code x/} is {@code x => *x}, and
-         *     {@code x/+/} each child's: Marko, 2026-11-10);</li>
+         *     <li>a trailing {@code /} reads arrows below a head, each keyed by its path RELATIVE TO THE HEAD (Marko,
+         *     2026-12-05, replacing 2026-11-10's {@code x/} is {@code x => *x}): {@code x/} reads x's children as
+         *     {@code x/+/} does ({@code x/a/ -> [b=>1]} then {@code *x/a/} is {@code b=>1}), and a pattern's matches are
+         *     keyed below its literal head ({@code *x/+/} is {@code a=>*x/a}). So a branch read is what a branch write
+         *     takes: {@code x/ -> *x/} writes x as it is;</li>
          *     <li>every answer is {@link #stamp}ed with the address it was found at: what a space writes through
          *     {@link #strip} keeps no vid.</li>
          * </ul>
@@ -686,7 +690,9 @@ public interface Space extends Addressable, Rec, Closeable {
         public static Obj resolveRead(final Space space, final fURI pattern) {
             final Function<fURI, Iterator<IdObj>> directReader = space.directReader();
             // a dot segment is no level of the tree (test:. is test:): the walk compares segments literally
-            final fURI node = pattern.asNode().resolve();
+            final fURI asked = pattern.asNode().resolve();
+            // a trailing / on an address reads its children, as its + does
+            final fURI node = pattern.isBranch() && !asked.hasPattern() ? (0 == asked.segmentLength() ? root(pattern) : asked).extend("+") : asked;
             final List<IdObj> found = !node.hasPattern()
                     ? Stream.of(IdObj.of(node, valueAt(node, directReader))).filter(id -> !id.obj().isNoObj()).toList()
                     // a wildcard only in the scheme, the host or the query is no step of the tree: the store's own matches
@@ -700,12 +706,43 @@ public interface Space extends Addressable, Rec, Closeable {
                             : at.getValue().stream().map(obj -> IdObj.of(at.getKey(), obj)))
                     .filter(id -> !id.obj().isNoObj())
                     .toList();
-            // each answer is STAMPED with the address it was found at (stamp): a copy, so the store keeps no vid. A
-            // branch read answers the relation itself, address => obj, and the obj inside it stays as stored (a poly's
-            // ends carry no vid): @ stamps each end it takes out of one
-            return pattern.isBranch()
-                    ? objs(found.stream().map(id -> rel(uri(id.furi()), id.obj())))
-                    : objs(found.stream().map(id -> stamp(id.obj().autoResolve(id.obj()), id.furi())).toList());
+            // each answer is STAMPED with the address it was found at (stamp): a copy, so the store keeps no vid
+            if (!pattern.isBranch())
+                return objs(found.stream().map(id -> stamp(id.obj().autoResolve(id.obj()), id.furi())).toList());
+            // ... and a branch read answers arrows, each keyed by its path below the pattern's literal head, the obj
+            // inside each as stored (a poly's ends carry no vid): @ stamps each end it takes out of one at the head
+            // extended by its key
+            final fURI head = head(node);
+            return objs(found.stream().map(id -> rel(uri(rest(head, id.furi())), id.obj())));
+        }
+
+        /**
+         * THE HEAD A BRANCH READ KEYS ITS ARROWS BELOW (resolveRead): a pattern's literal prefix, before its first + or
+         * #, and an address itself, as u/ reads u's children. A reader of a branch rebuilds an arrow's address as
+         * {@code head(pattern).extend(arrow.first())}.
+         *
+         * @param pattern the address or pattern read
+         * @return its head, the root when the pattern opens with a wildcard
+         */
+        public static fURI head(final fURI pattern) {
+            final fURI node = pattern.qLess().asNode().resolve();
+            final int literal = (int) node.segments().stream().takeWhile(step -> !"+".equals(step) && !"#".equals(step)).count();
+            // the root is the pattern's: / as a node is the empty path, which extends to the relative +
+            return 0 == literal ? root(pattern.qLess()) : node.head(literal);
+        }
+
+        /**
+         * THE REST OF AN ADDRESS BELOW A HEAD, a bare relative path (no scheme, host or machine part), its query kept:
+         * the key a branch read answers an arrow by, below the read's {@link #head}, and the path a poly held at the head
+         * keys the address by. {@code head.extend(rest(head, address))} is the address again. The machine part is
+         * cleared first: a part keeps no variable, so a relative path under one is refused.
+         *
+         * @param head    the address at or above
+         * @param address the address
+         * @return the path between them, empty when they are one
+         */
+        public static fURI rest(final fURI head, final fURI address) {
+            return address.machine(List.of()).pretract(head.segmentLength()).asRelative().scheme(null).host(null);
         }
 
         /**
@@ -795,7 +832,7 @@ public interface Space extends Addressable, Rec, Closeable {
                 if (!above.isNoObj()) {
                     // the rest below the base, a bare relative path: a rec's key is a path, never a scheme, a host, a
                     // location (a part keeps no relative path) or a q
-                    final fURI rest = address.pretract(base.segmentLength()).machine(List.of()).asRelative().scheme(null).host(null).qLess();
+                    final fURI rest = rest(base, address).qLess();
                     // what each poly stored there holds below it, read in its normal form (Poly.Helper.readsBelow) one
                     // poly at a time: the polys of a stream stored at one address are the store's answers there, kept
                     // apart (a graph answers a step with each element it reaches)

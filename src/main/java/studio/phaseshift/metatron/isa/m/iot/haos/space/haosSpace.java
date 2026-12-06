@@ -105,8 +105,10 @@ public class haosSpace extends mqttSpace {
             return result;
         if (!vid.hasPattern() && EntityType.inferFrom(vid) == EntityType.NONE)
             return result;
+        // a branch read keys each entity below its head (Space.Helper.head): its id is the head extended by its key
+        final fURI head = vid.isBranch() ? Space.Helper.head(vid) : null;
         return objs(result.stream().map(x -> {
-            final fURI valueId = vid.isBranch() ? x.asRel().first().uriValue() : vid;
+            final fURI valueId = vid.isBranch() ? head.extend(x.asRel().first().uriValue()) : vid;
             final Obj value = vid.isBranch() ? x.asRel().second() : x;
 
             final EntityType entityType = EntityType.inferFrom(valueId);

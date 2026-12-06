@@ -307,7 +307,8 @@ public class FailTest extends AbstractObjTest {
 
     /**
      * A STACK IS CLEARED BY CATCHING IT AT ITS ADDRESSES. {@code @} reads each fail where it is filed — the machine's
-     * space answers a branch pattern as {@code vid => obj}, as every space does — so {@code catch(_)} deletes it, a lone fail
+     * space answers a branch pattern as {@code key => obj} below the pattern's head, which {@code @} extends the head
+     * by, as every space does — so {@code catch(_)} deletes it, a lone fail
      * included ({@code *} hands back a detached copy, which has no address to delete).
      */
     @Test

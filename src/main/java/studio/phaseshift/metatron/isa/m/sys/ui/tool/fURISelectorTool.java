@@ -19,7 +19,7 @@
 package studio.phaseshift.metatron.isa.m.sys.ui.tool;
 
 import studio.phaseshift.metatron.furi.fURI;
-import studio.phaseshift.metatron.isa.m.type.Obj;
+import studio.phaseshift.metatron.isa.Space;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 import studio.phaseshift.metatron.isa.m.sys.ui.console.Console;
 import studio.phaseshift.metatron.isa.m.sys.ui.graphitty.Graphitty;
@@ -38,10 +38,11 @@ public class fURISelectorTool extends SelectorWidget<fURI, fURISelectorTool> {
         super(originalBufferText, List.of("furi", "", "furi"));
 
         if (!originalBufferText.isEmpty()) {
-            final Obj rels = Machine.read(f(originalBufferText.substring(1) + "+/"));
-            rels.stream().forEach(rel -> {
+            final fURI typed = f(originalBufferText.substring(1) + "+/");
+            final fURI head = Space.Helper.head(typed);
+            Machine.read(typed).stream().forEach(rel -> {
                 if (rel.isRel()) {
-                    this.items.add(rel.asRel().first().uriValue());
+                    this.items.add(head.extend(rel.asRel().first().uriValue()));
                 }
             });
         }

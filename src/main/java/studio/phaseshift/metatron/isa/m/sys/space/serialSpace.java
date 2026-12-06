@@ -24,6 +24,7 @@ import com.fazecast.jSerialComm.SerialPortEvent;
 import org.jline.utils.AttributedString;
 import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.isa.AbstractSpace;
+import studio.phaseshift.metatron.isa.Space;
 import studio.phaseshift.metatron.isa.m.type.Obj;
 import studio.phaseshift.metatron.isa.m.type.Rec;
 import studio.phaseshift.metatron.isa.m.type.Str;
@@ -117,6 +118,11 @@ public class serialSpace extends AbstractSpace<SerialPort[]> {
 
     @Override
     public Obj read(final fURI vid) {
+        // a trailing / reads the arrows below its head, as u/+/ does (Space.Helper.resolveRead)
+        if (vid.isBranch() && !vid.hasPattern())
+            return this.read(vid.asNode().extend("+").asBranch());
+        // a branch read keys each port by its path below the pattern's head (Space.Helper.rest)
+        final fURI head = vid.isNode() ? null : Space.Helper.head(vid);
         return objs(Arrays.stream(SerialPort.getCommPorts())
                 .filter(port -> this.pattern.retractPattern().extend(port.getSystemPortName()).test(vid))
                 .map(port -> {
@@ -127,7 +133,7 @@ public class serialSpace extends AbstractSpace<SerialPort[]> {
                     final String current = buffer.size() == 0 ? "" : buffer.toString(StandardCharsets.UTF_8);
                     final String stripped = AttributedString.stripAnsi(current);
                     final Str result = str(stripped);
-                    return vid.isNode() ? result : rel(uri(this.pattern.retractPattern().extend(port.getSystemPortName())), result);
+                    return vid.isNode() ? result : rel(uri(Space.Helper.rest(head, this.pattern.retractPattern().extend(port.getSystemPortName()))), result);
                 }));
     }
 

@@ -892,13 +892,13 @@ public abstract class AbstractMessageFeature extends AbstractFeature implements 
         rows.stream()
                 .map(Obj::asRel)
                 .filter(rel -> rel.second().isRec())
-                // the vid lives on the REL, never on the value inside it — a stored
-                // obj has no vid (Space.Helper.strip), so take it from the rel and
-                // anchor a copy there (vid() would write the message back on every
-                // read).  Everything downstream needs it: the ledger-id sort
+                // the vid lives on the REL (its key below the collection), never on the
+                // value inside it — a stored obj has no vid (Space.Helper.strip), so take
+                // it from the rel and anchor a copy there (vid() would write the message
+                // back on every read).  Everything downstream needs it: the ledger-id sort
                 // (adjacency is meaningless without order) and every repair (which
                 // rewrites the message at its vid).
-                .map(rel -> Space.Helper.anchor(rel.second(), rel.first().uriValue()).asRec())
+                .map(rel -> Space.Helper.anchor(rel.second(), messageCollection.extend(rel.first().uriValue())).asRec())
                 .forEach(messages::add);
         // ledger id order — the gate writes a group contiguously, so adjacency is
         // only meaningful once the messages are in the order the ledger holds them

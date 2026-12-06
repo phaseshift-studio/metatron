@@ -44,6 +44,7 @@ import java.util.concurrent.TimeUnit;
 import java.util.function.BiConsumer;
 import java.util.function.BiFunction;
 import java.util.function.Function;
+import java.util.stream.Stream;
 
 import static studio.phaseshift.metatron.Tokens.*;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.ALL;
@@ -56,7 +57,6 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MInst.instC;
 import static studio.phaseshift.metatron.isa.m.type.impl.MInt.jnt;
 import static studio.phaseshift.metatron.isa.m.type.impl.MLst.lst;
 import static studio.phaseshift.metatron.isa.m.type.impl.MObjs.objs;
-import static studio.phaseshift.metatron.isa.m.type.impl.MRel.rel;
 import static studio.phaseshift.metatron.isa.m.type.impl.MStr.str;
 import static studio.phaseshift.metatron.isa.m.type.impl.MType.T;
 import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
@@ -210,8 +210,8 @@ public class dckrSpace extends AbstractMemorySpace {
             refreshEvents();
         }
 
-        if (vid.isBranch())
-            return objs(this.cache.read(routed).stream().map(i -> rel(Space.Helper.routeToSpace(i.asRel().first().uriValue(), this.routes()).toUri(), i.asRel().second())));
+        // a branch read's arrows are keyed below its head (Space.Helper.head), the same path below the routed head as
+        // below the asked one, so the cache's answer is the space's
         return this.cache.read(routed);
     }
 
@@ -576,11 +576,14 @@ public class dckrSpace extends AbstractMemorySpace {
         }
 
         if ("volume".equals(dp.collection()) && dp.hasEntry() && !dp.hasField()) {
-            this.read(vid.asBranch()).stream().forEach(rel -> {
-                final DataPath vp = DataPath.of(rel.asRel().first().uriValue());
+            // each volume the address names: a pattern's matches keyed below its head, a plain address itself
+            final fURI head = Space.Helper.head(vid);
+            (vid.hasPattern() ? this.read(vid.asBranch()).stream().map(rel -> head.extend(rel.asRel().first().uriValue()))
+                    : this.read(vid).isNoObj() ? Stream.<fURI>empty() : Stream.of(vid)).forEach(volume -> {
+                final DataPath vp = DataPath.of(volume);
                 if (obj.isNoObj()) {
                     volumeRemove(vp.entry());
-                    this.cache.write(rel.asRel().first().uriValue(), noobj());
+                    this.cache.write(volume, noobj());
                 } else if (obj.isRec()) {
                     volumeCreate(vp.entry(), obj.asRec());
                 }

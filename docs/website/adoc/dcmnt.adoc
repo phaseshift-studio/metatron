@@ -122,7 +122,7 @@ farm:animals/1 -> chicken::[name=>'trill',age=>7]                             [-
 <1> write a `chicken::T` document to the `animals` collection.
 <2> read it back — `chicken::T` is preserved through the round-trip.
 <3> subfield reads navigate into the document without loading the whole record.
-<4> `+/` lists every document in `animals`, each as the `uri\=>obj` relation from its address.
+<4> `+/` lists every document in `animals`, each keyed by its id in the collection.
 
 An `auto_from` cell in a dcmntspace document is stored as a native MongoDB
 https://www.mongodb.com/docs/manual/reference/database-references/#dbrefs[DBRef] — `$ref` carries the collection

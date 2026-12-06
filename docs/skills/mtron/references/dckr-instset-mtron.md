@@ -390,7 +390,7 @@ mydb:people/3 -> [name=>'metis',role=>oracle]
 
 ```mtron_pre
 *mydb:people/+                                           [-- all rows              --]
-*mydb:people/+/                                          [-- all rows keyed by uri --]
+*mydb:people/+/                                          [-- all rows keyed by id  --]
 *mydb:people/+/name                                      [-- all names             --]
 *mydb:people/+.?[role=>developer]==[name=>_]           [-- all developer names   --]
 *mydb:people/+.?[role=>developer]==[name=>_].explain() [-- sql rewrite usage     --]

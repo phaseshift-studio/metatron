@@ -202,9 +202,9 @@ public abstract class AbstractSpaceTest extends AbstractMetatronTest {
             ".                                                     % *<$$/1>                            % b",
             ".                                                     % *<$$/2>                            % c",
             ".                                                     % *<$$/+>                            % {a,b,c}",
-            ".                                                     % *<$$/+/>                           % [<$$/0>=>a,<$$/1>=>b,<$$/2>=>c]>-",
-            // a trailing '/' names the relation from the address to its obj (Marko, 2026-11-10), not its entries
-            ".                                                     % *<$$/>                             % [<$$>=>[a,b,c]]>-",
+            ".                                                     % *<$$/+/>                           % [<0>=>a,<1>=>b,<2>=>c]>-",
+            // a trailing '/' reads the arrows below the address (Marko, 2026-12-05): its entries, as its +/ does
+            ".                                                     % *<$$/>                             % [<0>=>a,<1>=>b,<2>=>c]>-",
             ".                                                     % *<$$/+>                            % [a,b,c]>-",
             ".                                                     % *<$$/0>                            % a",
             ".                                                     % *<$$/1>                            % b",
@@ -212,16 +212,16 @@ public abstract class AbstractSpaceTest extends AbstractMetatronTest {
             "$$ -> [a,[b,[c,d],e],f]                               % *<$$/0>                            % a",
             ".                                                     % *<$$>                              % [a,[b,[c,d],e],f]",
             ".                                                     % *<$$/+>                            % {a,[b,[c,d],e],f}",
-            ".                                                     % *<$$/+/>                           % {$$/0=>a,$$/1=>[b,[c,d],e],$$/2=>f}",
+            ".                                                     % *<$$/+/>                           % {<0>=>a,<1>=>[b,[c,d],e],<2>=>f}",
             ".                                                     % *<$$/+/+>                          % {b,[c,d],e}",
-            ".                                                     % *<$$/+/+/>                         % {$$/1/0=>b,$$/1/1=>[c,d],$$/1/2=>e}",
-            ".                                                     % *<$$/+/+/+/>                       % {$$/1/1/0=>c,$$/1/1/1=>d}",
+            ".                                                     % *<$$/+/+/>                         % {<1/0>=>b,<1/1>=>[c,d],<1/2>=>e}",
+            ".                                                     % *<$$/+/+/+/>                       % {<1/1/0>=>c,<1/1/1>=>d}",
             ".                                                     % *<$$/+/+/+>                        % {c,d}",
             // ".                                                     % *<$$/+/+/#>                        % {c,d}",
             ".                                                     % *<$$/+>                            % {a,[b,[c,d],e],f}",
-            ".                                                     % *<$$/+/>                           % [$$/0=>a,$$/1=>[b,[c,d],e],$$/2=>f]>-",
+            ".                                                     % *<$$/+/>                           % [<0>=>a,<1>=>[b,[c,d],e],<2>=>f]>-",
             ".                                                     % *<$$/+/+>                          % {b,[c,d],e}",
-            ".                                                     % *<$$/+/+/>                         % [<$$/1/0>=>b,<$$/1/1>=>[c,d],<$$/1/2>=>e]>-",
+            ".                                                     % *<$$/+/+/>                         % [<1/0>=>b,<1/1>=>[c,d],<1/2>=>e]>-",
             ".                                                     % *<$$/RaNDoM>                       % noobj",
             ".                                                     % *<$$/0/0>                          % noobj",
             ".                                                     % *$$/1/0                            % b",
@@ -234,7 +234,7 @@ public abstract class AbstractSpaceTest extends AbstractMetatronTest {
             ".                                                     % *$$/+/+/+                          % {c,d}",
             ".                                                     % *$$/+/+/+/+                        % noobj",
             ".                                                     % *$$/+/+/+/+/+                      % noobj",
-            ".                                                     % *$$/+/+/+/                         % [$$/1/1/0=>c,$$/1/1/1=>d]>-",
+            ".                                                     % *$$/+/+/+/                         % [<1/1/0>=>c,<1/1/1>=>d]>-",
             //   ".                                                     % *$$/#                              % {[a,[b,[c,d],e],f],a,[b,[c,d],e],b,[c,d],c,d,e,f}",
             "$$ -> [a=>1,b=>2,c=>3]                                % *<$$>                              % [a=>1,b=>2,c=>3]",
             ".                                                     % *<$$/a>                            % 1",
@@ -260,7 +260,7 @@ public abstract class AbstractSpaceTest extends AbstractMetatronTest {
             //".                                                     % *$$/#                              % [[a=>[b=>2,c=>3],d=>4],[b=>2,c=>3],2,3,4]>-", TODO: make poly.at() consistent with space.read()
             ".                                                     % *<$$/x>                            % noobj",
             //      ".                                                     % *$$/                               % [$$/a=>[b=>2,c=>3],$$/d=>4]>-",
-            ".                                                     % *$$/+/                             % [$$/a=>[b=>2,c=>3],$$/d=>4]>-",
+            ".                                                     % *$$/+/                             % [a=>[b=>2,c=>3],d=>4]>-",
             ".                                                     % *$$/a/c                            % 3",
             ".                                                     % *$$/a                              % [b=>2,c=>3]",
             ".                                                     % *$$/d                              % 4",
@@ -273,7 +273,7 @@ public abstract class AbstractSpaceTest extends AbstractMetatronTest {
             //  "[$$/a/b -> 2, $$/a/c -> 3, $$/d -> 4]                 % *$$/+/                             % [$$/a/b=>2,$$/a/c=>3]>-",
             // Additional wildcard pattern tests
             "$$ -> [x=>1,y=>2,z=>3]                                % *<$$/+>                            % {1,2,3}",
-            ".                                                     % *<$$/+/>                           % [$$/x=>1,$$/y=>2,$$/z=>3]>-",
+            ".                                                     % *<$$/+/>                           % [x=>1,y=>2,z=>3]>-",
             "$$ -> [a=>[b=>1,c=>2],d=>[e=>3,f=>4]]                 % *<$$/+/+>                          % {1,2,3,4}",
             ".                                                     % *<$$/a/+>                          % {1,2}",
             ".                                                     % *<$$/d/+>                          % {3,4}",
@@ -284,7 +284,7 @@ public abstract class AbstractSpaceTest extends AbstractMetatronTest {
             ".                                                     % *<$$/+/+/+>                        % {10,20,30,40,50,60}",
             "$$ -> [a=>1,b=>2,c=>3,d=>4,e=>5]                      % *<$$/+>                            % {1,2,3,4,5}",
             ".                                                     % *<$$/b>                            % 2",
-            ".                                                     % *<$$/+/>                           % [$$/a=>1,$$/b=>2,$$/c=>3,$$/d=>4,$$/e=>5]>-",
+            ".                                                     % *<$$/+/>                           % [a=>1,b=>2,c=>3,d=>4,e=>5]>-",
             "$$ -> {[a=>[b=>[d=>1]]],[a=>[c=>[d=>2]]]}             % *<$$/a/b/d>                        % 1",
             ".                                                     % *<$$/a/b/+>                        % 1",
             ".                                                     % *<$$/a/+/+>                        % {1,2}",
@@ -418,8 +418,8 @@ public abstract class AbstractSpaceTest extends AbstractMetatronTest {
             ".                                                     % *$$/f                              % false",
             ".                                                     % *<$$/+>                            % {true,false}",
             // WILDCARD WITH TRAILING SLASH - Return as records
-            "$$ -> [a=>1,b=>2,c=>3]                                % *<$$/+/>                           % [$$/a=>1,$$/b=>2,$$/c=>3]>-",
-            "$$ -> [x=>[y=>1,z=>2]]                                % *<$$/+/+/>                         % [$$/x/y=>1,$$/x/z=>2]>-",
+            "$$ -> [a=>1,b=>2,c=>3]                                % *<$$/+/>                           % [a=>1,b=>2,c=>3]>-",
+            "$$ -> [x=>[y=>1,z=>2]]                                % *<$$/+/+/>                         % [<x/y>=>1,<x/z>=>2]>-",
             // CROSS-LEVEL WILDCARDS
             "$$ -> [a=>[b=>[c=>1]],d=>[e=>[f=>2]]]                 % *<$$/+/+/+>                        % {1,2}",
             "$$ -> [a=>[x=>1,y=>2],b=>[x=>3,y=>4]]                 % *<$$/+/x>                          % {1,3}",
@@ -788,7 +788,7 @@ public abstract class AbstractSpaceTest extends AbstractMetatronTest {
             "$$/a/.>>                       % {$$/a/b/}",
             "$$/a/.>>.>>                    % {$$/a/b/c/}",
             "$$/a/.>>.>>.>>                 % {$$/a/b/c/d/,$$/a/b/c/e/}",
-            "$$/a/.>>.>>.*_                 % ($$/a/b/c=>[d=>42,e=>54])",
+            "$$/a/.>>.>>.*_                 % [d=>42,e=>54]>-",
             "$$/x.>>                        %  $$/x/y",
             "$$/x/y.>>                      % {$$/x/y/z,$$/x/y/zz}",
             "$$/x/y.>>.*_                   % {1,[2,3]}",
@@ -906,7 +906,7 @@ public abstract class AbstractSpaceTest extends AbstractMetatronTest {
             "*$$/m/+/+          % {0,1,2,3,4,5,6,7,8,9,10,11}",
             "$$/m.>>            % {$$/m/0,$$/m/1,$$/m/2}",
             "$$/m/1.>>          % {$$/m/1/0,$$/m/1/1,$$/m/1/2,$$/m/1/3}",
-            "*$$/m/#/           % {$$/m/0/0=>0,$$/m/0/1=>1,$$/m/0/2=>2,$$/m/0/3=>3,$$/m/1/0=>4,$$/m/1/1=>5,$$/m/1/2=>6,$$/m/1/3=>7,$$/m/2/0=>8,$$/m/2/1=>9,$$/m/2/2=>10,$$/m/2/3=>11}"};
+            "*$$/m/#/           % {<0/0>=>0,<0/1>=>1,<0/2>=>2,<0/3>=>3,<1/0>=>4,<1/1>=>5,<1/2>=>6,<1/3>=>7,<2/0>=>8,<2/1>=>9,<2/2>=>10,<2/3>=>11}"};
 
     /**
      * the rec of uri.adoc ("The Algebraic Structure of Data"): nested, partly and fully path-keyed, flat keys, and split
@@ -933,10 +933,10 @@ public abstract class AbstractSpaceTest extends AbstractMetatronTest {
             "*$$/x/+            % {[b=>[c=>1,d=>2],e=>[c=>3,d=>4,f=>5]],[b=>[c=>6]]}",
             "$$/x.>>            % {$$/x/a,$$/x/g}",
             "$$/x.>>.>>         % {$$/x/a/b,$$/x/a/e,$$/x/g/b}",
-            "*$$/x/#/           % {$$/x/a/b/c=>1,$$/x/a/b/d=>2,$$/x/a/e/c=>3,$$/x/a/e/d=>4,$$/x/a/e/f=>5,$$/x/g/b/c=>6}",
+            "*$$/x/#/           % {<a/b/c>=>1,<a/b/d>=>2,<a/e/c>=>3,<a/e/d>=>4,<a/e/f>=>5,<g/b/c>=>6}",
             "$$/x/a.>>e         % $$/x/a/e",
             "$$/x/a.>>z         % noobj",
-            "*$$/x/g/b/         % ($$/x/g/b=>[c=>6])"};
+            "*$$/x/g/b/         % (c=>6)"};
 
     /**
      * a stored leaf beside a branch that is only stored deeper (a network level's host beside its web/ws server)
@@ -951,7 +951,7 @@ public abstract class AbstractSpaceTest extends AbstractMetatronTest {
             "$$/w.>>            % {$$/w/host,$$/w/web}",
             "*$$/w/web          % [ws=>1,http=>2]",
             "*$$/w/+/+          % {1,2}",
-            "*$$/w/web/+/       % {$$/w/web/ws=>1,$$/w/web/http=>2}"};
+            "*$$/w/web/+/       % {ws=>1,http=>2}"};
 
     /**
      * a literal key beside a wildcard key that also matches the address (the web gateway's http/# beside a dialed
@@ -1001,7 +1001,7 @@ public abstract class AbstractSpaceTest extends AbstractMetatronTest {
             "*$$/l/a/b          % [c=>2]",
             "*$$/l/a            % [x=>1,b=>[c=>2]]",
             "*$$/l/a/+          % {1,[c=>2]}",
-            "*$$/l/a/b/         % ($$/l/a/b=>[c=>2])"};
+            "*$$/l/a/b/         % (c=>2)"};
 
     /**
      * a value at an interior address with an entry below it (uri.adoc's n/m/r -> 1 and n/m/r/s -> 2): every read keeps
@@ -1038,7 +1038,7 @@ public abstract class AbstractSpaceTest extends AbstractMetatronTest {
             "*$$/s/a/b/y        % 2",
             "*$$/s/a/+          % [x=>1,y=>2]",
             "*$$/s/+/b          % [x=>1,y=>2]",
-            "*$$/s/#/           % {$$/s/a/b/x=>1,$$/s/a/b/y=>2}"};
+            "*$$/s/#/           % {<a/b/x>=>1,<a/b/y>=>2}"};
 
     /**
      * a bulked poly at a key or stored at an address: a read below it, and its + listing, read it in the merge's
@@ -1053,7 +1053,7 @@ public abstract class AbstractSpaceTest extends AbstractMetatronTest {
             "*$$/c/a/b          % {2}1",
             "*$$/c/a/d          % [x=>{2}1]",
             "*$$/c/a/+          % {{2}1,[x=>{2}1]}",
-            "*$$/c/a/#/         % {$$/c/a/b=>{2}1,$$/c/a/d/x=>{2}1}"};
+            "*$$/c/a/#/         % {b=>{2}1,<d/x>=>{2}1}"};
 
     /**
      * a bag whose polys hold a literal key and a pattern key over one prefix: read in its normal form, the fused rec
@@ -1074,7 +1074,7 @@ public abstract class AbstractSpaceTest extends AbstractMetatronTest {
 
     private static final String[] BULKED_LST_READS = {
             "*$$/q/+            % {{2}1,{2}2}",
-            "*$$/q/#/           % {$$/q/0=>{2}1,$$/q/1=>{2}2}"};
+            "*$$/q/#/           % {<0>=>{2}1,<1>=>{2}2}"};
 
     /**
      * a poly's key holding an auto_from beside a key under the address read, the reference's target written beside the

@@ -268,6 +268,35 @@ public class MachineSpaceTest extends AbstractMetatronTest {
         assertTrue(Machine.read(note).isNoObj(), "and a noobj write is its deletion");
     }
 
+    /**
+     * A PART'S BRANCH READ IS KEYED BELOW ITS HEAD (Marko, 2026-12-05), as a space's is: ~::mem/space/+/ walks into
+     * the memory and keys each space by its name, its u/ reads as its u/+/, and what the memory takes below itself
+     * (~::mem/bnote) is keyed below the head too. A key sliced before its machine part is cleared is a variable hanging
+     * from a part, which a fURI refuses: the docs' read of a table space's schema (~::mem/space/<s>/instset/+/) failed
+     * so.
+     */
+    @Test
+    public void testAPartsBranchReadIsKeyedBelowItsHead() {
+        try {
+            Machine.evaluate("memspace::[pattern=>/bmach/#]@~::mem/space/bmach");
+            final List<fURI> keys = Machine.read(f("~::mem/space/+/")).stream().map(rel -> rel.asRel().first().uriValue()).toList();
+            assertTrue(keys.contains(f("bmach")), () -> "the space is keyed by its name: " + keys);
+            assertEquals(List.of(), keys.stream().filter(key -> !key.isRelative() || key.hasMachine() || 1 != key.segmentLength()).toList(),
+                    "every space is keyed by one bare segment below the head");
+            assertEquals(keys, Machine.read(f("~::mem/space/")).stream().map(rel -> rel.asRel().first().uriValue()).toList(),
+                    "a part's u/ reads as its u/+/");
+            Machine.write(f("~::mem/bnote/a"), jnt(1));
+            Machine.write(f("~::mem/bnote/b"), jnt(2));
+            checkCodeParseApply(LOG, "*~::mem/bnote/+/", "[a=>1,b=>2]>-");
+            checkCodeParseApply(LOG, "*~::mem/bnote/", "[a=>1,b=>2]>-");
+            checkCodeParseApply(LOG, "*~::mem/bnote/a/", "noobj");
+        } finally {
+            Machine.write(f("~::mem/bnote/a"), noobj());
+            Machine.write(f("~::mem/bnote/b"), noobj());
+            Machine.write(f("~::mem/space/bmach"), noobj());
+        }
+    }
+
     @Test
     public void testAQueryOnAComponentIsTheSpacesQProcs() {
         final MachineSpace space = spaceOf(Machine.root());

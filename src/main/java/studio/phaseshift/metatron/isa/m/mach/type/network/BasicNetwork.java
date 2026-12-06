@@ -48,7 +48,6 @@ import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
 import static studio.phaseshift.metatron.isa.m.mach.machInstSet.*;
 import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
 import static studio.phaseshift.metatron.isa.m.type.impl.MObjs.objs;
-import static studio.phaseshift.metatron.isa.m.type.impl.MRel.rel;
 import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
 
@@ -226,12 +225,11 @@ public class BasicNetwork extends AbstractSpace<memSpace> implements Network {
         // path encodings, so the map, a member and a member's field are each read at their own address
         // (Space.Helper#unrollPoly walks a path key like any other)
         final Obj read = this.sjvm.read(at);
-        // a branch read answers rels at the store's addresses: they are named where the caller asked (what @ anchors with)
-        if (vid.isBranch() && !vid.isRelative())
-            return objs(read.stream().map(kv -> rel(uri(this.asked(vid, kv.asRel().first().uriValue())), kv.asRel().second())));
-        // ... and so is each answer the store stamped with its own key (Space.Helper.stamp), a path relative to the level:
-        // an anchor at a relative address would write into the reader's variables
-        return vid.isRelative() ? read : objs(read.stream()
+        // a branch read's arrows are keyed below its head (Space.Helper.head), the same path below the store's head as
+        // below the caller's, so they are the caller's as they are. Each answer the store stamped with its own key
+        // (Space.Helper.stamp) is a path relative to the level: an anchor at a relative address would write into the
+        // reader's variables
+        return vid.isRelative() || vid.isBranch() ? read : objs(read.stream()
                 .map(one -> null != one.vid() && one.vid().isRelative() && Space.Helper.detachable(one)
                         ? one.clone().selfVID(this.asked(vid, one.vid())) : one)
                 .toList());

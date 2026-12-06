@@ -1729,11 +1729,13 @@ public interface Obj extends PlatonicObj, Function<Obj, Obj>, Streamable<Obj>, I
                             .body((lhs, inst) -> {
                                 // A COPY IS ANCHORED, never what the source holds (Space.Helper.anchor): stamping the answer
                                 // in place wrote the vid into the store, a ~ read's relative one included. The address is
-                                // read with ~ resolved, and a pattern answers each match at its own address
+                                // read with ~ resolved, and a pattern answers each match at its own address, the
+                                // pattern's head extended by the key its branch read answers (Space.Helper.head)
                                 final fURI pattern = Machine.Helper.locate(Machine.current().vid(), inst.arg(0).uriValue());
-                                return pattern.hasPattern()
-                                        ? objs(Machine.read(pattern.asBranch()).stream().map(x -> Space.Helper.anchor(x.asRel().second(), x.asRel().first().uriValue())))
-                                        : Space.Helper.anchor(Machine.read(pattern), pattern);
+                                if (!pattern.hasPattern())
+                                    return Space.Helper.anchor(Machine.read(pattern), pattern);
+                                final fURI head = Space.Helper.head(pattern);
+                                return objs(Machine.read(pattern.asBranch()).stream().map(x -> Space.Helper.anchor(x.asRel().second(), head.extend(x.asRel().first().uriValue()))));
                             })
                             .create(),
                     InstBuilder.build()

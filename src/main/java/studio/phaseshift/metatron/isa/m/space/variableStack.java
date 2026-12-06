@@ -99,14 +99,9 @@ public class variableStack extends AbstractSpace<Stack<Poly<?, ?>>> {
 
     @Override
     public Obj read(final fURI vid) {
-        // A TRAILING '/' NAMES THE RELATION from an address to its obj (Marko, 2026-11-10), keyed by the full relative
-        // address as a space keys it: z/0/ is the one rel z/0 => *z/0, the node read as any node is
-        if (vid.isBranch() && !vid.hasPattern()) {
-            final fURI node = vid.asNode();
-            final Obj obj = this.read(node);
-            return obj.isNoObj() ? obj : rel(node.toUri(), obj);
-        }
-        return this.read(vid, true);
+        // A TRAILING '/' READS THE ARROWS BELOW A HEAD (Marko, 2026-12-05), as a space's branch read does
+        // (Space.Helper.resolveRead): z/ reads as z/+/ does, z's children
+        return this.read(vid.isBranch() && !vid.hasPattern() ? vid.asNode().extend("+").asBranch() : vid, true);
     }
 
     /**
@@ -128,14 +123,15 @@ public class variableStack extends AbstractSpace<Stack<Poly<?, ?>>> {
             if (!o.isNoObj())
                 return o;
         }
-        // ... and a wildcard's z/+/ is each match at its own address (z/0 => 1): the frame is unrolled from the
-        // relative root (the empty address) as a space unrolls a poly. A value-level at() walk keys its rels by the
-        // positions inside the value (0 => 1), because a value has no address
-        return vid.isBranch()
-                ? objs(Space.Helper.unrollPoly(fURI.Singleton.empty(), rootFrame(), vid.qLess().resolve().asNode()).stream()
+        if (!vid.isBranch())
+            return fire ? rootFrame().at(vid.toUri()) : rootFrame().atDirect(vid.toUri());
+        // ... and a wildcard's z/+/ is each match keyed by its path below the pattern's literal head (z/+/ reads
+        // 0 => 1), as a space keys it: the frame is unrolled from the relative root (the empty address) as a space
+        // unrolls a poly
+        final fURI head = Space.Helper.head(vid);
+        return objs(Space.Helper.unrollPoly(fURI.Singleton.empty(), rootFrame(), vid.qLess().resolve().asNode()).stream()
                 .filter(id -> !id.obj().isNoObj())
-                .map(id -> rel(id.furi().toUri(), id.obj())))
-                : fire ? rootFrame().at(vid.toUri()) : rootFrame().atDirect(vid.toUri());
+                .map(id -> rel(Space.Helper.rest(head, id.furi()).toUri(), id.obj())));
     }
 
     @Override

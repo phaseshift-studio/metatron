@@ -450,7 +450,8 @@ public class mcpMessageServerTest extends AbstractMcpHandlerTest {
         assertTrue(all.indexOf("beacon check 3") < all.indexOf("beacon check 1"),
                 "latest should come first: " + all);
         assertTrue(all.contains("dsh-4f2a-harbor"), "session envelope should be written: " + all);
-        assertTrue(all.contains("message/"), "bus records should carry their ledger vids: " + all);
+        // a vid is the ledger extended by the id a branch read of the ledger keys its record by
+        assertTrue(all.contains(f(LEDGER).extend(MESSAGE) + "/"), "bus records should carry their ledger vids: " + all);
         assertFalse(all.contains("message/noobj"), "bus records should carry their ledger ids, not noobj: " + all);
         assertFalse(all.contains("harbor light blinks"), "session filter should exclude other sessions: " + all);
     }

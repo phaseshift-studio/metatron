@@ -302,44 +302,6 @@ public record DataPath(String db, String collection, String entry, String field,
         return fURI.Singleton.ALL.name().equals(segment);
     }
 
-    // --- extension navigation ---
-
-    /**
-     * Navigate into each object in {@code objects} using {@code extension}
-     * as the sub-path.  Type-dispatches: {@link Space} objects are read via
-     * the extension's relation ({@code read(extension/)}); {@link Poly} objects via
-     * {@code at(extension)}; all others via the corresponding
-     * {@code rshift*} helper.  When {@code detached} is {@code true},
-     * returned objects have their VID stripped.
-     */
-    public static Stream<Obj> navigateWithin(final Stream<Obj> objects, final fURI extension, final boolean detached) {
-        if (null == extension)
-            return objects;
-        return objects.flatMap(o -> {
-            if (o.isSpace()) {
-                // the extension's relation (x/ is x => *x): each address it names, with the obj stored there as is
-                return o.<Space>as().read(extension.asBranch()).stream()
-                        .map(Obj::asRel)
-                        .map(rel -> detached ? rel.secondDirect().vid(null) : Space.Helper.anchor(rel.secondDirect(), rel.first().uriValue()));
-            } else if (o.isPoly()) {
-                return o.<Poly<?, ?>>as().at(extension).stream();
-            } else if (o.isRec())
-                return Rec.Helper.rshiftRec(o.asRec(), extension.toUri()).stream();
-            else if (o.isLst())
-                return Lst.Helper.rshiftLst(o.asLst(), extension.toUri()).stream();
-            else if (o.isUri())
-                return Uri.Helper.rshiftUri(o.asUri(), extension.toUri()).stream();
-            else if (o.isRel())
-                return Rel.Helper.rshiftRel(o.asRel(), extension.toUri()).stream();
-            else return Stream.empty();
-        });
-    }
-
-    /** Convenience that uses this DataPath's {@link #extension}. */
-    public Stream<Obj> navigateWithin(final Stream<Obj> objects, final boolean detached) {
-        return navigateWithin(objects, this.extension, detached);
-    }
-
     // =======================================================================
     // Structural-to-URI decomposition
     // =======================================================================

@@ -475,9 +475,10 @@ public class fsSpaceTest extends AbstractSpaceTest implements LineQTest, SweepTe
      * ({@code !*<file>}) that reads the file only when its own key is called, so reading a directory runs no program in
      * it -- the portal page's {@code GET /} read its web root, and so evaluated every boot helper there. A reference is
      * the same data as the file's obj, rendered differently: {@code atDirect} walks the tree past it, {@code at} reads
-     * it as a direct read of the file does. Drawing it reads nothing. A listing ({@code +/}) names each file by its
-     * reference; a read of values one wildcard step deep ({@code +}, {@code #}) reads every file it reaches, in the
-     * representation it asks for; a script reads as its instruction, and runs only when applied.
+     * it as a direct read of the file does. Drawing it reads nothing. A listing ({@code +/}) keys each file's
+     * reference by its name in the directory; a read of values one wildcard step deep ({@code +}, {@code #}) reads
+     * every file it reaches, in the representation it asks for; a script reads as its instruction, and runs only when
+     * applied.
      */
     @Test
     public void testADirectoryReadRunsNoProgramInIt() {
@@ -503,9 +504,9 @@ public class fsSpaceTest extends AbstractSpaceTest implements LineQTest, SweepTe
             final Obj listing = ObjmtronSerializer.parse("*test:lazy/+/").apply();
             AbstractMetatronTest.checkCodeParseApply(LOG, "*test:lazymark.count()", "0");
             checkEquality(LOG, objs(List.<Obj>of(
-                    rel(uri(f("test:lazy/prog.mtron")), auto_from_(f("test:lazy/prog.mtron")).tryToInst()),
-                    rel(uri(f("test:lazy/run.sh")), auto_from_(f("test:lazy/run.sh")).tryToInst()),
-                    rel(uri(f("test:lazy/sub")), rec(uri("notes.txt"), auto_from_(f("test:lazy/sub/notes.txt")).tryToInst())))), listing, true);
+                    rel(uri("prog.mtron"), auto_from_(f("test:lazy/prog.mtron")).tryToInst()),
+                    rel(uri("run.sh"), auto_from_(f("test:lazy/run.sh")).tryToInst()),
+                    rel(uri("sub"), rec(uri("notes.txt"), auto_from_(f("test:lazy/sub/notes.txt")).tryToInst())))), listing, true);
 
             // nor does drawing it (checkEquality's message above drew it as a log line does): the console draws each
             // file as its pointer -- three files, three !* -- so a draw that put a file's value in its pointer's place

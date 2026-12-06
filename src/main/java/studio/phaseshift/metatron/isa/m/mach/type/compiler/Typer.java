@@ -325,7 +325,7 @@ public interface Typer extends Component {
          * at once, and the category's morphed_to and the console's completion read it whole. A read with no concrete dom
          * is unranked and answered whole too, an answer with fewer than two contracts has nothing to rank, and a
          * candidate that is not a contract always passes. A node read answers its contracts bare, a branch read as
-         * rels (address => contract).
+         * rels (key => contract, the key its path below the read's head).
          */
         public static List<Obj> winners(final List<Obj> candidates, final fURI pattern) {
             if (!pattern.hasDom() || pattern.hasPattern())

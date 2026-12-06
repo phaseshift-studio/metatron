@@ -176,15 +176,15 @@ public final class TypeHelper {
     }
 
     /**
-     * THE PATH OF AN ADDRESS BELOW ONE AT OR ABOVE IT, relative and bare, as a poly at the upper address keys it. A typed
-     * address is a data path (typeq refuses a machine part), so there is no location to clear.
+     * THE PATH OF AN ADDRESS BELOW ONE AT OR ABOVE IT, relative and bare, as a poly at the upper address keys it: the
+     * space's rest ({@link Space.Helper#rest}) without the query.
      *
      * @param above   the address at or above
      * @param address the address
      * @return the path between them, empty when they are one
      */
     public static fURI rest(final fURI above, final fURI address) {
-        return address.pretract(above.segmentLength()).asRelative().scheme(null).host(null).qLess();
+        return Space.Helper.rest(above, address).qLess();
     }
 
     /**

@@ -166,9 +166,10 @@ public class RoutedSpaceTest extends AbstractMetatronTest {
     /**
      * A PLACED READ OF A WHOLE IS THIS PLACE'S SHARE (Marko, 2026-12-01): a store may hold keys its route places
      * elsewhere (peter's, at //notme, written here marked placed), and a placed read of a pattern keeps the entries the
-     * route places at this machine, lop's, by their keys: an anchored value's own address, or the key of each relation a
-     * read postfixed with / answers. A clone read keeps this place's share too: the space stamps each answer with its
-     * address (Space.Helper.stamp, Marko 2026-12-05) before * detaches it, where it once answered bare values. A keyed placed
+     * route places at this machine, lop's, by their keys: an anchored value's own address, or the address of each
+     * relation a read postfixed with / answers, its head extended by the relation's key. A clone read keeps this place's
+     * share too: the space stamps each answer with its address (Space.Helper.stamp, Marko 2026-12-05) before * detaches
+     * it, where it once answered bare values. A keyed placed
      * read is its key's, whatever the call answers, and a whole rec at the prefix is one obj, kept whole. Each row: the
      * expression % its answer.
      */

@@ -94,7 +94,7 @@ reconstructs the lst rather than a string that looks like one.
 ```mtron_pre
 *tbledoc:person/+              [-- every row as a rec --]
 *tbledoc:person/1              [-- one row --]
-*tbledoc:person/+/             [-- vid => row --]
+*tbledoc:person/+/             [-- id => row, keyed below the table --]
 *tbledoc:person/+/name         [-- one column, across rows --]
 *tbledoc:person/1/name         [-- one field: the row is unrolled --]
 *tbledoc:person/+/id           [-- the keys: they live in the vid, not in the body --]
@@ -248,7 +248,7 @@ tbledoc:kv/greeting -> 'salve, metatron'
 *tbledoc:kv/greeting
 tbledoc:kv/session/1 -> [user=>'marko',cart=>['fig','olive']]
 *tbledoc:kv/session/1/cart      [-- a field of the stored document --]
-*tbledoc:kv/+/                  [-- vid => value --]
+*tbledoc:kv/+/                  [-- key => value --]
 ```
 
 ## patching a row (a write replaces it)

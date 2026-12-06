@@ -490,11 +490,10 @@ public class dcmntSpace extends AbstractDataPathSpace<MongoClient> implements Sc
 
             final DataPath dp = this.resolveDataPath(alignedPattern);
 
-            // A bare branch (`…/field/`, no wildcard) is resolveRead's to answer: it names the
-            // relation `node => *node`, and when the node holds nothing itself, resolveRead
-            // nests the entries written below it (`node => [child => value, …]`). So the
-            // pattern itself reads as empty here. The `!hasPattern()` is essential: the >>
-            // walk issues branch-shaped patterns (`…/+/`) that must still reach field-level
+            // A bare branch (`…/field/`, no wildcard) is resolveRead's to answer: it reads the
+            // node's children, as `…/field/+/` does, keyed below the node. So the pattern
+            // itself reads as empty here. The `!hasPattern()` is essential: the >> walk
+            // issues branch-shaped patterns (`…/+/`) that must still reach field-level
             // access to unroll their descendants.
             if (alignedPattern.isBranch() && !alignedPattern.hasPattern())
                 return IteratorUtil.of();

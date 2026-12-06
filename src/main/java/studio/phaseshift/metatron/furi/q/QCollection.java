@@ -634,8 +634,11 @@ public final class QCollection {
                     final Map<fURI, Obj> changes = new LinkedHashMap<>();
                     // a pattern's matches are judged here together; a store that then writes them one by one (memSpace's
                     // targets) has each of those writes judged again, alone
-                    if (at.hasPattern())
-                        Machine.read(at.asBranch()).stream().filter(Obj::isRel).forEach(entry -> changes.put(entry.asRel().first().uriValue(), obj));
+                    if (at.hasPattern()) {
+                        // a branch read keys each match below the pattern's head (Space.Helper.head)
+                        final fURI head = Space.Helper.head(at);
+                        Machine.read(at.asBranch()).stream().filter(Obj::isRel).forEach(entry -> changes.put(head.extend(entry.asRel().first().uriValue()), obj));
+                    }
                     else if (at.isBranch())
                         changes.putAll(TypeHelper.parts(at.asNode(), obj));
                     else
@@ -742,13 +745,24 @@ public final class QCollection {
     private static Map<fURI, Obj> typeqLevel(final fURI declarer, final int depth, final java.util.function.Function<fURI, Iterator<Space.IdObj>> stored) {
         final List<fURI> owned = IteratorUtil.stream(stored.apply(declarer.extend(ALL)))
                 .map(Space.IdObj::furi).filter(at -> !at.equals(declarer)).toList();
+        final Map<fURI, Obj> level = new LinkedHashMap<>();
+        if (0 == depth) {
+            // the declarer's own value AS STORED, its arrow in a branch read of the level it sits at: a read of the
+            // address would fire a stored !* (a directory's program runs only when its key is called)
+            final fURI above = 1 == declarer.segmentLength() ? Space.Helper.root(declarer) : declarer.retract(1);
+            Machine.read(above.extend("+").asBranch()).stream().filter(Obj::isRel).map(Obj::asRel)
+                    .filter(entry -> above.extend(entry.first().uriValue()).equals(declarer))
+                    .forEach(entry -> level.put(declarer, entry.second()));
+            return level;
+        }
         fURI at = declarer;
         for (int step = 0; step < depth; step++)
             at = at.extend("+");
-        final Map<fURI, Obj> level = new LinkedHashMap<>();
+        // a branch read keys each address below the declarer, the pattern's literal head (Space.Helper.resolveRead)
         Machine.read(at.asBranch()).stream().filter(Obj::isRel).map(Obj::asRel)
-                .filter(entry -> owned.stream().noneMatch(entry.first().uriValue()::hasPrefix))
-                .forEach(entry -> level.put(entry.first().uriValue(), entry.second()));
+                .map(entry -> Map.entry(declarer.extend(entry.first().uriValue()), entry.second()))
+                .filter(entry -> owned.stream().noneMatch(entry.getKey()::hasPrefix))
+                .forEach(entry -> level.put(entry.getKey(), entry.getValue()));
         return level;
     }
 
@@ -821,11 +835,17 @@ public final class QCollection {
 
         @Override
         public Obj read(final fURI pattern) {
+            // a trailing / reads the arrows below its head, as u/+/ does (Space.Helper.resolveRead)
+            if (pattern.isBranch() && !pattern.hasPattern())
+                return this.read(pattern.asNode().extend("+").asBranch());
             // snapshot to avoid ConcurrentModificationException during concurrent writes
             final List<Map.Entry<fURI, Set<Rec>>> entries;
             synchronized (INST_TABLE) {
                 entries = new ArrayList<>(INST_TABLE.entrySet());
             }
+            // a branch read keys each arrow by its path below the pattern's head (Space.Helper.rest)
+            final fURI head = pattern.isNode() ? null : Space.Helper.head(pattern);
+            final java.util.function.Function<fURI, Uri> key = at -> uri(Space.Helper.rest(head, at));
             return objs(entries
                     .stream()
                     .filter(kv -> kv.getKey().test(pattern.basePath().asNode()))
@@ -837,25 +857,25 @@ public final class QCollection {
                     })
                     .filter(i -> !pattern.hasDom() || i.asRec().atDirect(OBJ).dom().test(T(pattern.dom().big())))
                     .filter(i -> !pattern.hasRng() || i.asRec().atDirect(OBJ).rng().test(T(pattern.rng().big())))
-                    .map(i -> pattern.isNode() ? i : rel(i.asRec().atDirect(OBJ).tid().toUri(), i)))
+                    .map(i -> pattern.isNode() ? i : rel(key.apply(i.asRec().atDirect(OBJ).tid()), i)))
                     .append(objs(TYPE_TABLE.entrySet()
                             .stream()
                             .filter(kv -> kv.getKey().test(pattern.asNode()))
                             .map(kv -> pattern.isNode() ?
                                     kv.getValue() :
-                                    rel(kv.getKey().toUri(), kv.getValue()))))
+                                    rel(key.apply(kv.getKey()), kv.getValue()))))
                     .append(objs(REWRITE_TABLE.entrySet()
                             .stream()
                             .filter(kv -> kv.getKey().test(pattern.asNode()))
                             .map(kv -> pattern.isNode() ?
                                     kv.getValue() :
-                                    rel(kv.getKey().toUri(), kv.getValue()))))
+                                    rel(key.apply(kv.getKey()), kv.getValue()))))
                     .append(objs(CONST_TABLE.entrySet()
                             .stream()
                             .filter(kv -> kv.getKey().test(pattern.asNode()))
                             .map(kv -> pattern.isNode() ?
                                     kv.getValue() :
-                                    rel(kv.getKey().toUri(), kv.getValue()))));
+                                    rel(key.apply(kv.getKey()), kv.getValue()))));
         }
     }
 
@@ -880,19 +900,24 @@ public final class QCollection {
 
         @Override
         public Obj read(final fURI pattern) {
+            // a trailing / reads the arrows below its head, as u/+/ does (Space.Helper.resolveRead)
+            if (pattern.isBranch() && !pattern.hasPattern())
+                return this.read(pattern.asNode().extend("+").asBranch());
             final Obj exact = DECL_TABLE.get(pattern);
             if (null != exact)
                 return exact;
             // a PATTERN read (a wildcard over the declaration space): match by address, then by the queried dom/rng —
             // the type subsumption the InstSet read applies, so `plus?real<=#&decq` answers the contracts whose carrier
             // refines real rather than every plus.
+            // a branch read keys each arrow by its path below the pattern's head (Space.Helper.rest)
+            final fURI head = pattern.isNode() ? null : Space.Helper.head(pattern);
             final List<Obj> matches;
             synchronized (DECL_TABLE) {
                 matches = DECL_TABLE.entrySet().stream()
                         .filter(kv -> kv.getKey().test(pattern.basePath().asNode()))
                         .filter(kv -> !pattern.hasDom() || kv.getKey().hasDom() && T(kv.getKey().dom()).test(T(pattern.dom().big())))
                         .filter(kv -> !pattern.hasRng() || kv.getKey().hasRng() && T(kv.getKey().rng()).test(T(pattern.rng().big())))
-                        .map(kv -> pattern.isNode() ? kv.getValue() : (Obj) rel(kv.getKey().toUri(), kv.getValue()))
+                        .map(kv -> pattern.isNode() ? kv.getValue() : (Obj) rel(uri(Space.Helper.rest(head, kv.getKey())), kv.getValue()))
                         .toList();
             }
             return objs(matches);

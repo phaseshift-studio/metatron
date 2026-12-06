@@ -364,9 +364,10 @@ Reach for `stream()` whenever you are unsure of the source, rather than branchin
 
 - An `Objs` from a read can **inherit a member's `tid` and `vid`**, so dispatching on `tid` after a read is unsafe —
   dispatch on the fields the rec actually carries, or let `stream()` do the walking.
-- A `+` read's leaves are **rels** (`vid => obj`), so the ledger read idiom unwraps both layers:
+- A `+` read's leaves are **rels** (`key => obj`), so the ledger read idiom unwraps both layers:
   `Machine.read(path.extend("+/")).stream().map(Obj::asRel).map(Rel::second)`
-  (see `SpaceChatSessionStore.sessionRels`, `AbstractMessageFeature.readMessages`).
+  (see `SpaceChatSessionStore.sessionRels`, `AbstractMessageFeature.readMessages`). The key is the obj's path below
+  the read's head (Marko, 2026-12-05), not its address: rebuild that as `Space.Helper.head(pattern).extend(key)`.
 - A read does **not** promise order. When position matters — e.g. a tool result must sit immediately after the request
   it answers — sort by ledger id yourself.
 

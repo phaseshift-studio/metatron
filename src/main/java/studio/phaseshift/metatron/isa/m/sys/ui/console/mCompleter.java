@@ -19,6 +19,8 @@
 package studio.phaseshift.metatron.isa.m.sys.ui.console;
 
 import org.jline.reader.*;
+import studio.phaseshift.metatron.furi.fURI;
+import studio.phaseshift.metatron.isa.Space;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 import studio.phaseshift.metatron.isa.m.sys.ui.graphitty.Graphitty;
 import studio.phaseshift.metatron.isa.m.sys.ui.tool.ExplainTool;
@@ -58,8 +60,9 @@ public class mCompleter implements Completer {
                         insts.forEach(i -> candidates.add(new Candidate(i.<Inst>as().tid().basePath() + "(" + (i.<Inst>as().args().isEmpty() ? ")" : ""), Graphitty.string(i.toString()), null, null, "", null, false)));
                     }
                 } else if (bufferString.startsWith("*") && bufferString.trim().endsWith("/")) {
-                    final Obj rels = Machine.read(f(bufferString.substring(1) + "+/"));
-                    rels.forEach(r -> candidates.add(new Candidate("*" + r.<Rel>as().first().uriValue().toString(), Graphitty.string(r.toString()), null, null, "", null, false)));
+                    final fURI typed = f(bufferString.substring(1) + "+/");
+                    final fURI head = Space.Helper.head(typed);
+                    Machine.read(typed).forEach(r -> candidates.add(new Candidate("*" + head.extend(r.<Rel>as().first().uriValue()), Graphitty.string(r.toString()), null, null, "", null, false)));
                 } else {
                     final Obj o = ObjmtronSerializer.parse(bufferString);
                     if (o.isCode())

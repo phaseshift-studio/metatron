@@ -257,6 +257,21 @@ public class memSpaceTest extends AbstractSpaceTest implements SubQTest, LineQTe
         AbstractMetatronTest.checkCodeParseApply(LOG, code, expected);
     }
 
+    /**
+     * A TRAILING / READS THE ARROWS BELOW A HEAD (Marko, 2026-12-05), the root's included: / as a node is the empty
+     * path, so its arrows are the root's children, as /+/ reads them, never the relative + (a frame's variables).
+     * Each row: the expression % its answer.
+     */
+    @ParameterizedTest
+    @TestData(value = {"/t/rt -> 1", "rt_var -> 2"})
+    @CsvSource(value = {
+            "*</>.count().eq(*</+/>.count())              % true",
+            "*</t/>.count().eq(*</t/+/>.count())          % true",
+    }, delimiter = '%')
+    void testATrailingSlashAtTheRootReadsItsChildren(final String code, final String expected) {
+        AbstractMetatronTest.checkCodeParseApply(LOG, code, expected);
+    }
+
     @ParameterizedTest()
     @TestData(value = {
             // branches in different spaces are written to, and read from, each their own space. Per row, not oneTime:

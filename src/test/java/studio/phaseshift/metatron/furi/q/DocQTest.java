@@ -30,10 +30,12 @@ import studio.phaseshift.metatron.isa.m.sys.ui.graphitty.GraphittyLogger;
 import studio.phaseshift.metatron.isa.m.type.Inst;
 import studio.phaseshift.metatron.isa.m.type.InstSet;
 import studio.phaseshift.metatron.isa.m.type.Obj;
+import studio.phaseshift.metatron.isa.m.type.Rel;
 
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static studio.phaseshift.metatron.Tokens.*;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
@@ -67,6 +69,26 @@ public class DocQTest extends AbstractMetatronTest {
         assertTrue(doc.description().contains("\\("), "and() documentation has latex formatting in its description");
         assertEquals(doc.at(DESC).strValue(), doc.description());
         assertEquals(inst, doc.at(OBJ));
+    }
+
+    /**
+     * A BRANCH READ OF THE DOCS AND THE DECLARATIONS IS KEYED BELOW ITS HEAD (Marko, 2026-12-05), as every space's is:
+     * each instruction's docs by its name and signature below /m/inst, which the head extends to the instruction's tid,
+     * each declaration by its name below the head, and an instset address's u/ reads as its u/+/ (an instruction holds
+     * nothing below it).
+     */
+    @Test
+    public void testABranchReadOfTheDocsIsKeyedBelowItsHead() {
+        final fURI inst = f("/m/inst");
+        final List<Rel> docs = Machine.read(inst.extend("+/").addQ(DOCQ)).stream().map(Obj::asRel).toList();
+        assertFalse(docs.isEmpty(), "the instructions' docs are listed");
+        docs.forEach(doc -> assertEquals(doc.second().asRec().atDirect(OBJ).tid(), inst.extend(doc.first().uriValue()),
+                "a doc's key extends the head to its instruction's tid"));
+        final List<fURI> declared = Machine.read(inst.extend("+/").addQ(DECQ)).stream().map(decl -> decl.asRel().first().uriValue()).toList();
+        assertFalse(declared.isEmpty(), "the declarations are listed");
+        assertEquals(List.of(), declared.stream().filter(key -> !key.isRelative() || 1 != key.segmentLength()).toList(),
+                "a declaration is keyed by its name below the head");
+        checkEquality(LOG, noobj(), Machine.read(f("/m/inst/and/")), true);
     }
 
     @Test

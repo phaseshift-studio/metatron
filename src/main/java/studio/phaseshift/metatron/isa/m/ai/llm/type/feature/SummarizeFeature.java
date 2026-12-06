@@ -269,7 +269,8 @@ public class SummarizeFeature extends AbstractFeature {
         // claims of the wanted kinds (and concept-relevant sources, when concepts given)
         final List<Obj> claimEntries = new ArrayList<>();
         for (final Rel rel : Machine.read(outputBase.extend("claim").extend("+/")).stream().map(Obj::asRel).toList()) {
-            final fURI claimVid = rel.first().uriValue();
+            // a branch read keys each claim below its head
+            final fURI claimVid = outputBase.extend("claim").extend(rel.first().uriValue());
             final Rec claimRec = rel.second().asRec();
             final Obj kind = claimRec.at(uri(KIND));
             if (!kinds.isEmpty() && !kinds.elements().anyMatch(k -> Str.Helper.cleanString(k).equals(Str.Helper.cleanString(kind))))
@@ -284,7 +285,7 @@ public class SummarizeFeature extends AbstractFeature {
         for (final Rel rel : Machine.read(outputBase.extend("loose_end").extend("+/")).stream().map(Obj::asRel).toList()) {
             final Rec leRec = rel.second().asRec();
             looseEndEntries.add(rec(uri(TEXT), leRec.at(uri(TITLE)).orElse(leRec.at(uri(DESC)).orElse(str(""))),
-                    uri(LOCATION), auto_from_(rel.first().uriValue()).tryToInst()));
+                    uri(LOCATION), auto_from_(outputBase.extend("loose_end").extend(rel.first().uriValue())).tryToInst()));
         }
         if (claimEntries.isEmpty() && looseEndEntries.isEmpty())
             return noobj();
@@ -366,7 +367,7 @@ public class SummarizeFeature extends AbstractFeature {
         final Obj output = config.at(uri(TO));
         final fURI outputBase = output.isNoObj() ? agent.root() : output.uriValue();
         // 1. collect this session's messages from the ledger as rels
-        //    (vid => rec) — the rel key IS the message vid (branch read)
+        //    (id => rec) — a branch read keys each message below the ledger
         final fURI messagesLocation = agent.root().extend(MESSAGE).extend("+/");
         final List<Rel> messages = Machine.read(messagesLocation)
                 .stream()
@@ -381,10 +382,10 @@ public class SummarizeFeature extends AbstractFeature {
                 .toList();
         if (messages.isEmpty())
             return fail("no messages found for session %s at %s", agent.sessionVID(), messagesLocation);
-        // 2. build the distill digest — vid ==> text so the model can cite real vids
+        // 2. build the distill digest — vid ==> text so the model can cite real vids (the ledger's, extended by the id)
         final String digest = messages.stream()
                 .filter(pair -> !Str.Helper.cleanString(pair.second().asRec().at(TEXT)).isBlank())
-                .map(pair -> Graphitty.strip(Str.Helper.cleanString(pair.first()) + "==>" + Str.Helper.cleanString(pair.second().asRec().at(TEXT).orElse(str(""))))) // remove color coding annotations
+                .map(pair -> Graphitty.strip(Str.Helper.cleanString(uri(agent.root().extend(MESSAGE).extend(pair.first().uriValue()))) + "==>" + Str.Helper.cleanString(pair.second().asRec().at(TEXT).orElse(str(""))))) // remove color coding annotations
                 .collect(Collectors.joining("\n"))
                 .replace("%", ""); // remove all string formatting meta-characters
         // 3. the model — from the agent home (matches <agent>/model)

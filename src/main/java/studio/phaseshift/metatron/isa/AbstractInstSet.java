@@ -35,6 +35,7 @@ import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.*;
 import java.util.concurrent.atomic.AtomicLong;
+import java.util.function.Function;
 import java.util.stream.Stream;
 
 import static studio.phaseshift.metatron.Tokens.*;
@@ -463,6 +464,9 @@ public abstract class AbstractInstSet extends AbstractSpace<Map<fURI, Set<? exte
     private Obj readTables(final fURI pattern) {
         if (Objects.equals(this.vid, pattern))
             return this;
+        // a trailing / reads the arrows below its head, as u/+/ does (Space.Helper.resolveRead)
+        if (pattern.isBranch() && !pattern.hasPattern())
+            return this.readTables(pattern.asNode().extend("+").asBranch());
         // dom admission: a contract's dom is admitted for a queried dom iff it lies
         // on the queried type's single path to the root (eg nat -> int -> # admits
         // the int-dom plus, not the real-dom one), or the dom is generic (binds to
@@ -471,31 +475,34 @@ public abstract class AbstractInstSet extends AbstractSpace<Map<fURI, Set<? exte
         final Type queriedDom = !pattern.hasDom() ? null : T(pattern.dom());
         final Type queriedRng = !pattern.hasRng() ? null : T(pattern.rng());
         return QProc.Helper.processPreRead(this.qs(), pattern).orElseGet(() -> {
+            // a branch read keys each arrow by its path below the pattern's head (Space.Helper.rest)
+            final fURI head = pattern.isNode() ? null : Space.Helper.head(pattern);
+            final Function<fURI, Uri> key = at -> uri(Space.Helper.rest(head, at));
             final Obj result = objs(admitted(pattern, queriedDom, queriedRng)
                     // copy any user qs to api inst
                     .map(i -> pattern.hasNonDomRngQ() ? i.clone().selfTID(i.tid().copyQ(pattern)) : i)
-                    .map(i -> pattern.isNode() ? i : rel(i.tid().toUri(), i)))
+                    .map(i -> pattern.isNode() ? i : rel(key.apply(i.tid()), i)))
                     .append(objs(TYPE_TABLE.entrySet()
                             .stream()
                             .filter(kv -> !Objects.isNull(kv.getKey()))
                             .filter(kv -> kv.getKey().test(pattern.asNode()))
                             .map(kv -> pattern.isNode() ?
                                     kv.getValue() :
-                                    rel(kv.getKey().toUri(), kv.getValue()))))
+                                    rel(key.apply(kv.getKey()), kv.getValue()))))
                     .append(objs(REWRITE_TABLE.entrySet()
                             .stream()
                             .filter(kv -> !Objects.isNull(kv.getKey()))
                             .filter(kv -> kv.getKey().test(pattern.asNode()))
                             .map(kv -> pattern.isNode() ?
                                     kv.getValue() :
-                                    rel(kv.getKey().toUri(), kv.getValue()))))
+                                    rel(key.apply(kv.getKey()), kv.getValue()))))
                     .append(objs(CONST_TABLE.entrySet()
                             .stream()
                             .filter(kv -> !Objects.isNull(kv.getKey()))
                             .filter(kv -> kv.getKey().test(pattern.asNode()))
                             .map(kv -> pattern.isNode() ?
                                     kv.getValue() :
-                                    rel(kv.getKey().toUri(), kv.getValue()))));
+                                    rel(key.apply(kv.getKey()), kv.getValue()))));
             // A PATH BELOW THE SET WALKS ITS REC (Marko, 2026-11-10): what no table holds is the rec's, so
             // */m/math/cat/rewrite answers what */m/math/cat>>rewrite does. A pattern or a query read is the tables' alone
             final int depth = null == this.vid ? 0 : this.vid.segments().size();

@@ -1746,6 +1746,16 @@ public abstract class AbstractTbleSpaceTest extends AbstractDataPathSpaceTest im
             assertTrue(t.isType() || t.isRec(),
                     "each result from *db:+ should be a Type or rrow, got: " + t);
         }
+        // ... and its branch read keys each type by its name below the instset (Marko, 2026-12-05): an instset's tid
+        // carries the machine part (::mem), which a key never does, and the type stays at the instset extended by it
+        final fURI instset = SPACE_VID.extend("instset");
+        final List<Obj> arrows = Machine.read(instset.extend("+/")).stream().toList();
+        assertEquals(types.size(), arrows.size(), "one arrow per type: " + arrows);
+        for (final Obj arrow : arrows) {
+            final fURI key = arrow.asRel().first().uriValue();
+            assertEquals(f(arrow.asRel().second().vid().name()), key, "a type's key is its name");
+            assertEquals(instset.extend(key), arrow.asRel().second().vid(), "the type is at the instset extended by its key");
+        }
     }
 
     // =========================================================================
