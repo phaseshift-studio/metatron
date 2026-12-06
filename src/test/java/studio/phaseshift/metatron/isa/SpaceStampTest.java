@@ -26,7 +26,13 @@ import studio.phaseshift.metatron.StatefulCSVSource;
 import studio.phaseshift.metatron.StatefulParametrizedTest;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 import studio.phaseshift.metatron.isa.m.mach.type.Network;
+import studio.phaseshift.metatron.isa.m.type.Fail;
+import studio.phaseshift.metatron.isa.m.type.impl.MFail;
+import studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer;
 
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
 
 /**
@@ -82,6 +88,11 @@ public class SpaceStampTest extends AbstractMetatronTest {
             "/stamp/{bd,be} -> 5; @/stamp/be.vid()                                   % </stamp/be>",
             "/stamp/pa/a -> 1; /stamp/pa/b -> 2; /stamp/pa/+ -> 7@/stamp/pb; */stamp/pa/+   % {2}7",
             "/stamp/pc/a -> 1; /stamp/pc/b -> 2; /stamp/pc/+ -> 7@/stamp/pd; @/stamp/pc/b.vid() % </stamp/pc/b>",
+            // A VARIABLE binds no vid either (Marko's console, 2026-12-05: [a=>1,b=>2]@x; @x/a + 2; *x answered
+            // [a=>3@x/a,b=>2]): an anchor on it is its name, and a value bound from an anchor is no anchor to its source
+            "[a=>1,b=>2]@svx; @svx/a + 2; *svx                                        % [a=>3,b=>2]",
+            "svb -> 5@/stamp/svb; @svb.vid()                                          % <svb>",
+            "5@/stamp/svm; svn -> @/stamp/svm; @svn.plus(1); */stamp/svm              % 5",
     }, delimiter = '%')
     void testAStoredObjHasNoVid(final String code, final String expected) {
         AbstractMetatronTest.checkCodeParseApply(LOG, code, expected);
@@ -110,10 +121,26 @@ public class SpaceStampTest extends AbstractMetatronTest {
             "*~/bag                                       % {5,6}",
             "@~/bag.plus(1)                               % {6,7}",
             "*~/bag                                       % {5,6}",
+            // a part a machine mounts keeps no vid inside it
+            "[STATE] ~::stampmount -> [a=>5@/stamp/mm]",
+            "*~::stampmount>>a.vid()                      % noobj",
             "[STATE] pop()",
             "*~.vid()                                     % <::>",
     })
     void testAFrameStampsItsLocation() {
+    }
+
+    /**
+     * A FAIL STACK KEEPS NO VID, as a space keeps none: a filed fail answers the address it was filed at, the processor
+     * holds it stripped, and an {@code @} read anchors it there, so catching it removes it.
+     */
+    @Test
+    void testAFailStackKeepsNoVidAndAnAnchorCatchesIt() {
+        final Fail filed = MFail.fail("a stamp probe, filed in the machine's stack");
+        assertNotNull(filed.vid(), "a filed fail answers the address it was filed at: " + filed);
+        assertNull(Machine.read(filed.vid()).vid(), "and the stack holds it with no vid: " + Machine.read(filed.vid()));
+        ObjmtronSerializer.parse("@<" + filed.vid() + ">.catch(_)").apply();
+        assertTrue(Machine.read(filed.vid()).isNoObj(), "an @ read anchors it at its address, so catching it removes it");
     }
 
     /**

@@ -405,14 +405,14 @@ public final class MachineSpace extends memSpace {
                     ((Analyzer.Aggregator) held).analyzer(null);
                 else if (null == analyzer && obj.isRec())
                     // a component's publishes at its address; one held deeper is read where it is held
-                    ((Analyzer.Aggregator) held).analyzer(new BasicAnalyzer(new LinkedHashMap<>(obj.asRec().jvm()), MACH_ANALYZER_TID, null,
+                    ((Analyzer.Aggregator) held).analyzer(new BasicAnalyzer(new LinkedHashMap<>(Space.Helper.strip(obj).asRec().jvm()), MACH_ANALYZER_TID, null,
                             0 == at ? part : null));
                 else if (analysis)
                     analyzer.mute(f(String.join("/", field.subList(1, field.size()))), obj.isNoObj());
                 else if (!field.isEmpty())
-                    analyzer.at(uri(String.join("/", field)), obj, MUTABLE);
+                    analyzer.at(uri(String.join("/", field)), Space.Helper.strip(obj), MUTABLE);
                 else if (obj.isRec())
-                    obj.asRec().jvm().forEach((key, value) -> {
+                    Space.Helper.strip(obj).asRec().jvm().forEach((key, value) -> {
                         if (!uri(ANALYSIS).equals(key) && !Analyzer.MUTE.equals(key))
                             analyzer.at(key, value, MUTABLE);
                     });
@@ -435,7 +435,9 @@ public final class MachineSpace extends memSpace {
                 if (obj.isNoObj())
                     this.owner.jvm().remove(uri(part));
                 else
-                    this.owner.jvm().put(uri(part), obj);
+                    // WHAT A PART STORES HAS NO VID, as what a space stores has none (Space.Helper.strip, Marko
+                    // 2026-12-05): a mount, a value below one, a component's field. A live obj is mounted as itself
+                    this.owner.jvm().put(uri(part), Space.Helper.strip(obj));
                 return obj;
             }
             if (mounted.isNoObj())
@@ -444,7 +446,7 @@ public final class MachineSpace extends memSpace {
                 return space.write(f(String.join("/", branch)), obj);
             if (!mounted.isRec())
                 return transientFail(MTronException.of("machine %s has %s mounted at %s, which holds nothing below it", this.location, mounted, Machine.Helper.part(this.location, part)));
-            mounted.asRec().at(uri(String.join("/", branch)), obj, MUTABLE);
+            mounted.asRec().at(uri(String.join("/", branch)), Space.Helper.strip(obj), MUTABLE);
             return obj;
         }
         if (null != part && !vid.hasQ() && branch.isEmpty() && !CMPL.equals(part) && !PROC.equals(part))
@@ -471,7 +473,7 @@ public final class MachineSpace extends memSpace {
                     this.owner.memory().addSpace(mounted);
                     return obj;
                 }
-                this.owner.memory().at(below, obj, MUTABLE);
+                this.owner.memory().at(below, Space.Helper.strip(obj), MUTABLE);
                 return obj;
             });
         if (CMPL.equals(part)) {
@@ -494,12 +496,12 @@ public final class MachineSpace extends memSpace {
                 level.jvm().put(uri(stage), copy);
                 level = copy;
             }
-            candidate.at(below, obj, MUTABLE);
+            candidate.at(below, Space.Helper.strip(obj), MUTABLE);
             live.self(candidate.jvm(), live.tid(), live.vid());
             return obj;
         }
         return QProc.Layer.write(this, vid, obj, () -> {
-            this.owner.processor().at(below, obj, MUTABLE);
+            this.owner.processor().at(below, Space.Helper.strip(obj), MUTABLE);
             return obj;
         });
     }

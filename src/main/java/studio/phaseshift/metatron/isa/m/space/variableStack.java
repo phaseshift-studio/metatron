@@ -140,12 +140,16 @@ public class variableStack extends AbstractSpace<Stack<Poly<?, ?>>> {
 
     @Override
     public Obj write(final fURI vid, final Obj obj) {
+        // A BOUND OBJ HAS NO VID, as a stored one has none (Space.Helper.strip, Marko 2026-12-05): x -> @y binds y's value,
+        // never an anchor to y. The write answers the obj it was handed. A frame a body pushes holds its args as given
+        // (Processor.invoke), so an anchor passed into a body stays one there
+        final Obj value = Space.Helper.strip(obj);
         final Rec rootFrame = rootFrame();
-        LOG.trace("writing %s to %s in %s [{{y}}root{{/y}}: %s]", obj, vid, this.sjvm, rootFrame.jvm());
+        LOG.trace("writing %s to %s in %s [{{y}}root{{/y}}: %s]", value, vid, this.sjvm, rootFrame.jvm());
         // a single-segment write is a binding (replace), a nested write is a path (merge into the poly there):
         // `a -> {5,6,7}` overwrites `a`, while `a/b/c -> {4,5,6}` folds into `a`'s c
         if (1 == vid.asNode().segmentLength())
-            rootFrame.jvm().put(vid.toUri(), obj);
+            rootFrame.jvm().put(vid.toUri(), value);
         else {
             // THE FRAME IS SHARED ACROSS THREADS, so its concurrent map is only ever put into: the path is merged on a
             // copy holding just the binding it starts at, and that binding is put back. Merging on the frame itself
@@ -153,7 +157,7 @@ public class variableStack extends AbstractSpace<Stack<Poly<?, ?>>> {
             final Uri head = uri(vid.resolve().path().getFirst());
             final Obj bound = rootFrame.jvm().get(head);
             rootFrame.jvm().putAll(rec(null == bound ? mutableMap() : mutableMap(head, bound))
-                    .at(vid.toUri(), obj, Poly.MUTABLE).jvm());
+                    .at(vid.toUri(), value, Poly.MUTABLE).jvm());
         }
         return obj;
     }

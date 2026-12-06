@@ -285,7 +285,9 @@ public class mqttSpace extends AbstractSpace<Mqtt5Client> {
 
     private void send(final fURI pattern, final Obj obj) {
         try {
-            final byte[] payload = obj.isNoObj() ? new byte[0] : this.at(SERIALIZER).<ObjSerializer<?>>as().outputBytes(obj).array();
+            // WHAT CROSSES THE WIRE CARRIES NO VID (Space.Helper.strip): a subscriber parsing a vid of ours would build the
+            // value as a construction, which writes itself to that vid on the subscriber's machine
+            final byte[] payload = obj.isNoObj() ? new byte[0] : this.at(SERIALIZER).<ObjSerializer<?>>as().outputBytes(Space.Helper.strip(obj)).array();
             if (pattern.hasQ(Tokens.SUB))
                 return;
             // the client redials a lost broker by itself (onDisconnected), and a publish made meanwhile would queue
