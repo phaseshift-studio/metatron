@@ -2044,6 +2044,8 @@ public class fURITest extends AbstractMetatronTest {
             "m:a                | m:a             | 0",
             "a/b                | a/b/c           | -1",
             "m:a/b              | m:a/b/c         | -1",
+            "/#                 | /m/iot/miot/#   | 1",
+            "/m/iot/miot/#      | /#              | -1",
             "a/#                | a/b/c           | 1",
             "m://a/#            | m://a/b/c       | 1",
             "m://a/#            | m://#           | -1",

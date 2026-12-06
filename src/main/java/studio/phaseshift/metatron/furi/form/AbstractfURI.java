@@ -18,7 +18,6 @@
 
 package studio.phaseshift.metatron.furi.form;
 
-import studio.phaseshift.metatron.BootLoader;
 import studio.phaseshift.metatron.furi.c.cInt;
 import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.isa.m.type.*;
@@ -522,9 +521,6 @@ public abstract class AbstractfURI implements fURI {
     public int compareTo(final fURI furi) {
         if (null == furi) return -1;
         if (furi == this || this.equals(furi)) return 0;
-        if (!BootLoader.BOOTING) {
-            return this.bimatches(furi) ? 0 : (this.test(furi) ? -1 : 1);
-        }
         if (Objects.equals(this.host(), "#"))
             return 1;
         if (!Objects.equals(this.host(), furi.host()) && !Objects.equals(this.host(), "+"))
