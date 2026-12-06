@@ -239,12 +239,12 @@ public final class mTypes {
         // to a sum, a sum whose terms cancel answers it, and it absorbs an extension. It cannot be noobj, a zero
         // address: a rec drops a noobj value (this declaration would lose it) and a noobj operand flows nothing
         declare(URI_TYPE, rec(mutableMap(
-                uri(RING_FORM), rec(mutableMap(
+                uri(RIG_FORM), rec(mutableMap(
                                 uri(ADD), auto_from_(PLUS_INST_TID.dom(URI_TID).rng(URI_TID)).tryToInst(),
                                 uri(MUL), auto_from_(MULT_INST_TID.dom(URI_TID).rng(URI_TID)).tryToInst(),
                                 uri(Tokens.ZERO), Uri.ZERO,
                                 uri(Tokens.ONE), uri()),
-                        RING_THEORY_TID, null),
+                        RIG_THEORY_TID, null),
                 uri(ADD_GROUP_FORM), rec(mutableMap(
                                 uri(OP), auto_from_(PLUS_INST_TID.dom(URI_TID).rng(URI_TID)).tryToInst(),
                                 uri(ID), Uri.ZERO,
@@ -262,10 +262,10 @@ public final class mTypes {
                 uri(MUL_MONOID_FORM), rec(mutableMap(
                                 uri(OP), auto_from_(MULT_INST_TID.dom(URI_TID).rng(URI_TID)).tryToInst(),
                                 uri(ID), uri()),
-                        MONOID_THEORY_TID, null),
+                        MONOID_THEORY_TID, null)/*,
                 uri(POSET_FORM), rec(mutableMap(
                                 uri(ORDER), id_().tryToInst()),
-                        POSET_THEORY_TID, null))));
+                        POSET_THEORY_TID, null)*/)));
         // bytes: a monoid under concatenation (PLUS), identity the empty buffer
         declare(BYTES_TYPE, rec(mutableMap(
                 uri(ADD_MONOID_FORM), rec(mutableMap(
