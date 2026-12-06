@@ -282,10 +282,13 @@ code cannot state are written on its tid, `inst?law=[involution](…){…}`.
 
 A stored obj carries no vid: a write strips it, and a read answers a copy stamped with the address it was read at.
 `*` drops that stamp, so the copy is a value; `@` keeps it, so a mutation of the copy writes back to the address.
+A walk keeps the anchor: each step `>>` takes into an anchored read is anchored at its own address, so `@x>>a` is
+`@x/a`, while `*x>>a` steps into a value.
 
 ```mtron
 */path/to/obj              [-- read obj at uri (detached: no vid) --]
 @/path/to/obj              [-- read obj at uri (anchored: vid is the uri) --]
+@/path/to/obj>>a           [-- a step of an anchored read (anchored: vid is /path/to/obj/a) --]
 *local:software/           [-- its children, keyed below it --]
 *</pa.th/to/o b .j>        [-- angle-bracket handles special chars --]
 ```
@@ -454,7 +457,9 @@ menu entry X of the [distributed computing reference](distributed-computing-mtro
 
 `>>` descends into an obj and `<<` ascends out of it. On a poly, `>>` selects children: by index on a `lst`, by key on
 a `rec`, the second of a `rel`. An obj reached by `>>` keeps a link to the poly it came from, and `<<` follows that link
-back. A `rec`'s keys and a `rel`'s first are its `dom()`, not its parent, so a literal has no parent.
+back. A `rec`'s keys and a `rel`'s first are its `dom()`, not its parent, so a literal has no parent. On an anchored
+read (`@`) each step by key or index is anchored at its own address, so `@x>>a` is `@x/a` and a mutation through the
+step writes back (see uri dereferencing).
 
 ### lsts
 

@@ -1529,6 +1529,9 @@ public class dcmntSpaceTest extends AbstractDataPathSpaceTest implements CommonR
             "*mongo:wrapped/+.take(20).isa(int::T).count()                          % 1            % mql_limit",
             "*mongo:wrapped/+>>{<__mtron_v>,n}.count()                              % 1            % mql_select",
             "*mongo:arenas/+.take(1)>>name                                          % 'main_stage' % mql_limit",
+            // a native plan answers as the read it stands in for: a * a value, an @ the document at its address
+            "*mongo:arenas/+.take(1).vid()                                          % noobj        % mql_limit",
+            "@mongo:arenas/+.take(1).vid()                                          % <mongo:arenas/1> % mql_limit",
             "*mongo:arenas/+.isa([name=>'main_stage'])>>venue>>name                 % 'downtown'   % mql_where",
             "*mongo:arenas/+.isa([name=>'main_stage']).take(1)>>name                % 'main_stage' % mql_where_limit",
             "*mongo:arenas/+>>venue>>name                                           % 'downtown'   % mql_select",
@@ -1610,7 +1613,9 @@ public class dcmntSpaceTest extends AbstractDataPathSpaceTest implements CommonR
      * A QUERY ANSWERS A DOCUMENT AS A READ OF ITS ADDRESS DOES (2026-11-26, Marko: the {@code _id} is the name of the
      * vid). dcmntSpace.mql, which both mql instructions call, reads through dcmntSpace.documents as the plans do. It read
      * the raw document: it answered the {@code _id} as a field, a stored value as the rec that wraps it, and a document
-     * whose {@code _id} is null, and it failed on a document holding a reference ("Can't find a codec ... DBRef").
+     * whose {@code _id} is null, and it failed on a document holding a reference ("Can't find a codec ... DBRef"). While
+     * {@code dcmntSpace.MQL_DETACHES} holds (Marko, 2026-12-05: a query answers values, as {@code *} does), the document
+     * is answered without that vid.
      */
     @Test
     public void testAQueryAnswersADocumentAsItsRead() {
@@ -1631,7 +1636,7 @@ public class dcmntSpaceTest extends AbstractDataPathSpaceTest implements CommonR
         }
         try {
             final Obj arena = space.mql("arenas", rec(uri(NAME), str("main_stage")));
-            assertEquals(f("mongo:arenas/1"), arena.vid(), "the _id is the name of the document's vid");
+            assertEquals(dcmntSpace.MQL_DETACHES ? null : f("mongo:arenas/1"), arena.vid(), "the _id is the name of the document's vid");
             checkEquality(LOG, noobj(), arena.asRec().at(uri(dcmntSpace.ID_FIELD)), true);
             checkEquality(LOG, str("downtown"), arena.asRec().at(uri("venue")).asRec().at(uri(NAME)), true);
             checkEquality(LOG, jnt(1), jnt(space.mql("wrapped", rec()).stream().filter(Obj::isInt).count()), true);
@@ -1657,6 +1662,8 @@ public class dcmntSpaceTest extends AbstractDataPathSpaceTest implements CommonR
             "*::mem/space/doc/test.mql(<arenas>,[name=>'main_stage'])>>name                  % 'main_stage'",
             "*::mem/space/doc/test.mql(<arenas>,[name=>'main_stage'])>>{<_id>,name}.count()  % 1",
             "*::mem/space/doc/test.mql(<arenas>,[name=>'main_stage'])>>venue>>name           % 'downtown'",
+            // a query answers values, as * does (dcmntSpace.MQL_DETACHES): no document is answered at its address
+            "*::mem/space/doc/test.mql(<arenas>,[name=>'main_stage']).vid()                  % noobj",
     })
     public void testTheMqlInstructionAnswersAsTheQuery(final String code, final String expected) {
         Machine.write(f("mongo:locations/1"), rec(uri(NAME), str("downtown")));

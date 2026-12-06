@@ -20,6 +20,7 @@ package studio.phaseshift.metatron.isa.m.type;
 
 import studio.phaseshift.metatron.furi.c.cInt;
 import studio.phaseshift.metatron.furi.fURI;
+import studio.phaseshift.metatron.isa.Space;
 import studio.phaseshift.metatron.isa.TypeHelper;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.Typer;
 import studio.phaseshift.metatron.isa.m.type.impl.MCode;
@@ -718,8 +719,15 @@ public interface Lst extends Poly<Lst, List<Obj>> {
             }
         }
 
+        /**
+         * a step into an anchored lst is anchored at its slot's address ({@link Space.Helper#anchor(Obj, Obj, Obj)}):
+         * {@code @x>>0} is {@code @x/0}
+         */
         public static Obj rshiftLst(final Lst lhs, final Obj arg) {
-            return arg.isNoObj() ? objs(lhs.valueElements()) : objs(arg.stream().map(lhs::at));
+            if (!arg.isNoObj())
+                return objs(arg.stream().map(k -> Space.Helper.anchor(lhs.at(k), lhs, k)));
+            final AtomicInteger slot = new AtomicInteger(0);
+            return objs(lhs.<Obj>valueElements().map(element -> Space.Helper.anchor(element, lhs, jnt(slot.getAndIncrement()))));
         }
 
         /**

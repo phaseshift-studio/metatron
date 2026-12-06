@@ -43,7 +43,8 @@ import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
  * {@code Machine.write} resolves {@code ~} before anything else, so no relative vid is ever stored.
  * <p>
  * What the store holds is read through a DETACHED walk: {@code *x>>a} reads the member the store keeps, with no stamp
- * of its own, so its vid is the vid stored inside.
+ * of its own, so its vid is the vid stored inside. An ANCHORED walk anchors each step at its own address
+ * ({@link Space.Helper#anchor(Obj, Obj, Obj)}): {@code @x>>a} is {@code @x/a}.
  */
 public class SpaceStampTest extends AbstractMetatronTest {
 
@@ -94,6 +95,25 @@ public class SpaceStampTest extends AbstractMetatronTest {
             "svb -> 5@/stamp/svb; @svb.vid()                                          % <svb>",
             "5@/stamp/svm; svn -> @/stamp/svm; @svn.plus(1); */stamp/svm              % 5",
             "5@/stamp/svo; svp -> @/stamp/svo; @svp.plus(1); *svp                     % 6",
+            // AN ANCHORED WALK STAYS ANCHORED (Marko, 2026-12-05: "@x>>a is a matter of meaning. The user is saying the
+            // thing at x, return its a"): each step of an @ read is anchored at its own address, so @x>>a is @x/a and a
+            // mutation through the step writes back, at any depth, while * walks a detached copy
+            "/stamp/wk/a -> [a=>1,b=>2]; @/stamp/wk/a>>a.vid()                       % </stamp/wk/a/a>",
+            "/stamp/wk/b -> [a=>1,b=>2]; @/stamp/wk/b>>a + 2; */stamp/wk/b           % [a=>3,b=>2]",
+            "/stamp/wk/c -> [a=>1,b=>2]; */stamp/wk/c>>a + 2; */stamp/wk/c           % [a=>1,b=>2]",
+            "/stamp/wk/d -> [a=>[b=>1]]; @/stamp/wk/d>>a>>b + 1; */stamp/wk/d        % [a=>[b=>2]]",
+            "/stamp/wk/e -> [a=>[b=>1]]; @/stamp/wk/e>><a/b>.vid()                  % </stamp/wk/e/a/b>",
+            "/stamp/wk/f -> [a=>1,b=>2]; @/stamp/wk/f.>>.vid()                       % {</stamp/wk/f/a>,</stamp/wk/f/b>}",
+            "/stamp/wk/g -> [a=>[b=>1]]; @/stamp/wk/g>>a>>b.<<.vid()                 % </stamp/wk/g/a>",
+            "[a=>1,b=>2]@svw; @svw>>a + 2; *svw                                       % [a=>3,b=>2]",
+            // a lst's slot is its index, from the end when negative: @x>>1 writes back as @x/1 does
+            "/stamp/wk/h -> [1,2,3]; @/stamp/wk/h/1 + 10; */stamp/wk/h               % [1,12,3]",
+            "/stamp/wk/i -> [1,2,3]; @/stamp/wk/i>>1 + 10; */stamp/wk/i              % [1,12,3]",
+            "/stamp/wk/j -> [1,2,3]; @/stamp/wk/j>>(-1).vid()                        % </stamp/wk/j/2>",
+            "/stamp/wk/k -> [5,6]; @/stamp/wk/k.>>.vid()                             % {</stamp/wk/k/0>,</stamp/wk/k/1>}",
+            // a key that names no one address steps as it is: a pattern's match, a relation
+            "/stamp/wk/l -> [a=>1]; @/stamp/wk/l>><+>.vid()                          % noobj",
+            "/stamp/wk/m -> [a=>1]; @/stamp/wk/m>><a/>.vid()                         % noobj",
     }, delimiter = '%')
     void testAStoredObjHasNoVid(final String code, final String expected) {
         AbstractMetatronTest.checkCodeParseApply(LOG, code, expected);
@@ -111,6 +131,7 @@ public class SpaceStampTest extends AbstractMetatronTest {
             "@~/x; @~/x.vid()                             % <::stampf::/x>",
             "~/k -> [q=>1]; @~/k/q.vid()                  % <::stampf::/k/q>",
             "*~/k>>q.vid()                                % noobj",
+            "@~/k>>q.vid()                                % <::stampf::/k/q>",
             "(6@~/w).vid()                                % <::stampf::/w>",
             "@~/w.vid()                                   % <::stampf::/w>",
             "@~/w.plus(1); *~/w                           % 7",

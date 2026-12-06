@@ -361,11 +361,27 @@ public class DBRewriteBuilder<S extends Space> {
                     .match(this.matchPattern.stream()
                             .map(tid -> instB(tid, lst()))
                             .toList())
-                    .rewrite(map -> map.values().stream().anyMatch(inst ->
-                            (inst.tid().basePath().equals(TAKE_INST_TID.basePath()) || inst.tid().basePath().equals(SKIP_INST_TID.basePath()))
-                                    && inst.arg(0).isInt() && inst.arg(0).asInt().jvm() < 0)
-                            ? List.copyOf(map.values())
-                            : rewrite.apply(map))
+                    .rewrite(map -> {
+                        if (map.values().stream().anyMatch(inst ->
+                                (inst.tid().basePath().equals(TAKE_INST_TID.basePath()) || inst.tid().basePath().equals(SKIP_INST_TID.basePath()))
+                                        && inst.arg(0).isInt() && inst.arg(0).asInt().jvm() < 0))
+                            return List.copyOf(map.values());
+                        // A NATIVE PLAN ANSWERS VALUES UNLESS IT STANDS FOR AN @ (2026-12-05): a * answers values, while a
+                        // store's native read may answer what it holds at its own address (a dcmnt document carries its
+                        // _id's), so a step into such an answer was anchored and wrote back into the store:
+                        // *mongo:t/+>>value.plus(1) incremented every stored value. The native instruction that replaced
+                        // anything but an @ (a *, or an earlier pass's native read, as mql_where.take(n) is) answers its
+                        // plain data stripped (Space.Helper.strip), and a store's live element (a graph's vertex) stays the
+                        // place it is. Only the pass that replaces an @ answers as read
+                        final List<Inst> rewritten = rewrite.apply(map);
+                        final Inst source = map.values().iterator().next();
+                        final Inst first = rewritten.getFirst();
+                        if (first == source || source.tid().basePath().equals(AT_INST_TID.basePath()))
+                            return rewritten;
+                        final List<Inst> stripping = new ArrayList<>(rewritten);
+                        stripping.set(0, instC(first.tid(), first.args(), (lhs, inst) -> Space.Helper.strip(first.f().apply(lhs, first))));
+                        return stripping;
+                    })
             ).asCode();
         });
     }

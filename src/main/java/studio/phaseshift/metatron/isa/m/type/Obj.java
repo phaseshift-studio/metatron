@@ -2071,7 +2071,7 @@ public interface Obj extends PlatonicObj, Function<Obj, Obj>, Streamable<Obj>, I
                             .dom(A, "any obj")
                             .rng(B.maybeSome(), "the obj descended into from the lhs")
                             .argLst(T(C.maybeSome()), "the depth or path to descend by (default 1)")
-                            .desc("a shift function \\(f(x) \\mapsto x'\\): descends into the lhs obj (sugar'd >>)")
+                            .desc("a shift function \\(f(x) \\mapsto x'\\): descends into the lhs obj (sugar'd >>); a step into an anchored poly is anchored at its own address, so @x>>a is @x/a")
                             .body((lhs, inst) -> {
                                 // DATETIME_TYPE is registry-driven (set during math instset setup)
                                 // and is null in a VM where the math set is not registered

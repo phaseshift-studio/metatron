@@ -113,8 +113,9 @@ matters.
 @tbledoc:person/+/+      [-- anchor: the same fields, each still addressed to its row --]
 ```
 
-The same holds for a rewrite's result — it is the clone path that hands rows back with a placeholder vid, which is why
-the anchored form is the one to keep when the rows might be written back:
+The same holds for a rewrite's result: the SQL a `*` becomes hands its rows back as values, with no vid, and the SQL an
+`@` becomes keeps each row's address, which is why the anchored form is the one to keep when the rows might be written
+back:
 
 ```mtron_pre
 *tbledoc:person/+.take(2)     [-- clone path --]

@@ -135,6 +135,15 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
  */
 public class dcmntSpace extends AbstractDataPathSpace<MongoClient> implements SchemaSpace {
     private static final String NATIVE_CONNACK = "native/connack";
+    /**
+     * WHAT {@link #mql} ANSWERS ARE VALUES, AS {@code *} ANSWERS THEM (Marko, 2026-12-05: a query is "not a @ or * query
+     * of the database ... like values *", kept a switch so it is "easy to switch it back"): each document a query matches
+     * is detached ({@link Space.Helper#detach}), so a walk into one answers a value, a derivation of one writes nothing
+     * back, and the document's {@code _id}, the name of its vid, is not answered. False answers each document at its
+     * address, as {@code @} does, and a walk into one is anchored there (dcmntSpaceTest's mql rows then answer anchored
+     * values: 'main_stage'@mongo:arenas/1/name).
+     */
+    public static final boolean MQL_DETACHES = true;
     public static final String ID_FIELD = "_id";
     /**
      * Pre-compiled 24-char hex ObjectId pattern, shared across serializer and rewrite helpers.
@@ -662,11 +671,12 @@ public class dcmntSpace extends AbstractDataPathSpace<MongoClient> implements Sc
      * processDocument, its {@code _id} the name of its vid, never a field (Marko, 2026-11-26), and typed to its
      * collection when it fits, which a read of its address does not do. The query read the raw document, so it
      * answered the {@code _id} as a field, a stored value as the rec that wraps it, and failed on a document holding a
-     * reference ("Can't find a codec ... DBRef").
+     * reference ("Can't find a codec ... DBRef"). The documents are answered as values ({@link #MQL_DETACHES}).
      */
     public Obj mql(final String collection, final Rec query) {
         try {
-            return this.documents(collection, this.database.getCollection(collection).find(this.getSerializer().writeRec(query)));
+            final Obj documents = this.documents(collection, this.database.getCollection(collection).find(this.getSerializer().writeRec(query)));
+            return MQL_DETACHES ? Space.Helper.detach(documents) : documents;
         } catch (final Exception e) {
             throw MTronException.of(e);
         }

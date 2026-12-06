@@ -683,8 +683,14 @@ public interface Rec extends Poly<Rec, Map<Obj, Obj>> {
             return rec;
         }
 
+        /**
+         * a step into an anchored rec is anchored at its key's address ({@link Space.Helper#anchor(Obj, Obj, Obj)}):
+         * {@code @x>>a} is {@code @x/a}
+         */
         public static Obj rshiftRec(final Rec lhs, final Obj arg) {
-            return arg.isNoObj() ? objs(lhs.asRec().valueElements()) : objs(arg.stream().map(k -> lhs.asRec().at(k)));
+            return arg.isNoObj()
+                    ? objs(lhs.elements().map(entry -> Space.Helper.anchor(entry.second(), lhs, entry.first())))
+                    : objs(arg.stream().map(k -> Space.Helper.anchor(lhs.at(k), lhs, k)));
         }
 
         /**
