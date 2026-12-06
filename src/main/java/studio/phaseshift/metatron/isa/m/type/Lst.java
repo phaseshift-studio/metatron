@@ -726,7 +726,7 @@ public interface Lst extends Poly<Lst, List<Obj>> {
         public static Obj rshiftLst(final Lst lhs, final Obj arg) {
             if (!arg.isNoObj())
                 return objs(arg.stream().map(k -> Space.Helper.anchor(lhs.at(k), lhs, k)));
-            // an unanchored lst's slots need no index: the walk of a literal stays allocation-free
+            // an unanchored lst's slots need no index, so the walk of a literal builds none
             if (null == lhs.vid())
                 return objs(lhs.valueElements());
             final AtomicInteger slot = new AtomicInteger(0);

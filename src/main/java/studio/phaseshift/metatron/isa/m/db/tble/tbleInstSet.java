@@ -236,30 +236,15 @@ public class tbleInstSet extends AbstractInstSet {
                                     final String sql = "SELECT * FROM " + tableName + " LIMIT " + limit;
                                     try (final Statement stmt = space.sjvm().createStatement();
                                          final ResultSet rs = stmt.executeQuery(sql)) {
-
-                                        // Discover primary key columns for VID construction
-                                        final DatabaseMetaData dbMeta = space.sjvm().getMetaData();
-                                        final List<String> pkColumns = new ArrayList<>();
-                                        try (final ResultSet pkRs = dbMeta.getPrimaryKeys(null, null, tableName)) {
-                                            while (pkRs.next())
-                                                pkColumns.add(pkRs.getString("COLUMN_NAME"));
-                                        }
-
-                                        // Read rows, stamping each with the table's type and a
-                                        // routable VID.  readRow() omits PK columns from the row
-                                        // body by design (the PK lives in the URI), so the PK
-                                        // values are read straight off the ResultSet — reading
+                                        // Read rows, stamping each with the table's type and a routable VID, keyed as
+                                        // the walk keys a row (ExistingTableSchema.rowId): readRow() omits the key
+                                        // columns from the row body by design (the key lives in the URI), and reading
                                         // them from the row produced "db:users/noobj".
                                         final Type tableType = SchemaSpace.Helper.type(space, tableName.toLowerCase());
                                         final Objs rows = objs0();
                                         while (rs.next()) {
                                             final Rec row = space.existingTableSchema.readRow(rs, tableName);
-                                            fURI rowVID = externalPrefix.apply(space).extend(tableName);
-                                            for (final String pk : pkColumns) {
-                                                final String pkValue = rs.getString(pk);
-                                                if (pkValue != null)
-                                                    rowVID = rowVID.extend(pkValue);
-                                            }
+                                            final fURI rowVID = externalPrefix.apply(space).extend(tableName).extend(space.existingTableSchema.rowId(rs, tableName));
                                             final Rec typed = tableType == null
                                                     ? row : (Rec) row.tid(tableType.vid());
                                             rows.append(typed.selfVID(rowVID));
@@ -295,27 +280,13 @@ public class tbleInstSet extends AbstractInstSet {
                                     }
                                     try (final Statement stmt = space.sjvm().createStatement();
                                          final ResultSet rs = stmt.executeQuery(sql)) {
-
-                                        // Discover primary key columns for VID construction
-                                        final DatabaseMetaData dbMeta = space.sjvm().getMetaData();
-                                        final List<String> pkColumns = new ArrayList<>();
-                                        try (final ResultSet pkRs = dbMeta.getPrimaryKeys(null, null, tableName)) {
-                                            while (pkRs.next())
-                                                pkColumns.add(pkRs.getString("COLUMN_NAME"));
-                                        }
-
                                         // Rows carry the table type + a routable VID — see
                                         // the LIMIT rewrite above.
                                         final Type tableType = SchemaSpace.Helper.type(space, tableName.toLowerCase());
                                         final Objs rows = objs0();
                                         while (rs.next()) {
                                             final Rec row = space.existingTableSchema.readRow(rs, tableName);
-                                            fURI rowVID = externalPrefix.apply(space).extend(tableName);
-                                            for (final String pk : pkColumns) {
-                                                final String pkValue = rs.getString(pk);
-                                                if (pkValue != null)
-                                                    rowVID = rowVID.extend(pkValue);
-                                            }
+                                            final fURI rowVID = externalPrefix.apply(space).extend(tableName).extend(space.existingTableSchema.rowId(rs, tableName));
                                             final Rec typed = tableType == null
                                                     ? row : (Rec) row.tid(tableType.vid());
                                             rows.append(typed.selfVID(rowVID));
@@ -343,20 +314,11 @@ public class tbleInstSet extends AbstractInstSet {
                                     final String sql = "SELECT * FROM " + tableName + " LIMIT " + limit + " OFFSET " + skip;
                                     try (final Statement stmt = space.sjvm().createStatement();
                                          final ResultSet rs = stmt.executeQuery(sql)) {
-
-                                        final DatabaseMetaData dbMeta = space.sjvm().getMetaData();
-                                        final List<String> pkColumns = new ArrayList<>();
-                                        try (final ResultSet pkRs = dbMeta.getPrimaryKeys(null, null, tableName)) {
-                                            while (pkRs.next()) {
-                                                pkColumns.add(pkRs.getString("COLUMN_NAME"));
-                                            }
-                                        }
-
                                         final Objs rows = objs0();
                                         while (rs.next()) {
                                             final Rec row = space.existingTableSchema.readRow(rs, tableName);
                                             final fURI prefix = externalPrefix.apply(space);
-                                            final fURI rowVID = rowVID(prefix.extend(tableName), rs, row, pkColumns);
+                                            final fURI rowVID = prefix.extend(tableName).extend(space.existingTableSchema.rowId(rs, tableName));
 
                                             rows.append(row.selfVID(rowVID));
                                         }
@@ -383,16 +345,6 @@ public class tbleInstSet extends AbstractInstSet {
                                     final String sql = "SELECT * FROM " + tableName + " WHERE " + filterClause;
                                     try (final Statement stmt = space.sjvm().createStatement();
                                          final ResultSet rs = stmt.executeQuery(sql)) {
-
-                                        // Discover primary key columns for VID construction
-                                        final DatabaseMetaData dbMeta = space.sjvm().getMetaData();
-                                        final List<String> pkColumns = new ArrayList<>();
-                                        try (final ResultSet pkRs = dbMeta.getPrimaryKeys(null, null, tableName)) {
-                                            while (pkRs.next()) {
-                                                pkColumns.add(pkRs.getString("COLUMN_NAME"));
-                                            }
-                                        }
-
                                         // Read rows and stamp routable VIDs for space routing
                                         final Objs rows = objs0();
                                         while (rs.next()) {
@@ -401,7 +353,7 @@ public class tbleInstSet extends AbstractInstSet {
                                                     ? space.existingTableSchema.coerceRow(tableName, row)
                                                     : row;*/
                                             final fURI prefix = externalPrefix.apply(space);
-                                            final fURI rowVID = rowVID(prefix.extend(tableName), rs, coerced, pkColumns);
+                                            final fURI rowVID = prefix.extend(tableName).extend(space.existingTableSchema.rowId(rs, tableName));
 
                                             rows.append(coerced.selfVID(rowVID));
                                         }
@@ -450,16 +402,11 @@ public class tbleInstSet extends AbstractInstSet {
                                     final String sql = "SELECT * FROM " + tableName + " WHERE " + filterClause + " ORDER BY " + orderClause;
                                     try (final Statement stmt = space.sjvm().createStatement();
                                          final ResultSet rs = stmt.executeQuery(sql)) {
-                                        final DatabaseMetaData dbMeta = space.sjvm().getMetaData();
-                                        final List<String> pkColumns = new ArrayList<>();
-                                        try (final ResultSet pkRs = dbMeta.getPrimaryKeys(null, null, tableName)) {
-                                            while (pkRs.next()) pkColumns.add(pkRs.getString("COLUMN_NAME"));
-                                        }
                                         final Objs rows = objs0();
                                         while (rs.next()) {
                                             final Rec row = space.existingTableSchema.readRow(rs, tableName);
                                             final fURI prefix = externalPrefix.apply(space);
-                                            final fURI rowVID = rowVID(prefix.extend(tableName), rs, row, pkColumns);
+                                            final fURI rowVID = prefix.extend(tableName).extend(space.existingTableSchema.rowId(rs, tableName));
 
                                             rows.append(row.selfVID(rowVID));
                                         }
@@ -495,16 +442,11 @@ public class tbleInstSet extends AbstractInstSet {
                                     }
                                     try (final Statement stmt = space.sjvm().createStatement();
                                          final ResultSet rs = stmt.executeQuery(sql)) {
-                                        final DatabaseMetaData dbMeta = space.sjvm().getMetaData();
-                                        final List<String> pkColumns = new ArrayList<>();
-                                        try (final ResultSet pkRs = dbMeta.getPrimaryKeys(null, null, tableName)) {
-                                            while (pkRs.next()) pkColumns.add(pkRs.getString("COLUMN_NAME"));
-                                        }
                                         final Objs rows = objs0();
                                         while (rs.next()) {
                                             final Rec row = space.existingTableSchema.readRow(rs, tableName);
                                             final fURI prefix = externalPrefix.apply(space);
-                                            final fURI rowVID = rowVID(prefix.extend(tableName), rs, row, pkColumns);
+                                            final fURI rowVID = prefix.extend(tableName).extend(space.existingTableSchema.rowId(rs, tableName));
 
                                             rows.append(row.selfVID(rowVID));
                                         }
@@ -529,23 +471,13 @@ public class tbleInstSet extends AbstractInstSet {
                                     final String sql = "SELECT * FROM " + tableName + " WHERE " + filterClause + " LIMIT " + limit;
                                     try (final Statement stmt = space.sjvm().createStatement();
                                          final ResultSet rs = stmt.executeQuery(sql)) {
-
-                                        // Discover primary key columns for VID construction
-                                        final DatabaseMetaData dbMeta = space.sjvm().getMetaData();
-                                        final List<String> pkColumns = new ArrayList<>();
-                                        try (final ResultSet pkRs = dbMeta.getPrimaryKeys(null, null, tableName)) {
-                                            while (pkRs.next()) {
-                                                pkColumns.add(pkRs.getString("COLUMN_NAME"));
-                                            }
-                                        }
-
                                         // Read rows and stamp routable VIDs for space routing
                                         final Objs rows = objs0();
                                         while (rs.next()) {
                                             final Rec row = space.existingTableSchema.readRow(rs, tableName);
                                             final Rec coerced = row;
                                             final fURI prefix = externalPrefix.apply(space);
-                                            final fURI rowVID = rowVID(prefix.extend(tableName), rs, coerced, pkColumns);
+                                            final fURI rowVID = prefix.extend(tableName).extend(space.existingTableSchema.rowId(rs, tableName));
 
                                             rows.append(coerced.selfVID(rowVID));
                                         }
@@ -581,16 +513,11 @@ public class tbleInstSet extends AbstractInstSet {
                                     }
                                     try (final Statement stmt = space.sjvm().createStatement();
                                          final ResultSet rs = stmt.executeQuery(sql)) {
-                                        final DatabaseMetaData dbMeta = space.sjvm().getMetaData();
-                                        final List<String> pkColumns = new ArrayList<>();
-                                        try (final ResultSet pkRs = dbMeta.getPrimaryKeys(null, null, tableName)) {
-                                            while (pkRs.next()) pkColumns.add(pkRs.getString("COLUMN_NAME"));
-                                        }
                                         final Objs rows = objs0();
                                         while (rs.next()) {
                                             final Rec row = space.existingTableSchema.readRow(rs, tableName);
                                             final fURI prefix = externalPrefix.apply(space);
-                                            final fURI rowVID = rowVID(prefix.extend(tableName), rs, row, pkColumns);
+                                            final fURI rowVID = prefix.extend(tableName).extend(space.existingTableSchema.rowId(rs, tableName));
 
                                             rows.append(row.selfVID(rowVID));
                                         }
@@ -615,16 +542,11 @@ public class tbleInstSet extends AbstractInstSet {
                                     final String sql = "SELECT * FROM " + tableName + " WHERE " + filterClause + " LIMIT " + limit + " OFFSET " + skip;
                                     try (final Statement stmt = space.sjvm().createStatement();
                                          final ResultSet rs = stmt.executeQuery(sql)) {
-                                        final DatabaseMetaData dbMeta = space.sjvm().getMetaData();
-                                        final List<String> pkColumns = new ArrayList<>();
-                                        try (final ResultSet pkRs = dbMeta.getPrimaryKeys(null, null, tableName)) {
-                                            while (pkRs.next()) pkColumns.add(pkRs.getString("COLUMN_NAME"));
-                                        }
                                         final Objs rows = objs0();
                                         while (rs.next()) {
                                             final Rec row = space.existingTableSchema.readRow(rs, tableName);
                                             final fURI prefix = externalPrefix.apply(space);
-                                            final fURI rowVID = rowVID(prefix.extend(tableName), rs, row, pkColumns);
+                                            final fURI rowVID = prefix.extend(tableName).extend(space.existingTableSchema.rowId(rs, tableName));
 
                                             rows.append(row.selfVID(rowVID));
                                         }
@@ -693,16 +615,11 @@ public class tbleInstSet extends AbstractInstSet {
                                     final String sql = "SELECT * FROM " + tableName + " ORDER BY " + orderClause;
                                     try (final Statement stmt = space.sjvm().createStatement();
                                          final ResultSet rs = stmt.executeQuery(sql)) {
-                                        final DatabaseMetaData dbMeta = space.sjvm().getMetaData();
-                                        final List<String> pkColumns = new ArrayList<>();
-                                        try (final ResultSet pkRs = dbMeta.getPrimaryKeys(null, null, tableName)) {
-                                            while (pkRs.next()) pkColumns.add(pkRs.getString("COLUMN_NAME"));
-                                        }
                                         final List<Obj> rows = new ArrayList<>();
                                         while (rs.next()) {
                                             final Rec row = space.existingTableSchema.readRow(rs, tableName);
                                             final fURI prefix = externalPrefix.apply(space);
-                                            final fURI rowVID = rowVID(prefix.extend(tableName), rs, row, pkColumns);
+                                            final fURI rowVID = prefix.extend(tableName).extend(space.existingTableSchema.rowId(rs, tableName));
 
                                             rows.add(row.selfVID(rowVID));
                                         }
@@ -825,24 +742,6 @@ public class tbleInstSet extends AbstractInstSet {
         super.setup();
     }
 
-    /**
-     * A ROW'S VID IS ITS TABLE AND ITS KEY (2026-12-05): the key columns are read off the result set, as sql_limit reads
-     * them, since readRow leaves them out of the row's body (the key lives in the vid). Read from the body, every
-     * plan's row was keyed noobj (tbledoc:person/noobj), and an @ plan's walk anchored its fields there, so
-     * {@code @tbledoc:person/+.isa([age=>?<30])>>age + 1} wrote tbledoc:person/noobj/age. A table with no key is keyed
-     * by its id column.
-     */
-    private static fURI rowVID(final fURI table, final ResultSet rs, final Rec row, final List<String> pkColumns) throws SQLException {
-        if (pkColumns.isEmpty())
-            return table.extend(row.at(uri("id")).toString());
-        fURI vid = table;
-        for (final String pk : pkColumns) {
-            final String key = rs.getString(pk);
-            if (null != key)
-                vid = vid.extend(key);
-        }
-        return vid;
-    }
 
     // =========================================================================
     //  Inner builder: kv_limit rewrite

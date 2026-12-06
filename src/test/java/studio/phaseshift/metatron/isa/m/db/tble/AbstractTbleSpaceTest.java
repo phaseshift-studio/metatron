@@ -2862,10 +2862,16 @@ public abstract class AbstractTbleSpaceTest extends AbstractDataPathSpaceTest im
             "*db:rewrite_test/+>>'value'                  % noobj  % from",
             "*db:rewrite_test/+>>[value,name]             % noobj  % from",
             "*db:rewrite_test/+>>value/name               % noobj  % from",
-            // an @ plan answers each row at its own key, read off the result set, never one read from the row's body,
-            // which holds no key (db:rewrite_test/noobj); a chain from an @ keeps that anchor
-            "@db:rewrite_test/+.isa([value=>9]).vid()           % <db:rewrite_test/9>  % sql_where",
-            "@db:rewrite_test/+.isa([value=>9]).take(1).vid()   % <db:rewrite_test/9>  % sql_where_limit",
+            // an @ plan answers each row at its own key, as the walk keys it (ExistingTableSchema.rowId), never one read
+            // from the row's body, which holds no key (db:rewrite_test/noobj); a chain from an @ keeps that anchor. An
+            // unfiltered plan's rows are any of the table's, so their keys are asked only to differ
+            "@db:rewrite_test/+.isa([value=>9]).vid()                              % <db:rewrite_test/9>   % sql_where",
+            "@db:rewrite_test/+.isa([value=>9]).take(1).vid()                      % <db:rewrite_test/9>   % sql_where_limit",
+            "@db:rewrite_test/+.skip(8).take(2).vid().dedup().count()                            % 2  % sql_offset_limit",
+            "@db:rewrite_test/+.order(select(value)).>>.vid().dedup().count()                    % 10 % sql_order",
+            // a plan a * became answers values, through a chain too
+            "*db:rewrite_test/+.isa([value=>9]).vid()                              % noobj                 % sql_where",
+            "*db:rewrite_test/+.isa([value=>9]).take(1).vid()                      % noobj                 % sql_where_limit",
     })
     public void testANativeProjectionAnswersAsTheWalk(final String code, final String expected, final String reads) {
         checkCodeParseApply(LOG, code, expected);

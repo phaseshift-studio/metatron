@@ -114,8 +114,8 @@ matters.
 ```
 
 The same holds for a rewrite's result: the SQL a `*` becomes hands its rows back as values, with no vid, and the SQL an
-`@` becomes keeps each row's address, which is why the anchored form is the one to keep when the rows might be written
-back:
+`@` becomes keeps each row's address (a projection, `>>{col1,col2}`, answers values either way), which is why the
+anchored form is the one to keep when the rows might be written back:
 
 ```mtron_pre
 *tbledoc:person/+.take(2)     [-- clone path --]

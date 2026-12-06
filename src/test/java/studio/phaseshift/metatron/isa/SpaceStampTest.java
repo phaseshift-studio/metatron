@@ -30,10 +30,14 @@ import studio.phaseshift.metatron.isa.m.type.Fail;
 import studio.phaseshift.metatron.isa.m.type.impl.MFail;
 import studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
 import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
+import static studio.phaseshift.metatron.isa.m.type.impl.MInt.jnt;
+import static studio.phaseshift.metatron.isa.m.type.impl.MRec.rec;
+import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 
 /**
  * A STORED OBJ HAS NO VID (Marko, 2026-12-05): "vids are not store with an obj (nor internal to a poly's objs). The @
@@ -164,6 +168,19 @@ public class SpaceStampTest extends AbstractMetatronTest {
             "*~.vid()                                     % <::>",
     })
     void testAFrameStampsItsLocation() {
+    }
+
+    /**
+     * A STEP BELOW A Q-PROC'S ADDRESS IS NO ANCHOR (Space.Helper.anchor): a poly anchored at /x?analq answers its steps as
+     * values, since its key below would be another address's q-proc, while an address query stays on the step's address.
+     * A poly anchored at a q-proc's answer is hard to reach from mtron, so the helper is asked directly.
+     */
+    @Test
+    void testAStepBelowAQProcAddressIsNoAnchor() {
+        assertNull(Space.Helper.anchor(jnt(1), rec(uri("a"), jnt(1)).selfVID(f("/stamp/qx?analq")), uri("a")).vid(),
+                "a step below a q-proc's address answers a value");
+        assertEquals(f("/stamp/qy/a?a=3"), Space.Helper.anchor(jnt(1), rec(uri("a"), jnt(1)).selfVID(f("/stamp/qy?a=3")), uri("a")).vid(),
+                "a step below an address query is anchored with the query on its address");
     }
 
     /**

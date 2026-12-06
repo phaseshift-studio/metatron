@@ -280,13 +280,15 @@ public interface Space extends Addressable, Rec, Closeable {
          * negative: a key that is exactly its own path string (no scheme, authority, machine, query, span or point), with
          * no pattern, no branch ({@code {a,b}}, whose write would land on every term), no trailing {@code /} and no
          * {@code ..}. Any other step answers as it is: the matches of a pattern or a type, a relation, the value at a key
-         * that is no path. So does a step into a poly anchored at a q-proc's address ({@code /x?analq}), whose key below
-         * would be another address's q-proc. A walk anchors only plain data ({@link #PLAIN}), as a read stamps only plain
-         * data: a live obj, a store's own element among them (a graph's vertex or edge, which names its own place),
-         * answers its steps as values, so a traversal's {@code >>name} never writes into the store it walks.
+         * that is no path. So does a step into a poly anchored at a q-proc's address ({@code /x?analq}, which
+         * {@link fURI#qprocLess} drops), whose key below would be another address's q-proc, while an address query
+         * ({@code /x?a=3}) stays on the step's address, as a write drops it. A walk anchors only plain data
+         * ({@link #PLAIN}), as a read stamps only plain data: a live obj, a store's own element among them (a graph's
+         * vertex or edge, which names its own place), answers its steps as values, so a traversal's {@code >>name} never
+         * writes into the store it walks.
          */
         public static Obj anchor(final Obj step, final Obj poly, final Obj key) {
-            if (null == poly.vid() || poly.vid().hasQ() || !PLAIN.contains(poly.getClass()))
+            if (null == poly.vid() || !poly.vid().equals(poly.vid().qprocLess()) || !PLAIN.contains(poly.getClass()))
                 return step;
             if (poly.isLst() && key.isInt())
                 return anchor(step, poly.vid().extend((int) (key.intValue() < 0 ? poly.asLst().jvm().size() + key.intValue() : key.intValue())));

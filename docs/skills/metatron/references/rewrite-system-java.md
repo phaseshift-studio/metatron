@@ -226,7 +226,11 @@ RewriteBuilder.forDatabase(tbleSpace.class)
    plan, the kv ones too: the walk counts it from the end (`[1,2,3]>-.take(-2)` answers `{3,2}`), which no store's
    limit or offset says.
 4. Native lambda executes against the database, receiving the coefficient for cardinality tracking
-5. The matched sequence is replaced with a single native instruction
+5. The matched sequence is replaced with a single native instruction, which answers as the read it stands for: one that
+   replaced a `*` answers values (its plain data stripped of the addresses the store gives its rows and documents), and
+   one that replaced an `@` answers each at its own address, so an update or an anchored walk through it writes back. A
+   chain rule's source is an earlier pass's native read (`mql_where.take(n)`), and `build()` reads which of the two that
+   read stood for from the read itself, so a chain from an `@` keeps its anchors
 
 ### 3. Custom `Function<Code, Code>` — full AST inspection
 

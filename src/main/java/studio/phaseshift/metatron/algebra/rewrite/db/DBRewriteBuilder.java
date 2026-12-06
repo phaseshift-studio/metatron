@@ -317,9 +317,10 @@ public class DBRewriteBuilder<S extends Space> {
     }
 
     /**
-     * THE NATIVE READ A {@code *} BECAME (2026-12-05): its answer's plain data stripped (Space.Helper.strip), as the
-     * {@code *} it stands for answers values. A later pass that replaces this read (mql_where.take(n)) knows it by this
-     * class and strips its own; a native read that stood for an {@code @} is not wrapped, so its chain keeps the anchors
+     * THE NATIVE READ A {@code *} BECAME (2026-12-05): its answer's plain data stripped ({@link Space.Helper#strip}), as
+     * the {@code *} it stands for answers values. A later pass that replaces this read (mql_where.take(n)) knows it by
+     * this class and strips its own; a native read that stood for an {@code @} is not wrapped, so its chain keeps the
+     * anchors.
      */
     private record Stripping(Inst read) implements BiFunction<Obj, Inst, Obj> {
         @Override

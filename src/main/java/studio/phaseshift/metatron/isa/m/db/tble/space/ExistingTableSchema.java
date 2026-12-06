@@ -563,6 +563,17 @@ public class ExistingTableSchema extends ObjSQLSerializer implements TableSchema
         return f(targetPath).extend(rowId);
     }
 
+    /**
+     * THE KEY OF THE ROW A RESULT SET IS AT, AS A READ OF ITS TABLE KEYS IT (2026-12-06): a native plan's row is keyed by
+     * {@link #buildRowId}, the walk's own rule (the schema's key columns read off the result set, a composite key joined
+     * by _, a NULL key as null, a keyless row by its number). The plans read the key from the row's body, which holds
+     * none (tbledoc:person/noobj), or from their own case-sensitive key lookup, which on PostgreSQL found no key
+     */
+    public String rowId(final ResultSet rs, final String tableName) throws SQLException {
+        final TableMetadata metadata = this.tableSchemas.get(tableName.toLowerCase());
+        return null == metadata ? String.valueOf(rs.getRow()) : this.buildRowId(rs, metadata);
+    }
+
     private String buildRowId(final ResultSet rs, final TableMetadata metadata) throws SQLException {
         if (!metadata.primaryKeys.isEmpty()) {
             final StringBuilder id = new StringBuilder();
