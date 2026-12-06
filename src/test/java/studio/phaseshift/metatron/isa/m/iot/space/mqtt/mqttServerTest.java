@@ -438,20 +438,13 @@ public class mqttServerTest extends AbstractMetatronTest {
                 readConnAck(client);
                 MqttCodec.write(client.getOutputStream(), new MqttPacket.Subscribe(21,
                         List.of(new MqttPacket.Subscription(f("$SYS/broker/#"), AT_MOST_ONCE))));
-                // the broker's own leaves ride the dispatch thread and race the SubAck on the same socket —
-                // read the whole burst and judge the tree and the ack from it, in whatever order the wire chose
-                final List<MqttPacket> burst = readBurst(client, 9);
-                final MqttPacket subAck = burst.stream().filter(MqttPacket.SubAck.class::isInstance).findFirst()
-                        .orElseThrow(() -> new AssertionError("no SubAck in the burst: " + burst));
-                assertEquals(21, ((MqttPacket.SubAck) subAck).packetId());
-                assertEquals(List.of(0), ((MqttPacket.SubAck) subAck).returnCodes());
+                // Nine broker leaves and the SUBACK share this socket. The ACK can arrive after all nine.
+                final List<MqttPacket> burst = readSubAckBurst(client, 21, List.of(0), 10);
                 final Map<String, Obj> tree = new LinkedHashMap<>();
                 burst.stream().filter(MqttPacket.Publish.class::isInstance).map(MqttPacket.Publish.class::cast)
                         .forEach(pub -> tree.put(pub.topic().toString(), ObjJSONSerializer.simple().inputBytes(pub.payload())));
-                assertTrue(tree.values().stream().anyMatch(value -> "mqtt 5.0 / metatron".equals(value.strValue())),
-                        "the version leaf serves the broker's own text: " + tree);
-                assertTrue(tree.values().stream().anyMatch(value -> value.isInt() && value.intValue() >= 1),
-                        "the client count serves at least this very watcher: " + tree);
+                assertEquals("mqtt 5.0 / metatron", tree.get("$SYS/broker/version").strValue());
+                assertEquals(1, tree.get("$SYS/broker/load/clients").intValue());
             }
         }
     }

@@ -27,6 +27,7 @@ import studio.phaseshift.metatron.isa.m.type.Rec;
 import studio.phaseshift.metatron.isa.m.type.impl.MRec;
 import studio.phaseshift.metatron.isa.m.web.space.http.HttpClient;
 import studio.phaseshift.metatron.isa.m.web.space.http.httpClient;
+import studio.phaseshift.metatron.isa.m.web.space.mqtt.mqttClient;
 import studio.phaseshift.metatron.isa.m.web.space.ws.WebSocketRec;
 import studio.phaseshift.metatron.isa.m.web.space.ws.WebSocketRecClient;
 
@@ -36,10 +37,12 @@ import java.util.function.Function;
 
 import static studio.phaseshift.metatron.Tokens.*;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
+import static studio.phaseshift.metatron.isa.m.iot.space.mqtt.mqttServer.MQTT_CLIENT_TID;
 import static studio.phaseshift.metatron.isa.m.parser.mFluent.StartLess.start_;
 import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
 import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 import static studio.phaseshift.metatron.isa.m.web.space.ws.wsServer.WS_CLIENT_TID;
+import static studio.phaseshift.metatron.isa.m.web.type.MIME.MIMEType.APPLICATION_MTRON;
 import static studio.phaseshift.metatron.isa.m.web.webInstSet.MCP_CLIENT_TID;
 import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
 
@@ -105,6 +108,8 @@ public final class PeerCluster implements AutoCloseable {
     private enum Protocol {
         WS("ws", "/mtron", a -> new WebSocketRecClient(new WebSocketRec(mutableMap(uri(HOST), uri(a)), WS_CLIENT_TID, null)),
                 a -> new MRec(mutableMap(uri(HOST), uri(a)), WS_CLIENT_TID, null)),
+        MQTT("mqtt", "", a -> new mqttClient(mutableMap(uri(HOST), uri(a), uri(OUT), uri(APPLICATION_MTRON.value)), MQTT_CLIENT_TID, null),
+                a -> new MRec(mutableMap(uri(HOST), uri(a), uri(OUT), uri(APPLICATION_MTRON.value)), MQTT_CLIENT_TID, null)),
         MCP("ws", "/mcp", a -> new mcpClient(mutableMap(uri(HOST), uri(a)), MCP_CLIENT_TID, null),
                 a -> new MRec(mutableMap(uri(HOST), uri(a)), MCP_CLIENT_TID, null)),
         HTTP("http", "/mtron", a -> new HttpClient(uri(a)),
@@ -148,6 +153,7 @@ public final class PeerCluster implements AutoCloseable {
 
         public Builder wsServers(final int... ports) { this.protocol = Protocol.WS; this.ports = ports; return this; }
         public Builder mcpServers(final int... ports) { this.protocol = Protocol.MCP; this.ports = ports; return this; }
+        public Builder mqttServers(final int... ports) { this.protocol = Protocol.MQTT; this.ports = ports; return this; }
         public Builder httpServers(final int... ports) { this.protocol = Protocol.HTTP; this.ports = ports; return this; }
 
         public Builder bootAll(final String boot) { this.boot = f(boot); return this; }

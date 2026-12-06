@@ -20,10 +20,12 @@ package studio.phaseshift.metatron.isa.m.iot.space.mqtt;
 
 import studio.phaseshift.metatron.furi.QProc;
 import studio.phaseshift.metatron.furi.fURI;
+import studio.phaseshift.metatron.isa.Space;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 import studio.phaseshift.metatron.isa.m.mach.type.Memory;
 import studio.phaseshift.metatron.isa.m.mach.type.Network;
 import studio.phaseshift.metatron.isa.m.mach.type.analyzer.Analyzer;
+import studio.phaseshift.metatron.isa.m.mach.type.compiler.Parser;
 import studio.phaseshift.metatron.isa.m.mach.type.machine.MachineSpace;
 import studio.phaseshift.metatron.isa.m.mach.type.network.Listener;
 import studio.phaseshift.metatron.isa.m.mach.type.thread.CoreThread;
@@ -34,6 +36,7 @@ import studio.phaseshift.metatron.isa.m.sys.ui.graphitty.GraphittyLogger;
 import studio.phaseshift.metatron.isa.m.type.*;
 import studio.phaseshift.metatron.isa.m.type.impl.TypeBuilder;
 import studio.phaseshift.metatron.isa.m.web.parser.ObjJSONSerializer;
+import studio.phaseshift.metatron.isa.m.web.type.MIME;
 import studio.phaseshift.metatron.isa.m.web.type.ObjSerializer;
 import studio.phaseshift.metatron.util.MTronException;
 
@@ -58,6 +61,7 @@ import static studio.phaseshift.metatron.isa.m.mInstSet.URI_TYPE;
 import static studio.phaseshift.metatron.isa.m.mach.machInstSet.LISTENER_TID;
 import static studio.phaseshift.metatron.isa.m.parser.mFluent.StartLess.auto_;
 import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
+import static studio.phaseshift.metatron.isa.m.type.impl.MFail.fail;
 import static studio.phaseshift.metatron.isa.m.type.impl.MInst.instC;
 import static studio.phaseshift.metatron.isa.m.type.impl.MInst.instLambda;
 import static studio.phaseshift.metatron.isa.m.type.impl.MInt.jnt;
@@ -134,9 +138,9 @@ public final class mqttServer extends Listener {
      */
     private final Machine machine;
     /**
-     * the payload serializer — how an mqtt payload becomes an {@code Obj} and back; json by default, overridable later
+     * the payload serializer — how an mqtt payload becomes an {@code Obj} and back; JSON by default, or the MIME type configured in out
      */
-    private final ObjSerializer<?> serializer = ObjJSONSerializer.simple();
+    private final ObjSerializer<?> serializer;
     /**
      * the live sessions, by their sockets — held here, never at an address
      */
@@ -164,6 +168,7 @@ public final class mqttServer extends Listener {
     private mqttServer(final Map<Obj, Obj> jvm, final Network owner) throws IOException {
         super(jvm, MQTT_SERVER_TID, owner);
         this.machine = Machine.current();
+        this.serializer = jvm.containsKey(uri(OUT)) ? MIME.MIMEType.of(jvm.get(uri(OUT)).uriValue().toString()).serializer() : ObjJSONSerializer.simple();
         this.socket = new ServerSocket();
         this.socket.setReuseAddress(true);
         this.socket.bind(address(this.at(ORIGIN).uriValue()));
@@ -269,6 +274,8 @@ public final class mqttServer extends Listener {
         try {
             final Map<Obj, Obj> jvm = new LinkedHashMap<>();
             jvm.put(uri(ORIGIN), uri(origin));
+            if (config.has(uri(OUT)))
+                jvm.put(uri(OUT), config.at(uri(OUT)));
             // a route table is ABSENT rather than empty while the machine serves nothing through it (listener::T)
             if (!routes.isEmpty())
                 jvm.put(uri(ROUTE), routes);
@@ -428,51 +435,31 @@ public final class mqttServer extends Listener {
         // THE REQUEST TOPICS (Marko, 2026-12-05): a PUBLISH to $eval or $from is a request, not a write — the
         // payload is the request itself, answered back to the requesting session on the topic the request came
         // from. Nothing is written to the space: nothing grows unbounded.
-        if (under(topic, DOLLAR_EVAL)) {
-            this.eval(publish, session);
+        final boolean eval = under(topic, DOLLAR_EVAL);
+        if (eval || under(topic, DOLLAR_FROM)) {
+            final String request = new String(publish.payload(), StandardCharsets.UTF_8);
+            // A nested call may come back down this same session while the first one waits for its answer.
+            VirtualThread.virtual(instLambda(_ -> {
+                Listener.as(this.machine, () -> {
+                    try {
+                        final Obj answer = eval ? Machine.evaluate(Parser.Helper.toCode(Machine.parse(request))) :
+                                Space.Helper.detach(Machine.read(f(request)));
+                        session.deliver(lst(uri(topic), answer.isFail() ? answer.asFail().caughtTransient() : answer));
+                    } catch (final Exception e) {
+                        session.deliver(lst(uri(topic), fail(e).caughtTransient()));
+                    }
+                    Analyzer.Helper.incr(this.analyzer(), MESSAGES_SENT, 1L);
+                });
+                return noobj();
+            })).applyAsync();
             return;
         }
-        if (under(topic, DOLLAR_FROM)) {
-            this.from(publish, session);
-            return;
-        }
-        final Obj obj = this.serializer.inputBytes(ByteBuffer.wrap(publish.payload()));
+        final Obj obj = publish.payload().length == 0 ? noobj() : this.serializer.inputBytes(ByteBuffer.wrap(publish.payload()));
         QProc.Layer.read(this, topic, () -> {
-            this.machine.memory().write(topic, obj);
+            Machine.write(topic, obj);
             return noobj();
         });
         this.pushSys();
-    }
-
-    /**
-     * An $eval request: the payload IS the mtron expression. Evaluated as the machine owning this socket, on a
-     * virtual thread of its own — the session's reader is never held — and the answer rides back to the requesting
-     * session on the topic the request came from.
-     */
-    private void eval(final MqttPacket.Publish publish, final mqttSession session) {
-        final String text = new String(publish.payload(), StandardCharsets.UTF_8);
-        VirtualThread.virtual(instLambda(_ -> {
-            Listener.as(this.machine, () -> {
-                session.deliver(lst(uri(publish.topic()), Machine.evaluate(text)));
-                Analyzer.Helper.incr(this.analyzer(), MESSAGES_SENT, 1L);
-            });
-            return noobj();
-        })).applyAsync();
-    }
-
-    /**
-     * A $from request: the payload IS the address to read. Read as the machine owning this socket, on a virtual
-     * thread of its own, and the answer rides back to the requesting session on the topic the request came from.
-     */
-    private void from(final MqttPacket.Publish publish, final mqttSession session) {
-        final fURI address = f(new String(publish.payload(), StandardCharsets.UTF_8));
-        VirtualThread.virtual(instLambda(_ -> {
-            Listener.as(this.machine, () -> {
-                session.deliver(lst(uri(publish.topic()), Machine.read(address)));
-                Analyzer.Helper.incr(this.analyzer(), MESSAGES_SENT, 1L);
-            });
-            return noobj();
-        })).applyAsync();
     }
 
     /**

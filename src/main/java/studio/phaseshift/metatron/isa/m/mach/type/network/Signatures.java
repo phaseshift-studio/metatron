@@ -42,6 +42,7 @@ public final class Signatures {
     /** scheme → the dialer tid the machine instantiates to reach a place over it (the local client, not the handler). */
     private static final Map<String, String> DIALERS = Map.of(
             "ws", "/m/web/ws/ws_client",
+            "mqtt", "/m/iot/mqtt/mqtt_client",
             "http", "/m/web/http/http_client",
             // the http client's GET speaks tls as it is, so a dial of an https:// authority (connect, or the place
             // lattice's reach) constructs the same client

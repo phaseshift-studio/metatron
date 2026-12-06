@@ -31,18 +31,24 @@ import com.hivemq.client.mqtt.mqtt3.message.publish.Mqtt3Publish;
 import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.isa.Space;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
+import studio.phaseshift.metatron.isa.m.mach.type.Network;
 import studio.phaseshift.metatron.isa.m.mach.type.network.Client;
 import studio.phaseshift.metatron.isa.m.sys.ui.graphitty.Graphitty;
 import studio.phaseshift.metatron.isa.m.sys.ui.graphitty.GraphittyLogger;
 import studio.phaseshift.metatron.isa.m.type.Obj;
+import studio.phaseshift.metatron.isa.m.type.Type;
 import studio.phaseshift.metatron.isa.m.type.impl.MRec;
+import studio.phaseshift.metatron.isa.m.type.impl.TypeBuilder;
 import studio.phaseshift.metatron.isa.m.web.parser.ObjJSONSerializer;
+import studio.phaseshift.metatron.isa.m.web.type.MIME;
+import studio.phaseshift.metatron.isa.m.web.type.ObjSerializer;
 import studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer;
 import studio.phaseshift.metatron.util.CommonUtil;
 import studio.phaseshift.metatron.util.MTronException;
 
 import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
+import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.concurrent.*;
 import java.util.concurrent.atomic.AtomicBoolean;
@@ -51,7 +57,11 @@ import java.util.function.Consumer;
 
 import static studio.phaseshift.metatron.Tokens.*;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
+import static studio.phaseshift.metatron.isa.m.iot.space.mqtt.mqttServer.MQTT_CLIENT_TID;
+import static studio.phaseshift.metatron.isa.m.mInstSet.*;
 import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
+import static studio.phaseshift.metatron.isa.m.type.impl.MRec.rec;
+import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 
 /**
  * THE MQTT CLIENT — the client side of the mqtt protocol, harvested from {@code mqttSpace} (which goes away
@@ -77,6 +87,14 @@ public class mqttClient extends MRec implements Client, AutoCloseable {
     public static final fURI EVAL = f("$eval");
     public static final fURI FROM = f("$from");
 
+    public static final Type MQTT_CLIENT_TYPE = TypeBuilder.build().tid(REC_TID).vid(MQTT_CLIENT_TID)
+            .constructor(config -> {
+                final mqttClient client = new mqttClient(new LinkedHashMap<>(config.asRec().jvm()), MQTT_CLIENT_TID, config.vid());
+                Network.Helper.index(client);
+                return client;
+            }).create();
+
+    private final ObjSerializer<?> serializer;
     private final GraphittyLogger LOG = Graphitty.log(this);
 
     /**
@@ -109,14 +127,16 @@ public class mqttClient extends MRec implements Client, AutoCloseable {
 
     /**
      * The pending request answers, by topic: a request publishes to {@code $eval} or {@code $from} and the
-     * broker's answer arrives as a PUBLISH on the same topic — one request at a time per topic (v1).
+     * broker answers the individual request at its unique subtopic.
      */
-    private final Map<fURI, CompletableFuture<Obj>> pending = new ConcurrentHashMap<>();
+    private final Map<fURI, CompletableFuture<byte[]>> pending = new ConcurrentHashMap<>();
 
     public mqttClient(final Map<Obj, Obj> config, final fURI tid, final fURI vid) {
         super(config, tid, vid);
+        this.serializer = this.at(OUT).isNoObj() ? this.at(SERIALIZER).orElse(ObjJSONSerializer.simple()) :
+                MIME.MIMEType.of(this.at(OUT).uriValue().toString()).serializer();
         this.client = MqttClient.builder()
-                .identifier(null == this.at(CLIENT) ? "mtron-" + CommonUtil.mintShortUUID(f(""), true) : this.at(CLIENT).uriValue().toString())
+                .identifier(this.at(CLIENT).isNoObj() ? "mtron-" + CommonUtil.mintShortUUID(f(""), true) : this.at(CLIENT).uriValue().toString())
                 .serverHost(this.at(HOST).uriValue().host())
                 .serverPort(this.at(HOST).uriValue().portOrDefault(MqttClient.DEFAULT_SERVER_PORT))
                 .useMqttVersion3()
@@ -131,6 +151,11 @@ public class mqttClient extends MRec implements Client, AutoCloseable {
                     .get(TIMEOUT_S, TimeUnit.SECONDS);
             LOG.debug("{{g}}connected{{X}} %s to mqtt broker %s", connAck, this.at(HOST));
             this.established.set(true);
+            this.jvm().putIfAbsent(uri(INST), rec(
+                    uri(EVAL_INST_TID), Network.Helper.override(EVAL_INST_TID, (lhs, inst) -> this.eval(lhs)),
+                    uri(FROM_INST_TID), Network.Helper.override(FROM_INST_TID, (lhs, inst) -> this.from(inst.arg(0).uriValue())),
+                    uri(TO_INST_TID), Network.Helper.override(TO_INST_TID, (lhs, inst) -> this.to(lhs, inst.arg(0).uriValue()))));
+            this.jvm().putIfAbsent(uri(STATUS), Network.Helper.statusOf(this::isConnected));
             // THE ANSWER CAPTURE: the broker answers a request straight down this session's socket — the request
             // topics are publish-only and a subscription to them is refused — so the answer arrives as an
             // UNSOLICITED publish: the one no subscription claims, which only a GLOBAL flow is handed
@@ -145,18 +170,15 @@ public class mqttClient extends MRec implements Client, AutoCloseable {
      * THE ANSWER CAPTURE: the broker's answer to a request arrives as a PUBLISH on the topic the request went out
      * on, with no subscription behind it — the request topics are publish-only, so the broker writes the answer down
      * the requesting session's socket (the topic IS the correlation) and the client only sees it through the global
-     * UNSOLICITED flow. One pending request per topic (v1).
+     * UNSOLICITED flow. The caller decodes the reply on its own machine.
      */
     private void answered(final Mqtt3Publish publish) {
-        final CompletableFuture<Obj> pending = this.pending.get(f(publish.getTopic().toString()));
+        final CompletableFuture<byte[]> pending = this.pending.get(f(publish.getTopic().toString()));
         if (null == pending)
             return;
         // the payload arrives as a READ-ONLY buffer (the client's own view of it), and the serializer wants an
         // array-backed one — getPayloadAsBytes is the copy, where getPayload().array() throws
-        final byte[] payload = publish.getPayloadAsBytes();
-        pending.complete(0 == payload.length
-                ? noobj()
-                : this.at(SERIALIZER).orElse(ObjJSONSerializer.simple()).inputBytes(ByteBuffer.wrap(payload)));
+        pending.complete(publish.getPayloadAsBytes());
     }
 
     private void onConnected(final MqttClientConnectedContext context) {
@@ -173,6 +195,7 @@ public class mqttClient extends MRec implements Client, AutoCloseable {
      * client is rejoined with the client's topic filters intact.
      */
     private void onDisconnected(final MqttClientDisconnectedContext context) {
+        this.pending.values().forEach(answer -> answer.completeExceptionally(context.getCause()));
         if (!this.established.get() || this.closed.get() || MqttDisconnectSource.USER == context.getSource())
             return; // the reconnector's default: do not reconnect
         final MqttClientReconnector reconnector = context.getReconnector();
@@ -198,15 +221,15 @@ public class mqttClient extends MRec implements Client, AutoCloseable {
      * A publish made while the broker is being redialed fails now instead of queueing behind the outage.
      */
     public void publish(final fURI topic, final Obj obj) {
-        this.send(topic, obj.isNoObj() ? new byte[0] : this.at(SERIALIZER).orElse(ObjJSONSerializer.simple()).outputBytes(Space.Helper.strip(obj)).array());
+        this.send(topic, obj.isNoObj() ? new byte[0] : this.serializer.outputBytes(Space.Helper.strip(obj)).array(), true);
     }
 
     /**
-     * The publish itself: the payload as bytes on the wire, retained, acknowledged per its qos. QoS 1: the
+     * The publish itself: the payload as bytes on the wire, acknowledged per its qos. QoS 1: the
      * publish future completes on the broker's PUBACK, which rides AFTER the write the broker performs — so a
      * publish that returns is a write that landed.
      */
-    private void send(final fURI topic, final byte[] payload) {
+    private void send(final fURI topic, final byte[] payload, final boolean retained) {
         if (!this.client.getState().isConnected())
             throw MTronException.of("mqtt broker %s unreachable: client %s", this.at(HOST), this.client.getState().name().toLowerCase());
         try {
@@ -215,7 +238,7 @@ public class mqttClient extends MRec implements Client, AutoCloseable {
                     .topic(topic.toString())
                     .payload(payload)
                     .qos(MqttQos.AT_LEAST_ONCE)
-                    .retain(true)
+                    .retain(retained)
                     .send()
                     .get(TIMEOUT_S, TimeUnit.SECONDS);
         } catch (final InterruptedException | ExecutionException | TimeoutException e) {
@@ -253,7 +276,7 @@ public class mqttClient extends MRec implements Client, AutoCloseable {
      */
     @Override
     public Obj to(final Obj obj, final fURI address) {
-        this.publish(address, obj);
+        this.publish(address.localize(), obj);
         return obj;
     }
 
@@ -262,26 +285,28 @@ public class mqttClient extends MRec implements Client, AutoCloseable {
      */
     @Override
     public Obj from(final fURI address) {
-        return this.request(FROM, address.toString().getBytes(StandardCharsets.UTF_8));
+        return this.request(FROM, address.localize().toString().getBytes(StandardCharsets.UTF_8));
     }
 
     /**
      * A REQUEST: publish the body to the topic, wait for the broker's answer — the PUBLISH that arrives on the
-     * same topic — and answer it. One request at a time per topic (v1).
+     * same subtopic — and answer it.
      */
     private Obj request(final fURI topic, final byte[] body) {
-        final CompletableFuture<Obj> answer = new CompletableFuture<>();
-        this.pending.put(topic, answer);
+        final CompletableFuture<byte[]> answer = new CompletableFuture<>();
+        final fURI id = CommonUtil.mintUUID(topic);
+        this.pending.put(id, answer);
         try {
-            this.send(topic, body);
-            return answer.get(Machine.current().processor().tracer().futureTimeoutMillis(), TimeUnit.MILLISECONDS);
+            this.send(id, body, false);
+            final byte[] bytes = answer.get(Machine.current().processor().tracer().futureTimeoutMillis(), TimeUnit.MILLISECONDS);
+            return bytes.length == 0 ? noobj() : ScopedValue.where(Obj.Helper.SELF_VID, true).call(() -> this.serializer.inputBytes(ByteBuffer.wrap(bytes)));
         } catch (final InterruptedException e) {
             Thread.currentThread().interrupt();
             throw MTronException.of(e);
         } catch (final ExecutionException | TimeoutException e) {
             throw MTronException.of(e);
         } finally {
-            this.pending.remove(topic);
+            this.pending.remove(id);
         }
     }
 

@@ -275,19 +275,18 @@ public class NetworkBranchTest extends AbstractMetatronTest {
     }
 
     /**
-     * A LOCAL AUTHORITY IS ws: a forked node serves ws and nothing else (MachNode), so resolve() — which forks nothing —
-     * passes a loopback request with no scheme (defaulted to ws, how every boot profile and harvest spawns) or with ws,
-     * and refuses one over another scheme, before spawn forks or declares anything.
+     * Local nodes default to ws and can serve mqtt explicitly. Refuse other schemes before forking or declaring a node.
      */
     @ParameterizedTest
     @CsvSource(value = {
             // scheme % resolves to % why
             "null    % ws   % no scheme is ws: how every boot profile and harvest spawns",
             "ws      % ws   % ws passes as it is",
+            "mqtt    % mqtt % an mqtt node serves its own broker",
             "wss     % null % wss is refused: nothing on the node answers it",
             "http    % null % http is refused: nothing on the node answers it",
     }, delimiter = '%', nullValues = "null")
-    void testALocalAuthorityIsWs(final String scheme, final String resolved, final String why) {
+    void testLocalNodeProtocols(final String scheme, final String resolved, final String why) {
         final fURI local = f("").host("localhost").port(generatePort());
         final fURI requested = (null == scheme ? local : local.scheme(scheme)).extend(f("/spawned"));
         if (null == resolved)

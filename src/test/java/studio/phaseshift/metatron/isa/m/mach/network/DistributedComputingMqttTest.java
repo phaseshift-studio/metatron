@@ -19,50 +19,44 @@
 package studio.phaseshift.metatron.isa.m.mach.network;
 
 import org.junit.jupiter.api.BeforeAll;
-import org.junit.jupiter.api.Disabled;
 import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.isa.m.mach.type.Network;
 import studio.phaseshift.metatron.isa.m.mach.type.network.PeerCluster;
+import studio.phaseshift.metatron.isa.m.type.InstSet;
 import studio.phaseshift.metatron.isa.m.type.Obj;
 import studio.phaseshift.metatron.isa.m.type.impl.MRec;
 import studio.phaseshift.metatron.isa.m.web.space.mqtt.mqttClient;
 
 import static studio.phaseshift.metatron.Tokens.HOST;
+import static studio.phaseshift.metatron.Tokens.OUT;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
+import static studio.phaseshift.metatron.isa.m.iot.space.mqtt.mqttServer.MQTT_CLIENT_TID;
 import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
-import static studio.phaseshift.metatron.isa.m.web.webInstSet.MCP_CLIENT_TID;
+import static studio.phaseshift.metatron.isa.m.web.type.MIME.MIMEType.APPLICATION_MTRON;
 import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
 
-@Disabled
 public class DistributedComputingMqttTest extends AbstractDistributedComputingTest {
 
     @BeforeAll
     static void connect() throws Exception {
+        InstSet.importInstSet(f("/m/iot"));
         startPeers(new Protocol() {
             @Override
             public fURI endpoint(final int oneBased) {
-                return cluster.node(oneBased).authority().origin().extend(f("/mcp"));
+                return cluster.node(oneBased).authority();
             }
 
-            /**
-             * an {@code mcp_client} rec: a value typed but never constructed, so building it dials nothing. Instantiated
-             * rather than retyped: a clone into a type with a constructor constructs it (Obj.Helper.objClone), and here
-             * that would dial every edge's target from this machine.
-             */
             @Override
             public Obj clientRec(final int oneBased) {
-                return new MRec(mutableMap(uri(HOST), uri(this.endpoint(oneBased))), MCP_CLIENT_TID, null);
+                return new MRec(mutableMap(uri(HOST), uri(this.endpoint(oneBased)), uri(OUT), uri(APPLICATION_MTRON.value)), MQTT_CLIENT_TID, null);
             }
 
-            /**
-             * the constructor dials, lists the server's tools, declares from, to and eval, and indexes itself
-             */
             @Override
             public AutoCloseable dial(final int oneBased) {
-                final mqttClient client = new mqttClient(mutableMap(uri(HOST), uri(this.endpoint(oneBased))), MCP_CLIENT_TID, null);
+                final mqttClient client = new mqttClient(this.clientRec(oneBased).recValue(), MQTT_CLIENT_TID, null);
                 Network.Helper.index(client);
                 return client;
             }
-        }, PeerCluster.build(3).mcpServers());
+        }, PeerCluster.build(3).mqttServers());
     }
 }

@@ -20,14 +20,25 @@ package studio.phaseshift.metatron.isa.m.mach.network;
 
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Test;
 import studio.phaseshift.metatron.isa.m.iot.space.mqtt.mqttServer;
+import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 import studio.phaseshift.metatron.isa.m.mach.type.network.Client;
 import studio.phaseshift.metatron.isa.m.mach.type.network.Listener;
+import studio.phaseshift.metatron.isa.m.type.Obj;
 import studio.phaseshift.metatron.isa.m.web.space.mqtt.mqttClient;
+
+import java.util.List;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
+import java.util.stream.IntStream;
 
 import static studio.phaseshift.metatron.Tokens.HOST;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
 import static studio.phaseshift.metatron.isa.m.iot.space.mqtt.mqttServer.MQTT_CLIENT_TID;
+import static studio.phaseshift.metatron.isa.m.type.impl.MInt.jnt;
 import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
 
@@ -56,6 +67,22 @@ public class mqttClientTest extends AbstractClientTest {
     @Override
     protected Client newClient() {
         return new mqttClient(mutableMap(uri(HOST), uri(f().scheme("mqtt").authority("localhost").port(port))), MQTT_CLIENT_TID, null);
+    }
+
+    @Test
+    void concurrentEvaluationsReturnToTheirCallers() throws Exception {
+        final Machine machine = Machine.current();
+        final CountDownLatch start = new CountDownLatch(1);
+        try (final var executor = Executors.newVirtualThreadPerTaskExecutor()) {
+            final List<Future<Obj>> answers = IntStream.range(0, 12)
+                    .mapToObj(i -> executor.submit(() -> {
+                        start.await();
+                        return Machine.Helper.evalAt(machine, () -> this.client.eval(jnt(i)));
+                    })).toList();
+            start.countDown();
+            for (int i = 0; i < answers.size(); i++)
+                checkEquality(LOG, jnt(i), answers.get(i).get(10, TimeUnit.SECONDS), true);
+        }
     }
 
     @Override

@@ -9,7 +9,6 @@ import(/m/math,math);
 import(/m/math/cat,cat);
 import(/m/web,web);
 import(/m/db/grph);
-mqtt_server::[origin => <mqtt://0.0.0.0:1885>, q=>[analq::[=>]]]@~/network/web/mqtt;
 [== the data sets below /d, the graph traversal rings article's g and the powers of a graph among them, a row per
      key, each placed by its key's name ==]
 memspace::[pattern => /d/#,

@@ -20,6 +20,7 @@ package studio.phaseshift.metatron.isa.m.mach.type.network;
 
 import studio.phaseshift.metatron.BootLoader;
 import studio.phaseshift.metatron.furi.fURI;
+import studio.phaseshift.metatron.isa.m.iot.space.mqtt.mqttServer;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 import studio.phaseshift.metatron.isa.m.mach.type.Network;
 import studio.phaseshift.metatron.isa.m.space.memSpace;
@@ -30,6 +31,7 @@ import studio.phaseshift.metatron.isa.m.type.Obj;
 import studio.phaseshift.metatron.isa.m.type.Rec;
 import studio.phaseshift.metatron.isa.m.web.space.ws.handler.mtron_wsHandler;
 import studio.phaseshift.metatron.isa.m.web.space.ws.wsServer;
+import studio.phaseshift.metatron.isa.m.web.type.MIME;
 import studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer;
 import studio.phaseshift.metatron.isa.m.web.type.mcpMetatronBuilder;
 import studio.phaseshift.metatron.util.MTronException;
@@ -89,7 +91,7 @@ public final class RemotePeerNode implements PeerNode {
     public static final String PARENT = "metatron.node.parent";
 
     /**
-     * the mtron_ws endpoint every node serves, and the route its roster address carries for the dial
+     * the mtron route served by a WebSocket node
      */
     public static final String MTRON_ROUTE = "/mtron";
 
@@ -236,10 +238,10 @@ public final class RemotePeerNode implements PeerNode {
     }
 
     /**
-     * Where a spawned node answers: the dial uri of its {@code mtron_ws} endpoint.
+     * Where a spawned node answers: the broker origin for MQTT, or the mtron route for WebSocket.
      */
     public static fURI address(final fURI authority) {
-        return authority.origin().extend(MTRON_ROUTE);
+        return MQTT.equals(authority.scheme()) ? authority.origin() : authority.origin().extend(MTRON_ROUTE);
     }
 
     /**
@@ -257,7 +259,7 @@ public final class RemotePeerNode implements PeerNode {
         command.add("-cp");
         command.add(System.getProperty("java.class.path"));
         command.add(RemotePeerNode.class.getName());
-        command.add(String.valueOf(authority.port()));
+        command.add(authority.origin().toString());
         command.add(authority.localize().toString());
         if (null != boot)
             command.add(Path.of(boot.pathString()).toAbsolutePath().toString());
@@ -320,10 +322,8 @@ public final class RemotePeerNode implements PeerNode {
         if (root.isEmpty() || root.equals("/"))
             throw MTronException.of("spawn(%s) needs a namespace path: the node's store is mounted there", requested);
         final fURI scheme = null == requested.scheme() ? requested.scheme("ws") : requested;
-        // a forked node serves ws and nothing else: a loopback authority asked for over another scheme would be
-        // declared, and listed, at an address nothing answers
-        if (scheme.isLoopbackHost() && !WS.equals(scheme.scheme()))
-            throw MTronException.of("spawn(%s) forks a node that serves ws only, so a local authority is ws://", requested);
+        if (scheme.isLoopbackHost() && !WS.equals(scheme.scheme()) && !MQTT.equals(scheme.scheme()))
+            throw MTronException.of("spawn(%s) requires ws or mqtt for a local node", requested);
         return scheme.hasPort() ? scheme : scheme.port(freePort());
     }
 
@@ -390,7 +390,10 @@ public final class RemotePeerNode implements PeerNode {
                         trace("node: parent %s exited, so this node exits", parent);
                         System.exit(0);
                     });
-        final int port = Integer.parseInt(args[0]);
+        // A bare port is the original WebSocket node invocation.
+        final fURI requested = f(args[0]);
+        final fURI origin = requested.hasHost() ? requested : f().scheme(WS).host("localhost").port(Integer.parseInt(args[0]));
+        final int port = origin.port();
         final String root = args[1];
         final String boot = args.length > 2 ? args[2] : null;
         if (null != boot && !java.nio.file.Files.exists(java.nio.file.Path.of(boot)))
@@ -411,9 +414,14 @@ public final class RemotePeerNode implements PeerNode {
         trace("node: booted (root=%s, port=%d, boot=%s)", root, port, null == boot ? "-" : boot);
         memSpace.of(rec(uri(PATTERN), uri(root + "/#")), f("/sys/space/mach/store"));
         trace("node: store mounted at %s/#", root);
-        wsServer.serve(f("ws://0.0.0.0:" + port), rec(uri(MTRON_ROUTE), uri(mtron_wsHandler.WS_MTRON_HANDLER_TID.toString()),
-                uri("/mcp"), uri(mcpMetatronBuilder.MCP_MTRON_SERVER_TID.toString())));
-        trace("node: serving ws://0.0.0.0:%d%s", port, MTRON_ROUTE);
+        if (MQTT.equals(origin.scheme())) {
+            InstSet.importInstSet(f("/m/iot"));
+            mqttServer.of(rec(uri(ORIGIN), uri(origin), uri(OUT), uri(MIME.MIMEType.APPLICATION_MTRON.value)));
+        } else {
+            wsServer.serve(f().scheme(WS).host("0.0.0.0").port(port), rec(uri(MTRON_ROUTE), uri(mtron_wsHandler.WS_MTRON_HANDLER_TID.toString()),
+                    uri("/mcp"), uri(mcpMetatronBuilder.MCP_MTRON_SERVER_TID.toString())));
+        }
+        trace("node: serving %s", address(origin));
         System.out.println(READY + " " + port);
         System.out.flush();
         Thread.currentThread().join();

@@ -715,13 +715,11 @@ a client overrides is its protocol's capability:
 | `ws_client`             | `eval`, `from`, `to` — the full set over the socket                                                                       |
 | `id_client` (`loop`)    | `eval`, `from`, `to` — all local: `eval` applies against this machine, `from`/`to` read/write it                          |
 | `mcp_client`            | one per tool; a client of `mcp_mtron` also gets `eval`, `from` and `to`, all through `eval_mtron`                         |
-| `mqtt_client` (planned) | `from` (SUBSCRIBE), `to` (PUBLISH) — no `eval`; the client is not yet isolated (`mqttspace::T` speaks the protocol today) |
+| `mqtt_client`           | `to` publishes at the address, `from` reads through the broker's `$from` topic, and `eval` submits code through `$eval` |
 
-The planned `mqtt_client` speaks the same two verbs over MQTT: `to` is a **retained PUBLISH** (plus a write to a
-local cache, since a publisher never receives its own publish), and `from` is the clever half — MQTT has no read, so
-the space **SUBSCRIBEs** to its topic filter once (retained messages replayed) and serves reads from a local cache
-the callback fills; on a broker reconnect it **RESUBSCRIBEs** (`resubscribeIfSessionExpired`) so a broker that
-restarted with no memory of the client is rejoined with its filter intact and the retained replay resyncs the cache.
+A metatron MQTT broker answers each read or evaluation on the requesting client's session.
+The request topic includes a fresh ID, so simultaneous calls can finish in any order.
+Distributed peers set `out => application/x-mtron` on both ends to carry typed values and stream multiplicities.
 
 `Network.Helper.atPeer` does the **compile-time binding**: when the resolver binds `from(<uri>)` / `to(<uri>)` /
 `eval?block(code)` and the uri's authority names a dialed peer that overrides it, the peer's body is swapped in, so

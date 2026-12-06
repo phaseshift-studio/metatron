@@ -1154,7 +1154,7 @@ public interface Network extends Addressable, Component.Prefix, Closeable {
 
         /**
          * WHETHER AN ADDRESS IS THIS MACHINE (Marko, 2026-11-28): it names a machine, as {@link #atPeer} reads one (no
-         * scheme, or a scheme a machine is dialed over; a space's scheme, mqtt: or maria:, names its space even when it
+         * scheme, or a scheme a machine is dialed over; a space's scheme, docker: or maria:, names its space even when it
          * carries a host), and one of this machine's listeners serves it. The door reads and writes such an address here
          * ({@link Machine#read}, {@link Machine#write}), as the peer would the localized address it is sent.
          */
@@ -1402,7 +1402,7 @@ public interface Network extends Addressable, Component.Prefix, Closeable {
                     // scheme, a host) and a wire scheme (`ws://host/...`) name a machine; with no dialed peer the native
                     // instruction would run LOCALLY and silently drop the authority — `move(//abc)` answered the lhs and
                     // `from(//abc/x)` read nothing, both indistinguishable from success. A SPACE address is a different
-                    // thing and keeps falling through: its scheme has no dialer (maria:, docker:, mqtt:, …), so the
+                    // thing and keeps falling through: its scheme has no dialer (maria:, docker:, …), so the
                     // instruction is an ordinary local read into that space. THIS MACHINE IS NO PEER EITHER (Marko,
                     // 2026-11-28): an origin that reaches its own listener stays native, and the door reads or writes the
                     // address here (Machine.read, Machine.write)

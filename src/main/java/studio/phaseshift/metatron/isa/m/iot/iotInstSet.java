@@ -21,6 +21,7 @@ package studio.phaseshift.metatron.isa.m.iot;
 import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.isa.AbstractInstSet;
 import studio.phaseshift.metatron.isa.m.type.InstSet;
+import studio.phaseshift.metatron.isa.m.web.space.mqtt.mqttClient;
 
 import static studio.phaseshift.metatron.Tokens.*;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.ALL;
@@ -66,6 +67,7 @@ public class iotInstSet extends AbstractInstSet {
                 uri(TYPE), lst(
                         MQTT_SPACE_TYPE,
                         MQTT_SERVER_TYPE,
+                        mqttClient.MQTT_CLIENT_TYPE,
                         MQTT_SESSION_TYPE,
                         HAOS_SPACE_TYPE)));
         docWrap(this, "mqtt, esp32, home assistant, and more accessible within the metatron");

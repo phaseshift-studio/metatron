@@ -304,7 +304,7 @@ public class MoveSeamsTest extends AbstractMetatronTest {
 
     /**
      * REFUSAL, for every shape that can cross: an undialed origin, an unbound NAME (no scheme, so nothing is even
-     * dialable), and SPACE schemes ({@code maria:}, {@code mqtt:}, {@code docker:}). A space scheme has a host, so the
+     * dialable), and space schemes ({@code maria:}, {@code docker:}). A space scheme has a host, so the
      * extractor cuts for it — and the point of the row is that the guard then refuses rather than letting the tail
      * evaluate locally and call it a shipment.
      */
