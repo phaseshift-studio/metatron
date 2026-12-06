@@ -169,6 +169,11 @@ public class TinkerGrphSpaceTest extends AbstractGrphSpaceTest implements SweepT
             // OUT/IN without label filter — all edges → target vertices
             "*/g/V/1/OUT/IN/+.count()                                               % 3",
             "*/g/V/1/OUT/IN/name                                                    % {\"lop\",\"vadas\",\"josh\"}",
+            // V and E read every vertex and every edge, as V/+ and E/+ do: their labels' types are at V?typeq, E?typeq
+            "*/g/V.count()                                                          % */g/V/+.count()",
+            "*/g/E.count()                                                          % */g/E/+.count()",
+            "*/g/V.?[name=>'marko']>>age                                            % 29",
+            "*/g/E.?[weight=>0.2]>>weight                                           % 0.2000",
     }, delimiter = '%')
     public void testBasicTraversals(final String code, final String expected) {
         LOG.warn(studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer.parse(code).resolve(space));

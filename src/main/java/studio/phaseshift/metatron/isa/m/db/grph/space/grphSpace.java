@@ -475,18 +475,17 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MType.T;
          if (dp.collectionIsWildcard())
              return Stream.of(f("V"), f("E")).map(vid -> T(REC_TID, vid, null, null)).map(t -> IdObj.of(t.vid(), t)).iterator();
 
+         // -- V / E: the store holds nothing at either, its vertices and edges being below them (grphSpace.read reads V as
+         // V/+), so a write's walk up from an element finds nothing held there (Marko, 2026-12-06) --
+         if ("V".equals(dp.collection()) || "E".equals(dp.collection()))
+             return IteratorUtil.of();
+
          // -- element-kind qualified collection: V:<label> / E:<label> --
          // e.g. /g/V:person resolves the person vertex label type; /g/E:knows the knows edge label type.
          final String collection = dp.collection();
          final int colon = collection.indexOf(':');
          if (colon > 0)
              return this.resolveCollectionSchema(collection.substring(colon + 1));
-
-         // -- V / E meta-collections: the types of the vertex labels, of the edge labels --
-         if ("V".equals(collection) || "E".equals(collection))
-             return SchemaSpace.Helper.types(this)
-                     .filter(t -> "V".equals(collection) ? this.isVertexLabel(t.vid().name()) : this.isEdgeLabel(t.vid().name()))
-                     .map(t -> IdObj.of(t.vid(), t)).iterator();
 
          // -- a label: its declared or inferred type --
          return this.resolveCollectionSchema(collection);
@@ -555,12 +554,7 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MType.T;
                      if (dp.hasField() && ("OUT".equalsIgnoreCase(dp.field()) || "IN".equalsIgnoreCase(dp.field()))) {
                          return readVertexTraversal(dp);
                      }
-                     Iterator<Vertex> iterator;
-                     if (!dp.entryIsWildcard())
-                         iterator = this.sjvm.V(coerceId(dp.entry()));
-                     else if (dp.entryIsWildcard())
-                         iterator = this.sjvm.V();
-                     else return readCollection(dp);
+                     final Iterator<Vertex> iterator = dp.entryIsWildcard() ? this.sjvm.V() : this.sjvm.V(coerceId(dp.entry()));
                      return IteratorUtil.stream(iterator)
                              .map(v -> IdObj.of(this.elementVID(v), new VertexRec(v, this)))
                              .map(idobj -> {
@@ -575,12 +569,7 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MType.T;
                      if (dp.hasField() && ("OUT".equalsIgnoreCase(dp.field()) || "IN".equalsIgnoreCase(dp.field()))) {
                          return readEdgeTraversal(dp);
                      }
-                     Iterator<Edge> iterator;
-                     if (!dp.entryIsWildcard())
-                         iterator = this.sjvm.E(coerceId(dp.entry()));
-                     else if (dp.entryIsWildcard())
-                         iterator = this.sjvm.E();
-                     else return readCollection(dp);
+                     final Iterator<Edge> iterator = dp.entryIsWildcard() ? this.sjvm.E() : this.sjvm.E(coerceId(dp.entry()));
                      return (Iterator) IteratorUtil.stream(iterator)
                              .map(e -> IdObj.of(this.elementVID(e), new EdgeRec(e, this)))
                              .map(idobj -> {
@@ -660,7 +649,11 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MType.T;
                  });
              else if (1 == rel.segmentLength())
                  SchemaSpace.Helper.type(this, rel.name());
-         }
+         } else if (!vid.hasQ() && ("V".equals(vid.name()) || "E".equals(vid.name()))
+                 && 1 == this.relative(Space.Helper.routeFromSpace(vid, this.routes())).segmentLength() && !vid.isBranch())
+             // V and E read every vertex and every edge, as V/+ and E/+ do (Marko, 2026-12-06: "have it return all vertices
+             // or edges"): the store holds nothing at either, and their labels' types are at V?typeq and E?typeq
+             return super.read(vid.extend("+"));
          return super.read(vid);
      }
 
