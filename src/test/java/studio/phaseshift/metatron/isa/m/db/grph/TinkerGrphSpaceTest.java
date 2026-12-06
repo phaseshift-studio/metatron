@@ -174,6 +174,8 @@ public class TinkerGrphSpaceTest extends AbstractGrphSpaceTest implements SweepT
             "*/g/E.count()                                                          % */g/E/+.count()",
             "*/g/V.?[name=>'marko']>>age                                            % 29",
             "*/g/E.?[weight=>0.2]>>weight                                           % 0.2000",
+            // the root's children read without failing
+            "*/g/+.count().gt(0)                                                    % true",
     }, delimiter = '%')
     public void testBasicTraversals(final String code, final String expected) {
         LOG.warn(studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer.parse(code).resolve(space));

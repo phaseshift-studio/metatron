@@ -475,10 +475,13 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MType.T;
          if (dp.collectionIsWildcard())
              return Stream.of(f("V"), f("E")).map(vid -> T(REC_TID, vid, null, null)).map(t -> IdObj.of(t.vid(), t)).iterator();
 
-         // -- V / E: the store holds nothing at either, its vertices and edges being below them (grphSpace.read reads V as
-         // V/+), so a write's walk up from an element finds nothing held there (Marko, 2026-12-06) --
+         // -- V / E meta-collections, as the store answers them to a walk (a read of V or E answers its elements,
+         // grphSpace.read): the types of their labels. Answering nothing here sent a root read (*g:, *g:+) down a
+         // subtree walk that failed, and answering the elements made a write's walk up from one find them held above it --
          if ("V".equals(dp.collection()) || "E".equals(dp.collection()))
-             return IteratorUtil.of();
+             return SchemaSpace.Helper.types(this)
+                     .filter(t -> "V".equals(dp.collection()) ? this.isVertexLabel(t.vid().name()) : this.isEdgeLabel(t.vid().name()))
+                     .map(t -> IdObj.of(t.vid(), t)).iterator();
 
          // -- element-kind qualified collection: V:<label> / E:<label> --
          // e.g. /g/V:person resolves the person vertex label type; /g/E:knows the knows edge label type.
