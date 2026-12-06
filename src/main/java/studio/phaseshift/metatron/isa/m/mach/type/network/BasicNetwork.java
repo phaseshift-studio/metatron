@@ -286,10 +286,12 @@ public class BasicNetwork extends AbstractSpace<memSpace> implements Network {
         if (at.hasQ())
             return this.sjvm.write(at, obj);
         // THE q-PROCS ARE THE REC'S: `@~::net/q >>= …` declares the level's processors, and the layer reads them
-        // from here. The store mirrors them so a registration below a branch speaks the same set.
+        // from here. The store mirrors them so a registration below a branch speaks the same set. Like any part's
+        // field, the slot keeps no vid (Space.Helper.strip): an anchored write left `@~::net/q >>= …` updating its source
         if (f(QPROC).equals(at)) {
-            this.at(uri(QPROC), obj, MUTABLE);
-            this.sjvm.at(uri(QPROC), obj, MUTABLE);
+            final Obj qprocs = Space.Helper.strip(obj);
+            this.at(uri(QPROC), qprocs, MUTABLE);
+            this.sjvm.at(uri(QPROC), qprocs, MUTABLE);
             return obj;
         }
         final String field = at.segments().isEmpty() ? "" : at.segments().getFirst();

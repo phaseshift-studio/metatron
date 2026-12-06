@@ -285,8 +285,9 @@ public class mqttSpace extends AbstractSpace<Mqtt5Client> {
 
     private void send(final fURI pattern, final Obj obj) {
         try {
-            // WHAT CROSSES THE WIRE CARRIES NO VID (Space.Helper.strip): a subscriber parsing a vid of ours would build the
-            // value as a construction, which writes itself to that vid on the subscriber's machine
+            // WHAT CROSSES THE WIRE CARRIES NO VID (Space.Helper.strip): with a serializer that writes vids (mtron's), a
+            // subscriber parsing a vid of ours would build the value as a construction, which writes itself to that vid on
+            // the subscriber's machine. The default JSON serializer writes none, so there the strip changes no byte
             final byte[] payload = obj.isNoObj() ? new byte[0] : this.at(SERIALIZER).<ObjSerializer<?>>as().outputBytes(Space.Helper.strip(obj)).array();
             if (pattern.hasQ(Tokens.SUB))
                 return;

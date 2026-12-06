@@ -280,12 +280,13 @@ public abstract class AbstractMultiServerSingleSpaceTest extends AbstractMetatro
     }
 
     /**
-     * the results, read back from the backend by the master: {@code partition => total}
+     * the results, read back from the backend by the master: {@code partition => total}, each the value read there, not
+     * the read's stamp of its address (Space.Helper.detach)
      */
     private static Obj results() {
         final Map<Obj, Obj> results = new LinkedHashMap<>();
         for (final String partition : PARTITIONS)
-            results.put(uri(partition), Machine.read(DATA_ROOT.extend("result").extend(partition).extend("total")));
+            results.put(uri(partition), Space.Helper.detach(Machine.read(DATA_ROOT.extend("result").extend(partition).extend("total"))));
         return rec(results);
     }
 

@@ -32,8 +32,8 @@ import studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer;
 
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
+import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
 
 /**
  * A STORED OBJ HAS NO VID (Marko, 2026-12-05): "vids are not store with an obj (nor internal to a poly's objs). The @
@@ -93,6 +93,7 @@ public class SpaceStampTest extends AbstractMetatronTest {
             "[a=>1,b=>2]@svx; @svx/a + 2; *svx                                        % [a=>3,b=>2]",
             "svb -> 5@/stamp/svb; @svb.vid()                                          % <svb>",
             "5@/stamp/svm; svn -> @/stamp/svm; @svn.plus(1); */stamp/svm              % 5",
+            "5@/stamp/svo; svp -> @/stamp/svo; @svp.plus(1); *svp                     % 6",
     }, delimiter = '%')
     void testAStoredObjHasNoVid(final String code, final String expected) {
         AbstractMetatronTest.checkCodeParseApply(LOG, code, expected);
@@ -121,9 +122,19 @@ public class SpaceStampTest extends AbstractMetatronTest {
             "*~/bag                                       % {5,6}",
             "@~/bag.plus(1)                               % {6,7}",
             "*~/bag                                       % {5,6}",
-            // a part a machine mounts keeps no vid inside it
+            // a part a machine mounts keeps no vid inside it, nor does a write below the mount
             "[STATE] ~::stampmount -> [a=>5@/stamp/mm]",
+            "*~::stampmount                               % [a=>5]",
             "*~::stampmount>>a.vid()                      % noobj",
+            "[STATE] ~::stampmount/b -> 6@/stamp/mn",
+            "*~::stampmount                               % [a=>5,b=>6]",
+            "*~::stampmount>>b.vid()                      % noobj",
+            // a component's field keeps no vid: the compiler's typer check, written through an anchor, last, as it switches
+            // range checks off (in the frame's own compiler, which the pop drops)
+            "[STATE] /stamp/flag -> false",
+            "[STATE] ~::cmpl/typer/check/inst_rng -> @/stamp/flag",
+            "*~::cmpl/typer/check/inst_rng                % false",
+            "*~::cmpl/typer/check>>inst_rng.vid()         % noobj",
             "[STATE] pop()",
             "*~.vid()                                     % <::>",
     })
@@ -138,9 +149,12 @@ public class SpaceStampTest extends AbstractMetatronTest {
     void testAFailStackKeepsNoVidAndAnAnchorCatchesIt() {
         final Fail filed = MFail.fail("a stamp probe, filed in the machine's stack");
         assertNotNull(filed.vid(), "a filed fail answers the address it was filed at: " + filed);
+        // the stack holds the fail there (a fail's equality ignores its vid), with no vid of its own
+        checkEquality(LOG, filed, Machine.read(filed.vid()), true);
         assertNull(Machine.read(filed.vid()).vid(), "and the stack holds it with no vid: " + Machine.read(filed.vid()));
+        // an @ read anchors it at its address, so catching it removes it
         ObjmtronSerializer.parse("@<" + filed.vid() + ">.catch(_)").apply();
-        assertTrue(Machine.read(filed.vid()).isNoObj(), "an @ read anchors it at its address, so catching it removes it");
+        checkEquality(LOG, noobj(), Machine.read(filed.vid()), true);
     }
 
     /**

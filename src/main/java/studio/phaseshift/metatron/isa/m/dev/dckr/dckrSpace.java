@@ -557,7 +557,8 @@ public class dckrSpace extends AbstractMemorySpace {
                 return noobj();
             } else if (obj.isRec()) {
                 this.cache.write(routed, obj);
-                composeUp(name, obj.asRec());
+                // what docker reads carries no vid, as a container's config carries none (below)
+                composeUp(name, Space.Helper.strip(obj).asRec());
                 refreshContainers();
                 return this.cache.read(routed);
             }
@@ -569,7 +570,9 @@ public class dckrSpace extends AbstractMemorySpace {
                 this.cache.write(routed, noobj());
                 return noobj();
             } else if (obj.isRec()) {
-                containerRun(dp.entry(), obj.asRec());
+                // WHAT DOCKER RUNS CARRIES NO VID (Space.Helper.strip): objToString renders any value but a str or a uri
+                // through mtron's serializer, vid included, so an anchored environment value would run as WORKERS=4@/conf/w
+                containerRun(dp.entry(), Space.Helper.strip(obj).asRec());
                 refreshContainers();
                 return this.cache.read(routed);
             }

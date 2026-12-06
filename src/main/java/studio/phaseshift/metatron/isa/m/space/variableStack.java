@@ -136,9 +136,10 @@ public class variableStack extends AbstractSpace<Stack<Poly<?, ?>>> {
 
     @Override
     public Obj write(final fURI vid, final Obj obj) {
-        // A BOUND OBJ HAS NO VID, as a stored one has none (Space.Helper.strip, Marko 2026-12-05): x -> @y binds y's value,
-        // never an anchor to y. The write answers the obj it was handed. A frame a body pushes holds its args as given
-        // (Processor.invoke), so an anchor passed into a body stays one there
+        // A BOUND OBJ HAS NO VID, as a stored one has none (Space.Helper.strip, Marko 2026-12-05): x -> @y binds y's plain
+        // value, never an anchor to y. A live obj (an analyzer) is no plain value: strip leaves it as it is, so it keeps the
+        // anchor @ gave it, and @x >>= ... still writes to y. The write answers the obj it was handed. A frame a body
+        // pushes holds its args as given (Processor.invoke), so an anchor passed into a body stays one there
         final Obj value = Space.Helper.strip(obj);
         final Rec rootFrame = rootFrame();
         LOG.trace("writing %s to %s in %s [{{y}}root{{/y}}: %s]", value, vid, this.sjvm, rootFrame.jvm());
