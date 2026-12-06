@@ -3065,6 +3065,20 @@ public class fURITest extends AbstractMetatronTest {
             "<a/{b,c}> | <a/{c,d}>                               % a/{b,{2}c,d}",
             "<a/{b,c}> | <{a/b,x/y}>                             % {{2}a/b,a/c,x/y}",
             "<a/{b,c}{2}> | <a/{b,c}{-2}>                        % a/b{0}",
+            // a location with no data branches at the root, each term whole (a route whose path is all hops too), and
+            // data under a location, a route's or a prefix path's too, is factored, its path cut as the parser cuts one
+            "//2 | //2/a                                         % {//2,//2/a}",
+            "//2 | //2/a | //2/a                                 % {//2,{2}//2/a}",
+            "ws://h:1 | ws://h:1/x                               % {ws://h:1,ws://h:1/x}",
+            "file:// | file:///a                                 % {file://,file:///a}",
+            "//0//1 | //0//1/x                                   % {//0//1,//0//1/x}",
+            "//0//east | //0//west                               % {//0//east,//0//west}",
+            "::b:://1 | ::b:://1/x                               % {::b:://1,::b:://1/x}",
+            "//0//1/a | //0//1/b                                 % //0//1/{a,b}",
+            "//0//1/c | //0//1/b/c                               % //0//1/{,b/}c",
+            "//0/a | //0//1/b                                    % //0/{/1/b,a}",
+            "//me//g:V/marko | //me//g:V/josh                    % //me//g:V/{josh,marko}",
+            "//h//fs:a | //h//fs:b                               % //h//{fs:a,fs:b}",
     }, delimiter = '%')
     void testSumOfUris(final String uris, final String expected) {
         final fURI sum = fURI.Helper.sum(Arrays.stream(uris.split("\\|")).map(String::trim).map(fURI.Singleton::f));

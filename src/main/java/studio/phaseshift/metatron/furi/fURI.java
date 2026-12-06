@@ -1576,13 +1576,7 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
                             element.qMap().isEmpty() ? furi.qMap() : element.qMap(),
                             furi.templates()));
                 } else {
-                    // segments as the parser cuts a path: a final / is an empty last segment, and all empty is none
-                    final List<String> path = Singleton.splitPath(term.get0());
-                    if (term.get0().endsWith("/"))
-                        path.add("");
-                    if (path.stream().allMatch(String::isEmpty))
-                        path.clear();
-                    final fURI placed = furi.path(path).p(furi.p().mult(term.get1()));
+                    final fURI placed = furi.path(Singleton.pathOf(term.get0())).p(furi.p().mult(term.get1()));
                     branches.add(term.get0().contains("//.") || term.get0().contains("::.") ? Singleton.f(placed.toString()) : placed);
                 }
             }
@@ -1692,9 +1686,10 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
          * another's) is summed branch by branch. Like terms add their points and a zero term drops; a sum of nothing but zeros is
          * its first term at zero, and a sum of nothing is the zero. Summing a stream at once is the fold of
          * {@link fURI#plus(fURI)} without re-expanding each partial sum. Terms that differ only in their path are one
-         * branch ({@link #pathSum(List)}); terms
-         * that differ in any other component branch at the root, one element per term, sorted:
-         * {@code {{5}http://a.com/a,{4}ws://a.com/a}}. Either way a point shared by every term is the coefficient.
+         * branch ({@link #pathSum(List)}), unless one is a location with no data (a route whose path is all hops is
+         * one); terms that differ in any other component branch at the root, one element per term, sorted:
+         * {@code {{5}http://a.com/a,{4}ws://a.com/a}}, and so do those, {@code {//2,//2/a}}. Either way a point shared
+         * by every term is the coefficient.
          */
         public static fURI sum(final Stream<fURI> uris) {
             final Map<fURI, cInt> points = new LinkedHashMap<>();
@@ -1703,12 +1698,15 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
                     .map(entry -> entry.getKey().p(entry.getValue())).toList();
             if (live.isEmpty())
                 return points.isEmpty() ? Singleton.NOOBJ : points.keySet().iterator().next().p(cInt.ZERO());
-            // A LOCATED TERM WITH NO PATH BRANCHES AT THE ROOT: a path branch would hold the empty path beside the others,
-            // and a location's data is absolute (ruling 11), so ::a::+ + ::a::+/# would read ::a::+/{,/#}, which no data
-            // matches. Any other term is spelled as before ({,a} is a + <>, //east{,/x} is //east + //east/x), and a lone
-            // term is itself.
+            // A LOCATION WITH NO DATA BRANCHES AT THE ROOT: a path branch would hold the empty path beside the others, and
+            // a location's data is absolute (ruling 11), so ::a::+ + ::a::+/# would read ::a::+/{,/#}, which no data
+            // matches, and //2 + //2/a would read //2/{,/a}, whose /a is a hop (//2//a). A route whose path is all hops
+            // has no data either (//0//1 + //0//1/x is {//0//1,//0//1/x}), while data under a route is factored as data
+            // under a host is (//0//1/a + //0//1/b is //0//1/{a,b}, as //0//1 times {a,b} is). Any other term is spelled
+            // as before ({,a} is a + <>), and a lone term is itself.
             if (1 == live.size() || (1 == live.stream().map(term -> term.p(cInt.ONE()).path(List.of())).distinct().count()
-                    && live.stream().noneMatch(term -> term.path().isEmpty() && term.hasMachine())))
+                    && live.stream().noneMatch(term -> (term.path().isEmpty() && (null != term.host() || term.hasMachine()))
+                    || (1 < term.path().size() && term.path().size() == hopsEnd(term.path())))))
                 return pathSum(live);
             final boolean shared = 1 == live.stream().map(fURI::p).distinct().count();
             return Singleton.f(live.stream()
@@ -1744,14 +1742,17 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
             final boolean empty = middles.stream().anyMatch(middle -> middle.get0().isEmpty());
             final boolean numeric = Singleton.COEFFICIENT_BODY_PATTERN.matcher(middles.stream()
                     .map(middle -> element(String.join("/", middle.get0()), middle.get1(), false)).collect(Collectors.joining(","))).matches();
-            final boolean leading = (empty || numeric) && !head.isEmpty();
+            // a branch never attaches to a hop: glued to its authority, the brace would read as a host's name
+            final boolean leading = (empty || numeric) && !head.isEmpty() && prefix != hopsEnd(first);
             final boolean trailing = empty && !leading && 0 < suffix;
             final String branch = middles.stream()
                     .map(middle -> element(middle.get0().isEmpty() ? "" : (leading ? "/" : "") + String.join("/", middle.get0()) + (trailing ? "/" : ""),
                             middle.get1(), numeric && !leading && !trailing))
                     .collect(Collectors.joining(",", "{", "}"));
             final String path = (0 < prefix ? head + (leading ? "" : "/") : "") + branch + (0 < suffix ? (trailing ? "" : "/") + tail : "");
-            return terms.getFirst().path(Singleton.f(path).path()).p(shared ? terms.getFirst().p() : cInt.ONE());
+            // the path is cut from its text, never parsed as a uri: a route's hops lead it, and a uri's text reads a
+            // leading //1 as an authority (//0//1/a + //0//1/b lost its hop as //0/{a,b})
+            return terms.getFirst().path(Singleton.pathOf(path)).p(shared ? terms.getFirst().p() : cInt.ONE());
         }
 
         /**
@@ -2315,6 +2316,21 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
             }
             // a single colon after the machine part opens a variable, the data relative from there
             return Tuple.Pair.with(machine, text.startsWith(":", i) ? text.substring(i + 1) : text.substring(i));
+        }
+
+        /**
+         * A PATH CUT FROM ITS TEXT as the parser cuts one: split at depth zero ({@link #splitPath}), a final {@code /} an
+         * empty last segment, and all empty none. The text is cut alone, never parsed as a uri, which would read a
+         * route's leading {@code //1} as an authority and a prefix path's {@code //g:V} as a host and its port: a term of
+         * a sum ({@code Helper.branches}) and a sum's own path ({@code Helper.pathSum}) are cut so.
+         */
+        private static List<String> pathOf(final String pathStr) {
+            final List<String> path = splitPath(pathStr);
+            if (pathStr.endsWith("/"))
+                path.add("");
+            if (path.stream().allMatch(String::isEmpty))
+                path.clear();
+            return path;
         }
 
         /**

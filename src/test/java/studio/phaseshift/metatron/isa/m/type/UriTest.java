@@ -862,6 +862,29 @@ public class UriTest extends AbstractObjTest {
             "<//{ginger,chibi}/a/{b,c}>.-<  % {<//ginger/a/b>,<//ginger/a/c>,<//chibi/a/b>,<//chibi/a/c>}",
             "<//+/{a,b}>.-<                 % {<//+/a>,<//+/b>}",
             "<//east/a> + <//west/a>        % <{//east/a,//west/a}>",
+            // a location with no data sums to a root branch of whole terms, a route whose path is all hops too: a branch
+            // after a location's root spells its terms' roots as hops (//2/{,/a} read //2//a). Data under a route is
+            // factored as data under a host is, as the product spells it, its path cut as the parser cuts one (parsed as a
+            // uri, its leading //1 read as an authority). Each sum splits back into what was added, and a product
+            // distributes over it
+            "<//2>.plus(<//2/a>)                         % <{//2,//2/a}>",
+            "<//2>.plus(<//2/a>).-<                      % {<//2>,<//2/a>}",
+            "<//2>.plus(<//2/a>).mult(<x>)               % <//2/x>.plus(<//2/a/x>)",
+            "<ws://h:1>.plus(<ws://h:1/x>).-<            % {<ws://h:1>,<ws://h:1/x>}",
+            "<file://>.plus(<file:///a>).-<              % {<file://>,<file:///a>}",
+            "<//0//1/a>.plus(<//0//1/b>)                 % <//0//1/{a,b}>",
+            "<//0//1/a>.plus(<//0//1/b>).-<              % {<//0//1/a>,<//0//1/b>}",
+            "<//0//1/a>.plus(<//0//1/b>).eq(<//0//1>.mult(<a>.plus(<b>)))   % true",
+            "<//2>.plus(<//2/a>).eq(<{,a}>.mult(<//2>))                      % true",
+            "<//2>.plus(<//2/a>).eq(<//2>.mult(<{,a}>))                      % true",
+            "<//0/a>.plus(<//0//1/b>).-<                 % {<//0//1/b>,<//0/a>}",
+            "<//0//1/c>.plus(<//0//1/b/c>).-<            % {<//0//1/c>,<//0//1/b/c>}",
+            "<//0//1>.plus(<//0//1/x>).-<                % {<//0//1>,<//0//1/x>}",
+            "<//0//east>.plus(<//0//west>).-<            % {<//0//east>,<//0//west>}",
+            "<//0//1>.plus(<//0//2>)                     % <{//0//1,//0//2}>",
+            "<::b:://1>.plus(<::b:://1/x>).-<            % {<::b:://1>,<::b:://1/x>}",
+            "<//me//g:V/marko>.plus(<//me//g:V/josh>).-< % {<//me//g:V/josh>,<//me//g:V/marko>}",
+            "<//2/b>.plus(<//2/a>)                       % <//2/{a,b}>",
             "{/a/b,/a/c,/a/b}.sum()         % </a/{{2}b,c}>",
             "{/a/b,/a/c}.sum()              % </a/{b,c}>",
             "{/a/b,{0}/a/c}.sum()           % /a/b",

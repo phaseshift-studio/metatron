@@ -819,11 +819,12 @@ public abstract class AbstractfURI implements fURI {
             return fURI.Helper.sum(other.branches().map(this::mult));
         // and so is a sum on the left whose terms name authorities of their own: such terms share no path to extend,
         // as the canonical sum factors none across two authorities, so (a + b)·c is a·c + b·c term by term. Against a
-        // location, a term with a root of its own is one too: its data follows the location's root, where the term's
-        // root would spell a hop ({/0,/1} times //2 is //2/{0,1}, never the routes //2//0 and //2//1)
-        final boolean locates = (null != other.host() && !other.host().isEmpty()) || other.hasMachine();
-        if (this.hasBranches() && this.branches().anyMatch(term -> null != term.host()
-                || (locates && !term.path().isEmpty() && term.path().getFirst().isEmpty())))
+        // host every sum on the left is one, so the product sums its terms as plus does ({,a} times //2 is {//2,//2/a},
+        // as //2 + //2/a is), and against a machine a term with a root of its own: its data follows the location's
+        // root, where the term's root would spell a hop ({/0,/1} times //2 is //2/{0,1}, never the routes //2//0, //2//1)
+        final boolean hosted = null != other.host() && !other.host().isEmpty();
+        if (this.hasBranches() && (hosted || this.branches().anyMatch(term -> null != term.host()
+                || (other.hasMachine() && !term.path().isEmpty() && term.path().getFirst().isEmpty()))))
             return fURI.Helper.sum(this.branches().map(term -> term.mult(other)));
         // A MACHINE PART LEADING THE RIGHT JOINS THE STOP THIS URI STANDS AT, its last (Claude's reading of ruling 20's
         // locations chaining): //0//1 times ::b:: is //0//1::b::, where the machine part once joined the first stop. A
