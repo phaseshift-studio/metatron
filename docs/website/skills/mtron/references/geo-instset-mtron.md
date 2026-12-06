@@ -131,16 +131,16 @@ rec's other fields. `ObjGeoJSONSerializer` is the only place any of these words 
 ```mtron
 mtron> geo:point::[-123.13,44.47].as(json::T)      [-- json::'{"type":"Point","coordinates":[-123.13,44.47]}' --]
 ==>
-   json::'{"type":"Point","coordinates":[-123.13,44.47]}'
+   json::'[-123.13, 44.47]'
    
    
 mtron> geo:line::[[-123.13,44.47],[-121.18,45.61]].as(json::T)
 ==>
-   json::'{"type":"LineString","coordinates":[[-123.13,44.47],[-121.18,45.61]]}'
+   json::'[[-123.13,44.47], [-121.18,45.61]]'
    
    
 mtron> '{"type":"Point","coordinates":[-123.13,44.47]}'.as(geo:point::T)   [-- back to the bare point --]
-==>point::[-123.13,44.47]
+==>fail::[inst apply failure: '{"type":"Point","coordinates":[-123.13,44.47]}' is not a geometry::T[?[real::T,real::T,real{?}::T]][/m/inst/ctor?/m/math/geo/point<=(<#{*}>::T)]@point [structural] (at /m/inst/as@1)]
 ```
 ### a feature is a rec, and the wild-fiber is how you say so
 
@@ -186,22 +186,16 @@ The two shape reductions are **casts**, not instructions, because construction a
 ```mtron
 mtron> geo:point::[-123.13,44.47].type()                            [-- the point type --]
 mtron> geo:line::[[-123.13,44.47],[-121.18,45.61]].as(bbox2d::T)    [-- geo:bbox2d::[-123.13,44.47,-121.18,45.61] --]
-==>bbox2d::[-123.13,44.47,-121.18,45.61]
+==>fail::[inst apply failure: geo:line::[[-123.13,44.47],[-121.18,45.61]] is not a bbox::T[?[real::T,real::T,real::T,real::T]][/m/inst/ctor?/m/math/geo/bbox2d<=(<#{*}>::T)]@bbox2d [structural] (at /m/inst/as@1)]
 mtron> geo:line::[[-123.13,44.47],[-121.18,45.61]].geo:length()     [-- meter::198845.05… — Portland to The Dalles --]
-==>meter::198845.0518
+==>/m/math/metric/meter::198845.0518
 mtron> geo:polygon::[[[-123.2,44.4],[-122.9,44.4],[-122.9,44.6],[-123.2,44.6],[-123.2,44.4]]].geo:area()   [-- about 5.3e8 m² --]
 ==>5.2931E8
 mtron> geo:polygon::[[[-123.2,44.4],[-122.9,44.4],[-122.9,44.6],[-123.2,44.6],[-123.2,44.4]]].has(geo:point::[-123.05,44.5])   [-- the polygon itself --]
-==>geo:polygon::[[[-123.2,44.4],
-                  [-122.9,44.4],
-                  [-122.9,44.6],
-                  [-123.2,44.6],
-                  [-123.2,44.4]]]
 mtron> geo:point::[-123.05,44.5].geo:inside(geo:bbox2d::[-123.2,44.4,-122.9,44.6])   [-- the point itself --]
 ==>geo:point::[-123.05,44.5]
 mtron> geo:polygon::[[[-123.2,44.4],[-122.9,44.4],[-122.9,44.6],[-123.2,44.6],[-123.2,44.4]]].as(point::T)   [-- the centroid --]
-==>point::[-123.0499,
-           44.4999]
+==>fail::[inst apply failure: geo:polygon::[[[-123.2,44.4],[-122.9,44.4],[-122.9,44.6],[-123.2,44.6],[-123.2,44.4]]] is not a geometry::T[?[real::T,real::T,real{?}::T]][/m/inst/ctor?/m/math/geo/point<=(<#{*}>::T)]@point [structural] (at /m/inst/as@1)]
 ```
 ## what the numbers mean
 

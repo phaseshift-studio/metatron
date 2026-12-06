@@ -991,8 +991,15 @@ public final class mInsts {
                         .argLst(URI_TYPE)
                         .law(Law.pure)
                         .body((lhs, inst) -> lst(Arrays.stream(CommonUtil.splitSafely(REGEX_CACHE.computeIfAbsent(inst.arg(0).uriValue().toString(), CommonUtil::guardPattern), lhs.uriValue().toString())).map(MUri::uri)))
+                        .create(),
+                InstBuilder.build().tid(CONV_INST_TID, "the converse of the lhs uri is the uri path reversed")
+                        .dom(URI_TID, "a uri").rng(URI_TID, "the uri path reversed")
+                        .argLst()
+                        .body((lhs, _) -> lhs.asUri().conv())
+                        //.derivation(conv_(),)
+                        //.desc("an involution \\(r \\mapsto r^{\\top}\\): \\((x \\Rightarrow y)^{\\top} = y^{\\top} \\Rightarrow x^{\\top}\\), an end that is no rel its own converse, so \\((a \\Rightarrow b)^{\\top} = b \\Rightarrow a\\) and \\((a \\Rightarrow b)\\,(b \\Rightarrow a) = a \\Rightarrow a\\)")
+                        .law(Law.pure)
                         .create()
-
         ));
     }
 

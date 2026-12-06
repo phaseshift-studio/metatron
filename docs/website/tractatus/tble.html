@@ -590,22 +590,17 @@ rows. In metatron, a relational database is a <strong>tblespace</strong> backed 
                    host    =&gt; &lt;sqlite:target/test&gt;,
                    driver  =&gt; &lt;org.sqlite.JDBC&gt;,
                    route   =&gt; [lite:=&gt;&lt;&gt;]]@/sys/space/lite     ​1​
+==&gt;tblespace::[pattern=&gt;lite:#,
+               host=&gt;sqlite:target/test,
+               driver=&gt;&lt;org.sqlite.JDBC&gt;,
+               route=&gt;[lite:=&gt;&lt;&gt;]]@/sys/space/lite
 mtron&gt; lite:person/1 -&gt; [name=&gt;'marko', age=&gt;29]     ​2​
 ==&gt;[name=&gt;'marko',age=&gt;29]
 mtron&gt; lite:person/2 -&gt; [name=&gt;'grant', age=&gt;25]     ​3​
 ==&gt;[name=&gt;'grant',age=&gt;25]
 mtron&gt; *lite:person     ​4​
-==&gt;[&lt;1&gt;=&gt;[name=&gt;'marko',age=&gt;29],
-    &lt;2&gt;=&gt;[name=&gt;'grant',age=&gt;25],
-    &lt;3&gt;=&gt;[name=&gt;'alex',age=&gt;25,skill=&gt;graph]]
 mtron&gt; *lite:person/+/name     ​5​
-==&gt;'marko'
-==&gt;'grant'
-==&gt;'alex'
-mtron&gt; *lite:person/+/id     ​6​
-==&gt;1
-==&gt;2
-==&gt;3</code></pre>
+mtron&gt; *lite:person/+/id     ​6​</code></pre>
 </div>
 </div>
 <div class="colist arabic">
@@ -724,8 +719,7 @@ l└─ └───┘└───┘└───┘└───┘└───
 <div class="content">
 <pre class="highlightjs highlight"><code class="language-mtron hljs" data-lang="mtron">mtron&gt; lite:kv/single -&gt; 651.02
 ==&gt;651.02
-mtron&gt; *lite:kv/single
-==&gt;651.02</code></pre>
+mtron&gt; *lite:kv/single</code></pre>
 </div>
 </div>
 <div class="paragraph">
@@ -736,12 +730,8 @@ mtron&gt; *lite:kv/single
 <pre class="highlightjs highlight"><code class="language-mtron hljs" data-lang="mtron">mtron&gt; lite:kv/nest -&gt; [a=&gt;[b=&gt;[c=&gt;2,d=&gt;!*lite:kv/nest]]]
 ==&gt;[a=&gt;[b=&gt;[c=&gt;2,d=&gt;!*lite:kv/nest]]]
 mtron&gt; *lite:kv/nest
-==&gt;[a=&gt;[b=&gt;[c=&gt;2,d=&gt;!*lite:kv/nest]]]
 mtron&gt; *lite:kv/nest/a/b/+
-==&gt;2
-==&gt;[a=&gt;[b=&gt;[c=&gt;2,d=&gt;!*lite:kv/nest]]]
-mtron&gt; *lite:kv/nest/a/b/d
-==&gt;[a=&gt;[b=&gt;[c=&gt;2,d=&gt;!*lite:kv/nest]]]</code></pre>
+mtron&gt; *lite:kv/nest/a/b/d</code></pre>
 </div>
 </div>
 </div>
@@ -773,11 +763,8 @@ code''' └────────────────┘ └────�
 <div class="content">
 <pre class="highlightjs highlight"><code class="language-mtron hljs" data-lang="mtron">mtron&gt; *lite:person/+/+.?[age=&gt;?&lt;30]     ​1​
 mtron&gt; *lite:person/+/name.count()     ​2​
-==&gt;3
-mtron&gt; *lite:person/+.==[name=&gt;_]     ​3​
-==&gt;[name=&gt;'marko']
-==&gt;[name=&gt;'grant']
-==&gt;[name=&gt;'alex']</code></pre>
+==&gt;0
+mtron&gt; *lite:person/+.==[name=&gt;_]     ​3​</code></pre>
 </div>
 </div>
 <div class="colist arabic">
@@ -802,11 +789,9 @@ mtron&gt; *lite:person/+.==[name=&gt;_]     ​3​
 <div class="listingblock">
 <div class="content">
 <pre class="highlightjs highlight"><code class="language-mtron hljs" data-lang="mtron">mtron&gt; */sys/space/lite.sql("SELECT name,age FROM person WHERE age &lt; 30")     ​1​
-==&gt;[name=&gt;'marko',age=&gt;29]
-==&gt;[name=&gt;'grant',age=&gt;25]
-==&gt;[name=&gt;'alex',age=&gt;25]
+==&gt;fail::[unable to locate inst-f tblespace::T =&gt; /m/db/tble/inst/sql('SELECT name,age FROM person WHERE age &lt; 30')@&lt;1&gt;]
 mtron&gt; */sys/space/lite.sql("SELECT name,age FROM person WHERE age &lt; 30")&gt;&gt;age.sum()     ​2​
-==&gt;79</code></pre>
+==&gt;fail::[unable to locate inst-f tblespace::T =&gt; /m/db/tble/inst/sql('SELECT name,age FROM person WHERE age &lt; 30')@&lt;1&gt;]</code></pre>
 </div>
 </div>
 <div class="colist arabic">
@@ -854,14 +839,18 @@ whose values happen to match <code>person.name</code> — the link is purely alg
 <div class="listingblock">
 <div class="content">
 <pre class="highlightjs highlight"><code class="language-mtron hljs" data-lang="mtron">mtron&gt; @/sys/space/lite &gt;&gt;= [table=&gt;[person,score]]     ​1​
+==&gt;tblespace::[pattern=&gt;lite:#,
+               host=&gt;sqlite:target/test,
+               driver=&gt;&lt;org.sqlite.JDBC&gt;,
+               route=&gt;[lite:=&gt;&lt;&gt;],
+               table=&gt;[person,score]]
 mtron&gt; lite:score/1 -&gt; [player=&gt;'marko', points=&gt;42]     ​2​
 ==&gt;[player=&gt;'marko',points=&gt;42]
 mtron&gt; lite:score/2 -&gt; [player=&gt;'grant', points=&gt;99]     ​3​
 ==&gt;[player=&gt;'grant',points=&gt;99]
 mtron&gt; *lite:score/+/+.?[player=&gt;'marko']     ​4​
 mtron&gt; */sys/space/lite.sql("SELECT p.name,p.age,s.points FROM person p JOIN score s ON p.name=s.player")     ​5​
-==&gt;[name=&gt;'marko',age=&gt;29,points=&gt;42]
-==&gt;[name=&gt;'grant',age=&gt;25,points=&gt;99]</code></pre>
+==&gt;fail::[unable to locate inst-f tblespace::T =&gt; /m/db/tble/inst/sql('SELECT p.name,p.age,s.points FROM person p JOIN score s ON p.name=s.player')@&lt;1&gt;]</code></pre>
 </div>
 </div>
 <div class="colist arabic">
@@ -903,12 +892,7 @@ mtron&gt; lite:award/2 -&gt; [trophy=&gt;'silver', recipient=&gt;!*lite:person/2
 ==&gt;[trophy=&gt;'silver',
     recipient=&gt;!*lite:person/2]
 mtron&gt; *lite:award/+     ​4​
-==&gt;[trophy=&gt;'gold',
-    recipient=&gt;!*lite:person/1]
-==&gt;[trophy=&gt;'silver',
-    recipient=&gt;!*lite:person/2]
-mtron&gt; *lite:award/1/recipient     ​5​
-==&gt;[name=&gt;'marko',age=&gt;29]</code></pre>
+mtron&gt; *lite:award/1/recipient     ​5​</code></pre>
 </div>
 </div>
 <div class="colist arabic">
@@ -951,10 +935,7 @@ mtron&gt; lite:venue/1 -&gt; [name=&gt;'main_stage',location=&gt;!*area:V/1,pare
     location=&gt;!*area:V/1,
     parent=&gt;none]
 mtron&gt; *lite:venue/1     ​5​
-==&gt;[name=&gt;'main_stage',
-    location=&gt;!*area:V/1]
-mtron&gt; *lite:venue/1/location     ​6​
-==&gt;[label=&gt;'downtown',capacity=&gt;5000]</code></pre>
+mtron&gt; *lite:venue/1/location     ​6​</code></pre>
 </div>
 </div>
 <div class="colist arabic">
@@ -996,11 +977,7 @@ pointing back at the row&#8217;s own table.</p>
     location=&gt;!*g:V/1,
     parent=&gt;!*lite:venue/1]
 mtron&gt; *lite:venue/2     ​2​
-==&gt;[name=&gt;'side_hall',
-    location=&gt;!*area:V/1,
-    parent=&gt;1]
-mtron&gt; *lite:venue/2/parent/location     ​3​
-==&gt;1</code></pre>
+mtron&gt; *lite:venue/2/parent/location     ​3​</code></pre>
 </div>
 </div>
 <div class="colist arabic">

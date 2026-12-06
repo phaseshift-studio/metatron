@@ -549,9 +549,11 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
 <li class="legend-lvl-4"><a href="#sec-the-uri-reference-ring" onclick="var t=document.getElementById('sec-the-uri-reference-ring');if(t){var c=t.closest('.collapse');if(c&&!c.classList.contains('show')){var bs=bootstrap.Collapse.getInstance(c)||new bootstrap.Collapse(c,{toggle:false});bs.show();c.addEventListener('shown.bs.collapse',function f(){c.removeEventListener('shown.bs.collapse',f);t.scrollIntoView({behavior:'smooth',block:'start'});});}else{t.scrollIntoView({behavior:'smooth',block:'start'});}}return false;">The Uri Reference Ring</a></li>
 <li class="legend-lvl-5"><a href="#sec-referential-distributivity" onclick="var t=document.getElementById('sec-referential-distributivity');if(t){var c=t.closest('.collapse');if(c&&!c.classList.contains('show')){var bs=bootstrap.Collapse.getInstance(c)||new bootstrap.Collapse(c,{toggle:false});bs.show();c.addEventListener('shown.bs.collapse',function f(){c.removeEventListener('shown.bs.collapse',f);t.scrollIntoView({behavior:'smooth',block:'start'});});}else{t.scrollIntoView({behavior:'smooth',block:'start'});}}return false;">Referential Distributivity</a></li>
 <li class="legend-lvl-5"><a href="#sec-referential-factoring" onclick="var t=document.getElementById('sec-referential-factoring');if(t){var c=t.closest('.collapse');if(c&&!c.classList.contains('show')){var bs=bootstrap.Collapse.getInstance(c)||new bootstrap.Collapse(c,{toggle:false});bs.show();c.addEventListener('shown.bs.collapse',function f(){c.removeEventListener('shown.bs.collapse',f);t.scrollIntoView({behavior:'smooth',block:'start'});});}else{t.scrollIntoView({behavior:'smooth',block:'start'});}}return false;">Referential Factoring</a></li>
+<li class="legend-lvl-6"><a href="#sec-left-vs-right-factoring" onclick="var t=document.getElementById('sec-left-vs-right-factoring');if(t){var c=t.closest('.collapse');if(c&&!c.classList.contains('show')){var bs=bootstrap.Collapse.getInstance(c)||new bootstrap.Collapse(c,{toggle:false});bs.show();c.addEventListener('shown.bs.collapse',function f(){c.removeEventListener('shown.bs.collapse',f);t.scrollIntoView({behavior:'smooth',block:'start'});});}else{t.scrollIntoView({behavior:'smooth',block:'start'});}}return false;">Left vs. Right Factoring</a></li>
 <li class="legend-lvl-5"><a href="#sec-the-type-level-ring-and" onclick="var t=document.getElementById('sec-the-type-level-ring-and');if(t){var c=t.closest('.collapse');if(c&&!c.classList.contains('show')){var bs=bootstrap.Collapse.getInstance(c)||new bootstrap.Collapse(c,{toggle:false});bs.show();c.addEventListener('shown.bs.collapse',function f(){c.removeEventListener('shown.bs.collapse',f);t.scrollIntoView({behavior:'smooth',block:'start'});});}else{t.scrollIntoView({behavior:'smooth',block:'start'});}}return false;">The Type-Level Ring: `[]` and `{}`</a></li>
 <li class="legend-lvl-4"><a href="#sec-isomorphic-identical" onclick="var t=document.getElementById('sec-isomorphic-identical');if(t){var c=t.closest('.collapse');if(c&&!c.classList.contains('show')){var bs=bootstrap.Collapse.getInstance(c)||new bootstrap.Collapse(c,{toggle:false});bs.show();c.addEventListener('shown.bs.collapse',function f(){c.removeEventListener('shown.bs.collapse',f);t.scrollIntoView({behavior:'smooth',block:'start'});});}else{t.scrollIntoView({behavior:'smooth',block:'start'});}}return false;">Isomorphic != Identical</a></li>
-<li class="legend-lvl-3"><a href="#sec-the-algebraic-structure-of-data" onclick="var t=document.getElementById('sec-the-algebraic-structure-of-data');if(t){var c=t.closest('.collapse');if(c&&!c.classList.contains('show')){var bs=bootstrap.Collapse.getInstance(c)||new bootstrap.Collapse(c,{toggle:false});bs.show();c.addEventListener('shown.bs.collapse',function f(){c.removeEventListener('shown.bs.collapse',f);t.scrollIntoView({behavior:'smooth',block:'start'});});}else{t.scrollIntoView({behavior:'smooth',block:'start'});}}return false;">The Algebraic Structure of Data</a></li>
+<li class="legend-lvl-5"><a href="#sec-column-wise-encoding-and-matrix-multiplication" onclick="var t=document.getElementById('sec-column-wise-encoding-and-matrix-multiplication');if(t){var c=t.closest('.collapse');if(c&&!c.classList.contains('show')){var bs=bootstrap.Collapse.getInstance(c)||new bootstrap.Collapse(c,{toggle:false});bs.show();c.addEventListener('shown.bs.collapse',function f(){c.removeEventListener('shown.bs.collapse',f);t.scrollIntoView({behavior:'smooth',block:'start'});});}else{t.scrollIntoView({behavior:'smooth',block:'start'});}}return false;">Column-Wise Encoding and Matrix Multiplication</a></li>
+<li class="legend-lvl-3"><a href="#sec-navigating-the-reference-structure" onclick="var t=document.getElementById('sec-navigating-the-reference-structure');if(t){var c=t.closest('.collapse');if(c&&!c.classList.contains('show')){var bs=bootstrap.Collapse.getInstance(c)||new bootstrap.Collapse(c,{toggle:false});bs.show();c.addEventListener('shown.bs.collapse',function f(){c.removeEventListener('shown.bs.collapse',f);t.scrollIntoView({behavior:'smooth',block:'start'});});}else{t.scrollIntoView({behavior:'smooth',block:'start'});}}return false;">Navigating the Reference Structure</a></li>
 <li class="legend-lvl-3"><a href="#sec-navigating-the-reference-structure" onclick="var t=document.getElementById('sec-navigating-the-reference-structure');if(t){var c=t.closest('.collapse');if(c&&!c.classList.contains('show')){var bs=bootstrap.Collapse.getInstance(c)||new bootstrap.Collapse(c,{toggle:false});bs.show();c.addEventListener('shown.bs.collapse',function f(){c.removeEventListener('shown.bs.collapse',f);t.scrollIntoView({behavior:'smooth',block:'start'});});}else{t.scrollIntoView({behavior:'smooth',block:'start'});}}return false;">Navigating the Reference Structure</a></li>
 </ul>
 </div>
@@ -758,8 +760,7 @@ A single <code>:</code> after a machine names a variable: <code>//0::a:::c</code
 <div class="paragraph">
 <p>A <code>uri</code> is a point on a grid, not a node in a tree.
 A <code>.</code> is "here" on the dimension its delimiter names: on the dimension the <code>uri</code> is on it adds nothing (<code>//a//.//e</code> is <code>//a//e</code>, and <code>/a/./b</code> is <code>/a/b</code>), and on a dimension the <code>uri</code> already passed it is a <em>crossroads</em>.
-"You are here: which dimension now?"
-Each part after a crossroads moves along its own dimension, from here, and the other two dimensions ride along unchanged.
+"You are here: which dimension now?" Each part after a crossroads moves along its own dimension, from here, and the other two dimensions ride along unchanged.
 A jump needs only the parts of the <code>uri</code> and the dimension, never its text, and the jump folds away when the <code>uri</code> is read.
 A scheme&#8217;s text folds only where it spells a metatron location, a machine part after its host (<code>ws://h::a::/x//.//e</code> is <code>ws://h//e::a::/x</code>); everywhere else RFC 3986 reads it, so <code><a href="https://h/docs//./x" class="bare">https://h/docs//./x</a></code> keeps its dots.</p>
 </div>
@@ -1032,8 +1033,38 @@ a \cdot \; &amp; ( b                 &amp; + \;\; &amp; c )                   \c
 </tr>
 </tbody>
 </table>
+<h6 id="sec-left-vs-right-factoring" class="discrete">Left vs. Right Factoring</h6>
 <div class="paragraph">
-<p>Finally, the programmatic expression below captures the equivalent aforementioned representations.</p>
+<p>Notice an important asymmetry between the first two forms and the last two:</p>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p><strong>Left factoring (<code>x0</code> \(\to\) <code>x1</code>) preserves tree structure.</strong>
+A nested <code>rec</code> or <code>lst</code> is a <strong>rooted tree</strong>: every node has <strong>in-degree \(\le 1\)</strong> (a unique parent and a unique path from the root).
+Structurally, its constructor <code>[k &#8658; v]</code> prepends one prefix key <code>k</code> onto a branched child <code>v</code>.
+Factoring a common prefix on the left—\(a \cdot ((b \cdot d) + (c \cdot d))\)—only increases <strong>out-degree</strong> at <code>a</code>, so <code>x1</code> remains a pure, pointer-free value tree.</p>
+</li>
+<li>
+<p><strong>Right factoring (<code>x2</code> and <code>x3</code>) turns the tree into a DAG.</strong>
+Factoring a common suffix <code>d</code> on the right—\(((a \cdot b) + (a \cdot c)) \cdot d\) or \(a \cdot (b + c) \cdot d\)—creates a shared merge node <code>d</code> with <strong>in-degree 2</strong> (reached via both <code>a/b</code> and <code>a/c</code>).
+Because a tree constructor cannot give one sub-value two distinct parent keys by containment alone, right factoring cannot be expressed as a self-contained <code>rec</code> literal.
+In <code>uri::T</code>, where terms are two-terminal series-parallel graphs (<code>multi_graph_theory</code>), right factoring is native (<code>&lt;{a/b,a/c}/d&gt;</code>).
+In <code>rec</code> space, it requires an explicit reference (<code>!*d</code>) so two paths share one target address.</p>
+</li>
+<li>
+<p><strong>Right factoring requires identical tails (the <code>1</code> vs. <code>{1,2}</code> boundary).</strong>
+Because <code>d</code> in <code>x2</code> and <code>x3</code> is a single shared object in space, right factoring is only an exact equality across <strong>all</strong> individual path reads when the entire suffix—including its leaf value—is identical on both branches:
+\[
+(a \cdot b \cdot d \cdot v) + (a \cdot c \cdot d \cdot v) \;=\; (a \cdot b + a \cdot c) \cdot (d \cdot v).
+\]
+When the leaves differ (<code>1</code> on <code>b/d</code> vs. <code>2</code> on <code>c/d</code>), sharing one <code>d &#8594; {1,2}</code> collapses context and produces the biclique \((a \cdot b + a \cdot c) \cdot d \cdot (1 + 2)\), which introduces the cross-terms <code>a/b/d &#8594; 2</code> and <code>a/c/d &#8594; 1</code>.
+Thus <code>x0</code> and <code>x1</code> agree on every path query (<code>*x/a/b/d</code>, <code>*x/a/c/d</code>, <code>*x/a/+/d</code>), whereas <code>x2</code> and <code>x3</code> preserve the aggregate read <code>*x/a/+/d</code> (<code>{1,2}</code>) while deduplicating <code>d</code> in space whenever <code>d</code> is genuinely shared across branches.</p>
+</li>
+</ul>
+</div>
+<div class="paragraph">
+<p>Finally, the programmatic expressions below capture all four representations—the pure tree forms (<code>x0</code>, <code>x1</code>) and the reference-shared DAG forms (<code>x2</code>, <code>x3</code>).</p>
 </div>
 <div class="listingblock">
 <div class="content">
@@ -1042,7 +1073,7 @@ a \cdot \; &amp; ( b                 &amp; + \;\; &amp; c )                   \c
 ==&gt;[a=&gt;[c=&gt;[d=&gt;2]]]
 mtron&gt; x1 -&gt; [a=&gt;[b=&gt;[d=&gt;1],c=&gt;[d=&gt;2]]]
 ==&gt;[a=&gt;[b=&gt;[d=&gt;1],c=&gt;[d=&gt;2]]]
-mtron&gt; x2 -&gt; [a=&gt;[b=&gt;!*d,[c=&gt;!*d]]];d-&gt;{1,2};
+mtron&gt; x2 -&gt; [a=&gt;[b=&gt;!*d,c=&gt;!*d]];d-&gt;{1,2};
 mtron&gt; x3 -&gt; {[a=&gt;[b=&gt;!*d]],[a=&gt;[c=&gt;!*d]]};d-&gt;{1,2}
 ==&gt;1
 ==&gt;2</code></pre>
@@ -1075,17 +1106,17 @@ The fundamental mathematics and the subsequent algorithmic embodiment in metatro
 </div>
 <h5 id="sec-the-type-level-ring-and" class="discrete">The Type-Level Ring: <code>[]</code> and <code>{}</code></h5>
 <div class="paragraph">
-<p>The reference ring is usually stated over <strong>values</strong> — <code>[a&#8658;{b,c}]</code> against its <code>{&#8230;&#8203;}</code>-branched form — but the same
-two operators are the components of the <strong>type</strong> itself, carried in the <code>uri</code>/<code>tid</code>:</p>
+<p>The reference ring is usually stated over <strong>values</strong> — <code>[a&#8658;{b,c}]</code> against its <code>{&#8230;&#8203;}</code>-branched form — but the same two operators are the components of the <strong>type</strong> itself, carried in the <code>uri</code>/<code>tid</code>:</p>
 </div>
 <div class="ulist">
 <ul>
 <li>
-<p><code>[]</code> — the list — is <code>·</code> (extension). A list <strong>extends</strong> by position: <code>lst[{2}str]</code> is two <code>str</code> slots addressed
-as <code>…/0</code>, <code>…/1</code>, which is exactly \(x \cdot y = x/y\).</p>
+<p><code>[]</code> — the list — is <code>·</code> (extension).
+A list <strong>extends</strong> by position: <code>lst[{2}str]</code> is two <code>str</code> slots addressed as <code>…/0</code>, <code>…/1</code>, which is exactly \(x \cdot y = x/y\).</p>
 </li>
 <li>
-<p><code>{}</code> — the stream — is <code>+</code> (branching). A stream <strong>branches</strong>: <code>str{3}</code> is three `str`s, which is exactly
+<p><code>{}</code> — the stream — is <code>+</code> (branching).
+A stream <strong>branches</strong>: <code>str{3}</code> is three `str`s, which is exactly
 \(x + y = \{x,y\}\).</p>
 </li>
 </ul>
@@ -1099,22 +1130,27 @@ as <code>…/0</code>, <code>…/1</code>, which is exactly \(x \cdot y = x/y\).
 </div>
 </div>
 <div class="paragraph">
-<p>where <code>·</code> gives the <em>rank</em> (how many slots extend) and <code>` gives the _extent_ (how many branches), alternating
-through the nesting. The value `[{'a','b','c'},{'d','e','f'}]` is an instance of that term and obeys the same laws:
-the outer `[]` extends (rank), the inner `{}` branches (extent). `{}` never nests because addition flattens —
-latexmath:[a(b+c) = a+b+c] — while `[]</code> nests because multiplication extends. Hence the single invariant: no
+<p>where <code>·</code> gives the <em>rank</em> (how many slots extend) and <code>+</code> gives the <em>extent</em> (how many branches), alternating through the nesting.
+The value <code>[{'a','b','c'},{'d','e','f'}]</code> is an instance of that term and obeys the same laws:
+the outer <code>[]</code> extends (rank), the inner <code>{}</code> branches (extent). <code>{}</code> never nests because addition flattens —
+\(a+(b+c) = a+b+c\) — while <code>[]</code> nests because multiplication extends.
+Hence the single invariant: no
 <code>{{ }}</code> — a stream binds to a list slot, never to another stream.</p>
 </div>
 <div class="paragraph">
 <p>The point is that <code>[]</code> and <code>{}</code> are not merely <strong>nominal</strong> markers on a type: they are the value-level <code>·</code> and <code>+</code>
-lifted to the type level. A type and its instances obey the <strong>identical</strong> algebra, so distributivity
+lifted to the type level.
+A type and its instances obey the <strong>identical</strong> algebra, so distributivity
 \(a \cdot (b+c) = a \cdot b + a \cdot c\) holds for both.</p>
+</div>
+<div class="paragraph">
+<p>Here is the complete, self-contained AsciiDoc section—preserving your original ANSI art matrices, separator=🧱 tables, callouts, and latexmath equations, while fixing the +/· equations, complexity tables, Asciidoctor <strong>&#8230;&#8203;</strong> escaping, sequential [mtron] session safety, and adding both the column encoding and rel::T matrix multiplication (*matA * *matB).</p>
 </div>
 <h4 id="sec-isomorphic-identical" class="discrete">Isomorphic != Identical</h4>
 <div class="paragraph">
-<p>A <em>matrix</em> is an \(n \times m\) data structure composed of \(n\) vectors/row, each with \(m\) elements/columns.
+<p>A <em>matrix</em> is an \(n \times m\) data structure composed of \(n\) vectors/rows, each with \(m\) elements/columns.
 A relational database <em>table</em> is an example of a matrix, where the entries typically span numeric and non-numeric data types.
-Three general approaches to embedding a matrix or table into a space are presented below, where each makes different space/time tradeoffs, while remaining iso-referential with respect to the structural ring algebra.</p>
+Three general approaches to embedding a matrix or table into a space under the same <code>(row, col)</code> URI order are presented below, where each makes different space/time tradeoffs, while remaining iso-referential with respect to the structural ring algebra.</p>
 </div>
 <table class="tableblock frame-none grid-cols stretch center">
 <colgroup>
@@ -1245,51 +1281,56 @@ mtron&gt; *m/+/0     ​3​
 <table>
 <tr>
 <td><i class="conum" data-value="1"></i><b>1</b></td>
-<td>Retrieve the first element of matrix <code>m</code>.</td>
+<td>Retrieve the first element of matrix <code>m</code> (<code>0</code>).</td>
 </tr>
 <tr>
 <td><i class="conum" data-value="2"></i><b>2</b></td>
-<td>Retrieve the first row of matrix <code>m</code>.</td>
+<td>Retrieve the first row of matrix <code>m</code> (<code>0, 1, 2, 3</code>).</td>
 </tr>
 <tr>
 <td><i class="conum" data-value="3"></i><b>3</b></td>
-<td>Retrieve the first column of matrix <code>m</code>.</td>
+<td>Retrieve the first column of matrix <code>m</code> (<code>0, 4, 8</code>).</td>
 </tr>
 </table>
 </div>
 <div class="paragraph">
 <p>The above example demonstrates what is possible with referentially consistent structural embeddings.
-The platonic matrix \(m\) was embedded in a space using 3 different representations: <em>entry-wise</em>, <em>row-wise</em>, and <em>row-column wise</em>.
-Next, each embedding was read: an <em>element read</em>, a <em>row read</em> and a <em>column read</em>.
+The platonic matrix \(m\) was embedded in a space using 3 different representations: <em>entry-wise</em>, <em>row-wise</em>, and <em>row-column-wise</em>.
+Next, each embedding was read: an <em>element read</em>, a <em>row read</em>, and a <em>column read</em>.
 The expression used to read from each of the three embeddings is the same (typographically verbatim) and so is the result (algebraically isomorphic).</p>
 </div>
 <div class="paragraph">
-<p>Why does the same read return the same result from all three embeddings? Because each embedding is a different
-<em>factorization</em> of the same ring term. In the uri ring, <code>·</code> is extension and <code>+</code> is branching, with distributivity
-\(a \cdot (b+c) = a \cdot b + a \cdot c\):</p>
+<p>Why does the same read return the same result from all three embeddings?
+Because each embedding is a different <em>factorization</em> of the same ring term.
+In the uri ring, <code>·</code> is positional extension (<code>[]</code>, list) and <code>+</code> is branching (independent bindings in space), tied by distributivity \(a \cdot (b+c) = a \cdot b + a \cdot c\):</p>
 </div>
 <div class="ulist">
 <ul>
 <li>
-<p><em>entry-wise</em> is the fully branched form — every element is a separate <code>+</code> leaf: \(m/0/0 + m/0/1 + \ldots\).</p>
+<p><em>entry-wise</em> is the fully branched form — every entry is an independent <code>+</code> leaf:
+\[
+(m/0/0 \cdot 0) + (m/0/1 \cdot 1) + \cdots + (m/2/3 \cdot 11)
+\]</p>
 </li>
 <li>
-<p><em>row-wise</em> factors the row <code>·</code> out of each row&#8217;s <code>+</code>: \(m/0 \cdot (0+1+2+3)\).</p>
+<p><em>row-wise</em> keeps rows <code>+</code>-branched while packing each row&#8217;s columns along a <code>·</code> list (<code>[]</code>):
+\[
+(m/0 \cdot [0,1,2,3]) + (m/1 \cdot [4,5,6,7]) + (m/2 \cdot [8,9,10,11]) \]</p>
 </li>
 <li>
-<p><em>row-column-wise</em> factors the whole matrix into one <code>·</code> tree:
-\(m \cdot (\,(0 \cdot 1 \cdot 2 \cdot 3) + (4 \cdot 5 \cdot 6 \cdot 7) + \ldots\,)\).</p>
+<p><em>row-column-wise</em> packs both rows and columns into nested <code>·</code> lists (<code>[]</code>), eliminating <code>+</code> branching altogether:
+\[
+m \cdot \big[[0,1,2,3],\; [4,5,6,7],\; [8,9,10,11]\big]
+\]</p>
 </li>
 </ul>
 </div>
 <div class="paragraph">
-<p>Distributivity moves <code>·</code> past <code>` (or vice versa), so the three embeddings are the *same term* rearranged — hence
-`*m/0/</code> (a row) or <code><strong>m/+/0</code> (a column) resolves to the same value in all three. The time/space tables differ only
-because each factorization chooses a different *physical</strong> layout; the <strong>logical</strong> term — and so every reference into
-it — is unchanged.</p>
+<p>Because every embedding preserves the outer-to-inner segment order <code>m/row/col</code>, <code>*m/0/+</code> (a row) or <code>*m/+/0</code> (a column) resolves to the same value in all three.
+The time/space tables differ only because each factorization chooses a different <strong>physical</strong> layout; the <strong>logical</strong> term — and so every reference into it — is unchanged.</p>
 </div>
-<table class="tableblock frame-all grid-all small center" style="width: 50%;">
-<caption class="title">Table 1. Amortized Costs in Terms of Time</caption>
+<table class="tableblock frame-all grid-all small center" style="width: 55%;">
+<caption class="title">Table 1. Amortized Costs in Terms of Lookups (Time)</caption>
 <colgroup>
 <col style="width: 25%;">
 <col style="width: 25%;">
@@ -1308,14 +1349,14 @@ it — is unchanged.</p>
 <tr>
 <td class="tableblock halign-left valign-top"><p class="tableblock"><span class="red">entry</span></p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">\[O(1)\]</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">\[O(n)\]</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">\[O(m)\]</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">\[O(n)\]</p></td>
 </tr>
 <tr>
 <td class="tableblock halign-left valign-top"><p class="tableblock"><span class="red">row</span></p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">\[O(m)\]</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">\[O(1)\]</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">\[O(m)\]</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">\[O(1)\]</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">\[O(n)\]</p></td>
 </tr>
 <tr>
 <td class="tableblock halign-left valign-top"><p class="tableblock"><span class="red">row_column</span></p></td>
@@ -1326,10 +1367,10 @@ it — is unchanged.</p>
 </tbody>
 </table>
 <div class="paragraph">
-<p>The different embeddings also have different space costs, where space is defined as the amount of data accessed (i.e. retrieved from the structure) in order to satisfy the resolution of the respective <code>uri</code>.</p>
+<p>The different embeddings also have different space costs, where space is defined as the total amount of data accessed (i.e., retrieved from space) in order to satisfy the resolution of the respective <code>uri</code> (for an \(n \times m\) matrix).</p>
 </div>
-<table class="tableblock frame-all grid-all small center" style="width: 50%;">
-<caption class="title">Table 2. Amortized Costs in Terms of Space</caption>
+<table class="tableblock frame-all grid-all small center" style="width: 55%;">
+<caption class="title">Table 2. Amortized Costs in Terms of Data Retrieved (Space)</caption>
 <colgroup>
 <col style="width: 25%;">
 <col style="width: 25%;">
@@ -1348,114 +1389,279 @@ it — is unchanged.</p>
 <tr>
 <td class="tableblock halign-left valign-top"><p class="tableblock"><span class="red">entry</span></p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">\[O(1)\]</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">\[O(n)\]</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">\[O(m)\]</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">\[O(n)\]</p></td>
 </tr>
 <tr>
 <td class="tableblock halign-left valign-top"><p class="tableblock"><span class="red">row</span></p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">\[O(n)\]</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">\[O(n)\]</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">\[O(n+m)\]</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">\[O(m)\]</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">\[O(m)\]</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">\[O(n \cdot m)\]</p></td>
 </tr>
 <tr>
 <td class="tableblock halign-left valign-top"><p class="tableblock"><span class="red">row_column</span></p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">\[O(n+m)\]</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">\[O(n+m)\]</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">\[O(n+m)\]</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">\[O(n \cdot m)\]</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">\[O(n \cdot m)\]</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">\[O(n \cdot m)\]</p></td>
 </tr>
 </tbody>
 </table>
-<h3 id="sec-the-algebraic-structure-of-data" class="discrete">The Algebraic Structure of Data</h3>
+<h5 id="sec-column-wise-encoding-and-matrix-multiplication" class="discrete">Column-Wise Encoding and Matrix Multiplication</h5>
 <div class="paragraph">
-<p>The examples thus far using algebra to construct and deconstruct data structures have been relatively basic.
-It&#8217;s important to note that such equalities are recursive, and to demonstrate the point, a more complicated factorization will be presented.</p>
+<p>What happens if we instead pack <strong>columns</strong> as lists?
+Because a <code>lst</code> (<code>[]</code>) always places its index at the <strong>tail</strong> of a cascading URI (<code>prefix/index</code>), packing columns forces the outer segment to be <code>col</code> and the inner segment to be <code>row</code> (<code>mc/col/row</code>)—the index converse (<code>conv()</code>) of <code>m/row/col</code>:</p>
 </div>
 <div class="paragraph">
-<p>In mathematics, addition is denoted with a \(+\) as in \(a + b\).
-In code, addition is represented with a <code>,</code>.
-A <code>,</code> separates two independent <code>objs</code> as in <code>[a,b]</code>.
-For multiplication, mathematical notation uses \(a \cdot b\) or \(a \ast b\) or simply character incidence as in \(ab\).
-In code, <code>.</code> denotes multiplication.
-For instance, <code>a.b</code>.
-Given this rule, the following metatron <code>rec</code></p>
+<p>\[
+(mc/0 \cdot [0,4,8]) + (mc/1 \cdot [1,5,9]) + (mc/2 \cdot [2,6,10]) + (mc/3 \cdot [3,7,11]) \]</p>
+</div>
+<div class="paragraph">
+<p>Because URI concatenation <code>/</code> is non-commutative (<code>row/col != col/row</code>), <code>*mc/0/+</code> now scans <strong>column <code>0</code></strong> (<code>0, 4, 8</code>) in <strong>1 lookup</strong> (\(O(n)\) space), while <code>*mc/+/0</code> scans <strong>row <code>0</code></strong> (<code>0, 1, 2, 3</code>) across all \(m\) column objects (\(O(n \cdot m)\) space).</p>
+</div>
+<table class="tableblock frame-none grid-cols stretch center">
+<colgroup>
+<col style="width: 33.3333%;">
+<col style="width: 66.6667%;">
+</colgroup>
+<tbody>
+<tr>
+<td class="tableblock halign-center valign-top"><div class="content"><div class="listingblock big">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-mtron hljs" data-lang="mtron">[■] [■] [■] [■]
+ |   |   |   |
+[■] [■] [■] [■]
+ |   |   |   |
+[■] [■] [■] [■]</code></pre>
+</div>
+</div></div></td>
+<td class="tableblock halign-left valign-top"><div class="content"><div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-mtron hljs" data-lang="mtron">mtron&gt; mc/0 -&gt; [0,4,8]
+==&gt;[0,4,8]
+mtron&gt; mc/1 -&gt; [1,5,9]
+==&gt;[1,5,9]
+mtron&gt; mc/2 -&gt; [2,6,10]
+==&gt;[2,6,10]
+mtron&gt; mc/3 -&gt; [3,7,11]
+==&gt;[3,7,11]
+mtron&gt; *mc/0/0      [-- element (0,0): 0 --]
+==&gt;0
+mtron&gt; *mc/0/+      [-- column 0: 0, 4, 8 (1 lookup, O(n) space) --]
+==&gt;0
+==&gt;4
+==&gt;8
+mtron&gt; *mc/+/0      [-- row 0: 0, 1, 2, 3 (m lookups, O(n * m) space) --]
+==&gt;0
+==&gt;1
+==&gt;2
+==&gt;3</code></pre>
+</div>
+</div></div></td>
+</tr>
+</tbody>
+</table>
+<div class="paragraph">
+<p>In matrix multiplication \(C_{i,k} = \sum_{j} A_{i,j} \cdot B_{j,k}\), this converse duality is a feature: every output cell pairs a <strong>row</strong> of \(A\) with a <strong>column</strong> of \(B\).</p>
+</div>
+<div class="paragraph">
+<p>\[
+\begin{bmatrix} 1 &amp; 2 &amp; 3 \\ 4 &amp; 5 &amp; 6 \end{bmatrix}
+\cdot \begin{bmatrix} 7 &amp; 8 \\ 9 &amp; 10 \\ 11 &amp; 12 \end{bmatrix}
+= \begin{bmatrix} 58 &amp; 64 \\ 139 &amp; 154 \end{bmatrix}
+\]</p>
+</div>
+<table class="tableblock frame-none grid-cols stretch center">
+<colgroup>
+<col style="width: 50%;">
+<col style="width: 50%;">
+</colgroup>
+<tbody>
+<tr>
+<td class="tableblock halign-center valign-top"><div class="content"><div class="paragraph">
+<p><strong>Entry-Wise <code>A</code> × Entry-Wise <code>B</code></strong> (<code>ae/i/j</code>, <code>be/j/k</code>)</p>
+</div></div></td>
+<td class="tableblock halign-center valign-top"><div class="content"><div class="paragraph">
+<p><strong>Row-Wise <code>A</code> × Column-Wise <code>B</code></strong> (<code>ar/i</code>, <code>bc/k</code>)</p>
+</div></div></td>
+</tr>
+<tr>
+<td class="tableblock halign-center valign-top"><div class="content"><div class="listingblock big">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-mtron hljs" data-lang="mtron"> \   |   /        \   /
+[■] [■] [■]      [■] [■]
+                 [■] [■]
+[■] [■] [■]      [■] [■]
+ /   |   \        /   \</code></pre>
+</div>
+</div></div></td>
+<td class="tableblock halign-center valign-top"><div class="content"><div class="listingblock big">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-mtron hljs" data-lang="mtron">[■]-[■]-[■]      [■] [■]
+                  |   |
+[■]-[■]-[■]      [■] [■]
+                  |   |
+                 [■] [■]</code></pre>
+</div>
+</div></div></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><div class="content"><div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-mtron hljs" data-lang="mtron">mtron&gt; ae/0/0 -&gt; 1
+==&gt;1
+mtron&gt; ae/0/1 -&gt; 2
+==&gt;2
+mtron&gt; ae/0/2 -&gt; 3
+==&gt;3
+mtron&gt; ae/1/0 -&gt; 4
+==&gt;4
+mtron&gt; ae/1/1 -&gt; 5
+==&gt;5
+mtron&gt; ae/1/2 -&gt; 6
+==&gt;6
+mtron&gt; be/0/0 -&gt; 7
+==&gt;7
+mtron&gt; be/0/1 -&gt; 8
+==&gt;8
+mtron&gt; be/1/0 -&gt; 9
+==&gt;9
+mtron&gt; be/1/1 -&gt; 10
+==&gt;10
+mtron&gt; be/2/0 -&gt; 11
+==&gt;11
+mtron&gt; be/2/1 -&gt; 12
+==&gt;12
+mtron&gt; *ae/0/+      [-- row 0 of A: 1, 2, 3 --]
+==&gt;1
+==&gt;2
+==&gt;3
+mtron&gt; *be/+/0      [-- col 0 of B: 7, 9, 11 --]
+==&gt;7
+==&gt;9
+==&gt;11</code></pre>
+</div>
+</div></div></td>
+<td class="tableblock halign-left valign-top"><div class="content"><div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-mtron hljs" data-lang="mtron">mtron&gt; ar/0 -&gt; [1,2,3]
+==&gt;[1,2,3]
+mtron&gt; ar/1 -&gt; [4,5,6]
+==&gt;[4,5,6]
+mtron&gt; bc/0 -&gt; [7,9,11]
+==&gt;[7,9,11]
+mtron&gt; bc/1 -&gt; [8,10,12]
+==&gt;[8,10,12]
+mtron&gt; *ar/0/+      [-- row 0 of A: 1, 2, 3 (1 lookup) --]
+==&gt;1
+==&gt;2
+==&gt;3
+mtron&gt; *bc/0/+      [-- col 0 of B: 7, 9, 11 (1 lookup) --]
+==&gt;7
+==&gt;9
+==&gt;11</code></pre>
+</div>
+</div></div></td>
+</tr>
+</tbody>
+</table>
+<div class="paragraph">
+<p>Notice that an unanchored <code>*</code> scan emits an unordered stream of scalar values (<code>1, 2, 3</code> and <code>7, 9, 11</code>), stripping the join index \(j\).
+To compute the product \(C = A \cdot B\) directly in the algebra, each entry must carry its coordinates \((i,j)\)—either by keeping the address anchor (<code>@ae/0/`, `@bc/0/</code>), or by embedding the matrix in the <code>rel::T</code> matrix ring where every entry \(M_{i,j} = c\) is the weighted arrow \(c\,\mathbf{E}_{i,j}\) (<code>{c}(i&#8658;j)</code>):</p>
+</div>
+<div class="paragraph">
+<p>\[
+C_{i,k} = \mathbf{E}_{i,i}\,\mathbf{A}\,\mathbf{B}\,\mathbf{E}_{k,k} \qquad\qquad \mathbf{C} = \mathbf{A} \cdot \mathbf{B} = \sum_{i,j,k} \big(A_{i,j}\,\mathbf{E}_{i,j}\big) \cdot \big(B_{j,k}\,\mathbf{E}_{j,k}\big) \]</p>
 </div>
 <div class="listingblock">
 <div class="content">
-<pre class="highlightjs highlight"><code class="language-mtron hljs" data-lang="mtron">mtron&gt; x0 -&gt; [a=&gt;[b=&gt;[c=&gt;1,d=&gt;2],
-                  e=&gt;[c=&gt;3,d=&gt;4,f=&gt;5]],
-              g=&gt;[b=&gt;[c=&gt;6]]]
-==&gt;[a=&gt;[b=&gt;[c=&gt;1,d=&gt;2],e=&gt;[c=&gt;3,d=&gt;4,f=&gt;5]],
-    g=&gt;[b=&gt;[c=&gt;6]]]</code></pre>
+<pre class="highlightjs highlight"><code class="language-mtron hljs" data-lang="mtron">mtron&gt; {(0=&gt;0),{2}(0=&gt;1),{3}(0=&gt;2),{4}(1=&gt;0),{5}(1=&gt;1),{6}(1=&gt;2)}.to?rel{*}&lt;=rel{*}(matA)
+==&gt;0=&gt;0
+==&gt;{2}(0=&gt;1)
+==&gt;{3}(0=&gt;2)
+==&gt;{4}(1=&gt;0)
+==&gt;{5}(1=&gt;1)
+==&gt;{6}(1=&gt;2)
+mtron&gt; {{7}(0=&gt;0),{8}(0=&gt;1),{9}(1=&gt;0),{10}(1=&gt;1),{11}(2=&gt;0),{12}(2=&gt;1)}.to?rel{*}&lt;=rel{*}(matB)
+==&gt;{7}(0=&gt;0)
+==&gt;{8}(0=&gt;1)
+==&gt;{9}(1=&gt;0)
+==&gt;{10}(1=&gt;1)
+==&gt;{11}(2=&gt;0)
+==&gt;{12}(2=&gt;1)
+mtron&gt; (0=&gt;0) * *matA                      [-- row 0 of A        --]
+==&gt;0=&gt;0
+==&gt;{2}(0=&gt;1)
+==&gt;{3}(0=&gt;2)
+mtron&gt; *matB * (0=&gt;0)                      [-- col 0 of B        --]
+==&gt;{7}(0=&gt;0)
+==&gt;{9}(1=&gt;0)
+==&gt;{11}(2=&gt;0)
+mtron&gt; (0=&gt;0) * *matA * *matB * (0=&gt;0)     [-- dot product (0,0) --]
+==&gt;{58}(0=&gt;0)
+mtron&gt; *matA * *matB                       [-- C = A * B         --]
+==&gt;{58}(0=&gt;0)
+==&gt;{64}(0=&gt;1)
+==&gt;{139}(1=&gt;0)
+==&gt;{154}(1=&gt;1)</code></pre>
 </div>
+</div>
+<h3 id="sec-navigating-the-reference-structure" class="discrete">Navigating the Reference Structure</h3>
+<div class="paragraph">
+<p>Metatron is address-first: <code>a</code> answers the <strong>address</strong>, <code><strong>a</code> answers the *value</strong>.
+The uri is the reference; the obj is the referent — and the same operator walks either side of the reference.
+The address space is first-class, obj-free navigation; the referent is what you fetch when you choose.</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-mtron hljs" data-lang="mtron">mtron&gt; n/m/r -&gt; 1                        [-- seed a leaf --]
+==&gt;1
+mtron&gt; n/m/r/s -&gt; 2                      [-- seed a deeper leaf --]
+==&gt;2
+mtron&gt; *n/m     ​1​
+==&gt;[r=&gt;[s=&gt;2]]
+mtron&gt; n/m &gt;&gt; r     ​2​
+==&gt;n/m/r
+mtron&gt; n/m/r &lt;&lt;     ​3​
+==&gt;n/m
+mtron&gt; n/m/r/s &lt;&lt; r/s     ​4​
+==&gt;n/m
+mtron&gt; n/m/r &gt;&gt; 0     ​5​
+==&gt;n/m/r</code></pre>
+</div>
+</div>
+<div class="colist arabic">
+<table>
+<tr>
+<td><i class="conum" data-value="1"></i><b>1</b></td>
+<td>the <strong>branch</strong>: the child uris of <code>n/m</code>, each with its subtree.</td>
+</tr>
+<tr>
+<td><i class="conum" data-value="2"></i><b>2</b></td>
+<td>the <strong>walk</strong>: descend to the child <code>r</code> through the address tree.</td>
+</tr>
+<tr>
+<td><i class="conum" data-value="3"></i><b>3</b></td>
+<td><strong>retract</strong> one level: the parent uri.</td>
+</tr>
+<tr>
+<td><i class="conum" data-value="4"></i><b>4</b></td>
+<td><strong>retract</strong> a matching postfix.</td>
+</tr>
+<tr>
+<td><i class="conum" data-value="5"></i><b>5</b></td>
+<td>descend zero — the uri itself (the identity).</td>
+</tr>
+</table>
 </div>
 <div class="paragraph">
-<p>&#8230;&#8203;</p>
+<p><code>&gt;&gt;</code> on a <strong>poly</strong> selects a branch — keyed on a <code>rec</code>, indexed on a <code>lst</code> (the referent walk). <code>&gt;&gt;</code> on a <strong>uri</strong> extends — descends the address tree (the reference walk, nothing resolves). <code>&lt;&lt;</code> is pure uri arithmetic — the uri carries its own parent in its segments, never an obj parent link.
+The <code>@</code> anchor collapses the bridge: <code>5@a</code> is the value <strong>with</strong> its address, so writes flow back (pass-by-value@reference).</p>
 </div>
-<!--
-
-
-can be systematically and unambiguously transformed into the equation:
-
-\[
-\begin{align}
-    a(b(c \cdot 1) + (d \cdot 2)) + (e( (c \cdot 3)  + (d \cdot 4) +  (f \cdot 5) )) +  (g(b(c \cdot 6))) \\
-(a+e+g)(b(c\cdot 1) + b(c\cdot 3) + b(c \cdot 6)) + (a+e)(d\cdot 2 + d \cdot 4) \\
-(a+e+g)(b(c(1+3))) + (a+e)(d(2 + 4))
-\end{align}
-\]
-
-Common left side variables amongst summed components can be factored to the left. Likewise, right side variable can be factored to the right. From the inverse of distributivity, the `rec` can be written:
-
-[source,mtron]
-----
-mtron> x1 -> [a/b => [c=>1,d=>2],
-              a/e/c => 3,
-              a/e/d => 4,
-              a/e/f => 5,
-              g/b => [c=>6]]
-==>[a/b=>[c=>1,d=>2],
-    a/e/c=>3,
-    a/e/d=>4,
-    a/e/f=>5,
-    g/b=>[c=>6]]
-mtron> x2 -> [a/b/c => 1,
-              a/b/d => 2,
-              a/e/c => 3,
-              a/e/d => 4,
-              a/e/f => 5,
-              g/b/c => 6]
-==>[a/b/c=>1,
-    a/b/d=>2,
-    a/e/c=>3,
-    a/e/d=>4,
-    a/e/f=>5,
-    g/b/c=>6]
-----
-
-[source,mtron]
-----
-mtron> [x0,x1,x2]>-.-<[*(* a/b/c)]
-==>{3}[1]
-mtron> [x0,x1,x2]>-.-<[*(* a/b/+)]
-==>{3}[{1,2}]
-mtron> [x0,x1,x2]>-.-<[*(* a/+/+)]
-==>{2}[{1,2,3,4,5}]
-==>[{3,4,5}]
-mtron> [x0,x1,x2]>-.-<[*(* +/b/+)]
-==>{3}[noobj]
-mtron> [x0,x1,x2]>-.-<[*(* +/b/c)]
-==>{3}[noobj]
-mtron> [x0,x1,x2]>-.-<[*(* a/+/c)]
-==>{2}[{1,3}]
-==>[3]
-mtron> [x0,x1,x2]>-.-<[*(* +/+/c)]
-==>{2}[noobj]
-==>[{1,6}]
-mtron> [x0,x1,x2]>-.-<[*(* g/+/+)]
-==>{2}[6]
-==>[noobj]
-----
--->
+<div class="paragraph">
+<p>Navigation never invents an address: <code>uri &gt;&gt; &lt;path&gt;</code> returns the child only if it <strong>exists</strong> (it resolves through the space); otherwise <code>noobj</code>.
+Walking the reference is safe because the reference is real — a made-up path is not an address, it is a lie.
+See <code>docs/design/ring-uri.md</code> for the full theory.</p>
+</div>
 <h3 id="sec-navigating-the-reference-structure" class="discrete">Navigating the Reference Structure</h3>
 <div class="paragraph">
 <p>Metatron is address-first: <code>a</code> answers the <strong>address</strong>, <code><strong>a</code> answers the *value</strong>.

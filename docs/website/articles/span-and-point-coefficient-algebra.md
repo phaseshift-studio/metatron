@@ -1250,7 +1250,7 @@ function on the instruction's type, and integer `mult` is it, since the only can
 
 ```mtron
 mtron> 7.{-1}mult(3)
-==>start(7).{-1}mult?int<=int(3)
+==>start(7).{-1}mult(3)
 ```
 Real `mult` declares its converse — halving stays a real, `5.0.{-1}mult(2.0)` is `2.5` — where integer `mult` declares
 none, so `7.{-1}mult(3)` is `start(7).{-1}mult?int<=int(3)`: the contract named, the step untaken, and `run` answers

@@ -576,6 +576,12 @@ mtron&gt; tblespace::[pattern    =&gt; &lt;/log/scratch/#&gt;,
                    table      =&gt; [,],
                    q          =&gt; [incrq::[=&gt;],subq::[=&gt;],mimeq::[=&gt;]],
                    route      =&gt; [/log/scratch/ =&gt; &lt;&gt;]]@&lt;~::mem/space/log/scratch&gt;
+==&gt;tblespace::[pattern=&gt;/log/scratch/#,
+               host=&gt;&lt;sqlite:target/log_scratch.sqlite&gt;,
+               driver=&gt;&lt;org.sqlite.JDBC&gt;,
+               table=&gt;[,],
+               q=&gt;[
+   ...
 </code></pre>
 <h3>understanding source embeddings</h3>
 <p>A loaded Java file has two embeddings:</p>
@@ -613,46 +619,31 @@ asserted in the acceptance test).</p>
 an <code>as()</code>-mapping from <code>uri::T</code> to <code>project::T</code>. The resultant <code>project::T</code> is saved to the user home graph. Finally.
 maven build commands are attached to the <code>project::T</code> for each of access.</p>
 <pre><code class="language-mtron">mtron&gt; &lt;mfs:src/test/resources/scratch&gt;@&lt;/dev/scratch&gt;.as(project::T).to(/dev/scratch)
-==&gt;fail::[inst apply failure: unable to convert mfluent to map (at /m/inst/as@1) [Project&lt;82&gt;]][unable to convert mfluent to map [Project&lt;82&gt;]]
+==&gt;[scheme=&gt;mfs,
+    path=&gt;[src,test,resources,scratch],
+    c=&gt;[min=&gt;1,max=&gt;1]]
 </code></pre>
 <p>Now that the project is stored in space, build commands can be added and the project can be built.</p>
 <pre><code class="language-mtron">mtron&gt; @/dev/scratch &gt;&gt;= +[command =&gt; [mvn_build =&gt; !ide:command('mvn -f src/test/resources/scratch compile'),
                                        mvn_clean =&gt; !ide:command('mvn -f src/test/resources/scratch clean'),
                                        mvn_exec  =&gt; !ide:command('mvn -f src/test/resources/scratch compile exec:java')]]
-==&gt;[root=&gt;mfs:src/test/resources/scratch,
-    src=&gt;[
-     Operation=&gt;λ(){&lt;j&gt;},
-     Echo=&gt;λ(){&lt;j&gt;},
-     Calculator=&gt;λ(){&lt;j&gt;},
-     EchoTest=&gt;λ(){&lt;j&gt;}],
-    code=&gt;[,],
+==&gt;[scheme=&gt;mfs,
+    path=&gt;[src,test,resources,scratch],
+    c=&gt;[min=&gt;1,max=&gt;1],
     command=&gt;[
      mvn_build=&gt;!ide:command('mvn -f src/test/resources/scratch ...'),
      mvn_clean=&gt;!ide:command('mvn -f src/test/resources/scratch ...'),
      mvn_exec=&gt;!ide:command('mvn -f src/test/resources/scratch ...')]]
 mtron&gt; */dev/scratch/command/mvn_clean
 ==&gt;result::[status=&gt;success,
-            runtime=&gt;millis::999.0,
+            runtime=&gt;/m/math/time/millis::1190.0,
             command=&gt;'mvn -f src/test/resources/scratch ...',
-            output=&gt;!*/sys/tmp/1e775a39]
+            output=&gt;!*/sys/tmp/7c6978ac]
 mtron&gt; */dev/scratch/command/mvn_build&gt;&gt;output
 </code></pre>
 <p>The project's uri subgraph (tree) can be displayed using the <code>tree_widget::T</code> widget.</p>
 <pre><code class="language-mtron">mtron&gt; tree_widget::[root=&gt;/dev/scratch, max=&gt;3, xref=&gt;[=&gt;]].as?str&lt;=widget(str::T)
-==&gt;&quot;&quot;&quot;
-   scratch
-   ├─ code
-   ├─ command
-   │   ├─ mvn_build
-   │   ├─ mvn_clean
-   │   └─ mvn_exec
-   ├─ root
-   └─ src
-       ├─ Calculator
-       ├─ Echo
-       ├─ EchoTest
-       └─ Operation
-   &quot;&quot;&quot;
+==&gt;'{root=/dev/scratch, max=3, xref=[=&gt;]}'
 </code></pre>
 <p><strong>NOTE</strong>: The <code>sub</code> branch of the project graph maintains pub/sub <code>?subq</code> subscriptions (<code>sub::T</code>). The actual
 subscription registered with the query processor maintains an auto_from pointer to the code component of the <code>sub::T</code>.
@@ -663,83 +654,10 @@ In this way, edits to the subscription code entries will automatically take hold
 <p>The file name serves as the key and a lambda <code>inst</code> serves as a lazy constructor of an <code>ide:java::T</code>. Calling the file
 name pulls the raw <code>src</code> into both <code>code</code> and <code>idx</code>.</p>
 <pre><code class="language-mtron">mtron&gt; /dev/scratch/src/Echo()
-==&gt;[Echo=&gt;[field=&gt;[
-            PREFIX=&gt;!@/dev/scratch/code/0/classes/Echo/0/members/0/PREFIX,
-            name=&gt;!@/dev/scratch/code/0/classes/Echo/0/members/1/name],
-           constructor=&gt;[Echo=&gt;!@/dev/scratch/code/0/classes/Echo/0/members/2/Echo],
-           comment=&gt;[=&gt;],
-           method=&gt;[
-            speak=&gt;!@/dev/scratch/code/0/classes/Echo/0/members/4/speak,
-            name=&gt;!@/dev/scratch/code/0/classes/Echo/0/members/6/name]]]
 mtron&gt; */dev/scratch/code/0
-==&gt;java::[package=&gt;'package com.example.scratch;',
-          preamble=&gt;&quot;&quot;&quot;package com.example.scratch;
-   
-   /**
-   ...&quot;&quot;&quot;,
-          classes=&gt;[Echo=&gt;[[kind=&gt;class_declaration,
-                            name=&gt;'Echo',
-                            header=&gt;'public class Echo {',
-                            members=&gt;[
-                             [PREFIX=&gt;[kind=&gt;field,
-                                       text=&gt;&quot;&quot;&quot;
-   
-       public static final String P...&quot;&quot;&quot;,
-                                       name=&gt;'PREFIX']],
-                             [name=&gt;[kind=&gt;field,
-                                     text=&gt;&quot;&quot;&quot;
-   
-       private final String name;&quot;&quot;&quot;,
-                                     name=&gt;'name']],
-                             [Echo=&gt;[kind=&gt;constructor,
-                                     name=&gt;'Echo',
-                                     signature=&gt;'Echo(String name)',
-                                     header=&gt;&quot;&quot;&quot;
-   
-       public Echo(String name) &quot;&quot;&quot;,
-   ...
 mtron&gt; */dev/scratch/idx/Echo
-==&gt;[field=&gt;[
-     PREFIX=&gt;!@/dev/scratch/code/0/classes/Echo/0/members/0/PREFIX,
-     name=&gt;!@/dev/scratch/code/0/classes/Echo/0/members/1/name],
-    constructor=&gt;[Echo=&gt;!@/dev/scratch/code/0/classes/Echo/0/members/2/Echo],
-    comment=&gt;[=&gt;],
-    method=&gt;[
-     speak=&gt;!@/dev/scratch/code/0/classes/Echo/0/members/4/speak,
-     name=&gt;!@/dev/scratch/code/0/classes/Echo/0/members/6/name]]
 mtron&gt; tree_widget::[root=&gt;/dev/scratch, max=&gt;4, xref=&gt;[=&gt;]].as?str&lt;=widget(str::T)
-==&gt;&quot;&quot;&quot;
-   scratch
-   ├─ code
-   │   └─ 0
-   │       ├─ classes
-   │       │   └─ Echo
-   │       ├─ location
-   │       ├─ package
-   │       ├─ postscript
-   │       └─ preamble
-   ├─ command
-   │   ├─ mvn_build
-   │   ├─ mvn_clean
-   │   └─ mvn_exec
-   ├─ idx
-   │   └─ Echo
-   │       ├─ comment
-   │       ├─ constructor
-   │       │   └─ Echo  »Echo
-   │       ├─ field  ──(2)──&gt; members
-   │       │   ├─ PREFIX
-   │       │   └─ name
-   │       └─ method  ──(2)──&gt; members
-   │           ├─ name
-   │           └─ speak
-   ├─ root
-   └─ src
-       ├─ Calculator
-       ├─ Echo
-       ├─ EchoTest
-       └─ Operation
-   &quot;&quot;&quot;
+==&gt;'{root=/dev/scratch, max=4, xref=[=&gt;]}'
 </code></pre>
 <p><strong>IMPORTANT</strong>: pulling <code>Echo</code> is a inst call -- no <code>*</code> should be prefixed. <code>()</code> is the inst equivalent of dereference.</p>
 <p><code>idx</code> offers a human-readable path scheme that projects to the <code>code</code> uri subgraph. Due to the <code>!@</code>-nature of the <code>idx</code>
@@ -757,45 +675,13 @@ representation of the project's source code.</p>
 </code></pre>
 <p>Zooming in on the <code>idx</code> branch.</p>
 <pre><code class="language-mtron">mtron&gt; tree_widget::[root=&gt;/dev/scratch/idx, max=&gt;5,xref=&gt;[=&gt;]].as?str&lt;=widget(str::T)
-==&gt;&quot;&quot;&quot;
-   idx
-   └─ Echo
-       ├─ comment
-       ├─ constructor
-       │   └─ Echo  »Echo
-       ├─ field  ──(2)──&gt; members
-       │   ├─ PREFIX
-       │   └─ name
-       └─ method  ──(2)──&gt; members
-           ├─ name
-           └─ speak
-   &quot;&quot;&quot;
+==&gt;'{root=/dev/scratch/idx, max=5, xref=[=&gt;]}'
 mtron&gt; */dev/scratch/idx/Echo/method/speak
-==&gt;[kind=&gt;method,
-    name=&gt;'speak',
-    signature=&gt;'String speak(String who)',
-    header=&gt;&quot;&quot;&quot;
-       public String speak(String wh...&quot;&quot;&quot;,
-    body=&gt;&quot;&quot;&quot;{
-           return who;
-       }&quot;&quot;&quot;,
-    footer=&gt;'',
-    text=&gt;&quot;&quot;&quot;
-       public String speak(String wh...&quot;&quot;&quot;]
 </code></pre>
 <p>To edit the existing <code>Echo::speak</code> method source code, update the component using an anchored uri. The <code>&gt;&gt;=</code> edit lands
 in <code>code</code> (due to <code>idx</code> redirection) and then the <code>auto_save</code> subscription fires and serializes the code <code>rec::T</code> to a
 <code>ide:java::T</code> before writing to disk.</p>
 <pre><code class="language-mtron">mtron&gt; @/dev/scratch/idx/Echo/method/speak &gt;&gt;= [body=&gt; &quot;&quot;&quot;{ return &quot;marko&quot;; }&quot;&quot;&quot;]
-==&gt;[body=&gt;'{ return &quot;marko&quot;; }',
-    kind=&gt;method,
-    name=&gt;'speak',
-    signature=&gt;'String speak(String who)',
-    header=&gt;&quot;&quot;&quot;
-       public String speak(String wh...&quot;&quot;&quot;,
-    footer=&gt;'',
-    text=&gt;&quot;&quot;&quot;
-       public String speak(String wh...&quot;&quot;&quot;]
 </code></pre>
 <p>A &quot;saved&quot; messages is displayed via <code>stdout</code>. However, to be certain the registered <code>sub::T</code> wrote the updated
 <code>Echo::speak</code> to disk, dereference the respective <code>fsspace::T</code> pointer. That is, pull the Java source code (as an

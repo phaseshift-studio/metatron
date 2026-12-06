@@ -645,7 +645,8 @@ converse is the transpose \(\mathbf{A}^{\top}\) of <a href="#references">[8]</a>
             id=&gt;&lt;noobj&gt;],
            mul_monoid=&gt;monoid_theory::[
             op=&gt;!*&lt;/m/inst/mult?rng=/m/uri&amp;dom=/m/uri&gt;,
-            id=&gt;&lt;&gt;]]]
+            id=&gt;&lt;&gt;],
+           poset=&gt;poset_theory::[order=&gt;id()]]]
 </code></pre>
 <p>The product of two paths is their concatenation. The sum of two paths that share a prefix and a suffix factors into one
 linear path that branches only where they differ:</p>
@@ -1017,38 +1018,26 @@ instead of their ends: the edges out of \(v\) are \(v\)'s row, the diagonal at \
 mtron&gt; {marko=&gt;lop,josh=&gt;ripple,josh=&gt;lop,peter=&gt;lop}.to?rel{*}&lt;=rel{*}(createdR)
 ...
 mtron&gt; *g:V/1.out(knows)&gt;&gt;name
-==&gt;'vadas'
-==&gt;'josh'
 mtron&gt; (s=&gt;marko) * *knowsR
 ==&gt;s=&gt;vadas
 ==&gt;s=&gt;josh
 mtron&gt; *g:V/4.in(knows)&gt;&gt;name
-==&gt;'marko'
 mtron&gt; (s=&gt;josh).mult(*knowsR.conv())
 ==&gt;s=&gt;marko
 mtron&gt; *g:V/4.both(knows)&gt;&gt;name
-==&gt;'marko'
 mtron&gt; [s=&gt;josh].mult(*knows.plus(*knows.conv()))
 ==&gt;[s=&gt;josh=&gt;marko]
 mtron&gt; *g:V/1.outE(knows)
-==&gt;knows::[weight=&gt;0.5]@g:E/7
-==&gt;knows::[weight=&gt;1.0]@g:E/8
 mtron&gt; (marko=&gt;marko) * *knowsR
 ==&gt;marko=&gt;vadas
 ==&gt;marko=&gt;josh
 mtron&gt; *g:V/4.inE(knows)
-==&gt;knows::[weight=&gt;1.0]@g:E/8
 mtron&gt; *knowsR * (josh=&gt;josh)
 ==&gt;marko=&gt;josh
 mtron&gt; *g:V/4.bothE(knows)
-==&gt;knows::[weight=&gt;1.0]@g:E/8
 mtron&gt; start((josh=&gt;josh) * *knowsR, *knowsR * (josh=&gt;josh))
 ==&gt;marko=&gt;josh
 mtron&gt; *g:V/1.out(knows).out(created).path()
-==&gt;software::[lang=&gt;'java',
-              name=&gt;'ripple']@g:V/5
-==&gt;software::[lang=&gt;'java',
-              name=&gt;'lop']@g:V/3
 mtron&gt; [s=&gt;marko] * *knows * *created
 ==&gt;[s=&gt;marko=&gt;josh=&gt;{ripple,lop}]
 </code></pre>
@@ -1056,8 +1045,6 @@ mtron&gt; [s=&gt;marko] * *knows * *created
 no one, so $\mathcal{A}^{\texttt{created}},\mathcal{A}^{\texttt{knows}} \neq
 \mathcal{A}^{\texttt{knows}},\mathcal{A}^{\texttt{created}}$:</p>
 <pre><code class="language-mtron">mtron&gt; *g:V/1.out(knows).out(created)&gt;&gt;name
-==&gt;'ripple'
-==&gt;'lop'
 mtron&gt; *g:V/1.out(created).out(knows)&gt;&gt;name
 mtron&gt; (s=&gt;marko) * *createdR * *knowsR
 </code></pre>

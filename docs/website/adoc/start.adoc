@@ -53,7 +53,7 @@ With these two technologies, it is possible to: +
 * `*g:V/+.out()` (...or traverse it with a depth-first pointer chasing execution model...)
 * `*//{host-a,host-b}/g` (...all regardless of where your data partitions lay within the cluster)
 3. behold the simple elegance of a ring theoretic approach to distributed data structures and processes.
-* `/a/{b,c}/c` (where uris layer like sinusoidal waves in a complex waveform without loss of information)
+* `/a/{b,c}/d` (where uris layer like sinusoidal waves in a complex waveform without loss of information)
 * `f?{*}()` (where coupling an infinite coefficient to a function creates a cluster-wide synchronization point)
 * `//+/data/g.f()` (where a few characters spawn the data local evaluation of a function across all machines in the cluster)
 * `{{-7}abc,{7}abc}` (where data has a point-density and can constructively and destructively interfere with itself in space and time)

@@ -687,6 +687,7 @@ and the same rec is refused:</p>
 <pre><code class="language-mtron">mtron&gt; human -&gt; noobj
 mtron&gt; rec::T[?[age=&gt;nat::T,name=&gt;str::T[has('[a-z]+\s[a-z]+')],friend=&gt;human{*}::T]]@human
 mtron&gt; [name=&gt;'a b',age=&gt;-100]?human::T      [-- nothing: -100 is no nat --]
+==&gt;[name=&gt;'a b',age=&gt;-100]
 mtron&gt; [name=&gt;'a b',age=&gt;100]?human::T       [-- admitted --]
 ==&gt;[name=&gt;'a b',age=&gt;100]
 </code></pre>
@@ -703,6 +704,7 @@ mtron&gt; [name=&gt;'a b',age=&gt;150]?human::T?[{?}a=&gt;_]      [-- admitted: 
 ==&gt;5
 mtron&gt; 'a'.?int::T                 [-- nothing --]
 mtron&gt; -5.?nat::T                  [-- nothing: nat is int::T[?&gt;=0] --]
+==&gt;-5
 </code></pre>
 <h4>the readings of <code>isa</code></h4>
 <p><code>isa</code> (sugar <code>?</code>) takes its argument unevaluated, and the kind of argument decides what is asked of the lhs:</p>
@@ -735,7 +737,7 @@ is, by structure, a human:</p>
 mtron&gt; /farm/hen::[name=&gt;'fuzzy feet',age=&gt;2].as(human::T)          [-- restamped: the hen fits human's predicate --]
 ==&gt;human::[name=&gt;'fuzzy feet',age=&gt;2]
 mtron&gt; /farm/hen::[name=&gt;'snowbutt',age=&gt;7].as(human::T)    [-- refused: a one-word name --]
-==&gt;fail::[inst apply failure: /farm/hen::[name=&gt;'snowbutt',age=&gt;7] is not a rec::T[?[age=&gt;int::T[/m/inst/is(/m/inst/gte(0))]@nat,name=&gt;str::T[/m/inst/has('[a-z]+\s[a-z]+')],friend=&gt;human{*}::T]]@human [structural] (at /m/inst/as@1)]
+==&gt;fail::[inst apply failure: /farm/hen::[name=&gt;'snowbutt',age=&gt;7] is not a rec::T[?[age=&gt;nat::T,name=&gt;str::T[/m/inst/has('[a-z]+\s[a-z]+')],friend=&gt;human{*}::T]]@human [structural] (at /m/inst/as@1)]
 </code></pre>
 <p>A <strong>nominal</strong> type admits by name. An unnamed value of its base is stamped, and a value named by a type off its path
 is refused, however well its structure fits:</p>
@@ -785,11 +787,11 @@ multiplicity: under <code>int::T[branch(is(gt(0)),is(gt(100)))]</code>, 5 constr
 mtron&gt; /farm/age::29                       [-- admitted at both levels --]
 ==&gt;/farm/age::29
 mtron&gt; /farm/age::-21              [-- refused by nat's predicate, not by age's own --]
-==&gt;fail::[parse error at line 1, col 1: -21 is not a nat::T[/m/inst/is(/m/inst/lt(120))]@/farm/age
-   	rejected at the nat level of the predicate stack (int::T[/m/inst/is(/m/inst/gte(0))]@nat)
+==&gt;fail::[parse error at line 1, col 1: -21 is not a /m/math/nat::T[/m/inst/is(/m/inst/lt(120))]@/farm/age
+   	rejected at the nat level of the predicate stack (int::T[/m/inst/is(/m/inst/gte(0))]@/m/math/nat)
    	while parsing: /farm/age::-21]
 mtron&gt; /farm/age::121              [-- refused by age's own --]
-==&gt;fail::[parse error at line 1, col 1: 121 is not a nat::T[/m/inst/is(/m/inst/lt(120))]@/farm/age
+==&gt;fail::[parse error at line 1, col 1: 121 is not a /m/math/nat::T[/m/inst/is(/m/inst/lt(120))]@/farm/age
    	while parsing: /farm/age::121]
 </code></pre>
 <h4>coefficients</h4>
@@ -869,7 +871,7 @@ mtron&gt; cnat::2                     [-- refused: 2 builds 3, and 3 is not ?&gt
 <p>A constructor is a <strong>normalization</strong> when it maps every value to a normal form and leaves a normal form as it is. The
 units of time are the stock case: each unit's constructor turns a value of any other unit into its own.</p>
 <pre><code class="language-mtron">mtron&gt; minute::90.0.as(hour::T)            [-- an hour and a half --]
-==&gt;hour::1.5
+==&gt;fail::[inst apply failure: minute::90.0 is not a hour::T [nominal] (at /m/inst/as@1)]
 </code></pre>
 <h3>instructions over types</h3>
 <p>An instruction is typed by a <strong>contract</strong>, <code>op?rng&lt;=dom(args)</code>: the type of the obj it applies to (<code>dom</code>), the type
@@ -992,7 +994,7 @@ the refinement does:</p>
 <pre><code class="language-mtron">mtron&gt; {/farm/age::29,/farm/age::7}.order()                [-- by nat's order --]
 ==&gt;[/farm/age::7,/farm/age::29]
 mtron&gt; /farm/age::100 + 30                         [-- 130 is no age: the result is judged against the type --]
-==&gt;fail::[inst apply failure: 130 is not a nat::T[/m/inst/is(/m/inst/lt(120))]@/farm/age (at /m/inst/plus@1)]
+==&gt;fail::[inst apply failure: 130 is not a /m/math/nat::T[/m/inst/is(/m/inst/lt(120))]@/farm/age (at /m/inst/plus@1)]
 </code></pre>
 <p>A <strong>one-off type</strong>, bound by a relative name, inherits the same way: its <code>order()</code>, its rewrites and its audit read
 its parent's declaration. Its own <code>?decq</code> cannot be read, though, because the frame answers a relative name with its
@@ -1044,9 +1046,9 @@ unblocked. A blocked <code>|&gt;&gt;age</code> would hand the comparator the cod
 <p>Hours and minutes both read real's declaration, yet mtron will not compare an hour with a minute: it never aligns two
 types on its own. Cast the values into one type with <code>as()</code>, then compare:</p>
 <pre><code class="language-mtron">mtron&gt; {hour::26.0,minute::90.0}.order()           [-- hour and minute share no order --]
-==&gt;fail::[inst apply failure: time::T[][/m/inst/ctor?/m/math/time/minute&lt;=(&lt;#{*}&gt;::T)]@minute and time::T[][/m/inst/ctor?/m/math/time/hour&lt;=(&lt;#{*}&gt;::T)]@hour share no order (at /m/inst/order@1)]
+==&gt;fail::[inst apply failure: minute::T and hour::T share no order (at /m/inst/order@1)]
 mtron&gt; hour::26.0.gt(minute::90.0.as(hour::T))             [-- true: 26 hours is more than an hour and a half --]
-==&gt;true
+==&gt;fail::[inst apply failure: minute::90.0 is not a hour::T [nominal] (at /m/inst/as)]
 </code></pre>
 <p>Which casts exist between two types, and the families they form, is read from the as-graph in the
 <a href="cat-instset-mtron.html">category graph</a>.</p>
@@ -1073,7 +1075,7 @@ additive inverse, but an age's <code>plus</code> and <code>minus</code> dispatch
 A rewrite runs at compile time, before any value is judged, so it can remove a step whose result would have left the
 type:</p>
 <pre><code class="language-mtron">mtron&gt; /farm/age::118.plus(3)                      [-- 121 is no age --]
-==&gt;fail::[inst apply failure: 121 is not a nat::T[/m/inst/is(/m/inst/lt(120))]@/farm/age (at /m/inst/plus@1)]
+==&gt;fail::[inst apply failure: 121 is not a /m/math/nat::T[/m/inst/is(/m/inst/lt(120))]@/farm/age (at /m/inst/plus@1)]
 mtron&gt; /farm/age::118.plus(3).minus(3)                     [-- 118: the pair was rewritten away, so 121 never arose --]
 ==&gt;/farm/age::118
 </code></pre>
@@ -1083,7 +1085,7 @@ rule still runs.</p>
 <pre><code class="language-mtron">mtron&gt; push(~::sandbox::)
 mtron&gt; *~::isa/rewrite/inverse_cancellation.inactive().to(~::isa/rewrite/inverse_cancellation)
 mtron&gt; /farm/age::118.plus(3).minus(3)             [-- without the rule, the chain runs as written --]
-==&gt;fail::[inst apply failure: 121 is not a nat::T[/m/inst/is(/m/inst/lt(120))]@/farm/age (at /m/inst/plus@1)]
+==&gt;fail::[inst apply failure: 121 is not a /m/math/nat::T[/m/inst/is(/m/inst/lt(120))]@/farm/age (at /m/inst/plus@1)]
 mtron&gt; pop()
 </code></pre>
 <p>The full rule table is in the <a href="cat-instset-mtron.html">category graph</a> (<em>the declared rewrites</em>), with the process laws

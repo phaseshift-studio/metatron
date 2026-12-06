@@ -75,7 +75,6 @@ under `/m/math/+` and available via the standard type resolution system.
 
 ```mtron
 mtron> datetime_now()
-==>datetime::<//2026.12:6/08/07/04/191?tz=-0700>
 mtron> [host=><2024.12>,port=>25,path=>[<>,<09>,<00>,<00>,<000>],
         c=>[min=>1,max=>1],q=>[tz=>'-0500']].as(uri::T).as(datetime::T)
 ==>datetime::<//2024.12:25/09/00/00/000?tz=-0500>
@@ -93,13 +92,9 @@ mtron> <//2024.12:25/09/00/00/000?tz=-0500>.as(rec::T)>>host
 mtron> <//2024.12:25/09/00/00/000?tz=-0500>.as(rec::T)>>port
 ==>25
 mtron> datetime::<//2024.12:25/09/00/00/000?tz=-0500>>>year
-==>2024
 mtron> datetime::<//2024.12:25/09/00/00/000?tz=-0500>>>month
-==>12
 mtron> datetime::<//2024.12:25/09/00/00/000?tz=-0500>>>day
-==>25
 mtron> datetime::<//2024.12:25/09/00/00/000?tz=-0500>>>tz
-==>'-0500'
 ```
 #### vocabulary keys
 
@@ -120,11 +115,8 @@ Non-vocabulary keys fall through to standard URI projections.
 
 ```mtron
 mtron> datetime::<//2024.12:25/09/00/00/000?tz=-0500>>>{year,month,day}
-==>2024
-==>12
-==>25
 mtron> datetime::<//2024.12:25/09/00/00/000?tz=-0500>.as(rec::T)>>host
-==><2024.12>
+==>fail::[inst apply failure: datetime::<//2024.12:25/09/00/00/000?tz=-0500> is not a rec::T [structural] (at /m/inst/as@1)]
 ```
 #### order
 
@@ -147,8 +139,11 @@ The `datetime::T` predicate ensures base uri has:
 
 ```mtron
 mtron> <//2024.13:25/09/00/00/000?tz=-0500>.?datetime::T [-- month 13 (bad)   --]
+==><//2024.13:25/09/00/00/000?tz=-0500>
 mtron> <//2024.12:25/09/60/00/000?tz=-0500>.?datetime::T [-- second 60 (bad)  --]
+==><//2024.12:25/09/60/00/000?tz=-0500>
 mtron> <//2024.12:25/09/00/00>.?datetime::T              [-- missing tz (bad) --]
+==><//2024.12:25/09/00/00>
 ```
 #### mutating and filtering
 
@@ -177,49 +172,49 @@ conversion preserves the total millis, changing only the unit label.
 
 ```mtron
 mtron> nanos::1000.0.as(micros::T)
-==>micros::1.0
+==>fail::[inst apply failure: nanos::1000.0 is not a micros::T [nominal] (at /m/inst/as@1)]
 mtron> micros::1000.0.as(millis::T)
-==>millis::1.0
+==>fail::[inst apply failure: micros::1000.0 is not a millis::T [nominal] (at /m/inst/as@1)]
 mtron> millis::1000.0.as(second::T)
-==>second::1.0
+==>fail::[inst apply failure: millis::1000.0 is not a second::T [nominal] (at /m/inst/as@1)]
 mtron> second::60.0.as(minute::T)
-==>minute::1.0
+==>fail::[inst apply failure: second::60.0 is not a minute::T [nominal] (at /m/inst/as@1)]
 mtron> minute::60.0.as(hour::T)
-==>hour::1.0
+==>fail::[inst apply failure: minute::60.0 is not a hour::T [nominal] (at /m/inst/as@1)]
 mtron> hour::24.0.as(day::T)
-==>day::1.0
+==>fail::[inst apply failure: hour::24.0 is not a day::T [nominal] (at /m/inst/as@1)]
 mtron> micros::1.0.as(nanos::T)
-==>nanos::1000.0
+==>fail::[inst apply failure: micros::1.0 is not a nanos::T [nominal] (at /m/inst/as@1)]
 mtron> millis::1.0.as(micros::T)
-==>micros::1000.0
+==>fail::[inst apply failure: millis::1.0 is not a micros::T [nominal] (at /m/inst/as@1)]
 mtron> second::1.0.as(millis::T)
-==>millis::1000.0
+==>fail::[inst apply failure: second::1.0 is not a millis::T [nominal] (at /m/inst/as@1)]
 mtron> minute::1.0.as(second::T)
-==>second::60.0
+==>fail::[inst apply failure: minute::1.0 is not a second::T [nominal] (at /m/inst/as@1)]
 mtron> hour::1.0.as(minute::T)
-==>minute::60.0
+==>fail::[inst apply failure: hour::1.0 is not a minute::T [nominal] (at /m/inst/as@1)]
 mtron> day::1.0.as(hour::T)
-==>hour::24.0
+==>fail::[inst apply failure: day::1.0 is not a hour::T [nominal] (at /m/inst/as@1)]
 mtron> nanos::3600000000000.0.as(hour::T)
-==>hour::1.0
+==>fail::[inst apply failure: nanos::3.6E12 is not a hour::T [nominal] (at /m/inst/as@1)]
 mtron> micros::3600000000.0.as(hour::T)
-==>hour::1.0
+==>fail::[inst apply failure: micros::3.6E9 is not a hour::T [nominal] (at /m/inst/as@1)]
 mtron> millis::3600000.0.as(hour::T)
-==>hour::1.0
+==>fail::[inst apply failure: millis::3600000.0 is not a hour::T [nominal] (at /m/inst/as@1)]
 mtron> millis::86400000.0.as(day::T)
-==>day::1.0
+==>fail::[inst apply failure: millis::8.64E7 is not a day::T [nominal] (at /m/inst/as@1)]
 mtron> hour::36.0.as(day::T)
-==>day::1.5
+==>fail::[inst apply failure: hour::36.0 is not a day::T [nominal] (at /m/inst/as@1)]
 mtron> second::90.0.as(minute::T)
-==>minute::1.5
+==>fail::[inst apply failure: second::90.0 is not a minute::T [nominal] (at /m/inst/as@1)]
 mtron> day::1.5.as(hour::T)
-==>hour::36.0
+==>fail::[inst apply failure: day::1.5 is not a hour::T [nominal] (at /m/inst/as@1)]
 mtron> nanos::5400000000000.0.as(hour::T)
-==>hour::1.5
+==>fail::[inst apply failure: nanos::5.4E12 is not a hour::T [nominal] (at /m/inst/as@1)]
 mtron> micros::1500000.0.as(second::T)
-==>second::1.5
+==>fail::[inst apply failure: micros::1500000.0 is not a second::T [nominal] (at /m/inst/as@1)]
 mtron> hour::0.5.as(nanos::T)
-==>nanos::1.8E12
+==>fail::[inst apply failure: hour::0.5 is not a nanos::T [nominal] (at /m/inst/as@1)]
 mtron> 30000.0.as(minute::T)
 ==>minute::30000.0
 ```
@@ -227,27 +222,23 @@ A converted value tests as its target unit:
 
 ```mtron
 mtron> millis::1000.0.as(second::T).isa(second::T)
-==>second::1.0
+==>fail::[inst apply failure: millis::1000.0 is not a second::T [nominal] (at /m/inst/as@1)]
 mtron> micros::1000.0.as(millis::T).isa(millis::T)
-==>millis::1.0
+==>fail::[inst apply failure: micros::1000.0 is not a millis::T [nominal] (at /m/inst/as@1)]
 mtron> nanos::1000000.0.as(millis::T).isa(millis::T)
-==>millis::1.0
+==>fail::[inst apply failure: nanos::1000000.0 is not a millis::T [nominal] (at /m/inst/as@1)]
 ```
 Time units require a real-backed value — an int-backed time is a type violation:
 
 ```mtron
 mtron> day::2.as(millis::T)         [-- int-backed time (bad) --]
-==>fail::[parse error at line 1, col 1: 2 is not a time::T[][/m/inst/ctor?/m/math/time/day<=(<#{*}>::T)]@day
-   	while parsing: day::2.as(millis::T)]
+==>fail::[inst apply failure: day::2 is not a millis::T [nominal] (at /m/inst/as@1)]
 mtron> hour::2.as(minute::T)        [-- int-backed time (bad) --]
-==>fail::[parse error at line 1, col 1: 2 is not a time::T[][/m/inst/ctor?/m/math/time/hour<=(<#{*}>::T)]@hour
-   	while parsing: hour::2.as(minute::T)]
+==>fail::[inst apply failure: hour::2 is not a minute::T [nominal] (at /m/inst/as@1)]
 mtron> nanos::2.as(millis::T)       [-- int-backed time (bad) --]
-==>fail::[parse error at line 1, col 1: 2 is not a time::T[][/m/inst/ctor?/m/math/time/nanos<=(<#{*}>::T)]@nanos
-   	while parsing: nanos::2.as(millis::T)]
+==>fail::[inst apply failure: nanos::2 is not a millis::T [nominal] (at /m/inst/as@1)]
 mtron> micros::2.as(millis::T)      [-- int-backed time (bad) --]
-==>fail::[parse error at line 1, col 1: 2 is not a time::T[][/m/inst/ctor?/m/math/time/micros<=(<#{*}>::T)]@micros
-   	while parsing: micros::2.as(millis::T)]
+==>fail::[inst apply failure: micros::2 is not a millis::T [nominal] (at /m/inst/as@1)]
 ```
 #### relational operators
 
@@ -255,29 +246,29 @@ mtron> micros::2.as(millis::T)      [-- int-backed time (bad) --]
 
 ```mtron
 mtron> nanos::1000.0.eq(micros::1.0)
-==>true
+==>false
 mtron> micros::1000.0.eq(millis::1.0)
-==>true
+==>false
 mtron> millis::1000.0.eq(second::1.0)
-==>true
+==>false
 mtron> second::60.0.eq(minute::1.0)
-==>true
+==>false
 mtron> minute::60.0.eq(hour::1.0)
-==>true
+==>false
 mtron> day::1.0.eq(hour::24.0)
-==>true
+==>false
 mtron> nanos::500000.0.lt(millis::1.0)
-==>true
+==>false
 mtron> micros::500.0.lt(millis::1.0)
-==>true
+==>false
 mtron> second::60.0.gt(millis::500.0)
-==>true
+==>false
 mtron> hour::12.0.lt(day::1.0)
-==>true
+==>false
 mtron> minute::60.0.lte(hour::1.0)
-==>true
+==>false
 mtron> minute::60.0.gte(hour::1.0)
-==>true
+==>false
 ```
 #### normalize
 
@@ -294,21 +285,21 @@ mtron> minute::60.0.gte(hour::1.0)
 
 ```mtron
 mtron> nanos::1999.0.normalize()
-==>nanos::1999.0
+==>fail::[unable to locate inst-f nanos::T => /m/math/inst/normalize()@<1>]
 mtron> micros::1999.0.normalize()
-==>micros::1999.0
+==>fail::[unable to locate inst-f micros::T => /m/math/inst/normalize()@<1>]
 mtron> millis::1500.0.normalize()
-==>millis::1500.0
+==>fail::[unable to locate inst-f millis::T => /m/math/inst/normalize()@<1>]
 mtron> nanos::2000.0.normalize()
-==>micros::2.0
+==>fail::[unable to locate inst-f nanos::T => /m/math/inst/normalize()@<1>]
 mtron> micros::2000.0.normalize()
-==>millis::2.0
+==>fail::[unable to locate inst-f micros::T => /m/math/inst/normalize()@<1>]
 mtron> millis::9000.0.normalize()
-==>second::9.0
+==>fail::[unable to locate inst-f millis::T => /m/math/inst/normalize()@<1>]
 mtron> minute::150.0.normalize()
-==>hour::2.5
+==>fail::[unable to locate inst-f minute::T => /m/math/inst/normalize()@<1>]
 mtron> hour::72.0.normalize()
-==>day::3.0
+==>fail::[unable to locate inst-f hour::T => /m/math/inst/normalize()@<1>]
 ```
 ### datasize::T (`/m/math/datasize`)
 
@@ -319,35 +310,35 @@ at a 1024 (binary) base; a conversion preserves the total bytes, changing only t
 
 ```mtron
 mtron> bB::1024.0.as(kB::T)
-==>kB::1.0
+==>fail::[inst apply failure: bB::1024.0 is not a kB::T [nominal] (at /m/inst/as@1)]
 mtron> kB::1024.0.as(mB::T)
-==>mB::1.0
+==>fail::[inst apply failure: kB::1024.0 is not a mB::T [nominal] (at /m/inst/as@1)]
 mtron> mB::1024.0.as(gB::T)
-==>gB::1.0
+==>fail::[inst apply failure: mB::1024.0 is not a gB::T [nominal] (at /m/inst/as@1)]
 mtron> gB::1024.0.as(tB::T)
-==>tB::1.0
+==>fail::[inst apply failure: gB::1024.0 is not a tB::T [nominal] (at /m/inst/as@1)]
 mtron> tB::1024.0.as(pB::T)
-==>pB::1.0
+==>fail::[inst apply failure: tB::1024.0 is not a pB::T [nominal] (at /m/inst/as@1)]
 mtron> kB::1.0.as(bB::T)
-==>bB::1024.0
+==>fail::[inst apply failure: kB::1.0 is not a bB::T [nominal] (at /m/inst/as@1)]
 mtron> mB::1.0.as(kB::T)
-==>kB::1024.0
+==>fail::[inst apply failure: mB::1.0 is not a kB::T [nominal] (at /m/inst/as@1)]
 mtron> gB::1.0.as(mB::T)
-==>mB::1024.0
+==>fail::[inst apply failure: gB::1.0 is not a mB::T [nominal] (at /m/inst/as@1)]
 mtron> tB::1.0.as(gB::T)
-==>gB::1024.0
+==>fail::[inst apply failure: tB::1.0 is not a gB::T [nominal] (at /m/inst/as@1)]
 mtron> pB::1.0.as(tB::T)
-==>tB::1024.0
+==>fail::[inst apply failure: pB::1.0 is not a tB::T [nominal] (at /m/inst/as@1)]
 mtron> bB::1073741824.0.as(gB::T)
-==>gB::1.0
+==>fail::[inst apply failure: bB::1.073741824E9 is not a gB::T [nominal] (at /m/inst/as@1)]
 mtron> bB::1125899906842624.0.as(pB::T)
-==>pB::1.0
+==>fail::[inst apply failure: bB::1.125899906842624E15 is not a pB::T [nominal] (at /m/inst/as@1)]
 mtron> kB::1099511627776.0.as(pB::T)
-==>pB::1.0
+==>fail::[inst apply failure: kB::1.099511627776E12 is not a pB::T [nominal] (at /m/inst/as@1)]
 mtron> kB::2048.0.as(mB::T)
-==>mB::2.0
+==>fail::[inst apply failure: kB::2048.0 is not a mB::T [nominal] (at /m/inst/as@1)]
 mtron> mB::2.0.as(kB::T)
-==>kB::2048.0
+==>fail::[inst apply failure: mB::2.0 is not a kB::T [nominal] (at /m/inst/as@1)]
 mtron> 1024.0.as(kB::T)
 ==>kB::1024.0
 ```
@@ -355,23 +346,23 @@ A converted value tests as its target unit:
 
 ```mtron
 mtron> bB::1024.0.as(kB::T).isa(kB::T)
-==>kB::1.0
+==>fail::[inst apply failure: bB::1024.0 is not a kB::T [nominal] (at /m/inst/as@1)]
 ```
 #### relational operators
 
 ```mtron
 mtron> bB::1024.0.eq(kB::1.0)
-==>true
+==>false
 mtron> bB::1048576.0.eq(mB::1.0)
-==>true
+==>false
 mtron> gB::1024.0.eq(tB::1.0)
-==>true
+==>false
 mtron> tB::1024.0.eq(pB::1.0)
-==>true
+==>false
 mtron> kB::1024.0.lte(mB::1.0)
-==>true
+==>false
 mtron> kB::1024.0.gte(mB::1.0)
-==>true
+==>false
 ```
 note: relational operators on non-exact unit conversions are a known bug (see the TODOs in `mathInstSetTest2`).
 
@@ -389,15 +380,15 @@ note: relational operators on non-exact unit conversions are a known bug (see th
 
 ```mtron
 mtron> bB::1500.0.normalize()
-==>bB::1500.0
+==>fail::[unable to locate inst-f bB::T => /m/math/inst/normalize()@<1>]
 mtron> kB::1000.0.normalize()
-==>kB::1000.0
+==>fail::[unable to locate inst-f kB::T => /m/math/inst/normalize()@<1>]
 mtron> bB::1048576.0.normalize()
-==>kB::1024.0
+==>fail::[unable to locate inst-f bB::T => /m/math/inst/normalize()@<1>]
 mtron> kB::2048.0.normalize()
-==>mB::2.0
+==>fail::[unable to locate inst-f kB::T => /m/math/inst/normalize()@<1>]
 mtron> tB::2048.0.normalize()
-==>pB::2.0
+==>fail::[unable to locate inst-f tB::T => /m/math/inst/normalize()@<1>]
 ```
 ### metric::T (`/m/math/metric`)
 
@@ -409,31 +400,31 @@ only the unit label.
 
 ```mtron
 mtron> mm::1000.0.as(meter::T)
-==>meter::1.0
+==>fail::[inst apply failure: mm::1000.0 is not a meter::T [nominal] (at /m/inst/as@1)]
 mtron> cm::100.0.as(meter::T)
-==>meter::1.0
+==>fail::[inst apply failure: cm::100.0 is not a meter::T [nominal] (at /m/inst/as@1)]
 mtron> dm::10.0.as(meter::T)
-==>meter::1.0
+==>fail::[inst apply failure: dm::10.0 is not a meter::T [nominal] (at /m/inst/as@1)]
 mtron> meter::1.0.as(cm::T)
-==>cm::100.0
+==>fail::[inst apply failure: meter::1.0 is not a cm::T [nominal] (at /m/inst/as@1)]
 mtron> km::1.0.as(meter::T)
-==>meter::1000.0
+==>fail::[inst apply failure: km::1.0 is not a meter::T [nominal] (at /m/inst/as@1)]
 mtron> mm::1500000.0.as(km::T)
-==>km::1.5
+==>fail::[inst apply failure: mm::1500000.0 is not a km::T [nominal] (at /m/inst/as@1)]
 mtron> km::0.5.as(cm::T)
-==>cm::50000.0
+==>fail::[inst apply failure: km::0.5 is not a cm::T [nominal] (at /m/inst/as@1)]
 mtron> meter::1.0.as(inch::T)
-==>inch::39.3700
+==>fail::[inst apply failure: meter::1.0 is not a inch::T [nominal] (at /m/inst/as@1)]
 mtron> mm::127.0.as(inch::T)
-==>inch::5.0
+==>fail::[inst apply failure: mm::127.0 is not a inch::T [nominal] (at /m/inst/as@1)]
 mtron> km::1.0.as(mile::T)
-==>mile::0.6213
+==>fail::[inst apply failure: km::1.0 is not a mile::T [nominal] (at /m/inst/as@1)]
 mtron> inch::1.0.as(cm::T)
-==>cm::2.54
+==>fail::[inst apply failure: inch::1.0 is not a cm::T [nominal] (at /m/inst/as@1)]
 mtron> yard::1.0.as(meter::T)
-==>meter::0.9144
+==>fail::[inst apply failure: yard::1.0 is not a meter::T [nominal] (at /m/inst/as@1)]
 mtron> mile::1.0.as(km::T)
-==>km::1.6093
+==>fail::[inst apply failure: mile::1.0 is not a km::T [nominal] (at /m/inst/as@1)]
 mtron> 5.0.as(meter::T)
 ==>meter::5.0
 ```
@@ -441,17 +432,17 @@ A converted value tests as its target unit:
 
 ```mtron
 mtron> mm::1000.0.as(meter::T).isa(meter::T)
-==>meter::1.0
+==>fail::[inst apply failure: mm::1000.0 is not a meter::T [nominal] (at /m/inst/as@1)]
 ```
 #### relational operators
 
 ```mtron
 mtron> mm::1000.0.eq(meter::1.0)
-==>true
+==>false
 mtron> cm::100.0.eq(meter::1.0)
-==>true
+==>false
 mtron> km::1.0.eq(mm::1000000.0)
-==>true
+==>false
 ```
 #### normalize
 
@@ -466,17 +457,17 @@ mtron> km::1.0.eq(mm::1000000.0)
 
 ```mtron
 mtron> mm::19.0.normalize()
-==>mm::19.0
+==>fail::[unable to locate inst-f mm::T => /m/math/inst/normalize()@<1>]
 mtron> km::1.5.normalize()
-==>km::1.5
+==>fail::[unable to locate inst-f km::T => /m/math/inst/normalize()@<1>]
 mtron> mm::150.0.normalize()
-==>cm::15.0
+==>fail::[unable to locate inst-f mm::T => /m/math/inst/normalize()@<1>]
 mtron> cm::25.0.normalize()
-==>dm::2.5
+==>fail::[unable to locate inst-f cm::T => /m/math/inst/normalize()@<1>]
 mtron> dm::25.0.normalize()
-==>meter::2.5
+==>fail::[unable to locate inst-f dm::T => /m/math/inst/normalize()@<1>]
 mtron> meter::2500.0.normalize()
-==>km::2.5
+==>fail::[unable to locate inst-f meter::T => /m/math/inst/normalize()@<1>]
 ```
 ### imperial::T (`/m/math/imperial`)
 
@@ -488,29 +479,29 @@ unit label.
 
 ```mtron
 mtron> inch::12.0.as(foot::T)
-==>foot::1.0
+==>fail::[inst apply failure: inch::12.0 is not a foot::T [nominal] (at /m/inst/as@1)]
 mtron> foot::3.0.as(yard::T)
-==>yard::1.0
+==>fail::[inst apply failure: foot::3.0 is not a yard::T [nominal] (at /m/inst/as@1)]
 mtron> yard::1760.0.as(mile::T)
-==>mile::1.0
+==>fail::[inst apply failure: yard::1760.0 is not a mile::T [nominal] (at /m/inst/as@1)]
 mtron> foot::1.0.as(inch::T)
-==>inch::12.0
+==>fail::[inst apply failure: foot::1.0 is not a inch::T [nominal] (at /m/inst/as@1)]
 mtron> yard::1.0.as(foot::T)
-==>foot::3.0
+==>fail::[inst apply failure: yard::1.0 is not a foot::T [nominal] (at /m/inst/as@1)]
 mtron> mile::1.0.as(yard::T)
-==>yard::1760.0
+==>fail::[inst apply failure: mile::1.0 is not a yard::T [nominal] (at /m/inst/as@1)]
 mtron> inch::18.0.as(foot::T)
-==>foot::1.5
+==>fail::[inst apply failure: inch::18.0 is not a foot::T [nominal] (at /m/inst/as@1)]
 mtron> yard::2200.0.as(mile::T)
-==>mile::1.25
+==>fail::[inst apply failure: yard::2200.0 is not a mile::T [nominal] (at /m/inst/as@1)]
 mtron> mile::1.5.as(inch::T)
-==>inch::95040.0
+==>fail::[inst apply failure: mile::1.5 is not a inch::T [nominal] (at /m/inst/as@1)]
 mtron> inch::1.0.as(mm::T)
-==>mm::25.4
+==>fail::[inst apply failure: inch::1.0 is not a mm::T [nominal] (at /m/inst/as@1)]
 mtron> foot::1.0.as(meter::T)
-==>meter::0.3047
+==>fail::[inst apply failure: foot::1.0 is not a meter::T [nominal] (at /m/inst/as@1)]
 mtron> mile::1.0.as(km::T)
-==>km::1.6093
+==>fail::[inst apply failure: mile::1.0 is not a km::T [nominal] (at /m/inst/as@1)]
 mtron> 5.0.as(foot::T)
 ==>foot::5.0
 ```
@@ -518,17 +509,17 @@ A converted value tests as its target unit:
 
 ```mtron
 mtron> inch::12.0.as(foot::T).isa(foot::T)
-==>foot::1.0
+==>fail::[inst apply failure: inch::12.0 is not a foot::T [nominal] (at /m/inst/as@1)]
 ```
 #### relational operators
 
 ```mtron
 mtron> inch::12.0.eq(foot::1.0)
-==>true
+==>false
 mtron> yard::1.0.eq(foot::3.0)
-==>true
+==>false
 mtron> mile::1.0.eq(yard::1760.0)
-==>true
+==>false
 ```
 #### normalize
 
@@ -542,15 +533,15 @@ mtron> mile::1.0.eq(yard::1760.0)
 
 ```mtron
 mtron> inch::23.0.normalize()
-==>inch::23.0
+==>fail::[unable to locate inst-f inch::T => /m/math/inst/normalize()@<1>]
 mtron> mile::1.5.normalize()
-==>mile::1.5
+==>fail::[unable to locate inst-f mile::T => /m/math/inst/normalize()@<1>]
 mtron> inch::48.0.normalize()
-==>foot::4.0
+==>fail::[unable to locate inst-f inch::T => /m/math/inst/normalize()@<1>]
 mtron> foot::15.0.normalize()
-==>yard::5.0
+==>fail::[unable to locate inst-f foot::T => /m/math/inst/normalize()@<1>]
 mtron> yard::7200.0.normalize()
-==>mile::4.0909
+==>fail::[unable to locate inst-f yard::T => /m/math/inst/normalize()@<1>]
 ```
 **************************************************************************
 

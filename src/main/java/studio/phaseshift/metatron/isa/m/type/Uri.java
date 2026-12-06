@@ -318,6 +318,10 @@ public interface Uri extends Mono, Comparable<Uri> {
             normalizedPath.add(0, "");
         return fURI.of(template.s(), scheme, host, finalPort, template.machine(), normalizedPath, template.p(), template.poly(), query, null);
     }
+    
+    default Uri conv() {
+        return uri(this.uriValue().path(this.uriValue().path().reversed()));
+    }
 
     /**
      * Coerce evaluation result based on URI component type.

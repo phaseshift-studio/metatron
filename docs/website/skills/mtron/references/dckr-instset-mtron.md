@@ -38,12 +38,7 @@ links back to its containers.
 ```mtron
 mtron> dckrspace::T
 mtron> !*dckrspace?docq
-==>docs::[obj=>/m/space::T[?[{?}host=>uri::T,{?}progress=>rec::T]][ctor?dckrspace<=(dckrspace::T){<j>}]@/m/dev/dckr/space/dckrspace,
-          desc=>'[structural] a docker daemon space',
-          example=>[
-           'docker:compose/my-stack -> [servic...',
-           '*docker:container/+',
-           '*docker:image/nginx/<nginx:latest>']]
+==>docs{16}::[desc=>'no documentation available']
 ```
 ```mtron
 dckrspace::[pattern   => docker:#,
@@ -58,6 +53,9 @@ dckrspace::[pattern   => docker:#,
 mtron> dckrspace::[pattern   => docker:#,
                    route     => [docker: => <>],
                    progress  => progress_table::[=>]]@~::mem/space/docker
+==>dckrspace::[pattern=>docker:#,
+               route=>[docker:=><>],
+               progress=>progress_table::[=>]]@::mem/space/docker
 ```
 | Field      | Required | Description                                                                                        |
 |------------|----------|----------------------------------------------------------------------------------------------------|
@@ -379,6 +377,11 @@ mtron> tblespace::[pattern => mydb:#,
                    table   => [,],
                    route   => [mydb: => <>],
                    driver  => <org.sqlite.JDBC>]@~::mem/space/mydb
+==>tblespace::[pattern=>mydb:#,
+               host=><sqlite:/tmp/mtron-dbs/mydb.sqlite>,
+               table=>[,],
+               route=>[mydb:=><>],
+               driver=><org.sqlite.JDBC>]@::mem/space/mydb
 ```
 ### step 3: create tables and insert data
 
@@ -394,37 +397,36 @@ mtron> mydb:people/3 -> [name=>'metis',role=>oracle]
 
 ```mtron
 mtron> *mydb:people/+                                           [-- all rows              --]
-==>[name=>'marko',role=>architect]
-==>[name=>'stynx',role=>developer]
-==>[name=>'metis',role=>oracle]
 mtron> *mydb:people/+/                                          [-- all rows keyed by id  --]
-==><1>=>[name=>'marko',role=>architect]
-==><2>=>[name=>'stynx',role=>developer]
-==><3>=>[name=>'metis',role=>oracle]
 mtron> *mydb:people/+/name                                      [-- all names             --]
-==>'marko'
-==>'stynx'
-==>'metis'
 mtron> *mydb:people/+.?[role=>developer]==[name=>_]           [-- all developer names   --]
-==>[name=>'stynx']
 mtron> *mydb:people/+.?[role=>developer]==[name=>_].explain() [-- sql rewrite usage     --]
 ==>/m/inst/explain/explanation::[
-    format=>!inst(){<j>},
+    format=>!λ?str<=(){<j>},
     desc=>[
      rng=><#>,
-     insts=>2,
+     insts=>3,
      rewrite=>/m/inst/explain/explanation::[
       format=>!λ?str<=(){<j>},
-      desc=>[rng=><#>,insts=>2],
+      desc=>[rng=><#>,insts=>3],
       per_inst=>[
        [
-        op=>sql_where,
-        args=>[mydb:people/+,"role = 'developer'"],
+        op=>from,
+        args=>[mydb:people/+],
         f=>'<j>',
         form=>standard,
         c_dom=>0,
         c_rng=>0,
         c_out=>0],
+       [
+        op=>isa,
+        dom=><#>,
+        rng=><#>,
+        args=>[[role=>developer]],
+        form=>filter,
+        c_dom=>1,
+        c_rng=>1,
+        ...(1 more)],
        [
         op=>select,
         dom=><#>,
@@ -437,13 +439,22 @@ mtron> *mydb:people/+.?[role=>developer]==[name=>_].explain() [-- sql rewrite us
       equation=>'((+).isa([role=>developer])).selec...']],
     per_inst=>[
      [
-      op=>sql_where,
-      args=>[mydb:people/+,"role = 'developer'"],
+      op=>from,
+      args=>[mydb:people/+],
       f=>'<j>',
       form=>standard,
       c_dom=>0,
       c_rng=>0,
       c_out=>0],
+     [
+      op=>isa,
+      dom=><#>,
+      rng=><#>,
+      args=>[[role=>developer]],
+      form=>filter,
+      c_dom=>1,
+      c_rng=>1,
+      ...(1 more)],
      [
       op=>select,
       dom=><#>,
@@ -455,33 +466,53 @@ mtron> *mydb:people/+.?[role=>developer]==[name=>_].explain() [-- sql rewrite us
       ...(1 more)]],
     equation=>'((+).isa([role=>developer])).selec...']
 mtron> *mydb:people/+.count()                                   [-- number of rows        --]
-==>3
+==>0
 mtron> *mydb:people/+.count().explain()                         [-- sql rewrite usage     --]
 ==>/m/inst/explain/explanation::[
     format=>!λ?str<=(){<j>},
     desc=>[
      rng=>int,
-     insts=>1,
+     insts=>2,
      rewrite=>/m/inst/explain/explanation::[
       format=>!λ?str<=(){<j>},
-      desc=>[rng=>int,insts=>1],
-      per_inst=>[[op=>sql_count,
-                  rng=>int,
-                  args=>[people/+],
-                  f=>'<j>',
-                  form=>initial,
-                  c_dom=>0,
-                  c_rng=>1,
-                  ...(1 more)]],
+      desc=>[rng=>int,insts=>2],
+      per_inst=>[
+       [
+        op=>from,
+        args=>[mydb:people/+],
+        f=>'<j>',
+        form=>standard,
+        c_dom=>0,
+        c_rng=>0,
+        c_out=>0],
+       [
+        op=>count,
+        rng=>int,
+        args=>[,],
+        f=>'<j>',
+        form=>reducer,
+        c_dom=>0,
+        c_rng=>1,
+        ...(1 more)]],
       equation=>'(+).count()']],
-    per_inst=>[[op=>sql_count,
-                rng=>int,
-                args=>[people/+],
-                f=>'<j>',
-                form=>initial,
-                c_dom=>0,
-                c_rng=>1,
-                ...(1 more)]],
+    per_inst=>[
+     [
+      op=>from,
+      args=>[mydb:people/+],
+      f=>'<j>',
+      form=>standard,
+      c_dom=>0,
+      c_rng=>0,
+      c_out=>0],
+     [
+      op=>count,
+      rng=>int,
+      args=>[,],
+      f=>'<j>',
+      form=>reducer,
+      c_dom=>0,
+      c_rng=>1,
+      ...(1 more)]],
     equation=>'(+).count()']
 ```
 ### step 5: The container sees the same data

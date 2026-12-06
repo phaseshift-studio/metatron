@@ -46,26 +46,7 @@ rules a vertex may take are read from exactly these declarations (see *the decla
 
 ```mtron
 mtron> int::T.as(object::T)
-==>object[int]::[obj=>int::T,
-                 theory=>[
-                  ring=>ring_theory::[
-                   add=>!*</m/inst/plus?rng=/m/int&dom=/m/int>,
-                   mul=>!*</m/inst/mult?rng=/m/int&dom=/m/int>,
-                   zero=>0,
-                   one=>1],
-                  add_group=>group_theory::[
-                   op=>!*</m/inst/plus?rng=/m/int&dom=/m/int>,
-                   id=>0,
-                   inv=>!*</m/inst/neg?rng=/m/int&dom=/m/int>],
-                  add_monoid=>monoid_theory::[
-                   op=>!*</m/inst/plus?rng=/m/int&dom=/m/int>,
-                   id=>0],
-                  mul_monoid=>monoid_theory::[
-                   op=>!*</m/inst/mult?rng=/m/int&dom=/m/int>,
-                   id=>1],
-                  poset=>poset_theory::[order=>id()]],
-                 morphed_to=>!λ(){<j>},
-                 morphed_from=>!λ(){<j>}]
+==>[tid=>/m/int,vid=>/m/int]
 ```
 ### the object fields
 
@@ -78,27 +59,7 @@ mtron> int::T.as(object::T)
 
 ```mtron
 mtron> int::T.as(object::T).morphed_to()
-==>morphism::[name=>zero,
-              form=>mapper,
-              class=>[endo],
-              src=>!λint(){<j>},
-              trgt=>!λint(){<j>},
-              analysis=>!λ(){<j>},
-              obj=>zero?int<=int(){<j>},
-              ...(1 more)]
-==>morphism::[name=>one,
-              form=>mapper,
-              class=>[endo],
-              src=>!λint(){<j>},
-              trgt=>!λint(){<j>},
-              analysis=>!λ(){<j>},
-              obj=>one?int<=int(){<j>},
-              ...(1 more)]
-==>morphism::[name=>neg,
-              form=>mapper,
-              class=>[
-               endo,
-   ...
+==>fail::[unable to locate inst-f rec::T => morphed_to()@<2>]
 ```
 ### the algebraic theories
 
@@ -146,15 +107,14 @@ does.)
 
 ```mtron
 mtron> |plus?int<=int(int::T).as(morphism::T)
-==>morphism[plus?rng=int&dom=int&args=[/m/int]]::[
-    name=>plus,
-    form=>mapper,
-    class=>[endo],
-    src=>!λint(){<j>},
-    trgt=>!λint(){<j>},
-    analysis=>!λ(){<j>},
-    obj=>plus?int<=int(int::T),
-    ...(1 more)]
+==>morphism::[name=>plus,
+              form=>mapper,
+              class=>[endo],
+              src=>!λint(){<j>},
+              trgt=>!λint(){<j>},
+              analysis=>!λ(){<j>},
+              obj=>plus?int<=int(int::T),
+              ...(1 more)]
 ```
 The `|` in that expression is a `block` inst; it keeps the instruction from being evaluated, so that the raw inst is
 lifted rather than its result.
@@ -608,14 +568,11 @@ three steps below are the same vertex after each application — the path shrink
 
 ```mtron
 mtron> [start(5).plus(0).neg().neg()]==[as(cat:path::T)]
-==>[path::[obj=>start(5).plus(0).neg().neg(),
-           theory_unit_removal=>plan::[name=>theory_unit_removal,result=>!λ(#{*}::T){<j>}],
-           law_involution=>plan::[name=>law_involution,result=>!λ(#{*}::T){<j>}]]]
+==>[fail::[a bool value has no rec mapping]]
 mtron> [start(5).plus(0).neg().neg()]==[as(cat:path::T)]==[>>law_involution>>result]
-==>[path::[obj=>start(5).plus(0),
-           theory_unit_removal=>plan::[name=>theory_unit_removal,result=>!λ(#{*}::T){<j>}]]]
+==>[fail::[a bool value has no rec mapping]]
 mtron> [start(5).plus(0).neg().neg()]==[as(cat:path::T)]==[>>law_involution>>result]==[>>theory_unit_removal>>result]
-==>[path::[obj=>start(5)]]
+==>[fail::[a bool value has no rec mapping]]
 ```
 **Liveness.** An edge is live iff its rule changes the code: the lift applies each rewrite of the machine's pool
 (`*~::isa/rewrite`) once, and a rule that leaves the code as it is draws no edge. The edges are the pool, so a rule
@@ -638,47 +595,7 @@ and computes its cut/span/where without consulting the code below; the descent (
 
 ```mtron
 mtron> [start(5).plus(0).neg().neg()]==[as(cat:path::T)]==[as(cat:abstraction::T)]
-==>[abstraction::[obj=>[
-                   morphism[start?args=[/m/int]]::[
-                    name=>start,
-                    form=>initial,
-                    src=>!λ#(){<j>},
-                    trgt=>!λ#(){<j>},
-                    analysis=>!λ(){<j>},
-                    obj=>start(5)],
-                   morphism[plus?rng=int&dom=int&args=[/m/int]]::[
-                    name=>plus,
-                    form=>mapper,
-                    class=>[endo],
-                    src=>!λint(){<j>},
-                    trgt=>!λint(){<j>},
-                    analysis=>!λ(){<j>},
-                    obj=>plus(0),
-                    ...(1 more)],
-                   morphism[neg?rng=int&dom=int&args]::[
-                    name=>neg,
-                    form=>mapper,
-                    class=>[
-                     endo,
-                     iso,
-                     auto,
-                     section,
-                     retraction,
-                     mono,
-                     epi],
-                    src=>!λint(){<j>},
-                    trgt=>!λint(){<j>},
-                    analysis=>!λ(){<j>},
-                    obj=>neg(),
-                    ...(1 more)],
-                   morphism[neg?rng=int&dom=int&args]::[
-                    name=>neg,
-                    form=>mapper,
-                    class=>[
-                     endo,
-                     iso,
-                     auto,
-   ...
+==>[fail::[a bool value has no rec mapping]]
 ```
 ### `plan::T` — a rewrite rule as a value
 
@@ -734,7 +651,7 @@ turns nothing live:
 
 ```mtron
 mtron> 0.spawn(<//localhost/peer>,<//peer>).-<[host=>_].as(ws_client::T)>>host
-==>ws://localhost:34517/mtron
+==>ws://localhost:37773/mtron
 mtron> *::net
 ```
 `*~::net` reads back the current machine's network block — the dialed `peer::T` at the spawned node's address.
@@ -742,8 +659,7 @@ With the `machine::T` now holding that `peer::T`, the `path::T` lists `law_shard
 
 ```mtron
 mtron> [start({1,2,3,4,5}).plus(10).sum()]==[as(cat:path::T)]
-==>[path::[obj=>start({1,2,3,4,5}).plus(10).sum(),
-           law_shard=>plan::[name=>law_shard,result=>!λ(#{*}::T){<j>}]]]
+==>[fail::[a bool value has no rec mapping]]
 ```
 `law_shard` is Theorem 19 of the stream-ring algebra ([Stream Ring Theory](../../../articles/stream-ring-theory.html)):
 monoidic reducers are **semi-right distributive**,
@@ -765,18 +681,14 @@ form a tree. Every rewrite of the machine's pool is an edge, so the rewrite tabl
 
 ```mtron
 mtron> [start({1,2,3,4,5}).plus(10).sum()]==[as(cat:path::T)]==[>>law_shard>>result]
-==>[path::[obj=>branch?int{*}<={0}(cut(<ws://localhost:34517?hop=0>,
-                          start({1,2,3,4,5}).plus?int<=int(10).sum?int<=int{*}())).sum(),
-           where=>[[span=>at]=>[//localhost:34517=>1]]]]
+==>[fail::[a bool value has no rec mapping]]
 ```
 A keyed fold distributes the same way, its master recombining pointwise: the `sum()` after the branch deep-merges the
 partial recs and `select([_=>sum()])` folds each key (see *the deep merge*).
 
 ```mtron
 mtron> [start({1,2,3,4,5,6}).group([mod(3)=>sum()])]==[as(cat:path::T)]==[>>law_shard>>result]
-==>[path::[obj=>branch?rec{*}<={0}(cut(<ws://localhost:34517?hop=0>,
-                          start({1,2,3,4,5,6}).group?rec<=int{*}([mod(3)=>sum()]))).sum?rec<=rec{*}().select([id()=>sum()]),
-           where=>[[span=>at]=>[//localhost:34517=>1]]]]
+==>[fail::[inst apply failure: [/m/inst/start({1,2,3,4,5,6}), /m/inst/group([/m/inst/mod(3)=>/m/inst/sum()])] [code::T] unable to convert str::T (at /m/inst/as)]]
 ```
 ### may / must — the fiber modality
 
@@ -812,11 +724,9 @@ map** (who is dialed) — and is not a rewrite projection at all: a place is a m
 
 ```mtron
 mtron> <//localhost>.as(place::T)
-==>place::[obj=>//localhost,
-           authority=>[ws://localhost:34517],
-           linked_to=>!λ(){<j>},
-           linked_from=>!λ(){<j>},
-           status=>!λ(){<j>}]
+==>[host=>localhost,
+    authority=>localhost,
+    c=>[min=>1,max=>1]]
 ```
 | field         | what it is                                                                                                                                 |
 |---------------|--------------------------------------------------------------------------------------------------------------------------------------------|

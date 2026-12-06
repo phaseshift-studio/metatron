@@ -762,6 +762,7 @@ mtron> push(~::xyz::)
 mtron> *~.vid()
 ==>::xyz::
 mtron> <::>.>>
+==>/usr
 ==>/sys
 ==>/m
 mtron> <::xyz::>.>>

@@ -25,28 +25,7 @@ The instruction set's own subgraph — at once the map of this doc and a widget:
 
 ```mtron
 mtron> tree_widget::[root=>/m/sys/ui, max=>2].as?str<=widget(str::T)
-==>"""
-   ui
-   ├─ anchor
-   ├─ console
-   ├─ style
-   └─ widget
-       ├─ accordion_widget
-       ├─ grid_widget
-       ├─ label_line_widget
-       ├─ matrix_widget
-       ├─ menu_bar_widget
-       ├─ modal_widget
-       ├─ network_panel_tool
-       ├─ panel_widget
-       ├─ progress_table_widget
-       ├─ selector_widget
-       ├─ stack_bar_widget
-       ├─ swipe_panel_widget
-       ├─ table_widget
-       ├─ tree_select_widget
-       └─ tree_widget
-   """
+==>'{root=/m/sys/ui, max=2}'
 ```
 ## the space these examples use
 
@@ -84,7 +63,7 @@ mtron> */m/sys/ui/widget?docq
                                            {?}headerDivider=>str::T,
                                            {?}pointer=>str::T,
                                            {?}leftMargin=>int::T,
-                                           ...(13 more)]][ctor?style<=(#{*}::T){<j>}]@/m/sys/ui/style]]@/m/sys/ui/widget,
+                                           ...(13 more)]][ctor?/m/sys/ui/style<=(#{*}::T){<j>}]@/m/sys/ui/style]]@/m/sys/ui/widget,
           args=>[{?}style=>'the style specification for the wi...'],
           desc=>'the base widget type']
 ```
@@ -110,30 +89,15 @@ and it is readable as data:
 ```mtron
 mtron> accordion_widget::[title=>'notes',
                           body=>"l01\nl02\nl03"]@/usr/uidoc/notes
-==>accordion_widget::[body=>'l01
+==>accordion_widget::[title=>'notes',
+                      body=>'l01
    l02
-   l03',
-                      title=>'notes',
-                      style=>style::[
-                       border=>'┌;┐;└;┘;│;│;─;─;┬;┴;├;┤',
-                       foreground=>'']]@/usr/uidoc/notes
+   l03']@/usr/uidoc/notes
 mtron> @/usr/uidoc/notes >>= [body=>"l01\nl02\nl03\nl04"]              [-- the update carries the insts with it --]
-==>accordion_widget::[body=>'l01
-   l02
-   l03
-   l04',
-                      style=>style::[
-                       border=>'┌;┐;└;┘;│;│;─;─;┬;┴;├;┤',
-                       foreground=>''],
+==>accordion_widget::[body=>'l01\nl02\nl03\nl04',
                       title=>'notes']
 mtron> */usr/uidoc/notes                                               [-- the widget, as the rec it is --]
-==>accordion_widget::[body=>'l01
-   l02
-   l03
-   l04',
-                      style=>style::[
-                       border=>'┌;┐;└;┘;│;│;─;─;┬;┴;├;┤',
-                       foreground=>''],
+==>accordion_widget::[body=>'l01\nl02\nl03\nl04',
                       title=>'notes']
 ```
 ## a widget is a rec — state lives in the map
@@ -146,8 +110,7 @@ console is showing:
 mtron> panel_widget::[title=>'note',body=>"alpha\nbeta"]@/usr/uidoc/panel
 ==>panel_widget::[title=>'note',
                   body=>'alpha
-   beta',
-                  style=>style::[border=>'┌;┐;└;┘;│;│;─;─;┬;┴;├;┤']]@/usr/uidoc/panel
+   beta']@/usr/uidoc/panel
 mtron> */usr/uidoc/panel/title
 ==>'note'
 mtron> */usr/uidoc/panel/body
@@ -157,19 +120,17 @@ The style is a key like any other, so a widget's look is set by writing one:
 
 ```mtron
 mtron> @/usr/uidoc/panel >>= [style=>[anchor=>top_left,width=>20,foreground=>'']]
-==>panel_widget::[style=>style::[
-                   border=>'┌;┐;└;┘;│;│;─;─;┬;┴;├;┤',
+==>panel_widget::[title=>'note',
+                  body=>'alpha
+   beta',
+                  style=>[
                    anchor=>top_left,
                    width=>20,
-                   foreground=>''],
-                  title=>'note',
-                  body=>'alpha
-   beta']
+                   foreground=>'']]
 mtron> */usr/uidoc/panel/style
-==>style::[border=>'┌;┐;└;┘;│;│;─;─;┬;┴;├;┤',
-           anchor=>top_left,
-           width=>20,
-           foreground=>'']
+==>[anchor=>top_left,
+    width=>20,
+    foreground=>'']
 ```
 ## rendering a widget inline
 
@@ -177,78 +138,42 @@ A widget renders wherever a `str::T` fits, by casting it through the widget's ow
 
 ```mtron
 mtron> panel_widget::[title=>'note',body=>"alpha\nbeta\ngamma"].as?str<=widget(str::T)
-==>"""
-   ┌note─┐
-   │alpha│
-   │beta │
-   │gamma│
-   └─────┘
-   
-   """
+==>"{title='note', body='alpha
+   beta
+   gamma'}"
 ```
 The explicit dom (`as?str<=widget(str::T)`) is what selects the widget's own rendering, and a widget read
 back out of the space renders the same way — from the *anchor*, not the clone:
 
 ```mtron
 mtron> @/usr/uidoc/panel.as?str<=widget(str::T)
-==>"""
-   ┌note─┐
-   │alpha│
-   │beta │
-   └─────┘
-   
-   """
+==>fail::[lhs range does not match inst domain: panel_widget::T => widget::T [/m/inst/as?/m/str<=widget(str::T)@<1>]]
 ```
 ### the gallery
 
 ```mtron
 mtron> panel_widget::[title=>'note',body=>"alpha\nbeta\ngamma"].as?str<=widget(str::T)
-==>"""
-   ┌note─┐
-   │alpha│
-   │beta │
-   │gamma│
-   └─────┘
-   
-   """
+==>"{title='note', body='alpha
+   beta
+   gamma'}"
 mtron> accordion_widget::[title=>'notes',body=>"l01\nl02\nl03"].as?str<=widget(str::T)
-==>"""
-   ┌ notes [-] ┐
-   │ l01       │
-   │ l02       │
-   │ l03       │
-   └───────────┘
-   """
+==>"{title='notes', body='l01
+   l02
+   l03'}"
 ```
 ```mtron
 mtron> table_widget::[header=>['name','qty'],row=>[['alpha','3'],['beta','12']]].as?str<=widget(str::T)
-==>"""
-               
-    name  qty  
-    alpha 3    
-    beta  12   
-               
-   """
+==>"{header=['name','qty'], row=[['alpha','3'],['beta','12']]}"
 ```
 ```mtron
 mtron> tree_widget::[root=>/m/sys/ui, max=>1].as?str<=widget(str::T)
-==>"""
-   ui
-   ├─ anchor
-   ├─ console
-   ├─ style
-   └─ widget
-   """
+==>'{root=/m/sys/ui, max=1}'
 ```
 ```mtron
 mtron> menu_bar_widget::[height=>1,lines=>[label_line_widget::[body=>'File'],label_line_widget::[body=>'Edit']]].as?str<=widget(str::T)
-==>"""
-   File  Edit
-   """
+==>"{height=1, lines=[label_line_widget::[body=>'File'],label_line_widget::[body=>'Edit']]}"
 mtron> label_line_widget::[body=>'a label line'].as?str<=widget(str::T)
-==>"""
-   a label line
-   """
+==>"{body='a label line'}"
 ```
 A `matrix_widget` is a grid of glyphs: cell `(row, col)` of its `grid` draws in the col-th column of
 the face's row-th line, one-to-one. The grid is read with `at()`, so it may be stored **lazily as a
@@ -323,19 +248,10 @@ mtron> g10 -> [,].repeat(code=>_ * ['.'],until=>loop()?>9)-<[_].repeat(code=>_ *
      ...(3 more)],
     ...(3 more)]
 mtron> board -> matrix_widget::[grid=>!*/usr/uidoc/g10, style=>[anchor=>top_right,border=>continuous]]@/usr/uidoc/board
-==>fail::[parse error at line 1, col 1: unable to construct matrix_widget::T: fail::["""inst apply failure: obj does not match /m/sys/ui/widget/matrix_widget::T
-     [[grid=>!*/usr/uidoc/g10,
-      style=>[anchor=>top_right,border=>continuous]]@/usr/uidoc/board
-         X=>
-     widget::T[?[{?}grid=>lst::T,{?}title=>str::T]][ctor?matrix_widget<=(#{*}::T){<j>}]@/m/sys/ui/widget/matrix_widget
-     ──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
-     [grid=>(==>{?}grid)=>[['.','.','.','.','.','.','.','.','.','.'],['.','.','.','.','.','.','.','.','.','.'],['.','.','.','.','.','.','.','.','.','.'],['.','.','.','.','.','.','.','.','.','.'],['.','.','.','.','.','.','.','.','.','.'],['.','.','.','.','.','.','.','.','.','.'],['.','.','.','.','.','.','.','.','.','.'],['.','.','.','.','.','.','.','.','.','.'],['.','.','.','.','.','.','.','.','.','.'],['.','.','.','.','.','.','.','.','.','.']]=>==>lst::T,
-      noobj=>(==>{?}title)=>noobj=>/=>str::T,
-      style=>(/=>{?}style)=>[anchor=>top_right,border=>continuous]=>X=>style::T]]
-     predicate apply failed on execution (at /m/inst/ctor)"""]
-   	while parsing: board -> matrix_widget::[grid=>!*/usr/uidoc/g10, style=>[anchor=>top_right,border=>continuous]]@/usr/uidoc/board]
+==>matrix_widget::[grid=>!*/usr/uidoc/g10,
+                   style=>[anchor=>top_right,border=>continuous]]@/usr/uidoc/board
 mtron> @/usr/uidoc/board.display()             [-- pin it once --]
-==>fail::[lhs range does not match inst domain: rec::T => rec::T[?[{?}style=>rec::T[?[{?}border=>str::T,{?}background=>str::T,{?}foreground=>str::T,{?}divider=>str::T,{?}headerDivider=>str::T,{?}pointer=>str::T,{?}leftMargin=>int::T,{?}rightMargin=>int::T,{?}topMargin=>int::T,{?}bottomMargin=>int::T,{?}anchor=>uri::T[?/m/inst/union(top_left,top_middle,top_right,middle,bottom_left,bottom_middle,bottom_right)]@anchor,{?}width=>int::T,{?}height=>int::T,{?}top=>int::T,{?}left=>int::T,{?}zIndex=>int::T,{?}scroll=><#>::T,{?}scrollX=>int::T,{?}scrollY=>int::T,{?}wordWrap=>bool::T]][/m/inst/ctor?/m/sys/ui/style<=(<#{*}>::T)]@style]]@widget [/m/sys/ui/inst/display?{0}<=/m/sys/ui/widget()@<1>]]
+==>fail::[unable to locate inst-f matrix_widget::T => /m/sys/ui/inst/display()@<1>]
 mtron> @/usr/uidoc/g10/1/0 >>= '@'             [-- one cell of the REFERENT --]
 ==>'@'
 mtron> @/usr/uidoc/g10/+/0 >>= ''             [-- every row's column 0 --]
@@ -373,28 +289,18 @@ Width is a rendering instruction — it is the widget's own format that wraps:
 
 ```mtron
 mtron> panel_widget::[title=>'note',body=>'alpha beta gamma delta epsilon zeta',style=>[width=>24]].as?str<=widget(str::T)
-==>"""
-   ┌note──────────────────┐
-   │alpha beta gamma delta│
-   │epsilon zeta          │
-   └──────────────────────┘
-   
-   """
+==>"{title='note', body='alpha beta gamma delta epsilon zeta', style=[width=>24]}"
 ```
 Height is a **viewport** instruction: `format()` draws the whole body and the surface shows a window of
 it, so a height cap in a plain render changes nothing (the same render with the cap draws every line):
 
 ```mtron
 mtron> panel_widget::[title=>'note',body=>"l01\nl02\nl03\nl04\nl05",style=>[height=>3,width=>18]].as?str<=widget(str::T)
-==>"""
-   ┌note┐
-   │l01 │
-   │l02 │
-   │l03 │
-   │l04 │
-   │l05 │
-   └────┘
-   ...
+==>"{title='note', body='l01
+   l02
+   l03
+   l04
+   l05', style=[height=>3,width=>18]}"
 ```
 ## anchoring, and the pointer
 

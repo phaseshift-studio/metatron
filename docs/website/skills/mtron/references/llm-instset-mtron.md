@@ -27,10 +27,7 @@ mtron> model::[provider=> ollama,
                protocol=> ollama,
                host    => <http://localhost:11434>,
                llm     => <qwen3.5:4b>]@qwen3
-==>model::[skill=>[completion,vision,tools,thinking],
-           size=>gB::3.1571,
-           context=>262144,
-           provider=>ollama,
+==>model::[provider=>ollama,
            protocol=>ollama,
            host=>http://localhost:11434,
            llm=><qwen3.5:4b>]@qwen3

@@ -563,6 +563,7 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
 <li class="legend-lvl-3"><a href="#sec-polys-in-polys">Polys in Polys</a></li>
 <li class="legend-lvl-3"><a href="#sec-polys-and-code">Polys and Code</a></li>
 <li class="legend-lvl-2"><a href="#sec-the-mirror">The Mirror</a></li>
+<li class="legend-lvl-3"><a href="#sec-the-menu">The Menu</a></li>
 <li class="legend-lvl-2"><a href="#sec-conclusion">Conclusion</a></li>
 <li class="legend-lvl-2"><a href="#sec-references">References</a></li>
 </ul>
@@ -1641,6 +1642,49 @@ splice, so that a list being a program not yet connected says that composition i
 <tr><td>redundancy</td><td>entry H</td><td>replication needs idempotence (Claim 9)</td></tr>
 <tr><td>invariance</td><td>the answer at every hop and schedule</td><td>every read in every layout (Claim 5)</td></tr>
 <tr><td>converse</td><td>the program run backward <a href="./span-and-point-coefficient-algebra.html">[2]</a></td><td>the path and the list reversed, the record transposed (Claims 3, 18, 21)</td></tr>
+</tbody>
+</table>
+<h3 id="sec-the-menu">The Menu</h3>
+<p>Every data structure motif and algorithm below falls out of one of the structure rings or their module action,
+mirroring the computing menu of <a href="./ring-theoretic-distributed-computing.html">[4]</a>. A \(\checkmark\) marks a pattern
+implemented in metatron today; an empty status means the law holds and the lowering or optimizer rule remains open.
+The first group compresses and refactors layouts by distributivity alone (A, B, C, L). The placement entries
+partition, replicate, or balance fibers across machines (D, E, W, V). Six are classical database and graph
+structures—inverted indexes, equi-joins, adjacency folds, \(n\)-hop closures, sparse matrices, and spreading
+activation—appearing as native operations on <code>rec</code>, <code>rel</code>, and <code>uri</code> (F, G, H, I, J, K). Another group governs
+updates, navigation, staged code, ordering, and layout optimization (M, N, O, P, Q, R, S, T, U, X), and the final
+two govern cluster host coordinates and data/frame mobility across machines (Y, Z).</p>
+<table>
+<thead>
+<tr><th> </th><th> </th><th>pattern</th><th>law</th><th>description</th></tr>
+</thead>
+<tbody>
+<tr><td><strong>A</strong></td><td>\(\checkmark\)</td><td>trie / prefix-suffix compression</td><td>\(a\,b\,d + a\,c\,d = a\,(b + c)\,d\)</td><td>common prefixes and suffixes factor into one branched uri <code>&lt;a/{b,c}/d&gt;</code>, compressing a grid of paths without loss (Claim 2)</td></tr>
+<tr><td><strong>B</strong></td><td>\(\checkmark\)</td><td>layout-invariant views</td><td>\(D = \sum_i O_i = \sum_j O'_j \implies D(p) = D'(p)\)</td><td>entry-wise, row-wise, and nested layouts trade <code>+</code> for <code>·</code> (<code>[]</code>) behind the same reads (<code>*m/0/+</code>, <code>*m/+/0</code>) (Claim 5)</td></tr>
+<tr><td><strong>C</strong></td><td>\(\checkmark\)</td><td>colocation vs. dislocation</td><td>\(p \cdot (E + F) = p \cdot E + p \cdot F\)</td><td>factoring keeps parts in one object at one place (cache); expanding splits them across tiers or continents (Claim 8)</td></tr>
+<tr><td><strong>D</strong></td><td>\(\checkmark\)</td><td>data-local shard &amp; routed fiber</td><td>\(D(p)\,r = \big(\sum_j (\pi_j D)(p)\,r\big)\,C(r)\)</td><td>a route hashes a key segment to its orthogonal fiber \(\pi_j\); each place folds its own rows natively (<code>?hop=0</code>) (Claim 7)</td></tr>
+<tr><td><strong>E</strong></td><td>\(\checkmark\)</td><td>replicated reads</td><td>\(x \oplus x = x \implies (D + R)\,\oplus = D\,\oplus\)</td><td>copying a subtree to every place (<code>&lt;//{0,1}/data/a&gt;</code>) serves reads locally; idempotent folds answer unchanged (Claim 9)</td></tr>
+<tr><td><strong>F</strong></td><td>\(\checkmark\)</td><td>inverted index</td><td>\(\big(\sum_i (k_i \Rightarrow v_i)\big)^{\smile} = \sum_i (v_i \Rightarrow k_i)\)</td><td>the converse of a record (<code>r{-1}</code>, <code>r.conv()</code>) flips keys and values into a reverse lookup table (Claim 18)</td></tr>
+<tr><td><strong>G</strong></td><td>\(\checkmark\)</td><td>equi-join &amp; relational <code>WHERE</code></td><td>\((a \Rightarrow b) \cdot (h \Rightarrow r) = [b \vDash h]\,(a \Rightarrow b \Rightarrow r)\)</td><td>multiplying records joins values to keys keeping the middle walk (<code>path()</code>); a predicate key (<code>?&gt;1</code>) acts as \(\Delta_P\) (Def. 10)</td></tr>
+<tr><td><strong>H</strong></td><td>\(\checkmark\)</td><td>adjacency list colocation</td><td>\(\mathrm{fold}_{[=&gt;]}\big(\sum_i (u_i \Rightarrow v_i)\big) = \sum_u \big(u \Rightarrow \sum_{u_i=u} v_i\big)\)</td><td><code>&gt;-[=&gt;]</code> folds edge bags into row adjacency records (and <code>&gt;-[#=&gt;_]</code> into in-adjacency); partial folds merge additively</td></tr>
+<tr><td><strong>I</strong></td><td>\(\checkmark\)</td><td>\(n\)-hop traversal &amp; transitive closure</td><td>\(r^n = r \cdots r,\quad r^+ = \sum_{k=1}^{\infty} r^k\)</td><td>a positive span on a record (<code>r{2}</code>) walks \(n\) hops; an open span (<code>r{+}</code>) computes reachability on acyclic graphs (Claim 18)</td></tr>
+<tr><td><strong>J</strong></td><td>\(\checkmark\)</td><td>sparse matrix mult &amp; walk counting</td><td>\(\varphi(R \cdot S) = \varphi(R)\,\varphi(S),\quad (i \Rightarrow l)(l \Rightarrow j) = i \Rightarrow j\)</td><td>contracting intermediate nodes maps walks onto <code>rel::T</code> matrix units (<code>{c}(i=&gt;j)</code>), multiplying matrices natively via <code>*</code></td></tr>
+<tr><td><strong>K</strong></td><td> </td><td>spreading activation</td><td>\(H \sum_{t=0}^{\infty} (\lambda\,r)^t = H\,(1 - \lambda\,r)^{-1}\)</td><td>a closure weighted by a decay point \(\lambda\) sums walk histories with exponentially attenuated mass</td></tr>
+<tr><td><strong>L</strong></td><td>\(\checkmark\)</td><td>shared-tail DAG (symlink / CSE)</td><td>\(p^{-1}D = q^{-1}D \implies (b + c)\,W\)</td><td>right-factoring a shared subtree via <code>!*&lt;q&gt;</code> turns a tree into a single-state DAG and bridges disconnected roots</td></tr>
+<tr><td><strong>M</strong></td><td>\(\checkmark\)</td><td>subtree quotient &amp; checked descent</td><td>\((u\,v) \cdot v^{-1} = u,\quad p^{-1}(p \cdot D) = D\)</td><td>right quotient (<code>&lt;&lt;</code>) pops matching suffixes (zero on mismatch); <code>&gt;&gt;</code> descends existing paths; \(p^{-1}D\) is Brzozowski's derivative</td></tr>
+<tr><td><strong>N</strong></td><td> </td><td>additive CRDTs &amp; CALM writes</td><td>\(D + E = E + D,\quad (D + E)(p) = D(p) + E(p)\)</td><td>purely additive writes commute and converge in any order without coordination (Mazurkiewicz traces); overwrites synchronize (Claim 11)</td></tr>
+<tr><td><strong>O</strong></td><td>\(\checkmark\)</td><td>algebraic deltas &amp; refcounting</td><td>\(c\,u + (-c)\,u = 0 = \langle\text{noobj}\rangle\)</td><td>negative points subtract terms from factored sums (<code>&lt;/a/{b,c}/d&gt; + {-1}&lt;/a/c/d&gt;</code>) for lossless diffs, undo, and refcounting</td></tr>
+<tr><td><strong>P</strong></td><td> </td><td>distributed delete broadcast</td><td>\(\delta_p(D_1 + \cdots + D_k) = \delta_p(D_1) + \cdots + \delta_p(D_k)\)</td><td>prefix deletion (\(\delta_p = 1 - \pi_p\)) distributes across every place in a placement without reading target values first (Claim 12)</td></tr>
+<tr><td><strong>Q</strong></td><td> </td><td>relational key complement</td><td>\(\big((1 \Rightarrow 1) - (k \Rightarrow k)\big) \cdot D = \delta_k(D)\)</td><td>subtracting a key's diagonal unit from the parametric unity gives an idempotent algebraic delete inside the ring (Claim 14)</td></tr>
+<tr><td><strong>R</strong></td><td>\(\checkmark\)</td><td>in-place anchored mutation</td><td>\(v@p \xrightarrow{f} f(v)@p\)</td><td>carrying a resolved vid across pure walks commits computed updates back to the original leaf or poly slot in space</td></tr>
+<tr><td><strong>S</strong></td><td>\(\checkmark\)</td><td>staged &amp; reversible programs</td><td>\(\mathrm{fold}(u\,v) = \mathrm{fold}(u)\,\mathrm{fold}(v),\,\mathrm{fold}(u + v) = \mathrm{fold}(u) + \mathrm{fold}(v)\)</td><td>a <code>lst</code> of steps/records can be spliced, factored, or reversed (<code>{-1}</code>) as data before `&gt;</td></tr>
+<tr><td><strong>T</strong></td><td>\(\checkmark\)</td><td>pattern subsumption &amp; specificity</td><td>\(u \le v \iff \mathcal{L}(u) \subseteq \mathcal{L}(v)\)</td><td>wildcards (<code>+</code>, <code>#</code>) induce a <code>poset_theory</code> on <code>uri::T</code> for route priority (<code>order()</code>), ACL filtering (<code>?</code>), and disjoint writes</td></tr>
+<tr><td><strong>U</strong></td><td> </td><td>minimal automaton / layout optimizer</td><td>\(\min_{\text{layout}} \mathrm{cost}(D) \in \langle\mathbb{R} \cup \{\infty\}, \min, +\rangle\)</td><td>minimizing distinct subtrees (Myhill–Nerode) or pricing parenthesizations in the tropical semiring chooses the cheapest layout</td></tr>
+<tr><td><strong>V</strong></td><td> </td><td>Peirce block partitioning</td><td>\(D = \sum_{i,j} \pi_i D \pi_j\)</td><td>cutting the reference graph by orthogonal idempotents isolates cross-place <code>!*</code> glues in off-diagonal blocks \(\text{min-cut}\)</td></tr>
+<tr><td><strong>W</strong></td><td>\(\checkmark\)</td><td>point-share load balancing</td><td>\(n\,(p \Rightarrow x) = n_1\,(p \Rightarrow x) + n_2\,(p \Rightarrow x)\)</td><td>splitting an object's point multiplicity across places distributes weighted/replicated entries evenly (Claim 10)</td></tr>
+<tr><td><strong>X</strong></td><td> </td><td>sorted merge / interleaving</td><td>\(u \; \text{shuffle} \; v,\quad \mathrm{take}(k)\)</td><td>lifting list concatenation to the shuffle algebra models sorted merges (<code>kmerge</code>) and causal top \(k\) push-downs</td></tr>
+<tr><td><strong>Y</strong></td><td>\(\checkmark\)</td><td>cluster hosts, hops &amp; crossroads</td><td>\((//+_h)\,p = \sum_h //h/p,\quad //a \cdot //b/p = //a//b/p\)</td><td><code>+</code> or branching on <code>//</code> fans across peers (<code>//+/data/g</code>); <code>//a * //b</code> composes relative hops; Crossroads <code>.</code> jumps dimensions</td></tr>
+<tr><td><strong>Z</strong></td><td>\(\checkmark\)</td><td>data &amp; frame mobility</td><td>\(\mathrm{from}(//h/p) \leftrightarrow \mathrm{move}(//h) \cdot \mathrm{from}(p),\quad \mathrm{to}(p/)\)</td><td><code>from()</code> (<code>*//h/p</code>) pulls remote data, <code>to()</code> pushes or merges into routed/trailing-<code>/</code> paths, and <code>move(//h)</code> migrates the frame</td></tr>
 </tbody>
 </table>
 <p><strong>Directions.</strong></p>

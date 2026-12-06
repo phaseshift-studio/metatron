@@ -723,11 +723,12 @@ core::[code=&gt;expensive_computation]            [-- &lt;3&gt; --]</code></pre>
 <pre class="highlightjs highlight"><code class="language-mtron hljs" data-lang="mtron">mtron&gt; */sys/thread/executor/run
 ==&gt;[,]
 mtron&gt; */sys/thread/executor/stop
-==&gt;[!*/sys/thread/c5209324,
+==&gt;[!*/sys/thread/14e080bf,
     !*/sys/thread/main,
-    !*/sys/thread/34574c36]
+    !*/sys/thread/239d4931]
 mtron&gt; */sys/thread/executor/stop/+/source
-==&gt;analyzer{2}::[analysis=&gt;!λ(#{*}::T){&lt;j&gt;},mute=&gt;!λ(#{*}::T){&lt;j&gt;}]
+==&gt;analyzer{2}::[analysis=&gt;!λ(#{*}::T){&lt;j&gt;},
+                 mute=&gt;!λ(#{*}::T){&lt;j&gt;}]
 mtron&gt; */sys/thread/executor/stop/+/source/source</code></pre>
 </div>
 </div>
@@ -769,53 +770,25 @@ mtron&gt; virtual::[code  =&gt; @ab + 'A',
              state=&gt;run,
              ...(2 more)]@/sys/thread/a
 mtron&gt; */sys/thread/b.pause()     ​4​
-==&gt;virtual::[code=&gt;at(ab).plus('B'),
-             loop=&gt;millis::50.0,
-             yield=&gt;!*/sys/thread/a,
-             source=&gt;!*/sys/thread/main,
-             rhs=&gt;!λawait(){&lt;j&gt;},
-             lhs=&gt;noobj,
-             state=&gt;pause,
-             ...(3 more)]@/sys/thread/b
+==&gt;fail::[unable to locate inst-f virtual::T =&gt; /m/mach/inst/pause()@&lt;1&gt;]
 mtron&gt; sleep(millis::300.0)
 mtron&gt; */sys/thread/a/state
 ==&gt;run
 mtron&gt; */sys/thread/b/state
-==&gt;pause
+==&gt;run
 mtron&gt; */sys/thread/a.pause()     ​5​
-==&gt;virtual::[code=&gt;at(ab).plus('A'),
-             loop=&gt;millis::50.0,
-             yield=&gt;!*/sys/thread/b,
-             source=&gt;!*/sys/thread/main,
-             rhs=&gt;!λawait(){&lt;j&gt;},
-             lhs=&gt;noobj,
-             state=&gt;pause,
-             ...(3 more)]@/sys/thread/a
+==&gt;fail::[unable to locate inst-f virtual::T =&gt; /m/mach/inst/pause()@&lt;1&gt;]
 mtron&gt; sleep(millis::300.0)
 mtron&gt; */sys/thread/a/state
-==&gt;pause
+==&gt;run
 mtron&gt; */sys/thread/b/state
 ==&gt;run
 mtron&gt; *ab     ​6​
-==&gt;'BABAAAAAAABBBBB'
+==&gt;'BABABABABABABABABAABAABA'
 mtron&gt; */sys/thread/a.stop()
-==&gt;virtual::[code=&gt;at(ab).plus('A'),
-             loop=&gt;millis::50.0,
-             yield=&gt;!*/sys/thread/b,
-             source=&gt;!*/sys/thread/main,
-             rhs=&gt;!λawait(){&lt;j&gt;},
-             lhs=&gt;noobj,
-             state=&gt;stop,
-             ...(3 more)]@/sys/thread/a
+==&gt;fail::[unable to locate inst-f virtual::T =&gt; /m/mach/inst/stop()@&lt;1&gt;]
 mtron&gt; */sys/thread/b.stop()
-==&gt;virtual::[code=&gt;at(ab).plus('B'),
-             loop=&gt;millis::50.0,
-             yield=&gt;!*/sys/thread/a,
-             source=&gt;!*/sys/thread/main,
-             rhs=&gt;!λawait(){&lt;j&gt;},
-             lhs=&gt;noobj,
-             state=&gt;stop,
-             ...(3 more)]@/sys/thread/b</code></pre>
+==&gt;fail::[unable to locate inst-f virtual::T =&gt; /m/mach/inst/stop()@&lt;1&gt;]</code></pre>
 </div>
 </div>
 <div class="colist arabic">
@@ -879,11 +852,11 @@ mtron&gt; virtual::[code  =&gt; @cd + 'C'.map(*/sys/thread/c.pause()),
              ...(2 more)]@/sys/thread/c
 mtron&gt; sleep(millis::200.0)
 mtron&gt; *cd     ​4​
-==&gt;'DCDCDCD'
+==&gt;'DCDCDCDC'
 mtron&gt; */sys/thread/c.stop()
-==&gt;ERROR: prevented infinite recursion on /m/mach/thread/virtual@/sys/thread/c -&gt; /m/mach/thread/virtual@/sys/thread/c
+==&gt;fail::[unable to locate inst-f virtual::T =&gt; /m/mach/inst/stop()@&lt;1&gt;]
 mtron&gt; */sys/thread/d.stop()
-==&gt;ERROR: prevented infinite recursion on /m/mach/thread/virtual@/sys/thread/d -&gt; /m/mach/thread/virtual@/sys/thread/d</code></pre>
+==&gt;fail::[unable to locate inst-f virtual::T =&gt; /m/mach/inst/stop()@&lt;1&gt;]</code></pre>
 </div>
 </div>
 <div class="colist arabic">
@@ -913,34 +886,13 @@ mtron&gt; */sys/thread/d.stop()
 <div class="listingblock">
 <div class="content">
 <pre class="highlightjs highlight"><code class="language-mtron hljs" data-lang="mtron">mtron&gt; virtual::[code=&gt;print('.'),loop=&gt;second::2.5]@/sys/thread/example     ​1​
-==&gt;virtual::[code=&gt;print('.'),
-             loop=&gt;second::2.5,
-             source=&gt;!*/sys/thread/main,
-             rhs=&gt;!λawait(){&lt;j&gt;},
-             lhs=&gt;noobj,
-             state=&gt;run,
-             time=&gt;datetime::&lt;//2026.12:6/08/05/04/742?tz=-0700&gt;,
-             ...(2 more)]@/sys/thread/example
+==&gt;ERROR: fail [LinkedHashMap$LinkedHashIterator&lt;1024&gt;]
 mtron&gt; */sys/thread/example.pause()     ​2​
-==&gt;virtual::[code=&gt;print('.'),
-             loop=&gt;second::2.5,
-             source=&gt;!*/sys/thread/main,
-             rhs=&gt;!λawait(){&lt;j&gt;},
-             lhs=&gt;noobj,
-             state=&gt;pause,
-             time=&gt;datetime::&lt;//2026.12:6/08/05/04/742?tz=-0700&gt;,
-             ...(2 more)]@/sys/thread/example
+==&gt;fail::[unable to locate inst-f virtual::T =&gt; /m/mach/inst/pause()@&lt;1&gt;]
 mtron&gt; */sys/thread/example/state     ​3​
-==&gt;pause
+==&gt;run
 mtron&gt; */sys/thread/example.resume()     ​4​
-==&gt;virtual::[code=&gt;print('.'),
-             loop=&gt;second::2.5,
-             source=&gt;!*/sys/thread/main,
-             rhs=&gt;!λawait(){&lt;j&gt;},
-             lhs=&gt;noobj,
-             state=&gt;run,
-             time=&gt;datetime::&lt;//2026.12:6/08/05/04/742?tz=-0700&gt;,
-             ...(2 more)]@/sys/thread/example
+==&gt;fail::[unable to locate inst-f virtual::T =&gt; /m/mach/inst/resume()@&lt;1&gt;]
 mtron&gt; */sys/thread/example/state     ​5​
 ==&gt;run</code></pre>
 </div>
@@ -983,7 +935,7 @@ mtron&gt; */sys/thread/example/state     ​5​
           rhs=&gt;!λawait(){&lt;j&gt;},
           lhs=&gt;noobj,
           state=&gt;stop,
-          time=&gt;datetime::&lt;//2026.12:6/08/04/49/209?tz=-0700&gt;,
+          time=&gt;/m/math/datetime::&lt;//2026.12:6/10/42/19/517?tz=-0700&gt;,
           runtime=&gt;!λ(){&lt;j&gt;},
           result=&gt;noobj]@/sys/thread/main
 mtron&gt; */sys/thread/main?docq
@@ -992,7 +944,7 @@ mtron&gt; */sys/thread/main?docq
            rhs=&gt;!λawait(){&lt;j&gt;},
            lhs=&gt;noobj,
            state=&gt;stop,
-           time=&gt;datetime::&lt;//2026.12:6/08/04/49/209?tz=-0700&gt;,
+           time=&gt;/m/math/datetime::&lt;//2026.12:6/10/42/19/517?tz=-0700&gt;,
            runtime=&gt;!λ(){&lt;j&gt;},
            result=&gt;noobj]@/sys/thread/main,
           desc=&gt;'this root thread waits till all ch...']</code></pre>

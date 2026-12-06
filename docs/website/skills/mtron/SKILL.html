@@ -899,36 +899,34 @@ processor. <strong>Read the documentation of the code you are about to execute.<
 provided,
 the default values are <code>#{?}</code> and <code>#{*}</code>, respectively.</p>
 <pre><code class="language-mtron">mtron&gt; *plus?docq
-==&gt;docs::[obj=&gt;plus?time&lt;=time(time::T){&lt;j&gt;},
+==&gt;docs::[obj=&gt;plus?/m/math/time&lt;=/m/math/time(/m/math/time::T){&lt;j&gt;},
           dom=&gt;'/m/math/time',
           rng=&gt;'/m/math/time',
           args=&gt;[0=&gt;'/m/real'],
           desc=&gt;'[mapper] add two durations of the ...',
           example=&gt;['millis::1500.0 + millis::500.0   [...']]
-==&gt;docs::[obj=&gt;plus?metric&lt;=metric(metric::T){&lt;j&gt;},
+==&gt;docs::[obj=&gt;plus?/m/math/metric&lt;=/m/math/metric(/m/math/metric::T){&lt;j&gt;},
           dom=&gt;'/m/math/metric',
           rng=&gt;'/m/math/metric',
           args=&gt;[0=&gt;'/m/real'],
           desc=&gt;'[mapper] add two distances of the ...',
           example=&gt;['meter::1500.0 + meter::500.0   [--...']]
-==&gt;docs::[obj=&gt;plus?imperial&lt;=imperial(imperial::T){&lt;j&gt;},
+==&gt;docs::[obj=&gt;plus?/m/math/imperial&lt;=/m/math/imperial(/m/math/imperial::T){&lt;j&gt;},
           dom=&gt;'/m/math/imperial',
           rng=&gt;'/m/math/imperial',
           args=&gt;[0=&gt;'/m/real'],
           desc=&gt;'[mapper] add two distances of the ...',
           example=&gt;['foot::12.0 + foot::36.0   [-- foot...']]
-==&gt;docs::[obj=&gt;plus?datetime&lt;=datetime(time::T){&lt;j&gt;},
+==&gt;docs::[obj=&gt;plus?/m/math/datetime&lt;=/m/math/datetime(/m/math/time::T){&lt;j&gt;},
           dom=&gt;'/m/math/datetime',
           rng=&gt;'/m/math/datetime',
           args=&gt;[0=&gt;'/m/real'],
           desc=&gt;'[mapper] shift a datetime forward ...',
           example=&gt;['datetime::&lt;//2026.08:9/14/30/00/00...']]
 mtron&gt; *plus?str&lt;=str&amp;docq
-==&gt;docs::[desc=&gt;'no documentation available',
-          obj=&gt;plus?str&lt;=str(str::T){&lt;j&gt;}]
+==&gt;docs::[desc=&gt;'no documentation available']
 mtron&gt; *select?&lt;=str&amp;docq
-==&gt;docs::[desc=&gt;'no documentation available',
-          obj=&gt;select?lst&lt;=str(str::T){&lt;j&gt;}]
+==&gt;docs::[desc=&gt;'no documentation available']
 </code></pre>
 <h3>references</h3>
 <p>The entry doc above is deliberately brief. These are the deep dives, keyed by task. Point: every one of them begins with

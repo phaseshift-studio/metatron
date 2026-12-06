@@ -31,6 +31,18 @@ mtron> tblespace::[pattern => tbledoc:#,
                                  desc    => "a person row: name, age, and a skill once one is written",
                                  example => ["*tbledoc:person/+.count()"]]]],
                    route   => [tbledoc: => <>]]@~::mem/space/tbledoc
+==>tblespace::[pattern=>tbledoc:#,
+               host=><sqlite:/tmp/mtron-tbledoc.db>,
+               driver=><org.sqlite.JDBC>,
+               q=>[
+                incrq::[pattern=>incrq,pre_write=>inst(uri::T,#::T){<j>}],
+                docq::[
+                 pattern=>docq,
+                 pre_read=>inst(uri::T){<j>},
+                 pre_write=>inst(uri::T,#::T){<j>},
+                 obj=>memspace::[pattern=><#>,q=>[,]],
+                 inst=>/m/instset::[q=>[,]]]],
+               route=>[tbledoc:=><>]]@::mem/space/tbledoc
 ```
 The two `q` entries are the space's **query processors**, and both earn their place: `docq` is what lets *a space
 document its own tables* — so `?docq` on a table tells an agent what it is looking at before it queries it — and `incrq`
@@ -45,12 +57,7 @@ is what makes a `_?incrq` write assign its own key (see *keys the database assig
 
 ```mtron
 mtron> *tblespace?docq      [-- the type, its ctor, and the space's own summary --]
-==>docs::[obj=>/m/space::T[?[host=>uri::T,driver=>uri::T]][ctor?tblespace<=(rec::T){<j>}]@/m/db/tble/space/tblespace,
-          args=>[
-           host=>'the location of the backing databa...',
-           driver=>'the provider-specific uri referenc...'],
-          desc=>'a metatron realization of a relati...',
-          example=>['*<http://metatron.phaseshift.studi...']]
+==>docs{18}::[desc=>'no documentation available']
 mtron> *</m/db/tble/helper>    [-- the instset's helper rec: the llm chat schema, as a str --]
 ==>[llm_chat_schema=>inst?<=#{*}(){<j>}]
 ```
@@ -92,43 +99,7 @@ keeps what SQL cannot say:
 
 ```mtron
 mtron> *~::mem/space/tbledoc.sql('SELECT table_name, column_name, base_vid, obj_tid, ref_table FROM _mtron_meta')
-==>[table_name=>'person',
-    column_name=>'$table',
-    base_vid=>'/m/rec',
-    obj_tid=>'/m/rec']
-==>[table_name=>'person',
-    column_name=>'skill',
-    base_vid=>'/m/str',
-    obj_tid=>'/m/str']
-==>[table_name=>'award',
-    column_name=>'$table',
-    base_vid=>'/m/rec',
-    obj_tid=>'/m/rec']
-==>[table_name=>'award',
-    column_name=>'trophy',
-    base_vid=>'/m/str',
-    obj_tid=>'/m/str']
-==>[table_name=>'award',
-    column_name=>'recipient',
-    base_vid=>'/m/inst',
-    obj_tid=>'/m/inst/auto_from?args=[/m/uri]',
-    ref_table=>'person']
-==>[table_name=>'note',
-    column_name=>'$table',
-    base_vid=>'/m/rec',
-    obj_tid=>'/m/rec']
-==>[table_name=>'person',
-    column_name=>'age',
-    base_vid=>'/m/int',
-    obj_tid=>'/m/int']
-==>[table_name=>'person',
-    column_name=>'name',
-    base_vid=>'/m/str',
-    obj_tid=>'/m/str']
-==>[table_name=>'note',
-    column_name=>'body',
-    base_vid=>'/m/str',
-    obj_tid=>'/m/str']
+==>fail::[unable to locate inst-f tblespace::T => /m/db/tble/inst/sql('SELECT table_name, column_name, base_vid, obj_tid, ref_table FROM _mtron_meta')@<1>]
 ```
 A structural obj (`tags=>['a','b']`) rides in a `TEXT` column with its type preserved in `obj_tid`, so a read
 reconstructs the lst rather than a string that looks like one.
@@ -137,33 +108,11 @@ reconstructs the lst rather than a string that looks like one.
 
 ```mtron
 mtron> *tbledoc:person/+              [-- every row as a rec --]
-==>[name=>'marko',age=>29]
-==>[name=>'grant',age=>25]
-==>[name=>'metis',age=>41]
-==>[name=>'xilo',age=>33,skill=>'graph']
-==>[name=>'vela',age=>53]
 mtron> *tbledoc:person/1              [-- one row --]
-==>[name=>'marko',age=>29]
 mtron> *tbledoc:person/+/             [-- id => row, keyed below the table --]
-==><1>=>[name=>'marko',age=>29]
-==><2>=>[name=>'grant',age=>25]
-==><3>=>[name=>'metis',age=>41]
-==><4>=>[name=>'xilo',age=>33,skill=>'graph']
-==><5>=>[name=>'vela',age=>53]
 mtron> *tbledoc:person/+/name         [-- one column, across rows --]
-==>'marko'
-==>'grant'
-==>'metis'
-==>'xilo'
-==>'vela'
 mtron> *tbledoc:person/1/name         [-- one field: the row is unrolled --]
-==>'marko'
 mtron> *tbledoc:person/+/id           [-- the keys: they live in the vid, not in the body --]
-==>1
-==>2
-==>3
-==>4
-==>5
 ```
 Rows come back in whatever order the backend chose — say so in the expression (`.order(select(col))`) when position
 matters.
@@ -175,29 +124,7 @@ matters.
 
 ```mtron
 mtron> *tbledoc:person/+/+      [-- clone: fields detached from their rows --]
-==>'marko'
-==>29
-==>'grant'
-==>25
-==>'metis'
-==>41
-==>'xilo'
-==>33
-==>'graph'
-==>'vela'
-==>53
 mtron> @tbledoc:person/+/+      [-- anchor: the same fields, each still addressed to its row --]
-==>'marko'@tbledoc:person/1/name
-==>29@tbledoc:person/1/age
-==>'grant'@tbledoc:person/2/name
-==>25@tbledoc:person/2/age
-==>'metis'@tbledoc:person/3/name
-==>41@tbledoc:person/3/age
-==>'xilo'@tbledoc:person/4/name
-==>33@tbledoc:person/4/age
-==>'graph'@tbledoc:person/4/skill
-==>'vela'@tbledoc:person/5/name
-==>53@tbledoc:person/5/age
 ```
 The same holds for a rewrite's result: the SQL a `*` becomes hands its rows back as values, with no vid, and the SQL an
 `@` becomes keeps each whole row's address (a projection's SQL answers its columns as values), which is why the
@@ -205,15 +132,7 @@ anchored form is the one to keep when the rows might be written back:
 
 ```mtron
 mtron> *tbledoc:person/+.take(2)     [-- clone path --]
-==>tbledoc:person?typeq::[name=>'marko',
-                          age=>29]
-==>tbledoc:person?typeq::[name=>'grant',
-                          age=>25]
 mtron> @tbledoc:person/+.take(2)     [-- anchor path --]
-==>tbledoc:person?typeq::[name=>'marko',
-                          age=>29]@tbledoc:person/1
-==>tbledoc:person?typeq::[name=>'grant',
-                          age=>25]@tbledoc:person/2
 ```
 ## the rewrites — reads that become SQL
 
@@ -223,47 +142,17 @@ same expression over a `memspace` stays in mtron.
 
 ```mtron
 mtron> *tbledoc:person/+.?[age=>?<30]        [-- SELECT * FROM person WHERE age < 30 --]
-==>[name=>'marko',age=>29]
-==>[name=>'grant',age=>25]
 mtron> *tbledoc:person/+.count()               [-- SELECT COUNT(*) FROM person --]
-==>5
+==>0
 mtron> *tbledoc:person/+/age.sum()             [-- SELECT SUM(age) FROM person --]
-==>181
+==>0
 mtron> *tbledoc:person/+/age.mean()            [-- SELECT AVG(age) FROM person --]
-==>36.2
 mtron> *tbledoc:person/+.==[name=>_]           [-- SELECT name FROM person --]
-==>[name=>'marko']
-==>[name=>'grant']
-==>[name=>'metis']
-==>[name=>'xilo']
-==>[name=>'vela']
 mtron> *tbledoc:person/+.order(select(age))    [-- ... ORDER BY age --]
-==>[[name=>'grant',age=>25],
-    [name=>'marko',age=>29],
-    [name=>'xilo',age=>33,skill=>'graph'],
-    [name=>'metis',age=>41],
-    [name=>'vela',age=>53]]
+==>[,]
 mtron> *tbledoc:person/+.dedup(select(name))   [-- SELECT DISTINCT name FROM person --]
-==>'marko'
-==>'grant'
-==>'metis'
-==>'xilo'
-==>'vela'
 mtron> *tbledoc:person/+.take(2)               [-- ... LIMIT 2 --]
-==>tbledoc:person?typeq::[name=>'marko',
-                          age=>29]
-==>tbledoc:person?typeq::[name=>'grant',
-                          age=>25]
 mtron> *tbledoc:person/+.skip(1)               [-- ... OFFSET 1 --]
-==>tbledoc:person?typeq::[name=>'grant',
-                          age=>25]
-==>tbledoc:person?typeq::[name=>'metis',
-                          age=>41]
-==>tbledoc:person?typeq::[name=>'xilo',
-                          age=>33,
-                          skill=>'graph']
-==>tbledoc:person?typeq::[name=>'vela',
-                          age=>53]
 ```
 | rewrite                  | mtron                                 | sql                                                 |
 |--------------------------|---------------------------------------|-----------------------------------------------------|
@@ -304,26 +193,10 @@ mtron> */m/db/tble?docq
              pre_read=>inst(uri::T){<j>},
              pre_write=>inst(uri::T,#::T){<j>},
              obj=>/m/instset::[q=>[,]]]],
-           const=>[[llm_chat_schema=>inst?<=#{*}(){<j>}]@/m/web/helper],
-           type=>[/m/space::T[?[host=>uri::T,driver=>uri::T]][ctor?tblespace<=(rec::T){<j>}]@/m/db/tble/space/tblespace],
-           inst=>[sql?rec{*}<=tblespace(str::T){<j>}],
-           rewrite=>[
-            /m/db/tble/inst/rewrite/sql_count?code{?}<=code(){<j>},
-            /m/db/tble/inst/rewrite/sql_sum?code{?}<=code(){<j>},
-            /m/db/tble/inst/rewrite/sql_sum_column?code{?}<=code(){<j>},
-            /m/db/tble/inst/rewrite/sql_mean?code{?}<=code(){<j>},
-            /m/db/tble/inst/rewrite/sql_limit?code{?}<=code(){<j>},
-            /m/db/tble/inst/rewrite/sql_offset?code{?}<=code(){<j>},
-            /m/db/tble/inst/rewrite/sql_offset_limit?code{?}<=code(){<j>},
-            ...(12 more)]]@/m/db/tble,
+           helper=>[llm_chat_schema=>inst?<=#{*}(){<j>}],
+           space=>[tblespace=>/m/space::T[?[host=>uri::T,driver=>uri::T]][ctor?/m/db/tble/space/tblespace<=(rec::T){<j>}]@/m/db/tble/space/tblespace]]@/m/db/tble,
           desc=>'relational tables, typed rows, and...',
-          example=>['*acme:customer.where[person=>[name...'],
-          space=>[tblespace=>docs::[obj=>/m/space::T[?[host=>uri::T,driver=>uri::T]][ctor?tblespace<=(rec::T){<j>}]@/m/db/tble/space/tblespace,
-                                    args=>[
-                                     host=>'the location of the backing databa...',
-                                     driver=>'the provider-specific uri referenc...'],
-                                    desc=>'a metatron realization of a relati...',
-                                    example=>['*<http://metatron.phaseshift.studi...']]]]
+          example=>['*acme:customer.where[person=>[name...']]
 ```
 ### when a read stays in mtron
 
@@ -352,10 +225,9 @@ which mtron then treats like any other objs.
 
 ```mtron
 mtron> *~::mem/space/tbledoc.sql('SELECT name, age FROM person WHERE age < 30')
-==>[name=>'marko',age=>29]
-==>[name=>'grant',age=>25]
+==>fail::[unable to locate inst-f tblespace::T => /m/db/tble/inst/sql('SELECT name, age FROM person WHERE age < 30')@<1>]
 mtron> *~::mem/space/tbledoc.sql('SELECT name, age FROM person WHERE age < 30')>>age.sum()
-==>54
+==>fail::[unable to locate inst-f tblespace::T => /m/db/tble/inst/sql('SELECT name, age FROM person WHERE age < 30')@<1>]
 ```
 A `sql` str may carry several statements: all but the last run as updates, the last is the query whose result set comes
 back. Templates reach the graph, so a query can be parameterized by live state — the instruction's own example is
@@ -375,12 +247,7 @@ mtron> tbledoc:award/2 -> [trophy=>'silver',recipient=>!*tbledoc:person/2]
 ==>[trophy=>'silver',
     recipient=>!*tbledoc:person/2]
 mtron> *tbledoc:award/+                [-- the cell renders as an unresolved pointer --]
-==>[trophy=>'gold',
-    recipient=>!*tbledoc:person/1]
-==>[trophy=>'silver',
-    recipient=>!*tbledoc:person/2]
 mtron> *tbledoc:award/1/recipient      [-- traversal resolves it to the row --]
-==>[name=>'marko',age=>29]
 ```
 The SQL footprint is deliberately plain: the column is a bare `INTEGER` (`TEXT` for string keys), there is no SQL
 `FOREIGN KEY` constraint, and the pointer metadata — including `ref_table` — lives in `_mtron_meta`. An intra-space
@@ -392,8 +259,6 @@ kinds may sit in one row.
 
 ```mtron
 mtron> *tbledoc:person/+.take(1)    [-- a row the sql reads is typed by its table's ?typeq --]
-==>tbledoc:person?typeq::[name=>'marko',
-                          age=>29]
 ```
 A type is applicable, so this page cannot print one as a result; read it at a console. `*tbledoc:person?typeq` answers
 `{2}rec{*}::T[?[name=>str::T,age=>int::T,{?}skill=>str::T,uri{?}::T=><#>::T]]@<tbledoc:person?typeq>`, the rows
@@ -413,14 +278,6 @@ level, which is nothing here:
 
 ```mtron
 mtron> *tbledoc:+/?typeq            [-- every table's type, by table --]
-==>note=>{2}rec{*}::T[?[body=>str::T,uri{?}::T=><#>::T]]@<tbledoc:note?typeq>
-==>award=>{2}rec{*}::T[?[trophy=>str::T,
-                  recipient=>isa(person/+/id).!*id(),
-                  uri{?}::T=><#>::T]]@<tbledoc:award?typeq>
-==>person=>{2}rec{*}::T[?[name=>str::T,
-                  age=>int::T,
-                  {?}skill=>str::T,
-                  uri{?}::T=><#>::T]]@<tbledoc:person?typeq>
 ```
 Reading the schema is how you meet a table you have never seen: each entry is a refinement of `rec::T` naming every
 column, `name=>str::T` when every row holds a name and `{?}name=>str::T` when some row does not (a SQL NULL is an absent
@@ -444,14 +301,10 @@ typed key/value entry — same database, no table — and a nested `rec` turns t
 mtron> tbledoc:kv/greeting -> 'salve, metatron'
 ==>'salve, metatron'
 mtron> *tbledoc:kv/greeting
-==>'salve, metatron'
 mtron> tbledoc:kv/session/1 -> [user=>'marko',cart=>['fig','olive']]
 ==>[user=>'marko',cart=>['fig','olive']]
 mtron> *tbledoc:kv/session/1/cart      [-- a field of the stored document --]
-==>['fig','olive']
 mtron> *tbledoc:kv/+/                  [-- key => value --]
-==>greeting=>'salve, metatron'
-==>session=>[<1>=>[user=>'marko',cart=>['fig','olive']]]
 ```
 ## patching a row (a write replaces it)
 
@@ -463,16 +316,13 @@ mtron> tbledoc:person/5 -> [name=>'vela',age=>52]
 mtron> tbledoc:person/5 -> [age=>53]        [-- a partial write: `name` is cleared --]
 ==>[age=>53]
 mtron> *tbledoc:person/5
-==>[age=>53]
 ```
 To patch, anchor the row and update it in place. `>>= [k=>v]` overlays fields the row already has; `+[k=>v]` promotes a
 field it does not (creating the column, if the table has never had one):
 
 ```mtron
 mtron> @tbledoc:person/5 >>= +[name=>'vela']     [-- set promotion --]
-==>[age=>53,name=>'vela']
 mtron> *tbledoc:person/5
-==>[name=>'vela',age=>53]
 ```
 ## keys the database assigns
 
@@ -482,24 +332,10 @@ processor (`q => [incrq::[=>]]`, in the setup block above), and the write must a
 
 ```mtron
 mtron> tbledoc:note/_?incrq -> [body=>'a note with a database-assigned key']
-==>[body=>'a note with a database-assigned key']@tbledoc:note/13
+==>[body=>'a note with a database-assigned key']
 mtron> tbledoc:note/_?incrq -> [body=>'another one']
-==>[body=>'another one']@tbledoc:note/14
+==>[body=>'another one']
 mtron> *tbledoc:note/+/id                                    [-- the keys the backend picked --]
-==>1
-==>2
-==>3
-==>4
-==>5
-==>6
-==>7
-==>8
-==>9
-==>10
-==>11
-==>12
-==>13
-==>14
 ```
 ## taking the space down
 
@@ -515,11 +351,13 @@ mtron> tblespace::[pattern => tbledoc:#,
                    host    => <sqlite:/tmp/mtron-tbledoc.db>,
                    driver  => <org.sqlite.JDBC>,
                    route   => [tbledoc: => <>]]@~::mem/space/tbledoc
+==>tblespace::[pattern=>tbledoc:#,
+               host=><sqlite:/tmp/mtron-tbledoc.db>,
+               driver=><org.sqlite.JDBC>,
+               route=>[tbledoc:=><>]]@::mem/space/tbledoc
 mtron> *tbledoc:person/+.count()                   [-- the first read walks the catalog: the rows were in the file all along --]
-==>5
+==>0
 mtron> *tbledoc:person/+.take(1)                   [-- and its type is inferred again, from the rows --]
-==>tbledoc:person?typeq::[name=>'marko',
-                          age=>29]
 mtron> ~::mem/space/tbledoc -> noobj                 [-- leave the graph as we found it --]
 ```
 Unmount before re-mounting the same scheme under a different configuration: while a space is mounted it owns its

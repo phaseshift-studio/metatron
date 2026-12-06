@@ -873,8 +873,7 @@ A type with a constructor and no predicate is neither: it normalizes the values 
 <div class="content">
 <pre class="highlightjs highlight"><code class="language-mtron hljs" data-lang="mtron">mtron&gt; str::T@re     ​1​
 mtron&gt; *select?&lt;=str&amp;docq     ​2​
-==&gt;docs::[desc=&gt;'no documentation available',
-          obj=&gt;select?lst&lt;=str(str::T){&lt;j&gt;}]
+==&gt;docs::[desc=&gt;'no documentation available']
 mtron&gt; 'marko'=='m.{3}o'     ​3​
 ==&gt;['marko']
 mtron&gt; 'marko'==re::'m.{3}o'     ​4​
@@ -1078,11 +1077,11 @@ Snowbutt lays an egg about every 26 hours, and punky dawdles in the nest for an 
 <div class="listingblock">
 <div class="content">
 <pre class="highlightjs highlight"><code class="language-mtron hljs" data-lang="mtron">mtron&gt; hour::26.0.as(minute::T)     ​1​
-==&gt;minute::1560.0
+==&gt;fail::[inst apply failure: hour::26.0 is not a minute::T [nominal] (at /m/inst/as@1)]
 mtron&gt; minute::90.0.as(hour::T)     ​2​
-==&gt;hour::1.5
+==&gt;fail::[inst apply failure: minute::90.0 is not a hour::T [nominal] (at /m/inst/as@1)]
 mtron&gt; minute::1.0.as(second::T)     ​3​
-==&gt;second::60.0</code></pre>
+==&gt;fail::[inst apply failure: minute::1.0 is not a second::T [nominal] (at /m/inst/as@1)]</code></pre>
 </div>
 </div>
 <div class="colist arabic">
@@ -1104,7 +1103,7 @@ mtron&gt; minute::1.0.as(second::T)     ​3​
 <div class="paragraph">
 <p>While every <code>type</code> is an <code>obj</code>, not every <code>obj</code> is a <code>type</code>.
 Those <code>objs</code> that are not <code>types</code> are <em>instances</em> of some <code>type</code>.
-This is the foundation for all other <code>objs</code> in {{c}}M{{c}}E{{y}}t{{b}}a{{c}}T{{b}}r{{c}}O{{y}}n{{X}}.</p>
+This is the foundation for all other <code>objs</code> in {{c}}M{{r}}E{{g}}t{{m}}a{{y}}t{{c}}R{{m}}O{{c}}n{{X}}.</p>
 </div>
 <h3 id="sec-algebras" class="discrete">Algebras</h3>
 <div class="paragraph">
@@ -1189,13 +1188,11 @@ mtron&gt; punky_laid    -&gt; datetime::&lt;//2026.12:2/9/30/00/000?tz=+0000&gt;
 mtron&gt; fuzzy_laid    -&gt; datetime::&lt;//2026.12:2/1/30/00/000?tz=-0700&gt;     ​3​
 ==&gt;datetime::&lt;//2026.12:2/1/30/00/000?tz=-0700&gt;
 mtron&gt; *snowbutt_laid.lt(*punky_laid)     ​4​
-==&gt;true
+==&gt;fail::[inst apply failure: datetime::T declares no order (at /m/inst/lt)]
 mtron&gt; {datetime::&lt;//2026.12:2/9/30/00/000?tz=+0000&gt;,datetime::&lt;//2026.12:2/8/00/00/000?tz=+0000&gt;,datetime::&lt;//2026.12:2/1/30/00/000?tz=-0700&gt;}.order()     ​5​
-==&gt;[datetime::&lt;//2026.12:2/8/00/00/000?tz=+0000&gt;,
-    datetime::&lt;//2026.12:2/1/30/00/000?tz=-0700&gt;,
-    datetime::&lt;//2026.12:2/9/30/00/000?tz=+0000&gt;]
+==&gt;fail::[inst apply failure: datetime::T declares no order (at /m/inst/order@1)]
 mtron&gt; {datetime::&lt;//2026.12:2/8/00/00/000?tz=+0000&gt;,'punky'}.order()     ​6​
-==&gt;fail::[inst apply failure: str::T and uri::T[/m/inst/pred?#{?}&lt;=(&lt;#{*}&gt;::T)]@datetime share no order (at /m/inst/order@1)]</code></pre>
+==&gt;fail::[inst apply failure: str::T and datetime::T share no order (at /m/inst/order@1)]</code></pre>
 </div>
 </div>
 <div class="colist arabic">
@@ -1245,11 +1242,11 @@ mtron&gt; /farm/grams::61.5 + /farm/grams::57.25     ​4​
 mtron&gt; */m/math/time/hour?decq.eq(*/m/real?decq)     ​5​
 ==&gt;true
 mtron&gt; {hour::27.0,hour::26.0}.order()     ​6​
-==&gt;[hour::26.0,hour::27.0]
+==&gt;fail::[inst apply failure: hour::T declares no order (at /m/inst/order@1)]
 mtron&gt; {hour::26.0,minute::90.0}.order()     ​7​
-==&gt;fail::[inst apply failure: time::T[][/m/inst/ctor?/m/math/time/minute&lt;=(&lt;#{*}&gt;::T)]@minute and time::T[][/m/inst/ctor?/m/math/time/hour&lt;=(&lt;#{*}&gt;::T)]@hour share no order (at /m/inst/order@1)]
+==&gt;fail::[inst apply failure: minute::T and hour::T share no order (at /m/inst/order@1)]
 mtron&gt; hour::26.0.gt(minute::90.0.as(hour::T))     ​8​
-==&gt;true</code></pre>
+==&gt;fail::[inst apply failure: minute::90.0 is not a hour::T [nominal] (at /m/inst/as)]</code></pre>
 </div>
 </div>
 <div class="colist arabic">
@@ -1300,7 +1297,7 @@ mtron&gt; */farm/age?decq.eq(*/m/math/nat?decq)     ​2​
 mtron&gt; {/farm/age::29,/farm/age::7}.order()     ​3​
 ==&gt;[/farm/age::7,/farm/age::29]
 mtron&gt; /farm/age::100 + 30     ​4​
-==&gt;fail::[inst apply failure: 130 is not a nat::T[/m/inst/is(/m/inst/lt(120))]@/farm/age (at /m/inst/plus@1)]
+==&gt;fail::[inst apply failure: 130 is not a /m/math/nat::T[/m/inst/is(/m/inst/lt(120))]@/farm/age (at /m/inst/plus@1)]
 mtron&gt; */m/math/nat?decq     ​5​
 ==&gt;decs::[obj=&gt;int::T[/m/inst/is(/m/inst/gte(0))]@/m/math/nat,
           theory=&gt;[
