@@ -652,7 +652,11 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MType.T;
                  });
              else if (1 == rel.segmentLength())
                  SchemaSpace.Helper.type(this, rel.name());
-         } else if (!vid.hasQ() && ("V".equals(vid.name()) || "E".equals(vid.name()))
+         } else if (!vid.hasQ() && !vid.isBranch() && vid.equals(this.pattern().retractPattern()))
+             // the graph's root holds nothing of its own (Marko, 2026-12-06: "there is no harm in returning noobj. I'd
+             // prefer that than an error"): its walk into V and E failed on a scheme-rooted graph
+             return noobj();
+         else if (!vid.hasQ() && ("V".equals(vid.name()) || "E".equals(vid.name()))
                  && 1 == this.relative(Space.Helper.routeFromSpace(vid, this.routes())).segmentLength() && !vid.isBranch())
              // V and E read every vertex and every edge, as V/+ and E/+ do (Marko, 2026-12-06: "have it return all vertices
              // or edges"): the store holds nothing at either, and their labels' types are at V?typeq and E?typeq
