@@ -23,6 +23,7 @@ import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 import studio.phaseshift.metatron.AbstractMetatronTest;
 import studio.phaseshift.metatron.furi.fURI;
+import studio.phaseshift.metatron.furi.q.QCollection;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 import studio.phaseshift.metatron.isa.m.sys.ui.graphitty.Graphitty;
 import studio.phaseshift.metatron.isa.m.type.Obj;
@@ -37,7 +38,6 @@ import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import static studio.phaseshift.metatron.Tokens.INSTSET;
 
 /**
  * ONE SCHEMA-INFERENCE SEMANTICS FOR EVERY DATABASE SPACE (Marko, 2026-11-16), proved on each backend that implements
@@ -46,13 +46,14 @@ import static studio.phaseshift.metatron.Tokens.INSTSET;
  *   <li>a field is required when every record of the collection has it, counted over every record (a sql NULL is an
  *   absent field), and optional ({@code {?}}) otherwise;</li>
  *   <li>a field's type is the LCD of the types of its values ({@code Type.Helper.findLCD});</li>
- *   <li>the space's own instset holds the type, at {@code <space>/instset/<collection>};</li>
+ *   <li>the collection's {@code ?typeq} holds the type, its records the level below it ({@code {2}T{*}});</li>
  *   <li>a write to an undeclared collection widens its type, so the type still holds every record;</li>
  *   <li>a declared collection keeps its declared type, and a write that breaks it is refused.</li>
  * </ul>
  * A row names its own collection, seeds records straight into the backend (data metatron never wrote), runs its writes
  * through the space, and then evaluates its read. In a row's code {@code $c} is the collection's address and {@code $T}
- * the type at the collection's instset address. A write the type must refuse is marked with a leading {@code !}.
+ * the type declared at its {@code ?typeq}, named by that address. A write the type must refuse is marked with a leading
+ * {@code !}.
  * <p>
  * Every read names records the type must EXCLUDE: a type reference that resolves to nothing constrains nothing, so a
  * read that only counted matches could pass with no type at all.
@@ -76,8 +77,10 @@ public interface SchemaSpaceTestContract {
 
     static Stream<Arguments> schemaInferenceRows() {
         final List<String> none = List.of();
-        final String declareFox = "$c -> rec::T[?[name=>str::T,age=>int::T]]@fox";
-        final String declareWolf = "$c -> rec::T[?[name=>str::T,age=>int::T]]@wolf";
+        final String defineFox = "rec::T[?[name=>str::T,age=>int::T]]@fox";
+        final String declareFox = "$c?typeq -> {2}fox{*}::T";
+        final String defineWolf = "rec::T[?[name=>str::T,age=>int::T]]@wolf";
+        final String declareWolf = "$c?typeq -> {2}wolf{*}::T";
         return Stream.of(
                 // ── writes through the space ──
                 Arguments.of("a field every record has is required and typed by its values", "kennel", none,
@@ -100,12 +103,22 @@ public interface SchemaSpaceTestContract {
                         "{[name=>'barry',age=>-2],[name=>'buzz'],[name=>'drone',age=>'old']}.isa($T).count()", "1"),
                 // ── a declared collection ──
                 Arguments.of("a declared collection keeps its declared type", "den", none,
-                        List.of(declareFox, "$c/9001 -> [name=>'reynard',age=>4,toy=>'hen']"),
-                        "*$c", "fox::T"),
+                        List.of(defineFox, declareFox, "$c/9001 -> [name=>'reynard',age=>4,toy=>'hen']"),
+                        "*$c?typeq", "{2}fox{*}::T"),
                 Arguments.of("a declared type refuses a write that breaks it, and stores nothing of it", "lair", none,
-                        List.of(declareWolf, "$c/9001 -> [name=>'akela',age=>7]",
+                        List.of(defineWolf, declareWolf, "$c/9001 -> [name=>'akela',age=>7]",
                                 "!$c/9002 -> [name=>'raksha']", "!$c/9003 -> [name=>'grey',age=>'old']"),
                         "*$c/+.count()", "1"),
+                // ── a declaration at another level ──
+                Arguments.of("a declaration below the records says nothing of them: the collection is inferred", "nest", none,
+                        List.of("$c/+/+?typeq -> str{*}::T", "$c/9001 -> [name=>'robin']", "$c/9002 -> [name=>'wren',call=>'trill']",
+                                "!$c/9003 -> [name=>'jay',age=>2]"),
+                        "*$c/+.count()", "2"),
+                Arguments.of("a record declaration beside one below it keeps the collection declared", "holt", none,
+                        List.of("rec::T[?[name=>str::T]]@otter", "$c?typeq -> {2}otter{*}::T", "$c/+/+?typeq -> str{*}::T",
+                                "$c/9001 -> [name=>'tarka']", "!$c/9002 -> [kind=>'river']", "$c/9003 -> [name=>'ottilie']",
+                                "!$c/9004 -> [kind=>'sea']"),
+                        "*$c/+.count()", "2"),
                 // ── records the space never wrote ──
                 Arguments.of("discovery requires a field every stored record has; one some lack is optional", "roost",
                         List.of("[name=>'hedwig',age=>3]", "[name=>'errol',age=>9,toy=>'mouse']"), none,
@@ -126,7 +139,7 @@ public interface SchemaSpaceTestContract {
         this.dropDeducedCollection(collection);
         this.seedCollection(collection, seeds.stream().map(seed -> ObjmtronSerializer.parse(seed).apply().<Rec>as()).toList());
         final fURI address = this.schemaCollection(collection);
-        final fURI type = Machine.current().memory().getSpaceFor(address).vid().extend(INSTSET).extend(collection);
+        final fURI type = address.addQ(QCollection.TYPEQ);
         final UnaryOperator<String> bind = code -> code.replace("$c", address.toString()).replace("$T", ObjmtronSerializer.typeName(type) + "::T");
         final Machine machine = Machine.current();
         for (final String write : writes) {

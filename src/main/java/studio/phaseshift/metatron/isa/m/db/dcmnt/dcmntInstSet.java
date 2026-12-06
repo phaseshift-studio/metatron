@@ -129,7 +129,7 @@ public class dcmntInstSet extends AbstractInstSet {
                                         uri(SERIALIZER).maybe(), "the serializer for BSON documents",
                                         uri(ROUTE), "the route for accessing documents",
                                         uri(ROOT).maybe(), "the root type constraint — writes at document root must satisfy this type; defaults to rec::T",
-                                        uri(SCHEMA).maybe(), "an instset of collection types auto-discovered from the live database"
+                                        uri(SCHEMA).maybe(), "an instset of the types the documents are, the root's among them (a collection's own type is at its ?typeq)"
                                 ))
                                 .desc("an interface to document-oriented databases (MongoDB wire protocol)")
                                 .example("""

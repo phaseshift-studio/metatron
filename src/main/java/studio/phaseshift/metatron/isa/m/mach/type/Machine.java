@@ -234,10 +234,10 @@ public interface Machine extends Rec, AutoCloseable {
             Helper.readingInstructionMemory(true);
             try {
                 // readDeclared, NOT read: this is a FALLBACK, and a fallback must not cause work on the reader's
-                // behalf. A schema instset may implement read() as "materialize me, then answer"
-                // (a SchemaSpace's schema instset infers a collection's type on demand, which is right for a deliberate read of
-                // that schema) — asking that here triggered a catalog walk from a logger's type lookup while a
-                // tbleSpace was still constructing, and the database connection was not open yet.
+                // behalf. An instset may implement read() as "materialize me, then answer" (the schema instset a
+                // SchemaSpace kept until 2026-12-06 inferred a collection's type on demand, right for a deliberate read)
+                // — asking that here triggered a catalog walk from a logger's type lookup while a tbleSpace was still
+                // constructing, and the database connection was not open yet.
                 read = machine.instset().readDeclared(name);
             } finally {
                 Helper.readingInstructionMemory(false);

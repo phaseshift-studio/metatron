@@ -72,8 +72,9 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
  *   <dd>All other collection paths are automatically treated as SQL tables.
  *       The space auto-discovers existing SQL tables via JDBC metadata and
  *       creates new tables on first Rec write ("create-on-first-write").
- *       Table schemas are published as Types in the schema instset so wildcard
- *       queries ({@code *db:+}) resolve immediately.</dd>
+ *       A table's type is at its {@code ?typeq} ({@code *db:person?typeq}):
+ *       declared there, or inferred from its rows when first read
+ *       ({@link SchemaSpace.Helper}).</dd>
  * </dl>
  *
  * <h3>Foreign keys and {@code auto_from}</h3>
@@ -424,13 +425,11 @@ public class tbleSpace extends AbstractDataPathSpace<Connection> implements Sche
                     // Lazy table discovery — the table paths below need the real tables.
                     // Collections that can't map to SQL tables (kv/msg) skip the catalog walk entirely.
                     final DataPath dp = DataPath.of(f(this.databaseName).extend(aligned));
-                    if (dp.hasCollection() && isTableCandidate(dp.collection().toLowerCase()))
+                    if (dp.hasCollection() && isTableCandidate(dp.collection().toLowerCase())) {
                         this.ensureTables();
-
-                    // a type written to a collection's path declares the collection (SchemaSpace.Helper)
-                    if (obj.isType() && dp.hasCollection() && !dp.hasEntry()) {
-                        Machine.write(this.schema().vid().extend(dp.collection().toLowerCase()), obj);
-                        return obj;
+                        // a table's type is declared at its ?typeq (SchemaSpace.Helper), never by a write to its path
+                        if (obj.isType() && !dp.hasEntry())
+                            throw MTronException.of("%s is a table: its type is declared at %s", pattern, pattern.addQ(QCollection.TYPEQ));
                     }
 
                     if (this.existingTableSchema.isTablePath(aligned)) {
@@ -502,6 +501,22 @@ public class tbleSpace extends AbstractDataPathSpace<Connection> implements Sche
     //  I/O — Reader
     // =========================================================================
 
+    /**
+     * A TABLE'S TYPE IS INFERRED WHEN ITS {@code ?typeq} IS FIRST READ (SchemaSpace.Helper: discovery is lazy), so the
+     * read answers what the rows the table holds are.
+     */
+    @Override
+    public Obj read(final fURI vid) {
+        if (vid.hasQ(QCollection.TYPEQ) && !vid.hasPattern()) {
+            final DataPath dp = DataPath.of(f(this.databaseName).extend(Space.Helper.routeFromSpace(vid.qLess(), this.routes())));
+            if (dp.hasCollection() && isTableCandidate(dp.collection().toLowerCase())) {
+                this.ensureTables();
+                SchemaSpace.Helper.type(this, dp.collection().toLowerCase());
+            }
+        }
+        return super.read(vid);
+    }
+
     @Override
     public Function<fURI, Iterator<IdObj>> directReader() {
         return (pattern) -> {
@@ -516,18 +531,6 @@ public class tbleSpace extends AbstractDataPathSpace<Connection> implements Sche
                 final DataPath dp = DataPath.of(f(this.databaseName).extend(aligned));
                 if (dp.hasCollection() && isTableCandidate(dp.collection().toLowerCase()))
                     this.ensureTables();
-
-                // ── collection-level schema resolution ──
-                // Shared across all SchemaSpaces: /db/collection → type from schema InstSet.
-                // A collection with no declared schema falls through to the table /
-                // key-value paths below: a one-segment URI (db:a01) is indistinguishable
-                // from a collection here, but it is really a flat kv entry.
-                if (dp.hasCollection() && !dp.hasEntry()) {
-                    final Iterator<IdObj> schemaResults =
-                            resolveCollectionSchema(dp.collection().toLowerCase());
-                    if (schemaResults.hasNext())
-                        return schemaResults;
-                }
 
                 // ── table-mapped path (entry-level) ──
                 if (this.existingTableSchema != null

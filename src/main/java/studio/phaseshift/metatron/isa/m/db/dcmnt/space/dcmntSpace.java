@@ -32,6 +32,7 @@ import org.javatuples.Pair;
 import studio.phaseshift.metatron.furi.DataPath;
 import studio.phaseshift.metatron.furi.QProc;
 import studio.phaseshift.metatron.furi.fURI;
+import studio.phaseshift.metatron.furi.q.QCollection;
 import studio.phaseshift.metatron.isa.AbstractDataPathSpace;
 import studio.phaseshift.metatron.isa.SchemaSpace;
 import studio.phaseshift.metatron.isa.Space;
@@ -96,7 +97,7 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
  *     ).jvm(),
  *     f("~::mem/space/mongo")
  * );
- * // A collection's type is at space.at(SCHEMA)/<collection>: declared, or inferred from its documents
+ * // A collection's type is at its ?typeq (mongo:users?typeq): declared, or inferred from its documents
  * // when it is first read (SchemaSpace.Helper).
  * }</pre>
  *
@@ -322,6 +323,20 @@ public class dcmntSpace extends AbstractDataPathSpace<MongoClient> implements Sc
     // directWriter / directReader
     // =======================================================================
 
+    /**
+     * A COLLECTION'S TYPE IS INFERRED WHEN ITS {@code ?typeq} IS FIRST READ (SchemaSpace.Helper: discovery is lazy),
+     * so the read answers what the documents the collection holds are.
+     */
+    @Override
+    public Obj read(final fURI vid) {
+        if (vid.hasQ(QCollection.TYPEQ) && !vid.hasPattern()) {
+            final DataPath dp = this.resolveDataPath(Space.Helper.routeFromSpace(vid.qLess(), this.routes()));
+            if (null != dp.collection() && !dp.collectionIsWildcard())
+                SchemaSpace.Helper.type(this, dp.collection());
+        }
+        return super.read(vid);
+    }
+
     @Override
     public BiFunction<fURI, Obj, Obj> directWriter() {
         return (pattern, obj) -> {
@@ -345,11 +360,9 @@ public class dcmntSpace extends AbstractDataPathSpace<MongoClient> implements Sc
             // Route from the space's external address pattern to the internal relative path
             final fURI relativePath = Space.Helper.routeFromSpace(pattern, this.routes());
 
-            // a type written to a collection's path declares the collection (SchemaSpace.Helper)
-            if (obj.isType() && 1 == relativePath.segments().size()) {
-                Machine.write(this.schema().vid().extend(relativePath.name()), obj);
-                return obj;
-            }
+            // a collection's type is declared at its ?typeq (SchemaSpace.Helper), never by a write to its path
+            if (obj.isType() && 1 == relativePath.segments().size() && !this.isReservedFlatName(relativePath.name()))
+                throw MTronException.of("%s is a collection: its type is declared at %s", pattern, pattern.addQ(QCollection.TYPEQ));
 
             // Flat key-value address space (mirrors tbleSpace's kv_store table):
             //   - reserved kv_store first segment → always flat (any value), or
@@ -571,17 +584,7 @@ public class dcmntSpace extends AbstractDataPathSpace<MongoClient> implements Sc
                 return IteratorUtil.of();
 
             if (!dp.hasEntry()) {
-                /*
-                 * Collection dereference — resolve types from the schema InstSet
-                 * via the shared SchemaSpace method.  This makes the instset schema
-                 * the single source of truth across all database-backed spaces.
-                 */
-                final Iterator<IdObj> schemaResults =
-                        resolveCollectionSchema(dp.collection());
-                if (schemaResults.hasNext())
-                    return schemaResults;
-
-                // Fallback when schema not wired: return COLLECTION_TID URIs
+                // a collection reads as itself, a collection uri: its type is at its ?typeq (SchemaSpace.Helper)
                 if (dp.collectionIsWildcard()) {
                     return resolveCollectionStream(dp.collection()).map(collection -> {
                         final fURI collectionVID = Space.Helper.routeToSpace(
@@ -694,8 +697,8 @@ public class dcmntSpace extends AbstractDataPathSpace<MongoClient> implements Sc
      * vid's name: the scheme-less {@code DataPath.spaceURI()} made one like {@code users/user1}, which routes to the root
      * memSpace rather than back to this space. And each is stamped with its collection's type, since a bare
      * {@code rec::T} is no refinement of it, read with {@link SchemaSpace.Helper#type} as the SQL plans read theirs: the
-     * declared type, else the schema instset's own read, which infers it. A scan of {@code schema().types()} found only
-     * what a read had inferred before, so a first query's documents went untyped (2026-11-25). Only a document the type
+     * declared type, else the inferred one, inferred now on a miss. A scan of the types inferred so far found only what
+     * a read had inferred before, so a first query's documents went untyped (2026-11-25). Only a document the type
      * accepts is stamped: a value stored at an entry is no document, a projection holds part of one, and a document
      * another client wrote need not fit the type, and stamping a non-instance would make the plans fail their
      * result-type check.

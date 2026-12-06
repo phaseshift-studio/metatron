@@ -42,7 +42,7 @@ is what makes a `_?incrq` write assign its own key (see *keys the database assig
 | type           | vid                                      | tid        | meaning                                                             |
 |----------------|------------------------------------------|------------|---------------------------------------------------------------------|
 | `tblespace::T` | `/m/db/tble/space/tblespace`             | `space::T` | a JDBC database as a space; isa `rec[host=>uri::T,driver=>uri::T]`  |
-| table types    | `~::mem/space/<space>/instset/<table>` | `rec::T`   | one per discovered table, published into the space's schema instset |
+| table types    | `<table>?typeq`                          | `rec::T`   | one per discovered table, declared at the table's `?typeq`: `{2}T{*}` |
 
 ```mtron_pre
 *tblespace?docq      [-- the type, its ctor, and the space's own summary --]
@@ -223,19 +223,30 @@ kinds may sit in one row.
 ## the schema of what you are querying
 
 ```mtron_pre
-*~::mem/space/tbledoc/schema/pattern      [-- where the discovered types are published --]
-*~::mem/space/tbledoc/instset/+/          [-- the types as addressed objs --]
+*tbledoc:person/+.take(1)    [-- a row the sql reads is typed by its table's ?typeq --]
+```
+
+A type is applicable, so this page cannot print one as a result; read it at a console. `*tbledoc:person?typeq` answers
+`{2}rec{*}::T[?[name=>str::T,age=>int::T,{?}skill=>str::T,uri{?}::T=><#>::T]]@<tbledoc:person?typeq>`, the rows
+the level below the table, any number of them, and `*tbledoc:person/1?typeq` one row's type, `rec{*}::T[?[…]]` under
+that name:
+
+```mtron
+*tbledoc:person?typeq        [-- the table's type --]
+*tbledoc:person/1?typeq      [-- a row's type --]
+*tbledoc:award?typeq         [-- a foreign key is its column's type --]
 ```
 
 Reading the schema is how you meet a table you have never seen: each entry is a refinement of `rec::T` naming every
 column, `name=>str::T` when every row holds a name and `{?}name=>str::T` when some row does not (a SQL NULL is an absent
 field), each typed by the LCD of the values its rows hold. A foreign-key column appears as
 `recipient=>isa(person/+/id).!*id()` — the column *is* the pointer. A write the type does not hold widens it, so the
-type holds every row; a type written to the table's path (`tbledoc:person -> person::T`) declares the table instead,
-and a declared table refuses a row its type does not hold. Every database space types its collections this way.
+type holds every row; a type declared at the table's `?typeq` (`tbledoc:person?typeq -> {2}person{*}::T`) declares
+the table instead, and a declared table refuses a row its type does not hold. Every database space types its
+collections this way.
 
 Discovery is **lazy**, and it is worth knowing exactly what fires it: the catalog walk runs on the first *write*, or on
-a read of the space's instset (`*~::mem/space/<space>/instset/+/`). Until it has run, the space does not know which
+a read of a table's type (`*tbledoc:person?typeq`). Until it has run, the space does not know which
 collections are tables, so a table read falls through to the key/value side and comes back empty — a freshly mounted
 space answers `0` to a count that the database file can prove is not zero (see *taking the space down* below).
 
@@ -285,10 +296,10 @@ tbledoc:note/_?incrq -> [body=>'another one']
 ## taking the space down
 
 A space is a **mount**, not a copy. Writing `noobj` to its vid takes it down: the pattern stops routing, the JDBC
-connection closes, and the schema instset the space published goes with it. The rows do not — they live in the database
+connection closes, and the table types its `?typeq` held go with it. The rows do not — they live in the database
 file, so mounting a `tblespace` over the same file brings them back. The block below is also the shortest proof of how
-lazy that mount is: the rows are there from the first statement, but the space only learns they are *tables* when
-something walks the catalog:
+lazy that mount is: it walks no catalog until something reads a table, its rows or its `?typeq`, and then the rows
+are all there:
 
 ```mtron_pre
 ~::mem/space/tbledoc -> noobj                 [-- unmount --]
@@ -297,9 +308,8 @@ tblespace::[pattern => tbledoc:#,/
             host    => <sqlite:/tmp/mtron-tbledoc.db>,/
             driver  => <org.sqlite.JDBC>,/
             route   => [tbledoc: => <>]]@~::mem/space/tbledoc
-*tbledoc:person/+.count()                   [-- 0: a fresh mount has not discovered its tables yet --]
-*~::mem/space/tbledoc/instset/+/              [-- reading the instset is what walks the catalog --]
-*tbledoc:person/+.count()                   [-- the rows were in the file all along --]
+*tbledoc:person/+.count()                   [-- the first read walks the catalog: the rows were in the file all along --]
+*tbledoc:person/+.take(1)                   [-- and its type is inferred again, from the rows --]
 
 ~::mem/space/tbledoc -> noobj                 [-- leave the graph as we found it --]
 ```

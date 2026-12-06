@@ -208,8 +208,9 @@ public abstract class AbstractDataPathSpace<SJVM> extends AbstractSpace<SJVM> {
     /**
      * The flat namespace accepts any Obj at its root, so the document/row-level
      * Rec requirement does not apply to flat-destined writes. Nor does it apply to a
-     * type written to a collection's path: that declares the collection
-     * ({@link SchemaSpace.Helper}), it is not a document.
+     * type written to a collection's path, which is no document: the space answers it, a
+     * graph declaring its label by it, a table or a document collection refusing it, as
+     * its type is declared at its {@code ?typeq} ({@link SchemaSpace.Helper}).
      */
     @Override
     protected boolean enforceRootConstraint(final fURI vid, final Obj obj) {

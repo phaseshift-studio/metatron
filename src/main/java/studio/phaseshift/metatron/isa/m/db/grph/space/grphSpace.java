@@ -34,6 +34,7 @@
  import studio.phaseshift.metatron.furi.DataPath;
  import studio.phaseshift.metatron.furi.QProc;
  import studio.phaseshift.metatron.furi.fURI;
+ import studio.phaseshift.metatron.furi.q.QCollection;
  import studio.phaseshift.metatron.isa.AbstractDataPathSpace;
  import studio.phaseshift.metatron.isa.SchemaSpace;
  import studio.phaseshift.metatron.isa.Space;
@@ -635,6 +636,20 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MType.T;
          };
      }
 
+     /**
+      * A LABEL'S TYPE IS INFERRED WHEN ITS {@code ?typeq} IS FIRST READ (SchemaSpace.Helper: discovery is lazy), so the
+      * read answers what the label's elements are.
+      */
+     @Override
+     public Obj read(final fURI vid) {
+         if (vid.hasQ(QCollection.TYPEQ) && !vid.hasPattern()) {
+             final fURI rel = this.relative(Space.Helper.routeFromSpace(vid.qLess(), this.routes()));
+             if (1 == rel.segments().size())
+                 SchemaSpace.Helper.type(this, rel.name());
+         }
+         return super.read(vid);
+     }
+
      @Override
      public BiFunction<fURI, Obj, Obj> directWriter() {
          return (pattern, obj) -> {
@@ -666,9 +681,9 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MType.T;
              final fURI routed = Space.Helper.routeFromSpace(pattern, this.routes());
              LOG.debug("writing tp3 vid: %s => %s", pattern, routed);
              final fURI rel = this.relative(routed);
-             // a type written to a label's path declares the label (SchemaSpace.Helper)
+             // a type written to a label's path declares the label, at the label's ?typeq (SchemaSpace.Helper)
              if (obj.isType() && 1 == rel.segments().size()) {
-                 Machine.write(this.schema().vid().extend(rel.name()), obj);
+                 SchemaSpace.Helper.declare(this, rel.name(), obj.as());
                  return obj;
              }
              // Flat key-value namespace (reserved kv_store label, or deduced).

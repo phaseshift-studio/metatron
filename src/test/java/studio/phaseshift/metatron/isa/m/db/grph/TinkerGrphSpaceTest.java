@@ -31,6 +31,7 @@ import studio.phaseshift.metatron.SkipRegexTest;
 import studio.phaseshift.metatron.furi.c.cInt;
 import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.furi.q.QCollection;
+import studio.phaseshift.metatron.isa.SchemaSpace;
 import studio.phaseshift.metatron.isa.SpaceSweeper;
 import studio.phaseshift.metatron.isa.SweepTest;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
@@ -879,7 +880,7 @@ public class TinkerGrphSpaceTest extends AbstractGrphSpaceTest implements SweepT
     public void testAPropertyAddedToOneElementLeavesTheRestInTheType() {
         final studio.phaseshift.metatron.isa.m.db.grph.space.grphSpace gs =
                 (studio.phaseshift.metatron.isa.m.db.grph.space.grphSpace) Machine.current().memory().getSpaceFor(f("/g"));
-        final fURI petName = gs.vid().extend(INSTSET).extend("pet");
+        final fURI petName = SchemaSpace.Helper.address(gs, "pet").addQ(QCollection.TYPEQ);
         final String pet = ObjmtronSerializer.typeName(petName) + "::T";
         gs.sjvm().addV("pet").property(org.apache.tinkerpop.gremlin.structure.T.id, 100).property("name", "rex").next();
         gs.sjvm().addV("pet").property(org.apache.tinkerpop.gremlin.structure.T.id, 101).property("name", "fido").next();
@@ -888,6 +889,25 @@ public class TinkerGrphSpaceTest extends AbstractGrphSpaceTest implements SweepT
         AbstractMetatronTest.checkCodeParseApply(LOG, "{[name=>'kit'],[age=>2]}.isa(" + pet + ").count()", "1");
         AbstractMetatronTest.checkCodeEvaluate(LOG, "@/g/V/1>>=+[likes=>food]", "*/g/V/1.?person::T>>likes", "food");
         AbstractMetatronTest.checkCodeParseApply(LOG, "*/g/V/2.?person::T>>name", "'vadas'");
+    }
+
+    /**
+     * A TYPE WRITTEN TO A LABEL'S PATH DECLARES THE LABEL, at the label's ?typeq (SchemaSpace.Helper.declare; a graph
+     * keeps the idiom until its label reads move to ?typeq): the declaration holds the label's elements, the level below
+     * it, any number of them, under the type's own name, and refuses an element the type does not hold.
+     */
+    @Test
+    public void testATypeAtALabelsPathDeclaresItAtItsTypeq() {
+        ObjmtronSerializer.parse("rec::T[?[name=>str::T,legs=>int::T]]@critter").apply();
+        try {
+            assertFalse(Machine.write(f("/g/critter"), ObjmtronSerializer.parse("critter::T")).isFail());
+            AbstractMetatronTest.checkCodeParseApply(LOG, "*/g/critter?typeq", "{2}critter{*}::T");
+            AbstractMetatronTest.checkCodeParseApply(LOG, "/g/critter/200 -> [name=>'spot']", "<ERROR>");
+            AbstractMetatronTest.checkCodeParseApply(LOG, "/g/critter/201 -> [name=>'charlotte',legs=>8]", "[name=>'charlotte',legs=>8]");
+        } finally {
+            Machine.write(f("/g/critter/201"), noobj());
+            Machine.write(f("/g/critter").addQ(QCollection.TYPEQ), noobj());
+        }
     }
 
     @Disabled("addE works; but */g/V/2 reads person::[name=>'vadas',age=>27] with no vid, where out(likes) answers it @/g/V/2 (checked 2026-11-16)")

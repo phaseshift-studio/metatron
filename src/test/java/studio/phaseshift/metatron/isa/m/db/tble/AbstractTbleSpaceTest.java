@@ -29,7 +29,11 @@ import studio.phaseshift.metatron.SkipRegexTest;
 import studio.phaseshift.metatron.Training;
 import studio.phaseshift.metatron.algebra.rewrite.db.CommonRewritesTestContract;
 import studio.phaseshift.metatron.isa.SchemaSpace;
+import studio.phaseshift.metatron.isa.TypeHelper;
+import studio.phaseshift.metatron.furi.QProc;
+import studio.phaseshift.metatron.furi.c.cInt;
 import studio.phaseshift.metatron.furi.fURI;
+import studio.phaseshift.metatron.furi.q.QCollection;
 import studio.phaseshift.metatron.furi.q.IncrQTest;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 import studio.phaseshift.metatron.isa.m.space.memSpace;
@@ -180,7 +184,6 @@ public abstract class AbstractTbleSpaceTest extends AbstractDataPathSpaceTest im
     @ParameterizedTest
     @Training.SkipTraining
     @CsvSource(value = {
-            "*<$$/instset/+>       % collection % evaluation",    // wildcard collection → every result is a Type
             "*<db:users/+>.take(1) % entry % evaluation",         // specific collection + wildcard entry → first is instance
             "*<db:users/+>.take(1) % entry % plan",
             "*<db:users/+>.take(2) % entry % evaluation",         // second entry also an instance (not just first)
@@ -1474,12 +1477,12 @@ public abstract class AbstractTbleSpaceTest extends AbstractDataPathSpaceTest im
     }
 
     /**
-     * Verifies that writing a Type to a collection path registers it in the
-     * schema instset, making it discoverable via {@code *schema:+} and
-     * enabling typed-table writes.
+     * A TYPE DECLARED AT A TABLE'S ?typeq DECLARES THE TABLE (SchemaSpace.Helper, Marko 2026-12-06): its rows the level
+     * below the table, any number of them, read back at the table's ?typeq, and the type keeps its own name. A type
+     * written to the table's path, the idiom the ?typeq replaced, is refused, and the refusal names the ?typeq.
      */
     @Test
-    public void testCollectionPathTypeDeclaration() throws Exception {
+    public void testATypeDeclaredAtATablesTypeqDeclaresIt() throws Exception {
         final String tableName = "decl_test";
         final tbleSpace space = (tbleSpace) getSpace();
 
@@ -1494,11 +1497,14 @@ public abstract class AbstractTbleSpaceTest extends AbstractDataPathSpaceTest im
                         uri("age"), str("int::T")
                 ))
                 .create();
-        space.write(f("db:" + tableName), lockedType);
+        SchemaSpace.Helper.declare(space, tableName, lockedType);
 
-        // Verify it appears in the schema instset
+        // the table's ?typeq holds it
         final Type registered = SchemaSpace.Helper.type(space, tableName);
-        assertNotNull(registered, "locked type should be in schema instset");
+        assertNotNull(registered, "the locked type is the table's type");
+        assertEquals(f(tableName), registered.vid(), "a declared type keeps its own name");
+        checkEquality(LOG, TypeHelper.span(lockedType, cInt.of(2L, 2L)).tid(TypeHelper.span(lockedType, cInt.of(2L, 2L)).tid().p(cInt.MAYBESOME())),
+                Machine.read(f("db:" + tableName).addQ(QCollection.TYPEQ)), true);
         assertNotNull(registered.isPredicateObj(), "should have isa predicate");
 
         // -- Write an open type (with wildcard) to another collection --
@@ -1511,10 +1517,10 @@ public abstract class AbstractTbleSpaceTest extends AbstractDataPathSpaceTest im
                         uri("uri{?}::T"), str("#")  // wildcard entry
                 ))
                 .create();
-        space.write(f("db:" + openName), openType);
+        SchemaSpace.Helper.declare(space, openName, openType);
 
         final Type registeredOpen = SchemaSpace.Helper.type(space, openName);
-        assertNotNull(registeredOpen, "open type should be in schema instset");
+        assertNotNull(registeredOpen, "the open type is its table's type");
 
         // -- Verify the declared-collection plumbing works ---------------
         assertTrue(null != SchemaSpace.Helper.declared(space, tableName),
@@ -1523,6 +1529,17 @@ public abstract class AbstractTbleSpaceTest extends AbstractDataPathSpaceTest im
                 "the open type should declare its collection");
         assertFalse(null != SchemaSpace.Helper.declared(space, "nonexistent"),
                 "an unknown collection is not declared");
+
+        // -- A type written to a table's path declares nothing: it is refused, pointing at the ?typeq --
+        String refusal;
+        try {
+            final Obj written = Machine.write(f("db:" + tableName), ObjmtronSerializer.parse("rec::T[?[name=>str::T]]@sett"));
+            refusal = written.isFail() ? written.toString() : "accepted: " + written;
+        } catch (final MTronException e) {
+            refusal = e.getMessage();
+        }
+        assertTrue(refusal.contains("db:" + tableName + "?typeq"), "a type at a table's path is refused, naming the table's ?typeq: " + refusal);
+        assertEquals(f(tableName), SchemaSpace.Helper.type(space, tableName).vid(), "the declared type is untouched");
 
         // Clean up
         space.sql("DROP TABLE IF EXISTS " + openName + "; DROP TABLE IF EXISTS " + tableName);
@@ -1610,7 +1627,7 @@ public abstract class AbstractTbleSpaceTest extends AbstractDataPathSpaceTest im
             LOG.warn("[ignored] %s", ignored);
         }
 
-        // ===== D: Declared (user-declared type at collection path) =============
+        // ===== D: Declared (a type declared at the collection's ?typeq) ==========
         final String declTable = "person_declared";
         space.sql("DROP TABLE IF EXISTS " + declTable);
 
@@ -1619,7 +1636,7 @@ public abstract class AbstractTbleSpaceTest extends AbstractDataPathSpaceTest im
                 .tid(REC_TID).vid(f(declTable))
                 .isaPredicate(rec(uri("name"), STR_TYPE, uri("age"), INT_TYPE))
                 .create();
-        space.write(f("db:" + declTable), declType);
+        SchemaSpace.Helper.declare(space, declTable, declType);
 
         // D1: first write matches declared type — succeeds
         space.write(f("db:" + declTable + "/1"),
@@ -1640,16 +1657,15 @@ public abstract class AbstractTbleSpaceTest extends AbstractDataPathSpaceTest im
         assertTrue(d2type.isPredicateObj().asRec().at(uri("skill")).isNoObj(),
                 "D2: a declared type is not widened by a write");
 
-        // D3: wrong type for declared column — typeAndValidate rejects
-        assertThrows(Exception.class, () ->
-                space.write(f("db:" + declTable + "/3"),
-                        rec(uri("name"), str("charlie"), uri("age"), str("old")))
-        );
+        // D3: wrong type for declared column — the table's ?typeq refuses it with a fail (QProc enforcement answers, never
+        // throws), and nothing is stored
+        assertTrue(space.write(f("db:" + declTable + "/3"),
+                rec(uri("name"), str("charlie"), uri("age"), str("old"))).isFail(), "D3: a declared type refuses a wrong column");
+        assertTrue(space.read(f("db:" + declTable + "/3")).isNoObj(), "D3: a refused write stores nothing");
 
         // D4: write without a required column — the declared type refuses it, and nothing is stored
-        assertThrows(Exception.class, () ->
-                space.write(f("db:" + declTable + "/4"),
-                        rec(uri("name"), str("diana"))));
+        assertTrue(space.write(f("db:" + declTable + "/4"), rec(uri("name"), str("diana"))).isFail(),
+                "D4: a declared type refuses a missing column");
         assertTrue(space.read(f("db:" + declTable + "/4")).isNoObj(), "D4: a refused write stores nothing");
 
         LOG.info("D: declared matrix passed");
@@ -1726,35 +1742,49 @@ public abstract class AbstractTbleSpaceTest extends AbstractDataPathSpaceTest im
     }
 
     // =========================================================================
-    //  Schema sanity — catches instset loading regressions
+    //  Schema sanity — a table's type is at its ?typeq
     // =========================================================================
 
     /**
-     * Verifies {@code *db:+} returns table schema Types.  If the instset
-     * fails to load (e.g. a rewrite builder throws during {@code setup()}),
-     * the Router cannot resolve this pattern and this test fails first.
+     * A TABLE'S TYPE IS AT ITS ?typeq (SchemaSpace.Helper, Marko 2026-12-06: "the address will now be
+     * /usr/dr/message?typeq"): the declaration its first read infers, its rows the level below the table, any number of
+     * them; a row's ?typeq is the rows' type, named by the table's address; and the table itself reads as data, never
+     * as its type.
      */
     @Test
-    public void testWildcardCollectionReturnsSchemaTypes() throws Exception {
-        final Obj result = ObjmtronSerializer.parse("*" + SPACE_VID + "/instset/+").apply();
-        assertTrue(result.isObjs() || result.isLst(),
-                "*" + SPACE_VID + "/instset/+ should return a stream of Types, got: " + result);
-        final List<Obj> types = result.stream().toList();
-        assertFalse(types.isEmpty(),
-                "*db:+ should return at least one schema Type");
-        for (final Obj t : types) {
-            assertTrue(t.isType() || t.isRec(),
-                    "each result from *db:+ should be a Type or rrow, got: " + t);
-        }
-        // ... and its branch read keys each type by its name below the instset (Marko, 2026-12-05): an instset's tid
-        // carries the machine part (::mem), which a key never does, and the type stays at the instset extended by it
-        final fURI instset = SPACE_VID.extend("instset");
-        final List<Obj> arrows = Machine.read(instset.extend("+/")).stream().toList();
-        assertEquals(types.size(), arrows.size(), "one arrow per type: " + arrows);
-        for (final Obj arrow : arrows) {
-            final fURI key = arrow.asRel().first().uriValue();
-            assertEquals(f(arrow.asRel().second().vid().name()), key, "a type's key is its name");
-            assertEquals(instset.extend(key), arrow.asRel().second().vid(), "the type is at the instset extended by its key");
+    public void testATablesTypeIsAtItsTypeq() throws Exception {
+        setupTestDatabase();
+        final fURI users = f("db:users");
+        final Obj declared = Machine.read(users.addQ(QCollection.TYPEQ));
+        assertTrue(declared.isType(), "the users table's ?typeq is its declaration, got: " + declared);
+        assertEquals(cInt.of(2L, 2L), declared.tid().s(), "its rows are the level below the table: " + declared);
+        assertEquals(cInt.MAYBESOME(), declared.tid().p(), "any number of rows: " + declared);
+        final Obj row = Machine.read(users.extend("1").addQ(QCollection.TYPEQ));
+        assertEquals(users.addQ(QCollection.TYPEQ), row.vid(), "a row's type is named by its table's address: " + row);
+        assertTrue(Machine.read(users.extend("1")).test(Type.Helper.unit(row).as()), "a stored row is its table's type");
+        assertFalse(Machine.read(users).isType(), "a table reads as data, never as its type");
+    }
+
+    /**
+     * A SPACE THAT DECLARES ITS OWN ?typeq KEEPS IT (SchemaSpace.Helper.mount): the typeq its config lists holds its
+     * tables' types, and mounting attaches no second one, whose guard would run beside it on every write.
+     */
+    @Test
+    public void testASpaceKeepsTheTypeqItDeclares() throws Exception {
+        Machine.current().memory().removeSpace(SPACE_VID);
+        final tbleSpace space = tbleSpace.of(rec(
+                        uri(PATTERN), uri("db:#"),
+                        uri(HOST), uri(staticDbConfig.getJdbcHost()),
+                        uri(DRIVER), uri(staticDbConfig.getDriverClass()),
+                        uri(ROUTE), rec(uri("db:"), uri("")),
+                        uri(QPROC), lst(QCollection.typeQ())).jvm(),
+                f("::mem/space/tble/test/" + testSpaceCounter.getAndIncrement()));
+        try {
+            assertEquals(1L, space.qs().lstValue().stream().filter(q -> q instanceof QProc proc && proc.pattern().equals(QCollection.TYPEQ_PATTERN)).count(),
+                    "one typeq: " + space.qs());
+        } finally {
+            Machine.current().memory().removeSpace(space.vid());
+            space.close();
         }
     }
 
@@ -2423,19 +2453,28 @@ public abstract class AbstractTbleSpaceTest extends AbstractDataPathSpaceTest im
     }
 
     // =========================================================================
-    //  Schema instset — table-level TID from $table sentinel
+    //  A table's type — its rows' tid, from the $table sentinel
     // =========================================================================
 
     /**
-     * Verifies that the schema instset's table Type uses the TID from the
-     * {@code $table} sentinel row (the rec's TID at write time) rather than
-     * a generic fallback.
+     * A TABLE'S TYPE HAS ITS ROWS' OWN TID: the one the {@code $table} sentinel row records (the rec's tid at write
+     * time), not a generic rec, whether the tid names no type or a registered one (a beaver::[...] row types its table a
+     * beaver, not the rec the beaver type refines).
      */
     @Test
-    public void testTableTidInSchemaInstset() throws Exception {
+    public void testATablesTypeHasItsRowsTid() throws Exception {
         final tbleSpace space = createTestSpace();
         final String tableName = "tid_instset_test";
+        final String lodge = "tid_lodge_test";
         try {
+            // a registered tid: the table's type keeps it, not the rec the beaver type refines
+            ObjmtronSerializer.parse("rec::T[?[name=>str::T]]@beaver").apply();
+            final Obj bucky = ObjmtronSerializer.parse("beaver::[name=>'bucky']").apply();
+            assertFalse(Machine.write(f("db:" + lodge + "/1"), bucky).isFail());
+            final Type lodgeType = SchemaSpace.Helper.type(space, lodge);
+            assertNotNull(lodgeType, "the lodge table has a type");
+            assertEquals(bucky.tid(), lodgeType.tid(), "a table of beavers is typed a beaver: " + lodgeType);
+
             // Write a rec with a specific TID
             final fURI customTid = f("/m/test/person");  // non-standard TID
             final Rec rec = rec(
@@ -2464,6 +2503,7 @@ public abstract class AbstractTbleSpaceTest extends AbstractDataPathSpaceTest im
                     staticDbConfig.getDatabaseName());
         } finally {
             try {
+                space.sql("DROP TABLE IF EXISTS " + lodge);
                 space.sql("DROP TABLE IF EXISTS " + tableName);
             } catch (final Exception ex) {
                 LOG.warn("[ignored] %s", ex);

@@ -238,8 +238,9 @@ BasicMemory.read(vid)     → ~ resolution → alignPrefix → stack check → r
 `Machine.read` is the language's one way in, and it asks **instruction memory** as its last source — guarded against
 re-entry by `Machine.Helper.READING_INSTRUCTION_MEMORY`, because answering a schema query resolves the pattern's
 dom/rng types and resolving a type is itself a read. It asks with the **declared** form (`readDeclared`): the tables,
-and nothing more, because a fallback must not cause work. A member's `read` may do more than answer — a schema instset
-populates a table's schema on demand, which is right for a *deliberate* read of that schema — and asking that from an
+and nothing more, because a fallback must not cause work. A member's `read` may do more than answer — a table space's
+schema instset populated a table's schema on demand (a table's type is at its `?typeq` since 2026-12-06), which is right
+for a *deliberate* read of that schema — and asking that from an
 unrelated lookup walked into a catalog during a `tbleSpace`'s own construction and hit a database connection that was
 not open yet. `AbstractInstSet` therefore keeps one private table read that both forms reach, so overriding either
 cannot make the other re-enter it. `BasicMemory.read` is the address-space read, and it is where a
@@ -371,7 +372,7 @@ turns a monoidic reducer into a distributed gather over `/usr/compute` peers —
   There is no lookup beside memory's: `BasicMemory.read`/`write` route an address to the most specific space that
   covers it (`readAbsolute`/`writeAbsolute`) — which is why a bulk wildcard write reaches the space it names rather
   than the argument stack — and a covering space's answer is final, empty or not. The machine-key fallback
-  (`machine.at(…)`) answers only where no space covers. A more specific space (a schema instset
+  (`machine.at(…)`) answers only where no space covers. A more specific space (a vector space's schema instset
   at `~::mem/space/<name>/instset/#`) still gains its own addresses.
 - **`~/sys` is in the machine's space's own store** (Marko, 2026-10-25: "sys/# simply go into MachineSpace"), with
   the q-procs the machine's addresses speak (docq, decq, subq, incrq, mimeq, lockq). A closing root REMOVES its space
@@ -500,12 +501,12 @@ InstSet, and data spaces in Memory."
 * **The vocabulary's pattern is the members' "lowest common denominator"** (Marko: "thus /m/#").
     - `BasicInstSet.refer` writes the deepest path every referred ISA's pattern lies beneath.
     - A level that refers nothing reports its enclosing machine's.
-    - With a schema instset at `~::mem/space/…` among the members, the pattern is `/#` until schema instsets leave
-      `~::mem/space`.
+    - With a schema instset at `~::mem/space/…` among the members (a vector space's; a database space's types are at
+      its collections' `?typeq`), the pattern is `/#` until schema instsets leave `~::mem/space`.
 * **Inherited references resolve through the enclosing levels** (`BasicInstSet.resolve`), not memory's index.
 * **Code enumerating instruction sets asks `instset().members()`**, never `memory().spaces()` (`catInstSetTest`).
-* `~/sys` yields to a deeper claimant named by memory's lookup (`MachineSpace.yields`), an ISA included, so a schema
-  instset at `~::mem/space/<name>/instset/#` keeps its table types.
+* `~/sys` yields to a deeper claimant named by memory's lookup (`MachineSpace.yields`), an ISA included, so a vector
+  space's schema instset at `~::mem/space/<name>/instset/#` keeps its collection types.
 * **The registration — an ISA also being a space — is the last artifact of that era.** Removing it is blocked on three
   measured things: migration writes that find the owning ISA by address, spaces that must decline a vid they cannot
   interpret instead of throwing, and documentation ownership, which resolves the owning space through the address index

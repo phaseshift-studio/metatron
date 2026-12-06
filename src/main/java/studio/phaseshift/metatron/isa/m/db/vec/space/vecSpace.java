@@ -191,9 +191,18 @@ public class vecSpace extends AbstractSpace<VectorDBClient> implements SchemaSpa
         return aligned.qLess().asNode().pretract(1).asRelative().scheme(null).host(null).toString();
     }
 
+    /**
+     * A VECTOR COLLECTION'S TYPE IS ITS OWN, the one shape its instset holds (an id, a document, an embedding), read at
+     * the collection's level; a wildcard collection answers the type of every collection.
+     */
     @Override
-    public InstSet schema() {
-        return this.schemaInstset;
+    public Iterator<IdObj> resolveCollectionSchema(final String collectionName) {
+        final boolean wildcard = ALL.name().equals(collectionName) || fURI.Singleton.WILD_ONE.name().equals(collectionName);
+        return (wildcard ? this.collections() : Stream.of(collectionName))
+                .map(collection -> this.schemaInstset.read(this.schemaInstset.vid().extend(collection)))
+                .filter(Obj::isType)
+                .map(type -> IdObj.of(type.vid(), type))
+                .iterator();
     }
 
     @Override

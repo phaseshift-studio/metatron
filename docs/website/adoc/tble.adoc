@@ -11,7 +11,7 @@ import(/m/db/tble)
 ====
 
 A https://en.wikipedia.org/wiki/Relational_database#RDBMS[relational database] (https://en.wikipedia.org/wiki/SQL[SQL]) stores structured data in named **tables**, where each table is a collection of typed
-rows. In metatron, a relational database is a **tblespace** backed by any https://en.wikipedia.org/wiki/Java_Database_Connectivity[JDBC]-compliant driver. Each table maps to a `rec::T` https://en.wikipedia.org/wiki/Refinement_type[refinement] whose `rel::T` elements correspond to columns. The `instset` schema is auto-generated at connection time from live database metadata. As of the time of this writing, metatron has been tested against https://sqlite.org/[SQLite], https://www.postgresql.org/[PostgreSQL],
+rows. In metatron, a relational database is a **tblespace** backed by any https://en.wikipedia.org/wiki/Java_Database_Connectivity[JDBC]-compliant driver. Each table maps to a `rec::T` https://en.wikipedia.org/wiki/Refinement_type[refinement] whose `rel::T` elements correspond to columns. Each table's type is inferred from live database metadata and read at the table's `?typeq`. As of the time of this writing, metatron has been tested against https://sqlite.org/[SQLite], https://www.postgresql.org/[PostgreSQL],
 https://mariadb.org/[MariaDB], and https://www.mysql.com/[MySQL]. 
 
 [cols="5a,6a",separator=🧱,role="table-bordered center"]
@@ -56,9 +56,12 @@ When the first row is added to a table a **schema** is inferred from the row's r
 [INFO ] [/sys/space/lite] created table person with 3 columns and primary keys [id]
 ----
 
-[mtron]
+The collection's type is at its `?typeq`, its rows the level below it (`{2}`), any number of them (`{*}`):
+
+[source,mtron]
 ----
-*lite:+
+mtron> *lite:person?typeq
+==>{2}rec{*}::T[?[name=>str::T,age=>int::T,uri{?}::T=><#>::T]]@<lite:person?typeq>
 ----
 
 When a new row is inserted that has more fields than the first row, the `tblespace` will perform an `ALTER TABLE` to accommodate the extending data. This, in turn, updates the collection's type.
@@ -66,7 +69,12 @@ When a new row is inserted that has more fields than the first row, the `tblespa
 [mtron]
 ----
 lite:person/3 -> [name=>'alex', age=>25, skill=>graph]
-*lite:+
+----
+
+[source,mtron]
+----
+mtron> *lite:person?typeq
+==>{2}rec{*}::T[?[name=>str::T,age=>int::T,{?}skill=>uri::T,uri{?}::T=><#>::T]]@<lite:person?typeq>
 ----
 
 --
@@ -78,11 +86,12 @@ lite:person/3 -> [name=>'alex', age=>25, skill=>graph]
 [cols="5a,6a",separator=🧱,role="no-border center"]
 |===
 🧱
-On connection, `tblespace` introspects the live database and generates an `instset` schema. Each discovered table is some refinement on `rec{\*}::T`. In the rubric of relational databses, this means zero or more rows in a table, where the `rec::T` `rel::T` elements refer to the table column name and respective cell value.
+`tblespace` introspects the live database, and each discovered table's type is at its `?typeq`: some refinement on `rec::T` holding the level below the table, `{2}rec{\*}::T`, and each row's own `?typeq` is that refinement. In the rubric of relational databses, this means zero or more rows in a table, where the `rec::T` `rel::T` elements refer to the table column name and respective cell value.
 
-[mtron]
+[source,mtron]
 ----
-*lite:*
+mtron> *lite:person/1?typeq
+==>rec{*}::T[?[name=>str::T,age=>int::T,{?}skill=>uri::T,uri{?}::T=><#>::T]]@<lite:person?typeq>
 ----
 
 🧱
@@ -295,7 +304,7 @@ Every column touched by metatron gets a row. `base_vid` stores the base type (`/
 | `venue`      | `parent`      | `/m/int`   | `/m/inst/auto_from` | `venue`
 |===
 
-The `$table` sentinel row (`column_name = '$table'`) records the table/collection-level `tid`, captured from the `rec` written on first-insert. This lets the schema `instset` infer e.g. `person::T` instead of a generic `rec::T`, without requiring an explicit type declaration.
+The `$table` sentinel row (`column_name = '$table'`) records the table/collection-level `tid`, captured from the `rec` written on first-insert. This lets the table's `?typeq` infer e.g. `person::T` instead of a generic `rec::T`, without requiring an explicit type declaration.
 
 [discrete]
 ===== Intra- and Inter-Space Discrimination

@@ -750,6 +750,89 @@ public interface TypeQTest extends QProcTest {
     }
 
     /**
+     * A TYPE NAMED BY ITS OWN DECLARATION DESCRIBES, AND JUDGES NOTHING (Marko, 2026-12-06; SchemaSpace.Helper): a
+     * database space declares what a collection holds under the collection's own ?typeq name, so neither the data it was
+     * read from nor a value written beside its records is judged by it, while the same type under its own name refuses
+     * both. Each declaration reads back as written.
+     */
+    @Test
+    default void testATypeNamedByItsDeclarationDescribes() {
+        this.typeQSpace();
+        final fURI described = this.typeQBaseURI().extend("described");
+        final fURI declared = this.typeQBaseURI().extend("declared");
+        final Obj records = ObjmtronSerializer.parse("{2}int{*}::T");
+        try {
+            assertFalse(Machine.write(described.extend("old"), ObjmtronSerializer.parse("'was here'")).isFail());
+            assertFalse(Machine.write(described.addQ(TYPEQ_PATTERN.toString()), records.vid(described.addQ(TYPEQ_PATTERN.toString()))).isFail(),
+                    "a describing type is declared over data it does not hold");
+            assertFalse(Machine.write(declared.extend("old"), ObjmtronSerializer.parse("'was here'")).isFail());
+            assertTrue(Machine.write(declared.addQ(TYPEQ_PATTERN.toString()), records).isFail(), "a constraining type is refused over data it does not hold");
+            Machine.write(declared.extend("old"), noobj());
+            assertFalse(Machine.write(declared.addQ(TYPEQ_PATTERN.toString()), records).isFail());
+            assertFalse(Machine.write(described.extend("a"), ObjmtronSerializer.parse("'free'")).isFail(), "a describing type judges no write");
+            assertTrue(Machine.write(declared.extend("a"), ObjmtronSerializer.parse("'free'")).isFail(), "a constraining type refuses one");
+            assertEquals(described.addQ(TYPEQ_PATTERN.toString()), Machine.read(described.addQ(TYPEQ_PATTERN.toString())).vid(), "it reads back as written");
+        } finally {
+            Machine.write(described.addQ(TYPEQ_PATTERN.toString()), noobj());
+            Machine.write(declared.addQ(TYPEQ_PATTERN.toString()), noobj());
+            Machine.write(described.extend("old"), noobj());
+            Machine.write(described.extend("a"), noobj());
+            Machine.write(declared.extend("old"), noobj());
+        }
+    }
+
+    /**
+     * A DESCRIPTION OWNS NO SUBTREE (SchemaSpace.Helper): a declaration above a describing type judges the levels it
+     * reaches as if the description were not there, whichever came first, so a collection already described is no more
+     * free than one not yet described. A description declared at a pattern describes too, and the same type declared at
+     * another address constrains, its name being its own.
+     */
+    @Test
+    default void testADescriptionShadowsNothing() {
+        this.typeQSpace();
+        final String typeq = TYPEQ_PATTERN.toString();
+        final fURI zoo = this.typeQBaseURI().extend("zoo");
+        final fURI pens = zoo.extend("pens");
+        final fURI aviary = zoo.extend("aviary");
+        final Obj rows = ObjmtronSerializer.parse("{2}int{*}::T");
+        try {
+            // described first, constrained from above later: the data check reads the described collection's rows
+            assertFalse(Machine.write(pens.extend("a"), ObjmtronSerializer.parse("'lion'")).isFail());
+            assertFalse(Machine.write(pens.addQ(typeq), rows.vid(pens.addQ(typeq))).isFail());
+            assertTrue(Machine.write(zoo.addQ(typeq), ObjmtronSerializer.parse("{3}int::T")).isFail(),
+                    "a declaration above a description judges the data below it");
+            Machine.write(pens.extend("a"), noobj());
+            assertFalse(Machine.write(zoo.addQ(typeq), ObjmtronSerializer.parse("{3}int::T")).isFail());
+            assertTrue(Machine.write(pens.extend("b"), ObjmtronSerializer.parse("'tiger'")).isFail(),
+                    "a write below a description is judged by the declaration above it");
+            assertFalse(Machine.write(pens.extend("b"), ObjmtronSerializer.parse("5")).isFail());
+            // constrained from above first, described later: the same
+            assertFalse(Machine.write(aviary.addQ(typeq), rows.vid(aviary.addQ(typeq))).isFail());
+            assertTrue(Machine.write(aviary.extend("c"), ObjmtronSerializer.parse("'parrot'")).isFail());
+            // a description at a pattern is stored at its head and describes as well
+            assertFalse(Machine.write(zoo.extend("barn").extend("+").addQ(typeq), ObjmtronSerializer.parse("int::T").vid(zoo.extend("barn").addQ(typeq))).isFail());
+            assertTrue(Machine.write(zoo.extend("barn").extend("d"), ObjmtronSerializer.parse("'horse'")).isFail(),
+                    "the declaration above still judges below a described pattern");
+            Machine.write(zoo.addQ(typeq), noobj());
+            assertFalse(Machine.write(zoo.extend("barn").extend("d"), ObjmtronSerializer.parse("'horse'")).isFail(),
+                    "with nothing above, a description judges nothing");
+            // the name is the type's own: the description declared at another address constrains there
+            assertFalse(Machine.write(zoo.extend("moat").addQ(typeq), rows.vid(pens.addQ(typeq))).isFail());
+            assertTrue(Machine.write(zoo.extend("moat").extend("e"), ObjmtronSerializer.parse("'eel'")).isFail(),
+                    "a type named by another address's declaration constrains");
+        } finally {
+            Machine.write(zoo.addQ(typeq), noobj());
+            Machine.write(pens.addQ(typeq), noobj());
+            Machine.write(aviary.addQ(typeq), noobj());
+            Machine.write(zoo.extend("barn").addQ(typeq), noobj());
+            Machine.write(zoo.extend("moat").addQ(typeq), noobj());
+            Machine.write(pens.extend("a"), noobj());
+            Machine.write(pens.extend("b"), noobj());
+            Machine.write(zoo.extend("barn").extend("d"), noobj());
+        }
+    }
+
+    /**
      * ONE DECLARATION AT A TIME: a declaration reads what its head holds and stores it back with its own levels, so
      * declarations made at once at one head each keep their levels, none lost to another's store.
      */

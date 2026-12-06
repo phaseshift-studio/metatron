@@ -221,7 +221,8 @@ public final class QCollection {
                     .create();
 
     //
-    public static final fURI TYPEQ_PATTERN = f("typeq");
+    public static final String TYPEQ = "typeq";
+    public static final fURI TYPEQ_PATTERN = f(TYPEQ);
     public static final fURI TYPEQ_TID = QPROC_TID.extend(TYPEQ_PATTERN);
     public static final Type TYPEQ_TYPE = TypeBuilder.build()
             .tid(QPROC_TID)
@@ -439,7 +440,8 @@ public final class QCollection {
      * A DECLARATION IS EXPLICIT. typeq infers nothing from the data: a write never declares, so an address no declaration
      * covers may hold anything. (A first write that declared its own kind, 2026-11-30 to 12-05, was retired: an inferred
      * declaration shadowed every span declared above it later, outlived the data it was read from, and broke the space
-     * contract, whose addresses change kind.)
+     * contract, whose addresses change kind.) A database space's own account of its collections is no such declaration:
+     * it describes, below, and neither judges nor shadows.
      * <p>
      * SPACE TYPING IS NOT POLY TYPING. A poly (lst, rec, rel) is a container with its own axis, positions or keys, and its
      * type speaks for each of them apart: {@code lst[int,str]::T} says index 0 is an int and index 1 a str. Space has no
@@ -501,9 +503,10 @@ public final class QCollection {
      * THE NEAREST DECLARATION OWNS ITS SUBTREE. What holds at an address is the nearest declaration at or above it, read
      * below it, and it shadows every declaration above, whether or not it reaches the address: "with shadowing x/a/b is
      * free. we are using spans to compress data". A span is the declarations its runs would lay, compressed, and one
-     * stored nearer replaces that part of the tree. The walk is the memspace's tree: one lookup per level from the address
-     * up (TypeHelper.nearest), never a scan of every declaration. A declaration that restates what its address inherits
-     * stores nothing, as a copy would shadow the declaration it restates for good (AGENTS.md, API design 6).
+     * stored nearer replaces that part of the tree (a description replaces none, below). The walk is the memspace's
+     * tree: one lookup per level from the address up (TypeHelper.nearest), never a scan of every declaration. A
+     * declaration that restates what its address inherits stores nothing, as a copy would shadow the declaration it
+     * restates for good (AGENTS.md, API design 6).
      * <p>
      * WHAT COMES BACK IS WHAT WAS PUT IN: "how the backend stores the data (whether through nested recs, lsts, or mono per
      * address) is up to the backend. However, what comes back must be what the user put in." A lst, rec or rel type
@@ -516,6 +519,17 @@ public final class QCollection {
      * A DECLARATION THE DATA ALREADY BREAKS IS REFUSED (Marko, 2026-11-30): each level it reaches is judged as it stands.
      * Open: an address that stores nothing reads as its subtree (Space.Helper.valueAt), so a level whose addresses only
      * lead to data further down is judged by that view, until Space.Helper can tell a stored value from a view.
+     * <p>
+     * A TYPE NAMED BY ITS OWN DECLARATION DESCRIBES, AND JUDGES NOTHING. A database space declares what each collection
+     * holds, inferred from its records and widened as they come, at the collection's ?typeq, the type named by that
+     * address (Marko, 2026-12-06: "the address will now be /usr/dr/message?typeq"; SchemaSpace.Helper). It is read as any
+     * declaration is, but it is no constraint, so neither a write nor the data it was read from is judged by it, and a
+     * collection holding values beside its records (a document store's wrapped values) keeps them. Nor does it own its
+     * subtree: a declaration above it judges the collection's records as if it were not there, whichever came first. A
+     * type declared there under any other name constrains. The name is the type's own and goes where it goes: the
+     * inferred type read back ({@code *db:x/1?typeq}) and declared again at {@code db:x?typeq} still describes, and at
+     * any other address it constrains, so a collection's inferred type is frozen at its own ?typeq under a name of its
+     * own.
      *
      * @return the typeq q-proc, its declarations held in its own memspace (the q-proc's obj)
      */
@@ -529,6 +543,13 @@ public final class QCollection {
         final memSpace declarations = memSpace.unregistered(ALL, null);
         final java.util.function.Function<fURI, Iterator<Space.IdObj>> stored = declarations.directReader();
         final java.util.function.BiFunction<fURI, Obj, Obj> store = declarations.directWriter();
+        // WHAT JUDGES: the declarations without the types named by their own declaration, which describe and judge
+        // nothing, so they own no subtree either: a declaration above one judges what it reaches as if it were not there
+        final java.util.function.Function<fURI, Iterator<Space.IdObj>> judging = at -> IteratorUtil.stream(stored.apply(at))
+                .map(entry -> Space.IdObj.of(entry.furi(), objs(entry.obj().stream()
+                        .filter(term -> !entry.furi().addQ(TYPEQ).equals(Type.Helper.unit(term).vid())).toList())))
+                .filter(entry -> !entry.obj().isNoObj())
+                .iterator();
         return QProc.Helper.build(TYPEQ_TID, TYPEQ_PATTERN)
                 .obj(f(OBJ), declarations)
                 // write: ?typeq declares what an address may hold, and its span the levels below it that hold it too:
@@ -581,28 +602,30 @@ public final class QCollection {
                         final Obj term = wild.isEmpty() ? obj : TypeHelper.span(obj, levels);
                         // each level a run reaches, as it stands, the span unfolding as a uri's span does, within the
                         // typer's bound: a span with a last level is judged by it before any data is read, an open one level
-                        // by level, as deep as the data runs
-                        try {
-                            if (null != levels.max())
-                                Typer.Helper.unfolds(Typer.UNFOLD_URI, levels.max());
-                            for (int depth = 0; ; depth++) {
-                                final Obj holds = TypeHelper.below(term, depth);
-                                if (holds.isNoObj())
-                                    break;
-                                Typer.Helper.unfolds(Typer.UNFOLD_URI, depth + 1L);
-                                if (!cInt.ONE().within(holds.tid().s()))
-                                    continue;
-                                final Map<fURI, Obj> level = typeqLevel(target, depth, stored);
-                                // nothing at this depth: nothing below it either
-                                if (level.isEmpty())
-                                    break;
-                                final Obj judged = typeqJudge(holds, () -> level, level);
-                                if (judged.isFail())
-                                    return judged;
+                        // by level, as deep as the data runs. A type named by its own declaration describes the data it
+                        // was read from, and judges nothing
+                        if (!target.addQ(TYPEQ).equals(Type.Helper.unit(term).vid()))
+                            try {
+                                if (null != levels.max())
+                                    Typer.Helper.unfolds(Typer.UNFOLD_URI, levels.max());
+                                for (int depth = 0; ; depth++) {
+                                    final Obj holds = TypeHelper.below(term, depth);
+                                    if (holds.isNoObj())
+                                        break;
+                                    Typer.Helper.unfolds(Typer.UNFOLD_URI, depth + 1L);
+                                    if (!cInt.ONE().within(holds.tid().s()))
+                                        continue;
+                                    final Map<fURI, Obj> level = typeqLevel(target, depth, judging);
+                                    // nothing at this depth: nothing below it either
+                                    if (level.isEmpty())
+                                        break;
+                                    final Obj judged = typeqJudge(holds, () -> level, level);
+                                    if (judged.isFail())
+                                        return judged;
+                                }
+                            } catch (final MTronException e) {
+                                return fail(e);
                             }
-                        } catch (final MTronException e) {
-                            return fail(e);
-                        }
                         // A WRITE DECLARES DIFFERENCES (AGENTS.md, API design 6): a declaration that restates what the address
                         // inherits from above stores nothing, as a copy would shadow the declaration it restates for good, so
                         // long as the address keeps no other level, which would shadow it as well
@@ -631,34 +654,37 @@ public final class QCollection {
                 // (Poly.IMMUTABLE, a clone) is judged by that type, so x/0 holds what lst[int,str]::T says index 0 holds
                 .qlessWrite((vid, obj) -> {
                     final fURI at = vid.qLess();
+                    // nothing judging at, above or below what the write reaches: nothing to judge, and a pattern's matches
+                    // go unread (a database space describes every collection, and a bulk write is no reason to read it)
+                    final fURI scope = at.hasPattern() ? Space.Helper.head(at) : at.asNode();
+                    if (TypeHelper.nearest(scope, judging).obj().isNoObj() && !judging.apply(scope.extend(ALL)).hasNext())
+                        return noobj();
                     final Map<fURI, Obj> changes = new LinkedHashMap<>();
                     // a pattern's matches are judged here together; a store that then writes them one by one (memSpace's
                     // targets) has each of those writes judged again, alone
-                    if (at.hasPattern()) {
+                    if (at.hasPattern())
                         // a branch read keys each match below the pattern's head (Space.Helper.head)
-                        final fURI head = Space.Helper.head(at);
-                        Machine.read(at.asBranch()).stream().filter(Obj::isRel).forEach(entry -> changes.put(head.extend(entry.asRel().first().uriValue()), obj));
-                    }
+                        Machine.read(at.asBranch()).stream().filter(Obj::isRel).forEach(entry -> changes.put(scope.extend(entry.asRel().first().uriValue()), obj));
                     else if (at.isBranch())
                         changes.putAll(TypeHelper.parts(at.asNode(), obj));
                     else
                         changes.put(at, obj);
                     final Map<fURI, Space.IdObj> nearest = new LinkedHashMap<>();
-                    changes.keySet().forEach(address -> nearest.put(address, TypeHelper.nearest(address, stored)));
+                    changes.keySet().forEach(address -> nearest.put(address, TypeHelper.nearest(address, judging)));
                     // the parts a value puts below its address, where a run reaches below the address or a declaration is
                     // stored below it: elsewhere nothing judges them
                     if (!at.isBranch() || at.hasPattern())
                         List.copyOf(changes.entrySet()).forEach(change -> {
                             final Space.IdObj near = nearest.get(change.getKey());
                             if (!TypeHelper.below(near.obj(), change.getKey().segmentLength() - near.furi().segmentLength() + 1).isNoObj()
-                                    || IteratorUtil.stream(stored.apply(change.getKey().extend(ALL))).anyMatch(entry -> !entry.furi().equals(change.getKey())))
+                                    || IteratorUtil.stream(judging.apply(change.getKey().extend(ALL))).anyMatch(entry -> !entry.furi().equals(change.getKey())))
                                 changes.putAll(TypeHelper.parts(change.getKey(), change.getValue()));
                         });
-                    // the changes by the declaration that holds each, the nearest at or above it
+                    // the changes by the declaration that holds each, the nearest at or above it that judges
                     final Map<fURI, Obj> declarers = new LinkedHashMap<>();
                     final Map<fURI, Map<fURI, Obj>> governed = new LinkedHashMap<>();
                     changes.forEach((address, value) -> {
-                        final Space.IdObj near = nearest.computeIfAbsent(address, part -> TypeHelper.nearest(part, stored));
+                        final Space.IdObj near = nearest.computeIfAbsent(address, part -> TypeHelper.nearest(part, judging));
                         if (!near.obj().isNoObj()) {
                             declarers.putIfAbsent(near.furi(), near.obj());
                             governed.computeIfAbsent(near.furi(), declarer -> new LinkedHashMap<>()).put(address, value);
@@ -680,7 +706,7 @@ public final class QCollection {
                             // the parts it held, its own among the changes (a store's entries below an address that holds
                             // nothing are kept by the write, and Space.Helper does not yet tell them from a held poly's)
                             final Obj judged = typeqJudge(reaching, () -> {
-                                final Map<fURI, Obj> stands = 0 == depth ? new LinkedHashMap<>() : typeqLevel(declarer, depth, stored);
+                                final Map<fURI, Obj> stands = 0 == depth ? new LinkedHashMap<>() : typeqLevel(declarer, depth, judging);
                                 stands.keySet().removeIf(address -> changes.keySet().stream().anyMatch(written -> !written.equals(address) && address.hasPrefix(written)));
                                 return stands;
                             }, level.getValue());

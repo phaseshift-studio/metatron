@@ -43,14 +43,17 @@ import studio.phaseshift.metatron.furi.DataPath;
 import studio.phaseshift.metatron.furi.QProc;
 import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.furi.q.QCollection;
+import studio.phaseshift.metatron.isa.SchemaSpace;
 import studio.phaseshift.metatron.isa.SchemaSpaceTestContract;
 import studio.phaseshift.metatron.isa.Space;
 import studio.phaseshift.metatron.isa.SweepTest;
+import studio.phaseshift.metatron.isa.TypeHelper;
 import studio.phaseshift.metatron.isa.m.db.dcmnt.schema.storage.ObjBSONSerializer;
 import studio.phaseshift.metatron.isa.m.db.dcmnt.space.dcmntSpace;
 import studio.phaseshift.metatron.isa.m.db.dcmnt.space.dcmntSpaceSubQ;
 import studio.phaseshift.metatron.isa.m.space.memSpace;
 import studio.phaseshift.metatron.isa.m.type.InstSet;
+import studio.phaseshift.metatron.isa.m.type.NoObj;
 import studio.phaseshift.metatron.isa.m.type.Obj;
 import studio.phaseshift.metatron.isa.m.type.Rec;
 import studio.phaseshift.metatron.isa.m.type.impl.MCode;
@@ -73,6 +76,7 @@ import static org.junit.jupiter.api.Assertions.*;
 import static studio.phaseshift.metatron.Tokens.*;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
 import static studio.phaseshift.metatron.furi.q.QCollection.SUBQ_PATTERN;
+import static studio.phaseshift.metatron.isa.m.db.dcmnt.dcmntInstSet.COLLECTION_TID;
 import static studio.phaseshift.metatron.isa.m.db.dcmnt.dcmntInstSet.DCMNT_ISA_TID;
 import static studio.phaseshift.metatron.isa.m.db.dcmnt.dcmntInstSet.DCMNT_SPACE_TID;
 import static studio.phaseshift.metatron.isa.m.parser.mFluent.StartLess.auto_from_;
@@ -161,7 +165,6 @@ public class dcmntSpaceTest extends AbstractDataPathSpaceTest implements CommonR
     @Override
     @ParameterizedTest
     @CsvSource(value = {
-            "*<mongo:+>               % collection % evaluation",    // wildcard collection → every result is a Type
             "*<mongo:users/+>.take(1) % entry % evaluation",         // specific collection + wildcard entry → first is instance
             "*<mongo:users/+>.take(1) % entry % plan",
             "*<mongo:users/+>.take(2) % entry % evaluation",         // second entry also an instance (not just first)
@@ -411,13 +414,41 @@ public class dcmntSpaceTest extends AbstractDataPathSpaceTest implements CommonR
                 uri(INFER), rec(uri(REQUIRED), bool(false), uri(WIDEN), bool(false), uri(DISCOVER), uri(EAGER))).jvm(),
                 f("/sys/space/doc/test_infer"));
         try {
-            final fURI address = space.vid().extend(INSTSET).extend("sett");
-            assertTrue(space.schema().readDeclared(address).isType(), "discover=>eager types a collection at mount");
-            AbstractMetatronTest.checkCodeParseApply(LOG, "{[name=>'boris'],[age=>2],[name=>'bill',age=>'old']}.isa(" + address + "::T).count()", "2");
+            final fURI address = SchemaSpace.Helper.address(space, "sett").addQ(QCollection.TYPEQ);
+            // read past the space, whose read of a ?typeq would infer the collection itself
+            assertTrue(TypeHelper.below(QProc.Layer.read(space, address, NoObj::noobj), 1).isType(), "discover=>eager types a collection at mount");
+            AbstractMetatronTest.checkCodeParseApply(LOG, "{[name=>'boris'],[age=>2],[name=>'bill',age=>'old']}.isa(" + ObjmtronSerializer.typeName(address) + "::T).count()", "2");
             AbstractMetatronTest.checkCodeParseApply(LOG, "sett:sett/9001 -> [name=>'bodger',age=>'old']", "<ERROR>");
             AbstractMetatronTest.checkCodeParseApply(LOG, "*sett:sett/+.count()", "1");
         } finally {
             space.close();
+        }
+    }
+
+    /**
+     * A COLLECTION READS AS ITSELF (SchemaSpace.Helper, Marko 2026-12-06: "the address will now be
+     * /usr/dr/message?typeq"): {@code *mongo:users} is the collection, a collection uri, never its type, which is at its
+     * {@code ?typeq}; a wildcard collection reads every collection so. A type written to a collection's path, the idiom
+     * the ?typeq replaced, is refused, the refusal naming the ?typeq, and stores nothing.
+     */
+    @Test
+    public void testACollectionReadsAsItself() {
+        final Obj users = Machine.read(f("mongo:users"));
+        assertEquals(f("mongo:users"), users.uriValue(), "a collection reads as its own uri: " + users);
+        assertEquals(COLLECTION_TID, users.tid(), "a collection uri: " + users);
+        assertTrue(Machine.read(f("mongo:+")).stream().noneMatch(Obj::isType), "no collection reads as its type");
+        assertTrue(Machine.read(f("mongo:users").addQ(QCollection.TYPEQ)).isType(), "its type is at its ?typeq");
+        String refusal;
+        try {
+            final Obj written = Machine.write(f("mongo:users"), ObjmtronSerializer.parse("rec::T[?[name=>str::T]]@badger"));
+            refusal = written.isFail() ? written.toString() : "accepted: " + written;
+        } catch (final MTronException e) {
+            refusal = e.getMessage();
+        }
+        assertTrue(refusal.contains("mongo:users?typeq"), "a type at a collection's path is refused, naming its ?typeq: " + refusal);
+        try (final MongoClient client = MongoClients.create(connectionString)) {
+            assertEquals(0L, client.getDatabase(DB_NAME).getCollection("users").countDocuments(new Document("_id", "")),
+                    "and nothing is stored: no document at the empty id");
         }
     }
 

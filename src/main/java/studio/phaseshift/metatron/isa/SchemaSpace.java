@@ -18,9 +18,13 @@
 
 package studio.phaseshift.metatron.isa;
 
+import studio.phaseshift.metatron.furi.QProc;
+import studio.phaseshift.metatron.furi.c.cInt;
 import studio.phaseshift.metatron.furi.fURI;
+import studio.phaseshift.metatron.furi.q.QCollection;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 import studio.phaseshift.metatron.isa.m.type.InstSet;
+import studio.phaseshift.metatron.isa.m.type.NoObj;
 import studio.phaseshift.metatron.isa.m.type.Obj;
 import studio.phaseshift.metatron.isa.m.type.Rec;
 import studio.phaseshift.metatron.isa.m.type.Type;
@@ -43,17 +47,15 @@ import static studio.phaseshift.metatron.furi.fURI.Singleton.ALL;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.WILD_ONE;
 import static studio.phaseshift.metatron.isa.m.mInstSet.ALL_TYPE;
 import static studio.phaseshift.metatron.isa.m.parser.mFluent.StartLess.isa_;
-import static studio.phaseshift.metatron.isa.m.type.Poly.MUTABLE;
 import static studio.phaseshift.metatron.isa.m.type.impl.MRec.rec;
 import static studio.phaseshift.metatron.isa.m.type.impl.MRec.rec0;
 import static studio.phaseshift.metatron.isa.m.type.impl.MType.T;
 import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
-import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
 
 /**
  * A space over a database whose collections (tables, document collections, graph labels) have types. A collection's
- * type is DECLARED (by the space's schema route, or by a type written to the collection's path) or INFERRED from the
- * records the store holds. One algorithm infers them all: {@link Helper}. A space supplies only what its store knows.
+ * type is DECLARED (by the space's schema route, or at the collection's {@code ?typeq}) or INFERRED from the records
+ * the store holds. One algorithm infers them all: {@link Helper}. A space supplies only what its store knows.
  *
  * @author Marko A. Rodriguez (http://markorodriguez.com)
  */
@@ -73,18 +75,16 @@ public interface SchemaSpace extends Space {
      */
     Rec fields(final String collection);
 
-    default InstSet schema() {
-        return Helper.schema(this);
-    }
-
     /**
-     * The type of a collection — declared, or inferred — for a collection-level read ({@code /db/collection}); a
-     * wildcard collection answers the type of every collection.
+     * The type of a collection — declared, or inferred — for a collection-level read that answers types (a graph's
+     * label, {@code /g/person}), each at its collection's address; a wildcard collection answers the type of every
+     * collection. A table or a document collection is read as data, its type at its {@code ?typeq}.
      */
     default Iterator<IdObj> resolveCollectionSchema(final String collectionName) {
         final boolean wildcard = ALL.name().equals(collectionName) || WILD_ONE.name().equals(collectionName);
-        return (wildcard ? Helper.types(this) : Stream.ofNullable(Helper.type(this, collectionName)))
-                .map(type -> IdObj.of(type.vid(), type)).iterator();
+        return (wildcard ? this.collections() : Stream.of(collectionName))
+                .flatMap(collection -> Stream.ofNullable(Helper.type(this, collection)).map(type -> IdObj.of(Helper.address(this, collection), type)))
+                .iterator();
     }
 
     @Override
@@ -93,22 +93,27 @@ public interface SchemaSpace extends Space {
     }
 
     /**
-     * ONE SCHEMA-INFERENCE ALGORITHM FOR EVERY DATABASE SPACE (Marko, 2026-11-16).
+     * ONE SCHEMA-INFERENCE ALGORITHM FOR EVERY DATABASE SPACE (Marko, 2026-11-16), ITS TYPES HELD IN {@code ?typeq}
+     * (Marko, 2026-12-06).
      * <ul>
-     *   <li>THE SPACE'S OWN INSTSET HOLDS THE SCHEMA, and the collection of the DataPath is the type: a collection's
-     *   type is at {@code <space>/instset/<collection>}.</li>
+     *   <li>A COLLECTION'S TYPE IS DECLARED AT THE COLLECTION'S OWN ADDRESS, in the space's own {@code ?typeq}: its
+     *   records are the level below it, any number of them ({@code db:person?typeq} holds {@code {2}T{*}}), so
+     *   {@code *db:person?typeq} reads the declaration and {@code *db:person/1?typeq} a record's type. An inferred type is
+     *   named by that address ({@code <db:person?typeq>::T}), which makes it a description typeq's guard judges nothing
+     *   by; a declared type keeps its own name and typeq's guard judges every write by it.</li>
      *   <li>A FIELD IS REQUIRED WHEN EVERY RECORD HOLDS IT, counted over every record, not a sample (a SQL NULL is an
      *   absent field); a field's type is the LCD of its values' types ({@code Type.Helper.findLCD}).</li>
-     *   <li>A DECLARED TYPE IS DECLARED: a type the schema route holds for the collection, or one written to the
-     *   collection's path, is never inferred, and a write that breaks it is refused.</li>
+     *   <li>A DECLARED TYPE IS DECLARED: a type the schema route holds for the collection, or one declared at the
+     *   collection's {@code ?typeq}, is never inferred, and a write that breaks it is refused.</li>
      *   <li>A WRITE TO AN UNDECLARED COLLECTION WIDENS ITS TYPE, so the type holds every record: a new field is
      *   {@code {?}}, a field the record leaves out becomes {@code {?}}, a value of another type widens the field to
-     *   the LCD.</li>
-     *   <li>DISCOVERY IS LAZY: a collection is inferred when its type is first read.</li>
+     *   the LCD ({@link #admit}).</li>
+     *   <li>DISCOVERY IS LAZY: a collection is inferred when its type is first asked for, a read of its
+     *   {@code ?typeq} among them.</li>
      * </ul>
-     * An inferred type's vid is its address; a declared type keeps its own, which is how the two are told apart.
-     * An inferred type is reached by its address or its collection, not by its bare name: a graph element carries its
-     * label as its tid, and a label name that resolved to the inferred type would refuse the write that widens it.
+     * An inferred type's vid is the address it is declared at; a declared type keeps its own, which is how the two are
+     * told apart. An inferred type is reached by its address, not by a bare name: a graph element carries its label as
+     * its tid, and a label name that resolved to the inferred type would refuse the write that widens it.
      * <p>
      * The space's {@code infer} rec switches the defaults: {@code infer=>[required=>false]} makes every field
      * {@code {?}}, {@code widen=>false} refuses a write an inferred type does not hold, and {@code discover=>eager}
@@ -117,74 +122,45 @@ public interface SchemaSpace extends Space {
     class Helper {
 
         /**
-         * The space's schema instset, made the first time it is asked for. A deliberate read of a collection's type
-         * there infers it, and a read of every type infers every collection the store holds; a fallback read
-         * ({@code readDeclared}) never does, since a machine reaching for instruction memory must not cause work.
+         * THE ADDRESS A COLLECTION'S TYPE IS DECLARED AT: the collection's own, the space's root extended by its name.
          */
-        public static InstSet schema(final SchemaSpace space) {
-            final Obj held = space.at(uri(SCHEMA));
-            if (held.isInstSet())
-                return held.as();
-            synchronized (space) {
-                final Obj raced = space.at(uri(SCHEMA));
-                if (raced.isInstSet())
-                    return raced.as();
-                final fURI vid = space.vid().extend(INSTSET);
-                final InstSet schema = new AbstractInstSet(mutableMap(uri(PATTERN), uri(vid.extend(ALL))), INSTSET_TID, vid) {
-                    @Override
-                    public Obj read(final fURI pattern) {
-                        if (pattern.hasPrefix(this.vid())) {
-                            if (pattern.hasPattern())
-                                space.collections().forEach(collection -> infer(space, collection));
-                            else if (pattern.segments().size() == this.vid().segments().size() + 1)
-                                infer(space, pattern.name());
-                        }
-                        return super.read(pattern);
-                    }
-                };
-                Machine.current().memory().addSpace(schema);
-                schema.setup();
-                space.at(uri(SCHEMA), schema, MUTABLE);
-                return schema;
-            }
+        public static fURI address(final SchemaSpace space, final String collection) {
+            return space.pattern().retractPattern().extend(collection);
         }
 
         /**
-         * The type of every collection: each one the store holds, and each one declared at the space's instset.
+         * The type of every collection the store holds.
          */
         public static Stream<Type> types(final SchemaSpace space) {
-            return Stream.concat(space.collections().map(collection -> type(space, collection)), space.schema().types().stream())
-                    .filter(Objects::nonNull)
-                    .distinct();
+            return space.collections().map(collection -> type(space, collection)).filter(Objects::nonNull).distinct();
         }
 
         /**
          * The type of a collection: its declared type, else its inferred one (inferred now if the store holds the
-         * collection and nothing has read its type yet); null when the space knows no such collection.
+         * collection and nothing has asked for its type yet); null when the space knows no such collection.
          */
         public static Type type(final SchemaSpace space, final String collection) {
-            final Type declared = declared(space, collection);
-            if (null != declared)
-                return declared;
-            final Obj inferred = space.schema().read(space.schema().vid().extend(collection));
-            return inferred.isType() ? inferred.as() : null;
+            final Type routed = routed(space, collection);
+            if (null != routed)
+                return routed;
+            final Type held = held(space, collection);
+            if (null != held)
+                return held;
+            infer(space, collection);
+            return held(space, collection);
         }
 
         /**
          * The declared type of a collection: the type the space's schema route ({@code route=>[…/S=>schema]}) holds
-         * for it, or a type written to the collection's path (held at its address under its own vid); null when the
-         * collection's type is inferred.
+         * for it, or a type declared at the collection's {@code ?typeq} under its own vid; null when the collection's
+         * type is inferred.
          */
         public static Type declared(final SchemaSpace space, final String collection) {
-            final fURI route = schemaRoute(space);
-            if (null != route) {
-                final Obj routed = Machine.read(route.extend(collection));
-                if (routed.isType())
-                    return routed.as();
-            }
-            final fURI address = space.schema().vid().extend(collection);
-            final Obj held = space.schema().readDeclared(address);
-            return held.isType() && !address.equals(held.vid()) ? held.as() : null;
+            final Type routed = routed(space, collection);
+            if (null != routed)
+                return routed;
+            final Type held = held(space, collection);
+            return null == held || address(space, collection).addQ(QCollection.TYPEQ).equals(held.vid()) ? null : held;
         }
 
         /**
@@ -203,23 +179,20 @@ public interface SchemaSpace extends Space {
          * it); a collection's first record is its type.
          */
         public static void admit(final SchemaSpace space, final String collection, final Obj record) {
-            final Type declared = declared(space, collection);
-            if (null != declared) {
-                if (!record.test(declared))
-                    throw MTronException.of("collection %s is declared %s: %s is not one", collection, declared.vid(), record);
-                return;
-            }
-            final InstSet schema = space.schema();
-            final fURI address = schema.vid().extend(collection);
-            synchronized (schema) {
-                final Obj held = schema.read(address); // the records the store already holds, inferred on a miss
-                if (!held.isType())
-                    publish(space, address, fields(Stream.of(record)));
-                else if (setting(space, WIDEN).isBool() && !setting(space, WIDEN).boolValue()) {
-                    if (!record.test(held))
-                        throw MTronException.of("collection %s is %s: %s is not one", collection, held.vid(), record);
+            // ONE RECORD AT A TIME: the type is read, widened and declared back in one step, so neither a second writer's
+            // widening nor a declaration landing in between is lost (widened, a declaration would become a description)
+            synchronized (space) {
+                final Type type = type(space, collection); // declared, else inferred from what the store holds on a miss
+                if (null == type)
+                    publish(space, collection, fields(Stream.of(record)));
+                else if (!address(space, collection).addQ(QCollection.TYPEQ).equals(type.vid())) {
+                    if (!record.test(type))
+                        throw MTronException.of("collection %s is declared %s: %s is not one", collection, type.vid(), record);
+                } else if (setting(space, WIDEN).isBool() && !setting(space, WIDEN).boolValue()) {
+                    if (!record.test(type))
+                        throw MTronException.of("collection %s is %s: %s is not one", collection, type.vid(), record);
                 } else
-                    publish(space, address, widen(held.as(), record.as()));
+                    publish(space, collection, widen(type, record.as()));
             }
         }
 
@@ -256,26 +229,48 @@ public interface SchemaSpace extends Space {
         }
 
         /**
-         * The space has mounted: its schema instset is there to be read from now on (a read of it is what infers the
-         * types it holds), and with {@code infer=>[discover=>eager]} every collection the store holds is inferred now.
+         * The space has mounted: its own {@code ?typeq} holds its collections' types from now on (a space that declares
+         * one keeps it), and with {@code infer=>[discover=>eager]} every collection the store holds is inferred now.
          */
         public static void mount(final SchemaSpace space) {
-            space.schema();
+            if (!space.hasQ(QCollection.TYPEQ_PATTERN))
+                space.addQ(QCollection.typeQ());
             if (setting(space, DISCOVER).isUri() && EAGER.equals(setting(space, DISCOVER).uriValue().toString()))
                 types(space).forEach(type -> {
                 });
         }
 
         /**
+         * The type the schema route holds for a collection, null when it routes none or no type there.
+         */
+        private static Type routed(final SchemaSpace space, final String collection) {
+            final fURI route = schemaRoute(space);
+            final Obj routed = null == route ? null : Machine.read(route.extend(collection));
+            return null != routed && routed.isType() ? routed.as() : null;
+        }
+
+        /**
+         * The type the space's {@code ?typeq} declares for a collection's records, the level below the collection's
+         * address: the term whose run holds there, one at most, as a declaration replaces the levels it names (a term
+         * that holds further down, {@code db:notes/+/+?typeq -> str::T}, says nothing of the records); null when none
+         * does. The space's own q-procs answer it (QProc.Layer), past the space's read, which a read of a collection's
+         * {@code ?typeq} first infers the collection by.
+         */
+        private static Type held(final SchemaSpace space, final String collection) {
+            return TypeHelper.below(QProc.Layer.read(space, address(space, collection).addQ(QCollection.TYPEQ), NoObj::noobj), 1).stream()
+                    .filter(term -> term.isType() && cInt.ONE().within(term.tid().s()))
+                    .findFirst().map(term -> Type.Helper.unit(term).<Type>as()).orElse(null);
+        }
+
+        /**
          * Infer a collection the store holds, unless its type is declared or already held.
          */
         private static void infer(final SchemaSpace space, final String collection) {
-            final fURI address = space.schema().vid().extend(collection);
-            if (space.schema().readDeclared(address).isType() || null != declared(space, collection))
+            if (null != routed(space, collection) || null != held(space, collection))
                 return;
             final Rec fields = space.fields(collection);
             if (!fields.isEmpty() || space.collections().anyMatch(collection::equals))
-                publish(space, address, fields);
+                publish(space, collection, fields);
         }
 
         /**
@@ -303,17 +298,34 @@ public interface SchemaSpace extends Space {
         }
 
         /**
-         * Hold the inferred type at its address, when it differs from the one held there. It is open, as tble's types
-         * always were: a field yet to come is admitted.
+         * DECLARE THE INFERRED TYPE ({@link #declare}), when it differs from the one held: the type named by the address
+         * it is declared at. It is open, as tble's types always were: a field yet to come is admitted.
          */
-        private static void publish(final SchemaSpace space, final fURI address, final Rec fields) {
+        private static void publish(final SchemaSpace space, final String collection, final Rec fields) {
             final boolean required = !(setting(space, REQUIRED).isBool() && !setting(space, REQUIRED).boolValue());
             final Map<Obj, Obj> predicate = new LinkedHashMap<>();
             fields.jvm().forEach((key, type) -> predicate.put(required ? key : key.maybe(), type));
             predicate.put(T(URI_TID.maybe()), ALL_TYPE);
-            final Type type = T(fields.tid(), address, isa_(rec(predicate)).tryToInst(), null);
-            if (!type.equals(space.schema().readDeclared(address)))
-                Machine.write(address, type);
+            // a rec type given the records' tid and its name as they are: built by T from either, the name would be read as
+            // a registered type, and a records' tid that names one (fox::[...]) would rebase the type onto fox's own tid
+            final Type type = T(REC_TID, null, isa_(rec(predicate)).tryToInst(), null).tid(fields.tid()).vid(address(space, collection).addQ(QCollection.TYPEQ)).as();
+            // MType.equals compares a type's name and tid alone, so the held type is told apart by what it states
+            final Type held = held(space, collection);
+            if (null == held || !held.tid().equals(type.tid()) || !Objects.equals(held.isPredicateObj(), type.isPredicateObj()))
+                declare(space, collection, type);
+        }
+
+        /**
+         * DECLARE A COLLECTION'S TYPE at its {@code ?typeq}: its records, the level below the collection, any number of
+         * them ({@code {2}T{*}}). The space's own q-procs take it (QProc.Layer), as they answer it ({@link #held}): a
+         * space that places its data elsewhere keeps its collections' types itself.
+         */
+        public static void declare(final SchemaSpace space, final String collection, final Type type) {
+            final Obj records = TypeHelper.span(type, cInt.of(2L, 2L));
+            final Obj declared = QProc.Layer.write(space, address(space, collection).addQ(QCollection.TYPEQ),
+                    records.tid(records.tid().p(cInt.MAYBESOME())), NoObj::noobj);
+            if (declared.isFail())
+                throw MTronException.of("collection %s can not be declared %s: %s", collection, type, declared);
         }
 
         private static Obj setting(final SchemaSpace space, final String key) {
