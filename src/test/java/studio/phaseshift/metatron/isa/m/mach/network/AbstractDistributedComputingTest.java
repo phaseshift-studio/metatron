@@ -216,7 +216,12 @@ public abstract class AbstractDistributedComputingTest extends AbstractMetatronT
         // no peer mounts the category: law_shard is /m's, so a lane with budget left is re-planned wherever it lands. Each
         // peer holds data of its own at /n/data, {i,10i,100i}, which the addressed rows (B, C) read where it lives, and
         // {i,10i} at /n/kv/i, which a co-located partition's lanes read where their keys live
-        cluster = builder.bootAll("src/test/resources/boot/space/grph/peer.boot.mtron").interconnect().create();
+        cluster = builder.bootAll("src/test/resources/boot/space/grph/peer.boot.mtron").create();
+        // Peers 1 and 2 each dial the other and peer 3. Peer 3 is a leaf at every hop budget.
+        for (int source = 1; source <= 2; source++)
+            for (int target = 1; target <= 3; target++)
+                if (source != target)
+                    checkEquality(STATIC_LOG, jnt(1), cluster.node(source).eval(start_(protocol.clientRec(target)).count_()), true);
         for (int i = 1; i <= 3; i++) {
             cluster.node(i).script("{" + i + "," + (10 * i) + "," + (100 * i) + "}.to?<=int{*}(/n/data)");
             cluster.node(i).script("{" + i + "," + (10 * i) + "}.to?<=int{*}(/n/kv/" + i + ")");
