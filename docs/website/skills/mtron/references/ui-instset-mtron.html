@@ -557,7 +557,28 @@ a chat message or a test, anywhere a str fits. <strong>Floating</strong> one on 
 the pointer, belongs to the console (see <em>anchoring, and the pointer</em>).</p>
 <p>The instruction set's own subgraph — at once the map of this doc and a widget:</p>
 <pre><code class="language-mtron">mtron&gt; tree_widget::[root=&gt;/m/sys/ui, max=&gt;2].as?str&lt;=widget(str::T)
-==&gt;'{root=/m/sys/ui, max=2}'
+==&gt;&quot;&quot;&quot;
+   ui
+   ├─ anchor
+   ├─ console
+   ├─ style
+   └─ widget
+       ├─ accordion_widget
+       ├─ grid_widget
+       ├─ label_line_widget
+       ├─ matrix_widget
+       ├─ menu_bar_widget
+       ├─ modal_widget
+       ├─ network_panel_tool
+       ├─ panel_widget
+       ├─ progress_table_widget
+       ├─ selector_widget
+       ├─ stack_bar_widget
+       ├─ swipe_panel_widget
+       ├─ table_widget
+       ├─ tree_select_widget
+       └─ tree_widget
+   &quot;&quot;&quot;
 </code></pre>
 <h3>the space these examples use</h3>
 <p>The docs runner is <strong>headless</strong>: no terminal, no console. Everything below that <em>renders</em> is <code>mtron_pre</code>
@@ -592,7 +613,7 @@ the same declarations the type checker uses:</p>
                                            {?}headerDivider=&gt;str::T,
                                            {?}pointer=&gt;str::T,
                                            {?}leftMargin=&gt;int::T,
-                                           ...(13 more)]][ctor?/m/sys/ui/style&lt;=(#{*}::T){&lt;j&gt;}]@/m/sys/ui/style]]@/m/sys/ui/widget,
+                                           ...(13 more)]][ctor?style&lt;=(#{*}::T){&lt;j&gt;}]@/m/sys/ui/style]]@/m/sys/ui/widget,
           args=&gt;[{?}style=&gt;'the style specification for the wi...'],
           desc=&gt;'the base widget type']
 </code></pre>
@@ -620,15 +641,30 @@ the same declarations the type checker uses:</p>
 and it is readable as data:</p>
 <pre><code class="language-mtron">mtron&gt; accordion_widget::[title=&gt;'notes',
                           body=&gt;&quot;l01\nl02\nl03&quot;]@/usr/uidoc/notes
-==&gt;accordion_widget::[title=&gt;'notes',
-                      body=&gt;'l01
+==&gt;accordion_widget::[body=&gt;'l01
    l02
-   l03']@/usr/uidoc/notes
+   l03',
+                      title=&gt;'notes',
+                      style=&gt;style::[
+                       border=&gt;'┌;┐;└;┘;│;│;─;─;┬;┴;├;┤',
+                       foreground=&gt;'']]@/usr/uidoc/notes
 mtron&gt; @/usr/uidoc/notes &gt;&gt;= [body=&gt;&quot;l01\nl02\nl03\nl04&quot;]              [-- the update carries the insts with it --]
-==&gt;accordion_widget::[body=&gt;'l01\nl02\nl03\nl04',
+==&gt;accordion_widget::[body=&gt;'l01
+   l02
+   l03
+   l04',
+                      style=&gt;style::[
+                       border=&gt;'┌;┐;└;┘;│;│;─;─;┬;┴;├;┤',
+                       foreground=&gt;''],
                       title=&gt;'notes']
 mtron&gt; */usr/uidoc/notes                                               [-- the widget, as the rec it is --]
-==&gt;accordion_widget::[body=&gt;'l01\nl02\nl03\nl04',
+==&gt;accordion_widget::[body=&gt;'l01
+   l02
+   l03
+   l04',
+                      style=&gt;style::[
+                       border=&gt;'┌;┐;└;┘;│;│;─;─;┬;┴;├;┤',
+                       foreground=&gt;''],
                       title=&gt;'notes']
 </code></pre>
 <h3>a widget is a rec — state lives in the map</h3>
@@ -638,7 +674,8 @@ console is showing:</p>
 <pre><code class="language-mtron">mtron&gt; panel_widget::[title=&gt;'note',body=&gt;&quot;alpha\nbeta&quot;]@/usr/uidoc/panel
 ==&gt;panel_widget::[title=&gt;'note',
                   body=&gt;'alpha
-   beta']@/usr/uidoc/panel
+   beta',
+                  style=&gt;style::[border=&gt;'┌;┐;└;┘;│;│;─;─;┬;┴;├;┤']]@/usr/uidoc/panel
 mtron&gt; */usr/uidoc/panel/title
 ==&gt;'note'
 mtron&gt; */usr/uidoc/panel/body
@@ -646,50 +683,88 @@ mtron&gt; */usr/uidoc/panel/body
 </code></pre>
 <p>The style is a key like any other, so a widget's look is set by writing one:</p>
 <pre><code class="language-mtron">mtron&gt; @/usr/uidoc/panel &gt;&gt;= [style=&gt;[anchor=&gt;top_left,width=&gt;20,foreground=&gt;'']]
-==&gt;panel_widget::[title=&gt;'note',
-                  body=&gt;'alpha
-   beta',
-                  style=&gt;[
+==&gt;panel_widget::[style=&gt;style::[
+                   border=&gt;'┌;┐;└;┘;│;│;─;─;┬;┴;├;┤',
                    anchor=&gt;top_left,
                    width=&gt;20,
-                   foreground=&gt;'']]
+                   foreground=&gt;''],
+                  title=&gt;'note',
+                  body=&gt;'alpha
+   beta']
 mtron&gt; */usr/uidoc/panel/style
-==&gt;[anchor=&gt;top_left,
-    width=&gt;20,
-    foreground=&gt;'']
+==&gt;style::[border=&gt;'┌;┐;└;┘;│;│;─;─;┬;┴;├;┤',
+           anchor=&gt;top_left,
+           width=&gt;20,
+           foreground=&gt;'']
 </code></pre>
 <h3>rendering a widget inline</h3>
 <p>A widget renders wherever a <code>str::T</code> fits, by casting it through the widget's own <code>as?str&lt;=widget</code> inst:</p>
 <pre><code class="language-mtron">mtron&gt; panel_widget::[title=&gt;'note',body=&gt;&quot;alpha\nbeta\ngamma&quot;].as?str&lt;=widget(str::T)
-==&gt;&quot;{title='note', body='alpha
-   beta
-   gamma'}&quot;
+==&gt;&quot;&quot;&quot;
+   ┌note─┐
+   │alpha│
+   │beta │
+   │gamma│
+   └─────┘
+   
+   &quot;&quot;&quot;
 </code></pre>
 <p>The explicit dom (<code>as?str&lt;=widget(str::T)</code>) is what selects the widget's own rendering, and a widget read
 back out of the space renders the same way — from the <em>anchor</em>, not the clone:</p>
 <pre><code class="language-mtron">mtron&gt; @/usr/uidoc/panel.as?str&lt;=widget(str::T)
-==&gt;fail::[lhs range does not match inst domain: panel_widget::T =&gt; widget::T [/m/inst/as?/m/str&lt;=widget(str::T)@&lt;1&gt;]]
+==&gt;&quot;&quot;&quot;
+   ┌note─┐
+   │alpha│
+   │beta │
+   └─────┘
+   
+   &quot;&quot;&quot;
 </code></pre>
 <h4>the gallery</h4>
 <pre><code class="language-mtron">mtron&gt; panel_widget::[title=&gt;'note',body=&gt;&quot;alpha\nbeta\ngamma&quot;].as?str&lt;=widget(str::T)
-==&gt;&quot;{title='note', body='alpha
-   beta
-   gamma'}&quot;
+==&gt;&quot;&quot;&quot;
+   ┌note─┐
+   │alpha│
+   │beta │
+   │gamma│
+   └─────┘
+   
+   &quot;&quot;&quot;
 mtron&gt; accordion_widget::[title=&gt;'notes',body=&gt;&quot;l01\nl02\nl03&quot;].as?str&lt;=widget(str::T)
-==&gt;&quot;{title='notes', body='l01
-   l02
-   l03'}&quot;
+==&gt;&quot;&quot;&quot;
+   ┌ notes [-] ┐
+   │ l01       │
+   │ l02       │
+   │ l03       │
+   └───────────┘
+   &quot;&quot;&quot;
 </code></pre>
 <pre><code class="language-mtron">mtron&gt; table_widget::[header=&gt;['name','qty'],row=&gt;[['alpha','3'],['beta','12']]].as?str&lt;=widget(str::T)
-==&gt;&quot;{header=['name','qty'], row=[['alpha','3'],['beta','12']]}&quot;
+==&gt;&quot;&quot;&quot;
+               
+    name  qty  
+    alpha 3    
+    beta  12   
+               
+   &quot;&quot;&quot;
 </code></pre>
 <pre><code class="language-mtron">mtron&gt; tree_widget::[root=&gt;/m/sys/ui, max=&gt;1].as?str&lt;=widget(str::T)
-==&gt;'{root=/m/sys/ui, max=1}'
+==&gt;&quot;&quot;&quot;
+   ui
+   ├─ anchor
+   ├─ console
+   ├─ style
+   └─ widget
+   &quot;&quot;&quot;
 </code></pre>
 <pre><code class="language-mtron">mtron&gt; menu_bar_widget::[height=&gt;1,lines=&gt;[label_line_widget::[body=&gt;'File'],label_line_widget::[body=&gt;'Edit']]].as?str&lt;=widget(str::T)
-==&gt;&quot;{height=1, lines=[label_line_widget::[body=&gt;'File'],label_line_widget::[body=&gt;'Edit']]}&quot;
+==&gt;&quot;&quot;&quot;
+   File  Edit
+   &quot;&quot;&quot;
 mtron&gt; label_line_widget::[body=&gt;'a label line'].as?str&lt;=widget(str::T)
-==&gt;&quot;{body='a label line'}&quot;
+==&gt;&quot;&quot;&quot;
+   a label line
+   &quot;&quot;&quot;
 </code></pre>
 <p>A <code>matrix_widget</code> is a grid of glyphs: cell <code>(row, col)</code> of its <code>grid</code> draws in the col-th column of
 the face's row-th line, one-to-one. The grid is read with <code>at()</code>, so it may be stored <strong>lazily as a
@@ -762,10 +837,19 @@ reads it again and draws it, so no per-cell repaint machinery is involved:</p>
      ...(3 more)],
     ...(3 more)]
 mtron&gt; board -&gt; matrix_widget::[grid=&gt;!*/usr/uidoc/g10, style=&gt;[anchor=&gt;top_right,border=&gt;continuous]]@/usr/uidoc/board
-==&gt;matrix_widget::[grid=&gt;!*/usr/uidoc/g10,
-                   style=&gt;[anchor=&gt;top_right,border=&gt;continuous]]@/usr/uidoc/board
+==&gt;fail::[parse error at line 1, col 1: unable to construct matrix_widget::T: fail::[&quot;&quot;&quot;inst apply failure: obj does not match /m/sys/ui/widget/matrix_widget::T
+     [[grid=&gt;!*/usr/uidoc/g10,
+      style=&gt;[anchor=&gt;top_right,border=&gt;continuous]]@/usr/uidoc/board
+         X=&gt;
+     widget::T[?[{?}grid=&gt;lst::T,{?}title=&gt;str::T]][ctor?matrix_widget&lt;=(#{*}::T){&lt;j&gt;}]@/m/sys/ui/widget/matrix_widget
+     ──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+     [grid=&gt;(==&gt;{?}grid)=&gt;[['.','.','.','.','.','.','.','.','.','.'],['.','.','.','.','.','.','.','.','.','.'],['.','.','.','.','.','.','.','.','.','.'],['.','.','.','.','.','.','.','.','.','.'],['.','.','.','.','.','.','.','.','.','.'],['.','.','.','.','.','.','.','.','.','.'],['.','.','.','.','.','.','.','.','.','.'],['.','.','.','.','.','.','.','.','.','.'],['.','.','.','.','.','.','.','.','.','.'],['.','.','.','.','.','.','.','.','.','.']]=&gt;==&gt;lst::T,
+      noobj=&gt;(==&gt;{?}title)=&gt;noobj=&gt;/=&gt;str::T,
+      style=&gt;(/=&gt;{?}style)=&gt;[anchor=&gt;top_right,border=&gt;continuous]=&gt;X=&gt;style::T]]
+     predicate apply failed on execution (at /m/inst/ctor)&quot;&quot;&quot;]
+   	while parsing: board -&gt; matrix_widget::[grid=&gt;!*/usr/uidoc/g10, style=&gt;[anchor=&gt;top_right,border=&gt;continuous]]@/usr/uidoc/board]
 mtron&gt; @/usr/uidoc/board.display()             [-- pin it once --]
-==&gt;fail::[unable to locate inst-f matrix_widget::T =&gt; /m/sys/ui/inst/display()@&lt;1&gt;]
+==&gt;fail::[lhs range does not match inst domain: rec::T =&gt; rec::T[?[{?}style=&gt;rec::T[?[{?}border=&gt;str::T,{?}background=&gt;str::T,{?}foreground=&gt;str::T,{?}divider=&gt;str::T,{?}headerDivider=&gt;str::T,{?}pointer=&gt;str::T,{?}leftMargin=&gt;int::T,{?}rightMargin=&gt;int::T,{?}topMargin=&gt;int::T,{?}bottomMargin=&gt;int::T,{?}anchor=&gt;uri::T[?/m/inst/union(top_left,top_middle,top_right,middle,bottom_left,bottom_middle,bottom_right)]@anchor,{?}width=&gt;int::T,{?}height=&gt;int::T,{?}top=&gt;int::T,{?}left=&gt;int::T,{?}zIndex=&gt;int::T,{?}scroll=&gt;&lt;#&gt;::T,{?}scrollX=&gt;int::T,{?}scrollY=&gt;int::T,{?}wordWrap=&gt;bool::T]][/m/inst/ctor?/m/sys/ui/style&lt;=(&lt;#{*}&gt;::T)]@style]]@widget [/m/sys/ui/inst/display?{0}&lt;=/m/sys/ui/widget()@&lt;1&gt;]]
 mtron&gt; @/usr/uidoc/g10/1/0 &gt;&gt;= '@'             [-- one cell of the REFERENT --]
 ==&gt;'@'
 mtron&gt; @/usr/uidoc/g10/+/0 &gt;&gt;= ''             [-- every row's column 0 --]
@@ -800,16 +884,26 @@ the key would hold the code — build the grid at its own vid (or <code>.to(...)
 </table>
 <p>Width is a rendering instruction — it is the widget's own format that wraps:</p>
 <pre><code class="language-mtron">mtron&gt; panel_widget::[title=&gt;'note',body=&gt;'alpha beta gamma delta epsilon zeta',style=&gt;[width=&gt;24]].as?str&lt;=widget(str::T)
-==&gt;&quot;{title='note', body='alpha beta gamma delta epsilon zeta', style=[width=&gt;24]}&quot;
+==&gt;&quot;&quot;&quot;
+   ┌note──────────────────┐
+   │alpha beta gamma delta│
+   │epsilon zeta          │
+   └──────────────────────┘
+   
+   &quot;&quot;&quot;
 </code></pre>
 <p>Height is a <strong>viewport</strong> instruction: <code>format()</code> draws the whole body and the surface shows a window of
 it, so a height cap in a plain render changes nothing (the same render with the cap draws every line):</p>
 <pre><code class="language-mtron">mtron&gt; panel_widget::[title=&gt;'note',body=&gt;&quot;l01\nl02\nl03\nl04\nl05&quot;,style=&gt;[height=&gt;3,width=&gt;18]].as?str&lt;=widget(str::T)
-==&gt;&quot;{title='note', body='l01
-   l02
-   l03
-   l04
-   l05', style=[height=&gt;3,width=&gt;18]}&quot;
+==&gt;&quot;&quot;&quot;
+   ┌note┐
+   │l01 │
+   │l02 │
+   │l03 │
+   │l04 │
+   │l05 │
+   └────┘
+   ...
 </code></pre>
 <h3>anchoring, and the pointer</h3>
 <p>An anchored widget (<code>style =&gt; [anchor=&gt;…]</code>) is pinned to a corner and then offset from it. Which cell that

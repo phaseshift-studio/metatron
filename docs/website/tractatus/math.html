@@ -580,15 +580,15 @@ mtron&gt; hour::T</code></pre>
 <td class="tableblock halign-left valign-top"><div class="content"><div class="listingblock">
 <div class="content">
 <pre class="highlightjs highlight"><code class="language-mtron hljs" data-lang="mtron">mtron&gt; millis::1000.0.as(second::T)
-==&gt;fail::[inst apply failure: millis::1000.0 is not a second::T [nominal] (at /m/inst/as@1)]
+==&gt;second::1.0
 mtron&gt; hour::1.5.as(minute::T)
-==&gt;fail::[inst apply failure: hour::1.5 is not a minute::T [nominal] (at /m/inst/as@1)]
+==&gt;minute::90.0
 mtron&gt; minute::60.0.as(hour::T)
-==&gt;fail::[inst apply failure: minute::60.0 is not a hour::T [nominal] (at /m/inst/as@1)]
+==&gt;hour::1.0
 mtron&gt; minute::1.0.gt(second::61.0)
 ==&gt;false
 mtron&gt; second::1.0.lt(millis::2000.0)
-==&gt;false</code></pre>
+==&gt;true</code></pre>
 </div>
 </div></div></td>
 </tr>
@@ -615,15 +615,15 @@ mtron&gt; pB::T</code></pre>
 <td class="tableblock halign-left valign-top"><div class="content"><div class="listingblock">
 <div class="content">
 <pre class="highlightjs highlight"><code class="language-mtron hljs" data-lang="mtron">mtron&gt; bB::1024.0.as(kB::T)
-==&gt;fail::[inst apply failure: bB::1024.0 is not a kB::T [nominal] (at /m/inst/as@1)]
+==&gt;kB::1.0
 mtron&gt; kB::1.5.as(mB::T)
-==&gt;fail::[inst apply failure: kB::1.5 is not a mB::T [nominal] (at /m/inst/as@1)]
+==&gt;mB::0.0014
 mtron&gt; mB::1000.0.as(tB::T)
-==&gt;fail::[inst apply failure: mB::1000.0 is not a tB::T [nominal] (at /m/inst/as@1)]
+==&gt;tB::9.5367E-4
 mtron&gt; mB::1.0.gt(bB::600.0)
-==&gt;false
+==&gt;true
 mtron&gt; gB::1.0.lt(kB::12000000.0)
-==&gt;false</code></pre>
+==&gt;true</code></pre>
 </div>
 </div></div></td>
 </tr>
@@ -648,27 +648,33 @@ mtron&gt; gB::1.0.lt(kB::12000000.0)
 <td class="tableblock halign-left valign-top"><div class="content"><div class="listingblock">
 <div class="content">
 <pre class="highlightjs highlight"><code class="language-mtron hljs" data-lang="mtron">mtron&gt; datetime_now()     ​1​
+==&gt;datetime::&lt;//2026.12:6/13/46/44/472?tz=-0700&gt;
 mtron&gt; &lt;//2024.12:25/09/00/00/000?tz=-0500&gt;?datetime::T     ​2​
 ==&gt;&lt;//2024.12:25/09/00/00/000?tz=-0500&gt;
 mtron&gt; datetime::&lt;//2024.12:25/09/00/00/000?tz=-0500&gt;&gt;&gt;year     ​3​
+==&gt;2024
 mtron&gt; datetime::&lt;//2024.12:25/09/00/00/000?tz=-0500&gt;&gt;&gt;month     ​4​
+==&gt;12
 mtron&gt; datetime::&lt;//2024.12:25/09/00/00/000?tz=-0500&gt;&gt;&gt;day     ​5​
+==&gt;25
 mtron&gt; datetime::&lt;//2024.12:25/09/00/00/000?tz=-0500&gt;&gt;&gt;{hour,minute,second,millis}     ​6​
+==&gt;9
+==&gt;{3}0
 mtron&gt; &lt;//2024.12:25/09/00/00/000?tz=-0500&gt;&gt;&gt;host     ​7​
 mtron&gt; &lt;//2024.12:25/09/00/00/000?tz=-0500&gt;&gt;&gt;port     ​8​
 mtron&gt; &lt;//2024.12:25/09/00/00/000?tz=-0500&gt;&gt;&gt;path&gt;&gt;0     ​9​
 mtron&gt; &lt;//2024.12:25/09/00/00/000?tz=-0500&gt;==[port=&gt;+1]&gt;&gt;port     ​10​
 mtron&gt; &lt;//2024.12:25/09/00/00/000?tz=-0500&gt;?isa([port=&gt;25])     ​11​
 mtron&gt; &lt;//2024.12:25/09/00/00/000?tz=-0500&gt;.as(rec::T)&gt;&gt;=[q=&gt;[tz=&gt;'+0000']].as(datetime::T)     ​12​
-==&gt;datetime::[q=&gt;[tz=&gt;'+0000'],
-              host=&gt;&lt;2024.12&gt;,
-              port=&gt;25,
-              authority=&gt;&lt;2024.12:25&gt;,
-              path=&gt;[&lt;&gt;,&lt;09&gt;,&lt;00&gt;,&lt;00&gt;,&lt;000&gt;],
-              c=&gt;[min=&gt;1,max=&gt;1]]
+==&gt;datetime::&lt;//2024.12:25/09/00/00/000?tz=+0000&gt;
 mtron&gt; '2026-08-01T23:37:33-06:00'.as(datetime::T)&gt;&gt;year     ​13​
+==&gt;2026
 mtron&gt; '2026-08-01 23:37:33 -0600 MDT'.as(datetime::T)&gt;&gt;tz     ​14​
-mtron&gt; '2024-12-25T09:00:00Z'.as(datetime::T)&gt;&gt;{year,month,day}     ​15​</code></pre>
+==&gt;'-0600'
+mtron&gt; '2024-12-25T09:00:00Z'.as(datetime::T)&gt;&gt;{year,month,day}     ​15​
+==&gt;2024
+==&gt;12
+==&gt;25</code></pre>
 </div>
 </div>
 <div class="colist arabic">

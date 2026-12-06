@@ -320,13 +320,13 @@ mtron> (x=>int::T){ *x + 2 }@bump; 10.bump(5)                  [-- 7 --]
 mtron> (x=>int::T){ *x + 2 }@bump; 10.bump()                   [-- 12       (an empty slot is the lhs) --]
 ==>12
 mtron> (x=>int::T){ *x + 2 }@bump; 10.bump('five')     [-- a type error: 'five' is not an int --]
-==>fail::['five' is not a int::T (x)]@::proc/fail/7
+==>fail::['five' is not a int::T (x)]@::proc/fail/1
 mtron> (x=>?int::T){ *args }@bump; 10.bump('five')             [-- [=>]     (?int::T filters to nothing) --]
 ==>[=>]
 mtron> inst({0,2}int::T){ *args }@pair; 5.pair(1)              [-- [1] --]
 ==>[1]
 mtron> inst({0,2}int::T){ *args }@pair; 5.pair(1,2,3)  [-- an arity error: at most two --]
-==>fail::[pair takes at most 2 args, given 3]@::proc/fail/16
+==>fail::[pair takes at most 2 args, given 3]@::proc/fail/10
 ```
 An instruction made of instructions is pure when they all are, so its purity is deduced, never declared. The laws its
 code cannot state are written on its tid, `inst?law=[involution](…){…}`.

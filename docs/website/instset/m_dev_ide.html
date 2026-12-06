@@ -613,7 +613,7 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
                {?}code=&gt;&lt;#&gt;::T]]@/m/dev/ide/project],
              inst=&gt;[
               as?project&lt;=uri(project::T){&lt;j&gt;},
-              as?/m/ai/llm/skill&lt;=project(#::T){&lt;j&gt;},
+              as?skill&lt;=project(#::T){&lt;j&gt;},
               as?java&lt;=java(java::T){&lt;j&gt;},
               as?java&lt;=java(java::T){&lt;j&gt;},
               find?uri{*}&lt;=uri(class=&gt;uri::T,member=&gt;str{?}::T,text=&gt;str{?}::T){&lt;j&gt;},

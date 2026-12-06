@@ -651,16 +651,16 @@ is the value itself; a <code>Feature</code>'s <code>properties</code> come back 
 rec's other fields. <code>ObjGeoJSONSerializer</code> is the only place any of these words appear.</p>
 <pre><code class="language-mtron">mtron&gt; geo:point::[-123.13,44.47].as(json::T)      [-- json::'{&quot;type&quot;:&quot;Point&quot;,&quot;coordinates&quot;:[-123.13,44.47]}' --]
 ==&gt;
-   json::'[-123.13, 44.47]'
+   json::'{&quot;type&quot;:&quot;Point&quot;,&quot;coordinates&quot;:[-123.13,44.47]}'
    
    
 mtron&gt; geo:line::[[-123.13,44.47],[-121.18,45.61]].as(json::T)
 ==&gt;
-   json::'[[-123.13,44.47], [-121.18,45.61]]'
+   json::'{&quot;type&quot;:&quot;LineString&quot;,&quot;coordinates&quot;:[[-123.13,44.47],[-121.18,45.61]]}'
    
    
 mtron&gt; '{&quot;type&quot;:&quot;Point&quot;,&quot;coordinates&quot;:[-123.13,44.47]}'.as(geo:point::T)   [-- back to the bare point --]
-==&gt;fail::[inst apply failure: '{&quot;type&quot;:&quot;Point&quot;,&quot;coordinates&quot;:[-123.13,44.47]}' is not a geometry::T[?[real::T,real::T,real{?}::T]][/m/inst/ctor?/m/math/geo/point&lt;=(&lt;#{*}&gt;::T)]@point [structural] (at /m/inst/as@1)]
+==&gt;point::[-123.13,44.47]
 </code></pre>
 <h4>a feature is a rec, and the wild-fiber is how you say so</h4>
 <p>Declare the fiber with the <code>geo:</code> namespace and the rec becomes a feature: everything else on the rec is its
@@ -707,16 +707,22 @@ and on the way back in the properties are flattened into the rec again. No featu
 </table>
 <pre><code class="language-mtron">mtron&gt; geo:point::[-123.13,44.47].type()                            [-- the point type --]
 mtron&gt; geo:line::[[-123.13,44.47],[-121.18,45.61]].as(bbox2d::T)    [-- geo:bbox2d::[-123.13,44.47,-121.18,45.61] --]
-==&gt;fail::[inst apply failure: geo:line::[[-123.13,44.47],[-121.18,45.61]] is not a bbox::T[?[real::T,real::T,real::T,real::T]][/m/inst/ctor?/m/math/geo/bbox2d&lt;=(&lt;#{*}&gt;::T)]@bbox2d [structural] (at /m/inst/as@1)]
+==&gt;bbox2d::[-123.13,44.47,-121.18,45.61]
 mtron&gt; geo:line::[[-123.13,44.47],[-121.18,45.61]].geo:length()     [-- meter::198845.05… — Portland to The Dalles --]
-==&gt;/m/math/metric/meter::198845.0518
+==&gt;meter::198845.0518
 mtron&gt; geo:polygon::[[[-123.2,44.4],[-122.9,44.4],[-122.9,44.6],[-123.2,44.6],[-123.2,44.4]]].geo:area()   [-- about 5.3e8 m² --]
 ==&gt;5.2931E8
 mtron&gt; geo:polygon::[[[-123.2,44.4],[-122.9,44.4],[-122.9,44.6],[-123.2,44.6],[-123.2,44.4]]].has(geo:point::[-123.05,44.5])   [-- the polygon itself --]
+==&gt;geo:polygon::[[[-123.2,44.4],
+                  [-122.9,44.4],
+                  [-122.9,44.6],
+                  [-123.2,44.6],
+                  [-123.2,44.4]]]
 mtron&gt; geo:point::[-123.05,44.5].geo:inside(geo:bbox2d::[-123.2,44.4,-122.9,44.6])   [-- the point itself --]
 ==&gt;geo:point::[-123.05,44.5]
 mtron&gt; geo:polygon::[[[-123.2,44.4],[-122.9,44.4],[-122.9,44.6],[-123.2,44.6],[-123.2,44.4]]].as(point::T)   [-- the centroid --]
-==&gt;fail::[inst apply failure: geo:polygon::[[[-123.2,44.4],[-122.9,44.4],[-122.9,44.6],[-123.2,44.6],[-123.2,44.4]]] is not a geometry::T[?[real::T,real::T,real{?}::T]][/m/inst/ctor?/m/math/geo/point&lt;=(&lt;#{*}&gt;::T)]@point [structural] (at /m/inst/as@1)]
+==&gt;point::[-123.0499,
+           44.4999]
 </code></pre>
 <h3>what the numbers mean</h3>
 <ul>

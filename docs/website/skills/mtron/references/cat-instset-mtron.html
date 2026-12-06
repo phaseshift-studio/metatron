@@ -567,7 +567,26 @@ declaration are consumed by the later lifts: when <code>code::T</code> is modele
 rules a vertex may take are read from exactly these declarations (see <em>the declared rewrites</em> and <em>the third lift</em>).</p>
 <h3>the first lift — types as objects (<code>object::T</code>)</h3>
 <pre><code class="language-mtron">mtron&gt; int::T.as(object::T)
-==&gt;[tid=&gt;/m/int,vid=&gt;/m/int]
+==&gt;object[int]::[obj=&gt;int::T,
+                 theory=&gt;[
+                  ring=&gt;ring_theory::[
+                   add=&gt;!*&lt;/m/inst/plus?rng=/m/int&amp;dom=/m/int&gt;,
+                   mul=&gt;!*&lt;/m/inst/mult?rng=/m/int&amp;dom=/m/int&gt;,
+                   zero=&gt;0,
+                   one=&gt;1],
+                  add_group=&gt;group_theory::[
+                   op=&gt;!*&lt;/m/inst/plus?rng=/m/int&amp;dom=/m/int&gt;,
+                   id=&gt;0,
+                   inv=&gt;!*&lt;/m/inst/neg?rng=/m/int&amp;dom=/m/int&gt;],
+                  add_monoid=&gt;monoid_theory::[
+                   op=&gt;!*&lt;/m/inst/plus?rng=/m/int&amp;dom=/m/int&gt;,
+                   id=&gt;0],
+                  mul_monoid=&gt;monoid_theory::[
+                   op=&gt;!*&lt;/m/inst/mult?rng=/m/int&amp;dom=/m/int&gt;,
+                   id=&gt;1],
+                  poset=&gt;poset_theory::[order=&gt;id()]],
+                 morphed_to=&gt;!λ(){&lt;j&gt;},
+                 morphed_from=&gt;!λ(){&lt;j&gt;}]
 </code></pre>
 <h4>the object fields</h4>
 <table>
@@ -582,7 +601,27 @@ rules a vertex may take are read from exactly these declarations (see <em>the de
 </tbody>
 </table>
 <pre><code class="language-mtron">mtron&gt; int::T.as(object::T).morphed_to()
-==&gt;fail::[unable to locate inst-f rec::T =&gt; morphed_to()@&lt;2&gt;]
+==&gt;morphism::[name=&gt;zero,
+              form=&gt;mapper,
+              class=&gt;[endo],
+              src=&gt;!λint(){&lt;j&gt;},
+              trgt=&gt;!λint(){&lt;j&gt;},
+              analysis=&gt;!λ(){&lt;j&gt;},
+              obj=&gt;zero?int&lt;=int(){&lt;j&gt;},
+              ...(1 more)]
+==&gt;morphism::[name=&gt;one,
+              form=&gt;mapper,
+              class=&gt;[endo],
+              src=&gt;!λint(){&lt;j&gt;},
+              trgt=&gt;!λint(){&lt;j&gt;},
+              analysis=&gt;!λ(){&lt;j&gt;},
+              obj=&gt;one?int&lt;=int(){&lt;j&gt;},
+              ...(1 more)]
+==&gt;morphism::[name=&gt;neg,
+              form=&gt;mapper,
+              class=&gt;[
+               endo,
+   ...
 </code></pre>
 <h4>the algebraic theories</h4>
 <p>An object can model several algebraic structures. <code>object::T&gt;&gt;theory</code> is a rec keyed by the name given to each
@@ -628,14 +667,15 @@ a stable, absolute address. (An unnamed refinement is named by its tid, so <code
 does.)</p>
 <h3>the second lift — insts as morphisms (<code>morphism::T</code>)</h3>
 <pre><code class="language-mtron">mtron&gt; |plus?int&lt;=int(int::T).as(morphism::T)
-==&gt;morphism::[name=&gt;plus,
-              form=&gt;mapper,
-              class=&gt;[endo],
-              src=&gt;!λint(){&lt;j&gt;},
-              trgt=&gt;!λint(){&lt;j&gt;},
-              analysis=&gt;!λ(){&lt;j&gt;},
-              obj=&gt;plus?int&lt;=int(int::T),
-              ...(1 more)]
+==&gt;morphism[plus?rng=int&amp;dom=int&amp;args=[/m/int]]::[
+    name=&gt;plus,
+    form=&gt;mapper,
+    class=&gt;[endo],
+    src=&gt;!λint(){&lt;j&gt;},
+    trgt=&gt;!λint(){&lt;j&gt;},
+    analysis=&gt;!λ(){&lt;j&gt;},
+    obj=&gt;plus?int&lt;=int(int::T),
+    ...(1 more)]
 </code></pre>
 <p>The <code>|</code> in that expression is a <code>block</code> inst; it keeps the instruction from being evaluated, so that the raw inst is
 lifted rather than its result.</p>
@@ -1073,11 +1113,14 @@ The <code>==</code> between segments is a structural <code>select</code> — eac
 to the previous segment's result, so a descent <code>[seed] == [lift] == [r₁] == [r₂]</code> reads as a chain of witnesses. The
 three steps below are the same vertex after each application — the path shrinks as the rewrites fire:</p>
 <pre><code class="language-mtron">mtron&gt; [start(5).plus(0).neg().neg()]==[as(cat:path::T)]
-==&gt;[fail::[a bool value has no rec mapping]]
+==&gt;[path::[obj=&gt;start(5).plus(0).neg().neg(),
+           theory_unit_removal=&gt;plan::[name=&gt;theory_unit_removal,result=&gt;!λ(#{*}::T){&lt;j&gt;}],
+           law_involution=&gt;plan::[name=&gt;law_involution,result=&gt;!λ(#{*}::T){&lt;j&gt;}]]]
 mtron&gt; [start(5).plus(0).neg().neg()]==[as(cat:path::T)]==[&gt;&gt;law_involution&gt;&gt;result]
-==&gt;[fail::[a bool value has no rec mapping]]
+==&gt;[path::[obj=&gt;start(5).plus(0),
+           theory_unit_removal=&gt;plan::[name=&gt;theory_unit_removal,result=&gt;!λ(#{*}::T){&lt;j&gt;}]]]
 mtron&gt; [start(5).plus(0).neg().neg()]==[as(cat:path::T)]==[&gt;&gt;law_involution&gt;&gt;result]==[&gt;&gt;theory_unit_removal&gt;&gt;result]
-==&gt;[fail::[a bool value has no rec mapping]]
+==&gt;[path::[obj=&gt;start(5)]]
 </code></pre>
 <p><strong>Liveness.</strong> An edge is live iff its rule changes the code: the lift applies each rewrite of the machine's pool
 (<code>*~::isa/rewrite</code>) once, and a rule that leaves the code as it is draws no edge. The edges are the pool, so a rule
@@ -1100,7 +1143,47 @@ derives its rewrite. The guard reads the laws/forms/theories off the word (<code
 and computes its cut/span/where without consulting the code below; the descent (\(\gamma\)) runs only through
 <code>path::T.obj</code>.</p>
 <pre><code class="language-mtron">mtron&gt; [start(5).plus(0).neg().neg()]==[as(cat:path::T)]==[as(cat:abstraction::T)]
-==&gt;[fail::[a bool value has no rec mapping]]
+==&gt;[abstraction::[obj=&gt;[
+                   morphism[start?args=[/m/int]]::[
+                    name=&gt;start,
+                    form=&gt;initial,
+                    src=&gt;!λ#(){&lt;j&gt;},
+                    trgt=&gt;!λ#(){&lt;j&gt;},
+                    analysis=&gt;!λ(){&lt;j&gt;},
+                    obj=&gt;start(5)],
+                   morphism[plus?rng=int&amp;dom=int&amp;args=[/m/int]]::[
+                    name=&gt;plus,
+                    form=&gt;mapper,
+                    class=&gt;[endo],
+                    src=&gt;!λint(){&lt;j&gt;},
+                    trgt=&gt;!λint(){&lt;j&gt;},
+                    analysis=&gt;!λ(){&lt;j&gt;},
+                    obj=&gt;plus(0),
+                    ...(1 more)],
+                   morphism[neg?rng=int&amp;dom=int&amp;args]::[
+                    name=&gt;neg,
+                    form=&gt;mapper,
+                    class=&gt;[
+                     endo,
+                     iso,
+                     auto,
+                     section,
+                     retraction,
+                     mono,
+                     epi],
+                    src=&gt;!λint(){&lt;j&gt;},
+                    trgt=&gt;!λint(){&lt;j&gt;},
+                    analysis=&gt;!λ(){&lt;j&gt;},
+                    obj=&gt;neg(),
+                    ...(1 more)],
+                   morphism[neg?rng=int&amp;dom=int&amp;args]::[
+                    name=&gt;neg,
+                    form=&gt;mapper,
+                    class=&gt;[
+                     endo,
+                     iso,
+                     auto,
+   ...
 </code></pre>
 <h4><code>plan::T</code> — a rewrite rule as a value</h4>
 <p>A <strong>plan</strong> is a rewrite rule lifted to a first-class value. <code>plan::T</code> is the morphism of the rewrite category
@@ -1153,13 +1236,14 @@ dialed at it self-registers a <code>peer::T</code> into the network; that regist
 A dial back to this machine's own listener registers a <code>peer::T</code> too, but a machine is never its own peer, so that one
 turns nothing live:</p>
 <pre><code class="language-mtron">mtron&gt; 0.spawn(&lt;//localhost/peer&gt;,&lt;//peer&gt;).-&lt;[host=&gt;_].as(ws_client::T)&gt;&gt;host
-==&gt;ws://localhost:37773/mtron
+==&gt;ws://localhost:33459/mtron
 mtron&gt; *::net
 </code></pre>
 <p><code>*~::net</code> reads back the current machine's network block — the dialed <code>peer::T</code> at the spawned node's address.
 With the <code>machine::T</code> now holding that <code>peer::T</code>, the <code>path::T</code> lists <code>law_shard</code> among its out-edges.</p>
 <pre><code class="language-mtron">mtron&gt; [start({1,2,3,4,5}).plus(10).sum()]==[as(cat:path::T)]
-==&gt;[fail::[a bool value has no rec mapping]]
+==&gt;[path::[obj=&gt;start({1,2,3,4,5}).plus(10).sum(),
+           law_shard=&gt;plan::[name=&gt;law_shard,result=&gt;!λ(#{*}::T){&lt;j&gt;}]]]
 </code></pre>
 <p><code>law_shard</code> is Theorem 19 of the stream-ring algebra (<a href="../../../articles/stream-ring-theory.html">Stream Ring Theory</a>):
 monoidic reducers are <strong>semi-right distributive</strong>,
@@ -1178,12 +1262,16 @@ partials recombine at home through the reducer's combiner (Thm 19). A peer hande
 again over its own peers, so the shards
 form a tree. Every rewrite of the machine's pool is an edge, so the rewrite table is the category itself.</p>
 <pre><code class="language-mtron">mtron&gt; [start({1,2,3,4,5}).plus(10).sum()]==[as(cat:path::T)]==[&gt;&gt;law_shard&gt;&gt;result]
-==&gt;[fail::[a bool value has no rec mapping]]
+==&gt;[path::[obj=&gt;branch?int{*}&lt;={0}(cut(&lt;ws://localhost:33459?hop=0&gt;,
+                          start({1,2,3,4,5}).plus?int&lt;=int(10).sum?int&lt;=int{*}())).sum(),
+           where=&gt;[[span=&gt;at]=&gt;[//localhost:33459=&gt;1]]]]
 </code></pre>
 <p>A keyed fold distributes the same way, its master recombining pointwise: the <code>sum()</code> after the branch deep-merges the
 partial recs and <code>select([_=&gt;sum()])</code> folds each key (see <em>the deep merge</em>).</p>
 <pre><code class="language-mtron">mtron&gt; [start({1,2,3,4,5,6}).group([mod(3)=&gt;sum()])]==[as(cat:path::T)]==[&gt;&gt;law_shard&gt;&gt;result]
-==&gt;[fail::[inst apply failure: [/m/inst/start({1,2,3,4,5,6}), /m/inst/group([/m/inst/mod(3)=&gt;/m/inst/sum()])] [code::T] unable to convert str::T (at /m/inst/as)]]
+==&gt;[path::[obj=&gt;branch?rec{*}&lt;={0}(cut(&lt;ws://localhost:33459?hop=0&gt;,
+                          start({1,2,3,4,5,6}).group?rec&lt;=int{*}([mod(3)=&gt;sum()]))).sum?rec&lt;=rec{*}().select([id()=&gt;sum()]),
+           where=&gt;[[span=&gt;at]=&gt;[//localhost:33459=&gt;1]]]]
 </code></pre>
 <h4>may / must — the fiber modality</h4>
 <p>An abstraction stands for its <strong>fiber</strong> — every concrete chain that lifts to it — so the moves a <code>path::T</code> exposes,
@@ -1216,9 +1304,11 @@ abstraction. The replayed route <em>is</em> the derivation witness.</p>
 <code>path::T</code>. It is read-through from the machine's two network tables — the <strong>roster</strong> (who is known) and the <strong>peer
 map</strong> (who is dialed) — and is not a rewrite projection at all: a place is a machine, a <code>path::T</code> is code.</p>
 <pre><code class="language-mtron">mtron&gt; &lt;//localhost&gt;.as(place::T)
-==&gt;[host=&gt;localhost,
-    authority=&gt;localhost,
-    c=&gt;[min=&gt;1,max=&gt;1]]
+==&gt;place::[obj=&gt;//localhost,
+           authority=&gt;[ws://localhost:33459],
+           linked_to=&gt;!λ(){&lt;j&gt;},
+           linked_from=&gt;!λ(){&lt;j&gt;},
+           status=&gt;!λ(){&lt;j&gt;}]
 </code></pre>
 <table>
 <thead>
@@ -1262,14 +1352,12 @@ a client overrides is its protocol's capability:</p>
 <tr><td><code>ws_client</code></td><td><code>eval</code>, <code>from</code>, <code>to</code> — the full set over the socket</td></tr>
 <tr><td><code>id_client</code> (<code>loop</code>)</td><td><code>eval</code>, <code>from</code>, <code>to</code> — all local: <code>eval</code> applies against this machine, <code>from</code>/<code>to</code> read/write it</td></tr>
 <tr><td><code>mcp_client</code></td><td>one per tool; a client of <code>mcp_mtron</code> also gets <code>eval</code>, <code>from</code> and <code>to</code>, all through <code>eval_mtron</code></td></tr>
-<tr><td><code>mqtt_client</code> (planned)</td><td><code>from</code> (SUBSCRIBE), <code>to</code> (PUBLISH) — no <code>eval</code>; the client is not yet isolated (<code>mqttspace::T</code> speaks the protocol today)</td></tr>
+<tr><td><code>mqtt_client</code></td><td><code>to</code> publishes at the address, <code>from</code> reads through the broker's <code>$from</code> topic, and <code>eval</code> submits code through <code>$eval</code></td></tr>
 </tbody>
 </table>
-<p>The planned <code>mqtt_client</code> speaks the same two verbs over MQTT: <code>to</code> is a <strong>retained PUBLISH</strong> (plus a write to a
-local cache, since a publisher never receives its own publish), and <code>from</code> is the clever half — MQTT has no read, so
-the space <strong>SUBSCRIBEs</strong> to its topic filter once (retained messages replayed) and serves reads from a local cache
-the callback fills; on a broker reconnect it <strong>RESUBSCRIBEs</strong> (<code>resubscribeIfSessionExpired</code>) so a broker that
-restarted with no memory of the client is rejoined with its filter intact and the retained replay resyncs the cache.</p>
+<p>A metatron MQTT broker answers each read or evaluation on the requesting client's session.
+The request topic includes a fresh ID, so simultaneous calls can finish in any order.
+Distributed peers set <code>out =&gt; application/x-mtron</code> on both ends to carry typed values and stream multiplicities.</p>
 <p><code>Network.Helper.atPeer</code> does the <strong>compile-time binding</strong>: when the resolver binds <code>from(&lt;uri&gt;)</code> / <code>to(&lt;uri&gt;)</code> /
 <code>eval?block(code)</code> and the uri's authority names a dialed peer that overrides it, the peer's body is swapped in, so
 the <em>compiled code shows which peer's body runs</em> — the <code>eval?&lt;=code(&lt;ws://booger.local:8555&gt;)</code> a <code>law_shard</code> layout

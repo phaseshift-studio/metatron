@@ -163,7 +163,6 @@ and the same rec is refused:
 mtron> human -> noobj
 mtron> rec::T[?[age=>nat::T,name=>str::T[has('[a-z]+\s[a-z]+')],friend=>human{*}::T]]@human
 mtron> [name=>'a b',age=>-100]?human::T      [-- nothing: -100 is no nat --]
-==>[name=>'a b',age=>-100]
 mtron> [name=>'a b',age=>100]?human::T       [-- admitted --]
 ==>[name=>'a b',age=>100]
 ```
@@ -184,7 +183,6 @@ mtron> 5.?int::T                   [-- 5 --]
 ==>5
 mtron> 'a'.?int::T                 [-- nothing --]
 mtron> -5.?nat::T                  [-- nothing: nat is int::T[?>=0] --]
-==>-5
 ```
 ### the readings of `isa`
 
@@ -221,7 +219,7 @@ mtron> rec::T[?[name=>str::T,age=>int::T]]@/farm/hen
 mtron> /farm/hen::[name=>'fuzzy feet',age=>2].as(human::T)          [-- restamped: the hen fits human's predicate --]
 ==>human::[name=>'fuzzy feet',age=>2]
 mtron> /farm/hen::[name=>'snowbutt',age=>7].as(human::T)    [-- refused: a one-word name --]
-==>fail::[inst apply failure: /farm/hen::[name=>'snowbutt',age=>7] is not a rec::T[?[age=>nat::T,name=>str::T[/m/inst/has('[a-z]+\s[a-z]+')],friend=>human{*}::T]]@human [structural] (at /m/inst/as@1)]
+==>fail::[inst apply failure: /farm/hen::[name=>'snowbutt',age=>7] is not a rec::T[?[age=>int::T[/m/inst/is(/m/inst/gte(0))]@nat,name=>str::T[/m/inst/has('[a-z]+\s[a-z]+')],friend=>human{*}::T]]@human [structural] (at /m/inst/as@1)]
 ```
 A **nominal** type admits by name. An unnamed value of its base is stamped, and a value named by a type off its path
 is refused, however well its structure fits:
@@ -278,11 +276,11 @@ mtron> /m/math/nat::T[?<120]@/farm/age
 mtron> /farm/age::29                       [-- admitted at both levels --]
 ==>/farm/age::29
 mtron> /farm/age::-21              [-- refused by nat's predicate, not by age's own --]
-==>fail::[parse error at line 1, col 1: -21 is not a /m/math/nat::T[/m/inst/is(/m/inst/lt(120))]@/farm/age
-   	rejected at the nat level of the predicate stack (int::T[/m/inst/is(/m/inst/gte(0))]@/m/math/nat)
+==>fail::[parse error at line 1, col 1: -21 is not a nat::T[/m/inst/is(/m/inst/lt(120))]@/farm/age
+   	rejected at the nat level of the predicate stack (int::T[/m/inst/is(/m/inst/gte(0))]@nat)
    	while parsing: /farm/age::-21]
 mtron> /farm/age::121              [-- refused by age's own --]
-==>fail::[parse error at line 1, col 1: 121 is not a /m/math/nat::T[/m/inst/is(/m/inst/lt(120))]@/farm/age
+==>fail::[parse error at line 1, col 1: 121 is not a nat::T[/m/inst/is(/m/inst/lt(120))]@/farm/age
    	while parsing: /farm/age::121]
 ```
 ### coefficients
@@ -370,7 +368,7 @@ units of time are the stock case: each unit's constructor turns a value of any o
 
 ```mtron
 mtron> minute::90.0.as(hour::T)            [-- an hour and a half --]
-==>fail::[inst apply failure: minute::90.0 is not a hour::T [nominal] (at /m/inst/as@1)]
+==>hour::1.5
 ```
 ## instructions over types
 
@@ -507,7 +505,7 @@ An age is a `nat` under 120. It sorts by nat's order, and its `plus` can leave i
 mtron> {/farm/age::29,/farm/age::7}.order()                [-- by nat's order --]
 ==>[/farm/age::7,/farm/age::29]
 mtron> /farm/age::100 + 30                         [-- 130 is no age: the result is judged against the type --]
-==>fail::[inst apply failure: 130 is not a /m/math/nat::T[/m/inst/is(/m/inst/lt(120))]@/farm/age (at /m/inst/plus@1)]
+==>fail::[inst apply failure: 130 is not a nat::T[/m/inst/is(/m/inst/lt(120))]@/farm/age (at /m/inst/plus@1)]
 ```
 A **one-off type**, bound by a relative name, inherits the same way: its `order()`, its rewrites and its audit read
 its parent's declaration. Its own `?decq` cannot be read, though, because the frame answers a relative name with its
@@ -571,9 +569,9 @@ types on its own. Cast the values into one type with `as()`, then compare:
 
 ```mtron
 mtron> {hour::26.0,minute::90.0}.order()           [-- hour and minute share no order --]
-==>fail::[inst apply failure: minute::T and hour::T share no order (at /m/inst/order@1)]
+==>fail::[inst apply failure: time::T[][/m/inst/ctor?/m/math/time/minute<=(<#{*}>::T)]@minute and time::T[][/m/inst/ctor?/m/math/time/hour<=(<#{*}>::T)]@hour share no order (at /m/inst/order@1)]
 mtron> hour::26.0.gt(minute::90.0.as(hour::T))             [-- true: 26 hours is more than an hour and a half --]
-==>fail::[inst apply failure: minute::90.0 is not a hour::T [nominal] (at /m/inst/as)]
+==>true
 ```
 Which casts exist between two types, and the families they form, is read from the as-graph in the
 [category graph](cat-instset-mtron.md).
@@ -606,7 +604,7 @@ type:
 
 ```mtron
 mtron> /farm/age::118.plus(3)                      [-- 121 is no age --]
-==>fail::[inst apply failure: 121 is not a /m/math/nat::T[/m/inst/is(/m/inst/lt(120))]@/farm/age (at /m/inst/plus@1)]
+==>fail::[inst apply failure: 121 is not a nat::T[/m/inst/is(/m/inst/lt(120))]@/farm/age (at /m/inst/plus@1)]
 mtron> /farm/age::118.plus(3).minus(3)                     [-- 118: the pair was rewritten away, so 121 never arose --]
 ==>/farm/age::118
 ```
@@ -618,7 +616,7 @@ rule still runs.
 mtron> push(~::sandbox::)
 mtron> *~::isa/rewrite/inverse_cancellation.inactive().to(~::isa/rewrite/inverse_cancellation)
 mtron> /farm/age::118.plus(3).minus(3)             [-- without the rule, the chain runs as written --]
-==>fail::[inst apply failure: 121 is not a /m/math/nat::T[/m/inst/is(/m/inst/lt(120))]@/farm/age (at /m/inst/plus@1)]
+==>fail::[inst apply failure: 121 is not a nat::T[/m/inst/is(/m/inst/lt(120))]@/farm/age (at /m/inst/plus@1)]
 mtron> pop()
 ```
 The full rule table is in the [category graph](cat-instset-mtron.md) (*the declared rewrites*), with the process laws

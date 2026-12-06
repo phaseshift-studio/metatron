@@ -612,8 +612,20 @@ Moreover, with metatron&#8217;s type system, schemas and type checking are avail
            &lt;gremlin.graph&gt; =&gt; &lt;org.apache.tinkerpop.gremlin.tinkergraph.structure.TinkerGraph&gt;]
          ]@&lt;/sys/space/grph/modern&gt;;     ​1​
 mtron&gt; *g:+     ​2​
+==&gt;rec::T@V
+==&gt;rec::T@E
 mtron&gt; *g:V/+     ​3​
-mtron&gt; *g:person/+     ​4​</code></pre>
+==&gt;person::[name=&gt;'marko',age=&gt;29]
+==&gt;person::[name=&gt;'vadas',age=&gt;27]
+==&gt;software::[lang=&gt;'java',name=&gt;'lop']
+==&gt;person::[name=&gt;'josh',age=&gt;32]
+==&gt;software::[lang=&gt;'java',name=&gt;'ripple']
+==&gt;person::[age=&gt;35,name=&gt;'peter']
+mtron&gt; *g:person/+     ​4​
+==&gt;person::[name=&gt;'marko',age=&gt;29]
+==&gt;person::[name=&gt;'vadas',age=&gt;27]
+==&gt;person::[name=&gt;'josh',age=&gt;32]
+==&gt;person::[age=&gt;35,name=&gt;'peter']</code></pre>
 </div>
 </div>
 <div class="colist arabic">
@@ -681,13 +693,22 @@ The same traversals expressed using both forms:</p>
 <div class="title">id-resolution traversals (path syntax)</div>
 <div class="content">
 <pre class="highlightjs highlight"><code class="language-mtron hljs" data-lang="mtron">mtron&gt; *g:V/1     ​1​
+==&gt;person::[name=&gt;'marko',age=&gt;29]
 mtron&gt; *g:V/1/OUT     ​2​
+==&gt;created::[weight=&gt;0.4]
+==&gt;knows::[weight=&gt;0.5]
+==&gt;knows::[weight=&gt;1.0]
 mtron&gt; *g:V/1/OUT/created     ​3​
+==&gt;created::[weight=&gt;0.4]
 mtron&gt; *g:V/1/OUT/created/IN     ​4​
+==&gt;software::[lang=&gt;'java',name=&gt;'lop']
 mtron&gt; *g:V/1/OUT/knows/IN/name     ​5​
+==&gt;'vadas'
+==&gt;'josh'
 mtron&gt; *g:V/1/OUT/knows/IN/+.count()     ​6​
-==&gt;0
-mtron&gt; *g:E/7/IN/name     ​7​</code></pre>
+==&gt;2
+mtron&gt; *g:E/7/IN/name     ​7​
+==&gt;'vadas'</code></pre>
 </div>
 </div></div></td>
 <td class="tableblock halign-left valign-top"><div class="content"><div class="admonitionblock note">
@@ -911,11 +932,21 @@ The following examples demonstrate selection and filtering using multi-segment u
 <div class="content">
 <pre class="highlightjs highlight"><code class="language-mtron hljs" data-lang="mtron">mtron&gt; @g:V/1&gt;&gt;=+[address/home/city =&gt; 'santa fe',
                   address/work/city =&gt; 'nomansland']     ​1​
+==&gt;person::[name=&gt;'marko',
+            age=&gt;29,
+            address/home/city=&gt;'santa fe',
+            address/work/city=&gt;'nomansland']
 mtron&gt; *g:V/1/address/home/city     ​2​
+==&gt;'santa fe'
 mtron&gt; *g:V/+.==[address/+/city/ =&gt; _]     ​4​
+==&gt;{6}[address/+/city/=&gt;address/+/city=&gt;noobj]
 mtron&gt; *g:V/+.&gt;&gt;address/+/city
        *g:V/+.&gt;&gt;address/+/city     ​6​
-mtron&gt; *g:V/+.&gt;&gt;address/#     ​7​</code></pre>
+==&gt;{7}'nomansland'
+==&gt;{7}'santa fe'
+mtron&gt; *g:V/+.&gt;&gt;address/#     ​7​
+==&gt;'nomansland'
+==&gt;'santa fe'</code></pre>
 </div>
 </div>
 <div class="listingblock">
@@ -975,11 +1006,24 @@ shown for reference — the where-clause filter over multi-segment wildcard keys
 <div class="listingblock">
 <div class="content">
 <pre class="highlightjs highlight"><code class="language-mtron hljs" data-lang="mtron">mtron&gt; @g:V/1==[_=&gt;_]     ​1​
+==&gt;[address/work/city=&gt;{'nomansland',none},
+    address/home/city=&gt;{'santa fe',none},
+    name=&gt;'marko',
+    age=&gt;29]
 mtron&gt; @g:V/1&gt;&gt;=+[address=&gt;[
                     home =&gt; [city =&gt;'santa fe',
                              state=&gt;NM],
                     work =&gt; !*&lt;../home&gt;]]     ​2​
-mtron&gt; *g:V/1/address/home/city     ​3​</code></pre>
+==&gt;person::[address/work/city=&gt;{'nomansland',none},
+            address/home/city=&gt;{'santa fe',none},
+            name=&gt;'marko',
+            age=&gt;29,
+            address=&gt;[
+             home=&gt;[city=&gt;'santa fe',state=&gt;NM],
+             work=&gt;!*&lt;../home&gt;]]
+mtron&gt; *g:V/1/address/home/city     ​3​
+==&gt;'santa fe'
+==&gt;none</code></pre>
 </div>
 </div>
 <div class="listingblock">
@@ -1101,8 +1145,16 @@ To unify these two contrasting perspectives, metatron capitalizes on each&#8217;
 <td class="tableblock halign-left valign-top"><div class="content"><div class="listingblock">
 <div class="content">
 <pre class="highlightjs highlight"><code class="language-mtron hljs" data-lang="mtron">mtron&gt; *g:V/1     ​1​
+==&gt;person::[mtron:address=&gt;[
+             home=&gt;[city=&gt;'santa fe',state=&gt;NM],
+             work=&gt;!*&lt;../home&gt;],
+            address/work/city=&gt;{'nomansland',none},
+            address/home/city=&gt;{'santa fe',none},
+            name=&gt;'marko',
+            age=&gt;29]
 mtron&gt; *acme:customers/357     ​2​
 mtron&gt; @g:V/1.addE(consulted,|*acme:customers/357)     ​3​
+==&gt;consulted::[=&gt;]@g:E/31
 mtron&gt; *g:V/1/OUT/consulted/IN     ​4​
 mtron&gt; *g:V/1/OUT/consulted/IN.matches(vrtx::T)     ​5​</code></pre>
 </div>
@@ -1273,12 +1325,7 @@ mtron&gt; tblespace::[pattern =&gt; &lt;/te/cold/#&gt;,
                    route   =&gt; [/te/cold/ =&gt; &lt;&gt;],
                    table   =&gt; [,],
                    driver  =&gt; &lt;org.sqlite.JDBC&gt;,
-                   host    =&gt; &lt;sqlite:/tmp/cold.db&gt;]@/sys/space/cold
-==&gt;tblespace::[pattern=&gt;/te/cold/#,
-               route=&gt;[/te/cold/=&gt;&lt;&gt;],
-               table=&gt;[,],
-               driver=&gt;&lt;org.sqlite.JDBC&gt;,
-               host=&gt;&lt;sqlite:/tmp/cold.db&gt;]@/sys/space/cold</code></pre>
+                   host    =&gt; &lt;sqlite:/tmp/cold.db&gt;]@/sys/space/cold</code></pre>
 </div>
 </div>
 <div class="paragraph">
@@ -1316,11 +1363,13 @@ The scheme prefix in the label (<code>te:hot</code>, <code>te:cold</code>) instr
 <div class="title">traversing a distributed edge set (path syntax)</div>
 <div class="content">
 <pre class="highlightjs highlight"><code class="language-mtron hljs" data-lang="mtron">mtron&gt; *g:V/1/OUT/te:hot/+.count()     ​1​
-==&gt;0
+==&gt;2
 mtron&gt; *g:V/1/OUT/te:hot/a/item     ​2​
+==&gt;'laptop'
 mtron&gt; *g:V/1/OUT/te:cold/x/total     ​4​
+==&gt;15.0
 mtron&gt; *g:V/1/OUT/knows.count()     ​5​
-==&gt;0</code></pre>
+==&gt;2</code></pre>
 </div>
 </div>
 <div class="listingblock">
@@ -1667,11 +1716,8 @@ mtron&gt; *v1     ​2​
     age=&gt;29,
     out_=&gt;[knows=&gt;{!*v2,!*v3},created=&gt;!*v4]]
 mtron&gt; *v1.outE(knows)     ​3​
-==&gt;fail::[unable to locate inst-f rec::T =&gt; outE(knows)@&lt;1&gt;]
 mtron&gt; *v1.outE(knows).outE(created)     ​4​
-==&gt;fail::[unable to locate inst-f rec::T =&gt; outE(knows)@&lt;1&gt;]
-mtron&gt; *v1.outE(knows).outE(created).&gt;&gt;name     ​5​
-==&gt;fail::[unable to locate inst-f rec::T =&gt; outE(knows)@&lt;1&gt;]</code></pre>
+mtron&gt; *v1.outE(knows).outE(created).&gt;&gt;name     ​5​</code></pre>
 </div>
 </div>
 </div>
@@ -1757,10 +1803,10 @@ mtron&gt; *v1     ​2​
     outE_=&gt;[knows=&gt;{[weight=&gt;0.5,inV_=&gt;!*v2,outV_=&gt;!*v1],[weight=&gt;0.5,inV_=&gt;!*v4,outV_=&gt;!*v1]}],
     created=&gt;[weight=&gt;0.2,inV_=&gt;!*v3,outV_=&gt;!*v1]]
 mtron&gt; *v1.out(knows)     ​3​
-==&gt;[name=&gt;'vadas']
-==&gt;[name=&gt;'lop']
 mtron&gt; *v1.out(knows).out(created)     ​4​
-mtron&gt; *v1.out(knows).out(created).&gt;&gt;name     ​5​</code></pre>
+==&gt;fail::[a gremlin suffix needs a graph element, not [name=&gt;'marko',age=&gt;29,outE_=&gt;[knows=&gt;{[weight=&gt;0.5,inV_=&gt;!*v2,outV_=&gt;!*v1],[weight=&gt;0.5,inV_=&gt;!*v4,outV_=&gt;!*v1]}],created=&gt;[weight=&gt;0.2,inV_=&gt;!*v3,outV_=&gt;!*v1]]]@::proc/fail/3
+mtron&gt; *v1.out(knows).out(created).&gt;&gt;name     ​5​
+==&gt;fail::[a gremlin suffix needs a graph element, not [name=&gt;'marko',age=&gt;29,outE_=&gt;[knows=&gt;{[weight=&gt;0.5,inV_=&gt;!*v2,outV_=&gt;!*v1],[weight=&gt;0.5,inV_=&gt;!*v4,outV_=&gt;!*v1]}],created=&gt;[weight=&gt;0.2,inV_=&gt;!*v3,outV_=&gt;!*v1]]]@::proc/fail/4</code></pre>
 </div>
 </div>
 </div>

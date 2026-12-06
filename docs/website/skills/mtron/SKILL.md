@@ -393,34 +393,36 @@ the default values are `#{?}` and `#{*}`, respectively.
 
 ```mtron
 mtron> *plus?docq
-==>docs::[obj=>plus?/m/math/time<=/m/math/time(/m/math/time::T){<j>},
+==>docs::[obj=>plus?time<=time(time::T){<j>},
           dom=>'/m/math/time',
           rng=>'/m/math/time',
           args=>[0=>'/m/real'],
           desc=>'[mapper] add two durations of the ...',
           example=>['millis::1500.0 + millis::500.0   [...']]
-==>docs::[obj=>plus?/m/math/metric<=/m/math/metric(/m/math/metric::T){<j>},
+==>docs::[obj=>plus?metric<=metric(metric::T){<j>},
           dom=>'/m/math/metric',
           rng=>'/m/math/metric',
           args=>[0=>'/m/real'],
           desc=>'[mapper] add two distances of the ...',
           example=>['meter::1500.0 + meter::500.0   [--...']]
-==>docs::[obj=>plus?/m/math/imperial<=/m/math/imperial(/m/math/imperial::T){<j>},
+==>docs::[obj=>plus?imperial<=imperial(imperial::T){<j>},
           dom=>'/m/math/imperial',
           rng=>'/m/math/imperial',
           args=>[0=>'/m/real'],
           desc=>'[mapper] add two distances of the ...',
           example=>['foot::12.0 + foot::36.0   [-- foot...']]
-==>docs::[obj=>plus?/m/math/datetime<=/m/math/datetime(/m/math/time::T){<j>},
+==>docs::[obj=>plus?datetime<=datetime(time::T){<j>},
           dom=>'/m/math/datetime',
           rng=>'/m/math/datetime',
           args=>[0=>'/m/real'],
           desc=>'[mapper] shift a datetime forward ...',
           example=>['datetime::<//2026.08:9/14/30/00/00...']]
 mtron> *plus?str<=str&docq
-==>docs::[desc=>'no documentation available']
+==>docs::[desc=>'no documentation available',
+          obj=>plus?str<=str(str::T){<j>}]
 mtron> *select?<=str&docq
-==>docs::[desc=>'no documentation available']
+==>docs::[desc=>'no documentation available',
+          obj=>select?lst<=str(str::T){<j>}]
 ```
 ## references
 

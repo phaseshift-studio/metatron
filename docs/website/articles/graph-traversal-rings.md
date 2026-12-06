@@ -107,7 +107,7 @@ $(r\,s)^{\smile} = s^{\smile}\,r^{\smile}$ [[3]](./span-and-point-coefficient-al
 mtron> *uri?decq
 ==>decs::[obj=>uri::T,
           theory=>[
-           ring=>ring_theory::[
+           rig=>rig_theory::[
             add=>!*</m/inst/plus?rng=/m/uri&dom=/m/uri>,
             mul=>!*</m/inst/mult?rng=/m/uri&dom=/m/uri>,
             zero=><noobj>,
@@ -124,8 +124,7 @@ mtron> *uri?decq
             id=><noobj>],
            mul_monoid=>monoid_theory::[
             op=>!*</m/inst/mult?rng=/m/uri&dom=/m/uri>,
-            id=><>],
-           poset=>poset_theory::[order=>id()]]]
+            id=><>]]]
 ```
 The product of two paths is their concatenation. The sum of two paths that share a prefix and a suffix factors into one
 linear path that branches only where they differ:
@@ -539,26 +538,38 @@ mtron> {marko=>vadas,marko=>josh}.to?rel{*}<=rel{*}(knowsR)
 mtron> {marko=>lop,josh=>ripple,josh=>lop,peter=>lop}.to?rel{*}<=rel{*}(createdR)
 ...
 mtron> *g:V/1.out(knows)>>name
+==>'vadas'
+==>'josh'
 mtron> (s=>marko) * *knowsR
 ==>s=>vadas
 ==>s=>josh
 mtron> *g:V/4.in(knows)>>name
+==>'marko'
 mtron> (s=>josh).mult(*knowsR.conv())
 ==>s=>marko
 mtron> *g:V/4.both(knows)>>name
+==>'marko'
 mtron> [s=>josh].mult(*knows.plus(*knows.conv()))
 ==>[s=>josh=>marko]
 mtron> *g:V/1.outE(knows)
+==>knows::[weight=>0.5]@g:E/7
+==>knows::[weight=>1.0]@g:E/8
 mtron> (marko=>marko) * *knowsR
 ==>marko=>vadas
 ==>marko=>josh
 mtron> *g:V/4.inE(knows)
+==>knows::[weight=>1.0]@g:E/8
 mtron> *knowsR * (josh=>josh)
 ==>marko=>josh
 mtron> *g:V/4.bothE(knows)
+==>knows::[weight=>1.0]@g:E/8
 mtron> start((josh=>josh) * *knowsR, *knowsR * (josh=>josh))
 ==>marko=>josh
 mtron> *g:V/1.out(knows).out(created).path()
+==>software::[lang=>'java',
+              name=>'ripple']@g:V/5
+==>software::[lang=>'java',
+              name=>'lop']@g:V/3
 mtron> [s=>marko] * *knows * *created
 ==>[s=>marko=>josh=>{ripple,lop}]
 ```
@@ -568,6 +579,8 @@ no one, so $\mathcal{A}^{\texttt{created}}\,\mathcal{A}^{\texttt{knows}} \neq
 
 ```mtron
 mtron> *g:V/1.out(knows).out(created)>>name
+==>'ripple'
+==>'lop'
 mtron> *g:V/1.out(created).out(knows)>>name
 mtron> (s=>marko) * *createdR * *knowsR
 ```

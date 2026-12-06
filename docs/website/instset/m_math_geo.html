@@ -599,8 +599,8 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
                 real::T,
                 real::T]][ctor?bbox3d&lt;=(#{*}::T){&lt;j&gt;}]@/m/math/geo/bbox3d],
               inst=&gt;[
-               distance?/m/math/metric/meter&lt;=geometry(geometry::T){&lt;j&gt;},
-               length?/m/math/metric/meter&lt;=geometry(){&lt;j&gt;},
+               distance?meter&lt;=geometry(geometry::T){&lt;j&gt;},
+               length?meter&lt;=geometry(){&lt;j&gt;},
                area?real&lt;=geometry(){&lt;j&gt;},
                coordinates?lst&lt;=geometry(){&lt;j&gt;},
                wkt?str&lt;=geometry(){&lt;j&gt;},
@@ -1074,9 +1074,9 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
     <p class="mb-0 text-light"> a point — a coordinate pair, or a triple with an altitude. \([\lambda, \varphi]\) or \([\lambda, \varphi, h]\)</p>
 </div><div class="card-body py-2">
     <small class="text-muted fw-bold">args:</small>
-    <pre class="mb-0 text-bright" style="font-family:monospace;font-size:0.8em;">  <span class="text-light">0</span> <span class="text-light">=&gt;</span> <a href="#'the x (longitude) coordinate'" class="text-info">&#39;the x (longitude) coordinate&#39;</a>
+    <pre class="mb-0 text-bright" style="font-family:monospace;font-size:0.8em;">  <span class="text-light">1</span> <span class="text-light">=&gt;</span> <a href="#'the y (latitude) coordinate'" class="text-info">&#39;the y (latitude) coordinate&#39;</a>
+  <span class="text-light">0</span> <span class="text-light">=&gt;</span> <a href="#'the x (longitude) coordinate'" class="text-info">&#39;the x (longitude) coordinate&#39;</a>
   <span class="text-light">{?}2</span> <span class="text-light">=&gt;</span> <a href="#'the z (altitude) coordinate'" class="text-info">&#39;the z (altitude) coordinate&#39;</a>
-  <span class="text-light">1</span> <span class="text-light">=&gt;</span> <a href="#'the y (latitude) coordinate'" class="text-info">&#39;the y (latitude) coordinate&#39;</a>
 </pre>
 </div><div class="card-body border-top py-2">
     <small class="text-muted fw-bold">examples:</small>
@@ -1213,7 +1213,7 @@ geo:point::[-123.13,44.47,1240.0]</code></pre>
         <small class="text-muted code">/m/math/geo/inst/distance</small>
     </div>
     <div class="card-body p-2"><div class="variant-row">
-<pre class="mb-1 clickable-signature" style="font-size:0.85rem;cursor:pointer;" onclick="document.getElementById('__m__math__geo__inst__distance-doc-0-tab').click();document.getElementById('__m__math__geo__inst__distance-doc-0').scrollIntoView({behavior:'smooth',block:'center'});"><code class="language-mtron">distance?/m/math/metric/meter&lt;=geometry(geometry::T){&lt;j&gt;}</code></pre>
+<pre class="mb-1 clickable-signature" style="font-size:0.85rem;cursor:pointer;" onclick="document.getElementById('__m__math__geo__inst__distance-doc-0-tab').click();document.getElementById('__m__math__geo__inst__distance-doc-0').scrollIntoView({behavior:'smooth',block:'center'});"><code class="language-mtron">distance?meter&lt;=geometry(geometry::T){&lt;j&gt;}</code></pre>
 <div class="declared-row"><span class="law-chip law-pure">pure<span class="chip-tip"><span class="chip-tip-name">pure</span><span class="chip-tip-desc">the effect axis: the result is a function of the lhs and args alone — no write, no print, no spawn. Declared, never inferred</span></span></span></div>
 </div>
 </div>
@@ -1257,7 +1257,7 @@ geo:point::[-123.13,44.47,1240.0]</code></pre>
         <small class="text-muted code">/m/math/geo/inst/length</small>
     </div>
     <div class="card-body p-2"><div class="variant-row">
-<pre class="mb-1 clickable-signature" style="font-size:0.85rem;cursor:pointer;" onclick="document.getElementById('__m__math__geo__inst__length-doc-0-tab').click();document.getElementById('__m__math__geo__inst__length-doc-0').scrollIntoView({behavior:'smooth',block:'center'});"><code class="language-mtron">length?/m/math/metric/meter&lt;=geometry(){&lt;j&gt;}</code></pre>
+<pre class="mb-1 clickable-signature" style="font-size:0.85rem;cursor:pointer;" onclick="document.getElementById('__m__math__geo__inst__length-doc-0-tab').click();document.getElementById('__m__math__geo__inst__length-doc-0').scrollIntoView({behavior:'smooth',block:'center'});"><code class="language-mtron">length?meter&lt;=geometry(){&lt;j&gt;}</code></pre>
 <div class="declared-row"><span class="law-chip law-pure">pure<span class="chip-tip"><span class="chip-tip-name">pure</span><span class="chip-tip-desc">the effect axis: the result is a function of the lhs and args alone — no write, no print, no spawn. Declared, never inferred</span></span></span><span class="law-chip law-blocked">blocked<span class="chip-tip"><span class="chip-tip-name">blocked</span><span class="chip-tip-desc">cannot float past a barrier — a reduce anchors the coefficient in place</span></span></span></div>
 </div>
 </div>

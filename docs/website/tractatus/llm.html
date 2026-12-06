@@ -674,7 +674,10 @@ Two example models are provided below.</p>
                protocol =&gt; ollama,
                host     =&gt; http://localhost:11434,
                llm      =&gt; &lt;qwen3.5:4b&gt;]
-==&gt;model::[provider=&gt;ollama,
+==&gt;model::[skill=&gt;[completion,vision,tools,thinking],
+           size=&gt;gB::3.1571,
+           context=&gt;262144,
+           provider=&gt;ollama,
            protocol=&gt;ollama,
            host=&gt;http://localhost:11434,
            llm=&gt;&lt;qwen3.5:4b&gt;]
@@ -683,7 +686,8 @@ mtron&gt; model::[host     =&gt; &lt;https://api.deepseek.com/v1&gt;,
                provider =&gt; deepseek,
                protocol =&gt; openai,
                llm      =&gt; &lt;deepseek-v4-pro&gt;]
-==&gt;model::[host=&gt;&lt;https://api.deepseek.com/v1&gt;,
+==&gt;model::[name=&gt;deepseek-v4-pro,
+           host=&gt;&lt;https://api.deepseek.com/v1&gt;,
            api_key=&gt;!*/sys/env/DEEPSEEK_API_KEY,
            provider=&gt;deepseek,
            protocol=&gt;openai,
@@ -809,7 +813,40 @@ These types are distributed in the <code>/m/math</code> instruction set and impo
 </div>
 <div class="listingblock">
 <div class="content">
-<pre class="highlightjs highlight"><code class="language-mtron hljs" data-lang="mtron">mtron&gt; */m/math.&gt;&gt;type.&gt;&gt;     ​1​</code></pre>
+<pre class="highlightjs highlight"><code class="language-mtron hljs" data-lang="mtron">mtron&gt; */m/math.&gt;&gt;type.&gt;&gt;     ​1​
+==&gt;uri::T[/m/inst/pred?#{?}&lt;=(&lt;#{*}&gt;::T)]@/m/math/datetime
+==&gt;int::T[?is(and(gte(0),lte(100)))][ctor?percent&lt;=(#{*}::T){&lt;j&gt;}]@/m/math/percent
+==&gt;currency::T@/m/math/currency/usd
+==&gt;currency::T@/m/math/currency/euro
+==&gt;real::T@/m/math/metric
+==&gt;metric::T[][ctor?mm&lt;=(#{*}::T){&lt;j&gt;}]@/m/math/metric/mm
+==&gt;metric::T[][ctor?cm&lt;=(#{*}::T){&lt;j&gt;}]@/m/math/metric/cm
+==&gt;metric::T[][ctor?dm&lt;=(#{*}::T){&lt;j&gt;}]@/m/math/metric/dm
+==&gt;metric::T[][ctor?meter&lt;=(#{*}::T){&lt;j&gt;}]@/m/math/metric/meter
+==&gt;metric::T[][ctor?km&lt;=(#{*}::T){&lt;j&gt;}]@/m/math/metric/km
+==&gt;real::T@/m/math/imperial
+==&gt;imperial::T[][ctor?inch&lt;=(#{*}::T){&lt;j&gt;}]@/m/math/imperial/inch
+==&gt;imperial::T[][ctor?foot&lt;=(#{*}::T){&lt;j&gt;}]@/m/math/imperial/foot
+==&gt;imperial::T[][ctor?yard&lt;=(#{*}::T){&lt;j&gt;}]@/m/math/imperial/yard
+==&gt;imperial::T[][ctor?mile&lt;=(#{*}::T){&lt;j&gt;}]@/m/math/imperial/mile
+==&gt;int::T[/m/inst/is(/m/inst/gt(0))]@/m/math/nat
+==&gt;lst[real,real]::T[?[real::T,real::T]]@/m/math/cmplx
+==&gt;real::T@/m/math/datasize
+==&gt;datasize::T[][ctor?bB&lt;=(#{*}::T){&lt;j&gt;}]@/m/math/datasize/bB
+==&gt;datasize::T[][ctor?kB&lt;=(#{*}::T){&lt;j&gt;}]@/m/math/datasize/kB
+==&gt;datasize::T[][ctor?mB&lt;=(#{*}::T){&lt;j&gt;}]@/m/math/datasize/mB
+==&gt;datasize::T[][ctor?gB&lt;=(#{*}::T){&lt;j&gt;}]@/m/math/datasize/gB
+==&gt;datasize::T[][ctor?tB&lt;=(#{*}::T){&lt;j&gt;}]@/m/math/datasize/tB
+==&gt;datasize::T[][ctor?pB&lt;=(#{*}::T){&lt;j&gt;}]@/m/math/datasize/pB
+==&gt;real::T@/m/math/currency
+==&gt;real::T@/m/math/time
+==&gt;time::T[][ctor?nanos&lt;=(#{*}::T){&lt;j&gt;}]@/m/math/time/nanos
+==&gt;time::T[][ctor?micros&lt;=(#{*}::T){&lt;j&gt;}]@/m/math/time/micros
+==&gt;time::T[][ctor?millis&lt;=(#{*}::T){&lt;j&gt;}]@/m/math/time/millis
+==&gt;time::T[][ctor?second&lt;=(#{*}::T){&lt;j&gt;}]@/m/math/time/second
+==&gt;time::T[][ctor?minute&lt;=(#{*}::T){&lt;j&gt;}]@/m/math/time/minute
+==&gt;time::T[][ctor?hour&lt;=(#{*}::T){&lt;j&gt;}]@/m/math/time/hour
+==&gt;time::T[][ctor?day&lt;=(#{*}::T){&lt;j&gt;}]@/m/math/time/day</code></pre>
 </div>
 </div>
 <div class="colist arabic">
@@ -823,11 +860,11 @@ These types are distributed in the <code>/m/math</code> instruction set and impo
 <div class="listingblock">
 <div class="content">
 <pre class="highlightjs highlight"><code class="language-mtron hljs" data-lang="mtron">mtron&gt; gB::500.0.as(mB::T)     ​1​
-==&gt;fail::[inst apply failure: gB::500.0 is not a mB::T [nominal] (at /m/inst/as@1)]
+==&gt;mB::512000.0
 mtron&gt; gB::500.0.as(kB::T)     ​2​
-==&gt;fail::[inst apply failure: gB::500.0 is not a kB::T [nominal] (at /m/inst/as@1)]
+==&gt;kB::5.2428E8
 mtron&gt; tB::1.0.as(mB::T)     ​3​
-==&gt;fail::[inst apply failure: tB::1.0 is not a mB::T [nominal] (at /m/inst/as@1)]</code></pre>
+==&gt;mB::1048576.0</code></pre>
 </div>
 </div>
 <div class="colist arabic">

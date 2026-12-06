@@ -1646,7 +1646,7 @@ every object being a preimage of its value, and a <code>count</code>, every stre
 number; it leaves the span as code on its input. The milder case is a converse that exists as a relation but is no
 function on the instruction's type, and integer <code>mult</code> is it, since the only candidate converse, division, truncates:</p>
 <pre><code class="language-mtron">mtron&gt; 7.{-1}mult(3)
-==&gt;start(7).{-1}mult(3)
+==&gt;start(7).{-1}mult?int&lt;=int(3)
 </code></pre>
 <p>Real <code>mult</code> declares its converse — halving stays a real, <code>5.0.{-1}mult(2.0)</code> is <code>2.5</code> — where integer <code>mult</code> declares
 none, so <code>7.{-1}mult(3)</code> is <code>start(7).{-1}mult?int&lt;=int(3)</code>: the contract named, the step untaken, and <code>run</code> answers

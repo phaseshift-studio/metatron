@@ -546,6 +546,48 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
         <p class="subtitle text-light">instruction set architectures</p>
     </div>
     <div class="row g-2"><div class="col-xl-4 col-md-6">
+    <a href="m.html" class="text-decoration-none">
+        <div class="instset-card card">
+            <div class="card-body d-flex flex-column p-2">
+                <div class="d-flex align-items-center gap-2 mb-1">
+                    <img src="../images/icons/space/mtron-icon.svg" alt="" class="instset-card-icon"
+                         onerror="this.style.display='none'">
+                    <span class="code text-primary fw-bold instset-card-title">/m</span>
+                </div>
+                <p class="text-muted instset-card-desc">the core instruction set of metatron containing the base types and useful instructions to manipulate them</p>
+                <div class="instset-card-stats">
+                    <div><span class="stat-label">consts</span><span class="stat-val">0</span></div>
+                    <div><span class="stat-label">types</span><span class="stat-val">55</span></div>
+                    <div><span class="stat-label">spaces</span><span class="stat-val">3</span></div>
+                    <div><span class="stat-label">insts</span><span class="stat-val">382</span></div>
+                    <div><span class="stat-label">defined&nbsp;elsewhere</span><span class="stat-val">0</span></div>
+                    <div><span class="stat-label">rewrites</span><span class="stat-val">25</span></div>
+                </div>
+            </div>
+        </div>
+    </a>
+</div><div class="col-xl-4 col-md-6">
+    <a href="m_sys.html" class="text-decoration-none">
+        <div class="instset-card card">
+            <div class="card-body d-flex flex-column p-2">
+                <div class="d-flex align-items-center gap-2 mb-1">
+                    <img src="../images/icons/space/sys-icon.svg" alt="" class="instset-card-icon"
+                         onerror="this.style.display='none'">
+                    <span class="code text-primary fw-bold instset-card-title">/m/sys</span>
+                </div>
+                <p class="text-muted instset-card-desc">the machine bridge of metatron — terminal i/o, process execution, and raw file operations</p>
+                <div class="instset-card-stats">
+                    <div><span class="stat-label">consts</span><span class="stat-val">0</span></div>
+                    <div><span class="stat-label">types</span><span class="stat-val">4</span></div>
+                    <div><span class="stat-label">spaces</span><span class="stat-val">2</span></div>
+                    <div><span class="stat-label">insts</span><span class="stat-val">10</span></div>
+                    <div><span class="stat-label">defined&nbsp;elsewhere</span><span class="stat-val">2</span></div>
+                    <div><span class="stat-label">rewrites</span><span class="stat-val">0</span></div>
+                </div>
+            </div>
+        </div>
+    </a>
+</div><div class="col-xl-4 col-md-6">
     <a href="m_dev_dckr.html" class="text-decoration-none">
         <div class="instset-card card">
             <div class="card-body d-flex flex-column p-2">
@@ -556,9 +598,9 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
                 </div>
                 <p class="text-muted instset-card-desc">an instruction set to manipulate docker and docker compose</p>
                 <div class="instset-card-stats">
-                    <div><span class="stat-label">consts</span><span class="stat-val">0</span></div>
-                    <div><span class="stat-label">types</span><span class="stat-val">0</span></div>
-                    <div><span class="stat-label">spaces</span><span class="stat-val">0</span></div>
+                    <div><span class="stat-label">consts</span><span class="stat-val">1</span></div>
+                    <div><span class="stat-label">types</span><span class="stat-val">8</span></div>
+                    <div><span class="stat-label">spaces</span><span class="stat-val">1</span></div>
                     <div><span class="stat-label">insts</span><span class="stat-val">0</span></div>
                     <div><span class="stat-label">defined&nbsp;elsewhere</span><span class="stat-val">0</span></div>
                     <div><span class="stat-label">rewrites</span><span class="stat-val">0</span></div>
@@ -575,7 +617,7 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
                          onerror="this.style.display='none'">
                     <span class="code text-primary fw-bold instset-card-title">/m/mach</span>
                 </div>
-                <p class="text-muted instset-card-desc">machine primitives: console, router, threading, and i/o</p>
+                <p class="text-muted instset-card-desc">the machine instruction set for nesting machines and their components instset, compiler, memory, network, processor</p>
                 <div class="instset-card-stats">
                     <div><span class="stat-label">consts</span><span class="stat-val">0</span></div>
                     <div><span class="stat-label">types</span><span class="stat-val">41</span></div>
@@ -598,11 +640,11 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
                 </div>
                 <p class="text-muted instset-card-desc">the collection of mathematical instructions, algebraic and numeric data types, and associated constants</p>
                 <div class="instset-card-stats">
-                    <div><span class="stat-label">consts</span><span class="stat-val">0</span></div>
-                    <div><span class="stat-label">types</span><span class="stat-val">0</span></div>
+                    <div><span class="stat-label">consts</span><span class="stat-val">2</span></div>
+                    <div><span class="stat-label">types</span><span class="stat-val">33</span></div>
                     <div><span class="stat-label">spaces</span><span class="stat-val">0</span></div>
-                    <div><span class="stat-label">insts</span><span class="stat-val">0</span></div>
-                    <div><span class="stat-label">defined&nbsp;elsewhere</span><span class="stat-val">0</span></div>
+                    <div><span class="stat-label">insts</span><span class="stat-val">22</span></div>
+                    <div><span class="stat-label">defined&nbsp;elsewhere</span><span class="stat-val">25</span></div>
                     <div><span class="stat-label">rewrites</span><span class="stat-val">0</span></div>
                 </div>
             </div>
@@ -662,10 +704,10 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
                 <p class="text-muted instset-card-desc">terminal widgets to spruce up the metatron</p>
                 <div class="instset-card-stats">
                     <div><span class="stat-label">consts</span><span class="stat-val">0</span></div>
-                    <div><span class="stat-label">types</span><span class="stat-val">0</span></div>
+                    <div><span class="stat-label">types</span><span class="stat-val">19</span></div>
                     <div><span class="stat-label">spaces</span><span class="stat-val">0</span></div>
-                    <div><span class="stat-label">insts</span><span class="stat-val">0</span></div>
-                    <div><span class="stat-label">defined&nbsp;elsewhere</span><span class="stat-val">0</span></div>
+                    <div><span class="stat-label">insts</span><span class="stat-val">3</span></div>
+                    <div><span class="stat-label">defined&nbsp;elsewhere</span><span class="stat-val">1</span></div>
                     <div><span class="stat-label">rewrites</span><span class="stat-val">0</span></div>
                 </div>
             </div>
@@ -682,11 +724,11 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
                 </div>
                 <p class="text-muted instset-card-desc">the world of the web widens metatron</p>
                 <div class="instset-card-stats">
-                    <div><span class="stat-label">consts</span><span class="stat-val">0</span></div>
-                    <div><span class="stat-label">types</span><span class="stat-val">0</span></div>
+                    <div><span class="stat-label">consts</span><span class="stat-val">13</span></div>
+                    <div><span class="stat-label">types</span><span class="stat-val">53</span></div>
                     <div><span class="stat-label">spaces</span><span class="stat-val">0</span></div>
-                    <div><span class="stat-label">insts</span><span class="stat-val">0</span></div>
-                    <div><span class="stat-label">defined&nbsp;elsewhere</span><span class="stat-val">0</span></div>
+                    <div><span class="stat-label">insts</span><span class="stat-val">2</span></div>
+                    <div><span class="stat-label">defined&nbsp;elsewhere</span><span class="stat-val">20</span></div>
                     <div><span class="stat-label">rewrites</span><span class="stat-val">0</span></div>
                 </div>
             </div>
@@ -704,8 +746,8 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
                 <p class="text-muted instset-card-desc">mqtt, esp32, home assistant, and more accessible within the metatron</p>
                 <div class="instset-card-stats">
                     <div><span class="stat-label">consts</span><span class="stat-val">0</span></div>
-                    <div><span class="stat-label">types</span><span class="stat-val">0</span></div>
-                    <div><span class="stat-label">spaces</span><span class="stat-val">0</span></div>
+                    <div><span class="stat-label">types</span><span class="stat-val">10</span></div>
+                    <div><span class="stat-label">spaces</span><span class="stat-val">1</span></div>
                     <div><span class="stat-label">insts</span><span class="stat-val">0</span></div>
                     <div><span class="stat-label">defined&nbsp;elsewhere</span><span class="stat-val">0</span></div>
                     <div><span class="stat-label">rewrites</span><span class="stat-val">0</span></div>
@@ -725,10 +767,10 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
                 <p class="text-muted instset-card-desc">large language model think and reason within the metatron</p>
                 <div class="instset-card-stats">
                     <div><span class="stat-label">consts</span><span class="stat-val">0</span></div>
-                    <div><span class="stat-label">types</span><span class="stat-val">0</span></div>
+                    <div><span class="stat-label">types</span><span class="stat-val">45</span></div>
                     <div><span class="stat-label">spaces</span><span class="stat-val">0</span></div>
-                    <div><span class="stat-label">insts</span><span class="stat-val">0</span></div>
-                    <div><span class="stat-label">defined&nbsp;elsewhere</span><span class="stat-val">0</span></div>
+                    <div><span class="stat-label">insts</span><span class="stat-val">7</span></div>
+                    <div><span class="stat-label">defined&nbsp;elsewhere</span><span class="stat-val">5</span></div>
                     <div><span class="stat-label">rewrites</span><span class="stat-val">0</span></div>
                 </div>
             </div>
@@ -745,12 +787,12 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
                 </div>
                 <p class="text-muted instset-card-desc">relational tables, typed rows, and SQL rewrites within the metatron</p>
                 <div class="instset-card-stats">
-                    <div><span class="stat-label">consts</span><span class="stat-val">0</span></div>
+                    <div><span class="stat-label">consts</span><span class="stat-val">1</span></div>
                     <div><span class="stat-label">types</span><span class="stat-val">0</span></div>
-                    <div><span class="stat-label">spaces</span><span class="stat-val">0</span></div>
-                    <div><span class="stat-label">insts</span><span class="stat-val">0</span></div>
+                    <div><span class="stat-label">spaces</span><span class="stat-val">1</span></div>
+                    <div><span class="stat-label">insts</span><span class="stat-val">1</span></div>
                     <div><span class="stat-label">defined&nbsp;elsewhere</span><span class="stat-val">0</span></div>
-                    <div><span class="stat-label">rewrites</span><span class="stat-val">0</span></div>
+                    <div><span class="stat-label">rewrites</span><span class="stat-val">19</span></div>
                 </div>
             </div>
         </div>
@@ -766,12 +808,12 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
                 </div>
                 <p class="text-muted instset-card-desc">nested documents, typed collections, and schema-enforced writes — all within metatron</p>
                 <div class="instset-card-stats">
-                    <div><span class="stat-label">consts</span><span class="stat-val">0</span></div>
-                    <div><span class="stat-label">types</span><span class="stat-val">0</span></div>
-                    <div><span class="stat-label">spaces</span><span class="stat-val">0</span></div>
-                    <div><span class="stat-label">insts</span><span class="stat-val">0</span></div>
+                    <div><span class="stat-label">consts</span><span class="stat-val">1</span></div>
+                    <div><span class="stat-label">types</span><span class="stat-val">1</span></div>
+                    <div><span class="stat-label">spaces</span><span class="stat-val">1</span></div>
+                    <div><span class="stat-label">insts</span><span class="stat-val">2</span></div>
                     <div><span class="stat-label">defined&nbsp;elsewhere</span><span class="stat-val">0</span></div>
-                    <div><span class="stat-label">rewrites</span><span class="stat-val">0</span></div>
+                    <div><span class="stat-label">rewrites</span><span class="stat-val">9</span></div>
                 </div>
             </div>
         </div>
@@ -788,11 +830,11 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
                 <p class="text-muted instset-card-desc">from vertex to vertex, the edge of the metatron is traversed</p>
                 <div class="instset-card-stats">
                     <div><span class="stat-label">consts</span><span class="stat-val">0</span></div>
-                    <div><span class="stat-label">types</span><span class="stat-val">0</span></div>
-                    <div><span class="stat-label">spaces</span><span class="stat-val">0</span></div>
-                    <div><span class="stat-label">insts</span><span class="stat-val">0</span></div>
+                    <div><span class="stat-label">types</span><span class="stat-val">5</span></div>
+                    <div><span class="stat-label">spaces</span><span class="stat-val">1</span></div>
+                    <div><span class="stat-label">insts</span><span class="stat-val">13</span></div>
                     <div><span class="stat-label">defined&nbsp;elsewhere</span><span class="stat-val">0</span></div>
-                    <div><span class="stat-label">rewrites</span><span class="stat-val">0</span></div>
+                    <div><span class="stat-label">rewrites</span><span class="stat-val">11</span></div>
                 </div>
             </div>
         </div>
@@ -808,10 +850,10 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
                 </div>
                 <p class="text-muted instset-card-desc">vector spaces for embeddings, similarity search, and tensor operations</p>
                 <div class="instset-card-stats">
-                    <div><span class="stat-label">consts</span><span class="stat-val">0</span></div>
-                    <div><span class="stat-label">types</span><span class="stat-val">0</span></div>
-                    <div><span class="stat-label">spaces</span><span class="stat-val">0</span></div>
-                    <div><span class="stat-label">insts</span><span class="stat-val">0</span></div>
+                    <div><span class="stat-label">consts</span><span class="stat-val">1</span></div>
+                    <div><span class="stat-label">types</span><span class="stat-val">4</span></div>
+                    <div><span class="stat-label">spaces</span><span class="stat-val">1</span></div>
+                    <div><span class="stat-label">insts</span><span class="stat-val">2</span></div>
                     <div><span class="stat-label">defined&nbsp;elsewhere</span><span class="stat-val">0</span></div>
                     <div><span class="stat-label">rewrites</span><span class="stat-val">0</span></div>
                 </div>
