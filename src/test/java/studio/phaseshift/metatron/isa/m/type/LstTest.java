@@ -30,11 +30,11 @@ import org.junit.jupiter.params.provider.CsvSource;
 import studio.phaseshift.metatron.AbstractMetatronTest;
 import studio.phaseshift.metatron.TestData;
 import studio.phaseshift.metatron.Training;
-import studio.phaseshift.metatron.isa.AbstractObjTest;
 import studio.phaseshift.metatron.furi.c.cInt;
-import studio.phaseshift.metatron.isa.m.parser.mParser;
+import studio.phaseshift.metatron.isa.AbstractObjTest;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.Typer;
+import studio.phaseshift.metatron.isa.m.parser.mParser;
 import studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer;
 import studio.phaseshift.metatron.util.MTronException;
 
@@ -1309,7 +1309,7 @@ public class LstTest extends AbstractObjTest {
     }
 
     /**
-     * A LST BRACKET'S VARIABLES BIND THROUGH THE WALK ITS TEST TAKES ({@link Lst.LstType#bindings}): each entry claims
+     * A LST BRACKET'S VARIABLES BIND THROUGH THE WALK ITS TEST TAKES ({@link Lst.Helper#bindings}): each entry claims
      * a run of the value's indices the run funnel admits ({@link Type.Helper#runs}), every index is claimed, and a
      * variable's run holds one type, the type it binds. An earlier entry claims as much as agrees with its variable,
      * so {@code lst[A{*},B{?}]} over {@code [1,1,'hello']} leaves {@code 'hello'} to B. Each row: the value & the
@@ -1336,7 +1336,7 @@ public class LstTest extends AbstractObjTest {
         final Obj lst = ObjmtronSerializer.parse(value.trim());
         final Obj bracket = ObjmtronSerializer.parse(type.trim());
         final java.util.Map<studio.phaseshift.metatron.furi.fURI, studio.phaseshift.metatron.furi.fURI> bindings =
-                Lst.LstType.bindings(lst, bracket.tid());
+                Lst.Helper.bindings(lst, bracket.tid());
         if ("null".equals(expected.trim())) {
             assertNull(bindings, lst + " does not match " + bracket + ", so nothing binds");
             return;

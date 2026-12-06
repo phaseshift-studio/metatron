@@ -25,10 +25,7 @@ import studio.phaseshift.metatron.isa.m.type.impl.MCode;
 
 import java.util.*;
 
-import static studio.phaseshift.metatron.Tokens.BLOCK;
-import static studio.phaseshift.metatron.Tokens.CODE_TID;
-import static studio.phaseshift.metatron.Tokens.MONAD_IN;
-import static studio.phaseshift.metatron.Tokens.PATH;
+import static studio.phaseshift.metatron.Tokens.*;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
 import static studio.phaseshift.metatron.isa.m.mInstSet.*;
 import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
@@ -196,24 +193,6 @@ public interface Code extends Call {
         return MCode.of(insts);
     }
 
-
-    /*
-     * WHAT REMAINS HERE, and why: NOTHING. Every code::T operation is built through InstBuilder in
-     * mInsts.code_insts(), docs and laws colocated with the bodies they describe. The class stays only because
-     * mInstSet streams it (`Code.CodeType.insts()`); dropping that stream and this class is a follow-up.
-     */
-    public static class CodeType {
-
-        private CodeType() {
-            // do nothing
-        }
-
-        public static Set<Inst> insts() {
-            // every code::T operation now lives in mInsts.code_insts(): nothing is left to declare here
-            return new LinkedHashSet<>();
-        }
-
-    }
 
     class Helper {
         private Helper() {

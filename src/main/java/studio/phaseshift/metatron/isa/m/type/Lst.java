@@ -280,121 +280,6 @@ public interface Lst extends Poly<Lst, List<Obj>> {
         return rhs.isLst() ? Lst.Helper.testIndices(this, rhs.asLst()) : Poly.super.test(rhs);
     }
 
-    public static final class LstType {
-
-        /**
-         * A SLOT IS A VARIABLE WHEN IT IS SPELLED AS ONE: {@code A} — or {@code A{2}} — is a generic, which is
-         * exactly what {@link fURI#isGeneric()} recognizes (all-caps segments), while {@code int} and {@code /m/int}
-         * are concrete types. {@code A}..{@code G} are the constants on {@link InstSet}; reading them by spelling
-         * means a type reached through a scheme or a query is never mistaken for a variable.
-         */
-        public static boolean hasGenericSlot(final List<String> poly) {
-            for (final String slot : poly)
-                if (isVariable(slot))
-                    return true;
-            return false;
-        }
-
-        /**
-         * An index spelled as a variable: {@code A}, {@code A{2}}, or {@code {*}A{*}} — a bracket writes an index
-         * {@code {point}value{span}}, so its name is read past a leading point. A cheap spelling guard comes first:
-         * only an all-caps NAME can be a variable, so the text is read before the furi parser is asked about it (a
-         * {@code ,} or a {@code +} index is not a name at all).
-         */
-        private static boolean isVariable(final String index) {
-            String text = null == index ? "" : index.trim();
-            if (text.startsWith("{"))
-                text = text.indexOf('}') < 0 ? "" : text.substring(text.indexOf('}') + 1);
-            return !text.isEmpty() && Character.isUpperCase(text.charAt(0)) && Singleton.f(text).isGeneric();
-        }
-
-        /**
-         * THE BINDINGS A LST BRACKET'S VARIABLES TAKE FROM THE LST IT MEETS: the bracket's own test, binding
-         * ({@link Type.Helper#testTensor(List, List, Map)}), so a lst binds a bracket exactly when it is one (one
-         * algorithm). The lst's indices are a value's entries laid ({@link Helper#laid}) or a lst type's own bracket
-         * ({@link Type#lstIndices}). {@code lst[A{2},str]} over {@code [1,2,'hello']} binds A to int,
-         * {@code lst[A{*},B{?}]} over {@code [1,1,'hello']} binds A to int and B to str, and over {@code [1,1]} A to
-         * int alone; {@code lst[{*}A{*}]} over order's {@code lst[{*}int{*}]} binds A to int.
-         *
-         * @return the bindings, empty when the bracket names no variable or the lhs holds no lst indices to read; null
-         * when the lst is not the bracket ({@code lst[A{2},str]} over {@code [1,'hello']})
-         */
-        public static Map<fURI, fURI> bindings(final Obj lhs, final fURI bracket) {
-            if (null == bracket || !bracket.hasPoly() || !hasGenericSlot(bracket.poly()) || !isLst(bracket))
-                return Map.of();
-            final List<? extends Obj> indices = lhs.isType()
-                    ? (isLst(lhs.tid()) && lhs.tid().hasPoly() ? lhs.asType().lstIndices() : List.of())
-                    : lhs.isLst() ? Helper.laid(lhs.asLst().lstValue()) : List.of();
-            if (indices.isEmpty())
-                return Map.of();
-            final Map<fURI, fURI> bindings = new LinkedHashMap<>();
-            return Type.Helper.testTensor(indices, T(bracket).lstIndices(), bindings) ? bindings : null;
-        }
-
-        /**
-         * A BRACKET WITH ITS VARIABLES BOUND: each index naming a bound variable names its binding, with the index's
-         * own point and span as written ({@code lst[{*}A{*}]} with A bound to int is {@code lst[{*}int{*}]}); the id
-         * itself when no index is bound.
-         */
-        public static fURI bound(final fURI tid, final Map<fURI, fURI> bindings) {
-            if (null == tid || !tid.hasPoly() || null == bindings || bindings.isEmpty())
-                return tid;
-            boolean changed = false;
-            final List<String> indices = new ArrayList<>(tid.poly().size());
-            for (final String index : tid.poly()) {
-                final fURI declared = isVariable(index) ? Singleton.f(index.trim()) : null;
-                final fURI binding = null == declared ? null : bindings.get(declared.basePath());
-                if (null == binding) {
-                    indices.add(index);
-                    continue;
-                }
-                indices.add(binding.basePath().s(declared.s()).p(declared.p()).toString());
-                changed = true;
-            }
-            return changed ? tid.poly(indices) : tid;
-        }
-
-        private static boolean isLst(final fURI tid) {
-            return LST_TID.basePath().equals(tid.polyLess().basePath());
-        }
-
-        /**
-         * BIND a list poly's generics against the slots of {@code value} — {@code lst[A,B]::[1,'x']} is
-         * {@code lst[int,str]::[1,'x']}. The poly IS the value's shape, position by position (see
-         * {@code fURI.Helper.validatePoly}), so slot {@code i} of the poly is determined by slot {@code i} of the
-         * value: a generic binds to that value's {@code tid()}, a variable occurring in several positions must bind to
-         * the SAME type (unified here), and a concrete slot must already accept its value (today's behavior).
-         * <p>
-         * NO GENERAL INFERENCE: only the declared poly's OWN variables bind, from the positions that determine them.
-         * Nothing is inferred from the value into the surrounding code, and {@code rec} polys are deliberately not
-         * bound (traits are nominal — a generic trait is either in scope or an error, a separate decision).
-         *
-         * @param value the lst being typed
-         * @param tid   the type id it was declared with
-         * @return the bound type id; {@code tid} itself when there is nothing to bind (no poly, or no generic slot);
-         * or {@code null} when the value contradicts the poly (arity, or one variable bound to two types) — the
-         * caller then fails it through the ordinary "does not match the poly" verdict
-         */
-        public static fURI boundTID(final Lst value, final fURI tid) {
-            if (null == tid || !tid.hasPoly() || !hasGenericSlot(tid.poly()))
-                return tid;
-            // the one walk a bracket is tested through: a lst[A,B]::[1] leaves an index no value fills (arity), and a
-            // concrete index its value does not hold fails the unfold, so both answer null, as a contradiction does
-            final Map<fURI, fURI> bindings = bindings(value, tid);
-            return null == bindings ? null : bound(tid, bindings);
-        }
-
-        /**
-         * {@link #boundTID} for a construction site that must still SET a type: the bound id when the value binds,
-         * otherwise the id as declared — so a contradiction is reported by the type check that follows (one error for
-         * "the value does not match the poly", whether the poly was concrete or bound-from-generics), not here.
-         */
-        public static fURI boundOrDeclared(final Lst value, final fURI tid) {
-            final fURI bound = boundTID(value, tid);
-            return null == bound ? tid : bound;
-        }
-    }
-
     public static final class Helper {
 
         private Helper() {
@@ -929,6 +814,118 @@ public interface Lst extends Poly<Lst, List<Obj>> {
                 return finalElements;
             }
             return resultElements;
+        }
+
+        /**
+         * A SLOT IS A VARIABLE WHEN IT IS SPELLED AS ONE: {@code A} — or {@code A{2}} — is a generic, which is
+         * exactly what {@link fURI#isGeneric()} recognizes (all-caps segments), while {@code int} and {@code /m/int}
+         * are concrete types. {@code A}..{@code G} are the constants on {@link InstSet}; reading them by spelling
+         * means a type reached through a scheme or a query is never mistaken for a variable.
+         */
+        public static boolean hasGenericSlot(final List<String> poly) {
+            for (final String slot : poly)
+                if (isVariable(slot))
+                    return true;
+            return false;
+        }
+
+        /**
+         * An index spelled as a variable: {@code A}, {@code A{2}}, or {@code {*}A{*}} — a bracket writes an index
+         * {@code {point}value{span}}, so its name is read past a leading point. A cheap spelling guard comes first:
+         * only an all-caps NAME can be a variable, so the text is read before the furi parser is asked about it (a
+         * {@code ,} or a {@code +} index is not a name at all).
+         */
+        private static boolean isVariable(final String index) {
+            String text = null == index ? "" : index.trim();
+            if (text.startsWith("{"))
+                text = text.indexOf('}') < 0 ? "" : text.substring(text.indexOf('}') + 1);
+            return !text.isEmpty() && Character.isUpperCase(text.charAt(0)) && Singleton.f(text).isGeneric();
+        }
+
+        /**
+         * THE BINDINGS A LST BRACKET'S VARIABLES TAKE FROM THE LST IT MEETS: the bracket's own test, binding
+         * ({@link Type.Helper#testTensor(List, List, Map)}), so a lst binds a bracket exactly when it is one (one
+         * algorithm). The lst's indices are a value's entries laid ({@link Helper#laid}) or a lst type's own bracket
+         * ({@link Type#lstIndices}). {@code lst[A{2},str]} over {@code [1,2,'hello']} binds A to int,
+         * {@code lst[A{*},B{?}]} over {@code [1,1,'hello']} binds A to int and B to str, and over {@code [1,1]} A to
+         * int alone; {@code lst[{*}A{*}]} over order's {@code lst[{*}int{*}]} binds A to int.
+         *
+         * @return the bindings, empty when the bracket names no variable or the lhs holds no lst indices to read; null
+         * when the lst is not the bracket ({@code lst[A{2},str]} over {@code [1,'hello']})
+         */
+        public static Map<fURI, fURI> bindings(final Obj lhs, final fURI bracket) {
+            if (null == bracket || !bracket.hasPoly() || !hasGenericSlot(bracket.poly()) || !isLst(bracket))
+                return Map.of();
+            final List<? extends Obj> indices = lhs.isType()
+                    ? (isLst(lhs.tid()) && lhs.tid().hasPoly() ? lhs.asType().lstIndices() : List.of())
+                    : lhs.isLst() ? laid(lhs.asLst().lstValue()) : List.of();
+            if (indices.isEmpty())
+                return Map.of();
+            final Map<fURI, fURI> bindings = new LinkedHashMap<>();
+            return Type.Helper.testTensor(indices, T(bracket).lstIndices(), bindings) ? bindings : null;
+        }
+
+        /**
+         * A BRACKET WITH ITS VARIABLES BOUND: each index naming a bound variable names its binding, with the index's
+         * own point and span as written ({@code lst[{*}A{*}]} with A bound to int is {@code lst[{*}int{*}]}); the id
+         * itself when no index is bound.
+         */
+        public static fURI bound(final fURI tid, final Map<fURI, fURI> bindings) {
+            if (null == tid || !tid.hasPoly() || null == bindings || bindings.isEmpty())
+                return tid;
+            boolean changed = false;
+            final List<String> indices = new ArrayList<>(tid.poly().size());
+            for (final String index : tid.poly()) {
+                final fURI declared = isVariable(index) ? Singleton.f(index.trim()) : null;
+                final fURI binding = null == declared ? null : bindings.get(declared.basePath());
+                if (null == binding) {
+                    indices.add(index);
+                    continue;
+                }
+                indices.add(binding.basePath().s(declared.s()).p(declared.p()).toString());
+                changed = true;
+            }
+            return changed ? tid.poly(indices) : tid;
+        }
+
+        private static boolean isLst(final fURI tid) {
+            return LST_TID.basePath().equals(tid.polyLess().basePath());
+        }
+
+        /**
+         * BIND a list poly's generics against the slots of {@code value} — {@code lst[A,B]::[1,'x']} is
+         * {@code lst[int,str]::[1,'x']}. The poly IS the value's shape, position by position (see
+         * {@code fURI.Helper.validatePoly}), so slot {@code i} of the poly is determined by slot {@code i} of the
+         * value: a generic binds to that value's {@code tid()}, a variable occurring in several positions must bind to
+         * the SAME type (unified here), and a concrete slot must already accept its value (today's behavior).
+         * <p>
+         * NO GENERAL INFERENCE: only the declared poly's OWN variables bind, from the positions that determine them.
+         * Nothing is inferred from the value into the surrounding code, and {@code rec} polys are deliberately not
+         * bound (traits are nominal — a generic trait is either in scope or an error, a separate decision).
+         *
+         * @param value the lst being typed
+         * @param tid   the type id it was declared with
+         * @return the bound type id; {@code tid} itself when there is nothing to bind (no poly, or no generic slot);
+         * or {@code null} when the value contradicts the poly (arity, or one variable bound to two types) — the
+         * caller then fails it through the ordinary "does not match the poly" verdict
+         */
+        public static fURI boundTID(final Lst value, final fURI tid) {
+            if (null == tid || !tid.hasPoly() || !hasGenericSlot(tid.poly()))
+                return tid;
+            // the one walk a bracket is tested through: a lst[A,B]::[1] leaves an index no value fills (arity), and a
+            // concrete index its value does not hold fails the unfold, so both answer null, as a contradiction does
+            final Map<fURI, fURI> bindings = bindings(value, tid);
+            return null == bindings ? null : bound(tid, bindings);
+        }
+
+        /**
+         * {@link #boundTID} for a construction site that must still SET a type: the bound id when the value binds,
+         * otherwise the id as declared — so a contradiction is reported by the type check that follows (one error for
+         * "the value does not match the poly", whether the poly was concrete or bound-from-generics), not here.
+         */
+        public static fURI boundOrDeclared(final Lst value, final fURI tid) {
+            final fURI bound = boundTID(value, tid);
+            return null == bound ? tid : bound;
         }
     }
 }

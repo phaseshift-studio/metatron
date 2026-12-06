@@ -18,12 +18,10 @@
 
 package studio.phaseshift.metatron.isa.m.type;
 
-import studio.phaseshift.metatron.algebra.Law;
 import studio.phaseshift.metatron.furi.c.cInt;
 import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.isa.Space;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
-import studio.phaseshift.metatron.isa.m.type.impl.InstBuilder;
 import studio.phaseshift.metatron.isa.m.type.impl.MStr;
 import studio.phaseshift.metatron.isa.m.type.impl.MUri;
 import studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer;
@@ -41,15 +39,13 @@ import java.util.stream.Stream;
 import static studio.phaseshift.metatron.Tokens.*;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.NOOBJ;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
-import static studio.phaseshift.metatron.isa.m.mInstSet.*;
+import static studio.phaseshift.metatron.isa.m.mInstSet.rec;
 import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
-import static studio.phaseshift.metatron.isa.m.type.impl.MInst.instC;
 import static studio.phaseshift.metatron.isa.m.type.impl.MInt.jnt;
 import static studio.phaseshift.metatron.isa.m.type.impl.MLst.lst;
 import static studio.phaseshift.metatron.isa.m.type.impl.MObjs.objs;
 import static studio.phaseshift.metatron.isa.m.type.impl.MRel.rel;
 import static studio.phaseshift.metatron.isa.m.type.impl.MStr.str;
-import static studio.phaseshift.metatron.isa.m.type.impl.MType.T;
 import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 
 public interface Uri extends Mono, Comparable<Uri> {
@@ -385,48 +381,6 @@ public interface Uri extends Mono, Comparable<Uri> {
         if (obj.isBool()) return String.valueOf(obj.boolValue());
         if (obj.isUri()) return obj.uriValue().toString();
         return obj.toString();
-    }
-
-
-    final class UriType {
-        private final static Map<String, Pattern> REGEX_CACHE = new ConcurrentHashMap<>();
-
-
-        /*
-         * WHAT REMAINS HERE, and why: two `as` conversions that declare nothing (uri->int, uri->uri) -- registered with
-         * instC, so neither stages a `?decq` claim, no law and no inverse -- the has/split bodies, which read this
-         * type's PRIVATE REGEX_CACHE, and uri->rec, whose body calls Uri.Helper.parseQ (package-private here), so it
-         * is built here with its claim. The SOUND uri->str direction lives in mInsts.uri_insts(): a uri prints and the
-         * same uri parses back, so it is declared WITH its inverse (str->uri) there; the LOSSY str->uri direction
-         * declares none. uri->rec is the SOUND direction (a component rec reads back as its uri) and declares its
-         * inverse; rec->uri declares none.
-         */
-        public static Set<Inst> insts() {
-            return new LinkedHashSet<>(List.of(
-                    instC(AS_INST_TID.dom(URI_TID).rng(INT_TID), lst(T(INT_TID)), (lhs, inst) -> jnt(Integer.parseInt(lhs.uriValue().toString()), inst.arg(0).vidOrTid().c(c -> c.mult(lhs.c())), null)),
-                    instC(AS_INST_TID.dom(URI_TID).rng(URI_TID), lst(T(URI_TID)), (lhs, inst) -> uri(lhs.uriValue(), inst.arg(0).vidOrTid().c(c -> c.mult(lhs.c())), lhs.vid())),
-                    InstBuilder.build().tid(AS_INST_TID).dom(URI_TID).rng(REC_TID).argLst(REC_TYPE).body((lhs, _) -> Uri.Helper.uriToRec(lhs.asUri()))
-                            .law(Law.pure)
-                            .inverse(AS_INST_TID.dom(REC_TID).rng(URI_TID))
-                            .create(),
-                    InstBuilder.build().tid(HAS_INST_TID)
-                            .dom(URI_TID, "a uri to check")
-                            .rng(URI_TID.maybe(), "whether the domain matches arg regex")
-                            .argLst(T(STR_TID), "the regex for matching")
-                            .desc("check whether the lhs str matches the regex arg")
-                            .body((lhs, inst) -> CommonUtil.findSafely(REGEX_CACHE.computeIfAbsent(inst.arg(0).strValue(), CommonUtil::guardPattern), lhs.uriValue().toString()) ? lhs : noobj())
-                            .create(),
-                    InstBuilder.build().tid(HAS_INST_TID)
-                            .dom(URI_TID, "a uri to check")
-                            .rng(URI_TID.maybe(), "whether the domain matches arg regex")
-                            .argLst(T(URI_TID), "the regex for matching")
-                            .desc("check whether the lhs str matches the regex arg")
-                            .body((lhs, inst) -> (lhs.uriValue().test(inst.arg(0).uriValue()) || CommonUtil.findSafely(REGEX_CACHE.computeIfAbsent(inst.arg(0).uriValue().toString(), CommonUtil::guardPattern), lhs.uriValue().toString())) ? lhs : noobj())
-                            .create(),
-                    instC(SPLIT_INST_TID.dom(URI_TID).rng(LST_TID), lst(T(URI_TID)), (lhs, inst) -> lst(Arrays.stream(CommonUtil.splitSafely(REGEX_CACHE.computeIfAbsent(inst.arg(0).uriValue().toString(), CommonUtil::guardPattern), lhs.uriValue().toString())).map(MUri::uri)))
-            ));
-        }
-
     }
 
     final class Helper {

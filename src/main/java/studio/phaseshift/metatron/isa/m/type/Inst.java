@@ -53,10 +53,8 @@ import static studio.phaseshift.metatron.isa.m.mach.machInstSet.CUT_INST_TID;
 import static studio.phaseshift.metatron.isa.m.mach.machInstSet.REPLY_INST_TID;
 import static studio.phaseshift.metatron.isa.m.math.mathInstSet.TIMEOUT_INST_TID;
 import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
-import static studio.phaseshift.metatron.isa.m.type.impl.MCode.code;
 import static studio.phaseshift.metatron.isa.m.type.impl.MFail.fail;
 import static studio.phaseshift.metatron.isa.m.type.impl.MInst.instB;
-import static studio.phaseshift.metatron.isa.m.type.impl.MInst.instC;
 import static studio.phaseshift.metatron.isa.m.type.impl.MInt.jnt;
 import static studio.phaseshift.metatron.isa.m.type.impl.MLst.lst;
 import static studio.phaseshift.metatron.isa.m.type.impl.MObjs.objs;
@@ -1549,7 +1547,7 @@ public interface Inst extends Call {
             // A to int, so the objs it unrolls are typed (Marko, 2026-11-18). A contradiction binds nothing here: the
             // domain gate is what refuses it
             if (!lhs.isNoObj() && apiInstTemp.tid().hasDom() && apiInstTemp.tid().dom().hasPoly()) {
-                final Map<fURI, fURI> indexed = Lst.LstType.bindings(lhs, apiInstTemp.tid().dom());
+                final Map<fURI, fURI> indexed = Lst.Helper.bindings(lhs, apiInstTemp.tid().dom());
                 if (null != indexed)
                     indexed.forEach(generics::putIfAbsent);
             }
@@ -1644,7 +1642,7 @@ public interface Inst extends Call {
             // A VARIABLE INSIDE A LST RANGE is the variable outside it (Lst.LstType.bound): order's lst[{*}A{*}] over
             // an int stream answers lst[{*}int{*}], so the instruction after it reads the index type, not an open A
             if (apiInstTemp.tid().hasRng() && apiInstTemp.tid().rng().hasPoly()) {
-                final fURI range = Lst.LstType.bound(apiInstTemp.tid().rng(), generics);
+                final fURI range = Lst.Helper.bound(apiInstTemp.tid().rng(), generics);
                 if (range != apiInstTemp.tid().rng())
                     apiInstTemp = apiInstTemp.rng(T(range));
             }
@@ -1784,42 +1782,4 @@ public interface Inst extends Call {
         }
     }
 
-    public static final class InstType {
-
-        public static Set<Inst> insts() {
-            return new LinkedHashSet<>(List.of(
-                    instC(ARGS_INST_TID.dom(M_ISA_INST_TID).rng(LST_TID), lst(), (lhs, inst) -> inst.args()),
-                    instC(AS_INST_TID.dom(INST_TID).rng(CODE_TID), lst(CODE_TYPE), (lhs, _) -> code(List.of(lhs.asInst()))),
-                    // an inst updates its own args as a code updates a run (Call.Helper.update): plus(5) >>= [args=>[+10]]
-                    instC(UPDATE_INST_TID.dom(INST_TID).rng(INST_TID), lst(REC_TYPE), (lhs, inst) -> code(Call.Helper.update(List.of(lhs.asInst()), inst.arg(0))).tryToInst()),
-                    // A REWRITE SWITCHED OFF STAYS IN THE POOL (Marko, 2026-11-10): inactive answers the rewrite's shadow
-                    // (Helper.shadowed), and a shadow is already off. Written where the rewrite is, it switches the rewrite
-                    // off there; active answers the rewrite a shadow carries, and an active rewrite as it is
-                    instC(INACTIVE_INST_TID.dom(INST_TID).rng(INST_TID), lst(), (lhs, inst) -> {
-                        final Inst rewrite = lhs.asInst();
-                        // noobj is the zero inst, so a shadow is told by isObjInst
-                        if (Helper.shadowed(rewrite).isObjInst())
-                            return rewrite;
-                        if (Machine.current().instset().rewrites().stream().noneMatch(pooled -> pooled.tid().equals(rewrite.tid())))
-                            throw MTronException.of("only a rewrite of the pool is switched off, not %s", rewrite);
-                        // THE SHADOW IS THE REWRITE'S OWN TID, EXACTLY: instC signs a tid with the args it mints
-                        // (MInst.ARGS_IN_TID), so the shadow's one rec read args=[rec], another identity than a rewrite that
-                        // declares none (gremlin_pushdown, branch_collapse), and the door filed it beside the rewrite, which
-                        // kept firing. Only a rewrite that carries one rec of rules (law_absorbing) agreed, by accident
-                        return instC(rewrite.tid(), lst(rec(uri(INACTIVE), rewrite)), (code, shadow) -> code).selfTID(rewrite.tid());
-                    }),
-                    instC(ACTIVE_INST_TID.dom(INST_TID).rng(INST_TID), lst(), (lhs, inst) -> {
-                        final Obj carried = Helper.shadowed(lhs.asInst());
-                        return carried.isObjInst() ? carried : lhs;
-                    })));
-            //instC(LSHIFT_INST_TID.dom(INST_TID).rng(ALL), lst(), (lhs, inst) -> lhs.dom()),
-                    /*instC(RSHIFT_INST_TID.dom(INST_TID).rng(ALL.maybeSome()), lst(T(URI_TID.maybeSome())), (lhs, inst) -> objs(inst.arg(0).orElse((Obj) uri(ONE_WILD_STRING)).stream().map(u ->
-                            rec(uri(ARGS), lhs.asInst().args(),
-                                    uri(DOM), lhs.dom(),
-                                    uri(RNG), lhs.rng(),
-                                    uri("f"), (lhs.asInst().f() != null && lhs.asInst().f().func instanceof Obj) ?
-                                            (Obj) lhs.asInst().f().func :
-                                            noobj()).at(u))))));*/
-        }
-    }
 }

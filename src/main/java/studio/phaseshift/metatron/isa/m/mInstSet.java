@@ -976,7 +976,6 @@ public class mInstSet extends AbstractInstSet {
                 uri(CONST), lst(
                         /*docWrap(NONE, "a token uri denoting nothing. used for deleting obj in space.")*/),
                 uri(INST), lst(Stream.of(
-                        Bool.BoolType.insts().stream(),
                         Bytes.BytesType.insts().stream(),
                         mInsts.int_insts().stream(),
                         mInsts.real_insts().stream(),
@@ -990,13 +989,7 @@ public class mInstSet extends AbstractInstSet {
                         mInsts.inst_insts().stream(),
                         mInsts.code_insts().stream(),
                         mInsts.objs_insts().stream(),
-                        Int.IntType.insts().stream(),
-                        Real.RealType.insts().stream(),
-                        Str.StrType.insts().stream(),
-                        Uri.UriType.insts().stream(),
-                        Inst.InstType.insts().stream(),
-                        Code.CodeType.insts().stream(),
-                        Fail.FailType.insts().stream(),
+                        mInsts.fail_insts().stream(),
                         ObjType.insts().stream(),
                         Stream.of(docWrap(instC(M_ISA_INST_TID.extend("save").dom(ALL).rng(ALL), lst(), (lhs, inst) -> lhs.save()),
                                         "persist the lhs obj at its own vid — a no-op when the lhs has no vid",

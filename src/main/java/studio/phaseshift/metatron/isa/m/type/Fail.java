@@ -21,21 +21,12 @@ package studio.phaseshift.metatron.isa.m.type;
 import studio.phaseshift.metatron.Tokens;
 import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.isa.m.type.impl.MFail;
-import studio.phaseshift.metatron.util.MTronException;
 import studio.phaseshift.metatron.isa.m.type.impl.TypeBuilder;
+import studio.phaseshift.metatron.util.MTronException;
 
-import java.util.*;
+import java.util.Optional;
 
-import static studio.phaseshift.metatron.isa.m.mInstSet.CAUSE_INST_TID;
-import static studio.phaseshift.metatron.isa.m.mInstSet.REIFY_INST_TID;
-import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
 import static studio.phaseshift.metatron.isa.m.type.impl.MFail.fail;
-import static studio.phaseshift.metatron.isa.m.type.impl.MInst.instC;
-import static studio.phaseshift.metatron.isa.m.type.impl.MInt.jnt;
-import static studio.phaseshift.metatron.isa.m.type.impl.MLst.lst;
-import static studio.phaseshift.metatron.isa.m.type.impl.MRec.rec;
-import static studio.phaseshift.metatron.isa.m.type.impl.MStr.str;
-import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 
 /*
  * @author Marko A. Rodriguez (http://markorodriguez.com)
@@ -111,29 +102,6 @@ public interface Fail extends Obj {
     final class Helper {
         public static Fail inst_eval_fail(final Inst inst, final String reason, final Exception e) {
             return fail(e, "[{{r}}inst eval error{{X}}] %s: %s", reason, inst);
-        }
-    }
-
-    final class FailType {
-
-        public static Set<Inst> insts() {
-            return new LinkedHashSet<>(List.of(
-                    instC(CAUSE_INST_TID.dom(Tokens.FAIL_TID).rng(Tokens.FAIL_TID.maybe()), lst(), (lhs, x) -> lhs.<Fail>as().cause().map(z -> (Obj) z).orElse(noobj())), // necessary cause of type casting
-                    // the mtron execution path at access time (clip in flow, unroll here)
-                    instC(Tokens.M_ISA_INST_TID.extend("path").dom(Tokens.FAIL_TID).rng(Tokens.STR_TID), lst(), (lhs, x) -> str(MFail.path())),
-                    instC(REIFY_INST_TID.dom(Tokens.FAIL_TID).rng(Tokens.REC_TID), lst(), (lhs, x) -> {
-                        final StackTraceElement[] element = lhs.<Fail>as().jvm().getStackTrace();
-                        final Map<Obj, Obj> throwable = new LinkedHashMap<>();
-                        throwable.put(uri(Tokens.MESSAGE), str(lhs.<Fail>as().jvm().getMessage()));
-                        if (element.length > 0) {
-                            throwable.put(uri("class"), uri(element[0].getClassName().replace(".", "/")));
-                            throwable.put(uri("method"), uri(element[0].getMethodName().replace(".", "/")));
-                            throwable.put(uri("line"), jnt(element[0].getLineNumber()));
-                        }
-                        return rec(throwable);
-                    }) // necessary cause of type casting
-            ));
-
         }
     }
 

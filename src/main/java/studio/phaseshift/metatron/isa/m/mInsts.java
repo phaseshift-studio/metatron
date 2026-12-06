@@ -19,6 +19,8 @@
 package studio.phaseshift.metatron.isa.m;
 
 import com.google.common.hash.Hashing;
+import net.objecthunter.exp4j.ExpressionBuilder;
+import studio.phaseshift.metatron.Tokens;
 import studio.phaseshift.metatron.algebra.Law;
 import studio.phaseshift.metatron.furi.c.cInt;
 import studio.phaseshift.metatron.furi.fURI;
@@ -32,15 +34,16 @@ import studio.phaseshift.metatron.isa.m.mach.type.processor.monad.StatefulMonad;
 import studio.phaseshift.metatron.isa.m.type.*;
 import studio.phaseshift.metatron.isa.m.type.impl.*;
 import studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer;
-import studio.phaseshift.metatron.util.CommonUtil;
-import studio.phaseshift.metatron.util.MTronException;
-import studio.phaseshift.metatron.util.Tuple;
+import studio.phaseshift.metatron.util.*;
 
 import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
 import java.util.*;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.BiFunction;
 import java.util.function.UnaryOperator;
+import java.util.regex.MatchResult;
+import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
@@ -54,9 +57,9 @@ import static studio.phaseshift.metatron.isa.m.type.Bool.BOOL_FALSE;
 import static studio.phaseshift.metatron.isa.m.type.Bool.BOOL_TRUE;
 import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
 import static studio.phaseshift.metatron.isa.m.type.Poly.MUTABLE;
-import static studio.phaseshift.metatron.isa.m.type.Str.Helper.REGEX_CACHE;
 import static studio.phaseshift.metatron.isa.m.type.impl.MBool.bool;
 import static studio.phaseshift.metatron.isa.m.type.impl.MBytes.bytes;
+import static studio.phaseshift.metatron.isa.m.type.impl.MCode.code;
 import static studio.phaseshift.metatron.isa.m.type.impl.MFail.fail;
 import static studio.phaseshift.metatron.isa.m.type.impl.MInst.instC;
 import static studio.phaseshift.metatron.isa.m.type.impl.MInt.jnt;
@@ -156,7 +159,7 @@ public final class mInsts {
                         .dom(INT_TID.maybeSome(), "a stream of int")
                         .rng(REAL_TID.maybe(), "the mean of the lhs int stream, or noobj for none").argLst()
                         .form(Inst.Form.reducer)
-                        .body((lhs, inst) -> mean(lhs, member -> member.intValue()))
+                        .body((lhs, inst) -> mean(lhs, Obj::intValue))
                         .example("{1.0,2.0,3.0}.mean() [-- 2.0 --]")
                         .law(Law.pure)
                         .derivation(mean_(INT_TID), liftedMean(INT_TID))
@@ -240,13 +243,37 @@ public final class mInsts {
                         .argLst(INT_TYPE, "the int to add to the lhs")
                         .body((lhs, inst) -> lhs.jvm(lhs.intValue() + inst.arg(0).intValue()))
                         .converse(MINUS_INST_TID.dom(INT_TID).rng(INT_TID).args(INT_TID))
-                        .example("1.plus(2)          [-- 3                    --]",
+                        .example(
+                                "1.plus(2)          [-- 3                    --]",
                                 "1+2                [-- 3 sugar'd form       --]",
                                 "1.plus(plus(1))    [-- 3 nested application --]",
                                 "1+(+1)             [-- 3 sugar nested form  --]")
                         .law(Law.commutative, Law.right_distributive, Law.action, Law.pure)
                         .form(Inst.Form.mapper)
                         //.inverse(MINUS_INST_TID.dom(INT_TID).rng(INT_TID))
+                        .create(),
+                InstBuilder.build().tid(AS_INST_TID)
+                        .dom(INT_TID).rng(BOOL_TID)
+                        .argLst(BOOL_TYPE)
+                        .body((lhs, inst) -> bool(lhs.intValue() > 0, inst.arg(0).vidOrTid().c(c -> c.mult(lhs.c())), lhs.vid()))
+                        .law(Law.pure)
+                        .create(),
+                InstBuilder.build()
+                        .tid(AS_INST_TID).dom(INT_TID).rng(BYTES_TID)
+                        .argLst(BYTES_TYPE)
+                        .body((lhs, inst) -> bytes(ByteBuffer.allocate(8).putLong(lhs.intValue()), inst.arg(0).vidOrTid().c(c -> c.mult(lhs.c())), lhs.vid())).law(Law.pure)
+                        .create(),
+                InstBuilder.build()
+                        .tid(AS_INST_TID).dom(INT_TID).rng(REAL_TID)
+                        .argLst(T(REAL_TID))
+                        .body((lhs, inst) -> real(lhs.intValue().doubleValue(), inst.arg(0).vidOrTid().c(c -> c.mult(lhs.c())), lhs.vid()))
+                        .law(Law.pure)
+                        .create(),
+                InstBuilder.build().tid(AS_INST_TID)
+                        .dom(INT_TID).rng(URI_TID)
+                        .argLst(T(URI_TID))
+                        .body((lhs, inst) -> uri(f(lhs.intValue().toString()), inst.arg(0).vidOrTid().c(c -> c.mult(lhs.c())), lhs.vid()))
+                        .law(Law.pure)
                         .create()
         ));
     }
@@ -374,6 +401,37 @@ public final class mInsts {
                         .body((lhs, inst) -> str(String.valueOf(lhs.realValue()), inst.arg(0).vidOrTid().c(c -> c.mult(lhs.c())), lhs.vid()))
                         .law(Law.pure)
                         .inverse(AS_INST_TID.dom(STR_TID).rng(REAL_TID))
+                        .create(),
+                InstBuilder.build().tid(AS_INST_TID)
+                        .dom(REAL_TID, "a real")
+                        .rng(Tokens.INT_TID, "the lhs real truncated to an int")
+                        .argLst(T(Tokens.INT_TID), "the target type (int::T)")
+                        .desc("an int function: the lhs real truncated to an int")
+                        .law(Law.pure)
+                        .body((lhs, inst) -> jnt(lhs.realValue().longValue(), inst.arg(0).vidOrTid().c(c -> c.mult(lhs.c())), lhs.vid()))
+                        .create(),
+                InstBuilder.build().tid(MATH_INST_TID)
+                        .dom(ALL.maybe(), "a real")
+                        .rng(REAL_TID, "the value of the arg math expression")
+                        .argLst(T(Tokens.STR_TID), "the math expression to evaluate")
+                        .desc("a math function: evaluates the arg math expression over the lhs real, reading named variables from space")
+                        .body((lhs, inst) -> {
+                            final String equation = inst.arg(0).strValue();
+                            final Set<String> variables = MathUtil.getVariables(equation);
+                            final double result = new ExpressionBuilder(equation)
+                                    .variables(MathUtil.getVariables(equation))
+                                    .build()
+                                    .setVariables(variables.stream()
+                                            .map(var -> List.of(var, Machine.read(var).<Number>jvm().doubleValue()))
+                                            .collect(Collectors.toMap(
+                                                    a -> a.get(0).toString(),
+                                                    b -> (Double) b.get(1),
+                                                    (a, b) -> b,
+                                                    HashMap::new)))
+                                    .evaluate();
+                            return real(result);
+                        })
+                        .law(Law.pure)
                         .create()
         ));
     }
@@ -438,13 +496,38 @@ public final class mInsts {
                 // bool->str is SOUND ("true"/"false" reads back to the same bool), so it declares the opposing
                 // edge; str->bool is LOSSY (it answers false for every str that does not spell true), so it
                 // declares none.
-                InstBuilder.build().tid(AS_INST_TID, "print the lhs bool into a str")
+                InstBuilder.build().tid(AS_INST_TID, "map the bool to 'true' or 'false'")
                         .dom(BOOL_TID, "the bool to convert").rng(STR_TID, "the lhs bool as a str")
                         .argLst(STR_TYPE, "the str type that receives the value")
-                        .body((lhs, inst) -> str(lhs.boolValue() ? "true" : "false", inst.arg(0).vidOrTid(), lhs.vid()))
+                        .body((lhs, inst) -> str(Boolean.toString(lhs.boolValue()), inst.arg(0).vidOrTid(), lhs.vid()))
                         .law(Law.pure)
                         .inverse(AS_INST_TID.dom(STR_TID).rng(BOOL_TID))
+                        .create(),
+                InstBuilder.build().tid(AS_INST_TID, "retype the lhs bool to the argument type")
+                        .dom(BOOL_TID, "the bool to retype").rng(BOOL_TID, "the lhs bool at the argument's type")
+                        .argLst(BOOL_TYPE, "the type that receives the value")
+                        .body((lhs, inst) -> lhs.tid(inst.arg(0).vidOrTid()))
+                        .law(Law.pure)
+                        .create(),
+                InstBuilder.build().tid(AS_INST_TID, "read the lhs bool as bytes, 1 for true and 0 for false")
+                        .dom(BOOL_TID, "the bool to convert").rng(BYTES_TID, "the lhs bool as bytes")
+                        .argLst(BYTES_TYPE, "the bytes type that receives the value")
+                        .body((lhs, inst) -> bytes(lhs.boolValue() ? ByteBuffer.wrap(new byte[]{1}) : ByteBuffer.wrap(new byte[]{0}), inst.arg(0).vidOrTid(), lhs.vid()))
+                        .law(Law.pure)
+                        .create(),
+                InstBuilder.build().tid(AS_INST_TID, "read the lhs bool as an int, 1 for true and 0 for false")
+                        .dom(BOOL_TID, "the bool to convert").rng(INT_TID, "the lhs bool as an int")
+                        .argLst(T(INT_TID), "the int type that receives the value")
+                        .body((lhs, inst) -> jnt(lhs.boolValue() ? 1 : 0, inst.arg(0).vidOrTid(), lhs.vid()))
+                        .law(Law.pure)
+                        .create(),
+                InstBuilder.build().tid(AS_INST_TID, "read the lhs bool as a real, 1.0 for true and 0.0 for false")
+                        .dom(BOOL_TID, "the bool to convert").rng(REAL_TID, "the lhs bool as a real")
+                        .argLst(T(REAL_TID), "the real type that receives the value")
+                        .body((lhs, inst) -> real(lhs.boolValue() ? 1.0d : 0.0d, inst.arg(0).vidOrTid(), lhs.vid()))
+                        .law(Law.pure)
                         .create()
+
         ));
     }
 
@@ -478,6 +561,12 @@ public final class mInsts {
                         .dom(BYTES_TID, "the bytes to convert").rng(STR_TID, "the lhs bytes as a str")
                         .argLst(STR_TYPE, "the str type that receives the value")
                         .body((lhs, inst) -> str(new String(lhs.bytesValue().array(), StandardCharsets.UTF_8), inst.arg(0).vidOrTid().c(c -> c.mult(lhs.c())), lhs.vid()))
+                        .law(Law.pure)
+                        .create(),
+                InstBuilder.build().tid(AS_INST_TID)
+                        .dom(Tokens.BYTES_TID).rng(Tokens.BOOL_TID)
+                        .argLst(BOOL_TYPE)
+                        .body((lhs, inst) -> bool(!Arrays.stream(lhs.bytesValue().asIntBuffer().array()).allMatch(b -> b == 0), inst.arg(0).vidOrTid().c(c -> c.mult(lhs.c())), lhs.vid()))
                         .law(Law.pure)
                         .create()
         ));
@@ -610,9 +699,62 @@ public final class mInsts {
                         .argLst(STR_TYPE, "the join token")
                         .body((lhs, inst) -> str(lhs.stream().map(Obj::<String>jvmAs).reduce((a, b) -> a + inst.arg(0).strValue() + b).orElse("")))
                         .law(Law.monoidic, Law.pure)
+                        .create(),
+                InstBuilder.build().tid(HAS_INST_TID)
+                        .dom(STR_TID, "an str to check")
+                        .rng(STR_TID.maybe(), "whether the domain matches arg")
+                        .argLst(T(STR_TID), "the regex for matching")
+                        .desc("check whether the lhs str matches the regex arg")
+                        .body((lhs, inst) -> CommonUtil.findSafely(REGEX_CACHE.computeIfAbsent(inst.arg(0).strValue(), CommonUtil::guardPattern), lhs.strValue()) ? lhs : noobj())
+                        .law(Law.pure, Law.idempotent)
+                        .create(),
+                //    Map.of(uri(LAW), laws(Category.Law.boolean_)),
+                InstBuilder.build().tid(SELECT_INST_TID)
+                        .dom(STR_TID, "a str to split by regex")
+                        .rng(Tokens.LST_TID, "the regex capture groups (or full matches) of the lhs str")
+                        .argLst(T(STR_TID), "regex")
+                        .desc("split the lhs str by regex matches; if the regex has capture groups, each match is a lst of [fullMatch, group1, group2, ...], otherwise a flat lst of full matches")
+                        .example("'abc.cde'.regex('[^.]+') [-- ['abc','cde'] --]")
+                        .example("'abc.cde'.regex('.\\..') [-- ['c.c'] --]")
+                        .example("'241G'.regex('(\\d+)([KMGT])') [-- [['241G','241','G']] --]")
+                        .body((lhs, inst) -> {
+                            final Pattern pattern = REGEX_CACHE.computeIfAbsent(inst.arg(0).strValue(), CommonUtil::guardPattern);
+                            return CommonUtil.withMatcher(pattern, lhs.strValue(), matcher -> {
+                                if (matcher.groupCount() == 0) {
+                                    return lst(matcher.results().map(MatchResult::group).map(MStr::str).map(Obj::<Obj>as).toList());
+                                } else {
+                                    return lst(matcher.results().map(mr -> {
+                                        final List<Obj> groups = new ArrayList<>();
+                                        groups.add(str(mr.group())); // full match
+                                        for (int i = 1; i <= mr.groupCount(); i++) {
+                                            final String g = mr.group(i);
+                                            groups.add(str(g != null ? g : ""));
+                                        }
+                                        return (Obj) lst(groups);
+                                    }).toList());
+                                }
+                            });
+                        })
+                        .law(Law.pure)
+                        .create(),
+
+                InstBuilder.build().tid(UPDATE_INST_TID, "apply the argument rec's projections to the lhs str")
+                        .dom(STR_TID, "the str to update").rng(STR_TID, "the updated str")
+                        .argLst(REC_TYPE, "the rec whose projections rewrite the lhs str")
+                        .body((lhs, inst) -> str(Str.Helper.project(lhs.strValue(), inst.arg(0)), lhs.tid(), lhs.vid()))
+                        .law(Law.pure)
+                        .create(),
+                InstBuilder.build().tid(HAS_INST_TID, "check whether the lhs str survives the argument rec's projections")
+                        .dom(STR_TID, "the str to check").rng(STR_TID.maybe(), "the lhs str when the projections hold, otherwise noobj")
+                        .argLst(REC_TYPE, "the rec of projections to test")
+                        .body((lhs, inst) -> ProjectionFailureException.predicateThrow(lhs, a -> Str.Helper.project(lhs.strValue(), inst.arg(0).asRec())))
+                        .law(Law.pure, Law.idempotent)
                         .create()
+
         ));
     }
+
+    private final static Map<String, Pattern> REGEX_CACHE = new ConcurrentHashMap<>();
 
     /**
      * {@code uri::T}'s operations: the path ring, the component accessors, and the folds.
@@ -816,7 +958,47 @@ public final class mInsts {
                         .body((lhs, inst) -> str(lhs.uriValue().toString(), inst.arg(0).vidOrTid().c(c -> c.mult(lhs.c())), lhs.vid()))
                         .law(Law.pure)
                         .inverse(AS_INST_TID.dom(STR_TID).rng(URI_TID))
+                        .create(),
+                InstBuilder.build().tid(AS_INST_TID)
+                        .dom(URI_TID).rng(INT_TID)
+                        .argLst(INT_TYPE)
+                        .body((lhs, inst) -> jnt(Integer.parseInt(lhs.uriValue().toString()), inst.arg(0).vidOrTid().c(c -> c.mult(lhs.c())), null))
+                        .law(Law.pure)
+                        .create(),
+                InstBuilder.build().tid(AS_INST_TID)
+                        .dom(URI_TID).rng(URI_TID)
+                        .argLst(URI_TYPE).body((lhs, inst) -> uri(lhs.uriValue(), inst.arg(0).vidOrTid().c(c -> c.mult(lhs.c())), lhs.vid()))
+                        .law(Law.pure)
+                        .create(),
+                InstBuilder.build().tid(AS_INST_TID)
+                        .dom(URI_TID).rng(REC_TID)
+                        .argLst(REC_TYPE).body((lhs, _) -> Uri.Helper.uriToRec(lhs.asUri()))
+                        .law(Law.pure)
+                        .inverse(AS_INST_TID.dom(REC_TID).rng(URI_TID))
+                        .create(),
+                InstBuilder.build().tid(HAS_INST_TID)
+                        .dom(URI_TID, "a uri to check")
+                        .rng(URI_TID.maybe(), "whether the domain matches arg regex")
+                        .argLst(STR_TYPE, "the regex for matching")
+                        .desc("check whether the lhs str matches the regex arg")
+                        .body((lhs, inst) -> CommonUtil.findSafely(REGEX_CACHE.computeIfAbsent(inst.arg(0).strValue(), CommonUtil::guardPattern), lhs.uriValue().toString()) ? lhs : noobj())
+                        .law(Law.pure, Law.idempotent)
+                        .create(),
+                InstBuilder.build().tid(HAS_INST_TID)
+                        .dom(URI_TID, "a uri to check")
+                        .rng(URI_TID.maybe(), "whether the domain matches arg regex")
+                        .argLst(URI_TYPE, "the regex for matching")
+                        .desc("check whether the lhs str matches the regex arg")
+                        .body((lhs, inst) -> (lhs.uriValue().test(inst.arg(0).uriValue()) || CommonUtil.findSafely(REGEX_CACHE.computeIfAbsent(inst.arg(0).uriValue().toString(), CommonUtil::guardPattern), lhs.uriValue().toString())) ? lhs : noobj())
+                        .law(Law.pure, Law.idempotent)
+                        .create(),
+                InstBuilder.build().tid(SPLIT_INST_TID)
+                        .dom(URI_TID).rng(LST_TID)
+                        .argLst(URI_TYPE)
+                        .law(Law.pure)
+                        .body((lhs, inst) -> lst(Arrays.stream(CommonUtil.splitSafely(REGEX_CACHE.computeIfAbsent(inst.arg(0).uriValue().toString(), CommonUtil::guardPattern), lhs.uriValue().toString())).map(MUri::uri)))
                         .create()
+
         ));
     }
 
@@ -1191,7 +1373,7 @@ public final class mInsts {
                 InstBuilder.build().tid(AS_INST_TID, "read the lhs lst as the argument lst type, its generics bound by the lhs")
                         .dom(LST_TID, "the lst to read").rng(LST_TID, "the lhs lst as the argument's lst type")
                         .argLst(LST_TYPE, "the lst type the lhs is read as")
-                        .body((lhs, inst) -> lhs.tid(Lst.LstType.boundOrDeclared(lhs.asLst(), inst.arg(0).vidOrTid())).c(c -> c.mult(lhs.c())))
+                        .body((lhs, inst) -> lhs.tid(Lst.Helper.boundOrDeclared(lhs.asLst(), inst.arg(0).vidOrTid())).c(c -> c.mult(lhs.c())))
                         .law(Law.pure)
                         .create(),
                 InstBuilder.build().tid(AS_INST_TID, "read the lhs lst as code: each instruction it holds a step, and any other obj a map to it")
@@ -1452,7 +1634,57 @@ public final class mInsts {
                         })
                         .law(Law.pure)
                         .form(Inst.Form.mapper)
-                        .create()));
+                        .create(),
+                InstBuilder.build().tid(ARGS_INST_TID, "the args the lhs inst carries")
+                        .dom(M_ISA_INST_TID, "the inst to read").rng(LST_TID, "the carried args")
+                        .argLst()
+                        .body((lhs, inst) -> inst.args())
+                        .law(Law.pure)
+                        .create(),
+                InstBuilder.build().tid(AS_INST_TID, "convert the lhs inst into the code that applies it")
+                        .dom(INST_TID, "the inst to convert").rng(CODE_TID, "the lhs inst as a one-step code")
+                        .argLst(CODE_TYPE, "the code type that receives the inst")
+                        .body((lhs, _) -> code(List.of(lhs.asInst())))
+                        .law(Law.pure)
+                        .create(),
+                // an inst updates its own args as a code updates a run (Call.Helper.update): plus(5) >>= [args=>[+10]]
+                InstBuilder.build().tid(UPDATE_INST_TID, "update the lhs inst's args by the argument rec of rules")
+                        .dom(INST_TID, "the inst to update").rng(INST_TID, "the inst with its args updated")
+                        .argLst(REC_TYPE, "the rules, pattern => change")
+                        .body((lhs, inst) -> code(Call.Helper.update(List.of(lhs.asInst()), inst.arg(0))).tryToInst())
+                        .law(Law.pure)
+                        .create(),
+                // A REWRITE SWITCHED OFF STAYS IN THE POOL (Marko, 2026-11-10): inactive answers the rewrite's shadow
+                // (Helper.shadowed), and a shadow is already off. Written where the rewrite is, it switches the rewrite
+                // off there; active answers the rewrite a shadow carries, and an active rewrite as it is
+                InstBuilder.build().tid(INACTIVE_INST_TID, "switch the lhs rewrite off, answering its shadow")
+                        .dom(INST_TID, "the rewrite to switch off").rng(INST_TID, "the shadow the rewrite is carried in")
+                        .argLst()
+                        .body((lhs, inst) -> {
+                            final Inst rewrite = lhs.asInst();
+                            // noobj is the zero inst, so a shadow is told by isObjInst
+                            if (Inst.Helper.shadowed(rewrite).isObjInst())
+                                return rewrite;
+                            if (Machine.current().instset().rewrites().stream().noneMatch(pooled -> pooled.tid().equals(rewrite.tid())))
+                                throw MTronException.of("only a rewrite of the pool is switched off, not %s", rewrite);
+                            // THE SHADOW IS THE REWRITE'S OWN TID, EXACTLY: instC signs a tid with the args it mints
+                            // (MInst.ARGS_IN_TID), so the shadow's one rec read args=[rec], another identity than a rewrite that
+                            // declares none (gremlin_pushdown, branch_collapse), and the door filed it beside the rewrite, which
+                            // kept firing. Only a rewrite that carries one rec of rules (law_absorbing) agreed, by accident
+                            return instC(rewrite.tid(), lst(rec(uri(INACTIVE), rewrite)), (code, shadow) -> code).selfTID(rewrite.tid());
+                        })
+                        .create(),
+                InstBuilder.build().tid(ACTIVE_INST_TID, "answer the rewrite the lhs shadow carries, or the lhs when it is not a shadow")
+                        .dom(INST_TID, "the shadow to switch back on").rng(INST_TID, "the rewrite the shadow carries, or the lhs when it is not a shadow")
+                        .argLst()
+                        .body((lhs, inst) -> {
+                            final Obj carried = Inst.Helper.shadowed(lhs.asInst());
+                            return carried.isObjInst() ? carried : lhs;
+                        })
+                        .law(Law.pure)
+                        .create()
+
+        ));
     }
 
     /**
@@ -1554,6 +1786,40 @@ public final class mInsts {
                             }
                         })
                         .law(Law.commutative, Law.monoidic, Law.pure)
+                        .create()
+        ));
+    }
+
+    public static Set<Inst> fail_insts() {
+        return new LinkedHashSet<Inst>(List.of(
+                InstBuilder.build().tid(CAUSE_INST_TID, "the cause of the lhs fail")
+                        .dom(FAIL_TID, "the fail to read").rng(FAIL_TID.maybe(), "the fail's cause, or noobj for none")
+                        .argLst()
+                        .body((lhs, x) -> lhs.<Fail>as().cause().map(z -> (Obj) z).orElse(noobj())) // necessary cause of type casting
+                        .law(Law.pure)
+                        .create(),
+                // the mtron execution path at access time (clip in flow, unroll here)
+                InstBuilder.build().tid(M_ISA_INST_TID.extend("path"), "the mtron execution path at access time")
+                        .dom(FAIL_TID, "the fail to read").rng(STR_TID, "the mtron execution path")
+                        .argLst()
+                        .body((lhs, x) -> str(MFail.path()))
+                        .law(Law.pure)
+                        .create(),
+                InstBuilder.build().tid(REIFY_INST_TID, "reify the lhs fail into a rec of its message, class, method and line")
+                        .dom(FAIL_TID, "the fail to reify").rng(REC_TID, "the fail as a rec of message, class, method and line")
+                        .argLst()
+                        .body((lhs, x) -> {
+                            final StackTraceElement[] element = lhs.<Fail>as().jvm().getStackTrace();
+                            final Map<Obj, Obj> throwable = new LinkedHashMap<>();
+                            throwable.put(uri(Tokens.MESSAGE), str(lhs.<Fail>as().jvm().getMessage()));
+                            if (element.length > 0) {
+                                throwable.put(uri("class"), uri(element[0].getClassName().replace(".", "/")));
+                                throwable.put(uri("method"), uri(element[0].getMethodName().replace(".", "/")));
+                                throwable.put(uri("line"), jnt(element[0].getLineNumber()));
+                            }
+                            return rec(throwable);
+                        })// necessary cause of type casting
+                        .law(Law.pure)
                         .create()
         ));
     }

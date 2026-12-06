@@ -18,28 +18,12 @@
 
 package studio.phaseshift.metatron.isa.m.type;
 
-import net.objecthunter.exp4j.ExpressionBuilder;
-import studio.phaseshift.metatron.Tokens;
 import studio.phaseshift.metatron.furi.c.cInt;
 import studio.phaseshift.metatron.furi.fURI;
-import studio.phaseshift.metatron.isa.m.mach.type.Machine;
-import studio.phaseshift.metatron.isa.m.type.impl.InstBuilder;
 import studio.phaseshift.metatron.isa.m.type.impl.MReal;
-import studio.phaseshift.metatron.util.MathUtil;
-
-import java.util.HashMap;
-import java.util.LinkedHashSet;
-import java.util.List;
-import java.util.Set;
-import java.util.stream.Collectors;
 
 import static studio.phaseshift.metatron.Tokens.REAL_TID;
-import static studio.phaseshift.metatron.furi.fURI.Singleton.ALL;
-import static studio.phaseshift.metatron.isa.m.mInstSet.AS_INST_TID;
-import static studio.phaseshift.metatron.isa.m.mInstSet.MATH_INST_TID;
-import static studio.phaseshift.metatron.isa.m.type.impl.MInt.jnt;
 import static studio.phaseshift.metatron.isa.m.type.impl.MReal.real;
-import static studio.phaseshift.metatron.isa.m.type.impl.MType.T;
 
 public interface Real extends Mono {
 
@@ -114,49 +98,4 @@ public interface Real extends Mono {
     default Real neg() {
         return this.jvm(-1.0d * this.realValue());
     }
-
-    /*
-     * WHAT REMAINS HERE, and why: the `as` conversion real->int (built through InstBuilder, but it declares no law
-     * and no inverse) and the `math` body, which reaches for MathUtil/ExpressionBuilder/Machine. real->str is the
-     * SOUND direction (the printed decimal reads back to the same double) and is declared WITH its inverse beside
-     * the other real operations in mInsts.real_insts(); str->real is LOSSY and declares no inverse anywhere. The
-     * rest of real's operations live in mInsts.real_insts(), `div` and `minus` included (each declares its
-     * `derivation` there).
-     */
-    final class RealType {
-
-        public static Set<Inst> insts() {
-            return new LinkedHashSet<>(List.of(
-                    InstBuilder.build().tid(AS_INST_TID)
-                            .dom(REAL_TID, "a real")
-                            .rng(Tokens.INT_TID, "the lhs real truncated to an int")
-                            .argLst(T(Tokens.INT_TID), "the target type (int::T)")
-                            .desc("an int function: the lhs real truncated to an int")
-                            .body((lhs, inst) -> jnt(lhs.realValue().longValue(), inst.arg(0).vidOrTid().c(c -> c.mult(lhs.c())), lhs.vid()))
-                            .create(),
-                    InstBuilder.build().tid(MATH_INST_TID)
-                            .dom(ALL.maybe(), "a real")
-                            .rng(REAL_TID, "the value of the arg math expression")
-                            .argLst(T(Tokens.STR_TID), "the math expression to evaluate")
-                            .desc("a math function: evaluates the arg math expression over the lhs real, reading named variables from space")
-                            .body((lhs, inst) -> {
-                                final String equation = inst.arg(0).strValue();
-                                final Set<String> variables = MathUtil.getVariables(equation);
-                                final double result = new ExpressionBuilder(equation)
-                                        .variables(MathUtil.getVariables(equation))
-                                        .build()
-                                        .setVariables(variables.stream()
-                                                .map(var -> List.of(var, Machine.read(var).<Number>jvm().doubleValue()))
-                                                .collect(Collectors.toMap(
-                                                        a -> a.get(0).toString(),
-                                                        b -> (Double) b.get(1),
-                                                        (a, b) -> b,
-                                                        HashMap::new)))
-                                        .evaluate();
-                                return real(result);
-                            })
-                            .create()));
-        }
-    }
-
 }

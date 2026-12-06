@@ -18,28 +18,24 @@
 
 package studio.phaseshift.metatron.isa.m.type;
 
-import studio.phaseshift.metatron.Tokens;
 import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.isa.m.sys.ui.graphitty.Graphitty;
-import studio.phaseshift.metatron.isa.m.type.impl.InstBuilder;
 import studio.phaseshift.metatron.isa.m.type.impl.MStr;
 import studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer;
 import studio.phaseshift.metatron.util.CommonUtil;
 import studio.phaseshift.metatron.util.ProjectionFailureException;
 
-import java.util.*;
+import java.util.ArrayDeque;
+import java.util.Deque;
+import java.util.List;
+import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.regex.MatchResult;
 import java.util.regex.Pattern;
 
 import static studio.phaseshift.metatron.Tokens.STR_TID;
-import static studio.phaseshift.metatron.isa.m.mInstSet.*;
 import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
-import static studio.phaseshift.metatron.isa.m.type.Str.Helper.REGEX_CACHE;
-import static studio.phaseshift.metatron.isa.m.type.impl.MInst.instC;
-import static studio.phaseshift.metatron.isa.m.type.impl.MLst.lst;
 import static studio.phaseshift.metatron.isa.m.type.impl.MStr.str;
-import static studio.phaseshift.metatron.isa.m.type.impl.MType.T;
 
 public interface Str extends Mono {
     Str ZERO = str("");
@@ -84,7 +80,7 @@ public interface Str extends Mono {
      * {@code \{{{x}}} are emitted literally (the backslash is consumed).  A
      * template that fails to parse or apply is left unchanged — the
      * placeholder survives verbatim rather than failing the whole string.
-     */
+    */
     @Override
     default Obj apply(final Obj lhs) {
         if (!this.hasTemplates())
@@ -371,63 +367,4 @@ public interface Str extends Mono {
             return Str.Helper.cleanString(rulesObj);
         }
     }
-
-    /*
-     * WHAT REMAINS HERE, and why: the entries that declare no law, inverse or derivation and whose bodies need
-     * something this slice cannot import. `select` and `has` need CommonUtil, Str.Helper's REGEX_CACHE and MStr (and
-     * `has`'s rec form and `update` run arbitrary rule mtron). str->bytes is the SOUND direction (the bytes of a str
-     * are that str again) and is declared WITH its inverse in mInsts.str_insts(); str->int/real/bool/uri are LOSSY
-     * (only SOME strs are the type, and "007" -> 7 -> "7"), so they declare NO inverse anywhere. `split` and `merge`
-     * preserve nothing in either direction (an empty segment does not survive the round trip), so neither declares
-     * an inverse -- each declares its laws (split pure, merge monoidic and pure) beside str's other operations in
-     * mInsts.str_insts().
-     */
-    class StrType {
-
-        public static Set<Inst> insts() {
-            return new LinkedHashSet<>(List.of(
-                    //instC(AS_INST_TID.dom(STR_TID).rng(STR_TID), lst(STR_TYPE), (lhs, inst) -> lhs.tid(inst.arg(0).vidOrTid().c(c -> c.mult(lhs.c())))),
-                    InstBuilder.build().tid(HAS_INST_TID)
-                            .dom(STR_TID, "an str to check")
-                            .rng(STR_TID.maybe(), "whether the domain matches arg")
-                            .argLst(T(STR_TID), "the regex for matching")
-                            .desc("check whether the lhs str matches the regex arg")
-                            .body((lhs, inst) -> CommonUtil.findSafely(REGEX_CACHE.computeIfAbsent(inst.arg(0).strValue(), CommonUtil::guardPattern), lhs.strValue()) ? lhs : noobj())
-                            .create(),
-                    //    Map.of(uri(LAW), laws(Category.Law.boolean_)),
-                    InstBuilder.build().tid(SELECT_INST_TID)
-                            .dom(STR_TID, "a str to split by regex")
-                            .rng(Tokens.LST_TID, "the regex capture groups (or full matches) of the lhs str")
-                            .argLst(T(STR_TID), "regex")
-                            .desc("split the lhs str by regex matches; if the regex has capture groups, each match is a lst of [fullMatch, group1, group2, ...], otherwise a flat lst of full matches")
-                            .example("'abc.cde'.regex('[^.]+') [-- ['abc','cde'] --]")
-                            .example("'abc.cde'.regex('.\\..') [-- ['c.c'] --]")
-                            .example("'241G'.regex('(\\d+)([KMGT])') [-- [['241G','241','G']] --]")
-                            .body((lhs, inst) -> {
-                                final Pattern pattern = REGEX_CACHE.computeIfAbsent(inst.arg(0).strValue(), CommonUtil::guardPattern);
-                                return CommonUtil.withMatcher(pattern, lhs.strValue(), matcher -> {
-                                    if (matcher.groupCount() == 0) {
-                                        return lst(matcher.results().map(MatchResult::group).map(MStr::str).map(Obj::<Obj>as).toList());
-                                    } else {
-                                        return lst(matcher.results().map(mr -> {
-                                            final List<Obj> groups = new ArrayList<>();
-                                            groups.add(str(mr.group())); // full match
-                                            for (int i = 1; i <= mr.groupCount(); i++) {
-                                                final String g = mr.group(i);
-                                                groups.add(str(g != null ? g : ""));
-                                            }
-                                            return (Obj) lst(groups);
-                                        }).toList());
-                                    }
-                                });
-                            })
-                            .create(),
-
-                    instC(UPDATE_INST_TID.dom(STR_TID).rng(STR_TID), lst(REC_TYPE), (lhs, inst) -> str(Str.Helper.project(lhs.strValue(), inst.arg(0)), lhs.tid(), lhs.vid())),
-                    instC(HAS_INST_TID.dom(STR_TID).rng(STR_TID.maybe()), lst(REC_TYPE), (lhs, inst) -> ProjectionFailureException.predicateThrow(lhs, a -> Str.Helper.project(lhs.strValue(), inst.arg(0).asRec())))
-            ));
-        }
-    }
-
-
 }

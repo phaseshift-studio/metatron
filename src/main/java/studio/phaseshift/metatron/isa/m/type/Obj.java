@@ -1205,8 +1205,8 @@ public interface Obj extends PlatonicObj, Function<Obj, Obj>, Streamable<Obj>, I
                 // below, so there is ONE error for "the value does not match the poly", whether the poly was concrete
                 // or bound-from-generics. `rec` is deliberately not bound: its bracket names fields.
                 final boolean genericPoly = Machine.loaded() && obj.isLst() && obj.tid().hasPoly() &&
-                        Lst.LstType.hasGenericSlot(obj.tid().poly());
-                final fURI boundTID = genericPoly ? Lst.LstType.boundTID(obj.asLst(), obj.tid()) : obj.tid();
+                        Lst.Helper.hasGenericSlot(obj.tid().poly());
+                final fURI boundTID = genericPoly ? Lst.Helper.boundTID(obj.asLst(), obj.tid()) : obj.tid();
                 if (null != boundTID && !boundTID.equals(obj.tid()))
                     obj.selfTID(boundTID);
                 // ONE resolution serves the verdict AND the message. obj.type() is a live registry read, so a

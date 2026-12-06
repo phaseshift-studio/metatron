@@ -21,20 +21,7 @@ package studio.phaseshift.metatron.isa.m.type;
 import studio.phaseshift.metatron.Tokens;
 import studio.phaseshift.metatron.furi.fURI;
 
-import java.nio.ByteBuffer;
-import java.util.LinkedHashSet;
-import java.util.List;
-import java.util.Set;
-
-import static studio.phaseshift.metatron.isa.m.mInstSet.*;
 import static studio.phaseshift.metatron.isa.m.type.impl.MBool.bool;
-import static studio.phaseshift.metatron.isa.m.type.impl.MBytes.bytes;
-import static studio.phaseshift.metatron.isa.m.type.impl.MInst.instC;
-import static studio.phaseshift.metatron.isa.m.type.impl.MInt.jnt;
-import static studio.phaseshift.metatron.isa.m.type.impl.MLst.lst;
-import static studio.phaseshift.metatron.isa.m.type.impl.MReal.real;
-import static studio.phaseshift.metatron.isa.m.type.impl.MStr.str;
-import static studio.phaseshift.metatron.isa.m.type.impl.MType.T;
 
 public interface Bool extends Mono {
 
@@ -74,26 +61,6 @@ public interface Bool extends Mono {
 
     default Bool one() {
         return BOOL_TRUE;
-    }
-
-    /*
-     * WHAT REMAINS HERE, and why: the `as` conversions that declare nothing (bool->bool/bytes/int/real). They are
-     * registered with instC, so none stages a `?decq` claim -- no law, no inverse -- and they move to
-     * mInsts.bool_insts() when their bodies' imports travel with them. bool->str is the SOUND direction
-     * ("true"/"false" reads back to the same bool) and is declared WITH its inverse beside the Boolean algebra's
-     * operations in mInsts.bool_insts(); str->bool is LOSSY (it answers false for every str that does not spell
-     * true) and declares no inverse anywhere.
-     */
-    final class BoolType {
-
-        public static Set<Inst> insts() {
-            return new LinkedHashSet<>(List.of(
-                    instC(AS_INST_TID.dom(Tokens.BOOL_TID).rng(Tokens.BOOL_TID), lst(BOOL_TYPE), (lhs, inst) -> lhs.tid(inst.arg(0).vidOrTid())),
-                    instC(AS_INST_TID.dom(Tokens.BOOL_TID).rng(Tokens.BYTES_TID), lst(BYTES_TYPE), (lhs, inst) -> bytes(lhs.boolValue() ? ByteBuffer.wrap(new byte[]{1}) : ByteBuffer.wrap(new byte[]{0}), inst.arg(0).vidOrTid(), lhs.vid())),
-                    instC(AS_INST_TID.dom(Tokens.BOOL_TID).rng(Tokens.INT_TID), lst(T(Tokens.INT_TID)), (lhs, inst) -> jnt(lhs.boolValue() ? 1 : 0, inst.arg(0).vidOrTid(), lhs.vid())),
-                    instC(AS_INST_TID.dom(Tokens.BOOL_TID).rng(Tokens.REAL_TID), lst(T(Tokens.REAL_TID)), (lhs, inst) -> real(lhs.boolValue() ? 1.0d : 0.0d, inst.arg(0).vidOrTid(), lhs.vid()))
-            ));
-        }
     }
 
 }
