@@ -159,7 +159,7 @@ public abstract class AbstractThread extends MRec implements mThread, Closeable,
         jvm.put(uri(RHS), auto_(instLambda("await", ALL.maybe(), ALL.maybeSome(), (_, _) -> this.future.get(
                 this.jvm().containsKey(uri(TIMEOUT))
                         ? this.atDirect(uri(TIMEOUT)).as(MILLIS_TYPE).realValue().longValue()
-                        : FutureObj.DEFAULT_TIMEOUT_MS))).tryToInst());
+                        : Machine.current().processor().tracer().futureTimeoutMillis()))).tryToInst());
         if (jvm.containsKey(uri(LHS)))
             this.applyAsync(this.at(uri(LHS)));
 

@@ -47,11 +47,7 @@ import studio.phaseshift.metatron.util.MTronException;
 import java.net.InetSocketAddress;
 import java.nio.ByteBuffer;
 import java.util.*;
-import java.util.concurrent.CompletableFuture;
-import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.ExecutionException;
-import java.util.concurrent.TimeUnit;
-import java.util.concurrent.TimeoutException;
+import java.util.concurrent.*;
 
 import static studio.phaseshift.metatron.Tokens.*;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.ALL;
@@ -584,7 +580,7 @@ public final class wsServer extends Listener {
          */
         private void awaitStart() {
             try {
-                this.started.get(5000, TimeUnit.MILLISECONDS);
+                this.started.get(Machine.current().processor().tracer().futureTimeoutMillis(), TimeUnit.MILLISECONDS);
             } catch (final ExecutionException e) {
                 // the selector thread's fatal path has already shut the server down
                 throw MTronException.of(e.getCause(), "unable to bind %s: %s", this.getAddress(), MTronException.translateMessage(e.getCause()));

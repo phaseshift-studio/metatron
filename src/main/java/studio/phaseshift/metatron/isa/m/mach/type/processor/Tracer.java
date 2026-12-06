@@ -32,9 +32,11 @@ import java.util.Set;
 import static studio.phaseshift.metatron.Tokens.PROC;
 import static studio.phaseshift.metatron.Tokens.TRACER;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
+import static studio.phaseshift.metatron.isa.m.math.mathInstSet.MATH_MILLIS_TID;
 import static studio.phaseshift.metatron.isa.m.type.Bool.BOOL_FALSE;
 import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
 import static studio.phaseshift.metatron.isa.m.type.impl.MBool.bool;
+import static studio.phaseshift.metatron.isa.m.type.impl.MReal.real;
 import static studio.phaseshift.metatron.isa.m.type.impl.MRec.rec;
 import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 
@@ -124,10 +126,17 @@ public interface Tracer extends Component {
         return this;
     }
 
+    default int futureTimeoutMillis() {
+        return Machine.current().processor().at(f(TRACER).extend(Helper.TIMEOUT_FUTURE)).orElse(real(5000.0, MATH_MILLIS_TID, null)).tid(MATH_MILLIS_TID).asReal().realValue().intValue();
+    }
+
     final class Helper {
 
         private Helper() {
         }
+
+
+        public static final fURI TIMEOUT_FUTURE = f("timeout/future");
 
         /**
          * the current machine's tracer state, read LIVE (a write replaces the node it writes). Before the boot has a

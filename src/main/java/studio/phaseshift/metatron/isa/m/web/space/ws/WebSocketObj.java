@@ -20,19 +20,19 @@ package studio.phaseshift.metatron.isa.m.web.space.ws;
 
 import org.java_websocket.WebSocket;
 import org.java_websocket.handshake.Handshakedata;
+import studio.phaseshift.metatron.furi.QProc;
 import studio.phaseshift.metatron.furi.fURI;
+import studio.phaseshift.metatron.isa.m.mach.machInstSet;
+import studio.phaseshift.metatron.isa.m.mach.type.Machine;
+import studio.phaseshift.metatron.isa.m.mach.type.Network;
+import studio.phaseshift.metatron.isa.m.mach.type.analyzer.Analyzer;
+import studio.phaseshift.metatron.isa.m.mach.type.network.Listener;
+import studio.phaseshift.metatron.isa.m.mach.type.network.WireTrace;
+import studio.phaseshift.metatron.isa.m.mach.type.thread.FutureObj;
 import studio.phaseshift.metatron.isa.m.type.Fail;
 import studio.phaseshift.metatron.isa.m.type.Obj;
 import studio.phaseshift.metatron.isa.m.type.Rec;
 import studio.phaseshift.metatron.isa.m.type.impl.MFail;
-import studio.phaseshift.metatron.isa.m.mach.machInstSet;
-import studio.phaseshift.metatron.furi.QProc;
-import studio.phaseshift.metatron.isa.m.mach.type.Machine;
-import studio.phaseshift.metatron.isa.m.mach.type.Network;
-import studio.phaseshift.metatron.isa.m.mach.type.analyzer.Analyzer;
-import studio.phaseshift.metatron.isa.m.mach.type.network.WireTrace;
-import studio.phaseshift.metatron.isa.m.mach.type.network.Listener;
-import studio.phaseshift.metatron.isa.m.mach.type.thread.FutureObj;
 import studio.phaseshift.metatron.isa.m.web.type.MIME;
 import studio.phaseshift.metatron.util.CommonUtil;
 
@@ -51,15 +51,15 @@ import java.util.concurrent.atomic.AtomicReference;
 import static studio.phaseshift.metatron.Tokens.*;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.ALL;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
+import static studio.phaseshift.metatron.isa.m.mach.machInstSet.REPLY_INST_TID;
 import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
 import static studio.phaseshift.metatron.isa.m.type.impl.MFail.fail;
 import static studio.phaseshift.metatron.isa.m.type.impl.MInst.instB;
 import static studio.phaseshift.metatron.isa.m.type.impl.MInst.instLambda;
 import static studio.phaseshift.metatron.isa.m.type.impl.MLst.lst;
-import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
-import static studio.phaseshift.metatron.isa.m.mach.machInstSet.REPLY_INST_TID;
-import static studio.phaseshift.metatron.isa.m.type.impl.MRel.rel;
 import static studio.phaseshift.metatron.isa.m.type.impl.MObjs.objs;
+import static studio.phaseshift.metatron.isa.m.type.impl.MRel.rel;
+import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 
 /*
  * @author Marko A. Rodriguez (http://markorodriguez.com)
@@ -284,7 +284,7 @@ public interface WebSocketObj extends Rec, Closeable {
      * interrupted (never {@code noobj}: a lost reply must poison a reduction, not vanish from it)
      */
     default Obj sendRecv(final Obj message) {
-        return this.sendRecv(message, DEFAULT_SEND_RECV_MS);
+        return this.sendRecv(message, Machine.current().processor().tracer().futureTimeoutMillis());
     }
 
     /**
@@ -300,7 +300,7 @@ public interface WebSocketObj extends Rec, Closeable {
      * @return a future holding the reply, or a {@code fail::T} on deadline / interrupt
      */
     default Obj sendRecv(final Obj message, final long timeoutMs) {
-        final long deadlineMs = 0L < timeoutMs ? timeoutMs : DEFAULT_SEND_RECV_MS;
+        final long deadlineMs = 0L < timeoutMs ? timeoutMs : Machine.current().processor().tracer().futureTimeoutMillis();
         // THE KEY IS THE SOCKET OBJECT ITSELF, by identity: a client rec carries no vid, so vidOrTid() is the
         // TYPE address -- the same value for every ws_client -- and keying by it collapses every socket onto one
         // waiter map and one ROUTED entry (the first client installs the router; later ones install nothing and
@@ -322,47 +322,44 @@ public interface WebSocketObj extends Rec, Closeable {
         // fail while inst_rng is checked. The domain stays #{?}, so a counted VALUE message travels as one copy and its
         // count goes back on the answer here; a program's answer brings its count across the wire
         return FutureObj.async(instLambda(ALL.maybe(), ANY_TID, outbound -> {
-                    try {
-                        if (!this.awaitOpen(deadlineMs)) {
-                            this.logger().warn("not connected: tag=%s on %s -- nothing sent (%s)", tag, peer, this.socketState());
-                            return fail("socket to %s is not connected", peer);
-                        }
-                        this.send(outbound);
-                        // send() swallows its own failure, so the socket is re-checked: a frame that never left must
-                        // fail the trip now rather than at the far end of the deadline
-                        final WebSocket live = this.getWebSocket();
-                        if (null == live || !live.isOpen()) {
-                            this.logger().warn("unable to send: tag=%s on %s -- socket closed mid-send", tag, peer);
-                            return fail("send to %s failed: socket closed", peer);
-                        }
-                        this.logger().debug("sent tag=%s on %s, awaiting latch", tag, peer);
-                        final long startedMs = System.currentTimeMillis();
-                        final long startedNanos = System.nanoTime();
-                        if (!waiter.latch().await(deadlineMs, TimeUnit.MILLISECONDS)) {
-                            this.logger().warn("connection timeout: tag=%s on %s after %s ms (outstanding=%s)", tag, peer, deadlineMs, waiters.size());
-                            WireTrace.exchange(peer, tag, message, null, startedMs, deadlineMs, WireTrace.Outcome.TIMEOUT);
-                            return fail("no reply from %s within %s ms", peer, deadlineMs);
-                        }
-                        final long elapsedNanos = System.nanoTime() - startedNanos;
-                        // ONE ROW PER ROUND TRIP, recorded where both halves exist: the request that was sent and
-                        // the reply the latch released (fill() sets the obj before it counts down)
-                        WireTrace.exchange(peer, tag, message, waiter.obj().get(), startedMs,
-                                TimeUnit.NANOSECONDS.toMillis(elapsedNanos), WireTrace.Outcome.OK);
-                        this.logger().debug("filled tag=%s on %s", tag, peer);
-                    } catch (final InterruptedException e) {
-                        Thread.currentThread().interrupt();
-                        return fail("interrupted awaiting a reply from %s", peer);
-                    } finally {
-                        waiters.remove(tag);        // a slot outlives neither its deadline nor its reply
-                    }
-                    final Obj reply = waiter.obj().get();
-                    // a fail keeps the address its stack gave it: stripping the vid is for a VALUE whose vid is
-                    // only the trip's minted tag, and a fail's address is never that (see router())
-                    return minted && !reply.isFail() && !reply.isCaughtFail() ? untagged(reply) : reply;
-                }), payload)
-                // the future gives up AFTER the inner wait, so the deadline is reported as the fail the round
-                // trip raised rather than as a bare inspection timeout
-                .timeout((int) Math.min(Integer.MAX_VALUE, deadlineMs + DEFAULT_SEND_RECV_SLACK_MS));
+            try {
+                if (!this.awaitOpen(deadlineMs)) {
+                    this.logger().warn("not connected: tag=%s on %s -- nothing sent (%s)", tag, peer, this.socketState());
+                    return fail("socket to %s is not connected", peer);
+                }
+                this.send(outbound);
+                // send() swallows its own failure, so the socket is re-checked: a frame that never left must
+                // fail the trip now rather than at the far end of the deadline
+                final WebSocket live = this.getWebSocket();
+                if (null == live || !live.isOpen()) {
+                    this.logger().warn("unable to send: tag=%s on %s -- socket closed mid-send", tag, peer);
+                    return fail("send to %s failed: socket closed", peer);
+                }
+                this.logger().debug("sent tag=%s on %s, awaiting latch", tag, peer);
+                final long startedMs = System.currentTimeMillis();
+                final long startedNanos = System.nanoTime();
+                if (!waiter.latch().await(deadlineMs, TimeUnit.MILLISECONDS)) {
+                    this.logger().warn("connection timeout: tag=%s on %s after %s ms (outstanding=%s)", tag, peer, deadlineMs, waiters.size());
+                    WireTrace.exchange(peer, tag, message, null, startedMs, deadlineMs, WireTrace.Outcome.TIMEOUT);
+                    return fail("no reply from %s within %s ms", peer, deadlineMs);
+                }
+                final long elapsedNanos = System.nanoTime() - startedNanos;
+                // ONE ROW PER ROUND TRIP, recorded where both halves exist: the request that was sent and
+                // the reply the latch released (fill() sets the obj before it counts down)
+                WireTrace.exchange(peer, tag, message, waiter.obj().get(), startedMs,
+                        TimeUnit.NANOSECONDS.toMillis(elapsedNanos), WireTrace.Outcome.OK);
+                this.logger().debug("filled tag=%s on %s", tag, peer);
+            } catch (final InterruptedException e) {
+                Thread.currentThread().interrupt();
+                return fail("interrupted awaiting a reply from %s", peer);
+            } finally {
+                waiters.remove(tag);        // a slot outlives neither its deadline nor its reply
+            }
+            final Obj reply = waiter.obj().get();
+            // a fail keeps the address its stack gave it: stripping the vid is for a VALUE whose vid is
+            // only the trip's minted tag, and a fail's address is never that (see router())
+            return minted && !reply.isFail() && !reply.isCaughtFail() ? untagged(reply) : reply;
+        }), payload);
     }
 
     /**

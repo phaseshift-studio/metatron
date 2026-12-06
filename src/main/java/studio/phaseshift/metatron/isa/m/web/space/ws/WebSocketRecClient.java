@@ -23,8 +23,6 @@ import org.java_websocket.drafts.Draft_6455;
 import org.java_websocket.framing.CloseFrame;
 import org.java_websocket.handshake.ServerHandshake;
 import studio.phaseshift.metatron.furi.fURI;
-import studio.phaseshift.metatron.isa.m.type.Obj;
-import studio.phaseshift.metatron.isa.m.type.Rec;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 import studio.phaseshift.metatron.isa.m.mach.type.Network;
 import studio.phaseshift.metatron.isa.m.mach.type.analyzer.Analyzer;
@@ -32,6 +30,8 @@ import studio.phaseshift.metatron.isa.m.mach.type.network.Client;
 import studio.phaseshift.metatron.isa.m.mach.type.thread.FutureObj;
 import studio.phaseshift.metatron.isa.m.sys.ui.graphitty.Graphitty;
 import studio.phaseshift.metatron.isa.m.sys.ui.graphitty.GraphittyLogger;
+import studio.phaseshift.metatron.isa.m.type.Obj;
+import studio.phaseshift.metatron.isa.m.type.Rec;
 import studio.phaseshift.metatron.isa.m.web.type.MIME;
 import studio.phaseshift.metatron.util.MTronException;
 
@@ -41,9 +41,7 @@ import java.util.Map;
 import java.util.concurrent.TimeUnit;
 
 import static studio.phaseshift.metatron.Tokens.*;
-import static studio.phaseshift.metatron.isa.m.parser.mFluent.StartLess.from_;
-import static studio.phaseshift.metatron.isa.m.parser.mFluent.StartLess.print_;
-import static studio.phaseshift.metatron.isa.m.parser.mFluent.StartLess.start_;
+import static studio.phaseshift.metatron.isa.m.parser.mFluent.StartLess.*;
 import static studio.phaseshift.metatron.isa.m.type.impl.MStr.str;
 import static studio.phaseshift.metatron.isa.m.web.space.ws.wsServer.WS_CLIENT_TID;
 
@@ -90,7 +88,7 @@ public class WebSocketRecClient extends WebSocketClient implements Rec, Closeabl
     private final Object redialLock = new Object();
 
     public WebSocketRecClient(final WebSocketRec wsclient) {
-        super(java.net.URI.create(wsclient.at(HOST).uriValue().toString()), new Draft_6455(), null, CONNECT_TIMEOUT_MS);
+        super(java.net.URI.create(wsclient.at(HOST).uriValue().toString()), new Draft_6455(), null, Machine.current().processor().tracer().futureTimeoutMillis());
         this.wsclient = wsclient;
         // decided before the dial: the first frame can arrive as soon as the connection opens
         this.answersRequests = wsServer.wearsMtronHat(wsclient);
@@ -102,7 +100,7 @@ public class WebSocketRecClient extends WebSocketClient implements Rec, Closeabl
         }
         try {
             this.dialer = Thread.currentThread();
-            if (this.connectBlocking(CONNECT_TIMEOUT_MS, TimeUnit.MILLISECONDS)) {
+            if (this.connectBlocking(Machine.current().processor().tracer().futureTimeoutMillis(), TimeUnit.MILLISECONDS)) {
                 LOG.debug("{{y}}%s {{g}}<=> {{y}}%s{{X}} opened", this.wsclient.getThisVID(), this.wsclient.getOtherVID());
                 return;
             }
@@ -177,7 +175,7 @@ public class WebSocketRecClient extends WebSocketClient implements Rec, Closeabl
                 // reconnect(), not reconnectBlocking(): the blocking form waits on the handshake without a bound, and
                 // a host that accepts the socket but never upgrades it would hold this attempt forever
                 this.reconnect();
-                final long deadline = System.currentTimeMillis() + CONNECT_TIMEOUT_MS;
+                final long deadline = System.currentTimeMillis() + Machine.current().processor().tracer().futureTimeoutMillis();
                 while (!this.isOpen() && !this.isClosed() && System.currentTimeMillis() < deadline)
                     Thread.sleep(10L);
             } catch (final InterruptedException e) {

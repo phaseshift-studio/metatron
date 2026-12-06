@@ -1933,25 +1933,167 @@ import { explanationModel, explainExtension, explainBadge } from './explain-flow
 
 
     /* the web surfaces: the server obj's own route table, not a probe. the obj's
-       origin/host is a bind wildcard, so the live host is read from ::net/host;
-       each route row's target is a metatron address — click it to resolve (read)
-       the object it serves, and a mark beside it names the route's own endpoint
-       (an http route opens it as a link, a ws route copies the socket address). */
-    async function resolveHost(api, value) {
+       origin is a bind wildcard, so the live host is read from ::net/host; each route
+       row's target is a metatron address — click it to resolve (read) the object it
+       serves, and a mark beside it names the route's own endpoint (an http route opens
+       it as a link, a ws or mqtt route copies the socket address). */
+    async function resolveHost(api, origin) {
         try {
             const raw = await api.evalJson("*<::net/host>");
             const text = raw == null ? "" : String(raw).trim();
             if (text && text !== "noobj") return f(text);
         } catch (ignored) { /* no host — leave the header empty */ }
-        const fb = value && (value.host || value.origin);
-        const text = fb == null ? "" : String(fb).trim();
+        const text = origin == null ? "" : String(origin).trim();
         if (text && text !== "_") {
             try { return f(text); } catch (ignored) { }
         }
         return null;
     }
 
-    async function routePanel(title, value, api, transport) {
+    /* ── the abstract server panel ──────────────────────────────────────────
+       EVERY *_server card is one panel: the socket's address in the head, one row per
+       route, a door for each address a route serves, an endpoint mark beside it, and a
+       structured tree for a route whose value holds a rec or a list. A concrete server
+       names only its transport — scheme, default port, whether a browser can follow the
+       address, whether the route may name a protocol client — and inherits the rest. */
+    const SERVER_TRANSPORTS = {
+        /* protocols: the route's value names an mcp server / the mtron repl, so the row
+           opens that client. a broker's topics carry neither, so a broker sets none */
+        http: {scheme: "http", port: 8777, navigable: true, protocols: true},
+        ws: {scheme: "ws", port: 8555, navigable: false, protocols: true},
+        mqtt: {scheme: "mqtt", port: 1883, navigable: false, protocols: false}
+    };
+
+    /* a value's text as a reader takes it: a uri bare (not as an <…> reference), a string
+       as itself, every other type in its machine spelling */
+    function valueText(value) {
+        if (value == null || (value.isNoObj && value.isNoObj())) return "";
+        if (value.isUri && value.isUri()) return String(value.js);
+        if (value.isStr && value.isStr()) return String(value.js);
+        return write(value);
+    }
+
+    /* a route target a click can resolve: an address is a uri or a string, never a structure */
+    function addressOf(value) {
+        if (value == null) return "";
+        if (value.isUri && value.isUri()) return String(value.js);
+        if (value.isStr && value.isStr()) return String(value.js);
+        return "";
+    }
+
+    /* a value that is drawn as a tree rather than as text: a rec, or a list of values */
+    function structuredValue(value) {
+        return value != null && ((value.isRec && value.isRec()) || (value.isLst && value.isLst()));
+    }
+
+    /* a structured value's one-line label: a rec's type when it names one, then its size */
+    function structuredLabel(value) {
+        if (value.isRec && value.isRec()) {
+            const type = value.tid && value.isBaseTid && !value.isBaseTid() ? value.tid.name() : null;
+            const count = value.js && value.js.size != null ? value.js.size : 0;
+            return (type ? type + " · " : "") + count + (count === 1 ? " entry" : " entries");
+        }
+        const count = Array.isArray(value.js) ? value.js.length : 0;
+        return "lst · " + count + (count === 1 ? " item" : " items");
+    }
+
+    /* A STRUCTURED VALUE IS DRAWN AS ITS ENTRIES, not as one line of braces: the row that
+       names it carries the label, and its own members sit under that row, indented one
+       rule per level (a rec keyed by its keys, a list by its positions). the mqtt broker's
+       $SYS state — a rec in a rec, with its queued packets in a list — is the deep case;
+       any server's route table may hold one, so every server panel draws it the same.
+       A LEAF THAT IS A CALL is an auto-resolving lambda (`!λmqtt_uptime?int<=(){<j>}`): its
+       spelling is not its value, so the panel reads the leaf at its address (the machine
+       resolves the lambda on read) and shows the value, with a refresh mark to ask again.
+       `path` is the leaf's segments below the card's address, null when it has none. */
+    function structuredRows(value, depth, path, readLeaf) {
+        const block = node("div", depth > 0 ? "mpanel-tree-body" : null);
+        const entries = value.isRec && value.isRec()
+            ? [...value.js.entries()]
+            : (Array.isArray(value.js) ? value.js.map((member, index) => [String(index), member]) : []);
+        entries.forEach(([key, member]) => {
+            const name = String(key);
+            const row = node("div", "mpanel-row");
+            row.appendChild(node("span", "mpanel-k", name));
+            const cell = node("span", "mpanel-v");
+            row.appendChild(cell);
+            block.appendChild(row);
+            /* an address is built of path segments: a key that is not one ends the path */
+            const memberPath = path && /^[A-Za-z0-9_.+-]+$/.test(name) ? [...path, name] : null;
+            if (structuredValue(member)) {
+                cell.appendChild(node("span", "mpanel-tree-label", structuredLabel(member)));
+                block.appendChild(structuredRows(member, depth + 1, memberPath, readLeaf));
+            } else if (memberPath && member.isInst && member.isInst() && typeof readLeaf === "function") {
+                const shown = node("span", "mpanel-leaf-value", "…");
+                cell.appendChild(shown);
+                const refresh = node("button", "mpanel-leaf-refresh", "↻");
+                refresh.type = "button";
+                refresh.title = "refresh this value";
+                refresh.setAttribute("aria-label", "refresh " + name);
+                const load = async () => {
+                    shown.textContent = "…";
+                    try {
+                        const text = String((await readLeaf(memberPath)) || "").trim();
+                        shown.textContent = text || "—";
+                    } catch (ignored) {
+                        shown.textContent = "—";
+                    }
+                };
+                refresh.addEventListener("click", (ev) => {
+                    ev.preventDefault();
+                    ev.stopPropagation();
+                    load();
+                });
+                cell.appendChild(refresh);
+                load();
+            } else {
+                cell.textContent = brief(valueText(member));
+            }
+        });
+        return block;
+    }
+
+    /* THE ADDRESS OF A STRUCTURED ROUTE TARGET: a route's value may also be a field of the
+       card itself (the mqtt broker's $SYS/broker route IS its `SYS` field), and a field has
+       a path a leaf can be read through — that is what makes its lambdas resolvable. A
+       route target that names no field of the card has no address from here. */
+    function segmentsOfField(rec, target) {
+        if (!rec || !rec.isRec || !rec.isRec() || target == null) return null;
+        for (const [key, value] of rec.js) {
+            const name = String(key);
+            if (!/^[A-Za-z0-9_.+-]+$/.test(name)) continue;
+            let same = value === target;
+            if (!same) {
+                try { same = write(value) === write(target); } catch (ignored) { /* an unspellable field is no match */ }
+            }
+            if (same) return [name];
+        }
+        return null;
+    }
+
+    /* THE ENDPOINT A ROUTE IS REACHED AT: the machine's host, the transport's scheme, the
+       port the listener itself names (a broker may bind 1885, not the 1883 default), then
+       the route. null while the card has no host to join. */
+    function transportEndpoint(hostUri, transport, path, origin) {
+        if (!hostUri) return null;
+        const spec = SERVER_TRANSPORTS[transport] || SERVER_TRANSPORTS.http;
+        let port = spec.port;
+        if (typeof origin === "string") {
+            try {
+                const declared = f(origin.replace(/^</, "").replace(/>$/, "")).port();
+                if (declared >= 0) port = declared;
+            } catch (ignored) { /* an unspellable origin leaves the transport's default */ }
+        }
+        /* ::net/host answers a HOST LABEL, not a url — only the origin fallback arrives
+           with an authority already */
+        const base = hostUri.host() ? hostUri.origin() : f("").scheme(spec.scheme).host(hostUri.toString());
+        return base.scheme(spec.scheme).port(port).extend(path).toString();
+    }
+
+    /* A SERVER CARD READS ITS OBJ OVER x-mtron, the machine form: complete and parseable,
+       with the types (json drops them and hands structures back as plain objects; the ui
+       form is clipped). one read per paint, at the address the card stands on. */
+    async function serverPanel(title, env, api, transport) {
         const box = node("div", "mpanel");
         const head = node("div", "mpanel-head");
         head.appendChild(node("span", "mpanel-k", title));
@@ -1959,63 +2101,83 @@ import { explanationModel, explainExtension, explainBadge } from './explain-flow
         head.appendChild(host);
         box.appendChild(head);
 
+        const vid = env && env.vid;
+        let rec = null;
+        try {
+            let text = "";
+            if (vid && api && api.mtron) text = String((await api.mtron(deref(vid))) || "").trim();
+            else if (env && env.raw) text = String(env.raw).trim();
+            if (text && text !== "noobj" && !/^fail::/.test(text)) rec = parse(text);
+        } catch (ignored) { /* a value the machine would not answer */ }
+        if (!rec || !rec.isRec || !rec.isRec()) {
+            box.appendChild(node("div", "mpanel-empty", "no server value"));
+            return box;
+        }
+
+        const origin = valueText(rec.at("origin")) || valueText(rec.at("host"));
         /* the host is read once up front so each route's endpoint mark is a real url */
-        const hostUri = (api && api.evalJson) ? await resolveHost(api, value) : null;
+        const hostUri = (api && api.evalJson) ? await resolveHost(api, origin) : null;
         if (hostUri) host.textContent = hostUri.toString();
 
         /* the transport names the client an endpoint is reached with. an http route is
-           a url the browser can follow (globe → open in a tab); a ws route is a socket
-           address the browser cannot navigate, so its trailing mark copies it instead. */
-        const isWs = transport === "ws";
-        const scheme = isWs ? "ws" : "http";
-        const defaultPort = isWs ? 8555 : 8777;
-
-        const routes = value && value.route && typeof value.route === "object" ? value.route : {};
-        const paths = Object.keys(routes);
-        if (!paths.length) box.appendChild(node("div", "mpanel-empty", "no routes"));
+           a url the browser can follow (globe → open in a tab); a ws or mqtt route is a
+           socket address the browser cannot navigate, so its trailing mark copies it. */
+        const spec = SERVER_TRANSPORTS[transport] || SERVER_TRANSPORTS.http;
+        const route = rec.at("route");
+        const entries = route && route.isRec && route.isRec() ? [...route.js] : [];
+        if (!entries.length) box.appendChild(node("div", "mpanel-empty", "no routes"));
 
         /* click a route's target -> resolve it: read the object at that address
            and wear it as the standard card (shift-click opens its ?docq) */
         const openTarget = (uri) => {
-            const vid = uri.toString();
-            if (api && api.open) api.open({vid: vid, raw: vid, shortTid: uri.name() || vid.split("/").pop() || vid});
+            const at = uri.toString();
+            if (api && api.open) api.open({vid: at, raw: at, shortTid: uri.name() || at.split("/").pop() || at});
+        };
+
+        /* A LEAF INSIDE A STRUCTURED TARGET IS READ AT ITS OWN ADDRESS, below the card's:
+           the machine resolves an auto-resolving lambda there, so the panel asks for the
+           value the row would otherwise spell as `!λ…`. */
+        const readLeaf = async (segments) => {
+            if (!vid || !api || !api.mtron) return "";
+            const address = [String(vid).replace(/\/+$/, ""), ...segments].join("/");
+            const text = String((await api.mtron(deref(address))) || "").trim();
+            return text === "noobj" ? "" : text;
         };
 
         /* AN MCP HANDLER OPENS A CLIENT, NOT THE HANDLER'S OWN ADDRESS: the value of a
            route like `/mcp => mcp_mtron` is an mcp server; the way a person drives it is
            an mcp_client of the same endpoint, so that is what the row opens (on the
-           machine that serves this card, at this route's path). */
-        const mcpHandler = (path, target) => {
-            const text = target == null ? "" : String(target);
-            if (!/^mcp/i.test(text) && !/^\/mcp/.test(path)) return null;
+           machine that serves this card, at this route's path). mcp rides http/ws, never
+           the mqtt broker's topics. */
+        const mcpHandler = (path, address) => {
+            if (!/^mcp/i.test(address) && !/^\/mcp/.test(path)) return null;
             /* the mcp_client is built ON this machine (api.mtron) and dials this machine's
                own mcp listener, so the host is the loopback — never the browser's location
                (an alias like `local`) nor the machine's own name, which the listener may
                not be reachable at. the port is the transport's own (8777 http, 8555 ws). */
-            return "mcp_client::[host=><" + scheme + "://localhost:" + defaultPort + path + ">]";
+            return "mcp_client::[host=><" + spec.scheme + "://localhost:" + spec.port + path + ">]";
         };
 
         /* AN MTRON HANDLER OPENS THE REPL, NOT THE HANDLER'S OWN ADDRESS: the value of a
            route like `/mtron => mtron_ws` names the mtron protocol over ws — the page's
            own console is what drives it, so the row opens the console. the bare handler
            symbol is not an address, so reading it would answer noobj. */
-        const mtronHandler = (path, target) => {
-            const text = target == null ? "" : String(target);
-            if (!/^mtron/i.test(text) && !/^\/mtron/.test(path)) return null;
+        const mtronHandler = (path, address) => {
+            if (!/^mtron/i.test(address) && !/^\/mtron/.test(path)) return null;
             return "/m/sys/ui/console";
         };
 
-        paths.forEach((path) => {
+        entries.forEach(([key, target]) => {
+            const path = String(key);
             const row = node("div", "mpanel-row");
             row.appendChild(node("span", "mpanel-k", path));
             const v = node("span", "mpanel-v");
-            const target = routes[path];
-            const text = target == null ? "" : String(target);
-            const endpoint = hostUri ? hostUri.origin().scheme(scheme).port(defaultPort).extend(path).toString() : null;
-            const client = mcpHandler(path, target);
-            const repl = client ? null : mtronHandler(path, target);
+            const address = addressOf(target);
+            const endpoint = transportEndpoint(hostUri, transport, path, origin);
+            const client = spec.protocols ? mcpHandler(path, address) : null;
+            const repl = spec.protocols && !client ? mtronHandler(path, address) : null;
             if (client) {
-                const button = toElement(f(text), () => {
+                const button = toElement(f(address), () => {
                     if (api && api.open) api.open({
                         tid: "/m/web/mcp/mcp_client",
                         vid: null,
@@ -2024,11 +2186,11 @@ import { explanationModel, explainExtension, explainBadge } from './explain-flow
                         expr: client
                     });
                 }, "route-target mcp-route");
-                button.textContent = brief(target);
+                button.textContent = brief(valueText(target));
                 button.title = "open an mcp client of " + path + " to drive this server";
                 v.appendChild(button);
             } else if (repl) {
-                const button = node("button", "route-target", brief(target));
+                const button = node("button", "route-target", brief(valueText(target)));
                 button.type = "button";
                 button.title = "open the mtron repl for " + path + (endpoint ? " (" + endpoint + ")" : "");
                 button.addEventListener("click", (ev) => {
@@ -2037,21 +2199,25 @@ import { explanationModel, explainExtension, explainBadge } from './explain-flow
                     if (api && api.open) api.open({tid: repl, vid: null, raw: "", shortTid: "console"});
                 });
                 v.appendChild(button);
-            } else if (text) {
-                const button = toElement(f(text), openTarget, "route-target");
-                button.textContent = brief(target);
+            } else if (structuredValue(target)) {
+                /* a structured target wears its label here; its members follow the row,
+                   one row each, indented (see structuredRows) */
+                v.appendChild(node("span", "mpanel-tree-label", structuredLabel(target)));
+            } else if (address) {
+                const button = toElement(f(address), openTarget, "route-target");
+                button.textContent = brief(valueText(target));
                 v.appendChild(button);
             } else {
-                v.textContent = brief(target);
+                v.textContent = brief(valueText(target));
             }
             if (endpoint) {
-                if (isWs) {
-                    /* a ws:// url cannot be navigated, so the trailing mark copies it
-                       (for bin/wsplus or another mtron client) instead of opening it */
+                if (!spec.navigable) {
+                    /* a ws:// or mqtt:// url cannot be navigated, so the trailing mark
+                       copies it (for bin/wsplus or another client) instead of opening it */
                     const copy = node("button", "route-globe", "\u{1F4CB}");
                     copy.type = "button";
-                    copy.title = "copy ws address: " + endpoint;
-                    copy.setAttribute("aria-label", "copy " + path + " ws address");
+                    copy.title = "copy " + spec.scheme + " address: " + endpoint;
+                    copy.setAttribute("aria-label", "copy " + path + " " + spec.scheme + " address");
                     copy.addEventListener("click", async (ev) => {
                         ev.preventDefault();
                         ev.stopPropagation();
@@ -2064,36 +2230,44 @@ import { explanationModel, explainExtension, explainBadge } from './explain-flow
                         }
                         setTimeout(() => {
                             copy.textContent = "\u{1F4CB}";
-                            copy.title = "copy ws address: " + endpoint;
+                            copy.title = "copy " + spec.scheme + " address: " + endpoint;
                         }, 1200);
                     });
                     v.appendChild(copy);
                 } else {
                     /* a real <a> so the browser treats it as a link — right-click →
-                       open in new tab, middle-click, native navigation. the host's own
-                       name path is dropped (origin) before the route path is joined */
+                       open in new tab, middle-click, native navigation */
                     const globe = node("a", "route-globe", "\u{1F310}");
                     globe.href = endpoint;
                     globe.target = "_blank";
                     globe.rel = "noopener noreferrer";
                     globe.title = endpoint;
-                    globe.setAttribute("aria-label", "open " + path + " over http");
+                    globe.setAttribute("aria-label", "open " + path + " over " + spec.scheme);
                     v.appendChild(globe);
                 }
             }
             row.appendChild(v);
             box.appendChild(row);
+            if (structuredValue(target)) {
+                box.appendChild(structuredRows(target, 1, segmentsOfField(rec, target), readLeaf));
+            }
         });
         return box;
     }
 
-    register("/m/web/http/http_server", async function (env, api) {
-        return routePanel("http_server", await api.json(), api, "http");
-    });
+    /* A CONCRETE SERVER NAMES ITS TRANSPORT AND NOTHING ELSE: the title is its type's own
+       name, and the panel it inherits is the one above. */
+    function registerServer(tid, transport, ...aliases) {
+        const title = f(tid).name();
+        return register(tid, (env, api) => serverPanel(title, env, api, transport), ...aliases);
+    }
 
-    register("/m/web/ws/ws_server", async function (env, api) {
-        return routePanel("ws_server", await api.json(), api, "ws");
-    });
+    registerServer("/m/web/http/http_server", "http");
+    registerServer("/m/web/ws/ws_server", "ws");
+    /* the mqtt broker's topics are the uris of the spaces it maintains, the broker's own
+       $SYS/broker route rides in the table beside them, and its address is a socket no
+       browser can open, so each row's trailing mark copies it */
+    registerServer("/m/iot/mqtt/mqtt_server", "mqtt", "mqtt_server");
 
     /* THE CONSOLE IS ONE ELEMENT WITH ONE OWNER. #console-card is the page's live
        terminal (its sockets and input are bound to it by id), so a view does not copy or
@@ -4212,4 +4386,4 @@ register("/m/inst/explain/explanation", explanationPanel, "explanation");
 
 register("/m/mach/component/compiler", compilerPanel, "compiler");
 
-export { register, resolve, pollPanel, binderRows };
+export { register, resolve, pollPanel, binderRows, transportEndpoint, SERVER_TRANSPORTS };

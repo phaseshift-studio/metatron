@@ -1180,6 +1180,50 @@ dialog.save-as .actions {
     font-size: 11.5px;
 }
 
+/* a structured value in a server panel: the row names it (type and size), and its
+   members sit under that row, one row each, indented with a rule per level — a nested
+   rec or list reads as a tree instead of one line of braces */
+.mpanel-tree-label {
+    color: var(--dim);
+    font-size: 11.5px;
+}
+
+.mpanel-tree-body {
+    padding-left: .9rem;
+    border-left: 1px solid var(--line);
+    margin-left: .1rem;
+}
+
+.mpanel-tree-body .mpanel-row {
+    grid-template-columns: 6.5rem 1fr;
+}
+
+/* a leaf that is an auto-resolving lambda is shown as the value the machine answers:
+   the refresh mark beside it asks again */
+.mpanel-leaf-value {
+    color: var(--fg);
+    font-size: 11.5px;
+}
+
+.mpanel-leaf-refresh {
+    background: none;
+    border: 0;
+    padding: 0 .25rem;
+    margin-left: .15rem;
+    color: var(--dim);
+    font: inherit;
+    font-size: 10px;
+    line-height: 1;
+    vertical-align: middle;
+    cursor: pointer;
+    opacity: .7;
+}
+
+.mpanel-leaf-refresh:hover {
+    color: var(--mred);
+    opacity: 1;
+}
+
 /* ── compiler panel: the machine's lowering axis as a tree ───── */
 .compiler-form {
     display: flex;

@@ -1,4 +1,5 @@
 [== graph traversal rings data set construction ==]
+import(/m/math,math)
 
 [== graph construction ==]
 |inst?{?}() {
@@ -6,6 +7,10 @@
   {0,1}.harvest(<boot/space/grph/peer.boot.mtron>);
   {0,1}.move(//1).harvest();
   {0,1}.move(//0).harvest();
+  @//0::proc/tracer/timeout/future + second::10.00;
+  @//1::proc/tracer/timeout/future + second::10.00;
+  ::proc/tracer/timeout/future + second::10.00;
+  {0,1}-<[*<//${_}::proc/tracer>]>-
 }@cluster;
 
 |inst?{?}(){

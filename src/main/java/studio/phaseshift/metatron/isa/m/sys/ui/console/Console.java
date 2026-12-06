@@ -27,6 +27,7 @@ import org.jline.widget.Widgets;
 import org.slf4j.event.Level;
 import studio.phaseshift.metatron.BootLoader;
 import studio.phaseshift.metatron.furi.fURI;
+import studio.phaseshift.metatron.furi.q.QCollection;
 import studio.phaseshift.metatron.isa.m.mach.type.Computer;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 import studio.phaseshift.metatron.isa.m.mach.type.processor.Tracer;
@@ -34,6 +35,7 @@ import studio.phaseshift.metatron.isa.m.mach.type.thread.AbstractThread;
 import studio.phaseshift.metatron.isa.m.mach.type.thread.CoreThread;
 import studio.phaseshift.metatron.isa.m.mach.type.thread.FutureObj;
 import studio.phaseshift.metatron.isa.m.sys.mSystem;
+import studio.phaseshift.metatron.isa.m.sys.ui.Stylable;
 import studio.phaseshift.metatron.isa.m.sys.ui.Widget;
 import studio.phaseshift.metatron.isa.m.sys.ui.graphitty.Graphitty;
 import studio.phaseshift.metatron.isa.m.sys.ui.graphitty.GraphittyLogger;
@@ -41,8 +43,6 @@ import studio.phaseshift.metatron.isa.m.sys.ui.tmux.Pane;
 import studio.phaseshift.metatron.isa.m.sys.ui.tmux.SplitLayout;
 import studio.phaseshift.metatron.isa.m.sys.ui.tool.TraceTool;
 import studio.phaseshift.metatron.isa.m.sys.ui.tool.TypeDiffTool;
-import studio.phaseshift.metatron.furi.q.QCollection;
-import studio.phaseshift.metatron.isa.m.sys.ui.Stylable;
 import studio.phaseshift.metatron.isa.m.sys.ui.widget.FloatingSurface;
 import studio.phaseshift.metatron.isa.m.sys.ui.widget.PanelWidget;
 import studio.phaseshift.metatron.isa.m.sys.ui.widget.Utilities;
@@ -556,8 +556,8 @@ public class Console extends MRec implements Closeable, Runnable {
         final Obj out = this.executor.at(uri(OUT));
         if (uri(CONSOLE).equals(out))
             shared.forEach(entry -> this.showAbove(entryMarkup(entry)));
-        // the panel is only ever floated, refreshed and closed under the console's lock (see the glyph's toggle), so a
-        // delivery never brings back a panel the person just closed
+            // the panel is only ever floated, refreshed and closed under the console's lock (see the glyph's toggle), so a
+            // delivery never brings back a panel the person just closed
         else if (uri(WIDGET).equals(out)) {
             if (null != this.collabPanel)
                 this.floatCollabPanel();
@@ -2080,7 +2080,7 @@ public class Console extends MRec implements Closeable, Runnable {
                     if (screenMode() && !screenAppends()) this.screenView.screen().appendRow(this.prompt());
                     continue;
                 }
-                if (line.startsWith(COLON)) {
+                if (line.startsWith(COLON) && !line.startsWith(COLON + COLON)) {
                     this.command(line);
                 } else {
                     this.status.startTimer();

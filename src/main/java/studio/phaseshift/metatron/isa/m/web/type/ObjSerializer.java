@@ -19,9 +19,10 @@
 package studio.phaseshift.metatron.isa.m.web.type;
 
 import studio.phaseshift.metatron.furi.fURI;
-import studio.phaseshift.metatron.isa.m.type.*;
+import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 import studio.phaseshift.metatron.isa.m.mach.type.processor.monad.StatefulMonad;
 import studio.phaseshift.metatron.isa.m.mach.type.thread.FutureObj;
+import studio.phaseshift.metatron.isa.m.type.*;
 import studio.phaseshift.metatron.util.MTronException;
 
 import java.nio.ByteBuffer;
@@ -72,7 +73,8 @@ public interface ObjSerializer<T> extends Rec, Serializer<Obj, T> {
                 case Code objs -> this.writeCode(objs);
                 case Objs objs -> this.writeObjs(objs);
                 case Type objs -> this.writeType(objs);
-                case FutureObj<?> objs -> this.write(objs.get(5000));
+                case FutureObj<?> objs ->
+                        this.write(objs.get(Machine.current().processor().tracer().futureTimeoutMillis()));
                 default -> throw MTronException.of("unknown obj class: %s", obj.getClass());
             };
         } catch (final Exception e) {

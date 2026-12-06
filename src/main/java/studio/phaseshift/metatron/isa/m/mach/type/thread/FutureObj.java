@@ -32,11 +32,7 @@ import java.util.concurrent.atomic.AtomicReference;
 import java.util.stream.Stream;
 
 import static studio.phaseshift.metatron.Tokens.M_ISA_TID;
-import static studio.phaseshift.metatron.Tokens.TIMEOUT;
-import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
-import static studio.phaseshift.metatron.isa.m.math.mathInstSet.MATH_MILLIS_TID;
 import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
-import static studio.phaseshift.metatron.isa.m.type.impl.MReal.real;
 
 
 /*
@@ -67,7 +63,6 @@ public class FutureObj<T extends Obj> extends MObj implements Future<T> {
     public static final fURI FUTURE_TID = M_ISA_TID.extend("future");
 
     private volatile boolean isCanceled;
-    private int timeout = DEFAULT_TIMEOUT_MS;
 
     public FutureObj() {
         super();
@@ -75,7 +70,6 @@ public class FutureObj<T extends Obj> extends MObj implements Future<T> {
         this.tid = FUTURE_TID;
         this.vid = null;
         this.isCanceled = false;
-        this.timeout = Machine.current().processor().tracer().at(f(TIMEOUT).extend("future")).orElse(real(5000.0).tid(MATH_MILLIS_TID)).realValue().intValue();
     }
 
     // ---- Async: a call on its own virtual thread ----
@@ -102,16 +96,11 @@ public class FutureObj<T extends Obj> extends MObj implements Future<T> {
         return VirtualThread.virtual(call).applyAsync(lhs);
     }
 
-    public FutureObj<T> timeout(final int millis) {
-        this.timeout = millis;
-        return this;
-    }
-
     /**
      * The deadline THIS future was given, or {@link #DEFAULT_TIMEOUT_MS} when none was set.
      */
     public int timeout() {
-        return this.timeout;
+        return Machine.current().processor().tracer().futureTimeoutMillis();
     }
 
     @Override
@@ -162,40 +151,40 @@ public class FutureObj<T extends Obj> extends MObj implements Future<T> {
 
     @Override
     public Iterator<Obj> iterator() {
-        return this.get(this.timeout).iterator();
+        return this.get(this.timeout()).iterator();
     }
 
     @Override
     public <O extends Obj> O clone(final Object jvm, final fURI tid, final fURI vid) {
-        return this.get(this.timeout).clone(jvm, tid, vid);
+        return this.get(this.timeout()).clone(jvm, tid, vid);
     }
 
     @Override
     public <O extends Obj> O self(final Object jvm, final fURI tid, final fURI vid) {
         if (this.isDone())
-            return this.get(this.timeout).self(jvm, tid, vid);
+            return this.get(this.timeout()).self(jvm, tid, vid);
         else
             return MObjFactory.of().toObj(jvm, this.tid(), this.vid());
     }
 
     @Override
     public Stream<Obj> stream() {
-        return this.get(this.timeout).stream();
+        return this.get(this.timeout()).stream();
     }
 
     @Override
     public boolean isNoObj() {
-        return this.get(this.timeout).isNoObj();
+        return this.get(this.timeout()).isNoObj();
     }
 
     @Override
     public boolean isObjs() {
-        return this.get(this.timeout).isObjs();
+        return this.get(this.timeout()).isObjs();
     }
 
     @Override
     public <O extends Obj> Stream<O> elements() {
-        return this.get(this.timeout).elements();
+        return this.get(this.timeout()).elements();
     }
 
     // ---- isXXX() predicates: DELIBERATELY NOT delegated. A FutureObj stays opaque — a future is a future, so
@@ -282,7 +271,7 @@ public class FutureObj<T extends Obj> extends MObj implements Future<T> {
     @Override
     public String toString() {
         try {
-            return this.isDone() ? this.get(this.timeout).toString() : super.toString();
+            return this.isDone() ? this.get(this.timeout()).toString() : super.toString();
         } catch (final Exception e) {
             throw MTronException.of(e);
         }
@@ -290,12 +279,12 @@ public class FutureObj<T extends Obj> extends MObj implements Future<T> {
 
     @Override
     public Obj resolve(final Obj lhs) {
-        return this.get(this.timeout).resolve(lhs);
+        return this.get(this.timeout()).resolve(lhs);
     }
 
     @Override
     public Obj apply(final Obj lhs) {
-        return this.get(this.timeout).apply(lhs);
+        return this.get(this.timeout()).apply(lhs);
     }
 
     /**
