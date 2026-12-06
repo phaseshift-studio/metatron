@@ -237,41 +237,25 @@ Single-column `dedup(select(name))` returns scalar values (strings or numbers). 
 
 ### VID stamping
 
-Every row-returning SQL rewrite stamps routable VIDs so the Router can locate the space for subsequent operations. The
-`sql_distinct` rewrite is the exception — it returns scalar values or lightweight recs, not full database rows with
-VIDs.
+Every row-returning SQL rewrite stamps routable VIDs so the Router can locate the space for subsequent operations, and
+keys each row as a read of its table does: `ExistingTableSchema.rowId(rs, tableName)` is the one rule both use (the
+schema's key columns read off the result set, a composite key joined by `_`, a NULL key as `null`).
+The row's body holds no key column (readRow leaves them out; the key lives in the vid), so a key read from the body was
+`noobj`. A keyless table's row is numbered by its place in the plan's own result set, which matches the walk's number
+only for a plan that reads from the table's first row. `sql_distinct` and `sql_select` are the exceptions: they return
+scalar values or projected recs, not full database rows, and stamp no VID.
 
 ```java
-// Discover primary key columns
-final DatabaseMetaData dbMeta = space.sjvm().getMetaData();
-final List<String> pkColumns = new ArrayList<>();
-try(
-final ResultSet pkRs = dbMeta.getPrimaryKeys(null, null, tableName)){
-        while(pkRs.
-
-next())pkColumns.
-
-add(pkRs.getString("COLUMN_NAME"));
-        }
-
-// Stamp VID on each row
-        while(rs.
-
-next()){
-final Rec rawRow = ObjSQLSerializer.readCurrentAsRec(rs);
-final fURI rowVID = Space.Helper.routeToSpace(
-        pkColumns.isEmpty()
-                ? space.vid().extend(tableName).extend(rawRow.at(uri("id")).toString())
-                : pkColumns.stream()
-                .map(col -> rawRow.at(uri(col)).toString())
-                .reduce(space.vid().extend(tableName),
-                        (vid, seg) -> vid.extend(seg), (a, b) -> b),
-        space.routes());
-    rows.
-
-append(rawRow.selfVID(rowVID));
-        }
+final Objs rows = objs0();
+while (rs.next()) {
+    final Rec row = space.existingTableSchema.readRow(rs, tableName);
+    final fURI rowVID = externalPrefix.apply(space).extend(tableName).extend(space.existingTableSchema.rowId(rs, tableName));
+    rows.append(row.selfVID(rowVID));
+}
 ```
+
+Whether a plan's rows keep these VIDs depends on the read it stands for: a plan that replaced a `*` answers values,
+stripped by `DBRewriteBuilder.build()`, and one that replaced an `@` keeps them, so an update through it writes back.
 
 ## A table's type
 
