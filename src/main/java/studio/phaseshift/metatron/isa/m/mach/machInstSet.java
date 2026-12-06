@@ -1157,7 +1157,7 @@ public class machInstSet extends AbstractInstSet {
                         InstBuilder.build().tid(CUT_INST_TID)
                                 .dom(ALL.maybeSome(), "the value the tail starts from: it is the lhs that the cut program was cut off of, gathered whole. A cut that replaces a move states the stream that flows into it where that is known (int for one int, int{4} for four)")
                                 .rng(ALL.maybeSome(), "whatever the tail answers where it lands — at a peer, the one scattered lane, merged")
-                                .argLst(URI_TYPE, "where the tail runs: a machine of this server's tree (`<::a::>`, `<~::..>`, `<~>`), or a peer and the place in it to resume at (`<//worker/a>`)",
+                                .argLst(URI_TYPE, "where the tail runs: a machine of this server's tree (`<::a::>`, `<~::..>`, `<~>`), or a peer and the machine in it to resume at (`<//worker::a::>`)",
                                         T(ALL_STAR), "the tail, as code: it picks up where the chain was cut, and is compiled where it lands. It is code, never one obj, so a tail of one instruction is any count of it, none included (from{2}(...), {?}plus(1)), as the tail of any longer chain is. An absent tail is noobj, the zero, so the cut answers nothing: x times 0 is 0")
                                 .desc("""
                                         run the rest of a chain in another machine, compiled by that machine. The
@@ -1176,7 +1176,7 @@ public class machInstSet extends AbstractInstSet {
                                         door, so a client that runs no program is a place too; a host with no peer
                                         dialed is a failure. A host that reaches this machine's own listener, as
                                         written or by a loopback alias (`localhost` for a `0.0.0.0` bind), is this
-                                        machine, never its peer: the tail runs here, in the machine its path names. The tail
+                                        machine, never its peer: the tail runs here, in the machine its machine part names. The tail
                                         ends at `explain()` and `profile()`, the return home: they stay after the cut
                                         and analyze it where the expression began. A cut holds every timeout:
                                         cut?timeout=n waits n seconds for its run and fails when it runs longer, stopping
@@ -1229,9 +1229,10 @@ public class machInstSet extends AbstractInstSet {
                                     // A MACHINE IS NEVER ITS OWN PEER (Network.Helper.reachesSelf), at run time as the planners read
                                     // it: a target whose origin is one of this machine's own listen authorities, as written or by a
                                     // loopback alias (ws://localhost:1111 against a ws://0.0.0.0:1111 bind), names this machine, so the
-                                    // tail runs here, in the machine its path names in this server's tree past the surface a self-loop
-                                    // dial reached it at (Network.Helper.placeIn: ws://h:p/mtron is the machine itself), here when it
-                                    // names none, and no dial back to itself is asked for. Each hop of a route that reaches this
+                                    // tail runs here, in the machine its machine part names in this server's tree past the surface a
+                                    // self-loop dial reached it at (Network.Helper.placeIn: ws://h:p/mtron is the machine itself), here
+                                    // when it names none (a path past the surface is data, refused by landing), and no dial back to
+                                    // itself is asked for. Each hop of a route that reaches this
                                     // machine is taken here in turn (//me//loopme is this machine twice), and the first that names
                                     // another machine is the target, as spelled (//me//1 cuts on to //1). Any other target keeps
                                     // its spelling
@@ -1277,7 +1278,7 @@ public class machInstSet extends AbstractInstSet {
                                     // the machine's own door (the client's from or to, else its eval), so a client that
                                     // reads and writes but runs no program -- http_client::T, GET and POST -- is a place a
                                     // move reaches. A machine in the peer is no door: its memory is its own, so a program
-                                    // ships. The address is the peer's own, a path and nothing more: another authority (an
+                                    // ships, whether the place names it by its machine part or names data past the surface. The address is the peer's own, a path and nothing more: another authority (an
                                     // mqtt topic, a //name) is no address at this place, and a template is expanded only
                                     // where a program runs. ONE OBJ IS ONE READ OR WRITE, its count back on the answer as an
                                     // instruction of one obj puts it (Processor): {3}5.to(</x>) writes 5 and answers {3}5,
@@ -1287,7 +1288,7 @@ public class machInstSet extends AbstractInstSet {
                                     final List<Inst> tail = inst.arg(1).asCall().insts();
                                     final Inst only = 1 == tail.size() ? tail.getFirst() : null;
                                     final fURI written = null != only && only.arg(0).isUri() ? only.arg(0).uriValue() : null;
-                                    if (null != written && 0 == place.segmentLength() && only.tid().s().isOne()
+                                    if (null != written && 0 == place.segmentLength() && !place.hasMachine() && only.tid().s().isOne()
                                             && written.isLocal() && written.isAbsolute() && !written.hasTemplates()
                                             && (FROM_INST_TID.equals(only.tid().basePath()) || TO_INST_TID.equals(only.tid().basePath()))
                                             && (lhs.isNoObj() || lhs.unique())
@@ -1411,7 +1412,7 @@ public class machInstSet extends AbstractInstSet {
                                         MACH_INST_TID.extend(REWRITE).extend("nomadic_extract")
                                                 .q(POST, List.of(M_ISA_TID)),
                                         Helper::extractNomadic),
-                                "the nomadic extractor: code is never compiled past an instruction that changes the current machine (Law.nomadic: move, push, pop, cut), so the chain is cut there and the tail is compiled where it lands — a().move(<t>).c().d() becomes a().cut(<t>, c().d()), push(~::b::).c() becomes push(~::b::).cut(<~>, c()) — ahead of every other instruction set's rules. explain() and profile() are the return home: the tail ends before them, so a().move(<t>).c().explain() becomes a().cut(<t>, c()).explain(). A back() ends the tail too: it closes the nearest open move, and what follows runs where that move was made, so a().move(<t>).c().back().d() becomes a().cut(<t>, c()).cut(<::>, d()) from the root. A route moves hop by hop: move(<//0/a//1/b>) is move(<//0/a>).move(<//1/b>). A keyed branch is sugar for its lanes, each lane whole at its place: branch(<p> => a, <q> => b) becomes branch(cut(<p>, a), cut(<q>, b)), and a branch's ?timeout goes onto each lane's cut")
+                                "the nomadic extractor: code is never compiled past an instruction that changes the current machine (Law.nomadic: move, push, pop, cut), so the chain is cut there and the tail is compiled where it lands — a().move(<t>).c().d() becomes a().cut(<t>, c().d()), push(~::b::).c() becomes push(~::b::).cut(<~>, c()) — ahead of every other instruction set's rules. explain() and profile() are the return home: the tail ends before them, so a().move(<t>).c().explain() becomes a().cut(<t>, c()).explain(). A back() ends the tail too: it closes the nearest open move, and what follows runs where that move was made, so a().move(<t>).c().back().d() becomes a().cut(<t>, c()).cut(<::>, d()) from the root. A route moves hop by hop: move(<//0::a:://1::b::>) is move(<//0::a::>).move(<//1::b::>). A keyed branch is sugar for its lanes, each lane whole at its place: branch(<p> => a, <q> => b) becomes branch(cut(<p>, a), cut(<q>, b)), and a branch's ?timeout goes onto each lane's cut")
                 )));
         docWrap(this, "the machine instruction set for nesting machines and their components instset, compiler, memory, network, processor");
         super.setup();
@@ -1488,7 +1489,7 @@ public class machInstSet extends AbstractInstSet {
          * comes home by itself; an in-tree one is followed by {@code cut(<origin>, rest)}, which ends before an
          * {@code explain()} or {@code profile()}); a move closed where it is made is dropped unless its span, point or
          * {@code ?timeout} is the move's to run, and a back() with no open move is refused where it runs. A ROUTE MOVES
-         * HOP BY HOP everywhere in the chain: {@code move(<//0/a//1/b>)} is {@code move(<//0/a>).move(<//1/b>)}, its
+         * HOP BY HOP everywhere in the chain: {@code move(<//0::a:://1::b::>)} is {@code move(<//0::a::>).move(<//1::b::>)}, its
          * names unaligned, so each machine on the route resolves its own hop. The extractor stops at the
          * first cut and returns the rest as written: the tail is a program, re-planned where it lands, so a nested move
          * keeps its spelling and is resolved by the destination's own tables (aligning it here would bake this
@@ -1516,7 +1517,7 @@ public class machInstSet extends AbstractInstSet {
             // convenience, and each lane's cut keeps it, so all of the timing is the cut's. Every branch before the first
             // machine change is this machine's to compile
             // A ROUTE MOVES HOP BY HOP (Marko, 2026-12-04: "we already support //.// snaking", as *//0//1/data/g reads):
-            // move(<//0/a/b//1/c/d>) is move(<//0/a/b>).move(<//1/c/d>), so each machine on the route resolves its own
+            // move(<//0::a::b:://1::c::d::>) is move(<//0::a::b::>).move(<//1::c::d::>), so each machine on the route resolves its own
             // hop with its own tables, and each hop is a move a back() closes
             final List<Inst> given = source.insts().stream().<Inst>mapMulti((inst, hops) -> {
                 final List<fURI> route = MOVE_INST_TID.equals(inst.tid().basePath()) && inst.arg(0).isUri()
@@ -1759,15 +1760,19 @@ public class machInstSet extends AbstractInstSet {
         }
 
         /**
-         * THE MACHINE A PLACE NAMES in a server's tree, as a cut lands there: its machine part, or (the legacy route
-         * reading, {@code //0/a//1/b}, which slice (b) retires) its path's segments as the machine's labels, else
-         * {@code otherwise}. A peer's cut lands at the peer's root when the place names none, a self-loop's stays here.
+         * THE MACHINE A PLACE NAMES in a server's tree, as a cut lands there: its machine part, or {@code otherwise} when it
+         * names none, a peer's root for a peer's cut and here for a self-loop's. A place's path is data (rulings 6 and 10),
+         * so a cut never lands at it: the legacy route reading, {@code //0/a//1/b}, that took its segments for a machine's
+         * labels is retired (phase 3 (b)), and a place that names data is refused rather than landed somewhere else. A
+         * place whose hops lead on past its machine is a route, never data, and a cut lands in one machine: it is refused
+         * as a route, where a move takes one hop by hop (the nomadic extractor splits it).
          */
         public static fURI landing(final fURI place, final fURI otherwise) {
-            return place.hasMachine() ? fURI.Singleton.empty().machine(place.machine())
-                    : 0 < place.segmentLength() ? fURI.Singleton.empty().machine(Stream.of(Stream.of(""), place.segments().stream(), Stream.of(""))
-                    .flatMap(labels -> labels).toList())
-                    : otherwise;
+            if (1 < place.splitByAuthority().size())
+                throw MTronException.of("a cut lands in one machine, and %s routes on past it: a route is moved hop by hop, move(<//0::a::>).move(<//1::b::>)", place);
+            if (0 < place.segmentLength())
+                throw MTronException.of("a cut lands in a machine, and %s names data there: a machine is spelled with its labels (//0::a::)", place);
+            return place.hasMachine() ? fURI.Singleton.empty().machine(place.machine()) : otherwise;
         }
 
         /**

@@ -43,9 +43,9 @@ import studio.phaseshift.metatron.isa.m.mach.type.Network;
  * The loop peer is the identity client, so a shipped program evaluates against the local machine.
  * <p>
  * WHICH HALF RESOLVES WHAT — the distinction these rows exist to pin. Only the <b>cut's target</b> is this
- * machine's to resolve, because only that is what this machine DIALS: {@code move(<//self/a>)} ships to
- * {@code loop://self/a}, never to the bare name, which the machine that lands the tail has never heard of. The
- * <b>tail ships verbatim</b>: it is a program, re-planned where it lands, so a nested {@code move(<//self/b>)}
+ * machine's to resolve, because only that is what this machine DIALS: {@code move(<//self::a::>)} ships to
+ * {@code loop://self::a::}, never to the bare name, which the machine that lands the tail has never heard of. The
+ * <b>tail ships verbatim</b>: it is a program, re-planned where it lands, so a nested {@code move(<//self::b::>)}
  * keeps its spelling and is resolved by the receiving machine's own tables. Aligning it here would bake THIS
  * machine's denotation into a program meant to be re-homed — a peer whose {@code self} means something else (or
  * nothing) would then run a place its tables never named. The seams AROUND this rewrite — the crossing rule, the
@@ -81,32 +81,35 @@ public class MoveRemoteTest extends AbstractMetatronTest {
             "move(<::>)"}, oneTime = true)
     @ParameterizedTest
     @CsvSource(value = {
-            "5.move(<//self/a>).plus(1).mult(2)                                                                                  % start(5).cut?<=int(<loop://self/a>,plus?int<=int(1).mult?int<=int(2))                                                                                  % 12",
-            "5.move(<//self/a>).mult(2).plus(1)                                                                                  % start(5).cut?<=int(<loop://self/a>,mult?int<=int(2).plus?int<=int(1))                                                                                  % 11",
-            "{1,2,3}.move(<//self/a>).mult(2).plus(1).sum()                                                                      % start({1,2,3}).cut?<=int{3}(<loop://self/a>,mult?int<=int(2).plus?int<=int(1).sum?int<=int{*}())                                                                      % 15",
+            "5.move(<//self::a::>).plus(1).mult(2)                                                                                  % start(5).cut?<=int(<loop://self::a::>,plus?int<=int(1).mult?int<=int(2))                                                                                  % 12",
+            "5.move(<//self::a::>).mult(2).plus(1)                                                                                  % start(5).cut?<=int(<loop://self::a::>,mult?int<=int(2).plus?int<=int(1))                                                                                  % 11",
+            "{1,2,3}.move(<//self::a::>).mult(2).plus(1).sum()                                                                      % start({1,2,3}).cut?<=int{3}(<loop://self::a::>,mult?int<=int(2).plus?int<=int(1).sum?int<=int{*}())                                                                      % 15",
             // THE TAIL SHIPS AS WRITTEN, nested moves and all, each instruction typed as this machine typed it
-            // (Marko, 2026-12-02): `move(<//self/b>)` keeps the name, because the machine that lands the tail is the one
+            // (Marko, 2026-12-02): `move(<//self::b::>)` keeps the name, because the machine that lands the tail is the one
             // that resolves it. Here the loop peer IS this machine, so the name
             // resolves against the same table and /b is the seeded frame -- the answer is unchanged either way.
-            "{1,2,3}.move(<//self/a>).mult(2).plus(1).sum().move(<//self/b>).plus(7).plus(1)                                % start({1,2,3}).cut?<=int{3}(<loop://self/a>,mult?int<=int(2).plus?int<=int(1).sum?int<=int{*}().move?int{*}<=int{?}(<//self/b>).plus?int<=int(7).plus?int<=int(1))                                % 23",
+            "{1,2,3}.move(<//self::a::>).mult(2).plus(1).sum().move(<//self::b::>).plus(7).plus(1)                                % start({1,2,3}).cut?<=int{3}(<loop://self::a::>,mult?int<=int(2).plus?int<=int(1).sum?int<=int{*}().move?int{*}<=int{?}(<//self::b::>).plus?int<=int(7).plus?int<=int(1))                                % 23",
             // ... INCLUDING ONE NESTED IN A CODE ARGUMENT, which the extractor never walks: a branch's arguments
-            // are the receiver's to re-plan too. The `loop://self/c` beside it is spelled out, so this row pins
+            // are the receiver's to re-plan too. The `loop://self::c::` beside it is spelled out, so this row pins
             // that BOTH spellings survive untouched.
-            "{1,2,3}.move(<//self/a>).branch(move(<//self/b>).mult(2),plus(7).move(<loop://self/c>).plus(1)).plus(8).prod() % start({1,2,3}).cut?<=int{3}(<loop://self/a>,branch(move(<//self/b>).mult(2),plus(7).move(<loop://self/c>).plus(1)).plus(8).prod()) % 9767520",
+            "{1,2,3}.move(<//self::a::>).branch(move(<//self::b::>).mult(2),plus(7).move(<loop://self::c::>).plus(1)).plus(8).prod() % start({1,2,3}).cut?<=int{3}(<loop://self::a::>,branch(move(<//self::b::>).mult(2),plus(7).move(<loop://self::c::>).plus(1)).plus(8).prod()) % 9767520",
             // A MEMBER THAT IS ONE CUT ANSWERS THE PEER'S RESULT: the rewriter descends into a branch's members, so
-            // move(<//self/b>).mult(2).plus(1) becomes the lone inst cut(<loop://self/b>,mult(2).plus(1)), and the branch
+            // move(<//self::b::>).mult(2).plus(1) becomes the lone inst cut(<loop://self::b::>,mult(2).plus(1)), and the branch
             // applies it as an inst. The cut answered its shipping code, unrun, and the branch handed that code on as a value.
-            "1.branch(move(<//self/b>).mult(2).plus(1),plus(7))                                                                 % start(1).branch(cut(<loop://self/b>,mult(2).plus(1)),plus(7))                                                                 % {3,8}",
+            "1.branch(move(<//self::b::>).mult(2).plus(1),plus(7))                                                                 % start(1).branch(cut(<loop://self::b::>,mult(2).plus(1)),plus(7))                                                                 % {3,8}",
             // A KEY IS SUGAR FOR ITS LANE (Law.nomadic, stage 3; Marko, 2026-11-24: "whole lane at p straight to cut"): a
             // keyed branch compiles to the cuts its keys name, each lane whole at its place, the keys gone, and every lane
             // handed the whole lhs (a key's ?split, the deal it once stated, is retired: a deal is a partition's)
-            "5.branch(<//self/a> => plus(1),<//self/b> => mult(2))                                                                    % start(5).branch(cut(<loop://self/a>,plus(1)),cut(<loop://self/b>,mult(2)))                                                % {6,10}",
+            "5.branch(<//self::a::> => plus(1),<//self::b::> => mult(2))                                                                    % start(5).branch(cut(<loop://self::a::>,plus(1)),cut(<loop://self::b::>,mult(2)))                                                % {6,10}",
             // THE CUT'S TARGET IS THE SENDER'S TO RESOLVE -- the one thing that IS aligned: `self:/a` (the ISA slot)
-            // and `//self/a` (the network slot) are two spellings of one peer, and both ship as loop://self/a.
-            "5.move(<self:/a>).plus(1).mult(2)                                                                                        % start(5).cut?<=int(<loop://self/a>,plus?int<=int(1).mult?int<=int(2))                                                                                        % 12",
+            // and `//self/a` (the network slot) are two spellings of one place, and both ship as loop://self/a. That
+            // place is the peer's data /a (rulings 6 and 10), and a cut lands in a machine, so the sender refuses it
+            // before anything ships: a machine is spelled with its labels, //self::a::, which the ISA slot spells as no
+            // machine yet (§8)
+            "5.move(<self:/a>).plus(1).mult(2)                                                                                        % start(5).cut?<=int(<loop://self/a>,plus?int<=int(1).mult?int<=int(2))                                                                                        % <ERROR>",
             // ... AND THE SAME TARGET FROM THE OTHER SLOT: the authority spelling resolves through the network's
             // table (`self:` through the ISA's), so `//self/a` ends at the very same cut.
-            "5.move(<//self/a>).plus(1).mult(2)                                                                                        % start(5).cut?<=int(<loop://self/a>,plus?int<=int(1).mult?int<=int(2))                                                                                        % 12",
+            "5.move(<//self/a>).plus(1).mult(2)                                                                                        % start(5).cut?<=int(<loop://self/a>,plus?int<=int(1).mult?int<=int(2))                                                                                        % <ERROR>",
             // ... AND A LOCAL MOVE IS A CUT TOO (Law.nomadic, Marko 2026-11-24): code is never compiled past a machine
             // change, so the tail is the cut's, compiled by the machine the move lands in. Every row starts at the root
             // (checkCodeRewrite re-stands the caller's machine before each evaluation, so no earlier row can leave the
@@ -121,10 +124,10 @@ public class MoveRemoteTest extends AbstractMetatronTest {
             "{1,2,3}.move(<::>).plus(1)                                                                                                  % start({1,2,3}).cut?<=int{3}(<::>,plus?int<=int(1))                                                                                            % {2,3,4}",
             // THE TAIL IS COMPILED BY THE MACHINE IT LANDS IN: only /b's network calls loop://self `//only`, so the
             // move inside the tail reaches the peer only because /b compiled it (the root would ship to a name it never
-            // declared). A tail of one instruction too: /b compiles move(<//only/c>) into the cut that reaches the peer,
+            // declared). A tail of one instruction too: /b compiles move(<//only::c::>) into the cut that reaches the peer,
             // where run as it was written, a move instruction cannot leave this server
-            "5.move(<~::b::>).move(<//only/c>).plus(1)                                                                                     % start(5).cut?<=int(<~::b::>,move(<//only/c>).plus?int<=int(1))                                                                               % 6",
-            "5.move(<~::b::>).move(<//only/c>)                                                                                             % start(5).cut?<=int(<~::b::>,move(<//only/c>))                                                                                       % 5",
+            "5.move(<~::b::>).move(<//only::c::>).plus(1)                                                                                     % start(5).cut?<=int(<~::b::>,move(<//only::c::>).plus?int<=int(1))                                                                               % 6",
+            "5.move(<~::b::>).move(<//only::c::>)                                                                                             % start(5).cut?<=int(<~::b::>,move(<//only::c::>))                                                                                       % 5",
             // BACK() ENDS THE CUT (Marko, 2026-12-04: "back() would stop the cut()"): what follows it is cut to the machine the
             // move was made in, the root here, and a move closed where it is made goes nowhere, so the pair is dropped
             "5.move(<~::a::>).plus(1).back().plus(2)                                                                                       % start(5).cut?<=int(<~::a::>,plus?int<=int(1)).cut(<::>,plus(2))                                                                     % 8",
@@ -135,7 +138,7 @@ public class MoveRemoteTest extends AbstractMetatronTest {
             "5.move{2}(<~::..>).cut(<~>,plus(1)).plus(2)                                                                                 % start(5).move{2}(<~::..>).cut(<~>,cut?<=int{*}(<~>,plus(1)).plus(2))                                                              % <ERROR>",
             "5.move{2}(<::>).cut(<~>,plus(1)).plus(2)                                                                                    % start(5).move{2}(<::>).cut(<~>,cut?<=int{*}(<~>,plus(1)).plus(2))                                                                 % {2}8",
             // a route moves hop by hop: the first hop is the cut, and the rest is a move its receiver resolves
-            "5.move(<//self/a//self/b>).plus(1)                                                                                       % start(5).cut?<=int(<loop://self/a>,move(<//self/b>).plus?int<=int(1))                                                          % 6",
+            "5.move(<//self::a:://self::b::>).plus(1)                                                                                       % start(5).cut?<=int(<loop://self::a::>,move(<//self::b::>).plus?int<=int(1))                                                          % 6",
     }, delimiter = '%')
     void testMoveRewrite(final String code, final String expected, final String expectedResult) {
         // REACH IS PER MACHINE, and every frame the shipped program STANDS IN needs the dial: the first move drops
@@ -176,27 +179,27 @@ public class MoveRemoteTest extends AbstractMetatronTest {
             "'>'.move(<::p::>).plus(*~/who).back().plus(*~/who)                                                                                  % '>ph'",
             "'>'.move(<::p::>).plus(*~/who).back().plus(*~/who).move(<::s::>).plus(*~/who).back().plus(*~/who)                                      % '>phsh'",
             "'>'.move(<::p::>).plus(*~/who).move(<::s::>).plus(*~/who).back().plus(*~/who).move(<::r::>).plus(*~/who).back().plus(*~/who).back().plus(*~/who) % '>psprph'",
-            "'>'.move(<//self/p>).plus(*~/who).back().plus(*~/who).move(<//self/s>).plus(*~/who).back().plus(*~/who)                          % '>phsh'",
-            "'>'.move(<//self/p>).plus(*~/who).move(<::s::>).plus(*~/who).back().plus(*~/who).back().plus(*~/who)                                % '>psph'",
-            "'>'.move(<::p::>).plus(*~/who).move(<//self/s>).plus(*~/who).back().plus(*~/who).back().plus(*~/who)                                % '>psph'",
-            // A ROUTE MOVES HOP BY HOP (Marko, 2026-12-04), as a route is read: move(<//0/a//1/b>) is move(<//0/a>).move(<//1/b>),
+            "'>'.move(<//self::p::>).plus(*~/who).back().plus(*~/who).move(<//self::s::>).plus(*~/who).back().plus(*~/who)                          % '>phsh'",
+            "'>'.move(<//self::p::>).plus(*~/who).move(<::s::>).plus(*~/who).back().plus(*~/who).back().plus(*~/who)                                % '>psph'",
+            "'>'.move(<::p::>).plus(*~/who).move(<//self::s::>).plus(*~/who).back().plus(*~/who).back().plus(*~/who)                                % '>psph'",
+            // A ROUTE MOVES HOP BY HOP (Marko, 2026-12-04), as a route is read: move(<//0::a:://1::b::>) is move(<//0::a::>).move(<//1::b::>),
             // each hop resolved where it is taken, and each a move a back() closes
-            "'>'.move(<//self/p//self/s>).plus(*~/who)                                                                                        % '>s'",
-            "'>'.move(<//self/p//self/s>).plus(*~/who).back().plus(*~/who).back().plus(*~/who)                                                % '>sph'",
-            "'>'.move(<//self//self/s>).plus(*~/who)                                                                                          % '>s'",
-            "'>'.move(<//self/p//self/s//self/r>).plus(*~/who).back().back().plus(*~/who)                                                     % '>rp'",
-            "'>'.move(<::p::>).plus(*~/who).move(<//self/s//self/r>).plus(*~/who).back().back().plus(*~/who).back().plus(*~/who)                 % '>prph'",
-            "1.branch(move(<//self/p//self/s>).plus(1),plus(2))                                                                               % {2,3}",
+            "'>'.move(<//self::p:://self::s::>).plus(*~/who)                                                                                        % '>s'",
+            "'>'.move(<//self::p:://self::s::>).plus(*~/who).back().plus(*~/who).back().plus(*~/who)                                                % '>sph'",
+            "'>'.move(<//self//self::s::>).plus(*~/who)                                                                                          % '>s'",
+            "'>'.move(<//self::p:://self::s:://self::r::>).plus(*~/who).back().back().plus(*~/who)                                                     % '>rp'",
+            "'>'.move(<::p::>).plus(*~/who).move(<//self::s:://self::r::>).plus(*~/who).back().back().plus(*~/who).back().plus(*~/who)                 % '>prph'",
+            "1.branch(move(<//self::p:://self::s::>).plus(1),plus(2))                                                                               % {2,3}",
             // a branch member is a chain of its own: its back() returns to the machine the member started in
             "'>'.move(<::p::>).plus(*~/who).branch(plus(*~/who),move(<::s::>).plus(*~/who).back().plus(*~/who)).plus(*~/who)                        % {'>ppp','>pspp'}",
             // the statements after a back() run at home, and read home's stack and space
             "7.to(x).move(<::p::>).plus(1).back().plus(*x)                                                                                       % 15",
             "7.to(x).move(<::p::>).plus(1).back(); 2.plus(*x)                                                                                    % 9",
-            "7.to(x).move(<//self/p>).plus(1).back(); 2.plus(*x)                                                                              % 9",
+            "7.to(x).move(<//self::p::>).plus(1).back(); 2.plus(*x)                                                                              % 9",
             "7.to(x).move(<::p::>).plus(1); 2.plus(*x)                                                                                           % 2",
             "'>'.move(<::p::>).back(); *~/who                                                                                                    % 'h'",
             "'>'.move(<::p::>); *~/who                                                                                                           % 'p'",
-            "{1,2,3}.move(<//self/p>).plus(1).back().sum()                                                                                    % 9",
+            "{1,2,3}.move(<//self::p::>).plus(1).back().sum()                                                                                    % 9",
             // a fold after an in-tree back() and an empty stream into it answer as their twins without the moves
             "{1,2,3}.move(<::p::>).plus(1).back().sum()                                                                                          % 9",
             "5.move(<::p::>).is(gt(9)).back().count()                                                                                            % 0",

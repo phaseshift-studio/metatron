@@ -26,6 +26,7 @@ import org.junit.jupiter.params.provider.CsvSource;
 import studio.phaseshift.metatron.AbstractMetatronTest;
 import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.isa.m.type.InstSet;
+import studio.phaseshift.metatron.isa.m.type.Obj;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 import studio.phaseshift.metatron.isa.m.mach.type.Network;
 import studio.phaseshift.metatron.isa.m.mach.type.network.Listener;
@@ -111,8 +112,12 @@ public class SelfLoopPeerTest extends AbstractMetatronTest {
 
     /**
      * A SELF-LOOP LANDS IN THE MACHINE IT NAMES: a cut whose target reaches this machine's own listener and names a
-     * machine in its tree, {@code //me::kid::} or the legacy route {@code //me/kid}, runs its tail in that machine, which
-     * reads its own data there. Here it would read the root's, which holds none.
+     * machine in its tree, {@code //me::kid::}, runs its tail in that machine, which reads its own data there. Here it
+     * would read the root's, which holds none. A path names data, never a machine (rulings 6 and 10, phase 3 (b) retired
+     * the legacy route {@code //me/kid}), so a cut there is refused rather than landed somewhere else. A route that
+     * leads on past the machine, {@code //me::kid:://me::kid::}, is no data: a cut lands in one machine, so it is
+     * refused as a route (a move takes one hop by hop), where the base landed in the first machine and dropped the rest.
+     * Each refusal is read by its reason, as {@code <ERROR>} alone would pass for any failure.
      */
     @Test
     void testASelfLoopCutLandsInTheMachineItNames() {
@@ -120,10 +125,14 @@ public class SelfLoopPeerTest extends AbstractMetatronTest {
         final Machine kid = root.push(f("~::self_loop_kid::"));
         Machine.write(f("~/probe"), jnt(41));
         try {
-            for (final String target : List.of("//me::self_loop_kid::", "//me/self_loop_kid")) {
-                Machine.current(root);
-                checkCodeParseApply(LOG, "5.cut(<" + target + ">,map(*~/probe))", "41");
-            }
+            Machine.current(root);
+            checkCodeParseApply(LOG, "5.cut(<//me::self_loop_kid::>,map(*~/probe))", "41");
+            Machine.current(root);
+            final Obj refused = Machine.evaluate("5.cut(<//me/self_loop_kid>,map(*~/probe))");
+            assertTrue(refused.isFail() && refused.toString().contains("/self_loop_kid names data there"), "a path is data: " + refused);
+            Machine.current(root);
+            final Obj route = Machine.evaluate("5.cut(<//me::self_loop_kid:://me::self_loop_kid::>,map(*~/probe))");
+            assertTrue(route.isFail() && route.toString().contains("routes on past it"), "a route is no data: " + route);
         } finally {
             Machine.current(kid);
             kid.pop();

@@ -591,7 +591,7 @@ A name is spelled `//name` and stored `name`: the door reads and writes the spel
 which is the key resolution queries. A key that is not a single dot-free label is refused. A row is addressed by its
 label (`<::net/prefix/ginger>`), since `//` is not a path segment. The spelling is the slot `//name/…`, with no port
 and no scheme: an explicit port is literal, a scheme is never rewritten, and a dotted host is a hostname. The tail is
-kept, `//ginger/a/b/c` ↦ `ws://ginger.local:8555/a/b/c`, so `move(<//ginger/a>)` ships to the resolved origin. Binding a
+kept, `//ginger/a/b/c` ↦ `ws://ginger.local:8555/a/b/c`, so `move(<//ginger::a::>)` ships to the resolved origin. Binding a
 name and dialing a peer are separate acts:
 
 ```mtron
@@ -629,9 +629,10 @@ says so with `back()`. The pairs nest like parentheses: `move(~::a::).move(~::b:
 c, a, home, with no nested scope, and a move left open runs to the end of the chain. A `back()` with no open move is
 refused where it runs.
 
-A route moves hop by hop, as it is read (`*//0//1/data/g`): `move(<//0/a/b//1/c/d>)` is
-`move(<//0/a/b>).move(<//1/c/d>)`, so each machine on the route resolves its own hop, and each hop is a move a
-`back()` closes.
+A route moves hop by hop, as it is read (`*//0//1/data/g`): `move(<//0::a::b:://1::c::d::>)` is
+`move(<//0::a::b::>).move(<//1::c::d::>)`, so each machine on the route resolves its own hop, and each hop is a move a
+`back()` closes. A route's hops come before its data: past the data a `//` is data, so `//0/a//1/b` is one machine's
+address, and the product chains the hops and joins the data (`<//a/b/c> * <//d>` is `//a//d/b/c`).
 
 A frame is an address. A `>>` without `*` walks the uri graph (what is written under an address), and `*…>>` walks the
 obj graph. A child is not written under its parent: the parent routes it, so its children are the keys of its route

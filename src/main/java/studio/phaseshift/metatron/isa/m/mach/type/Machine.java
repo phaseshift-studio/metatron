@@ -892,8 +892,8 @@ public interface Machine extends Rec, AutoCloseable {
         public static fURI machineAddress(final Machine here, final fURI target) {
             if (null == target)
                 return null == here ? null : here.vid();
-            // A SPELLING MAY BE A NAME, so canonicalize BEFORE the arithmetic: `push(<//worker/a>)` and
-            // `move(<//worker/a>)` must mean the same place, and push/pop have no compile-time extractor to lean on
+            // A SPELLING MAY BE A NAME, so canonicalize BEFORE the arithmetic: `push(<//worker::a::>)` and
+            // `move(<//worker::a::>)` must mean the same place, and push/pop have no compile-time extractor to lean on
             // the way move does. One door (align), so a name resolves the same way wherever a frame is addressed.
             final fURI address = align(here, target);
             // a walk past the root names no machine on any host: a peer's anti-machine is refused here, before the wire

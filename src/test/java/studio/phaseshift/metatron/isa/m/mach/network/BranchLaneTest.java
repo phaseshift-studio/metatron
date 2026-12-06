@@ -116,7 +116,7 @@ public class BranchLaneTest extends AbstractMetatronTest {
             // THE DOOR IS THE PEER'S OWN: another authority is no address at this place, and a machine in the peer runs
             // the program it is shipped, which this place cannot; neither touches the shelf
             AbstractMetatronTest.checkCodeParseApply(LOG, "6.move(<loop://shelf>).to(<loop://elsewhere/branch/shelf>)", "<ERROR>");
-            AbstractMetatronTest.checkCodeParseApply(LOG, "6.move(<loop://shelf/branch_none>).to(</branch/shelf>)", "<ERROR>");
+            AbstractMetatronTest.checkCodeParseApply(LOG, "6.move(<loop://shelf::branch_none::>).to(</branch/shelf>)", "<ERROR>");
             AbstractMetatronTest.checkCodeParseApply(LOG, "0.move(<loop://shelf>).from(</branch/shelf>)", "noobj");
             AbstractMetatronTest.checkCodeParseApply(LOG, "8.move(<loop://shelf>).to(</branch/shelf>)", "8");
             AbstractMetatronTest.checkCodeParseApply(LOG, "0.branch(<loop://shelf> => from(</branch/shelf>))", "8");
@@ -553,16 +553,17 @@ public class BranchLaneTest extends AbstractMetatronTest {
     }
 
     /**
-     * A HOST KEY'S PATH IS WHERE ITS LANE RUNS, past the surface its peer was dialed at: a keyed lane is a move, so
-     * {@code <loop://left/branch_far>} ships {@code move(<::branch_far::>)} ahead of the program and the place runs it in
-     * that machine, whose {@code ~} the lane writes, as {@code move(<loop://left/branch_far>)} does. A peer dialed at
-     * {@code loop://surf/mtron} answers there, its route an endpoint, never one of its machines, so a key or a move
-     * naming the dial lands where the place's eval runs it and {@code <loop://surf/mtron/branch_far>} is its
-     * {@code /branch_far}. The places here are this server (the loop client's eval runs what it is shipped at the root),
-     * so the lanes land in the pushed {@code /branch_far} or at the root.
+     * A HOST KEY'S MACHINE IS WHERE ITS LANE RUNS, past the surface its peer was dialed at: a keyed lane is a move, so
+     * {@code <loop://left::branch_far::>} ships {@code move(<::branch_far::>)} ahead of the program and the place runs it
+     * in that machine, whose {@code ~} the lane writes, as {@code move(<loop://left::branch_far::>)} does. A peer dialed
+     * at {@code loop://surf/mtron} answers there, its route an endpoint, never one of its machines, so a key or a move
+     * naming the dial lands where the place's eval runs it, and {@code <loop://surf::branch_far::/mtron>} is its
+     * {@code ::branch_far::}. A place's path is data, never a machine (phase 3 (b)). The places here are this server
+     * (the loop client's eval runs what it is shipped at the root), so the lanes land in the pushed {@code ::branch_far::}
+     * or at the root.
      */
     @Test
-    public void testAHostKeysPathIsWhereItsLaneRuns() {
+    public void testAHostKeysMachineIsWhereItsLaneRuns() {
         final BiFunction<Obj, Inst, Obj> run = (lhs, inst) -> Network.Helper.boundary(Machine.root(), () -> lhs.apply(noobj()));
         dial("loop://left", rec(uri(EVAL_INST_TID), Network.Helper.override(EVAL_INST_TID, run)));
         dial("loop://surf/mtron", rec(uri(EVAL_INST_TID), Network.Helper.override(EVAL_INST_TID, run)));
@@ -573,13 +574,13 @@ public class BranchLaneTest extends AbstractMetatronTest {
         dial("loop://deep", rec(uri(EVAL_INST_TID), Network.Helper.override(EVAL_INST_TID,
                 (lhs, inst) -> Network.Helper.boundary(far, () -> lhs.apply(noobj())))));
         try {
-            AbstractMetatronTest.checkCodeParseApply(LOG, "9.branch(<loop://left/branch_far> => to(<~/branch/far>))", "9");
+            AbstractMetatronTest.checkCodeParseApply(LOG, "9.branch(<loop://left::branch_far::> => to(<~/branch/far>))", "9");
             AbstractMetatronTest.checkCodeParseApply(LOG, "*<~/branch/far>", "noobj");
             Machine.Helper.evalAt(far, () -> {
                 AbstractMetatronTest.checkCodeParseApply(LOG, "*<~/branch/far>", "9");
                 return noobj();
             });
-            AbstractMetatronTest.checkCodeParseApply(LOG, "6.move(<loop://left/branch_far>).to(<~/branch/far>)", "6");
+            AbstractMetatronTest.checkCodeParseApply(LOG, "6.move(<loop://left::branch_far::>).to(<~/branch/far>)", "6");
             Machine.Helper.evalAt(far, () -> {
                 AbstractMetatronTest.checkCodeParseApply(LOG, "*<~/branch/far>", "6");
                 return noobj();
@@ -597,7 +598,7 @@ public class BranchLaneTest extends AbstractMetatronTest {
             // the dial's own address is the peer, not a machine in it named for its route
             AbstractMetatronTest.checkCodeParseApply(LOG, "1.move(<loop://surf/mtron>).plus(1)", "2");
             AbstractMetatronTest.checkCodeParseApply(LOG, "1.branch(<loop://surf/mtron> => plus(1))", "2");
-            AbstractMetatronTest.checkCodeParseApply(LOG, "5.branch(<loop://surf/mtron/branch_far> => to(<~/branch/far>))", "5");
+            AbstractMetatronTest.checkCodeParseApply(LOG, "5.branch(<loop://surf::branch_far::/mtron> => to(<~/branch/far>))", "5");
             Machine.Helper.evalAt(far, () -> {
                 AbstractMetatronTest.checkCodeParseApply(LOG, "*<~/branch/far>", "5");
                 return noobj();

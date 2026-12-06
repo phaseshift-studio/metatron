@@ -187,16 +187,22 @@ public class fURITest extends AbstractMetatronTest {
     /**
      * A ROUTE TAKEN APART (Marko, 2026-11-28): splitByAuthority cuts a uri at every {@code //} that switches machines,
      * each factor machine-local, the first keeping the scheme, the authority and the root, every later one its hop's
-     * authority and the path it names there, and the last the query. Neither the root marker nor a branch's trailing
-     * one is a hop, and a uri with no hop is its own one factor. Each row: the route % its factors, ;-separated.
+     * authority, and the last the data and the query. A uri is a pair, its location and its data (ruling 20, Marko
+     * 2026-12-05), so a route's hops lead its path, and past the data a {@code //} is data (ruling 6): {@code //0/a//1/b}
+     * is one machine's address. Neither the root marker nor a branch's trailing one is a hop, and a uri with no hop is
+     * its own one factor. Each row: the route % its factors, ;-separated.
      */
     @ParameterizedTest
     @CsvSource(delimiter = '%', value = {
-            "//ab:12/a/b/c//bb:13/d/e/f//c.d/ab   % //ab:12/a/b/c ; //bb:13/d/e/f ; //c.d/ab",
+            "//ab:12//bb:13//c.d/ab              % //ab:12 ; //bb:13 ; //c.d/ab",
             "//0//1/data/g                       % //0 ; //1/data/g",
-            "a//1/b                              % a ; //1/b",
-            "/a//1                               % /a ; //1",
-            "ws://h:1/a//b:2/c?x=1               % ws://h:1/a ; //b:2/c?x=1",
+            "ws://h:1//b:2/c?x=1                 % ws://h:1 ; //b:2/c?x=1",
+            // past the data a // is data (ruling 6): no hop follows a segment of data
+            "//ab:12/a/b/c//bb:13/d/e/f//c.d/ab  % //ab:12/a/b/c//bb:13/d/e/f//c.d/ab",
+            "//0/a//1/b                          % //0/a//1/b",
+            "a//1/b                              % a//1/b",
+            "/a//1                               % /a//1",
+            "ws://h:1/a//b:2/c?x=1               % ws://h:1/a//b:2/c?x=1",
             "//0//1/b/                           % //0 ; //1/b/",
             "//abc.com:234//12.34.5.4:1111       % //abc.com:234 ; //12.34.5.4:1111",
             "a/b/c                               % a/b/c",
@@ -214,6 +220,8 @@ public class fURITest extends AbstractMetatronTest {
             "//0//1:::c                          % //0//1:::c",
             "//host//fs:::a                      % //host//fs:::a",
             "::a:://1/x                          % ::a:: ; //1/x",
+            // the crossroads' here is no hop: under a scheme, where it does not fold, RFC 3986 reads it
+            "ws://h//./x                         % ws://h//./x",
     })
     public void testARouteSplitsByAuthority(final String route, final String factors) {
         assertEquals(Stream.of(factors.split(";")).map(String::trim).map(fURI.Singleton::f).toList(), f(route.trim()).splitByAuthority());
@@ -582,9 +590,10 @@ public class fURITest extends AbstractMetatronTest {
 
     /**
      * A ROUTE LOCALIZES TO ITS REST (Marko, 2026-11-28: one door for one hop and many): the machine an address's
-     * authority names is handed what lies past it, so each machine takes one hop through its own door. A first
-     * machine's own path is kept, and a prefix path, {@code //host//fs:README.txt}, localizes as it always did. Each
-     * row: the address % what crosses the wire to its authority's machine.
+     * authority names is handed what lies past it, so each machine takes one hop through its own door. Past the data a
+     * {@code //} is data (ruling 6), so {@code //0/a//1/b} hands its machine the data {@code /a//1/b}, and a prefix path,
+     * {@code //host//fs:README.txt}, localizes as it always did. Each row: the address % what crosses the wire to its
+     * authority's machine.
      */
     @ParameterizedTest
     @CsvSource(delimiter = '%', value = {
@@ -1634,10 +1643,10 @@ public class fURITest extends AbstractMetatronTest {
             // a product keeps both paths as written, the other's root unread (Marko, 2026-11-26)
             , "x/y/z/a/b/c          | /a/b/../../../../../..   | x/y/z/a/b/c/a/b/../../../../../.."
             // a sum whose terms carry a root or an authority is multiplied term by term, and an authority is a hop
-            // (Marko, 2026-11-28), its scheme left to the prefix table; an other with no path and no authority adds
-            // its query
+            // (Marko, 2026-11-28), its scheme left to the prefix table, which leads the data (ruling 20: a uri is a
+            // pair, its location and its data); an other with no path and no authority adds its query
             , "z                    | {/x,y}                   | z/{x,y}"
-            , "z                    | {http://g/x,y}           | z/{/g/x,y}"
+            , "z                    | {http://g/x,y}           | {//g/z/x,z/y}"
             , "//0                  | ws://h:1/b               | //0//h:1/b"
             , "a                    | ?x=1                     | a?x=1"
             // an open authority is a slot the other's first segment names, the rest the path (Marko, 2026-11-29)

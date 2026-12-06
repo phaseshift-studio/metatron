@@ -61,7 +61,7 @@ public class UriTest extends AbstractObjTest {
             "a", "a/b/c", "/a/b", "/", "a/b/", "/a/b/", "a/b{2}", "a/b{-1}",
             "http://h", "http://h/c", "ws://localhost:1111/a?x=1", "a/b?x=1",
             "a/{b,d}/c", "/a/{b,d}/c", "+/x", "a/#",
-            "//0", "//0/data/g", "//0//1/data/g", "a//1/b", "/a//1", "ws://h:1/a//b:2/c",
+            "//0", "//0/data/g", "//0//1/data/g", "//1/a/b", "//1/a", "ws://h:1//b:2/c",
             "//abc.com:234//12.34.5.4:1111", "//ginger//ginger:1111/a",
             // a location's place letter holds its machine part (docs/design/furi-location-data.md)
             "::a::/x", "::a::b::", "~::c::/x", "//0::a::/x", "//0::a:://1/x", "//0//1::b::/x", "//0::a:://1::b:://2/x",
@@ -75,7 +75,11 @@ public class UriTest extends AbstractObjTest {
      * THE WORD A URI SPELLS (Marko, 2026-11-28), {@code as?lst<=uri}, and the uri a lst spells, {@code as?uri<=lst}: a
      * uri's place, its segments and its hops are letters, and the map keeps the ring. It keeps the sum always and the
      * product when the right factor names no root, which a product never reads on its right, while the lst keeps every
-     * letter: the last two rows are that boundary. Each row: the expression % its answer.
+     * letter: the last two rows are that boundary. A uri is a pair, its location and its data (ruling 20), so its word
+     * is its hops and then its data, and lsts multiply as words do; a lst turned back into a uri sorts each letter into
+     * its part, a hop into the location and a segment into the data, so the word of a product comes back as the
+     * product (ruling 21, Marko 2026-12-05: "when you turn the lst::t back into a uri::T, then it sorts itself back
+     * out"). Each row: the expression % its answer.
      */
     @ParameterizedTest
     @CsvSource(value = {
@@ -99,6 +103,14 @@ public class UriTest extends AbstractObjTest {
             "[<//0>,<//1>,data,g].as(uri::T)                   % <//0//1/data/g>",
             "[a,{b,d},c].as(uri::T)                            % <a/{b,d}/c>",
             "<ws://h:1/a/b?x=1>.as(lst::T).as(uri::T)          % <ws://h:1/a/b?x=1>",
+            "<//a/b/c>.mult(<//d>).as(lst::T)                  % [<//a>,<//d>,b,c]",
+            "<//a/b/c>.as(lst::T).mult(<//d>.as(lst::T))       % [<//a>,b,c,<//d>]",
+            "[<//a>,b,c,<//d>].as(uri::T)                      % <//a//d/b/c>",
+            "<//a/b/c>.as(lst::T).mult(<//d/e>.as(lst::T)).as(uri::T) % <//a/b/c>.mult(<//d/e>)",
+            "[a,<//1>,b].as(uri::T)                            % <//1/a/b>",
+            "[<fs:>,a,<//1>].as(uri::T)                        % [<fs:>,<//1>,a].as(uri::T)",
+            // an empty segment of the data has no letter of its own: its letter is the product's unit
+            "<a//b>.as(lst::T).as(uri::T)                      % <a/b>",
             "<a>.mult(</b>).as(lst::T)                         % [a,b]",
             "[a].mult([</>,b])                                 % [a,</>,b]",
     }, delimiter = '%')
@@ -261,26 +273,51 @@ public class UriTest extends AbstractObjTest {
             "</>.mult(</>)                               % </>",
             "<a/>.mult(<b>)                              % <a/b>",
             "<a>.mult(</b>)                              % <a/b>",
-            "<a>.mult(<http://g/b>)                      % <a//g/b>",
-            "<http://h/x>.mult(<http://g/b>)             % <http://h/x//g/b>",
+            "<a>.mult(<http://g/b>)                      % <//g/a/b>",
+            "<http://h/x>.mult(<http://g/b>)             % <http://h//g/x/b>",
             "<a>.mult(<b/../c>).as(str::T)               % 'a/b/../c'",
             // a sum whose terms carry a root or an authority of their own is multiplied term by term, so a product
-            // distributes over it: z//x is no term of these products, and z//g/x is a hop
+            // distributes over it: z//x is no term of these products, and //g is a hop
             "<z>.mult(</x>.plus(<y>))                    % <z/{x,y}>",
             "<z>.mult(</x>).plus(<z>.mult(<y>))          % <z/{x,y}>",
-            "<z>.mult(<http://g/x>)                      % <z//g/x>",
-            "<z>.mult(<http://g/x>.plus(<y>))            % <z//g/x>.plus(<z/y>)",
+            "<z>.mult(<http://g/x>)                      % <//g/z/x>",
+            "<z>.mult(<http://g/x>.plus(<y>))            % <//g/z/x>.plus(<z/y>)",
             // the unit on the left answers the argument whole, its authority too, so <> is a unit on both sides. The
             // unit is computed (one()), as the rewriter removes a literal <> before the product runs
             "<a>.one().mult(<http://g/b>)                % <http://g/b>",
             "<http://g/b>.mult(<a>.one())                % <http://g/b>",
             // A ROUTE (Marko, 2026-11-28): an authority on the right is a hop, every authority pattern alike, so a
             // path-less //0 is no unit, a route's product is associative and distributes over a sum of hops, and the
-            // hole absorbs it
+            // hole absorbs it. A URI IS A PAIR, ITS LOCATION AND ITS DATA (ruling 20, Marko 2026-12-05): the product
+            // chains the locations, a //.. dropping the stop before it, and concatenates the data, and a uri that names
+            // no location takes the right's
             "<//0>.mult(<//1>)                           % <//0//1>",
-            "<//0/a>.mult(<//1/b>)                       % <//0/a//1/b>",
-            "<a>.mult(<//1/b>)                           % <a//1/b>",
-            "</a>.mult(<//1>)                            % </a//1>",
+            "<//0/a>.mult(<//1/b>)                       % <//0//1/a/b>",
+            "<//a/b/c>.mult(<//d>)                       % <//a//d/b/c>",
+            "<//a/b/c>.mult(<//d/e>)                     % <//a//d/b/c/e>",
+            "<//a/b/>.mult(<//d>)                        % <//a//d/b/>",
+            "<//1//2/c/d>.mult(<//..>)                   % <//1/c/d>",
+            "<//1//2>.mult(<//..>)                       % <//1>",
+            "<//h/x>.mult(<//..>)                        % </x>",
+            "<::a::/x>.mult(<//1>)                       % <::a:://1/x>",
+            "<//0::a::>.mult(<//1::b::/x>)               % <//0::a:://1::b::/x>",
+            "<a>.mult(<//1/b>)                           % <//1/a/b>",
+            "</a>.mult(<//1>)                            % <//1/a>",
+            "<a>.mult(<//1>.mult(<//2>))                 % <a>.mult(<//1>).mult(<//2>)",
+            // a .. drops the stop before it, the left's own authority too, which goes with its scheme, and a machine
+            // stood on here, and a step back with nothing to drop is kept, as is one after a step back
+            "<//a/b/>.mult(<//d/e>)                      % <//a//d/b/e>",
+            "<//h/x>.mult(<//..//2>)                     % <//2/x>",
+            "<//h>.mult(<//..>).as(str::T)               % ''",
+            "</x>.mult(<//..>).as(str::T)                % '//../x'",
+            "<::a::/x>.mult(<//..>)                      % </x>",
+            "<::a::>.mult(<//..>).mult(<//..>)           % <::a::>.mult(<//..>.mult(<//..>))",
+            "<//..>.mult(<//..>).as(str::T)              % '//..//..'",
+            "<//h>.mult(<//..>).mult(<//..>)             % <//h>.mult(<//..>.mult(<//..>))",
+            "<ws://h:1/x>.mult(<//..>).mult(<//2>)       % <ws://h:1/x>.mult(<//..>.mult(<//2>))",
+            "<ws://h:1/x>.mult(<//..>.mult(<//2>))       % <//2/x>",
+            "<fs:/a>.mult(<//1>)                         % <//1/a>",
+            "<//0//1/>.mult(<//..>)                      % <//0/>",
             "</>.mult(<//1/b>)                           % <//1/b>",
             "<//0>.mult(<//0>)                           % <//0//0>",
             "<//0>.mult(<ws://h:1/b>)                    % <//0//h:1/b>",
@@ -292,7 +329,34 @@ public class UriTest extends AbstractObjTest {
             "<a>.one().mult(<//1>)                       % <//1>",
             "<//1>.mult(<a>.one())                       % <//1>",
             "<//0>.mult(<//1>.plus(<//2>))               % <//0//1>.plus(<//0//2>)",
-            "<//0>.plus(</c/d>).mult(<//1>)              % <//0//1>.plus(</c/d//1>)",
+            "<//0>.plus(</c/d>).mult(<//1>)              % <//0//1>.plus(<//1/c/d>)",
+            // a sum on the left whose terms carry roots of their own distributes against a location: the data follows
+            // the location's root, where a term's root would spell a hop (//2/{/0,/1} holds the routes //2//0 and //2//1)
+            "<{/0,/1}>.mult(<//2>)                       % <//2/0>.plus(<//2/1>)",
+            "</x>.plus(<y>).mult(<//2>)                  % <//2/x>.plus(<//2/y>)",
+            "<{,/a}>.mult(<//2>)                         % <//2>.plus(<//2/a>)",
+            "<{/0,/1}>.mult(<::b::>)                     % <::b::/0>.plus(<::b::/1>)",
+            // an empty authority on the right is no hop: its path is data, as a path-less authority's is
+            "<//0>.mult(<file:///b>)                     % <//0/b>",
+            // a machine part on the right joins the stop the left stands at, its last, and a right that a machine part
+            // leads into hops follows it there, before the left's data (Claude's reading of ruling 20)
+            "<//0>.mult(<//1>).mult(<::b::>)             % <//0//1::b::>",
+            "<//0>.mult(<//1>.mult(<::b::>))             % <//0//1::b::>",
+            "<//0//1/x>.mult(<::b::/y>)                  % <//0//1::b::/x/y>",
+            "<//0::a:://1>.mult(<::b::>)                 % <//0::a:://1::b::>",
+            "<//0>.mult(<::b::>)                         % <//0::b::>",
+            "</x>.mult(<::b:://1>)                       % <::b:://1/x>",
+            "</x>.mult(<::b::>.mult(<//1>))              % </x>.mult(<::b::>).mult(<//1>)",
+            "<//0>.mult(<::b:://1/y>)                    % <//0::b:://1/y>",
+            // data under a location is rooted there, as its text reads, and keeps its root when a .. drops the location
+            // again, so that product depends on its grouping: open for Marko (design doc §19 (c))
+            "<a>.mult(<//1>)                             % <//1/a>",
+            "<a>.mult(<//1>).mult(<//..>)                % </a>",
+            "<a>.mult(<//1>.mult(<//..>))                % <a>",
+            // a route's dots fold in its data, never across its hops, so a .. never pops a hop, in equality as in resolve()
+            "<//1/../x>.mult(<//2>).eq(<//1//x>)                    % false",
+            "</x>.mult(<//..>.mult(<//..>)).eq(</x>.mult(<//..>))   % false",
+            "<//1/a/../x>.mult(<//2>).eq(<//1//2/x>)                % true",
             "<//0>.mult(<noobj>)                         % <noobj>",
             "<noobj>.mult(<//0>)                         % <noobj>",
             // only the uri spelled noobj alone is the hole: a path through a segment named noobj is an address, kept

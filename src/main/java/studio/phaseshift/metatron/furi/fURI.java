@@ -460,10 +460,10 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
             return this;
         // A ROUTE LOCALIZES TO ITS REST (Marko, 2026-11-28: one door for one hop and many): the machine this authority
         // names is handed the route past it, //1/data/g for //0//1/data/g, and reads it through its own door, so each
-        // machine takes one hop. A first machine with a path of its own keeps it, /a//1/b for //0/a//1/b
+        // machine takes one hop. Past the data a // is data (ruling 6), so //0/a//1/b hands its host the data /a//1/b,
         // and a first machine part is kept with it, the machine the rest is dialed from: //0::a:://1/x hands its host ::a:://1/x
         final List<fURI> factors = this.splitByAuthority();
-        if (factors.size() > 1 && 0 == factors.getFirst().segmentLength()) {
+        if (factors.size() > 1) {
             final fURI rest = factors.subList(1, factors.size()).stream().reduce(fURI::mult).orElseThrow();
             return !factors.getFirst().hasMachine() ? rest : Singleton.empty().machine(factors.getFirst().machine()).mult(rest);
         }
@@ -593,35 +593,24 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
     /**
      * THE MACHINES A ROUTE PASSES (Marko, 2026-11-28): the uri cut at every {@code //} that switches machines (the
      * hop of {@link #mult(fURI)}), each factor a machine-local uri. The first keeps this uri's scheme, authority and
-     * root, each later one is its hop's authority and the path it names there, and the last holds the query and the
-     * point: {@code //ab:12/a/b/c//bb:13/d/e/f//c.d/ab} is {@code //ab:12/a/b/c}, {@code //bb:13/d/e/f} and
-     * {@code //c.d/ab}. A hop is an empty segment followed by its authority, so neither the root marker nor a
-     * branch's trailing one is a hop, and neither is a prefix path, {@code //host//fs:README.txt}: an authority is a
-     * host and at most a numeric port, and a hop's machine part rides with it ({@code //0::a:://1::b::/x} is
-     * {@code //0::a::} and {@code //1::b::/x}). A uri with no hop is its own one factor; a sum is split term by term.
+     * root, each later one is its hop's authority, and the last holds the data, the query and the point:
+     * {@code //ab:12//bb:13//c.d/ab} is {@code //ab:12}, {@code //bb:13} and {@code //c.d/ab}. A route's hops lead its
+     * path, ending where its data begins (ruling 20, {@link Helper#hopsEnd}), so past the data a {@code //} is data
+     * (ruling 6) and {@code //0/a//1/b} is one machine's address. Neither the root marker nor a branch's trailing one is
+     * a hop, and neither is a prefix path, {@code //host//fs:README.txt}, and a hop's machine part rides with it
+     * ({@code //0::a:://1::b::/x} is {@code //0::a::} and {@code //1::b::/x}). A uri with no hop is its own one factor;
+     * a sum is split term by term.
      */
     default List<fURI> splitByAuthority() {
         final List<String> path = this.path();
-        final List<Integer> hops = IntStream.range(1, Math.max(1, path.size() - 1))
-                .filter(i -> path.get(i).isEmpty() && !path.get(i + 1).isEmpty())
-                .filter(i -> {
-                    // a hop names a host and at most a numeric port, and may carry its machine part (1::b::, [::1]:8555::b::)
-                    final String next = path.get(i + 1);
-                    final int bracket = next.startsWith("[") ? Math.max(0, next.indexOf(']')) : 0;
-                    final int machine = next.indexOf("::", bracket);
-                    final String authority = -1 == machine ? next : next.substring(0, machine);
-                    final int colon = next.startsWith("[") ? authority.indexOf(':', bracket) : authority.lastIndexOf(':');
-                    // a machine part of labels alone: a hop's variable waits for §8, so 1:::c and fs:::a are no hop
-                    return !authority.isEmpty() && (-1 == colon || (colon + 1 < authority.length() && authority.substring(colon + 1).chars().allMatch(Character::isDigit)))
-                            && (-1 == machine || next.substring(machine).replace("::", "").indexOf(':') < 0);
-                })
-                .boxed().toList();
+        final int end = Helper.hopsEnd(path);
+        final List<Integer> hops = IntStream.iterate(1, i -> i < end, i -> i + 2).boxed().toList();
         if (hops.isEmpty())
             return List.of(this);
         final List<fURI> factors = new ArrayList<>();
-        final List<String> first = path.subList(0, hops.getFirst());
+        // the hops lead the path, so the first factor holds no data: its root, which a location of its own writes as none
         factors.add(fURI.of(this.s(), this.scheme(), this.host(), this.port(), this.machine(),
-                (null != this.host() || this.hasMachine()) && 1 == first.size() && first.getFirst().isEmpty() ? List.of() : first,
+                null != this.host() || this.hasMachine() ? List.of() : List.of(""),
                 cInt.ONE(), this.poly(), new TreeMap<>(), this.templates()));
         for (int h = 0; h < hops.size(); h++) {
             final int at = hops.get(h);
@@ -1300,6 +1289,39 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
             return MTronException.of(
                     "poly types parameter positions (lst indices, rec fields, rel vertices, object instantiation), never a keyed map: \"%s\" is a category error in %s — a poly element is a TYPE, not a key=>value pair and not a nested [ ... ]",
                     element, furi);
+        }
+
+        /**
+         * WHERE A ROUTE'S HOPS END, the index of the first segment past them. A hop is an empty segment and then the
+         * authority it switches to, a host and at most a numeric port, with its machine part ({@code 1::b::},
+         * {@code [::1]:8555::b::}); a hop's variable waits for §8 ({@code 1:::c} is no hop). A uri is a pair, its location
+         * and its data (ruling 20, Marko 2026-12-05), so a route's hops lead its path and end where its data begins:
+         * {@code //0//1::b::/x} holds the hop {@code 1::b::} and then the data {@code x}, and past the data a {@code //} is
+         * data (ruling 6), so {@code //0/a//1/b} holds none. A path that does not open with its root holds no hop, and
+         * neither does the crossroads' here: {@code .} folds where the uri is read, and under a scheme, where it does not
+         * fold, RFC 3986 reads it ({@code ws://h//./x}).
+         *
+         * @param path a uri's path
+         * @return 1 for an absolute path with no hop, 0 for a relative or empty one
+         */
+        public static int hopsEnd(final List<String> path) {
+            if (path.isEmpty() || !path.getFirst().isEmpty())
+                return 0;
+            // a path with no hop, the common one, answers without allocating: equality folds every uri through here
+            if (path.size() < 3 || !path.get(1).isEmpty())
+                return 1;
+            return IntStream.iterate(1, at -> at + 2).takeWhile(at -> {
+                if (at + 1 >= path.size() || !path.get(at).isEmpty())
+                    return false;
+                final String next = path.get(at + 1);
+                final int bracket = next.startsWith("[") ? Math.max(0, next.indexOf(']')) : 0;
+                final int machine = next.indexOf("::", bracket);
+                final String authority = -1 == machine ? next : next.substring(0, machine);
+                final int colon = next.startsWith("[") ? authority.indexOf(':', bracket) : authority.lastIndexOf(':');
+                return !authority.isEmpty() && !".".equals(authority)
+                        && (-1 == colon || (colon + 1 < authority.length() && authority.substring(colon + 1).chars().allMatch(Character::isDigit)))
+                        && (-1 == machine || next.substring(machine).replace("::", "").indexOf(':') < 0);
+            }).map(at -> at + 2).max().orElse(1);
         }
 
         /**

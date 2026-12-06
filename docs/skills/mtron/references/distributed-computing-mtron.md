@@ -299,7 +299,7 @@ copies of its answer. The rows write the keyed spelling, which reads the same.
 | **Q** | a remote read mid-chain                                            | `law_shard` per step: the continuation ships                                                       |
 | **R** | `to(</usr/job/round/shard>)`                                       | a space, and `shard_result::[authority, round, status, value]`                                     |
 | **S** | `{1,…,8}.plus(1).sum?place=[local,peer]()`                         | the master's slice is a lane at distance zero; k−1 ship                                            |
-| **T** | `{1,2,3}.plus(5).move(//host/a).plus(2).sum()`                     | cut at the move, `move(<host>)`: the tail ships as a program                                       |
+| **T** | `{1,2,3}.plus(5).move(//host::a::).plus(2).sum()`                  | cut at the move, `move(<host>)`: the tail ships as a program                                       |
 | **U** | `{1,2,3,4,5}.plus(10).sum().profile()>>format`                     | `profile_collate(branch?<={0}(<p_i> => start?hop=0(part_i).plus(10).sum().profile(), …))>>format`  |
 | **V** | `start(0).{0,1000}plus(1).sum()`                                   | `branch?<={0}(<p_1> => start?hop=0(0).{0,p}plus(1).sum(), <p_2> => …).sum()`, narrowed by WORK     |
 | **W** | `{1,…,8}.complex_computation()`                                    | `branch?<={0}(<p_i> => start?hop=0(part_i).complex_computation(), …)`, and no combiner             |
@@ -880,7 +880,7 @@ A pattern is a declaration, not a new subsystem. The recipe, in the order the ma
    follows it runs where that move was made, so `1.move(<~::a::>).plus(1).back().plus(2)` compiles to
    `1.cut?<=int(<~::a::>, plus(1)).cut(<::>, plus(2))` from the root (a host's cut comes home by itself, so after one the
    rest is home code), and a move closed where it is made, `move(<~::a::>).back()`, is dropped. A route moves hop by hop:
-   `move(<//0/a//1/b>)` is `move(<//0/a>).move(<//1/b>)`, so the cut goes to the first hop and its receiver resolves
+   `move(<//0::a:://1::b::>)` is `move(<//0::a::>).move(<//1::b::>)`, so the cut goes to the first hop and its receiver resolves
    the next. The cut's dom is the stream that flows into the move (the rng of the instruction before it is
    the dom of the next), `int` for `1` and `int{4}` for `{1,2,3,4}`, wherever a chain that starts from its own seed
    hands the move its whole stream at once, an exact count (from the seed, or a gather run once); anywhere else the

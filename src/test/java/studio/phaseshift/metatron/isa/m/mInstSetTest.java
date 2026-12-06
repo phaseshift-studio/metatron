@@ -248,7 +248,7 @@ public class mInstSetTest extends AbstractInstSetTest {
                 .register(STR_TYPE, str("abc"), str("xyz"))
                 .register(BYTES_TYPE, bytes(ByteBuffer.wrap(new byte[]{1, 2, 3})), bytes(ByteBuffer.wrap(new byte[]{4, 5, 6})))
                 .register(URI_TYPE, UriTest.idem(f("/a/b")), UriTest.idem(f("/c/d")))
-                .register(URI_TYPE, UriTest.idem(f("//0/a//1/b")), UriTest.idem(f("/c/d")))
+                .register(URI_TYPE, UriTest.idem(f("//0//1/a/b")), UriTest.idem(f("/c/d")))
                 .register(LST_TYPE, lst(jnt(1), jnt(2), jnt(3)), lst(jnt(4), jnt(5), jnt(6)))
                 // one of the sample's ends is its own key (1=>a meets a=>1), so its products with itself hold walks, and
                 // the partner meets it, so the walk join is tested on walks, not on [=>] = [=>]

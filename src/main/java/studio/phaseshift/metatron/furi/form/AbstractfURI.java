@@ -282,11 +282,16 @@ public abstract class AbstractfURI implements fURI {
 
     /**
      * The folded segments, or null when nothing folds — i.e. when there is no `.` or `..` segment at all, which is
-     * the common case and must stay allocation-free.
+     * the common case and must stay allocation-free. A route's hops lead its path and are its location, never data
+     * ({@link fURI.Helper#hopsEnd}), so the fold starts past them and a {@code ..} never pops one: {@code //1//2/../x}
+     * keeps its {@code ..}, where popping the hop would spell the route {@code //1//x}, and the step back
+     * {@code //..//..} is two hops, not one folded away.
      */
     private static List<String> foldDotSegments(final List<String> path) {
+        final int hops = fURI.Helper.hopsEnd(path);
+        final int from = 1 < hops ? hops : 0;
         List<String> folded = null;
-        for (int i = 0; i < path.size(); i++) {
+        for (int i = from; i < path.size(); i++) {
             final String seg = path.get(i);
             if (seg.equals(".")) {
                 if (null == folded) folded = new ArrayList<>(path.subList(0, i)); // the `.` is dropped
@@ -297,7 +302,7 @@ public abstract class AbstractfURI implements fURI {
                 // whether or not an earlier `.`/`..` had already started the fold. Getting this wrong is silent —
                 // the `..` is dropped and the path is returned unfolded, which reads as "the dot was ignored".
                 if (null == folded) folded = new ArrayList<>(path.subList(0, i));
-                if (!folded.isEmpty() && !folded.getLast().equals(".."))
+                if (folded.size() > from && !folded.getLast().equals(".."))
                     folded.removeLast();
                 else
                     folded.add(seg); // a leading `..`, or one after another `..`, is KEPT (a displacement)
@@ -787,12 +792,18 @@ public abstract class AbstractfURI implements fURI {
      * term by term and summed again: {@code z} times {@code {/x,y}} is {@code z/{x,y}}, where its text extended would
      * hold the term {@code z//x}.
      * <p>
-     * AN OTHER THAT NAMES AN AUTHORITY IS A HOP (Marko, 2026-11-28): {@code //} switches machines, so the other's
-     * authority follows this word after the delimiter and its path after that, {@code //0 * //1/b} is {@code //0//1/b},
-     * the walk from //0 to //1, and only the empty uri {@code <>} is the unit (a path-less //0 was a right unit and no
-     * left one). The hop's scheme is not read: {@code //name} is a namespace prefix, and the prefix table resolves its
+     * AN OTHER THAT NAMES AN AUTHORITY IS A HOP (Marko, 2026-11-28): {@code //} switches machines, {@code //0 * //1/b}
+     * being {@code //0//1/b}, the walk from //0 to //1, and only the empty uri {@code <>} is the unit (a path-less //0
+     * was a right unit and no left one). A uri is a pair, its location and its data (ruling 20, Marko 2026-12-05): the
+     * other's authority and hops follow this uri's hops, before its data, and the other's data follows this uri's data,
+     * {@code //a/b/c * //d} being {@code //a//d/b/c}. The hop's scheme is not read: {@code //name} is a namespace prefix, and the prefix table resolves its
      * transport where the hop is reached. The root alone holds no letter, so the hop from it is the hop itself
      * ({@link #splitByAuthority()} takes a route apart). An other with neither a path nor an authority adds its query.
+     * A machine part on the right joins the stop this uri stands at, its last ({@code //0//1 * ::b::} is
+     * {@code //0//1::b::}), and its hops follow that stop. Data under a location is rooted there, as its text reads
+     * ({@code a * //1} is {@code //1/a}), and keeps its root when a {@code ..} drops the location, so a product of
+     * relative data and a location that a {@code ..} drops again depends on the grouping
+     * ({@code (a * //1) * //..} is {@code /a}, {@code a * (//1 * //..)} is {@code a}): open for Marko.
      * <p>
      * AN OPEN AUTHORITY IS A SLOT (Marko, 2026-11-29): a scheme's {@code //} still without a name is an authority
      * waiting for one (an empty authority is an authority, {@code file:///a/b/c}), so the product names it with the
@@ -807,28 +818,83 @@ public abstract class AbstractfURI implements fURI {
         if (other.hasBranches() && other.branches().anyMatch(term -> term.isAbsolute() || null != term.host()))
             return fURI.Helper.sum(other.branches().map(this::mult));
         // and so is a sum on the left whose terms name authorities of their own: such terms share no path to extend,
-        // as the canonical sum factors none across two authorities, so (a + b)·c is a·c + b·c term by term
-        if (this.hasBranches() && this.branches().anyMatch(term -> null != term.host()))
+        // as the canonical sum factors none across two authorities, so (a + b)·c is a·c + b·c term by term. Against a
+        // location, a term with a root of its own is one too: its data follows the location's root, where the term's
+        // root would spell a hop ({/0,/1} times //2 is //2/{0,1}, never the routes //2//0 and //2//1)
+        final boolean locates = (null != other.host() && !other.host().isEmpty()) || other.hasMachine();
+        if (this.hasBranches() && this.branches().anyMatch(term -> null != term.host()
+                || (locates && !term.path().isEmpty() && term.path().getFirst().isEmpty())))
             return fURI.Helper.sum(this.branches().map(term -> term.mult(other)));
-        if (null != other.host()) {
+        // A MACHINE PART LEADING THE RIGHT JOINS THE STOP THIS URI STANDS AT, its last (Claude's reading of ruling 20's
+        // locations chaining): //0//1 times ::b:: is //0//1::b::, where the machine part once joined the first stop. A
+        // right that a machine part leads into hops is that machine times the rest of its route, so its hops follow the
+        // joined stop, before this uri's data (/x times ::b:://1 is ::b:://1/x, as (/x times ::b::) times //1 is). Each
+        // factor this takes apart has one stop at most, so the joins below are the single-stop products that follow
+        if (other.hasMachine() && null == other.host()) {
+            final List<fURI> mine = this.splitByAuthority();
+            final List<fURI> theirs = other.splitByAuthority();
+            if (1 < mine.size() || 1 < theirs.size()) {
+                final fURI joined = 1 == mine.size() ? this.mult(theirs.getFirst())
+                        : mine.subList(0, mine.size() - 1).stream().reduce(fURI::mult).orElseThrow().mult(mine.getLast().mult(theirs.getFirst()));
+                return theirs.subList(1, theirs.size()).stream().reduce(joined, fURI::mult);
+            }
+        }
+        if (null != other.host() && !other.host().isEmpty()) {
             if (this.isEmpty())
                 return other;
             final SortedMap<String, String> qs = mutableQ(this.qMap());
             qs.putAll(other.qMap());
             if (null == this.host() && !this.hasMachine() && 0 == this.segmentLength())
                 return fURI.of(other.s(), null, other.host(), other.port(), other.machine(), other.path(), this.p().mult(other.p()), other.poly(), qs, other.templates());
-            final List<String> path = new ArrayList<>(this.path().isEmpty() ? List.of("") : this.path());
-            if (path.size() > 1 && path.getLast().isEmpty())
-                path.removeLast();
-            path.add("");
             // a later hop carries its machine part in the route's text (//0 times //1::b::/x is //0//1::b::/x), which
             // splitByAuthority reads back; a variable there waits for the variables of docs/design/furi-location-data.md §8
             if (other.hasMachine() && other.isRelative())
                 throw MTronException.of("a route's later hop takes no variable yet: %s times %s", this, other);
-            path.add(other.authority() + fURI.Helper.machineText(other.machine()));
-            if (!other.path().isEmpty())
-                path.addAll(other.path().subList(other.path().getFirst().isEmpty() ? 1 : 0, other.path().size()));
-            return fURI.of(this.s(), this.scheme(), this.host(), this.port(), this.machine(), path, this.p().mult(other.p()), this.poly(), qs, this.templates());
+            // A URI IS A PAIR, ITS LOCATION AND ITS DATA (ruling 20, Marko 2026-12-05): the product chains the locations and
+            // concatenates the data, //a/b/c times //d/e being //a//d/b/c/e. Each side is taken apart into its stops, a
+            // route's hops leading its path (splitByAuthority): the right's stops follow this uri's hops, each .. dropping
+            // the stop before it (//1//2/c/d times //.. is //1/c/d), this uri's own authority too (//h/x times //.. is /x),
+            // which goes with its scheme, and a machine stood on here as well (::a::/x times //.. is /x: a step back is
+            // spelled as an authority, //.., and a path's .. would read as data). A step back is no stop a .. drops, so a ..
+            // with nothing to drop is kept, a step back still to take (/x times //.. is //../x). A uri with no authority and
+            // no machine of its own takes the first stop as its own, its scheme left behind as a dropped authority's is
+            // (/c/d times //1 is //1/c/d). The right's data follows this uri's
+            final List<fURI> mine = this.splitByAuthority();
+            final List<fURI> theirs = other.splitByAuthority();
+            final fURI own = mine.getFirst();
+            final boolean droppable = null != this.host() ? !"..".equals(this.host()) : this.hasMachine();
+            final List<fURI> stops = new ArrayList<>(droppable ? mine : mine.subList(1, mine.size()));
+            for (final fURI stop : theirs) {
+                if (!"..".equals(stop.host()))
+                    stops.add(stop);
+                else if (!stops.isEmpty() && !"..".equals(stops.getLast().host()))
+                    stops.removeLast();
+                else
+                    stops.add(stop);
+            }
+            final boolean kept = (null != this.host() || this.hasMachine()) && (!droppable || (!stops.isEmpty() && own == stops.getFirst()));
+            if (kept && droppable)
+                stops.removeFirst();
+            final fURI head = kept || stops.isEmpty() ? null : stops.removeFirst();
+            final List<String> left = mine.getLast().path();
+            final List<String> right = theirs.getLast().path();
+            final List<String> data = new ArrayList<>(!left.isEmpty() && left.getFirst().isEmpty() ? left.subList(1, left.size()) : left);
+            final List<String> more = !right.isEmpty() && right.getFirst().isEmpty() ? right.subList(1, right.size()) : right;
+            if (!more.isEmpty() && !data.isEmpty() && data.getLast().isEmpty())
+                data.removeLast();
+            data.addAll(more);
+            final List<String> path = new ArrayList<>(List.of(""));
+            stops.forEach(stop -> {
+                path.add("");
+                path.add(stop.authority() + fURI.Helper.machineText(stop.machine()));
+            });
+            path.addAll(data);
+            // a location with no hop and no data writes no path, as its text reads back (//0/ is //0): a path is never the
+            // root and a bare branch marker alone (cleanPath), so the data is never a bare marker either
+            final List<String> written = stops.isEmpty() && data.isEmpty() ? List.of() : path;
+            return kept ? fURI.of(this.s(), this.scheme(), this.host(), this.port(), this.machine(), written, this.p().mult(other.p()), this.poly(), qs, this.templates())
+                    : null == head ? fURI.of(this.s(), null, null, -1, List.of(), written, this.p().mult(other.p()), this.poly(), qs, this.templates())
+                    : fURI.of(this.s(), null, head.host(), head.port(), head.machine(), written, this.p().mult(other.p()), this.poly(), qs, this.templates());
         }
         // the open authority's slot: named by the other's first segment, the rest the path (Marko, 2026-11-29)
         if (null != this.host() && this.host().isEmpty() && 0 < other.path().size() && !other.path().getFirst().isEmpty()) {

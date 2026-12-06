@@ -1127,8 +1127,9 @@ public interface Network extends Addressable, Component.Prefix, Closeable {
         /**
          * THE PLACE IN A PEER: an address's path past the surface its peer was dialed at, the peer found as every
          * membership question finds it ({@link Network#peerOf}). A peer dialed at {@code ws://h:p/mtron} answers there
-         * (the route is its endpoint, never one of its machines), so {@code ws://h:p/mtron/a} is its machine {@code /a},
-         * as {@code ws://h:p/a} is, and the dial's own address names no machine in it: an empty path, the peer itself.
+         * (the route is its endpoint, never one of its machines), so {@code ws://h:p/mtron/a} is its data {@code /a}, as
+         * {@code ws://h:p/a} is, {@code ws://h:p::a::/mtron} its machine {@code ::a::}, and the dial's own address names
+         * nothing in it: an empty path, the peer itself.
          */
         public static fURI placeIn(final Network network, final fURI address) {
             final Obj peer = network.peerOf(address.origin());

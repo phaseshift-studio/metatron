@@ -103,9 +103,8 @@ order and normalized it (`/a/b::a` as `::a/a/b`, `//0::a//1/c/d::b` as `//0::a//
 **Past the location every character is data** (Marko, 2026-12-04): `//a::b::c::/x/y//z` is the data `/x/y//z` at
 `//a::b::c::`, and `/x/y//z` is a legal uri that a key may need to name. A `//` or a `::` after data is never a hop
 or a machine, the crossroads below aside, and a hop written after data (`//a/b/c//d`, which that draft read as
-`//a//d/b/c`) is the data `/b/c//d` on host a. Until machine vids are `::` (phase 3), the route readers still take
-a `/` path before a hop for the machine it spells (`//0/a//1/b` dials 1 from `/a`), as every route on main is
-written so.
+`//a//d/b/c`) is the data `/b/c//d` on host a. Phase 3 (b) made the route readers agree: `//0/a//1/b` is one
+machine's data, and a route spells each hop's machine with `::` (`//0::a:://1::b::`).
 
 **The crossroads: a uri is a point on a grid, not a node in a tree** (Marko, 2026-12-04). Network, machine and
 data are dimensions, and a uri reads `[dimension].[dimension].[dimension]`: a `.` is "here" on the dimension its
@@ -497,6 +496,20 @@ label: read their `::a/x` as `::a::/x`.
 19. **`/space` and `/sys` leave the data dimension** (Marko, 2026-12-05): "/space is dumb. it should go away. along
     with /sys/ ... perhaps /memory/sys so parallel to /memory/space where all the cross machine spaces are mounted",
     then "::mem/sys yea." The store's extra `::` (§20) goes where it can: "I wouldn't have it if you can avoid it."
+20. **A uri is a pair, its location and its data** (Marko, 2026-12-05, of open 6 below as proposed: "you propsed (c)
+    is good stuff"). The product composes the two parts part by part, the locations chaining and the data
+    concatenating: `<//a/b/c> * <//d>` is `//a//d/b/c`, `<//1//2/c/d> * <//..>` is `//1/c/d`, and `</x> * <::b::>` is
+    `::b::/x`. So a route is its hops and one data path at its final place (phase 3 (b) and (c), §19). The hops lead
+    the path's text (Marko chose that over a stored list), so `path()` spells them first and the data after them.
+21. **A uri's lst sorts itself out on the way back** (Marko, 2026-12-05, on the uri ↔ lst map under ruling 20: "when you
+    turn the lst::t back into a uri::T, then it sorts itself back out"). A uri reads as one lst, its hops and then its
+    data (`<//0//1/data/g>` is `[<//0>,<//1>,data,g]`), and lsts multiply as words do: `[<//a>,b,c]` times `[<//d>]` is
+    `[<//a>,b,c,<//d>]`. Turned back into a uri, a lst sorts each letter into its part, a hop into the location and a
+    segment into the data, so that lst is `//a//d/b/c`, the product of the two uris. Claude's reading: lst → uri is the
+    homomorphism (the quotient in which a hop commutes past a segment), and uri → lst is its section, the normal form
+    with the hops first. It is one wherever the product is associative: a word whose relative data meets a stop that a
+    `..` drops again reads back by its grouping (§19 (c)), so `[a,<//1>,<//..>]` is `/a`, where `<a>` times
+    `[<//1>,<//..>]` read back is `a`.
 
 Still open:
 
@@ -506,14 +519,14 @@ Still open:
    to dial it, and nothing tells host 2 that today. So each cut would ship its trail along with the tail: the
    list of host::machine stops so far, each as a dialable address (a few uris per cut). With that, `//..`, `//..:x`
    and the `*~` that answers where you are can all be answered where the code runs.
-6. **The product of a uri and a location.** Today a hop is a letter of the uri's word: `a * //1/b` is `a//1/b`,
-   which the uri ↔ lst map reads back. Past the data that spelling is plain data (ruling 6), so the product can no
-   longer append a hop in the text. Proposed: a uri is a pair, its location and its data, and the product composes
-   them part by part, the locations chaining and the data concatenating (`<//a/b/c> * <//d>` is `//a//d/b/c`,
-   `<//1//2/c/d> * <//..>` is `//1/c/d`, and `</x> * <::b::>` is `::b::/x`, as phase 1's product already does for
-   machine parts). The crossroads already spells its network half (`//a/b/c//.//d` is `//a//d/b/c`); its data half
-   concatenates where a crossroads would replace. It changes every route product on main, so phase 2 decides it with
-   stored hops.
+6. **The product of a uri and a location** (ruled: ruling 20, as proposed here; built in phase 3 (b) and (c), §19).
+   Before, a hop was a letter of the uri's word, `a * //1/b` being `a//1/b`, which the uri ↔ lst map read back; past
+   the data that spelling is plain data (ruling 6), so the product could no longer append a hop in the text. Proposed,
+   and ruled: a uri is a pair, its location and its data, and the product composes them part by part, the locations
+   chaining and the data concatenating (`<//a/b/c> * <//d>` is `//a//d/b/c`, `<//1//2/c/d> * <//..>` is `//1/c/d`,
+   and `</x> * <::b::>` is `::b::/x`, as phase 1's product already does for machine parts). The crossroads already
+   spells its network half (`//a/b/c//.//d` is `//a//d/b/c`); its data half concatenates where a crossroads would
+   replace. Claude's finding while building it, not ruled: the two also differ on a machine part, §19 (c).
 
 ## 16. Phase 1 as built
 
@@ -669,11 +682,30 @@ gives them their short names there, in the same slice, as every spelling moves a
     `~/processor/computer/1` becomes `~::proc/comp/1`.
   - mParser's vid rule and the serializer write `@::a::b::`.
   - An unlocated `/x` stays the root's (ruling 9), so `::/x` reads as `/x`.
-- **(b) Route moves are respelled and hops are stored.**
+- **(b) Route moves are respelled and a route's hops lead its path.**
   - `//0::a:://1::b::` replaces the legacy `//0/a//1/b`, and the `/`-before-hop reading retires from `splitByAuthority`
     and `localize()`.
-  - A route's hops are stored as a list, so `path()` is data only.
-- **(c) The product as a pair** (§15, open 6), once Marko rules on it.
+  - A hop comes only before the data: after the data a `//` is data (ruling 6). The hops stay in the path's text as its
+    leading run, the data after them (Marko, 2026-12-05, chose this over a stored list of hops, which every fURI form
+    and every rebuild would have had to carry).
+- **(c) The product as a pair** (ruling 20, Marko 2026-12-05). It lands with (b): once the hops lead the path, the
+  product puts a hop before the data rather than after it, and a route holds one data path at its final place.
+  Ruling 20's examples leave these open; Claude built them as proposals, for Marko to rule:
+  - The product keeps the left's machine on its own stop (`<::a::/x> * <//e>` is `::a:://e/x`, `<//a::b::/c/d> * <//e>`
+    is `//a::b:://e/c/d`), where a crossroads carries the machine stood on to the new host (`::a::/x//.//e` is
+    `//e::a::/x`).
+  - A `..` drops a machine stood on here as it drops a host (`<::a::/x> * <//..>` is `/x`), where the crossroads
+    refuses the walk (ruling 2). A step back with nothing to drop is kept as an authority (`</x> * <//..>` is
+    `//../x`).
+  - A machine part on the right joins the stop the left stands at, its last (`<//0//1> * <::b::>` is `//0//1::b::`,
+    where it joined the first, `//0::b:://1`), and a right that a machine part leads into hops follows it there
+    (`</x> * <::b:://1>` is `::b:://1/x`).
+  - Data under a location is rooted there, as its text reads (`<a> * <//1>` is `//1/a`), and keeps its root when a
+    `..` drops the location again. So such a product depends on its grouping: `(<a> * <//1>) * <//..>` is `/a`,
+    `<a> * (<//1> * <//..>)` is `a`, and `<//h> * <//..> * <x>` is `x` or `/x`. The open authority's slot (Marko,
+    2026-11-29) reads as a name what the pair reads as data: `(<http://> * <a.com>) * <//1>` is `http://a.com//1`,
+    `<http://> * (<a.com> * <//1>)` is `http:////1/a.com`. Relative data under a host is not spelled before §8, so
+    which grouping holds is Marko's. The product is associative otherwise, through every `..` that meets rooted data.
 - **(d) The component accessor** `Machine.current().xxx(fURI)` (ruling 8), through which a child reaches its
   ancestors' peers: `peer(f("::..::.././+"))`.
 

@@ -76,7 +76,7 @@ public class MoveConcurrencyStressTest extends AbstractMetatronTest {
                         final int round = r;
                         final fURI stood = Machine.current().vid();
                         final Obj answer = Machine.evaluate(
-                                "5.move(<loop://self/hot>).to(</sys/concurrent/w" + id + "_" + round + ">)");
+                                "5.move(<loop://self::hot::>).to(</sys/concurrent/w" + id + "_" + round + ">)");
                         assertFalse(answer.isFail(), "thread " + id + " round " + round + ": " + answer);
                         assertEquals(stood, Machine.current().vid(),
                                 "thread " + id + " round " + round + " was re-homed by its own move");

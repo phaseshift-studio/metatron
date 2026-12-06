@@ -146,7 +146,10 @@ public interface Uri extends Mono, Comparable<Uri> {
      * {@code <a/b{2}>} and a product distributes over a sum whose terms collapsed into one point. The algebra is on
      * the path (Marko, 2026-11-26): this uri's scheme, authority and root stay, and the argument's scheme and root are
      * not read. The argument's authority is a hop (Marko, 2026-11-28): {@code //} switches machines, so
-     * {@code <//0>.mult(<//1/b>)} is {@code <//0//1/b>}, a route, and only {@code <>} is the unit. The
+     * {@code <//0>.mult(<//1/b>)} is {@code <//0//1/b>}, a route, and only {@code <>} is the unit. A uri is a pair, its
+     * location and its data (ruling 20, Marko 2026-12-05), so the hop goes in after this uri's hops and before its data,
+     * the data concatenating: {@code <//a/b/c>.mult(<//d>)} is {@code <//a//d/b/c>}, and a {@code //..} drops the stop
+     * before it. The
      * unit {@code <>}, read by its value whatever its vid, answers the other operand as written, its authority too, as
      * the rewriter's unit removal leaves it. The uri of a hole absorbs a product on either side, and a hole a sum holds
      * as a term adds nothing to it ({@link Helper#withoutHoles}): {@code <a>.mult(<{b,noobj}>)} is {@code <a/b>}. This
@@ -409,7 +412,12 @@ public interface Uri extends Mono, Comparable<Uri> {
          * marker as the empty uri. The query rides on the last letter and the point on the word, where the lst sum
          * writes it, and the terms add as lsts: {@code a/{b,d}/c} is {@code [a,{b,d},c]} and {@code //0//1/data/g} is
          * {@code [<//0>,<//1>,data,g]}. The hole, the zero, is the lst of a hole. The map keeps the sum, and the product
-         * whenever the right factor names no root and no scheme, which a product never reads on its right.
+         * whenever the right factor names no root, no scheme and no hop, which a product never reads on its right. A uri
+         * is a pair, its location and its data (ruling 20), so a hop on the right goes in before the data while lsts
+         * multiply as words: there the lst turned back into a uri sorts each letter into its part (ruling 21, Marko
+         * 2026-12-05), and {@code [<//a>,b,c,<//d>]} spells {@code <//a//d/b/c>}, the product. An empty segment of the
+         * data has no letter of its own (its letter is the product's unit), so a uri whose data holds one does not come
+         * back from its word: {@code <a//b>} spells {@code [a,<>,b]}, which is {@code <a/b>}.
          */
         public static Lst asLst(final Uri uri) {
             if (isHole(uri.uriValue()))

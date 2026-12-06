@@ -362,7 +362,7 @@ public class MoveSeamsTest extends AbstractMetatronTest {
         Machine.current().push(f("~::hopland::"));
         Machine.current(before);
         try {
-            assertEquals(jnt(6), Machine.evaluate("5.move(<loop://self/hopland>).plus(1)"));
+            assertEquals(jnt(6), Machine.evaluate("5.move(<loop://self::hopland::>).plus(1)"));
             assertEquals(before.vid(), Machine.current().vid(), "the caller is where it stood");
         } finally {
             Machine.current().move(f("::hopland::")).pop();
