@@ -135,7 +135,8 @@ public class SelfLoopPeerTest extends AbstractMetatronTest {
      * listener is no peer's, so the door reads and writes the localized address here, as a peer reads the address it
      * is sent. A route through itself takes each hop here, and a cut to this machine reads its own address too, as a
      * lane sent to the place that holds a shared variable does. A loopback name at another port is another service,
-     * which no peer was dialed at, so its write and its read still fail. Each row: the expression % its answer.
+     * which no peer was dialed at, so its write and its read still fail. A write the door hands a machine's part meets
+     * the part's own refusals: below a label where nothing is mounted it fails. Each row: the expression % its answer.
      */
     @ParameterizedTest
     @CsvSource(value = {
@@ -143,6 +144,7 @@ public class SelfLoopPeerTest extends AbstractMetatronTest {
             "5.to(</tmp/door/b>).map(*//me/tmp/door/b)                         % 5",
             "5.to(<//me//loopme/tmp/door/c>).map(*//loopme/tmp/door/c)         % 5",
             "5.to(<//me/tmp/door/d>).cut(<//me>,plus(*//me/tmp/door/d))        % 10",
+            "5.to(<//me::door_none/x>)                                         % <ERROR>",
             "5.to(<//notme/tmp/door/e>)                                        % <ERROR>",
             "*//notme/tmp/door/b                                               % <ERROR>",
     }, delimiter = '%')

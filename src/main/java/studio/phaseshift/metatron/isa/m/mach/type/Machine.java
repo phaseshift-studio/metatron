@@ -496,17 +496,17 @@ public interface Machine extends Rec, AutoCloseable {
         // machine at the location above it (push(~::..::b::) == move(~::..).push(~::b::)).
         if (!childVID.hasMachine() || !Helper.up(childVID).equals(parentVID))
             throw MTronException.of("push(%s) is no child of %s: resolved %s is not one label below it", extension, parentVID, childVID);
-        // A CHILD'S LABEL NAMES NO PART OF THIS MACHINE (Marko, 2026-12-05: "anything that is a legal uri under the machine
-        // space's pattern can be mounted in the MachineSpace"): a key of its rec (a component, its pattern) and its space's
-        // route table are its parts
-        final String label = childVID.machine().get(childVID.machine().size() - 2);
-        if (this.jvm().containsKey(uri(label)) || ROUTE.equals(label))
-            throw MTronException.of("push(%s): %s is a part of %s, so no child is named %s", extension, label, parentVID, label);
         // A FRAME ROUTED NOWHERE (popped, while a thread still stands in it) CAN ROUTE NO CHILD, and the push is refused
         // before anything is minted, so the thread stays where it stood
         final MachineSpace routing = Helper.space(this);
         if (null == routing)
             throw MTronException.of("%s is routed nowhere (popped), so %s cannot be pushed from it", parentVID, childVID);
+        // A CHILD'S LABEL NAMES NO PART OF THIS MACHINE (Marko, 2026-12-05: "anything that is a legal uri under the machine
+        // space's pattern can be mounted in the MachineSpace"): a part is whatever its space answers at the label (a
+        // component, its pattern, its route table, a mount)
+        final String label = childVID.machine().get(childVID.machine().size() - 2);
+        if (!routing.read(Helper.part(parentVID, label)).isNoObj())
+            throw MTronException.of("push(%s): %s is a part of %s, so no child is named %s", extension, label, parentVID, label);
         // THE CHILD OWNS ITS REC. Passing null keeps the clone's OWN copy of the map instead of handing the child
         // this machine's map object. While the map was shared, `machine.at(<component key>)` — which is how an
         // ADDRESS read of `/xyz/instset` is answered — reported the ENCLOSING machine's component, while the
@@ -517,11 +517,6 @@ public interface Machine extends Rec, AutoCloseable {
         final Machine child = (Machine) this.clone(null, this.tid(), childVID);
         if (child == this)
             throw MTronException.of("push(%s) cannot mint a child: clone() returned this machine, so the child would BE the parent", extension);
-        // A CHILD MOUNTS ITS OWN PARTS: the clone copied this machine's rec, mounts and all, so only what a machine mounts
-        // itself stays (its components, each rebuilt below as the child's own level under its union's rules, and its
-        // pattern). A part mounted here is this machine's alone, as its data is, and a shared obj would carry a child's
-        // write into this machine's mount
-        child.jvm().keySet().retainAll(Set.of(uri(PATTERN), uri(MEM), uri(NET), uri(ISA), uri(CMPL), uri(PROC)));
         child.parent(this);
         // The child's memory is a union over this machine's memory: its own fresh level over the enclosing one.
         // Parent the union to the CHILD (not to the parent machine): Component.machine() walks parent(), and the

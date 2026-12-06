@@ -24,6 +24,7 @@ import studio.phaseshift.metatron.furi.q.QCollection;
 import studio.phaseshift.metatron.isa.Addressable;
 import studio.phaseshift.metatron.isa.Space;
 import studio.phaseshift.metatron.isa.m.mach.type.Compiler;
+import studio.phaseshift.metatron.isa.m.mach.type.Component;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 import studio.phaseshift.metatron.isa.m.mach.type.analyzer.Analysis;
 import studio.phaseshift.metatron.isa.m.mach.type.analyzer.Analyzer;
@@ -31,8 +32,11 @@ import studio.phaseshift.metatron.isa.m.mach.type.analyzer.BasicAnalyzer;
 import studio.phaseshift.metatron.isa.m.space.memSpace;
 import studio.phaseshift.metatron.isa.m.type.Inst;
 import studio.phaseshift.metatron.isa.m.type.Obj;
+import studio.phaseshift.metatron.isa.m.type.Poly;
 import studio.phaseshift.metatron.isa.m.type.Rec;
 import studio.phaseshift.metatron.isa.m.type.Uri;
+import studio.phaseshift.metatron.util.CommonUtil;
+import studio.phaseshift.metatron.util.IteratorUtil;
 import studio.phaseshift.metatron.util.MTronException;
 
 import java.util.Iterator;
@@ -88,14 +92,18 @@ import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
  *     and subscribed to here, so one {@code ?subq} registry hears every analyzer's publication. A data space's metrics
  *     are its {@code ?analq} q-proc, not a component analyzer;</li>
  *     <li>{@code ::a::<component>/…} — any component, read live; a branch pattern answers each match at its address
- *     ({@code vid => obj}), as a space's does, which is what {@code @} needs to anchor a value. What the component
- *     does not hold, the store answers: a write under {@code ~::mem} or {@code ~::isa} that is no part of it lands
- *     there;</li>
+ *     ({@code vid => obj}), as a space's does, which is what {@code @} needs to anchor a value. A component is the
+ *     machine's own mount, never written whole, and takes only what it models: the instset its table doors
+ *     ({@code ~::isa/<table>/<name>}), the memory its space index;</li>
+ *     <li>{@code ::a::<label>/…} — A PART IS A MOUNT (ruling 17): a write at any other label mounts its obj in this
+ *     space's mount table and noobj unmounts it; below the label the mount answers and takes the write (a space
+ *     through its own read and write), and where nothing is mounted the write fails;</li>
  *     <li>{@code ::a::route} — the route table, {@code [::a::b:: => λ]}: push writes a child's route and pop deletes
  *     it ({@link #route});</li>
- *     <li>everything else — the machine's data ({@code ::a::/sys/log}, {@code ::a::/thread}, …) and every query —
- *     held in this space's OWN store (it is a {@link memSpace} for that), through its q-processors. The machine itself
- *     is never stored here.</li>
+ *     <li>everything else — the machine's data ({@code ::a::/sys/log}, {@code ::a::/thread}, …) — held in this space's
+ *     OWN store (it is a {@link memSpace} for that), through its q-processors, which answer every query on the machine
+ *     or a part too, over a raw reader that answers a part where it is mounted. A part is never stored here, and the
+ *     machine itself reads live.</li>
  * </ul>
  */
 public final class MachineSpace extends memSpace {
@@ -111,7 +119,7 @@ public final class MachineSpace extends memSpace {
      */
     private final List<String> labels;
     /**
-     * the parts the machine mounts itself: its components and its pattern (a write at one is no mount)
+     * the parts the machine mounts itself, in its own rec: its components and its pattern (a write at one is no mount)
      */
     private static final Set<String> MOUNTS_OF_THE_MACHINE = Set.of(MEM, NET, ISA, CMPL, PROC, PATTERN);
     /**
@@ -120,6 +128,18 @@ public final class MachineSpace extends memSpace {
      * as data placement (AbstractSpace asks every read and write of a space that holds a {@code route})
      */
     private final Rec table = rec(new ConcurrentHashMap<>());
+    /**
+     * THE MOUNT TABLE, {@code [notes => [topic=>'rings']]}: what a write mounts at a label the machine does not mount
+     * itself (ruling 17: "anything that is a legal uri under the machine space's pattern can be mounted in the
+     * MachineSpace"), keyed by its label. It is this space's, as the route table is, and never the machine's rec, whose
+     * keys a bare name falls back to (Memory.readAbsolute) and a push copies. A mount lands on any thread, so the table
+     * is concurrent
+     */
+    private final Rec mounts = rec(new ConcurrentHashMap<>());
+    /**
+     * this space's own store, keyed by the location's labels and then its data ({@link Space.Helper#directReaderWrapper})
+     */
+    private final Function<fURI, Iterator<IdObj>> store;
 
     /**
      * The space of {@code machine}, which must have a vid, its location: its pattern is everything at or below the
@@ -132,6 +152,7 @@ public final class MachineSpace extends memSpace {
         this.location = machine.vid();
         final List<String> closed = this.location.machine();
         this.labels = closed.subList(0, Math.max(1, closed.size() - 1));
+        this.store = Space.Helper.directReaderWrapper(super.directReader(), this.location);
         // the q-processors the machine's addresses speak: a ?docq, ?subq, ?lockq or ?mimeq lands here, and so does an
         // ?incrq — a fail's on ~::proc/…/fail among them
         this.addQ(QCollection.docQ());
@@ -191,10 +212,18 @@ public final class MachineSpace extends memSpace {
      * ROUTE A CHILD (Marko, 2026-12-05: "::'s space has a ::+ route table with a direct Java pointer to the MachineSpace
      * of ::a::"): its location's labels key an opaque lambda answering its space, as no address but the location itself
      * names the child. A location pushed again routes the newer machine: a name is whatever machine stands there now
-     * (ruling 4).
+     * (ruling 4). A LABEL THAT HOLDS A MOUNT NAMES NO CHILD: the check and the route are one step under the lock a mount
+     * takes ({@link #directWriter}), so a push and a mount at one label never both land, and a push refused here unwinds
+     * what it minted.
      */
     public void route(final fURI location, final MachineSpace space) {
-        this.table.jvm().put(uri(fURI.Singleton.empty().machine(location.machine())), instLambda((lhs, inst) -> space));
+        final List<String> labels = location.machine();
+        synchronized (this.mounts) {
+            if (!this.mounts.atDirect(uri(labels.get(labels.size() - 2))).isNoObj())
+                throw MTronException.of("machine %s has a mount at %s, so no child is routed at %s", this.location,
+                        Machine.Helper.part(this.location, labels.get(labels.size() - 2)), location);
+            this.table.jvm().put(uri(fURI.Singleton.empty().machine(labels)), instLambda((lhs, inst) -> space));
+        }
     }
 
     /**
@@ -217,7 +246,7 @@ public final class MachineSpace extends memSpace {
     }
 
     /**
-     * Is {@code vid} one of the machine's own parts — the machine itself, a component, or its route table — rather
+     * Is {@code vid} the machine itself or one of its parts (a component, its pattern, its route table, a mount) rather
      * than its data? The address must already be absolute: memory resolves {@code ~}.
      */
     public boolean covers(final fURI vid) {
@@ -241,6 +270,32 @@ public final class MachineSpace extends memSpace {
     }
 
     /**
+     * WHAT A PART HOLDS at {@code key}, a path that starts with its label ({@code proc/fail}, {@code notes/topic}), read
+     * where it is mounted: the machine's own mounts in its rec and every other in the mount table, both for a pattern
+     * label
+     */
+    private Obj mounted(final String part, final Obj key) {
+        return MOUNTS_OF_THE_MACHINE.contains(part) ? this.owner.<Obj>at(key)
+                : !f(part).hasPattern() ? this.mounts.<Obj>at(key)
+                : objs(Stream.concat(this.owner.<Obj>at(key).stream(), this.mounts.<Obj>at(key).stream()));
+    }
+
+    /**
+     * THE MOUNT AT A LABEL THE MACHINE DOES NOT MOUNT ITSELF, from the mount table (noobj where nothing is mounted), or
+     * {@code null} for the machine's own mounts, a pattern label and an address that names no part
+     */
+    private Obj mountAt(final String part) {
+        return null == part || MOUNTS_OF_THE_MACHINE.contains(part) || f(part).hasPattern() ? null : this.mounts.atDirect(uri(part));
+    }
+
+    /**
+     * whether a child is routed at {@code label}, one label below this machine
+     */
+    private boolean routes(final String label) {
+        return null != this.child(fURI.Singleton.empty().machine(Stream.concat(this.labels.stream(), Stream.of(label, "")).toList()));
+    }
+
+    /**
      * whether an address it covers names a component's analyzer, {@code ::a::<component>/analyzer[/…]}
      */
     private boolean analyzes(final fURI vid) {
@@ -253,6 +308,10 @@ public final class MachineSpace extends memSpace {
         // a location past the root is the anti-machine (Marko, 2026-12-05): no machine stands there to answer
         if (vid.s().isNeg())
             throw MTronException.of("%s refers to the anti-machine which exists in theory, but in practice does not.", vid);
+        // AN ACCESS ALREADY PLACED (?hop=0, what this machine's own listener hands it) IS THIS SPACE'S, the mark spent
+        // before the address is asked anything, as AbstractSpace spends it: a placed read answers as a plain one does
+        if (vid.hasQ(HOP))
+            return this.read(vid.removeQ(HOP));
         // A CHILD'S ADDRESS IS ITS SPACE'S, handed down the route table (Marko, 2026-12-05)
         final fURI child = this.childOf(vid.qLess());
         if (null != child) {
@@ -272,10 +331,25 @@ public final class MachineSpace extends memSpace {
         if (NET.equals(part) && !branch.isEmpty() && !this.analyzes(vid))
             // the network IS a space now: its own read applies the layer, so bracketing here would double the hooks
             return this.owner.network().read(vid);
+        // A SPACE MOUNTED AT A LABEL answers below it, its query and all, as the network does below itself: what follows
+        // the / is "under the control of the last reference ::obj" (ruling 17). It is handed the path past the label, and
+        // what it answers is named where the caller asked: a branch read's rels and each answer's stamp
+        // (Space.Helper.stamp) are its own addresses, which name nothing in this machine, so an anchor taken there would
+        // write elsewhere
+        if (!branch.isEmpty() && this.mountAt(part) instanceof Space space) {
+            final List<String> at = Machine.Helper.part(this.location, part).machine();
+            return objs(space.read(vid.machine(List.of())).stream()
+                    .map(one -> vid.isBranch() && one.isRel() ? rel(uri(one.asRel().first().uriValue().machine(at)), one.asRel().second())
+                            : null != one.vid() && Space.Helper.detachable(one) ? one.clone().selfVID(one.vid().machine(at)) : one)
+                    .toList());
+        }
         // MEMORY'S OWN ?analq answers for the spaces it routes to (::mem/space/<s>?analq), never the store's
         if (MEM.equals(part) && vid.hasQ(QCollection.ANALQ) && QProc.Helper.checkQProcs(this.owner.memory(), vid))
             return QProc.Layer.read(this.owner.memory(), vid, () -> noobj());
-        // a query on the machine or a part is the store's: the component itself is no doc
+        // A QUERY ON THE MACHINE OR A PART is this space's own read, its q-procs over its raw reader, which answers a part
+        // where it is mounted and never from the store (directReader): a component is no doc of its own, a mount reads
+        // as data does (a typed read ignoring what no store keys by), and a component is never listed, so a call that
+        // names one (~::mem()) finds no definition there
         if (vid.hasQ())
             return super.read(vid);
         if (null == part)
@@ -292,44 +366,112 @@ public final class MachineSpace extends memSpace {
             if (null != analyzer)
                 return held + 1 == branch.size() ? analyzer : analyzer.at(uri(String.join("/", branch.subList(held + 1, branch.size()))));
         }
-        // any other part, read live: the branch walked into the component as it stands (the whole branch, so
-        // ~::mem/previous walks into the memory rather than collapsing to its name). A BRANCH PATTERN (what @ reads)
-        // answers each match at its address, vid => obj, as a space's pattern read does: @ stamps the value with it, so
-        // a fail read that way from a stack can be caught out of it
-        final Obj component = this.owner.at(uri(part));
-        final Obj live = vid.isBranch() && vid.hasPattern() && component.isPoly()
-                ? objs(Space.Helper.unrollPoly(Machine.Helper.part(this.location, part), component.as(), vid.qLess().asNode())
+        // ANY OTHER PART IS READ WHERE IT IS MOUNTED, live, and never in the store, which holds the machine's data alone:
+        // the branch walked into the mount as it stands (the whole branch, so ~::mem/previous walks into the memory
+        // rather than collapsing to its name). A BRANCH PATTERN (what @ reads) answers each match at its address,
+        // vid => obj, as a space's pattern read does: @ stamps the value with it, so a fail read that way from a stack can
+        // be caught out of it
+        final Obj mount = this.mounted(part, uri(part));
+        final Obj live = vid.isBranch() && vid.hasPattern() && mount.isPoly()
+                ? objs(Space.Helper.unrollPoly(Machine.Helper.part(this.location, part), mount.as(), vid.qLess().asNode())
                         .stream()
                         .filter(id -> !id.obj().isNoObj())
                         .map(id -> rel(id.furi().toUri(), id.obj())))
-                : branch.isEmpty() ? component : this.owner.at(uri(part + "/" + String.join("/", branch)));
-        // A PART ANSWERS FROM ITS MOUNT, never from the store, which holds the machine's data alone: what the instset
-        // does not model is its own store's to answer, through its union (a write below ~::isa lands there), and the rest
-        // of a part is what is mounted there or nothing
-        return live.isNoObj() && ISA.equals(part) && !branch.isEmpty() ? this.owner.instset().read(f(String.join("/", branch))) : live;
+                : branch.isEmpty() ? mount : this.mounted(part, uri(part + "/" + String.join("/", branch)));
+        // WHAT THE INSTSET'S REC DOES NOT HOLD, ITS OWN READ ANSWERS, under its union: below ::isa is the instset's
+        // (ruling 17), so ~::isa/plus reads the plus vocabulary, as a write there is refused by the instset itself
+        return live.isNoObj() && ISA.equals(part) && !branch.isEmpty() ? this.owner.instset().read(vid.qLess().machine(List.of()).asRelative()) : live;
     }
 
     /**
-     * THE RAW READER BELOW THE NETWORK BRANCH IS THE NETWORK'S, as every read and write there is (see {@link #read}):
-     * it is what the uri tree walks ({@code ::a::net.>>}, Uri.Helper's child read). Everything else is this space's
-     * own store, which keys a location by its labels ({@link Space.Helper#directReaderWrapper}) and holds the
-     * machine's data alone: a part is a mount, answered where it is mounted.
+     * THE RAW READER: what the uri tree walks ({@code ::a::notes.>>}, Uri.Helper's child read) and what a write asks of
+     * the space (Space.Helper.resolveWrite). Below the network branch it is the network's, as every read and write
+     * there is (see {@link #read}). The machine's data is this space's own store's, which keys a location by its labels
+     * ({@link Space.Helper#directReaderWrapper}) and holds the data alone. A PART IS LISTED WHERE IT IS MOUNTED: a mount
+     * at its label and its members below it, and a space, which answers below itself, by its own listing there (its rec
+     * is its settings, no address below the label). The machine's own mounts are read live ({@link #read}) and never
+     * listed
      */
     @Override
     public Function<fURI, Iterator<IdObj>> directReader() {
-        final Function<fURI, Iterator<IdObj>> store = Space.Helper.directReaderWrapper(super.directReader(), this.location);
-        return vid -> null != this.owner && this.covers(vid) && NET.equals(this.part(vid.qLess())) && !vid.qLess().segments().isEmpty()
-                && !this.analyzes(vid) && this.owner.network() instanceof Space network
-                ? network.directReader().apply(vid)
-                : store.apply(vid);
+        return vid -> {
+            final String part = null == this.owner || !this.covers(vid) ? null : this.part(vid.qLess());
+            if (null == part)
+                return this.store.apply(vid);
+            final List<String> branch = vid.qLess().segments();
+            if (NET.equals(part) && !branch.isEmpty() && !this.analyzes(vid) && this.owner.network() instanceof Space network)
+                return network.directReader().apply(vid);
+            final fURI asked = f(part);
+            final Stream<String> named = !asked.hasPattern() ? Stream.of(part)
+                    : this.mounts.<Map<Obj, Obj>>jvm().keySet().stream().map(Obj::uriValue).filter(label -> label.test(asked)).map(fURI::toString);
+            return named.flatMap(label -> {
+                final fURI at = Machine.Helper.part(this.location, label);
+                final Obj mount = this.mountAt(label);
+                return null == mount ? Stream.<IdObj>empty()
+                        : mount instanceof Space space ? branch.isEmpty() ? Stream.<IdObj>empty()
+                        : IteratorUtil.stream(space.directReader().apply(vid.qLess().machine(List.of()))).map(id -> IdObj.of(id.furi().machine(at.machine()), id.obj()))
+                        : branch.isEmpty() ? mount.stream().map(held -> IdObj.of(at, held))
+                        : mount.isPoly() ? Space.Helper.unrollPoly(at, mount.as(), vid.qLess().machine(at.machine()).asNode()).stream()
+                        : Stream.<IdObj>empty();
+            }).iterator();
+        };
     }
 
     /**
-     * the store's raw writer, at the keys {@link #directReader} reads
+     * THE RAW WRITER, at the addresses {@link #directReader} reads: the machine's data into its store, and A PART
+     * WHERE IT IS MOUNTED ({@link #write} refused what cannot land there). At a label the machine does not mount itself
+     * a write mounts its obj in the mount table, and noobj unmounts it, closing what it held as a store's delete does;
+     * below the label the mount takes it, a space through its own write and a poly in place. A pattern lands on every
+     * mount it matches, each written as its own address is, as a store's pattern write does (AbstractMemorySpace); the
+     * machine's own mounts are never written so
      */
     @Override
     public BiFunction<fURI, Obj, Obj> directWriter() {
-        return Space.Helper.directWriterWrapper(super.directWriter());
+        final BiFunction<fURI, Obj, Obj> data = Space.Helper.directWriterWrapper(super.directWriter());
+        return (vid, obj) -> {
+            final String part = null == this.owner || !this.covers(vid) ? null : this.part(vid.qLess());
+            if (null == part)
+                return data.apply(vid, obj);
+            final List<String> branch = vid.qLess().segments();
+            if (vid.hasPattern()) {
+                (branch.isEmpty()
+                        ? this.mounts.<Map<Obj, Obj>>jvm().keySet().stream().map(label -> Machine.Helper.part(this.location, label.uriValue().toString()))
+                        .filter(at -> at.test(vid.qLess()))
+                        : IteratorUtil.stream(this.directReader().apply(vid)).map(IdObj::furi))
+                        .toList()
+                        .forEach(at -> this.write(at, obj));
+                return obj;
+            }
+            final Obj mount = this.mountAt(part);
+            if (null == mount || (!branch.isEmpty() && !mount.isPoly())) {
+                LOG.warn("machine %s has nothing mounted at %s that takes %s", this.location, Machine.Helper.part(this.location, part), vid);
+                return noobj();
+            }
+            final Obj label = uri(part);
+            if (branch.isEmpty() && obj.isNoObj()) {
+                // an unmount closes what it held, as a store's delete does, but never a machine or a component, which a
+                // machine holds and closes itself (memSpace.close spares a machine so)
+                final Obj unmounted = this.mounts.<Map<Obj, Obj>>jvm().remove(label);
+                if (null != unmounted)
+                    unmounted.stream().filter(held -> !(held instanceof Machine) && !(held instanceof Component)).forEach(CommonUtil::close);
+                return obj;
+            }
+            if (branch.isEmpty()) {
+                // the routed child is asked under the lock route() takes, so a mount and a push at one label never both land
+                synchronized (this.mounts) {
+                    if (this.routes(part)) {
+                        LOG.warn("machine %s routes a child at the label of %s, so %s mounts nothing", this.location, Machine.Helper.part(this.location, part), vid);
+                        return noobj();
+                    }
+                    this.mounts.<Map<Obj, Obj>>jvm().put(label, obj);
+                }
+                return obj;
+            }
+            final fURI path = vid.qLess().machine(List.of());
+            return mount instanceof Space space
+                    ? space.write(path, obj)
+                    : (Obj) mount.<Poly<?, ?>>as().at(uri(path.asRelative()), obj, MUTABLE);
+        };
     }
 
     @Override
@@ -337,6 +479,11 @@ public final class MachineSpace extends memSpace {
         // a location past the root is the anti-machine (Marko, 2026-12-05): no machine stands there to take a write
         if (vid.s().isNeg())
             return transientFail(MTronException.of("%s refers to the anti-machine which exists in theory, but in practice does not.", vid));
+        // AN ACCESS ALREADY PLACED (?hop=0: a write through this machine's own listener, Machine.write) IS THIS SPACE'S,
+        // the mark spent before the address is asked anything, as AbstractSpace spends it: a placed write meets every
+        // refusal and every fold a plain one does
+        if (vid.hasQ(HOP))
+            return this.write(vid.removeQ(HOP), obj);
         // A CHILD'S ADDRESS IS ITS SPACE'S, handed down the route table (Marko, 2026-12-05). Where no machine stands the
         // write is refused with a fail filed nowhere: a thread standing in a popped frame files its fails in that frame's
         // stack, whose route is gone, so filing would come straight back here
@@ -352,9 +499,12 @@ public final class MachineSpace extends memSpace {
             return transientFail(MTronException.of("a machine's route table is written by push and pop, never at %s", vid));
         final boolean analyzes = null != part && this.analyzes(vid);
         // the network writes below itself: a field into its cache, a member's deletion its retraction, a value at a
-        // member refused (BasicNetwork); the component's own address is the store's, as every component's is
+        // member refused (BasicNetwork); the component itself is the machine's own mount, never written whole
         if (NET.equals(part) && !branch.isEmpty() && !analyzes)
             return this.owner.network().write(vid, obj);
+        // ... and a space mounted at a label takes every write below it, its query and all, at the path past the label
+        if (!branch.isEmpty() && this.mountAt(part) instanceof Space space)
+            return space.write(vid.machine(List.of()), obj);
         // MEMORY'S OWN ?analq takes the requests for the spaces it routes to: ::mem/space/<s>?analq -> analysis::[…]
         if (MEM.equals(part) && vid.hasQ(QCollection.ANALQ) && QProc.Helper.checkQProcs(this.owner.memory(), vid))
             return QProc.Layer.write(this.owner.memory(), vid, obj, () -> obj);
@@ -419,37 +569,34 @@ public final class MachineSpace extends memSpace {
                 return obj;
             });
         }
-        // the instset takes every write below it, as the network does: its table doors, ~::isa/<table>/<name>, into this
-        // machine's own level, and the rest into its own store (BasicInstSet); each component's data is its own branch
-        // (ruling 12)
+        // THE INSTSET TAKES EVERY WRITE BELOW IT (ruling 17), at its table doors, ~::isa/<table>/<name>, into this
+        // machine's own level: BasicInstSet refuses any other name
         if (ISA.equals(part) && !vid.hasQ() && !branch.isEmpty())
-            return this.owner.instset().write(f(String.join("/", branch)), obj);
+            return this.owner.instset().write(vid.qLess().machine(List.of()).asRelative(), obj);
+        // THE PATTERN IS THE MACHINE'S OWN MOUNT, a uri, so it holds nothing below it
+        if (PATTERN.equals(part) && !vid.hasQ() && !branch.isEmpty())
+            return transientFail(MTronException.of("machine %s has %s mounted at %s, which holds nothing at %s",
+                    this.location, this.owner.atDirect(uri(PATTERN)), Machine.Helper.part(this.location, PATTERN), vid));
         // A PART IS A MOUNT (Marko, 2026-12-05: the machine component of a fURI "represents a resource (much like the
-        // authority aspect of a fURI). If that resource doesn't exist, then fail."). A write at a part the machine does
-        // not mount itself mounts its obj there, in the machine's rec beside the components (ruling 17), and noobj
-        // unmounts it; a write below a part goes to what is mounted there, and fails where nothing is. The machine mounts
-        // its components and its pattern itself, so a write at one of those is no mount
-        if (null != part && !vid.hasQ() && !MOUNTS_OF_THE_MACHINE.contains(part)) {
-            final Obj mounted = this.owner.atDirect(uri(part));
-            if (branch.isEmpty()) {
-                if (obj.isNoObj())
-                    this.owner.jvm().remove(uri(part));
-                else
-                    // WHAT A PART STORES HAS NO VID, as what a space stores has none (Space.Helper.strip, Marko
-                    // 2026-12-05): a mount, a value below one, a component's field. A live obj is mounted as itself
-                    this.owner.jvm().put(uri(part), Space.Helper.strip(obj));
-                return obj;
-            }
-            if (mounted.isNoObj())
-                return transientFail(MTronException.of("machine %s has nothing mounted at %s", this.location, Machine.Helper.part(this.location, part)));
-            if (mounted instanceof Space space)
-                return space.write(f(String.join("/", branch)), obj);
-            if (!mounted.isRec())
-                return transientFail(MTronException.of("machine %s has %s mounted at %s, which holds nothing below it", this.location, mounted, Machine.Helper.part(this.location, part)));
-            mounted.asRec().at(uri(String.join("/", branch)), Space.Helper.strip(obj), MUTABLE);
-            return obj;
+        // authority aspect of a fURI). If that resource doesn't exist, then fail."). The machine mounts its components and
+        // its pattern itself, in its rec. Any other label mounts what is written at it, in this space's mount table
+        // (ruling 17: "can be mounted in the MachineSpace"), and the write lands through the space's own write (below):
+        // its q-procs (a lock guards a mount, a subscription hears one) and its raw writer, which mounts at the label,
+        // unmounts at noobj and writes into the mount below the label (directWriter), so a rec written at a branch below
+        // the label merges into the mount, as it does into data. Refused here is what cannot land: a write below a label
+        // where nothing is mounted, one below a mount that holds nothing there, and a mount at a label a child is routed
+        // under, as push names no child at a part. A pattern lands on every match (directWriter)
+        final Obj mount = vid.hasQ() ? null : this.mountAt(part);
+        if (null != mount) {
+            final fURI mountedAt = Machine.Helper.part(this.location, part);
+            if (branch.isEmpty() && !obj.isNoObj() && this.routes(part))
+                return transientFail(MTronException.of("machine %s routes a child at the label of %s, so nothing is mounted there", this.location, mountedAt));
+            if (!branch.isEmpty() && mount.isNoObj())
+                return transientFail(MTronException.of("machine %s has nothing mounted at %s", this.location, mountedAt));
+            if (!branch.isEmpty() && !(mount.isPoly() && (!mount.isLst() || CommonUtil.isInt(branch.getFirst()))))
+                return transientFail(MTronException.of("machine %s has %s mounted at %s, which holds nothing at %s", this.location, mount, mountedAt, vid));
         }
-        if (null != part && !vid.hasQ() && branch.isEmpty() && !CMPL.equals(part) && !PROC.equals(part))
+        if (null != part && !vid.hasQ() && branch.isEmpty() && MOUNTS_OF_THE_MACHINE.contains(part) && !CMPL.equals(part) && !PROC.equals(part))
             return transientFail(MTronException.of("machine %s mounts %s itself, so %s is never written whole", this.location, part, vid));
         // a component is the machine's own rec, so its write folds there — through the COMPONENT's own rec, which is
         // the object the machine holds (writing the machine rec itself would re-type the whole machine). The compiler

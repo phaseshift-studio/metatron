@@ -26,20 +26,24 @@ Each slot holds a `component::T` (`/m/mach/component`), a `rec::T`. A component 
 machine rec's slot, by `~::<slot>` and by `<location><slot>` (`::a::proc`); the four views answer one object.
 
 A machine's parts are its **mounts**, each naming a resource as an authority names a host. The machine mounts its
-components and its pattern itself; a write at any other part mounts its obj there, `noobj` unmounts it, and a write
-below a part goes into what is mounted there. Below a part where nothing is mounted a write fails
-(`machine ::a:: has nothing mounted at ::a::notes`), while data, past the `/`, is pure address and a write creates it.
-A component takes what it does not model, as `~::net/x` and `~::isa/x` do.
+components and its pattern itself, and push and pop write its route table (`~::route`). A write at any other label
+mounts its obj in the machine's space, `noobj` unmounts it, and a write below the label goes into what is mounted there:
+a rec takes a path (a rec written at a branch below the label, `~::notes/meta/`, merges into it), a lst its cells, a
+space its own write. Below a label where nothing is mounted a write fails
+(`machine ::a:: has nothing mounted at ::a::notes`), while data, past the `/`, is pure address and a write creates it. A
+component takes only what it models: `~::net/x` is the network's, and the instset is written at its table doors,
+`~::isa/<table>/<name>`.
 
 ```mtron_pre
 push(~::mounts::)
-~::notes -> [topic=>'rings']
+~::notes -> [topic=>'rings',meta=>[year=>1859]]
 ~::notes/topic -> 'spans'
+~::notes/meta/ -> [month=>11]
 *~::notes
 pop()
 ```
 
-`push` gives each component its own semantics (a child's own mounts start empty):
+`push` gives each component its own semantics, and a child starts with none of its parent's other mounts:
 
 | slot          | in a pushed child                                                                           |
 |---------------|---------------------------------------------------------------------------------------------|

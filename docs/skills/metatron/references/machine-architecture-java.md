@@ -20,9 +20,11 @@ Only a parentless machine's space is in its memory's index: each space routes it
 under `::a::b::` reaches `::a::b::`'s space through `::`'s and `::a::`'s. `Machine.read`/`write` ask the network (host addresses only), then
 memory, then instruction memory, and memory's ordinary routing reaches the machine's space: it answers the machine
 itself and its components live, and keeps `~/sys` and the machine's data in its own store. A part is a mount: the
-machine mounts its components and its pattern in its rec, a write at another part mounts its obj there, a write below a
-part goes to what is mounted (a component takes what it does not model, as the network and the instset do), and below
-a part where nothing is mounted it fails ("machine %s has nothing mounted at %s"). Of the five:
+machine mounts its components and its pattern in its rec, a write at another label mounts its obj in the space's mount
+table (never the rec, which a bare name falls back to), a write below a label goes to what is mounted there (a
+component takes only what it models: the instset its table doors, `~::isa/<table>/<name>`), and below a label where
+nothing is mounted it fails ("machine %s has nothing mounted at %s"). The space's raw reader and writer answer a part
+where it is mounted, so the store holds the data alone. Of the five:
 
 - **Memory** is the facade over the world of spaces — the single read/write surface.
 - **Compiler** lowers code; **Processor** runs it; neither is an address space.
@@ -376,10 +378,10 @@ turns a monoidic reducer into a distributed gather over `/usr/compute` peers —
   with memory's other spaces and never closes its values: the system thread's executor lives in `~/sys`, and closing
   it from one of its own threads waits on itself forever (memory's `removeSpace` only logs "closed space"). Code that
   re-reads an obj at its own vid reads `Machine.current().memory()` directly: `Machine.read` would ask the network and
-  scan instruction memory on a miss. The space folds writes to the network branch, the compiler and the processor into
-  those components and stores the rest; a component's address reads live, and what the component does not hold, the
-  store answers. The machine itself answers live at its vid and is never stored in its own space: a stored copy goes
-  stale (a pushed child's kept its parent's processor). `push` routes each child in its parent's space: the `route`
+  scan instruction memory on a miss. The space hands a write below the network to it and folds writes to the memory,
+  the compiler and the processor into those components; the instset takes its table doors. A part is read and written
+  where it is mounted, never in the store, which holds the machine's data alone. The machine itself answers live at its
+  vid: a stored copy goes stale (a pushed child's kept its parent's processor). `push` routes each child in its parent's space: the `route`
   rec, keyed by the child's location, holds an opaque `instLambda` whose body answers the child's space (ruling 15,
   Marko 2026-12-05: "a direct Java pointer to the MachineSpace"). Memory's `findSpace` follows the routes down from
   the space in its index (`MachineSpace.spaceFor`), which is what `move` reads; `pop` drops the route while it is its

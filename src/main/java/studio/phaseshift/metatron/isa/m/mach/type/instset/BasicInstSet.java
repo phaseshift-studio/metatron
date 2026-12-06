@@ -466,13 +466,17 @@ public class BasicInstSet extends AbstractInstSet implements ComponentUnion<Inst
      * {@code const}) names the entries of a table by name ({@code ~::isa/rewrite/law_absorbing}), and a write there is
      * this level's own, so it declares a DIFFERENCE. An entry (a rewrite's inactive shadow, say) replaces this level's
      * own entry of its identity and overrides what the level inherits, while the very entry this level inherits adds
-     * nothing, and noobj clears this level's entries of that name, so a read written back changes nothing.
+     * nothing, and noobj clears this level's entries of that name, so a read written back changes nothing. A relative
+     * name is a door or nothing: any other would be filed as a declaration (a const answering every bare name of its
+     * spelling) that no door reads back and no noobj removes, so it is refused.
      */
     @Override
     public Obj write(final fURI vid, final Obj obj) {
-        final List<String> door = vid.isRelative() ? vid.segments() : List.of();
-        if (2 != door.size() || !List.of(REWRITE, INST, TYPE, CONST).contains(door.getFirst()))
+        if (!vid.isRelative())
             return super.write(vid, obj);
+        final List<String> door = vid.segments();
+        if (2 != door.size() || !List.of(REWRITE, INST, TYPE, CONST).contains(door.getFirst()))
+            throw MTronException.of("the instset is written at its table doors, <rewrite, inst, type or const>/<name>, never at %s", vid);
         final String table = door.getFirst();
         final String name = door.get(1);
         if (!obj.isNoObj() && !((REWRITE.equals(table) || INST.equals(table) ? obj.isObjInst() : TYPE.equals(table) ? obj.isType() : null != obj.vid())

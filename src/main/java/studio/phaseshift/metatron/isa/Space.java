@@ -163,11 +163,12 @@ public interface Space extends Addressable, Rec, Closeable {
 
         /**
          * A RAW READER OF A LOCATION'S ADDRESSES over its store ({@link #stored}): the store answers at the key, and each
-         * answer is read back as the address its key stands for, the location's own key and the data after it, so a
-         * space keeps its type and its outward form. The store is the location's alone (a child's addresses are its own
-         * space's, routed), so whatever follows the location's key is data. A pattern keeps only what it matches as an
-         * address. An address that names no location is the store's as it stands, and a pattern there lists no located
-         * key.
+         * answer is read back as the address its key stands for, the location's own key and the data after it, its
+         * query kept (a dom and a rng key a datum as its whole fURI does), so a space keeps its type and its outward
+         * form. The store is the location's alone (a child's addresses are its own space's, routed) and holds its data
+         * alone (a part is read and written where it is mounted, MachineSpace), so whatever follows the location's key
+         * is data. A pattern keeps only what it matches as an address. An address that names no location is the store's
+         * as it stands, and a pattern there lists no located key.
          */
         public static Function<fURI, Iterator<IdObj>> directReaderWrapper(final Function<fURI, Iterator<IdObj>> reader, final fURI location) {
             final List<String> own = stored(location).path();
@@ -183,7 +184,8 @@ public interface Space extends Addressable, Rec, Closeable {
                             if (segments.size() < own.size() || !segments.subList(0, own.size()).equals(own))
                                 return id;
                             final List<String> data = segments.subList(own.size(), segments.size());
-                            return IdObj.of(location.path(data.isEmpty() ? List.of() : Stream.concat(Stream.of(""), data.stream()).toList()), id.obj());
+                            return IdObj.of(id.furi().path(data.isEmpty() ? List.of() : Stream.concat(Stream.of(""), data.stream()).toList())
+                                    .machine(location.machine()), id.obj());
                         })
                         .filter(id -> !vid.hasPattern() || id.furi().test(vid))
                         .iterator();

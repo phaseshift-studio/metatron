@@ -24,6 +24,8 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import studio.phaseshift.metatron.isa.Space;
 import studio.phaseshift.metatron.AbstractMetatronTest;
+import studio.phaseshift.metatron.StatefulCSVSource;
+import studio.phaseshift.metatron.StatefulParametrizedTest;
 import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.isa.m.mach.type.machine.AbstractMachine;
 import studio.phaseshift.metatron.isa.m.mach.type.machine.MachineSpace;
@@ -31,6 +33,7 @@ import studio.phaseshift.metatron.isa.m.space.memSpace;
 import studio.phaseshift.metatron.isa.m.type.Fail;
 import studio.phaseshift.metatron.isa.m.type.Obj;
 import studio.phaseshift.metatron.isa.m.type.impl.MFail;
+import studio.phaseshift.metatron.isa.m.type.impl.MStr;
 import studio.phaseshift.metatron.util.MTronException;
 
 import java.util.ArrayList;
@@ -42,12 +45,14 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicInteger;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static studio.phaseshift.metatron.Tokens.*;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
 import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
 import static studio.phaseshift.metatron.isa.m.type.impl.MInt.jnt;
+import static studio.phaseshift.metatron.isa.m.type.impl.MLst.lst;
 import static studio.phaseshift.metatron.isa.m.type.impl.MRec.rec;
 import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 
@@ -478,31 +483,31 @@ public class MachineSpaceTest extends AbstractMetatronTest {
     }
 
     /**
-     * A COMPONENT TAKES WHAT IT DOES NOT MODEL (ruling 12: each other component's data is its own branch): a write below
-     * {@code ::isa} that is no table door lands in the instset's own store and reads back through it, as the network
-     * keeps a field it does not model. The machine's store holds none of it, and a pattern over the root's data finds
-     * nothing.
+     * THE INSTSET IS WRITTEN AT ITS TABLE DOORS (BasicInstSet, Marko 2026-11-10: {@code ~::isa/<table>/<name>}): the
+     * instset takes every write below {@code ::isa} and refuses one at any other name, as it would file it as a
+     * declaration (a const answering every bare name of its spelling) that no door reads back and no noobj removes.
+     * Nothing of it lands anywhere: not in the instset, not under its bare name, not in the machine's store. What the
+     * instset's rec does not hold, its own read answers (ruling 17), so {@code ::isa/plus} reads the plus vocabulary.
      */
     @Test
-    public void testAComponentTakesWhatItDoesNotModel() {
-        try {
-            Machine.write(f("::isa/space_stray"), jnt(5));
-            checkEquality(LOG, jnt(5), Space.Helper.detach(Machine.read(f("::isa/space_stray"))), true);
-            assertTrue(spaceOf(Machine.root()).sjvm().entrySet().stream().noneMatch(entry -> entry.getKey().toString().contains("space_stray")),
-                    "the machine's store holds none of a component's data");
-            assertTrue(spaceOf(Machine.root()).read(f("/+/+/space_stray")).isNoObj(), "a data pattern finds nothing of it");
-        } finally {
-            Machine.write(f("::isa/space_stray"), noobj());
-        }
+    public void testTheInstSetIsWrittenAtItsTableDoors() {
+        final MTronException refused = assertThrows(MTronException.class, () -> Machine.write(f("::isa/space_stray"), jnt(5)));
+        assertTrue(refused.getMessage().contains("the instset is written at its table doors"), "a name that is no table door is refused: " + refused);
+        checkEquality(LOG, noobj(), Machine.read(f("::isa/space_stray")), true);
+        checkEquality(LOG, noobj(), Machine.read(f("space_stray")), true);
+        assertTrue(spaceOf(Machine.root()).sjvm().entrySet().stream().noneMatch(entry -> entry.getKey().toString().contains("space_stray")),
+                "the machine's store holds none of it");
+        assertFalse(Machine.read(f("::isa/plus")).isNoObj(), "below ::isa is the instset's own read: its plus vocabulary");
     }
 
     /**
      * A PART IS A MOUNT (Marko, 2026-12-05: the machine component of a fURI "represents a resource (much like the
      * authority aspect of a fURI). If that resource doesn't exist, then fail."): a write below a part where nothing is
      * mounted fails, naming the machine and the part, and a read there answers nothing. A write at the part mounts its
-     * obj in the machine's rec, a write below it goes into what is mounted, and noobj unmounts it. A child mounts its
-     * own parts, so it sees none of its parent's at its own address. The machine mounts its components itself, so a
-     * write at one is refused. The machine's store holds its data alone, keyed by its labels and then its data.
+     * obj in the machine's space (ruling 17), never in its rec, a write below it goes into what is mounted, and noobj
+     * unmounts it. A child mounts its own parts, so it sees none of its parent's at its own address. The machine mounts
+     * its components itself, so a write at one is refused. The machine's store holds its data alone, keyed by its labels
+     * and then its data.
      */
     @Test
     public void testAPartIsAMount() {
@@ -517,6 +522,7 @@ public class MachineSpaceTest extends AbstractMetatronTest {
             Machine.write(f("~::random/x"), jnt(2));
             checkEquality(LOG, jnt(2), Machine.read(f("~::random")).asRec().atDirect(uri("x")), true);
             checkEquality(LOG, jnt(2), Machine.read(f("~::random/x")), true);
+            assertFalse(kid.jvm().containsKey(uri("random")), "a mount is no key of the machine's rec");
             final Machine grandkid = kid.push(f("~::below::"));
             checkEquality(LOG, noobj(), Machine.read(f("~::random")), true);
             Machine.current(grandkid);
@@ -530,6 +536,153 @@ public class MachineSpaceTest extends AbstractMetatronTest {
             assertEquals(List.of("/::/space_mounts/::/x"), spaceOf(kid).sjvm().entrySet().stream().map(entry -> entry.getKey().toString())
                     .filter(key -> key.endsWith("/x")).toList(), "the data keyed by the location's labels and then the data");
             checkEquality(LOG, jnt(4), Space.Helper.detach(Machine.read(f("~/x"))), true);
+        } finally {
+            Machine.current(kid);
+            kid.pop();
+            Machine.current(here);
+        }
+    }
+
+    /**
+     * BELOW A LABEL IS THE MOUNT'S OWN (ruling 17: once a / happens, it is "under the control of the last reference ::obj
+     * to handle it"): a rec takes a path, and a rec written at a branch below the label merges into it, as it does into
+     * data (the label's own branch is the label: fURI drops a / that follows a label, so {@code ~::notes/} mounts); a
+     * lst takes its cells and refuses a name no index spells; a mono holds nothing below it, and neither does the
+     * pattern, which the machine mounts itself. A walk lists a mount's members at their addresses, and a walk of a
+     * child's data reads each key back at the child's location. A query on a label reads the mount, never the datum of
+     * its spelling, and a lock on a label guards its mount. A label a child is routed under mounts nothing, and a label
+     * that holds a mount names no child. A pattern over the labels lands on every mount it matches, never on a
+     * component.
+     */
+    @StatefulParametrizedTest
+    @StatefulCSVSource({
+            "[STATE] *~.push(~::space_below::)",
+            "[STATE] ~::notes -> [topic=>'rings',meta=>[year=>1859]]",
+            "[STATE] ~::notes/meta/ -> [month=>11]",
+            "*~::notes/meta                     % [year=>1859,month=>11]",
+            "~::notes/topic -> 'orbits'         % 'orbits'",
+            "*~::notes                          % [topic=>'orbits',meta=>[year=>1859,month=>11]]",
+            "<::space_below::notes>.>>.count()  % 2",
+            "[STATE] ~/notes/year -> 1066",
+            "*~/notes                           % [year=>1066]",
+            "<::space_below::/notes>.>>         % <::space_below::/notes/year>",
+            "*<~::notes?hop=0>                  % *~::notes                      % true",
+            "*<~::notes?hop=0>                  % *~/notes                       % false",
+            "*<~::proc?hop=0>                   % noobj                          % false",
+            "~::nothing/x?hop=0 -> 5            % <ERROR>",
+            "[STATE] ~::row -> [1,2,3]",
+            "~::row/1 -> 9                      % 9",
+            "*~::row                            % [1,9,3]",
+            "~::row/x -> 9                      % <ERROR>",
+            "[STATE] ~::count -> 5",
+            "~::count/x -> 6                    % <ERROR>",
+            "~::pattern/x -> 6                  % <ERROR>",
+            "[STATE] ~::count?lockq -> [usr=>/usr/space_ada]",
+            "~::count -> 7                      % <ERROR>",
+            "[STATE] ~::count?lockq -> noobj",
+            "~::count -> 7                      % 7",
+            "[STATE] *~.push(~::kid::)",
+            "[STATE] move(::space_below::)",
+            "~::kid -> 3                        % <ERROR>",
+            "*~.push(~::notes::)                % <ERROR>",
+            "[STATE] ~::notes/+ -> 0",
+            "*~::notes                          % [topic=>0,meta=>0]",
+            "[STATE] ~::+ -> noobj",
+            "*~::notes                          % noobj",
+            "*~::row                            % noobj",
+            "*~::count                          % noobj",
+            "*~::proc                           % noobj                          % false",
+            "[STATE] *~.pop(_)"
+    })
+    void testBelowALabelIsTheMountsOwn() {
+    }
+
+    /**
+     * a live obj a test can watch close: it counts its closes
+     */
+    private static final class Held extends MStr implements AutoCloseable {
+        private final AtomicInteger closes = new AtomicInteger();
+
+        private Held(final String value) {
+            super(value);
+        }
+
+        @Override
+        public void close() {
+            this.closes.incrementAndGet();
+        }
+    }
+
+    /**
+     * WHAT A LABEL MOUNTS IS ITS OWN, AND NO NAME: a space mounted at a label is read, written and walked below it
+     * through itself, at the path past the label, and what it answers is stamped where it was asked, so an anchor taken
+     * there writes back into the space, which answers a query below the label itself; a mounted lst refuses a name no
+     * index spells; push refuses a mount's label as a part's; noobj unmounts what was mounted and closes it, as a
+     * store's delete does, but never a machine, which its own holder closes; and a mount is no key of the machine's
+     * rec, so a bare name of its spelling never reads it (the root's rec is memory's last answer for a bare name,
+     * Memory.readAbsolute, in every child too).
+     */
+    @Test
+    public void testAMountIsItsOwnAndNoName() {
+        final Machine here = Machine.current();
+        final Machine kid = here.push(f("~::space_owned::"));
+        final memSpace scratch = memSpace.unregistered(f("/scratch/#"), null);
+        final Held lamp = new Held("lamp");
+        try {
+            Machine.write(f("~::db"), scratch);
+            Machine.write(f("~::db/scratch/x"), jnt(5));
+            checkEquality(LOG, jnt(5), Space.Helper.detach(Machine.read(f("~::db/scratch/x"))), true);
+            checkEquality(LOG, jnt(5), Space.Helper.detach(scratch.read(f("/scratch/x"))), true);
+            assertEquals(f("::space_owned::db/scratch/x"), Machine.read(f("~::db/scratch/x")).vid(),
+                    "what the space answers is stamped where it was asked, so an anchor writes back into the mount");
+            assertEquals(List.of(f("::space_owned::db/scratch")), Space.Helper.addresses(spaceOf(kid), f("::space_owned::db/+")),
+                    "a walk below the label is the space's own listing, at the label");
+            checkCodeParseApply(LOG, "@~::db/scratch/x.plus(1); *~::db/scratch/x", "6");
+            checkEquality(LOG, jnt(6), Space.Helper.detach(scratch.read(f("/scratch/x"))), true);
+            assertThrows(MTronException.class, () -> Machine.write(f("~::db/scratch/x?lockq"), rec(uri(USR), uri("/usr/space_ada"))),
+                    "below the label the mounted space answers a query itself, and it declares no lockq, as this machine's space does");
+            Machine.write(f("~::row"), lst(jnt(1), jnt(2), jnt(3)));
+            final Obj noCell = Machine.write(f("~::row/x"), jnt(9));
+            assertTrue(noCell.isFail() && noCell.toString().contains("which holds nothing at"), "a name no index spells is no cell of a mounted lst: " + noCell);
+            Machine.write(f("~::lamp"), lamp);
+            Machine.write(f("~::lamp"), noobj());
+            assertEquals(1, lamp.closes.get(), "an unmount closes what was mounted");
+            checkEquality(LOG, noobj(), Machine.read(f("~::lamp")), true);
+            Machine.write(f("~::boss"), Machine.root());
+            Machine.write(f("~::boss"), noobj());
+            assertNotNull(spaceOf(Machine.root()), "an unmount closes no machine: the root keeps its space");
+            Machine.write(f("~::post"), jnt(1));
+            final MTronException named = assertThrows(MTronException.class, () -> kid.push(f("~::post::")));
+            assertTrue(named.getMessage().contains("post is a part of ::space_owned::"), "push refuses a mount's label before it mints anything: " + named.getMessage());
+            assertSame(kid, Machine.current(), "and the thread stays where it stood");
+        } finally {
+            Machine.current(kid);
+            kid.pop();
+            Machine.current(here);
+        }
+        try {
+            Machine.write(f("::space_bare"), jnt(5));
+            checkEquality(LOG, jnt(5), Machine.read(f("::space_bare")), true);
+            checkEquality(LOG, noobj(), Machine.read(f("space_bare")), true);
+            assertFalse(Machine.root().jvm().containsKey(uri("space_bare")), "a mount is no key of the root's rec");
+        } finally {
+            Machine.write(f("::space_bare"), noobj());
+        }
+    }
+
+    /**
+     * A CHILD'S DATA READS BACK AT ITS LOCATION, ITS QUERY KEPT (Space.Helper.directReaderWrapper): the store keys a datum
+     * by its whole address, a dom and a rng among it, so its raw reader names the datum as it was written.
+     */
+    @Test
+    public void testAChildsDataReadsBackWithItsQuery() {
+        final Machine here = Machine.current();
+        final Machine kid = here.push(f("~::space_typed::"));
+        try {
+            Machine.write(f("~/twice?rng=int&dom=int"), jnt(5));
+            final List<fURI> listed = new ArrayList<>();
+            spaceOf(kid).directReader().apply(f("::space_typed::/+")).forEachRemaining(id -> listed.add(id.furi()));
+            assertTrue(listed.contains(f("::space_typed::/twice?rng=int&dom=int")), "the datum reads back as written: " + listed);
         } finally {
             Machine.current(kid);
             kid.pop();

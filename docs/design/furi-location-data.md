@@ -712,8 +712,8 @@ is the design, with the one question it could not answer alone settled by ruling
   machine's space wraps its own. Claude's one addition, not ruled: the `/` that opens a location's data is one `::`
   more (`::a::/b` was `/::/a/::/::/b`; gone in (a3), see §21), or a machine's data `::a::/kid` and its child's reference `::a::kid` would
   share a key. An unlocated pattern (the root's `/#`) lists no located key, so the root's data never shows a child's
-  reference. Open, for Marko: a data segment that is itself `::` (`::a::proc/::/x`) is keyed `/::/a/::/proc/::/x` and
-  reads back as the location `::a::proc::x`; the encoding has no escape for it.
+  reference. A data segment that is itself `::` (`::a::/proc/::/x`) is keyed `/::/a/::/proc/::/x` and reads back as
+  that datum, since a machine's store holds its own data alone (§21, a part is a mount).
 - **An analq keys a located address's readings by its labels and then its path** (`::mem/space/logs` at
   `addr/mem/space/logs`, a machine's data `::a::/space` at `addr/a/space`), so addresses that differ only by location
   keep their own readings.
@@ -801,22 +801,37 @@ root's memory, and no stored reference. A parent's space routes its children.
   - in a sum of whole uris, a coefficient that opens a location after an element's point is that element's span
     (`{1}{-1}::`), as a uri is written, where it used to read as a second point.
 
-- **A part is a mount (rulings 12, 17 and 19, Marko 2026-12-05).** Every write below a part goes to what is mounted
-  there, so the machine's store holds its data alone:
-  - a component takes what it does not model, as the network always did: a write below `::isa` that is no table door
-    lands in the instset's own store and reads back through `BasicInstSet.read`, under the instset's union;
-  - a write at a part the machine does not mount itself mounts its obj in the machine's rec, beside the components and
-    the pattern, and noobj unmounts it; a write below a mounted part goes into the obj mounted there (a rec at the
-    path, a space through its write);
-  - a write below a part where nothing is mounted fails, "machine %s has nothing mounted at %s", a fail filed nowhere,
+- **A part is a mount (rulings 12, 17 and 19, Marko 2026-12-05).** The machine mounts its components and its pattern
+  itself, in its rec. Any other label mounts what is written at it in the MachineSpace's mount table, beside its route
+  table (Claude's reading of "can be mounted in the MachineSpace"), and never in the machine's rec: a bare name falls
+  back to the rec's keys (`Memory.readAbsolute`), and a push copies it. (The first cut, bb569cac5, mounted in the rec,
+  so `count` read a mount named `count`.) So the machine's store holds its data alone:
+  - a write at such a label mounts its obj and noobj unmounts it, closing what it held, as a store's delete does; a
+    label a child is routed under mounts nothing, and a label that holds a mount names no child;
+  - below the label the mount answers and takes the write, as what follows the `/` is "under the control of the last
+    reference ::obj": a rec at the path (a rec written at a branch below the label merges into it, as into data), a
+    lst at its cells, a space through its own read, write and listing, its query and all, as the network answers
+    below itself (its rec is its settings, no address below the label, and what it answers is stamped at the label's
+    address, where an anchor writes back); a mono holds nothing below it, and neither does the pattern. A `/` right after a label parses away (`::a::notes/` is `::a::notes`), so a write at the label's own
+    branch mounts, where `~/notes/` merges: open, for Marko;
+  - a write below a label where nothing is mounted fails, "machine %s has nothing mounted at %s", a fail filed nowhere,
     as the space's other refusals are, and a read there answers noobj;
-  - a write at a component or the pattern is refused, as the machine mounts those itself;
-  - a pushed child keeps only the machine's own mounts from the clone of its parent's rec, so a parent's mounted parts
-    stay the parent's, as before, when they sat in its store; what a child sees of each component is that component's
-    union's rule.
+  - a mount is written through the space's own write, so its q-procs apply (a lock guards a mount, a subscription
+    hears one); a query on a label reads the mount, and a pattern over the labels lands on every mount it matches,
+    never on a component;
+  - a write at a component or the pattern is refused, as the machine mounts those itself; the instset takes every
+    write below `::isa` and refuses any name but its table doors (`~::isa/<table>/<name>`), as it would file it as a
+    declaration that no door reads back and no noobj removes, while a read below `::isa` its rec does not answer is the
+    instset's own read (`~::isa/plus` is the plus vocabulary);
+  - an access the machine's own listener places (`?hop=0`) spends the mark first and meets every rule a plain one does;
+    an unmount closes what it held but never a machine or a component; a mount and a push at one label check each
+    other's table under one lock, so they never both land;
+  - a pushed child's space is new, so it starts with no mounts, and a parent's stay the parent's, as they did when
+    they sat in its store; what a child sees of each component is that component's union's rule.
   So the store's extra `::` goes: `::a::/b` is keyed `/::/a/::/b`, Marko's 12-04 encoding, and
-  `Space.Helper.directReaderWrapper` reads a key back against the store's own location, since each machine's store
-  holds that location's data alone. A part's read answers from its mount and never falls back to the store.
+  `Space.Helper.directReaderWrapper` reads a key back against the store's own location, its query kept, since each
+  machine's store holds that location's data alone. The space's raw reader and writer answer a part where it is
+  mounted, so neither a read nor a write of a part ever reaches the store.
 
 Still to build in (a3): `/sys` moves to `::mem/sys` (Marko is taking it). Open:
 `count()` after a one-member stream of uris resolves its rec variant under the strict typer (a lone child is named in
