@@ -23,8 +23,23 @@ is the processor of the machine at `::a::`):
 ## components
 
 Each slot holds a `component::T` (`/m/mach/component`), a `rec::T`. A component is reached by its accessor, by the
-machine rec's slot, by `~::<slot>` and by `<location><slot>` (`::a::proc`); the four views answer one object. `push`
-gives each component its own semantics:
+machine rec's slot, by `~::<slot>` and by `<location><slot>` (`::a::proc`); the four views answer one object.
+
+A machine's parts are its **mounts**, each naming a resource as an authority names a host. The machine mounts its
+components and its pattern itself; a write at any other part mounts its obj there, `noobj` unmounts it, and a write
+below a part goes into what is mounted there. Below a part where nothing is mounted a write fails
+(`machine ::a:: has nothing mounted at ::a::notes`), while data, past the `/`, is pure address and a write creates it.
+A component takes what it does not model, as `~::net/x` and `~::isa/x` do.
+
+```mtron_pre
+push(~::mounts::)
+~::notes -> [topic=>'rings']
+~::notes/topic -> 'spans'
+*~::notes
+pop()
+```
+
+`push` gives each component its own semantics (a child's own mounts start empty):
 
 | slot          | in a pushed child                                                                           |
 |---------------|---------------------------------------------------------------------------------------------|

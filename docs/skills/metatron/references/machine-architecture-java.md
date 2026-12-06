@@ -19,7 +19,10 @@ the root's also `/#`), one per machine (2026-11-05: the machine's sphere and its
 Only a parentless machine's space is in its memory's index: each space routes its children (ruling 15), so an address
 under `::a::b::` reaches `::a::b::`'s space through `::`'s and `::a::`'s. `Machine.read`/`write` ask the network (host addresses only), then
 memory, then instruction memory, and memory's ordinary routing reaches the machine's space: it answers the machine
-itself and its components live, and keeps `~/sys` and the machine's data in its own store. Of the five:
+itself and its components live, and keeps `~/sys` and the machine's data in its own store. A part is a mount: the
+machine mounts its components and its pattern in its rec, a write at another part mounts its obj there, a write below a
+part goes to what is mounted (a component takes what it does not model, as the network and the instset do), and below
+a part where nothing is mounted it fails ("machine %s has nothing mounted at %s"). Of the five:
 
 - **Memory** is the facade over the world of spaces — the single read/write surface.
 - **Compiler** lowers code; **Processor** runs it; neither is an address space.

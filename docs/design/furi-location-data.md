@@ -472,7 +472,12 @@ label: read their `::a/x` as `::a::/x`.
     went with the others. "anything that is a legal uri under the machine space's pattern can be mounted in the
     MachineSpace. thus, ::pattern ::network ::memory etc. however, once a / happens, then its now under the control of
     the last reference ::obj to handle it." Names: "types definately keep their longer names and proc, net, etc. for
-    the segment ids."
+    the segment ids." A part is a mount, and it names a resource (Marko, 2026-12-05): "The idea for the machine
+    component of a fURI is that it represents a resource (much like the authority aspect of a fURI). If that resource
+    doesn't exist, then fail. Unlike the data path which is not about referencing resources but addresses in and off
+    themselves", and "mount is a good word for the components of a machine", the refusal reading
+    "machine %s has nothing mounted at %s". What a child sees of a component is that component's own rule: "Each
+    component has its own rules for which aspects a child inheretics and which it doesn't. See the XXXUnion classes."
 18. **`.` switches dimensions; `..` past the root is the anti-machine** (Marko, 2026-12-05): "move(<.>) should be
     move(~) ... we should reseve <.> for context switching movements between dimensions." And `::..::d`: "I would say
     that is a throw. you are popping the root machine with ::..", refined the same day: "<./..> would be {-1}<.>.
@@ -705,7 +710,7 @@ is the design, with the one question it could not answer alone settled by ruling
   directReaderWrapper and a directWriterWrapper", so "the spaces that leverage it maintain their types and outward
   form": `Space.Helper.directReaderWrapper` and `directWriterWrapper` wrap a space's raw reader and writer, and the
   machine's space wraps its own. Claude's one addition, not ruled: the `/` that opens a location's data is one `::`
-  more (`::a::/b` is `/::/a/::/::/b`), or a machine's data `::a::/kid` and its child's reference `::a::kid` would
+  more (`::a::/b` was `/::/a/::/::/b`; gone in (a3), see §21), or a machine's data `::a::/kid` and its child's reference `::a::kid` would
   share a key. An unlocated pattern (the root's `/#`) lists no located key, so the root's data never shows a child's
   reference. Open, for Marko: a data segment that is itself `::` (`::a::proc/::/x`) is keyed `/::/a/::/proc/::/x` and
   reads back as the location `::a::proc::x`; the encoding has no escape for it.
@@ -796,7 +801,23 @@ root's memory, and no stored reference. A parent's space routes its children.
   - in a sum of whole uris, a coefficient that opens a location after an element's point is that element's span
     (`{1}{-1}::`), as a uri is written, where it used to read as a second point.
 
-Still to build in (a3): a write below a part goes to its component, so the store holds only data and its extra `::`
-can go (ruling 19); `/sys` moves to `::mem/sys`. Open:
+- **A part is a mount (rulings 12, 17 and 19, Marko 2026-12-05).** Every write below a part goes to what is mounted
+  there, so the machine's store holds its data alone:
+  - a component takes what it does not model, as the network always did: a write below `::isa` that is no table door
+    lands in the instset's own store and reads back through `BasicInstSet.read`, under the instset's union;
+  - a write at a part the machine does not mount itself mounts its obj in the machine's rec, beside the components and
+    the pattern, and noobj unmounts it; a write below a mounted part goes into the obj mounted there (a rec at the
+    path, a space through its write);
+  - a write below a part where nothing is mounted fails, "machine %s has nothing mounted at %s", a fail filed nowhere,
+    as the space's other refusals are, and a read there answers noobj;
+  - a write at a component or the pattern is refused, as the machine mounts those itself;
+  - a pushed child keeps only the machine's own mounts from the clone of its parent's rec, so a parent's mounted parts
+    stay the parent's, as before, when they sat in its store; what a child sees of each component is that component's
+    union's rule.
+  So the store's extra `::` goes: `::a::/b` is keyed `/::/a/::/b`, Marko's 12-04 encoding, and
+  `Space.Helper.directReaderWrapper` reads a key back against the store's own location, since each machine's store
+  holds that location's data alone. A part's read answers from its mount and never falls back to the store.
+
+Still to build in (a3): `/sys` moves to `::mem/sys` (Marko is taking it). Open:
 `count()` after a one-member stream of uris resolves its rec variant under the strict typer (a lone child is named in
 the isolation script instead of counted).

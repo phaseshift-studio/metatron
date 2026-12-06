@@ -47,6 +47,7 @@ import static studio.phaseshift.metatron.Tokens.*;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
 import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
 import static studio.phaseshift.metatron.isa.m.type.impl.MInt.jnt;
+import static studio.phaseshift.metatron.isa.m.type.impl.MRec.rec;
 import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 
 /**
@@ -476,18 +477,62 @@ public class MachineSpaceTest extends AbstractMetatronTest {
     }
 
     /**
-     * A DATA PATTERN NAMES NO LOCATION: the root's store keeps a part's stray write under a located key
-     * ({@code ::isa/space_stray} at {@code /::/isa/space_stray}), and a pattern over the root's data that spells that
-     * key, {@code /+/+/space_stray}, finds nothing there.
+     * A COMPONENT TAKES WHAT IT DOES NOT MODEL (ruling 12: each other component's data is its own branch): a write below
+     * {@code ::isa} that is no table door lands in the instset's own store and reads back through it, as the network
+     * keeps a field it does not model. The machine's store holds none of it, and a pattern over the root's data finds
+     * nothing.
      */
     @Test
-    public void testADataPatternListsNoLocatedKey() {
+    public void testAComponentTakesWhatItDoesNotModel() {
         try {
             Machine.write(f("::isa/space_stray"), jnt(5));
             checkEquality(LOG, jnt(5), Machine.read(f("::isa/space_stray")), true);
-            assertTrue(spaceOf(Machine.root()).read(f("/+/+/space_stray")).isNoObj(), "a data pattern lists no located key");
+            assertTrue(spaceOf(Machine.root()).sjvm().entrySet().stream().noneMatch(entry -> entry.getKey().toString().contains("space_stray")),
+                    "the machine's store holds none of a component's data");
+            assertTrue(spaceOf(Machine.root()).read(f("/+/+/space_stray")).isNoObj(), "a data pattern finds nothing of it");
         } finally {
             Machine.write(f("::isa/space_stray"), noobj());
+        }
+    }
+
+    /**
+     * A PART IS A MOUNT (Marko, 2026-12-05: the machine component of a fURI "represents a resource (much like the
+     * authority aspect of a fURI). If that resource doesn't exist, then fail."): a write below a part where nothing is
+     * mounted fails, naming the machine and the part, and a read there answers nothing. A write at the part mounts its
+     * obj in the machine's rec, a write below it goes into what is mounted, and noobj unmounts it. A child mounts its
+     * own parts, so it sees none of its parent's at its own address. The machine mounts its components itself, so a
+     * write at one is refused. The machine's store holds its data alone, keyed by its labels and then its data.
+     */
+    @Test
+    public void testAPartIsAMount() {
+        final Machine here = Machine.current();
+        final Machine kid = here.push(f("~::space_mounts::"));
+        try {
+            final Obj refused = Machine.write(f("~::random/x"), jnt(2));
+            assertTrue(refused.isFail() && refused.toString().contains("machine ::space_mounts:: has nothing mounted at ::space_mounts::random"),
+                    "nothing is mounted at ::random: " + refused);
+            checkEquality(LOG, noobj(), Machine.read(f("~::random/x")), true);
+            Machine.write(f("~::random"), rec(uri("x"), jnt(1)));
+            Machine.write(f("~::random/x"), jnt(2));
+            checkEquality(LOG, jnt(2), Machine.read(f("~::random")).asRec().atDirect(uri("x")), true);
+            checkEquality(LOG, jnt(2), Machine.read(f("~::random/x")), true);
+            final Machine grandkid = kid.push(f("~::below::"));
+            checkEquality(LOG, noobj(), Machine.read(f("~::random")), true);
+            Machine.current(grandkid);
+            grandkid.pop();
+            assertSame(kid, Machine.current());
+            Machine.write(f("~::random"), noobj());
+            checkEquality(LOG, noobj(), Machine.read(f("~::random")), true);
+            final Obj component = Machine.write(f("~::mem"), jnt(3));
+            assertTrue(component.isFail(), "a component is the machine's own mount: " + component);
+            Machine.write(f("~/x"), jnt(4));
+            assertEquals(List.of("/::/space_mounts/::/x"), spaceOf(kid).sjvm().entrySet().stream().map(entry -> entry.getKey().toString())
+                    .filter(key -> key.endsWith("/x")).toList(), "the data keyed by the location's labels and then the data");
+            checkEquality(LOG, jnt(4), Machine.read(f("~/x")), true);
+        } finally {
+            Machine.current(kid);
+            kid.pop();
+            Machine.current(here);
         }
     }
 

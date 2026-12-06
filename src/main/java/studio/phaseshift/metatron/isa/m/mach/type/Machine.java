@@ -505,6 +505,11 @@ public interface Machine extends Rec, AutoCloseable {
         final Machine child = (Machine) this.clone(null, this.tid(), childVID);
         if (child == this)
             throw MTronException.of("push(%s) cannot mint a child: clone() returned this machine, so the child would BE the parent", extension);
+        // A CHILD MOUNTS ITS OWN PARTS: the clone copied this machine's rec, mounts and all, so only what a machine mounts
+        // itself stays (its components, each rebuilt below as the child's own level under its union's rules, and its
+        // pattern). A part mounted here is this machine's alone, as its data is, and a shared obj would carry a child's
+        // write into this machine's mount
+        child.jvm().keySet().retainAll(Set.of(uri(PATTERN), uri(MEM), uri(NET), uri(ISA), uri(CMPL), uri(PROC)));
         child.parent(this);
         // The child's memory is a union over this machine's memory: its own fresh level over the enclosing one.
         // Parent the union to the CHILD (not to the parent machine): Component.machine() walks parent(), and the

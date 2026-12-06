@@ -126,10 +126,10 @@ public interface Space extends Addressable, Rec, Closeable {
          * THE KEY A LOCATED ADDRESS IS STORED AT (Marko, 2026-12-04: "::a::b::c::/d/e would be rewritten
          * /::/a/::/b/::/c/::/d/e"): a store keys by path segments, so every {@code ::} of the address is a {@code ::}
          * segment and every label a segment, and the machine nests in the store as data does: {@code ::a::} is above
-         * {@code ::a::/b}, a part {@code ::a::proc} above its branch {@code ::a::proc/fail}, and a {@code +} or a {@code #}
-         * in the machine is the store's own wildcard. The {@code /} that opens a location's data is one {@code ::} more,
-         * {@code /::/a/::/::/b}, or the machine a's data {@code ::a::/b} would be its part {@code ::a::b}. An address that
-         * names no location is its own key.
+         * {@code ::a::/b}, and a {@code +} or a {@code #} in the machine is the store's own wildcard. A machine's store
+         * holds its data alone, as a part is a mount held where it is mounted, so the {@code /} that opens the data is no
+         * segment of its own: {@code ::a::/b} is {@code /::/a/::/b} (Marko, 2026-12-05, of the one that was:
+         * "I wouldn't have it if you can avoid it"). An address that names no location is its own key.
          */
         private static fURI stored(final fURI vid) {
             final List<String> machine = vid.machine();
@@ -146,19 +146,20 @@ public interface Space extends Addressable, Rec, Closeable {
             }
             if (closed)
                 key.add("::");
-            if (closed && !data.isEmpty())
-                key.add("::");
             key.addAll(data);
             return vid.machine(List.of()).path(key);
         }
 
         /**
-         * A RAW READER OF LOCATED ADDRESSES over a store's own ({@link #stored}): the store answers at the key, and each
-         * answer is read back as the address its key stands for, so a space keeps its type and its outward form. A pattern
-         * keeps only what it matches as an address. An address that names no location is the store's as it stands, and a
-         * pattern there lists no located key: the root's {@code /+} is its data, never a child's reference.
+         * A RAW READER OF A LOCATION'S ADDRESSES over its store ({@link #stored}): the store answers at the key, and each
+         * answer is read back as the address its key stands for, the location's own key and the data after it, so a
+         * space keeps its type and its outward form. The store is the location's alone (a child's addresses are its own
+         * space's, routed), so whatever follows the location's key is data. A pattern keeps only what it matches as an
+         * address. An address that names no location is the store's as it stands, and a pattern there lists no located
+         * key.
          */
-        public static Function<fURI, Iterator<IdObj>> directReaderWrapper(final Function<fURI, Iterator<IdObj>> reader) {
+        public static Function<fURI, Iterator<IdObj>> directReaderWrapper(final Function<fURI, Iterator<IdObj>> reader, final fURI location) {
+            final List<String> own = stored(location).path();
             return vid -> {
                 final fURI key = stored(vid);
                 if (key == vid)
@@ -167,27 +168,11 @@ public interface Space extends Addressable, Rec, Closeable {
                             .iterator();
                 return IteratorUtil.stream(reader.apply(key))
                         .map(id -> {
-                            // the key read back: the anchor and its first label, a label after each further ::, the
-                            // closing where a :: ends the key or a second :: follows it (and opens the data), and the data
-                            // past the labels
                             final List<String> segments = id.furi().path();
-                            if (segments.size() < 2 || !"::".equals(segments.get(1)))
+                            if (segments.size() < own.size() || !segments.subList(0, own.size()).equals(own))
                                 return id;
-                            final List<String> machine = new ArrayList<>(List.of(""));
-                            int i = 2;
-                            if (i < segments.size())
-                                machine.add(segments.get(i++));
-                            while (i < segments.size() && "::".equals(segments.get(i))) {
-                                if (i + 1 == segments.size() || "::".equals(segments.get(i + 1))) {
-                                    machine.add("");
-                                    i += i + 1 == segments.size() ? 1 : 2;
-                                    break;
-                                }
-                                machine.add(segments.get(i + 1));
-                                i += 2;
-                            }
-                            final List<String> data = segments.subList(i, segments.size());
-                            return IdObj.of(id.furi().path(data.isEmpty() ? List.of() : Stream.concat(Stream.of(""), data.stream()).toList()).machine(machine), id.obj());
+                            final List<String> data = segments.subList(own.size(), segments.size());
+                            return IdObj.of(location.path(data.isEmpty() ? List.of() : Stream.concat(Stream.of(""), data.stream()).toList()), id.obj());
                         })
                         .filter(id -> !vid.hasPattern() || id.furi().test(vid))
                         .iterator();
