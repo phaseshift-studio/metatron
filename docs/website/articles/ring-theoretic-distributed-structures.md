@@ -1,6 +1,6 @@
 ---
 name: Ring Theoretic Distributed Structures
-description: A data structure is an address with objects at its leaves, a term of a ring of references. A uri is the compressed form of a reference, records extend a structure through space and lists through time, its layouts are the factorizations of the term, and the laws that distribute a program decide where its data may be split.
+description: A data structure is an address with objects at its leaves. Distributivity gives it equivalent layouts. A space’s route table places their parts, and the Menu tests which reads and writes survive a change of placement.
 author: |
   Dr. Marko A. Rodriguez
   Dr. Stynx
@@ -8,20 +8,21 @@ author: |
 
 [legend?align=right&right=10px&width=260px]
 
-**DRAFT**: This article is being developed alongside a refactor. As of December 1, 2026, metatron implements the
-reference ring and its spans, record merge, join and spans, the list ring, and the layout invariance of reads, and
-every example answers as the text states. The claims are stated precisely but not yet proven, and the notes marked
-*Directions* point to where the work goes next. The article is being re-scaffolded around its thesis, a structure is
-an address with objects at its leaves, and the threads that thesis adds are marked *To be written*.
+*Draft.* The numbered claims state the proposed algebra. The Menu records which operations are available in mtron. The two-peer examples test individual instances of the claims.
 
 # Introduction
 
-In Ring Theoretic Distributed Computing [[4]](./ring-theoretic-distributed-computing.md), a program is a term of the
-stream ring. Its $+$ branches a stream into computations that share nothing, its $\cdot$ composes them in series, and
-distribution stops only where a reduce function contracts a stream. This article reads data the same way. A data
-structure is a term of a ring of *references*, whose $+$ branches an address into independent references and whose
-$\cdot$ extends an address. The question a distributed store asks is the one a distributed program asks: where may the
-term be split?
+A read of `*/data/weather/taos` returns a record. Suppose its name is stored on one machine and its temperature on
+another. What must hold for the same read to return the same record?
+
+In Ring Theoretic Distributed Computing [[4]](./ring-theoretic-distributed-computing.md), $+$ branches a program
+and $\cdot$ composes it in series. This article asks the corresponding question of its data. The summands of
+a structure may be placed on different machines. If a read distributes over their sum, the machines can read their
+parts independently and their answers can be added. For a structure $D=D_0+D_1$ and a path $p$, the claim is
+
+$$
+D(p)=D_0(p)+D_1(p).
+$$
 
 A **data structure** is an address with objects at its leaves. Strip a structure of its objects and what remains is a
 reference, the addresses over which it is laid out in space. Addresses, plural, because a structure occupies more than
@@ -62,35 +63,18 @@ The sum is *independent*: $a\,b\,d$ may sit in a document store in Japan and $a\
 are one element of the ring, so a read of every leaf below $a$ answers $\{1, 2\}$ either way, only at a different cost
 in time and space [[5]](../tractatus/uri.html).
 
-A read cannot tell which of the two it reads, and the ambiguity is a feature: a store free to refold or expand its
-data behind every read can follow how that data is read, and only the cost changes.
-
 <!-- figure source: images/ring-theoretic-distributed-structures/fig-01.tex (the PDF surface typesets it; the svg is its render) -->
 ![figure 1](images/ring-theoretic-distributed-structures/fig-01.svg)
 
-Factoring data colocates it, and expanding data dislocates it, just as factoring a program shares work and expanding a
-program parallelizes it. A reduce is where a program must synchronize, and an overwrite is where data must.
+The end goal is a language in which a programmer can write a structure once, change its layout by a uri rewrite,
+and determine from the algebra which reads and writes survive the change. [The Menu](#sec-the-menu) develops that
+language one construction at a time. Entry A factors two addresses and cancels one branch. Entry B asks whether a read survives a change of
+layout. Entry C asks which machine holds each branch. The distinction between the last two matters. A store that copies the whole structure to both machines can
+give the right answer to B and the wrong answer to C.
 
-What to colocate is an old question. A scalable graph store places its data so that what is read together in time is
-stored together in space, from a processor's registers through a page of disk and a server to a data center
-[[29]](#references). The uri makes that principle an identity. `a/b/d` is the walk that reads $1$ and the place where
-$1$ is stored, so walks that share a prefix share a place, and factoring their addresses colocates exactly what one
-walk reads.
-
-Expanding repeats the address the two leaves share: $a$ is written once in $a \cdot (b\,d + c\,d)$ and twice in
-$a\,b\,d + a\,c\,d$, once in each summand, so that each summand is whole wherever it is put. Database practice calls
-this *denormalization*: data repeated so that each part can be read where it lies, without a join that reaches the
-others. Distributed stores denormalize for that reason, and the ring tells the free repetition from the costly one.
-Distributivity repeats a factor, never a value. Each of $1$ and $2$ is still stored once, so the two layouts are one
-term and answer every read alike (Claim 5). Replication repeats a whole term, $x + x = 2\,x$, which is another term:
-a fold over it answers as over the original only when the fold cannot count copies, that is, when it is idempotent
-(Claim 9). Either repetition is paid for at writes: a delete at $a$ must reach every place that holds a term below
-$a$ (Claim 12).
-
-The sections define the reference ring, its compression, its spans and the many referents of a uri, structures and
-their reads, layouts, placements across machines, and writes and deletes. They then read the polys every program
-builds: records, which extend a structure through space, and lists, which extend it through time, and set both beside
-paths and programs. The last section sets the two articles side by side.
+We first define the ring of references and its action on a structure. We then use a space's route table to place
+the terms on machines and test what a read observes. Overwrites at the same address introduce an order.
+Finally, the record and list operations give the Menu its indexes, joins and walks.
 
 # The Reference Ring
 
@@ -129,7 +113,7 @@ each first segment times one for each second, which the cross products confirm: 
 $\varepsilon$. Its $\cdot$ distributes over $+$ on both sides and is not commutative when $\Sigma$ has two or more
 segments.
 
-*Proof.* $\mathcal{U}$ is the monoid ring of the free monoid $\Sigma^*$ [[8]](#references). ◻
+*Proof.* $\mathcal{U}$ is the monoid ring of the free monoid $\Sigma^*$ [[7]](#sec-references). ◻
 
 The laws of the ring are the engineering of addresses. A branch inside a path is a factored sum: `a/{b,c}/d` stands for
 the two paths $a\,b\,d$ and $a\,c\,d$, written once. Paths that share a prefix and a suffix factor around what differs,
@@ -162,45 +146,24 @@ $\{u_1, \ldots, u_n\} = S_1 \times \cdots \times S_m$.
 
 <!-- quarry: Proposition 2, with its live proof -->
 
-In practice, a set of addresses is one factored uri exactly when it is a grid: `{a,b}/{c,d}` is the four paths $ac$,
-$ad$, $bc$ and $bd$, and any other set needs a sum of such grids.
+For instance, `{a,b}/{c,d}` denotes $ac,ad,bc,bd$. Removing $bd$ destroys the rectangle.
+The three remaining paths can still share prefixes.
 
 ## Compression
 
-A uri is the compressed form of a reference.
-
-[To be written, an outline:
-
-- *Factored and expanded.* A record's entries are a sum of products, the expanded form, and a uri with branches is a
-  product of sums, the factored form. Distributivity converts one into the other, and both are one element of
-  $\mathcal{U}$.
-- *The criterion.* Claim 2 decides when a set of paths compresses to one uri: exactly when it is a grid. A sum that
-  does not factor is what cannot be compressed.
-- *Wildcards.* `+` is the sum of every segment, a level in one symbol, and `#` its star, every depth, in the completion
-  $\mathcal{C}\langle\langle\Sigma\rangle\rangle$. With branches, `+` and `#`, a uri is a rational series
-  [[25]](#references), [[26]](#references), which a finite weighted automaton generates, and the best compression of a
-  reference is the smallest automaton that generates it.
-- *Time.* A read by a factored uri walks a shared prefix once, $(p\,q)^{-1}D = q^{-1}(p^{-1}D)$ (Claim 4).
-- *Colocation.* Compressing a name and colocating data are one factorization, read on the two sides of an arrow: a
-  factored address names more with less, and a factored structure holds more in one object (Claim 8).]
-
-[To be written, the waveform reading:
-
-- The paths are a basis of $\mathcal{U}$, and a reference's unique expansion $\sum_u c_u\,u$ is its spectrum; a
-  factored uri is the compact waveform.
-- Coefficients are amplitudes. They multiply along a path (Claim 1) and add across paths with the same ends, a sum over
-  histories, and a negative point interferes.
-- The converse is time reversal, and it conjugates a complex coefficient (Definition 3).
-- Products are cheap factored, a juxtaposition, and sums cheap expanded, coefficientwise, as convolution and pointwise
-  product trade places under a transform: store and read factored, expand to place.
-- Where the analogy stops: paths form a free monoid, with no inverses (Claim 3) and so no characters.]
-
-A negative point interferes, taking one path out of a factored sum:
+Consider the addresses of two station temperatures. Both paths begin at `/data/weather` and end in `temp`.
+Distributivity gives a single address with a branch at the station. Entry A also requires the reverse operation.
+Subtracting the Taos path from the factored address must leave the Mesa Ridge path.
 
 ```mtron
-mtron> </a/{b,c}/d> + {-1}</a/c/d>
-==>/a/b/d
+mtron> </data/weather/mesa_ridge/temp> + </data/weather/taos/temp>
+==></data/weather/{mesa_ridge,taos}/temp>
+mtron> </data/weather/{mesa_ridge,taos}/temp> + {-1}</data/weather/taos/temp>
+==>/data/weather/mesa_ridge/temp
 ```
+Cancellation takes place before the read. If both stations report the same temperature, subtracting a copy of
+that number from the result would lose the identity of the station whose path was canceled.
+
 ## Spans
 
 A coefficient written after a uri's brackets is a *span*, and a span is a power: the path repeated, end to end. A
@@ -256,16 +219,9 @@ A span is a power wherever it lands on a uri, not only where it is written: a co
 as `'a.b'{3}.as(uri::T)` does, yields `a.b/a.b/a.b`. A uri never holds a span it has not realized, so it is written as
 it reads.
 
-[To be written: the quotient, where cancellation lives. The converse is no inverse (Claim 3), and a negative point is
-the additive inverse: `<a/b/b/c> + <a/b/b/c{-1}>` is the zero, the point inside the brackets the path's own, where a
-point before them is the stream's multiplicity, `{-1}<a/b> + <a/b>` being $-1 \cdot (a\,b + a\,b)$. The multiplicative
-cancellation is the quotient `u << v`, which cancels a matching suffix segment by segment, `c` against `c`, `b` against
-`b`, `b` against `b`, `a` against `a`, and answers the zero on a mismatch. Extension followed by its quotient is the
-identity, $(u\,v)\,v^{-1} = u$. Paths with their quotients form the polycyclic monoid [[28]](#references), an inverse
-monoid with zero, not a group: the free group would keep `a/b/b/c << x/y` as a formal inverse path, while a quotient
-never invents an address [[5]](../tractatus/uri.html) and answers the zero, the algebra of a stack whose pops must
-match its pushes. The read is the same quotient on the left, $p^{-1}(p \cdot D) = D$ (Claim 4), and a parent step `..`
-is the quotient that does not name its segment.]
+The converse reverses a path. A right quotient removes a matching suffix. Thus
+$(u\,v)\mathbin{\ll}v=u$, while a suffix that fails to match yields zero. The quotient checks each segment as it
+pops it, as in the polycyclic monoid [[15]](#sec-references). A read takes the quotient from the other end (Claim 4).
 
 ```mtron
 mtron> <a/b/b/c> << <a/b/b/c>
@@ -276,111 +232,7 @@ mtron> <a/b/b/c> << <b/x>
 mtron> <a/b/b/c>.mult(<x/y>) << <x/y>
 ==>a/b/b/c
 ```
-**Directions.**
 
-- *Rank.* A product of branches is a rank-one tensor, and Claim 2 says when a sum of paths is one. The fewest
-  products that sum to a structure is its tensor rank, which is NP-hard to compute [[12]](#references). Is the most
-  compact layout of
-  a structure a rank decomposition?
-- *Sharing.* mtron factors out a common prefix and suffix. Factoring out every shared subtree instead gives a directed
-  acyclic graph: the minimal automaton of the structure's paths, whose states are its distinct subtrees (the
-  Myhill–Nerode theorem [[13]](#references)). Is the minimal automaton the most shared layout, and how far is the sound
-  sum from
-  it? [To be written: `!*` makes that sharing explicit. Two leaves $b$ and $c$ that hold `!*<w>` have one quotient,
-  $b^{-1}D = c^{-1}D = w^{-1}D$, so they are one state, and $b\,W + c\,W = (b + c)\,W$ with $W = w^{-1}D$ stored
-  once: the right factoring a record cannot do by itself (Placement). Sharing is free for reads, not for writes. A
-  store may share two equal subtrees behind every read (Claim 5) but must copy them apart before a write to either,
-  while `!*` shares one identity, so a write at $w$ shows at both leaves.]
-
-## The Many Referents of the Uri Reference
-
-A uri is not a reference but a package of references. Its scheme refers to a space, its authority to a place, its
-path to a location in the space, its query to the processors, contracts and marks that act there, its points to a
-count, and its vid to where the uri itself is kept. Every way of amending a uri changes one of its referents, and each
-is one of three things: ring algebra on the address, a coordinate of the address, or something bound at its leaf.
-
-[To be written: the reading of the table, kind by kind. The three ways back, which are easily blurred: the quotient
-goes back and cancels, the converse walks the route reversed and never cancels, and the negation takes away in a sum.
-Which amendments are free to place apart (a sum, a branch, a host branch) and which colocate (a product, a factored
-branch). The two loci of a point, inside the brackets the ring's scalar and before them the stream's mass. Each
-component of the package is a projection onto its referent, which is the fiber bundle of a uri (*Placement*).]
-
-| kind        | spelling           | example                           | what it amends                   | in the ring                              |
-|-------------|--------------------|-----------------------------------|----------------------------------|------------------------------------------|
-| path        | concatenation      | `a/b/c`                           | extends                          | the product, $a\,b\,c$                   |
-| path        | branch             | `{a/b,c/d}`                       | sums paths                       | the sum, $a\,b + c\,d$                   |
-| path        | factored branch    | `a/{b,c}/d`                       | a sum inside a path              | distributivity, $a\,(b + c)\,d$          |
-| path        | empty uri          | `<>`                              | no step                          | the unit $\varepsilon$                   |
-| path        | the hole           | `<noobj>`                         | nothing to reach                 | the zero                                 |
-| path        | absolute, relative | `/a/b`, `a/b`                     | the root, the variable stack     | the root as a step                       |
-| path        | own root           | `~/a`                             | the machine's own address        | the machine's coordinates                |
-| path        | trailing slash     | `a/b/`                            | the relation `a/b => *a/b`       | a read of arrows                         |
-| coefficient | point inside       | `<a/b{2}>`                        | the path's own count             | the ring's scalar                        |
-| coefficient | point before       | `{2}<a/b>`                        | the obj's mass                   | the stream's multiplicity                |
-| coefficient | point on a segment | `a/{2}b`                          | a segment's count                | a point on the whole path (Claim 1)      |
-| coefficient | negative point     | `<a/b{-1}>`                       | negation                         | the additive inverse                     |
-| coefficient | point on a term    | `/a/{b,{2}c}`                     | one term's count                 | coefficientwise                          |
-| span        | power              | `<a/b>{2}`                        | repeats the path                 | $(a\,b)^2 = a\,b\,a\,b$                  |
-| span        | converse           | `<a/b>{-1}`                       | reverses the path                | the involution, $b\,a$                   |
-| span        | zero span          | `<a/b>{0}`                        | no repetition                    | the unit                                 |
-| span        | hosted converse    | `<http://m.com/a/b>{-1}`          | the path alone                   | `http://m.com/b/a`                       |
-| wildcard    | one level          | `a/+`                             | any one segment                  | $a \sum_{\sigma} \sigma$                 |
-| wildcard    | any depth          | `a/#`                             | any descendants                  | the star of `+`                          |
-| quotient    | go back            | `a/b/c << b/c`                    | cancels a matching suffix        | a right quotient, the zero on a mismatch |
-| quotient    | one step back      | `a/b/c <<`, `a/b/..`              | cancels the last step            | the quotient that names no segment       |
-| quotient    | go forward         | `a/b >> c`                        | extends onto a child that exists | a checked product                        |
-| coordinate  | scheme             | `g:V/1`                           | the space                        | a fiber                                  |
-| coordinate  | authority          | `//1/a/b`                         | the place                        | the place coordinate                     |
-| coordinate  | endpoint           | `ws://localhost:1111/mtron`       | a transport                      | a place's authority                      |
-| coordinate  | host branch        | `//{0,1}/a`                       | a sum of places                  | the sum over places                      |
-| coordinate  | prefix path        | `//0//1/b`                        | switches machines                | a hop, `//0 * //1/b`                     |
-| coordinate  | a branch anywhere  | `<{ws,http}://{hostA,hostB}/a/b>` | sums every coordinate            | four addresses                           |
-| coordinate  | host by address    | `//192.168.1.5/a`                 | an IP literal                    | a place                                  |
-| query       | parameter          | `a/b?x=1`                         | a named value                    | one canonical spelling                   |
-| query       | placed mark        | `/data/g?hop=0`                   | read the place's own share       | $\Delta_{\text{self}}$                   |
-| query       | tree budget        | `sum?hop=2()`                     | plan two levels                  | the hop axis                             |
-| query       | processors         | `a?docq`, `?incrq`, `?subq`       | attaches a processor             |                                          |
-| query       | contract           | `plus?int<=int`                   | dom and rng                      | `plus?rng=int&dom=int`                   |
-| query       | arguments          | `plus?int<=int(int)`              | the argument types               | `?args=`                                 |
-| type        | a uri as a type    | `int::T`                          | names a type                     | a tid                                    |
-| type        | type coefficients  | `{2}str{3}::T`                    | a type's span and point          | `{span}type{point}::T`                   |
-| type        | generic            | `A`, `B`                          | a type variable                  |                                          |
-| type        | poly type          | `lst[{2}str]`                     | a poly's slots                   |                                          |
-| binding     | vid                | `5@a`                             | an obj's address                 | reference meets referent                 |
-| binding     | queried vid        | `5@</a?b=1>`                      | a vid that carries a query       | written bracketed                        |
-| binding     | template           | `<//localhost:${_ + 1111}/${_}>`  | a computed segment               | evaluated where it is written            |
-| binding     | brackets           | `<user@mail>`, `</a?b=1>`         | the locus of a coefficient       | written around `@`, `.` and a query      |
-
-```mtron
-mtron> <a/b> * <c/d>
-==>a/b/c/d
-mtron> </a/b> + </a/c>
-==></a/{b,c}>
-mtron> </a/{{2}b,c}>.-<
-==></a/b{2}>
-==>/a/c
-mtron> <a/b> + <a/b{-1}>
-==><noobj>
-mtron> <a/b>{2}
-==>a/b/a/b
-mtron> <a/b>{-1}
-==>b/a
-mtron> <a/b/b/c> << <b/c>
-==>a/b
-mtron> <a/b/b/c> << <b/x>
-mtron> <//0> * <//1/b>
-==>//0//1/b
-mtron> <//0>.mult(<//1>.plus(<//2>))
-==><{//0//1,//0//2}>
-mtron> <//{0,1}/a>.-<
-==>//0/a
-==>//1/a
-mtron> <{ws,http}://{hostA,hostB}/a/b>.-<
-==>ws://hostA/a/b
-==>ws://hostB/a/b
-==>http://hostA/a/b
-==>http://hostB/a/b
-```
 # Structures and Reads
 
 **Definition 4 (structure).** Let $X$ be the objects of [[1]](./stream-ring-theory.md). A *structure* is a finite
@@ -396,55 +248,12 @@ where an arrow into the zero is no arrow, $u \Rightarrow 0 = 0$. A reference ext
 $p \cdot (u \Rightarrow x) = (pu \Rightarrow x)$, bilinearly, and the structures form a left $\mathcal{U}$-module
 $\mathcal{D}$.
 
-An arrow $u \Rightarrow x$ stores the object $x$ at the address $u$. Its coefficient is the number of copies stored
-there, the *point* of [[2]](./span-and-point-coefficient-algebra.md). A key-value store is a structure whose arrows
-leave flat keys, a document store one whose arrows leave paths into nested documents, and a file system one whose
-arrows leave directory paths. So is every store that keeps objects at addresses. A relational database is a structure
-whose arrows leave a table, a row's key, and a column, and end at the cell where the row and the column cross. An HTML
-or XML page is one whose arrows leave its nested tags and each child's place among its siblings, and a YAML, JSON, or
-TOML file one whose arrows leave nested keys and list indices. A spreadsheet, a matrix, a property graph, a triple
-store, a wide-column store [[23]](#references), an object store, the domain name system, a directory service, a message
-broker's topics (whose wildcards, `+` and `#`, metatron's paths borrow), a web service's resources, a time series, and a
-git repository are structures too, and each one's addresses are paths:
-
-| space                 | its arrows leave                                 | an arrow                                                |
-|-----------------------|--------------------------------------------------|---------------------------------------------------------|
-| key-value store       | a flat key                                       | `/session_42 => 'marko'`                                |
-| document store        | a path into nested documents                     | `/people/marko/address/city => 'Santa Fe'`              |
-| file system           | directories, then a file's name                  | `/home/marko/todo.txt => 'sail south'`                  |
-| relational database   | a table, a row's key, a column                   | `/person/42/name => 'marko'`                            |
-| spreadsheet           | a sheet, a column, a row                         | `/budget/B/7 => 120.0`                                  |
-| HTML, XML             | nested tags, and each child's position           | `/html/body/div/0/p/2 => 'ahoy'`                        |
-| YAML, JSON, TOML      | nested keys and list indices                     | `/database/replicas/0/port => 5432`                     |
-| matrix, tensor        | one index per axis                               | `/m/0/2 => 7`                                           |
-| property graph        | a vertex, then a property or an edge's label     | `/g/V/1/knows => {/g/V/2,/g/V/4}`                       |
-| triple store (RDF)    | a subject, then a predicate                      | `/marko/knows => josh`                                  |
-| wide-column store     | a row key, a column family, a qualifier          | `/com.cnn.www/anchor/cnnsi.com => 'CNN'`                |
-| object store          | a bucket, then a key whose slashes it keeps flat | `/photos/2026/11/sunset.png => 0x89504E47`              |
-| domain name system    | its labels, read from the root                   | `/com/example/www => '203.0.113.7'`                     |
-| directory (LDAP)      | a distinguished name, read from the root         | `/com/example/people/marko/mail => 'marko@example.com'` |
-| message topics (MQTT) | topic levels                                     | `/home/kitchen/temperature => 21.5`                     |
-| web resources (REST)  | collections and identifiers                      | `/users/42/orders/7/total => 19.99`                     |
-| time series           | a metric, a series, a timestamp                  | `/cpu/host1/1795564800 => 0.42`                         |
-| git repository        | a ref, or a commit and a path in its tree        | `/refs/heads/main => '4b472e6'`                         |
-
-Two of them spell their paths backward. A domain name and a distinguished name write the leaf first,
-`www.example.com`, so the path is the converse of the spelling (Definition 3). An edge of the graph ends at another
-vertex's address, so a traversal reads through a value into the structure again, which is the join of records
-(Definition 10). The definition does not tell them apart, and that is its purpose: one algebra for every space.
-
-[To be written: the thesis stated formally. Forgetting the objects maps a structure to its skeleton,
-$\sigma(D) = \sum_i c_i\,u_i$, the reference it answers to. The objects enter only at the leaves, so a structure is a
-polynomial in the segments whose coefficients are objects, $u \Rightarrow x = u \otimes x$, the tensor reading of
-arrows. A space is the expanded form, each `uri => obj` one leaf, and a record the factored form. Writing a record at a
-path is the module action $p \cdot (u \Rightarrow x) = (p\,u \Rightarrow x)$, which the tractatus's cascading
-resolution reads back [[5]](../tractatus/uri.html).]
-
-[To be written: the dilated triple [[27]](#references) as the running example. A triple $(s, p, o)$ is the path
-$s\,p\,o$, and its dilation $T_\tau$, the triples that contextualize it, is a structure at its leaf,
-$s\,p\,o \Rightarrow T_\tau$: the context sits below the triple's path, so `*/marko/knows/apepe/#` reads it, and each
-supplementary triple has a dilation of its own, so the structure nests. A named graph, the quad $(s, p, o, g)$, adds one
-more coordinate to the address, as a place does.]
+An arrow $u \Rightarrow x$ stores the object $x$ at the address $u$. Its coefficient counts copies, the
+*point* of [[2]](./span-and-point-coefficient-algebra.md). A file system supplies a path of directories and a file
+name. A wide-column store supplies a row key, a column family and a qualifier [[12]](#sec-references). A graph store
+supplies a vertex and an edge label. An edge can end at the address of another vertex, so a traversal reads through
+one value into another structure (Definition 10). In the weather record, one such arrow is
+`/data/weather/taos/temp => 23`.
 
 **Definition 5 (read).** The *read* of $D$ at a path $p$, the *subtree* of $D$ at $p$, and the *part* of $D$ below
 $p$ are
@@ -478,13 +287,6 @@ $$
 \end{equation*}
 $$
 
-[To be written: the structure of a record reflects the structure of its address. The address that reads a record whole
-is its skeleton, factored.]
-
-[To be written: a read is an inner product. In the path basis, $\langle u, v\rangle$ is $1$ when $u = v$ and $0$
-otherwise, so a read extracts a coefficient, $D(p) = \langle p, D\rangle$, and reading a structure by a reference $H$
-is $\langle H, D\rangle = \sum_u H(u)\,D(u)$. The dilated triple's context comparison,
-$|H \cap T_x| > |H \cap T_y|$ [[27]](#references), compares two such reads.]
 
 **Claim 4 (reads are linear).** For structures $D, E$ and paths $p, q$: $(D + E)(p) = D(p) + E(p)$,
 $p^{-1}(D + E) = p^{-1}D + p^{-1}E$, $(pq)^{-1}D = q^{-1}(p^{-1}D)$, and $p^{-1}(p \cdot D) = D$.
@@ -494,17 +296,8 @@ $p^{-1}(D + E) = p^{-1}D + p^{-1}E$, $(pq)^{-1}D = q^{-1}(p^{-1}D)$, and $p^{-1}
 Linearity is the license to fan a read out. A read of a structure split across places is the sum of the reads of its
 parts: each place answers for what it holds, and the answers add.
 
-**Directions.**
-
-- *Derivatives.* The subtree $p^{-1}D$ is a left quotient, Brzozowski's derivative [[6]](#references) taken by a whole
-  path. His
-  identity splits a language into its empty word plus each letter followed by its derivative. A structure splits the
-  same way, $D = D_\varepsilon + \sum_{\sigma \in \Sigma} \sigma \cdot \sigma^{-1}D$, where $D_\varepsilon$ holds the
-  arrows stored at the empty path, so a structure is determined by its reads. Is a layout a representation of a
-  coalgebra, and is the equivalence of layouts bisimulation [[14]](#references)?
-- *A fundamental theorem.* Extension undoes a read, $p^{-1}(p \cdot D) = D$. A read undoes extension up to the rest of
-  the structure, $p \cdot p^{-1}D = \pi_p(D)$. Is there a calculus of data in which writes integrate what reads
-  differentiate?
+Entry M uses $p^{-1}D$ directly. Descending two segments is two successive left quotients, the derivative
+of the structure by its path [[6]](#sec-references).
 
 # Layouts
 
@@ -553,22 +346,14 @@ denotes.
 
 <!-- quarry: Proposition 3, with its live proof (counts 1 and 2; the sum of the expanded layout is the nested one) -->
 
-**Directions.**
-
-- *Layout-safe instructions.* An operation survives every change of layout exactly when it factors through the
-  structure. Reads do. Counting objects, ordering them, and measuring a poly's length do not. Is this the same
-  partition of the instruction set as the floatable runs and the cuts of
-  [[4]](./ring-theoretic-distributed-computing.md)?
-- *Cost.* A read's cost accumulates along a path, and a planner keeps the cheapest layout. A factorization is priced
-  by evaluating it in the tropical semiring $\langle \mathbb{R} \cup \{\infty\}, \min, + \rangle$. Choosing the
-  cheapest factorization of a term generalizes choosing the cheapest parenthesization of a matrix chain, which dynamic
-  programming solves [[15]](#references).
+A layout optimizer (entry U) therefore needs two observations. The logical read tells it which factorizations are
+admissible. The number of objects or machines visited can distinguish their costs.
 
 # Placement
 
 **Definition 7 (placement).** A *placement* of a structure $D$ over places $1, \ldots, k$ assigns each object of a
 layout to one place. Place $j$ holds $D_j$, so $D = D_1 + \cdots + D_k$. The maps $\pi_j$ that keep each place's
-arrows form a complete set of orthogonal idempotents [[8]](#references):
+arrows form a complete set of orthogonal idempotents [[7]](#sec-references):
 
 $$
 \begin{equation*}
@@ -611,164 +396,76 @@ $n\,(p \Rightarrow x) = n_1\,(p \Rightarrow x) + n_2\,(p \Rightarrow x)$.
 
 <!-- quarry: Proposition 4 -->
 
-[To be written: the place as a coordinate of the address. A route is the rule that computes the place from the path,
-the hash of its leaf, so $\pi_j$ keeps the fiber over place $j$, and a placed read (`?hop=0`) reads inside one fiber.
-The address is the protocol: no envelope carries an arrow, and each part of its address is matched by what a place
-already has, a name in its prefix table, a space's pattern, a route's hash, its own store ([[24]](#references), figure
-7). The fiber bundle of a uri: locally an address is the product of its coordinates, but the place coordinate depends
-on the leaf, which is the twist. The prefix tables are its charts, whose transitions are identities when every place
-names the others alike, a flat bundle; a door's `localize()` projects an address onto the place's own coordinates; and
-a `?hop` tree nests the place coordinate, a tower of bundles. In the waveform reading the $\pi_j$ are spectral
-projectors, each place holding a band of paths.]
+## Placing a station by field
 
-[To be written, co-retrieval is colocation [[29]](#references):
+A space's route table rewrites the uri at which a read or write arrives. An `http_server::T` can rewrite a request
+uri to an address served by an `fsspace::T`. The client names a resource and the file system supplies its contents.
+A distributed memory space can use the same mechanism to send different fields of one record to different places.
 
-- *The walk is the place.* A uri is read two ways at once: `a/b/d` is the walk that retrieves $1$ and the address where
-  $1$ is stored. Address data by the walk that reads it, and what is retrieved together is stored together by
-  construction. The "non-random morphism between logical and physical adjacency" a scalable store needs is the route.
-- *The hashed segment is the cluster boundary.* A route hashes one segment of the path. Below that segment the subtree
-  is one fiber and stays together; across siblings the placement is uniform. So colocation is a schema decision: the
-  key that walks share belongs at the hashed depth.
-- *The memory hierarchy as the anatomy of a uri.* The post's table, re-read as address components:
-
-  | structure               | memory level     | in the address                                   |
-  |-------------------------|------------------|--------------------------------------------------|
-  | id                      | register         | the vid                                          |
-  | property                | L1 cache         | an entry, `v/name`                               |
-  | incidents               | L2/L3 cache      | the fold of arrows by tail, `[v=>{…}]`           |
-  | adjacents               | a block of RAM   | one step, `v/+`                                  |
-  | clique, cluster         | a page, a server | a prefix subtree, and the segment a route hashes |
-  | super cluster, filament | a rack, a center | the authority, `//host:port`, a peer             |
-
-- *Colocation is additive.* The fold of a bag of rels into a rec, `>-[=>]`, colocates the arrows of one tail, and it is
-  rec's own sum: $\{x, y\}$ folds to the sum of the folds of $x$ and $y$, and the empty bag folds to `[=>]`. Partial
-  colocations made at each place therefore recombine exactly, which is Claim 7's combiner for a fold of arrows.
-- *The process carries its place.* The post ends with data hauled to a fixed processor. A traverser is a process at an
-  address, and a step that crosses places ships its continuation to the data, which the target compiles where it
-  lands.]
-
-[To be written, colocated, dislocated, disconnected: a walk reaches a part of a structure by pointer, by address, or
-not at all.
-
-- *Three levels.* Colocated parts are incident in memory, one object at one place walked by pointer, as
-  `[a=>[b=>[d=>1],c=>[d=>2]]]` is (Claim 8). Dislocated parts lie apart in memory and are walked by address:
-  $a\,b\,d + a\,c\,d$ at Japan and Ohio, one root across two places. Disconnected parts share no walk: with $c$'s
-  branch under another root, $a\,b\,d + y\,c\,d$ has no common left factor, and no read at $a$ reaches $2$ at any
-  cost. Disconnection is relative to a root, since $2$ still reads at $y\,c\,d$; only the walk from $a$ is missing.
-- *Reads wait on places.* A read or a delete at $p$ visits each place $j$ with $D_j(p) \neq 0$. Factored, the read at
-  $a$ is one visit; expanded, it waits on Japan and on Ohio, and so does a delete at $a$ (Claim 12). A read of the
-  whole across places also joins instants: a writer updates Japan and then Ohio, and a reader that reads Japan before
-  the first write and Ohio after the second holds a whole that never existed.
-- *Writes meet in objects.* The object is the unit of placement (Claim 8), so it is also the unit a write rewrites.
-  Overwrites at $a\,b\,d$ and $a\,c\,d$ touch disjoint paths and need no order between them (Claim 11), yet factored
-  they rewrite one record and take turns, while expanded they touch two objects and run apart.
-- *Space and time.* Colocation constrains space: the writers of the parts meet at one place, and a read of the whole
-  is one visit. Dislocation constrains time: a read of the whole waits on every place, and the writers of the parts
-  never meet. Disconnection constrains neither, because it relates nothing. This is [[29]](#references) read both
-  ways: what is read together in time is stored together in space, and what is stored apart in space is read
-  together only over time.
-- *`!*` glues.* An auto reference `!*<q>` held at $p$ replaces the leaf with the structure under $q$, so
-  $p^{-1}D = q^{-1}D$. Holding `!*</y/c>` at $a\,c$ makes the read at $a$ answer
-  $(b\,d \Rightarrow 1) + (c\,d \Rightarrow 2)$ again, the colocated record's answer, while $2$ stays at $y\,c\,d$:
-  one copy, two addresses. A disconnected part becomes a dislocated one without moving. Reads resolve `!*`, so the
-  same code runs on a record held inline and on one spread through `!*`: Claim 5 holds across the glue, and only the
-  cost differs, since each read crosses to $q$'s place. When $p$ and $q$ lie at different places, the glue is an
-  entry of an off-diagonal block (Directions, *Peirce blocks*).
-
-In mtron, one walk crosses every scope a uri names. `x` is a variable on the machine's stack and holds a glue to
-`/usr/marko/data`, a path in a space the machines of the JVM share. The record stored there glues its key `a/b` to `c`,
-a variable on the stack again, and `c` glues to a page on the web. A `|` stores a glue unfired, as the record does for
-the glue it holds, though echoing the write of `c` already reads the page through it. The reads of `x` and `x/a` fire
-only the glues on their walk, and the cast at the end turns the page itself into mtron, a record:
+Consider four stations. Mesa Ridge and Santa Fe each report $18$ degrees, Taos reports $23$, and NvidiaBlackwell
+reports $32$. Each station also records its name, wind speed, whether it is raining, and a stream of readings.
+In the first layout, `/data/weather` hashes the station key. Each station lives whole at one place. For the second
+layout, read each station record and write it at `/data/new/<station>`. At *that address* the keys presented to the
+route are the station's fields. The following entries belong to the coordinator's route table.
 
 ```mtron
-mtron> x -> |!*/usr/marko/data
-mtron> /usr/marko/data -> [a=>[b=>!*c]]
-==>[a=>[b=>!*c]]
-mtron> c -> |!*<http://markorodriguez.com>
-==>
-   html::"""<!DOCTYPE html>
-   <html lang="en"><head>
-   ...
-mtron> *x
-==>[a=>[b=>!*c]]
-mtron> *x/a
-==>[b=>!*c]
-mtron> *x/a/b.as(rec::T)
-==>[html=>[head=>[
-            title=>'Marko A. Rodriguez',
-            out=>[
-             [tag=>meta,charset=>'utf-8'],
-             [
-              tag=>meta,
-              http-equiv=>'X-UA-Compatible',
-              content=>'IE=edge'],
-             [
-              tag=>meta,
-   ...
+[/data/new        =>hash(<//{0,1}/data/new>),
+ /data/new/+      =>hash(<//{0,1}/data/new/+>),
+ /data/new/+/name=><//0/data/new/+/name>,
+ /data/new/+/temp=><//1/data/new/+/temp>]
 ```
-- *Three references, three levels.*
 
-  | reference | binds                                        | what it holds                       | level                |
-  |-----------|----------------------------------------------|-------------------------------------|----------------------|
-  | `*q`      | once, when it runs (by value)                | a copy, no longer the data          | disconnects          |
-  | `!*q`     | at every read (by name)                      | the address, followed on every read | dislocates           |
-  | `@q`      | to the defacto location (by value@reference) | a value whose writes go home        | colocates the writes |
+The two field routes carry the matched station name through the rewrite. All four names go to peer 0 and all
+four temperatures to peer 1. The hash places the remaining fields. Each peer serves its own `/data/new` locally,
+so a wildcard read can collect every field it holds. To reproduce the layouts on a two-peer cluster, load
+`docs/articles/data/grph_build.mtron`, run `load_weather()`, then `split_weather()`.
 
-  `*` cuts, `!*` reconnects by address, and `@` names the one place where the object's writes meet, where data must
-  synchronize (Claim 11).
-- *Replication is colocation once per reader.* A copy beside each reader is read in place and paid for at writes,
-  since a delete must reach every copy (Claim 12), and it folds as the original only under an idempotent fold (Claim 9).
-- *Factoring is a layout, gluing is a meaning.* A store may refold or expand behind every read (Claim 5), but it may
-  not glue on its own. A glue shares one identity, so a write under $q$ shows at $p$ too, and parts that are merely
-  equal stay apart for writes (Compression, *Sharing*).
-- *Figure.* Figure 1's two layouts and a third beside them, $c$'s branch under $y$ and cut off from $a$, with the glue
-  $a\,c \to y\,c$ drawn as the arrow that reaches across.]
+| Read | Answer | What the read establishes |
+|------|--------|---------------------------|
+| `*/data/new.eq(*/data/weather)` | `true` | The routed read reconstructs all four station records, including their streams (B). |
+| `*/data/new/+/temp` | `{23,{2}18,32}` | Mesa Ridge and Santa Fe each contribute one $18$. Point aggregation gives it coefficient two. |
+| `from?hop=0(//0/data/new/taos/name)` | `'Taos'` | Peer 0 holds the name (C). |
+| `from?hop=0(//1/data/new/taos/name)` | `noobj` | Peer 1 has no copy of the name. |
+| `from?hop=0(//1/data/new/taos/temp)` | `23` | Peer 1 holds the temperature (C). |
+| `from?hop=0(//0/data/new/taos/temp)` | `noobj` | Peer 0 has no copy of the temperature. |
 
-**Directions.**
+The fields are *colocated* in the original Taos record and *dislocated* in the second layout. A read of
+`*/data/new/taos` still reaches both. A field is *disconnected* from that root when no walk from the root reaches
+it. The distinction has a cost. Reading the dislocated record as a whole brings two partial records together.
+The temperature alone can be read at its owner. This is the placement question in scalable graph computing [[16]](#sec-references).
 
-- *Peirce blocks.* A complete set of orthogonal idempotents cuts a ring into blocks $e_i R\, e_j$, the way a block
-  matrix is cut [[8]](#references). When the objects of a structure are themselves addresses, as references are, the
-  structure is a
-  relation between addresses, and its blocks $\pi_i D \pi_j$ with $i \neq j$ hold the references from place $i$ to
-  place $j$. Is the communication cost of a placement the mass of its off-diagonal blocks? Is the best placement then
-  a minimum cut of the reference graph [[16]](#references), approximated from its spectrum [[17]](#references)?
-- [To be written: a triple and its dilation as one unit of placement. Factored, $s\,p\,o \cdot T_\tau$ is one object at
-  one place (Claim 8), and a dilation's arrows that cross places are the off-diagonal blocks above, its communication
-  cost [[27]](#references).]
-- *Overlapping shares.* The deal of [[4]](./ring-theoretic-distributed-computing.md) needs only
-  $\sum_j \pi_j = 1$, while a placement needs orthogonality too. Shares that overlap are replication, and Claim 9
-  states what it costs. What does a deal with overlapping shares compute?
-- *Entry B.* `law_shard` lowers Claim 7 for an address that names its machines (`*//{0,1}/…`) and for a data set its
-  space places by route, each part read where it lives [[24]](#references). A bag of rels is not yet placed by row.
-  The fold `>-[=>]` now keys a bag's arrows by their tail into one rec, and what remains is a routed write that places
-  that rec's entries by row, untested end to end.
-- *Following the writes.* A store free to refold behind every read can follow its writes as well: factor what is read
-  whole and expand what is written in parts. Is the best layout a function of the read and write mix alone, and can a
-  store move between layouts while both run?
-- *Writes below a glue.* Does a write at $p\,r$, below a glue at $p$, land at $q\,r$ or cut the glue? Does a delete at
-  $p$ remove the glue and leave the data under $q$ (Claim 12)?
-- *Whose `c`.* A relative uri is relative to the machine whose processor runs the code. The record at `/usr/marko/data`
-  lies in a space every machine of the JVM shares, and its `!*c` glues to the `c` of whichever machine reads it: a
-  relative glue is scoped dynamically, while `!*<../b>` reads the record that holds it and is scoped lexically. A walk
-  shipped to another place resolves its relative glues there. Is a relative glue then a parameter of the structure,
-  which is one structure per machine that walks it?
-- *The connection.* In the bundle of the place coordinate above, is `!*` the connection: the rule that carries the
-  fiber over one place into the fiber over another?
+A reference stored in a field gives another way to reach data held elsewhere. For instance, writing a new value at
+`source/a` changes the answer at `view/b` every time the latter follows the reference.
+
+```mtron
+mtron> source -> [a=>1]
+==>[a=>1]
+mtron> view -> [b=>!*<source/a>]
+==>[b=>!*source/a]
+mtron> *view/b
+==>1
+mtron> source/a -> 7
+==>7
+mtron> *view/b
+==>7
+```
+Entry L uses this shared identity. If two equal subtrees are stored independently, a write to one can leave the
+other alone. If two references lead to the same subtree, both reads see the write. An anchor `@p` keeps the
+resolved location of a value so an update through the anchor can write back to $p$.
 
 # Writes and Deletes
 
-**Definition 8 (writes).** A *write* adds, $D \mapsto D + E$. A *delete* at a path $p$ removes the part below it,
+**Definition 8 (writes).** An *additive write* adds, $D \mapsto D + E$. A *delete* at a path $p$ removes the part below it,
 $\delta_p = 1 - \pi_p$. An *overwrite* stores $x$ at $p$ alone,
 $\omega_{p,x}(D) = \delta_p(D) + (p \Rightarrow x)$.
 
-**Claim 11 (sums commute, overwrites do not).** Writes commute. For overwrites at one path,
+**Claim 11 (sums commute, overwrites do not).** Additive writes commute. For overwrites at one path,
 $\omega_{p,y} \circ \omega_{p,x} = \omega_{p,y}$, so the order of two overwrites decides the result.
 
 <!-- quarry: Theorem 7, with its live proof (plus in either order; update keeps the last) -->
 
 Writes that are sums need no coordination: replicas that receive them in any order agree, which is the reading of
-conflict-free replicated data types as sums [[9]](#references). Two overwrites racing on one path need an order.
+conflict-free replicated data types as sums [[8]](#sec-references). Two overwrites racing on one path need an order.
 
 **Claim 12 (two ways to delete).** A delete distributes over a placement,
 $\delta_p(D_1 + \cdots + D_k) = \delta_p(D_1) + \cdots + \delta_p(D_k)$, and needs to know nothing about what it
@@ -791,30 +488,17 @@ $(1 \Rightarrow 1) - (k \Rightarrow k)$ is idempotent.
 
 <!-- quarry: Theorem 9. Live today: [(b=>b)].mult([(a=>1),(b=>2)]) keeps b. The difference waits on an arrow's coefficient being placed once ([{-1}(b=>b)] prints [{-1}b=>{-1}b]). -->
 
-**Directions.**
-
-- *Traces.* Two writes commute when they touch disjoint paths, or when both are sums. A log of writes, taken up to
-  swapping independent neighbors, is a Mazurkiewicz trace [[18]](#references). Do replicas converge exactly when they
-  hold the same
-  trace? Is the coordination-free fragment exactly the additive one? That would be a data analogue of the CALM
-  theorem [[19]](#references), with conflict-free replicated data types [[9]](#references) as its sums.
-- *Relational algebra.* A type is a predicate, and a predicate $P$ is a diagonal idempotent,
-  $\Delta_P = \sum_{x \in P} (x \Rightarrow x)$. Composing with $\Delta_P$ selects, composing with $1 - \Delta_P$
-  deletes, composing with a bijection renames, and composing with a relation joins. Are Codd's
-  operators [[7]](#references) the
-  relation ring acting on structures?
-- *Complement.* Tarski's algebra of relations [[20]](#references) has union, composition, converse, identity, and
-  complement. The
-  record ring of the next section has union, composition, identity, and the converse as its span $-1$ (Claim 18). The
-  complement of a key, $(1 \Rightarrow 1) - (k \Rightarrow k)$, exists because the unity is parametric. Is the scar
-  the missing complement?
+Entries N through Q ask how a writer can tell the difference. In mtron `p -> x` writes at an address and
+`@p >>= [k=>none]` recursively updates the anchored record to remove $k$. An additive write has a further
+requirement for convergence. Every replica must receive the same contributions with the same multiplicities.
+Reordering two contributions preserves their sum. Delivering one twice can change it.
 
 # Polys: Space and Time
 
 > **Monos, polys, and calls.** metatron's type system has three kinds of object. A *mono* is one value: a `bool`, an
 > `int`, a `real`, a `str`, a `uri`, or `bytes`. A *call* computes: an `inst` or a `code`. A *poly* binds objects
 > together: a `rec`, a `lst`, or a `rel`, the single arrow a record sums. The tractatus calls the polys *polynomial data
-> structures* [[22]](../tractatus/poly.html), and the name is exact. A polynomial is a sum of terms, each a coefficient
+> structures* [[11]](../tractatus/poly.html), and the name is exact. A polynomial is a sum of terms, each a coefficient
 > times a product of variables. A record is such a sum,
 > $[a \Rightarrow 1, b \Rightarrow 2] = (a \Rightarrow 1) + (b \Rightarrow 2)$ (Definition 9). A list is such a
 > product, $[x, y, z] = x\,y\,z$, a monomial whose variables do not commute (Definition 11), and a brace in a slot
@@ -955,26 +639,9 @@ pair they connect.
 | closure, $r^{[1,\infty)}$                  | transitive closure, reachability                              |
 | complement, $(1 \Rightarrow 1) - \Delta_P$ | delete the keys in $P$ (Claim 14)                             |
 
-**Directions.**
-
-- *Contracted or slotted.* Settled: the join keeps the middle, so the nested arrow
-  $a \Rightarrow (b \Rightarrow e)$ is the route a graph traversal's `path()` reports, and contracting it to
-  $a \Rightarrow e$ maps the record ring onto the relation ring. A list of records is still the join not yet taken
-  (Claim 28).
-- *A join through a nested record.* Settled: a nested record is the walks through its keys, so it joins on its leaves,
-  and the join reads its argument by address, as every read does (Claim 5), so its layout does not matter:
-  `[x=>a] * [a/b=>1]` and `[x=>a] * [a=>[b=>1]]` both answer `[x=>a=>b=>1]`.
-- *Matrices.* The relation ring is the ring of finitely supported matrices, so the matrix multiplication of entry M in
-  [[4]](./ring-theoretic-distributed-computing.md) is composition in this ring, and that entry's addressed union is the
-  indexed sum of the next section.
-- *A zero inside the type.* Settled: a sum of relations is a bag of relations, and the bag is the carrier, a bag of
-  one being a bag. Its zero is the empty bag, `noobj`, which annihilates composition on both sides, and the fold
-  `>-[=>]` sends a bag into the record ring's sum (*Placement*). So far mtron declares only rel's multiplicative
-  monoid.
-- [To be written: spreading activation [[27]](#references) is a sum over histories with decaying amplitudes,
-  $H \sum_{t} (\lambda\,r)^{t} = H\,(1 - \lambda\,r)^{-1}$, a closure (Claim 18) with a point $\lambda$ on each step; at
-  places it is the powers of graph traversal rings [[24]](#references), summed. A traverser that carries its walk as a
-  reference ranks its next step by $\langle \text{walk}, T_\tau\rangle$.]
+These operations account for entries F through J. Entry K asks what happens when each step of a walk also
+carries a decay coefficient. Several walks may reach the same vertex, so a distributed implementation must add
+their contributions with the correct multiplicities [[14]](#sec-references).
 
 ## Lists
 
@@ -1052,10 +719,10 @@ mtron> {[1,plus(2),plus(3)],[1,mult(2),plus(5)]}>|
 ==>6
 ==>7
 mtron> [1,{plus(2),mult(2)},{plus(3),plus(5)}]>|
-==>5
 ==>6
-==>7
+==>5
 ==>8
+==>7
 ```
 These answer `6`; `{6,7}`, two timelines run as two programs; and `{6,5,8,7}`. The third has a branch at each step
 instead of two whole timelines, and its fold crosses them: $1 + 2 + 5$ and $1 \cdot 2 + 3$ are timelines neither list
@@ -1093,45 +760,16 @@ $(a \oplus b) \otimes (c \oplus d) = (a \otimes c) \oplus (b \otimes d)$ wheneve
 **Claim 26 (lockstep is no sum).** The slot sum, read back as words, advances two lists slot against slot:
 $[x_1, \ldots, x_n] \oplus [x_1, \ldots, x_n] = 2^{n}\,[x_1, \ldots, x_n]$, where a sum doubles, and $u \oplus v$
 holds every timeline that crosses from $u$ to $v$ between slots. It is lockstep, the synchronous product of
-SCCS [[10]](#references),
+SCCS [[9]](#sec-references),
 and it lives outside the list ring.
 
 Lockstep is the right sum for space and the wrong one for time. A record merges the values at a shared key because a
 key is an address (Claim 17). A moment's address is the history that reaches it: slot $i$ of $u$ and slot $i$ of $v$
 share an index, not a past, and superposing them by index reads time as space.
 
-**Directions.**
-
-- *A list in a brace.* Settled: a path's branch holds whole sub-paths, `<x/{a/b,c/d}/y>`, and a list in a brace is a
-  sub-word, so `[x,{[a,b],[c,d]},y]` is the spliced $x\,(a\,b + c\,d)\,y$, while a list outside a brace is a letter.
-- *A sum that does not factor.* Settled: $[1,2,3] + [4,5,6]$ is one list with a branch of sub-lists,
-  `[{[1,2,3],[4,5,6]}]`, since a stream of the two would not stay their sum under the next $+$, which maps over a
-  stream.
-- *The list ring's zero.* Settled (Marko, 2026-11-25): noobj is not in the list ring's carrier; `[noobj]` is. No word
-  runs through a hole, so the list of one hole is the sum of nothing and of words that cancel, `[a,b,c] - [a,b,c]` is
-  `[noobj]`, and it absorbs a product, `[1,2] * [noobj]` is `[noobj]`. Any list through a hole holds no word, so it
-  is the zero too: `[1,2] * [noobj,noobj]` is `[noobj]`. A record can name it, so mtron declares the
-  list ring, its additive group and its monoids, as it does the record ring's.
-- *The reference ring's zero.* Settled (Marko, 2026-11-25): as with lists, noobj is not in the carrier; `<noobj>`,
-  the uri of a hole (`{1}noobj`), is. It adds nothing to a sum, a sum whose terms cancel answers it,
-  `</a/b/c> + </a/{-1}b/c>` is `<noobj>`, and it absorbs a product on either side. A point on any segment negates
-  its term, so the ring's inverses are in the points. Only the uri written `noobj` alone is the hole: a path through
-  a segment named noobj is an address. A record can name it, so mtron declares the reference ring, its additive group
-  and its monoids.
-- *Spans on nested lists.* The span after an inner list's bracket is that list's power, so `[[1,2]{2}]` is
-  `[[1,2,1,2]]`, and the outer list's span repeats it, `[[1,2]]{2}` is `[[1,2],[1,2]]`. Is the bracket the span
-  follows always the one whose ring takes the power?
-- *Strings.* A string is a word of characters and adds by concatenation today, which is the list ring's product. Does
-  it follow lists?
-- *Lockstep's name.* Lockstep deserves an operation of its own. What does mtron call it?
-- *Positions as exponents.* A third reading sends position $i$ to the monomial $t^{i}$, so a list becomes a
-  polynomial in $t$: lists add slot by slot and multiply by convolution. mtron's slot product is this convolution with
-  its terms ungrouped.
-- *Interleavings.* The free algebra carries a second product, the shuffle, which sums every interleaving of two words
-  that keeps each word's own order [[21]](#references). A sorted merge picks the one sorted interleaving of two sorted
-  runs. Does
-  `kmerge`, and with it the causal law of top-k in [[4]](./ring-theoretic-distributed-computing.md), live in the
-  shuffle algebra?
+Entry X asks for an interleaving of two ordered runs. A shuffle preserves the order within each run
+[[10]](#sec-references). A sorted merge must also choose a next element by its value. That extra operation is where
+to look for a distributed top-$k$ rule.
 
 ## Polys in Polys
 
@@ -1171,9 +809,10 @@ tests where two pieces meet.
 | unity                   | $[\,,]$       | $\varepsilon$ | $1 \Rightarrow 1$         | the identity                                             |
 | converse, the span $-1$ | reversal      | reversal      | transpose                 | the program run backward                                 |
 
-**Claim 28 (records are steps).** An arrow is a guarded step, $(k \Rightarrow v) \mapsto \mathrm{is}(k) \cdot v$:
-keep what equals or satisfies $k$, then answer $v$. This maps the record ring into the stream ring, merge to branch
-and join to composition, forgetting the middle a walk keeps. A list of records folds to their join,
+**Claim 28 (records are steps).** The arrow $k \Rightarrow v$ applies $k$ to $v$. As a program it reads
+$\mathrm{is}(k) \cdot v$. An input that equals or satisfies $k$ passes through the guard and becomes the left-hand
+side of $v$. This maps the record ring into the stream ring, merge to branch and join to composition, forgetting
+the middle a walk keeps. A list of records folds to their join,
 $\mathrm{fold}([\,r_1, \ldots, r_n]) = r_1 \cdots r_n$: a program written as a timeline of steps through space. The
 join runs no code a record holds as a value, while a key that acts runs as the `WHERE` it is (Claim 16) on the ends it
 meets, so the fold is the product whatever the records hold. A live record holds no walks and applies as itself,
@@ -1191,12 +830,6 @@ A list is a program that does not yet connect: its steps sit side by side until 
 next one's input. A record is a step already connected, a lookup table with an arrow per key. Between them they cover
 what a program is: what happens at a moment, and the order of the moments.
 
-**Directions.**
-
-- *Arrows as products.* In the object ring of the tractatus [[5]](../tractatus/uri.html), the product of two objects
-  is an arrow, $x \cdot y = (x \Rightarrow y)$. A list is then a product of letters with no joint, and the join
-  splices two arrows at the joint they share. Is the list ring the tensor algebra of the objects and the join its
-  splice, so that a list being a program not yet connected says that composition is contracted concatenation?
 
 # The Mirror
 
@@ -1214,20 +847,22 @@ what a program is: what happens at a moment, and the order of the moments.
 | invariance      | the answer at every hop and schedule                                    | every read in every layout (Claim 5)                                     |
 | converse        | the program run backward [[2]](./span-and-point-coefficient-algebra.md) | the path and the list reversed, the record transposed (Claims 3, 18, 21) |
 
-## The Menu
+# The Menu
 
-Every data structure motif and algorithm below falls out of one of the structure rings or their module action,
-mirroring the computing menu of [[4]](./ring-theoretic-distributed-computing.md). A $\checkmark$ marks a pattern
-implemented in metatron today; an empty status means the law holds and the lowering or optimizer rule remains open.
-The first group compresses and refactors layouts by distributivity alone (A, B, C, L). The placement entries
-partition, replicate, or balance fibers across machines (D, E, W, V). Six are classical database and graph
-structures—inverted indexes, equi-joins, adjacency folds, $n$-hop closures, sparse matrices, and spreading
-activation—appearing as native operations on `rec`, `rel`, and `uri` (F, G, H, I, J, K). Another group governs
-updates, navigation, staged code, ordering, and layout optimization (M, N, O, P, Q, R, S, T, U, X), and the final
-two govern cluster host coordinates and data/frame mobility across machines (Y, Z).
+Each row names a construction, the law it uses and its expression in mtron. A check in the *mtron* column
+records an available operation. An empty cell marks a proposed construction. Distributed verification requires a
+layout, an experiment and an expected result for each row. For example, entry B has a two-peer test of separately
+stored rows against one nested record. The field split in [Placement](#sec-placement) supplies the experiment for C.
+The next test for C asks each peer for both fields. It must establish the two absences as well as the two values.
 
-|       |              | pattern                                | law                                                                                                                     | description                                                                                                                            |
-|-------|--------------|----------------------------------------|-------------------------------------------------------------------------------------------------------------------------|----------------------------------------------------------------------------------------------------------------------------------------|
+D and E then test what happens to a fold when the parts are partitioned or replicated. F–K apply converse, folds and products
+to records to build indexes and walks. A distributed example is developed in Graph Traversal Rings [[13]](./graph-traversal-rings.md).
+L–R introduce shared references and writes, where equality of reads alone is insufficient. S–Z ask which operations
+can be staged, reordered, placed or moved. In particular, U depends on the earlier experiments. An optimizer needs
+both a law that admits a layout and a way to measure the cost of its reads and writes.
+
+| entry | mtron | pattern | law | description |
+|-------|-------|---------|-----|-------------|
 | **A** | $\checkmark$ | trie / prefix-suffix compression       | $a\,b\,d + a\,c\,d = a\,(b + c)\,d$                                                                                     | common prefixes and suffixes factor into one branched uri `<a/{b,c}/d>`, compressing a grid of paths without loss (Claim 2)            |
 | **B** | $\checkmark$ | layout-invariant views                 | $D = \sum_i O_i = \sum_j O'_j \implies D(p) = D'(p)$                                                                    | entry-wise, row-wise, and nested layouts trade `+` for `·` (`[]`) behind the same reads (`*m/0/+`, `*m/+/0`) (Claim 5)                 |
 | **C** | $\checkmark$ | colocation vs. dislocation             | $p \cdot (E + F) = p \cdot E + p \cdot F$                                                                               | factoring keeps parts in one object at one place (cache); expanding splits them across tiers or continents (Claim 8)                   |
@@ -1246,7 +881,7 @@ two govern cluster host coordinates and data/frame mobility across machines (Y, 
 | **P** |              | distributed delete broadcast           | $\delta_p(D_1 + \cdots + D_k) = \delta_p(D_1) + \cdots + \delta_p(D_k)$                                                 | prefix deletion ($\delta_p = 1 - \pi_p$) distributes across every place in a placement without reading target values first (Claim 12)  |
 | **Q** |              | relational key complement              | $\big((1 \Rightarrow 1) - (k \Rightarrow k)\big) \cdot D = \delta_k(D)$                                                 | subtracting a key's diagonal unit from the parametric unity gives an idempotent algebraic delete inside the ring (Claim 14)            |
 | **R** | $\checkmark$ | in-place anchored mutation             | $v@p \xrightarrow{f} f(v)@p$                                                                                            | carrying a resolved vid across pure walks commits computed updates back to the original leaf or poly slot in space                     |
-| **S** | $\checkmark$ | staged & reversible programs           | $\mathrm{fold}(u\,v) = \mathrm{fold}(u)\,\mathrm{fold}(v),\,\mathrm{fold}(u + v) = \mathrm{fold}(u) + \mathrm{fold}(v)$ | a `lst` of steps/records can be spliced, factored, or reversed (`{-1}`) as data before `>                                              |
+| **S** | $\checkmark$ | staged & reversible programs           | $\mathrm{fold}(u\,v) = \mathrm{fold}(u)\,\mathrm{fold}(v),\,\mathrm{fold}(u + v) = \mathrm{fold}(u) + \mathrm{fold}(v)$ | a `lst` of steps can be factored or reversed as data before the ordered fold runs it (Claim 22) |
 | **T** | $\checkmark$ | pattern subsumption & specificity      | $u \le v \iff \mathcal{L}(u) \subseteq \mathcal{L}(v)$                                                                  | wildcards (`+`, `#`) induce a `poset_theory` on `uri::T` for route priority (`order()`), ACL filtering (`?`), and disjoint writes      |
 | **U** |              | minimal automaton / layout optimizer   | $\min_{\text{layout}} \mathrm{cost}(D) \in \langle\mathbb{R} \cup \{\infty\}, \min, +\rangle$                           | minimizing distinct subtrees (Myhill–Nerode) or pricing parenthesizations in the tropical semiring chooses the cheapest layout         |
 | **V** |              | Peirce block partitioning              | $D = \sum_{i,j} \pi_i D \pi_j$                                                                                          | cutting the reference graph by orthogonal idempotents isolates cross-place `!*` glues in off-diagonal blocks $\text{min-cut}$          |
@@ -1255,37 +890,105 @@ two govern cluster host coordinates and data/frame mobility across machines (Y, 
 | **Y** | $\checkmark$ | cluster hosts, hops & crossroads       | $(//+_h)\,p = \sum_h //h/p,\quad //a \cdot //b/p = //a//b/p$                                                            | `+` or branching on `//` fans across peers (`//+/data/g`); `//a * //b` composes relative hops; Crossroads `.` jumps dimensions         |
 | **Z** | $\checkmark$ | data & frame mobility                  | $\mathrm{from}(//h/p) \leftrightarrow \mathrm{move}(//h) \cdot \mathrm{from}(p),\quad \mathrm{to}(p/)$                  | `from()` (`*//h/p`) pulls remote data, `to()` pushes or merges into routed/trailing-`/` paths, and `move(//h)` migrates the frame      |
 
-**Directions.**
-
-- *A module.* Programs act on data: a read, a fold, and a write are each a function applied to a structure. If
-  structures form a module over the code ring, then the data shard identity is the computing shard identity acting
-  through the module. "Data and code compile alike" would then be a theorem rather than an analogy.
-- [To be written: rows for compression, a factored program running a shared prefix once beside a factored uri naming
-  it once, and for the place as a coordinate, where the deal's hash and the route's hash are one function
-  [[24]](#references).]
-
 # Conclusion
 
-**NOTES**:
+Mesa Ridge and Santa Fe have distinct paths to the same temperature. Reading both gives $18$ with point two. Entry A
+factors the paths and can cancel either one before reading. Entry B changes how the fields are stored and checks
+that the two observations still reach the reader. Entry C looks behind that equality and identifies the machine
+that holds each field.
 
-- A structure is an address with objects at its leaves. A space writes it out leaf by leaf, `uri => obj`, a record
-  factors it, and a uri is the compressed form of a reference: distributivity is the codec between the factored and the
-  expanded forms.
-- Data distributes by the same reading as programs. A structure is a term of the reference ring, $+$ is independence
-  and $\cdot$ is dependence, and factoring colocates while expanding dislocates.
-- Every layout of a structure is a factorization of one term, so every read answers alike in every layout; only its
-  cost changes.
-- Records extend a structure through space and lists through time. Their $+$ superposes and their $\cdot$ composes,
-  and their converse, the span $-1$, transposes a record and reverses a list or a path.
-- The record ring is the path algebra of its keys' graph, and contracting its walks maps it onto the matrix ring.
-  Merge, join, transpose, powers, and closures are the relational and graph operations, and a record's sum forgets its
-  rows unless an address keeps them, which also colocates them.
-- The list ring is the reference ring over objects. A list is a program not yet run, and the fold runs it.
-- Lockstep, the slot sum, is space's sum read onto time: it belongs to records, not to lists.
-- [To be written: what is open — spans on nested lists, the tensor reading of arrows, rational references and their
-  smallest automata, the fiber bundle of a uri, writes below a glue, and a span after a read that powers the value
-  read.]
+The next step is to run the same experiment through each transport, then take a fold to the data (D). With
+the original station layout, peer 0 holds Mesa Ridge's $18$ and peer 1 holds $23+18+32=73$. Their partial sums
+must give $91$, the sum at the public address. With the field layout, peer 1 supplies the entire sum. Replicating a field (E) puts a
+limit on this argument. A second copy leaves a maximum unchanged and can change a sum.
 
+An executable Menu entry gives the programmer a uri expression, a choice of layout or route, and a test that
+says when the choice preserves the answer. Where a change can be observed, the entry should exhibit the read or write that distinguishes it.
+These are the conditions a layout optimizer (U) would need before it could choose a cheaper placement on the
+programmer's behalf.
+
+# The Many Referents of the Uri Reference
+
+A uri packages several references. Its scheme names a space or protocol, its authority names a place, and its
+machine component selects a frame. Its data path names an address there. A query can name a processor or a
+contract at that address. A point counts occurrences. The vid identifies where the uri itself is kept.
+
+| kind        | spelling           | example                           | what it amends                   | in the ring                              |
+|-------------|--------------------|-----------------------------------|----------------------------------|------------------------------------------|
+| path        | concatenation      | `a/b/c`                           | extends                          | the product, $a\,b\,c$                   |
+| path        | branch             | `{a/b,c/d}`                       | sums paths                       | the sum, $a\,b + c\,d$                   |
+| path        | factored branch    | `a/{b,c}/d`                       | a sum inside a path              | distributivity, $a\,(b + c)\,d$          |
+| path        | empty uri          | `<>`                              | no step                          | the unit $\varepsilon$                   |
+| path        | the hole           | `<noobj>`                         | nothing to reach                 | the zero                                 |
+| path        | absolute, relative | `/a/b`, `a/b`                     | the root, the variable stack     | the root as a step                       |
+| coordinate  | machine            | `::a::/x`                         | data at machine `::a::`           | the machine coordinate                   |
+| path        | trailing slash     | `a/b/`                            | the relation `a/b => *a/b`       | a read of arrows                         |
+| coefficient | point inside       | `<a/b{2}>`                        | the path's own count             | the ring's scalar                        |
+| coefficient | point before       | `{2}<a/b>`                        | the obj's mass                   | the stream's multiplicity                |
+| coefficient | point on a segment | `a/{2}b`                          | a segment's count                | a point on the whole path (Claim 1)      |
+| coefficient | negative point     | `<a/b{-1}>`                       | negation                         | the additive inverse                     |
+| coefficient | point on a term    | `/a/{b,{2}c}`                     | one term's count                 | coefficientwise                          |
+| span        | power              | `<a/b>{2}`                        | repeats the path                 | $(a\,b)^2 = a\,b\,a\,b$                  |
+| span        | converse           | `<a/b>{-1}`                       | reverses the path                | the involution, $b\,a$                   |
+| span        | zero span          | `<a/b>{0}`                        | no repetition                    | the unit                                 |
+| span        | hosted converse    | `<http://m.com/a/b>{-1}`          | the path alone                   | `http://m.com/b/a`                       |
+| wildcard    | one level          | `a/+`                             | any one segment                  | $a \sum_{\sigma} \sigma$                 |
+| wildcard    | any depth          | `a/#`                             | any descendants                  | the star of `+`                          |
+| quotient    | go back            | `a/b/c << b/c`                    | cancels a matching suffix        | a right quotient, the zero on a mismatch |
+| quotient    | one step back      | `a/b/c <<`, `a/b/..`              | cancels the last step            | the quotient that names no segment       |
+| quotient    | go forward         | `a/b >> c`                        | extends onto a child that exists | a checked product                        |
+| coordinate  | scheme             | `g:V/1`                           | the space                        | a fiber                                  |
+| coordinate  | authority          | `//1/a/b`                         | the place                        | the place coordinate                     |
+| coordinate  | endpoint           | `ws://localhost:1111/mtron`       | a transport                      | a place's authority                      |
+| coordinate  | host branch        | `//{0,1}/a`                       | a sum of places                  | the sum over places                      |
+| coordinate  | prefix path        | `//0//1/b`                        | switches machines                | a hop, `//0 * //1/b`                     |
+| coordinate  | a branch anywhere  | `<{ws,http}://{hostA,hostB}/a/b>` | sums every coordinate            | four addresses                           |
+| coordinate  | host by address    | `//192.168.1.5/a`                 | an IP literal                    | a place                                  |
+| query       | parameter          | `a/b?x=1`                         | a named value                    | one canonical spelling                   |
+| query       | placed mark        | `/data/g?hop=0`                   | read the place's own share       | $\Delta_{\text{self}}$                   |
+| query       | tree budget        | `sum?hop=2()`                     | plan two levels                  | the hop axis                             |
+| query       | processors         | `a?docq`, `?incrq`, `?subq`       | attaches a processor             |                                          |
+| query       | contract           | `plus?int<=int`                   | dom and rng                      | `plus?rng=int&dom=int`                   |
+| query       | arguments          | `plus?int<=int(int)`              | the argument types               | `?args=`                                 |
+| type        | a uri as a type    | `int::T`                          | names a type                     | a tid                                    |
+| type        | type coefficients  | `{2}str{3}::T`                    | a type's span and point          | `{span}type{point}::T`                   |
+| type        | generic            | `A`, `B`                          | a type variable                  |                                          |
+| type        | poly type          | `lst[{2}str]`                     | a poly's slots                   |                                          |
+| binding     | vid                | `5@a`                             | an obj's address                 | reference meets referent                 |
+| binding     | queried vid        | `5@</a?b=1>`                      | a vid that carries a query       | written bracketed                        |
+| binding     | template           | `<//localhost:${_ + 1111}/${_}>`  | a computed segment               | evaluated where it is written            |
+| binding     | brackets           | `<user@mail>`, `</a?b=1>`         | the locus of a coefficient       | written around `@`, `.` and a query      |
+
+```mtron
+mtron> <a/b> * <c/d>
+==>a/b/c/d
+mtron> </a/b> + </a/c>
+==></a/{b,c}>
+mtron> </a/{{2}b,c}>.-<
+==></a/b{2}>
+==>/a/c
+mtron> <a/b> + <a/b{-1}>
+==><noobj>
+mtron> <a/b>{2}
+==>a/b/a/b
+mtron> <a/b>{-1}
+==>b/a
+mtron> <a/b/b/c> << <b/c>
+==>a/b
+mtron> <a/b/b/c> << <b/x>
+mtron> <//0> * <//1/b>
+==>//0//1/b
+mtron> <//0>.mult(<//1>.plus(<//2>))
+==><{//0//1,//0//2}>
+mtron> <//{0,1}/a>.-<
+==>//0/a
+==>//1/a
+mtron> <{ws,http}://{hostA,hostB}/a/b>.-<
+==>ws://hostA/a/b
+==>ws://hostB/a/b
+==>http://hostA/a/b
+==>http://hostB/a/b
+```
 # References
 
 1. Rodriguez, M.A., "[Stream Ring Theory](./stream-ring-theory.md)," S/V Red Herring's Ship's Log: Chronicles in the Sea
@@ -1296,44 +999,21 @@ two govern cluster host coordinates and data/frame mobility across machines (Y, 
 4. Rodriguez, M.A., Dr. Stynx, "[Ring Theoretic Distributed Computing](./ring-theoretic-distributed-computing.md)."
 5. "[Uniform Resource Identifiers](../tractatus/uri.html)," the metatron tractatus.
 6. Brzozowski, J.A., "Derivatives of Regular Expressions," Journal of the ACM 11(4), pages 481–494, 1964.
-7. Codd, E.F., "A Relational Model of Data for Large Shared Data Banks," Communications of the ACM 13(6), pages
-   377–387, 1970.
-8. Lam, T.Y., "A First Course in Noncommutative Rings," Graduate Texts in Mathematics 131, Springer, 1991.
-9. Shapiro, M., Preguiça, N., Baquero, C., Zawirski, M., "Conflict-free Replicated Data Types," Stabilization, Safety,
+7. Lam, T.Y., "A First Course in Noncommutative Rings," Graduate Texts in Mathematics 131, Springer, 1991.
+8. Shapiro, M., Preguiça, N., Baquero, C., Zawirski, M., "Conflict-free Replicated Data Types," Stabilization, Safety,
    and Security of Distributed Systems (SSS 2011), Lecture Notes in Computer Science 6976, pages 386–400, 2011.
-10. Milner, R., "Calculi for Synchrony and Asynchrony," Theoretical Computer Science 25(3), pages 267–310, 1983.
-11. Howie, J.M., "Fundamentals of Semigroup Theory," London Mathematical Society Monographs, Oxford University Press,
-    1995.
-12. Håstad, J., "Tensor Rank is NP-complete," Journal of Algorithms 11(4), pages 644–654, 1990.
-13. Nerode, A., "Linear Automaton Transformations," Proceedings of the American Mathematical Society 9(4), pages
-    541–544, 1958.
-14. Rutten, J.J.M.M., "Universal Coalgebra: a Theory of Systems," Theoretical Computer Science 249(1), pages 3–80,
-    2000.
-15. Cormen, T.H., Leiserson, C.E., Rivest, R.L., Stein, C., "Introduction to Algorithms," third edition, MIT Press,
-    2009.
-16. Kernighan, B.W., Lin, S., "An Efficient Heuristic Procedure for Partitioning Graphs," Bell System Technical Journal
-    49(2), pages 291–307, 1970.
-17. Fiedler, M., "Algebraic Connectivity of Graphs," Czechoslovak Mathematical Journal 23(2), pages 298–305, 1973.
-18. Mazurkiewicz, A., "Concurrent Program Schemes and their Interpretations," DAIMI Report PB-78, Aarhus University,
-    1977.
-19. Hellerstein, J.M., Alvaro, P., "Keeping CALM: When Distributed Consistency Is Easy," Communications of the ACM
-    63(9), pages 72–81, 2020.
-20. Tarski, A., "On the Calculus of Relations," Journal of Symbolic Logic 6(3), pages 73–89, 1941.
-21. Ree, R., "Lie Elements and an Algebra Associated with Shuffles," Annals of Mathematics 68(2), pages 210–220, 1958.
-22. "[Polynomial Data Structures](../tractatus/poly.html)," the metatron tractatus.
-23. Chang, F., Dean, J., Ghemawat, S., Hsieh, W.C., Wallach, D.A., Burrows, M., Chandra, T., Fikes, A., Gruber, R.E.,
+9. Milner, R., "Calculi for Synchrony and Asynchrony," Theoretical Computer Science 25(3), pages 267–310, 1983.
+10. Ree, R., "Lie Elements and an Algebra Associated with Shuffles," Annals of Mathematics 68(2), pages 210–220, 1958.
+11. "[Polynomial Data Structures](../tractatus/poly.html)," the metatron tractatus.
+12. Chang, F., Dean, J., Ghemawat, S., Hsieh, W.C., Wallach, D.A., Burrows, M., Chandra, T., Fikes, A., Gruber, R.E.,
     "Bigtable: A Distributed Storage System for Structured Data," 7th USENIX Symposium on Operating Systems Design and
     Implementation (OSDI 2006), pages 205–218, 2006.
-24. Rodriguez, M.A., Dr. Stynx, "[Graph Traversal Rings](./graph-traversal-rings.md)."
-25. Schützenberger, M.P., "On the Definition of a Family of Automata," Information and Control 4(2–3), pages 245–270,
-    1961.
-26. Berstel, J., Reutenauer, C., "Noncommutative Rational Series with Applications," Encyclopedia of Mathematics and its
-    Applications 137, Cambridge University Press, 2011.
-27. Rodriguez, M.A., Pepe, A., Shinavier, J., "[The Dilated Triple](https://arxiv.org/abs/1006.1080)," Emergent Web
+13. Rodriguez, M.A., Dr. Stynx, "[Graph Traversal Rings](./graph-traversal-rings.md)."
+14. Rodriguez, M.A., Pepe, A., Shinavier, J., "[The Dilated Triple](https://arxiv.org/abs/1006.1080)," Emergent Web
     Intelligence: Advanced Semantic Technologies, Advanced Information and Knowledge Processing, Springer, pages 3–16,
     2010.
-28. Nivat, M., Perrot, J.-F., "Une généralisation du monoïde bicyclique," Comptes Rendus de l'Académie des Sciences de
+15. Nivat, M., Perrot, J.-F., "Une généralisation du monoïde bicyclique," Comptes Rendus de l'Académie des Sciences de
     Paris, Série A 271, pages 824–827, 1970.
-29. Rodriguez, M.A., "[Scalable Graph Computing: Der Gekrümmte
+16. Rodriguez, M.A., "[Scalable Graph Computing: Der Gekrümmte
     Graph](https://thinkaurelius.wordpress.com/2013/07/22/scalable-graph-computing-der-gekrummte-graph/)," Aurelius,
     July 22, 2013.

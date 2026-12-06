@@ -19,17 +19,22 @@
 package studio.phaseshift.metatron.isa.m.mach.network;
 
 import org.junit.jupiter.api.AfterAll;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import studio.phaseshift.metatron.AbstractMetatronTest;
+import studio.phaseshift.metatron.TestData;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 import studio.phaseshift.metatron.isa.m.mach.type.network.PeerCluster;
-import studio.phaseshift.metatron.isa.m.type.Lst;
+import studio.phaseshift.metatron.isa.m.type.Rec;
+
+import java.io.File;
 
 import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
-import static studio.phaseshift.metatron.isa.m.type.impl.MLst.lst;
+import static studio.phaseshift.metatron.isa.m.type.impl.MRec.rec;
+import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 
 /**
  * The menu in Ring Theoretic Distributed Structures. Subclasses choose how the two peers are reached.
@@ -39,41 +44,90 @@ public abstract class AbstractDistributedStructuresTest extends AbstractMetatron
     private static PeerCluster cluster;
 
     protected static void startPeers(final PeerCluster.Builder peers) {
-        cluster = peers.prefixes(f("//east"), f("//west")).create();
-        final Lst first = Machine.parse("[0,1,2,3]").asLst();
-        final Lst second = Machine.parse("[4,5,6,7]").asLst();
-        cluster.node(1).to(first, f("/n/m/0"));
-        cluster.node(1).to(second, f("/n/m/1"));
-        cluster.node(2).to(lst(first, second), f("/n/m"));
+        final String boot = "src/test/resources/boot/space/weather/peer.boot.mtron";
+        cluster = peers.bootAll(boot).prefixes(f("//0"), f("//1")).create();
+        // A wildcard read asks each peer for its own share, so the peers must recognize their names too.
+        final Rec names = rec(uri("//0"), uri(cluster.node(1).authority().origin()),
+                              uri("//1"), uri(cluster.node(2).authority().origin()));
+        cluster.nodes().forEach(peer -> peer.to(names, f("::net/prefix")));
+        Machine.Helper.evaluate(new File(boot));
+        Machine.Helper.evaluate(new File("docs/articles/data/grph_build.mtron"));
+        Machine.evaluate("load_weather()");
+    }
+
+    @AfterEach
+    void clearNewData() {
+        // Row-wise layouts store descendants separately. Expand # at each peer so it stays out of MQTT publish topics.
+        cluster.nodes().forEach(peer -> peer.eval(Machine.parse("/data/new/# -> noobj")));
+        Machine.evaluate("/data/new -> noobj");
+        Machine.evaluate("@::mem/space/data/route >>= [/data/new=>none]");
+        checkCodeParseApply(LOG, "*<//0/data/new>", "noobj");
+        checkCodeParseApply(LOG, "*<//1/data/new>", "noobj");
     }
 
     @AfterAll
     static void stopPeers() {
+        Machine.current().memory().removeSpace(f("::mem/space/data"));
         if (null != cluster)
             cluster.close();
     }
 
+    /** Each station lives on one peer. The routed read collects the requested stations from both peers. */
+    @ParameterizedTest
+    @CsvSource(delimiter = '%', quoteCharacter = '"', value = {
+            "*<//0/data/weather/mesa_ridge/temp>       % 18",
+            "*<//1/data/weather/mesa_ridge/temp>       % noobj",
+            "*<//1/data/weather/taos/wind_kph>         % 4.5",
+            "*<//0/data/weather/taos/wind_kph>         % noobj",
+            "*/data/weather/+/temp                   % {{2}18,23,32}",
+            "*/data/weather/santa_fe/name            % 'Santa Fe'",
+            "*/data/weather/nvidia_blackwell/wind_kph % 96.0",
+            "*/data/weather/nvidia_blackwell/raining  % false",
+            "*</data/weather/{mesa_ridge,taos}/temp> % {18,23}",
+            "*</data/weather/{mesa_ridge,taos}/readings> % {16,17,18,21,22,23}",
+    })
+    void testWeatherPlacement(final String code, final String expected) {
+        checkCodeParseApply(LOG, code, expected);
+    }
+
     /** Factoring common path segments must preserve each branch and allow an individual branch to be canceled. */
+    @TestData({
+            "@::mem/space/data/route >>= +[/data/new=>hash(<//{0,1}/data/new>)]",
+            "/data/new -> [mesa_temp=>!*<//0/data/weather/mesa_ridge/temp>,taos_wind=>!*<//1/data/weather/taos/wind_kph>]"
+    })
     @ParameterizedTest
     @CsvSource(delimiter = '%', value = {
             "</a/b/d> + </a/c/d>                 % </a/{b,c}/d>",
             "</a/b> + </c/d>                     % </{a/b,c/d}>",
             "</a/{b,c}/d> + {-1}</a/c/d>         % </a/b/d>",
+            "</data/new/mesa_temp>.plus(</data/new/taos_wind>).*_                        % {18,4.5}",
+            "</data/new/{mesa_temp,taos_wind}>.plus({-1}</data/new/taos_wind>).*_       % 18",
+            "</data/new/{mesa_temp,taos_wind}>.plus({-1}</data/new/mesa_temp>).*_       % 4.5",
     })
     void test_A_prefix_suffix_compression(final String code, final String expected) {
         checkCodeParseApply(LOG, code, expected);
     }
 
     /**
-     * Read the same cells, wildcard column, and missing column from two layouts. East stores each row
-     * separately and west stores the entire matrix at one address. Both must give the stated answers.
+     * Compare station rows stored separately on peer 0 with the same rows stored as one record on peer 1.
+     * Both layouts must answer the same leaf, wildcard column, and missing column reads.
+     * Point aggregation bulks Mesa Ridge and Santa Fe's two temperatures of 18 into {@code {2}18}.
      */
+    @TestData({
+            "@::mem/space/data/route >>= +[/data/new=><//{0,1}/data/new>]",
+            "*/data/weather/mesa_ridge.to(//0/data/new/mesa_ridge)",
+            "*/data/weather/taos.to(//0/data/new/taos)",
+            "*/data/weather/santa_fe.to(//0/data/new/santa_fe)",
+            "*/data/weather/nvidia_blackwell.to(//0/data/new/nvidia_blackwell)",
+            "*/data/weather.to(//1/data/new)"
+    })
     @ParameterizedTest
     @CsvSource(delimiter = '%', value = {
-            "*<//east/n/m/0/3> % *<//west/n/m/0/3> % 3",
-            "*<//east/n/m/1/0> % *<//west/n/m/1/0> % 4",
-            "*<//east/n/m/+/0> % *<//west/n/m/+/0> % {0,4}",
-            "*<//east/n/m/+/4> % *<//west/n/m/+/4> % noobj",
+            "*<//0/data/new/mesa_ridge/temp> % *<//1/data/new/mesa_ridge/temp> % 18",
+            "*<//0/data/new/taos/wind_kph>   % *<//1/data/new/taos/wind_kph>   % 4.5",
+            "*<//0/data/new/taos/readings>   % *<//1/data/new/taos/readings>   % {21,22,23}",
+            "*<//0/data/new/+/temp>          % *<//1/data/new/+/temp>          % {{2}18,23,32}",
+            "*<//0/data/new/+/humidity>      % *<//1/data/new/+/humidity>      % noobj",
     })
     void test_B_layout_invariant_views(final String rows, final String nested, final String expected) {
         checkCodeParseApply(LOG, rows, expected);

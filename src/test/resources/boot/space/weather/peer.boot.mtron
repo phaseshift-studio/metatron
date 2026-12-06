@@ -1,0 +1,2 @@
+memspace::[pattern=>/data/#,
+           route=>[/data/weather=>hash(<//{0,1}/data/weather>)]]@~::mem/space/data;
