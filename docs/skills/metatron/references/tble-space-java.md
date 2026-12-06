@@ -241,8 +241,8 @@ Every row-returning SQL rewrite stamps routable VIDs so the Router can locate th
 keys each row as a read of its table does: `ExistingTableSchema.rowId(rs, tableName)` is the one rule both use (the
 schema's key columns read off the result set, a composite key joined by `_`, a NULL key as `null`).
 The row's body holds no key column (readRow leaves them out; the key lives in the vid), so a key read from the body was
-`noobj`. A keyless table's row is numbered by its place in the plan's own result set, which matches the walk's number
-only for a plan that reads from the table's first row. `sql_distinct` and `sql_select` are the exceptions: they return
+`noobj`. A keyless row has no key: it is numbered by its place in its result set, a read's and a plan's alike, so the
+two numbers agree only by chance. `sql_distinct` and `sql_select` are the exceptions: they return
 scalar values or projected recs, not full database rows, and stamp no VID.
 
 ```java

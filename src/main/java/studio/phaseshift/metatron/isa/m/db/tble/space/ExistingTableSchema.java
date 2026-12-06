@@ -564,17 +564,26 @@ public class ExistingTableSchema extends ObjSQLSerializer implements TableSchema
     }
 
     /**
-     * THE KEY OF THE ROW A RESULT SET IS AT (2026-12-06), one rule for a read of the table and for a native plan alike:
-     * the schema's key columns read off the result set, a composite key joined by _, a NULL key as null, a keyless row by
-     * its number in the result set (which matches a read's number only for a plan that reads from the table's first row).
-     * The plans read the key from the row's body, which holds none (tbledoc:person/noobj), or kept their own copy of the
-     * loop, which keyed a composite key k1/k2 and a NULL key at the table's own address. A table the schema does not know
-     * has no row a read keys, so a plan over one is refused
+     * THE KEY OF THE ROW A RESULT SET IS AT (2026-12-06), as a native plan asks for it: the rule a read of the table keys
+     * its rows by ({@link #rowId(ResultSet, TableMetadata)}), found by the table's name. The plans read the key from the
+     * row's body, which holds none (tbledoc:person/noobj), or kept their own copy of the loop, which keyed a composite key
+     * k1/k2 and a NULL key at the table's own address. Every plan passes tbleInstSet's table guard first, so the schema
+     * knows the table; one it does not know has no key rule, and is refused rather than numbered
      */
     public String rowId(final ResultSet rs, final String tableName) throws SQLException {
         final TableMetadata metadata = this.tableSchemas.get(tableName.toLowerCase());
         if (null == metadata)
             throw MTronException.of("no table %s in the schema to key a row of", tableName);
+        return this.rowId(rs, metadata);
+    }
+
+    /**
+     * the key of the row a result set is at: the schema's key columns read off the result set, a composite key joined by
+     * _, a NULL key as null. A keyless row has no key, and is numbered by its place in the result set, a read's and a
+     * plan's alike, so the two numbers agree only by chance. A read passes the metadata it holds, never looking the table
+     * up again per row
+     */
+    private String rowId(final ResultSet rs, final TableMetadata metadata) throws SQLException {
         if (!metadata.primaryKeys.isEmpty()) {
             final StringBuilder id = new StringBuilder();
             for (int i = 0; i < metadata.primaryKeys.size(); i++) {
@@ -1299,7 +1308,7 @@ public class ExistingTableSchema extends ObjSQLSerializer implements TableSchema
                     final String sql = String.format("SELECT %s, %s FROM %s", pkColumns, q(fieldName), q(metadata.tableName));
                     try (final Statement stmt = conn.createStatement(); ResultSet rs = stmt.executeQuery(sql)) {
                         while (rs.next()) {
-                            final String id = rowId(rs, metadata.tableName());
+                            final String id = rowId(rs, metadata);
                             fURI rowFuri = f(tableName).extend(id).extend(fieldName);
                             final Obj obj = readTableRow(rs, metadata, fieldName);
                             results.add(Space.IdObj.of(rowFuri, obj));
@@ -1312,7 +1321,7 @@ public class ExistingTableSchema extends ObjSQLSerializer implements TableSchema
                     final String sql = String.format("SELECT * FROM %s", q(metadata.tableName));
                     try (final Statement stmt = conn.createStatement(); ResultSet rs = stmt.executeQuery(sql)) {
                         while (rs.next()) {
-                            final String id = rowId(rs, metadata.tableName());
+                            final String id = rowId(rs, metadata);
                             fURI rowFuri = f(tableName).extend(id);
                             final Obj obj = readTableRow(rs, metadata);
                             results.add(Space.IdObj.of(rowFuri, obj));

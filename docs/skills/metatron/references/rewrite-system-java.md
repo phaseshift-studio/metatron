@@ -230,9 +230,9 @@ RewriteBuilder.forDatabase(tbleSpace.class)
    replaced a `*` answers values (its plain data stripped of the addresses the store gives its rows and documents), and
    one that replaced an `@` answers each row or document at its own address, so an update or an anchored walk through it
    writes back. A chain rule's source is an earlier pass's native read (`mql_where.take(n)`), and `build()` reads which
-   of the two that read stood for from the read itself, so a chain from an `@` keeps its anchors. A projection
-   (`sql_select`, `mql_select`) answers projected values with no address either way, so `@db:t/+>>value + 1` writes
-   back on the walk but not through the plan (open)
+   of the two that read stood for from the read itself, so a chain from an `@` keeps its anchors. tble's projection,
+   `sql_select`, answers projected rows with no address either way, so a mutation through `@db:t/+>>value` writes back
+   on the walk but not through that plan (open); dcmnt's `mql_select` answers each document at its address under `@`
 
 ### 3. Custom `Function<Code, Code>` — full AST inspection
 
