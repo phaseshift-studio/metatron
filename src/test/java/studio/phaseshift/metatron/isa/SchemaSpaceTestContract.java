@@ -18,6 +18,7 @@
 
 package studio.phaseshift.metatron.isa;
 
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
@@ -31,13 +32,17 @@ import studio.phaseshift.metatron.isa.m.type.Rec;
 import studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer;
 import studio.phaseshift.metatron.util.MTronException;
 
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.function.UnaryOperator;
 import java.util.stream.IntStream;
 import java.util.stream.Stream;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
 
 /**
  * ONE SCHEMA-INFERENCE SEMANTICS FOR EVERY DATABASE SPACE (Marko, 2026-11-16), proved on each backend that implements
@@ -158,5 +163,29 @@ public interface SchemaSpaceTestContract {
                 assertFalse(result.stream().anyMatch(Obj::isFail), description + ": " + code + " => " + result);
         }
         AbstractMetatronTest.checkCodeParseApply(Graphitty.log(SchemaSpaceTestContract.class), bind.apply(read), expected);
+    }
+
+    /**
+     * A BRANCH READ OF THE SPACE'S ?typeq LISTS EVERY COLLECTION'S TYPE, KEYED BY ITS COLLECTION (Marko, 2026-12-06: "how
+     * do I get all the types for all the tables in /usr/dr?"): the read infers the collections the space never wrote, and
+     * each arrow holds what the collection's own ?typeq answers. The pattern keeps its meaning, read at its head: what
+     * the space declares for its collections, nothing here.
+     */
+    @Test
+    default void testABranchTypeqReadListsEveryCollectionsType() {
+        this.dropDeducedCollection("fen");
+        this.dropDeducedCollection("dell");
+        this.seedCollection("fen", List.of(ObjmtronSerializer.parse("[name=>'ratty',age=>3]").apply().<Rec>as()));
+        this.seedCollection("dell", List.of(ObjmtronSerializer.parse("[name=>'badger']").apply().<Rec>as()));
+        final Map<fURI, Obj> listed = new LinkedHashMap<>();
+        Machine.read(this.schemaCollection("+").asBranch().addQ(QCollection.TYPEQ)).stream()
+                .forEach(arrow -> listed.put(arrow.asRel().first().uriValue(), arrow.asRel().second()));
+        for (final String collection : List.of("fen", "dell")) {
+            final fURI typeq = this.schemaCollection(collection).addQ(QCollection.TYPEQ);
+            assertTrue(listed.containsKey(f(collection)), collection + " is listed: " + listed.keySet());
+            assertEquals(typeq, listed.get(f(collection)).vid(), collection + "'s inferred type, named by its ?typeq");
+            assertEquals(Machine.read(typeq), listed.get(f(collection)), collection + "'s arrow holds what its ?typeq answers");
+        }
+        assertEquals(ObjmtronSerializer.parse("#{*}::T"), Machine.read(this.schemaCollection("+").addQ(QCollection.TYPEQ)));
     }
 }

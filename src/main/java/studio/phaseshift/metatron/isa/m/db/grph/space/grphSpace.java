@@ -66,6 +66,7 @@
  import static studio.phaseshift.metatron.isa.m.type.impl.MInst.instC;
  import static studio.phaseshift.metatron.isa.m.type.impl.MInt.jnt;
  import static studio.phaseshift.metatron.isa.m.type.impl.MLst.lst;
+ import static studio.phaseshift.metatron.isa.m.type.impl.MObjs.objs;
 import static studio.phaseshift.metatron.isa.m.type.impl.MType.T;
  import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 
@@ -638,13 +639,26 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MType.T;
 
      /**
       * A LABEL'S TYPE IS INFERRED WHEN ITS {@code ?typeq} IS FIRST READ (SchemaSpace.Helper: discovery is lazy), so the
-      * read answers what the label's elements are.
+      * read answers what the label's elements are; a branch read of the graph's ({@code *g:/?typeq}), or a wildcard
+      * label's, infers every label, so the read answers each one's type. V and E are no labels but every vertex and
+      * every edge, so their {@code ?typeq} answers the types of the labels their elements carry (Marko, 2026-12-06), each
+      * declared or inferred as {@code *g:V} answers it, in the form a label's {@code ?typeq} declares ({@code {2}T{*}}).
       */
      @Override
      public Obj read(final fURI vid) {
-         if (vid.hasQ(QCollection.TYPEQ) && !vid.hasPattern()) {
+         if (vid.hasQ(QCollection.TYPEQ)) {
              final fURI rel = this.relative(Space.Helper.routeFromSpace(vid.qLess(), this.routes()));
-             if (1 == rel.segments().size())
+             if (1 == rel.segmentLength() && !rel.isBranch() && ("V".equals(rel.name()) || "E".equals(rel.name())))
+                 return objs(this.collections()
+                         .filter(label -> "V".equals(rel.name()) ? this.isVertexLabel(label) : this.isEdgeLabel(label))
+                         .map(label -> SchemaSpace.Helper.type(this, label))
+                         .filter(Objects::nonNull)
+                         .map(SchemaSpace.Helper::records)
+                         .toList());
+             if (0 == rel.segmentLength() ? vid.qLess().isBranch() : rel.head(1).hasPattern())
+                 SchemaSpace.Helper.types(this).forEach(type -> {
+                 });
+             else if (1 == rel.segmentLength())
                  SchemaSpace.Helper.type(this, rel.name());
          }
          return super.read(vid);

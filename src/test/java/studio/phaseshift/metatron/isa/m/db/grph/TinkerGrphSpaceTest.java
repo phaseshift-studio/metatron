@@ -46,10 +46,14 @@ import studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer;
 
 import java.math.BigInteger;
 import java.util.Arrays;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Predicate;
+import java.util.stream.Collectors;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -889,6 +893,36 @@ public class TinkerGrphSpaceTest extends AbstractGrphSpaceTest implements SweepT
         AbstractMetatronTest.checkCodeParseApply(LOG, "{[name=>'kit'],[age=>2]}.isa(" + pet + ").count()", "1");
         AbstractMetatronTest.checkCodeEvaluate(LOG, "@/g/V/1>>=+[likes=>food]", "*/g/V/1.?person::T>>likes", "food");
         AbstractMetatronTest.checkCodeParseApply(LOG, "*/g/V/2.?person::T>>name", "'vadas'");
+    }
+
+    /**
+     * V AND E ARE EVERY VERTEX AND EVERY EDGE (Marko, 2026-12-06): their ?typeq answers the types of the labels their
+     * elements carry, declared (the modern schema's) or inferred (a label the schema does not name), as *g:V answers
+     * them, each in the form a label's ?typeq declares ({2}T{*}); a vertex label is no edge's. The graph's branch ?typeq,
+     * read at its root, lists the labels its ?typeq holds, each keyed by its label.
+     */
+    @Test
+    public void testVAndETypeqAnswerTheirLabelsTypes() {
+        final grphSpace gs = (grphSpace) Machine.current().memory().getSpaceFor(f("/g"));
+        gs.sjvm().addV("ferret").property(org.apache.tinkerpop.gremlin.structure.T.id, 300).property("name", "fizz").next();
+        try {
+            final Set<Obj> vertices = Machine.read(f("/g/V?typeq")).stream().collect(Collectors.toSet());
+            final Set<Obj> edges = Machine.read(f("/g/E?typeq")).stream().collect(Collectors.toSet());
+            for (final String label : List.of("person", "software", "ferret")) {
+                final Obj declared = SchemaSpace.Helper.records(SchemaSpace.Helper.type(gs, label));
+                assertTrue(vertices.contains(declared) && !edges.contains(declared), label + " is a vertex label: " + vertices);
+            }
+            for (final String label : List.of("knows", "created")) {
+                final Obj declared = SchemaSpace.Helper.records(SchemaSpace.Helper.type(gs, label));
+                assertTrue(edges.contains(declared) && !vertices.contains(declared), label + " is an edge label: " + edges);
+            }
+            final Map<fURI, Obj> labels = new LinkedHashMap<>();
+            Machine.read(f("/g/?typeq")).stream().forEach(arrow -> labels.put(arrow.asRel().first().uriValue(), arrow.asRel().second()));
+            assertEquals(Machine.read(f("/g/ferret?typeq")), labels.get(f("ferret")), "the root's branch keys each label: " + labels.keySet());
+        } finally {
+            gs.sjvm().V(300).drop().iterate();
+            Machine.write(f("/g/ferret?typeq"), noobj());
+        }
     }
 
     /**

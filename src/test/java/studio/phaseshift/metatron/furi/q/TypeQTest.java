@@ -32,12 +32,15 @@ import studio.phaseshift.metatron.isa.m.type.Obj;
 import studio.phaseshift.metatron.isa.m.type.Poly;
 import studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer;
 
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
+import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -779,6 +782,29 @@ public interface TypeQTest extends QProcTest {
             Machine.write(described.extend("a"), noobj());
             Machine.write(declared.extend("old"), noobj());
         }
+    }
+
+    /**
+     * A BRANCH READS THE DECLARATIONS BELOW ITS HEAD (Marko, 2026-12-06), each as stored and keyed by its path below the
+     * head, as a branch read of the data keys its arrows: x/ is x/+/, its children's, and x/#/ every one below, x's own
+     * keyed by the empty path. A pattern keeps its meaning, read at its head, and a branch with nothing declared below
+     * answers anything, as an address nothing covers does.
+     */
+    @Test
+    default void testABranchReadListsTheDeclarationsBelow() {
+        this.typeQSpace();
+        assertFalse(this.apply("$$/den?typeq -> {2}int{*}::T").isFail());
+        assertFalse(this.apply("$$/den/fox?typeq -> str::T").isFail());
+        assertFalse(this.apply("$$/den/vixen?typeq -> bool::T").isFail());
+        assertFalse(this.apply("$$/den/vixen/cub?typeq -> real::T").isFail());
+        final Map<fURI, Obj> children = new LinkedHashMap<>();
+        this.apply("*$$/den/?typeq").stream().forEach(arrow -> children.put(arrow.asRel().first().uriValue(), arrow.asRel().second()));
+        assertEquals(Map.of(f("fox"), ObjmtronSerializer.parse("str::T"), f("vixen"), ObjmtronSerializer.parse("bool::T")), children);
+        assertEquals(children, this.apply("*$$/den/+/?typeq").stream().collect(Collectors.toMap(arrow -> arrow.asRel().first().uriValue(), arrow -> arrow.asRel().second())));
+        assertEquals(4L, this.apply("*$$/den/#/?typeq").stream().count(), "the head, its children and a grandchild");
+        assertTrue(this.apply("*$$/den/#/?typeq").stream().anyMatch(arrow -> f("vixen/cub").equals(arrow.asRel().first().uriValue())));
+        assertEquals(ObjmtronSerializer.parse("int{*}::T"), this.apply("*$$/den/+?typeq"), "a pattern is read at its head");
+        assertEquals(ObjmtronSerializer.parse("#{*}::T"), this.apply("*$$/den/fox/?typeq"), "nothing declared below");
     }
 
     /**

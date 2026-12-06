@@ -503,13 +503,18 @@ public class tbleSpace extends AbstractDataPathSpace<Connection> implements Sche
 
     /**
      * A TABLE'S TYPE IS INFERRED WHEN ITS {@code ?typeq} IS FIRST READ (SchemaSpace.Helper: discovery is lazy), so the
-     * read answers what the rows the table holds are.
+     * read answers what the rows the table holds are; a branch read of the space's ({@code *db:/?typeq}), or a wildcard
+     * table's, infers every table the catalog holds, so the read answers each one's type.
      */
     @Override
     public Obj read(final fURI vid) {
-        if (vid.hasQ(QCollection.TYPEQ) && !vid.hasPattern()) {
+        if (vid.hasQ(QCollection.TYPEQ)) {
             final DataPath dp = DataPath.of(f(this.databaseName).extend(Space.Helper.routeFromSpace(vid.qLess(), this.routes())));
-            if (dp.hasCollection() && isTableCandidate(dp.collection().toLowerCase())) {
+            if (dp.hasCollection() ? dp.collectionIsWildcard() : vid.qLess().isBranch()) {
+                this.ensureTables();
+                SchemaSpace.Helper.types(this).forEach(type -> {
+                });
+            } else if (dp.hasCollection() && isTableCandidate(dp.collection().toLowerCase())) {
                 this.ensureTables();
                 SchemaSpace.Helper.type(this, dp.collection().toLowerCase());
             }

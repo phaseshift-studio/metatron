@@ -237,10 +237,19 @@ that name:
 *tbledoc:award?typeq         [-- a foreign key is its column's type --]
 ```
 
+A branch read of the space's `?typeq` lists every table's type at once, each keyed by its table, and infers the tables
+the space has not read yet: on a scheme like `tbledoc:` it is spelled `+/`, and on a space mounted at a path,
+`*/usr/dr/?typeq`. A pattern without the trailing `/`, `*tbledoc:+?typeq`, asks what is declared for the tables as a
+level, which is nothing here:
+
+```mtron_pre
+*tbledoc:+/?typeq            [-- every table's type, by table --]
+```
+
 Reading the schema is how you meet a table you have never seen: each entry is a refinement of `rec::T` naming every
 column, `name=>str::T` when every row holds a name and `{?}name=>str::T` when some row does not (a SQL NULL is an absent
-field), each typed by the LCD of the values its rows hold. A foreign-key column appears as
-`recipient=>isa(person/+/id).!*id()` — the column *is* the pointer. A write the type does not hold widens it, so the
+field), each typed by the LCD of the values its rows hold. A foreign-key column is typed by the pointer it holds, an
+`auto_from` (above, `recipient`): the column *is* the pointer. A write the type does not hold widens it, so the
 type holds every row; a type declared at the table's `?typeq` (`tbledoc:person?typeq -> {2}person{*}::T`) declares
 the table instead, and a declared table refuses a row its type does not hold. Every database space types its
 collections this way.

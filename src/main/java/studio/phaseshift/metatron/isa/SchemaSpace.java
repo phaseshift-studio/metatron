@@ -109,7 +109,9 @@ public interface SchemaSpace extends Space {
      *   {@code {?}}, a field the record leaves out becomes {@code {?}}, a value of another type widens the field to
      *   the LCD ({@link #admit}).</li>
      *   <li>DISCOVERY IS LAZY: a collection is inferred when its type is first asked for, a read of its
-     *   {@code ?typeq} among them.</li>
+     *   {@code ?typeq} among them; a branch read of the space's {@code ?typeq} ({@code *db:/?typeq}), or a read of a
+     *   wildcard collection's, infers every collection the store holds, so it answers each one's type, keyed by its
+     *   collection.</li>
      * </ul>
      * An inferred type's vid is the address it is declared at; a declared type keeps its own, which is how the two are
      * told apart. An inferred type is reached by its address, not by a bare name: a graph element carries its label as
@@ -321,11 +323,18 @@ public interface SchemaSpace extends Space {
          * space that places its data elsewhere keeps its collections' types itself.
          */
         public static void declare(final SchemaSpace space, final String collection, final Type type) {
-            final Obj records = TypeHelper.span(type, cInt.of(2L, 2L));
-            final Obj declared = QProc.Layer.write(space, address(space, collection).addQ(QCollection.TYPEQ),
-                    records.tid(records.tid().p(cInt.MAYBESOME())), NoObj::noobj);
+            final Obj declared = QProc.Layer.write(space, address(space, collection).addQ(QCollection.TYPEQ), records(type), NoObj::noobj);
             if (declared.isFail())
                 throw MTronException.of("collection %s can not be declared %s: %s", collection, type, declared);
+        }
+
+        /**
+         * A COLLECTION'S TYPE AS ITS {@code ?typeq} DECLARES IT: its records, the level below the collection, any number
+         * of them ({@code {2}T{*}}).
+         */
+        public static Obj records(final Type type) {
+            final Obj records = TypeHelper.span(type, cInt.of(2L, 2L));
+            return records.tid(records.tid().p(cInt.MAYBESOME()));
         }
 
         private static Obj setting(final SchemaSpace space, final String key) {

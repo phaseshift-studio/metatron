@@ -506,7 +506,10 @@ public final class QCollection {
      * stored nearer replaces that part of the tree (a description replaces none, below). The walk is the memspace's
      * tree: one lookup per level from the address up (TypeHelper.nearest), never a scan of every declaration. A
      * declaration that restates what its address inherits stores nothing, as a copy would shadow the declaration it
-     * restates for good (AGENTS.md, API design 6).
+     * restates for good (AGENTS.md, API design 6). A read at a pattern is read at its head, as a pattern declares there
+     * ({@code x/+?typeq -> T}, then {@code *x/+?typeq} is T); a BRANCH read answers the declarations below its head,
+     * each keyed by its path below it, as a branch read of the data keys its arrows (Marko, 2026-12-06:
+     * {@code *</usr/dr/?typeq>}, every table's type, by table).
      * <p>
      * WHAT COMES BACK IS WHAT WAS PUT IN: "how the backend stores the data (whether through nested recs, lsts, or mono per
      * address) is up to the backend. However, what comes back must be what the user put in." A lst, rec or rel type
@@ -636,9 +639,20 @@ public final class QCollection {
                     }
                 })
                 // read: what the address may hold, as the nearest declaration says there, its levels and, below a
-                // declared lst type, the slot the type declares at the address, else anything
+                // declared lst type, the slot the type declares at the address, else anything. A BRANCH READS THE
+                // DECLARATIONS BELOW ITS HEAD (Marko, 2026-12-06: */usr/dr/?typeq, every table's type), each as stored
+                // and keyed by its path below the head, as a branch read of the data keys its arrows (Space.Helper
+                // .resolveRead: x/ reads x/+/); with none below, anything (a noobj answer would read the data instead)
                 .preRead(vid -> {
                     final fURI at = vid.qLess();
+                    if (at.isBranch()) {
+                        final fURI asked = at.asNode();
+                        final fURI node = asked.hasPattern() ? asked : (0 == asked.segmentLength() ? Space.Helper.root(at) : asked).extend("+");
+                        final fURI head = Space.Helper.head(node);
+                        final Obj below = objs(IteratorUtil.stream(stored.apply(node)).filter(entry -> !entry.obj().isNoObj())
+                                .map(entry -> rel(uri(Space.Helper.rest(head, entry.furi())), entry.obj())));
+                        return below.isNoObj() ? T(ALL.maybeSome()) : below;
+                    }
                     final Obj declared = TypeHelper.held(TypeHelper.nearest(at, stored), at);
                     return declared.isNoObj() ? T(ALL.maybeSome()) : declared;
                 })

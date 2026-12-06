@@ -325,13 +325,18 @@ public class dcmntSpace extends AbstractDataPathSpace<MongoClient> implements Sc
 
     /**
      * A COLLECTION'S TYPE IS INFERRED WHEN ITS {@code ?typeq} IS FIRST READ (SchemaSpace.Helper: discovery is lazy),
-     * so the read answers what the documents the collection holds are.
+     * so the read answers what the documents the collection holds are; a branch read of the space's
+     * ({@code *mongo:/?typeq}), or a wildcard collection's, infers every collection the database holds, so the read
+     * answers each one's type.
      */
     @Override
     public Obj read(final fURI vid) {
-        if (vid.hasQ(QCollection.TYPEQ) && !vid.hasPattern()) {
+        if (vid.hasQ(QCollection.TYPEQ)) {
             final DataPath dp = this.resolveDataPath(Space.Helper.routeFromSpace(vid.qLess(), this.routes()));
-            if (null != dp.collection() && !dp.collectionIsWildcard())
+            if (null == dp.collection() ? vid.qLess().isBranch() : dp.collectionIsWildcard())
+                SchemaSpace.Helper.types(this).forEach(type -> {
+                });
+            else if (null != dp.collection())
                 SchemaSpace.Helper.type(this, dp.collection());
         }
         return super.read(vid);

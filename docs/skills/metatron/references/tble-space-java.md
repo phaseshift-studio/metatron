@@ -264,7 +264,9 @@ tble infers a table's type with the algorithm every database space shares, `Sche
 - the type is declared at the table's own address in the space's `?typeq` (Marko, 2026-12-06), its rows the level below
   the table, any number of them: `*db:<table>?typeq` reads `{2}T{*}`, `*db:<table>/<id>?typeq` a row's type, and the
   type's vid is that address (`<db:<table>?typeq>::T`); `*db:<table>` reads the table as data. The first read of a
-  table's `?typeq` infers it (tbleSpace.read)
+  table's `?typeq` infers it (tbleSpace.read). A branch read of the space's `?typeq` (`*db:+/?typeq`, or
+  `*/usr/dr/?typeq` on a space mounted at a path) lists every table's type, keyed by its table: tbleSpace.read infers
+  every table the catalog holds first (`SchemaSpace.Helper.types`), and typeq answers each declaration below the head
 - a column is required when every row holds a value in it (a NULL is an absent field), counted over every row, and
   `{?}` otherwise; its type is the LCD of its values' types (`Type.Helper.findLCD`); the type is open
   (`{?}uri::T=>_`)
