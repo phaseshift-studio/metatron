@@ -24,9 +24,12 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import studio.phaseshift.metatron.AbstractMetatronTest;
+import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 import studio.phaseshift.metatron.isa.m.mach.type.network.PeerCluster;
+import studio.phaseshift.metatron.isa.m.type.Lst;
 
 import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
+import static studio.phaseshift.metatron.isa.m.type.impl.MLst.lst;
 
 /**
  * The menu in Ring Theoretic Distributed Structures. Subclasses choose how the two peers are reached.
@@ -37,8 +40,11 @@ public abstract class AbstractDistributedStructuresTest extends AbstractMetatron
 
     protected static void startPeers(final PeerCluster.Builder peers) {
         cluster = peers.prefixes(f("//east"), f("//west")).create();
-        cluster.script(1, "/n/m/0 -> [0,1,2,3]", "/n/m/1 -> [4,5,6,7]");
-        cluster.script(2, "/n/m -> [[0,1,2,3],[4,5,6,7]]");
+        final Lst first = Machine.parse("[0,1,2,3]").asLst();
+        final Lst second = Machine.parse("[4,5,6,7]").asLst();
+        cluster.node(1).to(first, f("/n/m/0"));
+        cluster.node(1).to(second, f("/n/m/1"));
+        cluster.node(2).to(lst(first, second), f("/n/m"));
     }
 
     @AfterAll
