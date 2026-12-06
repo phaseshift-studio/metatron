@@ -13,7 +13,7 @@
  * ES module: a panel touches the DOM only when its factory runs, so node imports
  * this file for tests.
  */
-import { parse, write, quote, deref, plain, writeCodeForm, FORMS, FULL_FORM, nextForm } from '../sdk/obj_mtron_serializer.js';
+import { parse, write, quote, deref, plain, writeCodeForm, angleQuoted, FORMS, FULL_FORM, nextForm } from '../sdk/obj_mtron_serializer.js';
 import { f } from '../sdk/furi.js';
 import { parse as envelope } from '../sdk/mtron-envelope.js';
 import { toElement, iconButton, ICONS } from './mtron-dom.js';
@@ -40,13 +40,15 @@ import { explanationModel, explainExtension, explainBadge } from './explain-flow
         return uri.segmentLength() > 1 ? uri.retract(1).toString() : null;
     }
 
-    /** the nearest registered panel on the tid's chain, or null (the card then shows mtron/json) */
-    function resolve(tid) {
+    /** the nearest registered panel on the tid's chain; a rec whose tid has none — and none on
+        its parents — wears the default rec panel. `base` is the base type the value spells. */
+    function resolve(tid, base) {
         let at = tid;
         for (let guard = 0; at && guard < 40; guard += 1) {
             if (panels.has(at)) return panels.get(at);
             at = parentOf(at);
         }
+        if (base === "rec") return panels.get("/m/rec") || panels.get("rec") || null;
         return null;
     }
 
@@ -1203,21 +1205,32 @@ import { explanationModel, explainExtension, explainBadge } from './explain-flow
 
             const body = node("div", "wire-lane-body");
             rows.forEach((entry) => {
+                const outcome = String(entry.outcome || "");
+                /* a received frame: this build spells its kind "recv", an older machine "push" */
+                const received = outcome === "recv" || outcome === "push";
                 const row = node("div", "wire-row");
-                row.appendChild(node("span", "wire-outcome " + String(entry.outcome || ""),
-                    String(entry.outcome || "")));
-                /* the elapsed is a time::T (`millis::3.0`), not a bare number */
+                row.appendChild(node("span", "wire-outcome " + outcome, outcome));
+                /* the elapsed is a time::T (`millis::3.0`), not a bare number; a frame that
+                   ARRIVED was not timed here — the round trip it belongs to is the far side's */
                 const elapsed = entry.elapsed;
                 const unit = elapsed && typeof elapsed === "object"
                     ? String(elapsed.vid || elapsed.tid || "").split("/").pop() || "millis"
                     : "ms";
                 const amount = elapsed && typeof elapsed === "object" ? elapsed.value : elapsed;
-                row.appendChild(node("span", "wire-ms", (amount != null ? amount : 0) + " " + unit));
+                row.appendChild(node("span", "wire-ms",
+                    received ? "" : (amount != null ? amount : 0) + " " + unit));
                 if (entry.tag) row.appendChild(node("span", "wire-tag", brief(entry.tag, 30)));
-                const request = node("span", "wire-req", brief(entry.request, 70));
+                /* DIRECTION, marked per cell as the analysis panel does: ↑ what this machine
+                   SENT (a round trip's request), ↓ what it RECEIVED (the reply, or the frame
+                   an inbound session was handed — a push carries its text in `reply`) */
+                const request = node("span", "wire-req");
+                if (entry.request) request.appendChild(node("span", "wire-arrow wire-sent", "\u2191"));
+                request.appendChild(document.createTextNode(brief(entry.request, 70)));
                 request.title = String(entry.request || "");
                 row.appendChild(request);
-                const reply = node("span", "wire-reply", brief(entry.reply, 70));
+                const reply = node("span", "wire-reply");
+                if (entry.reply) reply.appendChild(node("span", "wire-arrow wire-recv", "\u2193"));
+                reply.appendChild(document.createTextNode(brief(entry.reply, 70)));
                 reply.title = String(entry.reply || "");
                 row.appendChild(reply);
                 body.appendChild(row);
@@ -1242,6 +1255,7 @@ import { explanationModel, explainExtension, explainBadge } from './explain-flow
                 if (value && value.paused) head.appendChild(node("span", "wire-paused", "paused"));
                 if (value && value.dropped)
                     head.appendChild(node("span", "wire-dropped", value.dropped + " dropped"));
+                head.appendChild(node("span", "wire-legend", "\u2191 sent \u00b7 \u2193 recv"));
                 box.appendChild(head);
                 if (!peers.length) {
                     box.appendChild(node("div", "mpanel-empty", "no exchanges seen"));
@@ -1691,7 +1705,7 @@ import { explanationModel, explainExtension, explainBadge } from './explain-flow
                    (that yields the list once, which is the one-row-per-peer symptom) */
                 const rowList = rows && rows.isLst && rows.isLst() ? rows.js : (rows ? [rows] : []);
                 rowList.forEach((row) => {
-                    /* ONE ROW, READ AS ITS OWN TEXT: `[seq=>2, tag=>'0x…', outcome=>'send_recv',
+                    /* ONE ROW, READ AS ITS OWN TEXT: `[seq=>2, tag=>'0x…', outcome=>'sent',
                        elapsed=>millis::36.0, request=>'…', reply=>"…"]` — regexes over the
                        written form are exact where walking the parsed rec surprised me. */
                     const rowText = write(row);
@@ -1704,8 +1718,12 @@ import { explanationModel, explainExtension, explainBadge } from './explain-flow
                         return bare ? bare[1].trim() : "";
                     };
                     const line = node("div", "wire-row");
-                    line.appendChild(node("span", "wire-outcome " + pick("outcome"), pick("outcome")));
-                    line.appendChild(node("span", "wire-ms", pick("elapsed")));
+                    const outcome = pick("outcome");
+                    /* a received frame: this build spells its kind "recv", an older machine "push" */
+                    const received = outcome === "recv" || outcome === "push";
+                    line.appendChild(node("span", "wire-outcome " + outcome, outcome));
+                    /* a frame that ARRIVED was not timed here: its round trip is the far side's */
+                    line.appendChild(node("span", "wire-ms", received ? "" : pick("elapsed")));
                     /* DIRECTION, marked per cell: ↑ what this machine SENT (the request),
                        ↓ what it RECEIVED (the reply, or an unsolicited push's frame) */
                     const requestText = pick("request");
@@ -1833,11 +1851,41 @@ import { explanationModel, explainExtension, explainBadge } from './explain-flow
             return wrap;
         }
 
+        /* A SPACE'S OWN TID, read only when a click asks for it: the list holds spaces of every
+           kind, and a card needs the kind. the read answers the member tids — the space's and,
+           for a patterned space, the plain rec it also holds ({/m/space/memspace, /m/rec}). */
+        async function spaceType(vid) {
+            try {
+                const text = String((await evalMtron(deref(vid) + ".tid()")) || "").trim();
+                if (!text || text === "noobj" || /^fail::/.test(text)) return null;
+                const tids = [...parse(text).stream()]
+                    .map((member) => member && member.isUri && member.isUri() ? String(member.js) : null)
+                    .filter(Boolean);
+                return tids.find((tid) => tid !== "/m/rec") || tids[0] || null;
+            } catch (ignored) {
+                return null;
+            }
+        }
+
         /* one space, tabulated: vid + its q-procs on the first line, its route below */
         function spaceRow(vid, data) {
             const block = node("div", "memory-space");
             const head = node("div", "memory-space-head");
-            head.appendChild(node("span", "memory-space-vid", String(vid == null ? "" : vid)));
+            /* the vid is the button: a click opens the space obj's card, whose panel carries
+               the [graph] action (the space panel, for a memspace) */
+            const spaceButton = node("button", "memory-space-vid memory-space-open",
+                String(vid == null ? "" : vid));
+            spaceButton.type = "button";
+            spaceButton.title = "open " + String(vid == null ? "" : vid);
+            spaceButton.addEventListener("click", async (ev) => {
+                ev.preventDefault();
+                ev.stopPropagation();
+                if (!api || typeof api.open !== "function") return;
+                const tid = await spaceType(vid);
+                api.open({tid: spacePanelTid(tid), vid: String(vid), raw: String(vid),
+                    shortTid: tid ? f(tid).name() : null});
+            });
+            head.appendChild(spaceButton);
             const qs = node("span", "memory-q-row");
             /* `q` is already the projected tids (`/m/qproc/incrq`), so the name is the
                last path segment */
@@ -1986,15 +2034,23 @@ import { explanationModel, explainExtension, explainBadge } from './explain-flow
         return value != null && ((value.isRec && value.isRec()) || (value.isLst && value.isLst()));
     }
 
+    /* a structured value's size in words: a rec's entries, a list's items */
+    function sizeLabel(value) {
+        if (value.isRec && value.isRec()) {
+            const count = value.js && value.js.size != null ? value.js.size : 0;
+            return count + (count === 1 ? " entry" : " entries");
+        }
+        const count = Array.isArray(value.js) ? value.js.length : 0;
+        return "lst · " + count + (count === 1 ? " item" : " items");
+    }
+
     /* a structured value's one-line label: a rec's type when it names one, then its size */
     function structuredLabel(value) {
         if (value.isRec && value.isRec()) {
             const type = value.tid && value.isBaseTid && !value.isBaseTid() ? value.tid.name() : null;
-            const count = value.js && value.js.size != null ? value.js.size : 0;
-            return (type ? type + " · " : "") + count + (count === 1 ? " entry" : " entries");
+            return (type ? type + " · " : "") + sizeLabel(value);
         }
-        const count = Array.isArray(value.js) ? value.js.length : 0;
-        return "lst · " + count + (count === 1 ? " item" : " items");
+        return sizeLabel(value);
     }
 
     /* A STRUCTURED VALUE IS DRAWN AS ITS ENTRIES, not as one line of braces: the row that
@@ -2051,6 +2107,18 @@ import { explanationModel, explainExtension, explainBadge } from './explain-flow
             }
         });
         return block;
+    }
+
+    /* A LEAF INSIDE A STRUCTURED VALUE IS READ AT ITS OWN ADDRESS, below the value's: the
+       machine resolves an auto-resolving lambda there, so a row shows the value it would
+       otherwise spell as `!λ…`. null when the value has no address (raw text only). */
+    function leafReader(vid, api) {
+        if (!vid || !api || !api.mtron) return null;
+        return async (segments) => {
+            const address = [String(vid).replace(/\/+$/, ""), ...segments].join("/");
+            const text = String((await api.mtron(deref(address))) || "").trim();
+            return text === "noobj" ? "" : text;
+        };
     }
 
     /* THE ADDRESS OF A STRUCTURED ROUTE TARGET: a route's value may also be a field of the
@@ -2134,15 +2202,7 @@ import { explanationModel, explainExtension, explainBadge } from './explain-flow
             if (api && api.open) api.open({vid: at, raw: at, shortTid: uri.name() || at.split("/").pop() || at});
         };
 
-        /* A LEAF INSIDE A STRUCTURED TARGET IS READ AT ITS OWN ADDRESS, below the card's:
-           the machine resolves an auto-resolving lambda there, so the panel asks for the
-           value the row would otherwise spell as `!λ…`. */
-        const readLeaf = async (segments) => {
-            if (!vid || !api || !api.mtron) return "";
-            const address = [String(vid).replace(/\/+$/, ""), ...segments].join("/");
-            const text = String((await api.mtron(deref(address))) || "").trim();
-            return text === "noobj" ? "" : text;
-        };
+        const readLeaf = leafReader(vid, api);
 
         /* AN MCP HANDLER OPENS A CLIENT, NOT THE HANDLER'S OWN ADDRESS: the value of a
            route like `/mcp => mcp_mtron` is an mcp server; the way a person drives it is
@@ -2268,6 +2328,244 @@ import { explanationModel, explainExtension, explainBadge } from './explain-flow
        $SYS/broker route rides in the table beside them, and its address is a socket no
        browser can open, so each row's trailing mark copies it */
     registerServer("/m/iot/mqtt/mqtt_server", "mqtt", "mqtt_server");
+
+    /* ── a plain rec — the panel every unregistered rec type wears ──────────────
+       the SAME tree the server panels draw: one row per entry, a nested rec or list folded
+       under the row that names it, and a call leaf read at its address (with the refresh
+       mark). a rec with no address still draws its entries — only their values need one.
+       THE SPACE PANEL IS THIS VIEW: a space is a rec (pattern, q, route), and its card
+       declares one more view — the [graph] tab that draws the subgraph its pattern covers. */
+    async function recView(env, api, className, pick) {
+        const box = node("div", "mpanel rec-panel" + (className ? " " + className : ""));
+        const vid = env && env.vid ? String(env.vid) : "";
+
+        /* A READ THROUGH A SPACE CAN COME BACK WRAPPED: `*::mem/space/usr/marko` answers
+           `{memspace::[…]}`, a one-member objs (a coefficient on the address), whose member
+           is the space. unwrap exactly that shape; a stream of many is left alone. */
+        const unary = (value) => value && value.isObjs && value.isObjs() && value.js.length === 1
+            ? value.js[0] : value;
+
+        let rec = null;
+        try {
+            let text = "";
+            if (vid && api && api.mtron) text = String((await api.mtron(deref(vid))) || "").trim();
+            else if (env && env.raw) text = String(env.raw).trim();
+            if (text && text !== "noobj" && !/^fail::/.test(text)) rec = (pick || unary)(parse(text));
+        } catch (ignored) { /* a value the machine would not answer */ }
+
+        const head = node("div", "mpanel-head");
+        head.appendChild(node("span", "mpanel-k", (env && env.shortTid) || "rec"));
+        head.appendChild(node("span", "mpanel-pattern", vid));
+        box.appendChild(head);
+
+        if (!rec || !rec.isRec || !rec.isRec()) {
+            box.appendChild(node("div", "mpanel-empty", "no rec value"));
+            return box;
+        }
+        box.appendChild(node("div", "mpanel-count", sizeLabel(rec)));
+        box.appendChild(structuredRows(rec, 0, vid ? [] : null, leafReader(vid, api)));
+        return box;
+    }
+
+    async function recPanel(env, api) {
+        return recView(env, api, null, null);
+    }
+
+    register("/m/rec", recPanel, "rec");
+
+    /* ── a space — the obj a memspace::T mounts, and the graph its card exposes ──
+       the space's own view is the rec view (pattern, q, route …); its CARD declares one more
+       view (spacePanel.views.graph), so the card grows a [graph] TAB beside panel/mtron/json
+       that draws the uri subgraph the space's pattern covers. */
+    async function spacePanel(env, api) {
+        /* THE READ OF A SPACE ANSWERS TWO MEMBERS: the space obj (its tid, its vid) and the
+           plain rec it holds — the pattern's {2} coefficient. Show the space: the member
+           that is no base rec, or the first rec the read answers. */
+        const spaceOf = (value) => {
+            if (!value || !value.isObjs || !value.isObjs()) return value;
+            const members = [...value.js].filter((member) => member && member.isRec && member.isRec());
+            return members.find((member) => !member.isBaseTid()) || members[0] || value;
+        };
+        return recView(env, api, "space-panel", spaceOf);
+    }
+
+    register("/m/space/memspace", spacePanel, "memspace");
+    /* EVERY SPACE OPENS AS A SPACE: a type with a panel of its own keeps it (a table space
+       is its table grid, a file space its directory tree); one with none wears this view,
+       and the memory list's click passes this pseudo tid in that case. */
+    register("/m/space/space", spacePanel, "space");
+
+    /* the panel a space's card wears: its own type when that type has a panel, the space
+       panel otherwise (the memory list's vid click asks this) */
+    const spacePanelTid = (tid) => tid && resolve(tid) ? tid : "/m/space/space";
+
+    /* THE SPACE'S GRAPH, AS A CARD VIEW (the [graph] tab): the pattern a space declares and the
+       tree of child uris it covers. Every node is a uri (its name opens that uri's card); a
+       node's children are its `>>` — address arithmetic that enumerates the child uris
+       without resolving a value, so opening a level reads addresses, not objects. The root
+       opens so the first level is already visible. */
+    async function spaceGraphPanel(env, api) {
+        const box = node("div", "mpanel space-graph-panel");
+        const vid = env && env.vid ? String(env.vid) : "";
+        const head = node("div", "mpanel-head");
+        const patternSpan = node("span", "mpanel-pattern", "");
+        head.appendChild(patternSpan);
+        box.appendChild(head);
+
+        /* the pattern as the machine spells it at the space (`{2}/usr/marko/#`); without an
+           address the card's own value carries it — the space rec's pattern, or a bare pattern */
+        let pattern = "";
+        try {
+            if (vid && api && api.mtron) pattern = String((await api.mtron(deref(f(vid).extend("pattern")))) || "").trim();
+        } catch (ignored) { /* a space whose pattern will not read */ }
+        if (!pattern || pattern === "noobj" || /^fail::/.test(pattern)) {
+            const raw = String((env && env.raw) || "").trim();
+            try {
+                const value = parse(raw);
+                const members = value && value.isObjs && value.isObjs() ? [...value.js] : [value];
+                const space = members.find((member) => member && member.isRec && member.isRec()
+                    && !member.at("pattern").isNoObj());
+                const at = space ? space.at("pattern") : null;
+                /* a space rec carries its pattern; a bare spelling IS the pattern and is kept verbatim
+                   (its coefficient too: `{2}/usr/marko/#`) */
+                pattern = at ? (at.isUri && at.isUri() ? String(at.js) : String(at))
+                    : value && (value.isUri || value.isStr) ? raw : "";
+            } catch (ignored) { /* a text that is neither a space rec nor a pattern */ }
+        }
+        if (!pattern || pattern === "noobj" || /^fail::/.test(pattern)) {
+            box.appendChild(node("div", "mpanel-empty", "no space pattern"));
+            return box;
+        }
+        patternSpan.textContent = pattern;
+        patternSpan.title = "the space's pattern";
+
+        const root = patternRoot(pattern);
+        const tree = node("div", "space-tree");
+        tree.appendChild(spaceNode(root, api, true, root));
+        box.appendChild(tree);
+        return box;
+    }
+
+    /* THE CARD'S [graph] TAB lives on the panel: any card whose panel declares views grows a
+       tab per view, and the portal mounts it lazily with the panel's own api and lifetime.
+       Every space card declares it — the memory space, the table space, the file space. */
+    spacePanel.views = {graph: spaceGraphPanel};
+
+    /* the literal head a pattern covers: {2}/usr/marko/# → /usr/marko (a root catch-all
+       keeps the one root segment; a full retract leaves the empty path, so it is rooted) */
+    function patternRoot(pattern) {
+        let source = String(pattern == null ? "" : pattern).trim().replace(/^\{[^}]*\}/, "").trim();
+        try {
+            const value = parse(source);
+            if (value && value.isUri && value.isUri()) source = String(value.js);
+            else if (value && value.isStr && value.isStr()) source = String(value.js);
+        } catch (ignored) { /* an unparseable spelling: the text is kept, the wildcard stripped below */ }
+        try {
+            const at = f(source);
+            const segments = at.pathString().split("/");
+            if (segments[segments.length - 1] === "#" || segments[segments.length - 1] === "+") {
+                const retracted = at.retract(1).toString();
+                return retracted === "" ? "/" : retracted;
+            }
+            return at.toString();
+        } catch (ignored) {
+            return source.replace(/\/?[#+]$/, "") || "/";
+        }
+    }
+
+    /* ONE [+] CLICK'S REACH: every node costs one read, so expanding a deep or busy space is
+       bounded — what is past the budget stays collapsed and another [+] continues from there */
+    const SPACE_EXPAND_BUDGET = 300;
+
+    /* ONE NODE of the tree: its name opens the uri's card, its toggle reads its children,
+       and its [+] reads the whole subtree under it. */
+    function spaceNode(uri, api, open, label) {
+        const details = document.createElement("details");
+        details.className = "space-node";
+        details.open = !!open;
+        const summary = document.createElement("summary");
+        summary.className = "space-node-head";
+        const name = label || String(uri).split("/").filter(Boolean).pop() || String(uri);
+        const button = node("button", "space-node-name", name);
+        button.type = "button";
+        button.title = String(uri);
+        button.addEventListener("click", (ev) => {
+            ev.preventDefault();
+            ev.stopPropagation();
+            if (api && typeof api.open === "function")
+                api.open({vid: String(uri), raw: String(uri), shortTid: name});
+        });
+        summary.appendChild(button);
+        const more = node("button", "space-node-expand", "+");
+        more.type = "button";
+        more.title = "expand this node and everything under it";
+        more.addEventListener("click", (ev) => {
+            ev.preventDefault();
+            ev.stopPropagation();
+            void expandAll(details, {left: SPACE_EXPAND_BUDGET});
+        });
+        summary.appendChild(more);
+        details.appendChild(summary);
+        const kids = node("div", "space-node-kids");
+        details.appendChild(kids);
+        /* the load is ONE promise per node: a toggle and a [+] await the same read */
+        let loaded = null;
+        const load = () => {
+            if (loaded) return loaded;
+            loaded = (async () => {
+                kids.appendChild(node("div", "space-node-empty", "reading …"));
+                try {
+                    const children = await spaceChildren(api, String(uri));
+                    kids.textContent = "";
+                    if (!children.length) {
+                        kids.appendChild(node("div", "space-node-empty", "no children"));
+                        return;
+                    }
+                    children.forEach((child) => kids.appendChild(spaceNode(child, api, false, null)));
+                } catch (problem) {
+                    kids.textContent = "";
+                    kids.appendChild(node("div", "space-node-empty",
+                        String(problem && problem.message ? problem.message : problem)));
+                }
+            })();
+            return loaded;
+        };
+        /* expandAll walks a node's children through these two, so the tree needs no query */
+        details.loadChildren = load;
+        details.childList = kids;
+        details.addEventListener("toggle", () => {
+            if (details.open) load();
+        });
+        if (open) load();
+        return details;
+    }
+
+    /* [+] ON A NODE: open it, read it, and do the same to every node under it — the whole
+       subtree in one click, bounded by SPACE_EXPAND_BUDGET reads */
+    async function expandAll(details, budget) {
+        if (budget.left <= 0) return;
+        budget.left -= 1;
+        details.open = true;
+        if (typeof details.loadChildren === "function") await details.loadChildren();
+        const kids = details.childList;
+        if (!kids) return;
+        for (const child of [...kids.children]) {
+            if (budget.left <= 0) return;
+            if (typeof child.loadChildren === "function") await expandAll(child, budget);
+        }
+    }
+
+    /* `<uri> >>` enumerates the child uris of an address — nothing is resolved — and an
+       address with none answers noobj; one child answers the uri itself, many an objs */
+    async function spaceChildren(api, uri) {
+        if (!api || typeof api.mtron !== "function") return [];
+        const text = String((await api.mtron(angleQuoted(uri) + " >>")) || "").trim();
+        if (!text || text === "noobj") return [];
+        if (/^fail::/.test(text)) throw new Error(text);
+        return [...parse(text).stream()]
+            .map((child) => child && child.isUri && child.isUri() ? String(child.js) : null)
+            .filter(Boolean);
+    }
 
     /* THE CONSOLE IS ONE ELEMENT WITH ONE OWNER. #console-card is the page's live
        terminal (its sockets and input are bound to it by id), so a view does not copy or
@@ -2879,7 +3177,7 @@ import { explanationModel, explainExtension, explainBadge } from './explain-flow
 
     register("/m/web/mcp/mcp_client", mcpClientPanel, "mcp_client");
 
-    register("/m/db/tble/space/tblespace", async function (env, api) {
+    async function tblespacePanel(env, api) {
         const box = node("div", "mpanel tblespace");
         /* the space is read in the machine's own form (application/x-mtron) and taken
            apart with the obj serializer, not a json codec: a read of a space answers a
@@ -3159,7 +3457,11 @@ import { explanationModel, explainExtension, explainBadge } from './explain-flow
 
         pick.addEventListener("change", () => { if (pick.value) loadTable(pick.value, 0); });
         return box;
-    });
+    }
+
+    register("/m/db/tble/space/tblespace", tblespacePanel);
+    /* a table space is a space: its card grows the same [graph] tab */
+    tblespacePanel.views = {graph: spaceGraphPanel};
 
     /* ── type::T — a type's definition: its refinement, desc, predicate,
        constructor and examples. the ?docq data is read field-by-field with
@@ -3799,7 +4101,9 @@ function compilerPanel(env, api) {
             fitRails(tree);
         } catch (error) {
             status.remove();
-            tree.appendChild(code("fail:: " + (error && error.message ? error.message : String(error))));
+            /* a client-side failure is not a machine `fail::` — say what stopped */
+            const detail = error && error.message ? error.message : String(error);
+            tree.appendChild(node("div", "compiler-status", "compile stopped: " + detail));
         } finally {
             busy = false;
             runBtn.disabled = false;
@@ -4379,6 +4683,8 @@ function explanationPanel(env, api) {
 }
 
 register("/m/sys/space/fsspace", fsspacePanel, "fsspace");
+/* a file space is a space: its card grows the same [graph] tab */
+fsspacePanel.views = {graph: spaceGraphPanel};
 
 register("/m/code", codePanel, "code");
 

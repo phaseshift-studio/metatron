@@ -1161,6 +1161,66 @@ dialog.save-as .actions {
     padding: .35rem 0 .15rem;
 }
 
+/* ── the space's graph: a card tab — the pattern, then the uri tree ─────────────────────── */
+.space-tree {
+    font: 11px/1.6 var(--mono);
+    padding: .2rem 0 .4rem;
+}
+
+.space-node > summary {
+    list-style: none;
+    cursor: pointer;
+    padding: .05rem 0;
+    white-space: nowrap;
+}
+
+.space-node > summary::-webkit-details-marker { display: none; }
+
+.space-node > summary::before {
+    content: "▸ ";
+    color: var(--faint);
+}
+
+.space-node[open] > summary::before { content: "▾ "; }
+
+.space-node-kids {
+    padding-left: .9rem;
+    margin-left: .35rem;
+    border-left: 1px solid var(--line);
+}
+
+.space-node-name {
+    background: none;
+    border: 0;
+    padding: 0;
+    color: var(--fg);
+    font: inherit;
+    cursor: pointer;
+}
+
+.space-node-name:hover { color: var(--mred); text-decoration: underline; }
+
+/* [+] on a node: expand it and everything under it */
+.space-node-expand {
+    background: none;
+    border: 1px solid var(--line);
+    border-radius: 4px;
+    color: var(--faint);
+    font: inherit;
+    font-size: 9px;
+    line-height: 1.1;
+    margin-left: .35rem;
+    padding: 0 .18rem;
+    cursor: pointer;
+}
+
+.space-node-expand:hover { color: var(--fg); border-color: var(--dim); }
+
+.space-node-empty {
+    color: var(--faint);
+    padding-left: .2rem;
+}
+
 .mpanel-row {
     display: grid;
     grid-template-columns: 8.5rem 1fr;
@@ -2489,6 +2549,21 @@ dialog.save-as.open-page {
     flex-shrink: 0;
 }
 
+/* the vid is the button that opens the space's card (and its [graph] action) */
+button.memory-space-vid {
+    background: none;
+    border: 0;
+    padding: 0;
+    font: inherit;
+    cursor: pointer;
+    text-align: left;
+}
+
+button.memory-space-vid:hover {
+    color: var(--fg);
+    text-decoration: underline;
+}
+
 .memory-q-row {
     display: inline-flex;
     flex-wrap: wrap;
@@ -3251,7 +3326,8 @@ button.machine-tile:focus-visible {
 
 .wire-outcome { color: var(--dim); }
 .wire-outcome.timeout { color: var(--mred); }
-.wire-outcome.push { color: var(--faint); }
+/* a received frame: this build spells its kind "recv", an older machine "push" */
+.wire-outcome.push, .wire-outcome.recv { color: var(--faint); }
 .wire-ms { color: var(--faint); text-align: right; white-space: nowrap; }
 .wire-tag, .wire-req, .wire-reply {
     white-space: nowrap;

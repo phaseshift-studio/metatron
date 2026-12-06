@@ -547,48 +547,69 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
     </div>
     <div class="markdown-body">
 <h2>mach instruction set (<code>/m/mach</code>)</h2>
-<p>A <strong>machine</strong> is the unit of process: every evaluation runs in one, and <code>/</code> is the root machine. <code>machine::T</code>
-(<code>/m/mach/machine</code>, a <code>rec::T</code>) has five optional component slots:</p>
+<p>A <strong>machine</strong> is the unit of process: every evaluation runs in one, and <code>::</code> is the root machine. <code>machine::T</code>
+(<code>/m/mach/machine</code>, a <code>rec::T</code>) has five optional component slots, each a part of the machine's location (<code>::a::proc</code>
+is the processor of the machine at <code>::a::</code>):</p>
 <table>
 <thead>
-<tr><th>slot</th><th>holds</th></tr>
+<tr><th>slot</th><th>type</th><th>holds</th></tr>
 </thead>
 <tbody>
-<tr><td><code>instset</code></td><td>the visible vocabulary: types, instructions, rewrites, sugars</td></tr>
-<tr><td><code>compiler</code></td><td>the map from source to <code>code::T</code></td></tr>
-<tr><td><code>memory</code></td><td>the address space: relative bindings and the index of absolute spaces</td></tr>
-<tr><td><code>network</code></td><td>reach (peers), presence (listeners) and names (prefixes)</td></tr>
-<tr><td><code>processor</code></td><td>the runtime that executes <code>code::T</code></td></tr>
+<tr><td><code>isa</code></td><td><code>instset::T</code></td><td>the visible vocabulary: types, instructions, rewrites, sugars</td></tr>
+<tr><td><code>cmpl</code></td><td><code>compiler::T</code></td><td>the map from source to <code>code::T</code></td></tr>
+<tr><td><code>mem</code></td><td><code>memory::T</code></td><td>the address space: relative bindings and the index of absolute spaces</td></tr>
+<tr><td><code>net</code></td><td><code>network::T</code></td><td>reach (peers), presence (listeners) and names (prefixes)</td></tr>
+<tr><td><code>proc</code></td><td><code>processor::T</code></td><td>the runtime that executes <code>code::T</code></td></tr>
 </tbody>
 </table>
 <h3>components</h3>
 <p>Each slot holds a <code>component::T</code> (<code>/m/mach/component</code>), a <code>rec::T</code>. A component is reached by its accessor, by the
-machine rec's slot, by <code>~/&lt;slot&gt;</code> and by <code>&lt;vid&gt;/&lt;slot&gt;</code>; the four views answer one object. <code>push</code> gives each component
-its own semantics:</p>
+machine rec's slot, by <code>~::&lt;slot&gt;</code> and by <code>&lt;location&gt;&lt;slot&gt;</code> (<code>::a::proc</code>); the four views answer one object.</p>
+<p>A machine's parts are its <strong>mounts</strong>, each naming a resource as an authority names a host. The machine mounts its
+components and its pattern itself, and push and pop write its route table (<code>~::route</code>). A write at any other label
+mounts its obj in the machine's space, <code>noobj</code> unmounts it, and a write below the label goes into what is mounted there:
+a rec takes a path (a rec written at a branch below the label, <code>~::notes/meta/</code>, merges into it), a lst its cells, a
+space its own write. Below a label where nothing is mounted a write fails
+(<code>machine ::a:: has nothing mounted at ::a::notes</code>), while data, past the <code>/</code>, is pure address and a write creates it. A
+component takes only what it models: <code>~::net/x</code> is the network's, and the instset is written at its table doors,
+<code>~::isa/&lt;table&gt;/&lt;name&gt;</code>.</p>
+<pre><code class="language-mtron">mtron&gt; push(~::mounts::)
+mtron&gt; ~::notes -&gt; [topic=&gt;'rings',meta=&gt;[year=&gt;1859]]
+==&gt;[topic=&gt;'rings',meta=&gt;[year=&gt;1859]]
+mtron&gt; ~::notes/topic -&gt; 'spans'
+==&gt;'spans'
+mtron&gt; ~::notes/meta/ -&gt; [month=&gt;11]
+==&gt;[month=&gt;11]
+mtron&gt; *~::notes
+==&gt;[topic=&gt;'spans',
+    meta=&gt;[year=&gt;1859,month=&gt;11]]
+mtron&gt; pop()
+</code></pre>
+<p><code>push</code> gives each component its own semantics, and a child starts with none of its parent's other mounts:</p>
 <table>
 <thead>
-<tr><th>component</th><th>in a pushed child</th></tr>
+<tr><th>slot</th><th>in a pushed child</th></tr>
 </thead>
 <tbody>
-<tr><td><code>memory</code>, <code>instset</code></td><td>a level over the parent's: the parent's later writes read through, the child's stay its own</td></tr>
-<tr><td><code>network</code></td><td>a level of its own: peers and listeners are not inherited; names inherit by shadowing</td></tr>
-<tr><td><code>processor</code></td><td>a fresh processor of the parent's architecture, with its own computers and fail stacks</td></tr>
-<tr><td><code>compiler</code></td><td>a deep clone of the parent's at the push: a later write on either side stays on that side</td></tr>
+<tr><td><code>mem</code>, <code>isa</code></td><td>a level over the parent's: the parent's later writes read through, the child's stay its own</td></tr>
+<tr><td><code>net</code></td><td>a level of its own: peers and listeners are not inherited; names inherit by shadowing</td></tr>
+<tr><td><code>proc</code></td><td>a fresh processor of the parent's architecture, with its own computers and fail stacks</td></tr>
+<tr><td><code>cmpl</code></td><td>a deep clone of the parent's at the push: a later write on either side stays on that side</td></tr>
 </tbody>
 </table>
 <p>Three components are <strong>prefixed</strong>: each keeps a table of names, and the three tables resolve by one rule, the nearest
 declaration wins.</p>
 <table>
 <thead>
-<tr><th>component</th><th>a name denotes</th><th>example</th></tr>
+<tr><th>slot</th><th>a name denotes</th><th>example</th></tr>
 </thead>
 <tbody>
-<tr><td><code>instset</code></td><td>a scheme alias for a vocabulary root</td><td><code>math:cos</code> → <code>/m/math/inst/cos</code></td></tr>
-<tr><td><code>network</code></td><td>an authority</td><td><code>//ginger/a</code> → <code>ws://ginger.local:8555/a</code></td></tr>
-<tr><td><code>memory</code></td><td>a path (the redirect table)</td><td><code>cos</code> → <code>/m/inst/cos</code></td></tr>
+<tr><td><code>isa</code></td><td>a scheme alias for a vocabulary root</td><td><code>math:cos</code> → <code>/m/math/inst/cos</code></td></tr>
+<tr><td><code>net</code></td><td>an authority</td><td><code>//ginger/a</code> → <code>ws://ginger.local:8555/a</code></td></tr>
+<tr><td><code>mem</code></td><td>a path (the redirect table)</td><td><code>cos</code> → <code>/m/inst/cos</code></td></tr>
 </tbody>
 </table>
-<p>A table is an address (<code>~/network/prefix</code>, <code>~/memory/redirect</code>); declaring and withdrawing a name are writes to it, so
+<p>A table is an address (<code>~::net/prefix</code>, <code>~::mem/redirect</code>); declaring and withdrawing a name are writes to it, so
 what the table answers may be written back. A declaration shadows an enclosing one until <code>pop</code>. An address carrying a
 host is aligned against the network's names, a scheme-less address against the instset's, and memory's redirects are
 consulted by the instset's resolver; the three slots are disjoint, so the order is unobservable.</p>
@@ -613,7 +634,7 @@ consulted by the instset's resolver; the three slots are disjoint, so the order 
            {?}sugar=&gt;'custom instruction syntax sugars g...'],
           desc=&gt;'an aggregate of consts, types, ins...']
 </code></pre>
-<p><code>instset</code> is a frame's visible vocabulary, the union of</p>
+<p><code>isa</code> is a frame's visible vocabulary, the union of</p>
 <ol>
 <li>the frame's own <code>type</code>, <code>inst</code>, <code>rewrite</code> and <code>sugar</code> entries;</li>
 <li><code>reference</code>, an ordered list of the vids of the sets it imported, held by reference, never copied;</li>
@@ -624,18 +645,18 @@ but belongs to a machine by membership only: memory refers an instruction set ha
 enters it in the address index (Marko, 2026-10-25), and an address under an instruction set is routed to it by the
 lookup that weighs the machine's libraries against its data spaces.</p>
 <h4>the table doors</h4>
-<p>Each table is read and written at <code>~/instset/&lt;table&gt;/&lt;name&gt;</code>, \(\mathit{table} \in \{\)<code>rewrite</code>, <code>inst</code>, <code>type</code>,
+<p>Each table is read and written at <code>~::isa/&lt;table&gt;/&lt;name&gt;</code>, \(\mathit{table} \in \{\)<code>rewrite</code>, <code>inst</code>, <code>type</code>,
 <code>const</code>\(\}\). A read answers the frame's live, effective table. A write declares a <strong>difference</strong> in the frame's own
 level: an entry replaces this level's entry of the same identity, an inherited entry written back adds nothing, and
 <code>noobj</code> clears this level's entries of that name. The entry's own name must match the door's. Identity is the
 schema's: an instruction or a rewrite by its tid, a type or a const by its vid.</p>
-<pre><code class="language-mtron">mtron&gt; *~/instset/type/int.vid()
+<pre><code class="language-mtron">mtron&gt; *~::isa/type/int.vid()
 ==&gt;/m/int
 </code></pre>
 <p>A literal instruction is written blocked, <code>addr -&gt; |inst</code>; one an expression computes is written with <code>to()</code>, which
 writes the obj flowing in. A rewrite is thereby switched off in one frame:</p>
-<pre><code class="language-mtron">push(rules)
-*~/instset/rewrite/law_absorbing.inactive().to(~/instset/rewrite/law_absorbing)
+<pre><code class="language-mtron">push(~::rules::)
+*~::isa/rewrite/law_absorbing.inactive().to(~::isa/rewrite/law_absorbing)
 pop()
 </code></pre>
 <h4>a read</h4>
@@ -655,19 +676,19 @@ reads every family, and a ranking is one family's, so it is answered whole. A sh
 <h3>compiler</h3>
 <pre><code class="language-mtron">mtron&gt; */m/mach/component/compiler?docq
 ==&gt;docs::[obj=&gt;component::T[?[
-     {?}parser=&gt;parser::T,
-     {?}rewriter=&gt;rewriter::T,
+     {?}prsr=&gt;parser::T,
+     {?}rwtr=&gt;rewriter::T,
      {?}resolver=&gt;resolver::T,
      {?}typer=&gt;typer::T]][ctor?compiler&lt;=(#{*}::T){&lt;j&gt;}]@/m/mach/component/compiler,
           args=&gt;[
-           {?}parser=&gt;'the first stage — source text to o...',
-           {?}rewriter=&gt;'the second stage — the code::T to ...',
-           {?}resolver=&gt;'the third stage — the walk that th...',
-           {?}typer=&gt;'the fourth stage — the per-machine...'],
+           {?}typer=&gt;'the fourth stage — the per-machine...',
+           {?}prsr=&gt;'the first stage — source text to o...',
+           {?}rwtr=&gt;'the second stage — the code::T to ...',
+           {?}resolver=&gt;'the third stage — the walk that th...'],
           desc=&gt;'the compiler contract of machine::...',
           example=&gt;[
-           'compiler::[rewriter=&gt;fixpoint_rewr...',
-           'compiler::[parser=&gt;mtron_parser::[...',
+           'compiler::[rwtr=&gt;fixpoint_rewriter...',
+           'compiler::[prsr=&gt;mtron_parser::[=&gt;...',
            'compiler::[=&gt;]   [-- the default c...']]
 </code></pre>
 <p><code>compiler::T</code> composes four optional stages, each a rec entry with a default, each handed the whole output of the last:</p>
@@ -679,27 +700,27 @@ reads every family, and a ranking is one family's, so it is answered whole. A sh
 <tr><th>stage</th><th>key</th><th>default</th><th>settles</th></tr>
 </thead>
 <tbody>
-<tr><td>parse</td><td><code>parser</code></td><td><code>mtron_parser::T</code></td><td>the obj the source denotes, hence the language</td></tr>
-<tr><td>rewrite</td><td><code>rewriter</code></td><td><code>fixpoint_rewriter::T</code></td><td>the instruction chain, before any type is known</td></tr>
+<tr><td>parse</td><td><code>prsr</code></td><td><code>mtron_parser::T</code></td><td>the obj the source denotes, hence the language</td></tr>
+<tr><td>rewrite</td><td><code>rwtr</code></td><td><code>fixpoint_rewriter::T</code></td><td>the instruction chain, before any type is known</td></tr>
 <tr><td>resolve</td><td><code>resolver</code></td><td><code>scoring_resolver::T</code></td><td>the concrete instruction each call becomes</td></tr>
 <tr><td>type</td><td><code>typer</code></td><td><code>typer::T</code></td><td>the type-check points in force</td></tr>
 </tbody>
 </table>
 <p><code>compiler::[=&gt;]</code> is the default compiler; naming an entry replaces that stage. Only the parser accepts input other than
 code; every later stage maps <code>code::T</code> to <code>code::T</code>.</p>
-<pre><code class="language-mtron">mtron&gt; compiler::[parser=&gt;mtron_parser::[=&gt;]]
-mtron&gt; compiler::[rewriter=&gt;fixpoint_rewriter::[max=&gt;3]]
+<pre><code class="language-mtron">mtron&gt; compiler::[prsr=&gt;mtron_parser::[=&gt;]]
+mtron&gt; compiler::[rwtr=&gt;fixpoint_rewriter::[max=&gt;3]]
 </code></pre>
 <p>The typer also answers two questions about a type's algebra, as calls to its entries.
-<code>~/compiler/typer/verify(T,[laws])</code> judges the laws <code>T</code> claims over its elements, and <code>~/compiler/typer/audit(T)</code>
+<code>~::cmpl/typer/verify(T,[laws])</code> judges the laws <code>T</code> claims over its elements, and <code>~::cmpl/typer/audit(T)</code>
 reports where <code>T</code>'s algebra comes from: <code>obj</code>, the type that declared the algebra <code>T</code> reads (<code>T</code> itself, an ancestor, or
 <code>noobj</code> when nothing on its path declares one; a one-off type, bound by a relative name, reads its parent's);
 <code>theory</code>, the names of that declaration's instances; <code>structural</code>, whether a predicate stands between <code>T</code> and that
 declaration, so that <code>T</code>'s operations can leave it while a rewrite still uses the laws; and <code>order</code>, whether <code>T</code> can be
 compared. Audited over an instruction set's types, it is the report of what each of them is missing.</p>
-<pre><code class="language-mtron">mtron&gt; ~/compiler/typer/audit(int::T)&gt;&gt;structural
+<pre><code class="language-mtron">mtron&gt; ~::cmpl/typer/audit(int::T)&gt;&gt;structural
 ==&gt;false
-mtron&gt; ~/compiler/typer/audit(int::T)&gt;&gt;order
+mtron&gt; ~::cmpl/typer/audit(int::T)&gt;&gt;order
 ==&gt;true
 </code></pre>
 <h4>a machine's compiler</h4>
@@ -707,17 +728,17 @@ mtron&gt; ~/compiler/typer/audit(int::T)&gt;&gt;order
 stage is replaced through its address. A stage is callable, so it is written blocked, <code>addr -&gt; |stage</code>; unblocked, it
 is applied to the address and the write is refused. A compiler write is type-checked by the compiler in force, never
 by the stage being installed:</p>
-<pre><code class="language-mtron">push(literal)
-~/compiler/rewriter -&gt; |identity_rewriter::[=&gt;]   [-- this frame compiles without rewrites --]
+<pre><code class="language-mtron">push(~::literal::)
+~::cmpl/rwtr -&gt; |identity_rewriter::[=&gt;]   [-- this frame compiles without rewrites --]
 pop()
 </code></pre>
 <p><strong>Not yet</strong>: a stage of the wrong kind is refused when written, with one exception. An instruction is admitted into a
-structural stage slot (<code>~/compiler/resolver -&gt; |plus(1)</code>), because a call is tested against a structural type by its
+structural stage slot (<code>~::cmpl/resolver -&gt; |plus(1)</code>), because a call is tested against a structural type by its
 coefficient only; the nominal <code>rewriter::T</code> refuses it by name.</p>
 <h4>parse</h4>
 <p><code>parser::T</code> hosts a language: a parser that emits <code>code::T</code> reuses rewriting, resolution, the type system, the
 processor and distribution.</p>
-<pre><code class="language-mtron">compiler::[parser=&gt;a_lang::[=&gt;]]   [-- a_lang::T, a registered parser::T subtype --]
+<pre><code class="language-mtron">compiler::[prsr=&gt;a_lang::[=&gt;]]   [-- a_lang::T, a registered parser::T subtype --]
 </code></pre>
 <p>The stage is total over objs: an obj that is not a <code>str</code> is lifted as it stands, not re-read. mtron's grammar yields
 three shapes:</p>
@@ -756,14 +777,14 @@ collaborators:</p>
 <tr><th>collaborator</th><th>question</th><th>default</th></tr>
 </thead>
 <tbody>
-<tr><td><code>selector</code></td><td>which candidates, and in what order</td><td><code>specificity_selector::T</code></td></tr>
-<tr><td><code>binder</code></td><td>whether a candidate can be made concrete</td><td><code>generic_binder::T</code></td></tr>
+<tr><td><code>slctr</code></td><td>which candidates, and in what order</td><td><code>specificity_selector::T</code></td></tr>
+<tr><td><code>bndr</code></td><td>whether a candidate can be made concrete</td><td><code>generic_binder::T</code></td></tr>
 </tbody>
 </table>
 <p>Binding gates selection (it runs inside the selector's candidate walk), so the pair are two entries of one stage, and
 any selector composes with any binder:</p>
 <pre><code class="language-mtron">mtron&gt; firstfind_resolver::[=&gt;]
-mtron&gt; scoring_resolver::[selector=&gt;firstfind_selector::[=&gt;]]
+mtron&gt; scoring_resolver::[slctr=&gt;firstfind_selector::[=&gt;]]
 mtron&gt; identity_resolver::[=&gt;]
 </code></pre>
 <table>
@@ -782,18 +803,18 @@ compile-time typing only), a gather or barrier, an initial instruction seeding t
 range to the named type. An instruction that cannot be resolved stays for run-time resolution: the code is
 semi-resolved, not failed.</p>
 <h4>type</h4>
-<p><code>typer::T</code> holds the frame's check points at <code>~/compiler/typer/check</code>, one <code>bool::T</code> each: <code>code_resolve</code>, <code>inst_rng</code>,
+<p><code>typer::T</code> holds the frame's check points at <code>~::cmpl/typer/check</code>, one <code>bool::T</code> each: <code>code_resolve</code>, <code>inst_rng</code>,
 <code>inst_dom</code>, <code>type_pred</code>, <code>obj_write</code>. The boot default enables every point except <code>code_resolve</code>; a boot profile
 overrides points with <code>typer/check =&gt; [code_resolve =&gt; true]</code>. The state is changed by a nested write and, since each
 machine owns its compiler, the change is the frame's own:</p>
-<pre><code class="language-mtron">mtron&gt; push(lenient)
-mtron&gt; @~/compiler/typer/check &gt;&gt;= [inst_dom =&gt; false]
+<pre><code class="language-mtron">mtron&gt; push(~::lenient::)
+mtron&gt; @~::cmpl/typer/check &gt;&gt;= [inst_dom =&gt; false]
 ==&gt;[inst_dom=&gt;false,
     code_resolve=&gt;false,
     inst_rng=&gt;false,
     type_pred=&gt;true,
     obj_write=&gt;true]
-mtron&gt; *~/compiler/typer/check
+mtron&gt; *~::cmpl/typer/check
 ==&gt;[inst_dom=&gt;false,
     code_resolve=&gt;false,
     inst_rng=&gt;false,
@@ -804,7 +825,7 @@ mtron&gt; pop()
 <p>The stages query the state through <code>Typer.Helper</code>: the processor before invoking (<code>instDom</code>, <code>instRng</code>), a space before
 a
 write (<code>objWrite</code>), a predicate test (<code>typePred</code>), and the selector before a dynamic resolution (<code>codeResolve</code>).</p>
-<p>Beside <code>check</code>, <code>~/compiler/typer/unfold</code> bounds how many copies a span may unfold into, one <code>int::T</code> each, 100 by
+<p>Beside <code>check</code>, <code>~::cmpl/typer/unfold</code> bounds how many copies a span may unfold into, one <code>int::T</code> each, 100 by
 default: <code>uri</code> for a uri's path (<code>&lt;a&gt;{n}</code>, <code>pow(n)</code>, a span a uri takes from its lhs), <code>lst</code> for the copies laid
 along a lst axis (<code>[5{n}]</code>, an argument list), a lst's power (<code>[1,2]{n}</code>, <code>pow(n)</code>, <code>{n}[a].prod()</code>) and the
 copies of a lst's own letters it holds that the words a sum or <code>as(uri::T)</code> expands it into come to, a range's powers
@@ -812,7 +833,7 @@ together (<code>[{a,b}]{1,6}</code>), and <code>rec</code> for the powers a rec'
 a power, or a range's sum, holds (<code>[a=&gt;b]{n}</code>, each power of a range, the closure <code>{+}</code>, which stops at the first power that holds no
 walk). A span past its bound fails, so a cycle's closure does, and a boot profile overrides a bound with
 <code>typer/unfold =&gt; [uri =&gt; 1000]</code>:</p>
-<pre><code class="language-mtron">mtron&gt; *~/compiler/typer/unfold
+<pre><code class="language-mtron">mtron&gt; *~::cmpl/typer/unfold
 ==&gt;[uri=&gt;100,lst=&gt;100,rec=&gt;100]
 mtron&gt; &lt;a/b&gt;{2}
 ==&gt;a/b/a/b
@@ -829,11 +850,11 @@ mtron&gt; [a=&gt;b,b=&gt;c]{+}
      {?}tracer=&gt;tracer::T,
      {?}analyzer=&gt;analyzer::T]]@/m/mach/component/processor,
           args=&gt;[
-           {?}analyzer=&gt;&quot;the processor's statistics (analyz...&quot;,
-           {?}result=&gt;'the objs the last evaluation produ...',
-           {?}tracer=&gt;&quot;the processor's diagnostics (trace...&quot;,
            {?}state=&gt;'the run state: stop, run or pause',
-           computer=&gt;'the computers this processor minte...',
+           {?}tracer=&gt;&quot;the processor's diagnostics (trace...&quot;,
+           {?}result=&gt;'the objs the last evaluation produ...',
+           {?}analyzer=&gt;&quot;the processor's statistics (analyz...&quot;,
+           comp=&gt;'the computers this processor minte...',
            fail=&gt;&quot;the machine's fail stack: an uncau...&quot;],
           desc=&gt;'the processor contract of machine:...']
 </code></pre>
@@ -847,39 +868,39 @@ separate axes of a machine.</p>
 <tr><td><code>processor::T</code></td><td>the runtime contract: executes a <code>code::T</code>, reports <code>state</code> (<code>stop</code>, <code>run</code>, <code>pause</code>) and <code>result</code></td></tr>
 <tr><td><code>swarm_processor::T</code></td><td>the default: independent monads scheduled across the instruction chain, synchronized at barriers; the objs of the halted monads are the result</td></tr>
 <tr><td><code>computer::T</code>, <code>swarm_computer::T</code></td><td>the computer an evaluation runs in: its code and the state of the run</td></tr>
-<tr><td><code>tracer::T</code></td><td>the processor's diagnostics, in the typer's form: trace points at <code>~/processor/tracer/stack</code> (<code>mtron_stack</code>, <code>java_stack</code>), all off by default, overridden by a boot profile's <code>tracer/stack =&gt; […]</code>; a pushed machine's processor carries a copy of its parent's</td></tr>
-<tr><td><code>analyzer::T</code></td><td>any component's statistics at <code>~/&lt;component&gt;/analyzer</code>: a live <code>analysis::T</code> of <code>counter::T</code> (a <code>nat</code>, non-negative), <code>gauge::T</code> and <code>timer::T</code> meters, plus the settings <code>step</code>/<code>profile</code>; <code>noobj</code> written at it switches it off, at <code>analysis/&lt;probe&gt;</code> mutes that probe; producers record in Java (<code>incr</code>/<code>record</code>/<code>set</code>); a derived <code>!</code> field (a custom aggregate) may be attached beside the analysis (see <em>analyzer</em>)</td></tr>
+<tr><td><code>tracer::T</code></td><td>the processor's diagnostics, in the typer's form: trace points at <code>~::proc/tracer/stack</code> (<code>mtron_stack</code>, <code>java_stack</code>), all off by default, overridden by a boot profile's <code>tracer/stack =&gt; […]</code>, and timeouts at <code>~::proc/tracer/timeout</code> (<code>future</code>, how many milliseconds a future waits for its result, 5000 by default); a pushed machine's processor carries a copy of its parent's</td></tr>
+<tr><td><code>analyzer::T</code></td><td>any component's statistics at <code>~::&lt;component&gt;/analyzer</code>: a live <code>analysis::T</code> of <code>counter::T</code> (a <code>nat</code>, non-negative), <code>gauge::T</code> and <code>timer::T</code> meters, plus the settings <code>step</code>/<code>profile</code>; <code>noobj</code> written at it switches it off, at <code>analysis/&lt;probe&gt;</code> mutes that probe; producers record in Java (<code>incr</code>/<code>record</code>/<code>set</code>); a derived <code>!</code> field (a custom aggregate) may be attached beside the analysis (see <em>analyzer</em>)</td></tr>
 </tbody>
 </table>
-<p>Each evaluation runs in a computer the processor mints at <code>~/processor/computer/&lt;n&gt;</code>; the processor keeps every running
+<p>Each evaluation runs in a computer the processor mints at <code>~::proc/comp/&lt;n&gt;</code>; the processor keeps every running
 computer and the newest 100 of the rest (one minted and not yet started among them), so an older computer, its fails and
-profile with it, reads <code>noobj</code>. The processor holds the fail stacks: an evaluation's uncaught fail is filed at <code>~/processor/computer/&lt;n&gt;/fail/&lt;k&gt;</code>, a fail raised outside any
-evaluation at <code>~/processor/fail/&lt;k&gt;</code>. A fail read from a stack is still uncaught, so it is used as a value through
+profile with it, reads <code>noobj</code>. The processor holds the fail stacks: an evaluation's uncaught fail is filed at <code>~::proc/comp/&lt;n&gt;/fail/&lt;k&gt;</code>, a fail raised outside any
+evaluation at <code>~::proc/fail/&lt;k&gt;</code>. A fail read from a stack is still uncaught, so it is used as a value through
 <code>catch(_)</code>. A read with <code>@</code> keeps each fail's address, so catching it removes it; <code>*</code> returns a detached copy.</p>
 <h4>analyzer</h4>
 <p>The <code>analyzer::T</code> is a measuring component's statistics, in the typer's and the tracer's form: a producer records in
 Java (<code>incr</code>/<code>record</code>/<code>set</code>) where the thing it counts happens, and anyone reads the live <code>analysis::T</code> — derived from
-the meters as it is read — at <code>~/&lt;component&gt;/analyzer/analysis</code>. The meters are <code>counter::T</code> (a <code>nat</code>, non-negative and
+the meters as it is read — at <code>~::&lt;component&gt;/analyzer/analysis</code>. The meters are <code>counter::T</code> (a <code>nat</code>, non-negative and
 monotonic in practice), <code>gauge::T</code> (a point-in-time <code>real</code>) and <code>timer::T</code> (<code>count</code>/<code>total</code>/<code>min</code>/<code>max</code> of nanos); the
 settings <code>step</code> and <code>profile</code> sit beside them. <code>Analysis.Helper.merge</code> folds one analysis into another (a
 machine's components, a cluster's machines).</p>
-<p>A subscriber's own work is counted but never published: a code subscriber (<code>~/processor/analyzer/analysis?subq -&gt; sub::[code=&gt;…]</code>) is evaluated on each delivery, and that evaluation, with the reply to any round trip it makes, counts
+<p>A subscriber's own work is counted but never published: a code subscriber (<code>~::proc/analyzer/analysis?subq -&gt; sub::[code=&gt;…]</code>) is evaluated on each delivery, and that evaluation, with the reply to any round trip it makes, counts
 in the analysis without scheduling another publication, so each outside change is heard once. A request another
 machine sends is not this one's observer work: two machines whose subscribers push to each other still trade at most
 one publication per step, and a reply that misses its round trip's deadline announces.</p>
-<p><strong>Off is <code>noobj</code>.</strong> <code>~/processor/analyzer -&gt; noobj</code> removes the analyzer, so nothing records into it (its address then
-reads <code>noobj</code>), and a rec written there later — <code>~/processor/analyzer -&gt; [profile=&gt;true]</code> — installs a new one whose
-meters start at zero. <code>~/processor/analyzer/analysis/time -&gt; noobj</code> mutes the one probe and everything below it, and any
-other value written at that probe lifts the mute; <code>*~/processor/analyzer/mute</code> lists what is muted, and a pushed machine
+<p><strong>Off is <code>noobj</code>.</strong> <code>~::proc/analyzer -&gt; noobj</code> removes the analyzer, so nothing records into it (its address then
+reads <code>noobj</code>), and a rec written there later — <code>~::proc/analyzer -&gt; [profile=&gt;true]</code> — installs a new one whose
+meters start at zero. <code>~::proc/analyzer/analysis/time -&gt; noobj</code> mutes the one probe and everything below it, and any
+other value written at that probe lifts the mute; <code>*~::proc/analyzer/mute</code> lists what is muted, and a pushed machine
 starts with its parent's mutes, as with its settings.</p>
 <p><strong>The processor counts the machine's evaluations</strong>, always on: <code>eval</code> (each computer's run, nested evaluations
 included), <code>time</code> (a timer over each run) and <code>fail</code> (each uncaught fail a run halts with) at
-<code>*~/processor/analyzer/analysis</code>. With
-<code>~/processor/analyzer/profile -&gt; true</code>, each evaluation is also profiled into an analyzer of its own, held by the
-computer that ran it: <code>*~/processor/computer/&lt;n&gt;/analyzer/analysis</code> (the monad flow, per-instruction counts and stage
-timings), written as a component's analyzer is (<code>…/computer/&lt;n&gt;/analyzer/analysis/flow -&gt; noobj</code>). A <code>profile()</code>'s
+<code>*~::proc/analyzer/analysis</code>. With
+<code>~::proc/analyzer/profile -&gt; true</code>, each evaluation is also profiled into an analyzer of its own, held by the
+computer that ran it: <code>*~::proc/comp/&lt;n&gt;/analyzer/analysis</code> (the monad flow, per-instruction counts and stage
+timings), written as a component's analyzer is (<code>…/comp/&lt;n&gt;/analyzer/analysis/flow -&gt; noobj</code>). A <code>profile()</code>'s
 analyzer is held the same way, by the first computer its timed runs mint.</p>
-<p>A <strong>data space</strong> is not a component, and its metrics are its <code>?analq</code> q-proc rather than a <code>~/&lt;space&gt;/analyzer</code> field:
+<p>A <strong>data space</strong> is not a component, and its metrics are its <code>?analq</code> q-proc rather than an <code>analyzer</code> field:
 the q-proc holds the <code>analyzer::T</code>, so it travels with the space, and <code>read</code>/<code>write</code>/<code>delete</code> counts and latencies are
 read flat at the space's <code>?analq</code> (e.g. <code>*/t/#?analq</code> → <code>read =&gt; [count, latency], write =&gt; [count, latency, delete =&gt; [count, latency]]</code>). A space records when it declares the q-proc; nothing is recorded for a space that does not.</p>
 <p>An <strong>address asks to be measured</strong>: <code>/t/abc?analq -&gt; analysis::[read=&gt;counter::T]</code>, after which <code>*/t/abc?analq</code>
@@ -894,25 +915,25 @@ A request must fit inside it (counter &lt;= timer); one that does not, or an add
 slot from the start. The cap and the requests are read in the analyzer (<code>cap</code>, <code>request</code>).</li>
 <li><strong>Wider reads.</strong> <code>*/t/+?analq</code> reads the children, and <code>*/t/#?analq</code> the space's totals.</li>
 </ul>
-<p><strong>Memory is a space of spaces.</strong> With <code>/memory/q -&gt; [analq::[=&gt;]]</code>, a space asks at its mount
-(<code>/memory/space/logs?analq -&gt; analysis::[read=&gt;counter::T]</code>) without declaring anything itself.
-<code>*/memory/space/+?analq</code> reads every space, and <code>*/memory/analyzer</code> (or <code>*/memory/space/logs/analyzer</code>, for a space
+<p><strong>Memory is a space of spaces.</strong> With <code>::mem/q -&gt; [analq::[=&gt;]]</code>, a space asks at its mount
+(<code>::mem/space/logs?analq -&gt; analysis::[read=&gt;counter::T]</code>) without declaring anything itself.
+<code>*::mem/space/+?analq</code> reads every space, and <code>*::mem/analyzer</code> (or <code>*::mem/space/logs/analyzer</code>, for a space
 with its own analq) reads the analyzer where it is held.</p>
 <p>A <strong>server is an addressable source too</strong>, and its metrics are its own <code>?analq</code> (one its config declares, <code>ws_server::[…, q=&gt;[analq::[read=&gt;counter::T]]]</code>, takes the built-in one's place on a socket the config binds). A listener is instrumented at
 construction, so <code>&lt;scheme&gt;://host:port/#?analq</code> answers that socket's analysis: a request or a received message is a
 <code>read</code> at its wire address, a sent message a <code>write</code> there, a hang-up a write of <code>noobj</code> (the <code>delete</code> subset), and
 <code>connections</code> a gauge beside them. Each socket's q-proc holds its own analyzer, so two servers on one machine never
-share meters — and the network's <code>~/network/analyzer</code> still counts the WIRE (<code>wire/sent</code>, <code>wire/recv</code>, every frame
+share meters — and the network's <code>~::net/analyzer</code> still counts the WIRE (<code>wire/sent</code>, <code>wire/recv</code>, every frame
 either way), which is a different question from the work one server did, and gauges the peers it holds (<code>peer</code>,
 sampled when the analysis is read, so a connect shows before any frame is sent). An <code>?analq</code> read of a local socket is
 answered locally even while a peer is declared at that origin: the meters of a socket this machine holds are not a
 peer's to answer.</p>
 <p>A metric no producer records can be attached to the analyzer as a <strong>derived <code>!</code> field</strong> — a live computation over the
 analysis, pulled on demand (the mtron form of a recording rule):</p>
-<pre><code class="language-mtron">mtron&gt; ~/network/analyzer/total -&gt; !*~/network/analyzer/analysis/wire/sent.plus(*~/network/analyzer/analysis/wire/recv)
+<pre><code class="language-mtron">mtron&gt; ~::net/analyzer/total -&gt; !*~::net/analyzer/analysis/wire/sent.plus(*~::net/analyzer/analysis/wire/recv)
 ...
 </code></pre>
-<p><code>*~/network/analyzer/total</code> then answers the sum, re-derived each read, and stays a sibling of the mergeable
+<p><code>*~::net/analyzer/total</code> then answers the sum, re-derived each read, and stays a sibling of the mergeable
 <code>analysis</code> — never inside it.</p>
 <h4>threads</h4>
 <pre><code class="language-mtron">mtron&gt; */m/mach/thread?docq
@@ -926,13 +947,13 @@ analysis, pulled on demand (the mtron form of a recording rule):</p>
      {?}state=&gt;union(stop,run,pause),
      ...(1 more)]]@/m/mach/thread,
           args=&gt;[
-           {?}runtime=&gt;&quot;computes the thread's current runn...&quot;,
-           code=&gt;&quot;the thread's executing code&quot;,
-           {?}time=&gt;'the datetime::T when the thread wa...',
-           {?}loop=&gt;'delay to repeat code evaluation (d...',
-           {?}timeout=&gt;'how long a read of rhs waits for t...',
+           {?}result=&gt;'the last result produced by the th...',
            {?}state=&gt;'current state of the thread',
-           {?}result=&gt;'the last result produced by the th...'],
+           {?}timeout=&gt;'how long a read of rhs waits for t...',
+           {?}loop=&gt;'delay to repeat code evaluation (d...',
+           {?}time=&gt;'the datetime::T when the thread wa...',
+           code=&gt;&quot;the thread's executing code&quot;,
+           {?}runtime=&gt;&quot;computes the thread's current runn...&quot;],
           desc=&gt;'the thread base type']
 </code></pre>
 <table>
@@ -964,6 +985,12 @@ dropped from it is deleted at its vid, its doc with it.</p>
 <p><code>memory::T</code> is the address space of instances. Its relative bindings are the rec itself, and the index of absolute
 spaces is its <code>space</code> entry. A child reads through to its parent's memory. Its name table is the redirect table, which
 maps a short name to its home path; the table is per level, and a relative home is not a row.</p>
+<p>A machine's own addresses are its <strong>machine space</strong>'s: the machine at its location, its parts (<code>::a::proc</code>) and its
+data (<code>::a::/x</code>). Only a machine with no parent has its space in the index, the root's at <code>::</code>. Every other machine's
+space is routed by its parent's: the parent's route table, the part <code>&lt;location&gt;route</code>, keys each child's location to an
+opaque pointer to that child's space. An address below a child is handed down the tables one label at a time, so
+<code>::a::b::/x</code> reaches <code>::a::b::</code>'s space through <code>::</code>'s and <code>::a::</code>'s. Where no machine stands, a read answers <code>noobj</code>
+and a write fails.</p>
 <p>A read of an address \(a\) answers the first non-empty of \(\mathrm{network}(a)\), \(\mathrm{memory}(a)\) and
 \(\mathrm{instset}(a)\): the network answers an address carrying an authority a peer declared. Data memory routes names to
 addresses, and instruction memory answers addresses. A read made while answering an instset read (resolving a pattern's
@@ -973,7 +1000,7 @@ dom/rng types) is a data read, so instruction memory is not re-entered.</p>
 ==&gt;docs::[obj=&gt;component::T[?[
      {?}pattern=&gt;uri::T,
      {?}host=&gt;uri::T,
-     {?}roster=&gt;[
+     {?}rstr=&gt;[
       {?}discover=&gt;rec{*}::T[?[status=&gt;bool::T]]@/m/web/discovery,
       {?}machine=&gt;[uri::T=&gt;[uri::T=&gt;[uri::T=&gt;uri{+}::T]]]],
      {?}peer=&gt;[uri::T[/m/inst/pred?#{?}&lt;=(&lt;#{*}&gt;::T)]@/m/uri/path_encoding=&gt;rec::T[?[
@@ -989,14 +1016,14 @@ dom/rng types) is a data read, so instruction memory is not re-entered.</p>
      ...(2 more)]][ctor?network&lt;=(#{*}::T){&lt;j&gt;}]@/m/mach/component/network,
           args=&gt;[
            {?}status=&gt;'the health method — an auto inst c...',
-           {?}roster=&gt;'what the system knows, connectionl...',
-           {?}analyzer=&gt;&quot;the network's statistics (analyzer...&quot;,
-           {?}peer=&gt;&quot;machine's own connections, one per...&quot;,
+           {?}rstr=&gt;'what the system knows, connectionl...',
+           {?}listener=&gt;'the sockets this machine serves th...',
            {?}pattern=&gt;'the branch this network answers as...',
-           {?}listener=&gt;'the sockets this machine serves th...'],
+           {?}peer=&gt;&quot;machine's own connections, one per...&quot;,
+           {?}analyzer=&gt;&quot;the network's statistics (analyzer...&quot;],
           desc=&gt;&quot;a machine's network: the endpoints...&quot;,
           example=&gt;[
-           'network::[roster=&gt;[machine=&gt;[lab=&gt;...',
+           'network::[rstr=&gt;[machine=&gt;[lab=&gt;[m...',
            'network::[peer=&gt;[&lt;ws/localhost/391...']]
 </code></pre>
 <table>
@@ -1014,7 +1041,7 @@ reach and presence and restores a shadowed name.</p>
 <h4>knowledge</h4>
 <table>
 <thead>
-<tr><th><code>roster</code> field</th><th>value</th></tr>
+<tr><th><code>rstr</code> field</th><th>value</th></tr>
 </thead>
 <tbody>
 <tr><td><code>discover</code></td><td>where the discovery protocols are mounted (<code>mdns_discovery::T</code>, a <code>discovery::T</code>); <code>discover/+.?[status=&gt;false]</code> is what is down, and deleting one at its own address stops it</td></tr>
@@ -1025,14 +1052,14 @@ reach and presence and restores a shadowed name.</p>
 mtron over websockets and over its mcp server are two lists of one row. A row is added with <code>+</code> and taken back with
 <code>-</code>: rec minus is rec plus with the coefficients inverted, so the roster keeps a count, an address two filers vouch for
 stays until both take it back, and a read nets the terms.</p>
-<pre><code class="language-mtron">@/network/roster &gt;&gt;= +[machine=&gt;[lab=&gt;[mtron=&gt;[ws=&gt;&lt;ws://192.168.1.42:8555/mtron&gt;]]]]   [-- file one address --]
-@/network/roster &gt;&gt;= +[machine=&gt;[lab=&gt;[mtron=&gt;[mcp=&gt;&lt;ws://192.168.1.42:8555/mcp&gt;]]]]    [-- the same box, carried by mcp --]
-@/network/roster &gt;&gt;= -[machine=&gt;[lab=&gt;[mtron=&gt;[ws=&gt;&lt;ws://192.168.1.42:8555/mtron&gt;]]]]   [-- take it back --]
+<pre><code class="language-mtron">@::net/rstr &gt;&gt;= +[machine=&gt;[lab=&gt;[mtron=&gt;[ws=&gt;&lt;ws://192.168.1.42:8555/mtron&gt;]]]]   [-- file one address --]
+@::net/rstr &gt;&gt;= +[machine=&gt;[lab=&gt;[mtron=&gt;[mcp=&gt;&lt;ws://192.168.1.42:8555/mcp&gt;]]]]    [-- the same box, carried by mcp --]
+@::net/rstr &gt;&gt;= -[machine=&gt;[lab=&gt;[mtron=&gt;[ws=&gt;&lt;ws://192.168.1.42:8555/mtron&gt;]]]]   [-- take it back --]
 </code></pre>
 <p>mDNS files each announcing instance's rows this way and takes them back by the instance's name, which is all a removal
 carries. A filer takes back only what it filed, and only while it is still listed, so a row taken back by hand stays gone
 until it is filed again. A row dials nothing. Reaching a machine is dialing one of its addresses with the client its transport names, and
-<code>*~/network/status</code> reports a ws or http address never dialed <code>known</code> (an mcp-carried one is read at its own address).</p>
+<code>*~::net/status</code> reports a ws or http address never dialed <code>known</code> (an mcp-carried one is read at its own address).</p>
 <h4>reach</h4>
 <p>A peer is keyed by its dial address written as a path — the scheme, each host label, the port and the route as
 segments, no query: <code>ws://localhost:8555/mtron</code> ↦ <code>ws/localhost/8555/mtron</code>, <code>ws://peer.local:8555/mtron</code> ↦
@@ -1084,8 +1111,8 @@ writes the network's indexes. <code>index</code> dispatches on the handle's nomi
 </table>
 <p><code>unlisten(origin)</code> is <code>drop(origin.pathEncoding())</code>. One retraction answers the member, several a bag, none <code>noobj</code>.
 Dialing a surface already held closes the old connection, and the new one takes its key.</p>
-<pre><code class="language-mtron">mtron&gt; &lt;/network/peer/ws/localhost/8555/mtron&gt; -&gt; noobj      [-- hang up one member --]
-mtron&gt; &lt;/network/peer/#&gt; -&gt; noobj                            [-- hang up every member --]
+<pre><code class="language-mtron">mtron&gt; &lt;::net/peer/ws/localhost/8555/mtron&gt; -&gt; noobj      [-- hang up one member --]
+mtron&gt; &lt;::net/peer/#&gt; -&gt; noobj                            [-- hang up every member --]
 </code></pre>
 <h4>presence</h4>
 <p>A machine's authorities are its listening surfaces (<code>ws_server::T</code>, <code>http_server::T</code>). What mDNS announces, and a
@@ -1136,7 +1163,7 @@ evaluate against the local machine, so a read through a loop peer equals the loc
 <h4>status</h4>
 <p>Every client and server answers <code>status</code>, a <code>bool</code> derived on each read: a <code>ws_client</code> while its socket is open, an
 <code>http_client</code> while its host answers <code>HEAD</code>, a loop client always, an <code>mcp_client</code> by its health check, an <code>mcp_server</code>
-while its dispatch answers a ping, a server while its socket is bound. <code>*~/network/status</code> reports a dialed peer <code>up</code> or
+while its dispatch answers a ping, a server while its socket is bound. <code>*~::net/status</code> reports a dialed peer <code>up</code> or
 <code>down</code>, and a peer without a client or a roster address never dialed <code>known</code>. A read never dials.</p>
 <h4>supervision</h4>
 <pre><code class="language-mtron">mtron&gt; */m/mach/network_supervisor?docq
@@ -1160,68 +1187,77 @@ while its dispatch answers a ping, a server while its socket is bound. <code>*~/
 <pre><code class="language-mtron">/usr/peer/local -&gt; ws_client::[pattern=&gt;&lt;ws://localhost:8555/mtron&gt;]   [-- dial, index, supervise --]
 /usr/peer/local -&gt; noobj                                               [-- hang up --]
 </code></pre>
-<p>While a peer is offline, <code>*~/network/status</code> reports it <code>down</code> without a round trip, a round trip in flight fails at
+<p>While a peer is offline, <code>*~::net/status</code> reports it <code>down</code> without a round trip, a round trip in flight fails at
 once, and <code>law_shard</code> plans over the peers that answer.</p>
 <h4>prefix</h4>
-<p><code>roster</code> is what the system knows, <code>peer</code> what this level dialed, <code>listener</code> what it serves on, and <code>prefix</code> what a peer
+<p><code>rstr</code> (the roster) is what the system knows, <code>peer</code> what this level dialed, <code>listener</code> what it serves on, and <code>prefix</code> what a peer
 is called.</p>
-<pre><code class="language-mtron">/network/prefix -&gt; [//ginger =&gt; &lt;ws://ginger.local:8555&gt;];  [-- bind, spelled as called --]
-&lt;/network/prefix/ginger&gt; -&gt; &lt;ws://ginger.local:8555&gt;;       [-- the same row, by its label --]
+<pre><code class="language-mtron">::net/prefix -&gt; [//ginger =&gt; &lt;ws://ginger.local:8555&gt;];  [-- bind, spelled as called --]
+&lt;::net/prefix/ginger&gt; -&gt; &lt;ws://ginger.local:8555&gt;;       [-- the same row, by its label --]
 //ginger/mtron                                              [-- = ws://ginger.local:8555/mtron --]
-/network/prefix -&gt; noobj                                    [-- unbind every name at this level --]
+::net/prefix -&gt; noobj                                    [-- unbind every name at this level --]
 </code></pre>
 <p>A name is spelled <code>//name</code> and stored <code>name</code>: the door reads and writes the spelling, and the table keeps the label,
 which is the key resolution queries. A key that is not a single dot-free label is refused. A row is addressed by its
-label (<code>&lt;/network/prefix/ginger&gt;</code>), since <code>//</code> is not a path segment. The spelling is the slot <code>//name/…</code>, with no port
+label (<code>&lt;::net/prefix/ginger&gt;</code>), since <code>//</code> is not a path segment. The spelling is the slot <code>//name/…</code>, with no port
 and no scheme: an explicit port is literal, a scheme is never rewritten, and a dotted host is a hostname. The tail is
-kept, <code>//ginger/a/b/c</code> ↦ <code>ws://ginger.local:8555/a/b/c</code>, so <code>move(&lt;//ginger/a&gt;)</code> ships to the resolved origin. Binding a
+kept, <code>//ginger/a/b/c</code> ↦ <code>ws://ginger.local:8555/a/b/c</code>, so <code>move(&lt;//ginger::a::&gt;)</code> ships to the resolved origin. Binding a
 name and dialing a peer are separate acts:</p>
-<pre><code class="language-mtron">&lt;/network/prefix/ginger&gt; -&gt; &lt;ws://ginger.local:8555&gt;;
+<pre><code class="language-mtron">&lt;::net/prefix/ginger&gt; -&gt; &lt;ws://ginger.local:8555&gt;;
 ws_client::[pattern=&gt;&lt;ws://ginger.local:8555/mtron&gt;];
 </code></pre>
 <h3>frames — <code>push</code>, <code>move</code>, <code>pop</code></h3>
-<p>Three instructions choose where code runs. They share one address dialect — <code>~</code> the current frame, <code>a</code> (or <code>~/a</code>) its
-child, <code>..</code> its parent, <code>../b</code> a sibling — and differ in what they do with the address:</p>
+<p>Three instructions choose where code runs. They share one address dialect, a machine's LOCATION — <code>~</code> the current
+machine, <code>~::a::</code> its child, <code>~::..</code> its parent, <code>~::..::b::</code> a sibling, <code>::a::b::</code> a machine from the root — and differ in
+what they do with the address. A path (<code>/a</code>) names data and a label left unclosed (<code>::a::proc</code>) a part, so neither
+names a machine. A <code>..</code> past the root reaches the anti-machine, a machine that runs all its operations in reverse:
+the location's span -n after n steps (<code>::..</code> is <code>{-1}::</code>, <code>::..::..</code> is <code>{-2}::</code>). It exists in theory but not
+in practice, so the uri reads fine and a push, a move or a read there is refused (<code>move()</code> at the root). A branch
+distributes over the <code>..</code> that meets it: each term pops, so <code>::a::{b,c}::..</code> is <code>::a::</code> twice.</p>
+<pre><code class="language-mtron">mtron&gt; &lt;::..&gt;
+==&gt;&lt;{-1}::&gt;
+mtron&gt; &lt;::..::..&gt;
+==&gt;&lt;{-2}::&gt;
+mtron&gt; &lt;::a::{b,c}::..&gt;
+==&gt;&lt;::a::{2}&gt;
+</code></pre>
+<p>And <code>.</code> is no place: it is kept for switching dimensions, so <code>move(&lt;.&gt;)</code> is refused and here is <code>~</code>:</p>
 <table>
 <thead>
 <tr><th>instruction</th><th>effect</th></tr>
 </thead>
 <tbody>
 <tr><td><code>push(t)</code></td><td>mints the machine at <code>t</code> and makes it current; only the leaf is new: \(\mathrm{push}(t) = \mathrm{move}(\mathrm{parent}(t)) \cdot \mathrm{push}(\mathrm{name}(t))\)</td></tr>
-<tr><td><code>move(t)</code></td><td>walks to the machine at <code>t</code> and closes nothing; <code>move()</code> is <code>move(&lt;..&gt;)</code></td></tr>
-<tr><td><code>pop()</code></td><td>discards the current machine — its components and its address — and lands on <code>..</code></td></tr>
-<tr><td><code>back()</code></td><td>closes the nearest open <code>move</code>: what follows it runs where that move was made, so <code>move(a)…back()…move(b)…back()</code> visits a, home, b, home</td></tr>
+<tr><td><code>move(t)</code></td><td>walks to the machine at <code>t</code> and closes nothing; <code>move()</code> is <code>move(~::..)</code></td></tr>
+<tr><td><code>pop()</code></td><td>discards the current machine — its components, its address and its route — and lands on <code>..</code>; the root is not popped</td></tr>
+<tr><td><code>back()</code></td><td>closes the nearest open <code>move</code>: what follows it runs where that move was made, so <code>move(~::a::)…back()…move(~::b::)…back()</code> visits a, home, b, home</td></tr>
 </tbody>
 </table>
 <p>A <code>move</code> relocates the rest of the whole chain, the statements after a <code>;</code> included, so a chain that should come home
-says so with <code>back()</code>. The pairs nest like parentheses: <code>move(a).move(b).back().move(c).back().back()</code> walks a, b, a,
+says so with <code>back()</code>. The pairs nest like parentheses: <code>move(~::a::).move(~::b::).back().move(~::c::).back().back()</code> walks a, b, a,
 c, a, home, with no nested scope, and a move left open runs to the end of the chain. A <code>back()</code> with no open move is
 refused where it runs.</p>
-<p>A route moves hop by hop, as it is read (<code>*//0//1/data/g</code>): <code>move(&lt;//0/a/b//1/c/d&gt;)</code> is
-<code>move(&lt;//0/a/b&gt;).move(&lt;//1/c/d&gt;)</code>, so each machine on the route resolves its own hop, and each hop is a move a
-<code>back()</code> closes.</p>
+<p>A route moves hop by hop, as it is read (<code>*//0//1/data/g</code>): <code>move(&lt;//0::a::b:://1::c::d::&gt;)</code> is
+<code>move(&lt;//0::a::b::&gt;).move(&lt;//1::c::d::&gt;)</code>, so each machine on the route resolves its own hop, and each hop is a move a
+<code>back()</code> closes. A route's hops come before its data: past the data a <code>//</code> is data, so <code>//0/a//1/b</code> is one machine's
+address, and the product chains the hops and joins the data (<code>&lt;//a/b/c&gt; * &lt;//d&gt;</code> is <code>//a//d/b/c</code>).</p>
 <p>A frame is an address. A <code>&gt;&gt;</code> without <code>*</code> walks the uri graph (what is written under an address), and <code>*…&gt;&gt;</code> walks the
-obj graph.</p>
-<pre><code class="language-mtron">mtron&gt; push(xyz)
+obj graph. A child is not written under its parent: the parent routes it, so its children are the keys of its route
+table, and a <code>pop</code> takes the child's key away.</p>
+<pre><code class="language-mtron">mtron&gt; push(~::xyz::)
 mtron&gt; *~.vid()
-==&gt;/xyz
-mtron&gt; /.&gt;&gt;
-==&gt;/xyz/
-==&gt;/sys/
-==&gt;/m/
-==&gt;/pattern/
-==&gt;/q/
-==&gt;/memory/
-==&gt;/network/
-==&gt;/instset/
-==&gt;/compiler/
-==&gt;/processor/
-==&gt;/child/
-mtron&gt; /xyz.&gt;&gt;
-==&gt;/xyz/sys
+==&gt;::xyz::
+mtron&gt; &lt;::&gt;.&gt;&gt;
+==&gt;/sys
+==&gt;/m
+mtron&gt; &lt;::xyz::&gt;.&gt;&gt;
+==&gt;::xyz::/sys
+mtron&gt; *&lt;::route&gt;.dom()
+==&gt;::xyz::
 mtron&gt; pop()
 mtron&gt; *~.vid()
-==&gt;&lt;/.&gt;
+==&gt;::
+mtron&gt; *&lt;::route&gt;.dom()
 </code></pre>
 <p>A pushed frame is its own scope (<em>components</em>): what it writes, imports and dials, and the fails its evaluations file,
 are its own, and a <code>pop</code> retracts them, the frame's address included. A frame holds no peers until it dials one. A frame
@@ -1269,7 +1305,7 @@ connects the receiving peer to the same backend:</p>
 <pre><code class="language-mtron">[db   =&gt;tblespace::[pattern=&gt;&lt;/usr/data/#&gt;,
                     host=&gt;&lt;mariadb://…&gt;,
                     driver=&gt;&lt;org.mariadb.jdbc.Driver&gt;,
-                    route=&gt;[&lt;/usr/data&gt;=&gt;&lt;&gt;]]@~/memory/space/data,
+                    route=&gt;[&lt;/usr/data&gt;=&gt;&lt;&gt;]]@~::mem/space/data,
  xyz  =&gt;'east',
  code =&gt;|(*&lt;/usr/data/${*workload/xyz}/+/amount&gt;.sum().to(&lt;/usr/data/result/${*workload/xyz}/total&gt;))](workload=&gt;_){ !*workload/code.apply() }
 </code></pre>
@@ -1298,9 +1334,9 @@ before it is counted. A peer that catches its own failure answers the recovery:<
 </code></pre>
 <p><strong>Not yet</strong>: an uncaught failure does not arrive as itself; the master waits out its \(2\,\mathrm{s}\) future and holds a
 timeout fail (<code>future get timed out after 2000 ms</code>) in that peer's place.</p>
-<p><code>*~/network/host</code> answers the host the current machine runs on; peers forked on one host are told apart by their
+<p><code>*~::net/host</code> answers the host the current machine runs on; peers forked on one host are told apart by their
 service authority.</p>
-<pre><code class="language-mtron">mtron&gt; *~/network/host
+<pre><code class="language-mtron">mtron&gt; *~::net/host
 ==&gt;booger
 </code></pre>
 <h3>appendix — registered types</h3>
@@ -1321,7 +1357,7 @@ service authority.</p>
 <li>register a <code>parser::T</code> subtype with a constructor;</li>
 <li>emit mtron code — a value, an instruction or a <code>code::T</code>, each of which lifts into a program;</li>
 <li>lift a non-<code>str</code> obj unchanged, so the compiler accepts what is already parsed;</li>
-<li>wire it, <code>compiler::[parser=&gt;my_lang::[=&gt;]]</code>, or place it in a machine's <code>compiler</code> slot.</li>
+<li>wire it, <code>compiler::[prsr=&gt;my_lang::[=&gt;]]</code>, or place it in a machine's <code>cmpl</code> slot.</li>
 </ol>
 <p>Rewriting, resolution, the type system, the processor and distribution are inherited. The smallest instance is a
 two-word syntax (<code>add 6 to 1</code>) whose parser emits <code>6.plus(1)</code>.</p>

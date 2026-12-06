@@ -162,7 +162,7 @@ public class catInstSetTest extends AbstractInstSetTest {
         //checkCodeParseApply(LOG, "*/m/inst/minus?int<=int&decq>>analysis>>inverse", "/m/inst/plus?rng=/m/int&dom=/m/int");
         checkCodeParseApply(LOG, "*/m/inst/neg?int<=int&decq>>law", "[involution,pure]");
         //checkCodeParseApply(LOG, "*/m/inst/neg?int<=int&decq>>analysis>>inverse", "/m/inst/neg?rng=/m/int&dom=/m/int");
-        checkCodeParseApply(LOG, "*/m/inst/zero?int<=int&decq>>law", "[absorbing,idempotent,pure]");
+        checkCodeParseApply(LOG, "*/m/inst/zero?int<=int&decq>>law", "[unit,absorbing,idempotent,pure]");
         // the wrapped insts must still apply — regression pins for the wrap mechanics
         checkCodeParseApply(LOG, "1.plus(2)", "3");
         checkCodeParseApply(LOG, "{1,2,3}.sum()", "6");

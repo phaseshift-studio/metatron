@@ -595,28 +595,11 @@ The property graph extends \(G = (V,E)\) with properties (key/value pairs) assoc
 This extension provides users a convenient path for moving between the dynamic state of a system represented using the constructs of modern object-oriented programming and the persisted state of the system stored in a graph database.
 As such, property graphs are useful when modeling multi-relational environments, where a heterogeneous set of "things" (different types of vertices) relate to one another via a heterogeneous set of "connections" (different types of edges).</p>
 </div>
-<div class="admonitionblock note">
-<table>
-<tr>
-<td class="icon">
-<i class="fa icon-note" title="Note"></i>
-</td>
-<td class="content">
-The <code>graphspace</code> of <code>/m/db/grph</code> uses <a href="http://tinkerpop.apache.org">Apache TinkerPop</a> as it&#8217;s underlying storage framework.
-While useful for the time being, once metatron&#8217;s approach to graphs is fully understood, the constraints imposed by Apache TinkerPop will be made salient.
-When that time arrives, a generalization will be presented demonstrating the depth of modeling, storage, and processing control one can wield with metatron.
-This fluidity, a naturalness of form, permeates throughout.
-It is here where the lines previously drawn between data structures/databases begin to blur, and what emerges renders concepts such as <em>multi-modal</em>, prosaic – a relic of the past.
-</td>
-</tr>
-</table>
-</div>
 <h3 id="sec-connecting-a-graph-space" class="discrete">Connecting a Graph Space</h3>
 <div class="paragraph">
 <p>The following mtron snippet constructs a <code>grphspace</code>.
 A few routes are provided separating the elements of the graph into their common categories of vertices and edges.
-Moreover, with metatron&#8217;s type system, schemas and type checking are available, with element labels serving as
-the demarcation of metatron path collections.</p>
+Moreover, with metatron&#8217;s type system, schemas and type checking are available, with element labels serving as the demarcation of metatron path collections.</p>
 </div>
 <div class="listingblock">
 <div class="content">
@@ -629,21 +612,20 @@ the demarcation of metatron path collections.</p>
            &lt;gremlin.graph&gt; =&gt; &lt;org.apache.tinkerpop.gremlin.tinkergraph.structure.TinkerGraph&gt;]
          ]@&lt;/sys/space/grph/modern&gt;;     ​1​
 mtron&gt; *g:+     ​2​
-==&gt;fail::[inst apply failure: Index 0 out of bounds for length 0 (at /m/inst/from@0) [Preconditions&lt;100&gt;]][Index 0 out of bounds for length 0 [Preconditions&lt;100&gt;]]
+==&gt;rec::T@V
+==&gt;rec::T@E
 mtron&gt; *g:V/+     ​3​
-==&gt;person::[name=&gt;'marko',age=&gt;29]@g:V/1
-==&gt;person::[name=&gt;'vadas',age=&gt;27]@g:V/2
-==&gt;software::[lang=&gt;'java',
-              name=&gt;'lop']@g:V/3
-==&gt;person::[name=&gt;'josh',age=&gt;32]@g:V/4
-==&gt;software::[lang=&gt;'java',
-              name=&gt;'ripple']@g:V/5
-==&gt;person::[age=&gt;35,name=&gt;'peter']@g:V/6
+==&gt;person::[name=&gt;'marko',age=&gt;29]
+==&gt;person::[name=&gt;'vadas',age=&gt;27]
+==&gt;software::[lang=&gt;'java',name=&gt;'lop']
+==&gt;person::[name=&gt;'josh',age=&gt;32]
+==&gt;software::[lang=&gt;'java',name=&gt;'ripple']
+==&gt;person::[age=&gt;35,name=&gt;'peter']
 mtron&gt; *g:person/+     ​4​
-==&gt;person::[name=&gt;'marko',age=&gt;29]@g:V/1
-==&gt;person::[name=&gt;'vadas',age=&gt;27]@g:V/2
-==&gt;person::[name=&gt;'josh',age=&gt;32]@g:V/4
-==&gt;person::[age=&gt;35,name=&gt;'peter']@g:V/6</code></pre>
+==&gt;person::[name=&gt;'marko',age=&gt;29]
+==&gt;person::[name=&gt;'vadas',age=&gt;27]
+==&gt;person::[name=&gt;'josh',age=&gt;32]
+==&gt;person::[age=&gt;35,name=&gt;'peter']</code></pre>
 </div>
 </div>
 <div class="colist arabic">
@@ -672,9 +654,10 @@ mtron&gt; *g:person/+     ​4​
 <div class="paragraph">
 <p>In order to leverage a graph database on another machine or distributed across a cluster of machines, a
 <code>DriverRemoteConnection</code> provides the requisite infrastructrue for spawning a <code>GraphTraversalSource</code>
-that works over a network (typically via websockets). The example below demonstrate how to connect
-to JanusGraph. The pattern can be generalized to other remote providers. See specific remote provider
-documentation for configuration details.</p>
+that works over a network (typically via websockets).
+The example below demonstrate how to connect to JanusGraph.
+The pattern can be generalized to other remote providers.
+See specific remote provider documentation for configuration details.</p>
 </div>
 <div class="listingblock">
 <div class="content">
@@ -712,9 +695,9 @@ The same traversals expressed using both forms:</p>
 <pre class="highlightjs highlight"><code class="language-mtron hljs" data-lang="mtron">mtron&gt; *g:V/1     ​1​
 ==&gt;person::[name=&gt;'marko',age=&gt;29]
 mtron&gt; *g:V/1/OUT     ​2​
-==&gt;created::[weight=&gt;0.4]@g:E/9
-==&gt;knows::[weight=&gt;0.5]@g:E/7
-==&gt;knows::[weight=&gt;1.0]@g:E/8
+==&gt;created::[weight=&gt;0.4]
+==&gt;knows::[weight=&gt;0.5]
+==&gt;knows::[weight=&gt;1.0]
 mtron&gt; *g:V/1/OUT/created     ​3​
 ==&gt;created::[weight=&gt;0.4]
 mtron&gt; *g:V/1/OUT/created/IN     ​4​
@@ -1821,9 +1804,9 @@ mtron&gt; *v1     ​2​
     created=&gt;[weight=&gt;0.2,inV_=&gt;!*v3,outV_=&gt;!*v1]]
 mtron&gt; *v1.out(knows)     ​3​
 mtron&gt; *v1.out(knows).out(created)     ​4​
-==&gt;fail::[a gremlin suffix needs a graph element, not [name=&gt;'marko',age=&gt;29,outE_=&gt;[knows=&gt;{[weight=&gt;0.5,inV_=&gt;!*v2,outV_=&gt;!*v1],[weight=&gt;0.5,inV_=&gt;!*v4,outV_=&gt;!*v1]}],created=&gt;[weight=&gt;0.2,inV_=&gt;!*v3,outV_=&gt;!*v1]]]@/processor/fail/3
+==&gt;fail::[a gremlin suffix needs a graph element, not [name=&gt;'marko',age=&gt;29,outE_=&gt;[knows=&gt;{[weight=&gt;0.5,inV_=&gt;!*v2,outV_=&gt;!*v1],[weight=&gt;0.5,inV_=&gt;!*v4,outV_=&gt;!*v1]}],created=&gt;[weight=&gt;0.2,inV_=&gt;!*v3,outV_=&gt;!*v1]]]@::proc/fail/3
 mtron&gt; *v1.out(knows).out(created).&gt;&gt;name     ​5​
-==&gt;fail::[a gremlin suffix needs a graph element, not [name=&gt;'marko',age=&gt;29,outE_=&gt;[knows=&gt;{[weight=&gt;0.5,inV_=&gt;!*v2,outV_=&gt;!*v1],[weight=&gt;0.5,inV_=&gt;!*v4,outV_=&gt;!*v1]}],created=&gt;[weight=&gt;0.2,inV_=&gt;!*v3,outV_=&gt;!*v1]]]@/processor/fail/4</code></pre>
+==&gt;fail::[a gremlin suffix needs a graph element, not [name=&gt;'marko',age=&gt;29,outE_=&gt;[knows=&gt;{[weight=&gt;0.5,inV_=&gt;!*v2,outV_=&gt;!*v1],[weight=&gt;0.5,inV_=&gt;!*v4,outV_=&gt;!*v1]}],created=&gt;[weight=&gt;0.2,inV_=&gt;!*v3,outV_=&gt;!*v1]]]@::proc/fail/4</code></pre>
 </div>
 </div>
 </div>
@@ -1951,7 +1934,7 @@ mtron&gt; *modern * *modern     ​2​
 <p>A span after a <code>rec</code> is a power of the walk join, whose image is the matrix power, and an entry of \(A^{n}\) counts the walks of length \(n\):</p>
 </div>
 <div class="paragraph">
-<p>\((A^{n})_{uw} = \#\{\, u \Rightarrow v_{1} \Rightarrow \cdots \Rightarrow v_{n-1} \Rightarrow w \,\} \qquad A^{0} = I\)</p>
+<p>\((A^{n})_{uw} = \#\{\,u \Rightarrow v_{1} \Rightarrow \cdots \Rightarrow v_{n-1} \Rightarrow w \,\} \qquad A^{0} = I\)</p>
 </div>
 <div class="listingblock">
 <div class="content">
@@ -2359,10 +2342,12 @@ The transpose wants the edges sharded by head instead, or a shuffle at every ste
 <div class="ulist">
 <ul>
 <li>
-<p>A span follows a literal or a uri, so <code>*modern{-1}</code> reads the address <code>modern{-1}</code>. Should a span after a read act on the value read?</p>
+<p>A span follows a literal or a uri, so <code>*modern{-1}</code> reads the address <code>modern{-1}</code>.
+Should a span after a read act on the value read?</p>
 </li>
 <li>
-<p>A coefficient is an integer, so \(A\) counts. A real coefficient would make <code>*</code> multiply weights along a walk and <code>+</code> add them, and power iteration on a row-normalized \(A\) would be PageRank.</p>
+<p>A coefficient is an integer, so \(A\) counts.
+A real coefficient would make <code>*</code> multiply weights along a walk and <code>+</code> add them, and power iteration on a row-normalized \(A\) would be PageRank.</p>
 </li>
 <li>
 <p>A walk&#8217;s interior is a bag: <code>[marko=&gt;{josh=&gt;ripple,josh=&gt;lop}]</code> keeps josh twice. As a <code>rec</code> it would factor into the trie <code>josh=&gt;{ripple,lop}</code>, one canonical shape for \(A^{n}\) however it is associated.</p>

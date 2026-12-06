@@ -589,7 +589,7 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
     &lt;2nd_place_medal&gt;=&gt;'🥈',
     &lt;3rd_place_medal&gt;=&gt;'🥉',
     ...(1848 more)]
-==&gt;/m/mach/log::[level=&gt;[info=&gt;[&lt;#&gt;]]]@/sys/log
+==&gt;/m/mach/log::[level=&gt;[info=&gt;[&lt;#&gt;]]]
 ==&gt;"""
    use /sys/tmp as a temporary location for objs.
    note that /sys/tmp can be automatically garbage collected at any time.
@@ -598,24 +598,24 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
 ==&gt;[stdin=&gt;block(/sys/io/stdin?str&lt;=(){&lt;j&gt;}),
     stdout=&gt;/sys/io/stdout?#{?}&lt;=(#{?}::T){&lt;j&gt;}]
 ==&gt;[executor=&gt;thread_executor::[
-     stop=&gt;[!*/sys/thread/22691fbc],
+     stop=&gt;[!*/sys/thread/c5209324],
      run=&gt;[!*/sys/thread/main]]@/sys/thread/executor,
-    &lt;22691fbc&gt;=&gt;virtual::[
-     code=&gt;λ(#{*}::T){&lt;j&gt;},
-     source=&gt;!*/processor/analyzer,
-     rhs=&gt;!λawait(){&lt;j&gt;},
-     lhs=&gt;noobj,
-     state=&gt;stop,
-     time=&gt;datetime::&lt;//2026.12:4/15/29/20/706?tz=-0700&gt;,
-     runtime=&gt;!λ(){&lt;j&gt;},
-     ...(1 more)]@/sys/thread/22691fbc,
     main=&gt;core::[
      code=&gt;λ(#{*}::T){&lt;j&gt;},
      rhs=&gt;!λawait(){&lt;j&gt;},
      lhs=&gt;noobj,
      state=&gt;run,
-     time=&gt;datetime::&lt;//2026.12:4/15/29/20/839?tz=-0700&gt;,
-     runtime=&gt;!λ(){&lt;j&gt;}]@/sys/thread/main]
+     time=&gt;datetime::&lt;//2026.12:6/08/04/49/209?tz=-0700&gt;,
+     runtime=&gt;!λ(){&lt;j&gt;}]@/sys/thread/main,
+    c5209324=&gt;virtual::[
+     code=&gt;λ(#{*}::T){&lt;j&gt;},
+     source=&gt;!*::proc/analyzer,
+     rhs=&gt;!λawait(){&lt;j&gt;},
+     lhs=&gt;noobj,
+     state=&gt;stop,
+     time=&gt;datetime::&lt;//2026.12:6/08/04/49/103?tz=-0700&gt;,
+     runtime=&gt;!λ(){&lt;j&gt;},
+     ...(1 more)]@/sys/thread/c5209324]
 ==&gt;[PATH=&gt;'/home/killswitch/.local/bin:/home/...',
     XAUTHORITY=&gt;'/home/killswitch/.Xauthority',
     XMODIFIERS=&gt;'@im=ibus',
@@ -687,16 +687,16 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
 <div class="listingblock">
 <div class="content">
 <pre class="highlightjs highlight"><code class="language-mtron hljs" data-lang="mtron">mtron&gt; */sys/env/+/.take(10)
-==&gt;/sys/env/PATH=&gt;'/home/killswitch/.local/bin:/home/killswitch/.bun/bin:/home/killswitch/.npm-global/bin:/usr:/opt/rocm-6.4.0/bin:/opt/rocm/bin:/home/killswitch/.opencode/bin:/home/killswitch/.sdkman/candidates/tornadovm/current/bin:/home/killswitch/software/miniconda3/bin:/home/killswitch/.sdkman/candidates/tornadovm/current/bin:/home/killswitch/.sdkman/candidates/maven/current/bin:/home/killswitch/.sdkman/candidates/jbang/current/bin:/home/killswitch/.sdkman/candidates/java/current/bin:/home/killswitch/.local/bin:/home/killswitch/.elan/bin:/home/killswitch/.cargo/bin:/home/killswitch/.local/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/games:/usr/local/games:/snap/bin:/home/killswitch/.lmstudio/bin:/home/killswitch/software/ijhttp:/home/killswitch/.surrealdb:/home/killswitch/.lmstudio/bin:/home/killswitch/go/bin:/home/killswitch/.local/bin'
-==&gt;/sys/env/XAUTHORITY=&gt;'/home/killswitch/.Xauthority'
-==&gt;/sys/env/XMODIFIERS=&gt;'@im=ibus'
-==&gt;/sys/env/GDMSESSION=&gt;'cinnamon'
-==&gt;/sys/env/XDG_DATA_DIRS=&gt;'/usr/share/cinnamon:/home/killswitch/.local/share/flatpak/exports/share:/var/lib/flatpak/exports/share:/usr/local/share:/usr/share:/var/lib/snapd/desktop'
-==&gt;/sys/env/HSA_OVERRIDE_GFX_VERSION=&gt;'10.3.0'
-==&gt;/sys/env/HERMES_HOME=&gt;'/home/killswitch/.hermes_clone'
-==&gt;/sys/env/GTK_IM_MODULE=&gt;'ibus'
-==&gt;/sys/env/DBUS_SESSION_BUS_ADDRESS=&gt;'unix:path=/run/user/1000/bus'
-==&gt;/sys/env/METATRON_HOME=&gt;'/home/killswitch/software/metatron'</code></pre>
+==&gt;PATH=&gt;'/home/killswitch/.local/bin:/home/killswitch/.bun/bin:/home/killswitch/.npm-global/bin:/usr:/opt/rocm-6.4.0/bin:/opt/rocm/bin:/home/killswitch/.opencode/bin:/home/killswitch/.sdkman/candidates/tornadovm/current/bin:/home/killswitch/software/miniconda3/bin:/home/killswitch/.sdkman/candidates/tornadovm/current/bin:/home/killswitch/.sdkman/candidates/maven/current/bin:/home/killswitch/.sdkman/candidates/jbang/current/bin:/home/killswitch/.sdkman/candidates/java/current/bin:/home/killswitch/.local/bin:/home/killswitch/.elan/bin:/home/killswitch/.cargo/bin:/home/killswitch/.local/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/games:/usr/local/games:/snap/bin:/home/killswitch/.lmstudio/bin:/home/killswitch/software/ijhttp:/home/killswitch/.surrealdb:/home/killswitch/.lmstudio/bin:/home/killswitch/go/bin:/home/killswitch/.local/bin'
+==&gt;XAUTHORITY=&gt;'/home/killswitch/.Xauthority'
+==&gt;XMODIFIERS=&gt;'@im=ibus'
+==&gt;GDMSESSION=&gt;'cinnamon'
+==&gt;XDG_DATA_DIRS=&gt;'/usr/share/cinnamon:/home/killswitch/.local/share/flatpak/exports/share:/var/lib/flatpak/exports/share:/usr/local/share:/usr/share:/var/lib/snapd/desktop'
+==&gt;HSA_OVERRIDE_GFX_VERSION=&gt;'10.3.0'
+==&gt;HERMES_HOME=&gt;'/home/killswitch/.hermes_clone'
+==&gt;GTK_IM_MODULE=&gt;'ibus'
+==&gt;DBUS_SESSION_BUS_ADDRESS=&gt;'unix:path=/run/user/1000/bus'
+==&gt;METATRON_HOME=&gt;'/home/killswitch/software/metatron'</code></pre>
 </div>
 </div>
 <h3 id="sec-boot-loader" class="discrete">Boot Loader</h3>

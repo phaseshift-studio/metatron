@@ -73,45 +73,50 @@
             display: none;
         }
 
-        .switch {
-            border-width: 1px 1px 0 1px;
-            border-style: solid;
-            border-color: #7a2518;
-            display: inline-block;
-            border-radius: 4px 4px 0 0;
-        }
+            .switch {
+                border-width: 1px 1px 0 1px;
+                border-style: solid;
+                border-color: #7a2518;
+                display: inline-block;
+                border-radius: 4px 4px 0 0;
+            }
 
-        .switch--item {
-            padding: 4px 14px;
-            font-size: 0.85rem;
-            background-color: #ffffff;
-            color: #7a2518;
-            display: inline-block;
-            cursor: pointer;
-        }
+            .mjx-container {
+                font-size: 1.0rem;
+            }
 
-        .switch--item:first-child {
-            border-radius: 3px 0 0 0;
-        }
+            .switch--item {
+                padding: 4px 14px;
+                font-size: 0.85rem;
+                background-color: #ffffff;
+                color: #7a2518;
+                display: inline-block;
+                cursor: pointer;
+            }
 
-        .switch--item:last-child {
-            border-radius: 0 3px 0 0;
-        }
+            .switch--item:first-child {
+                border-radius: 3px 0 0 0;
+            }
 
-        .switch--item.selected {
-            background-color: #7a2519;
-            color: #ffffff;
-        }
+            .switch--item:last-child {
+                border-radius: 0 3px 0 0;
+            }
 
-        /* click-to-copy download commands: the whole block is the copy target */
-        .click-to-copy {
-            cursor: pointer;
-            -webkit-user-select: none;
-            user-select: none;
-        }
+            .switch--item.selected {
+                background-color: #7a2519;
+                color: #ffffff;
+            }
 
-        .click-to-copy:active {
-            background-color: var(--mred);
+            /* click-to-copy download commands: the whole block is the copy target */
+            .click-to-copy {
+                cursor: pointer;
+                -webkit-user-select: none;
+                user-select: none;
+            }
+
+            .click-to-copy:active {
+                background-color: var(--mred);
+            }
         }
     </style>
     <script src="../js/metatron.js" type="text/javascript"></script>
@@ -538,6 +543,8 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
 <main class="container my-4 flex-grow-1"><h2 id="sec-uniform-resource-identifiers" class="discrete">Uniform Resource Identifiers</h2>
 <div class="legend-index">
 <ul>
+<li class="legend-lvl-3"><a href="#sec-location-and-data" onclick="var t=document.getElementById('sec-location-and-data');if(t){var c=t.closest('.collapse');if(c&&!c.classList.contains('show')){var bs=bootstrap.Collapse.getInstance(c)||new bootstrap.Collapse(c,{toggle:false});bs.show();c.addEventListener('shown.bs.collapse',function f(){c.removeEventListener('shown.bs.collapse',f);t.scrollIntoView({behavior:'smooth',block:'start'});});}else{t.scrollIntoView({behavior:'smooth',block:'start'});}}return false;">Location and Data</a></li>
+<li class="legend-lvl-4"><a href="#sec-the-crossroads" onclick="var t=document.getElementById('sec-the-crossroads');if(t){var c=t.closest('.collapse');if(c&&!c.classList.contains('show')){var bs=bootstrap.Collapse.getInstance(c)||new bootstrap.Collapse(c,{toggle:false});bs.show();c.addEventListener('shown.bs.collapse',function f(){c.removeEventListener('shown.bs.collapse',f);t.scrollIntoView({behavior:'smooth',block:'start'});});}else{t.scrollIntoView({behavior:'smooth',block:'start'});}}return false;">The Crossroads</a></li>
 <li class="legend-lvl-3"><a href="#sec-spatial-embeddings" onclick="var t=document.getElementById('sec-spatial-embeddings');if(t){var c=t.closest('.collapse');if(c&&!c.classList.contains('show')){var bs=bootstrap.Collapse.getInstance(c)||new bootstrap.Collapse(c,{toggle:false});bs.show();c.addEventListener('shown.bs.collapse',function f(){c.removeEventListener('shown.bs.collapse',f);t.scrollIntoView({behavior:'smooth',block:'start'});});}else{t.scrollIntoView({behavior:'smooth',block:'start'});}}return false;">Spatial Embeddings</a></li>
 <li class="legend-lvl-4"><a href="#sec-the-uri-reference-ring" onclick="var t=document.getElementById('sec-the-uri-reference-ring');if(t){var c=t.closest('.collapse');if(c&&!c.classList.contains('show')){var bs=bootstrap.Collapse.getInstance(c)||new bootstrap.Collapse(c,{toggle:false});bs.show();c.addEventListener('shown.bs.collapse',function f(){c.removeEventListener('shown.bs.collapse',f);t.scrollIntoView({behavior:'smooth',block:'start'});});}else{t.scrollIntoView({behavior:'smooth',block:'start'});}}return false;">The Uri Reference Ring</a></li>
 <li class="legend-lvl-5"><a href="#sec-referential-distributivity" onclick="var t=document.getElementById('sec-referential-distributivity');if(t){var c=t.closest('.collapse');if(c&&!c.classList.contains('show')){var bs=bootstrap.Collapse.getInstance(c)||new bootstrap.Collapse(c,{toggle:false});bs.show();c.addEventListener('shown.bs.collapse',function f(){c.removeEventListener('shown.bs.collapse',f);t.scrollIntoView({behavior:'smooth',block:'start'});});}else{t.scrollIntoView({behavior:'smooth',block:'start'});}}return false;">Referential Distributivity</a></li>
@@ -550,13 +557,15 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
 </div>
 <div class="listingblock">
 <div class="content">
-<pre class="highlightjs highlight"><code class="language-mtron hljs" data-lang="mtron">file://domain.local:22/usr/data/abc{*}?sub
-  │    └──────────┘ │  └──────────┘ │  └────⮞ q(uery)
-  │          │      │        │      └───────⮞ c(oefficient)
-  │          │      │        └──────────────⮞ path
-  │          │      └───────────────────────⮞ port
-  │          └──────────────────────────────⮞ host
-  └─────────────────────────────────────────⮞ scheme</code></pre>
+<pre class="highlightjs highlight"><code class="language-mtron hljs" data-lang="mtron">ws://domain.local:8555::a::b::/usr/data/abc[{?}int,str]{*}?k=v
+│    └──────────┘ └──┘└──────┘└───────────┘└──────────┘ │  └─────⮞ q(uery)
+│         │        │    │           │           │       └────────⮞ c(oefficient)
+│         │        │    │           │           └────────────────⮞ poly
+│         │        │    │           └────────────────────────────⮞ data (path)
+│         │        │    └────────────────────────────────────────⮞ machine
+│         │        └─────────────────────────────────────────────⮞ port
+│         └──────────────────────────────────────────────────────⮞ host
+└────────────────────────────────────────────────────────────────⮞ scheme</code></pre>
 </div>
 </div>
 <table class="tableblock frame-all grid-all stretch noborder">
@@ -685,6 +694,112 @@ mtron&gt; *a/b/c/1/y/zz     ​8​
 </tr>
 </tbody>
 </table>
+<h3 id="sec-location-and-data" class="discrete">Location and Data</h3>
+<div class="paragraph">
+<p>A <code>uri</code> names a <em>location</em> and the <em>data</em> there.
+The location is RFC 3986&#8217;s authority grown a hierarchy of its own: a host on the network, and a machine on that host.
+The data is the path, the address within that machine&#8217;s spaces.
+Three delimiters mark three dimensions.</p>
+</div>
+<table class="tableblock frame-all grid-all stretch center">
+<colgroup>
+<col style="width: 11.1111%;">
+<col style="width: 22.2222%;">
+<col style="width: 66.6667%;">
+</colgroup>
+<thead>
+<tr>
+<th class="tableblock halign-left valign-top">delimiter</th>
+<th class="tableblock halign-left valign-top">dimension</th>
+<th class="tableblock halign-left valign-top">names</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>//</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">network</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">the hosts of a route, each named by the host before it</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>::</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">machine</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">a machine on its host, from the host&#8217;s root, closed by <code>::</code>; a label left unclosed is one of its parts</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>/</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">data</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">an address in that machine&#8217;s spaces</p></td>
+</tr>
+</tbody>
+</table>
+<div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-mtron hljs" data-lang="mtron">//0::a::b:://1::c::/data/g
+└┬┘└──┬───┘└┬┘└─┬─┘└──┬──┘
+ │    │     │   │     └──── the data /data/g, on ::c:: at host 1
+ │    │     │   └────────── the machine ::c:: on host 1
+ │    │     └────────────── host 1, as host 0's ::a::b:: names it
+ │    └──────────────────── the machine ::a::b:: on host 0
+ └───────────────────────── host 0</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>A machine is a sub-authority: the name a host gives a machine within its own process, growing rightward after the port as a path does (<code>//localhost:8555::a::b::</code>).
+The normal form writes the location first and the data after it, <code>[scheme:] (//host::machine::)* [part] /data</code>, and a <code>uri</code> goes from a machine to its data, never back.
+A machine closes with <code>::</code>, and a label left unclosed is one of its parts, a component: <code>::a::b::</code> is the machine <code>b</code> in <code>a</code>, <code>::a::proc</code> is <code>a&#8217;s processor, `::a::/x</code> is <code>a&#8217;s data and `::a::proc/fail</code> the processor&#8217;s.
+So past the location every character is data: in <code>//a::b::c::/x/y//z</code> the data is <code>/x/y//z</code>, a legal <code>uri</code> that a key may need to name, while <code>/a/b::x</code> names no machine.</p>
+</div>
+<div class="paragraph">
+<p><code>::</code> is this host&#8217;s root machine, <code>~::c::</code> a machine below here, and <code>//0::a::</code> the machine <code>::a::</code> of the peer <code>//0</code>.
+After a host the bare root is that host&#8217;s, so <code>//0::/x</code> is <code>//0/x</code>.
+A single <code>:</code> after a machine names a variable: <code>//0::a:::c</code> is the variable <code>c</code> of <code>::a::</code> on host 0.</p>
+</div>
+<h4 id="sec-the-crossroads" class="discrete">The Crossroads</h4>
+<div class="paragraph">
+<p>A <code>uri</code> is a point on a grid, not a node in a tree.
+A <code>.</code> is "here" on the dimension its delimiter names: on the dimension the <code>uri</code> is on it adds nothing (<code>//a//.//e</code> is <code>//a//e</code>, and <code>/a/./b</code> is <code>/a/b</code>), and on a dimension the <code>uri</code> already passed it is a <em>crossroads</em>.
+"You are here: which dimension now?"
+Each part after a crossroads moves along its own dimension, from here, and the other two dimensions ride along unchanged.
+A jump needs only the parts of the <code>uri</code> and the dimension, never its text, and the jump folds away when the <code>uri</code> is read.
+A scheme&#8217;s text folds only where it spells a metatron location, a machine part after its host (<code>ws://h::a::/x//.//e</code> is <code>ws://h//e::a::/x</code>); everywhere else RFC 3986 reads it, so <code><a href="https://h/docs//./x" class="bare">https://h/docs//./x</a></code> keeps its dots.</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-mtron hljs" data-lang="mtron">mtron&gt; &lt;//a::b::/c/d//.//e&gt;     ​1​
+==&gt;&lt;//a//e::b::/c/d&gt;
+mtron&gt; &lt;//a::b::/c/d::.::x::y::&gt;     ​2​
+==&gt;//a::x::y::/c/d
+mtron&gt; &lt;//a::b::/c/d::./x&gt;     ​3​
+==&gt;//a::b::/x
+mtron&gt; &lt;//e::a::b::/d/e/f//.//..//f&gt;     ​4​
+==&gt;//f::a::b::/d/e/f</code></pre>
+</div>
+</div>
+<div class="colist arabic">
+<table>
+<tr>
+<td><i class="conum" data-value="1"></i><b>1</b></td>
+<td>a jump in the network: host <code>e</code> as host <code>a</code> names it, the machine <code>::b::</code> and the data <code>/c/d</code> riding along.</td>
+</tr>
+<tr>
+<td><i class="conum" data-value="2"></i><b>2</b></td>
+<td>a jump in the machine: <code>::x::y::</code>, from the host&#8217;s root.</td>
+</tr>
+<tr>
+<td><i class="conum" data-value="3"></i><b>3</b></td>
+<td>a jump in the data.</td>
+</tr>
+<tr>
+<td><i class="conum" data-value="4"></i><b>4</b></td>
+<td>back to the reader first, then <code>f</code> as the reader names it.</td>
+</tr>
+</table>
+</div>
+<div class="paragraph">
+<p>A network name is relative, as each peer keeps its own table: <code>//a//e</code> and <code>//e</code> are the same place only when both tables send <code>e</code> to the same peer.
+The crossroads never names a host again, so it never needs to know.
+See <code>docs/design/furi-location-data.md</code> for the full theory.</p>
+</div>
 <h3 id="sec-spatial-embeddings" class="discrete">Spatial Embeddings</h3>
 <h4 id="sec-the-uri-reference-ring" class="discrete">The Uri Reference Ring</h4>
 <div class="paragraph">

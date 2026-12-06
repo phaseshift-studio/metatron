@@ -39,6 +39,7 @@ import studio.phaseshift.metatron.isa.m.type.Code;
 import studio.phaseshift.metatron.isa.m.type.Inst;
 import studio.phaseshift.metatron.isa.m.type.Obj;
 import studio.phaseshift.metatron.isa.m.type.Poly;
+import studio.phaseshift.metatron.isa.m.type.Rec;
 import studio.phaseshift.metatron.isa.m.db.grph.space.EdgeRec;
 import studio.phaseshift.metatron.isa.m.db.grph.space.grphSpace;
 import studio.phaseshift.metatron.isa.m.type.impl.MCode;
@@ -144,6 +145,29 @@ public class TinkerGrphSpaceTest extends AbstractGrphSpaceTest implements SweepT
     // ========================================================================
     //  TinkerGraph-specific tests — require known vertex/edge IDs (1–6)
     // ========================================================================
+
+    /**
+     * A SCHEME SPACE'S ROOT WALKS ITS COLLECTIONS. A graph space mounted at a scheme ({@code t:#}, route
+     * {@code t: => <>}) has an EMPTY path at its root: the route strips the scheme, so {@code t:} names no
+     * collection. {@code t: >>} must enumerate the V / E collections as the space's PUBLIC addresses
+     * ({@code t:V}, {@code t:E}) — it used to throw "Index 0 out of bounds for length 0" out of the routed
+     * DataPath's first segment, and (once past that) answer the store's own keys {@code V}, {@code E}.
+     */
+    @Test
+    public void testASchemeRootWalksItsCollections() {
+        final Rec schemeConfig = rec(
+                uri(PATTERN), uri("t:#"),
+                uri(QPROC), lst(QCollection.incrQ()),
+                uri(ROUTE), rec(uri("t:"), uri("")));
+        final grphSpace space = grphSpace.of(schemeConfig, f("/sys/space/grph/scheme_root"));
+        try {
+            final Object id = space.sjvm().addV("person").property("name", "ada").next().id();
+            AbstractMetatronTest.checkCodeEvaluate(LOG, "<t:> >>", "<t:> >>", "{t:V,t:E}");
+            AbstractMetatronTest.checkCodeEvaluate(LOG, "<t:V> >>", "<t:V> >>", "t:V/" + id);
+        } finally {
+            Machine.current().memory().removeSpace(f("/sys/space/grph/scheme_root"));
+        }
+    }
 
     /**
      * URI-path traversals using known TinkerGraph vertex IDs.

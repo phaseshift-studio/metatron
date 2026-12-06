@@ -961,7 +961,7 @@ else is refused.</p>
 <tr><td>identities</td><td>the monoid ids, the ring's zero and one</td><td><code>zero()</code>, <code>one()</code></td></tr>
 <tr><td>comparison</td><td>the poset's projection</td><td><code>gt</code>, <code>gte</code>, <code>lt</code>, <code>lte</code>, <code>order()</code>, <code>kmerge</code>, <code>sup</code>, <code>inf</code></td></tr>
 <tr><td>rewriting</td><td>every instance</td><td><code>x + 0</code> and <code>x + 3 - 3</code> compile to <code>x</code> (see <em>rewrites</em>)</td></tr>
-<tr><td>verification</td><td>the laws you name</td><td><code>~/compiler/typer/verify(T,[laws])</code> (see <em>the typer</em>)</td></tr>
+<tr><td>verification</td><td>the laws you name</td><td><code>~::cmpl/typer/verify(T,[laws])</code> (see <em>the typer</em>)</td></tr>
 </tbody>
 </table>
 <h4>inheritance</h4>
@@ -1018,7 +1018,7 @@ mtron&gt; /farm/eggs?decq -&gt; decs::[obj=&gt;/farm/eggs::T,theory=&gt;[rig=&gt
             op=&gt;!*&lt;/m/inst/mult?rng=/m/int&amp;dom=/m/int&gt;,
             id=&gt;1],
            poset=&gt;poset_theory::[order=&gt;id()]]]
-mtron&gt; ~/compiler/typer/audit(/farm/eggs::T)&gt;&gt;theory       [-- the declaration replaced int's ring --]
+mtron&gt; ~::cmpl/typer/audit(/farm/eggs::T)&gt;&gt;theory       [-- the declaration replaced int's ring --]
 ==&gt;[rig,add_monoid,mul_monoid,poset]
 </code></pre>
 <p>A declaration replaces the inherited one whole; it does not merge with it. Writing back a declaration identical to the
@@ -1077,11 +1077,11 @@ type:</p>
 mtron&gt; /farm/age::118.plus(3).minus(3)                     [-- 118: the pair was rewritten away, so 121 never arose --]
 ==&gt;/farm/age::118
 </code></pre>
-<p>The rewrite pool is <code>~/instset/rewrite</code>, one rule per entry, and a rule is switched off for a machine by writing its
+<p>The rewrite pool is <code>~::isa/rewrite</code>, one rule per entry, and a rule is switched off for a machine by writing its
 inactive shadow there. Do it in a frame of your own, as here; <code>pop()</code> returns to the machine you came from, where the
 rule still runs.</p>
-<pre><code class="language-mtron">mtron&gt; push(sandbox)
-mtron&gt; *~/instset/rewrite/inverse_cancellation.inactive().to(~/instset/rewrite/inverse_cancellation)
+<pre><code class="language-mtron">mtron&gt; push(~::sandbox::)
+mtron&gt; *~::isa/rewrite/inverse_cancellation.inactive().to(~::isa/rewrite/inverse_cancellation)
 mtron&gt; /farm/age::118.plus(3).minus(3)             [-- without the rule, the chain runs as written --]
 ==&gt;fail::[inst apply failure: 121 is not a nat::T[/m/inst/is(/m/inst/lt(120))]@/farm/age (at /m/inst/plus@1)]
 mtron&gt; pop()
@@ -1091,7 +1091,7 @@ an instruction can declare beside itself (<code>involution</code>, <code>idempot
 derivations that <code>derivation_contraction</code> reads, and the rewrites that distribute a fold across peers.</p>
 <h3>the typer: audit and verify</h3>
 <p>The typer stage answers two questions about a type's algebra. <code>audit(T)</code> reports where <code>T</code>'s algebra comes from:</p>
-<pre><code class="language-mtron">mtron&gt; ~/compiler/typer/audit(/farm/grams::T)
+<pre><code class="language-mtron">mtron&gt; ~::cmpl/typer/audit(/farm/grams::T)
 ==&gt;[type=&gt;real::T@/farm/grams,
     obj=&gt;real::T,
     theory=&gt;[
@@ -1104,7 +1104,7 @@ derivations that <code>derivation_contraction</code> reads, and the rewrites tha
      poset],
     structural=&gt;false,
     order=&gt;true]
-mtron&gt; ~/compiler/typer/audit(/farm/age::T)&gt;&gt;structural     [-- true: a predicate stands between age and nat's declaration --]
+mtron&gt; ~::cmpl/typer/audit(/farm/age::T)&gt;&gt;structural     [-- true: a predicate stands between age and nat's declaration --]
 ==&gt;true
 </code></pre>
 <table>
@@ -1121,13 +1121,13 @@ mtron&gt; ~/compiler/typer/audit(/farm/age::T)&gt;&gt;structural     [-- true: a
 </table>
 <p><code>verify(T,[laws])</code> tests the laws you name against <code>T</code>'s operations on sample elements, and reports what held, what
 failed (with the counterexample) and what could not be checked. Concatenation is not commutative, and verify says so:</p>
-<pre><code class="language-mtron">mtron&gt; ~/compiler/typer/verify(str::T,[commutative])&gt;&gt;failed
+<pre><code class="language-mtron">mtron&gt; ~::cmpl/typer/verify(str::T,[commutative])&gt;&gt;failed
 ==&gt;[[law=&gt;commutative,
      role=&gt;op,
      lhs=&gt;'*a.plus(*b)',
      rhs=&gt;'*b.plus(*a)',
      got=&gt;['abcxyz','xyzabc']]]
-mtron&gt; ~/compiler/typer/verify(int::T,[commutative])&gt;&gt;failed     [-- [,]: the empty lst, nothing failed --]
+mtron&gt; ~::cmpl/typer/verify(int::T,[commutative])&gt;&gt;failed     [-- [,]: the empty lst, nothing failed --]
 ==&gt;[,]
 </code></pre>
 <h3>poly types: three readings of the bracket</h3>

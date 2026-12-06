@@ -943,15 +943,29 @@ class Reader {
         return new Inst(new Lst([arg], f('lst'), null), f(tid), null, null);
     }
 
-    /* the head of an inst: {span}name{point}?query, as an fURI */
+    /* the head of an inst: {span}name{point}?query, as an fURI.
+       A QUERY ARG CARRIES QUOTED TEXT AND POLYS (`?pre=[/m/db/+/inst/rewrite]`), so the
+       scan steps over strings and balances brackets: stopping at the arg's `]` ended the
+       head inside its query and left the call's `()` as trailing input (the compiler
+       panel's rewriter list, whose law_bsp/law_shard rules carry `pre=[…]`). */
     instHead() {
         const start = this.i;
         let brace = 0;
+        let square = 0;
         while (this.i < this.text.length) {
             const c = this.text[this.i];
+            if (c === "'" || c === '"') { this.i = this.skipString(this.i); continue; }
             if (c === '{') { brace += 1; this.i += 1; continue; }
             if (c === '}') { brace -= 1; this.i += 1; continue; }
-            if (brace === 0 && (WS.test(c) || c === '(' || c === '.' || c === ',' || c === ']' || c === ')')) break;
+            if (c === '[') { square += 1; this.i += 1; continue; }
+            if (c === ']') {
+                if (square === 0) break;
+                square -= 1;
+                this.i += 1;
+                continue;
+            }
+            if (brace === 0 && square === 0 &&
+                    (WS.test(c) || c === '(' || c === '.' || c === ',' || c === ')')) break;
             if (c === '<' && this.text[this.i + 1] !== '=') { const e = this.text.indexOf('>', this.i + 1); this.i = e < 0 ? this.i + 1 : e + 1; continue; }
             this.i += 1;
         }

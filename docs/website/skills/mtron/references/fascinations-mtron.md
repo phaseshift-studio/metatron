@@ -27,7 +27,7 @@ The block builds a websocket rec here, with no far side (`ws_handler` is `ws_cli
 twice:
 
 ```mtron
-mtron> memspace::[pattern=>/fascination/#, q=>[mimeq::[=>]]]@~/memory/space/fascination
+mtron> memspace::[pattern=>/fascination/#, q=>[mimeq::[=>]]]@~::mem/space/fascination
 mtron> ws_handler::[host=><ws://localhost:8555/mtron>]@/fascination/socket
 ==>ws_handler::[host=>ws://localhost:8555/mtron,
                 send=>λ(){<j>},
@@ -41,7 +41,7 @@ mtron> ws_handler::[host=><ws://localhost:8555/mtron>]@/fascination/socket
 mtron> *</fascination/socket/status>
 ==>false
 mtron> *</fascination/socket?mimeq=application/x-mtron>
-==>'ws_handler::[host=>ws://localhost:8555/mtron]@/fascination/socket'
+==>'ws_handler::[host=>ws://localhost:8555/mtron]'
 ```
 The first result is the obj as this machine holds it: the `host` it was built from, plus five fields its constructor
 derived (`send`, `send_recv`, the `inst` overrides, `status`, `close`), their Java bodies marked `{<j>}`. `status` is

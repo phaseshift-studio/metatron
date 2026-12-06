@@ -705,6 +705,10 @@ function emptyObjCard() {
         prettyLoaded: false,
         jsonLoaded: false,
         objPanel: null,
+        /* the views a panel declares (a space's graph): tab name -> factory, mounted lazily */
+        panelViews: null,
+        panelApi: null,
+        viewLoaded: {},
         /* the mounted panel's lifetime: its polls and listeners end when this aborts */
         life: null,
         history: []
@@ -743,9 +747,15 @@ function resetObjCard(objCard, host, keepHistory) {
     objCard.prettyLoaded = false;
     objCard.jsonLoaded = false;
     objCard.objPanel = null;
+    objCard.panelViews = null;
+    objCard.panelApi = null;
+    objCard.viewLoaded = {};
     if (!keepHistory) objCard.history = [];
     host.tabs.querySelectorAll(".popup-tab").forEach((button) => {
-        button.disabled = button.dataset.tab === "json" || button.dataset.tab === "panel";
+        /* a panel's own view tabs (a space's graph) are hidden until a panel declares them */
+        const own = button.dataset.tab === "panel" || button.dataset.tab === "mtron" || button.dataset.tab === "json";
+        button.disabled = button.dataset.tab === "json" || button.dataset.tab === "panel" || !own;
+        if (!own) button.hidden = true;
         button.setAttribute("aria-selected", String(button.dataset.tab === "mtron"));
     });
     const panelTab = objCardButton(host, "panel");
@@ -828,9 +838,54 @@ function ensureJson(objCard, host) {
     });
 }
 
+/* A PANEL MAY DECLARE MORE THAN ONE VIEW (a space's graph): the card grows a tab for each and
+   mounts it lazily, on the same api and lifetime the panel has. */
+function hidePanelTabs(host) {
+    host.tabs.querySelectorAll(".popup-tab").forEach((button) => {
+        const own = button.dataset.tab === "panel" || button.dataset.tab === "mtron" || button.dataset.tab === "json";
+        if (!own) {
+            button.hidden = true;
+            button.disabled = true;
+        }
+    });
+}
+
+function enablePanelTabs(host, objCard) {
+    const views = objCard.objPanel && objCard.objPanel.views;
+    if (!views) return;
+    Object.keys(views).forEach((view) => {
+        let button = objCardButton(host, view);
+        if (!button) {
+            button = document.createElement("button");
+            button.type = "button";
+            button.className = "popup-tab";
+            button.dataset.tab = view;
+            button.textContent = view;
+            host.tabs.appendChild(button);
+            button.addEventListener("click", () => objCardTabTo(objCard, host, view));
+        }
+        button.hidden = false;
+        button.disabled = false;
+    });
+}
+
+function ensurePanelView(objCard, host, view) {
+    const factory = objCard.panelViews && objCard.panelViews[view];
+    if (!factory) return;
+    if (objCard.viewLoaded[view]) return;
+    objCard.viewLoaded[view] = true;
+    setObjCardView(objCard, host, view, "reading the " + view + "…", "sys");
+    Promise.resolve()
+        .then(() => factory(objCard.env, objCard.panelApi))
+        .then((node) => setObjCardView(objCard, host, view, node, "dom"))
+        .catch((problem) => setObjCardView(objCard, host, view,
+            String(problem && problem.message ? problem.message : problem), "err"));
+}
+
 function objCardTabTo(objCard, host, tab) {
     if (tab === "mtron") ensurePretty(objCard, host);
     else if (tab === "json") ensureJson(objCard, host);
+    else if (objCard.panelViews && objCard.panelViews[tab]) ensurePanelView(objCard, host, tab);
     if (!objCard.views[tab]) return;
     objCard.tab = tab;
     renderObjCard(objCard, host);
@@ -877,6 +932,9 @@ function mountObjPanel(objCard, host, env) {
         currentFrame: () => owner.console.frame,
         paint: (el, text, kind) => paint(el, text, kind)
     };
+    /* the views this panel declares (a space's graph) and the api they mount with */
+    objCard.panelApi = api;
+    objCard.panelViews = factory.views || null;
     Promise.resolve().then(() => factory(env, api)).then((node) => {
         if (node) setObjCardView(objCard, host, "panel", node, "dom");
     }).catch((error) => {
@@ -964,11 +1022,12 @@ function inspectObjCard(objCard, host, env, options) {
     objCard.env = env;
     /* a type obj serializes as tid::T[…]@vid — route it to the type panel
        regardless of which tid (base type) it refines */
-    objCard.objPanel = MtronObjPanels.resolve(env.isType ? "type" : env.tid);
+    objCard.objPanel = MtronObjPanels.resolve(env.isType ? "type" : env.tid, env.base);
     if (objCard.objPanel) {
         const button = objCardButton(host, "panel");
         button.hidden = false;
         button.disabled = false;
+        enablePanelTabs(host, objCard);
     }
     /* a type's label is its vid's last segment (its name), not its tid */
     if (host.title) {
@@ -986,10 +1045,46 @@ function inspectObjCard(objCard, host, env, options) {
     if (env.vid) enableJson(host);
     objCard.tab = objCard.objPanel ? "panel" : "mtron";
     if (objCard.objPanel) mountObjPanel(objCard, host, env);
+    else probeRecPanel(objCard, host, env);
     renderObjCard(objCard, host);
     if (!objCard.objPanel && env.vid) ensurePretty(objCard, host);
     updateBack(objCard, host);
     if (options && options.open && host.dialog && !host.dialog.open) host.dialog.showModal();
+}
+
+/* AN UNREGISTERED TID MAY STILL BE A REC: the envelope names a value's base when the text is
+   in hand (a clicked object), but a page card names only a tid and an address — so the card
+   asks the machine once (the x-mtron read its panel would make anyway) and wears the default
+   rec panel when the answer is a rec. any other value keeps the default card (mtron/json). */
+function probeRecPanel(objCard, host, env) {
+    if (!env || env.isType || objCard.objPanel) return;
+    /* the value's text when the card holds it (an answer's result), the address when the
+       card stands on one (a page card, a clicked address) */
+    const bare = env.raw == null || env.raw === "" || env.raw === env.vid || env.raw === "<" + env.vid + ">";
+    const read = env.vid && bare
+        ? evalMtronOn(instOf(host), deref(env.vid))
+        : Promise.resolve(env.raw == null ? "" : String(env.raw));
+    read.then((text) => {
+        if (objCard.env !== env || objCard.objPanel) return;
+        let value = null;
+        try {
+            value = parseValue(String(text == null ? "" : text).trim());
+        } catch (ignored) {
+            return;
+        }
+        if (!value || !value.isRec || !value.isRec()) return;
+        objCard.objPanel = MtronObjPanels.resolve("rec");
+        if (!objCard.objPanel) return;
+        const button = objCardButton(host, "panel");
+        if (button) {
+            button.hidden = false;
+            button.disabled = false;
+        }
+        enablePanelTabs(host, objCard);
+        objCard.tab = "panel";
+        mountObjPanel(objCard, host, env);
+        renderObjCard(objCard, host);
+    }).catch(() => { /* no answer: the default card stands */ });
 }
 
 function nestedObjCard(objCard, host, obj) {
@@ -1003,6 +1098,9 @@ function nestedObjCard(objCard, host, obj) {
         prettyLoaded: objCard.prettyLoaded,
         jsonLoaded: objCard.jsonLoaded,
         objPanel: objCard.objPanel,
+        panelViews: objCard.panelViews,
+        panelApi: objCard.panelApi,
+        viewLoaded: objCard.viewLoaded,
         life: objCard.life
     });
     inspectObjCard(objCard, host, {
@@ -1010,7 +1108,10 @@ function nestedObjCard(objCard, host, obj) {
             vid: obj.vid,
             raw: obj.raw,
             shortTid: obj.shortTid,
-            isType: obj.isType
+            isType: obj.isType,
+            /* the envelope's read of the value's base rides along: it is what hands an
+               unregistered rec type to the default rec panel */
+            base: obj.base
         },
         {open: true, keepHistory: true, expr: "nested " + obj.tid});
 }
@@ -1026,6 +1127,11 @@ function backObjCard(objCard, host) {
     objCard.prettyLoaded = state.prettyLoaded;
     objCard.jsonLoaded = state.jsonLoaded;
     objCard.objPanel = state.objPanel;
+    objCard.panelViews = state.panelViews;
+    objCard.panelApi = state.panelApi;
+    objCard.viewLoaded = state.viewLoaded || {};
+    hidePanelTabs(host);
+    enablePanelTabs(host, objCard);
     if (host.title) host.title.textContent = state.title;
     if (host.at) host.at.textContent = state.at;
     if (host.expr) host.expr.textContent = state.expr;

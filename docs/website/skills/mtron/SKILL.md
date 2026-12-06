@@ -37,7 +37,7 @@ A system that exposes a subset of the metatron graph is called a `space`. In the
 implementation is responsible for the declared `/a/#` subset of the uri address space (`#` is recursive wildcard).
 
 ```mtron
-mtron> memspace::[pattern=>/a/#]@~/memory/space/a
+mtron> memspace::[pattern=>/a/#]@~::mem/space/a
 ```
 <!-- figure source: assets/tikz/mtron-graph.tex (render recipe in that file) -->
 <div style="display:flex; gap:1.5em; align-items:center; flex-wrap:wrap; margin:0.4em 0">
@@ -206,7 +206,7 @@ according to their intended use and have different time and space considerations
 | `dcmntspace` | document `$DBRef`/JSON nested edges as a space                 |
 | `dckrspace`  | docker images, containers, volumes, networks, etc. as a space  |
 
-The web is no space: an `http_server` (or `ws_server`) is a machine's presence at `~/network/listener/<key>`, and the
+The web is no space: an `http_server` (or `ws_server`) is a machine's presence at `~::net/listener/<key>`, and the
 web is read through a constructed client, `http_client::[host => <http://#>]` — the gateway peer.
 
 ## processing: the fluent chain
@@ -498,7 +498,7 @@ The entry doc above is deliberately brief. These are the deep dives, keyed by ta
   remote hosts, `owner`-labelled ownership with `on_close` reaping, and an end-to-end SQLite container + tbleSpace
   walkthrough.
 * [Connecting Data Sources](references/connecting-datasources.md) -- the pattern + route model, discovering a space's
-  prefixes from `*~/memory/space/...`, `!*` lazy references, validation, and common failures.
+  prefixes from `*~::mem/space/...`, `!*` lazy references, validation, and common failures.
 
 ### protocol & services
 

@@ -574,7 +574,7 @@ coercion.</p>
 │  databaseName → catalog name                      │
 │  schema       → TableSchema | TypedKeyValueSchema │
 │  existingTableSchema → ExistingTableSchema        │
-│  schema (SCHEMA)     → &lt;vid&gt;/instset (Helper)     │
+│  ?typeq              → each table's type (Helper) │
 │  routes              → URI-prefix routing map     │
 ├───────────────────────────────────────────────────┤
 │  directReader:  dual-path (table-mapped + KV)     │
@@ -594,9 +594,9 @@ coercion.</p>
 and <code>TypedKeyValueSchema</code> for KV paths</li>
 <li><strong>Initialize table mapping</strong>: creates the <code>ExistingTableSchema</code>; its catalog walk (<code>ensureTables()</code>) runs on the first
 table-mapped access</li>
-<li><strong>Mount the schema instset</strong>: <code>SchemaSpace.Helper.mount(this)</code> registers the space's schema instset at
-<code>&lt;vid&gt;/instset</code> and stores it at <code>uri(SCHEMA)</code>. It holds no types yet: a table's type is inferred when it is first
-read (see <em>A table's type</em> below), or at mount with <code>infer=&gt;[discover=&gt;eager]</code></li>
+<li><strong>Attach the space's <code>?typeq</code></strong>: <code>SchemaSpace.Helper.mount(this)</code> adds a typeq q-proc to the space (unless it
+declares one), whose store holds each table's type. It holds no types yet: a table's type is inferred when it is
+first asked for (see <em>A table's type</em> below), or at mount with <code>infer=&gt;[discover=&gt;eager]</code></li>
 </ol>
 <pre><code class="language-java">// Backend detection
 public String backend() {
@@ -749,50 +749,41 @@ instruction. The <code>OrderRewriteBuilder</code> and <code>DedupRewriteBuilder<
 <p>Single-column <code>dedup(select(name))</code> returns scalar values (strings or numbers). Multi-column
 <code>dedup(select([name=&gt;_, value=&gt;_]))</code> returns <code>Rec</code> objects with column-name keys.</p>
 <h4>VID stamping</h4>
-<p>Every row-returning SQL rewrite stamps routable VIDs so the Router can locate the space for subsequent operations. The
-<code>sql_distinct</code> rewrite is the exception — it returns scalar values or lightweight recs, not full database rows with
-VIDs.</p>
-<pre><code class="language-java">// Discover primary key columns
-final DatabaseMetaData dbMeta = space.sjvm().getMetaData();
-final List&lt;String&gt; pkColumns = new ArrayList&lt;&gt;();
-try(
-final ResultSet pkRs = dbMeta.getPrimaryKeys(null, null, tableName)){
-        while(pkRs.
-
-next())pkColumns.
-
-add(pkRs.getString(&quot;COLUMN_NAME&quot;));
-        }
-
-// Stamp VID on each row
-        while(rs.
-
-next()){
-final Rec rawRow = ObjSQLSerializer.readCurrentAsRec(rs);
-final fURI rowVID = Space.Helper.routeToSpace(
-        pkColumns.isEmpty()
-                ? space.vid().extend(tableName).extend(rawRow.at(uri(&quot;id&quot;)).toString())
-                : pkColumns.stream()
-                .map(col -&gt; rawRow.at(uri(col)).toString())
-                .reduce(space.vid().extend(tableName),
-                        (vid, seg) -&gt; vid.extend(seg), (a, b) -&gt; b),
-        space.routes());
-    rows.
-
-append(rawRow.selfVID(rowVID));
-        }
+<p>Every row-returning SQL rewrite stamps routable VIDs so the Router can locate the space for subsequent operations, and
+keys each row as a read of its table does: <code>ExistingTableSchema.rowId(rs, tableName)</code> is the one rule both use (the
+schema's key columns read off the result set, a composite key joined by <code>_</code>, a NULL key as <code>null</code>).
+The row's body holds no key column (readRow leaves them out; the key lives in the vid), so a key read from the body was
+<code>noobj</code>. A keyless row has no key: it is numbered by its place in its result set, a read's and a plan's alike, so the
+two numbers agree only by chance. <code>sql_distinct</code> and <code>sql_select</code> are the exceptions: they return
+scalar values or projected recs, not full database rows, and stamp no VID.</p>
+<pre><code class="language-java">final Objs rows = objs0();
+while (rs.next()) {
+    final Rec row = space.existingTableSchema.readRow(rs, tableName);
+    final fURI rowVID = externalPrefix.apply(space).extend(tableName).extend(space.existingTableSchema.rowId(rs, tableName));
+    rows.append(row.selfVID(rowVID));
+}
 </code></pre>
+<p>Whether a plan's rows keep these VIDs depends on the read it stands for: a plan that replaced a <code>*</code> answers values,
+stripped by <code>DBRewriteBuilder.build()</code>, and one that replaced an <code>@</code> keeps them, so an update through it writes back.</p>
 <h3>A table's type</h3>
 <p>tble infers a table's type with the algorithm every database space shares, <code>SchemaSpace.Helper</code> (Marko, 2026-11-16):</p>
 <ul>
-<li>the type is at <code>&lt;vid&gt;/instset/&lt;table&gt;</code> (lowercased), its vid that address; <code>*db:&lt;table&gt;</code> reads it</li>
+<li>the type is declared at the table's own address in the space's <code>?typeq</code> (Marko, 2026-12-06), its rows the level below
+the table, any number of them: <code>*db:&lt;table&gt;?typeq</code> reads <code>{2}T{*}</code>, <code>*db:&lt;table&gt;/&lt;id&gt;?typeq</code> a row's type, and the
+type's vid is that address (<code>&lt;db:&lt;table&gt;?typeq&gt;::T</code>); <code>*db:&lt;table&gt;</code> reads the table as data. The first read of a
+table's <code>?typeq</code> infers it (tbleSpace.read). A branch read of the space's <code>?typeq</code> (<code>*db:+/?typeq</code>, or
+<code>*/usr/dr/?typeq</code> on a space mounted at a path) lists every table's type, keyed by its table: tbleSpace.read infers
+every table the catalog holds first (<code>SchemaSpace.Helper.types</code>), and typeq answers each declaration below the head</li>
 <li>a column is required when every row holds a value in it (a NULL is an absent field), counted over every row, and
 <code>{?}</code> otherwise; its type is the LCD of its values' types (<code>Type.Helper.findLCD</code>); the type is open
 (<code>{?}uri::T=&gt;_</code>)</li>
-<li>a write to an undeclared table widens the type before the row is stored (<code>SchemaSpace.Helper.admit</code>): a new column
-is <code>{?}</code>, a column the row leaves out becomes <code>{?}</code>, a value of another type widens the column to the LCD</li>
-<li>a type written to a collection path (<code>db:people -&gt; person::T</code>) declares the table: it is held at the table's address
-under its own vid, is never inferred over, and refuses a row it does not hold</li>
+<li>a write to an undeclared table widens the type (the directWriter admits the row, <code>SchemaSpace.Helper.admit</code>, after
+typeq's guard): a new column is <code>{?}</code>, a column the row leaves out becomes <code>{?}</code>, a value of another type widens the
+column to the LCD. The inferred type is named by the table's own <code>?typeq</code>, so it describes: typeq's guard judges no
+write by it, and it shadows no declaration above the table</li>
+<li>a type declared at the table's <code>?typeq</code> (<code>db:people?typeq -&gt; {2}person{*}::T</code>) declares the table: it keeps its own
+vid, is never inferred over, and refuses a row it does not hold (typeq's guard answers a fail). A type written to the
+table's path (<code>db:people -&gt; person::T</code>) is refused, naming the <code>?typeq</code> it is declared at</li>
 <li>the store still refuses what it cannot hold: <code>validateColumnWrite</code> refuses a non-numeric str in a numeric column</li>
 </ul>
 <h3>KVStoreUtil</h3>
@@ -848,7 +839,7 @@ public Space addQ(final QProc qProc) {
 public void close() {
     try {
         this.sjvm().close();     // close JDBC connection
-        SchemaSpace.super.close(); // close schema instset
+        SchemaSpace.super.close(); // close an instset held at uri(SCHEMA) (vecSpace's)
     } catch (final Exception e) {
         LOG.error(e);
     } finally {
@@ -856,7 +847,8 @@ public void close() {
     }
 }
 </code></pre>
-<p><code>SchemaSpace.super.close()</code> handles closing the schema instset and cleaning up Router registrations.</p>
+<p><code>SchemaSpace.super.close()</code> closes an instset a space holds at <code>uri(SCHEMA)</code> (a vector space's); a table's type
+leaves with the space's <code>?typeq</code>.</p>
 <h3>Test infrastructure</h3>
 <pre><code>AbstractTbleSpaceTest           ← shared test base (schema setup, rewrite tests)
 ├── PostgreSQLTbleSpaceTest     ← PostgreSQL backend

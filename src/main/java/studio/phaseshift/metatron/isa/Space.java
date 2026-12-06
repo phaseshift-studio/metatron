@@ -1036,16 +1036,21 @@ public interface Space extends Addressable, Rec, Closeable {
             final Map<fURI, List<Obj>> children = new LinkedHashMap<>();
             final int depth = address.segmentLength();
             directReader.apply(address.extend(fURI.Singleton.WILD_ONE)).forEachRemaining(id -> {
-                final boolean under = runsThrough(address, id.furi());
-                if (under && id.furi().segmentLength() == depth + 1) {
-                    if (!id.furi().hasQ())
-                        offer(children, id.furi(), id.obj().isNoObj() ? List.of() : List.of(id.obj()));
+                // A STORE MAY ANSWER A CHILD AS A BARE KEY (a scheme space's `V` / `E` collections): the walk names
+                // the level's address, so a key is that address extended by it (`g:` + `V` = `g:V`). An answer that
+                // carries a scheme, an authority or an absolute path is an address already and is kept whole.
+                final fURI at = null == id.furi().scheme() && !id.furi().hasAuthority() && !id.furi().isAbsolute()
+                        ? address.extend(id.furi()) : id.furi();
+                final boolean under = runsThrough(address, at);
+                if (under && at.segmentLength() == depth + 1) {
+                    if (!at.hasQ())
+                        offer(children, at, id.obj().isNoObj() ? List.of() : List.of(id.obj()));
                 } else if (!id.obj().isNoObj())
                     // a store may answer a level with what lives elsewhere (a database's collections by their types, each
                     // addressed where its type lives): that answer is the child, at the address the store gives it
-                    offer(children, id.furi(), List.of(id.obj()));
-                else if (under && !id.furi().hasQ())
-                    offer(children, id.furi().head(depth + 1), List.of());
+                    offer(children, at, List.of(id.obj()));
+                else if (under && !at.hasQ())
+                    offer(children, at.head(depth + 1), List.of());
             });
             // a held poly the store also listed as a child is that child (a graph's step holds the elements it reaches),
             // not a container whose keys are children

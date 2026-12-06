@@ -43,6 +43,14 @@ test('panels — a tid with no panel of its own wears its nearest parent\'s', ()
     assert.equal(resolve(null), null);
 });
 
+test('panels — an unregistered rec wears the default rec panel; a list does not', () => {
+    assert.ok(resolve('/m/rec'));
+    assert.equal(resolve('rec'), resolve('/m/rec'));
+    assert.equal(resolve('/m/no/such/rec_type', 'rec'), resolve('/m/rec'), 'a rec falls back to the default');
+    assert.equal(resolve('/m/no/such/rec_type', 'lst'), null, 'a list is not a rec');
+    assert.equal(resolve('/m/no/such/rec_type'), null, 'without a base the card keeps its default');
+});
+
 test('panels — a second registration for a tid or an alias is refused, and registers nothing', () => {
     const panel = () => null;
     assert.throws(() => register('/m/mach/machine', panel), /already registered for \/m\/mach\/machine/);
@@ -54,6 +62,19 @@ test('panels — a second registration for a tid or an alias is refused, and reg
 test('panels — mqtt_server answers to its tid and its alias', () => {
     assert.ok(resolve('/m/iot/mqtt/mqtt_server'));
     assert.equal(resolve('mqtt_server'), resolve('/m/iot/mqtt/mqtt_server'));
+});
+
+test('panels — a space names its graph as a card view, not as a card of its own', () => {
+    assert.ok(resolve('/m/space/memspace'));
+    assert.equal(resolve('memspace'), resolve('/m/space/memspace'));
+    assert.equal(resolve('space'), resolve('/m/space/space'), 'a space type with no panel of its own');
+    assert.equal(typeof resolve('memspace').views.graph, 'function', 'the space card grows a graph tab');
+    assert.equal(resolve('/m/sys/ui/space_graph'), null, 'the graph is a view of the space card');
+});
+
+test('panels — every space card declares the graph view, whatever its own panel', () => {
+    assert.equal(typeof resolve('/m/db/tble/space/tblespace').views.graph, 'function', 'the table space');
+    assert.equal(typeof resolve('/m/sys/space/fsspace').views.graph, 'function', 'the file space');
 });
 
 test('server endpoints — each transport names its own scheme and default port', () => {
@@ -129,7 +150,16 @@ function elementsIn(root) {
 const savedDocument = globalThis.document;
 
 function withFakeDocument() {
-    globalThis.document = {hidden: false, createElement: (tag) => new FakeElement(tag)};
+    globalThis.document = {
+        hidden: false,
+        createElement: (tag) => new FakeElement(tag),
+        /* the wire panel writes a cell's text as a text node beside its arrow */
+        createTextNode: (text) => {
+            const el = new FakeElement("#text");
+            el.textContent = String(text);
+            return el;
+        }
+    };
 }
 
 test('mqtt_server panel — read over x-mtron, its $SYS state a tree of values', async () => {
@@ -264,6 +294,344 @@ test('server panels — http, ws and mqtt inherit one abstract server panel', as
             assert.ok(parts.some((el) => el.textContent === '/usr/dr'), title + ' names the route target');
         }
     } finally {
+        globalThis.document = savedDocument;
+    }
+});
+
+test('rec panel — the same tree, its call leaves read at the address', async () => {
+    withFakeDocument();
+    try {
+        const text = "[name=>'kiln-gauge',reading=>!temp,nested=>[a=>1,b=>[c=>!deeper]]]";
+        const calls = [];
+        const factory = resolve('/m/no/such/rec_type', 'rec');
+        const panel = await factory({tid: '/m/no/such/rec_type', vid: '/usr/dr/thing'}, {
+            mtron: (expr) => {
+                calls.push(expr);
+                if (expr === '*</usr/dr/thing>') return Promise.resolve(text);
+                if (expr === '*</usr/dr/thing/reading>') return Promise.resolve('21');
+                if (expr === '*</usr/dr/thing/nested/b/c>') return Promise.resolve('7');
+                return Promise.resolve("");
+            },
+            evalJson: () => Promise.resolve(""),
+            open: () => { /* not followed in this test */ }
+        });
+        let parts = elementsIn(panel);
+        assert.equal(calls[0], '*</usr/dr/thing>', 'the rec is read over x-mtron at the card address');
+        assert.ok(parts.some((el) => el.textContent === 'rec'), 'the head names the panel');
+        assert.ok(parts.some((el) => el.textContent === '3 entries'), 'the size is a count line');
+        assert.ok(parts.some((el) => el.textContent === 'kiln-gauge'), 'a leaf sits beside its key');
+        assert.ok(parts.some((el) => el.textContent === 'nested'), 'a nested rec is a row');
+        assert.ok(parts.some((el) => el.className === 'mpanel-tree-body'), 'the nested rec opens a block');
+        await new Promise((done) => setTimeout(done, 20));
+        parts = elementsIn(panel);
+        assert.ok(parts.some((el) => el.textContent === '21'), 'a call leaf shows its value');
+        assert.ok(parts.some((el) => el.attrs['aria-label'] === 'refresh reading'), 'with a refresh mark');
+        assert.ok(parts.some((el) => el.textContent === '7'), 'a leaf two recs deep resolves too');
+        assert.ok(!parts.some((el) => /temp/.test(el.textContent)), 'the lambda is hidden');
+    } finally {
+        globalThis.document = savedDocument;
+    }
+});
+
+test('rec panel — a rec with no address draws its entries, its calls as spelled', async () => {
+    withFakeDocument();
+    try {
+        const calls = [];
+        const factory = resolve('rec');
+        const panel = await factory({tid: 'thing', raw: "[a=>1,b=>!later,c=>[d=>2]]"}, {
+            mtron: (expr) => {
+                calls.push(expr);
+                return Promise.reject(new Error('a rec with no address is not read'));
+            },
+            evalJson: () => Promise.resolve(""),
+            open: () => { /* not followed in this test */ }
+        });
+        const parts = elementsIn(panel);
+        assert.equal(calls.length, 0, 'nothing is read for a rec with no address');
+        assert.ok(parts.some((el) => el.textContent === 'a'), 'its entries are rows');
+        assert.ok(parts.some((el) => el.textContent === '3 entries'), 'the size is a count line');
+        assert.ok(parts.some((el) => /later/.test(el.textContent)), 'a call leaf keeps its spelling');
+        assert.equal(parts.filter((el) => el.className === 'mpanel-leaf-refresh').length, 0,
+            'no refresh mark promises a value that cannot be read');
+    } finally {
+        globalThis.document = savedDocument;
+    }
+});
+
+test('space panel — the rec view, and a declared graph view the card turns into a tab', async () => {
+    withFakeDocument();
+    try {
+        const panel = await resolve('memspace')({
+            tid: 'memspace',
+            shortTid: 'memspace',
+            vid: null,
+            raw: 'memspace::[pattern=>/usr/marko/#,q=>[,]]'
+        }, {
+            mtron: () => Promise.reject(new Error('a rec with no address is not read'))
+        });
+        const parts = elementsIn(panel);
+        assert.ok(parts.some((el) => el.textContent === 'memspace'), 'the space type names the head');
+        assert.ok(parts.some((el) => el.textContent === 'pattern'), 'its configuration is the rec tree');
+        assert.equal(parts.filter((el) => el.className === 'mpanel-graph').length, 0,
+            'no [graph] button: the card owns the tab');
+        assert.equal(typeof resolve('memspace').views.graph, 'function', 'the view the tab mounts');
+    } finally {
+        globalThis.document = savedDocument;
+    }
+});
+
+test('space panel — a space read answers two members; the space obj is the one shown', async () => {
+    withFakeDocument();
+    try {
+        const opened = [];
+        const panel = await resolve('memspace')(
+            {tid: 'memspace', shortTid: 'memspace', vid: '::mem/space/usr/marko'}, {
+                mtron: (expr) => Promise.resolve(expr === '*<::mem/space/usr/marko>'
+                    ? '{memspace::[pattern=>/usr/marko/#]@::mem/space/usr/marko,[pattern=>/usr/marko/#]}'
+                    : 'noobj'),
+                open: (env) => opened.push(env)
+            });
+        const parts = elementsIn(panel);
+        assert.ok(parts.some((el) => el.textContent === '::mem/space/usr/marko'), 'the space address is the head');
+        assert.ok(parts.some((el) => el.textContent === 'pattern'), 'the space obj is the member shown');
+    } finally {
+        globalThis.document = savedDocument;
+    }
+});
+
+test('space graph panel — the pattern, the uri tree, expanding a node, opening a card', async () => {
+    withFakeDocument();
+    try {
+        const opened = [];
+        const reads = [];
+        const answers = {
+            '*<::mem/space/usr/marko/pattern>': '{2}/usr/marko/#',
+            '</usr/marko> >>': '{/usr/marko/console,/usr/marko/metatron}',
+            '</usr/marko/console> >>': '{/usr/marko/console/header,/usr/marko/console/user}'
+        };
+        const api = {
+            mtron: (expr) => {
+                reads.push(expr);
+                return Promise.resolve(answers[expr] === undefined ? 'noobj' : answers[expr]);
+            },
+            open: (env) => opened.push(env)
+        };
+        const panel = await resolve('memspace').views.graph(
+            {vid: '::mem/space/usr/marko'}, api);
+        await pause(20);
+        let parts = elementsIn(panel);
+        assert.ok(parts.some((el) => el.textContent === '{2}/usr/marko/#'),
+            'the pattern as the machine spells it at the space');
+        assert.ok(parts.some((el) => el.textContent === '/usr/marko'), 'the literal head is the root');
+        assert.ok(parts.some((el) => el.textContent === 'console'), 'the first level is open');
+        assert.ok(parts.some((el) => el.textContent === 'metatron'), 'each child is a node');
+
+        /* a node with children: its toggle reads them, once */
+        const nodeOf = (text) => elementsIn(panel).find((el) => el.className === 'space-node'
+            && el.children.some((child) => child.className === 'space-node-head'
+                && child.children.some((entry) => entry.textContent === text)));
+        const consoleNode = nodeOf('console');
+        assert.ok(consoleNode, 'the console node');
+        consoleNode.open = true;
+        consoleNode.listeners.toggle.forEach((fn) => fn());
+        await pause(20);
+        parts = elementsIn(panel);
+        assert.ok(parts.some((el) => el.textContent === 'header'), 'expanding reads its children');
+        assert.ok(parts.some((el) => el.textContent === 'user'), 'and every one of them');
+        assert.equal(reads.filter((expr) => expr === '</usr/marko/console> >>').length, 1, 'one read per node');
+
+        /* a node's name opens that uri's card: the common uri behavior */
+        const consoleName = parts.find((el) => el.className === 'space-node-name' && el.textContent === 'console');
+        consoleName.listeners.click.forEach((fn) => fn({preventDefault() {}, stopPropagation() {}}));
+        assert.equal(opened.length, 1, 'the uri opens a card');
+        assert.equal(opened[0].vid, '/usr/marko/console');
+        assert.equal(opened[0].raw, '/usr/marko/console');
+    } finally {
+        globalThis.document = savedDocument;
+    }
+});
+
+test('space graph panel — a card with no address draws the pattern it carries', async () => {
+    withFakeDocument();
+    try {
+        const panel = await resolve('memspace').views.graph(
+            {vid: null, raw: '{2}/usr/marko/#'},
+            {mtron: () => Promise.resolve('noobj')});
+        await pause(20);
+        const parts = elementsIn(panel);
+        assert.ok(parts.some((el) => el.textContent === '{2}/usr/marko/#'), 'the carried pattern');
+        assert.ok(parts.some((el) => el.textContent === '/usr/marko'), 'the root');
+        assert.ok(parts.some((el) => /no children/.test(el.textContent)), 'an empty space says so');
+    } finally {
+        globalThis.document = savedDocument;
+    }
+});
+
+test('space graph panel — a read that fails says so on the node', async () => {
+    withFakeDocument();
+    try {
+        const panel = await resolve('memspace').views.graph(
+            {vid: null, raw: '/usr/marko/#'},
+            {mtron: () => Promise.resolve('fail::[no members at this address]')});
+        await pause(20);
+        assert.ok(elementsIn(panel).some((el) => /no members at this address/.test(el.textContent)),
+            'the node carries the machine\'s fail, not a quiet "no children"');
+    } finally {
+        globalThis.document = savedDocument;
+    }
+});
+
+test('space graph panel — [+] expands a node and everything under it', async () => {
+    withFakeDocument();
+    try {
+        const answers = {
+            '</usr/marko> >>': '{/usr/marko/console,/usr/marko/metatron}',
+            '</usr/marko/console> >>': '{/usr/marko/console/header,/usr/marko/console/user}',
+            '</usr/marko/metatron> >>': '{/usr/marko/metatron/root}'
+        };
+        const panel = await resolve('memspace').views.graph(
+            {vid: null, raw: '{2}/usr/marko/#'},
+            {mtron: (expr) => Promise.resolve(answers[expr] === undefined ? 'noobj' : answers[expr])});
+        await pause(20);
+        const nodes = elementsIn(panel).filter((el) => el.className === 'space-node');
+        assert.equal(nodes.length, 3, 'the root and its first level, as before');
+        assert.ok(nodes.slice(1).every((node) => !node.open), 'the children start collapsed');
+
+        const rootExpand = elementsIn(panel).find((el) => el.className === 'space-node-expand');
+        assert.ok(rootExpand, 'the root has a [+]');
+        rootExpand.listeners.click.forEach((fn) => fn({preventDefault() {}, stopPropagation() {}}));
+        await pause(60);
+
+        const all = elementsIn(panel).filter((el) => el.className === 'space-node');
+        assert.equal(all.length, 6, 'the whole subtree is mounted: ' + all.length);
+        assert.ok(all.every((node) => node.open), 'every node under it is open');
+        const labels = elementsIn(panel).filter((el) => el.className === 'space-node-name').map((el) => el.textContent);
+        assert.ok(labels.includes('header') && labels.includes('user'), 'the deepest nodes: ' + labels);
+    } finally {
+        globalThis.document = savedDocument;
+    }
+});
+
+test('space graph panel — [+] is bounded when a space never ends', async () => {
+    withFakeDocument();
+    try {
+        const panel = await resolve('memspace').views.graph(
+            {vid: null, raw: '/x/#'},
+            {mtron: (expr) => {
+                const end = expr.lastIndexOf('> >>');
+                const at = end > 1 ? expr.slice(1, end) : '/x';
+                return Promise.resolve('{' + at + '/x}');
+            }});
+        await pause(20);
+        const rootExpand = elementsIn(panel).find((el) => el.className === 'space-node-expand');
+        rootExpand.listeners.click.forEach((fn) => fn({preventDefault() {}, stopPropagation() {}}));
+        await pause(150);
+        const all = elementsIn(panel).filter((el) => el.className === 'space-node');
+        assert.ok(all.length >= 200, 'it did expand a long way: ' + all.length);
+        assert.ok(all.length <= 301, 'and stopped at the budget: ' + all.length);
+        assert.ok(all.some((node) => !node.open), 'the node past the budget stays collapsed');
+    } finally {
+        globalThis.document = savedDocument;
+    }
+});
+
+test('space graph panel — a root catch-all keeps the one root segment', async () => {
+    withFakeDocument();
+    try {
+        const reads = [];
+        const panel = await resolve('memspace').views.graph(
+            {vid: null, raw: '#'},
+            {mtron: (expr) => { reads.push(expr); return Promise.resolve('noobj'); }});
+        await pause(20);
+        const parts = elementsIn(panel);
+        assert.ok(parts.some((el) => el.textContent === '#'), 'the pattern');
+        assert.ok(parts.some((el) => el.textContent === '/'), 'the empty path is rooted, not left empty');
+        assert.ok(reads.includes('</> >>'), 'the root is the one segment: ' + reads);
+    } finally {
+        globalThis.document = savedDocument;
+    }
+});
+
+test('memory panel — a space row opens the space obj card the click asks for', async () => {
+    withFakeDocument();
+    try {
+        const opened = [];
+        const reads = [];
+        const api = {
+            evalJson: (expr) => Promise.resolve(expr.includes('>>space.>>.vid()')
+                ? ['::mem/space/grph/g', '::mem/space/usr/marko']
+                : null),
+            mtron: (expr) => {
+                reads.push(expr);
+                if (expr === '*<::mem/space/grph/g>.tid()') return Promise.resolve('{/m/db/grph/space/grphspace,/m/rec}');
+                if (expr === '*<::mem/space/usr/marko>.tid()') return Promise.resolve('{/m/space/memspace,/m/rec}');
+                if (expr.includes('.==[')) return Promise.resolve('[q=>[/m/qproc/incrq],route=>[,]]');
+                return Promise.resolve('noobj');
+            },
+            open: (env) => opened.push(env),
+            currentFrame: () => null,
+            signal: new AbortController().signal
+        };
+        const panel = await resolve('/m/mach/component/memory')({vid: '::mem'}, api);
+        await new Promise((done) => setTimeout(done, 80));
+        const vids = elementsIn(panel).filter((el) => (el.className || '').includes('memory-space-vid'));
+        assert.equal(vids.length, 2, 'one clickable vid per space');
+        assert.equal(vids[0].tag, 'button', 'the vid is the click target');
+        assert.ok(!reads.some((expr) => expr.endsWith('.tid()')),
+            'the kind is not read until the click asks: ' + reads);
+
+        /* a space type with a panel of its own wears it */
+        vids[1].listeners.click.forEach((fn) => fn({preventDefault() {}, stopPropagation() {}}));
+        await new Promise((done) => setTimeout(done, 30));
+        assert.equal(opened.length, 1, 'the space card is opened');
+        assert.equal(opened[0].vid, '::mem/space/usr/marko');
+        assert.equal(opened[0].tid, '/m/space/memspace', "the space's own tid, not a guessed one");
+        assert.equal(opened[0].shortTid, 'memspace');
+        assert.ok(reads.includes('*<::mem/space/usr/marko>.tid()'), 'read on the click: ' + reads);
+
+        /* one whose type has no panel opens the space view (its own name on the card) */
+        vids[0].listeners.click.forEach((fn) => fn({preventDefault() {}, stopPropagation() {}}));
+        await new Promise((done) => setTimeout(done, 30));
+        assert.equal(opened.length, 2);
+        assert.equal(opened[1].tid, '/m/space/space', 'the space panel, as a pseudo tid');
+        assert.equal(opened[1].shortTid, 'grphspace', 'the card still names the space kind it is');
+    } finally {
+        globalThis.document = savedDocument;
+    }
+});
+
+test('wire panel — a frame that arrived on a served socket is a recv row', async () => {
+    withFakeDocument();
+    const life = new AbortController();
+    try {
+        const factory = resolve('/m/mach/component/network/trace');
+        const panel = await factory({vid: '/net/analyzer/analysis/trace'}, {
+            evalJson: () => Promise.resolve({
+                paused: false,
+                dropped: 0,
+                peer: {
+                    'ws://127.0.0.1:54321': {
+                        exchanges: 1,
+                        timeouts: 0,
+                        row: [{outcome: 'recv', elapsed: 0, request: '', reply: '1.plus(1)'}]
+                    }
+                }
+            }),
+            signal: life.signal,
+            open: () => { /* not followed in this test */ }
+        });
+        await new Promise((done) => setTimeout(done, 20));
+        const parts = elementsIn(panel);
+        assert.ok(parts.some((el) => el.className === 'wire-lane'), 'a lane for the served peer');
+        assert.ok(parts.some((el) => el.textContent === 'ws://127.0.0.1:54321'), 'keyed by the peer');
+        assert.ok(parts.some((el) => el.textContent === 'recv'), 'the row says how the frame arrived');
+        assert.ok(parts.some((el) => el.textContent === '1.plus(1)'), 'the frame itself is shown');
+        assert.ok(parts.some((el) => el.className === 'wire-arrow wire-recv'), 'marked as received');
+        const ms = parts.find((el) => el.className === 'wire-ms');
+        assert.equal(ms && ms.textContent, '', 'a frame that arrived was not timed here');
+    } finally {
+        /* a panel polls until its card's life ends: a failed assertion must not leave it ticking */
+        life.abort();
         globalThis.document = savedDocument;
     }
 });

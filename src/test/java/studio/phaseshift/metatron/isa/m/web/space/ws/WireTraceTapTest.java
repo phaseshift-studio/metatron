@@ -102,12 +102,60 @@ public class WireTraceTapTest extends AbstractMetatronTest {
 
             final WireTrace.Row row = lane.rows().getFirst();
             assertTrue(row.ok(), "the row records a completed trip");
-            assertEquals("send_recv", row.kind(), "as a round trip, not a push");
+            assertEquals("sent", row.kind(), "as a round trip this machine sent, not a recv");
             assertTrue(row.request().contains("plus"), "the row holds the request that was sent: " + row.request());
             // the reply is anchored to the tag it was asked under: `2@<tag>` — the answer, then its correlation
             assertTrue(row.reply().startsWith("2@"), "and the answer the peer computed, anchored to its tag: " + row.reply());
             assertNotNull(row.tag(), "the tag is the address the request was correlated by");
             assertEquals(0L, lane.timeouts(), "nothing timed out");
+        } finally {
+            Machine.current().network().drop(f("ws://localhost:" + port));
+            if (null != space) {
+                space.close();
+            }
+        }
+    }
+
+    /**
+     * THE SERVED SIDE IS A PEER TOO. A frame arriving on a socket this machine SERVES has no round trip waiting for it
+     * here — the far side dialed us — so the window records it as a recv in that session's lane. Without this tap a
+     * machine whose traffic is entirely inbound (every portal server) shows the wire's meters moving and a trace with
+     * no lanes: the "no exchanges seen" a person reads while their own console is the traffic.
+     */
+    @Test
+    void shouldRecordAnInboundFrameInTheServingSessionsLane() {
+        InstSet.importInstSet(WEB_ISA_TID);
+        final int port = generatePort();
+        Listener space = null;
+        try {
+            space = wsServer.of(rec(mutableMap(
+                    uri(ORIGIN), uri("ws://localhost:" + port),
+                    uri(ROUTE), rec(uri("/mtron"), uri(WS_MTRON_HANDLER_TID.toString())))));
+            CommonUtil.sleepThread(500);
+            final WebSocketRec wsRec = new WebSocketRec(mutableMap(
+                    uri(HOST), uri("ws://localhost:" + port + "/mtron"),
+                    uri(IN), uri(MIME.MIMEType.APPLICATION_MTRON.value),
+                    uri(OUT), uri(MIME.MIMEType.APPLICATION_MTRON.value)), WS_CLIENT_TID, null);
+            final WebSocketRecClient client = new WebSocketRecClient(wsRec);
+            Network.Helper.index(client);
+            CommonUtil.sleepThread(300);
+            WireTrace.clear();
+
+            final Obj reply = FutureObj.resolveFuture(wsRec.sendRecv(ObjmtronSerializer.parse("1.plus(1)")));
+            assertFalse(reply.isFail(), "the peer answered: " + reply);
+
+            final WireTrace.Snapshot snapshot = WireTrace.snapshot(20);
+            // the lane the SERVED session opened: not the dialed authority, the caller's own socket
+            final WireTrace.Lane served = snapshot.lanes().stream()
+                    .filter(lane -> !lane.peer().contains("localhost:" + port))
+                    .filter(lane -> lane.rows().stream().anyMatch(row -> "recv".equals(row.kind())))
+                    .findFirst()
+                    .orElseThrow(() -> new AssertionError("no served lane for the inbound frame in " + snapshot.lanes()));
+            final WireTrace.Row row = served.rows().stream()
+                    .filter(candidate -> "recv".equals(candidate.kind()))
+                    .findFirst().orElseThrow();
+            assertTrue(row.reply().contains("plus"), "the row carries the frame that arrived: " + row.reply());
+            assertEquals(1L, served.exchanges(), "one inbound frame, one exchange in the served lane");
         } finally {
             Machine.current().network().drop(f("ws://localhost:" + port));
             if (null != space) {

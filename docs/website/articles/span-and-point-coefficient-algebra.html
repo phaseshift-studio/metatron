@@ -1741,11 +1741,11 @@ mtron&gt; 1.isa(int{2}::T)
 mtron&gt; 1.isa(int::T)
 ==&gt;1
 mtron&gt; {1,2}.isa?&lt;=int{*}(int{2}::T)
-==&gt;fail::[isa rhs does not match inst range: expected /m/int{?} (got [1, 2]) : /m/inst/isa?/m/int{?}&lt;=/m/int{*}(int{2}::T)@&lt;1&gt;]@/processor/fail/2
+==&gt;fail::[isa rhs does not match inst range: expected /m/int{?} (got [1, 2]) : /m/inst/isa?/m/int{?}&lt;=/m/int{*}(int{2}::T)@&lt;1&gt;]@::proc/fail/4
 mtron&gt; {1,2,3}.isa?&lt;=int{*}(int{2}::T)
-==&gt;fail::[isa rhs does not match inst range: expected /m/int{?} (got [1, 2]) : /m/inst/isa?/m/int{?}&lt;=/m/int{*}(int{2}::T)@&lt;1&gt;]@/processor/fail/4
+==&gt;fail::[isa rhs does not match inst range: expected /m/int{?} (got [1, 2]) : /m/inst/isa?/m/int{?}&lt;=/m/int{*}(int{2}::T)@&lt;1&gt;]@::proc/fail/6
 mtron&gt; {1,2,3}.isa?&lt;=int{*}(int{2,5}::T)
-==&gt;fail::[isa rhs does not match inst range: expected /m/int{?} (got [1, 2]) : /m/inst/isa?/m/int{?}&lt;=/m/int{*}(int{2,5}::T)@&lt;1&gt;]@/processor/fail/6
+==&gt;fail::[isa rhs does not match inst range: expected /m/int{?} (got [1, 2]) : /m/inst/isa?/m/int{?}&lt;=/m/int{*}(int{2,5}::T)@&lt;1&gt;]@::proc/fail/8
 </code></pre>
 <p><code>isa</code> reads one object at a time unless a barrier, <code>{*}</code> on the dom, says the stream is one object:
 <code>{1,2}.isa?&lt;=int{*}(int{2}::T)</code> tests the stream's mass, so the dom coefficient is what a type measures — a stream of

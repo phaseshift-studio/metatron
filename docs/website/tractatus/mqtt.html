@@ -543,7 +543,6 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
 <main class="container my-4 flex-grow-1"><h2 id="sec-internet-of-things-with-mqtt" class="discrete">Internet of Things with MQTT</h2>
 <div class="legend-index">
 <ul>
-<li class="legend-lvl-3"><a href="#sec-building-a-home-automation-system" onclick="var t=document.getElementById('sec-building-a-home-automation-system');if(t){var c=t.closest('.collapse');if(c&&!c.classList.contains('show')){var bs=bootstrap.Collapse.getInstance(c)||new bootstrap.Collapse(c,{toggle:false});bs.show();c.addEventListener('shown.bs.collapse',function f(){c.removeEventListener('shown.bs.collapse',f);t.scrollIntoView({behavior:'smooth',block:'start'});});}else{t.scrollIntoView({behavior:'smooth',block:'start'});}}return false;">building a home automation system</a></li>
 </ul>
 </div>
 <details>
@@ -569,68 +568,30 @@ The protocol offers <a href="https://en.wikipedia.org/wiki/Publish%E2%80%93subsc
 <i class="fa icon-note" title="Note"></i>
 </td>
 <td class="content">
-The inspiration for metatron&#8217;s URI addressing schema was inspired by the various standards developed by the Semantic Web community and the MQTT standard developed by the IoT community. The integration of these worlds into programming language and compiler design as it applies to distributed data management is the driving force behind metatron.
+metatron&#8217;s uri addressing scheme was inspired by concepts from the Semantic Web and IoT.
+The author sees the URI as one of the most underrated concepts in computing.
+It is true that the URL (a subtype of the URI) forms the backbone of the web, but there is so much more to the specification that has yet to be exploited.
+metatron was inspired primarily by the author&#8217;s search for a "universal theory of reference" as he ruminated on the question: "what does it mean to be a pointer?" metatron is an answer to that question.
 </td>
 </tr>
 </table>
 </div>
 <div class="listingblock">
 <div class="content">
-<pre class="highlightjs highlight"><code class="language-mtron hljs" data-lang="mtron">mtron&gt; */m/iot/space/mqtt</code></pre>
+<pre class="highlightjs highlight"><code class="language-mtron hljs" data-lang="mtron">mtron&gt; *mqtt_server
+mtron&gt; *mqtt_client</code></pre>
 </div>
 </div>
 <div class="paragraph">
-<p>The MQTT space is a client of the MQTT broker referenced by <code>host</code>. This client maintains a router-detached caching space (default is <code>memspace::T</code>) which maintains synchronization with that subset of the broker identified in the MQTT space&#8217;s routing table. In the examples to follow, the pattern prefix <code>ha:</code> stands for "home automation."</p>
+<p>metatron&#8217;s MQTT integration has two components: <code>mqtt_server::T</code> (a <code>~::network/listener</code>) and <code>mqtt_client::T</code> (a <code>~::network/peer</code>).
+The <code>mqtt_server::T</code> turns any metatron server into a MQTT broker where the <strong>topics</strong> are the uris of the spaces it maintains.
+The server also supports the evaluation of instructions&#8201;&#8212;&#8201;both instructions sent to the server but also, instructions already on the server in an RPC (remote procedure call) manner.
+The <code>mqtt_client::T</code>, on the other hand, implements everything an MQTT client requires, and it extends the capabilities with custom instruction implementations that can be coordinated for evaluation both client and server side.
+Much like WebSockets, the distinction between client and server is thin; it&#8217;s the merging of capabilities that allows metatron servers to coordinate effectively over MQTT and for any "off the shelf" MQTT client to control a metatron cluster.</p>
 </div>
 <div class="listingblock">
 <div class="content">
-<pre class="highlightjs highlight"><code class="language-mtron hljs" data-lang="mtron">mtron&gt; mqtt::[pattern =&gt; &lt;ha:#&gt;,
-              host    =&gt; mqtt://localhost:1883,
-              route   =&gt; [ha:=&gt;&lt;/home/chips&gt;]]@/sys/space/esp32     ​1​
-==&gt;mqtt::[pattern=&gt;ha:#,
-          host=&gt;mqtt://localhost:1883,
-          route=&gt;[ha:=&gt;/home/chips]]@/sys/space/esp32
-mtron&gt; *ha:main_field/sensor/+.-&lt;|[
-         &gt;&gt;temp.?&lt;50  =&gt; print('too cold for watering'),
-         &gt;&gt;humid.?&gt;30 =&gt; print('too humid for watering'),
-         _            =&gt; print('starting drip system').
-                         ha:main_field/actuator/drip(minutes::25)]     ​2​
-mtron&gt; ha:main_field/actuator/+/active?subq -&gt; sub::[on_recv=&gt;print(_)]     ​3​
-==&gt;fail::[parse error at line 1, col 1: obj does not match /m/qproc/subq/sub::T
-     [[on_recv=&gt;print(id())]
-         X=&gt;
-     rec::T[?[{?}target=&gt;uri::T,code=&gt;&lt;#?dom=lst&gt;::T]]@/m/qproc/subq/sub
-     ───────────────────────────────────────────────────────────────────
-     [noobj=&gt;(==&gt;{?}target)=&gt;noobj=&gt;/=&gt;uri::T,
-      noobj=&gt;(X=&gt;code)=&gt;noobj=&gt;X=&gt;#::T]]
-     predicate apply failed on execution
-   	while parsing: ha:main_field/actuator/+/active?subq -&gt; sub::[on_recv=&gt;print(_)]]
-mtron&gt; *ha:main_field/actuator/#?subq     ​4​</code></pre>
-</div>
-</div>
-<div class="colist arabic">
-<table>
-<tr>
-<td><i class="conum" data-value="1"></i><b>1</b></td>
-<td>the <code>mqtt::T</code> space maintains a subset of the larger address space of the broker.</td>
-</tr>
-<tr>
-<td><i class="conum" data-value="2"></i><b>2</b></td>
-<td>the <code>mqtt::T</code> space can be queried like a database due to mqtt persist being enabled by default.</td>
-</tr>
-<tr>
-<td><i class="conum" data-value="3"></i><b>3</b></td>
-<td>the <code>mqtt::T</code> space addresses can be subscribed to and receive updates via <code>inst</code> callbacks.</td>
-</tr>
-<tr>
-<td><i class="conum" data-value="4"></i><b>4</b></td>
-<td>query the for all subscriptions whose target uri matches <code>ha:main_field/actuator/#</code>.</td>
-</tr>
-</table>
-</div>
-<div class="listingblock">
-<div class="content">
-<pre class="highlightjs highlight"><code class="language-mtron hljs" data-lang="mtron">        mqtt broker
+<pre class="highlightjs highlight"><code class="language-mtron hljs" data-lang="mtron">        mqtt_server
        ┌──────────────────────────┐
        │ /a       -&gt; [b=&gt;[c=&gt;1]]  │
        │ /a/b     -&gt; [c=&gt;1]       │
@@ -641,12 +602,27 @@ mtron&gt; *ha:main_field/actuator/#?subq     ​4​</code></pre>
 ┌──▼─┐ ┌──▼─┐ ┌─▼──┐ ┌─▼──┐ ┌─▼──┐ ┌──▼─┐
 │    │ │    │ │    │ │    │ │    │ │    │
 └────┘ └────┘ └────┘ └────┘ └────┘ └────┘
-└───────────── mqtt clients ────────────┘</code></pre>
+└───────────── mqtt_clients ────────────┘</code></pre>
 </div>
 </div>
-<h3 id="sec-building-a-home-automation-system" class="discrete">building a home automation system</h3>
-<div class="paragraph">
-<p>metatron provides all the necessary (digital) plumbing to create a home automation system. With the inclusion of the <code>/m/ai/llm</code> instruction set, a world of opportunities presents itself.</p>
+<div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-mtron hljs" data-lang="mtron">mtron&gt; mqtt_server::[origin =&gt; &lt;mqtt://0.0.0.0:1885&gt;,
+==&gt;fail::[parse error at line 1, col 47:
+     ...erver::[origin =&gt; &lt;mqtt://0.0.0.0:1885&gt;,
+                                                ^
+     ']' to close the lst]
+mtron&gt; q      =&gt;[analq::[=&gt;],
+==&gt;fail::[parse error at line 1, col 8:
+     q      =&gt;[analq::[=&gt;],
+            ^
+     unexpected '=']
+mtron&gt; route  =&gt; [_ =&gt; _]]@~/net/listener/mqtt;
+==&gt;fail::[parse error at line 1, col 19:
+     route  =&gt; [_ =&gt; _]]@~/net/listener/mqtt;
+                       ^
+     unexpected ']']</code></pre>
+</div>
 </div></main>
 <footer class="container-fluid fixed-bottom text-light footer">
     <div class="d-flex pt-1 mb-0">

@@ -30,7 +30,7 @@ mtron> tblespace::[pattern => tbledoc:#,
                                docq::[tbledoc:person => docs::[
                                  desc    => "a person row: name, age, and a skill once one is written",
                                  example => ["*tbledoc:person/+.count()"]]]],
-                   route   => [tbledoc: => <>]]@~/memory/space/tbledoc
+                   route   => [tbledoc: => <>]]@~::mem/space/tbledoc
 ```
 The two `q` entries are the space's **query processors**, and both earn their place: `docq` is what lets *a space
 document its own tables* — so `?docq` on a table tells an agent what it is looking at before it queries it — and `incrq`
@@ -41,7 +41,7 @@ is what makes a `_?incrq` write assign its own key (see *keys the database assig
 | type           | vid                                      | tid        | meaning                                                             |
 |----------------|------------------------------------------|------------|---------------------------------------------------------------------|
 | `tblespace::T` | `/m/db/tble/space/tblespace`             | `space::T` | a JDBC database as a space; isa `rec[host=>uri::T,driver=>uri::T]`  |
-| table types    | `~/memory/space/<space>/instset/<table>` | `rec::T`   | one per discovered table, published into the space's schema instset |
+| table types    | `<table>?typeq`                          | `rec::T`   | one per discovered table, declared at the table's `?typeq`: `{2}T{*}` |
 
 ```mtron
 mtron> *tblespace?docq      [-- the type, its ctor, and the space's own summary --]
@@ -91,7 +91,7 @@ SQL column types follow the obj types, and the column catalog is readable as dat
 keeps what SQL cannot say:
 
 ```mtron
-mtron> *~/memory/space/tbledoc.sql('SELECT table_name, column_name, base_vid, obj_tid, ref_table FROM _mtron_meta')
+mtron> *~::mem/space/tbledoc.sql('SELECT table_name, column_name, base_vid, obj_tid, ref_table FROM _mtron_meta')
 ==>[table_name=>'person',
     column_name=>'$table',
     base_vid=>'/m/rec',
@@ -144,12 +144,12 @@ mtron> *tbledoc:person/+              [-- every row as a rec --]
 ==>[name=>'vela',age=>53]
 mtron> *tbledoc:person/1              [-- one row --]
 ==>[name=>'marko',age=>29]
-mtron> *tbledoc:person/+/             [-- vid => row --]
-==>tbledoc:person/1=>[name=>'marko',age=>29]
-==>tbledoc:person/2=>[name=>'grant',age=>25]
-==>tbledoc:person/3=>[name=>'metis',age=>41]
-==>tbledoc:person/4=>[name=>'xilo',age=>33,skill=>'graph']
-==>tbledoc:person/5=>[name=>'vela',age=>53]
+mtron> *tbledoc:person/+/             [-- id => row, keyed below the table --]
+==><1>=>[name=>'marko',age=>29]
+==><2>=>[name=>'grant',age=>25]
+==><3>=>[name=>'metis',age=>41]
+==><4>=>[name=>'xilo',age=>33,skill=>'graph']
+==><5>=>[name=>'vela',age=>53]
 mtron> *tbledoc:person/+/name         [-- one column, across rows --]
 ==>'marko'
 ==>'grant'
@@ -199,24 +199,21 @@ mtron> @tbledoc:person/+/+      [-- anchor: the same fields, each still addresse
 ==>'vela'@tbledoc:person/5/name
 ==>53@tbledoc:person/5/age
 ```
-The same holds for a rewrite's result — it is the clone path that hands rows back with a placeholder vid, which is why
-the anchored form is the one to keep when the rows might be written back:
+The same holds for a rewrite's result: the SQL a `*` becomes hands its rows back as values, with no vid, and the SQL an
+`@` becomes keeps each whole row's address (a projection's SQL answers its columns as values), which is why the
+anchored form is the one to keep when the rows might be written back:
 
 ```mtron
 mtron> *tbledoc:person/+.take(2)     [-- clone path --]
-==>/memory/space/tbledoc/instset/person::[
-    name=>'marko',
-    age=>29]@tbledoc:person/1
-==>/memory/space/tbledoc/instset/person::[
-    name=>'grant',
-    age=>25]@tbledoc:person/2
+==>tbledoc:person?typeq::[name=>'marko',
+                          age=>29]
+==>tbledoc:person?typeq::[name=>'grant',
+                          age=>25]
 mtron> @tbledoc:person/+.take(2)     [-- anchor path --]
-==>/memory/space/tbledoc/instset/person::[
-    name=>'marko',
-    age=>29]@tbledoc:person/1
-==>/memory/space/tbledoc/instset/person::[
-    name=>'grant',
-    age=>25]@tbledoc:person/2
+==>tbledoc:person?typeq::[name=>'marko',
+                          age=>29]@tbledoc:person/1
+==>tbledoc:person?typeq::[name=>'grant',
+                          age=>25]@tbledoc:person/2
 ```
 ## the rewrites — reads that become SQL
 
@@ -226,10 +223,8 @@ same expression over a `memspace` stays in mtron.
 
 ```mtron
 mtron> *tbledoc:person/+.?[age=>?<30]        [-- SELECT * FROM person WHERE age < 30 --]
-==>[name=>'marko',
-    age=>29]@tbledoc:person/noobj
-==>[name=>'grant',
-    age=>25]@tbledoc:person/noobj
+==>[name=>'marko',age=>29]
+==>[name=>'grant',age=>25]
 mtron> *tbledoc:person/+.count()               [-- SELECT COUNT(*) FROM person --]
 ==>5
 mtron> *tbledoc:person/+/age.sum()             [-- SELECT SUM(age) FROM person --]
@@ -243,22 +238,11 @@ mtron> *tbledoc:person/+.==[name=>_]           [-- SELECT name FROM person --]
 ==>[name=>'xilo']
 ==>[name=>'vela']
 mtron> *tbledoc:person/+.order(select(age))    [-- ... ORDER BY age --]
-==>[[
-     name=>'grant',
-     age=>25]@tbledoc:person/noobj,
-    [
-     name=>'marko',
-     age=>29]@tbledoc:person/noobj,
-    [
-     name=>'xilo',
-     age=>33,
-     skill=>'graph']@tbledoc:person/noobj,
-    [
-     name=>'metis',
-     age=>41]@tbledoc:person/noobj,
-    [
-     name=>'vela',
-     age=>53]@tbledoc:person/noobj]
+==>[[name=>'grant',age=>25],
+    [name=>'marko',age=>29],
+    [name=>'xilo',age=>33,skill=>'graph'],
+    [name=>'metis',age=>41],
+    [name=>'vela',age=>53]]
 mtron> *tbledoc:person/+.dedup(select(name))   [-- SELECT DISTINCT name FROM person --]
 ==>'marko'
 ==>'grant'
@@ -266,26 +250,20 @@ mtron> *tbledoc:person/+.dedup(select(name))   [-- SELECT DISTINCT name FROM per
 ==>'xilo'
 ==>'vela'
 mtron> *tbledoc:person/+.take(2)               [-- ... LIMIT 2 --]
-==>/memory/space/tbledoc/instset/person::[
-    name=>'marko',
-    age=>29]@tbledoc:person/1
-==>/memory/space/tbledoc/instset/person::[
-    name=>'grant',
-    age=>25]@tbledoc:person/2
+==>tbledoc:person?typeq::[name=>'marko',
+                          age=>29]
+==>tbledoc:person?typeq::[name=>'grant',
+                          age=>25]
 mtron> *tbledoc:person/+.skip(1)               [-- ... OFFSET 1 --]
-==>/memory/space/tbledoc/instset/person::[
-    name=>'grant',
-    age=>25]@tbledoc:person/2
-==>/memory/space/tbledoc/instset/person::[
-    name=>'metis',
-    age=>41]@tbledoc:person/3
-==>/memory/space/tbledoc/instset/person::[
-    name=>'xilo',
-    age=>33,
-    skill=>'graph']@tbledoc:person/4
-==>/memory/space/tbledoc/instset/person::[
-    name=>'vela',
-    age=>53]@tbledoc:person/5
+==>tbledoc:person?typeq::[name=>'grant',
+                          age=>25]
+==>tbledoc:person?typeq::[name=>'metis',
+                          age=>41]
+==>tbledoc:person?typeq::[name=>'xilo',
+                          age=>33,
+                          skill=>'graph']
+==>tbledoc:person?typeq::[name=>'vela',
+                          age=>53]
 ```
 | rewrite                  | mtron                                 | sql                                                 |
 |--------------------------|---------------------------------------|-----------------------------------------------------|
@@ -373,10 +351,10 @@ When the vocabulary is not enough, go to the backend. `sql` takes a `str` — te
 which mtron then treats like any other objs.
 
 ```mtron
-mtron> *~/memory/space/tbledoc.sql('SELECT name, age FROM person WHERE age < 30')
+mtron> *~::mem/space/tbledoc.sql('SELECT name, age FROM person WHERE age < 30')
 ==>[name=>'marko',age=>29]
 ==>[name=>'grant',age=>25]
-mtron> *~/memory/space/tbledoc.sql('SELECT name, age FROM person WHERE age < 30')>>age.sum()
+mtron> *~::mem/space/tbledoc.sql('SELECT name, age FROM person WHERE age < 30')>>age.sum()
 ==>54
 ```
 A `sql` str may carry several statements: all but the last run as updates, the last is the query whose result set comes
@@ -413,27 +391,47 @@ kinds may sit in one row.
 ## the schema of what you are querying
 
 ```mtron
-mtron> *~/memory/space/tbledoc/schema/pattern      [-- where the discovered types are published --]
-==>/memory/space/tbledoc/instset/#
-mtron> *~/memory/space/tbledoc/instset/+/          [-- the types as addressed objs --]
-==>/memory/space/tbledoc/instset/person=>rec::T[?[name=>str::T,
-            age=>int::T,
-            {?}skill=>str::T,
-            uri{?}::T=><#>::T]]@/memory/space/tbledoc/instset/person
-==>/memory/space/tbledoc/instset/award=>rec::T[?[trophy=>str::T,
-            recipient=>isa(person/+/id).!*id(),
-            uri{?}::T=><#>::T]]@/memory/space/tbledoc/instset/award
-==>/memory/space/tbledoc/instset/note=>rec::T[?[body=>str::T,uri{?}::T=><#>::T]]@/memory/space/tbledoc/instset/note
+mtron> *tbledoc:person/+.take(1)    [-- a row the sql reads is typed by its table's ?typeq --]
+==>tbledoc:person?typeq::[name=>'marko',
+                          age=>29]
+```
+A type is applicable, so this page cannot print one as a result; read it at a console. `*tbledoc:person?typeq` answers
+`{2}rec{*}::T[?[name=>str::T,age=>int::T,{?}skill=>str::T,uri{?}::T=><#>::T]]@<tbledoc:person?typeq>`, the rows
+the level below the table, any number of them, and `*tbledoc:person/1?typeq` one row's type, `rec{*}::T[?[…]]` under
+that name:
+
+```mtron
+*tbledoc:person?typeq        [-- the table's type --]
+*tbledoc:person/1?typeq      [-- a row's type --]
+*tbledoc:award?typeq         [-- a foreign key is its column's type --]
+```
+
+A branch read of the space's `?typeq` lists every table's type at once, each keyed by its table, and infers the tables
+the space has not read yet: on a scheme like `tbledoc:` it is spelled `+/`, and on a space mounted at a path,
+`*/usr/dr/?typeq`. A pattern without the trailing `/`, `*tbledoc:+?typeq`, asks what is declared for the tables as a
+level, which is nothing here:
+
+```mtron
+mtron> *tbledoc:+/?typeq            [-- every table's type, by table --]
+==>note=>{2}rec{*}::T[?[body=>str::T,uri{?}::T=><#>::T]]@<tbledoc:note?typeq>
+==>award=>{2}rec{*}::T[?[trophy=>str::T,
+                  recipient=>isa(person/+/id).!*id(),
+                  uri{?}::T=><#>::T]]@<tbledoc:award?typeq>
+==>person=>{2}rec{*}::T[?[name=>str::T,
+                  age=>int::T,
+                  {?}skill=>str::T,
+                  uri{?}::T=><#>::T]]@<tbledoc:person?typeq>
 ```
 Reading the schema is how you meet a table you have never seen: each entry is a refinement of `rec::T` naming every
 column, `name=>str::T` when every row holds a name and `{?}name=>str::T` when some row does not (a SQL NULL is an absent
-field), each typed by the LCD of the values its rows hold. A foreign-key column appears as
-`recipient=>isa(person/+/id).!*id()` — the column *is* the pointer. A write the type does not hold widens it, so the
-type holds every row; a type written to the table's path (`tbledoc:person -> person::T`) declares the table instead,
-and a declared table refuses a row its type does not hold. Every database space types its collections this way.
+field), each typed by the LCD of the values its rows hold. A foreign-key column is typed by the pointer it holds, an
+`auto_from` (above, `recipient`): the column *is* the pointer. A write the type does not hold widens it, so the
+type holds every row; a type declared at the table's `?typeq` (`tbledoc:person?typeq -> {2}person{*}::T`) declares
+the table instead, and a declared table refuses a row its type does not hold. Every database space types its
+collections this way.
 
 Discovery is **lazy**, and it is worth knowing exactly what fires it: the catalog walk runs on the first *write*, or on
-a read of the space's instset (`*~/memory/space/<space>/instset/+/`). Until it has run, the space does not know which
+a read of a table's type (`*tbledoc:person?typeq`). Until it has run, the space does not know which
 collections are tables, so a table read falls through to the key/value side and comes back empty — a freshly mounted
 space answers `0` to a count that the database file can prove is not zero (see *taking the space down* below).
 
@@ -451,9 +449,9 @@ mtron> tbledoc:kv/session/1 -> [user=>'marko',cart=>['fig','olive']]
 ==>[user=>'marko',cart=>['fig','olive']]
 mtron> *tbledoc:kv/session/1/cart      [-- a field of the stored document --]
 ==>['fig','olive']
-mtron> *tbledoc:kv/+/                  [-- vid => value --]
-==>tbledoc:kv/greeting=>'salve, metatron'
-==>tbledoc:kv/session=>[<1>=>[user=>'marko',cart=>['fig','olive']]]
+mtron> *tbledoc:kv/+/                  [-- key => value --]
+==>greeting=>'salve, metatron'
+==>session=>[<1>=>[user=>'marko',cart=>['fig','olive']]]
 ```
 ## patching a row (a write replaces it)
 
@@ -484,9 +482,9 @@ processor (`q => [incrq::[=>]]`, in the setup block above), and the write must a
 
 ```mtron
 mtron> tbledoc:note/_?incrq -> [body=>'a note with a database-assigned key']
-==>[body=>'a note with a database-assigned key']@tbledoc:note/11
+==>[body=>'a note with a database-assigned key']@tbledoc:note/13
 mtron> tbledoc:note/_?incrq -> [body=>'another one']
-==>[body=>'another one']@tbledoc:note/12
+==>[body=>'another one']@tbledoc:note/14
 mtron> *tbledoc:note/+/id                                    [-- the keys the backend picked --]
 ==>1
 ==>2
@@ -500,35 +498,29 @@ mtron> *tbledoc:note/+/id                                    [-- the keys the ba
 ==>10
 ==>11
 ==>12
+==>13
+==>14
 ```
 ## taking the space down
 
 A space is a **mount**, not a copy. Writing `noobj` to its vid takes it down: the pattern stops routing, the JDBC
-connection closes, and the schema instset the space published goes with it. The rows do not — they live in the database
+connection closes, and the table types its `?typeq` held go with it. The rows do not — they live in the database
 file, so mounting a `tblespace` over the same file brings them back. The block below is also the shortest proof of how
-lazy that mount is: the rows are there from the first statement, but the space only learns they are *tables* when
-something walks the catalog:
+lazy that mount is: it walks no catalog until something reads a table, its rows or its `?typeq`, and then the rows
+are all there:
 
 ```mtron
-mtron> ~/memory/space/tbledoc -> noobj                 [-- unmount --]
+mtron> ~::mem/space/tbledoc -> noobj                 [-- unmount --]
 mtron> tblespace::[pattern => tbledoc:#,
                    host    => <sqlite:/tmp/mtron-tbledoc.db>,
                    driver  => <org.sqlite.JDBC>,
-                   route   => [tbledoc: => <>]]@~/memory/space/tbledoc
-mtron> *tbledoc:person/+.count()                   [-- 0: a fresh mount has not discovered its tables yet --]
+                   route   => [tbledoc: => <>]]@~::mem/space/tbledoc
+mtron> *tbledoc:person/+.count()                   [-- the first read walks the catalog: the rows were in the file all along --]
 ==>5
-mtron> *~/memory/space/tbledoc/instset/+/              [-- reading the instset is what walks the catalog --]
-==>/memory/space/tbledoc/instset/award=>rec::T[?[trophy=>str::T,
-            recipient=>isa(person/+/id).!*id(),
-            uri{?}::T=><#>::T]]@/memory/space/tbledoc/instset/award
-==>/memory/space/tbledoc/instset/note=>rec::T[?[body=>str::T,uri{?}::T=><#>::T]]@/memory/space/tbledoc/instset/note
-==>/memory/space/tbledoc/instset/person=>rec::T[?[name=>str::T,
-            age=>int::T,
-            {?}skill=>str::T,
-            uri{?}::T=><#>::T]]@/memory/space/tbledoc/instset/person
-mtron> *tbledoc:person/+.count()                   [-- the rows were in the file all along --]
-==>5
-mtron> ~/memory/space/tbledoc -> noobj                 [-- leave the graph as we found it --]
+mtron> *tbledoc:person/+.take(1)                   [-- and its type is inferred again, from the rows --]
+==>tbledoc:person?typeq::[name=>'marko',
+                          age=>29]
+mtron> ~::mem/space/tbledoc -> noobj                 [-- leave the graph as we found it --]
 ```
 Unmount before re-mounting the same scheme under a different configuration: while a space is mounted it owns its
 pattern, and reads of an unmounted scheme fall through to the router's catch-all rather than failing loudly.

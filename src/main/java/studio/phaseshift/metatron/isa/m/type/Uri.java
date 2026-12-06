@@ -504,7 +504,9 @@ public interface Uri extends Mono, Comparable<Uri> {
             // Preserve the base uri's absoluteness and branchness on every result — the
             // walk must not drift between relative/absolute or node/branch forms.
             return objs(uris.stream()
-                    .map(u -> base.isRelative() ? u.asRelative() : u.asAbsolute())
+                    // A SCHEME'D CHILD IS ALREADY ABSOLUTE: asAbsolute() would force a path slash into it
+                    // (`g:V` reads back as `g:/V`), so the scheme's own anchoring is left alone
+                    .map(u -> base.isRelative() ? u.asRelative() : (u.hasScheme() ? u : u.asAbsolute()))
                     .map(u -> base.isBranch() ? u.asBranch() : u.asNode())
                     .distinct()
                     .map(MUri::uri));

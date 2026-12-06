@@ -1,0 +1,68 @@
+/*
+ * metatron: a distributed virtual machine and language
+ *  Copyright (C) 2025- PhaseShift Studio, LLC
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU Affero General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU Affero General Public License for more details.
+ *
+ * You should have received a copy of the GNU Affero General Public License
+ * along with this program.  If not, see <http://www.gnu.org/licenses/>.
+ */
+
+package studio.phaseshift.metatron.isa.m.mach.network;
+
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Disabled;
+import studio.phaseshift.metatron.furi.fURI;
+import studio.phaseshift.metatron.isa.m.mach.type.Network;
+import studio.phaseshift.metatron.isa.m.mach.type.network.PeerCluster;
+import studio.phaseshift.metatron.isa.m.type.Obj;
+import studio.phaseshift.metatron.isa.m.type.impl.MRec;
+import studio.phaseshift.metatron.isa.m.web.space.mqtt.mqttClient;
+
+import static studio.phaseshift.metatron.Tokens.HOST;
+import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
+import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
+import static studio.phaseshift.metatron.isa.m.web.webInstSet.MCP_CLIENT_TID;
+import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
+
+@Disabled
+public class DistributedComputingMqttTest extends AbstractDistributedComputingTest {
+
+    @BeforeAll
+    static void connect() throws Exception {
+        startPeers(new Protocol() {
+            @Override
+            public fURI endpoint(final int oneBased) {
+                return cluster.node(oneBased).authority().origin().extend(f("/mcp"));
+            }
+
+            /**
+             * an {@code mcp_client} rec: a value typed but never constructed, so building it dials nothing. Instantiated
+             * rather than retyped: a clone into a type with a constructor constructs it (Obj.Helper.objClone), and here
+             * that would dial every edge's target from this machine.
+             */
+            @Override
+            public Obj clientRec(final int oneBased) {
+                return new MRec(mutableMap(uri(HOST), uri(this.endpoint(oneBased))), MCP_CLIENT_TID, null);
+            }
+
+            /**
+             * the constructor dials, lists the server's tools, declares from, to and eval, and indexes itself
+             */
+            @Override
+            public AutoCloseable dial(final int oneBased) {
+                final mqttClient client = new mqttClient(mutableMap(uri(HOST), uri(this.endpoint(oneBased))), MCP_CLIENT_TID, null);
+                Network.Helper.index(client);
+                return client;
+            }
+        }, PeerCluster.build(3).mcpServers());
+    }
+}

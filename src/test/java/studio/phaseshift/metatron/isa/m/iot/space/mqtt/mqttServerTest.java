@@ -70,6 +70,7 @@ import static studio.phaseshift.metatron.furi.q.QCollection.DOCQ;
 import static studio.phaseshift.metatron.isa.m.iot.space.mqtt.MqttPacket.Qos.*;
 import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
 import static studio.phaseshift.metatron.isa.m.type.impl.MInst.instLambda;
+import static studio.phaseshift.metatron.isa.m.type.impl.MInt.jnt;
 import static studio.phaseshift.metatron.isa.m.type.impl.MRec.rec0;
 import static studio.phaseshift.metatron.isa.m.type.impl.MStr.str;
 import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
@@ -555,6 +556,71 @@ public class mqttServerTest extends AbstractMetatronTest {
                 assertTrue(live.server().sys().at(uri("broker/messages/received")).intValue() >= 1L,
                         "the $SYS leaf mirrors the analyzer's messages/received: " + live.server().sys());
             }
+        }
+    }
+
+    // ======================== the request topics: $eval and $from ========================
+
+    /**
+     * An $eval request: the payload IS the mtron expression; the answer rides back on the topic the request came
+     * from, straight down the requesting session's socket — the client never subscribes.
+     */
+    @Test
+    public void anEvalRequestIsAnsweredOnTheTopicItWasSentTo() throws Exception {
+        try (final Live live = serve();
+             final Socket client = open(live.port())) {
+            client.setSoTimeout(WINDOW_MS);
+            MqttCodec.write(client.getOutputStream(), connect("annealer-probe"));
+            readConnAck(client);
+            MqttCodec.write(client.getOutputStream(), new MqttPacket.Publish(f("$eval"),
+                    "{1040,1120,980}.sum()".getBytes(StandardCharsets.UTF_8), AT_MOST_ONCE, false, false, 0));
+            final MqttPacket answer = MqttCodec.read(client.getInputStream());
+            assertInstanceOf(MqttPacket.Publish.class, answer);
+            assertEquals(f("$eval"), ((MqttPacket.Publish) answer).topic());
+            assertEquals(jnt(3140), ObjJSONSerializer.simple().inputBytes(((MqttPacket.Publish) answer).payload()));
+        }
+    }
+
+    /**
+     * A $from request: the payload IS the address; the value at that address rides back on the topic the request
+     * came from. The data itself was laid by an ordinary publish — the request topics read the space graph, they
+     * do not store.
+     */
+    @Test
+    public void aFromRequestIsAnsweredWithTheValueAtTheAddressItWasSent() throws Exception {
+        try (final Live live = serve();
+             final Socket client = open(live.port())) {
+            client.setSoTimeout(WINDOW_MS);
+            MqttCodec.write(client.getOutputStream(), connect("kiln-gauge"));
+            readConnAck(client);
+            final fURI crucible = FOUNDRY.extend("crucible/7");
+            MqttCodec.write(client.getOutputStream(), new MqttPacket.Publish(crucible,
+                    "{\"charge\":42}".getBytes(StandardCharsets.UTF_8), AT_MOST_ONCE, false, false, 0));
+            MqttCodec.write(client.getOutputStream(), new MqttPacket.Publish(f("$from"),
+                    crucible.toString().getBytes(StandardCharsets.UTF_8), AT_MOST_ONCE, false, false, 0));
+            final MqttPacket answer = MqttCodec.read(client.getInputStream());
+            assertInstanceOf(MqttPacket.Publish.class, answer);
+            assertEquals(f("$from"), ((MqttPacket.Publish) answer).topic());
+            // a value that crosses the wire carries no vid (Space.Helper.strip) — the read at home stamps one
+            assertEquals(Machine.read(crucible).vid(null), ObjJSONSerializer.simple().inputBytes(((MqttPacket.Publish) answer).payload()));
+        }
+    }
+
+    /**
+     * The request topics are publish-only: a subscription to $eval or $from is refused (0x80), the same refusal a
+     * filter over a space without subq earns — a request topic asks for an answer, not a fan-out.
+     */
+    @Test
+    public void subscriptionsToTheRequestTopicsAreRefused() throws Exception {
+        try (final Live live = serve();
+             final Socket client = open(live.port())) {
+            client.setSoTimeout(WINDOW_MS);
+            MqttCodec.write(client.getOutputStream(), connect("annealer-probe"));
+            readConnAck(client);
+            MqttCodec.write(client.getOutputStream(), new MqttPacket.Subscribe(1,
+                    List.of(new MqttPacket.Subscription(f("$eval"), AT_MOST_ONCE),
+                            new MqttPacket.Subscription(f("$from"), AT_MOST_ONCE))));
+            readSubAck(client, 1, List.of(0x80, 0x80));
         }
     }
 

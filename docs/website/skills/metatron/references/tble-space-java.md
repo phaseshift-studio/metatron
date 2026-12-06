@@ -38,7 +38,7 @@ coercion.
 │  databaseName → catalog name                      │
 │  schema       → TableSchema | TypedKeyValueSchema │
 │  existingTableSchema → ExistingTableSchema        │
-│  schema (SCHEMA)     → <vid>/instset (Helper)     │
+│  ?typeq              → each table's type (Helper) │
 │  routes              → URI-prefix routing map     │
 ├───────────────────────────────────────────────────┤
 │  directReader:  dual-path (table-mapped + KV)     │
@@ -62,9 +62,9 @@ public tbleSpace(final Connection sjvm, final Map<Obj, Obj> config,
    and `TypedKeyValueSchema` for KV paths
 4. **Initialize table mapping**: creates the `ExistingTableSchema`; its catalog walk (`ensureTables()`) runs on the first
    table-mapped access
-5. **Mount the schema instset**: `SchemaSpace.Helper.mount(this)` registers the space's schema instset at
-   `<vid>/instset` and stores it at `uri(SCHEMA)`. It holds no types yet: a table's type is inferred when it is first
-   read (see *A table's type* below), or at mount with `infer=>[discover=>eager]`
+5. **Attach the space's `?typeq`**: `SchemaSpace.Helper.mount(this)` adds a typeq q-proc to the space (unless it
+   declares one), whose store holds each table's type. It holds no types yet: a table's type is inferred when it is
+   first asked for (see *A table's type* below), or at mount with `infer=>[discover=>eager]`
 
 ```java
 // Backend detection
@@ -237,54 +237,46 @@ Single-column `dedup(select(name))` returns scalar values (strings or numbers). 
 
 ### VID stamping
 
-Every row-returning SQL rewrite stamps routable VIDs so the Router can locate the space for subsequent operations. The
-`sql_distinct` rewrite is the exception — it returns scalar values or lightweight recs, not full database rows with
-VIDs.
+Every row-returning SQL rewrite stamps routable VIDs so the Router can locate the space for subsequent operations, and
+keys each row as a read of its table does: `ExistingTableSchema.rowId(rs, tableName)` is the one rule both use (the
+schema's key columns read off the result set, a composite key joined by `_`, a NULL key as `null`).
+The row's body holds no key column (readRow leaves them out; the key lives in the vid), so a key read from the body was
+`noobj`. A keyless row has no key: it is numbered by its place in its result set, a read's and a plan's alike, so the
+two numbers agree only by chance. `sql_distinct` and `sql_select` are the exceptions: they return
+scalar values or projected recs, not full database rows, and stamp no VID.
 
 ```java
-// Discover primary key columns
-final DatabaseMetaData dbMeta = space.sjvm().getMetaData();
-final List<String> pkColumns = new ArrayList<>();
-try(
-final ResultSet pkRs = dbMeta.getPrimaryKeys(null, null, tableName)){
-        while(pkRs.
-
-next())pkColumns.
-
-add(pkRs.getString("COLUMN_NAME"));
-        }
-
-// Stamp VID on each row
-        while(rs.
-
-next()){
-final Rec rawRow = ObjSQLSerializer.readCurrentAsRec(rs);
-final fURI rowVID = Space.Helper.routeToSpace(
-        pkColumns.isEmpty()
-                ? space.vid().extend(tableName).extend(rawRow.at(uri("id")).toString())
-                : pkColumns.stream()
-                .map(col -> rawRow.at(uri(col)).toString())
-                .reduce(space.vid().extend(tableName),
-                        (vid, seg) -> vid.extend(seg), (a, b) -> b),
-        space.routes());
-    rows.
-
-append(rawRow.selfVID(rowVID));
-        }
+final Objs rows = objs0();
+while (rs.next()) {
+    final Rec row = space.existingTableSchema.readRow(rs, tableName);
+    final fURI rowVID = externalPrefix.apply(space).extend(tableName).extend(space.existingTableSchema.rowId(rs, tableName));
+    rows.append(row.selfVID(rowVID));
+}
 ```
+
+Whether a plan's rows keep these VIDs depends on the read it stands for: a plan that replaced a `*` answers values,
+stripped by `DBRewriteBuilder.build()`, and one that replaced an `@` keeps them, so an update through it writes back.
 
 ## A table's type
 
 tble infers a table's type with the algorithm every database space shares, `SchemaSpace.Helper` (Marko, 2026-11-16):
 
-- the type is at `<vid>/instset/<table>` (lowercased), its vid that address; `*db:<table>` reads it
+- the type is declared at the table's own address in the space's `?typeq` (Marko, 2026-12-06), its rows the level below
+  the table, any number of them: `*db:<table>?typeq` reads `{2}T{*}`, `*db:<table>/<id>?typeq` a row's type, and the
+  type's vid is that address (`<db:<table>?typeq>::T`); `*db:<table>` reads the table as data. The first read of a
+  table's `?typeq` infers it (tbleSpace.read). A branch read of the space's `?typeq` (`*db:+/?typeq`, or
+  `*/usr/dr/?typeq` on a space mounted at a path) lists every table's type, keyed by its table: tbleSpace.read infers
+  every table the catalog holds first (`SchemaSpace.Helper.types`), and typeq answers each declaration below the head
 - a column is required when every row holds a value in it (a NULL is an absent field), counted over every row, and
   `{?}` otherwise; its type is the LCD of its values' types (`Type.Helper.findLCD`); the type is open
   (`{?}uri::T=>_`)
-- a write to an undeclared table widens the type before the row is stored (`SchemaSpace.Helper.admit`): a new column
-  is `{?}`, a column the row leaves out becomes `{?}`, a value of another type widens the column to the LCD
-- a type written to a collection path (`db:people -> person::T`) declares the table: it is held at the table's address
-  under its own vid, is never inferred over, and refuses a row it does not hold
+- a write to an undeclared table widens the type (the directWriter admits the row, `SchemaSpace.Helper.admit`, after
+  typeq's guard): a new column is `{?}`, a column the row leaves out becomes `{?}`, a value of another type widens the
+  column to the LCD. The inferred type is named by the table's own `?typeq`, so it describes: typeq's guard judges no
+  write by it, and it shadows no declaration above the table
+- a type declared at the table's `?typeq` (`db:people?typeq -> {2}person{*}::T`) declares the table: it keeps its own
+  vid, is never inferred over, and refuses a row it does not hold (typeq's guard answers a fail). A type written to the
+  table's path (`db:people -> person::T`) is refused, naming the `?typeq` it is declared at
 - the store still refuses what it cannot hold: `validateColumnWrite` refuses a non-numeric str in a numeric column
 
 ## KVStoreUtil
@@ -356,7 +348,7 @@ Uses `RETURN_GENERATED_KEYS` for auto-increment — the database assigns the VID
 public void close() {
     try {
         this.sjvm().close();     // close JDBC connection
-        SchemaSpace.super.close(); // close schema instset
+        SchemaSpace.super.close(); // close an instset held at uri(SCHEMA) (vecSpace's)
     } catch (final Exception e) {
         LOG.error(e);
     } finally {
@@ -365,7 +357,8 @@ public void close() {
 }
 ```
 
-`SchemaSpace.super.close()` handles closing the schema instset and cleaning up Router registrations.
+`SchemaSpace.super.close()` closes an instset a space holds at `uri(SCHEMA)` (a vector space's); a table's type
+leaves with the space's `?typeq`.
 
 ## Test infrastructure
 

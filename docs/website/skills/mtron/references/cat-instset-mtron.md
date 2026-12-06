@@ -78,26 +78,26 @@ mtron> int::T.as(object::T)
 
 ```mtron
 mtron> int::T.as(object::T).morphed_to()
-==>morphism::[name=>as,
-              form=>typer,
+==>morphism::[name=>zero,
+              form=>mapper,
+              class=>[endo],
               src=>!λint(){<j>},
-              trgt=>!λstr(){<j>},
+              trgt=>!λint(){<j>},
               analysis=>!λ(){<j>},
-              obj=>as?str<=int(str::T){<j>},
-              law=>[pure]]
-==>morphism::[name=>as,
-              form=>typer,
+              obj=>zero?int<=int(){<j>},
+              ...(1 more)]
+==>morphism::[name=>one,
+              form=>mapper,
+              class=>[endo],
               src=>!λint(){<j>},
-              trgt=>!λrec(){<j>},
+              trgt=>!λint(){<j>},
               analysis=>!λ(){<j>},
-              obj=>as?rec<=int(rec::T){<j>},
-              law=>[pure]]
-==>morphism::[name=>as,
-              form=>typer,
-              src=>!λint(){<j>},
-              trgt=>!λbool(){<j>},
-              analysis=>!λ(){<j>},
-              obj=>as?bool<=int(bool::T){<j>}]
+              obj=>one?int<=int(){<j>},
+              ...(1 more)]
+==>morphism::[name=>neg,
+              form=>mapper,
+              class=>[
+               endo,
    ...
 ```
 ### the algebraic theories
@@ -137,7 +137,7 @@ Declaring a `?decq` of its own is how a type says its algebra differs (nat decla
 it replaces the inherited one; writing an inherited declaration back stores nothing.
 
 A one-off type, one a frame binds by a relative name (`real::T@grams`), has its parent's algebra as well: `order()`,
-the law rewrites and `~/compiler/typer/audit(T)` read it through the same walk. Its own `?decq` is not that read: a frame
+the law rewrites and `~::cmpl/typer/audit(T)` read it through the same walk. Its own `?decq` is not that read: a frame
 answers a relative name with its binding, so `*grams?decq` is `grams` itself. An algebra worth declaring is declared at
 a stable, absolute address. (An unnamed refinement is named by its tid, so `int::T[?>0]` reads int's declaration as int
 does.)
@@ -335,7 +335,7 @@ code *in place*: the local laws below ($\mathrm{op} (\mathrm{id}) \leadsto \vare
 | `form_map_unwrap` (/m)   | `form = mapper` declared by the operation `map` wraps                                       | $\mathrm{map}(f) \leadsto f$                                                                                                                                                                                                                        |
 | `derivation_contraction` (/m) | the `derivation` of the contract the carrier dispatches to                                  | $\mathrm{plus} \cdot \mathrm{neg} \leadsto \mathrm{minus}$, $\mathrm{mult} \cdot \mathrm{inv} \leadsto \mathrm{div}$                                                                                                                                |
 | `branch_collapse` (/m)   | the additive op of the code ring's theory (`branch`)                                        | $\mathrm{S}(x, \ldots, x) \leadsto \mathrm{S}(x\{n\})$ — equal terms collapse, summing the coefficients                                                                                                                                             |
-| `branch_inline` (/m)     | the additive op of the code ring's theory, with a single member that is one lane running here: a lane keyed to another place, a member that changes machines (a move, cut, push or pop to another machine anywhere in it; a stay, to `<~>` or `<.>`, inlines), a positional `?split` and a designator key (`<peer>`, `<#>`) stay branches | $a \cdot \mathrm{S}(b) \cdot c \leadsto a \cdot b \cdot c$, $\mathrm{S}_{\{c\}}(b) \leadsto b\{c\}$, $\mathrm{S}(x) \leadsto \mathrm{map}(x)$                                                                                                       |
+| `branch_inline` (/m)     | the additive op of the code ring's theory, with a single member that is one lane running here: a lane keyed to another place, a member that changes machines (a move, cut, push or pop to another machine anywhere in it; a stay, to `<~>`, inlines), a positional `?split` and a designator key (`<peer>`, `<#>`) stay branches | $a \cdot \mathrm{S}(b) \cdot c \leadsto a \cdot b \cdot c$, $\mathrm{S}_{\{c\}}(b) \leadsto b\{c\}$, $\mathrm{S}(x) \leadsto \mathrm{map}(x)$                                                                                                       |
 | `map_float` (/m)         | a value or a type argument whose point is exact                                             | $\mathrm{map}(x\{c\}) \leadsto \mathrm{map}\{c\}(x)$ — the point floats off the argument, so `branch(int::T,int::T)` compiles to `map{2}(int::T)`                                                                        |
 | `law_shard` (/m)         | `form = reducer` with a `combiner` declaring `monoidic`, `commutative` + a dialed peer      | the seed partitions, each peer folds its shard, and the master recombines the partials through the `combiner` (Thm 19) — `sum`, `prod`, `count`, `order`, rec `sum` (distributed rec merging), and a keyed `group` pointwise (see *the deep merge*) |
 | `law_bsp` (/m)           | a whole-frontier `repeat?<=A{*}` whose code is pure and floatable, + a dialed peer          | each pass deals the frontier over the dialed peers and merges home (entry N's superstep)                                                                                                                                                            |
@@ -371,8 +371,8 @@ derivations instructions declare beside themselves: both are data already, so bo
 The process laws' rules are `/m`'s too, one rewrite per rule (Marko, 2026-11-10), so each can be added to or
 removed from the machine's rewrite pool on its own, and `path::T` draws one edge per rule. A rule is switched off by
 its shadow, `inactive()`: the identity on code under the rule's own tid, listed in the pool in the rule's place, and
-`active()` answers the rule back. The pool is `~/instset/rewrite`, and a rule is written there by name, in the
-machine's own level: `*~/instset/rewrite/law_absorbing.inactive().to(~/instset/rewrite/law_absorbing)` switches it
+`active()` answers the rule back. The pool is `~::isa/rewrite`, and a rule is written there by name, in the
+machine's own level: `*~::isa/rewrite/law_absorbing.inactive().to(~::isa/rewrite/law_absorbing)` switches it
 off for that machine, and writing back `.active()`, or `-> noobj`, switches it on. The shadow is written with `to`, the
 obj flowing in: an argument that is an instruction is code, and a block (`-> |inst`) hands over a literal instruction,
 not the value an expression computes. A rewrite's declared
@@ -618,7 +618,7 @@ mtron> [start(5).plus(0).neg().neg()]==[as(cat:path::T)]==[>>law_involution>>res
 ==>[path::[obj=>start(5)]]
 ```
 **Liveness.** An edge is live iff its rule changes the code: the lift applies each rewrite of the machine's pool
-(`*~/instset/rewrite`) once, and a rule that leaves the code as it is draws no edge. The edges are the pool, so a rule
+(`*~::isa/rewrite`) once, and a rule that leaves the code as it is draws no edge. The edges are the pool, so a rule
 switched off with `inactive()` draws none.
 
 ### `abstraction::T` — the α-word
@@ -734,10 +734,10 @@ turns nothing live:
 
 ```mtron
 mtron> 0.spawn(<//localhost/peer>,<//peer>).-<[host=>_].as(ws_client::T)>>host
-==>ws://localhost:44329/mtron
-mtron> */network
+==>ws://localhost:34517/mtron
+mtron> *::net
 ```
-`*~/network` reads back the current machine's network block — the dialed `peer::T` at the spawned node's address.
+`*~::net` reads back the current machine's network block — the dialed `peer::T` at the spawned node's address.
 With the `machine::T` now holding that `peer::T`, the `path::T` lists `law_shard` among its out-edges.
 
 ```mtron
@@ -765,18 +765,18 @@ form a tree. Every rewrite of the machine's pool is an edge, so the rewrite tabl
 
 ```mtron
 mtron> [start({1,2,3,4,5}).plus(10).sum()]==[as(cat:path::T)]==[>>law_shard>>result]
-==>[path::[obj=>branch?int{*}<={0}(cut(<ws://localhost:44329?hop=0>,
+==>[path::[obj=>branch?int{*}<={0}(cut(<ws://localhost:34517?hop=0>,
                           start({1,2,3,4,5}).plus?int<=int(10).sum?int<=int{*}())).sum(),
-           where=>[[span=>at]=>[//localhost:44329=>1]]]]
+           where=>[[span=>at]=>[//localhost:34517=>1]]]]
 ```
 A keyed fold distributes the same way, its master recombining pointwise: the `sum()` after the branch deep-merges the
 partial recs and `select([_=>sum()])` folds each key (see *the deep merge*).
 
 ```mtron
 mtron> [start({1,2,3,4,5,6}).group([mod(3)=>sum()])]==[as(cat:path::T)]==[>>law_shard>>result]
-==>[path::[obj=>branch?rec{*}<={0}(cut(<ws://localhost:44329?hop=0>,
+==>[path::[obj=>branch?rec{*}<={0}(cut(<ws://localhost:34517?hop=0>,
                           start({1,2,3,4,5,6}).group?rec<=int{*}([mod(3)=>sum()]))).sum?rec<=rec{*}().select([id()=>sum()]),
-           where=>[[span=>at]=>[//localhost:44329=>1]]]]
+           where=>[[span=>at]=>[//localhost:34517=>1]]]]
 ```
 ### may / must — the fiber modality
 
@@ -813,7 +813,7 @@ map** (who is dialed) — and is not a rewrite projection at all: a place is a m
 ```mtron
 mtron> <//localhost>.as(place::T)
 ==>place::[obj=>//localhost,
-           authority=>[ws://localhost:44329],
+           authority=>[ws://localhost:34517],
            linked_to=>!λ(){<j>},
            linked_from=>!λ(){<j>},
            status=>!λ(){<j>}]

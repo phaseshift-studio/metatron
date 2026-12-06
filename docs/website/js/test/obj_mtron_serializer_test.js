@@ -344,6 +344,28 @@ test('a uri query arg keeps its quoted polys', () => {
     eq(list.js[1].tid.toString(), 'system_feature', 'and keeps its tid');
 });
 
+test('an inst head carries a bracket-valued query arg whole', () => {
+    /* the compiler panel's rewriter list holds rules like
+       `law_bsp?/m/code{?}<=/m/code&pre=[/m/db/+/inst/rewrite]()`: the head's query arg is
+       a poly, and stopping at its `]` left the call's `()` as trailing input, so the whole
+       list failed to read ("trailing input at 1995") and the compiler showed that instead
+       of its stages. */
+    const list = parse("[/m/inst/rewrite/law_bsp?/m/code{?}<=/m/code&zindex=500&pre=[/m/db/+/inst/rewrite]()]");
+    eq(list.js.length, 1, 'the rule is one member');
+    const rule = list.js[0];
+    t(rule.isInst(), 'the member is an instruction');
+    eq(rule.name().toString(), '/m/inst/rewrite/law_bsp', 'the head is the name before its query');
+    t(write(list).includes('pre=[/m/db/+/inst/rewrite]'), 'the bracket arg round-trips: ' + write(list));
+    const call = parse("f?x=['a]b']()");
+    t(call.isInst(), 'a bracket inside a quoted arg does not close the head');
+    eq(write(call), "f?x=['a]b']()", 'the quoted bracket round-trips');
+    /* the call's own delimiter is the `(` at depth zero: a paren or comma INSIDE the arg
+       is part of the head, not its end */
+    const nested = parse("f?x=[a(1),b]()");
+    t(nested.isInst(), 'a paren and comma inside the arg do not end the head');
+    eq(write(nested), "f?x=[a(1),b]()", 'the nested call round-trips');
+});
+
 test('reader — malformed text is an error, never a value', () => {
     /* while the fail::[…] reader shared the name of the reader's error helper, none of
        these threw: [1,,2] read as [1,<>,2], a lone quote as noobj, and an unterminated

@@ -30,15 +30,15 @@ mtron> memspace::[
          pattern => </dev/scratch/#>,
                q => [mintq::[=>],docq::[=>],subq::[=>],
                      mimeq::[=>], lineq::[=>],lockq::[=>],
-                     incrq::[=>]]]@<~/memory/space/dev/metatron>
+                     incrq::[=>]]]@<~::mem/space/dev/metatron>
 mtron> fsspace::[pattern      => mfs:#,
-                  route       => [mfs:=><.>]]@~/memory/space/fs/mfs
+                  route       => [mfs:=><.>]]@~::mem/space/fs/mfs
 mtron> tblespace::[pattern    => </log/scratch/#>,
                    host       => <sqlite:target/log_scratch.sqlite>,
                    driver     => <org.sqlite.JDBC>,
                    table      => [,],
                    q          => [incrq::[=>],subq::[=>],mimeq::[=>]],
-                   route      => [/log/scratch/ => <>]]@<~/memory/space/log/scratch>
+                   route      => [/log/scratch/ => <>]]@<~::mem/space/log/scratch>
 ```
 ## understanding source embeddings
 
@@ -79,7 +79,7 @@ maven build commands are attached to the `project::T` for each of access.
 
 ```mtron
 mtron> <mfs:src/test/resources/scratch>@</dev/scratch>.as(project::T).to(/dev/scratch)
-==>fail::[inst apply failure: unable to convert mfluent to map (at /m/inst/as@1) [Project<81>]][unable to convert mfluent to map [Project<81>]]
+==>fail::[inst apply failure: unable to convert mfluent to map (at /m/inst/as@1) [Project<82>]][unable to convert mfluent to map [Project<82>]]
 ```
 Now that the project is stored in space, build commands can be added and the project can be built.
 
@@ -100,9 +100,9 @@ mtron> @/dev/scratch >>= +[command => [mvn_build => !ide:command('mvn -f src/tes
      mvn_exec=>!ide:command('mvn -f src/test/resources/scratch ...')]]
 mtron> */dev/scratch/command/mvn_clean
 ==>result::[status=>success,
-            runtime=>millis::879.0,
+            runtime=>millis::999.0,
             command=>'mvn -f src/test/resources/scratch ...',
-            output=>!*/sys/tmp/ae090559]
+            output=>!*/sys/tmp/1e775a39]
 mtron> */dev/scratch/command/mvn_build>>output
 ```
 The project's uri subgraph (tree) can be displayed using the `tree_widget::T` widget.

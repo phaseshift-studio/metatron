@@ -47,13 +47,13 @@ With these two technologies, it is possible to: +
 1. write applications that naturally exist outside and across the confines of a single machine.
 * `*//host/data.f()` (dereference a remote uri so `f()` can process its referent locally...)
 * `move(//host).*/data.f()` (...or move to the remote machine and have `f()` process it 'remotely-locally'...)
-* `*/data.f().move(//host-a).g().move(//host-b).h().to(//host/data)` (...or lose all sense of local and remote as all is address)
+* `*/data.f().move(//host-a).g().move(//host-b).h().to(//host/data)` (...or lose all sense of local and remote moving between machines)
 2. process relational, graph, key-value, and document data using the same underlying machinery, but from a different mathematical perspective.
 * `*g * *g` (perform matrix multiplication on a sparse adjacency matrix representation of a graph...)
 * `*g:V/+.out()` (...or traverse it with a depth-first pointer chasing execution model...)
 * `*//{host-a,host-b}/g` (...all regardless of where your data partitions lay within the cluster)
 3. behold the simple elegance of a ring theoretic approach to distributed data structures and processes.
-* `/a/{b,c}/c` (where uris layer like sinusoidal waves in a complex waveform)
+* `/a/{b,c}/c` (where uris layer like sinusoidal waves in a complex waveform without loss of information)
 * `f?{*}()` (where coupling an infinite coefficient to a function creates a cluster-wide synchronization point)
 * `//+/data/g.f()` (where a few characters spawn the data local evaluation of a function across all machines in the cluster)
 * `{{-7}abc,{7}abc}` (where data has a point-density and can constructively and destructively interfere with itself in space and time)
@@ -93,7 +93,7 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d
 ----
 
 NOTE: A convenient deployment has a metatron container on every participating physical machine.
-When the machines are on the same LAN, mDNS will connect them up.
+When the machines are on the same LAN, mDNS will discover and connect them up.
 The web portal interface (link:http://localhost:8777/portal[http://localhost:8777/portal]) can be used from any instance to control any other instance.
 
 From the terminal, a single expression can be evaluated using `-e`.
@@ -113,8 +113,8 @@ $ bin/metatron "[boot=><boot/peer.boot.mtron>,log=>info]"
 [discrete]
 === The Structure
 
-In mtron, instructions are composed in series using the `.` (×) operator, and stacked parallel to one another using the `{,}` (\+) operator.
-Any structure with a `×` and `+` operator that respect the axioms of ring theory is called a *ring*.
+In mtron, instructions are composed in series using the `.` (×) operator, and stacked parallel using the `{,}` (\+) operator.
+Any structure with a binary `×` and `+` operator that respect the axioms of ring theory is called a *ring*. mtron `code::T` forms a ring.
 
 [mtron]
 ----
@@ -124,15 +124,15 @@ Any structure with a `×` and `+` operator that respect the axioms of ring theor
 ----
 
 * mtron's `code::T` is a ring.
-* mtron's data structures `lst::T`, `rec::T`, and `rel::T` are each rings and their aggregation forms a ring.
+* mtron's data structures `lst::T`, `rec::T`, and `rel::T` are each rings and their aggregates form a ring.
 * mtron's distributed computing layout algorithm is possible because the code and the data are rings.
 * mtron's execution `machine::T` is the tensor product of two rings, which itself is a ring.
 * mtron's `rewriter::T` is ring.
 * mtron's graphs are constructed using a relational ring.
 * mtron's address space -- the `uri::T` (functional uri) -- is a ring.
 
-This one abstract structure exists throughout metatron that.
-While its all 1s and 0s, it's also all `×` and `\+`.
+This structure from abstract algebra exists throughout metatron.
+While it is popular to think of computing as just 1s and 0s, metatron extends the idea with computing being just `×` and `\+`.
 
 [discrete]
 === The Process
@@ -177,7 +177,7 @@ mtron>
 
 A collection of increasingly more bizarre looking mtron expressions are presented below.
 Each can be extended with `explain()>>format` to display its compilation.
-For an interactive compilation table, type the expression in the `console::T` and hit kbd:[Tab].
+For an interactive compilation table, type the expression into the `console::T` and hit kbd:[Tab].
 
 [source,mtron]
 ----
@@ -192,13 +192,14 @@ For an interactive compilation table, type the expression in the `console::T` an
 
 NOTE: The heavily sugar'd final expression abuses sugars.
 Typically, mtron code will move between using sugars and their corresponding functional-form.
-However, over time, `>-` `==` `>>=` `-<` `|` stop looking like cuneiform and start looking like descriptive hieroglyphics.
+However, over time, `>-` `==` `>>=` `-<` `|` stop looking like cuneiform and start looking like hieroglyphics.
 
 [discrete]
 === References
 
+* link:skills/mtron/SKILL[mtron skill] — a more in-depth look at mtron.
 * link:tractatus/index.html[the tractatus] — chapters on the language and the machine.
-Understand the word: link:tractatus/ring.html[ring],
-link:tractatus/uri.html[furi], and link:tractatus/type.html[types].
+** link:tractatus/uri.html[furi] — the functional uri (furi).
+** link:tractatus/type.html[types] - mtron's hybrid structural/nominal type system.
 * link:instset/index.html[instruction sets] — the domains of discourse.
-* link:articles/stream-ring-theory.html[stream ring theory] — the algebra of the metatron.
+* link:articles/stream-ring-theory.html[stream ring theory] — the algebra of metatron.

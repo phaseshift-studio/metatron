@@ -27,6 +27,7 @@ import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 import studio.phaseshift.metatron.isa.m.mach.type.Network;
 import studio.phaseshift.metatron.isa.m.mach.type.analyzer.Analyzer;
 import studio.phaseshift.metatron.isa.m.mach.type.network.Listener;
+import studio.phaseshift.metatron.isa.m.mach.type.network.WireTrace;
 import studio.phaseshift.metatron.isa.m.sys.type.ThreadExecutor;
 import studio.phaseshift.metatron.isa.m.sys.ui.console.Highlighter;
 import studio.phaseshift.metatron.isa.m.sys.ui.graphitty.Graphitty;
@@ -57,6 +58,7 @@ import static studio.phaseshift.metatron.isa.m.parser.mFluent.StartLess.isa_;
 import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
 import static studio.phaseshift.metatron.isa.m.type.impl.MInst.instC;
 import static studio.phaseshift.metatron.isa.m.type.impl.MLst.lst;
+import static studio.phaseshift.metatron.isa.m.type.impl.MStr.str;
 import static studio.phaseshift.metatron.isa.m.type.impl.MType.T;
 import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 import static studio.phaseshift.metatron.isa.m.web.space.ws.handler.mcp_wsHandler.WS_MCP_HANDLER_TID;
@@ -481,6 +483,11 @@ public final class wsServer extends Listener {
                     Analyzer.REPLY.set(outer || WebSocketObj.observed(session.rec()));
                     try {
                         Analyzer.Helper.incr(Machine.current().network().analyzer(), Network.WIRE_RECV, 1L);
+                        // THE WINDOW COUNTS THE INBOUND FRAME TOO, at the meter's own tap: a frame that arrives on
+                        // a served socket has no round trip waiting for it HERE (the far side dialed us), so it is a
+                        // recv in the wire's ledger. Without it a machine whose traffic is all inbound — the portal
+                        // itself — shows the wire's meters moving and a trace with no lanes.
+                        WireTrace.recv(session.rec().peerName(), str(message));
                         QProc.Layer.read(this, session.rec().wire(), () -> {
                             session.rec().onMessage(conn, message);
                             return noobj();

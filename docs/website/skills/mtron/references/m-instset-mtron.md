@@ -53,9 +53,9 @@ They are distinct, and knowing which is which is most of the uri grammar:
 
 | spelling     | resolved by                                                         | declared by                                                                                         |
 |--------------|---------------------------------------------------------------------|-----------------------------------------------------------------------------------------------------|
-| `math:cos`   | an **isa prefix** — a scheme with no host names a vocabulary        | `import(/m/math, math)`; the table is `*</instset/prefix>`                                          |
-| `//ginger/a` | a **network name** — a host with no scheme and no port names a peer | `/network/prefix -> [//ginger => <ws://ginger.local:8555>]`, or `</network/prefix/ginger>` by label |
-| `cos`        | a **redirect** — the short name an address already has              | derived from what is mounted; `*</memory/redirect>`                                                 |
+| `math:cos`   | an **isa prefix** — a scheme with no host names a vocabulary        | `import(/m/math, math)`; the table is `*<::isa/prefix>`                                          |
+| `//ginger/a` | a **network name** — a host with no scheme and no port names a peer | `::net/prefix -> [//ginger => <ws://ginger.local:8555>]`, or `<::net/prefix/ginger>` by label |
+| `cos`        | a **redirect** — the short name an address already has              | derived from what is mounted; `*<::mem/redirect>`                                                 |
 | `/mcp`       | a **route** — a path prefix a space serves                          | the space's own `route` field, e.g. `http_server::[route=>[/mcp => mcp_mtron]]`                     |
 
 `big()` / `small()` covers the first three: a primordial uri helper at metatron's own level, for humans. A space's
@@ -103,7 +103,7 @@ have actually cost someone an afternoon.
 | `route`            | a space's own path→target table, applied when **it** serves a read or write                       |
 | `mount` / `import` | making a space or an instruction set available (`InstSet.mount`, `@vid` writes)                   |
 | `frame`            | a child machine: `push`/`pop` are the call stack, `move` chooses a machine without closing one    |
-| `redirect`         | a short name's home, `big()`/`small()`. Exposed at `*</memory/redirect>`, rewritable deliberately |
+| `redirect`         | a short name's home, `big()`/`small()`. Exposed at `*<::mem/redirect>`, rewritable deliberately |
 | `prefix` (isa)     | a vocabulary's short scheme, bound by the import that mounted it                                  |
 | `rewrite`          | a **compiler** rule over code. Not a name, not an address — it transforms programs                |
 
@@ -320,13 +320,13 @@ mtron> (x=>int::T){ *x + 2 }@bump; 10.bump(5)                  [-- 7 --]
 mtron> (x=>int::T){ *x + 2 }@bump; 10.bump()                   [-- 12       (an empty slot is the lhs) --]
 ==>12
 mtron> (x=>int::T){ *x + 2 }@bump; 10.bump('five')     [-- a type error: 'five' is not an int --]
-==>fail::['five' is not a int::T (x)]@/processor/fail/1
+==>fail::['five' is not a int::T (x)]@::proc/fail/1
 mtron> (x=>?int::T){ *args }@bump; 10.bump('five')             [-- [=>]     (?int::T filters to nothing) --]
 ==>[=>]
 mtron> inst({0,2}int::T){ *args }@pair; 5.pair(1)              [-- [1] --]
 ==>[1]
 mtron> inst({0,2}int::T){ *args }@pair; 5.pair(1,2,3)  [-- an arity error: at most two --]
-==>fail::[pair takes at most 2 args, given 3]@/processor/fail/10
+==>fail::[pair takes at most 2 args, given 3]@::proc/fail/10
 ```
 An instruction made of instructions is pure when they all are, so its purity is deduced, never declared. The laws its
 code cannot state are written on its tid, `inst?law=[involution](…){…}`.
@@ -388,10 +388,16 @@ mtron> 'abbc'>>=['a'=>'A','b{2}'=>'X']=='[A-Z]{2,3}' [-- ['AX'] (update and sele
 `*` dereferences a uri to its referent in space:
 `@` anchors a uri to its referent in space
 
+A stored obj carries no vid: a write strips it, and a read answers a copy stamped with the address it was read at.
+`*` drops that stamp, so the copy is a value; `@` keeps it, so a mutation of the copy writes back to the address.
+A walk keeps the anchor: each step `>>` takes into an anchored read is anchored at its own address, so `@x>>a` is
+`@x/a`, while `*x>>a` steps into a value.
+
 ```mtron
-*/path/to/obj              [-- read obj at uri (detached) --]
-@/path/to/obj              [-- real obj at uri (attached) --]
-*local:software/           [-- the relation local:software=>obj --]
+*/path/to/obj              [-- read obj at uri (detached: no vid) --]
+@/path/to/obj              [-- read obj at uri (anchored: vid is the uri) --]
+@/path/to/obj>>a           [-- a step of an anchored read (anchored: vid is /path/to/obj/a) --]
+*local:software/           [-- its children, keyed below it --]
 *</pa.th/to/o b .j>        [-- angle-bracket handles special chars --]
 ```
 
@@ -632,7 +638,11 @@ mtron> {1,2}-<|[?>1 => +100, _=> +2]>>    [-- 1=>3, 2=>102  (each member takes i
 
 `>>` descends into an obj and `<<` ascends out of it. On a poly, `>>` selects children: by index on a `lst`, by key on
 a `rec`, the second of a `rel`. An obj reached by `>>` keeps a link to the poly it came from, and `<<` follows that link
-back. A `rec`'s keys and a `rel`'s first are its `dom()`, not its parent, so a literal has no parent.
+back. A `rec`'s keys and a `rel`'s first are its `dom()`, not its parent, so a literal has no parent. On an anchored
+read (`@`) each step by key or index is anchored at its own address, so `@x>>a` is `@x/a` and a mutation through the
+step writes back (see uri dereferencing). A step that names no one address answers a value: a pattern's matches, a
+branch (`<{a,b}>`), a trailing `/` (the relation), `..`, a key with a query, a rel's step, and a step into a graph's
+vertex or edge, which is its own place.
 
 ### lsts
 

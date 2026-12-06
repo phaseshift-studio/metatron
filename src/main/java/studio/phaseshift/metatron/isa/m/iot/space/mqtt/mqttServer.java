@@ -20,7 +20,6 @@ package studio.phaseshift.metatron.isa.m.iot.space.mqtt;
 
 import studio.phaseshift.metatron.furi.QProc;
 import studio.phaseshift.metatron.furi.fURI;
-import studio.phaseshift.metatron.isa.Space;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 import studio.phaseshift.metatron.isa.m.mach.type.Memory;
 import studio.phaseshift.metatron.isa.m.mach.type.Network;
@@ -28,6 +27,7 @@ import studio.phaseshift.metatron.isa.m.mach.type.analyzer.Analyzer;
 import studio.phaseshift.metatron.isa.m.mach.type.machine.MachineSpace;
 import studio.phaseshift.metatron.isa.m.mach.type.network.Listener;
 import studio.phaseshift.metatron.isa.m.mach.type.thread.CoreThread;
+import studio.phaseshift.metatron.isa.m.mach.type.thread.VirtualThread;
 import studio.phaseshift.metatron.isa.m.sys.type.ThreadExecutor;
 import studio.phaseshift.metatron.isa.m.sys.ui.graphitty.Graphitty;
 import studio.phaseshift.metatron.isa.m.sys.ui.graphitty.GraphittyLogger;
@@ -41,6 +41,8 @@ import java.io.IOException;
 import java.net.InetSocketAddress;
 import java.net.ServerSocket;
 import java.net.Socket;
+import java.nio.ByteBuffer;
+import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
@@ -50,9 +52,7 @@ import java.util.function.Supplier;
 import static studio.phaseshift.metatron.Tokens.*;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.ALL;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
-import static studio.phaseshift.metatron.furi.q.QCollection.SUBQ_PATTERN;
-import static studio.phaseshift.metatron.furi.q.QCollection.SUBQ_PUB_TID;
-import static studio.phaseshift.metatron.furi.q.QCollection.docWrap;
+import static studio.phaseshift.metatron.furi.q.QCollection.*;
 import static studio.phaseshift.metatron.isa.m.iot.iotInstSet.IOT_ISA_TID;
 import static studio.phaseshift.metatron.isa.m.mInstSet.URI_TYPE;
 import static studio.phaseshift.metatron.isa.m.mach.machInstSet.LISTENER_TID;
@@ -84,6 +84,7 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 public final class mqttServer extends Listener {
 
     public static final fURI MQTT_SERVER_TID = IOT_ISA_TID.extend("mqtt").extend("mqtt_server");
+    public static final fURI MQTT_CLIENT_TID = IOT_ISA_TID.extend("mqtt").extend("mqtt_client");
 
     /**
      * the address base a session's vid hangs off — one segment per connected client
@@ -104,6 +105,13 @@ public final class mqttServer extends Listener {
 
     private static final Uri SYS_KEY = uri("SYS");
     private static final String DOLLAR_SYS_KEY = "$SYS";
+    /**
+     * The two request topics (Marko, 2026-12-05): a PUBLISH to them is a request, not a write — $eval carries an
+     * mtron expression to evaluate, $from an address to read — and the answer rides back to the requesting session
+     * on the topic the request came from. Publish-only: a subscription to either is refused.
+     */
+    private static final String DOLLAR_EVAL = "$eval";
+    private static final String DOLLAR_FROM = "$from";
 
     private static final String VERSION_TEXT = "mqtt 5.0 / metatron";
 
@@ -399,25 +407,72 @@ public final class mqttServer extends Listener {
     }
 
     /**
-     * THE PROJECTION'S WRITE HALF: an mqtt topic IS a metatron address, so a PUBLISH is a write to the space graph,
-     * resolved by {@link Machine#write} to whichever space claims the address. The received message is a READ at its
-     * topic in this broker's own analysis — the layer brackets the write, so read/count and read/latency are the
-     * messages this broker took. Runs as the machine that owns this socket, named outright rather than taken from the
-     * thread (a session thread starts there: the executor carries the acceptor's machine to the handshake, and on to
-     * the reader).
+     * THE PROJECTION'S WRITE HALF, and the request topics' dispatch: an mqtt topic IS a metatron address, so a
+     * PUBLISH to a data topic is a write to the space graph, resolved by {@link Machine#write} to whichever space
+     * claims the address. A PUBLISH to $eval or $from is a REQUEST instead — its payload is the request itself (an
+     * mtron expression, an address) — answered back to the requesting session on the topic the request came from, on
+     * a thread of its own, so the session's reader is never held. The received message is a READ at its topic in this
+     * broker's own analysis — the layer brackets the write, so read/count and read/latency are the messages this
+     * broker took. Runs as the machine that owns this socket, named outright rather than taken from the thread (a
+     * session thread starts there: the executor carries the acceptor's machine to the handshake, and on to the
+     * reader).
      */
-    void publish(final fURI topic, final Obj obj) {
+    void publish(final MqttPacket.Publish publish, final mqttSession session) {
+        final fURI topic = publish.topic();
         // the $SYS namespace belongs to the broker — a client publish there is counted, never served
-        if (underSys(topic)) {
+        if (under(topic, DOLLAR_SYS_KEY)) {
             LOG.debug("mqtt $SYS publish dropped: %s is the broker's own namespace", topic);
             return;
         }
         Analyzer.Helper.incr(this.analyzer(), MESSAGES_RECEIVED, 1L);
+        // THE REQUEST TOPICS (Marko, 2026-12-05): a PUBLISH to $eval or $from is a request, not a write — the
+        // payload is the request itself, answered back to the requesting session on the topic the request came
+        // from. Nothing is written to the space: nothing grows unbounded.
+        if (under(topic, DOLLAR_EVAL)) {
+            this.eval(publish, session);
+            return;
+        }
+        if (under(topic, DOLLAR_FROM)) {
+            this.from(publish, session);
+            return;
+        }
+        final Obj obj = this.serializer.inputBytes(ByteBuffer.wrap(publish.payload()));
         QProc.Layer.read(this, topic, () -> {
             this.machine.memory().write(topic, obj);
             return noobj();
         });
         this.pushSys();
+    }
+
+    /**
+     * An $eval request: the payload IS the mtron expression. Evaluated as the machine owning this socket, on a
+     * virtual thread of its own — the session's reader is never held — and the answer rides back to the requesting
+     * session on the topic the request came from.
+     */
+    private void eval(final MqttPacket.Publish publish, final mqttSession session) {
+        final String text = new String(publish.payload(), StandardCharsets.UTF_8);
+        VirtualThread.virtual(instLambda(_ -> {
+            Listener.as(this.machine, () -> {
+                session.deliver(lst(uri(publish.topic()), Machine.evaluate(text)));
+                Analyzer.Helper.incr(this.analyzer(), MESSAGES_SENT, 1L);
+            });
+            return noobj();
+        })).applyAsync();
+    }
+
+    /**
+     * A $from request: the payload IS the address to read. Read as the machine owning this socket, on a virtual
+     * thread of its own, and the answer rides back to the requesting session on the topic the request came from.
+     */
+    private void from(final MqttPacket.Publish publish, final mqttSession session) {
+        final fURI address = f(new String(publish.payload(), StandardCharsets.UTF_8));
+        VirtualThread.virtual(instLambda(_ -> {
+            Listener.as(this.machine, () -> {
+                session.deliver(lst(uri(publish.topic()), Machine.read(address)));
+                Analyzer.Helper.incr(this.analyzer(), MESSAGES_SENT, 1L);
+            });
+            return noobj();
+        })).applyAsync();
     }
 
     /**
@@ -441,8 +496,13 @@ public final class mqttServer extends Listener {
      * @return the granted qos (0 for now), or 0x80 when the address is not subscribable
      */
     int subscribe(final fURI filter, final mqttSession session) {
+        // THE REQUEST TOPICS ARE PUBLISH-ONLY (Marko, 2026-12-05): a PUBLISH to $eval or $from is a request whose
+        // answer rides back to the requesting session on the same topic; a subscription would ask the broker to fan
+        // requests out — refused, the same code a filter over a space without subq earns
+        if (under(filter, DOLLAR_EVAL) || under(filter, DOLLAR_FROM))
+            return 0x80;
         // the broker's own namespace never touches the space — a $SYS filter is served from this rec
-        if (underSys(filter))
+        if (under(filter, DOLLAR_SYS_KEY))
             return this.subscribeSys(filter, session);
         final Machine current = Machine.current();
         Machine.current(this.machine);
@@ -471,7 +531,11 @@ public final class mqttServer extends Listener {
                         .filter(space -> !(space instanceof MachineSpace))
                         .filter(space -> space.hasQ(SUBQ_PATTERN))
                         .forEach(space -> {
-                            Machine.write(space.pattern().addQ(SUBQ), code.clone());
+                            try {
+                                Machine.write(space.pattern().addQ(SUBQ), code.clone());
+                            } catch (final Exception e) {
+                                LOG.error("unable to subscribe to space with subq qproc: %s", space.vid());
+                            }
                         });
             } else {
                 Machine.write(topic.addQ(SUBQ), code);
@@ -499,12 +563,16 @@ public final class mqttServer extends Listener {
     private record SysLeaf(fURI topic, Rec node, Obj key) {
     }
 
-    private static boolean underSys(final fURI topic) {
+    /**
+     * Whether a topic's first segment is a reserved one — the `$`-prefix is the spec's broker namespace: $SYS is
+     * the broker's own state, $eval and $from are its request topics.
+     */
+    private static boolean under(final fURI topic, final String reserved) {
         final List<String> path = topic.path();
         if (path.isEmpty())
             return false;
-        final int first = path.get(0).isEmpty() ? 1 : 0;
-        return first < path.size() && mqttServer.DOLLAR_SYS_KEY.equals(path.get(first));
+        final int first = path.getFirst().isEmpty() ? 1 : 0;
+        return first < path.size() && reserved.equals(path.get(first));
     }
 
     /**
@@ -524,11 +592,11 @@ public final class mqttServer extends Listener {
     }
 
     private void walk(final Rec node, final List<String> rel, final fURI topic, final List<SysLeaf> leaves) {
-        if (rel.isEmpty() || "#".equals(rel.get(0))) {
+        if (rel.isEmpty() || "#".equals(rel.getFirst())) {
             collectAll(node, topic, leaves);
             return;
         }
-        final String head = rel.get(0);
+        final String head = rel.getFirst();
         if ("+".equals(head))
             return; // a single-segment wildcard names no key in a flat rec
         final Obj next = node.atDirect(uri(head));

@@ -789,7 +789,15 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MType.T;
       */
      @Override
      public DataPath dataPath(final fURI routed) {
-         return routed.segments().get(0).equals(this.pattern().segments().get(0)) ? DataPath.of(routed) : DataPath.withoutDB(routed);
+         final java.util.List<String> segments = routed.segments();
+         final java.util.List<String> head = this.pattern().segments();
+         // A ROUTE CAN STRIP AN ADDRESS TO THE SPACE'S OWN ROOT: a scheme space mounted `t:#` with the route
+         // `t: => <>` leaves `t:` as the EMPTY path, which names no collection. Indexing that absent first
+         // segment threw "Index 0 out of bounds for length 0" out of every root read and every walk over one
+         // (<t:> >>, the walk's held(address) at the root), so an empty routed path reads as the bare root.
+         return segments.isEmpty() || (!head.isEmpty() && segments.get(0).equals(head.get(0)))
+                 ? DataPath.of(routed)
+                 : DataPath.withoutDB(routed);
      }
 
      /**

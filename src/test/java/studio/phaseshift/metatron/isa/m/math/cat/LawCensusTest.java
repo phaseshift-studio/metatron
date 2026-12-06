@@ -111,11 +111,11 @@ public class LawCensusTest extends AbstractMetatronTest {
             // needs a shape for a carrier-changing fold, not a looser match.
             // the addresses render rng before dom — the canonical query order (inst?rng<=dom(args)), pinned by
             // catInstSetTest's inverse rows — so the entry must begin with that exact text
-            "/m/inst/mean?rng=/m/real&dom=/m/int{*} — mean reduces a stream of ints to a real, so neither the "
+            "/m/inst/mean?rng=/m/real{?}&dom=/m/int{*}&args — mean reduces a stream of ints to a real, so neither the "
                     + "arity-agnostic endo shape (rng != dom) nor the binary shape (zero arguments) is its contract; "
                     + "the commutative/magmadic claims are about the reduction, and no signature names that yet",
             // mean over reals is at least an endo, so only its magmadic claim (spelled binary) has no subject
-            "/m/inst/mean?rng=/m/real&dom=/m/real{*} — mean is a zero-argument reduction, so the binary magmadic "
+            "/m/inst/mean?rng=/m/real{?}&dom=/m/real{*}&args — mean is a zero-argument reduction, so the binary magmadic "
                     + "shape does not name it (its commutative claim matches the arity-agnostic endo shape)",
             // rel's ring is declared ahead of its sum (mTypes, Marko 2026-12-01). The zero on the left adds as noobj
             // (plus?rel<=rel{?}, 2026-12-04), but a pointed rel on the left weights a computed argument, and a bag on

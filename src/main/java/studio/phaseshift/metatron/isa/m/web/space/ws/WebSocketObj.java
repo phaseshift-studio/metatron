@@ -541,9 +541,9 @@ public interface WebSocketObj extends Rec, Closeable {
                     waiter.fill(machInstSet.isNoobjSentinel(lhs) ? noobj() : lhs);
                     return lhs;
                 }
-                // a frame no round trip was waiting for: an unsolicited push, and the only inbound move this VM
-                // has no other way to see (its arrival is a socket event, not a write)
-                WireTrace.push(this.peerName(), lhs);
+                // a frame no round trip was waiting for (the far side pushed it, unasked), and the only inbound
+                // move this VM has no other way to see (its arrival is a socket event, not a write): a recv row
+                WireTrace.recv(this.peerName(), lhs);
                 this.logger().debug("WIRE unmatched frame passed to previous handler on %s", this.peerName());
                 return previous.isNoObj() ? lhs : previous.apply(lhs);
             }), MUTABLE);

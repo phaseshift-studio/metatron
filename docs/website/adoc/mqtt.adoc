@@ -12,56 +12,47 @@ import(/m/iot)
 ----
 ====
 
-https://mqtt.org/[MQTT] is a lightweight messaging protocol commonly used for IoT (https://en.wikipedia.org/wiki/Internet_of_things[Internet of Things]) applications. 
+https://mqtt.org/[MQTT] is a lightweight messaging protocol commonly used for IoT (https://en.wikipedia.org/wiki/Internet_of_things[Internet of Things]) applications.
 The protocol offers https://en.wikipedia.org/wiki/Publish%E2%80%93subscribe_pattern[publish-subscribe] messaging and a wildcard-based addressing scheme that conveniently maps to the URI address space.
 
-NOTE: The inspiration for metatron's URI addressing schema was inspired by the various standards developed by the Semantic Web community and the MQTT standard developed by the IoT community. The integration of these worlds into programming language and compiler design as it applies to distributed data management is the driving force behind metatron.
+NOTE: metatron's uri addressing scheme was inspired by concepts from the Semantic Web and IoT.
+The author sees the URI as one of the most underrated concepts in computing.
+It is true that the URL (a subtype of the URI) forms the backbone of the web, but there is so much more to the specification that has yet to be exploited.
+metatron was inspired primarily by the author's search for a "universal theory of reference" as he ruminated on the question: "what does it mean to be a pointer?" metatron is an answer to that question.
 
 [mtron]
 ----
-*/m/iot/space/mqtt
+*mqtt_server
+*mqtt_client
 ----
 
-The MQTT space is a client of the MQTT broker referenced by `host`. This client maintains a router-detached caching space (default is `memspace::T`) which maintains synchronization with that subset of the broker identified in the MQTT space's routing table. In the examples to follow, the pattern prefix `ha:` stands for "home automation."
-
-[mtron]
-----
-mqtt::[pattern => <ha:#>,                                   /
-       host    => mqtt://localhost:1883,                    /
-       route   => [ha:=></home/chips>]]@/sys/space/esp32          [-- <1> --]
-
-
-*ha:main_field/sensor/+.-<|[                                /
-  >>temp.?<50  => print('too cold for watering'),           /
-  >>humid.?>30 => print('too humid for watering'),          /
-  _            => print('starting drip system').            /
-                  ha:main_field/actuator/drip(minutes::25)]        [-- <2> --]
-
-ha:main_field/actuator/+/active?subq -> sub::[on_recv=>print(_)]   [-- <3> --]
-*ha:main_field/actuator/#?subq                                     [-- <4> --]
-----
-<1> the `mqtt::T` space maintains a subset of the larger address space of the broker.
-<2> the `mqtt::T` space can be queried like a database due to mqtt persist being enabled by default.
-<3> the `mqtt::T` space addresses can be subscribed to and receive updates via `inst` callbacks.
-<4> query the for all subscriptions whose target uri matches `ha:main_field/actuator/#`.
+metatron's MQTT integration has two components: `mqtt_server::T` (a `~::network/listener`) and `mqtt_client::T` (a `~::network/peer`).
+The `mqtt_server::T` turns any metatron server into a MQTT broker where the *topics* are the uris of the spaces it maintains.
+The server also supports the evaluation of instructions -- both instructions sent to the server but also, instructions already on the server in an RPC (remote procedure call) manner.
+The `mqtt_client::T`, on the other hand, implements everything an MQTT client requires, and it extends the capabilities with custom instruction implementations that can be coordinated for evaluation both client and server side.
+Much like WebSockets, the distinction between client and server is thin; it's the merging of capabilities that allows metatron servers to coordinate effectively over MQTT and for any "off the shelf" MQTT client to control a metatron cluster.
 
 [source,mtron]
 ----
-        mqtt broker                          
-       ┌──────────────────────────┐          
-       │ /a       -> [b=>[c=>1]]  │          
-       │ /a/b     -> [c=>1]       │          
+
+        mqtt_server
+       ┌──────────────────────────┐
+       │ /a       -> [b=>[c=>1]]  │
+       │ /a/b     -> [c=>1]       │
    ┌───► /a/b/c   -> 1            ◄───┐
-   │   └──▲─────▲──────▲──────▲───┘   │       
-   │      │pub  │      │pub   │       │pub   
+   │   └──▲─────▲──────▲──────▲───┘   │
+   │      │pub  │      │pub   │       │pub
    │sub   │     │sub   │      │sub    │
-┌──▼─┐ ┌──▼─┐ ┌─▼──┐ ┌─▼──┐ ┌─▼──┐ ┌──▼─┐    
+┌──▼─┐ ┌──▼─┐ ┌─▼──┐ ┌─▼──┐ ┌─▼──┐ ┌──▼─┐
 │    │ │    │ │    │ │    │ │    │ │    │
 └────┘ └────┘ └────┘ └────┘ └────┘ └────┘
-└───────────── mqtt clients ────────────┘
+└───────────── mqtt_clients ────────────┘
 ----
 
-[discrete]
-=== building a home automation system
+[mtron]
+----
+mqtt_server::[origin => <mqtt://0.0.0.0:1885>,
+              q      =>[analq::[=>],
+              route  => [_ => _]]@~/net/listener/mqtt;
+----
 
-metatron provides all the necessary (digital) plumbing to create a home automation system. With the inclusion of the `/m/ai/llm` instruction set, a world of opportunities presents itself.

@@ -33,7 +33,6 @@ import java.io.Closeable;
 import java.io.EOFException;
 import java.io.IOException;
 import java.net.Socket;
-import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
@@ -190,13 +189,14 @@ public class mqttSession extends MRec implements Closeable {
     }
 
     /**
-     * PUBLISH — an mqtt payload is an {@code Obj} (this server's serializer), and the topic is a space address: the
-     * write lands in whichever space claims it. Acknowledged per its qos.
+     * PUBLISH — the server owns the payload's meaning: a data topic's payload is an {@code Obj} (this server's
+     * serializer), written to the space graph at the topic's address; a request topic's ({@code $eval},
+     * {@code $from}) payload is the request itself — raw text — and the answer rides back on the same topic, down
+     * this session's socket. Acknowledged per its qos.
      */
     private void publish(final MqttPacket.Publish publish) {
         try {
-            final Obj obj = this.server.serializer().inputBytes(ByteBuffer.wrap(publish.payload()));
-            this.server.publish(publish.topic(), obj);
+            this.server.publish(publish, this);
             if (MqttPacket.Qos.AT_LEAST_ONCE == publish.qos())
                 this.write(new MqttPacket.PubAck(publish.packetId()));
             else if (MqttPacket.Qos.EXACTLY_ONCE == publish.qos())

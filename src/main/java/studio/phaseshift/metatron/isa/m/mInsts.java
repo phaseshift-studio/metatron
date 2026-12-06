@@ -115,12 +115,12 @@ public final class mInsts {
                 InstBuilder.build().tid(ZERO_INST_TID, "the zero of the int ring")
                         .dom(INT_TID, "the lhs int").rng(INT_TID, "zero").argLst()
                         .body((lhs, inst) -> lhs.asInt().zero())
-                        .law(Law.absorbing, Law.idempotent, Law.pure)
+                        .law(Law.unit, Law.absorbing, Law.idempotent, Law.pure)
                         .create(),
                 InstBuilder.build().tid(ONE_INST_TID, "the one of the int ring")
                         .dom(INT_TID, "the lhs int").rng(INT_TID, "one").argLst()
                         .body((lhs, inst) -> lhs.asInt().one())
-                        .law(Law.idempotent, Law.pure)
+                        .law(Law.unit, Law.idempotent, Law.pure)
                         .create(),
                 InstBuilder.build().tid(NEG_INST_TID, "the additive inverse of the int")
                         .dom(INT_TID, "the int to negate").rng(INT_TID, "the negated int").argLst()
@@ -161,7 +161,7 @@ public final class mInsts {
                         .form(Inst.Form.reducer)
                         .body((lhs, inst) -> mean(lhs, Obj::intValue))
                         .example("{1.0,2.0,3.0}.mean() [-- 2.0 --]")
-                        .law(Law.pure)
+                        .law(Law.magmadic, Law.commutative, Law.pure)
                         .derivation(mean_(INT_TID), liftedMean(INT_TID))
                         .create(),
                 InstBuilder.build().tid(GT_INST_TID, "check whether the lhs int is greater than the argument int")
@@ -332,13 +332,13 @@ public final class mInsts {
                         .dom(REAL_TID, "a real").rng(REAL_TID, "the real zero")
                         .argLst()
                         .body((lhs, inst) -> lhs.asReal().zero())
-                        .law(Law.pure)
+                        .law(Law.unit, Law.idempotent, Law.absorbing, Law.pure)
                         .create(),
                 InstBuilder.build().tid(ONE_INST_TID, "a one function: the real one (1.0)")
                         .dom(REAL_TID, "a real").rng(REAL_TID, "the real one")
                         .argLst()
                         .body((lhs, inst) -> lhs.asReal().one())
-                        .law(Law.pure)
+                        .law(Law.unit, Law.idempotent, Law.pure)
                         .create(),
                 InstBuilder.build().tid(INV_INST_TID, "an inverse function \\(f(x) \\mapsto 1/x\\): the multiplicative inverse of the lhs real")
                         .dom(REAL_TID, "a real").rng(REAL_TID, "the multiplicative inverse")
@@ -364,7 +364,7 @@ public final class mInsts {
                         .form(Inst.Form.reducer)
                         .body((lhs, inst) -> mean(lhs, Obj::realValue))
                         .example("{1.0,2.0,3.0}.mean() [-- 2.0 --]")
-                        .law(Law.pure)
+                        .law(Law.magmadic, Law.commutative, Law.pure)
                         .derivation(mean_(REAL_TID), liftedMean(REAL_TID))
                         .create(),
                 InstBuilder.build().tid(POW_INST_TID, "a power function \\(f(x, n) \\mapsto x^n\\): the lhs real raised to the arg real")
@@ -452,12 +452,12 @@ public final class mInsts {
                 InstBuilder.build().tid(ZERO_INST_TID, "the zero of the Boolean algebra — false, the join identity")
                         .dom(BOOL_TID, "the lhs bool").rng(BOOL_TID, "false").argLst()
                         .body((lhs, inst) -> lhs.asBool().zero())
-                        .law(Law.unit, Law.idempotent, Law.pure)
+                        .law(Law.unit, Law.idempotent, Law.absorbing, Law.pure)
                         .create(),
                 InstBuilder.build().tid(ONE_INST_TID, "the one of the Boolean algebra — true, the meet identity")
                         .dom(BOOL_TID, "the lhs bool").rng(BOOL_TID, "true").argLst()
                         .body((lhs, inst) -> lhs.asBool().one())
-                        .law(Law.unit, Law.idempotent, Law.pure)
+                        .law(Law.unit, Law.idempotent, Law.absorbing, Law.pure)
                         .create(),
                 InstBuilder.build().tid(PLUS_INST_TID, "the disjunction (or) of the lhs bool and the argument bool")
                         .dom(BOOL_TID, "the lhs bool").rng(BOOL_TID, "whether either bool is true")
@@ -707,6 +707,7 @@ public final class mInsts {
                         .desc("check whether the lhs str matches the regex arg")
                         .body((lhs, inst) -> CommonUtil.findSafely(REGEX_CACHE.computeIfAbsent(inst.arg(0).strValue(), CommonUtil::guardPattern), lhs.strValue()) ? lhs : noobj())
                         .law(Law.pure, Law.idempotent)
+                        .converse(HAS_INST_TID.dom(STR_TID).rng(STR_TID.maybe()))
                         .create(),
                 //    Map.of(uri(LAW), laws(Category.Law.boolean_)),
                 InstBuilder.build().tid(SELECT_INST_TID)
@@ -838,7 +839,7 @@ public final class mInsts {
                         .dom(URI_TID, "a uri").rng(URI_TID, "the uri zero").argLst()
                         .body((lhs, inst) -> lhs.asUri().zero())
                         .desc("a zero function: the uri zero ({1}noobj, the uri of a hole)")
-                        .law(Law.unit, Law.idempotent, Law.pure)
+                        .law(Law.unit, Law.idempotent, Law.absorbing, Law.pure)
                         .create(),
                 InstBuilder.build().tid(SUM_INST_TID, "add a uri stream into a single uri")
                         .dom(URI_TID.maybeSome(), "zero or more uris").rng(URI_TID, "a single plus reduced uri")
@@ -849,7 +850,7 @@ public final class mInsts {
                         // members, answer it. An empty stream does not reach this body in a chain today (the reducer
                         // answers noobj first), as merge's does not
                         .body((lhs, inst) -> uri(Uri.Helper.sum(lhs.stream().map(o -> o.uriValue().p(o.uriValue().p().mult(o.c()))))))
-                        .law(Law.monoidic, Law.pure)
+                        .law(Law.monoidic, Law.commutative, Law.pure)
                         .create(),
                 InstBuilder.build().tid(PROD_INST_TID, "multiply a uri stream into a single uri")
                         .dom(URI_TID.maybeSome(), "zero or more uris").rng(URI_TID, "a single mult reduced uri")
@@ -983,14 +984,7 @@ public final class mInsts {
                         .desc("check whether the lhs str matches the regex arg")
                         .body((lhs, inst) -> CommonUtil.findSafely(REGEX_CACHE.computeIfAbsent(inst.arg(0).strValue(), CommonUtil::guardPattern), lhs.uriValue().toString()) ? lhs : noobj())
                         .law(Law.pure, Law.idempotent)
-                        .create(),
-                InstBuilder.build().tid(HAS_INST_TID)
-                        .dom(URI_TID, "a uri to check")
-                        .rng(URI_TID.maybe(), "whether the domain matches arg regex")
-                        .argLst(URI_TYPE, "the regex for matching")
-                        .desc("check whether the lhs str matches the regex arg")
-                        .body((lhs, inst) -> (lhs.uriValue().test(inst.arg(0).uriValue()) || CommonUtil.findSafely(REGEX_CACHE.computeIfAbsent(inst.arg(0).uriValue().toString(), CommonUtil::guardPattern), lhs.uriValue().toString())) ? lhs : noobj())
-                        .law(Law.pure, Law.idempotent)
+                        .converse(HAS_INST_TID.dom(URI_TID).rng(URI_TID.maybe()))
                         .create(),
                 InstBuilder.build().tid(SPLIT_INST_TID)
                         .dom(URI_TID).rng(LST_TID)
@@ -1155,13 +1149,13 @@ public final class mInsts {
                         .dom(REL_TID.maybe(), "a rel, the zero included: every element has a unity").rng(REL_TID, "the unity")
                         .argLst()
                         .body((lhs, _) -> lhs.asRel().one())
-                        .law(Law.pure)
+                        .law(Law.unit, Law.idempotent, Law.pure)
                         .create(),
                 InstBuilder.build().tid(ZERO_INST_TID, "the zero of the relation ring: noobj=>noobj, the empty sum")
                         .dom(REL_TID.maybe(), "a rel, the zero included: every element has a zero").rng(REL_TID, "the zero")
                         .argLst()
                         .body((lhs, _) -> lhs.asRel().zero())
-                        .law(Law.pure)
+                        .law(Law.unit, Law.idempotent, Law.absorbing, Law.pure)
                         .create()
         ));
     }
@@ -1183,13 +1177,13 @@ public final class mInsts {
                         .dom(LST_TID, "the lhs lst").rng(LST_TID, "the zero, [noobj]")
                         .argLst()
                         .body((lhs, _) -> lhs.asLst().zero())
-                        .law(Law.unit, Law.idempotent, Law.pure)
+                        .law(Law.unit, Law.idempotent, Law.absorbing, Law.pure)
                         .create(),
                 InstBuilder.build().tid(ONE_INST_TID, "the unity of the lst word ring: the empty lst [,], the identity of concatenation")
                         .dom(LST_TID, "the lhs lst").rng(LST_TID, "the empty lst")
                         .argLst()
                         .body((lhs, _) -> lhs.asLst().one())
-                        .law(Law.idempotent, Law.pure)
+                        .law(Law.unit, Law.idempotent, Law.pure)
                         .create(),
                 InstBuilder.build().tid(CYCLE_INST_TID, "how often the lhs lst's letter at [0] comes back in its word: [a,b,a] has one, and a brace sums its words' counts")
                         .dom(LST_TID, "the lhs lst").rng(INT_TID, "the count, summed over the lst's words by their coefficients")
@@ -1270,7 +1264,7 @@ public final class mInsts {
                         // three slots are named by the description instead
                         .argLst(T(ALL), T(ALL).maybe(), T(ALL).maybe())
                         .body((lhs, inst) -> lhs.<Lst>as().elements().anyMatch(r -> r.test(inst.arg(0)) || r.test(inst.arg(1)) || r.test(inst.arg(2))) ? lhs : noobj())
-                        .law(Law.pure)
+                        .law(Law.pure, Law.idempotent)
                         .converse(HAS_INST_TID.dom(LST_TID).rng(LST_TID.maybe()))
                         .create(),
                 InstBuilder.build().tid(WITHIN_INST_TID, "apply the argument inst within each slot of the lhs lst")
@@ -1493,27 +1487,22 @@ public final class mInsts {
                         .create(),
                 InstBuilder.build().tid(HAS_INST_TID, "check whether the lhs rec holds the argument key, applying the argument code to its value")
                         .dom(REC_TID, "the lhs rec").rng(REC_TID.maybe(), "the lhs rec when the key is held and the check passes, otherwise noobj")
-                        .argLst(T(ALL), T(ALL))
+                        .argLst(ALL_TYPE, ALL_TYPE)
                         .body((lhs, inst) -> {
                             final Obj result = inst.arg(1).apply(lhs.asRec().at(inst.arg(0)));
                             return result.isFail() ? result : (result.booleanCheck() ? lhs : noobj());
                         })
-                        .law(Law.pure)
-                        .converse(HAS_INST_TID.dom(REC_TID).rng(REC_TID.maybe()))
+                        .law(Law.pure, Law.idempotent)
+                        .converse(HAS_INST_TID.dom(REC_TID).rng(REC_TID.maybe()).args(ALL, ALL))
                         .create(),
                 InstBuilder.build().tid(HAS_INST_TID, "check whether the lhs rec holds the argument key or key-value rel")
                         .dom(REC_TID, "the lhs rec").rng(REC_TID.maybe(), "the lhs rec when the key or rel is held, otherwise noobj")
-                        .argLst(T(ALL), "the key or key-value rel to look for")
+                        .argLst(ALL_TYPE, "the key or key-value rel to look for")
                         .body((lhs, inst) -> inst.arg(0).isRel() ?
                                 (lhs.<Rec>as().elements().anyMatch(r -> r.test(inst.arg(0))) ? lhs : noobj()) :
                                 (lhs.<Rec>as().elements().map(Rel::first).anyMatch(r -> r.test(inst.arg(0))) ? lhs : noobj()))
-                        .law(Law.pure)
-                        .create(),
-                InstBuilder.build().tid(GET_INST_TID, "read the value at the argument uri from each rec in the stream")
-                        .dom(REC_TID, "the lhs rec").rng(A.maybeSome(), "the value at the uri for each rec")
-                        .argLst(URI_TYPE, "the uri to read from each rec")
-                        .body((lhs, inst) -> objs(lhs.stream().map(r -> r.<Rec>as().at(inst.arg(0)))))
-                        .law(Law.pure)
+                        .law(Law.pure, Law.idempotent)
+                        .converse(HAS_INST_TID.dom(REC_TID).rng(REC_TID.maybe()).args(ALL))
                         .create(),
                 InstBuilder.build().tid(SPLIT_INST_TID, "split the lhs through the argument rec's key and value code")
                         .dom(A, "any obj").rng(REC_TID, "the rec the split builds")
@@ -1586,12 +1575,6 @@ public final class mInsts {
                         .example("[a=>{{2}b,c}].join([a=>{b,d}])   [-- [a=>{{2}b,c,d}] --]")
                         .example("[a=>1].join([a=>1])              [-- [a=>1]: idempotent, where plus gives [a=>{2}1] --]")
                         .law(Law.commutative, Law.monoidic, Law.idempotent, Law.unit, Law.pure)
-                        .create(),
-                InstBuilder.build().tid(MPLUS_INST_TID, "set the lhs rec's entries from the argument rec, one rel at a time")
-                        .dom(REC_TID, "the lhs rec").rng(REC_TID, "the lhs rec with the argument's entries written over it")
-                        .argLst(REC_TYPE, "the rec whose rels are written into the lhs")
-                        .body((lhs, inst) -> inst.arg(0).<Rec>as().elements().map(Obj::<Obj>as).reduce(lhs.<Rec>as(), (a, b) -> a.<Rec>as().at(((Rel) b).first(), ((Rel) b).second(), MUTABLE)))
-                        .law(Law.monoidic, Law.pure)
                         .create(),
                 InstBuilder.build().tid(SELECT_INST_TID, "read the value at each argument key from the lhs rec")
                         .dom(REC_TID, "the lhs rec").rng(B.maybeSome(), "the value at each key")
@@ -1761,7 +1744,7 @@ public final class mInsts {
                             insts.add(id_().tryToInst().asInst());
                             return lhs.jvm(insts);
                         })
-                        .law(Law.idempotent, Law.pure, Law.unit)
+                        .law(Law.idempotent, Law.involution, Law.pure, Law.unit)
                         .create(),
                 InstBuilder.build().tid(NEG_INST_TID, "the negation of code inverts its coefficient")
                         .dom(CODE_TID, "the lhs code").rng(CODE_TID.c(cInt.ANTIONE()), "the code, its coefficient negated: {-1}<={1}")
@@ -1845,7 +1828,7 @@ public final class mInsts {
                                         .argLst(T(ALL.maybe()), "the predicate to apply to the lhs")
                                         .desc("a filter function \\(f(x) \\in \\{x, \\emptyset\\}\\): the lhs mapped if the arg predicate passes")
                                         .body((lhs, inst) -> inst.arg(0).apply(lhs).booleanCheck() ? lhs : noobj())
-                                        .law(Law.partial, Law.pure)
+                                        .law(Law.partial, Law.idempotent, Law.pure)
                                         .converse(FILTER_INST_TID.dom(A).rng(A.maybe()))
                                         .create(),
                                 InstBuilder.build()
@@ -1855,8 +1838,7 @@ public final class mInsts {
                                         .argLst(T(INT_TID.maybe()), "the largest int that can be generated")
                                         .desc("a pseudo random int generator")
                                         .body((lhs, inst) -> jnt(inst.arg(0).isNoObj() ? new Random().nextInt() : new Random().nextInt(inst.arg(0).intValue().intValue())))
-                                        //.law(Law.partial, Law.pure)
-                                        //.converse(FILTER_INST_TID.dom(A).rng(A.maybe()))
+                                        .law(Law.pure)
                                         .create(),
                                 InstBuilder.build()
                                         .tid(IS_INST_TID)
@@ -1865,7 +1847,7 @@ public final class mInsts {
                                         .argLst(BOOL_TYPE, "filter lhs if false")
                                         .desc("filters the lhs obj")
                                         .body((lhs, inst) -> inst.arg(0).orElse(BOOL_FALSE).boolValue() ? lhs : noobj())
-                                        .law(Law.partial, Law.pure)
+                                        .law(Law.partial, Law.idempotent, Law.pure)
                                         .converse(IS_INST_TID.dom(A.maybe()).rng(A.maybe()))
                                         .create(), // TODO: generics are not working for some reason
                                 InstBuilder.build()
@@ -1938,7 +1920,7 @@ public final class mInsts {
                                         .argLst(T(A), "the rhs obj")
                                         .desc("an equality function \\[ f(\\mathtt{lhs}) = \\left\\{ \\begin{aligned} \\mathtt{true} & \\quad \\text{if } \\mathtt{lhs} = \\mathtt{arg}_0 \\\\ \\mathtt{false} & \\quad \\text{otherwise.} \\end{aligned} \\right. \\]")
                                         .body((lhs, inst) -> Inst.Helper.alignLHSType(lhs, inst.arg(0)).map(l -> Objects.equals(l, inst.arg(0))).map(MBool::bool).orElse(BOOL_FALSE))
-                                        .law(Law.pure, Law.commutative)
+                                        .law(Law.pure)
                                         .create(),
                                 InstBuilder.build()
                                         .tid(NEQ_INST_TID)
@@ -1997,7 +1979,7 @@ public final class mInsts {
                                         .desc("the obj identity function \\(f(x) \\mapsto x\\)")
                                         .body((lhs, _) -> lhs)
                                         .converse(ID_INST_TID.dom(A).rng(A))
-                                        .law(Law.pure, Law.idempotent, Law.involution, Law.unit, Law.commutative)
+                                        .law(Law.pure, Law.idempotent, Law.involution, Law.unit)
                                         .create(),
                                 // TODO: do we gut this and rely fully on the non-barried form?
                                 InstBuilder.build()
@@ -2008,7 +1990,7 @@ public final class mInsts {
                                         .desc("a objs barrier identity function \\(f(X) \\mapsto X\\)")
                                         .body((lhs, _) -> lhs)
                                         .converse(ID_INST_TID.dom(A.maybeSome()).rng(A.maybeSome()))
-                                        .law(Law.pure, Law.idempotent, Law.involution, Law.unit, Law.commutative)
+                                        .law(Law.pure, Law.idempotent, Law.involution, Law.unit)
                                         .create(),
                                 // SUP AND INF (menu entry H, redundant shards): the join and meet of the order a stream's members compare
                                 // in, the folds that are idempotent as well as a commutative monoid's, x ⊕ x = x. Self-combining, so
@@ -2402,7 +2384,6 @@ public final class mInsts {
                                                     // wrote its state into the copy, and pause and resume reached no thread at all.
                                                     return Space.Helper.detach(readObj);
                                                 })
-                                                .law(Law.monoidic)
                                                 .create(), // TODO: only resolves when explicit mono args (not code args)
                                         "any obj", "the obj referred to by the arg uri", Map.of(jnt(0), "the uri to dereference"), "dereferences a uri to an obj (sugar'd *)",
                                         "*abc        [-- obj at abc                            --]",
@@ -2438,7 +2419,7 @@ public final class mInsts {
                                                     throw Network.Helper.unreachable(machine, PURE_FROM_INST_TID, term.origin());
                                             return Space.Helper.detach(Machine.read(address));
                                         })
-                                        .law(Law.monoidic, Law.pure)
+                                        .law(Law.pure)
                                         .create(),
                                 // THE PLACEMENT FUNCTION (Marko, 2026-11-28): law_shard's default partition function and a space route's
                                 // placement. RENDEZVOUS HASHING: each place scores the obj and the highest score wins, so an obj always

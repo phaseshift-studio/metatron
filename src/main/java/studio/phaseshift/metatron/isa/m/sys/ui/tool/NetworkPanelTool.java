@@ -360,7 +360,7 @@ public class NetworkPanelTool extends AccordionWidget {
                 // THE ANSWER BELONGS UNDER THE QUESTION. A round trip's reply shares the request's vid, so it is
                 // drawn tabbed in beneath the request; a request drawn without its answer (or the answer alone)
                 // is half a conversation, so the pair is drawn only when both lines fit.
-                final boolean received = "push".equals(row.kind());
+                final boolean received = "recv".equals(row.kind());
                 final boolean answered = row.ok() && !row.reply().isEmpty();
                 final int needed = !received && answered ? 2 : 1;
                 if (remaining < needed)

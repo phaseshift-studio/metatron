@@ -127,7 +127,7 @@ public class NetworkPanelToolTest extends AbstractMetatronTest {
         final String row = plain(lines.get(2));
         assertTrue(row.contains("sqr(3)"), "the exchange shows the request that was sent: " + row);
         assertTrue(row.contains("4ms"), "and how long the answer took: " + row);
-        assertTrue(row.contains("send_recv"), "and what kind of move it was: " + row);
+        assertTrue(row.contains("sent"), "and what kind of move it was: " + row);
     }
 
     /**
@@ -242,12 +242,12 @@ public class NetworkPanelToolTest extends AbstractMetatronTest {
      */
     @Test
     void shouldDrawAnUnsolicitedFrameAsReceivedNotAsATimeout() {
-        WireTrace.push(PEER_A, uri("/m/listen"));
+        WireTrace.recv(PEER_A, uri("/m/listen"));
         final List<String> lines = lines(false, 12, "", 120);
         final String row = plain(lines.get(2));
         assertTrue(row.contains("←"), "a received frame leads with a left arrow: " + row);
         assertTrue(row.contains("/m/listen"), "and shows the frame that arrived: " + row);
-        assertTrue(row.contains("push"), "as the inbound move it is: " + row);
+        assertTrue(row.contains("recv"), "as the inbound move it is: " + row);
         assertFalse(row.contains("timeout"), "a received frame never wears the timeout label: " + row);
         assertFalse(row.contains("✗"), "and never the red cross of a missed deadline: " + row);
         assertEquals(3, lines.size(), "it is a row of its own, with nothing tabbed under it: " + lines);

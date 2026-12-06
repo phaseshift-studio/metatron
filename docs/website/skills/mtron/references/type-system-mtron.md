@@ -473,7 +473,7 @@ A declaration is not documentation, and mtron acts on it:
 | identities      | the monoid ids, the ring's zero and one | `zero()`, `one()`                                           |
 | comparison      | the poset's projection                  | `gt`, `gte`, `lt`, `lte`, `order()`, `kmerge`, `sup`, `inf` |
 | rewriting       | every instance                          | `x + 0` and `x + 3 - 3` compile to `x` (see *rewrites*)     |
-| verification    | the laws you name                       | `~/compiler/typer/verify(T,[laws])` (see *the typer*)       |
+| verification    | the laws you name                       | `~::cmpl/typer/verify(T,[laws])` (see *the typer*)       |
 
 ### inheritance
 
@@ -535,7 +535,7 @@ mtron> /farm/eggs?decq -> decs::[obj=>/farm/eggs::T,theory=>[rig=>rig_theory::[a
             op=>!*</m/inst/mult?rng=/m/int&dom=/m/int>,
             id=>1],
            poset=>poset_theory::[order=>id()]]]
-mtron> ~/compiler/typer/audit(/farm/eggs::T)>>theory       [-- the declaration replaced int's ring --]
+mtron> ~::cmpl/typer/audit(/farm/eggs::T)>>theory       [-- the declaration replaced int's ring --]
 ==>[rig,add_monoid,mul_monoid,poset]
 ```
 A declaration replaces the inherited one whole; it does not merge with it. Writing back a declaration identical to the
@@ -608,13 +608,13 @@ mtron> /farm/age::118.plus(3)                      [-- 121 is no age --]
 mtron> /farm/age::118.plus(3).minus(3)                     [-- 118: the pair was rewritten away, so 121 never arose --]
 ==>/farm/age::118
 ```
-The rewrite pool is `~/instset/rewrite`, one rule per entry, and a rule is switched off for a machine by writing its
+The rewrite pool is `~::isa/rewrite`, one rule per entry, and a rule is switched off for a machine by writing its
 inactive shadow there. Do it in a frame of your own, as here; `pop()` returns to the machine you came from, where the
 rule still runs.
 
 ```mtron
-mtron> push(sandbox)
-mtron> *~/instset/rewrite/inverse_cancellation.inactive().to(~/instset/rewrite/inverse_cancellation)
+mtron> push(~::sandbox::)
+mtron> *~::isa/rewrite/inverse_cancellation.inactive().to(~::isa/rewrite/inverse_cancellation)
 mtron> /farm/age::118.plus(3).minus(3)             [-- without the rule, the chain runs as written --]
 ==>fail::[inst apply failure: 121 is not a nat::T[/m/inst/is(/m/inst/lt(120))]@/farm/age (at /m/inst/plus@1)]
 mtron> pop()
@@ -628,7 +628,7 @@ derivations that `derivation_contraction` reads, and the rewrites that distribut
 The typer stage answers two questions about a type's algebra. `audit(T)` reports where `T`'s algebra comes from:
 
 ```mtron
-mtron> ~/compiler/typer/audit(/farm/grams::T)
+mtron> ~::cmpl/typer/audit(/farm/grams::T)
 ==>[type=>real::T@/farm/grams,
     obj=>real::T,
     theory=>[
@@ -641,7 +641,7 @@ mtron> ~/compiler/typer/audit(/farm/grams::T)
      poset],
     structural=>false,
     order=>true]
-mtron> ~/compiler/typer/audit(/farm/age::T)>>structural     [-- true: a predicate stands between age and nat's declaration --]
+mtron> ~::cmpl/typer/audit(/farm/age::T)>>structural     [-- true: a predicate stands between age and nat's declaration --]
 ==>true
 ```
 | key          | answers                                                                                                                |
@@ -656,13 +656,13 @@ mtron> ~/compiler/typer/audit(/farm/age::T)>>structural     [-- true: a predicat
 failed (with the counterexample) and what could not be checked. Concatenation is not commutative, and verify says so:
 
 ```mtron
-mtron> ~/compiler/typer/verify(str::T,[commutative])>>failed
+mtron> ~::cmpl/typer/verify(str::T,[commutative])>>failed
 ==>[[law=>commutative,
      role=>op,
      lhs=>'*a.plus(*b)',
      rhs=>'*b.plus(*a)',
      got=>['abcxyz','xyzabc']]]
-mtron> ~/compiler/typer/verify(int::T,[commutative])>>failed     [-- [,]: the empty lst, nothing failed --]
+mtron> ~::cmpl/typer/verify(int::T,[commutative])>>failed     [-- [,]: the empty lst, nothing failed --]
 ==>[,]
 ```
 ## poly types: three readings of the bracket

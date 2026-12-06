@@ -563,7 +563,7 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
 </details>
 <div class="paragraph">
 <p>A <a href="https://en.wikipedia.org/wiki/Relational_database#RDBMS">relational database</a> (<a href="https://en.wikipedia.org/wiki/SQL">SQL</a>) stores structured data in named <strong>tables</strong>, where each table is a collection of typed
-rows. In metatron, a relational database is a <strong>tblespace</strong> backed by any <a href="https://en.wikipedia.org/wiki/Java_Database_Connectivity">JDBC</a>-compliant driver. Each table maps to a <code>rec::T</code> <a href="https://en.wikipedia.org/wiki/Refinement_type">refinement</a> whose <code>rel::T</code> elements correspond to columns. The <code>instset</code> schema is auto-generated at connection time from live database metadata. As of the time of this writing, metatron has been tested against <a href="https://sqlite.org/">SQLite</a>, <a href="https://www.postgresql.org/">PostgreSQL</a>,
+rows. In metatron, a relational database is a <strong>tblespace</strong> backed by any <a href="https://en.wikipedia.org/wiki/Java_Database_Connectivity">JDBC</a>-compliant driver. Each table maps to a <code>rec::T</code> <a href="https://en.wikipedia.org/wiki/Refinement_type">refinement</a> whose <code>rel::T</code> elements correspond to columns. Each table&#8217;s type is inferred from live database metadata and read at the table&#8217;s <code>?typeq</code>. As of the time of this writing, metatron has been tested against <a href="https://sqlite.org/">SQLite</a>, <a href="https://www.postgresql.org/">PostgreSQL</a>,
 <a href="https://mariadb.org/">MariaDB</a>, and <a href="https://www.mysql.com/">MySQL</a>.</p>
 </div>
 <table class="tableblock frame-all grid-all stretch table-bordered center">
@@ -595,12 +595,17 @@ mtron&gt; lite:person/1 -&gt; [name=&gt;'marko', age=&gt;29]     ​2​
 mtron&gt; lite:person/2 -&gt; [name=&gt;'grant', age=&gt;25]     ​3​
 ==&gt;[name=&gt;'grant',age=&gt;25]
 mtron&gt; *lite:person     ​4​
+==&gt;[&lt;1&gt;=&gt;[name=&gt;'marko',age=&gt;29],
+    &lt;2&gt;=&gt;[name=&gt;'grant',age=&gt;25],
+    &lt;3&gt;=&gt;[name=&gt;'alex',age=&gt;25,skill=&gt;graph]]
 mtron&gt; *lite:person/+/name     ​5​
 ==&gt;'marko'
 ==&gt;'grant'
+==&gt;'alex'
 mtron&gt; *lite:person/+/id     ​6​
 ==&gt;1
-==&gt;2</code></pre>
+==&gt;2
+==&gt;3</code></pre>
 </div>
 </div>
 <div class="colist arabic">
@@ -642,9 +647,13 @@ mtron&gt; *lite:person/+/id     ​6​
 <pre class="highlightjs highlight"><code class="language-mtron hljs" data-lang="mtron">[INFO ] [/sys/space/lite] created table person with 3 columns and primary keys [id]</code></pre>
 </div>
 </div>
+<div class="paragraph">
+<p>The collection&#8217;s type is at its <code>?typeq</code>, its rows the level below it (<code>{2}</code>), any number of them (<code>{*}</code>):</p>
+</div>
 <div class="listingblock">
 <div class="content">
-<pre class="highlightjs highlight"><code class="language-mtron hljs" data-lang="mtron">mtron&gt; *lite:+</code></pre>
+<pre class="highlightjs highlight"><code class="language-mtron hljs" data-lang="mtron">mtron&gt; *lite:person?typeq
+==&gt;{2}rec{*}::T[?[name=&gt;str::T,age=&gt;int::T,uri{?}::T=&gt;&lt;#&gt;::T]]@&lt;lite:person?typeq&gt;</code></pre>
 </div>
 </div>
 <div class="paragraph">
@@ -653,8 +662,13 @@ mtron&gt; *lite:person/+/id     ​6​
 <div class="listingblock">
 <div class="content">
 <pre class="highlightjs highlight"><code class="language-mtron hljs" data-lang="mtron">mtron&gt; lite:person/3 -&gt; [name=&gt;'alex', age=&gt;25, skill=&gt;graph]
-==&gt;[name=&gt;'alex',age=&gt;25,skill=&gt;graph]
-mtron&gt; *lite:+</code></pre>
+==&gt;[name=&gt;'alex',age=&gt;25,skill=&gt;graph]</code></pre>
+</div>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-mtron hljs" data-lang="mtron">mtron&gt; *lite:person?typeq
+==&gt;{2}rec{*}::T[?[name=&gt;str::T,age=&gt;int::T,{?}skill=&gt;uri::T,uri{?}::T=&gt;&lt;#&gt;::T]]@&lt;lite:person?typeq&gt;</code></pre>
 </div>
 </div>
 </div>
@@ -668,11 +682,12 @@ mtron&gt; *lite:+</code></pre>
 <tbody>
 <tr>
 <td class="tableblock halign-left valign-top"><div class="content"><div class="paragraph">
-<p>On connection, <code>tblespace</code> introspects the live database and generates an <code>instset</code> schema. Each discovered table is some refinement on <code>rec{\*}::T</code>. In the rubric of relational databses, this means zero or more rows in a table, where the <code>rec::T</code> <code>rel::T</code> elements refer to the table column name and respective cell value.</p>
+<p><code>tblespace</code> introspects the live database, and each discovered table&#8217;s type is at its <code>?typeq</code>: some refinement on <code>rec::T</code> holding the level below the table, <code>{2}rec{\*}::T</code>, and each row&#8217;s own <code>?typeq</code> is that refinement. In the rubric of relational databses, this means zero or more rows in a table, where the <code>rec::T</code> <code>rel::T</code> elements refer to the table column name and respective cell value.</p>
 </div>
 <div class="listingblock">
 <div class="content">
-<pre class="highlightjs highlight"><code class="language-mtron hljs" data-lang="mtron">mtron&gt; *lite:*</code></pre>
+<pre class="highlightjs highlight"><code class="language-mtron hljs" data-lang="mtron">mtron&gt; *lite:person/1?typeq
+==&gt;rec{*}::T[?[name=&gt;str::T,age=&gt;int::T,{?}skill=&gt;uri::T,uri{?}::T=&gt;&lt;#&gt;::T]]@&lt;lite:person?typeq&gt;</code></pre>
 </div>
 </div></div></td>
 <td class="tableblock halign-left valign-top"><div class="content"><div class="listingblock">
@@ -1132,7 +1147,7 @@ mtron&gt; *lite:venue/2/parent/location     ​3​
 </tbody>
 </table>
 <div class="paragraph">
-<p>The <code>$table</code> sentinel row (<code>column_name = '$table'</code>) records the table/collection-level <code>tid</code>, captured from the <code>rec</code> written on first-insert. This lets the schema <code>instset</code> infer e.g. <code>person::T</code> instead of a generic <code>rec::T</code>, without requiring an explicit type declaration.</p>
+<p>The <code>$table</code> sentinel row (<code>column_name = '$table'</code>) records the table/collection-level <code>tid</code>, captured from the <code>rec</code> written on first-insert. This lets the table&#8217;s <code>?typeq</code> infer e.g. <code>person::T</code> instead of a generic <code>rec::T</code>, without requiring an explicit type declaration.</p>
 </div>
 <h5 id="sec-intra-and-inter-space-discrimination" class="discrete">Intra- and Inter-Space Discrimination</h5>
 <div class="paragraph">

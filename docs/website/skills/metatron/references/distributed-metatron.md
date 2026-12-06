@@ -14,7 +14,7 @@ column is where to look when a byte moves.
 isa/mach/type/Machine.java                    ← the dispatch chokepoint (read / write)
 isa/mach/type/Network.java                    ← the network component: peer roster, listeners, authority dispatch
 isa/mach/type/Memory.java                     ← data memory + the space index (findSpace)
-isa/mach/type/machine/MachineSpace.java       ← the machine's own space, in memory (routes ~/network to Network)
+isa/mach/type/machine/MachineSpace.java       ← the machine's own space, routed by its parent's (routes ~::net to Network)
 furi/fURI.java                                ← origin(), authority(), localize()
 isa/m/mInstSet.java                           ← from / to / ref — the language's own deref+ref primitives
 isa/web/space/ws/wsServer.java                ← ws_server::T (a machine's ws presence: a Listener on a socket)
@@ -48,10 +48,10 @@ One function decides local vs remote; everything else is a transport it can call
 | `Memory.findSpace`                             | picks the space by pattern — most specific wins                              | `Memory.java`              |
 | `fURI.isLoopbackHost`                         | `0.0.0.0`/`127.0.0.1`/`localhost`/`::1` are one service                      | `fURI.java`                |
 | `Network.Helper.sameService`                   | origin equality, loopback-aliased                                            | `Network.java:909`         |
-| `~/network/peer`                               | dialed peers: `<dial as a path>` => peer::T (one per surface)                | `Network.java:333`         |
-| `~/network/listener`                           | bound sockets: origin → listener::T (a machine's presence)                    | `Network.java:199`         |
-| `~/network/prefix`                             | the NAMES a peer goes by: `//ginger => origin`, stored `ginger => origin`     | `Network.java` (`alignPrefix`) |
-| `~/instset/prefix`                             | the NAMES a vocabulary goes by: scheme → vid (`import(/m/math, math)`)        | `AbstractInstSet.java`     |
+| `~::net/peer`                               | dialed peers: `<dial as a path>` => peer::T (one per surface)                | `Network.java:333`         |
+| `~::net/listener`                           | bound sockets: origin → listener::T (a machine's presence)                    | `Network.java:199`         |
+| `~::net/prefix`                             | the NAMES a peer goes by: `//ginger => origin`, stored `ginger => origin`     | `Network.java` (`alignPrefix`) |
+| `~::isa/prefix`                             | the NAMES a vocabulary goes by: scheme → vid (`import(/m/math, math)`)        | `AbstractInstSet.java`     |
 | `Machine.Helper.align`                         | the ONE canonicalization door: read, write and the nomadic extractor ask it   | `Machine.java`             |
 | `Network.Helper.authorities()`                 | the origins this VM answers on (its listeners)                               | `Network.java:695`         |
 | `fURI.origin()` / `authority()` / `localize()` | `scheme://host:port`; `host:port`; strip scheme+origin, keep path            | `fURI.java:215`, `:319`, `:353` |

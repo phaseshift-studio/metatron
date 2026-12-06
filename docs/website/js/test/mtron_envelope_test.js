@@ -76,3 +76,12 @@ test('objects — a type reference opens at its own address', () => {
     assert.equal(type.vid, 'person');
     assert.equal(type.isType, true);
 });
+
+test('the base a value spells — a rec is an entry bracket, a list is not', () => {
+    assert.equal(parse('person::[name=>str]').base, 'rec');
+    assert.equal(parse('person::[1,2]').base, 'lst');
+    assert.equal(parse('nat::29').base, null);
+    assert.equal(parse('[a=>1]@/x').base, 'rec', 'a bare rec at an address still names its base');
+    const found = objects('[a=>person::[name=>str],b=>vals::[1,2]]');
+    assert.deepEqual(found.map((o) => o.base), ['rec', 'lst']);
+});

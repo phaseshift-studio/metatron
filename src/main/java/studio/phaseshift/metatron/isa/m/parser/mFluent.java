@@ -248,10 +248,6 @@ public class mFluent<F extends Fluent<F>> extends MCode implements Fluent<F>, Co
         return this.addInst(instB(mInstSet.PLUS_INST_TID, lst(obj)));
     }
 
-    public F mplus_(final Obj obj) {
-        return this.addInst(instB(mInstSet.MPLUS_INST_TID, lst(obj)));
-    }
-
     public F minus_(final Obj obj) {
         return this.addInst(instB(mInstSet.MINUS_INST_TID, lst(obj)));
     }
@@ -702,10 +698,6 @@ public class mFluent<F extends Fluent<F>> extends MCode implements Fluent<F>, Co
 
         public static <F extends mFluent<F>> F plus_(final Obj obj) {
             return new mFluent<F>().plus_(obj);
-        }
-
-        public static <F extends mFluent<F>> F mplus_(final Obj obj) {
-            return new mFluent<F>().mplus_(obj);
         }
 
         public static <F extends mFluent<F>> F minus_(final Obj obj) {

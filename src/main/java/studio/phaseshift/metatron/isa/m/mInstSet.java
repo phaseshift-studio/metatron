@@ -184,7 +184,6 @@ public class mInstSet extends AbstractInstSet {
     public static final fURI ZERO_INST_TID = M_ISA_INST_TID.extend("zero");
     public static final fURI ONE_INST_TID = M_ISA_INST_TID.extend("one");
     public static final fURI PLUS_INST_TID = M_ISA_INST_TID.extend("plus");
-    public static final fURI MPLUS_INST_TID = M_ISA_INST_TID.extend("mplus");
     public static final fURI MINUS_INST_TID = M_ISA_INST_TID.extend("minus");
     public static final fURI NAME_INST_TID = M_ISA_INST_TID.extend("name");
     public static final fURI MAP_INST_TID = M_ISA_INST_TID.extend("map");
@@ -2619,7 +2618,6 @@ public class mInstSet extends AbstractInstSet {
                 Sugar.prefix(">>", List.of(RSHIFT_INST_TID), 0),
                 Sugar.prefix("<<", List.of(LSHIFT_INST_TID), 1),
                 Sugar.prefix("<<", List.of(LSHIFT_INST_TID), 0),
-                Sugar.prefix("++", List.of(MPLUS_INST_TID), 1), // TODO: gut
                 Sugar.prefix("+", List.of(PLUS_INST_TID), 1),
                 Sugar.prefix("-", List.of(MINUS_INST_TID), 1),
                 Sugar.prefix(";", List.of(END_INST_TID), 0),

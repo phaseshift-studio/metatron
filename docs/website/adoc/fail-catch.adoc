@@ -1,9 +1,10 @@
 [discrete]
 == Fail and Catch
 
-The exception handling architecture of metatron leverages a fail monad with some unique features novel to metatron. The fail monad has two states: *propagating* and *caught*.
+The exception handling architecture of metatron revolves around `fail::T`.
+A `fail::T` value has two states: *propagating* and *caught*.
 
-[width="100%", cols="2a,6a,4a",options=header,separator=🧱,role="table-bordered small center"]
+[width="100%",cols="2a,6a,4a",options=header,separator=🧱,role="table-bordered small center"]
 |===
 ^🧱 fail state ^🧱 fail state description ^🧱 fail state diagram
 
@@ -48,16 +49,20 @@ The exception handling architecture of metatron leverages a fail monad with some
 [.card]
 --
 [discrete,.center]
-==== fail monad
-The diagram above illustrates the concept of https://en.wikipedia.org/wiki/Monad_(functional_programming)[monadic computing], where when an https://en.wikipedia.org/wiki/Exception_handling[exception] occurs, the obj is immediately "lifted" out of the instruction space (the graph of `inst` objs composing a `code::T`) and continues to propagate to the right unaffected by any subsequent instructions until a "flattening" instruction is met -- namely `catch()`. At which point, `catch()` tags the `fail::T` caught and bring it back down into the computational flow of the instruction space. 
+==== fail monad The diagram above illustrates the concept of https://en.wikipedia.org/wiki/Monad_(functional_programming)[monadic computing], where when an https://en.wikipedia.org/wiki/Exception_handling[exception] occurs, the obj is immediately "lifted" out of the instruction space (the graph of `inst` objs composing a `code::T`) and continues to propagate to the right unaffected by any subsequent instructions until a "flattening" instruction is met -- namely `catch()`.
+At which point, `catch()` tags the `fail::T` caught and bring it back down into the computational flow of the instruction space.
 --
 
 [discrete]
 === fail space
 
-The diagram above demonstrates that uncaught `fail::T` objs are routed to _fail space_. When an evaluation halts with a fail monad, the `fail::T` obj is written to the fail stack of the computer that ran the evaluation, `~::proc/comp/<n>/fail/_?incrq`, where `<n>` numbers the evaluation. A `fail::T` raised outside any evaluation is written to the machine's own stack, `~::proc/fail/_?incrq`. There are two reasons for this behavior.
+Uncaught `fail::T` objs are routed to _fail space_.
+When an evaluation halts, the `fail::T` obj is written to the fail stack of the computer that ran the evaluation, `~::proc/comp/<n>/fail/_?incrq`, where `<n>` numbers the evaluation.
+A `fail::T` raised outside any evaluation is written to the machine's own stack, `~::proc/fail/_?incrq`.
+There are two reasons for this behavior.
 
-. The exception hasn't been handled and can be resumed at a later time in a coroutine-esque manner. This is possible even after the underlying machine has completed execution of the instruction graph.
+. The exception hasn't been handled and can be resumed at a later time in a futures-esque manner.
+This is possible even after the underlying computer has completed execution.
 . The exception stack trace can be clipped to reduce visual clutter, and only when accessed and caught from fail space will the fail's trace be unrolled and available to introspection.
 
 [mtron]
@@ -69,7 +74,7 @@ The diagram above demonstrates that uncaught `fail::T` objs are routed to _fail 
 *~::proc/comp/+/fail/+            [-- <4> --]
 ----
 
-<1> A `fail::T` monad is generated and is not caught.
+<1> A `fail::T` is generated and is not caught.
 <2> The uncaught `fail::T` is written to the stack of the computer that ran `1.plus(b)`, `~::proc/comp/<n>/fail`, using the `incrq` query processor.
 <3> The uncaught `fail::T` remains uncaught until caught.
 <4> A caught `fail::T` is removed from space.
@@ -89,6 +94,7 @@ Finally, the `cause()` instruction enables recursive stack walking for reflectiv
 throw('bad').catch(cause())          [-- <3> --]
 ----
 
-<1> The `cause()` instruction has a domain of `fail::T` and range of `fail{?}::T`. The range being potentially a previous underlying `fail::T` to the current/domain `fail::T`.
+<1> The `cause()` instruction has a domain of `fail::T` and range of `fail{?}::T`.
+The range being potentially a previous underlying `fail::T` to the current/domain `fail::T`.
 <2> Once a `fail::T` is caught, it can be applied to `cause()` for introspection.
 <3> `throw()` can be used to create a `fail::T` monad.

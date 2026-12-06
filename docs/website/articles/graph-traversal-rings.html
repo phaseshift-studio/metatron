@@ -1156,7 +1156,7 @@ the route of the space that holds it. A route maps a prefix to new prefixes, one
 <code>/data</code> is placed by <code>hash(&lt;//{0,1}/data/+&gt;)</code>, which sends a row to the one new prefix its key hashes to:
 <code>/data/g/marko</code> is written at <code>//1/data/g/marko</code>, the data set's <code>+</code> carried into the new prefix. Every place boots the
 same memspace, and home mounts it too. Its route for <code>/data/a</code> is a copy at every place, used below:</p>
-<pre><code class="language-mtron">mtron&gt; memspace::[pattern=&gt;/data/#,route=&gt;[/data/+=&gt;hash(&lt;//{0,1}/data/+&gt;),/data/a=&gt;&lt;//{0,1}/data/a&gt;]]@~/memory/space/data
+<pre><code class="language-mtron">mtron&gt; memspace::[pattern=&gt;/data/#,route=&gt;[/data/+=&gt;hash(&lt;//{0,1}/data/+&gt;),/data/a=&gt;&lt;//{0,1}/data/a&gt;]]@~::mem/space/data
 </code></pre>
 <p>The graph is written once, at home, and each place is written its share, the rows whose keys hash to it, replacing the
 part it held. A route decides where a value is kept, never what it is: a read of the graph is the sum of the reads of
@@ -1470,7 +1470,7 @@ the first inbox. A step is then the plain product of the rows' converse with the
 converse keys each of a place's rows by its tail, a vertex the place owns, and the inbox is hashed over the same places,
 so the planner runs each place's converse against its own part of the inbox. Capped with <code>;</code>, each place writes the
 longer walks into the next inbox, below their new ends, and no walk comes home:</p>
-<pre><code class="language-mtron">mtron&gt; memspace::[pattern=&gt;/i/#,route=&gt;[/i/+=&gt;hash(&lt;//{0,1}/i/+&gt;)]]@~/memory/space/i
+<pre><code class="language-mtron">mtron&gt; memspace::[pattern=&gt;/i/#,route=&gt;[/i/+=&gt;hash(&lt;//{0,1}/i/+&gt;)]]@~::mem/space/i
 mtron&gt; */data/c.conv().to(&lt;/i/w1/&gt;)
 ==&gt;[lop=&gt;{josh,peter,marko},
     ripple=&gt;josh,

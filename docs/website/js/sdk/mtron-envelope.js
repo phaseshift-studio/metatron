@@ -26,6 +26,36 @@
     /** a `<` that opens an angle-quoted uri (`<=` is the rng<=dom pair of an inst head) */
     const opensUri = (text, i) => text[i] === "<" && text[i + 1] !== "=";
 
+    /**
+     * The BASE TYPE a value's spelling shows: a bracket object is a rec when an `=>` entry
+     * opens it (before any top-level `,`), a list otherwise. Every other spelling leaves the
+     * answer to its tid. The panel registry uses this to hand a rec whose tid it does not
+     * know to the default rec panel.
+     */
+    function baseOf(text, start) {
+        let i = start;
+        while (i < text.length && /\s/.test(text[i])) i++;
+        if (text[i] !== "[") return null;
+        let depth = 0;
+        let quote = null;
+        for (i += 1; i < text.length; i++) {
+            const c = text[i];
+            if (quote) {
+                if (c === "\\") { i++; continue; }
+                if (c === quote) quote = null;
+                continue;
+            }
+            if (c === "'" || c === '"') { quote = c; continue; }
+            if (opensUri(text, i)) { const close = text.indexOf(">", i + 1); i = close < 0 ? text.length : close; continue; }
+            if (OPENERS[c]) { depth++; continue; }
+            if (CLOSERS[c]) { if (depth === 0) break; depth--; continue; }
+            if (depth !== 0) continue;
+            if (c === ",") return "lst";
+            if (c === "=" && text[i + 1] === ">") return "rec";
+        }
+        return "lst";
+    }
+
     /** first top-level `::` (the type separator) and last top-level `@` (the vid separator) */
     function split(text) {
         let depth = 0;
@@ -90,7 +120,9 @@
             vid: vid,
             shortTid: tid ? tid.split("/").pop().replace(/\{[^}]*\}$/, "") : null,
             raw: raw,
-            isType: splitAt.typeAt > 0 && raw.charAt(splitAt.typeAt + 2) === "T"
+            isType: splitAt.typeAt > 0 && raw.charAt(splitAt.typeAt + 2) === "T",
+            /* the value the envelope wraps, by the base its spelling shows (rec / lst / none) */
+            base: baseOf(raw, splitAt.typeAt > 0 ? splitAt.typeAt + 2 : 0)
         };
     }
 
@@ -208,7 +240,8 @@
                             shortTid: tid.split("/").pop().replace(/\{[^}]*\}$/, ""),
                             start: start,
                             end: stop,
-                            raw: source.slice(start, stop)
+                            raw: source.slice(start, stop),
+                            base: baseOf(source, open)
                         });
                     } else if (source[open] === "T") {
                         // a type reference: tid::T (optionally tid::T[…]@vid)

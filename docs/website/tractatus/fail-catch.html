@@ -548,7 +548,8 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
 </ul>
 </div>
 <div class="paragraph">
-<p>The exception handling architecture of metatron leverages a fail monad with some unique features novel to metatron. The fail monad has two states: <strong>propagating</strong> and <strong>caught</strong>.</p>
+<p>The exception handling architecture of metatron revolves around <code>fail::T</code>.
+A <code>fail::T</code> value has two states: <strong>propagating</strong> and <strong>caught</strong>.</p>
 </div>
 <table class="tableblock frame-all grid-all stretch table-bordered small center">
 <colgroup>
@@ -573,7 +574,7 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
 </div>
 <div class="listingblock">
 <div class="content">
-<pre class="highlightjs highlight"><code class="language-mtron hljs" data-lang="mtron">[HIDDEN] @~/processor/computer/+/fail/+.catch(_)
+<pre class="highlightjs highlight"><code class="language-mtron hljs" data-lang="mtron">[HIDDEN] @~::proc/comp/+/fail/+.catch(_)
 1.plus(b).plus(3).mult(5)</code></pre>
 </div>
 </div></div></td>
@@ -613,20 +614,24 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
 </table>
 <div class="openblock card">
 <div class="content">
-<h4 id="_fail_monad" class="discrete">fail monad</h4>
+<h4 id="_fail_monad_the_diagram_above_illustrates_the_concept_of_monadic_computing_where_when_an_exception_occurs_the_obj_is_immediately_lifted_out_of_the_instruction_space_the_graph_of_inst_objs_composing_a_codet_and_continues_to_propagate_to_the_right_unaffected_by_any_subsequent_instructions_until_a_flattening_instruction_is_metnamely_catch" class="discrete">fail monad The diagram above illustrates the concept of <a href="https://en.wikipedia.org/wiki/Monad_(functional_programming)">monadic computing</a>, where when an <a href="https://en.wikipedia.org/wiki/Exception_handling">exception</a> occurs, the obj is immediately "lifted" out of the instruction space (the graph of <code>inst</code> objs composing a <code>code::T</code>) and continues to propagate to the right unaffected by any subsequent instructions until a "flattening" instruction is met&#8201;&#8212;&#8201;namely <code>catch()</code>.</h4>
 <div class="paragraph">
-<p>The diagram above illustrates the concept of <a href="https://en.wikipedia.org/wiki/Monad_(functional_programming)">monadic computing</a>, where when an <a href="https://en.wikipedia.org/wiki/Exception_handling">exception</a> occurs, the obj is immediately "lifted" out of the instruction space (the graph of <code>inst</code> objs composing a <code>code::T</code>) and continues to propagate to the right unaffected by any subsequent instructions until a "flattening" instruction is met&#8201;&#8212;&#8201;namely <code>catch()</code>. At which point, <code>catch()</code> tags the <code>fail::T</code> caught and bring it back down into the computational flow of the instruction space.</p>
+<p>At which point, <code>catch()</code> tags the <code>fail::T</code> caught and bring it back down into the computational flow of the instruction space.</p>
 </div>
 </div>
 </div>
 <h3 id="sec-fail-space" class="discrete">fail space</h3>
 <div class="paragraph">
-<p>The diagram above demonstrates that uncaught <code>fail::T</code> objs are routed to <em>fail space</em>. When an evaluation halts with a fail monad, the <code>fail::T</code> obj is written to the fail stack of the computer that ran the evaluation, <code>~/processor/computer/&lt;n&gt;/fail/<em>?incrq</code>, where <code>&lt;n&gt;</code> numbers the evaluation. A <code>fail::T</code> raised outside any evaluation is written to the machine&#8217;s own stack, <code>~/processor/fail/</em>?incrq</code>. There are two reasons for this behavior.</p>
+<p>Uncaught <code>fail::T</code> objs are routed to <em>fail space</em>.
+When an evaluation halts, the <code>fail::T</code> obj is written to the fail stack of the computer that ran the evaluation, <code>~::proc/comp/&lt;n&gt;/fail/<em>?incrq</code>, where <code>&lt;n&gt;</code> numbers the evaluation.
+A <code>fail::T</code> raised outside any evaluation is written to the machine&#8217;s own stack, <code>~::proc/fail/</em>?incrq</code>.
+There are two reasons for this behavior.</p>
 </div>
 <div class="olist arabic">
 <ol class="arabic">
 <li>
-<p>The exception hasn&#8217;t been handled and can be resumed at a later time in a coroutine-esque manner. This is possible even after the underlying machine has completed execution of the instruction graph.</p>
+<p>The exception hasn&#8217;t been handled and can be resumed at a later time in a futures-esque manner.
+This is possible even after the underlying computer has completed execution.</p>
 </li>
 <li>
 <p>The exception stack trace can be clipped to reduce visual clutter, and only when accessed and caught from fail space will the fail&#8217;s trace be unrolled and available to introspection.</p>
@@ -637,22 +642,22 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
 <div class="content">
 <pre class="highlightjs highlight"><code class="language-mtron hljs" data-lang="mtron">mtron&gt; 1.plus(b)     ​1​
 ==&gt;fail::[inst apply failure: b [value] unable to convert uri::T (at /m/inst/plus@1)]
-mtron&gt; *~/processor/computer/+/fail/+     ​2​
+mtron&gt; *~::proc/comp/+/fail/+     ​2​
 ==&gt;fail::[inst apply failure: b [value] unable to convert uri::T (at /m/inst/plus@1)]
-mtron&gt; @~/processor/computer/+/fail/+.catch(_)     ​3​
-==&gt;fail::[inst apply failure: b [value] unable to convert uri::T (at /m/inst/plus@1)]@/processor/computer/47/fail/1
-mtron&gt; *~/processor/computer/+/fail/+     ​4​</code></pre>
+mtron&gt; @~::proc/comp/+/fail/+.catch(_)     ​3​
+==&gt;fail::[inst apply failure: b [value] unable to convert uri::T (at /m/inst/plus@1)]@::proc/comp/47/fail/1
+mtron&gt; *~::proc/comp/+/fail/+     ​4​</code></pre>
 </div>
 </div>
 <div class="colist arabic">
 <table>
 <tr>
 <td><i class="conum" data-value="1"></i><b>1</b></td>
-<td>A <code>fail::T</code> monad is generated and is not caught.</td>
+<td>A <code>fail::T</code> is generated and is not caught.</td>
 </tr>
 <tr>
 <td><i class="conum" data-value="2"></i><b>2</b></td>
-<td>The uncaught <code>fail::T</code> is written to the stack of the computer that ran <code>1.plus(b)</code>, <code>~/processor/computer/&lt;n&gt;/fail</code>, using the <code>incrq</code> query processor.</td>
+<td>The uncaught <code>fail::T</code> is written to the stack of the computer that ran <code>1.plus(b)</code>, <code>~::proc/comp/&lt;n&gt;/fail</code>, using the <code>incrq</code> query processor.</td>
 </tr>
 <tr>
 <td><i class="conum" data-value="3"></i><b>3</b></td>
@@ -665,7 +670,7 @@ mtron&gt; *~/processor/computer/+/fail/+     ​4​</code></pre>
 </table>
 </div>
 <div class="paragraph">
-<p><code>@~/processor/computer//fail/.catch(_)</code> is useful <code>code</code> for clearing the fail space and releasing memory: <code>@</code> reads each <code>fail::T</code> where it is filed, so catching it removes it.</p>
+<p><code>@~::proc/comp//fail/.catch(_)</code> is useful <code>code</code> for clearing the fail space and releasing memory: <code>@</code> reads each <code>fail::T</code> where it is filed, so catching it removes it.</p>
 </div>
 <h3 id="sec-the-cause-of-failure" class="discrete">the cause of failure</h3>
 <div class="paragraph">
@@ -683,7 +688,8 @@ mtron&gt; throw('bad').catch(cause())     ​3​</code></pre>
 <table>
 <tr>
 <td><i class="conum" data-value="1"></i><b>1</b></td>
-<td>The <code>cause()</code> instruction has a domain of <code>fail::T</code> and range of <code>fail{?}::T</code>. The range being potentially a previous underlying <code>fail::T</code> to the current/domain <code>fail::T</code>.</td>
+<td>The <code>cause()</code> instruction has a domain of <code>fail::T</code> and range of <code>fail{?}::T</code>.
+The range being potentially a previous underlying <code>fail::T</code> to the current/domain <code>fail::T</code>.</td>
 </tr>
 <tr>
 <td><i class="conum" data-value="2"></i><b>2</b></td>

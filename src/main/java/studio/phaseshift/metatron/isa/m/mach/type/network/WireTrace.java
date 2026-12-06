@@ -54,10 +54,10 @@ import java.util.concurrent.atomic.AtomicLong;
  * <p>
  * The network's analyzer answers "how much" ({@code ~::net/analyzer/analysis/wire}); this answers "what". Events are
  * not meters: the meters are counted at the taps, beside the rows, and this keeps only what a human reads. The unit is
- * the {@link Exchange}: one
- * {@code sendRecv} round trip (a request, the reply it was answered with, and how long that took), or a frame that
- * arrived with no round trip waiting for it (a push). Frames are deliberately NOT the unit: a frame list reads as
- * protocol noise, while an exchange is what a human means by "a message going back and forth".
+ * the {@link Exchange}: one {@code sendRecv} round trip (a request, the reply it was answered with, and how long that
+ * took), or a frame that arrived with no round trip waiting for it (a received frame, row kind {@code recv}). Frames
+ * are deliberately NOT the unit: a frame list reads as protocol noise, while an exchange is what a human means by "a
+ * message going back and forth".
  * <p>
  * <b>It is lossy and private, on purpose.</b> A ring keeps the newest {@link #MAX_EXCHANGES} exchanges
  * ({@link #MAX_PER_PEER} per lane) and forgets the rest, counting them in {@link Snapshot#dropped()}. That is what
@@ -109,11 +109,13 @@ public final class WireTrace {
     public static final int MAX_DETAIL_CHARS = 1024;
 
     /**
-     * how an exchange ended.
+     * how an exchange went — the row's first column: {@code sent} (a request this machine sent, and the reply it was
+     * answered with), {@code timeout} (a request whose deadline passed), or {@code recv} (a frame that arrived with no
+     * round trip waiting for it).
      */
     public enum Outcome {
         /**
-         * a request and the reply it was answered with
+         * a request this machine sent and the reply it was answered with (row kind {@code sent})
          */
         OK,
         /**
@@ -121,9 +123,9 @@ public final class WireTrace {
          */
         TIMEOUT,
         /**
-         * a frame that arrived with no round trip waiting for it — an unsolicited push
+         * a frame that arrived with no round trip waiting for it (row kind {@code recv})
          */
-        PUSH
+        RECV
     }
 
     /**
@@ -310,17 +312,21 @@ public final class WireTrace {
     }
 
     /**
-     * Record a frame that arrived with no round trip waiting for it.
+     * Record a frame that arrived with no round trip waiting for it — the window's {@code recv} row.
+     * <p>
+     * A CLIENT's unsolicited frame is one tap ({@link #exchange} answers the matched reply). A frame arriving on a
+     * socket this VM SERVES is the other: the far side dialed us, so nothing here is waiting for it, and it is a
+     * {@code recv} in the serving session's lane ({@code wsServer} records it at the same place it counts the frame).
      *
      * @param peer  the socket's peer name
      * @param frame the frame's obj
      */
-    public static void push(final String peer, final Obj frame) {
+    public static void recv(final String peer, final Obj frame) {
         if (paused)
             return;
         final String text = render(frame);
         record(new Exchange(SEQUENCE.getAndIncrement(), peer, null == frame ? null : frame.vid(), "", text,
-                System.currentTimeMillis(), 0L, Outcome.PUSH,
+                System.currentTimeMillis(), 0L, Outcome.RECV,
                 text.length() <= MAX_DETAIL_CHARS ? frame : null, null));
     }
 
@@ -400,9 +406,9 @@ public final class WireTrace {
 
     private static String kindOf(final Exchange exchange) {
         return switch (exchange.outcome()) {
-            case OK -> "send_recv";
+            case OK -> "sent";
             case TIMEOUT -> "timeout";
-            case PUSH -> "push";
+            case RECV -> "recv";
         };
     }
 

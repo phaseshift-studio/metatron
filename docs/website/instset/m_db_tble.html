@@ -550,7 +550,7 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
         <div class="instset-stats"><div class="instset-stat"><span class="instset-stat-n">1</span><span class="instset-stat-l">insts</span></div><div class="instset-stat"><span class="instset-stat-n">1</span><span class="instset-stat-l">spaces</span></div><div class="instset-stat"><span class="instset-stat-n">1</span><span class="instset-stat-l">consts</span></div><div class="instset-stat"><span class="instset-stat-n">19</span><span class="instset-stat-l">rewrites</span></div></div>
         <div class="instset-meta-foot">
             <div class="instset-formats"><span class="instset-formats-label">skill:</span><a class="article-format" href="../skills/mtron/references/tble-instset-mtron.html">html</a><a class="article-format" href="../skills/mtron/references/tble-instset-mtron.md">md</a></div>
-            <span class="instset-built">built December 4, 2026</span>
+            <span class="instset-built">built December 6, 2026</span>
         </div>
     </div>
 </header><div class="instset-subnav" id="instset-subnav">
@@ -778,7 +778,7 @@ maps an obj to objs (rng_c = {0,})</p>
 </pre>
 </div><div class="card-body border-top py-2">
     <small class="text-muted fw-bold">examples:</small>
-    <pre><code class="language-mtron" style="padding:0 0.75rem 0 !important">*~/memory/space/netflix.sql(&#39;SELECT * FROM movie WHERE runtime &lt; ${*next_event} - time(now)&#39;) [-- str templates are useful --]</code></pre>
+    <pre><code class="language-mtron" style="padding:0 0.75rem 0 !important">*~::mem/space/netflix.sql(&#39;SELECT * FROM movie WHERE runtime &lt; ${*next_event} - time(now)&#39;) [-- str templates are useful --]</code></pre>
 </div>
 </div>
 </div><div class="container-xxl mb-4" id="rewrites">

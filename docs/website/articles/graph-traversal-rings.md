@@ -700,7 +700,7 @@ the route of the space that holds it. A route maps a prefix to new prefixes, one
 same memspace, and home mounts it too. Its route for `/data/a` is a copy at every place, used below:
 
 ```mtron
-mtron> memspace::[pattern=>/data/#,route=>[/data/+=>hash(<//{0,1}/data/+>),/data/a=><//{0,1}/data/a>]]@~/memory/space/data
+mtron> memspace::[pattern=>/data/#,route=>[/data/+=>hash(<//{0,1}/data/+>),/data/a=><//{0,1}/data/a>]]@~::mem/space/data
 ```
 The graph is written once, at home, and each place is written its share, the rows whose keys hash to it, replacing the
 part it held. A route decides where a value is kept, never what it is: a read of the graph is the sum of the reads of
@@ -1064,7 +1064,7 @@ so the planner runs each place's converse against its own part of the inbox. Cap
 longer walks into the next inbox, below their new ends, and no walk comes home:
 
 ```mtron
-mtron> memspace::[pattern=>/i/#,route=>[/i/+=>hash(<//{0,1}/i/+>)]]@~/memory/space/i
+mtron> memspace::[pattern=>/i/#,route=>[/i/+=>hash(<//{0,1}/i/+>)]]@~::mem/space/i
 mtron> */data/c.conv().to(</i/w1/>)
 ==>[lop=>{josh,peter,marko},
     ripple=>josh,

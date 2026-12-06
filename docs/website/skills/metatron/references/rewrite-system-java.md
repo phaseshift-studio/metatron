@@ -81,10 +81,10 @@ child.instset().write(rule.tid(), noobj());      // on again: the inherited rewr
 An instruction written under the tid of a rewrite the set answers IS that rewrite (`AbstractInstSet.write`). A code dom
 alone makes no rewrite: code's own operations (`end`, `id`, `update`) are instructions.
 
-From mtron, every table of a machine's instruction set has a door at `~/instset/<table>` (`rewrite`, `inst`, `type`,
+From mtron, every table of a machine's instruction set has a door at `~::isa/<table>` (`rewrite`, `inst`, `type`,
 `const`). A read there answers the live table (the effective view, nearer levels shadowing), and `<table>/<name>` its
 entries by name, a rewrite or an instruction by its tid's name and a type or a const by its vid's, walked as a path or
-projected with `>>` (`AbstractInstSet.at`). A write at `~/instset/<table>/<name>` lands in the machine's own level
+projected with `>>` (`AbstractInstSet.at`). A write at `~::isa/<table>/<name>` lands in the machine's own level
 (`MachineSpace` routes it to `BasicInstSet.write`) and declares a difference: an entry overrides what the level
 inherits, while the inherited entry itself adds nothing and noobj clears the level's own entries of that name, so a
 read written back changes nothing. An argument that is an instruction is code, applied to the lhs, so a literal
@@ -93,9 +93,9 @@ an expression unevaluated, so an instruction an expression computes (a shadow) i
 obj flowing in:
 
 ```text
-*~/instset/rewrite/law_absorbing.inactive().to(~/instset/rewrite/law_absorbing)    off here, and listed
-*~/instset/rewrite/law_absorbing.active().to(~/instset/rewrite/law_absorbing)      on again: the override goes
-~/instset/rewrite/law_absorbing -> noobj                                           on again, the same way
+*~::isa/rewrite/law_absorbing.inactive().to(~::isa/rewrite/law_absorbing)    off here, and listed
+*~::isa/rewrite/law_absorbing.active().to(~::isa/rewrite/law_absorbing)      on again: the override goes
+~::isa/rewrite/law_absorbing -> noobj                                           on again, the same way
 ```
 
 An instruction set's own path walks its rec: what no table holds is the rec's, so `*/m/rewrite` answers what
@@ -226,7 +226,13 @@ RewriteBuilder.forDatabase(tbleSpace.class)
    plan, the kv ones too: the walk counts it from the end (`[1,2,3]>-.take(-2)` answers `{3,2}`), which no store's
    limit or offset says.
 4. Native lambda executes against the database, receiving the coefficient for cardinality tracking
-5. The matched sequence is replaced with a single native instruction
+5. The matched sequence is replaced with a single native instruction, which answers as the read it stands for: one that
+   replaced a `*` answers values (its plain data stripped of the addresses the store gives its rows and documents), and
+   one that replaced an `@` answers each row or document at its own address, so an update or an anchored walk through it
+   writes back. A chain rule's source is an earlier pass's native read (`mql_where.take(n)`), and `build()` reads which
+   of the two that read stood for from the read itself, so a chain from an `@` keeps its anchors. tble's projection,
+   `sql_select`, answers projected rows with no address either way, so a mutation through `@db:t/+>>value` writes back
+   on the walk but not through that plan (open); dcmnt's `mql_select` answers each document at its address under `@`
 
 ### 3. Custom `Function<Code, Code>` — full AST inspection
 

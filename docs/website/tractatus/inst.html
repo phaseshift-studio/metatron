@@ -727,9 +727,8 @@ mtron&gt; 12 + &lt;1&gt;()                [-- 4 --]
      log=&gt;info,
      boot=&gt;&lt;boot/docs.mtron&gt;,
      local=&gt;booger],
-    file=&gt;&lt;boot/docs.mtron&gt;@boot/file]
-==&gt;created_in=&gt;[lop=&gt;{marko,josh,peter},
-    ripple=&gt;josh]@created_in
+    file=&gt;&lt;boot/docs.mtron&gt;]
+==&gt;created_in=&gt;[lop=&gt;{marko,josh,peter},ripple=&gt;josh]
 ==&gt;v1=&gt;[name=&gt;'marko',
     age=&gt;29,
     outE_=&gt;[knows=&gt;{[weight=&gt;0.5,inV_=&gt;!*v2,outV_=&gt;!*v1],[weight=&gt;0.5,inV_=&gt;!*v4,outV_=&gt;!*v1]}],
@@ -738,7 +737,7 @@ mtron&gt; 12 + &lt;1&gt;()                [-- 4 --]
 ==&gt;modern_in=&gt;[lop=&gt;{marko,josh,peter},
     vadas=&gt;marko,
     josh=&gt;marko,
-    ripple=&gt;josh]@modern_in
+    ripple=&gt;josh]
 ==&gt;v3=&gt;[name=&gt;'josh']
 ==&gt;&lt;2&gt;=&gt;mult?rec&lt;=rec([lop=&gt;{marko,josh,peter},ripple=&gt;josh]){&lt;j&gt;}
 ==&gt;&lt;1&gt;=&gt;plus?int&lt;=int(1){&lt;j&gt;}
@@ -753,14 +752,14 @@ mtron&gt; 12 + &lt;1&gt;()                [-- 4 --]
 ==&gt;v4=&gt;[name=&gt;'lop']
 ==&gt;created=&gt;[marko=&gt;lop,
     josh=&gt;{ripple,lop},
-    peter=&gt;lop]@created
-==&gt;knows=&gt;[marko=&gt;{vadas,josh}]@knows
+    peter=&gt;lop]
+==&gt;knows=&gt;[marko=&gt;{vadas,josh}]
 ==&gt;animal=&gt;rec::T[?[name=&gt;str::T,age=&gt;int::T]]@animal
 ==&gt;out=&gt;out?rec{*}&lt;=rec(label=&gt;uri{*}::T){rshift(outE_).rshift(*label).rshift(inV_)}
 ==&gt;equipment=&gt;rec::T[?[model=&gt;uri::T,year=&gt;int::T]]@equipment
 ==&gt;modern=&gt;[marko=&gt;{lop,vadas,josh},
     josh=&gt;{ripple,lop},
-    peter=&gt;lop]@modern</code></pre>
+    peter=&gt;lop]</code></pre>
 </div>
 </div>
 </div>
@@ -998,7 +997,7 @@ mtron&gt; band -&gt; |inst?int{?}&lt;=int(min=&gt;?nat::T.else(throw()),max=&gt;
 mtron&gt; 15.band(10,20)     ​6​
 ==&gt;15
 mtron&gt; -15.band(-20,-10)     ​7​
-==&gt;fail::[noobj]@/processor/fail/5
+==&gt;fail::[noobj]@::proc/fail/5
 mtron&gt; band -&gt; |inst?int{?}&lt;=int(min=&gt;?nat::T.else(-100),max=&gt;?nat::T.else(100)){ is(and(gte(*min),lte(*max))) }
 mtron&gt; 15.band(10,20)     ​8​
 ==&gt;15

@@ -557,7 +557,7 @@ one machine can send a <code>ws_client</code> to another, and the receiver ends 
 crosses the wire is an address.</p>
 <p>The block builds a websocket rec here, with no far side (<code>ws_handler</code> is <code>ws_client</code> without the dial), and reads it
 twice:</p>
-<pre><code class="language-mtron">mtron&gt; memspace::[pattern=&gt;/fascination/#, q=&gt;[mimeq::[=&gt;]]]@~/memory/space/fascination
+<pre><code class="language-mtron">mtron&gt; memspace::[pattern=&gt;/fascination/#, q=&gt;[mimeq::[=&gt;]]]@~::mem/space/fascination
 mtron&gt; ws_handler::[host=&gt;&lt;ws://localhost:8555/mtron&gt;]@/fascination/socket
 ==&gt;ws_handler::[host=&gt;ws://localhost:8555/mtron,
                 send=&gt;λ(){&lt;j&gt;},
@@ -571,7 +571,7 @@ mtron&gt; ws_handler::[host=&gt;&lt;ws://localhost:8555/mtron&gt;]@/fascination/
 mtron&gt; *&lt;/fascination/socket/status&gt;
 ==&gt;false
 mtron&gt; *&lt;/fascination/socket?mimeq=application/x-mtron&gt;
-==&gt;'ws_handler::[host=&gt;ws://localhost:8555/mtron]@/fascination/socket'
+==&gt;'ws_handler::[host=&gt;ws://localhost:8555/mtron]'
 </code></pre>
 <p>The first result is the obj as this machine holds it: the <code>host</code> it was built from, plus five fields its constructor
 derived (<code>send</code>, <code>send_recv</code>, the <code>inst</code> overrides, <code>status</code>, <code>close</code>), their Java bodies marked <code>{&lt;j&gt;}</code>. <code>status</code> is

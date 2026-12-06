@@ -172,9 +172,9 @@ public class WireTraceTest extends AbstractMetatronTest {
      */
     @Test
     void shouldRecordAPushAsItsOwnRow() {
-        WireTrace.push("ws://peer:1/mtron", str("listen=>true"));
+        WireTrace.recv("ws://peer:1/mtron", str("listen=>true"));
         final WireTrace.Row row = WireTrace.snapshot(10).lanes().getFirst().rows().getFirst();
-        assertEquals("push", row.kind(), "a push is neither a request nor a reply");
+        assertEquals("recv", row.kind(), "a received frame is neither a request nor a reply");
         assertTrue(row.request().isEmpty(), "nothing was asked");
         assertTrue(row.reply().contains("listen"), "the frame itself is the row's content");
     }
