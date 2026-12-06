@@ -260,6 +260,7 @@ public interface TypeQTest extends QProcTest {
             "{0,2}int::T    % $$/px/+ % $$/px        % {2,3}int::T",
             "nat::T         % $$/pn/+ % $$/pn        % {2}nat::T",
             "nat::T         % $$/pn/+ % $$/pn/a      % nat::T",
+            "lst[int,str]::T % $$/sm/+ % $$/sm/0     % lst[int,str]::T",
             "lst[int,str]::T % $$/sm/+ % $$/sm/a/0   % int::T",
             "lst[int,str]::T % $$/sm/+ % $$/sm/a/1   % str::T",
     }, delimiter = '%')
@@ -596,6 +597,13 @@ public interface TypeQTest extends QProcTest {
         assertFalse(this.apply("$$/pe/0 -> 5").isFail());
         assertTrue(this.apply("$$/pe/1 -> 6").isFail());
         assertFalse(this.apply("$$/pe/1 -> 'a'").isFail());
+        // a slot's declared mass is its point: lst[{2}int,str] holds two ints at index 0, and lst[{?}int,str] one or none
+        assertFalse(this.apply("$$/pm?typeq -> lst[{2}int,str]::T").isFail());
+        assertTrue(this.apply("$$/pm/0 -> 5").isFail());
+        assertFalse(this.apply("$$/pm/0 -> {5,6}").isFail());
+        assertFalse(this.apply("$$/po?typeq -> lst[{?}int,str]::T").isFail());
+        assertFalse(this.apply("$$/po/0 -> 5").isFail());
+        assertFalse(this.apply("$$/po/0 -> noobj").isFail());
         // and by its point, the mass at that index: two ints at one, or none, are refused
         assertTrue(this.apply("$$/pe/0 -> {5,6}").isFail());
         assertTrue(this.apply("$$/pe/0 -> noobj").isFail());
@@ -726,6 +734,7 @@ public interface TypeQTest extends QProcTest {
      * address with a machine part is refused, the root's (::) included, while a bare root before data is no machine
      * (::/x is /x).
      */
+    @Training.SkipTraining(reason = "the subject is typeq's guard verdict on a declaration's address (refused or not), not a value an expression evaluates to")
     @ParameterizedTest
     @CsvSource(value = {
             "::               % true",

@@ -160,9 +160,19 @@ public final class TypeHelper {
         final fURI rest = rest(nearest.furi(), address);
         return 0 == rest.segmentLength() ? noobj() : nearest.obj().stream()
                 .filter(term -> cInt.ONE().within(term.tid().s()))
-                .filter(term -> LST_TID.basePath().equals(term.tid().basePath()) ? CommonUtil.isInt(rest.segments().getFirst())
-                        : REC_TID.basePath().equals(term.tid().basePath()) || REL_TID.basePath().equals(term.tid().basePath()))
+                .filter(term -> holdsParts(term) && (!LST_TID.basePath().equals(term.tid().basePath()) || CommonUtil.isInt(rest.segments().getFirst())))
                 .findFirst().orElse(noobj());
+    }
+
+    /**
+     * WHETHER A TERM HOLDS PARTS BELOW ITS ADDRESS: a lst, rec or rel type, whose indices or keys are its own ({@link #whole}).
+     *
+     * @param term a declared term
+     * @return true for a lst, rec or rel type
+     */
+    public static boolean holdsParts(final Obj term) {
+        final fURI kind = term.tid().basePath();
+        return LST_TID.basePath().equals(kind) || REC_TID.basePath().equals(kind) || REL_TID.basePath().equals(kind);
     }
 
     /**

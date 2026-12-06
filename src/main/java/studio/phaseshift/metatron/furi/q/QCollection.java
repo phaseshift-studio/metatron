@@ -490,7 +490,8 @@ public final class QCollection {
      * that identity, no level of the head, so {@code x/+?typeq -> {*}int::T} stores {@code {2,}int::T} and x stays free,
      * and a {@code {0}} span at a pattern, which would free each address it names alone, is refused. So is a step after a
      * wildcard ({@code x/+/c}), which has no span at one address, a pattern that opens with a wildcard, as the root is no
-     * address to declare at, and an address with a machine part (Marko, 2026-12-05: "only data paths can be typed"). An
+     * address to declare at, and an address with a machine part (Marko, 2026-12-05: "I would not allow machine typing quite
+     * yet ... say 'only data paths can be typed'"). An
      * address holds one term per run of levels; a declaration replaces the levels it names and
      * keeps the rest ("write (and/or update) x/a"); a withdrawal at an address clears every level, at a pattern its own.
      * <p>
@@ -686,7 +687,7 @@ public final class QCollection {
                         final Map<fURI, Obj> polys = new LinkedHashMap<>();
                         final Map<fURI, Map<fURI, Obj>> edits = new LinkedHashMap<>();
                         final Map<Integer, Obj> reach = new HashMap<>();
-                        if (terms.stream().anyMatch(term -> Stream.of(LST_TID, REC_TID, REL_TID).anyMatch(kind -> kind.basePath().equals(term.tid().basePath()))))
+                        if (terms.stream().anyMatch(TypeHelper::holdsParts))
                             declared.getValue().forEach((address, value) -> {
                                 for (int depth = 0; declarer.segmentLength() + depth < address.segmentLength(); depth++) {
                                     final fURI head = address.head(declarer.segmentLength() + depth);
@@ -712,9 +713,9 @@ public final class QCollection {
                                 // the typeq's registered type")
                                 for (final Map.Entry<fURI, Obj> change : edit.getValue().entrySet()) {
                                     final Obj slot = TypeHelper.slot(type, TypeHelper.rest(head, change.getKey()));
-                                    final Obj judged = slot.isNoObj() ? noobj() : typeqJudge(slot, LinkedHashMap::new, Map.of(change.getKey(), change.getValue()));
-                                    if (judged.isFail())
-                                        return judged;
+                                    if (!slot.isNoObj() && typeqJudge(slot, LinkedHashMap::new, Map.of(change.getKey(), change.getValue())).isFail())
+                                        return fail(MTronException.of(TYPEQ_TID, "%s at %s is not %s, the slot %s declares at that index",
+                                                change.getValue(), change.getKey(), slot, TypeHelper.span(polys.get(head), null)));
                                 }
                                 continue;
                             }
