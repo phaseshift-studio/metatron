@@ -117,23 +117,30 @@ public class variableStack extends AbstractSpace<Stack<Poly<?, ?>>> {
         final fURI vid = fURI.Helper.literalTagPath(requested, false);
         // innermost first. Only a body written in mtron pushes (Processor.invoke): its args, and above them its lhs and
         // args, so *lhs and *args are the top frame's keys and *x falls through to the args frame
-        final fURI head = vid.isBranch() ? Space.Helper.head(vid) : null;
-        for (int i = this.sjvm().size() - 1; i >= -1; i--) {
-            final Poly<?, ?> layer = i < 0 ? rootFrame() : this.sjvm().get(i);
-            final Obj result;
-            if (null == head) {
-                final Uri index = (i < 0 ? vid : vid.basePath()).toUri();
-                result = fire ? layer.at(index) : layer.atDirect(index);
-            } else {
-                // A listing in any frame uses the public spelling of the key so its address can be read again.
-                result = objs(Space.Helper.unrollPoly(fURI.Singleton.empty(), layer, vid.qLess().resolve().asNode()).stream()
-                        .filter(id -> !id.obj().isNoObj())
-                        .map(id -> rel(fURI.Helper.literalTagPath(Space.Helper.rest(head, id.furi()), true).toUri(), id.obj())));
-            }
-            if (!result.isNoObj())
+        for (int i = this.sjvm().size() - 1; i >= 0; i--) {
+            final Poly<?, ?> layer = this.sjvm().get(i);
+            final Uri index = vid.basePath().toUri();
+            final Obj result = fire ? layer.at(index) : layer.atDirect(index);
+            if (result.isNoObj())
+                continue;
+            if (!vid.isBranch())
                 return result;
+            // Keep the frame's own walk through references and streams. Quote only the key of a listed relation.
+            return objs(result.stream().map(entry -> {
+                if (!entry.isRel() || !entry.asRel().jvm().get0().isUri())
+                    return entry;
+                final fURI key = entry.asRel().jvm().get0().uriValue();
+                final fURI slot = key.hasScheme() ? fURI.Singleton.empty().extend(key.toString()) : key;
+                final fURI listed = fURI.Helper.literalTagPath(slot, true);
+                return listed == slot ? entry : entry.asRel().first(uri(listed));
+            }));
         }
-        return noobj();
+        if (!vid.isBranch())
+            return fire ? rootFrame().at(vid.toUri()) : rootFrame().atDirect(vid.toUri());
+        final fURI head = Space.Helper.head(vid);
+        return objs(Space.Helper.unrollPoly(fURI.Singleton.empty(), rootFrame(), vid.qLess().resolve().asNode()).stream()
+                .filter(id -> !id.obj().isNoObj())
+                .map(id -> rel(fURI.Helper.literalTagPath(Space.Helper.rest(head, id.furi()), true).toUri(), id.obj())));
     }
 
     @Override

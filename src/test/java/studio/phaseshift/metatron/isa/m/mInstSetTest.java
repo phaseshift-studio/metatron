@@ -466,6 +466,7 @@ public class mInstSetTest extends AbstractInstSetTest {
             "*<tagkeys/+:S/temp>                | [S=>[temp=>17],temp=>17]",
             "5.inst(k=>*tagkeys){ *<k/field%3AA/temp> } | 17",
             "5.inst(k=>*tagkeys){ *<k/+:S/temp> } | [S=>[temp=>17],temp=>17]",
+            "5.inst(k=>[alias=>!*tagkeys]){ *<k/alias/+:S/temp> } | [S=>[temp=>17],temp=>17]",
             "19.to(<tagkeys/field%3AA/temp>).map(*<tagkeys/field%3AA/temp>) | 19",
     })
     void testRelativeLiteralTag(final String code, final String expected) {
