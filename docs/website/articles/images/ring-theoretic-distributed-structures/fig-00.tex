@@ -1,0 +1,70 @@
+\begin{equation*}
+\begin{tikzpicture}[font=\small, >=stealth,
+  entry/.style={minimum width=6.8mm,minimum height=5.4mm,inner sep=0pt},
+  group/.style={rounded corners=1.4pt,semithick},
+  heads/.style={->,draw=headblue,line width=.95pt},
+  scan/.style={->,draw=scanorange,line width=.95pt,dash pattern=on 3pt off 1.4pt},
+  index/.style={->,draw=indexgreen,line width=1.05pt,densely dotted},
+  label/.style={font=\small\sffamily}, note/.style={font=\footnotesize\sffamily}]
+\definecolor{headblue}{HTML}{399AD1}
+\definecolor{scanorange}{HTML}{DA873D}
+\definecolor{indexgreen}{HTML}{58A67A}
+% Open corners enclose the matrix. The small ring tracks the same entry throughout.
+\node[label,anchor=east] at (4.8,1.15) {Matrix $M$};
+\foreach \r in {0,1,2}{
+  \foreach \c in {0,1,2}{
+    \pgfmathtruncatemacro{\v}{3*\r+\c+1}
+    \node[entry] at (5.5+.68*\c,1.72-.57*\r) {$\v$};
+  }
+}
+\draw[semithick] (5.32,2.01) -- (5.12,2.01) -- (5.12,.29) -- (5.32,.29);
+\draw[semithick] (7.04,2.01) -- (7.24,2.01) -- (7.24,.29) -- (7.04,.29);
+\draw (6.86,1.15) circle[radius=2.25mm];
+\node[note,anchor=west] at (7.45,1.15) {$M_{2,3}=6$};
+
+% Each scope has one entry point and three groups. Rows and columns use the same routes.
+\foreach \offset/\iscol/\strength/\heading in {0/0/1/Rows,6.25/1/.75/Columns}{
+  \begin{scope}[shift={(\offset,-1.05)},opacity=\strength]
+    \node[label] at (3.46,.72) {\heading};
+    \coordinate (root) at (.48,.26);
+    \node[note,anchor=east,xshift=-2pt] at (root) {entry};
+    \foreach \g in {0,1,2}{
+      \pgfmathsetmacro{\y}{-1.04*\g}
+      \draw[group] (2.02,\y-.27) rectangle (4.06,\y+.27);
+      \foreach \k in {0,1,2}{
+        \pgfmathtruncatemacro{\v}{1+(1-\iscol)*(3*\g+\k)+\iscol*(3*\k+\g)}
+        \node[entry] (g\g-k\k) at (2.36+.68*\k,\y) {$\v$};
+        \ifnum\v=6 \draw (g\g-k\k) circle[radius=2.25mm];\fi
+      }
+      \draw[index] (root) to[out=-83,in=180] (g\g-k0.west);
+    }
+    \draw[heads] (root) to[out=30,in=120] (g0-k0.north);
+    \draw[scan] (root) to[out=52,in=85] ([xshift=4pt]g0-k0.north);
+    \foreach \a/\b in {0/1,1/2}{
+      \draw[heads] (g\a-k0.south) -- (g\b-k0.north);
+      \draw[scan,rounded corners=2pt] (g\a-k2.east) -- ++(.24,0) -- ++(0,-.52)
+        -| ([xshift=4pt]g\b-k0.north);
+    }
+    \fill (root) circle[radius=1.6pt];
+  \end{scope}
+}
+\foreach \x/\routestyle/\routetext in {.1/heads/head to head,4.2/scan/tail to head,8.1/index/direct to head}{
+  \draw[\routestyle] (\x,-4.04) -- ++(.72,0) node[note,anchor=west,xshift=2pt] {\routetext};
+}
+
+% Disk addresses are zero-based. The heavier dividers mark the stored aggregates.
+\foreach \y/\iscol/\kind in {-5.2/0/row-major,-5.84/1/column-major}{
+  \node[note,anchor=east] at (2.28,\y) {\kind};
+  \foreach \slot in {0,...,8}{
+    \pgfmathtruncatemacro{\v}{1+(1-\iscol)*\slot+\iscol*(3*mod(\slot,3)+int(\slot/3))}
+    \node[entry] at (2.84+.78*\slot,\y) {$\v$};
+    \ifnum\v=6 \draw (2.84+.78*\slot,\y) circle[radius=2.25mm];\fi
+    \ifnum\iscol=0 \node[note] at (2.84+.78*\slot,\y+.57) {\slot};\fi
+  }
+  \foreach \g in {0,1,2}{
+    \draw[group] (2.45+2.34*\g,\y-.27) rectangle (4.79+2.34*\g,\y+.27);
+  }
+}
+\node[note,anchor=east] at (2.28,-4.63) {disk slot};
+\end{tikzpicture}
+\end{equation*}

@@ -20,25 +20,29 @@ It is here that alterations may take place, so long as they preserve what the re
 A data structure gives an observer a way to distinguish one thing from another and a machine a way to
 recover what the observer distinguished. Consider five aspects of that agreement.
 
-- **Reference.** What counts as one thing the reader can name? In a list of 64-bit integers, an index
-  names an integer. Its third bit has a value, but the list gives that bit no address of its own.
-  The referents are the objects of inquiry.
-- **Layout.** Which relations among those objects can the structure exploit? List positions give a layout
-  an order along which to group consecutive entries into runs. Matrix coordinates offer two such choices.
-  Entries can be grouped by common row or by common column.
-- **Placement.** Where do those groups go in physical space? Two consecutive runs of a list can occupy
-  distant sectors of a disk. On a disk laid out row by row, a step along a matrix row usually reaches the
-  next stored entry. A step down a column has farther to go. Both steps remain available to the reader.
-- **Route.** Given a reference, how can the machine reach its referent? If the second run moves, the
-  index of its first entry stays the same. Some rule must still lead from that index to the new blocks.
-  Losing the last route to an entry has the same effect on a read as deleting it.
-- **Evaluation.** What work does the machine do to answer this read? To sum the list across two peers,
-  it can bring both runs to the caller, or sum each run where it lies and bring back two numbers.
-  The second evaluation takes advantage of the entries that placement has already brought together.
+- **Reference.** What counts as one thing the reader can name? In a matrix $M$, two coordinates name
+  an entry, $M_{i,j}$. Fix $i$ and let $j$ vary to name a whole row. Fix $j$ instead to name a column.
+  Entries, rows, and columns are each possible objects of inquiry.
+- **Layout.** Which of those relations does the structure exploit? Group entries by row and link the
+  row heads. The reader can then walk from row to row without passing through the intervening entries.
+  Group by column and the same links give that privilege to columns.
+- **Placement.** Where do the groups go? Place the rows end to end on a disk and a step to the right in
+  the matrix advances one slot. Place the columns end to end and a step down advances one slot.
+- **Route.** How can the machine reach the named object? To reach the second row it might follow a link
+  from the first row head, scan the first row and follow its tail, or take an index directly to the second
+  row head. All three routes can serve the same reference.
+- **Evaluation.** What work does the machine do to answer a read? To sum a column it can read one
+  contiguous run in column-major placement. In row-major placement it must gather the entries a row apart
+  or scan through the intervening values.
 
-Reference and route meet at the referent. One says what the reader can name, the other how the machine
-can reach it. Layout and placement meet at the question of nearness. Two entries can be neighbors in
-the list and far apart on the disk. Evaluation is where that distance becomes work.
+<!-- figure source: images/ring-theoretic-distributed-structures/fig-00.tex -->
+![A three-by-three matrix, its row and column groups with three routes to their heads, and their two linear placements on disk.](images/ring-theoretic-distributed-structures/fig-00.svg)
+
+Follow the circled $6$. Its reference is $M_{2,3}$ in every drawing. In the middle layer it belongs to the
+second row or to the third column. Each color traces a different way into those groups from the same
+entry point. On disk, count from slot zero and the $6$ lies at slot five by rows or slot seven by columns.
+Reference and route meet at the referent. Layout and placement meet at the question of which neighbors
+remain close when the grid is laid on a line.
 
 Let $D$ be the data and $q$ a reference. The layout $L$ groups the referents, the placement $P$ locates
 each group, and the evaluation $E$ follows the routes $\rho$ and assembles the answer. Write $D'$ for the
@@ -1164,7 +1168,7 @@ what a program is: what happens at a moment, and the order of the moments.
 
 Read `//1::a::b::/data/weather/taos/temp` from left to right. The authority `//1` selects the peer.
 The machine stack `::a::b::` descends from that peer’s root machine into `a` and then its child `b`.
-Within that frame the tree path `/data/weather/taos/temp` names a field relative to its station.
+From the root of that frame, `/data/weather/taos/temp` names the temperature field of the Taos station.
 The query component can also carry a hint about how to carry out the read. Changing `b` can change which space
 answers the same data path. With two peer hops, the position of the stack matters too.
 `//0::a::b:://1` dials peer 1 from machine `b` on peer 0. `//0//1::a::b::` selects machine `b` on peer 1.
