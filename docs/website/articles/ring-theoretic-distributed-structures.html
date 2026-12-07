@@ -601,8 +601,17 @@ or scan through the intervening values.</li>
 <p>Follow the circled \(6\). Its reference is \(M_{2,3}\) in every drawing. In the middle layer it belongs to the
 second row or to the third column. Each color traces a different way into those groups from the same
 entry point. On disk, count from slot zero and the \(6\) lies at slot five by rows or slot seven by columns.
-Reference and route meet at the referent. Layout and placement meet at the question of which neighbors
-remain close when the grid is laid on a line.</p>
+<em>Reference and route meet at the referent.</em></p>
+<p>Layout and placement meet at the grouping of <em>like</em> referents. What makes two entries alike? The \(6\) shares
+a row with \(4\) and \(5\), and a column with \(3\) and \(9\). Suppose the unit of locality is one contiguous run
+on disk. In row-major order the second row occupies slots \(3,4,5\). Its entries are <em>colocated</em> for a row
+read. The third column occupies slots \(2,5,8\). Its entries are <em>dislocated</em> for a column read, which must
+gather them or scan past other entries. Placing the matrix by columns exchanges those costs. With one copy
+of each entry on a line, no ordering gives every row and every column of this matrix a run of its own.</p>
+<p>The sacrifice is relative to the grouping and the scale. All nine entries still share a disk. A reference
+imposes a different limit. Suppose a store exposes only numbered slots. To name the third column, a reader
+needs the correspondence between coordinates and slots. With that correspondence it can gather a dislocated
+column. Without it the reader cannot identify the column, even if its entries happen to lie side by side.</p>
 <p>Let \(D\) be the data and \(q\) a reference. The layout \(L\) groups the referents, the placement \(P\) locates
 each group, and the evaluation \(E\) follows the routes \(\rho\) and assembles the answer. Write \(D'\) for the
 data after a mutation. A rearrangement alone leaves \(D'=D\). The read is invariant when</p>
