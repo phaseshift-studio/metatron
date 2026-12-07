@@ -34,6 +34,14 @@ Start again with the original records. Move the Taos name to one peer and its te
 `taos=>[N=>name=>'Taos',T=>temp=>23]`. A read confined to the peer that used to hold both fields should
 see the move. For the public read, placement is scaffolding. For the peer-local read, placement is part of the question.
 
+A datum brings two perspectives together. To the person observing the weather, the $23$ is a temperature
+measured at Taos. To the machine, it is an integer reached by a walk. The record gives the observation a form
+on which the machine can act, and in doing so makes a choice for each. Whether the thermometer stood in sun
+or shade may matter to the observer, but the record has no field from which a reader could recover that
+distinction. The machine is free to move the integer to another peer, but it must keep enough of the walk to
+associate $23$ with Taos. Ask which peer holds the reading and a piece of the machine's scaffolding becomes
+the very thing a person wants to know.
+
 In Ring Theoretic Distributed Computing [[4]](./ring-theoretic-distributed-computing.md), $+$ branches a program
 and $\cdot$ composes it in series. The corresponding operations on an address are branching and path extension.
 Let $p$ be the path to a station and let $E$ and $F$ be its two fields. Distributivity gives
