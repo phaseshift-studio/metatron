@@ -179,11 +179,12 @@ boot lifecycle: `BootLoader.main` → `load()` creates the `/sys` space and load
 `/m/mach`); ServiceLoader registers every InstSet with the Machine, and the boot profile mounts spaces and instruction
 sets in-language.
 
-## Documentation & Contributing
+## Documentation and Contributing
 
 - **website** — <https://metatron.phaseshift.studio>. most of `docs/website/` is hand-edited (`adoc/`, `css/`, `js/`,
   `lib/`, `images/`, `articles/`); what's generated on every build is not to be edited — `skills/`, `instset/`, the
-  rendered pages, `asciinema/`, `install.sh`, `compose.yaml`; see the build-output table in [AGENTS.md](./AGENTS.md).
+  rendered pages, `asciinema/`, `install.sh`, `compose.yaml`; see the build-output table
+  in [docs/AGENTS.md](./docs/AGENTS.md).
 - **skills** — `docs/skills/metatron/` (vm, type system, ui, rewrite system, machine architecture, distributed
   primitives), `docs/skills/mtron/` (language reference, instset guides), `docs/skills/drstynx/`.
 - **contributing** — [CONTRIBUTING.md](./CONTRIBUTING.md), [AGENTS.md](./AGENTS.md): new code must ship

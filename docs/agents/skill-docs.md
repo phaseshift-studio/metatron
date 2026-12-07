@@ -51,7 +51,7 @@ corresponding file:
 
 **IMPORTANT**: edit a skill in `docs/skills/`, never its rendered copy in `docs/website/skills/` (which is where
 `.metatron/skills` points). Which other parts of `docs/website/` are build output, and the source of each, is the table
-under "Skills and Docs" in [AGENTS.md](../../AGENTS.md).
+in [docs/AGENTS.md](../AGENTS.md).
 
 ### Existing Docs
 

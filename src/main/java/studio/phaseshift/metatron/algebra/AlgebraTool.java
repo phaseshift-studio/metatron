@@ -30,6 +30,7 @@ import studio.phaseshift.metatron.isa.m.type.*;
 import studio.phaseshift.metatron.isa.m.type.impl.MRec;
 import studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer;
 import studio.phaseshift.metatron.util.CommonUtil;
+import studio.phaseshift.metatron.util.Tuple.Pair;
 
 import java.nio.ByteBuffer;
 import java.util.*;
@@ -141,60 +142,52 @@ public final class AlgebraTool {
      * is a base type (datetime's uri) is probed with values of itself, and one that registers none finds its base's.
      * Mutable, so the tool answers for ANY mtron type, not only the base carriers.
      */
-    private static final Map<fURI, Obj> SAMPLES = samples();
-    /**
-     * THE SECOND OPERAND — a distinct, known-good element of the same carrier, keyed as {@link #SAMPLES} is. See the
-     * class notes: a single generator cannot falsify a commutativity claim on a free monoid.
-     */
-    private static final Map<fURI, Obj> PARTNERS = partners();
+    private static final Map<fURI, Pair<Obj, Obj>> SAMPLE = sample();
 
     /**
      * REGISTER A TYPE'S TWO ELEMENTS — the sample an equation's {@code *a} is written with and its distinct partner,
-     * {@code *b}, keyed by the type's address (its vid), the key {@link #probe} and {@link #partner} read first. Null
+     * {@code *b}, keyed by the type's address (its vid), the key {@link #probe} reads first. Null
      * and {@code noobj} are ignored (an element that says nothing), which leaves what was there in charge.
      */
     public static void registerSample(final fURI type, final Obj sample, final Obj partner) {
-        if (null == type)
+        final Obj first = null == sample || sample.isNoObj() ? null : sample;
+        final Obj second = null == partner || partner.isNoObj() ? null : partner;
+        if (null == type || (null == first && null == second))
             return;
         final fURI key = null == type.basePath() ? type : type.basePath();
-        if (null != sample && !sample.isNoObj())
-            SAMPLES.put(key, sample);
-        if (null != partner && !partner.isNoObj())
-            PARTNERS.put(key, partner);
+        SAMPLE.merge(key, Pair.with(first, second), AlgebraTool::overlay);
     }
 
-    private static Map<fURI, Obj> samples() {
-        final Map<fURI, Obj> samples = new ConcurrentHashMap<>();
-        samples.put(INT_TID.basePath(), jnt(23));
-        samples.put(REAL_TID.basePath(), real(23.5d));
-        samples.put(STR_TID.basePath(), str("abc"));
-        samples.put(BOOL_TID.basePath(), bool(true));
-        samples.put(BYTES_TID.basePath(), bytes(ByteBuffer.wrap(new byte[]{1, 2, 3})));
-        samples.put(URI_TID.basePath(), uri(f("/a/b")));
-        samples.put(LST_TID.basePath(), lst(jnt(1), jnt(2), jnt(3)));
-        samples.put(REC_TID.basePath(), MRec.rec(uri("a"), jnt(1), uri("b"), jnt(2)));
-        samples.put(REL_TID.basePath(), rel(uri("a"), jnt(1)));
-        return samples;
+    /** Fill each missing operand in the override from the base pair. */
+    private static Pair<Obj, Obj> overlay(final Pair<Obj, Obj> base, final Pair<Obj, Obj> override) {
+        if (null == override)
+            return base;
+        if (null == base || (null != override.get0() && null != override.get1()))
+            return override;
+        return Pair.with(null == override.get0() ? base.get0() : override.get0(),
+                null == override.get1() ? base.get1() : override.get1());
     }
 
-    private static Map<fURI, Obj> partners() {
-        final Map<fURI, Obj> partners = new ConcurrentHashMap<>();
-        partners.put(INT_TID.basePath(), jnt(12));
-        partners.put(REAL_TID.basePath(), real(12.5d));
-        partners.put(STR_TID.basePath(), str("xyz"));
-        partners.put(BOOL_TID.basePath(), bool(false));
-        partners.put(BYTES_TID.basePath(), bytes(ByteBuffer.wrap(new byte[]{4, 5, 6})));
-        partners.put(URI_TID.basePath(), uri(f("/c/d")));
-        partners.put(LST_TID.basePath(), lst(jnt(4), jnt(5), jnt(6)));
+    private static Map<fURI, Pair<Obj, Obj>> sample() {
+        final Map<fURI, Pair<Obj, Obj>> samples = new ConcurrentHashMap<>();
+        samples.put(INT_TID.basePath(), Pair.with(jnt(23), jnt(12)));
+        samples.put(REAL_TID.basePath(), Pair.with(real(23.5d), real(12.5d)));
+        samples.put(STR_TID.basePath(), Pair.with(str("abc"), str("xyz")));
+        samples.put(BOOL_TID.basePath(), Pair.with(bool(true), bool(false)));
+        samples.put(BYTES_TID.basePath(), Pair.with(
+                bytes(ByteBuffer.wrap(new byte[]{1, 2, 3})), bytes(ByteBuffer.wrap(new byte[]{4, 5, 6}))));
+        samples.put(URI_TID.basePath(), Pair.with(uri(f("/a/b")), uri(f("/c/d"))));
+        samples.put(LST_TID.basePath(), Pair.with(lst(jnt(1), jnt(2), jnt(3)), lst(jnt(4), jnt(5), jnt(6))));
         // rec's partner MEETS the probe [a=>1,b=>2]: its keys 1 and 2 are the probe's ends and its end a is a probe key,
         // so the walk join builds walks both ways ([a=>(1=>a),b=>(2=>c)] one way, [1=>(a=>1)] the other) and
         // associativity and distributivity are tested on walks, not on [=>] = [=>]
-        partners.put(REC_TID.basePath(), MRec.rec(jnt(1), uri("a"), jnt(2), uri("c")));
+        samples.put(REC_TID.basePath(), Pair.with(
+                MRec.rec(uri("a"), jnt(1), uri("b"), jnt(2)), MRec.rec(jnt(1), uri("a"), jnt(2), uri("c"))));
         // rel's partner MEETS the probe a=>1 at both ends (a=>1 · 1=>a is a=>a, 1=>a · a=>1 is 1=>1), so composition
         // is tested on arrows: a partner that meets neither end composes to noobj, and every check is noobj = noobj
-        partners.put(REL_TID.basePath(), rel(jnt(1), uri("a")));
-        partners.put(CODE_TID.basePath(), instB(mInstSet.END_INST_TID, lst()));
-        return partners;
+        samples.put(REL_TID.basePath(), Pair.with(rel(uri("a"), jnt(1)), rel(jnt(1), uri("a"))));
+        samples.put(CODE_TID.basePath(), Pair.with(null, instB(mInstSet.END_INST_TID, lst())));
+        return samples;
     }
 
     /* ------------------------------------------------------------------ the public analyzers */
@@ -934,12 +927,13 @@ public final class AlgebraTool {
         final Inst order = TheoryHelper.inst(type, mInstSet.POSET_FORM, ORDER);
         if (order.isNoObj())
             return List.of(Result.unchecked(Law.poset, ORDER, "the type declares no order"));
-        final Obj probe = probe(type);
-        if (null == probe)
+        final Pair<Obj, Obj> operands = probe(type);
+        if (null == operands)
             return List.of(Result.uncheckable(Law.poset, ORDER, "no probe"));
         if (!Machine.loaded())
             return List.of(Result.uncheckable(Law.poset, ORDER, "no machine to evaluate against"));
-        final Obj partner = partner(type, probe);
+        final Obj probe = operands.get0();
+        final Obj partner = operands.get1();
         final String reason = degenerate(type, probe, partner);
         if (null != reason)
             return List.of(Result.uncheckable(Law.poset, ORDER, reason));
@@ -1106,8 +1100,8 @@ public final class AlgebraTool {
                 results.add(Result.unchecked(law, OP, "no operation is bound"));
             return results;
         }
-        final Obj probe = probe(type);
-        if (null == probe) {
+        final Pair<Obj, Obj> operands = probe(type);
+        if (null == operands) {
             for (final Law law : claimed)
                 results.add(Result.uncheckable(law, op.role(), "no probe"));
             return results;
@@ -1117,7 +1111,8 @@ public final class AlgebraTool {
                 results.add(Result.uncheckable(law, op.role(), "no machine to evaluate against"));
             return results;
         }
-        final Obj partner = partner(type, probe);
+        final Obj probe = operands.get0();
+        final Obj partner = operands.get1();
         slot("a", probe);
         slot("b", partner);
         final Roles roles = roles(type);
@@ -1178,25 +1173,27 @@ public final class AlgebraTool {
     }
 
     /**
-     * The probe an operation of the type is applied to: one registered at the type's own address, else its carrier
-     * tid's, built in or registered; with none, the type's own declaration supplies one — the literal it binds under
-     * {@code zero} (then {@code one}/{@code id})
-     * — so the tool answers for ANY mtron type, not only the eight base carriers whose samples are built in. A
+     * Each probe operand is read first at the type's own address, then at its carrier
+     * tid. A missing partner defaults to the first operand. A missing first operand comes from the declaration under
+     * {@code zero}/{@code bottom}, then {@code one}/{@code top}/{@code id}. A
      * type whose declaration names neither, or whose {@code zero}/{@code one} is not a value of the type, answers
      * {@code uncheckable "no probe"}: the algebra never said what element to try. {@code code} carries no scalar
      * sample: its operand is the type's own identity morphism, else {@code id()}.
      */
-    private static Obj probe(final Type type) {
+    private static Pair<Obj, Obj> probe(final Type type) {
         if (null == type || null == type.tid())
             return null;
-        // THE TYPE'S OWN ELEMENT FIRST: a refinement registered by its address is probed with a value of itself
-        final Obj own = null == type.vid() ? null : SAMPLES.get(null == type.vid().basePath() ? type.vid() : type.vid().basePath());
-        if (null != own)
-            return own;
+        final Pair<Obj, Obj> own = null == type.vid() ? null
+                : SAMPLE.get(null == type.vid().basePath() ? type.vid() : type.vid().basePath());
         final fURI carrier = null == type.tid().basePath() ? type.tid() : type.tid().basePath();
-        final Obj sample = SAMPLES.get(carrier);
-        if (null != sample)
-            return sample;
+        final Pair<Obj, Obj> pair = overlay(SAMPLE.get(carrier), own);
+        if (null != pair && null != pair.get0() && null != pair.get1())
+            return pair;
+        final Obj first = null == pair || null == pair.get0() ? declaredProbe(type, carrier) : pair.get0();
+        return null == first ? null : Pair.with(first, null == pair || null == pair.get1() ? first : pair.get1());
+    }
+
+    private static Obj declaredProbe(final Type type, final fURI carrier) {
         if (CODE_TID.basePath().equals(carrier)) {
             for (final Map.Entry<Obj, Obj> entry : algebra(type).jvm().entrySet()) {
                 if (!entry.getValue().isRec())
@@ -1207,15 +1204,6 @@ public final class AlgebraTool {
             }
             return instB(mInstSet.ID_INST_TID, lst());
         }
-        return declaredProbe(type);
-    }
-
-    /**
-     * THE FALLBACK PROBE — the type's declared {@code zero}/{@code bottom} (an additive carrier's 0), else its
-     * {@code one}/{@code top}/{@code id} (a multiplicative carrier's 1). The role's value must BE a value of the
-     * type: a role holding an operation (a {@code !*} pointer) is an operation, not a probe.
-     */
-    private static Obj declaredProbe(final Type type) {
         for (final List<String> roles : List.of(List.of(ZERO, BOTTOM), List.of(ONE, TOP, ID))) {
             for (final Map.Entry<Obj, Obj> entry : algebra(type).jvm().entrySet()) {
                 if (!entry.getValue().isRec())
@@ -1239,17 +1227,6 @@ public final class AlgebraTool {
         } catch (final Throwable e) {
             return false;
         }
-    }
-
-    private static Obj partner(final Type type, final Obj probe) {
-        if (null == type || null == type.tid())
-            return probe;
-        final Obj own = null == type.vid() ? null : PARTNERS.get(null == type.vid().basePath() ? type.vid() : type.vid().basePath());
-        if (null != own)
-            return own;
-        final fURI carrier = null == type.tid().basePath() ? type.tid() : type.tid().basePath();
-        final Obj partner = PARTNERS.get(carrier);
-        return null == partner ? probe : partner;
     }
 
     /**
