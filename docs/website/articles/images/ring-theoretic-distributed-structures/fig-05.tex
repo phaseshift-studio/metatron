@@ -23,5 +23,6 @@
 \node[result] (answer) at (0,-3) {taos $\Rightarrow$ [N $\Rightarrow$ name $\Rightarrow$ 'Taos', T $\Rightarrow$ temp $\Rightarrow$ 23]};
 \draw[->] (names.south) -- node[left,font=\small\ttfamily] {name:N} (answer.north -| names.south);
 \draw[->] (temps.south) -- node[right,font=\small\ttfamily] {temp:T} (answer.north -| temps.south);
+\node[font=\normalsize] at (0,-3.75) {$t\cdot N + t\cdot T = t\cdot (N + T)$};
 \end{tikzpicture}
 \end{equation*}

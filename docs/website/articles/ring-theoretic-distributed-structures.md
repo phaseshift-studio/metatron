@@ -50,6 +50,11 @@ their keys erased would leave us guessing which name went with $23$.
 Figure 1 expands a record with leaves at `a/b/d` and `a/c/d`. The expansion repeats `a` at each place.
 It preserves which `d` holds $1$ and which holds $2$.
 
+Follow one station through Figures 3–5. In a drawing of paths, multiply along a path and add across the
+branches. Pull the shared station key to the left of the sum and the paths become one record. Distribute it
+back over the sum and the fields can travel separately, each carrying the key needed to put them together.
+These are the two directions of the same equation.
+
 A structure is an address with objects at its leaves. Entry A of [the Menu](#sec-the-menu) factors the address.
 Entry B changes which leaves belong to one stored object. Entry C changes which peer holds that object. Once
 the read has survived these changes, we can ask how much of a program over the structure can run at each peer.
@@ -284,6 +289,9 @@ Figure 3 draws the logical structure. Follow the `temp` branch of Mesa Ridge and
 Both end at $18$. Follow their `readings` branches and the two streams differ. The station key identifies which
 path contributed a value even when two leaves agree.
 
+Let $s$ be the path to Santa Fe, $E$ the arrow `temp=>18`, and $F$ the arrow `wind_kph=>8.0`. Trace just
+those two fields. Their part of the drawing reads $s \cdot E + s \cdot F$. Each product is a complete walk.
+
 ## Path bindings
 
 Let two stations contribute the same temperature. A plain read adds the two copies. The coefficient says *how
@@ -379,7 +387,9 @@ mtron> *n/+/0
 Figure 4 gives a row-wise layout of the weather graph in Figure 3. Each box is one stored record.
 In the graph, take the edge labeled `temp` out of `santa_fe`. In the box at `/data/weather/santa_fe`,
 look up the key `temp`. Both reads yield $18$. Look up `readings` instead and both yield the stream
-`{15,16,18}`. The boundary of the stored object has moved around five fields. Every leaf retains its path.
+`{15,16,18}`. For the two fields singled out in Figure 3, pull $s$ outside the sum to get $s \cdot (E+F)$.
+Do the same with the remaining three fields and all five fit in the Santa Fe box. Distribute $s$ back over
+the five arrows to recover the first drawing.
 
 <!-- figure source: images/ring-theoretic-distributed-structures/fig-04.tex (the PDF surface typesets it; the svg is its render) -->
 ![The same twenty weather fields stored as four station records. Santa Fe's record pairs temp with 18 and readings with 15, 16 and 18.](images/ring-theoretic-distributed-structures/fig-04.svg)
@@ -402,6 +412,33 @@ denotes.
 
 A layout optimizer (entry U) therefore needs two observations. The logical read tells it which factorizations are
 admissible. The number of objects or machines visited can distinguish their costs.
+
+## Denormalization
+
+Suppose a query asks for each reading with the *current* name of its station. A normalized database can store
+the name once under a station key and store that key with each observation. The query joins on the key.
+A denormalized database can store the joined rows. The join has moved from the read to the construction and
+maintenance of those rows [[17]](#sec-references).
+
+In mtron, file Santa Fe's three readings under their temperatures. The arrows in the first record lead to the
+station key. The second record continues from that key to the station name.
+
+```mtron
+mtron> by_reading -> [15=>santa_fe,16=>santa_fe,18=>santa_fe]
+==>[15=>santa_fe,16=>santa_fe,18=>santa_fe]
+mtron> by_station -> [santa_fe=>'Santa Fe']
+==>[santa_fe=>'Santa Fe']
+mtron> *by_reading.mult(*by_station).to(named_readings)
+==>[15=>santa_fe=>'Santa Fe',
+    16=>santa_fe=>'Santa Fe',
+    18=>santa_fe=>'Santa Fe']
+```
+The product keeps the middle of each walk. One of them is `15=>santa_fe=>'Santa Fe'`. The $16$ and $18$
+walks carry the same name. Distributivity explains the repetition: $(a+b+c)\,n=an+bn+cn$, where $a,b,c$
+are the three arrows to `santa_fe` and $n$ continues to its name. Reading `*named_readings` now supplies
+the joined walks directly. Counting the names in those walks gives three occurrences of `'Santa Fe'`.
+Counting names in the station record gives one. To say the layout preserves a read, specify which of
+those two counts the application asked for.
 
 # Placement
 
@@ -496,7 +533,10 @@ peers could pass the equality check and would fail both checks for absence.
 
 Figure 5 follows just the `name` and `temp` edges of Figure 3. Taos occupies different positions in the
 two drawings of the peers' shares. Pairing the entries by position would attach the wrong temperature to
-Taos. Pairing them by the station key gives the relation below the two shares.
+Taos. Pairing them by the station key gives the relation below the two shares. Write $t$ for the Taos key,
+$N$ for the branch `[N=>name=>'Taos']` and $T$ for `[T=>temp=>23]`. On the peers the selected fields
+are apart. Once the read has labeled them, their contributions are $t \cdot N$ and $t \cdot T$.
+Their sum factors to $t \cdot (N+T)$. Drop $t$ before adding and the algebra has no station key left to factor.
 
 The fields are *colocated* in the original Taos record and *dislocated* in the second layout. A read of
 `*/data/new/taos` still reaches both. A field is *disconnected* from that root when no walk from the root reaches
@@ -526,6 +566,26 @@ resolved location of a value so an update through the anchor can write back to $
 
 Two layouts have just answered the same read. Now change Taos’s temperature. A second read should see the new
 value through the public address. If two writers change it, the answer depends on what each write means.
+
+Rename the station in the denormalization example, keeping its key `santa_fe`. The join follows the key to
+the new name. The materialized walks still carry the name that was current when they were written.
+
+```mtron
+mtron> by_station/santa_fe -> 'Santa Fe Central'
+==>'Santa Fe Central'
+mtron> *by_reading * *by_station
+==>[15=>santa_fe=>'Santa Fe Central',
+    16=>santa_fe=>'Santa Fe Central',
+    18=>santa_fe=>'Santa Fe Central']
+mtron> *named_readings
+==>[15=>santa_fe=>'Santa Fe',
+    16=>santa_fe=>'Santa Fe',
+    18=>santa_fe=>'Santa Fe']
+```
+For the current-name query to remain invariant across these layouts, the write that maintains the materialized
+view must replace the name on all three walks. A partial update can give two different station names for the
+same key. In Figure 5 the name has one owner even though the fields live apart. Denormalization introduces
+a different obligation because the name itself has been copied.
 
 **Definition 8 (writes).** An *additive write* adds, $D \mapsto D + E$. A *delete* at a path $p$ removes the part below it,
 $\delta_p = 1 - \pi_p$. An *overwrite* stores $x$ at $p$ alone,
@@ -1137,3 +1197,5 @@ mtron> <{ws,http}://{hostA,hostB}/a/b>.-<
 16. Rodriguez, M.A., "[Scalable Graph Computing: Der Gekrümmte
     Graph](https://thinkaurelius.wordpress.com/2013/07/22/scalable-graph-computing-der-gekrummte-graph/)," Aurelius,
     July 22, 2013.
+17. Microsoft, "[Modeling for Performance](https://learn.microsoft.com/en-us/ef/core/performance/modeling-for-performance#denormalization-and-caching),"
+    *Entity Framework Core*, section on denormalization and caching.

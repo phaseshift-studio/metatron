@@ -555,6 +555,7 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
 <li class="legend-lvl-2"><a href="#sec-structures-and-reads">Structures and Reads</a></li>
 <li class="legend-lvl-3"><a href="#sec-path-bindings">Path bindings</a></li>
 <li class="legend-lvl-2"><a href="#sec-layouts">Layouts</a></li>
+<li class="legend-lvl-3"><a href="#sec-denormalization">Denormalization</a></li>
 <li class="legend-lvl-2"><a href="#sec-placement">Placement</a></li>
 <li class="legend-lvl-3"><a href="#sec-placing-a-station-by-field">Placing a station by field</a></li>
 <li class="legend-lvl-2"><a href="#sec-writes-and-deletes">Writes and Deletes</a></li>
@@ -601,6 +602,10 @@ their keys erased would leave us guessing which name went with \(23\).</p>
 <p><img src="images/ring-theoretic-distributed-structures/fig-01.svg" alt="figure 1" /></p>
 <p>Figure 1 expands a record with leaves at <code>a/b/d</code> and <code>a/c/d</code>. The expansion repeats <code>a</code> at each place.
 It preserves which <code>d</code> holds \(1\) and which holds \(2\).</p>
+<p>Follow one station through Figures 3–5. In a drawing of paths, multiply along a path and add across the
+branches. Pull the shared station key to the left of the sum and the paths become one record. Distribute it
+back over the sum and the fields can travel separately, each carrying the key needed to put them together.
+These are the two directions of the same equation.</p>
 <p>A structure is an address with objects at its leaves. Entry A of <a href="#sec-the-menu">the Menu</a> factors the address.
 Entry B changes which leaves belong to one stored object. Entry C changes which peer holds that object. Once
 the read has survived these changes, we can ask how much of a program over the structure can run at each peer.</p>
@@ -780,6 +785,8 @@ of the structure by its path <a href="#sec-references">[6]</a>.</p>
 <p>Figure 3 draws the logical structure. Follow the <code>temp</code> branch of Mesa Ridge and the <code>temp</code> branch of Santa Fe.
 Both end at \(18\). Follow their <code>readings</code> branches and the two streams differ. The station key identifies which
 path contributed a value even when two leaves agree.</p>
+<p>Let \(s\) be the path to Santa Fe, \(E\) the arrow <code>temp=&gt;18</code>, and \(F\) the arrow <code>wind_kph=&gt;8.0</code>. Trace just
+those two fields. Their part of the drawing reads \(s \cdot E + s \cdot F\). Each product is a complete walk.</p>
 <h3 id="sec-path-bindings">Path bindings</h3>
 <p>Let two stations contribute the same temperature. A plain read adds the two copies. The coefficient says <em>how
 many</em>. To ask <em>which stations</em>, keep the segment matched by <code>+</code> and name the walk to the temperature with
@@ -858,7 +865,9 @@ mtron&gt; *n/+/0
 <p>Figure 4 gives a row-wise layout of the weather graph in Figure 3. Each box is one stored record.
 In the graph, take the edge labeled <code>temp</code> out of <code>santa_fe</code>. In the box at <code>/data/weather/santa_fe</code>,
 look up the key <code>temp</code>. Both reads yield \(18\). Look up <code>readings</code> instead and both yield the stream
-<code>{15,16,18}</code>. The boundary of the stored object has moved around five fields. Every leaf retains its path.</p>
+<code>{15,16,18}</code>. For the two fields singled out in Figure 3, pull \(s\) outside the sum to get \(s \cdot (E+F)\).
+Do the same with the remaining three fields and all five fit in the Santa Fe box. Distribute \(s\) back over
+the five arrows to recover the first drawing.</p>
 <!-- figure source: images/ring-theoretic-distributed-structures/fig-04.tex (the PDF surface typesets it; the svg is its render) -->
 <p><img src="images/ring-theoretic-distributed-structures/fig-04.svg" alt="The same twenty weather fields stored as four station records. Santa Fe's record pairs temp with 18 and readings with 15, 16 and 18." /></p>
 <p><strong>Claim 5 (layout invariance).</strong> Equivalent layouts give the same answer to every read, subtree, and wildcard
@@ -874,6 +883,28 @@ denotes.</p>
 <!-- quarry: Proposition 3, with its live proof (counts 1 and 2; the sum of the expanded layout is the nested one) -->
 <p>A layout optimizer (entry U) therefore needs two observations. The logical read tells it which factorizations are
 admissible. The number of objects or machines visited can distinguish their costs.</p>
+<h3 id="sec-denormalization">Denormalization</h3>
+<p>Suppose a query asks for each reading with the <em>current</em> name of its station. A normalized database can store
+the name once under a station key and store that key with each observation. The query joins on the key.
+A denormalized database can store the joined rows. The join has moved from the read to the construction and
+maintenance of those rows <a href="#sec-references">[17]</a>.</p>
+<p>In mtron, file Santa Fe's three readings under their temperatures. The arrows in the first record lead to the
+station key. The second record continues from that key to the station name.</p>
+<pre><code class="language-mtron">mtron&gt; by_reading -&gt; [15=&gt;santa_fe,16=&gt;santa_fe,18=&gt;santa_fe]
+==&gt;[15=&gt;santa_fe,16=&gt;santa_fe,18=&gt;santa_fe]
+mtron&gt; by_station -&gt; [santa_fe=&gt;'Santa Fe']
+==&gt;[santa_fe=&gt;'Santa Fe']
+mtron&gt; *by_reading.mult(*by_station).to(named_readings)
+==&gt;[15=&gt;santa_fe=&gt;'Santa Fe',
+    16=&gt;santa_fe=&gt;'Santa Fe',
+    18=&gt;santa_fe=&gt;'Santa Fe']
+</code></pre>
+<p>The product keeps the middle of each walk. One of them is <code>15=&gt;santa_fe=&gt;'Santa Fe'</code>. The \(16\) and \(18\)
+walks carry the same name. Distributivity explains the repetition: \((a+b+c)\,n=an+bn+cn\), where \(a,b,c\)
+are the three arrows to <code>santa_fe</code> and \(n\) continues to its name. Reading <code>*named_readings</code> now supplies
+the joined walks directly. Counting the names in those walks gives three occurrences of <code>'Santa Fe'</code>.
+Counting names in the station record gives one. To say the layout preserves a read, specify which of
+those two counts the application asked for.</p>
 <h2 id="sec-placement">Placement</h2>
 <p><strong>Definition 7 (placement).</strong> A <em>placement</em> of a structure \(D\) over places \(1, \ldots, k\) assigns each object of a
 layout to one place. Place \(j\) holds \(D_j\), so \(D = D_1 + \cdots + D_k\). The maps \(\pi_j\) that keep each place's
@@ -947,7 +978,10 @@ peers could pass the equality check and would fail both checks for absence.</p>
 <p><img src="images/ring-theoretic-distributed-structures/fig-05.svg" alt="Names on peer 0 and temperatures on peer 1. The Taos entry from each peer contributes a named arm to the same relation." /></p>
 <p>Figure 5 follows just the <code>name</code> and <code>temp</code> edges of Figure 3. Taos occupies different positions in the
 two drawings of the peers' shares. Pairing the entries by position would attach the wrong temperature to
-Taos. Pairing them by the station key gives the relation below the two shares.</p>
+Taos. Pairing them by the station key gives the relation below the two shares. Write \(t\) for the Taos key,
+\(N\) for the branch <code>[N=&gt;name=&gt;'Taos']</code> and \(T\) for <code>[T=&gt;temp=&gt;23]</code>. On the peers the selected fields
+are apart. Once the read has labeled them, their contributions are \(t \cdot N\) and \(t \cdot T\).
+Their sum factors to \(t \cdot (N+T)\). Drop \(t\) before adding and the algebra has no station key left to factor.</p>
 <p>The fields are <em>colocated</em> in the original Taos record and <em>dislocated</em> in the second layout. A read of
 <code>*/data/new/taos</code> still reaches both. A field is <em>disconnected</em> from that root when no walk from the root reaches
 it. The distinction has a cost. Reading the dislocated record as a whole brings two partial records together.
@@ -971,6 +1005,23 @@ resolved location of a value so an update through the anchor can write back to \
 <h2 id="sec-writes-and-deletes">Writes and Deletes</h2>
 <p>Two layouts have just answered the same read. Now change Taos’s temperature. A second read should see the new
 value through the public address. If two writers change it, the answer depends on what each write means.</p>
+<p>Rename the station in the denormalization example, keeping its key <code>santa_fe</code>. The join follows the key to
+the new name. The materialized walks still carry the name that was current when they were written.</p>
+<pre><code class="language-mtron">mtron&gt; by_station/santa_fe -&gt; 'Santa Fe Central'
+==&gt;'Santa Fe Central'
+mtron&gt; *by_reading * *by_station
+==&gt;[15=&gt;santa_fe=&gt;'Santa Fe Central',
+    16=&gt;santa_fe=&gt;'Santa Fe Central',
+    18=&gt;santa_fe=&gt;'Santa Fe Central']
+mtron&gt; *named_readings
+==&gt;[15=&gt;santa_fe=&gt;'Santa Fe',
+    16=&gt;santa_fe=&gt;'Santa Fe',
+    18=&gt;santa_fe=&gt;'Santa Fe']
+</code></pre>
+<p>For the current-name query to remain invariant across these layouts, the write that maintains the materialized
+view must replace the name on all three walks. A partial update can give two different station names for the
+same key. In Figure 5 the name has one owner even though the fields live apart. Denormalization introduces
+a different obligation because the name itself has been copied.</p>
 <p><strong>Definition 8 (writes).</strong> An <em>additive write</em> adds, \(D \mapsto D + E\). A <em>delete</em> at a path \(p\) removes the part below it,
 \(\delta_p = 1 - \pi_p\). An <em>overwrite</em> stores \(x\) at \(p\) alone,
 \(\omega_{p,x}(D) = \delta_p(D) + (p \Rightarrow x)\).</p>
@@ -1515,6 +1566,8 @@ Paris, Série A 271, pages 824–827, 1970.</li>
 <li>Rodriguez, M.A., &quot;<a href="https://thinkaurelius.wordpress.com/2013/07/22/scalable-graph-computing-der-gekrummte-graph/">Scalable Graph Computing: Der Gekrümmte
 Graph</a>,&quot; Aurelius,
 July 22, 2013.</li>
+<li>Microsoft, &quot;<a href="https://learn.microsoft.com/en-us/ef/core/performance/modeling-for-performance#denormalization-and-caching">Modeling for Performance</a>,&quot;
+<em>Entity Framework Core</em>, section on denormalization and caching.</li>
 </ol>
 
     </div>
