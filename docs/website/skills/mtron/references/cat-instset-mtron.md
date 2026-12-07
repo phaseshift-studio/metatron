@@ -734,7 +734,7 @@ turns nothing live:
 
 ```mtron
 mtron> 0.spawn(<//localhost/peer>,<//peer>).-<[host=>_].as(ws_client::T)>>host
-==>ws://localhost:33459/mtron
+==>ws://localhost:37681/mtron
 mtron> *::net
 ```
 `*~::net` reads back the current machine's network block — the dialed `peer::T` at the spawned node's address.
@@ -765,18 +765,18 @@ form a tree. Every rewrite of the machine's pool is an edge, so the rewrite tabl
 
 ```mtron
 mtron> [start({1,2,3,4,5}).plus(10).sum()]==[as(cat:path::T)]==[>>law_shard>>result]
-==>[path::[obj=>branch?int{*}<={0}(cut(<ws://localhost:33459?hop=0>,
+==>[path::[obj=>branch?int{*}<={0}(cut(<ws://localhost:37681?hop=0>,
                           start({1,2,3,4,5}).plus?int<=int(10).sum?int<=int{*}())).sum(),
-           where=>[[span=>at]=>[//localhost:33459=>1]]]]
+           where=>[[span=>at]=>[//localhost:37681=>1]]]]
 ```
 A keyed fold distributes the same way, its master recombining pointwise: the `sum()` after the branch deep-merges the
 partial recs and `select([_=>sum()])` folds each key (see *the deep merge*).
 
 ```mtron
 mtron> [start({1,2,3,4,5,6}).group([mod(3)=>sum()])]==[as(cat:path::T)]==[>>law_shard>>result]
-==>[path::[obj=>branch?rec{*}<={0}(cut(<ws://localhost:33459?hop=0>,
+==>[path::[obj=>branch?rec{*}<={0}(cut(<ws://localhost:37681?hop=0>,
                           start({1,2,3,4,5,6}).group?rec<=int{*}([mod(3)=>sum()]))).sum?rec<=rec{*}().select([id()=>sum()]),
-           where=>[[span=>at]=>[//localhost:33459=>1]]]]
+           where=>[[span=>at]=>[//localhost:37681=>1]]]]
 ```
 ### may / must — the fiber modality
 
@@ -813,7 +813,7 @@ map** (who is dialed) — and is not a rewrite projection at all: a place is a m
 ```mtron
 mtron> <//localhost>.as(place::T)
 ==>place::[obj=>//localhost,
-           authority=>[ws://localhost:33459],
+           authority=>[ws://localhost:37681],
            linked_to=>!λ(){<j>},
            linked_from=>!λ(){<j>},
            status=>!λ(){<j>}]

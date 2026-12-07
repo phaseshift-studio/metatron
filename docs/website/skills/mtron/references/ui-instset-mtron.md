@@ -57,8 +57,8 @@ widget recs live at `/usr/uidoc/#`; the last block in this doc leaves the graph 
 
 ## types
 
-| type         | vid                  | tid      | meaning                                                           |
-|--------------|----------------------|----------|-------------------------------------------------------------------|
+| type         | vid                 | tid      | meaning                                                           |
+|--------------|---------------------|----------|-------------------------------------------------------------------|
 | `widget::T`  | `/m/sys/ui/widget`  | `rec::T` | the widget base — every widget is a rec, and isa this             |
 | `style::T`   | `/m/sys/ui/style`   | `rec::T` | how a widget looks and where it hangs from (see *style*)          |
 | `anchor::T`  | `/m/sys/ui/anchor`  | `uri::T` | `top_left`, `top_middle`, `top_right`, `middle`, `bottom_*`       |
@@ -88,20 +88,20 @@ mtron> */m/sys/ui/widget?docq
           args=>[{?}style=>'the style specification for the wi...'],
           desc=>'the base widget type']
 ```
-| widget type                | keys it reads                                                 |
-|----------------------------|---------------------------------------------------------------|
-| `accordion_widget::T`      | `title`, `body`                                               |
-| `panel_widget::T`          | `title`, `body`                                               |
-| `table_widget::T`          | `header`, `row`, `metadata` (rows of data behind the display) |
+| widget type                | keys it reads                                                   |
+|----------------------------|-----------------------------------------------------------------|
+| `accordion_widget::T`      | `title`, `body`                                                 |
+| `panel_widget::T`          | `title`, `body`                                                 |
+| `table_widget::T`          | `header`, `row`, `metadata` (rows of data behind the display)   |
 | `tree_widget::T`           | `root`, `max`, `code`, `on_select`, `flatten`, `xref`, `expand` |
-| `progress_table_widget::T` | `header`, `row`                                               |
-| `label_line_widget::T`     | `body`, `key`, `on_key`                                       |
-| `menu_bar_widget::T`       | `height`, `lines`                                             |
-| `modal_widget::T`          | `title`, `body`                                               |
-| `swipe_panel_widget::T`    | `obj`                                                         |
-| `tree_select_widget::T`    | `root`, `max`, `on_select`, `label`                           |
-| `matrix_widget::T`         | `grid` (a lst of rows, each a lst of glyphs), `title`          |
-| `selector_widget::T`       | *(none of its own — it works the rec it is handed)*           |
+| `progress_table_widget::T` | `header`, `row`                                                 |
+| `label_line_widget::T`     | `body`, `key`, `on_key`                                         |
+| `menu_bar_widget::T`       | `height`, `lines`                                               |
+| `modal_widget::T`          | `title`, `body`                                                 |
+| `swipe_panel_widget::T`    | `obj`                                                           |
+| `tree_select_widget::T`    | `root`, `max`, `on_select`, `label`                             |
+| `matrix_widget::T`         | `grid` (a lst of rows, each a lst of glyphs), `title`           |
+| `selector_widget::T`       | *(none of its own — it works the rec it is handed)*             |
 
 A widget also answers to more than the keys its type declares: a store-backed accordion grows `expand`,
 `toggle`, `append` and `collapse` — **insts latched into its rec** when it is constructed. That is its API,
@@ -334,11 +334,11 @@ mtron> board -> matrix_widget::[grid=>!*/usr/uidoc/g10, style=>[anchor=>top_righ
       style=>(/=>{?}style)=>[anchor=>top_right,border=>continuous]=>X=>style::T]]
      predicate apply failed on execution (at /m/inst/ctor)"""]
    	while parsing: board -> matrix_widget::[grid=>!*/usr/uidoc/g10, style=>[anchor=>top_right,border=>continuous]]@/usr/uidoc/board]
-mtron> @/usr/uidoc/board.display()             [-- pin it once --]
+mtron> @/usr/uidoc/board.display()             [-- pin it once              --]
 ==>fail::[lhs range does not match inst domain: rec::T => rec::T[?[{?}style=>rec::T[?[{?}border=>str::T,{?}background=>str::T,{?}foreground=>str::T,{?}divider=>str::T,{?}headerDivider=>str::T,{?}pointer=>str::T,{?}leftMargin=>int::T,{?}rightMargin=>int::T,{?}topMargin=>int::T,{?}bottomMargin=>int::T,{?}anchor=>uri::T[?/m/inst/union(top_left,top_middle,top_right,middle,bottom_left,bottom_middle,bottom_right)]@anchor,{?}width=>int::T,{?}height=>int::T,{?}top=>int::T,{?}left=>int::T,{?}zIndex=>int::T,{?}scroll=><#>::T,{?}scrollX=>int::T,{?}scrollY=>int::T,{?}wordWrap=>bool::T]][/m/inst/ctor?/m/sys/ui/style<=(<#{*}>::T)]@style]]@widget [/m/sys/ui/inst/display?{0}<=/m/sys/ui/widget()@<1>]]
 mtron> @/usr/uidoc/g10/1/0 >>= '@'             [-- one cell of the REFERENT --]
 ==>'@'
-mtron> @/usr/uidoc/g10/+/0 >>= ''             [-- every row's column 0 --]
+mtron> @/usr/uidoc/g10/+/0 >>= ''             [-- every row's column 0     --]
 ==>{10}''
 ```
 The referent must be an **absolute** uri. A relative uri is a variable frame on the thread that wrote

@@ -115,6 +115,46 @@ The writes above land because the first example mounted a `memspace` at `/a/#`. 
 indexes its path, and so does a write to a uri with a scheme or a host (`mydb:people/1`). A plain relative write
 (`a -> 5`) lands on the variable stack, while `~/a` first resolves to an absolute uri under the machine's own vid.
 
+### path bindings
+
+A **path binding** names an arm of a uri read. The key matched by the shared wildcard heads a relation.
+Its range is a rec of the labelled walks below that key. Both arms here end in `name`. The Taos
+resident contributes `sandy=>[A=>town=>name=>'Taos',B=>name=>'Sandy']`.
+
+```mtron
+mtron> people -> [marko=>[name=>'Marko',town=>[name=>'Santa Fe']],sandy=>[name=>'Sandy',town=>[name=>'Taos']]]
+==>[marko=>[name=>'Marko',town=>[name=>'Santa Fe']],
+    sandy=>[name=>'Sandy',town=>[name=>'Taos']]]
+mtron> *<people/{+/town:A,+:B}/name>
+==>marko=>[A=>town=>name=>'Santa Fe',
+    B=>name=>'Marko']
+==>sandy=>[A=>town=>name=>'Taos',
+    B=>name=>'Sandy']
+```
+Tags on the same arm nest in walk order. In the next read, Mesa contributes
+`mesa=>[S=>[T=>temp=>18]]`. Ending the uri in `/` binds the full listed relation at that endpoint,
+so the key `mesa/temp` comes along with its value.
+
+```mtron
+mtron> stations -> [mesa=>[temp=>18],taos=>[temp=>23]]
+==>[mesa=>[temp=>18],taos=>[temp=>23]]
+mtron> *<stations/+:S/temp:T>
+==>mesa=>[S=>[<T>=>temp=>18]]
+==>taos=>[S=>[<T>=>temp=>23]]
+mtron> *<stations/+:S/temp:T/>
+==>mesa=>[S=>[<T>=>mesa/temp=>18]]
+==>taos=>[S=>[<T>=>taos/temp=>23]]
+```
+Reusing a tag asks for the same value at both sites. Here only `2` occurs at both `start` and `end`.
+Both walks appear under `A`. A missing required arm contributes no match. Equal walks add their
+coefficients, and a shared prefix is returned once.
+
+```mtron
+mtron> ranges -> [start=>{1,2},end=>{2,3}]
+==>[start=>{1,2},end=>{2,3}]
+mtron> *<ranges/{start:A,end:A}>
+==>ranges=>[A=>{start=>2,end=>2}]
+```
 ## mtron crud cheat-sheet
 
 |      do       | mtron sugar      | mtron inst                | what it does                                |

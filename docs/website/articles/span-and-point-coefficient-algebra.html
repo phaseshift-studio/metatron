@@ -1684,7 +1684,8 @@ ring-theoretic-distributed-structures.md): a span after the brackets is the lst'
 matrix with a \(1\) at row \(x\) and column \(y\) [2], so the swap is its transpose, the converse
 \((x \Rightarrow y)^{\smile} = y \Rightarrow x\). Its additive inverse is the point, <code>(1=&gt;2).neg()</code> is <code>{-1}(1=&gt;2)</code>.</li>
 <li>A lst under test lays a token's span as indices, a value's or a type's (an instruction's span is its own power, laid
-along code), and reads a point as mass at its index, so <code>[{-1}3,4]</code> is no <code>[int::T]</code>: its index 0 holds a mass of \(-1\). A run of like slots read backward is the
+along code), and reads a point as mass at its index, so <code>[{-1}3,4]</code> is no <code>[int::T]</code>: its index 0 holds a mass
+of \(-1\). A run of like slots read backward is the
 same run, so a value's
 negative span could lay its length, but a value's span is never negative: <code>3{-1}</code> does not parse.</li>
 </ul>
@@ -1749,16 +1750,30 @@ five.</p>
 mtron&gt; 1.isa(int{2}::T)
 mtron&gt; 1.isa(int::T)
 ==&gt;1
-mtron&gt; {1,2}.isa?&lt;=int{*}(int{2}::T)
-==&gt;fail::[isa rhs does not match inst range: expected /m/int{?} (got [1, 2]) : /m/inst/isa?/m/int{?}&lt;=/m/int{*}(int{2}::T)@&lt;1&gt;]@::proc/fail/4
-mtron&gt; {1,2,3}.isa?&lt;=int{*}(int{2}::T)
-==&gt;fail::[isa rhs does not match inst range: expected /m/int{?} (got [1, 2]) : /m/inst/isa?/m/int{?}&lt;=/m/int{*}(int{2}::T)@&lt;1&gt;]@::proc/fail/6
-mtron&gt; {1,2,3}.isa?&lt;=int{*}(int{2,5}::T)
-==&gt;fail::[isa rhs does not match inst range: expected /m/int{?} (got [1, 2]) : /m/inst/isa?/m/int{?}&lt;=/m/int{*}(int{2,5}::T)@&lt;1&gt;]@::proc/fail/8
+mtron&gt; {1,2}.isa?int{*}&lt;=int{*}(int{2}::T)
+==&gt;1
+==&gt;2
+mtron&gt; {1,2,3}.isa?int{*}&lt;=int{*}(int{2}::T)
+==&gt;1
+==&gt;2
+mtron&gt; {1,2,3}.isa?int{*}&lt;=int{*}(int{2,5}::T)
+==&gt;1
+==&gt;2
+mtron&gt; {1,2,3,4}.isa?int{*}&lt;=int{*}(int{2,5}::T)
+==&gt;1
+==&gt;2
+==&gt;3
+==&gt;4
+mtron&gt; {1,2,3}.isa?int{*}&lt;=int{*}(int{1,5}::T)
+==&gt;1
+==&gt;2
+==&gt;3
 </code></pre>
 <p><code>isa</code> reads one object at a time unless a barrier, <code>{*}</code> on the dom, says the stream is one object:
-<code>{1,2}.isa?&lt;=int{*}(int{2}::T)</code> tests the stream's mass, so the dom coefficient is what a type measures — a stream of
-one type's members carries its total, <code>{1,2,3}.type()</code> being <code>int{3}::T</code>, and point ranges add, <code>plus{?}</code> twice answering
+<code>{1,2}.isa?int{*}&lt;=int{*}(int{2}::T)</code> tests the stream's mass, so the dom coefficient is what a type measures — a stream
+of
+one type's members carries its total, <code>{1,2,3}.type()</code> being <code>int{3}::T</code>, and point ranges add, <code>plus{?}</code> twice
+answering
 <code>int{0,2}::T</code>. A span range is that count run by run, each run taking its point once: <code>{m,n}a{c}</code> gives <code>c</code> per object,
 and a closed range over a one-object step carries \(c\,(n - m + 1)\) — <code>1.{2,3}plus{3}(1).type()</code> is <code>int{6}::T</code>,
 <code>1.{2,3}plus{2,3}(1).type()</code> is <code>int{4,6}::T</code>. The span never raises the point — its exponent is the run's — and an

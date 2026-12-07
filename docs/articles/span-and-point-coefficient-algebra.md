@@ -1125,7 +1125,8 @@ attention.*</small>
   matrix with a $1$ at row $x$ and column $y$ [2], so the swap is its transpose, the converse
   $(x \Rightarrow y)^{\smile} = y \Rightarrow x$. Its additive inverse is the point, `(1=>2).neg()` is `{-1}(1=>2)`.
 - A lst under test lays a token's span as indices, a value's or a type's (an instruction's span is its own power, laid
-  along code), and reads a point as mass at its index, so `[{-1}3,4]` is no `[int::T]`: its index 0 holds a mass of $-1$. A run of like slots read backward is the
+  along code), and reads a point as mass at its index, so `[{-1}3,4]` is no `[int::T]`: its index 0 holds a mass
+  of $-1$. A run of like slots read backward is the
   same run, so a value's
   negative span could lay its length, but a value's span is never negative: `3{-1}` does not parse.
 
@@ -1186,14 +1187,18 @@ five.
 1.map(int{2}::T)
 1.isa(int{2}::T)
 1.isa(int::T)
-{1,2}.isa?<=int{*}(int{2}::T)
-{1,2,3}.isa?<=int{*}(int{2}::T)
-{1,2,3}.isa?<=int{*}(int{2,5}::T)
+{1,2}.isa?int{*}<=int{*}(int{2}::T)
+{1,2,3}.isa?int{*}<=int{*}(int{2}::T)
+{1,2,3}.isa?int{*}<=int{*}(int{2,5}::T)
+{1,2,3,4}.isa?int{*}<=int{*}(int{2,5}::T)
+{1,2,3}.isa?int{*}<=int{*}(int{1,5}::T)
 ```
 
 `isa` reads one object at a time unless a barrier, `{*}` on the dom, says the stream is one object:
-`{1,2}.isa?<=int{*}(int{2}::T)` tests the stream's mass, so the dom coefficient is what a type measures — a stream of
-one type's members carries its total, `{1,2,3}.type()` being `int{3}::T`, and point ranges add, `plus{?}` twice answering
+`{1,2}.isa?int{*}<=int{*}(int{2}::T)` tests the stream's mass, so the dom coefficient is what a type measures — a stream
+of
+one type's members carries its total, `{1,2,3}.type()` being `int{3}::T`, and point ranges add, `plus{?}` twice
+answering
 `int{0,2}::T`. A span range is that count run by run, each run taking its point once: `{m,n}a{c}` gives `c` per object,
 and a closed range over a one-object step carries $c\,(n - m + 1)$ — `1.{2,3}plus{3}(1).type()` is `int{6}::T`,
 `1.{2,3}plus{2,3}(1).type()` is `int{4,6}::T`. The span never raises the point — its exponent is the run's — and an

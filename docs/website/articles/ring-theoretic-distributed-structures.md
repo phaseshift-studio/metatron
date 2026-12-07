@@ -841,10 +841,10 @@ mtron> {[1,plus(2),plus(3)],[1,mult(2),plus(5)]}>|
 ==>6
 ==>7
 mtron> [1,{plus(2),mult(2)},{plus(3),plus(5)}]>|
-==>6
 ==>5
-==>8
+==>6
 ==>7
+==>8
 ```
 These answer `6`; `{6,7}`, two timelines run as two programs; and `{6,5,8,7}`. The third has a branch at each step
 instead of two whole timelines, and its fold crosses them: $1 + 2 + 5$ and $1 \cdot 2 + 3$ are timelines neither list

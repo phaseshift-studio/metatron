@@ -443,6 +443,15 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
                     </li>
                     <li class="article-row">
                         <a class="code dropdown-item article-link d-flex align-items-center"
+                           href="../../articles/functional-uri.html"><i
+                                class="bi bi-link-45deg icon-color me-2 isa-row"></i>The Functional URI</a>
+                        <span class="article-formats">
+                            <a class="article-format" href="../../articles/functional-uri.html">html</a>
+                            <a class="article-format" href="../../articles/functional-uri.md">md</a>
+                        </span>
+                    </li>
+                    <li class="article-row">
+                        <a class="code dropdown-item article-link d-flex align-items-center"
                            href="../../articles/tensor-product-computing-machine.html"><i
                                 class="bi bi-cpu icon-color me-2 isa-row"></i>An M⊗<sub>R</sub>N Computing Machine</a>
                         <span class="article-formats">
@@ -550,17 +559,13 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
 <p>This skill is a practical guide to handling common use cases patterns. Each secondary header (<code>==</code>)  is a particular
 pattern and each is independent of the other.</p>
 <p><strong>IMPORTANT</strong>: If the user wants the agent to execute the associated mtron expressions, then the agent must be provided
-access to an mtron virtual machine. The <code>tool_feature::T</code> of the <code>/m/ai/llm</code> instset enables agents to use tools -- mtron
+access to an mtron virtual machine. The <code>tool_feature::T</code> of the <code>/m/ai/llm</code> instset enables agents to use tools --
+mtron
 instructions and MCP servers. A general purpose instruction is <code>eval?#{*}&lt;=#{?}(#::T)</code>. The following agent definition
 snippet is sufficient for the spawned agent to execute mtron code.</p>
-<pre><code class="language-mtron">mtron&gt; ... [-- larger agent definition --]
-==&gt;fail::[parse error at line 1, col 4:
-     ... [-- larger agent definition --]
-        ^
-     unexpected end of source — the expression is incomplete]
-mtron&gt; feature=&gt;[
+<pre><code class="language-mtron">mtron&gt; feature=&gt;[
         tool_feature::[tool=&gt;[!*eval]]
-        ... [-- other features attached to agent --]
+       [-- ... other features attached to agent --]
 ==&gt;fail::[parse error at line 1, col 8:
      feature=&gt;[
            tool_feature::[tool=&gt;[!*eval...
@@ -588,14 +593,15 @@ space-aware native pushdown, custom Function&lt;Code,Code&gt; rewrites, Code.rew
 <li><strong>tbleSpace (Java)</strong>: <code>references/tble-space-java.md</code> — Relational-database space architecture, dual-path reads
 (table-mapped + KV store), ExistingTableSchema lifecycle, SQL rewrite pushdown (count, sum, limit, offset, where,
 select, KV), dialect handling, VID stamping, schema generation.</li>
-<li><strong>Machine Architecture (Java)</strong>: <code>references/machine-architecture-java.md</code> — Machine and its five components
-(Memory, Network, InstSet, Compiler, Processor), the frame/ComponentUnion nesting model, push/pop/move, the
+<li><strong>Machine Architecture (Java)</strong>: <code>references/machine-architecture-java.md</code> — Machine and its five components (Memory,
+Network, InstSet, Compiler, Processor), the frame/ComponentUnion nesting model, push/pop/move, the
 compile→run pipeline, threads/monads, and the read-path invariants + migration state.</li>
 <li><strong>Distributed primitives (Java)</strong>: <code>references/distributed-metatron.md</code> — Index of every place metatron crosses a
 process boundary: the Router dispatch seam (<code>own</code>/<code>isPeer</code>/<code>dispatchForeign</code>, <code>/sys/peer</code> roster), the wire
-transports (<code>ws_server</code>/<code>ws_client</code>, <code>http_server</code>/<code>http_client</code>, <code>mqttspace</code>, <code>serialspace</code>, <code>dckrspace</code>, <code>grphspace</code>, <code>vecspace</code>,
-<code>tblespace</code>), the remote endpoints (<code>mtron_ws</code>, <code>mtron_http</code>, MCP, REST verbs), the in-VM concurrency motifs
-(threads, <code>ThreadExecutor</code>, <code>SwarmProcessor</code>), and the wire format.</li>
+transports (<code>ws_server</code>/<code>ws_client</code>, <code>http_server</code>/<code>http_client</code>, <code>mqttspace</code>, <code>serialspace</code>, <code>dckrspace</code>,
+<code>grphspace</code>, <code>vecspace</code>,
+<code>tblespace</code>), the remote endpoints (<code>mtron_ws</code>, <code>mtron_http</code>, MCP, REST verbs), the in-VM concurrency motifs (threads,
+<code>ThreadExecutor</code>, <code>SwarmProcessor</code>), and the wire format.</li>
 </ul>
 
     </div>

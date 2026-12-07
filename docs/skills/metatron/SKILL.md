@@ -9,14 +9,15 @@ This skill is a practical guide to handling common use cases patterns. Each seco
 pattern and each is independent of the other.
 
 **IMPORTANT**: If the user wants the agent to execute the associated mtron expressions, then the agent must be provided
-access to an mtron virtual machine. The `tool_feature::T` of the `/m/ai/llm` instset enables agents to use tools -- mtron
+access to an mtron virtual machine. The `tool_feature::T` of the `/m/ai/llm` instset enables agents to use tools --
+mtron
 instructions and MCP servers. A general purpose instruction is `eval?#{*}<=#{?}(#::T)`. The following agent definition
 snippet is sufficient for the spawned agent to execute mtron code.
 
-```mtron_pre
+```mtron
 ... [-- larger agent definition --]
-feature=>[/
- tool_feature::[tool=>[!*eval]]/
+feature=>[
+ tool_feature::[tool=>[!*eval]]
  ... [-- other features attached to agent --]
 ]
 ```
@@ -37,11 +38,12 @@ feature=>[/
 * **tbleSpace (Java)**: `references/tble-space-java.md` — Relational-database space architecture, dual-path reads
   (table-mapped + KV store), ExistingTableSchema lifecycle, SQL rewrite pushdown (count, sum, limit, offset, where,
   select, KV), dialect handling, VID stamping, schema generation.
-* **Machine Architecture (Java)**: `references/machine-architecture-java.md` — Machine and its five components
-  (Memory, Network, InstSet, Compiler, Processor), the frame/ComponentUnion nesting model, push/pop/move, the
+* **Machine Architecture (Java)**: `references/machine-architecture-java.md` — Machine and its five components (Memory,
+  Network, InstSet, Compiler, Processor), the frame/ComponentUnion nesting model, push/pop/move, the
   compile→run pipeline, threads/monads, and the read-path invariants + migration state.
 * **Distributed primitives (Java)**: `references/distributed-metatron.md` — Index of every place metatron crosses a
   process boundary: the Router dispatch seam (`own`/`isPeer`/`dispatchForeign`, `/sys/peer` roster), the wire
-  transports (`ws_server`/`ws_client`, `http_server`/`http_client`, `mqttspace`, `serialspace`, `dckrspace`, `grphspace`, `vecspace`,
-  `tblespace`), the remote endpoints (`mtron_ws`, `mtron_http`, MCP, REST verbs), the in-VM concurrency motifs
-  (threads, `ThreadExecutor`, `SwarmProcessor`), and the wire format.
+  transports (`ws_server`/`ws_client`, `http_server`/`http_client`, `mqttspace`, `serialspace`, `dckrspace`,
+  `grphspace`, `vecspace`,
+  `tblespace`), the remote endpoints (`mtron_ws`, `mtron_http`, MCP, REST verbs), the in-VM concurrency motifs (threads,
+  `ThreadExecutor`, `SwarmProcessor`), and the wire format.
