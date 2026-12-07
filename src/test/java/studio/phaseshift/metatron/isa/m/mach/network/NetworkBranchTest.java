@@ -226,6 +226,26 @@ public class NetworkBranchTest extends AbstractMetatronTest {
         }
     }
 
+    @Test
+    void testComputedMovesChooseTheirPeer() {
+        final Obj declared = Machine.read(Network.ROOT_ROSTER);
+        final Machine frame = Machine.current().push(f("~::computed_moves::"));
+        try {
+            for (int peer = 0; peer < 2; peer++) {
+                final fURI origin = f("ws://localhost").port(generatePort());
+                final fURI address = RemotePeerNode.spawn(origin.extend(f("/move-test")));
+                Network.Helper.connect(frame.network(), address);
+                frame.network().registerPrefix(f(String.valueOf(peer)), address);
+                checkCodeParseApply(LOG, peer + ".move(//" + peer + ").to(</move-test/id>)", String.valueOf(peer));
+            }
+            checkCodeParseApply(LOG, "{0,1}.move(<//${_}>).*/move-test/id", "{0,1}");
+            checkCodeParseApply(LOG, "1..<//${_}>.move(_).*/move-test/id", "1");
+        } finally {
+            frame.pop();
+            Machine.write(Network.ROOT_ROSTER, declared);
+        }
+    }
+
     /**
      * A TAKE-BACK INTO A WIPED TABLE IS SKIPPED: the machine table written noobj after the spawn holds no count of it,
      * so the pop's undeclare takes nothing back, and the origin declared again is listed — where a take-back into the

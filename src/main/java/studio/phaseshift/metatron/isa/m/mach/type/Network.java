@@ -283,7 +283,7 @@ public interface Network extends Addressable, Component.Prefix, Closeable {
         // EXACTLY THE HOSTED SLOT: a host with no scheme and no port -- a NAME for a service rather than a service. A
         // real scheme means the author already named the protocol (`loop://self` is the identity client, not a name for
         // it), and an explicit port means the address names a service already; neither may be rewritten by a binding.
-        if (!vid.isHosted())
+        if (!vid.isHosted() || vid.hasTemplates())
             return vid;
         // A SUM ALIGNS TERM BY TERM (Marko, 2026-11-26): //{ginger,chibi}/a is //ginger/a + //chibi/a (fURI.branches),
         // so it aligns to the sum of what each name denotes, which a read and a write take term by term, an unbound
@@ -292,7 +292,11 @@ public interface Network extends Addressable, Component.Prefix, Closeable {
             return fURI.Helper.sum((vid.hasBranches() ? vid.branches()
                     : Component.Prefix.Helper.effectivePrefixes(this).keys().filter(Obj::isUri)
                     .map(name -> vid.host(name.uriValue().toString())))
-                    .map(this::alignPrefix));
+                    .map(term -> {
+                        if (term.equals(vid))
+                            throw MTronException.of("cannot expand network prefix %s", vid);
+                        return this.alignPrefix(term);
+                    }));
         // THE SHADOWING LOOKUP, not this level's table: the meaning of a name is the nearest declaration above the
         // machine the caller stands in, so a frame that declares nothing still resolves the root's vocabulary.
         final Obj origin = Component.Prefix.Helper.effectivePrefix(this, f(vid.host()));

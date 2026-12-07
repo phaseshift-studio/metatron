@@ -192,8 +192,8 @@ public class BranchInst extends MInst {
      */
     private static fURI headed(final Inst head) {
         final fURI base = head.tid().basePath();
-        return CUT_INST_TID.equals(base) ? head.arg(0).uriValue()
-                : MOVE_INST_TID.equals(base) && head.arg(0).isUri() ? head.arg(0).uriValue()
+        return (CUT_INST_TID.equals(base) || MOVE_INST_TID.equals(base))
+                && head.arg(0).isUri() && !head.arg(0).uriValue().hasTemplates() ? head.arg(0).uriValue()
                 : MOVE_INST_TID.equals(base) && head.arg(0).isNoObj() ? fURI.Singleton.f("..")
                 : null;
     }

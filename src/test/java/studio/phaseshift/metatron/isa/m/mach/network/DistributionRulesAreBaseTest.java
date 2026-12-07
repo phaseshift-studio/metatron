@@ -31,6 +31,7 @@ import studio.phaseshift.metatron.isa.m.type.Bool;
 import studio.phaseshift.metatron.isa.m.type.Call;
 import studio.phaseshift.metatron.isa.m.type.Code;
 import studio.phaseshift.metatron.isa.m.type.Inst;
+import studio.phaseshift.metatron.isa.m.type.Obj;
 import studio.phaseshift.metatron.isa.m.type.impl.BranchInst;
 import studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer;
 
@@ -189,9 +190,9 @@ public class DistributionRulesAreBaseTest extends AbstractMetatronTest {
             "{1,2,3,4}.move().plus(1).sum()                                    % 1 % ~::.. % plus?int<=int(1).sum?int<=int{*}()",
             // the extractor runs first: a tail no rule of this machine has touched
             "5.move(<~::a::>).plus(0)                                               % 1 % ~::a::  % plus?int<=int(0)",
-            // a move to ~ is stay(), and a target computed when the move runs is not known here: the move stays
+            // a move to ~ is stay(), and stays a move
             "{1,2,3,4}.move(<~>).plus(1).sum()                                 % 2 % ~  % plus?int<=int(1).sum?int<=int{*}()",
-            "{1,2,3,4}.move(_).plus(1).sum()                                   % 2 % ~  % plus?int<=int(1).sum?int<=int{*}()",
+            "{1,2,3,4}.move(_).plus(1).sum()                                   % 1 % _  % plus?int<=int(1).sum?int<=int{*}()",
             // a chain with no seed only guesses its types, so its tail ships as written
             "move(<~::a::>).plus(1).sum()                                           % 0 % ~::a::  % plus(1).sum()",
     }, delimiter = '%')
@@ -206,7 +207,7 @@ public class DistributionRulesAreBaseTest extends AbstractMetatronTest {
         checkEquality(LOG, code(written.insts().subList(0, kept)), code(planned.insts().subList(0, kept)), true);
         final Inst cut = planned.insts().get(kept);
         checkEquality(LOG, uri(CUT_INST_TID), uri(cut.tid().basePath()), true);
-        checkEquality(LOG, uri(target.trim()), cut.arg(0), true);
+        checkEquality(LOG, "_".equals(target.trim()) ? written.insts().get(nomadic).arg(0) : uri(target.trim()), cut.arg(0), true);
         checkEquality(LOG, ObjmtronSerializer.parse(shipped.trim()).asCode().tryToInst(), cut.arg(1), true);
         // AS WRITTEN: the types the tail states aside, it is the written tail, instruction for instruction
         final Function<List<Inst>, Code> untyped = insts -> code(insts.stream()
@@ -248,7 +249,7 @@ public class DistributionRulesAreBaseTest extends AbstractMetatronTest {
             "5.move(<loop://sibling:8555>) % true",
             "5.move(<~::..>)                  % false",
             "5.move(<~>)                   % false",
-            "5.move(_)                     % false",
+            "5.move(_)                     % true",
             "5.push(<~::a::>)                   % false",
             "5.pop()                       % false",
     }, delimiter = '%')
@@ -260,7 +261,8 @@ public class DistributionRulesAreBaseTest extends AbstractMetatronTest {
         final Inst last = planned.insts().getLast();
         checkEquality(LOG, uri(cuts ? CUT_INST_TID : written.insts().getLast().tid().basePath()), uri(last.tid().basePath()), true);
         if (cuts) {
-            checkEquality(LOG, uri(SIBLING), last.arg(0), true);
+            final Obj place = written.insts().getLast().arg(0);
+            checkEquality(LOG, place.isUri() ? uri(SIBLING) : place, last.arg(0), true);
             checkEquality(LOG, jnt(0), jnt(last.arg(1).asCall().insts().size()), true);
         }
     }

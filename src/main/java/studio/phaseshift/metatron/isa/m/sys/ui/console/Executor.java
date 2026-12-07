@@ -242,12 +242,12 @@ public final class Executor extends MRec {
                 return noobj();
             }));
             return mach;
-        } catch (final Exception e) {
+        } catch (final Exception | StackOverflowError e) {
             // A JOB WHOSE ANSWER CANNOT LAND IS NO JOB: started without its watcher, it would run unseen and stay
             // listed as running forever, so it is stopped and its fail lands in its place
             if (null != started)
                 started.stop();
-            return this.land(submit, who, fail(e), started);
+            return this.land(submit, who, e instanceof StackOverflowError ? fail("stack overflow evaluating console input") : fail(e), started);
         }
     }
 

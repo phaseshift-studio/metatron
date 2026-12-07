@@ -131,12 +131,15 @@ public class ExecutorTest extends AbstractMetatronTest {
         assertEquals(1L, executor.at(uri(SUBMIT)).asLst().count(), "the line still stands on the history");
     }
 
-    @Test
-    void aLineThatThrowsLandsItsFailUnderItsSubmit() {
+    @ParameterizedTest
+    @CsvSource({"false", "true"})
+    void aLineThatThrowsLandsItsFailUnderItsSubmit(final boolean overflow) {
         // the parse fail above is a value; a line that THROWS reaches submit's catch: its fail lands under the submit's
         // seq, and the next line's seq follows with no gap (console_history pages by position on that)
         final Executor executor = new Executor();
         executor.input = instLambda((lhs, inst) -> {
+            if (overflow)
+                throw new StackOverflowError();
             throw MTronException.of("the redirect target is down");
         });
         assertTrue(executor.submit(ObjmtronSerializer.parse("7.mult(6)"), uri_noobj()).isFail(), "a line that throws answers its fail");

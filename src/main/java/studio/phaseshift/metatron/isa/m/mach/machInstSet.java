@@ -1050,7 +1050,8 @@ public class machInstSet extends AbstractInstSet {
                                         anti-machine, its span -n after n steps, which exists in theory but not in
                                         practice, so the move is refused (ruling 18). Followed by more of the chain, a move compiles to the
                                         cut that runs it there, which keeps the move's ?timeout=n and its target's ?hop
-                                        budget. Heading a branch member, a move to a written place other than ~ is
+                                        budget. A computed destination is evaluated against each input, which then flows
+                                        into the tail at that place. Heading a branch member, a move to a written place other than ~ is
                                         a lane, handed the whole lhs, and its point is copies of what the lane answers,
                                         never a share of the lhs.""")
                                 .example("move(~::..)         [-- up: the parent machine, without closing this one --]")
@@ -1236,7 +1237,28 @@ public class machInstSet extends AbstractInstSet {
                                     // machine is taken here in turn (//me//loopme is this machine twice), and the first that names
                                     // another machine is the target, as spelled (//me//1 cuts on to //1). Any other target keeps
                                     // its spelling
-                                    final fURI named = inst.arg(0).uriValue().qLess();
+                                    final Obj placeArg = inst.arg(0);
+                                    if (!placeArg.isUri() || placeArg.uriValue().hasTemplates()) {
+                                        final Obj destination = placeArg.apply(lhs);
+                                        if (destination.isFail())
+                                            return destination;
+                                        if (!destination.isUri() || !destination.unique() || destination.uriValue().hasTemplates())
+                                            throw MTronException.of("move destination must evaluate to one concrete uri, got %s", destination);
+                                        // Split the route before alignment. Each subsequent peer resolves its own hop.
+                                        final List<fURI> route = destination.uriValue().splitByAuthority();
+                                        final fURI first = Machine.Helper.align(Machine.current(), route.getFirst());
+                                        final Obj tail;
+                                        if (1 == route.size()) {
+                                            tail = inst.arg(1);
+                                        } else {
+                                            final List<Inst> hops = new ArrayList<>();
+                                            route.stream().skip(1).forEach(hop -> hops.add(instB(MOVE_INST_TID, lst(uri(hop)))));
+                                            hops.addAll(inst.arg(1).asCall().insts());
+                                            tail = code(hops).tryToInst();
+                                        }
+                                        return instB(CUT_INST_TID, lst(uri(first), tail)).apply(lhs);
+                                    }
+                                    final fURI named = placeArg.uriValue().qLess();
                                     fURI target = named;
                                     for (fURI aligned = named.isAddressed() ? Machine.Helper.align(Machine.current(), named) : named;
                                          aligned.isAddressed() && Network.Helper.reachesSelf(aligned.origin(), Network.Helper.authorities());
@@ -1244,7 +1266,7 @@ public class machInstSet extends AbstractInstSet {
                                         final fURI rest = Network.Helper.placeIn(Machine.current().network(), aligned).localize();
                                         target = rest.isAddressed() ? rest : Helper.landing(rest, HERE);
                                     }
-                                    final String hop = inst.arg(0).uriValue().q(HOP);
+                                    final String hop = placeArg.uriValue().q(HOP);
                                     // A CUT INTO THIS SERVER'S MACHINE TREE: the current machine moves there, as a move
                                     // does (it persists), and the tail is compiled and run by THAT machine — its
                                     // compiler, its instruction set, its peers — never by the one that cut it. `~`
@@ -1468,10 +1490,10 @@ public class machInstSet extends AbstractInstSet {
          *       target in this server's machine tree switches the current machine there, as a move does, and that
          *       machine compiles and runs the tail. A target that names a host ships the tail to that server, whose own
          *       extractor cuts the {@code move(</path>)} the program arrives with, so the receiving thread moves to the
-         *       path and the tail is compiled there.</li>
+         *       path and the tail is compiled there. A computed target stays in the cut until its input arrives.</li>
          *   <li>A PUSH OR A POP KEEPS ITS INSTRUCTION, which mints or discards the machine, and the tail follows as
          *       {@code cut(<~>, tail)}: compiled in whichever machine the push or the pop made current. So does a move
-         *       to {@code ~} (it is {@code stay()}), a move whose target is computed when it runs, and a cut written
+         *       to {@code ~} (it is {@code stay()}), and a cut written
          *       with more of the chain after it.</li>
          *   <li>A KEYED BRANCH IS SUGAR FOR ITS LANES (stage 3): {@code branch(<p> => a)} becomes
          *       {@code branch(cut(<p>, a))}, each lane whole at its place, its own {@code explain()} or {@code profile()}
@@ -1521,7 +1543,7 @@ public class machInstSet extends AbstractInstSet {
             // hop with its own tables, and each hop is a move a back() closes
             final List<Inst> given = source.insts().stream().<Inst>mapMulti((inst, hops) -> {
                 final List<fURI> route = MOVE_INST_TID.equals(inst.tid().basePath()) && inst.arg(0).isUri()
-                        ? inst.arg(0).uriValue().splitByAuthority() : List.of();
+                        && !inst.arg(0).uriValue().hasTemplates() ? inst.arg(0).uriValue().splitByAuthority() : List.of();
                 if (route.size() < 2)
                     hops.accept(inst);
                 else
@@ -1547,6 +1569,8 @@ public class machInstSet extends AbstractInstSet {
                 // after the cut and run here, or up to the back() that closes this move, each move in the stretch
                 // opening a pair a later back() closes (Marko, 2026-12-04: "back() would stop the cut()")
                 final boolean moving = MOVE_INST_TID.equals(inst.tid().basePath());
+                final boolean computedMove = moving && !inst.arg(0).isNoObj()
+                        && (!inst.arg(0).isUri() || inst.arg(0).uriValue().hasTemplates());
                 int end = i + 1;
                 int open = 0;
                 while (end < insts.size() && !isHome(insts.get(end))) {
@@ -1564,7 +1588,7 @@ public class machInstSet extends AbstractInstSet {
                 final boolean last = i + 1 == end;
                 // an instruction already followed by its cut was extracted on an earlier pass: the stretch is the cut's,
                 // or a move that stays a move is followed by the cut to ~ it was given and the return its back() made
-                if (i + 1 < insts.size() && CUT_INST_TID.equals(insts.get(i + 1).tid().basePath()) && (i + 2 == end
+                if (!computedMove && i + 1 < insts.size() && CUT_INST_TID.equals(insts.get(i + 1).tid().basePath()) && (i + 2 == end
                         || (moving && i + 3 == end && insts.get(i + 1).arg(0).isUri() && HERE.equals(insts.get(i + 1).arg(0).uriValue())
                         && (CUT_INST_TID.equals(insts.get(i + 2).tid().basePath()) || MOVE_INST_TID.equals(insts.get(i + 2).tid().basePath())))))
                     return code;
@@ -1596,10 +1620,15 @@ public class machInstSet extends AbstractInstSet {
                         : code(new ArrayList<>(IntStream.range(i + 1, end)
                         .mapToObj(k -> null == typing ? insts.get(k) : instB(Rewriter.Helper.typed(insts.get(k).tid(), typing.get(k)), insts.get(k).args()))
                         .toList())).tryToInst();
-                // a move whose target is written: to a host it is always the cut, and to another place in this server's
-                // tree it is the cut when a tail follows. A move to ~ stays a move, as stay() is (it re-binds and
-                // publishes), and so does a move whose target is computed when it runs (move(_), move(*~/where))
-                if (MOVE_INST_TID.equals(inst.tid().basePath()) && (inst.arg(0).isNoObj() || inst.arg(0).isUri())) {
+                if (computedMove) {
+                    // Each input chooses where its own tail runs. Preserve the expression until that input arrives.
+                    final fURI destinationCut = CUT_INST_TID.dom(A.maybe()).s(inst.tid().s()).p(inst.tid().p());
+                    cut.add(instB(inst.tid().hasQ(TIMEOUT) ? destinationCut.q(TIMEOUT, inst.tid().q(TIMEOUT)) : destinationCut,
+                            lst(inst.arg(0), tail)));
+                    cut.addAll(returned);
+                    return code(cut);
+                }
+                if (moving) {
                     final fURI written = inst.arg(0).isNoObj() ? UP : inst.arg(0).uriValue();
                     final fURI target = Machine.Helper.align(Machine.current(), written);
                     // A SPAN WALKS AND A POINT MULTIPLIES (Marko, 2026-11-24: {3}move(<..>) walks up a tree of

@@ -294,9 +294,21 @@ public class MoveRemoteTest extends AbstractMetatronTest {
      * A MOVE TO A HOST THAT ENDS THE CHAIN IS STILL A CUT: the move instruction never leaves this server, so the cut
      * ships the lhs with the empty tail, the unit (never the absent tail, the zero), and the peer answers it.
      */
-    @Test
-    void testAMoveToAHostThatEndsTheChainShips() {
-        checkCodeParseApply(LOG, "5.move(<//self>)", "5");
+    @ParameterizedTest
+    @CsvSource(value = {
+            "5.move(<//self>)                     % 5",
+            "1.move(<//${_}>).plus(2)             % 3",
+            "1..<//${_}>.move(_).map(17)          % 17",
+            "1.move(<//${_}>)                     % 1",
+            "1.move(<//${_}>).cut(<~>,plus(3))   % 4",
+            "1.move(<//${_}>).plus(2).back().mult(3) % 9",
+            "1.move(<//${_}//self>).plus(2)      % 3",
+            "2.move(<//${_}>).plus(2)             % <ERROR>",
+            "5.move(_).plus(1)                    % <ERROR>",
+    }, delimiter = '%')
+    void testRuntimeMove(final String program, final String expected) {
+        Machine.current().network().registerPrefix(f("1"), f("loop://self"));
+        checkCodeParseApply(LOG, program, expected);
     }
 
     /**
