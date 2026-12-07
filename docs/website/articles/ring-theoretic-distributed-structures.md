@@ -355,6 +355,46 @@ the match. Claim 4 applies to the leaf reads. If one peer holds `start` and anot
 can decide the equality from its own values. The paths can be read separately. The binding must be decided
 where the two sets of values meet.
 
+## What a query can forget
+
+How long must an invariant hold? A station archive may be asked for the temperature at a particular station
+years after the observation. A query that asks for today's total needs the station keys only until it has
+selected the readings to add. Consider two possible observations of Mesa Ridge and Santa Fe.
+
+```mtron
+mtron> morning -> [mesa_ridge=>18,santa_fe=>18]
+==>[mesa_ridge=>18,santa_fe=>18]
+mtron> evening -> [mesa_ridge=>17,santa_fe=>19]
+==>[mesa_ridge=>17,santa_fe=>19]
+mtron> *morning/+.sum()
+==>36
+mtron> *evening/+.sum()
+==>36
+```
+Both sums are $36$. Once a peer has sent that partial sum, the next peer can add it to the other stations'
+partials. Two readings and their keys have been reduced to one number in transit. Tomorrow a climatologist
+asks which stations reported $18$ that morning. The archive can name both. An archive that kept only $36$
+could equally well have held the evening observations. Take the converse of each station record and look up
+$18$. The morning record names both stations and the evening record names none.
+
+```mtron
+mtron> *morning.conv().rshift(18)
+==>mesa_ridge
+==>santa_fe
+mtron> *evening.conv().rshift(18)
+```
+No operation on $36$ can recover that answer.
+
+Let $S(D)$ be what is kept at some point in a computation. A later read $R$ can be answered from it exactly
+when there is a function $g$ such that $R(D)=g(S(D))$ for every admissible $D$. Apply this test at the point where a query can release its input. To compute a mean across peers with different numbers of readings, keep
+the sum *and* the count until the final division. To classify a reading as below freezing, a Boolean suffices
+once the comparison has been made. A later change of threshold can require the temperature again.
+
+A long-lived store makes this choice for a family of future reads. Every member of that family must still
+factor through what the store retains. A running query can choose a coarser equality for its own result and
+leave the finer distinctions in the archive. The time at which a distinction is discarded matters as much as
+the place where its data is held.
+
 # Layouts
 
 **Definition 6 (layout).** A *layout* of a structure $D$ is a sum $D = O_1 + \cdots + O_m$ of *objects*, each an

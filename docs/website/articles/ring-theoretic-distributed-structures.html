@@ -554,6 +554,7 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
 <li class="legend-lvl-3"><a href="#sec-spans">Spans</a></li>
 <li class="legend-lvl-2"><a href="#sec-structures-and-reads">Structures and Reads</a></li>
 <li class="legend-lvl-3"><a href="#sec-path-bindings">Path bindings</a></li>
+<li class="legend-lvl-3"><a href="#sec-what-a-query-can-forget">What a query can forget</a></li>
 <li class="legend-lvl-2"><a href="#sec-layouts">Layouts</a></li>
 <li class="legend-lvl-3"><a href="#sec-denormalization">Denormalization</a></li>
 <li class="legend-lvl-2"><a href="#sec-placement">Placement</a></li>
@@ -838,6 +839,38 @@ mtron&gt; *&lt;ranges/{start:A,end:A}&gt;
 the match. Claim 4 applies to the leaf reads. If one peer holds <code>start</code> and another holds <code>end</code>, neither
 can decide the equality from its own values. The paths can be read separately. The binding must be decided
 where the two sets of values meet.</p>
+<h3 id="sec-what-a-query-can-forget">What a query can forget</h3>
+<p>How long must an invariant hold? A station archive may be asked for the temperature at a particular station
+years after the observation. A query that asks for today's total needs the station keys only until it has
+selected the readings to add. Consider two possible observations of Mesa Ridge and Santa Fe.</p>
+<pre><code class="language-mtron">mtron&gt; morning -&gt; [mesa_ridge=&gt;18,santa_fe=&gt;18]
+==&gt;[mesa_ridge=&gt;18,santa_fe=&gt;18]
+mtron&gt; evening -&gt; [mesa_ridge=&gt;17,santa_fe=&gt;19]
+==&gt;[mesa_ridge=&gt;17,santa_fe=&gt;19]
+mtron&gt; *morning/+.sum()
+==&gt;36
+mtron&gt; *evening/+.sum()
+==&gt;36
+</code></pre>
+<p>Both sums are \(36\). Once a peer has sent that partial sum, the next peer can add it to the other stations'
+partials. Two readings and their keys have been reduced to one number in transit. Tomorrow a climatologist
+asks which stations reported \(18\) that morning. The archive can name both. An archive that kept only \(36\)
+could equally well have held the evening observations. Take the converse of each station record and look up
+\(18\). The morning record names both stations and the evening record names none.</p>
+<pre><code class="language-mtron">mtron&gt; *morning.conv().rshift(18)
+==&gt;mesa_ridge
+==&gt;santa_fe
+mtron&gt; *evening.conv().rshift(18)
+</code></pre>
+<p>No operation on \(36\) can recover that answer.</p>
+<p>Let \(S(D)\) be what is kept at some point in a computation. A later read \(R\) can be answered from it exactly
+when there is a function \(g\) such that \(R(D)=g(S(D))\) for every admissible \(D\). Apply this test at the point where a query can release its input. To compute a mean across peers with different numbers of readings, keep
+the sum <em>and</em> the count until the final division. To classify a reading as below freezing, a Boolean suffices
+once the comparison has been made. A later change of threshold can require the temperature again.</p>
+<p>A long-lived store makes this choice for a family of future reads. Every member of that family must still
+factor through what the store retains. A running query can choose a coarser equality for its own result and
+leave the finer distinctions in the archive. The time at which a distinction is discarded matters as much as
+the place where its data is held.</p>
 <h2 id="sec-layouts">Layouts</h2>
 <p><strong>Definition 6 (layout).</strong> A <em>layout</em> of a structure \(D\) is a sum \(D = O_1 + \cdots + O_m\) of <em>objects</em>, each an
 expression stored as one unit. Two layouts are <em>equivalent</em> when they denote the same structure.</p>
