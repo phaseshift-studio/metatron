@@ -775,7 +775,7 @@ public interface Space extends Addressable, Rec, Closeable {
 
         // A shared address identifies a fork. Its concrete address AND its member distinguish two
         // wildcards with equal values and two stream members stored at the same address.
-        private record Fork(fURI pattern) {}
+        private record Fork(Set<List<String>> continuations) {}
         private record ProjectionStep(Obj key, boolean label) {}
         private record WalkState(Obj subject, List<ProjectionStep> steps, Map<Object, Obj> bindings,
                                  fURI listedPrefix, cInt point) {}
@@ -812,14 +812,28 @@ public interface Space extends Addressable, Rec, Closeable {
             // One read of a shared head, including remote listings and auto references, per query.
             final Map<fURI, Obj> reads = new HashMap<>();
             final Function<fURI, Obj> source = arms.size() == 1 ? reader : address -> reads.computeIfAbsent(address, reader);
+            final Map<fURI, Set<List<String>>> shared = new HashMap<>();
+            for (int i = 0; i < arms.size(); i++) {
+                final ReadArm arm = arms.get(i);
+                for (int j = 0; j < i; j++) {
+                    final ReadArm other = arms.get(j);
+                    if (!arm.path.origin().equals(other.path.origin()) || !arm.path.machine().equals(other.path.machine())) continue;
+                    final int n = fURI.Helper.sharedPrefix(List.of(paths.get(i), paths.get(j)));
+                    if (n <= fURI.Helper.hopsEnd(paths.get(i)) || paths.get(i).get(n - 1).isEmpty()) continue;
+                    final fURI parent = arm.path.path(paths.get(i).subList(0, n)).p(cInt.ONE());
+                    // The same fork may occur under alternatives: {m1,m3}/{time:A,depth:B}.
+                    final Set<List<String>> suffixes = shared.computeIfAbsent(parent, ignored -> new HashSet<>());
+                    suffixes.add(arm.path.path().subList(n, arm.path.path().size()));
+                    suffixes.add(other.path.path().subList(n, other.path.path().size()));
+                }
+            }
             for (final ReadArm arm : arms) {
                 final List<Walk> hits = new ArrayList<>();
-                final Set<Integer> forks = new HashSet<>();
-                for (final ReadArm other : arms) {
-                    if (arm == other || !arm.path.origin().equals(other.path.origin()) || !arm.path.machine().equals(other.path.machine()))
-                        continue;
-                    final int n = fURI.Helper.sharedPrefix(List.of(arm.path.asNode().path(), other.path.asNode().path()));
-                    if (n > hops && !arm.path.path().get(n - 1).isEmpty()) forks.add(n - 1);
+                final Map<Integer, Set<List<String>>> forks = new HashMap<>();
+                final List<String> path = arm.path.asNode().path();
+                for (int n = 1; n <= path.size(); n++) {
+                    final Set<List<String>> suffixes = shared.get(arm.path.path(path.subList(0, n)).p(cInt.ONE()));
+                    if (suffixes != null) forks.put(n - 1, suffixes);
                 }
                 final WalkState initial = new WalkState(null, List.of(), Map.of(), null, arm.path.p());
                 walkArm(arm, 0, arm.path, source, subject, forks, initial, hits);
@@ -857,12 +871,19 @@ public interface Space extends Addressable, Rec, Closeable {
         }
 
         private static void walkArm(final ReadArm arm, final int start, final fURI remaining,
-                                    final Function<fURI, Obj> reader, final int root, final Set<Integer> forks,
+                                    final Function<fURI, Obj> reader, final int root, final Map<Integer, Set<List<String>>> forks,
                                     final WalkState state, final List<Walk> hits) {
             final List<String> path = arm.path.asNode().path();
             final int last = path.size() - 1;
+            if (start == 0 && path.stream().skip(fURI.Helper.hopsEnd(path)).allMatch(String::isEmpty)) {
+                reader.apply(remaining.p(cInt.ONE())).stream().filter(o -> !o.isNoObj()).forEach(value -> {
+                    final Obj result = value.isFail() || value.isRel() ? value : rel(uri(remaining.p(cInt.ONE())), detach(value));
+                    hits.add(new Walk(null, state.bindings, Inst.Helper.pointed(result, state.point)));
+                });
+                return;
+            }
             int stop = Math.max(start, fURI.Helper.hopsEnd(path));
-            while (stop < last && (path.get(stop).isEmpty() || stop != root && !forks.contains(stop) &&
+            while (stop < last && (path.get(stop).isEmpty() || stop != root && !forks.containsKey(stop) &&
                     !arm.labels.containsKey(stop) && !"+".equals(path.get(stop)) && !"#".equals(path.get(stop))))
                 stop++;
             final int end = stop;
@@ -881,7 +902,28 @@ public interface Space extends Addressable, Rec, Closeable {
             }
             // A literal head may span separately mounted children. No stored parent is required to reach them.
             final boolean unstored = found.isNoObj() && !terminal && !wildcard && !arm.labels.containsKey(end);
-            final List<Obj> entries = unstored ? List.of(noobj()) : found.stream().filter(o -> !o.isNoObj()).toList();
+            final List<Obj> entries;
+            final boolean interiorHash = !terminal && "#".equals(path.get(end));
+            if (interiorHash) {
+                // A # listing supplies leaves. Its match before a suffix can be any interior prefix of
+                // those leaves. Ask for each prefix once; the rest of the arm decides which ones match.
+                final Set<fURI> prefixes = new LinkedHashSet<>();
+                for (final Obj leaf : found.stream().toList()) {
+                    if (leaf.isFail()) {
+                        hits.add(new Walk(state.subject, state.bindings, leaf));
+                        return;
+                    }
+                    if (!leaf.isNoObj()) {
+                        final fURI key = keyPath(leaf.asRel().first());
+                        for (int n = 0; n <= key.segmentLength(); n++) prefixes.add(key.head(n).asRelative());
+                    }
+                }
+                final fURI base = head(listing);
+                entries = prefixes.stream().<Obj>map(prefix -> rel(uri(prefix), reader.apply(
+                        (prefix.isEmpty() ? base : base.extend(prefix)).q(at.qMap())))).toList();
+            } else {
+                entries = unstored ? List.of(noobj()) : found.stream().filter(o -> !o.isNoObj()).toList();
+            }
             final Set<Obj> sharedSlots = new HashSet<>();
             if (wildcard && !branch) {
                 final Set<Obj> seen = new HashSet<>();
@@ -893,9 +935,10 @@ public interface Space extends Addressable, Rec, Closeable {
                     continue;
                 }
                 final Rel arrow = wildcard || branch ? entry.asRel() : null;
-                final fURI concrete = arrow == null ? at : head(listing).extend(keyPath(arrow.first())).q(at.qMap());
+                final fURI relative = arrow == null ? null : keyPath(arrow.first());
+                final fURI concrete = arrow == null ? at : (relative.isEmpty() ? head(listing) : head(listing).extend(relative)).q(at.qMap());
                 if (fixed && !concrete.equals(at)) continue;
-                final Obj key = wildcard ? arrow.first() : uri(path.get(end));
+                final Obj key = wildcard && !relative.isEmpty() ? arrow.first() : uri(wildcard ? concrete.name() : path.get(end));
                 final Obj head = end == root ? key : state.subject;
                 final List<String> span = new ArrayList<>(path.subList(start, end));
                 if (wildcard) span.addAll(keyPath(key).segments());
@@ -903,9 +946,9 @@ public interface Space extends Addressable, Rec, Closeable {
                 final fURI listed = state.listedPrefix != null ? state.listedPrefix.extend(fURI.Singleton.empty().path(span))
                         : wildcard ? keyPath(key) : null;
                 // Only a shared storage slot requires a member-local walk. A unique wildcard match resumes
-                // through the reader so a more specific route below this state.subject still takes effect.
+                // through the reader so a more specific route below this subject still takes effect.
                 final boolean sharedSlot = wildcard && sharedSlots.contains(key);
-                final Obj read = branch ? arrow : sharedSlot ? arrow.second() : wildcard ? reader.apply(concrete) : entry;
+                final Obj read = branch ? arrow : sharedSlot || interiorHash ? arrow.second() : wildcard ? reader.apply(concrete) : entry;
                 final List<Obj> members = unstored ? List.of(noobj()) : read.stream().toList();
                 for (final Obj value : members) {
                     if (value.isFail()) {
@@ -914,11 +957,11 @@ public interface Space extends Addressable, Rec, Closeable {
                     }
                     final Obj unit = detach(value.p(cInt.ONE()));
                     final Map<Object, Obj> bound = new LinkedHashMap<>(state.bindings);
-                    if ((forks.contains(end) || end == root && wildcard) && !unstored) {
-                        final fURI prefix = arm.path.asNode().retract(last - end).p(cInt.ONE());
-                        // An arrow endpoint and a continuing arm meet at the underlying node.
-                        final Obj node = branch && wildcard ? detach(arrow.second().p(1)) : unit;
-                        bound.put(new Fork(prefix), rel(uri(concrete), node));
+                    if (forks.containsKey(end) && !unstored) {
+                        // A literal x/ lists children of x; a wildcard +/ lists the matched node itself.
+                        final boolean children = branch && !wildcard && !fixed;
+                        final Obj node = children ? reader.apply(at) : branch ? arrow.second() : unit;
+                        bound.put(new Fork(forks.get(end)), rel(uri(children ? at : concrete), detach(node.p(1))));
                     }
                     final Obj label = arm.labels.get(end);
                     final Obj captured = branch && state.listedPrefix != null
@@ -928,18 +971,26 @@ public interface Space extends Addressable, Rec, Closeable {
                         if (prior != null && !prior.equals(captured)) continue;
                     }
                     final List<ProjectionStep> steps = new ArrayList<>(state.steps);
-                    // The first label names its entire arm below the state.subject; subsequent labels nest at their step.
+                    // The first label names its entire arm below the subject; subsequent labels nest at their step.
                     if (label != null && arm.labels.keySet().iterator().next() == end) steps.addFirst(new ProjectionStep(label, true));
                     for (int i = Math.max(start, root + 1); i < end; i++)
                         if (!path.get(i).isEmpty() && i >= fURI.Helper.hopsEnd(path)) steps.add(new ProjectionStep(uri(path.get(i)), false));
                     if (label != null && arm.labels.keySet().iterator().next() != end) steps.add(new ProjectionStep(label, true));
-                    if (end > root && (!branch || !fixed && !wildcard)) steps.add(new ProjectionStep(key, false));
+                    if (end > root && (!branch || !fixed && !wildcard)) {
+                        if ("#".equals(path.get(end)) && relative.segmentLength() > 1)
+                            relative.segments().forEach(segment -> steps.add(new ProjectionStep(uri(segment), false)));
+                        else steps.add(new ProjectionStep(key, false));
+                    }
                     final cInt weight = unstored ? state.point : state.point.mult(value.tid().p());
                     if (terminal) {
                         Obj result = captured;
                         for (final ProjectionStep step : steps.reversed())
                             result = step.label ? rec(step.key, result) : rel(step.key, result);
-                        if (head != null) result = rel(head, result);
+                        if (head != null) {
+                            if (head.isUri() && head.uriValue().segmentLength() > 1)
+                                for (final String segment : head.uriValue().segments().reversed()) result = rel(uri(segment), result);
+                            else result = rel(head, result);
+                        }
                         else if (!steps.isEmpty() && steps.getFirst().label)
                             result = result.asRec().elements().findFirst().orElseThrow();
                         hits.add(new Walk(head, bound, Inst.Helper.pointed(result, weight)));
