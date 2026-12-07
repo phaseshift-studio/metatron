@@ -578,24 +578,31 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
 <em>Invariant to what?</em> Every mutation changes something. What remains consistent along one axis while the others
 are in flux is where the meaning of a read resides. The structure supporting that invariant is its scaffolding.
 It is here that alterations may take place, so long as they preserve what the read observes.</p>
-<p>A data structure gives an observation a form on which a machine can act. The observer decides which
-distinctions a read must preserve. The machine has some freedom in how it produces the answer. Five choices
-determine where that freedom lies.</p>
+<p>A data structure gives an observer a way to distinguish one thing from another and a machine a way to
+recover what the observer distinguished. Consider five aspects of that agreement.</p>
 <ul>
-<li><strong>Reference.</strong> Which walks through the data does the reader name? A reference can select one path, branch
-across several, or bind a segment so that part of the path comes back with its value.</li>
-<li><strong>Layout.</strong> Which parts of the structure form one stored object? Gathering fields into a record lets a
-reader fetch them together. Expanding the record into separately addressed fields lets each move on its own.</li>
-<li><strong>Placement.</strong> Where does each object live? Objects used together can share a peer. Spreading them across
-peers lets the peers work in parallel and can make a read that needs both cross the network.</li>
-<li><strong>Route.</strong> How does a space resolve the address the reader supplied? A route rewrites a matching address.
-Changing the rewrite can keep a public reference valid when the object it names moves.</li>
-<li><strong>Evaluation.</strong> How is the answer assembled? A read can gather values at the caller or send part of the
-computation to their owners. A partial sum is cheap to send. It has already discarded the keys of its
-individual contributors.</li>
+<li><strong>Reference.</strong> What counts as one thing the reader can name? In a list of 64-bit integers, an index
+names an integer. Its third bit has a value, but the list gives that bit no address of its own.
+The referents are the objects of inquiry.</li>
+<li><strong>Layout.</strong> Which relations among those objects can the structure exploit? List positions give a layout
+an order along which to group consecutive entries into runs. Matrix coordinates offer two such choices.
+Entries can be grouped by common row or by common column.</li>
+<li><strong>Placement.</strong> Where do those groups go in physical space? Two consecutive runs of a list can occupy
+distant sectors of a disk. On a disk laid out row by row, a step along a matrix row usually reaches the
+next stored entry. A step down a column has farther to go. Both steps remain available to the reader.</li>
+<li><strong>Route.</strong> Given a reference, how can the machine reach its referent? If the second run moves, the
+index of its first entry stays the same. Some rule must still lead from that index to the new blocks.
+Losing the last route to an entry has the same effect on a read as deleting it.</li>
+<li><strong>Evaluation.</strong> What work does the machine do to answer this read? To sum the list across two peers,
+it can bring both runs to the caller, or sum each run where it lies and bring back two numbers.
+The second evaluation takes advantage of the entries that placement has already brought together.</li>
 </ul>
-<p>Let \(D\) be the data and \(q\) a reference. A layout \(L\) groups \(D\) into objects, a placement \(P\) assigns
-those objects to places, and an evaluation \(E\) uses the routes \(\rho\) to answer \(q\). Write \(D'\) for the data after a mutation. A rearrangement alone leaves \(D'=D\). The read is invariant when</p>
+<p>Reference and route meet at the referent. One says what the reader can name, the other how the machine
+can reach it. Layout and placement meet at the question of nearness. Two entries can be neighbors in
+the list and far apart on the disk. Evaluation is where that distance becomes work.</p>
+<p>Let \(D\) be the data and \(q\) a reference. The layout \(L\) groups the referents, the placement \(P\) locates
+each group, and the evaluation \(E\) follows the routes \(\rho\) and assembles the answer. Write \(D'\) for the
+data after a mutation. A rearrangement alone leaves \(D'=D\). The read is invariant when</p>
 <p>\[
 E\big(q,\rho,P(L(D))\big) = E'\big(q,\rho',P'(L'(D'))\big).
 \]</p>
@@ -1518,7 +1525,8 @@ what a program is: what happens at a moment, and the order of the moments.</p>
 <h2 id="sec-the-many-referents-of-the-uri-reference">The Many Referents of the Uri Reference</h2>
 <p>Read <code>//1::a::b::/data/weather/taos/temp</code> from left to right. The authority <code>//1</code> selects the peer.
 The machine stack <code>::a::b::</code> descends from that peer’s root machine into <code>a</code> and then its child <code>b</code>.
-Only then does <code>/data/weather/taos/temp</code> select data in that frame. Changing <code>b</code> can change which space
+Within that frame the tree path <code>/data/weather/taos/temp</code> names a field relative to its station.
+The query component can also carry a hint about how to carry out the read. Changing <code>b</code> can change which space
 answers the same data path. With two peer hops, the position of the stack matters too.
 <code>//0::a::b:://1</code> dials peer 1 from machine <code>b</code> on peer 0. <code>//0//1::a::b::</code> selects machine <code>b</code> on peer 1.</p>
 <p>A path binding specifies which part of a matched walk comes back from a read. In <code>*&lt;/data/weather/+/temp:T&gt;</code>, <code>+</code> matches a station,

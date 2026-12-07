@@ -17,24 +17,32 @@ What must a data mutation preserve for subsequent reads to remain invariant? The
 are in flux is where the meaning of a read resides. The structure supporting that invariant is its scaffolding.
 It is here that alterations may take place, so long as they preserve what the read observes.
 
-A data structure gives an observation a form on which a machine can act. The observer decides which
-distinctions a read must preserve. The machine has some freedom in how it produces the answer. Five choices
-determine where that freedom lies.
+A data structure gives an observer a way to distinguish one thing from another and a machine a way to
+recover what the observer distinguished. Consider five aspects of that agreement.
 
-- **Reference.** Which walks through the data does the reader name? A reference can select one path, branch
-  across several, or bind a segment so that part of the path comes back with its value.
-- **Layout.** Which parts of the structure form one stored object? Gathering fields into a record lets a
-  reader fetch them together. Expanding the record into separately addressed fields lets each move on its own.
-- **Placement.** Where does each object live? Objects used together can share a peer. Spreading them across
-  peers lets the peers work in parallel and can make a read that needs both cross the network.
-- **Route.** How does a space resolve the address the reader supplied? A route rewrites a matching address.
-  Changing the rewrite can keep a public reference valid when the object it names moves.
-- **Evaluation.** How is the answer assembled? A read can gather values at the caller or send part of the
-  computation to their owners. A partial sum is cheap to send. It has already discarded the keys of its
-  individual contributors.
+- **Reference.** What counts as one thing the reader can name? In a list of 64-bit integers, an index
+  names an integer. Its third bit has a value, but the list gives that bit no address of its own.
+  The referents are the objects of inquiry.
+- **Layout.** Which relations among those objects can the structure exploit? List positions give a layout
+  an order along which to group consecutive entries into runs. Matrix coordinates offer two such choices.
+  Entries can be grouped by common row or by common column.
+- **Placement.** Where do those groups go in physical space? Two consecutive runs of a list can occupy
+  distant sectors of a disk. On a disk laid out row by row, a step along a matrix row usually reaches the
+  next stored entry. A step down a column has farther to go. Both steps remain available to the reader.
+- **Route.** Given a reference, how can the machine reach its referent? If the second run moves, the
+  index of its first entry stays the same. Some rule must still lead from that index to the new blocks.
+  Losing the last route to an entry has the same effect on a read as deleting it.
+- **Evaluation.** What work does the machine do to answer this read? To sum the list across two peers,
+  it can bring both runs to the caller, or sum each run where it lies and bring back two numbers.
+  The second evaluation takes advantage of the entries that placement has already brought together.
 
-Let $D$ be the data and $q$ a reference. A layout $L$ groups $D$ into objects, a placement $P$ assigns
-those objects to places, and an evaluation $E$ uses the routes $\rho$ to answer $q$. Write $D'$ for the data after a mutation. A rearrangement alone leaves $D'=D$. The read is invariant when
+Reference and route meet at the referent. One says what the reader can name, the other how the machine
+can reach it. Layout and placement meet at the question of nearness. Two entries can be neighbors in
+the list and far apart on the disk. Evaluation is where that distance becomes work.
+
+Let $D$ be the data and $q$ a reference. The layout $L$ groups the referents, the placement $P$ locates
+each group, and the evaluation $E$ follows the routes $\rho$ and assembles the answer. Write $D'$ for the
+data after a mutation. A rearrangement alone leaves $D'=D$. The read is invariant when
 
 $$
 E\big(q,\rho,P(L(D))\big) = E'\big(q,\rho',P'(L'(D'))\big).
@@ -1067,7 +1075,8 @@ what a program is: what happens at a moment, and the order of the moments.
 
 Read `//1::a::b::/data/weather/taos/temp` from left to right. The authority `//1` selects the peer.
 The machine stack `::a::b::` descends from that peer’s root machine into `a` and then its child `b`.
-Only then does `/data/weather/taos/temp` select data in that frame. Changing `b` can change which space
+Within that frame the tree path `/data/weather/taos/temp` names a field relative to its station.
+The query component can also carry a hint about how to carry out the read. Changing `b` can change which space
 answers the same data path. With two peer hops, the position of the stack matters too.
 `//0::a::b:://1` dials peer 1 from machine `b` on peer 0. `//0//1::a::b::` selects machine `b` on peer 1.
 
