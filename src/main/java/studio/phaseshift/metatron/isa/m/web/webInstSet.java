@@ -133,7 +133,7 @@ public class webInstSet extends AbstractInstSet {
             .vid(XML_TID)
             .predicate((lhs, inst) -> {
                 try {
-                    ObjXMLSerializer.parse(inst.arg(0).strValue());
+                    ObjHTMLSerializer.parse(inst.arg(0).strValue());
                     return lhs;
                 } catch (final Exception e) {
                     return noobj();
@@ -610,8 +610,8 @@ public class webInstSet extends AbstractInstSet {
                         docWrap(instC(AS_INST_TID.dom(WEB_JSON_TID).rng(REC_TID), lst(REC_TYPE), (lhs, inst) -> ObjJSONSerializer.simple().inputBytes(lhs.strValue())), "parse a json document into a rec", "*<http://localhost:8555/api/status>.as(rec::T)   [-- a json response parsed into rec::T --]"),
                         docWrap(instC(AS_INST_TID.dom(YAML_TID).rng(REC_TID), lst(REC_TYPE), (lhs, inst) -> ObjYAMLSerializer.single().inputBytes(lhs.strValue())), "parse a yaml document into a rec", "*<mfs:conf/settings.yaml>.as(rec::T)   [-- a yaml document parsed into rec::T --]"),
                         docWrap(instC(AS_INST_TID.dom(REC_TID).rng(WEB_JSON_TID), lst(WEB_JSON_TYPE), (lhs, inst) -> str(new String(ObjJSONSerializer.web().outputBytes(lhs).array(), StandardCharsets.UTF_8), WEB_JSON_TID, null)), "serialize a rec as a json document", "[name=>'metatron',port=>8555].as(web_json::T)   [-- the rec as a json document --]"),
-                        docWrap(instC(AS_INST_TID.dom(XML_TID).rng(REC_TID), lst(REC_TYPE), (lhs, inst) -> ObjXMLSerializer.parse(lhs.strValue())), "parse an xml document into a rec", "*<mfs:conf/settings.xml>.as(rec::T)   [-- an xml document parsed into rec::T --]"),
-                        docWrap(instC(AS_INST_TID.dom(REC_TID).rng(XML_TID), lst(XML_TYPE), (lhs, inst) -> str(new String(ObjXMLSerializer.single().outputBytes(lhs).array(), StandardCharsets.UTF_8), XML_TID, null)), "serialize a rec as an xml document", "[config=>[port=>8555]].as(xml::T)   [-- the rec as an xml document --]"),
+                        docWrap(instC(AS_INST_TID.dom(XML_TID).rng(REC_TID), lst(REC_TYPE), (lhs, inst) -> ObjHTMLSerializer.parse(lhs.strValue())), "parse an xml document into a rec", "*<mfs:conf/settings.xml>.as(rec::T)   [-- an xml document parsed into rec::T --]"),
+                        docWrap(instC(AS_INST_TID.dom(REC_TID).rng(XML_TID), lst(XML_TYPE), (lhs, inst) -> str(new String(ObjHTMLSerializer.single().outputBytes(lhs).array(), StandardCharsets.UTF_8), XML_TID, null)), "serialize a rec as an xml document", "[config=>[port=>8555]].as(xml::T)   [-- the rec as an xml document --]"),
                         docWrap(instC(AS_INST_TID.dom(HTML_TID).rng(REC_TID), lst(REC_TYPE), (lhs, inst) -> ObjHTMLSerializer.parse(lhs.strValue())), """
                                 html::[html=>
                                        [head=>
