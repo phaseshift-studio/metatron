@@ -17,73 +17,41 @@ What must a data mutation preserve for subsequent reads to remain invariant? The
 are in flux is where the meaning of a read resides. The structure supporting that invariant is its scaffolding.
 It is here that alterations may take place, so long as they preserve what the read observes.
 
-Consider three weather stations. Mesa Ridge and Santa Fe each report $18$ degrees and Taos reports $23$.
-Exchange the names stored at Mesa Ridge and Taos. A read of the temperature column gives the same answer.
-Even a read of all the names gives the same bag of names. But ask which name goes with the temperature at Taos
-and the exchange becomes visible.
+A data structure gives an observation a form on which a machine can act. The observer decides which
+distinctions a read must preserve. The machine has some freedom in how it produces the answer. Five choices
+determine where that freedom lies.
 
-Start again with the original observations. Store the Taos name and temperature together in one record,
-`[name=>'Taos',temp=>23]`. We could instead store the two fields as separate objects. The choice of which
-fields form one stored object is a *layout*. Keep both objects on peer 1, then move the name to
-peer 0 and leave the temperature on peer 1. The layout still consists of two objects. What changed this time
-was their *placement*, the assignment of each stored object to a place.
+- **Reference.** Which walks through the data does the reader name? A reference can select one path, branch
+  across several, or bind a segment so that part of the path comes back with its value.
+- **Layout.** Which parts of the structure form one stored object? Gathering fields into a record lets a
+  reader fetch them together. Expanding the record into separately addressed fields lets each move on its own.
+- **Placement.** Where does each object live? Objects used together can share a peer. Spreading them across
+  peers lets the peers work in parallel and can make a read that needs both cross the network.
+- **Route.** How does a space resolve the address the reader supplied? A route rewrites a matching address.
+  Changing the rewrite can keep a public reference valid when the object it names moves.
+- **Evaluation.** How is the answer assembled? A read can gather values at the caller or send part of the
+  computation to their owners. A partial sum is cheap to send. It has already discarded the keys of its
+  individual contributors.
 
-How does a reader who knows only the station address find the temperature? A *route* is a rule by which a
-space rewrites an address. For the split station, suppose the space rewrites `/data/weather/taos/temp` to
-`//1/data/weather/taos/temp`. The `//1` tells it which peer to ask. A second rule sends the name request to
-peer 0. The reader can use the same station address in either layout.
-
-*Evaluation* is the act of carrying out the read to obtain its answer. Take the expression
-`*</data/weather/taos/{name:N,temp:T}>`. Its two branches ask for the name and the temperature. With the
-original record, both fields can be read from one object. With the fields apart, the space follows the two
-routes and the answers meet under the Taos key. In both cases the reader receives
-`taos=>[N=>name=>'Taos',T=>temp=>23]`. A reader who asks peer 1 for its own copy of the name can see the move.
-For the public read, placement is scaffolding. For the peer-local read, placement is part of the question.
-
-Let $D$ denote the structure as stored, $R$ the read, and $\mu$ the proposed change. Write $R(D)$ for the answer obtained before the
-change and $R(\mu D)$ for the answer obtained by carrying out the same read afterward, with the routes and
-stored objects then in effect. The read is invariant under $\mu$ when
+Let $D$ be the data and $q$ a reference. A layout $L$ groups $D$ into objects, a placement $P$ assigns
+those objects to places, and an evaluation $E$ uses the routes $\rho$ to answer $q$. Write $D'$ for the data after a mutation. A rearrangement alone leaves $D'=D$. The read is invariant when
 
 $$
-R(\mu D) = R(D).
+E\big(q,\rho,P(L(D))\big) = E'\big(q,\rho',P'(L'(D'))\big).
 $$
 
-A datum brings two perspectives together. To the person observing the weather, the $23$ is a temperature
-measured at Taos. To the machine, it is an integer reached by a walk. The record gives the observation a form
-on which the machine can act, and in doing so makes a choice for each. Whether the thermometer stood in sun
-or shade may matter to the observer, but the record has no field from which a reader could recover that
-distinction. The machine is free to move the integer to another peer, but it must keep enough of the walk to
-associate $23$ with Taos. Ask which peer holds the reading and a piece of the machine's scaffolding becomes
-the very thing a person wants to know.
+The public reference stays fixed across the equality. A change of placement may require a change of route.
+A finer layout may require evaluation to join what it formerly read whole. The equality concerns the answer.
+The cost depends on how often the structure is read and written. Suppose storing a joined result saves $s$
+units of work per read and adds $m$ units of maintenance per write. Over $r$ reads and $w$ writes, it saves
+work precisely when $r s > w m$, counting both costs in the same units and holding other costs fixed. A copy
+can therefore pay for itself in a read-heavy workload and cost more than it saves in a write-heavy one.
 
-In Ring Theoretic Distributed Computing [[4]](./ring-theoretic-distributed-computing.md), $+$ branches a program
-and $\cdot$ composes it in series. The corresponding operations on an address are branching and path extension.
-Let $p$ be the path to a station and let $E$ and $F$ be its two fields. Distributivity gives
-
-$$
-p \cdot (E + F) = p \cdot E + p \cdot F.
-$$
-
-On the left a record holds both fields. On the right each field carries its path back to the station and can be
-placed independently. For a structure $D=D_0+D_1$ and a leaf path $q$, the read obeys
-$D(q)=D_0(q)+D_1(q)$. This is enough to recover the temperature stream. To recover the named walks, the two
-fields must also meet under the key of the station that supplied them. Two bags of names and temperatures with
-their keys erased would leave us guessing which name went with $23$.
-
-<!-- figure source: images/ring-theoretic-distributed-structures/fig-01.tex (the PDF surface typesets it; the svg is its render) -->
-![figure 1](images/ring-theoretic-distributed-structures/fig-01.svg)
-
-Figure 1 expands a record with leaves at `a/b/d` and `a/c/d`. The expansion repeats `a` at each place.
-It preserves which `d` holds $1$ and which holds $2$.
-
-Follow one station through Figures 3–5. In a drawing of paths, multiply along a path and add across the
-branches. Pull the shared station key to the left of the sum and the paths become one record. Distribute it
-back over the sum and the fields can travel separately, each carrying the key needed to put them together.
-These are the two directions of the same equation.
-
-A structure is an address with objects at its leaves. Entry A of [the Menu](#sec-the-menu) factors the address.
-Entry B changes which leaves belong to one stored object. Entry C changes which peer holds that object. Once
-the read has survived these changes, we can ask how much of a program over the structure can run at each peer.
+In Ring Theoretic Distributed Computing [[4]](./ring-theoretic-distributed-computing.md), $+$ branches a
+program and $\cdot$ composes it in series. Here they branch and extend a reference. Read the distributive
+law $p(x+y)=px+py$ from left to right and two branches acquire independent addresses. Read it back
+and their common prefix is stored once. The [Menu](#sec-the-menu) follows these changes from the reference
+through the layout and its placement to the read that must still give the same answer.
 
 # The Reference Ring
 
@@ -106,6 +74,12 @@ and they form the set $\mathcal{U} = \mathcal{C}\langle\Sigma\rangle$.
 $\mathcal{U}$ is the free algebra on $\Sigma$: polynomials whose variables are segments that do not commute. Its $+$
 is the *branch*, $a + b = \{a, b\}$, and its $\cdot$ is *extension*, $a \cdot b = a/b$, as in the tractatus
 [[5]](../tractatus/uri.html).
+
+<!-- figure source: images/ring-theoretic-distributed-structures/fig-01.tex (the PDF surface typesets it; the svg is its render) -->
+![figure 1](images/ring-theoretic-distributed-structures/fig-01.svg)
+
+Figure 1 expands a record with leaves at `a/b/d` and `a/c/d`. The expansion repeats `a` at each place.
+It preserves which `d` holds $1$ and which holds $2$.
 
 <!-- figure source: images/ring-theoretic-distributed-structures/fig-02.tex (the PDF surface typesets it; the svg is its render) -->
 ![figure 2](images/ring-theoretic-distributed-structures/fig-02.svg)
@@ -159,6 +133,44 @@ For instance, `{a,b}/{c,d}` denotes $ac,ad,bc,bd$. Removing $bd$ destroys the re
 The three remaining paths can still share prefixes.
 
 ## Compression
+
+The running example is a record of four weather stations. Its keys name the stations. Each value is a record
+with five fields. The braces at `readings` hold a stream of observations for that station.
+
+```mtron
+mtron> [mesa_ridge=>[name=>'Mesa Ridge',temp=>18,wind_kph=>12.5,raining=>false,readings=>{16,17,18}],taos=>[name=>'Taos',temp=>23,wind_kph=>4.5,raining=>true,readings=>{21,22,23}],santa_fe=>[name=>'Santa Fe',temp=>18,wind_kph=>8.0,raining=>false,readings=>{15,16,18}],nvidia_blackwell=>[name=>'NvidiaBlackwell',temp=>32,wind_kph=>96.0,raining=>false,readings=>{30,31,32}]]
+==>[mesa_ridge=>[
+     name=>'Mesa Ridge',
+     temp=>18,
+     wind_kph=>12.5,
+     raining=>false,
+     readings=>{16,17,18}],
+    taos=>[
+     name=>'Taos',
+     temp=>23,
+     wind_kph=>4.5,
+     raining=>true,
+     readings=>{21,22,23}],
+    santa_fe=>[
+     name=>'Santa Fe',
+     temp=>18,
+     wind_kph=>8.0,
+     raining=>false,
+     readings=>{15,16,18}],
+    nvidia_blackwell=>[
+     name=>'NvidiaBlackwell',
+     temp=>32,
+     wind_kph=>96.0,
+     raining=>false,
+     readings=>{30,31,32}]]
+```
+A datum brings two perspectives together. To the person observing the weather, the $23$ is a temperature
+measured at Taos. To the machine, it is an integer reached by a walk. The record gives the observation a form
+on which the machine can act, and in doing so makes a choice for each. Whether the thermometer stood in sun
+or shade may matter to the observer, but the record has no field from which a reader could recover that
+distinction. The machine is free to move the integer to another peer, but it must keep enough of the walk to
+associate $23$ with Taos. Ask which peer holds the reading and a piece of the machine's scaffolding becomes
+the very thing a person wants to know.
 
 Consider the addresses of two station temperatures. Both paths begin at `/data/weather` and end in `temp`.
 Distributivity gives a single address with a branch at the station. Entry A also requires the reverse operation.
@@ -589,7 +601,7 @@ and compares the result with the source.
 | `from?hop=0(//0/data/new/+/temp)` | `noobj` | Peer 0 holds none of the temperatures. |
 
 Read `*</data/new/taos/{name:N,temp:T}>` after the split. It gives the same
-`taos=>[N=>name=>'Taos',T=>temp=>23]` as the read at `/data/weather` in the introduction. The routes have
+`taos=>[N=>name=>'Taos',T=>temp=>23]` as `*</data/weather/taos/{name:N,temp:T}>` in the original layout. The routes have
 two different authorities, yet the head of the relation is still `taos`. This is the experiment in entry C of
 `AbstractDistributedStructuresTest` over WS, MCP and MQTT. An implementation that copied every field to both
 peers could pass the equality check and would fail both checks for absence.
@@ -792,8 +804,8 @@ Both placements must give $18+18+23+32=91$ at the public address. Entry E change
 maximum should remain $32$ and the sum should become $114$. A test that checks only the maximum cannot tell
 replication from partition.
 
-The goal of U is to choose a placement for a given program. A candidate must satisfy $R(\mu D)=R(D)$ for
-every read $R$ the program requires, including reads after its writes. For the temperature sum, shipping
+The goal of U is to choose a placement for a given program. A candidate must satisfy the equality in the introduction for
+every read the program requires, including reads after its writes. For the temperature sum, shipping
 two partials may suffice. For the named station walk, the parts must retain a common key. For an overwrite,
 the resulting value must respect the order of writes. For each proposed rewrite, the Menu owes the reader two expressions.
 One establishes what the mutation preserves. The other exposes what is free to vary. For Taos they are the
