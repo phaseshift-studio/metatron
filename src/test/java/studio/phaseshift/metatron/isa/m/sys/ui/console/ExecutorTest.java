@@ -145,7 +145,7 @@ public class ExecutorTest extends AbstractMetatronTest {
         final Obj failure = executor.submit(ObjmtronSerializer.parse("7.mult(6)"), uri_noobj());
         assertTrue(failure.isFail(), "a line that throws answers its fail");
         if (overflow)
-            assertTrue(failure.toString().contains("stack overflow evaluating console input at "));
+            assertTrue(failure.toString().contains("stack overflow evaluating console input at "), failure::toString);
         executor.input = noobj();
         executor.submit(jnt(8), uri_noobj());
         final List<Rec> stream = stream(executor);

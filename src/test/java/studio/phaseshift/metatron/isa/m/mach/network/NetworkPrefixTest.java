@@ -152,7 +152,7 @@ public class NetworkPrefixTest extends AbstractMetatronTest {
     void anUnexpandableHostFailsOnce() {
         final MTronException error = assertThrows(MTronException.class,
                 () -> Machine.current().network().alignPrefix(f("//peer{a,b}/data")));
-        assertTrue(error.getMessage().contains("cannot expand network prefix"));
+        assertTrue(error.getMessage().contains("cannot expand network prefix"), error::getMessage);
     }
 
     /**

@@ -29,7 +29,16 @@ import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 import studio.phaseshift.metatron.isa.m.type.Code;
 import studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer;
 
+import studio.phaseshift.metatron.isa.m.type.Obj;
+
 import java.util.List;
+
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static studio.phaseshift.metatron.isa.m.mach.machInstSet.CUT_INST_TID;
+import static studio.phaseshift.metatron.isa.m.type.impl.MInst.instB;
+import static studio.phaseshift.metatron.isa.m.type.impl.MInst.instLambda;
+import static studio.phaseshift.metatron.isa.m.type.impl.MLst.lst;
+import static studio.phaseshift.metatron.isa.m.type.impl.MFail.fail;
 
 import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
 import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
@@ -311,7 +320,24 @@ public class MoveRemoteTest extends AbstractMetatronTest {
     }, delimiter = '%')
     void testRuntimeMove(final String program, final String expected) {
         Machine.current().network().registerPrefix(f("1"), f("loop://self"));
-        checkCodeParseApply(LOG, program, expected);
+        try {
+            checkCodeParseApply(LOG, program, expected);
+        } finally {
+            Machine.current().network().unregisterPrefix(f("1"));
+        }
+    }
+
+    @ParameterizedTest
+    @CsvSource(value = {
+            "fail             % destination lookup failed",
+            "<//${_}>         % move destination must evaluate to one concrete uri",
+            "{<//a>,<//b>}    % move destination must evaluate to one concrete uri",
+    }, delimiter = '%')
+    void testInvalidDestination(final String result, final String message) {
+        final Obj value = "fail".equals(result) ? fail("destination lookup failed") : ObjmtronSerializer.parse(result);
+        final Obj expression = instLambda((lhs, inst) -> value);
+        final Obj answer = instB(CUT_INST_TID, lst(expression, ObjmtronSerializer.parse("plus(1)"))).apply(jnt(1));
+        assertTrue(answer.isFail() && answer.toString().contains(message), answer::toString);
     }
 
     /**
