@@ -63,3 +63,19 @@ metatron-remote.env
 # docs pipeline secrets (AsciiDocRunner)
 .asciidoc.env
 /Desktop/
+
+# The agent harness is shared: the permission policy and its guard ship with the repo, so every
+# teammate and CI agent runs under the same allow/deny list. The rest of .claude/ stays
+# per-machine: settings.local.json (hooks, output style), skills installed by the harness,
+# agent memory, backups and scratch worktrees.
+!.claude/
+.claude/*
+!.claude/settings.json
+!.claude/hooks/
+.claude/hooks/*
+!.claude/hooks/metatron-guard*.py
+# the project's MCP server list is shared; harness-specific renders are not
+!.mcp.json
+# the container boundary for agents also ships with the repo
+!.devcontainer/
+

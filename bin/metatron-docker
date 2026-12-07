@@ -33,6 +33,8 @@
 #
 #   bin/metatron-docker build                         # isolated: mvn package -DskipTests
 #   bin/metatron-docker build test -Dtest=HotkeysTest # isolated: mvn test
+#   bin/metatron-docker build lint                    # isolated: spotless:check + checkstyle:check
+#   bin/metatron-docker build fmt                     # isolated: spotless:apply (touched files only)
 #   bin/metatron-docker build docs [dir|file.md]      # isolated: MarkdownRunner --html (jar rebuilt when stale)
 #   NO_HTML=1 bin/metatron-docker build docs f.md     # markdown pass only: iterate on one doc fast
 #   bin/metatron-docker build console [args]          # isolated: pty console harness
@@ -81,10 +83,33 @@ HOST_REPO="${METATRON_HOST_REPO:-}"
 # "id parent major:minor root mountpoint opts... - fstype source ...", so the source is the
 # field after the fstype, past the "-" separator. Non-absolute sources (overlay, tmpfs) are
 # container-internal and not usable as a daemon-side path.
+#
+# The checkout can sit BELOW a mount point: a git worktree lives under .worktrees/, which is a
+# different tree inside the mounted main checkout. Take the longest mount point that prefixes
+# REPO and re-append the path below it, for both the fallback and the exported METATRON_HOST_REPO
+# (the deployment exports it for the main checkout, so a worktree needs the suffix too).
+# Field 4 is the mount ROOT, which for a bind mount is the host directory; field 5 is the mount
+# point and the post-"-" source is the backing DEVICE (/dev/nvme0n1p2), not the path.
+_mount_line="$(awk -v t="$REPO" '
+    $4 ~ /^\// {
+        p = $5
+        if (p != "/") sub(/\/$/, "", p)
+        if (p == "/" || t == p || index(t, p "/") == 1)
+            if (length(p) > best) { best = length(p); mnt = p; src = $4 }
+    }
+    END { if (best) printf "%s|%s\n", mnt, src }' /proc/self/mountinfo 2>/dev/null)"
+_mount_point="${_mount_line%%|*}"
+_mount_root="${_mount_line#*|}"
 if [ -z "$HOST_REPO" ]; then
-    # Field 4 is the mount ROOT, which for a bind mount is the host directory; field 5 is the
-    # mount point and the post-"-" source is the backing DEVICE (/dev/nvme0n1p2), not the path.
-    HOST_REPO="$(awk -v t="$REPO" '$5 == t && $4 ~ /^\// { print $4; exit }' /proc/self/mountinfo 2>/dev/null)"
+    _suffix=""
+    [ -n "$_mount_point" ] && [ "$REPO" != "$_mount_point" ] && _suffix="${REPO#"$_mount_point"}"
+    if [ "$_mount_root" = "/" ]; then
+        HOST_REPO="/${_suffix#/}"
+    else
+        HOST_REPO="$_mount_root$_suffix"
+    fi
+elif [ -n "$_mount_point" ] && [ "$HOST_REPO" = "$_mount_root" ] && [ "$REPO" != "$_mount_point" ]; then
+    HOST_REPO="$HOST_REPO${REPO#"$_mount_point"}"
 fi
 [ -n "$HOST_REPO" ] || HOST_REPO="$REPO"
 
@@ -221,6 +246,21 @@ build_run() {
         # access); this run recreates them owned by the invoking uid.
         set -- -c "umask 002; find /work/target -not -user \$(id -u) -delete 2>/dev/null; $_cmd" "$@"
     fi
+    # A linked worktree records ABSOLUTE paths in its .git file and in the admin dir's
+    # "gitdir" file (<main>/.git/worktrees/<name>/gitdir -> <worktree>/.git). Git and JGit
+    # resolve them by path, so bind the MAIN checkout at the path those files name: then the
+    # admin dir, the recorded worktree and the worktree mount are all one consistent tree.
+    # The recorded main path is a host path for a worktree created outside this container;
+    # mounting host-to-host is harmless.
+    GIT_MOUNT=""
+    if [ -f "$REPO/.git" ] && [ -n "$_mount_root" ]; then
+        _gd="$(sed -n 's/^gitdir: //p' "$REPO/.git" 2>/dev/null)"
+        if [ -n "${_gd:-}" ] && [ "${_gd#/}" != "$_gd" ]; then
+            _common="$(dirname "$(dirname "$_gd")")"
+            _main_recorded="$(dirname "$_common")"
+            GIT_MOUNT="-v $_mount_root:$_main_recorded"
+        fi
+    fi
     # shellcheck disable=SC2086
     D docker run --rm --name "$BUILD_NAME" \
         --user "$(id -u):$(id -g)" \
@@ -228,6 +268,7 @@ build_run() {
         $EP_FLAGS \
         $SOCKET_ARGS \
         $ENV_FLAGS \
+        $GIT_MOUNT \
         -e HOME=/work \
         -v "$HOST_REPO":/work -w /work \
         -v "$HOST_REPO/$BUILD_TARGET":/work/target \
@@ -370,6 +411,16 @@ cmd_build() {
             ensure_build_image
             # shellcheck disable=SC2086
             build_run sh -c "mvn $MVN_OPTS test $* || exit 1"
+            ;;
+        lint)
+            ensure_build_image
+            # shellcheck disable=SC2086
+            build_run sh -c "mvn $MVN_OPTS -q spotless:check checkstyle:check $* || exit 1"
+            ;;
+        fmt)
+            ensure_build_image
+            # shellcheck disable=SC2086
+            build_run sh -c "mvn $MVN_OPTS -q spotless:apply $* || exit 1"
             ;;
         docs)
             target="${1:-docs/skills/mtron}"

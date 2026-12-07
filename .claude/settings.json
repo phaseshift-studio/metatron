@@ -1,0 +1,46 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(./bin/verify:*)",
+      "Bash(./bin/lint:*)",
+      "Bash(./bin/test-select:*)",
+      "Bash(./bin/metatron-docker:*)",
+      "Bash(./bin/metatron-remote status:*)",
+      "Bash(./bin/hunk-revert-check:*)",
+      "Bash(bin/verify:*)",
+      "Bash(bin/lint:*)",
+      "Bash(bin/test-select:*)",
+      "Bash(bin/metatron-docker:*)",
+      "Bash(bin/metatron-remote status:*)",
+      "Bash(bin/hunk-revert-check:*)",
+      "Bash(find *)",
+      "Bash(jq *)",
+      "Bash(xargs *)",
+      "Bash(ls)",
+      "mcp__metatron__eval_mtron",
+      "mcp__metatron__list_space"
+    ],
+    "deny": [
+      "Bash(sudo:*)",
+      "Bash(rm -rf:*)",
+      "Bash(git push --force:*)",
+      "Bash(git push -f:*)",
+      "Read(./.env)",
+      "Read(./**/*.env)"
+    ]
+  },
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash|Write|Edit|MultiEdit|NotebookEdit|mcp__mtron__.*eval_mtron|mcp__metatron__.*eval_mtron",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "g=\"$CLAUDE_PROJECT_DIR/.claude/hooks/metatron-guard.py\"; [ -f \"$g\" ] || { echo \"metatron-guard missing: $g\" >&2; exit 1; }; exec python3 \"$g\"",
+            "timeout": 5
+          }
+        ]
+      }
+    ]
+  }
+}

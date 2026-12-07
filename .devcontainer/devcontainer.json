@@ -1,0 +1,24 @@
+{
+  // An OS boundary for an agent working on the host: the checkout opened inside the same
+  // image `bin/metatron-docker build` runs tests in, with the host daemon shared the same
+  // way the isolated build verbs share it. Build the image first with
+  // `bin/metatron-docker build image` (it is `metatron-build:25`).
+  "name": "metatron",
+  "image": "metatron-build:25",
+  "mounts": [
+    "source=/var/run/docker.sock,target=/var/run/docker.sock,type=bind"
+  ],
+  // The daemon resolves bind mounts on the HOST, so tell bin/metatron-docker where this
+  // checkout lives outside the container (see the HOST_REPO comment in that script).
+  "containerEnv": {
+    "METATRON_HOST_REPO": "${localWorkspaceFolder}"
+  },
+  "workspaceFolder": "/workspaces/metatron",
+  "customizations": {
+    "vscode": {
+      "extensions": [
+        "vscjava.vscode-java-pack"
+      ]
+    }
+  }
+}

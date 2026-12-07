@@ -1,0 +1,145 @@
+#!/usr/bin/env python3
+"""bin/mcp — the MCP servers this codebase expects, rendered for a harness.
+
+`.mcp.json` at the repository root is the single source: Claude Code reads it directly
+(and asks once for approval). Every other harness has its own file, so this renders the
+same list into that file instead of having it added by hand:
+
+  bin/mcp                   list the servers and where they run
+  bin/mcp codex [--write]   [mcp_servers.*] tables for .codex/config.toml
+  bin/mcp cursor [--write]  .cursor/mcp.json
+
+`${VAR:-default}` in .mcp.json is resolved from the environment, so the rendered config
+names THIS machine's commands and endpoints. Keep machine differences in those
+variables, not in .mcp.json.
+
+Usage:
+  bin/mcp                     the five servers: name, transport, resolved command/url
+  bin/mcp codex [--write]     print the TOML block, or merge it into ${CODEX_HOME:-~/.codex}/config.toml
+  bin/mcp cursor [--write]    print the JSON, or write .cursor/mcp.json
+"""
+import json
+import os
+import re
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+SOURCE = ROOT / ".mcp.json"
+EXPAND = re.compile(r"\$\{([A-Za-z_][A-Za-z0-9_]*)(?::-([^}]*))?\}")
+BEGIN = "# BEGIN bin/mcp (generated from .mcp.json)"
+END = "# END bin/mcp"
+
+
+def expand(value):
+    if isinstance(value, str):
+        def sub(match):
+            name, default = match.group(1), match.group(2)
+            if name in os.environ:
+                return os.environ[name]
+            if default is not None:
+                return default
+            raise SystemExit(f"bin/mcp: {name} is not set and .mcp.json has no default")
+        return EXPAND.sub(sub, value)
+    if isinstance(value, list):
+        return [expand(v) for v in value]
+    if isinstance(value, dict):
+        return {k: expand(v) for k, v in value.items()}
+    return value
+
+
+def servers(harness=None):
+    if not SOURCE.is_file():
+        raise SystemExit(f"bin/mcp: no {SOURCE}")
+    data = json.loads(SOURCE.read_text())["mcpServers"]
+    # hindsight stamps ingests with the harness that called it; the installer names these
+    # per target (claude-code, codex, cursor-cli), so a render for another harness says so.
+    if harness and "hindsight" in data:
+        data["hindsight"].setdefault("env", {})["HINDSIGHT_MCP_HARNESS"] = harness
+    return expand(data)
+
+
+def where(cfg):
+    if cfg.get("url"):
+        return cfg["url"]
+    return " ".join([cfg.get("command", "")] + [str(a) for a in cfg.get("args", [])])
+
+
+def show():
+    for name, cfg in servers().items():
+        print(f"{name:12} {cfg.get('type', 'stdio'):8} {where(cfg)}")
+
+
+def toml_str(text):
+    return '"' + text.replace("\\", "\\\\").replace('"', '\\"') + '"'
+
+
+def codex_block():
+    out = [BEGIN, "# Rendered by bin/mcp from .mcp.json; do not hand-edit inside the markers."]
+    for name, cfg in servers("codex").items():
+        out += ["", f"[mcp_servers.{name}]"]
+        if cfg.get("url"):
+            out.append(f"url = {toml_str(cfg['url'])}")
+            continue
+        out.append(f"command = {toml_str(cfg['command'])}")
+        out.append("args = [" + ", ".join(toml_str(str(a)) for a in cfg.get("args", [])) + "]")
+        env = cfg.get("env") or {}
+        if env:
+            out += ["", f"[mcp_servers.{name}.env]"]
+            out += [f"{k} = {toml_str(str(v))}" for k, v in env.items()]
+    out.append(END)
+    return "\n".join(out) + "\n"
+
+
+def write_codex():
+    home = os.environ.get("CODEX_HOME") or os.path.expanduser("~/.codex")
+    target = Path(home) / "config.toml"
+    text = target.read_text() if target.is_file() else ""
+    lines = text.splitlines(keepends=True)
+    kept, inside = [], False
+    for line in lines:
+        if line.strip() == BEGIN:
+            inside = True
+            continue
+        if line.strip() == END:
+            inside = False
+            continue
+        if not inside:
+            kept.append(line)
+    merged = "".join(kept)
+    if merged and not merged.endswith("\n"):
+        merged += "\n"
+    if merged.strip():
+        merged += "\n"
+    target.parent.mkdir(parents=True, exist_ok=True)
+    target.write_text(merged + codex_block())
+    print(f"bin/mcp: wrote {target}")
+
+
+def cursor_doc():
+    return json.dumps({"mcpServers": servers("cursor-cli")}, indent=2) + "\n"
+
+
+def write_cursor():
+    target = ROOT / ".cursor" / "mcp.json"
+    target.parent.mkdir(parents=True, exist_ok=True)
+    target.write_text(cursor_doc())
+    print(f"bin/mcp: wrote {target}")
+
+
+def main(argv):
+    args = argv[1:]
+    command = args[0] if args else "list"
+    write = "--write" in args
+    if command in ("list", ""):
+        show()
+    elif command == "codex":
+        write_codex() if write else print(codex_block(), end="")
+    elif command == "cursor":
+        write_cursor() if write else print(cursor_doc(), end="")
+    else:
+        raise SystemExit(f"bin/mcp: unknown harness {command!r} (try: list, codex, cursor)")
+
+
+if __name__ == "__main__":
+    main(sys.argv)

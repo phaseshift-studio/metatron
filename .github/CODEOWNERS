@@ -1,0 +1,25 @@
+# Code owners for the oracle and the rules that gate it: the tests, the CI that runs them,
+# the instruction files that tell agents what they are for, the build, and the permission
+# policy they run under. This file is inert until branch protection on main requires code
+# owner review (Settings -> Branches -> main). The owner must be a GitHub account that can
+# review here; change it if the org handle is different.
+
+/src/test/                @dr-stynx
+/.github/                 @dr-stynx
+/AGENTS.md                @dr-stynx
+/CLAUDE.md                @dr-stynx
+/src/main/java/AGENTS.md  @dr-stynx
+/src/main/java/CLAUDE.md  @dr-stynx
+/src/test/AGENTS.md       @dr-stynx
+/src/test/CLAUDE.md       @dr-stynx
+/docs/AGENTS.md           @dr-stynx
+/docs/CLAUDE.md           @dr-stynx
+/pom.xml                  @dr-stynx
+/bin/test-select          @dr-stynx
+/bin/hunk-revert-check    @dr-stynx
+/bin/verify               @dr-stynx
+/bin/mcp                  @dr-stynx
+/config/                  @dr-stynx
+/.claude/settings.json    @dr-stynx
+/.mcp.json                @dr-stynx
+/.devcontainer/           @dr-stynx

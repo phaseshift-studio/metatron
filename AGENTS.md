@@ -27,17 +27,20 @@ bin/metatron-docker build
 
 ## Verification gate
 
-**Verify code changes** from the root of your own worktree. Run the affected test classes on the final tree:
+**Verify code changes** from the root of your own worktree with one command:
 
 ```bash
-test_selection=$(./bin/test-select) &&
-  bin/metatron-docker build test "$test_selection"
+./bin/verify
 ```
+
+It runs `./bin/lint` (spotless:check and checkstyle:check), then the test classes `./bin/test-select` names for the
+change. The format check is ratcheted to `origin/main`, so it checks the files a branch touched, not the whole tree;
+`bin/metatron-docker build fmt` applies that format. When no test class uses the change it lints and says so: identify
+the affected suite explicitly (e.g. `bin/metatron-docker build test -Dtest=memSpaceTest`). Never supply an empty class
+or method selector.
 
 Inspect the classes reported by `./bin/test-select` and the Surefire summary. Require a positive `Tests run:` count with
 zero failures and errors.
-If selection finds no classes for a code change, identify the affected suite explicitly (e.g.
-`bin/metatron-docker build test -Dtest=memSpaceTest`). Never supply an empty class or method selector.
 For a changed skill example or changed printed output, run `bin/metatron-docker build docs` with its source file
 and inspect the rendered output for `fail::`.
 
@@ -60,6 +63,15 @@ awk 'END { exit !(NR >= 20 && NR < 150) }' AGENTS.md &&
 - Check Docker mounts with `DRY_RUN=1` from inside a container. See the
   [build environment](docs/agents/build-environment.md) and [console harness](docs/agents/console-harness.md).
 
+## Production boundary
+
+The live deployment is Marko's, and an agent never deploys to it, restarts it, migrates it or deletes it:
+
+- never point `bin/metatron-docker dev` at the live server; it recreates the live `metatron` container;
+- never push the production images `.github/workflows/docker.yml` publishes, and never deploy by hand;
+- never touch the remote builders' daemons (`chibi`, `chokes`, `ginger`) or the databases they serve;
+- never read the secrets in `dist/docker/.env` or `bin/test/metatron-remote.env`.
+
 ## Secrets and local configuration
 
 - For Docker Compose, copy [dist/docker/.env.example](dist/docker/.env.example) to `dist/docker/.env`.
@@ -67,6 +79,16 @@ awk 'END { exit !(NR >= 20 && NR < 150) }' AGENTS.md &&
   `bin/test/metatron-remote.env`.
 - Never commit secrets, credentials, tokens, private keys or populated local env files. Use placeholders in committed
   examples.
+
+## MCP servers
+
+`.mcp.json` lists the servers this codebase expects: hindsight (project memory), codegraph (symbols and callers),
+metatron (the live VM), tikz (article diagrams) and playwright (JS front-end checks). Claude Code reads it directly
+and asks once for approval. Another harness gets the same list from `bin/mcp <harness>`: `codex` prints the
+`[mcp_servers.*]` tables for `.codex/config.toml`, `cursor` writes `.cursor/mcp.json`.
+
+Machine-specific commands and endpoints are `${VAR:-default}` overrides in that file, never edits to it. The last two
+servers are task-specific: tikz for article diagrams, playwright for front-end work.
 
 ## Finding code and project decisions
 
@@ -109,5 +131,5 @@ Read [CONTRIBUTING.md](CONTRIBUTING.md). Use conventional commits and reference 
    `git -C <main checkout> merge --ff-only <branch>`.
 
 Use absolute paths in handoff commands and give every Git step an explicit `-C` directory.
-Write referenced files before handoff and identify files available only in one checkout, including the ignored
-`.claude/` hooks.
+Write referenced files before handoff and identify files available only in one checkout, including machine-local
+configuration such as `.claude/settings.local.json`.

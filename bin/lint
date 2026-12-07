@@ -1,0 +1,27 @@
+#!/usr/bin/env bash
+# bin/lint — the static half of bin/verify: spotless:check + checkstyle:check in the build image.
+#
+# The format check is ratcheted to origin/main (see pom.xml), so it reviews the files a branch
+# touched, not the 900 files it did not. `bin/metatron-docker build fmt` applies the format.
+#
+# The ratchet reads the git history; the remote builders receive an rsync of the tree without
+# .git, so this half always runs on the local daemon even when METATRON_BUILD_REMOTE=1 routes
+# the test builds elsewhere.
+#
+# In a linked worktree, git records the admin dir and the worktree as ABSOLUTE paths. Spotless
+# resolves the ratchet through them, and only finds the worktree when Maven's basedir is the
+# path git recorded -- so point -f at that pom instead of the mounted /work copy.
+set -euo pipefail
+cd "$(dirname "$(readlink -f "$0")")/.."
+
+MAVEN_FILE=""
+if [ -f .git ]; then
+    _gitdir="$(sed -n 's/^gitdir: //p' .git 2>/dev/null)"
+    if [ -n "$_gitdir" ] && [ -f "$_gitdir/gitdir" ]; then
+        _worktree="$(sed -n 's|/\.git$||p' "$_gitdir/gitdir" 2>/dev/null)"
+        [ -n "$_worktree" ] && [ -f "$_worktree/pom.xml" ] && MAVEN_FILE="-f $_worktree/pom.xml"
+    fi
+fi
+
+# shellcheck disable=SC2086
+METATRON_BUILD_REMOTE=0 bin/metatron-docker build lint $MAVEN_FILE

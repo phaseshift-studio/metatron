@@ -1,0 +1,19 @@
+#!/usr/bin/env bash
+# bin/verify — the landing check: lint, then the test classes the change can break.
+#
+# Run from the root of your own worktree (AGENTS.md, "Verification gate"). Both halves run
+# in the isolated build image, never on the host: ./bin/lint is spotless:check plus
+# checkstyle:check, and the test half is bin/test-select piped into `bin/metatron-docker
+# build test`.
+set -euo pipefail
+cd "$(dirname "$(readlink -f "$0")")/.."
+
+./bin/lint
+
+# bin/test-select prints the -Dtest= argument, and exits 1 with empty stdout when no test
+# class uses the change. An empty selector would run the whole suite, so say so instead.
+if selection="$(./bin/test-select)"; then
+    bin/metatron-docker build test "$selection"
+else
+    echo "bin/verify: no test class uses this change; name the affected suite explicitly (AGENTS.md)" >&2
+fi

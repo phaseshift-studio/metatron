@@ -1,0 +1,32 @@
+{
+  "mcpServers": {
+    "hindsight": {
+      "type": "stdio",
+      "command": "node",
+      "args": ["${HINDSIGHT_MCP_SERVER:-.hindsight/coding-agents/dist/mcp-server.js}"],
+      "env": {
+        "HINDSIGHT_MCP_HARNESS": "${HINDSIGHT_MCP_HARNESS:-claude-code}",
+        "HINDSIGHT_CONFIG": "${HINDSIGHT_CONFIG:-.hindsight/coding-agent.json}"
+      }
+    },
+    "codegraph": {
+      "type": "stdio",
+      "command": "${CODEGRAPH_MCP_COMMAND:-/opt/dsh-tools/codegraph-linux-x64/bin/codegraph}",
+      "args": ["serve", "--mcp"]
+    },
+    "metatron": {
+      "type": "stdio",
+      "command": "${METATRON_MCP_COMMAND:-/opt/dsh-tools/websocat}",
+      "args": ["-B10000000", "${METATRON_MCP_WS:-ws://localhost:8555/mcp}"]
+    },
+    "tikz": {
+      "type": "http",
+      "url": "${TIKZ_MCP_URL:-http://127.0.0.1:8765/mcp}"
+    },
+    "playwright": {
+      "type": "stdio",
+      "command": "npx",
+      "args": ["-y", "@playwright/mcp@latest", "--isolated", "--headless"]
+    }
+  }
+}
