@@ -1,519 +1,385 @@
-That closes the loop neatly—`isa?uri{?}<=uri(uri::T)` turns an fURI pattern directly into a filter ($u \mapsto u \text{
-if } u \le v, \text{ else } \emptyset$), just like types in *Span and Point Coefficient Algebra*.
-
-Here is the complete, unified draft with all of your live `mtron>` outputs integrated across every section, zero
-`[TODO]`s remaining, and matching the structure and voice of your companion papers:
-
 ---
-
-```markdown
----
-name: The Ring of Functional URIs
-description: A functional URI is a term of a non-commutative *-ring—concatenating in series, branching and factoring in parallel, carrying signed multiplicities, reversing under an involution, and ordering patterns by subsumption.
+name: The Functional URI
+description: A functional URI can branch, carry coefficients, select a peer and a machine frame, and bind part of a walk into the answer to a read.
 author: |
   Dr. Marko A. Rodriguez
   Dr. Stynx
 ---
 
-**DRAFT**: This article is currently being developed.
+[legend?align=right&right=10px&width=260px]
 
 # Introduction
 
-A classical Uniform Resource Identifier (URI) is an isolated string. It names one location, supports no arithmetic,
-and shares no structure with its neighbors: two paths `a/b/c` and `a/d/c` are simply two distinct strings, even
-though they differ only in their middle segment. In [metatron](https://metatron.phaseshift.studio), the address space
-itself is algebraic. The underlying data structure—the *functional URI*, or **fURI**—is exposed in `mtron` as the
-type `uri::T`, just as a host string is wrapped by `str::T`.
+How much of a computation can be written in its address? Consider a request for the temperatures at two
+stations. Before either station is read, the reader can add their addresses, factor out the common path,
+or cancel one station's contribution. After the read has reduced both stations to the same number, it is
+too late to say which one to cancel.
 
-In *Span and Point Coefficient Algebra* [[2]](./span-and-point-coefficient-algebra.md), code composition was already
-seen to inhabit a URI space, compiling into relative addresses (`@<0>`, `@<1>`) and anticipating *"code as paths
-that sum like branched uris."* In *Ring-Theoretic Distributed Computing* [[3]](./ring-theoretic-distributed-computing.md),
-an addressed read distributes directly over a sum of locations because *"the uri algebra's sum is the stream's,"*
-$\mathrm{from}(p_1 + \cdots + p_k) = \mathrm{from}(p_1) + \cdots + \mathrm{from}(p_k)$. This article formalizes that
-URI algebra directly.
+In mtron a functional URI (fURI) is a value of type `uri::T`. First consider what can be computed on this
+value alone. Then give it to a space. A wildcard now ranges over the children that actually exist, a route
+can take the read to another peer, and a binding can bring a piece of the matched address back as data.
 
-A `uri::T` is not a passive label; it is an element of a ring $\langle\mathcal{C}\mathcal{U}, +, \cdot\rangle$:
+# The Reference Ring
 
-* **Multiplication ($\cdot$)** is path concatenation (`/`):
-  `a/b/c * a/d/c` evaluates to `a/b/c/a/d/c`.
-* **Addition ($+$)** is parallel branching, factored by shared prefixes and suffixes:
-  `a/b/c + a/d/c` evaluates to `<a/{b,d}/c>`.
-* **Zero and One:** The empty object `<noobj>` is the additive identity $0$, and the empty path `<>` is the
-  multiplicative identity $1$.
-* **Additive inverses (Point coefficients):** Paths carry signed multiplicities that add, multiply, and cancel:
-  `a/b/c{2} + a/b/c{-2}` evaluates to `<noobj>`.
-* **Converse (${}^{\smile}$):** Path order reverses under an involution (`conv()`), making the structure a $*$-ring
-  aligned with `multi_graph_theory`.
-* **Wildcards and Subsumption ($\le$):** Point (`+`) and span (`#`) wildcards turn fURIs into pattern filters under
-  `?` (`isa?uri{?}<=uri(uri::T)`), while `@` anchors an fURI walk to mutate space in place.
+**Definition 1 (paths).** Let $\Sigma$ be a set of *segments*. A *path* is a word $u = \sigma_1 \cdots \sigma_n$ over
+$\Sigma$, and the empty word $\varepsilon$ is the empty path. Paths multiply by concatenation, $u \cdot v = uv$, so the
+paths form the free monoid $\Sigma^*$.
 
-Regular expressions and classical path algebras form *semirings* (or *rigs*) because they lack additive inverses.
-By pairing path structure with a coefficient ring $\mathcal{C}$, the fURI forms a complete ring—isomorphic to formal
-weighted sums over a free monoid of path segments, factored into canonical series-parallel directed multigraphs.
+**Definition 2 (reference ring).** Let $\mathcal{C}$ be the coefficients of [[1]](./stream-ring-theory.md), a
+commutative ring with unity. A *reference* is a finite sum $a = \sum_i c_i\,u_i$ of paths with coefficients, and the
+empty sum is $0$. References add coefficientwise and multiply path by path,
 
-# The fURI Ring
+$$
+\begin{equation*}
+\Big(\sum_i c_i\,u_i\Big) \cdot \Big(\sum_j d_j\,v_j\Big) = \sum_{i,j} (c_i d_j)\,(u_i v_j),
+\end{equation*}
+$$
 
-In `mtron`, angle brackets `< >` are URI quoting, analogous to `" "` for strings. Bare path expressions such as
-`a/b/c` parse directly as `uri::T` values, while quoted forms such as `<>`, `<noobj>`, and `<a/{b,d}/c>` delimit
-empty, zero, and branched fURIs explicitly.
+and they form the set $\mathcal{U} = \mathcal{C}\langle\Sigma\rangle$.
 
-Every data type in `mtron` may declare the algebraic theories it satisfies. Inspecting `uri::T` via `?decq` shows
-that it declares a full `ring_theory`, along with its underlying additive group (`inv => neg`), additive commutative
-monoid, and multiplicative monoid:
+$\mathcal{U}$ is the free algebra on $\Sigma$: polynomials whose variables are segments that do not commute. Its $+$
+is the *branch*, $a + b = \{a, b\}$, and its $\cdot$ is *extension*, $a \cdot b = a/b$, as in the tractatus
+[[3]](../tractatus/uri.html).
 
-```mtron
-mtron> *uri?decq
-==>decs::[obj=>uri::T,
-          theory=>[
-           ring=>ring_theory::[
-            add=>!*</m/inst/plus?rng=/m/uri&dom=/m/uri>,
-            mul=>!*</m/inst/mult?rng=/m/uri&dom=/m/uri>,
-            zero=><noobj>,
-            one=><>],
-           add_group=>group_theory::[
-            op=>!*</m/inst/plus?rng=/m/uri&dom=/m/uri>,
-            id=><noobj>,
-            inv=>!*</m/inst/neg?rng=/m/uri&dom=/m/uri>],
-           add_monoid=>monoid_theory::[
-            op=>!*</m/inst/plus?rng=/m/uri&dom=/m/uri>,
-            id=><noobj>],
-           add_commutative_monoid=>commutative_monoid_theory::[
-            op=>!*</m/inst/plus?rng=/m/uri&dom=/m/uri>,
-            id=><noobj>],
-           mul_monoid=>monoid_theory::[
-            op=>!*</m/inst/mult?rng=/m/uri&dom=/m/uri>,
-            id=><>]]]
+**Proposition 1 (the reference ring).** $\langle\mathcal{U}, +, \cdot\rangle$ is a ring with zero $0$ and unity
+$\varepsilon$. Its $\cdot$ distributes over $+$ on both sides and is not commutative when $\Sigma$ has two or more
+segments.
+
+*Proof.* $\mathcal{U}$ is the monoid ring of the free monoid $\Sigma^*$ [[4]](#sec-references). ◻
+
+A branch inside a path is a factored sum: `a/{b,c}/d` stands for
+the two paths $a\,b\,d$ and $a\,c\,d$, written once. Paths that share a prefix and a suffix factor around what differs,
+$a\,b\,d + a\,c\,d = a\,(b + c)\,d$; paths that share nothing stay whole; and extension distributes over a branch.
+
+```mtron_pre
+</a/b/d> + </a/c/d>
+</a/b> + </c/d>
+</a/b> * </c/d>
+</a/{b,c}/d> * </e>
 ```
 
-This mirrors how numeric types separate rings from rigs in `/m/theory/`: `int` declares `ring_theory` (with `neg` as
-its additive inverse), whereas `nat`—constrained by `is(gte(0))`—declares only `rig_theory`:
+In mtron, a uri is written in angle brackets, and a branch `{b,c}` inside a path is a factored sum. `plus` and `mult`
+are $+$ and $\cdot$, the empty uri `<>` is $\varepsilon$, and $0$ is `<noobj>`, the uri of a hole (`{1}noobj`), while `noobj` itself is the zero of the stream.
 
-```mtron
-mtron> *int?decq
-==>decs::[obj=>int::T,
-          theory=>[
-           ring=>ring_theory::[
-            add=>!*</m/inst/plus?rng=/m/int&dom=/m/int>,
-            mul=>!*</m/inst/mult?rng=/m/int&dom=/m/int>,
-            zero=>0,
-            one=>1],
-           add_group=>group_theory::[
-            op=>!*</m/inst/plus?rng=/m/int&dom=/m/int>,
-            id=>0,
-            inv=>!*</m/inst/neg?rng=/m/int&dom=/m/int>],
-           add_monoid=>monoid_theory::[
-            op=>!*</m/inst/plus?rng=/m/int&dom=/m/int>,
-            id=>0],
-           mul_monoid=>monoid_theory::[
-            op=>!*</m/inst/mult?rng=/m/int&dom=/m/int>,
-            id=>1],
-           poset=>poset_theory::[order=>id()]]]
-mtron> *nat?decq
-==>decs::[obj=>int::T[/m/inst/is(/m/inst/gte(0))]@/m/math/nat,
-          theory=>[
-           rig=>rig_theory::[
-            add=>!*</m/inst/plus?rng=/m/int&dom=/m/int>,
-            mul=>!*</m/inst/mult?rng=/m/int&dom=/m/int>,
-            zero=>0,
-            one=>1],
-           add_monoid=>monoid_theory::[
-            op=>!*</m/inst/plus?rng=/m/int&dom=/m/int>,
-            id=>0],
-           mul_monoid=>monoid_theory::[
-            op=>!*</m/inst/mult?rng=/m/int&dom=/m/int>,
-            id=>1],
-           poset=>poset_theory::[order=>id()]]]
+**Claim 1 (points multiply along a path).** $(c\,u)(d\,v) = (cd)\,uv$, so a coefficient on any segment of a path is a
+coefficient on the whole path.
+
+<!-- quarry: Proposition 1, with its live proof -->
+
+A walk through a doubled segment counts twice.
+
+**Claim 2 (rectangular factors).** Distinct paths $u_1, \ldots, u_n$ of length $m$ sum to a product of branches
+$\big(\sum_{\sigma \in S_1} \sigma\big) \cdots \big(\sum_{\sigma \in S_m} \sigma\big)$ if and only if
+$\{u_1, \ldots, u_n\} = S_1 \times \cdots \times S_m$.
+
+<!-- quarry: Proposition 2, with its live proof -->
+
+For instance, `{a,b}/{c,d}` denotes $ac,ad,bc,bd$. Removing $bd$ destroys the rectangle.
+The three remaining paths can still share prefixes.
+
+<!-- figure source: images/ring-theoretic-distributed-structures/fig-02.tex (the PDF surface typesets it; the svg is its render) -->
+![Four weighted paths in factored and expanded form](images/ring-theoretic-distributed-structures/fig-02.svg)
+
+The diagram draws the product of Definition 2. A segment is drawn with its coefficient, a sum as its terms side by side,
+and a product as its factors one after the other. On the left, the product of two sums is two branches in series, and
+a route from the left end to the right takes one term of each factor. Multiplying out lists the routes. On the right
+is the sum of the four products, and each route's coefficient is the product of the coefficients it passes, so $2a$
+followed by $3d$ is $6\,a\,d$ (Claim 1). Read from right to left, the figure factors. The four routes allow it because
+they form the grid $\{a, b\} \times \{c, d\}$ (Claim 2) and their coefficients form a product table, one number for
+each first segment times one for each second, which the cross products confirm: $2 \cdot 3 = 6 \cdot 1$.
+
+The empty path is a branch in its own right. Add it to a path and both walks remain available.
+Multiply by it and the path stays as it was.
+
+```mtron_pre
+a/b/c + <>
+a/b/c * <>
+a/b/c * <noobj>
 ```
 
-## Axioms and Elementary Identities
+## Points
 
-Let $\Sigma$ be a set of atomic URI segments, and let $\langle\mathcal{C}, +, \cdot\rangle$ be a commutative ring
-with unity (by default, $\mathbb{Z}$).
+Equal paths add their coefficients. An additive inverse cancels a path even if its endpoint also occurs
+on a different branch. Multiplication carries both coefficients along the joined path.
 
-::: **Definition 1** (Path Monoid). Let $\mathcal{U} = \Sigma^*$ be the free monoid of finite segment sequences
-$s_1 / s_2 / \cdots / s_k$ under concatenation $\cdot$, with the empty sequence $\langle\rangle$ (`<>`) as the
-multiplicative identity $1$.
-:::
-
-::: **Definition 2** (The fURI Ring). The *fURI ring* $\langle\mathcal{C}\mathcal{U}, +, \cdot\rangle$ is the free
-$\mathcal{C}$-algebra over $\mathcal{U}$—the set of finite formal sums $\sum_{i} c_i u_i$ with $c_i \in \mathcal{C}$
-and $u_i \in \mathcal{U}$, modulo the identification of like paths $c u + d u = (c + d)u$ and $0 u = 0$, and with
-bilinear multiplication $(c u) \cdot (d v) = (c \cdot d)(u \cdot v)$. The additive
-identity $0 \in \mathcal{C}\mathcal{U}$
-is $\langle\text{noobj}\rangle$ (`<noobj>`), and the multiplicative identity $1 \in \mathcal{C}\mathcal{U}$ is
-$1\langle\rangle$ (`<>`).
-:::
-
-In `mtron`, multiplication is written `*` between `uri::T` values and `/` within a literal path, while addition is
-written `+` between values and `{u, v}` inside a quoted fURI.
-
-::: **Theorem 1** (Identities and Annihilation). For every $u \in \mathcal{C}\mathcal{U}$,
-$$
-u + 0 = 0 + u = u, \qquad u \cdot 1 = 1 \cdot u = u, \qquad u \cdot 0 = 0 \cdot u = 0.
-$$
-In addition, adding the unity $1 = \langle\rangle$ to a path $u$ introduces an empty-path branch alongside $u$:
-$u + 1 = \langle\{, u\}\rangle$.
-:::
-
-::: *Proof.* The identity and annihilation laws follow directly from Definition 2 as the formal sum ring over a monoid:
-for $u = \sum_i c_i u_i$, $u \cdot 0 = \sum_i c_i u_i \cdot 0 = 0$,
-and $u \cdot 1 = \sum_i (c_i \cdot 1)(u_i \cdot \langle\rangle) = u$.
-For $u + 1$, the empty path $\langle\rangle$ is distinct from any non-empty path $u_i$, so neither term collapses into
-the other; in `mtron`'s braced branch notation, the empty path appears as the empty slot `,` inside `<{,u}>`. ◻
-:::
-
-::: **Theorem 2** (Multiplication is Non-Commutative). In general, $u \cdot v \neq v \cdot u$ for
-$u, v \in \mathcal{C}\mathcal{U}$.
-:::
-
-::: *Proof.* $\mathcal{U} = \Sigma^*$ is the free monoid on $\Sigma$: for distinct segments $b \neq d$,
-$(a/b/c) \cdot (a/d/c) = a/b/c/a/d/c \neq a/d/c/a/b/c = (a/d/c) \cdot (a/b/c)$. ◻
-:::
-
-**Live proof.**
-
-```mtron
-mtron> a/b/c * a/d/c
-==>a/b/c/a/d/c
-mtron> a/b/c + <noobj>
-==>a/b/c
-mtron> a/b/c * <noobj>
-==><noobj>
-mtron> a/b/c + <>
-==><{,a/b/c}>
-mtron> a/b/c * <>
-==>a/b/c
+```mtron_pre
+a/b/c{2}
+a/b/c{2} + a/b/c{-2}
+<a/b/c>.neg()
+a/b{2} * a/c{2}
 ```
 
-## Distributivity and Trie Factoring
+## Spans
 
-In a formal sum of paths, distributivity plays a dual role: **expansion** turns a factored expression into an explicit
-sum of paths, while **factoring** compresses a sum of paths into a directed acyclic graph (a prefix/suffix trie).
+A coefficient written after a uri's brackets is a *span*, and a span is a power: the path repeated, end to end. A
+negative span runs the path backward.
 
-::: **Theorem 3** (Left and Right Distributivity). For all $u, v, w \in \mathcal{C}\mathcal{U}$,
-$$
-u \cdot (v + w) = u \cdot v + u \cdot w \qquad \text{and} \qquad (u + v) \cdot w = u \cdot w + v \cdot w.
-$$
-:::
+A span on the multiplication instruction iterates an extension. Here each successive result is one
+segment longer.
 
-::: *Proof.* By bilinear extension of concatenation on $\mathcal{U}$:
-$$
-\left(\sum_i c_i u_i\right) \cdot \left(\sum_j d_j v_j + \sum_k e_k w_k\right)
-= \sum_{i,j} (c_i d_j)(u_i \cdot v_j) + \sum_{i,k} (c_i e_k)(u_i \cdot w_k),
-$$
-and symmetrically on the right. ◻
-:::
-
-Applying Theorem 3 in reverse factors common prefixes on the left and common suffixes on the right:
-$$
-a/b/c + a/d/c = a \cdot (b + d) \cdot c = \langle a/\{b, d\}/c \rangle.
-$$
-This is the exact URI-space counterpart of `branch_factor` in the instruction
-ring [[2]](./span-and-point-coefficient-algebra.md).
-Where `a.b.c + a.d.c` factors into `a.branch(b, d).c` in the stream ring, `a/b/c + a/d/c` factors into `<a/{b,d}/c>`
-in the fURI ring. Notice that this compression is **lossless**: `<a/{b,d}/c>` expands uniquely back to the sum
-$a/b/c + a/d/c$.
-
-**Live proof.** Adding two paths shares both the common prefix `a` and the common suffix `c`, producing the same
-factored fURI as explicit left and right multiplication:
-
-```mtron
-mtron> a/b/c + a/d/c
-==><a/{b,d}/c>
-mtron> a * <{b,d}> * c
-==><a/{b,d}/c>
-mtron> a * <{b,d}/c>
-==><a/{b,d}/c>
-mtron> <a/{b,d}> * c
-==><a/{b,d}/c>
+```mtron_pre
+a.{0,4}mult(b)
+a.{4}mult(b)
 ```
 
-# Point and Span Coefficients on fURIs
+**Definition 3 (converse and span).** The *converse* of a path reverses its segments,
+$(\sigma_1 \cdots \sigma_n)^{\smile} = \sigma_n \cdots \sigma_1$, and extends to references additively, conjugating a
+complex coefficient. The *span* $n \in \mathbb{Z}$ of a reference $a$ is the power $a^{n}$: the product of $n$ copies
+of $a$ for $n > 0$, the empty path $\varepsilon$ for $n = 0$, and $(a^{\smile})^{-n}$ for $n < 0$, as a negative span
+is the converse in [[2]](./span-and-point-coefficient-algebra.md) (Definition 5).
 
-As established in [[2]](./span-and-point-coefficient-algebra.md), the two ring operations induce two coefficients:
-a **point** iterates addition ($+$), and a **span** iterates multiplication ($\cdot$). Both appear on `uri::T`.
+**Claim 3 (the reference ring is a $*$-ring).** On the path ring the converse is an involution, $(a^{\smile})^{\smile} = a$, that
+reverses products, $(a\,b)^{\smile} = b^{\smile}\,a^{\smile}$, and preserves sums. For an ordinary word, reversal need not undo concatenation:
+$u\,u^{\smile} \neq \varepsilon$ for every path $u \neq \varepsilon$, so $u^{m}\,u^{n} = u^{m+n}$ holds only when $m$
+and $n$ share a sign.
 
-## Point Coefficients: Mass, Multiplication, and Cancellation
+An engineer meets the converse as a route walked back. The walk `/a/b/c` from the root, reversed, is `c/b/a/`, which
+ends at the root, and the graph walk `OUT/created/IN`, reversed, is `IN/created/OUT`. A route followed by its reverse
+is a round trip, not a standstill: `a/b` and then `b/a` is `a/b/b/a`, just as following an edge out and back in reaches
+a vertex's siblings rather than the vertex alone ([[2]](./span-and-point-coefficient-algebra.md), Corollary 9).
 
-When a coefficient sits on the right of a path inside an fURI value, such as `a/b/c{2}`, it acts as a **point
-coefficient**—the multiplicity (mass) of that path in $\mathcal{C}\mathcal{U}$:
-
-$$
-c u = \underbrace{u + u + \cdots + u}_{c \text{ times}} \qquad (c \in \mathbb{N}),
-$$
-
-extended to any $c \in \mathcal{C}$ in the coefficient ring.
-
-::: **Theorem 4** (Point Addition, Multiplication, and Annihilation on fURIs). For all $u, v \in \mathcal{U}$ and
-$c, d \in \mathcal{C}$,
-$$
-c u + d u = (c + d)u, \qquad (c u) \cdot (d v) = (c \cdot d)(u \cdot v), \qquad c u + (-c)u = 0 = \langle\text{noobj}\rangle.
-$$
-:::
-
-::: *Proof.* Direct from Definition 2: like path terms combine by adding their coefficients in $\mathcal{C}$;
-multiplying pointed paths multiplies both the paths in $\mathcal{U}$ and their point coefficients in $\mathcal{C}$;
-and $c + (-c) = 0$ in $\mathcal{C}$ yields $0 u = 0 = \langle\text{noobj}\rangle$. ◻
-:::
-
-This is where the fURI ring departs from a semiring of regular languages. In a semiring, $u + u = u$ (idempotent) or
-$u + u = 2u$ with no negatives, so paths can only accumulate. In $\langle\mathcal{C}\mathcal{U}, +, \cdot\rangle$,
-paths carry signed mass, negate via `neg()`, scale under `*`, and annihilate completely.
-
-**Live proof.**
-
-```mtron
-mtron> a/b/c{2}
-==><a/b/c{2}>
-mtron> a/b/c{2} + a/b/c{-2}
-==><noobj>
-mtron> <a/b/c>.neg()
-==><a/b/c{-1}>
-mtron> a/b{2} * a/c{2}
-==><a/b/a/c{4}>
+```mtron_pre
+<a/b/c>{2}
+<a/b/c>{-1}
+</a/b/c>{-1}
+<http://m.com/a/b/c>{-1}
+<a/b> * <a/b>{-1}
+{2}<a/b>{-2}
+<{2}a/b>{-2}
 ```
 
-## Span Coefficients: Path Extent
+The brackets mark the *locus* of a coefficient. A point before them belongs to the object and is applied once to the
+whole power, $c\,u^{n}$: `{2}<a/b>{-2}` is two copies of `b/a/b/a`. A point inside them belongs to the path and runs
+with it, $(2u)^{-2}=4(u^{\smile})^2$ ([[2]](./span-and-point-coefficient-algebra.md), Theorem 13): `<{2}a/b>{-2}` is
+`b/a/b/a` four times. The locus is also a placement boundary. What sits inside the brackets is one object, stored as a
+unit at one place; a point before them counts copies of the object, which a placement may share out as described in [Ring Theoretic Distributed Structures](./ring-theoretic-distributed-structures.md).
 
-Just as a span on a stream function `a` iterates composition ($a^n = a \cdot \cdots \cdot a$), a span on the
-multiplication step `mult(b)` in the fURI ring iterates path concatenation:
-$$
-u \cdot v^n = u / \underbrace{v / \cdots / v}_{n},
-\qquad \text{and} \qquad
-u \cdot v^{[m,n]} = \sum_{k=m}^{n} u \cdot v^k.
-$$
-By Theorem 10 of [[2]](./span-and-point-coefficient-algebra.md), a span range `u.{m,n}mult(v)` evaluates in one
-Horner walk—each unroll one concatenation step past the last.
+In mtron, the span is written after the closing bracket, `<u>{n}`, and the instruction `pow(n)` is the span `{n}` at
+run time, so `pow(-1)` is the converse. Inside the brackets a uri keeps the fURI's own spelling, `{span}path{point}`,
+so `<a/b{2}>` is the path `a/b` with its own point $2$, and a bare `a/b{2}` reads the same way.
 
-**Live proof.**
+The converse reverses the path alone. A uri's scheme and authority are not steps of its path, so they stay where they
+are: `http://m.com/a/b/c` reversed is `http://m.com/c/b/a`, still rooted at its host, and reversed again it is
+`http://m.com/a/b/c`. A path with no authority counts its root as a step, which is why `/a/b/c` reversed ends at the
+root. A parent step `..` that the path cannot fold away has no converse, since it does not name the step it undoes.
+A span is a power wherever it lands on a uri, not only where it is written: a computation that leaves a span on a uri,
+as `'a.b'{3}.as(uri::T)` does, yields `a.b/a.b/a.b`. A uri never holds a span it has not realized, so it is written as
+it reads.
 
-```mtron
-mtron> a.{0,4}mult(b)
-==>a
-==>a/b
-==>a/b/b
-==>a/b/b/b
-==>a/b/b/b/b
-mtron> a.{4}mult(b)
-==>a/b/b/b/b
+A diamond reverses as a whole. Repeating the converse alternates between the two orientations.
+
+```mtron_pre
+<a/{b,d}/c>.conv()
+<a/b/c>.{0,9}conv()
 ```
 
-# The Converse and `multi_graph_theory`
+The converse reverses a path. A right quotient removes a matching suffix. Thus
+$(u\,v)\mathbin{\ll}v=u$, while a suffix that fails to match yields zero. The quotient checks each segment as it
+pops it, as in the polycyclic monoid [[5]](#sec-references). A read takes the quotient from the other end, yielding the subtree rooted at the matched prefix.
 
-Inspecting `/m/theory/multi_graph_theory` reveals the abstract structure that a branched fURI instantiates:
-
-```mtron
-mtron> *multi_graph_theory
-==>rig_theory::T[?[add=>inst::T,
-                   mul=>inst::T,
-                   zero=><#>::T,
-                   one=><#>::T,
-                   converse=>inst::T,
-                   {?}law=>[
-                    monoidic,
-                    unit,
-                    commutative,
-                    involution,
-                    left_distributive,
-                    right_distributive,
-                    anti_distributive]]]@/m/theory/multi_graph_theory
+```mtron_pre
+<a/b/b/c> << <a/b/b/c>
+<a/b/b/c> << <b/c>
+<a/b/b/c> << <b/x>
+<a/b/b/c>.mult(<x/y>) << <x/y>
 ```
 
-A branched fURI *is* a series-parallel directed multigraph: segments label edges, concatenation composes walks in
-series, branching merges walks in parallel, `<noobj>` is the empty graph, and `<>` is the zero-length walk. The
-operation `multi_graph_theory` adds beyond a bare rig is **`converse`**, governed by two additional laws:
-`involution` and `anti_distributive`.
+## Reading the notation
 
-::: **Definition 3** (fURI Converse). For a path $u = s_1 / s_2 / \cdots / s_k \in \mathcal{U}$, its *converse*
-$u^{\smile}$ reverses the sequence of segments:
-$$
-(s_1 / s_2 / \cdots / s_k)^{\smile} = s_k / \cdots / s_2 / s_1,
-\qquad \text{with} \qquad
-\langle\rangle^{\smile} = \langle\rangle.
-$$
-On $\mathcal{C}\mathcal{U}$, the converse extends $\mathcal{C}$-linearly (or conjugate-linearly if $\mathcal{C}$ has
-an involution):
-$$
-\left(\sum_i c_i u_i\right)^{\smile} = \sum_i c_i u_i^{\smile}.
-$$
-:::
+| kind        | spelling           | example                           | what it amends                   | in the ring                              |
+|-------------|--------------------|-----------------------------------|----------------------------------|------------------------------------------|
+| path        | concatenation      | `a/b/c`                           | extends                          | the product, $a\,b\,c$                   |
+| path        | branch             | `{a/b,c/d}`                       | sums paths                       | the sum, $a\,b + c\,d$                   |
+| path        | factored branch    | `a/{b,c}/d`                       | a sum inside a path              | distributivity, $a\,(b + c)\,d$          |
+| path        | empty uri          | `<>`                              | no step                          | the unit $\varepsilon$                   |
+| path        | the hole           | `<noobj>`                         | nothing to reach                 | the zero                                 |
+| path        | absolute, relative | `/a/b`, `a/b`                     | the root, the variable stack     | the root as a step                       |
+| path        | trailing slash     | `a/b/`                            | the relation `a/b => *a/b`       | a read of arrows                         |
+| coefficient | point inside       | `<a/b{2}>`                        | the path's own count             | the ring's scalar                        |
+| coefficient | point before       | `{2}<a/b>`                        | the obj's mass                   | the stream's multiplicity                |
+| coefficient | point on a segment | `a/{2}b`                          | a segment's count                | a point on the whole path (Claim 1)      |
+| coefficient | negative point     | `<a/b{-1}>`                       | negation                         | the additive inverse                     |
+| coefficient | point on a term    | `/a/{b,{2}c}`                     | one term's count                 | coefficientwise                          |
+| span        | power              | `<a/b>{2}`                        | repeats the path                 | $(a\,b)^2 = a\,b\,a\,b$                  |
+| span        | converse           | `<a/b>{-1}`                       | reverses the path                | the involution, $b\,a$                   |
+| span        | zero span          | `<a/b>{0}`                        | no repetition                    | the unit                                 |
+| span        | hosted converse    | `<http://m.com/a/b>{-1}`          | the path alone                   | `http://m.com/b/a`                       |
+| wildcard    | one level          | `a/+`                             | any one segment                  | $a \sum_{\sigma} \sigma$                 |
+| wildcard    | any depth          | `a/#`                             | any descendants                  | the star of `+`                          |
+| quotient    | go back            | `a/b/c << b/c`                    | cancels a matching suffix        | a right quotient, the zero on a mismatch |
+| quotient    | one step back      | `a/b/c <<`, `a/b/..`              | cancels the last step            | the quotient that names no segment       |
+| quotient    | go forward         | `a/b >> c`                        | extends onto a child that exists | a checked product                        |
 
-::: **Theorem 5** (The fURI Ring is a $*$-Ring). Under `conv()`, the fURI ring satisfies all axioms of a $*$-ring
-(matching `involution` and `anti_distributive` in `multi_graph_theory`): for all $u, v \in \mathcal{C}\mathcal{U}$
-and $c \in \mathcal{C}$,
-$$
-(u + v)^{\smile} = u^{\smile} + v^{\smile}, \quad (u \cdot v)^{\smile} = v^{\smile} \cdot u^{\smile}, \quad (c u)^{\smile} = c\, u^{\smile}, \quad (u^{\smile})^{\smile} = u, \quad
-1^{\smile} = 1, \quad
-0^{\smile} = 0.
-$$
-:::
-
-::: *Proof.* By Definition 3 on generators $u = s_1 / \cdots / s_m$ and $v = t_1 / \cdots / t_n$,
-$$
-(u \cdot v)^{\smile} = (s_1 / \cdots / s_m / t_1 / \cdots / t_n)^{\smile}
-= (t_n / \cdots / t_1) / (s_m / \cdots / s_1) = v^{\smile} \cdot u^{\smile},
-$$
-and $(u^{\smile})^{\smile} = (s_m / \cdots / s_1)^{\smile} = u$. Extending by $\mathcal{C}$-linearity preserves
-addition, zero, and scalar multiples; $\langle\rangle^{\smile} = \langle\rangle$ gives $1^{\smile} = 1$. ◻
-:::
-
-Notice the contrast with general stream functions in [[2]](./span-and-point-coefficient-algebra.md). For an arbitrary
-function $a \in \mathcal{F}$, the converse $a^{\smile}$ may fail to be executable as a function if an output has
-infinitely many preimages (e.g., `count()` or a constant). On a finite `uri::T`, however, every path is an explicit
-finite sequence of segments, so `conv()` is **total** and always computes cleanly—reversing an entire diamond fURI
-`<a/{b,d}/c>` into `<c/{b,d}/a>`.
-
-**Live proof.** Because `conv()` is an involution, walking ten unrolls `{0,9}` of `conv()` from `<a/b/c>` alternates
-between `a/b/c` (even steps $0, 2, 4, 6, 8$) and `c/b/a` (odd steps $1, 3, 5, 7, 9$), bulking into `{5}a/b/c` and
-`{5}c/b/a`. On the diamond `<a/{b,d}/c>`, `conv()` reverses the outer concatenation while preserving the inner branch:
-
-```mtron
-mtron> <a/b/c>.{0,9}conv()
-==>{5}a/b/c
-==>{5}c/b/a
-mtron> <a/{b,d}/c>.conv()
-==><c/{b,d}/a>
+```mtron_pre
+<a/b> * <c/d>
+</a/b> + </a/c>
+</a/{{2}b,c}>.-<
+<a/b> + <a/b{-1}>
+<a/b>{2}
+<a/b>{-1}
+<a/b/b/c> << <b/c>
+<a/b/b/c> << <b/x>
 ```
 
-# Wildcards, Subsumption, and Anchored Walks
+# The Many Referents of the URI Reference
 
-An fURI is not merely a symbolic polynomial; it is an address into space. Evaluating a URI against a space bridges
-the fURI ring $\langle\mathcal{C}\mathcal{U}, +, \cdot\rangle$ and the stream ring
-$\langle\mathcal{C}\mathcal{F}, +, \cdot\rangle$ [[1]](./stream-ring-theory.md).
+Read `//1::a::b::/data/weather/taos/temp` from left to right. The authority `//1` selects the peer.
+The machine stack `::a::b::` descends from that peer’s root machine into `a` and then its child `b`.
+From the root of that frame, `/data/weather/taos/temp` names the temperature field of the Taos station.
+Changing `b` can change which space
+answers the same data path. With two peer hops, the position of the stack matters too.
+`//0::a::b:://1` dials peer 1 from machine `b` on peer 0. `//0//1::a::b::` selects machine `b` on peer 1.
 
-## Wildcards: Point (`+`) and Span (`#`)
+A query component can change the work requested at that address. For example, `?hop=0` asks for the place’s own share.
+A path binding specifies which part of a matched walk comes back from a read. In `*</data/weather/+/temp:T>`, `+` matches a station,
+`temp` selects its temperature, and `:T` names that walk in the result. Two stations reporting $18$ can therefore retain distinct keys. A terminal `/` can return the key relative to the head of the read along with the value, as in
+[Path bindings](#sec-path-bindings).
 
-Just as `mtron` uses point and span coefficients on functions and values, path navigation adopts two wildcards
-inspired by MQTT: `+` and `#`. Each corresponds directly to one of the two coefficient
-axes [[2]](./span-and-point-coefficient-algebra.md):
+| kind        | spelling           | example                           | what it amends                   | in the ring                              |
+|-------------|--------------------|-----------------------------------|----------------------------------|------------------------------------------|
+| coordinate  | machine            | `::a::/x`                         | data at machine `::a::`           | the machine coordinate                   |
+| coordinate  | scheme             | `g:V/1`                           | the space                        | a fiber                                  |
+| coordinate  | authority          | `//1/a/b`                         | the place                        | the place coordinate                     |
+| coordinate  | endpoint           | `ws://localhost:1111/mtron`       | a transport                      | a place's authority                      |
+| coordinate  | host branch        | `//{0,1}/a`                       | a sum of places                  | the sum over places                      |
+| coordinate  | peer hops          | `//0//1/b`                        | dial 1 from 0, then read `/b`     | a hop, `//0 * //1/b`                     |
+| coordinate  | machine stack      | `//1::a::b::/data`                | frame `b` in `a` on peer 1       | the location of the data path            |
+| coordinate  | a branch anywhere  | `<{ws,http}://{hostA,hostB}/a/b>` | sums every coordinate            | four addresses                           |
+| coordinate  | host by address    | `//192.168.1.5/a`                 | an IP literal                    | a place                                  |
+| query       | parameter          | `a/b?x=1`                         | a named value                    | one canonical spelling                   |
+| query       | placed mark        | `/data/g?hop=0`                   | read the place's own share       | $\Delta_{\text{self}}$                   |
+| query       | tree budget        | `sum?hop=2()`                     | plan two levels                  | the hop axis                             |
+| query       | processors         | `a?docq`, `?incrq`, `?subq`       | attaches a processor             |                                          |
+| query       | contract           | `plus?int<=int`                   | dom and rng                      | `plus?rng=int&dom=int`                   |
+| query       | arguments          | `plus?int<=int(int)`              | the argument types               | `?args=`                                 |
 
-* **`+` (point):** matches a single segment level—expanding into the parallel sum of all immediate children at that
-  position in space. For example, if `x/y` holds `[a=>1, b=>2]`, then `x/y/+` resolves to the sum `x/y/a + x/y/b`.
-* **`#` (span `*`):** matches a Kleene span along the path monoid—extending zero or more segments deep from its
-  position in the URI.
-
-Where `+` branches across a single level of width, `#` extends along the depth of composition. Both expand an
-underspecified fURI into a concrete sum of paths in $\mathcal{C}\mathcal{U}$, preserving the additive structure of
-the ring: resolving a sum of paths maps URI addition directly to stream addition,
-$\mathrm{from}(u + v) = \mathrm{from}(u) + \mathrm{from}(v)$ and $\mathrm{from}(\langle\text{noobj}\rangle) = 0$.
-
-## Subsumption as a Pattern Filter
-
-Interpreting a non-negative pattern fURI $u$ as the set of concrete ground paths $\mathcal{L}(u) \subseteq \Sigma^*$
-it matches yields a natural **subsumption order**:
-
-::: **Definition 4** (fURI Subsumption). For pattern fURIs $u$ and $v$, $v$ *subsumes* $u$ (written $u \le v$) when
-every ground path matched by $u$ is also matched by $v$:
-$$
-u \le v \quad \Longleftrightarrow \quad \mathcal{L}(u) \subseteq \mathcal{L}(v).
-$$
-:::
-
-This induces a specificity hierarchy from `<noobj>` ($\emptyset$) at the bottom to `#` ($\Sigma^*$) at the top:
-$$
-\langle\text{noobj}\rangle \;\le\; a/b/c \;\le\; \langle a/\{b,d\}/c\rangle \;\le\; a/+/c \;\le\; a/\# \;\le\; \#.
-$$
-On normalized pattern URIs (without signed multiplicities), $\le$ is reflexive, antisymmetric, and transitive—forming
-a partial order (`poset_theory`) and, with path union and intersection, a bounded lattice. (Once signed point
-coefficients enter, `<noobj>` is no longer bottom because `a/b/c{-1} < <noobj>`, which is why `uri::T` declares
-`ring_theory` rather than a single fixed `poset`.)
-
-In `mtron`, subsumption is tested directly with the `isa` filter `?` (`isa?uri{?}<=uri(uri::T)`). Just as a type
-`int::T` acts as a filter $X \to X \cup \emptyset$ [[2]](./span-and-point-coefficient-algebra.md), a pattern fURI $v$
-inside `?(v)` acts as a filter on `uri::T`: it emits $u$ unchanged when $u \le v$, and $\emptyset$ otherwise.
-
-**Live proof.**
-
-```mtron
-mtron> a/b/c.?(a/b/c)
-==>a/b/c
-mtron> a/b/c.?(a/d/c)
-mtron> a/b/c.?(a/+/c)
-==>a/b/c
-mtron> a/b/c.?(#)
-==>a/b/c
-mtron> a/b/c.?(d/#)
-mtron> 
+```mtron_pre
+<//0> * <//1/b>
+<//0>.mult(<//1>.plus(<//2>))
+<//0::a::b:://1>
+<//0//1::a::b::>
+<//{0,1}/a>.-<
+<{ws,http}://{hostA,hostB}/a/b>.-<
 ```
 
-## Unanchored (`*`) vs. Anchored (`@`) Walks
+## Types and bindings
 
-Reading a URI into a stream takes two forms depending on whether the resolved address is discarded or carried with
-the object:
+| kind        | spelling           | example                           | what it amends                   | in the ring                              |
+|-------------|--------------------|-----------------------------------|----------------------------------|------------------------------------------|
+| type        | a uri as a type    | `int::T`                          | names a type                     | a tid                                    |
+| type        | type coefficients  | `{2}str{3}::T`                    | a type's span and point          | `{span}type{point}::T`                   |
+| type        | generic            | `A`, `B`                          | a type variable                  |                                          |
+| type        | poly type          | `lst[{2}str]`                     | a poly's slots                   |                                          |
+| binding     | path binding       | `*<stations/+/temp:T>`            | a named walk under its station key | a relation with a factored range       |
+| binding     | vid                | `5@a`                             | an obj's address                 | reference meets referent                 |
+| binding     | queried vid        | `5@</a?b=1>`                      | a vid that carries a query       | written bracketed                        |
+| binding     | template           | `<//localhost:${_ + 1111}/${_}>`  | a computed segment               | evaluated where it is written            |
+| binding     | brackets           | `<user@mail>`, `</a?b=1>`         | the locus of a coefficient       | written around `@`, `.` and a query      |
 
-* **Unanchored dereference (`*u`):** evaluates the fURI against space and emits the bare objects into the stream.
-  Once read, the objects are detached from their locations; mutating them in the stream leaves space unchanged.
-* **Anchored dereference (`@u`):** emits each object paired with its concrete resolved fURI as `v@u_i`. The address
-  rides alongside the object as thread metadata [[1]](./stream-ring-theory.md).
+# Patterns and Anchors
 
-As long as the downstream computation maintains a pure URI walk from the base URI, the anchor remains intact and
-the resulting value writes back to the object at the end of the walk.
+A branch lists alternatives in the reference itself. The wildcard `+` matches one segment supplied by the
+space, and `#` can match across depths. A pattern can also be applied directly to a uri value before any
+read. For patterns considered by the sets of paths they match, one subsumes another when its set contains
+the other's set. Writing $\mathcal L(u)$ for the paths matched by $u$, this is $u\leq v$ when $\mathcal L(u)\subseteq\mathcal L(v)$. In the following filter, `a/b/c` passes `a/+/c`. It also passes `#`.
 
-**Live proof.** Binding `x` to `[y=>[a=>1,b=>2]]`, an unanchored read `*x/y/+.plus(10)` emits `11` and `12` without
-altering `x`. An anchored walk `@x/y/+.plus(10)` resolves `+` to the concrete addresses `x/y/a` and `x/y/b`, keeps
-each object anchored as `11@x/y/a` and `12@x/y/b`, and updates the space at `x` in place:
-
-```mtron
-mtron> x -> [y=>[a=>1,b=>2]]
-==>[y=>[a=>1,b=>2]]
-mtron> *x/y/+
-==>1
-==>2
-mtron> *x/y/+.plus(10)
-==>11
-==>12
-mtron> *x/y/+
-==>1
-==>2
-mtron> @x/y/+.plus(10)
-==>11@x/y/a
-==>12@x/y/b
-mtron> *x/y/+
-==>11
-==>12
+```mtron_pre
+a/b/c.?(a/b/c)
+a/b/c.?(a/d/c)
+a/b/c.?(a/+/c)
+a/b/c.?(#)
+a/b/c.?(d/#)
 ```
 
-## Address Space Meets Code Space and Distribution
+## Anchored walks
 
-The same mechanism governs both local VM execution and distributed placement:
+A read with `*` returns the value. An anchor `@` carries its resolved address forward. Both walks below
+add ten to each integer. Read the original fields after each walk to see which calculation writes back.
 
-* **Code space:** As noted in [[2]](./span-and-point-coefficient-algebra.md), compiled instructions live at relative
-  URI addresses such as `plus(1)@<0>.plus(2)@<1>`, embedding function composition directly inside URI multiplication
-  and branch factoring inside URI addition.
-* **Distributed authorities:** As shown in [[3]](./ring-theoretic-distributed-computing.md), an address whose
-  authority segment sums machines—such as `*//{0,1}/n/data` or `//+/p`—is already partitioned by the fURI ring's
-  $+$. Because $\mathrm{from}(p_1 + \cdots + p_k) = \mathrm{from}(p_1) + \cdots + \mathrm{from}(p_k)$, `law_shard`
-  ships each lane's code directly to the authority that owns that branch.
+```mtron_pre
+x -> [y=>[a=>1,b=>2]]
+*x/y/+
+*x/y/+.plus(10)
+*x/y/+
+@x/y/+.plus(10)
+*x/y/+
+```
+
+# Path bindings
+
+Let two stations contribute the same temperature. A plain read adds the two copies. The coefficient says *how
+many*. To ask *which stations*, keep the segment matched by `+` and name the walk to the temperature with
+`:T`. The following reads use the same two records.
+
+```mtron_pre
+stations -> [mesa_ridge=>[name=>'Mesa Ridge',temp=>18],santa_fe=>[name=>'Santa Fe',temp=>18]]
+*<stations/+/temp>
+*<stations/+/temp:T>
+*<stations/+/{name:N,temp:T}>
+```
+
+The first read answers `{2}18`. The second gives two relations. One is `mesa_ridge=>[T=>temp=>18]` and the
+other is `santa_fe=>[T=>temp=>18]`. In the third, the two arms out of Mesa Ridge share their station key and
+factor to `mesa_ridge=>[N=>name=>'Mesa Ridge',T=>temp=>18]`. A station missing a required arm contributes
+no match. Adding the endpoints first would discard the key needed to assemble the record.
+
+The arms may have different lengths. A person has a name and lives in a town with a name of its own.
+The shared suffix `/name` reaches both. Expanding the branch gives `+/town:A/name` and `+:B/name`
+under the same `people` root.
+
+```mtron_pre
+people -> [marko=>[name=>'Marko',town=>[name=>'Santa Fe']]]
+*<people/{+/town:A,+:B}/name>
+```
+
+The answer is `marko=>[A=>town=>name=>'Santa Fe',B=>name=>'Marko']`. One occurrence of `marko` suffices for
+both walks. An application can ask for the person's name or the town's name without guessing which arm produced
+which string.
+
+For one arm we can write out the work as code. Read the person, take the town field, then take
+its name. The same three coordinates can be handed to the space in one reference.
+
+```mtron_pre
+*people/marko.rshift(town).rshift(name)
+*<people/marko/town/name>
+```
+
+Both ask for Santa Fe. In the first expression the two lookups follow the read of the person. In the
+second the space receives the whole walk and can use it when deciding what to fetch.
+
+Tags in series nest in walk order. In `*<stations/+:S/temp:T>`, Mesa Ridge contributes
+`mesa_ridge=>[S=>[T=>temp=>18]]`. A trailing slash asks for the full relation at the endpoint.
+In `*<stations/+/temp:T/>` the same branch contributes `mesa_ridge=>[T=>(mesa_ridge/temp=>18)]`.
+The key `mesa_ridge/temp` was part of the reference used to find $18$. It is now a uri held as data
+in a `rel::T`. Extend the known head `stations` by that key and it names the reading again. This round trip
+requires the head. Several stations produce the value $18$, so the value alone cannot recover the reference.
+
+Reusing a tag constrains the walk. One example suffices to distinguish binding from labeling.
+
+```mtron_pre
+ranges -> [start=>{1,2},end=>{2,3}]
+*<ranges/{start:A,end:A}>
+```
+
+Only $2$ occurs at both sites. The result, `ranges=>[A=>{start=>2,end=>2}]`, keeps both walks that established
+the match. If one peer holds `start` and another holds `end`, neither
+can decide the equality from its own values. The paths can be read separately. The binding must be decided
+where the two sets of values meet.
 
 # Conclusion
 
-**NOTES**:
+A uri can compute a family of walks before the machine knows what any of them will find. A read supplies
+the missing information. In the people example, the suffix `/name` occurs once in the reference and reaches
+two names in the data. The tags preserve which walk found each name. Return the matched path as a relation
+and part of the reference has itself become a field in the answer.
 
-- `fURI` is to `uri::T` as `String` is to `str::T`: the address space is an algebraic object, not an inert string.
-- `uri::T` declares `ring_theory` (`zero = <noobj>`, `one = <>`, `inv = neg`) and shares the $*$-rig structure of
-  `multi_graph_theory` (`involution`, `anti_distributive`, `left_distributive`, `right_distributive`).
-- Left and right distributivity turn URI addition into lossless trie/DAG factoring (`a/b/c + a/d/c == <a/{b,d}/c>`),
-  matching `branch_factor` in the instruction ring.
-- Signed point coefficients (`a/b/c{2} + a/b/c{-2} == <noobj>`, `<a/b/c>.neg() == <a/b/c{-1}>`,
-  `a/b{2} * a/c{2} == <a/b/a/c{4}>`)
-  elevate the path rig to a full ring; spans over URI multiplication generate path extensions (`a.{0,4}mult(b)`); and
-  `conv()` reverses paths as a total involution (`<a/{b,d}/c>.conv() == <c/{b,d}/a>`).
-- Wildcards (`+` as point/depth-1, `#` as span/`*`) give fURIs a subsumption order testable as a filter via `?`
-  (`a/b/c.?(a/+/c)`, `a/b/c.?(#)`), and `@` anchoring carries resolved fURIs across pure walks for in-place space
-  mutation (`@x/y/+.plus(10)`).
+What must survive when those fields are placed on different peers? [Ring Theoretic Distributed Structures](./ring-theoretic-distributed-structures.md)
+takes that question from the address into the algebra of records, lists and programs.
 
 # References
 
-1. Rodriguez, M.A., "[Stream Ring Theory](./stream-ring-theory.md)," S/V Red Herring's Ship's Log: Chronicles in the Sea
-   of Cortez, pages 10–40, Mulegé, Baja California Sur, México, February 2019.
-2. Rodriguez, M.A., Stynx, D.R.,
-   "[A Span and Point Coefficient Algebra for Stream Rings](./span-and-point-coefficient-algebra.md)."
-3. Rodriguez, M.A., Stynx, D.R., "[Ring Theoretic Distributed Computing](./ring-theoretic-distributed-computing.md)."
-
-```
-
----
-
-### One Optional Addition to Consider
-
-In *Subsumption as a Pattern Filter*, if you want to check how `?` behaves on **branched** fURIs (e.g., `a/b/c.?(<a/{b,d}/c>)` or `<a/{b,d}/c>.?(a/+/c)`), dropping that in would show distributivity and subsumption working together directly! Otherwise, the draft is cohesive, self-contained, and ready for any tweaks or diagram placeholders (`fig-01.svg`, etc.) you want to add.
+1. Rodriguez, M.A., [Stream Ring Theory](./stream-ring-theory.md).
+2. Rodriguez, M.A., Dr. Stynx, [A Span and Point Coefficient Algebra for Stream Rings](./span-and-point-coefficient-algebra.md).
+3. [Uniform Resource Identifiers](../tractatus/uri.html), the metatron tractatus.
+4. Lam, T.Y., *A First Course in Noncommutative Rings*, Graduate Texts in Mathematics 131, Springer, 1991.
+5. Nivat, M., Perrot, J.-F., “Une généralisation du monoïde bicyclique,” *Comptes Rendus de l'Académie des Sciences de Paris*, Série A 271, pages 824–827, 1970.
