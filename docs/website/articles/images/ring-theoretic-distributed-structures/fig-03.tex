@@ -1,0 +1,30 @@
+\begin{equation*}
+\begin{tikzpicture}[
+  x=1cm, y=1cm, >=stealth,
+  root/.style={draw, thick, rounded corners=3pt, inner xsep=8pt, inner ysep=4pt, font=\ttfamily},
+  station/.style={inner sep=3pt, font=\small\ttfamily},
+  field/.style={above, midway, font=\scriptsize\sffamily, inner sep=1pt},
+  leaf/.style={right, font=\small\ttfamily, inner xsep=2pt}
+]
+\node[root] (weather) at (0,0) {/data/weather};
+
+% A station key leads to five fields. Each readings value is one stream.
+\newcommand{\stationrecord}[8]{%
+  \begin{scope}[shift={(#1,-1.35)}]
+    \node[station] (station-#2) at (0,0) {#3};
+    \draw[->] (weather.south) -- (station-#2.north);
+    \fill (0,-0.28) circle (1.5pt);
+    \draw (0,-0.28) -- (-1.4,-0.28) -- (-1.4,-3.27);
+    \foreach \level/\field/\datum in {
+      0.71/name/{#4},1.35/temp/{#5},1.99/wind\_kph/{#6},2.63/raining/{#7}} {
+      \draw[->] (-1.4,-\level) -- node[field] {\field} (-0.35,-\level) node[leaf] {\datum};
+    }
+    \draw[->] (-1.4,-3.27) -- node[field] {readings} (-0.35,-3.27) node[leaf] {\{#8\}};
+  \end{scope}}
+
+\stationrecord{-5.25}{mesa}{mesa\_ridge}{'Mesa Ridge'}{18}{12.5}{false}{16,17,18}
+\stationrecord{-1.75}{santa}{santa\_fe}{'Santa Fe'}{18}{8.0}{false}{15,16,18}
+\stationrecord{1.75}{taos}{taos}{'Taos'}{23}{4.5}{true}{21,22,23}
+\stationrecord{5.25}{nvidia}{nvidia\_blackwell}{'NvidiaBlackwell'}{32}{96.0}{false}{30,31,32}
+\end{tikzpicture}
+\end{equation*}

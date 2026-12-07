@@ -1,0 +1,21 @@
+\begin{equation*}
+\begin{tikzpicture}[
+  row/.style={draw, rounded corners=2pt, inner sep=5pt, font=\small\ttfamily},
+  x=1cm, y=1cm
+]
+% A box is one stored record. Its heading is the address of that record.
+\newcommand{\weatherrow}[8]{%
+  \node[row] at (#1,#2) {\begin{tabular}{@{}l@{\,}c@{\,}l@{}}
+    \multicolumn{3}{@{}l@{}}{\strut /data/weather/#3}\\[2pt]\hline
+    \strut name & $\Rightarrow$ & #4\\
+    temp & $\Rightarrow$ & #5\\
+    wind\_kph & $\Rightarrow$ & #6\\
+    raining & $\Rightarrow$ & #7\\
+    readings & $\Rightarrow$ & \{#8\}
+  \end{tabular}};}
+\weatherrow{0}{0}{mesa\_ridge}{'Mesa Ridge'}{18}{12.5}{false}{16,17,18}
+\weatherrow{5.6}{0}{santa\_fe}{'Santa Fe'}{18}{8.0}{false}{15,16,18}
+\weatherrow{0}{-3.1}{taos}{'Taos'}{23}{4.5}{true}{21,22,23}
+\weatherrow{5.6}{-3.1}{nvidia\_blackwell}{'NvidiaBlackwell'}{32}{96.0}{false}{30,31,32}
+\end{tikzpicture}
+\end{equation*}

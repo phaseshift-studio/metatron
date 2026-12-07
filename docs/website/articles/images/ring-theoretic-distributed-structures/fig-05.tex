@@ -1,0 +1,27 @@
+\begin{equation*}
+\begin{tikzpicture}[
+  share/.style={draw, rounded corners=2pt, inner sep=6pt, font=\small\ttfamily},
+  result/.style={draw, thick, rounded corners=3pt, inner sep=6pt, font=\small\ttfamily},
+  >=stealth
+]
+\node[share] (names) at (-3.2,0) {\begin{tabular}{@{}l@{\enspace}l@{}}
+  \multicolumn{2}{@{}l}{//0/data/new}\rule[-3pt]{0pt}{12pt}\\\hline
+  station & name \\[1pt]
+  mesa\_ridge & 'Mesa Ridge'\\
+  santa\_fe & 'Santa Fe'\\
+  \textbf{taos} & 'Taos'\\
+  nvidia\_blackwell & 'NvidiaBlackwell'
+\end{tabular}};
+\node[share] (temps) at (3.2,0) {\begin{tabular}{@{}l@{\enspace}r@{}}
+  \multicolumn{2}{@{}l}{//1/data/new}\rule[-3pt]{0pt}{12pt}\\\hline
+  station & temp \\[1pt]
+  santa\_fe & 18\\
+  \textbf{taos} & 23\\
+  mesa\_ridge & 18\\
+  nvidia\_blackwell & 32
+\end{tabular}};
+\node[result] (answer) at (0,-3) {taos $\Rightarrow$ [N $\Rightarrow$ name $\Rightarrow$ 'Taos', T $\Rightarrow$ temp $\Rightarrow$ 23]};
+\draw[->] (names.south) -- node[left,font=\small\ttfamily] {name:N} (answer.north -| names.south);
+\draw[->] (temps.south) -- node[right,font=\small\ttfamily] {temp:T} (answer.north -| temps.south);
+\end{tikzpicture}
+\end{equation*}
