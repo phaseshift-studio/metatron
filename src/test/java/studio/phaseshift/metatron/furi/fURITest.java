@@ -23,6 +23,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvFileSource;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import studio.phaseshift.metatron.AbstractMetatronTest;
 import studio.phaseshift.metatron.furi.c.cInt;
 import studio.phaseshift.metatron.isa.m.parser.mParser;
@@ -52,6 +53,32 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
  * @author Marko A. Rodriguez (http://markorodriguez.com)
  */
 public class fURITest extends AbstractMetatronTest {
+
+    @ParameterizedTest
+    @CsvSource(delimiter = '|', value = {
+            "children:A | children%3AA", "café +/% | caf%C3%A9%20%2B%2F%25", "a-._~ | a-._~",
+            "%3A | %253A", "😀 | %F0%9F%98%80"
+    })
+    void testPercentEncodedComponents(final String literal, final String encoded) {
+        assertEquals(encoded, fURI.Helper.percentEncode(literal));
+        assertEquals(literal, fURI.Helper.percentDecode(encoded));
+    }
+
+    @ParameterizedTest
+    @CsvSource(delimiter = '%', value = {
+            "/people/+/children:A/name % 3", "grph:V % -1", "/a/b:CHILD % 2", "/a/b:child % -1",
+            "/a/B % -1", "/a/b:A1 % -1", "//host::A/data % -1", "/a/+:A % 2"
+    })
+    void testFirstNamedSegment(final String address, final int index) {
+        final fURI.SegmentTag tag = f(address).firstTag();
+        assertEquals(index, tag == null ? -1 : tag.index());
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"/a%2Fb%3AA", "/a%5Cb%3AA", "/a%00b%3AA"})
+    void testQuotedTagStaysOnePathSegment(final String address) {
+        assertThrows(MTronException.class, () -> fURI.Helper.literalTagPath(f(address), false));
+    }
 
     protected static fURI idem(final String furi) {
         if (furi == null) return f(null);

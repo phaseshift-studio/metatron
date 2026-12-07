@@ -806,6 +806,64 @@ public abstract class AbstractSpaceTest extends AbstractMetatronTest {
     // Factorization invariance
     // ========================================
 
+    @TestCategory.Read
+    @ParameterizedTest
+    @CsvSource(delimiter = '%', value = {
+            "a/name:N                   % [N=>'Sandy']",
+            "+/name:N                   % {2}[N=>'Sandy']",
+            "a:A/name                   % [A=>[name=>'Sandy',age=>8],name=>'Sandy']",
+            "a:A/name:N                 % [A=>[name=>'Sandy',age=>8],N=>'Sandy']",
+            "+:A/name                   % {[A=>[name=>'Sandy',age=>8],name=>'Sandy'],[A=>[name=>'Sandy',age=>9],name=>'Sandy']}",
+            "{a/name:N,b/age:Y}         % {[N=>'Sandy'],[Y=>9]}",
+            "{a/name:N,missing/age:Y}   % [N=>'Sandy']",
+            "a:A/missing                % noobj",
+            "a:A/+                      % {[A=>[name=>'Sandy',age=>8],name=>'Sandy'],[A=>[name=>'Sandy',age=>8],age=>8]}",
+            "a:A/age:A                  % noobj",
+            "{a/name:N,a/name:N}        % {2}[N=>'Sandy']"
+    })
+    public void testNamedSegmentReads(final String path, final String expected) {
+        final fURI root = this.testUri("namedread");
+        final Obj data = ObjmtronSerializer.parse("[a=>[name=>'Sandy',age=>8],b=>[name=>'Sandy',age=>9]]");
+        try {
+            final Obj written = Machine.write(root, data);
+            if (written.isFail() && expectWriteRejection(written))
+                org.junit.jupiter.api.Assumptions.assumeTrue(false, "space rejected the fixture");
+            checkCodeParseApply(LOG, "*<" + root.extend(path) + ">", expected);
+        } finally {
+            Machine.write(root, noobj());
+        }
+    }
+
+    @TestCategory.Read
+    @ParameterizedTest
+    @CsvSource(delimiter = '|', value = {
+            "field:A    | field%3AA", "field%3AA | field%3aA", "field%253AA | field%253AA", "café:A | caf%C3%A9%3AA", "café:É | caf%C3%A9%3A%C3%89"
+    })
+    public void testLiteralTagDelimiter(final String written, final String read) {
+        final fURI root = this.testUri("tagquotes");
+        try {
+            Machine.write(root.extend(written), jnt(17));
+            checkCodeParseApply(LOG, "*<" + root.extend(read) + ">", "17");
+        } finally {
+            Machine.write(root.extend(read), noobj());
+        }
+    }
+
+    @TestCategory.Read
+    @Test
+    public void testNamedReadKeepsTheEscapedMatchAddress() {
+        final fURI root = this.testUri("tagquotes");
+        final fURI escaped = root.extend("field%3AA");
+        try {
+            Machine.write(escaped, rec("name", str("Sandy")));
+            final fURI query = root.extend("+:MATCH/name");
+            assertEquals(rec("MATCH", rec("name", str("Sandy")), "name", str("Sandy")), Machine.read(query));
+            checkCodeParseApply(LOG, "*<" + escaped + ">", "[name=>'Sandy']");
+        } finally {
+            Machine.write(escaped, noobj());
+        }
+    }
+
     /**
      * FACTORIZATION INVARIANCE — the law Space exists for. A rec or a lst written to a space is laid out in the uri
      * address space: in the uri reference ring extension ({@code x/y}) is multiplication and branching

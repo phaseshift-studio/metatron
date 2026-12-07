@@ -263,6 +263,21 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
         return this.hasScheme() && !this.hasHost();
     }
 
+    /** A named step of a single URI term. Its key is an ordinary fURI. */
+    record SegmentTag(int index, String segment, fURI key) {
+    }
+
+    default SegmentTag firstTag() {
+        final List<String> path = this.path();
+        for (int i = Helper.hopsEnd(path); i < path.size(); i++) {
+            final String segment = path.get(i);
+            final int colon = Helper.tagColon(segment);
+            if (colon >= 0)
+                return new SegmentTag(i, segment.substring(0, colon), f(segment.substring(colon + 1)));
+        }
+        return null;
+    }
+
     default boolean isGeneric() {
         if (this.hasScheme() || this.hasAuthority() || this.path().isEmpty())
             return false;
@@ -1207,6 +1222,66 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
      * it.
      */
     final class Helper {
+        private static int tagColon(final String segment) {
+            final int colon = segment.lastIndexOf(':');
+            if (colon < 1 || colon + 1 == segment.length() || segment.charAt(colon - 1) == ':')
+                return -1;
+            for (int i = colon + 1; i < segment.length(); ) {
+                final int c = segment.codePointAt(i);
+                if (!Character.isUpperCase(c))
+                    return -1;
+                i += Character.charCount(c);
+            }
+            return colon;
+        }
+
+        // Only the reserved tag delimiter is interpreted implicitly in data. Each extra %25 quotes one more
+        // literal percent: reading x%3AA addresses x:A, and reading x%253AA addresses the key literally named x%3AA.
+        private static final Pattern QUOTED_TAG = Pattern.compile(".+%(?:25)*3[aA].+", Pattern.DOTALL);
+
+        /** Quote physical keys for a public address, or unquote them for a read or write to the raw store. */
+        public static fURI literalTagPath(final fURI address, final boolean encode) {
+            List<String> mapped = null;
+            final List<String> path = address.path();
+            for (int i = hopsEnd(path); i < path.size(); i++) {
+                final String segment = path.get(i);
+                if (!(encode && tagColon(segment) >= 0)) {
+                    String literal = segment;
+                    while (literal.indexOf('%') >= 0 && QUOTED_TAG.matcher(literal).matches())
+                        literal = percentDecode(literal);
+                    if (literal == segment || tagColon(literal) < 0)
+                        continue;
+                }
+                if (null == mapped)
+                    mapped = new ArrayList<>(path);
+                final String component = encode ? percentEncode(segment) : percentDecode(segment);
+                if (component.indexOf('/') >= 0 || component.indexOf('\\') >= 0 || component.indexOf(0) >= 0)
+                    throw MTronException.of("quoted segment cannot introduce a path separator or NUL: %s", segment);
+                mapped.set(i, component);
+            }
+            return null == mapped ? address : address.path(mapped);
+        }
+
+        /** Encode one literal URI component as UTF-8; only RFC 3986 unreserved bytes pass through. */
+        public static String percentEncode(final String component) {
+            final StringBuilder encoded = new StringBuilder();
+            final HexFormat hex = HexFormat.of().withUpperCase();
+            for (final byte octet : component.getBytes(java.nio.charset.StandardCharsets.UTF_8)) {
+                final int c = Byte.toUnsignedInt(octet);
+                if (c >= 'a' && c <= 'z' || c >= 'A' && c <= 'Z' || c >= '0' && c <= '9'
+                        || c == '-' || c == '.' || c == '_' || c == '~')
+                    encoded.append((char) c);
+                else
+                    encoded.append('%').append(hex.toHexDigits(octet));
+            }
+            return encoded.toString();
+        }
+
+        /** Decode one URI component once. A plus is literal and malformed percent escapes stay literal. */
+        public static String percentDecode(final String component) {
+            return AbstractfURI.decodeQueryComponent(component);
+        }
+
         private Helper() {
         }
 

@@ -156,6 +156,9 @@ public interface Machine extends Rec, AutoCloseable {
         // are read in turn, never on other threads: the machine a read runs in is the thread's (CURRENT)
         if (vid.hasBranches())
             return objs(vid.branches().map(term -> Machine.read(term)).flatMap(Obj::stream));
+        final fURI.SegmentTag tag = vid.firstTag();
+        if (null != tag)
+            return Space.Helper.readNamed(vid, tag, Machine::read);
         // Authority dispatch comes FIRST, before the handoff to Memory: an address carrying an authority a peer has
         // declared is that peer's to answer, and Memory only ever sees an address already localized. Network.read
         // answers noobj for an address with no authority, or one whose authority is not in the roster, so the local

@@ -303,12 +303,15 @@ public class fsSpace extends AbstractSpace<FileSystem> {
                         }
                     })
                     .map(p -> {
-                        final fURI at = Space.Helper.routeToSpace(f(p.toString()), this.routes());
+                        final fURI routed = Space.Helper.routeToSpace(f(p.toString()), this.routes());
+                        // A scheme root accepts both test:x and test:/x. Return the spelling the walk started with.
+                        final fURI at = nodePattern.isAbsolute() ? routed.asAbsolute() : routed;
+                        final fURI reference = fURI.Helper.literalTagPath(at, true);
                         return IdObj.of(at, p.toFile().isDirectory() ? noobj()
                                 : unroll ? this.fileToObj(p.toFile(), key.qMap())
                                 // the reference reads the file as a direct read of it does (a script answers its
                                 // instruction, never its run), in the representation asked for
-                                : auto_from_(key.hasQ(MIMEQ_PATTERN.toString()) ? at.addQ(MIMEQ_PATTERN.toString(), key.q(MIMEQ_PATTERN.toString())) : at).tryToInst());
+                                : auto_from_(key.hasQ(MIMEQ_PATTERN.toString()) ? reference.addQ(MIMEQ_PATTERN.toString(), key.q(MIMEQ_PATTERN.toString())) : reference).tryToInst());
                     })
                     .flatMap(id -> Stream.concat(
                             id.furi().test(nodePattern) ? Stream.of(id) : Stream.empty(),

@@ -21,6 +21,7 @@ package studio.phaseshift.metatron.isa;
 import studio.phaseshift.metatron.Tokens;
 import studio.phaseshift.metatron.furi.QProc;
 import studio.phaseshift.metatron.furi.fURI;
+import studio.phaseshift.metatron.furi.c.cInt;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 import studio.phaseshift.metatron.isa.m.mach.type.Memory;
 import studio.phaseshift.metatron.isa.m.mach.type.Network;
@@ -595,7 +596,7 @@ public interface Space extends Addressable, Rec, Closeable {
          * planner sends an obj by, to where its key lives (law_parts); noobj when no function route places it.
          */
         public static Obj placement(final fURI address) {
-            return Machine.current().memory().getSpaceFor(address) instanceof AbstractSpace<?> routed
+            return address.firstTag() == null && Machine.current().memory().getSpaceFor(address) instanceof AbstractSpace<?> routed
                     ? placing(routed.routes(), address).map(Map.Entry::getValue).orElse(noobj()) : noobj();
         }
 
@@ -631,6 +632,9 @@ public interface Space extends Addressable, Rec, Closeable {
          * covers it. A branch or a template is no one address: split it, or resolve it, first.
          */
         public static List<fURI> places(final fURI address) {
+            // Each leg of a projection is routed when read. Hashing the label as data pins the whole walk to one peer.
+            if (null != address.firstTag())
+                return List.of();
             // a space with no route places nothing, and is asked nothing more (AbstractSpace.read's guard)
             return Machine.current().memory().getSpaceFor(address) instanceof AbstractSpace<?> routed
                     && routed.jvm().containsKey(AbstractSpace.ROUTE_KEY) ? places(routed.routes(), address, false) : List.of();
@@ -714,7 +718,8 @@ public interface Space extends Addressable, Rec, Closeable {
          *     {@link #strip} keeps no vid.</li>
          * </ul>
          */
-        public static Obj resolveRead(final Space space, final fURI pattern) {
+        public static Obj resolveRead(final Space space, final fURI requested) {
+            final fURI pattern = fURI.Helper.literalTagPath(requested, false);
             final Function<fURI, Iterator<IdObj>> directReader = space.directReader();
             // a dot segment is no level of the tree (test:. is test:): the walk compares segments literally
             final fURI asked = pattern.asNode().resolve();
@@ -735,12 +740,69 @@ public interface Space extends Addressable, Rec, Closeable {
                     .toList();
             // each answer is STAMPED with the address it was found at (stamp): a copy, so the store keeps no vid
             if (!pattern.isBranch())
-                return objs(found.stream().map(id -> stamp(id.obj().autoResolve(id.obj()), id.furi())).toList());
+                return objs(found.stream().map(id -> stamp(id.obj().autoResolve(id.obj()), fURI.Helper.literalTagPath(id.furi(), true))).toList());
             // ... and a branch read answers arrows, each keyed by its path below the pattern's literal head, the obj
             // inside each as stored (a poly's ends carry no vid): @ stamps each end it takes out of one at the head
             // extended by its key
             final fURI head = head(node);
-            return objs(found.stream().map(id -> rel(uri(rest(head, id.furi())), id.obj())));
+            return objs(found.stream().map(id -> rel(uri(fURI.Helper.literalTagPath(rest(head, id.furi()), true)), id.obj())));
+        }
+
+        /**
+         * A tagged read projects one row per walk. The callback is an ordinary read through the same door, so
+         * each prefix and continuation gets the routing and query processing of its own address. A capture is
+         * local to one row. Separate URI terms are still added by the caller.
+         */
+        public static Obj readNamed(final fURI term, final fURI.SegmentTag tag, final Function<fURI, Obj> reader) {
+            return Inst.Helper.pointed(objs(readNamed(term, tag, reader, Map.of())), term.p());
+        }
+
+        private static Stream<Obj> readNamed(final fURI term, final fURI.SegmentTag tag, final Function<fURI, Obj> reader,
+                                             final Map<Obj, Obj> bindings) {
+            final List<String> path = term.path();
+            final boolean last = null == tag || tag.index() == path.size() - 1;
+            final fURI address;
+            if (null == tag)
+                address = term;
+            else {
+                final List<String> prefix = new ArrayList<>(path.subList(0, tag.index() + 1));
+                prefix.set(tag.index(), tag.segment());
+                final fURI through = term.path(prefix).p(cInt.ONE());
+                address = last || !through.hasQ() ? through : through.hasQ(Tokens.HOP)
+                        ? through.qLess().q(Tokens.HOP, through.q(Tokens.HOP)) : through.qLess();
+            }
+            // A keyed wildcard read retains each concrete path even when equal values bulk or the wire
+            // detaches their vids. Re-read that path normally to get the same value as an untagged node read.
+            final Stream<IdObj> matches;
+            if (address.hasPattern() && (!last || null == tag && ("+".equals(address.name()) || "#".equals(address.name())))) {
+                final fURI head = head(address);
+                final Set<fURI> visited = new HashSet<>();
+                matches = reader.apply(address.asBranch()).stream().flatMap(entry -> {
+                    if (entry.isNoObj() || entry.isFail())
+                        return Stream.of(IdObj.of(address, entry));
+                    final fURI at = head.extend(entry.asRel().first().uriValue()).q(address.qMap());
+                    return visited.add(at) ? reader.apply(at).stream().map(value -> IdObj.of(at, value)) : Stream.empty();
+                });
+            } else
+                matches = reader.apply(address).stream().map(value -> IdObj.of(address, value));
+            return matches.flatMap(match -> {
+                final Obj value = match.obj();
+                if (value.isNoObj() || value.isFail())
+                    return value.stream();
+                final Obj key = null == tag ? uri(match.furi().asNode().name()) : uri(tag.key());
+                final Map<Obj, Obj> row = new LinkedHashMap<>(bindings);
+                final Obj bound = detach(value.p(1));
+                final Obj prior = row.putIfAbsent(key, bound);
+                if (null != prior && !prior.equals(bound))
+                    return Stream.empty();
+                if (last)
+                    return Stream.of(rec(row).p(value.tid().p()));
+                final fURI origin = value.vid() != null ? value.vid() : match.furi();
+                final List<String> nextPath = new ArrayList<>(origin.path());
+                nextPath.addAll(path.subList(tag.index() + 1, path.size()));
+                final fURI next = origin.path(nextPath).q(term.qMap()).p(cInt.ONE());
+                return readNamed(next, next.firstTag(), reader, row);
+            });
         }
 
         /**
