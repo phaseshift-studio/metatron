@@ -255,16 +255,24 @@ $$
 \end{equation*}
 $$
 
-The first stores every entry as its own object, the second one object per row, and the third the whole matrix as one
-object. A column read answers alike in the row-wise layout `m` and the nested layout `n`:
+Read the circled $6$ again. In the drawing its coordinate is $(2,3)$, counting from one. In a mtron
+list the first index is zero, so the walk is `1/2`. Store the three rows separately at `m` and the
+whole matrix as a single nested list at `n`.
 
 ```mtron_pre
-m/0 -> [0,1,2,3]
-m/1 -> [4,5,6,7]
-n -> [[0,1,2,3],[4,5,6,7]]
-*m/+/0
-*n/+/0
+m/0 -> [1,2,3]
+m/1 -> [4,5,6]
+m/2 -> [7,8,9]
+n -> [[1,2,3],[4,5,6],[7,8,9]]
+*m/1/2
+*n/1/2
+*m/+/2
+*n/+/2
 ```
+
+Both point reads give $6$. Widen the reference to the third column and each layout contributes
+$3$, $6$, and $9$. The column read gives up the row coordinates. At a weather station that same
+choice determines whether a reader can still say *whose* temperature it has received.
 
 Figure 3 gives a row-wise layout of the weather graph in Figure 2. Each box is one stored record.
 In the graph, take the edge labeled `temp` out of `santa_fe`. In the box at `/data/weather/santa_fe`,
@@ -372,12 +380,9 @@ $n\,(p \Rightarrow x) = n_1\,(p \Rightarrow x) + n_2\,(p \Rightarrow x)$.
 
 ## Placing a station by field
 
-A space's route table rewrites the uri at which a read or write arrives. An `http_server::T` can rewrite a request
-uri to an address served by an `fsspace::T`. The client names a resource and the file system supplies its contents.
-A distributed memory space can use the same mechanism to send different fields of one record to different places.
-
-Consider four stations. Mesa Ridge and Santa Fe each report $18$ degrees, Taos reports $23$, and NvidiaBlackwell
-reports $32$. Each station also records its name, wind speed, whether it is raining, and a stream of readings.
+Take the four station records of Figure 3 and separate each name from its temperature. A space's
+route table rewrites the request address. It can therefore place the two fields at different peers
+while a reader continues to ask for both under one station key.
 
 In the first layout, `/data/weather` hashes the station key. Each station lives whole at one place. For the second
 layout, read each station record and write it at `/data/new/<station>`. At *that address* the keys presented to the
@@ -414,12 +419,36 @@ peers could pass the equality check and would fail both checks for absence.
 <!-- figure source: images/ring-theoretic-distributed-structures/fig-05.tex (the PDF surface typesets it; the svg is its render) -->
 ![Names on peer 0 and temperatures on peer 1. The Taos entry from each peer contributes a named arm to the same relation.](images/ring-theoretic-distributed-structures/fig-05.svg)
 
-Figure 4 follows just the `name` and `temp` edges of Figure 2. Taos occupies different positions in the
-two drawings of the peers' shares. Pairing the entries by position would attach the wrong temperature to
-Taos. Pairing them by the station key gives the relation below the two shares. Write $t$ for the Taos key,
-$N$ for the branch `[N=>name=>'Taos']` and $T$ for `[T=>temp=>23]`. On the peers the selected fields
-are apart. Once the read has labeled them, their contributions are $t \cdot N$ and $t \cdot T$.
-Their sum factors to $t \cdot (N+T)$. Drop $t$ before adding and the algebra has no station key left to factor.
+Figure 4 gives the two peers different orders for their station keys. Follow `taos` in each share.
+After the fields are labeled, the contributions have the form $tN$ and $tT$, where $t$ is the Taos
+key, $N$ its name branch, and $T$ its temperature branch. Distributivity gives $tN+tT=t(N+T)$.
+The common factor is precisely the information the reader needs to put the two fields back together.
+
+### What the station key preserves
+
+Take just Santa Fe and Taos from the drawing. The following local records represent the two shares.
+Add them with their station keys intact and read the Taos row.
+
+```mtron_pre
+names -> [taos=>[name=>'Taos'],santa_fe=>[name=>'Santa Fe']]
+temps -> [santa_fe=>[temp=>18],taos=>[temp=>23]]
+*names.plus(*temps).to(reassembled)
+*<reassembled/taos/{name:N,temp:T}>
+```
+
+Suppose the receiver keeps only the two columns of values. It can now also assemble the following
+record, in which the two temperatures have traded stations. Which read detects the exchange?
+
+```mtron_pre
+crossed -> [taos=>[name=>'Taos',temp=>18],santa_fe=>[name=>'Santa Fe',temp=>23]]
+*reassembled/+/temp
+*crossed/+/temp
+*<crossed/taos/{name:N,temp:T}>
+```
+
+The temperature column contains one $18$ and one $23$ either way. Even checking the entire name
+column would pass. The named read returns $23$ for Taos in the first record and $18$ in the second.
+Both pairings fit those two bags of values. The shared station key distinguishes them before the merge.
 
 The fields are *colocated* in the original Taos record and *dislocated* in the second layout. A read of
 `*/data/new/taos` still reaches both. A field is *disconnected* from that root when no walk from the root reaches
@@ -443,11 +472,9 @@ resolved location of a value so an update through the anchor can write back to $
 
 # Writes and Deletes
 
-Two layouts have just answered the same read. Now change Taos’s temperature. A second read should see the new
-value through the public address. If two writers change it, the answer depends on what each write means.
-
-Rename the station in the denormalization example, keeping its key `santa_fe`. The join follows the key to
-the new name. The materialized walks still carry the name that was current when they were written.
+A join and its stored result agree on the day the result is written. Will they still agree after the
+station changes its name? Rename Santa Fe, leaving its key `santa_fe` and its three readings intact.
+Read the join again, then read the product stored before the rename.
 
 ```mtron_pre
 by_station/santa_fe -> 'Santa Fe Central'
@@ -455,10 +482,19 @@ by_station/santa_fe -> 'Santa Fe Central'
 *named_readings
 ```
 
-For the current-name query to remain invariant across these layouts, the write that maintains the materialized
-view must replace the name on all three walks. A partial update can give two different station names for the
-same key. In Figure 4 the name has one owner even though the fields live apart. Denormalization introduces
-a different obligation because the name itself has been copied.
+Let $R$ take a reading to its station key and $N$ take that key to a name. The stored walks are
+the product $R\cdot N$. If $w$ renames the station and $\widehat w$ updates the stored walks,
+the current-name query requires
+
+$$
+R\cdot w(N)=\widehat w(R\cdot N).
+$$
+
+On the left one name changes before the join. On the right the name must change on all three walks,
+including $15\Rightarrow\mathtt{santa\_fe}\Rightarrow\text{Santa Fe}$. The output above shows
+what happens if the store omits that update. A query for the name *at the time of observation* would
+require the old name on those same walks. The question the archive promises to answer determines
+which write is correct.
 
 **Definition 8 (writes).** An *additive write* adds, $D \mapsto D + E$. A *delete* at a path $p$ removes the part below it,
 $\delta_p = 1 - \pi_p$. An *overwrite* stores $x$ at $p$ alone,
@@ -813,11 +849,20 @@ branch none of whose walks connects is the zero.
 [[a=>b],[b=>e]]>|
 ```
 
-This answers `[a=>b=>e]`.
+This answers `[a=>b=>e]`. In the weather data that middle `b` is the station key. Consider two
+programs written as lists. The first reads the observations and then reads the station names. The second
+uses the observations as the left operand of a join.
 
-A list is a program that does not yet connect: its steps sit side by side until the fold feeds each one's output to the
-next one's input. A record is a step already connected, a lookup table with an arrow per key. Between them they cover
-what a program is: what happens at a moment, and the order of the moments.
+```mtron_pre
+[*by_reading,*by_station]>|
+[*by_reading,mult(*by_station)]>|
+*named_readings
+```
+
+The first program ends with the name table. The second carries the readings through the station key.
+Follow the walk starting at $15$. The join now reaches `'Santa Fe Central'`. The product stored before
+the rename still reaches `'Santa Fe'`. Both walks pass through `santa_fe`. Choosing when to evaluate
+the product decides which name a later read will see.
 
 # The Mirror
 
@@ -908,12 +953,12 @@ exclude one that changes a required answer.
 
 # Conclusion
 
-A path extends by a segment, a record by an arrow, and a program by a step. A change of form preserves only the distinctions that the next operation can still observe.
-
-The temperature column contains two copies of $18$. Binding the temperature walk under each station key tells us
-whose temperatures they are. Binding name and temperature on sibling arms tells us which name goes with which temperature.
-A route can move one arm across a peer boundary while leaving that answer intact. A hop-zero read exposes
-exactly the change the public read hides.
+The circled $6$ can move from slot five to slot seven because the route still takes the reader from its
+coordinate to its value. Splitting Taos across peers asks more of the answer. Exchanging two
+temperatures preserves both columns and changes the station record. The join through `santa_fe`
+adds a further question: which name should a previously stored reading carry after its station
+is renamed? The unit of comparison has grown from a value, to a keyed walk, to a walk observed
+after a write.
 
 The next experiment is D. Sum the temperature readings on each peer at hop zero, then add the two partials.
 Under the station layout both peers contribute. Under the field layout peer 1 holds all four temperatures.
