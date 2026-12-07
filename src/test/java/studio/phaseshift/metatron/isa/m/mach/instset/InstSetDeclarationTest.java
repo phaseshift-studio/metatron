@@ -19,6 +19,7 @@
 package studio.phaseshift.metatron.isa.m.mach.instset;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.parallel.Isolated;
 import studio.phaseshift.metatron.AbstractMetatronTest;
 import studio.phaseshift.metatron.algebra.PendingWrites;
 import studio.phaseshift.metatron.furi.fURI;
@@ -57,6 +58,7 @@ import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
  * The stores here are throwaway instruction sets mounted inside a pushed frame, so the machine's real
  * vocabulary is never written and everything leaves with the frame.
  */
+@Isolated("Temporarily changes the process-wide staged writes")
 public class InstSetDeclarationTest extends AbstractMetatronTest {
 
     private static final fURI OWNER_ISA = f("/t/decl/owner");

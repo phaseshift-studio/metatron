@@ -21,6 +21,7 @@ package studio.phaseshift.metatron.algebra;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.parallel.Isolated;
 import studio.phaseshift.metatron.isa.Space;
 import studio.phaseshift.metatron.AbstractMetatronTest;
 import studio.phaseshift.metatron.furi.fURI;
@@ -61,6 +62,7 @@ import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
  *
  * @author Marko A. Rodriguez (http://markorodriguez.com)
  */
+@Isolated("Temporarily changes the process-wide staged writes")
 public class PendingWritesTest extends AbstractMetatronTest {
 
     /**
@@ -87,7 +89,7 @@ public class PendingWritesTest extends AbstractMetatronTest {
      */
     @BeforeEach
     void mountScratchSpaceAndClearTheQueue() {
-        inheritedWrites = PendingWrites.writes();
+        this.inheritedWrites = PendingWrites.writes();
         PendingWrites.clear();
         memSpace.of(SCRATCH_PATTERN, SCRATCH_VID).addQ(QCollection.decQ());
     }
@@ -98,7 +100,7 @@ public class PendingWritesTest extends AbstractMetatronTest {
     @AfterEach
     void restoreTheQueueAndUnmountScratchSpace() {
         PendingWrites.clear();
-        inheritedWrites.forEach(write -> PendingWrites.write(write.address(), write.value()));
+        this.inheritedWrites.forEach(write -> PendingWrites.write(write.address(), write.value()));
         Machine.current().memory().removeSpace(SCRATCH_VID);
     }
 
