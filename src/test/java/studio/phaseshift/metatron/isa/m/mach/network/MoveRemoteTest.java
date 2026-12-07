@@ -310,7 +310,7 @@ public class MoveRemoteTest extends AbstractMetatronTest {
             "1.move(<//${_}>).plus(2)             % 3",
             "1.move{2}(<//${_}>).count()          % 2",
             "1.{2}move(<//${_}>).plus(2)          % 3",
-            "1.move?timeout=5(<//${_}>).plus(2)   % 3",
+            "1.move?timeout=5000(<//${_}>).plus(2)   % 3",
             "1.branch(move(<//${_}>).plus(1),plus(2)) % {2,3}",
             "1..<//${_}>.move(_).map(17)          % 17",
             "1.move(<//${_}>)                     % 1",
