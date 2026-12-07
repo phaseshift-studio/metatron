@@ -811,6 +811,8 @@ public abstract class AbstractSpaceTest extends AbstractMetatronTest {
     @CsvSource(delimiter = '%', value = {
             "a/name:N                   % [N=>'Sandy']",
             "+/name:N                   % {2}[N=>'Sandy']",
+            "+/name:N/                  % {[N=>(a/name=>'Sandy')],[N=>(b/name=>'Sandy')]}",
+            "+:A/name:N/                % {[A=>[name=>'Sandy',age=>8],N=>(a/name=>'Sandy')],[A=>[name=>'Sandy',age=>9],N=>(b/name=>'Sandy')]}",
             "a:A/name                   % [A=>[name=>'Sandy',age=>8],name=>'Sandy']",
             "a:A/name:N                 % [A=>[name=>'Sandy',age=>8],N=>'Sandy']",
             "+:A/name                   % {[A=>[name=>'Sandy',age=>8],name=>'Sandy'],[A=>[name=>'Sandy',age=>9],name=>'Sandy']}",
