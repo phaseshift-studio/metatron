@@ -578,19 +578,31 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
 <em>Invariant to what?</em> Every mutation changes something. What remains consistent along one axis while the others
 are in flux is where the meaning of a read resides. The structure supporting that invariant is its scaffolding.
 It is here that alterations may take place, so long as they preserve what the read observes.</p>
-<p>Let \(R\) be a read of a structure \(D\), and let \(\mu\) change its values, layout or placement. Evaluate \(R\) through
-the routes in effect before and after the change. The read is invariant under \(\mu\) when</p>
-<p>\[
-R(\mu D) = R(D).
-\]</p>
 <p>Consider three weather stations. Mesa Ridge and Santa Fe each report \(18\) degrees and Taos reports \(23\).
 Exchange the names stored at Mesa Ridge and Taos. A read of the temperature column gives the same answer.
 Even a read of all the names gives the same bag of names. But ask which name goes with the temperature at Taos
 and the exchange becomes visible.</p>
-<p>Start again with the original records. Move the Taos name to one peer and its temperature to another. The public read
-<code>*&lt;/data/weather/taos/{name:N,temp:T}&gt;</code> asks for two walks out of Taos. Its answer should still be one relation,
-<code>taos=&gt;[N=&gt;name=&gt;'Taos',T=&gt;temp=&gt;23]</code>. A read confined to the peer that used to hold both fields should
-see the move. For the public read, placement is scaffolding. For the peer-local read, placement is part of the question.</p>
+<p>Start again with the original observations. Store the Taos name and temperature together in one record,
+<code>[name=&gt;'Taos',temp=&gt;23]</code>. We could instead store the two fields as separate objects. The choice of which
+fields form one stored object is a <em>layout</em>. Keep both objects on peer 1, then move the name to
+peer 0 and leave the temperature on peer 1. The layout still consists of two objects. What changed this time
+was their <em>placement</em>, the assignment of each stored object to a place.</p>
+<p>How does a reader who knows only the station address find the temperature? A <em>route</em> is a rule by which a
+space rewrites an address. For the split station, suppose the space rewrites <code>/data/weather/taos/temp</code> to
+<code>//1/data/weather/taos/temp</code>. The <code>//1</code> tells it which peer to ask. A second rule sends the name request to
+peer 0. The reader can use the same station address in either layout.</p>
+<p><em>Evaluation</em> is the act of carrying out the read to obtain its answer. Take the expression
+<code>*&lt;/data/weather/taos/{name:N,temp:T}&gt;</code>. Its two branches ask for the name and the temperature. With the
+original record, both fields can be read from one object. With the fields apart, the space follows the two
+routes and the answers meet under the Taos key. In both cases the reader receives
+<code>taos=&gt;[N=&gt;name=&gt;'Taos',T=&gt;temp=&gt;23]</code>. A reader who asks peer 1 for its own copy of the name can see the move.
+For the public read, placement is scaffolding. For the peer-local read, placement is part of the question.</p>
+<p>Let \(D\) denote the structure as stored, \(R\) the read, and \(\mu\) the proposed change. Write \(R(D)\) for the answer obtained before the
+change and \(R(\mu D)\) for the answer obtained by carrying out the same read afterward, with the routes and
+stored objects then in effect. The read is invariant under \(\mu\) when</p>
+<p>\[
+R(\mu D) = R(D).
+\]</p>
 <p>A datum brings two perspectives together. To the person observing the weather, the \(23\) is a temperature
 measured at Taos. To the machine, it is an integer reached by a walk. The record gives the observation a form
 on which the machine can act, and in doing so makes a choice for each. Whether the thermometer stood in sun

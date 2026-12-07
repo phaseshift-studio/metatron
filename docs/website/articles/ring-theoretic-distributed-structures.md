@@ -17,22 +17,36 @@ What must a data mutation preserve for subsequent reads to remain invariant? The
 are in flux is where the meaning of a read resides. The structure supporting that invariant is its scaffolding.
 It is here that alterations may take place, so long as they preserve what the read observes.
 
-Let $R$ be a read of a structure $D$, and let $\mu$ change its values, layout or placement. Evaluate $R$ through
-the routes in effect before and after the change. The read is invariant under $\mu$ when
-
-$$
-R(\mu D) = R(D).
-$$
-
 Consider three weather stations. Mesa Ridge and Santa Fe each report $18$ degrees and Taos reports $23$.
 Exchange the names stored at Mesa Ridge and Taos. A read of the temperature column gives the same answer.
 Even a read of all the names gives the same bag of names. But ask which name goes with the temperature at Taos
 and the exchange becomes visible.
 
-Start again with the original records. Move the Taos name to one peer and its temperature to another. The public read
-`*</data/weather/taos/{name:N,temp:T}>` asks for two walks out of Taos. Its answer should still be one relation,
-`taos=>[N=>name=>'Taos',T=>temp=>23]`. A read confined to the peer that used to hold both fields should
-see the move. For the public read, placement is scaffolding. For the peer-local read, placement is part of the question.
+Start again with the original observations. Store the Taos name and temperature together in one record,
+`[name=>'Taos',temp=>23]`. We could instead store the two fields as separate objects. The choice of which
+fields form one stored object is a *layout*. Keep both objects on peer 1, then move the name to
+peer 0 and leave the temperature on peer 1. The layout still consists of two objects. What changed this time
+was their *placement*, the assignment of each stored object to a place.
+
+How does a reader who knows only the station address find the temperature? A *route* is a rule by which a
+space rewrites an address. For the split station, suppose the space rewrites `/data/weather/taos/temp` to
+`//1/data/weather/taos/temp`. The `//1` tells it which peer to ask. A second rule sends the name request to
+peer 0. The reader can use the same station address in either layout.
+
+*Evaluation* is the act of carrying out the read to obtain its answer. Take the expression
+`*</data/weather/taos/{name:N,temp:T}>`. Its two branches ask for the name and the temperature. With the
+original record, both fields can be read from one object. With the fields apart, the space follows the two
+routes and the answers meet under the Taos key. In both cases the reader receives
+`taos=>[N=>name=>'Taos',T=>temp=>23]`. A reader who asks peer 1 for its own copy of the name can see the move.
+For the public read, placement is scaffolding. For the peer-local read, placement is part of the question.
+
+Let $D$ denote the structure as stored, $R$ the read, and $\mu$ the proposed change. Write $R(D)$ for the answer obtained before the
+change and $R(\mu D)$ for the answer obtained by carrying out the same read afterward, with the routes and
+stored objects then in effect. The read is invariant under $\mu$ when
+
+$$
+R(\mu D) = R(D).
+$$
 
 A datum brings two perspectives together. To the person observing the weather, the $23$ is a temperature
 measured at Taos. To the machine, it is an integer reached by a walk. The record gives the observation a form
