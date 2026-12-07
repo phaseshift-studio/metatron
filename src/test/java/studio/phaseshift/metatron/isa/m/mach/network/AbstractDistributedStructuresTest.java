@@ -160,19 +160,20 @@ public abstract class AbstractDistributedStructuresTest extends AbstractMetatron
      * temperatures only on peer 1. The routed read must still reconstruct every station, and a named
      * walk through Taos must give the same relation before and after the split.
      */
-    @Test
-    void test_C_colocation_and_dislocation() {
-        final String taos = "taos=>[N=>name=>'Taos',T=>temp=>23]";
-        checkCodeParseApply(LOG, "from?hop=0(//1/data/weather/taos/{name,temp})", "{'Taos',23}");
-        checkCodeParseApply(LOG, "from?hop=0(//0/data/weather/taos/{name,temp})", "noobj");
-        checkCodeParseApply(LOG, "*</data/weather/taos/{name:N,temp:T}>", taos);
-
-        checkCodeParseApply(LOG, "split_weather().eq(*/data/weather)", "true");
-        checkCodeParseApply(LOG, "from?hop=0(//0/data/new/+/name)", "{'Mesa Ridge','Taos','Santa Fe','NvidiaBlackwell'}");
-        checkCodeParseApply(LOG, "from?hop=0(//1/data/new/+/name)", "noobj");
-        checkCodeParseApply(LOG, "from?hop=0(//0/data/new/+/temp)", "noobj");
-        checkCodeParseApply(LOG, "from?hop=0(//1/data/new/+/temp)", "{{2}18,23,32}");
-        checkCodeParseApply(LOG, "*</data/new/taos/{name:N,temp:T}>", taos);
+    @ParameterizedTest
+    @CsvSource(delimiter = '%', quoteCharacter = '"', value = {
+            "from?hop=0(//1/data/weather/taos/{name,temp})     % {'Taos',23}",
+            "from?hop=0(//0/data/weather/taos/{name,temp})     % noobj",
+            "*</data/weather/taos/{name:N,temp:T}>             % taos=>[N=>name=>'Taos',T=>temp=>23]",
+            "split_weather().eq(*/data/weather)                % true",
+            "split_weather(); from?hop=0(//0/data/new/+/name)  % {'Mesa Ridge','Taos','Santa Fe','NvidiaBlackwell'}",
+            "split_weather(); from?hop=0(//1/data/new/+/name)  % noobj",
+            "split_weather(); from?hop=0(//0/data/new/+/temp)  % noobj",
+            "split_weather(); from?hop=0(//1/data/new/+/temp)  % {{2}18,23,32}",
+            "split_weather(); *</data/new/taos/{name:N,temp:T}> % taos=>[N=>name=>'Taos',T=>temp=>23]",
+    })
+    void test_C_colocation_and_dislocation(final String code, final String expected) {
+        checkCodeParseApply(LOG, code, expected);
     }
 
     /**
