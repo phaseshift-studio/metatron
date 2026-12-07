@@ -23,7 +23,8 @@ recover what the observer distinguished. Consider five aspects of that agreement
 - **Reference** $q$. What can the reader name? In a matrix $M$, two coordinates name an entry.
   Fix one coordinate and let the other vary to name a row or a column.
   $M_{2,3}$ names the 64-bit integer $6$. Its third bit from the right is implicit in the binary encoding
-  $\ldots 0110$. We can read off its value, $1$, though the matrix gives that bit no address of its own.
+  $\ldots 0110$. We can know its value to be $1$ because we can refer to bit positions in the integer’s
+  two’s-complement encoding. The matrix itself gives us no reference to that bit.
 - **Layout** $L$. Which entries form a group? Grouping by row gives each row a head.
   Grouping by column gives each column a head.
 - **Placement** $P$. Where do the groups go? On disk, lay the rows end to end or lay the columns end to end.
