@@ -269,10 +269,11 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
 
     default SegmentTag firstTag() {
         final List<String> path = this.path();
-        for (int i = Helper.hopsEnd(path); i < path.size(); i++) {
+        final int hops = Helper.hopsEnd(path);
+        for (int i = hops; i < path.size(); i++) {
             final String segment = path.get(i);
             final int colon = Helper.tagColon(segment);
-            if (colon >= 0)
+            if (colon >= 0 && colon > Helper.dataOffset(this, path, hops, i))
                 return new SegmentTag(i, segment.substring(0, colon), f(segment.substring(colon + 1)));
         }
         return null;
@@ -1235,6 +1236,14 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
             return colon;
         }
 
+        // In //peer//g:V the destination reads g:V. Only the text after its scheme belongs to data.
+        private static int dataOffset(final fURI address, final List<String> path, final int hops, final int index) {
+            if (index != hops + 1 || !address.hasHost() || !path.get(hops).isEmpty() || path.get(index).indexOf(':') < 0)
+                return 0;
+            final String scheme = f(path.get(index)).scheme();
+            return null == scheme ? 0 : scheme.length() + 1;
+        }
+
         // Only the reserved tag delimiter is interpreted implicitly in data. Each extra %25 quotes one more
         // literal percent: reading x%3AA addresses x:A, and reading x%253AA addresses the key literally named x%3AA.
         private static final Pattern QUOTED_TAG = Pattern.compile(".+%(?:25)*3[aA].+", Pattern.DOTALL);
@@ -1243,12 +1252,20 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
         public static fURI literalTagPath(final fURI address, final boolean encode) {
             List<String> mapped = null;
             final List<String> path = address.path();
-            for (int i = hopsEnd(path); i < path.size(); i++) {
-                final String segment = path.get(i);
-                if (!(encode && tagColon(segment) >= 0)) {
+            final int hops = hopsEnd(path);
+            for (int i = hops; i < path.size(); i++) {
+                final int offset = dataOffset(address, path, hops, i);
+                final String segment = path.get(i).substring(offset);
+                if (tagColon(segment) >= 0) {
+                    if (!encode)
+                        continue;
+                } else {
                     String literal = segment;
-                    while (literal.indexOf('%') >= 0 && QUOTED_TAG.matcher(literal).matches())
+                    while (literal.indexOf('%') >= 0 && QUOTED_TAG.matcher(literal).matches()) {
                         literal = percentDecode(literal);
+                        if (tagColon(literal) >= 0)
+                            break;
+                    }
                     if (literal == segment || tagColon(literal) < 0)
                         continue;
                 }
@@ -1257,7 +1274,7 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
                 final String component = encode ? percentEncode(segment) : percentDecode(segment);
                 if (component.indexOf('/') >= 0 || component.indexOf('\\') >= 0 || component.indexOf(0) >= 0)
                     throw MTronException.of("quoted segment cannot introduce a path separator or NUL: %s", segment);
-                mapped.set(i, component);
+                mapped.set(i, path.get(i).substring(0, offset) + component);
             }
             return null == mapped ? address : address.path(mapped);
         }

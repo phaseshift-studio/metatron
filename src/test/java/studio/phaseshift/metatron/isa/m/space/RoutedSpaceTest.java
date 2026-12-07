@@ -77,6 +77,21 @@ public class RoutedSpaceTest extends AbstractMetatronTest {
         this.self.close();
     }
 
+    @Test
+    void testBindingsAcrossSeparateMounts() {
+        Machine.evaluate("memspace::[pattern=>/catalog/left/#]@::mem/space/left");
+        Machine.evaluate("memspace::[pattern=>/catalog/right/#]@::mem/space/right");
+        try {
+            Machine.evaluate("/catalog/left/value -> 3");
+            Machine.evaluate("/catalog/right/value -> 7");
+            checkCodeParseApply(LOG, "*/catalog", "noobj");
+            checkCodeParseApply(LOG, "*</catalog/{left/value:L,right/value:R}>", "[L=>3,R=>7]");
+        } finally {
+            Machine.current().memory().removeSpace(f("::mem/space/left"));
+            Machine.current().memory().removeSpace(f("::mem/space/right"));
+        }
+    }
+
     /**
      * ONE PLACE, THIS MACHINE: a key is written and read at //me, which is this store (a read marked placed, ?hop=0,
      * reads the store itself), a whole rec at the prefix is its entries, a field is placed with its entry, and the part
@@ -197,6 +212,7 @@ public class RoutedSpaceTest extends AbstractMetatronTest {
             "5.to(<g:V/marko>).map(*g:V/marko)                                 % 5",
             "5.to(<g:V/marko>).map(*<g:V/marko?hop=0>)                         % 5",
             "5.to(<g:V/marko>).map(*//me//g:V/marko)                           % 5",
+            "5.to(<g:V/marko>).map(*<//me//g:V/marko:M>)                       % [M=>5]",
             "5.to(<g:V/1>).map(*g:V/1)                                         % 5",
             "[a=>1,b=>2].to(<g:E>).map(*g:E/b)                                 % 2",
     }, delimiter = '%')

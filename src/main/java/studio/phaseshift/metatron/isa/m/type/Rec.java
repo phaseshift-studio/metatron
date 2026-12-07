@@ -621,7 +621,11 @@ public interface Rec extends Poly<Rec, Map<Obj, Obj>> {
                     final boolean whole = isBranch && !keyF.hasPattern();
                     final List<Obj> reads = new ArrayList<>();
                     final List<Space.IdObj> under = new ArrayList<>();
-                    final Obj named = arec.jvm().get(asNode);
+                    // A key written from a path segment such as field:A is stored as uri("field:A").
+                    // Inside x/field:A the same text is one data step and carries no scheme of its own.
+                    final Uri literal = keyF.isRelative() && !keyF.hasScheme() && step.indexOf(':') >= 0 ? uri(step) : null;
+                    final Obj named = null != literal && singleSegment && !arec.jvm().containsKey(asNode)
+                            ? arec.jvm().get(literal) : arec.jvm().get(asNode);
                     if (null != named)
                         reads.add(isBranch && !whole ? rel(asNode, autoToggle(arec, named, doAuto)) : autoToggle(arec, named, doAuto));
                     arec.jvm().forEach((k, v) -> {
@@ -630,7 +634,7 @@ public interface Rec extends Poly<Rec, Map<Obj, Obj>> {
                         if (!k.isUri() || k.uriValue().segmentLength() == length)
                             return;
                         final fURI kF = k.uriValue();
-                        if (kF.segmentLength() < length && (v.isPoly() || v.isObjs() || v.isObjCall()) && Space.Helper.runsThrough(kF, keyF)) {
+                        if (kF.segmentLength() < length && (v.isPoly() || v.isObjs() || v.isObjCall()) && (k.equals(literal) || Space.Helper.runsThrough(kF, keyF))) {
                             // the raw toggle runs the whole path: atDirect stays raw below the key, as on a flat key
                             final Uri rest = uri(isBranch && !whole ? keyF.pretract(kF.segmentLength()).asBranch() : keyF.pretract(kF.segmentLength()).asNode());
                             reads.addAll(Poly.Helper.readsBelow(autoToggle(arec, v, doAuto), arec,

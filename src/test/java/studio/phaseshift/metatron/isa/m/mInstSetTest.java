@@ -459,6 +459,19 @@ public class mInstSetTest extends AbstractInstSetTest {
         AbstractMetatronTest.checkCodeParseApply(LOG, code, expected);
     }
 
+    @TestData({"tagkeys/field:A -> [temp=>17]"})
+    @ParameterizedTest
+    @CsvSource(delimiter = '|', value = {
+            "*<tagkeys/field%3AA/temp>          | 17",
+            "*<tagkeys/+:S/temp>                | [S=>[temp=>17],temp=>17]",
+            "5.inst(k=>*tagkeys){ *<k/field%3AA/temp> } | 17",
+            "5.inst(k=>*tagkeys){ *<k/+:S/temp> } | [S=>[temp=>17],temp=>17]",
+            "19.to(<tagkeys/field%3AA/temp>).map(*<tagkeys/field%3AA/temp>) | 19",
+    })
+    void testRelativeLiteralTag(final String code, final String expected) {
+        checkCodeParseApply(LOG, code, expected);
+    }
+
     @TestData(value = {"1@take/a", "2@take/b", "3@take/c",
             "stations -> [mesa=>[temp=>18],taos=>[temp=>23]]",
             "observations -> [rows=>{[temp=>17],[temp=>22]}]",
@@ -473,6 +486,8 @@ public class mInstSetTest extends AbstractInstSetTest {
             "from(take/+).filter(gt(1)).take(1).count()                                   % 1",
             "from(<stations/+/temp:T>)                       % {[T=>18],[T=>23]}",
             "*<stations/{mesa/temp:M,taos/temp:T}>            % [M=>18,T=>23]",
+            "*<stations/{+:S,+/temp:T}>                     % {[S=>[temp=>18],T=>18],[S=>[temp=>23],T=>23]}",
+            "*<stations/{+/temp:T,+:S/temp:U}>              % {[S=>[temp=>18],T=>18,U=>18],[S=>[temp=>23],T=>23,U=>23]}",
             "*<stations/+:S/temp>                            % {[S=>[temp=>18],temp=>18],[S=>[temp=>23],temp=>23]}",
             "from(<stations/+:S/temp>).count()               % 2",
             "*<ranges/{start:A,end:A}>                         % [A=>2]",

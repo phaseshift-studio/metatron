@@ -838,7 +838,8 @@ public abstract class AbstractSpaceTest extends AbstractMetatronTest {
     @TestCategory.Read
     @ParameterizedTest
     @CsvSource(delimiter = '|', value = {
-            "field:A    | field%3AA", "field%3AA | field%3aA", "field%253AA | field%253AA", "café:A | caf%C3%A9%3AA", "café:É | caf%C3%A9%3A%C3%89"
+            "field:A    | field%3AA", "field%3AA | field%3aA", "field%253AA | field%253AA", "café:A | caf%C3%A9%3AA", "café:É | caf%C3%A9%3A%C3%89",
+            "x%3A:A | x%253A%3AA"
     })
     public void testLiteralTagDelimiter(final String written, final String read) {
         final fURI root = this.testUri("tagquotes");
@@ -851,10 +852,11 @@ public abstract class AbstractSpaceTest extends AbstractMetatronTest {
     }
 
     @TestCategory.Read
-    @Test
-    public void testNamedReadKeepsTheEscapedMatchAddress() {
+    @ParameterizedTest
+    @CsvSource({"field%3AA", "x%253A%3AA"})
+    public void testNamedReadKeepsTheEscapedMatchAddress(final String key) {
         final fURI root = this.testUri("tagquotes");
-        final fURI escaped = root.extend("field%3AA");
+        final fURI escaped = root.extend(key);
         try {
             Machine.write(escaped, rec("name", str("Sandy")));
             final fURI query = root.extend("+:MATCH/name");

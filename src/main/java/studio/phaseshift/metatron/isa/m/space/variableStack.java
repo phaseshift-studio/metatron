@@ -113,29 +113,32 @@ public class variableStack extends AbstractSpace<Stack<Poly<?, ?>>> {
         return this.read(vid, false);
     }
 
-    private Obj read(final fURI vid, final boolean fire) {
+    private Obj read(final fURI requested, final boolean fire) {
+        final fURI vid = fURI.Helper.literalTagPath(requested, false);
         // innermost first. Only a body written in mtron pushes (Processor.invoke): its args, and above them its lhs and
         // args, so *lhs and *args are the top frame's keys and *x falls through to the args frame
-        for (int i = this.sjvm().size() - 1; i >= 0; i--) {
-            final Poly<?, ?> layer = this.sjvm().get(i);
-            final Uri index = vid.basePath().toUri();
-            final Obj o = fire ? layer.at(index) : layer.atDirect(index);
-            if (!o.isNoObj())
-                return o;
+        final fURI head = vid.isBranch() ? Space.Helper.head(vid) : null;
+        for (int i = this.sjvm().size() - 1; i >= -1; i--) {
+            final Poly<?, ?> layer = i < 0 ? rootFrame() : this.sjvm().get(i);
+            final Obj result;
+            if (null == head) {
+                final Uri index = (i < 0 ? vid : vid.basePath()).toUri();
+                result = fire ? layer.at(index) : layer.atDirect(index);
+            } else {
+                // A listing in any frame uses the public spelling of the key so its address can be read again.
+                result = objs(Space.Helper.unrollPoly(fURI.Singleton.empty(), layer, vid.qLess().resolve().asNode()).stream()
+                        .filter(id -> !id.obj().isNoObj())
+                        .map(id -> rel(fURI.Helper.literalTagPath(Space.Helper.rest(head, id.furi()), true).toUri(), id.obj())));
+            }
+            if (!result.isNoObj())
+                return result;
         }
-        if (!vid.isBranch())
-            return fire ? rootFrame().at(vid.toUri()) : rootFrame().atDirect(vid.toUri());
-        // ... and a wildcard's z/+/ is each match keyed by its path below the pattern's literal head (z/+/ reads
-        // 0 => 1), as a space keys it: the frame is unrolled from the relative root (the empty address) as a space
-        // unrolls a poly
-        final fURI head = Space.Helper.head(vid);
-        return objs(Space.Helper.unrollPoly(fURI.Singleton.empty(), rootFrame(), vid.qLess().resolve().asNode()).stream()
-                .filter(id -> !id.obj().isNoObj())
-                .map(id -> rel(Space.Helper.rest(head, id.furi()).toUri(), id.obj())));
+        return noobj();
     }
 
     @Override
-    public Obj write(final fURI vid, final Obj obj) {
+    public Obj write(final fURI requested, final Obj obj) {
+        final fURI vid = fURI.Helper.literalTagPath(requested, false);
         // A BOUND OBJ HAS NO VID, as a stored one has none (Space.Helper.strip, Marko 2026-12-05): x -> @y binds y's plain
         // value, never an anchor to y. A live obj (an analyzer) is no plain value: strip leaves it as it is, so it keeps the
         // anchor @ gave it, and @x >>= ... still writes to y. The write answers the obj it was handed. A frame a body

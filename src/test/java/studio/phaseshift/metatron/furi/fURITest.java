@@ -67,7 +67,7 @@ public class fURITest extends AbstractMetatronTest {
     @ParameterizedTest
     @CsvSource(delimiter = '%', value = {
             "/people/+/children:A/name % 3", "grph:V % -1", "/a/b:CHILD % 2", "/a/b:child % -1",
-            "/a/B % -1", "/a/b:A1 % -1", "//host::A/data % -1", "/a/+:A % 2"
+            "/a/B % -1", "/a/b:A1 % -1", "//host::A/data % -1", "//me//g:V/marko % -1", "//me//g:V/marko:M % 3", "//me//relay//g:E/label:L % 5", "//me/g:V % 1", "/a/+:A % 2"
     })
     void testFirstNamedSegment(final String address, final int index) {
         final fURI.SegmentTag tag = f(address).firstTag();
@@ -78,6 +78,18 @@ public class fURITest extends AbstractMetatronTest {
     @ValueSource(strings = {"/a%2Fb%3AA", "/a%5Cb%3AA", "/a%00b%3AA"})
     void testQuotedTagStaysOnePathSegment(final String address) {
         assertThrows(MTronException.class, () -> fURI.Helper.literalTagPath(f(address), false));
+    }
+
+    @ParameterizedTest
+    @CsvSource(delimiter = '|', value = {
+            "/x%3A:A | /x%253A%3AA",
+            "/x%253A:A | /x%25253A%3AA",
+            "/x%3AA | /x%253AA", "//me//g:V | //me//g:V",
+            "//me//g:field:A | //me//g:field%3AA", "/x%3Ab:A | /x%253Ab%3AA",
+    })
+    void testLiteralTagAddressRoundTrip(final String physical, final String listed) {
+        assertEquals(f(listed), fURI.Helper.literalTagPath(f(physical), true));
+        assertEquals(f(physical), fURI.Helper.literalTagPath(f(listed), false));
     }
 
     protected static fURI idem(final String furi) {
