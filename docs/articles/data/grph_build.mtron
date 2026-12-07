@@ -35,7 +35,8 @@ import(/m/math,math)
 }@load_weather;
 
 [== Run split_weather() after load_weather(). Each peer serves the fields it holds under /data/new.
-     Writing a station as one record lets its field keys choose their routes. ==]
+     Writing a station as one record lets its field keys choose their routes.
+     Count the completed station writes before reading the reassembled records. ==]
 |inst?{?}(){
   @//0::mem/space/data/route >>= [/data/new=>none];
   @//0::mem/space/data/route >>= +[/data/new=><//0/data/new>];
@@ -49,8 +50,7 @@ import(/m/math,math)
     /data/new/+/temp=><//1/data/new/+/temp>];
   */data/weather.dom().(station=>uri::T){
     *</data/weather/${*station}>.to(</data/new/${*station}>)
-  };
-  */data/new
+  }.count().from(/data/new)
 }@split_weather;
 
 [== graph analysis ==]

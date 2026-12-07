@@ -60,7 +60,8 @@ public abstract class AbstractDistributedStructuresTest extends AbstractMetatron
         // Row-wise layouts store descendants separately. Expand # at each peer so it stays out of MQTT publish topics.
         cluster.nodes().forEach(peer -> peer.eval(Machine.parse("/data/new/# -> noobj")));
         Machine.evaluate("/data/new -> noobj");
-        Machine.evaluate("@::mem/space/data/route >>= [/data/new=>none]");
+        Machine.evaluate("@::mem/space/data/route >>= [/data/new=>none,/data/new/+=>none,/data/new/+/name=>none,/data/new/+/temp=>none]");
+        cluster.nodes().forEach(peer -> peer.eval(Machine.parse("@::mem/space/data/route >>= [/data/new=>none]")));
         checkCodeParseApply(LOG, "*<//0/data/new>", "noobj");
         checkCodeParseApply(LOG, "*<//1/data/new>", "noobj");
     }
@@ -155,12 +156,23 @@ public abstract class AbstractDistributedStructuresTest extends AbstractMetatron
     }
 
     /**
-     * Store two branches under one prefix in a single record, then put the branches on separate peers.
-     * Both layouts must answer the same leaf reads, with each expanded branch served by its owner.
+     * Split the station records by field. Hop-zero reads must see the names only on peer 0 and the
+     * temperatures only on peer 1. The routed read must still reconstruct every station, and a named
+     * walk through Taos must give the same relation before and after the split.
      */
-    @Disabled("menu row C awaits test cases")
     @Test
     void test_C_colocation_and_dislocation() {
+        final String taos = "taos=>[N=>name=>'Taos',T=>temp=>23]";
+        checkCodeParseApply(LOG, "from?hop=0(//1/data/weather/taos/{name,temp})", "{'Taos',23}");
+        checkCodeParseApply(LOG, "from?hop=0(//0/data/weather/taos/{name,temp})", "noobj");
+        checkCodeParseApply(LOG, "*</data/weather/taos/{name:N,temp:T}>", taos);
+
+        checkCodeParseApply(LOG, "split_weather().eq(*/data/weather)", "true");
+        checkCodeParseApply(LOG, "from?hop=0(//0/data/new/+/name)", "{'Mesa Ridge','Taos','Santa Fe','NvidiaBlackwell'}");
+        checkCodeParseApply(LOG, "from?hop=0(//1/data/new/+/name)", "noobj");
+        checkCodeParseApply(LOG, "from?hop=0(//0/data/new/+/temp)", "noobj");
+        checkCodeParseApply(LOG, "from?hop=0(//1/data/new/+/temp)", "{{2}18,23,32}");
+        checkCodeParseApply(LOG, "*</data/new/taos/{name:N,temp:T}>", taos);
     }
 
     /**
