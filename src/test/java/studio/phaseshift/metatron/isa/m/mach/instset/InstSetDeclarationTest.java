@@ -116,6 +116,7 @@ public class InstSetDeclarationTest extends AbstractMetatronTest {
 
     @Test
     public void testATypeDeclaredInstructionIsRecordedByTheSetThatRegistersTheType() {
+        final List<PendingWrites.Write> inheritedWrites = PendingWrites.writes();
         final Machine child = Machine.current().push(f("~::isa_type_declaration::"));
         try {
             final InstSet owner = library(OWNER_ISA);
@@ -141,6 +142,7 @@ public class InstSetDeclarationTest extends AbstractMetatronTest {
             assertTrue(holds(declared(author), cast), "the set that REGISTERED THE TYPE records the type's contract");
         } finally {
             PendingWrites.clear();
+            inheritedWrites.forEach(write -> PendingWrites.write(write.address(), write.value()));
             child.pop();
         }
     }

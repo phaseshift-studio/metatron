@@ -55,7 +55,7 @@ import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
  * last value winning and the first arrival keeping its position, nulls staging nothing, the drain jurisdiction being
  * the address tree rather than its text, the drained write actually landing where a read can answer it, and — because
  * a declaration is not a one-shot — the log being RETAINED, so a re-mount re-publishes the same set instead of finding
- * an empty queue. The log is process-wide, so every test starts and ends by emptying it, and the writes are aimed at a
+ * an empty queue. The log is process-wide, so every test temporarily saves its inherited entries, and the writes are aimed at a
  * scratch space this class alone mounts — nothing here leans on, or leaves anything behind in, the rest of the VM's
  * address tree.
  *
@@ -75,6 +75,8 @@ public class PendingWritesTest extends AbstractMetatronTest {
      */
     private static final fURI SCRATCH_PATTERN = f("/pendingwrites/#");
 
+    private List<PendingWrites.Write> inheritedWrites;
+
     /**
      * Mount the space the drains write into, then empty the queue: the queue is process-wide, so a test that ran
      * earlier in the same fork must not leave an address behind for this one to count.
@@ -85,18 +87,18 @@ public class PendingWritesTest extends AbstractMetatronTest {
      */
     @BeforeEach
     void mountScratchSpaceAndClearTheQueue() {
+        inheritedWrites = PendingWrites.writes();
         PendingWrites.clear();
         memSpace.of(SCRATCH_PATTERN, SCRATCH_VID).addQ(QCollection.decQ());
     }
 
     /**
-     * Empty the queue and unmount the scratch space, in that order in spirit: a queued address outliving the space
-     * would be published into nothing by a later drain, and a space outliving its test would answer reads it does not
-     * own.
+     * Restore the declarations that other tests in this JVM will need on their next boot.
      */
     @AfterEach
-    void unmountScratchSpaceAndClearTheQueue() {
+    void restoreTheQueueAndUnmountScratchSpace() {
         PendingWrites.clear();
+        inheritedWrites.forEach(write -> PendingWrites.write(write.address(), write.value()));
         Machine.current().memory().removeSpace(SCRATCH_VID);
     }
 
