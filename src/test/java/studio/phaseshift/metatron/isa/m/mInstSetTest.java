@@ -467,6 +467,9 @@ public class mInstSetTest extends AbstractInstSetTest {
             "5.inst(k=>*tagkeys){ *<k/field%3AA/temp> } | 17",
             "5.inst(k=>*tagkeys){ *<k/+:S/temp> } | [S=>[temp=>17],temp=>17]",
             "5.inst(k=>[alias=>!*tagkeys]){ *<k/alias/+:S/temp> } | [S=>[temp=>17],temp=>17]",
+            "5.inst?rec{*}<=int(k=>[10,20]){ *<k/+:E/> } | {[E=>(0=>10)],[E=>(1=>20)]}",
+            "5.inst(k=>[m=>[town=>[name=>'Taos']]]){ *<k/+/town/name/> } | m/town/name=>'Taos'",
+            "5.inst(k=>[m=>[town=>[name=>'Taos']]]){ *<k/+:M/town/name:T/> } | [M=>[town=>[name=>'Taos']],T=>(m/town/name=>'Taos')]",
             "19.to(<tagkeys/field%3AA/temp>).map(*<tagkeys/field%3AA/temp>) | 19",
     })
     void testRelativeLiteralTag(final String code, final String expected) {
@@ -475,7 +478,7 @@ public class mInstSetTest extends AbstractInstSetTest {
 
     @TestData(value = {"1@take/a", "2@take/b", "3@take/c",
             "stations -> [mesa=>[temp=>18],taos=>[temp=>23]]",
-            "people -> [m=>[name=>'Marko',town=>[name=>'Santa Fe']],s=>[name=>'Sandy',town=>[name=>'Taos']]]",
+            "people -> [m=>[name=>'Marko',town=>[name=>'Santa Fe']],s=>[name=>'Sandy',town=>[name=>'Taos']],p=>[name=>'Paris',town=>[name=>'Paris']]]",
             "observations -> [rows=>{[temp=>17],[temp=>22]}]",
             "ranges -> [start=>{1,2},end=>{2,3}]",
             "reports -> [rows=>{{2}[time=>11,depth=>1],[time=>12,depth=>2]}]",
@@ -486,8 +489,9 @@ public class mInstSetTest extends AbstractInstSetTest {
             "from(take/+).count()                                                         % 3",
             "from(take/+).filter(gt(1)).count()                                           % 2",
             "from(take/+).filter(gt(1)).take(1).count()                                   % 1",
-            "*<people/{+/town,+}/name>                        % {'Santa Fe','Marko','Taos','Sandy'}",
-            "*<people/+/{town/name:T,name:P}>                 % {[T=>'Santa Fe',P=>'Marko'],[T=>'Taos',P=>'Sandy']}",
+            "*<people/{+/town,+}/name>                        % {'Santa Fe','Marko','Taos','Sandy',{2}'Paris'}",
+            "*<people/{+/town:A,+:B}/name>                    % [A=>[name=>'Paris'],B=>[name=>'Paris',town=>[name=>'Paris']],name=>'Paris']",
+            "*<people/+/{town/name:T,name:P}>                 % {[T=>'Santa Fe',P=>'Marko'],[T=>'Taos',P=>'Sandy'],[T=>'Paris',P=>'Paris']}",
             "from(<stations/+/temp:T>)                       % {[T=>18],[T=>23]}",
             "*<stations/+:B>                                  % {[B=>[temp=>18]],[B=>[temp=>23]]}",
             "*<stations/+:B/>                                 % {[B=>(mesa=>[temp=>18])],[B=>(taos=>[temp=>23])]}",

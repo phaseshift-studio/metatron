@@ -117,8 +117,20 @@ public class variableStack extends AbstractSpace<Stack<Poly<?, ?>>> {
         final fURI vid = fURI.Helper.literalTagPath(requested, false);
         // innermost first. Only a body written in mtron pushes (Processor.invoke): its args, and above them its lhs and
         // args, so *lhs and *args are the top frame's keys and *x falls through to the args frame
+        // A poly drops the wildcard's key when it hands the remaining path to a child. A space's branch
+        // listing keeps that key, so list a multi-step pattern from the value reached at its literal head.
+        final fURI patternHead = fire && vid.isBranch() && vid.hasPattern() ? Space.Helper.head(vid) : null;
         for (int i = this.sjvm().size() - 1; i >= 0; i--) {
             final Poly<?, ?> layer = this.sjvm().get(i);
+            if (patternHead != null && patternHead.segmentLength() + 1 < vid.segmentLength()) {
+                final Obj held = patternHead.segmentLength() == 0 ? layer : layer.at(patternHead.toUri());
+                if (held.isNoObj())
+                    continue;
+                final Obj listing = Space.Helper.readHeld(requested, patternHead, held);
+                if (!listing.isNoObj())
+                    return listing;
+                continue;
+            }
             final Uri index = vid.basePath().toUri();
             final Obj result = fire ? layer.at(index) : layer.atDirect(index);
             if (result.isNoObj())

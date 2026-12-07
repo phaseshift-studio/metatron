@@ -721,6 +721,12 @@ public interface Space extends Addressable, Rec, Closeable {
             return resolveRead(requested, space.directReader());
         }
 
+        /** Read the portion of a path held by this particular value, including its relative branch keys. */
+        public static Obj readHeld(final fURI requested, final fURI address, final Obj held) {
+            return resolveRead(requested, at -> at.qLess().equals(address)
+                    ? IdObj.of(at, held).iterator() : Collections.emptyIterator());
+        }
+
         private static Obj resolveRead(final fURI requested, final Function<fURI, Iterator<IdObj>> directReader) {
             final fURI pattern = fURI.Helper.literalTagPath(requested, false);
             // a dot segment is no level of the tree (test:. is test:): the walk compares segments literally
@@ -836,7 +842,7 @@ public interface Space extends Addressable, Rec, Closeable {
                     if (entry.isNoObj() || entry.isFail())
                         return Stream.of(IdObj.of(address, entry));
                     final Rel arrow = entry.asRel();
-                    final fURI at = head.extend(arrow.first().uriValue()).q(address.qMap());
+                    final fURI at = head.extend(keyPath(arrow.first())).q(address.qMap());
                     if (!arrows)
                         return visited.add(at) ? Stream.of(IdObj.of(at, reader.apply(at))) : Stream.empty();
                     if (fixedMatch && !at.equals(address))
@@ -859,7 +865,10 @@ public interface Space extends Addressable, Rec, Closeable {
                 final Set<Obj> keys = ends.containsKey(null) ? new LinkedHashSet<>(labels) : labels;
                 if (ends.containsKey(null))
                     keys.add(uri(match.furi().asNode().name()));
-                final Obj obj = arrows && (!last || !keys.isEmpty()) ? reader.apply(match.furi()) : match.obj();
+                // A wildcard may list several distinct slots at one vid. Continue from this slot's value.
+                final boolean slot = arrows && (address.hasPattern() || listedPrefix != null);
+                final Obj obj = !arrows || last && keys.isEmpty() ? match.obj() : slot
+                        ? match.obj().asRel().second() : reader.apply(match.furi());
                 final List<Obj> members = obj.stream().toList();
                 return members.stream().flatMap(value -> {
                     if (value.isNoObj() || value.isFail())
@@ -880,11 +889,10 @@ public interface Space extends Addressable, Rec, Closeable {
                     }).toList();
                     // Several values at one vid share a storage address. Walk this member's own fields
                     // to keep its capture paired with its children. A separately addressed member resumes at its vid.
-                    if ((members.size() > 1 || !value.tid().p().isOne()) && origin.qLess().equals(match.furi().qLess())) {
+                    if ((slot || members.size() > 1 || !value.tid().p().isOne()) && origin.qLess().equals(match.furi().qLess())) {
                         final fURI atMember = fURI.Helper.literalTagPath(origin.qLess(), false);
                         final Obj unit = value.p(1);
-                        final Function<fURI, Obj> memberReader = asked -> resolveRead(asked, at -> at.qLess().equals(atMember)
-                                ? IdObj.of(at, unit).iterator() : Collections.emptyIterator());
+                        final Function<fURI, Obj> memberReader = asked -> readHeld(asked, atMember, unit);
                         final Stream<Obj> rows = readNamed(next, origin.path().size(), memberReader, row, prefix);
                         return rows.map(answer -> Inst.Helper.pointed(answer, value.tid().p().mult(point)));
                     }
