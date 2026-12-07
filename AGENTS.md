@@ -51,9 +51,9 @@ awk 'END { exit !(NR >= 20 && NR < 150) }' AGENTS.md &&
 
 ## Absolute rules
 
-- Run Git only in your own worktree. Never run Git in the main checkout or move the main branch.
-  Leave the shared stash, Git config and worktree list alone. Save unfinished work in a WIP commit.
-  Push only when Marko asks. Marko lands branches on main.
+- Run Git only in your own worktree. Never run `git` in the main checkout or move the main branch. From main,
+  `git -C <main checkout> worktree add -b <new-branch> <new-path> main` is allowed.
+  Leave the shared stash, git config and worktree list alone. Save unfinished work in a WIP commit.
 - Check `bin/metatron-remote status` before building. Wait when the builders are saturated.
   Build and test through `bin/metatron-docker`. Never use host Maven, mvnw, javac or a host-side VM for tests.
 - Keep the live Java server and its container running. Use isolated `build` verbs for agent work.
