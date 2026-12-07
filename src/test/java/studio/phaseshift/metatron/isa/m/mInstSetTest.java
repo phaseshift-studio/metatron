@@ -460,7 +460,8 @@ public class mInstSetTest extends AbstractInstSetTest {
     }
 
     @TestData(value = {"1@take/a", "2@take/b", "3@take/c",
-            "stations -> [mesa=>[temp=>18],taos=>[temp=>23]]"})
+            "stations -> [mesa=>[temp=>18],taos=>[temp=>23]]",
+            "observations -> [rows=>{[temp=>17],[temp=>22]}]"})
     @Training(instruction = "what does the mtron expression {{{code}}} evaluate to?", input = "{{{code}}}", output = "{{{expected}}}")
     @ParameterizedTest
     @CsvSource(value = {
@@ -471,6 +472,7 @@ public class mInstSetTest extends AbstractInstSetTest {
             "*<stations/{mesa/temp:M,taos/temp:T}>            % {[M=>18],[T=>23]}",
             "*<stations/+:S/temp>                            % {[S=>[temp=>18],temp=>18],[S=>[temp=>23],temp=>23]}",
             "from(<stations/+:S/temp>).count()               % 2",
+            "*<observations/rows:S/temp>                     % {[S=>[temp=>17],temp=>17],[S=>[temp=>22],temp=>22]}",
     }, delimiter = '%')
     public void testGatherAfterRead(final String code, final String expected) {
         AbstractMetatronTest.checkCodeParseApply(LOG, code, expected);

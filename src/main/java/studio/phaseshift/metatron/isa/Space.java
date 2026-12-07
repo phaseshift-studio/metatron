@@ -455,7 +455,7 @@ public interface Space extends Addressable, Rec, Closeable {
                         final boolean copied = copies(value);
                         final Obj named = copied ? value : (value.isInst() ? value.<Inst>as() : value.asCode().jvm().getLast()).arg(0);
                         final Stream<fURI> prefixes = !copied && vid.segmentLength() > depth && !entry.hasPattern()
-                                ? Stream.of(value.apply(uri(entry)).uriValue())
+                                ? Stream.of(value.apply(uri(fURI.Helper.literalTagPath(entry, false))).uriValue())
                                 : named.isLst() ? named.asLst().lstValue().stream().map(Obj::uriValue)
                                 : named.uriValue().hasBranches() ? named.uriValue().branches() : Stream.of(named.uriValue());
                         final List<fURI> targets = prefixes.distinct().map(prefix -> mapped(key, prefix, vid).q(Tokens.HOP, 0))
@@ -560,7 +560,7 @@ public interface Space extends Addressable, Rec, Closeable {
                             final fURI key = entry.hasVID() ? entry.vid()
                                     : entry.isRel() && entry.asRel().first().isUri() ? head.extend(entry.asRel().first().uriValue()) : null;
                             return null == key || key.segmentLength() <= depth
-                                    || here.computeIfAbsent(route.getValue().apply(uri(key.qLess().head(depth + 1))).uriValue(),
+                                    || here.computeIfAbsent(route.getValue().apply(uri(fURI.Helper.literalTagPath(key.qLess().head(depth + 1), false))).uriValue(),
                                     place -> Network.Helper.reachesSelf(Machine.Helper.align(Machine.current(), place).origin()));
                         }).toList());
                     })
@@ -719,8 +719,11 @@ public interface Space extends Addressable, Rec, Closeable {
          * </ul>
          */
         public static Obj resolveRead(final Space space, final fURI requested) {
+            return resolveRead(requested, space.directReader());
+        }
+
+        private static Obj resolveRead(final fURI requested, final Function<fURI, Iterator<IdObj>> directReader) {
             final fURI pattern = fURI.Helper.literalTagPath(requested, false);
-            final Function<fURI, Iterator<IdObj>> directReader = space.directReader();
             // a dot segment is no level of the tree (test:. is test:): the walk compares segments literally
             final fURI asked = pattern.asNode().resolve();
             // a trailing / on an address reads its children, as its + does
@@ -781,27 +784,35 @@ public interface Space extends Addressable, Rec, Closeable {
                     if (entry.isNoObj() || entry.isFail())
                         return Stream.of(IdObj.of(address, entry));
                     final fURI at = head.extend(entry.asRel().first().uriValue()).q(address.qMap());
-                    return visited.add(at) ? reader.apply(at).stream().map(value -> IdObj.of(at, value)) : Stream.empty();
+                    return visited.add(at) ? Stream.of(IdObj.of(at, reader.apply(at))) : Stream.empty();
                 });
             } else
-                matches = reader.apply(address).stream().map(value -> IdObj.of(address, value));
+                matches = Stream.of(IdObj.of(address, reader.apply(address)));
             return matches.flatMap(match -> {
-                final Obj value = match.obj();
-                if (value.isNoObj() || value.isFail())
-                    return value.stream();
-                final Obj key = null == tag ? uri(match.furi().asNode().name()) : uri(tag.key());
-                final Map<Obj, Obj> row = new LinkedHashMap<>(bindings);
-                final Obj bound = detach(value.p(1));
-                final Obj prior = row.putIfAbsent(key, bound);
-                if (null != prior && !prior.equals(bound))
-                    return Stream.empty();
-                if (last)
-                    return Stream.of(rec(row).p(value.tid().p()));
-                final fURI origin = value.vid() != null ? value.vid() : match.furi();
-                final List<String> nextPath = new ArrayList<>(origin.path());
-                nextPath.addAll(path.subList(tag.index() + 1, path.size()));
-                final fURI next = origin.path(nextPath).q(term.qMap()).p(cInt.ONE());
-                return readNamed(next, next.firstTag(), reader, row);
+                final List<Obj> members = match.obj().stream().toList();
+                return members.stream().flatMap(value -> {
+                    if (value.isNoObj() || value.isFail())
+                        return value.stream();
+                    final Obj key = null == tag ? uri(match.furi().asNode().name()) : uri(tag.key());
+                    final Map<Obj, Obj> row = new LinkedHashMap<>(bindings);
+                    final Obj bound = detach(value.p(1));
+                    final Obj prior = row.putIfAbsent(key, bound);
+                    if (null != prior && !prior.equals(bound))
+                        return Stream.empty();
+                    if (last)
+                        return Stream.of(rec(row).p(value.tid().p()));
+                    final fURI origin = value.vid() != null ? value.vid() : match.furi();
+                    final List<String> nextPath = new ArrayList<>(origin.path());
+                    nextPath.addAll(path.subList(tag.index() + 1, path.size()));
+                    final fURI next = origin.path(nextPath).q(term.qMap()).p(cInt.ONE());
+                    // Several values at one vid share a storage address. Walk this member's own fields
+                    // to keep its capture paired with its children. A separately addressed member resumes at its vid.
+                    final Function<fURI, Obj> continuation = members.size() > 1 && origin.qLess().equals(match.furi().qLess())
+                            ? asked -> resolveRead(asked, at -> at.qLess().equals(fURI.Helper.literalTagPath(origin.qLess(), false))
+                                    ? IdObj.of(at, value).iterator() : Collections.emptyIterator())
+                            : reader;
+                    return readNamed(next, next.firstTag(), continuation, row);
+                });
             });
         }
 

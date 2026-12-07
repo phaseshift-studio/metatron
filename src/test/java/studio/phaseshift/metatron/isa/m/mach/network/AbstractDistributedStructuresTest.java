@@ -93,6 +93,19 @@ public abstract class AbstractDistributedStructuresTest extends AbstractMetatron
         checkCodeParseApply(LOG, code, expected);
     }
 
+    @TestData({
+            "@::mem/space/data/route >>= +[/data/new=>hash(<//{0,1}/data/new>)]",
+            "</data/new/field:A> -> 17"
+    })
+    @ParameterizedTest
+    @CsvSource(delimiter = '|', value = {
+            "*</data/new/field%3AA>   | 17",
+            "*</data/new/+:VALUE>    | [VALUE=>17]"
+    })
+    void testLiteralTagPlacement(final String code, final String expected) {
+        checkCodeParseApply(LOG, code, expected);
+    }
+
     /** Factoring common path segments must preserve each branch and allow an individual branch to be canceled. */
     @TestData({
             "@::mem/space/data/route >>= +[/data/new=>hash(<//{0,1}/data/new>)]",
