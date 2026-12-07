@@ -59,6 +59,7 @@ import studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer;
 import studio.phaseshift.metatron.util.MTronException;
 
 import java.util.*;
+import java.util.function.Supplier;
 import java.util.stream.IntStream;
 import java.util.stream.Stream;
 
@@ -1238,26 +1239,8 @@ public class machInstSet extends AbstractInstSet {
                                     // another machine is the target, as spelled (//me//1 cuts on to //1). Any other target keeps
                                     // its spelling
                                     final Obj placeArg = inst.arg(0);
-                                    if (!placeArg.isUri() || placeArg.uriValue().hasTemplates()) {
-                                        final Obj destination = placeArg.apply(lhs);
-                                        if (destination.isFail())
-                                            return destination;
-                                        if (!destination.isUri() || !destination.unique() || destination.uriValue().hasTemplates())
-                                            throw MTronException.of("move destination must evaluate to one concrete uri, got %s", destination);
-                                        // Split the route before alignment. Each subsequent peer resolves its own hop.
-                                        final List<fURI> route = destination.uriValue().splitByAuthority();
-                                        final fURI first = Machine.Helper.align(Machine.current(), route.getFirst());
-                                        final Obj tail;
-                                        if (1 == route.size()) {
-                                            tail = inst.arg(1);
-                                        } else {
-                                            final List<Inst> hops = new ArrayList<>();
-                                            route.stream().skip(1).forEach(hop -> hops.add(instB(MOVE_INST_TID, lst(uri(hop)))));
-                                            hops.addAll(inst.arg(1).asCall().insts());
-                                            tail = code(hops).tryToInst();
-                                        }
-                                        return instB(CUT_INST_TID, lst(uri(first), tail)).apply(lhs);
-                                    }
+                                    if (!placeArg.isUri() || placeArg.uriValue().hasTemplates())
+                                        return Helper.computedCut(lhs, placeArg, inst.arg(1));
                                     final fURI named = placeArg.uriValue().qLess();
                                     fURI target = named;
                                     for (fURI aligned = named.isAddressed() ? Machine.Helper.align(Machine.current(), named) : named;
@@ -1480,6 +1463,34 @@ public class machInstSet extends AbstractInstSet {
                     ? tag : clone.vid().extend(tag.toString()));
         }
 
+        /** Gather values that chose the same machine so folds in its tail see the whole share. */
+        private static Obj computedCut(final Obj lhs, final Obj target, final Obj tail) {
+            final boolean qualified = target.isInst() && MOVE_INST_TID.equals(target.tid().basePath());
+            final Obj expression = qualified ? target.asInst().arg(0) : target;
+            final fURI move = qualified ? target.tid() : MOVE_INST_TID;
+            final Machine origin = Machine.current();
+            final Map<fURI, List<Obj>> shares = new LinkedHashMap<>();
+            for (final Obj input : lhs.isNoObj() ? List.of(lhs) : lhs.stream().toList()) {
+                final Obj destination = expression.apply(input);
+                if (destination.isFail())
+                    return destination;
+                if (!destination.isUri() || !destination.unique() || destination.uriValue().hasTemplates())
+                    throw MTronException.of("move destination must evaluate to one concrete uri, got %s", destination);
+                final fURI place = Machine.Helper.align(origin, destination.uriValue());
+                shares.computeIfAbsent(place, ignored -> new ArrayList<>()).add(input);
+            }
+            return objs(shares.entrySet().stream().map(share -> {
+                final List<Inst> steps = new ArrayList<>();
+                steps.add(instB(move, lst(uri(share.getKey()))));
+                steps.addAll(tail.asCall().insts());
+                final Obj input = objs(share.getValue());
+                final Code program = Code.wrapStart(input, code(steps));
+                final Supplier<Obj> run = () -> origin.processor().apply(origin.compiler().apply(program).asCode())
+                        .apply(input.isMonad() ? input : noobj());
+                return shares.size() == 1 ? run.get() : Machine.Helper.evalAt(origin, run);
+            }));
+        }
+
         /**
          * THE NOMADIC EXTRACTOR (Marko, 2026-11-24): code is never compiled past an instruction that changes
          * {@code Machine.current()} ({@link Law#nomadic}: move, push, pop, cut). A metatron server runs a stack of
@@ -1588,7 +1599,9 @@ public class machInstSet extends AbstractInstSet {
                 final boolean last = i + 1 == end;
                 // an instruction already followed by its cut was extracted on an earlier pass: the stretch is the cut's,
                 // or a move that stays a move is followed by the cut to ~ it was given and the return its back() made
-                if (!computedMove && i + 1 < insts.size() && CUT_INST_TID.equals(insts.get(i + 1).tid().basePath()) && (i + 2 == end
+                if (i + 1 < insts.size() && CUT_INST_TID.equals(insts.get(i + 1).tid().basePath())
+                        && !computedMove && !(moving && inst.arg(0).isUri() && Machine.Helper.align(Machine.current(), inst.arg(0).uriValue()).isAddressed())
+                        && (i + 2 == end
                         || (moving && i + 3 == end && insts.get(i + 1).arg(0).isUri() && HERE.equals(insts.get(i + 1).arg(0).uriValue())
                         && (CUT_INST_TID.equals(insts.get(i + 2).tid().basePath()) || MOVE_INST_TID.equals(insts.get(i + 2).tid().basePath())))))
                     return code;
@@ -1622,9 +1635,12 @@ public class machInstSet extends AbstractInstSet {
                         .toList())).tryToInst();
                 if (computedMove) {
                     // Each input chooses where its own tail runs. Preserve the expression until that input arrives.
-                    final fURI destinationCut = CUT_INST_TID.dom(A.maybe()).s(inst.tid().s()).p(inst.tid().p());
-                    cut.add(instB(inst.tid().hasQ(TIMEOUT) ? destinationCut.q(TIMEOUT, inst.tid().q(TIMEOUT)) : destinationCut,
-                            lst(inst.arg(0), tail)));
+                    // A qualified move carries its walk and point into the concrete program.
+                    final Obj target = inst.tid().s().isOne() && inst.tid().p().isOne()
+                            && !(inst.arg(0).isInst() && MOVE_INST_TID.equals(inst.arg(0).tid().basePath()))
+                            ? inst.arg(0) : instB(MOVE_INST_TID.s(inst.tid().s()).p(inst.tid().p()), inst.args());
+                    cut.add(instB(inst.tid().hasQ(TIMEOUT) ? CUT_INST_TID.q(TIMEOUT, inst.tid().q(TIMEOUT)) : CUT_INST_TID,
+                            lst(target, tail)));
                     cut.addAll(returned);
                     return code(cut);
                 }

@@ -132,7 +132,7 @@ public class ExecutorTest extends AbstractMetatronTest {
     }
 
     @ParameterizedTest
-    @CsvSource({"false", "true"})
+    @CsvSource(value = {"false", "true"}, delimiter = '%')
     void aLineThatThrowsLandsItsFailUnderItsSubmit(final boolean overflow) {
         // the parse fail above is a value; a line that THROWS reaches submit's catch: its fail lands under the submit's
         // seq, and the next line's seq follows with no gap (console_history pages by position on that)
@@ -142,7 +142,10 @@ public class ExecutorTest extends AbstractMetatronTest {
                 throw new StackOverflowError();
             throw MTronException.of("the redirect target is down");
         });
-        assertTrue(executor.submit(ObjmtronSerializer.parse("7.mult(6)"), uri_noobj()).isFail(), "a line that throws answers its fail");
+        final Obj failure = executor.submit(ObjmtronSerializer.parse("7.mult(6)"), uri_noobj());
+        assertTrue(failure.isFail(), "a line that throws answers its fail");
+        if (overflow)
+            assertTrue(failure.toString().contains("stack overflow evaluating console input at "));
         executor.input = noobj();
         executor.submit(jnt(8), uri_noobj());
         final List<Rec> stream = stream(executor);

@@ -247,7 +247,7 @@ public final class Executor extends MRec {
             // listed as running forever, so it is stopped and its fail lands in its place
             if (null != started)
                 started.stop();
-            return this.land(submit, who, e instanceof StackOverflowError ? fail("stack overflow evaluating console input") : fail(e), started);
+            return this.land(submit, who, e instanceof StackOverflowError ? fail("stack overflow evaluating console input at %s", MTronException.originOf(e)) : fail(e), started);
         }
     }
 

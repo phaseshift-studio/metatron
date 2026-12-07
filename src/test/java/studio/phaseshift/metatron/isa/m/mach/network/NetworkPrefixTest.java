@@ -30,6 +30,8 @@ import studio.phaseshift.metatron.isa.m.type.Obj;
 import studio.phaseshift.metatron.isa.m.type.Rec;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 
+import studio.phaseshift.metatron.util.MTronException;
+
 import java.util.Set;
 import java.util.stream.Collectors;
 
@@ -118,6 +120,7 @@ public class NetworkPrefixTest extends AbstractMetatronTest {
      */
     @ParameterizedTest
     @CsvSource(delimiter = '%', value = {
+            "//ginger/${_}              % //ginger/${_}",
             "//ginger/a                 % ws://ginger.local:8555/a",
             "//ginger/a/b/c             % ws://ginger.local:8555/a/b/c",
             "//ginger/a/b/c?depth=3     % ws://ginger.local:8555/a/b/c?depth=3",
@@ -143,6 +146,13 @@ public class NetworkPrefixTest extends AbstractMetatronTest {
     })
     void testTheNameResolvesTheWholeTail(final String written, final String resolved) {
         assertEquals(f(resolved), Machine.Helper.align(Machine.current(), f(written)), written);
+    }
+
+    @Test
+    void anUnexpandableHostFailsOnce() {
+        final MTronException error = assertThrows(MTronException.class,
+                () -> Machine.current().network().alignPrefix(f("//peer{a,b}/data")));
+        assertTrue(error.getMessage().contains("cannot expand network prefix"));
     }
 
     /**

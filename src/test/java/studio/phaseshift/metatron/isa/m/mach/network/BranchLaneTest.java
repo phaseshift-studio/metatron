@@ -480,8 +480,7 @@ public class BranchLaneTest extends AbstractMetatronTest {
 
     /**
      * A TARGET COMPUTED WHEN THE MOVE RUNS NAMES NO PLACE YET: a member headed by such a move is a home lane, handed the
-     * whole lhs as every lane is, and its point is copies of what it moves. (A cut's target is a uri as written: a
-     * computed one is refused when the cut binds.)
+     * whole lhs as every lane is, and its point is copies of what it moves.
      */
     @Test
     public void testAComputedTargetIsAHomeLane() {

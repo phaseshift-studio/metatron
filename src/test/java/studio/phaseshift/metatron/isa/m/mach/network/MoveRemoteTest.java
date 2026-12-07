@@ -291,13 +291,16 @@ public class MoveRemoteTest extends AbstractMetatronTest {
     }
 
     /**
-     * A MOVE TO A HOST THAT ENDS THE CHAIN IS STILL A CUT: the move instruction never leaves this server, so the cut
-     * ships the lhs with the empty tail, the unit (never the absent tail, the zero), and the peer answers it.
+     * A destination computed from the input has the same routing and return semantics as its literal spelling.
      */
     @ParameterizedTest
     @CsvSource(value = {
             "5.move(<//self>)                     % 5",
             "1.move(<//${_}>).plus(2)             % 3",
+            "1.move{2}(<//${_}>).count()          % 2",
+            "1.{2}move(<//${_}>).plus(2)          % 3",
+            "1.move?timeout=5(<//${_}>).plus(2)   % 3",
+            "1.branch(move(<//${_}>).plus(1),plus(2)) % {2,3}",
             "1..<//${_}>.move(_).map(17)          % 17",
             "1.move(<//${_}>)                     % 1",
             "1.move(<//${_}>).cut(<~>,plus(3))   % 4",
