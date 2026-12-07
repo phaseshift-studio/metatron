@@ -38,13 +38,17 @@ recover what the observer distinguished. Consider five aspects of that agreement
 
 *Reference and route meet at the referent.* Layout and placement meet at the aggregate of *like* referents.
 
-For data $D$ before a mutation and $D'$ afterward, a read at $q$ is invariant when
+Hold the reference $q$ fixed. After the $k$th mutation, evaluate it using the layout $L_k$, placement
+$P_k$, and routes $\rho_k$ then in effect. Call the answer $E_k(q)$, with $E_0(q)$ the answer before
+the first mutation. Count one each time the answer changes. The read is invariant along the sequence when
 
 $$
-E\big(q,\rho,P(L(D))\big) = E'\big(q,\rho',P'(L'(D'))\big).
+\lim_{n\to\infty}\;
+\underbrace{\sum_{k=1}^{n}\mathbf{1}\!\left[E_k(q)\ne E_{k-1}(q)\right]}_{\text{changes visible to the reader}}
+= 0.
 $$
 
-The circled entry moves from slot five to slot seven, yet $M_{2,3}$ still reads $6$.
+Moving the circled entry from slot five to slot seven contributes zero because $M_{2,3}$ still reads $6$.
 
 # The Reference Ring
 
@@ -421,7 +425,10 @@ $x \oplus x = x$.
 
 <!-- quarry: Theorem 6, with its live proof ({1,1} is {2}1; sup answers 1) -->
 
-A maximum over two replicas of a part is the maximum; a sum over them counts the part twice.
+Copy the Taos reading to another peer, then remove the copy. A read that takes the maximum over all
+physical readings sees $32,32,32$. A read that sums them sees $91,114,91$. The sum returns to its
+starting value and contributes two visible changes to the count in the introduction. The maximum
+contributes zero. Idempotence lets a fold consume both copies without needing to identify the replica.
 
 **Claim 10 (a point is a share).** For $n = n_1 + n_2$,
 $n\,(p \Rightarrow x) = n_1\,(p \Rightarrow x) + n_2\,(p \Rightarrow x)$.
@@ -1063,8 +1070,8 @@ Both placements must give $18+18+23+32=91$ at the public address. Entry E change
 maximum should remain $32$ and the sum should become $114$. A test that checks only the maximum cannot tell
 replication from partition.
 
-The goal of U is to choose a placement for a given program. A candidate must satisfy the equality in the introduction for
-every read the program requires, including reads after its writes. For the temperature sum, shipping
+The goal of U is to choose a placement for a given program. At each point in the program, including after a write, changing to the candidate placement must
+contribute zero changes to every required read. For the temperature sum, shipping
 two partials may suffice. For the named station walk, the parts must retain a common key. For an overwrite,
 the resulting value must respect the order of writes. For each proposed rewrite, the Menu owes the reader two expressions.
 One establishes what the mutation preserves. The other exposes what is free to vary. For Taos they are the
