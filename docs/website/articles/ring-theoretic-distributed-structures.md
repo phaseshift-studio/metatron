@@ -20,61 +20,28 @@ It is here that alterations may take place, so long as they preserve what the re
 A data structure gives an observer a way to distinguish one thing from another and a machine a way to
 recover what the observer distinguished. Consider five aspects of that agreement.
 
-- **Reference.** What counts as one thing the reader can name? In a matrix $M$, two coordinates name
-  an entry, $M_{i,j}$. Fix $i$ and let $j$ vary to name a whole row. Fix $j$ instead to name a column.
-  Entries, rows, and columns are each possible objects of inquiry.
-- **Layout.** Which of those relations does the structure exploit? Group entries by row and link the
-  row heads. The reader can then walk from row to row without passing through the intervening entries.
-  Group by column and the same links give that privilege to columns.
-- **Placement.** Where do the groups go? Place the rows end to end on a disk and a step to the right in
-  the matrix advances one slot. Place the columns end to end and a step down advances one slot.
-- **Route.** How can the machine reach the named object? To reach the second row it might follow a link
-  from the first row head, scan the first row and follow its tail, or take an index directly to the second
-  row head. All three routes can serve the same reference.
-- **Evaluation.** What work does the machine do to answer a read? To sum a column it can read one
-  contiguous run in column-major placement. In row-major placement it must gather the entries a row apart
-  or scan through the intervening values.
+- **Reference** $q$. What can the reader name? In a matrix $M$, two coordinates name an entry.
+  Fix one coordinate and let the other vary to name a row or a column.
+- **Layout** $L$. Which entries form a group? Grouping by row gives each row a head.
+  Grouping by column gives each column a head.
+- **Placement** $P$. Where do the groups go? On disk, lay the rows end to end or lay the columns end to end.
+- **Route** $\rho$. How does the machine reach a group? Follow the heads, scan through the preceding groups,
+  or use an index to reach a head directly.
+- **Evaluation** $E$. How does the machine answer a read? To sum a column, it can add the entries in
+  one run or gather them across several rows.
 
 <!-- figure source: images/ring-theoretic-distributed-structures/fig-00.tex -->
 ![A three-by-three matrix, its row and column groups with three routes to their heads, and their two linear placements on disk.](images/ring-theoretic-distributed-structures/fig-00.svg)
 
-Follow the circled $6$. Its reference is $M_{2,3}$ in every drawing. In the middle layer it belongs to the
-second row or to the third column. Each color traces a different way into those groups from the same
-entry point. On disk, count from slot zero and the $6$ lies at slot five by rows or slot seven by columns.
-*Reference and route meet at the referent.*
+*Reference and route meet at the referent.* Layout and placement meet at the aggregate of *like* referents.
 
-Layout and placement meet at the grouping of *like* referents. What makes two entries alike? The $6$ shares
-a row with $4$ and $5$, and a column with $3$ and $9$. Suppose the unit of locality is one contiguous run
-on disk. In row-major order the second row occupies slots $3,4,5$. Its entries are *colocated* for a row
-read. The third column occupies slots $2,5,8$. Its entries are *dislocated* for a column read, which must
-gather them or scan past other entries. Placing the matrix by columns exchanges those costs. With one copy
-of each entry on a line, no ordering gives every row and every column of this matrix a run of its own.
-
-The sacrifice is relative to the grouping and the scale. All nine entries still share a disk. A reference
-imposes a different limit. Suppose a store exposes only numbered slots. To name the third column, a reader
-needs the correspondence between coordinates and slots. With that correspondence it can gather a dislocated
-column. Without it the reader cannot identify the column, even if its entries happen to lie side by side.
-
-Let $D$ be the data and $q$ a reference. The layout $L$ groups the referents, the placement $P$ locates
-each group, and the evaluation $E$ follows the routes $\rho$ and assembles the answer. Write $D'$ for the
-data after a mutation. A rearrangement alone leaves $D'=D$. The read is invariant when
+For data $D$ before a mutation and $D'$ afterward, a read at $q$ is invariant when
 
 $$
 E\big(q,\rho,P(L(D))\big) = E'\big(q,\rho',P'(L'(D'))\big).
 $$
 
-The public reference stays fixed across the equality. A change of placement may require a change of route.
-A finer layout may require evaluation to join what it formerly read whole. The equality concerns the answer.
-The cost depends on how often the structure is read and written. Suppose storing a joined result saves $s$
-units of work per read and adds $m$ units of maintenance per write. Over $r$ reads and $w$ writes, it saves
-work precisely when $r s > w m$, counting both costs in the same units and holding other costs fixed. A copy
-can therefore pay for itself in a read-heavy workload and cost more than it saves in a write-heavy one.
-
-In Ring Theoretic Distributed Computing [[4]](./ring-theoretic-distributed-computing.md), $+$ branches a
-program and $\cdot$ composes it in series. Here they branch and extend a reference. Read the distributive
-law $p(x+y)=px+py$ from left to right and two branches acquire independent addresses. Read it back
-and their common prefix is stored once. The [Menu](#sec-the-menu) follows these changes from the reference
-through the layout and its placement to the read that must still give the same answer.
+The circled entry moves from slot five to slot seven, yet $M_{2,3}$ still reads $6$.
 
 # The Reference Ring
 
@@ -574,6 +541,11 @@ those that hold the two apart.
 The object is the unit of placement, so the product in a term is what keeps data together.
 `[a=>[b=>[d=>1],c=>[d=>2]]]` is one object and lives at one place. Its expansion is two objects that a placement may
 send to two continents, and every read of the pair answers as before (Claim 5).
+
+Return to the matrix and take one contiguous disk run as the unit of locality. In row-major order,
+row two is *colocated* in slots $3,4,5$, while column three is *dislocated* across slots $2,5,8$.
+The column read can still gather its three entries because the route carries coordinates to slots.
+Column-major placement exchanges which grouping occupies a single run.
 
 **Claim 9 (replication needs idempotence).** Suppose two places hold a common part $R$. A commutative monoid fold
 over the sum of their reads answers as it would over $D$ alone, for every $R$, if and only if it is idempotent,
