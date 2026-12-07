@@ -756,193 +756,205 @@ public interface Space extends Addressable, Rec, Closeable {
             return objs(found.stream().map(id -> rel(uri(fURI.Helper.literalTagPath(rest(head, id.furi()), true)), id.obj())));
         }
 
-        /**
-         * Resolve the shared path once per match, then project its fields into the same row.
-         * Alternatives reaching the same binding sites add rows. Distinct sites join on their shared keys.
-         */
+        /** A linear arm keeps its labels separate from the address presented to a space. */
+        private record ReadArm(fURI path, Map<Integer, Obj> labels, List<String> site) {
+            static ReadArm of(final fURI term) {
+                fURI path = term;
+                final Map<Integer, Obj> labels = new LinkedHashMap<>();
+                final fURI.SegmentTag first = term.firstTag();
+                for (fURI.SegmentTag tag = first; tag != null; tag = path.firstTag()) {
+                    labels.put(tag.index(), uri(tag.key()));
+                    final List<String> steps = new ArrayList<>(path.path());
+                    steps.set(tag.index(), tag.segment());
+                    path = path.path(steps);
+                }
+                return new ReadArm(path, labels, first == null ? List.of(term.asNode().name())
+                        : term.path().subList(first.index(), term.path().size()));
+            }
+        }
+
+        // A shared address identifies a fork. Its concrete address AND its member distinguish two
+        // wildcards with equal values and two stream members stored at the same address.
+        private record Fork(fURI pattern) {}
+        private record ProjectionStep(Obj key, boolean label) {}
+        private record WalkState(Obj subject, List<ProjectionStep> steps, Map<Object, Obj> bindings,
+                                 fURI listedPrefix, cInt point) {}
+        private record Walk(Obj subject, Map<Object, Obj> bindings, Obj result) {}
+
+        /** Read named arms as walks. Labels in series nest; sibling labels share their subject's rec. */
         public static Obj readPaths(final fURI uri, final Function<fURI, Obj> reader) {
-            if (!uri.hasBranches())
-                return objs(readNamed(List.of(uri), 0, reader, Map.of(), null));
-            final List<fURI> terms = uri.branches().toList();
-            if (terms.stream().noneMatch(term -> null != term.firstTag()))
-                return objs(terms.stream().flatMap(term -> reader.apply(term).stream()));
-            final List<fURI> unit = uri.p().isOne() ? terms : uri.p(cInt.ONE()).branches().toList();
-            return Inst.Helper.pointed(objs(readNamed(unit, 0, reader, Map.of(), null)), uri.p());
-        }
-
-        private static Stream<Obj> readNamed(final List<fURI> terms, final int walked, final Function<fURI, Obj> reader,
-                                             final Map<Obj, Obj> bindings, final fURI listedPrefix) {
-            final fURI term = terms.getFirst();
-            final List<fURI.SegmentTag> tags = terms.stream().map(fURI::firstTag).toList();
-            final List<String> path = term.path();
-            final boolean single = terms.size() == 1;
-            final boolean sameLocation = single || terms.stream().map(t -> t.path(List.of()).p(cInt.ONE())).distinct().limit(2).count() == 1;
-            // A binding annotates a step: +:S and + name the same wildcard match. Compare through
-            // the first binding of each term; subsequent bindings are handled when the walk resumes.
-            final List<List<String>> paths = IntStream.range(0, terms.size()).mapToObj(i -> {
-                final List<String> steps = terms.get(i).path();
-                final fURI.SegmentTag tag = tags.get(i);
-                if (null == tag)
-                    return steps;
-                final List<String> untagged = new ArrayList<>(steps);
-                untagged.set(tag.index(), tag.segment());
-                return untagged;
-            }).toList();
-            final int shared = single ? path.size() : sameLocation ? fURI.Helper.sharedPrefix(paths) : 0;
-            final int start = Math.max(walked, fURI.Helper.hopsEnd(path));
-            if (!single && shared <= start) {
-                final Map<Object, List<fURI>> arms = new LinkedHashMap<>();
-                for (int i = 0; i < terms.size(); i++) {
-                    final Object step = !sameLocation ? terms.get(i).path(List.of()).p(cInt.ONE())
-                            : shared < paths.get(i).size() ? paths.get(i).get(shared) : List.of();
-                    arms.computeIfAbsent(step, ignored -> new ArrayList<>()).add(terms.get(i));
-                }
-                if (arms.size() == 1)
-                    return terms.stream().flatMap(t -> readNamed(List.of(t), walked, reader, bindings, listedPrefix));
-                return joinArms(arms.values(), walked, reader, bindings, listedPrefix);
-            }
-            final int end = tags.stream().filter(Objects::nonNull).mapToInt(tag -> tag.index() + 1).reduce(shared, Math::min);
-            final Set<Obj> labels = new LinkedHashSet<>();
-            final Set<Obj> arrowLabels = new LinkedHashSet<>();
-            final Map<Obj, cInt> ends = new LinkedHashMap<>();
-            final List<fURI> continuing = new ArrayList<>();
-            for (int i = 0; i < terms.size(); i++) {
-                final fURI arm = terms.get(i);
-                final fURI.SegmentTag tag = tags.get(i);
-                final Obj label = null != tag && tag.index() + 1 == end ? uri(tag.key()) : null;
-                // A terminal "/": the tag names the arrow returned by the branch read at this step.
-                final boolean arrow = null != label && arm.isBranch() && arm.path().size() == end + 1;
-                if (null != label)
-                    (arrow ? arrowLabels : labels).add(label);
-                if (arrow || arm.path().size() == end)
-                    ends.merge(label, arm.p(), cInt::plus);
-                else
-                    continuing.add(arm);
-            }
-            // A term can end at the same match from which another term continues. Bind its endpoint
-            // here, once per concrete parent, before walking the remaining terms.
-            final boolean last = continuing.isEmpty();
-            final boolean endpoint = continuing.size() < terms.size();
-            final cInt point = ends.values().stream().reduce(cInt.ONE(), cInt::mult);
-            final fURI through = term.path(paths.getFirst().subList(0, end)).p(cInt.ONE());
-            final fURI address = last || !through.hasQ() ? through : through.hasQ(Tokens.HOP)
-                    ? through.qLess().q(Tokens.HOP, through.q(Tokens.HOP)) : through.qLess();
-            // A keyed wildcard read retains each concrete path even when equal values bulk or the wire
-            // detaches their vids. Re-read that path normally to get the same value as an untagged node read.
-            final Stream<IdObj> matches;
-            final boolean arrows = !arrowLabels.isEmpty();
-            if (arrows || address.hasPattern() && (!last || ends.containsKey(null) && ("+".equals(address.name()) || "#".equals(address.name())))) {
-                // An earlier wildcard may already be fixed to one station. Its temp is still a match of
-                // +/temp/, even when temp is a scalar. Read the stored arrow from its parent.
-                final boolean fixedMatch = arrows && listedPrefix != null && !address.hasPattern();
-                final fURI listing = (fixedMatch ? address.retract(1).extend("+") : address).asBranch();
-                final fURI head = head(listing);
-                final Set<fURI> visited = new HashSet<>();
-                matches = reader.apply(listing).stream().flatMap(entry -> {
-                    if (entry.isNoObj() || entry.isFail())
-                        return Stream.of(IdObj.of(address, entry));
-                    final Rel arrow = entry.asRel();
-                    final fURI at = head.extend(keyPath(arrow.first())).q(address.qMap());
-                    if (!arrows)
-                        return visited.add(at) ? Stream.of(IdObj.of(at, reader.apply(at))) : Stream.empty();
-                    if (fixedMatch && !at.equals(address))
-                        return Stream.empty();
-                    final Obj bound = listedPrefix == null ? arrow : arrow.first(uri(listedPrefix.extend(
-                            rest(term.path(path.subList(0, walked)), at).qLess())));
-                    return Stream.of(IdObj.of(listing.hasPattern() ? at : address, bound));
-                });
-            } else {
-                final Obj parent = reader.apply(address);
-                // A literal prefix can span disjoint mounts even when no space serves the prefix itself.
-                if (parent.isNoObj() && labels.isEmpty() && !endpoint && !address.hasPattern())
-                    return readNamed(terms, end, reader, bindings, listedPrefix == null ? null :
-                            listedPrefix.extend(rest(term.path(path.subList(0, walked)), address)));
-                matches = Stream.of(IdObj.of(address, parent));
-            }
-            return matches.flatMap(match -> {
-                if (match.obj().isNoObj() || match.obj().isFail())
-                    return match.obj().stream();
-                final Set<Obj> keys = ends.containsKey(null) ? new LinkedHashSet<>(labels) : labels;
-                if (ends.containsKey(null))
-                    keys.add(uri(match.furi().asNode().name()));
-                // A wildcard may list several distinct slots at one vid. Continue from this slot's value.
-                final boolean slot = arrows && (address.hasPattern() || listedPrefix != null);
-                final Obj obj = !arrows || last && keys.isEmpty() ? match.obj() : slot
-                        ? match.obj().asRel().second() : reader.apply(match.furi());
-                final List<Obj> members = obj.stream().toList();
-                return members.stream().flatMap(value -> {
-                    if (value.isNoObj() || value.isFail())
-                        return value.stream();
-                    final Map<Obj, Obj> row = new LinkedHashMap<>(bindings);
-                    if (!bind(row, arrowLabels, match.obj()) || !bind(row, keys, value))
-                        return Stream.empty();
-                    if (last)
-                        return Stream.of(rec(row).p(value.tid().p().mult(point)));
-                    final fURI origin = value.vid() != null ? value.vid() : match.furi();
-                    final fURI prefix = continuing.stream().noneMatch(fURI::isBranch) ? null
-                            : listedPrefix != null ? listedPrefix.extend(rest(term.path(path.subList(0, walked)), match.furi()).qLess())
-                            : address.hasPattern() ? rest(head(address), match.furi()).qLess() : null;
-                    final List<fURI> next = continuing.stream().map(t -> {
-                        final List<String> nextPath = new ArrayList<>(origin.path());
-                        nextPath.addAll(t.path().subList(end, t.path().size()));
-                        return origin.path(nextPath).q(t.qMap()).p(t.p());
-                    }).toList();
-                    // Several values at one vid share a storage address. Walk this member's own fields
-                    // to keep its capture paired with its children. A separately addressed member resumes at its vid.
-                    if ((slot || members.size() > 1 || !value.tid().p().isOne()) && origin.qLess().equals(match.furi().qLess())) {
-                        final fURI atMember = fURI.Helper.literalTagPath(origin.qLess(), false);
-                        final Obj unit = value.p(1);
-                        final Function<fURI, Obj> memberReader = asked -> readHeld(asked, atMember, unit);
-                        final Stream<Obj> rows = readNamed(next, origin.path().size(), memberReader, row, prefix);
-                        return rows.map(answer -> Inst.Helper.pointed(answer, value.tid().p().mult(point)));
-                    }
-                    return readNamed(next, origin.path().size(), reader, row, prefix).map(answer -> Inst.Helper.pointed(answer, point));
-                });
-            });
-        }
-
-        private static boolean bind(final Map<Obj, Obj> row, final Set<Obj> labels, final Obj value) {
-            if (!labels.isEmpty()) {
-                final Obj bound = detach(value.p(1));
-                for (final Obj label : labels) {
-                    final Obj prior = row.putIfAbsent(label, bound);
-                    if (prior != null && !prior.equals(bound))
-                        return false;
-                }
-            }
-            return true;
-        }
-
-        private static Stream<Obj> joinArms(final Collection<List<fURI>> arms, final int walked,
-                                            final Function<fURI, Obj> reader, final Map<Obj, Obj> bindings, final fURI listedPrefix) {
-            // A fork before identical binding sites (e.g. {mesa,taos}/temp:T) offers alternative paths.
-            // time:A and depth:B, on the other hand, supply two columns of each row at this parent.
-            final Map<Set<List<String>>, List<List<fURI>>> columns = new LinkedHashMap<>();
-            for (final List<fURI> arm : arms) {
-                final Set<List<String>> sites = arm.stream().map(t -> {
-                    final fURI.SegmentTag tag = t.firstTag();
-                    return null == tag ? List.of(t.asNode().name()) : t.path().subList(tag.index(), t.path().size());
-                }).collect(Collectors.toSet());
-                columns.computeIfAbsent(sites, k -> new ArrayList<>()).add(arm);
-            }
-            List<Obj> rows = List.of(rec(bindings));
-            for (final List<List<fURI>> alternatives : columns.values()) {
-                final List<Obj> fields = alternatives.stream().flatMap(arm -> readNamed(arm, walked, reader, bindings, listedPrefix)).toList();
-                if (fields.stream().anyMatch(Obj::isFail))
-                    return fields.stream().filter(Obj::isFail);
-                rows = rows.stream().flatMap(row -> fields.stream().filter(field -> !field.isNoObj()).flatMap(field -> {
-                    final Map<Obj, Obj> joined = new LinkedHashMap<>(row.asRec().jvm());
-                    for (final var entry : field.asRec().jvm().entrySet()) {
-                        final Obj previous = joined.putIfAbsent(entry.getKey(), entry.getValue());
-                        if (null != previous && !previous.equals(entry.getValue()))
-                            return Stream.empty();
-                    }
-                    return Stream.of(rec(joined).p(row.tid().p().mult(field.tid().p())));
-                })).toList();
-                if (rows.isEmpty())
+            final List<fURI> terms = uri.hasBranches() ? uri.branches().toList() : List.of(uri);
+            if (terms.stream().noneMatch(t -> t.firstTag() != null))
+                return objs(terms.stream().flatMap(t -> reader.apply(t).stream()));
+            final List<ReadArm> arms = terms.stream().map(ReadArm::of).toList();
+            final List<List<String>> paths = arms.stream().map(a -> a.path.asNode().path()).toList();
+            final boolean samePlace = arms.stream().map(a -> a.path.path(List.of()).p(cInt.ONE())).distinct().count() == 1;
+            final int common = samePlace ? fURI.Helper.sharedPrefix(paths) : 0;
+            final List<String> first = paths.getFirst();
+            final int hops = fURI.Helper.hopsEnd(first);
+            int subject = -1;
+            for (int i = hops; i < common; i++) {
+                if (first.get(i).isEmpty()) continue;
+                if ("+".equals(first.get(i)) || "#".equals(first.get(i))) {
+                    subject = i;
                     break;
+                }
+                final int step = i;
+                if (arms.stream().anyMatch(a -> a.labels.containsKey(step) || step + 1 == a.path.asNode().path().size()))
+                    break;
+                subject = i;
             }
-            return rows.stream();
+
+            // Arms with the same binding site are alternatives. For distinct sites every arm must
+            // have a compatible witness; an unlabelled endpoint name is never an equality constraint.
+            final Set<List<String>> required = arms.stream().map(ReadArm::site).collect(Collectors.toSet());
+            final Map<Obj, Map<List<String>, List<Walk>>> groups = new LinkedHashMap<>();
+            // One read of a shared head, including remote listings and auto references, per query.
+            final Map<fURI, Obj> reads = new HashMap<>();
+            final Function<fURI, Obj> source = arms.size() == 1 ? reader : address -> reads.computeIfAbsent(address, reader);
+            for (final ReadArm arm : arms) {
+                final List<Walk> hits = new ArrayList<>();
+                final Set<Integer> forks = new HashSet<>();
+                for (final ReadArm other : arms) {
+                    if (arm == other || !arm.path.origin().equals(other.path.origin()) || !arm.path.machine().equals(other.path.machine()))
+                        continue;
+                    final int n = fURI.Helper.sharedPrefix(List.of(arm.path.asNode().path(), other.path.asNode().path()));
+                    if (n > hops && !arm.path.path().get(n - 1).isEmpty()) forks.add(n - 1);
+                }
+                final WalkState initial = new WalkState(null, List.of(), Map.of(), null, arm.path.p());
+                walkArm(arm, 0, arm.path, source, subject, forks, initial, hits);
+                for (final Walk hit : hits) {
+                    if (hit.result.isFail()) return hit.result;
+                    groups.computeIfAbsent(hit.subject, ignored -> new LinkedHashMap<>())
+                            .computeIfAbsent(arm.site, ignored -> new ArrayList<>()).add(hit);
+                }
+            }
+            final List<Obj> answers = new ArrayList<>();
+            for (final Map<List<String>, List<Walk>> group : groups.values()) {
+                if (group.size() != required.size()) continue;
+                final List<List<Walk>> sites = List.copyOf(group.values());
+                for (final List<Walk> site : sites)
+                    for (final Walk hit : site)
+                        if (compatible(sites, 0, site, hit.bindings))
+                            answers.add(hit.result);
+            }
+            return Rel.Helper.sum(objs(answers));
+        }
+
+        private static boolean compatible(final List<List<Walk>> sites, final int index,
+                                          final List<Walk> selected, final Map<Object, Obj> bindings) {
+            if (index == sites.size()) return true;
+            final List<Walk> site = sites.get(index);
+            if (site == selected) return compatible(sites, index + 1, selected, bindings);
+            for (final Walk hit : site) {
+                if (hit.bindings.entrySet().stream().anyMatch(e -> bindings.containsKey(e.getKey()) && !bindings.get(e.getKey()).equals(e.getValue())))
+                    continue;
+                final Map<Object, Obj> joined = new HashMap<>(bindings);
+                joined.putAll(hit.bindings);
+                if (compatible(sites, index + 1, selected, joined)) return true;
+            }
+            return false;
+        }
+
+        private static void walkArm(final ReadArm arm, final int start, final fURI remaining,
+                                    final Function<fURI, Obj> reader, final int root, final Set<Integer> forks,
+                                    final WalkState state, final List<Walk> hits) {
+            final List<String> path = arm.path.asNode().path();
+            final int last = path.size() - 1;
+            int stop = Math.max(start, fURI.Helper.hopsEnd(path));
+            while (stop < last && (path.get(stop).isEmpty() || stop != root && !forks.contains(stop) &&
+                    !arm.labels.containsKey(stop) && !"+".equals(path.get(stop)) && !"#".equals(path.get(stop))))
+                stop++;
+            final int end = stop;
+            final boolean terminal = end == last;
+            final boolean branch = terminal && arm.path.isBranch();
+            final boolean wildcard = "+".equals(path.get(end)) || "#".equals(path.get(end));
+            final fURI address = remaining.asNode().retract(last - end).p(cInt.ONE());
+            final fURI at = terminal || !address.hasQ() ? address : address.hasQ(Tokens.HOP)
+                    ? address.qLess().q(Tokens.HOP, address.q(Tokens.HOP)) : address.qLess();
+            final boolean fixed = branch && state.listedPrefix != null && !wildcard;
+            final fURI listing = (fixed ? at.retract(1).extend("+") : at).asBranch();
+            final Obj found = reader.apply(wildcard || branch ? listing : at);
+            if (found.isFail()) {
+                hits.add(new Walk(state.subject, state.bindings, found));
+                return;
+            }
+            // A literal head may span separately mounted children. No stored parent is required to reach them.
+            final boolean unstored = found.isNoObj() && !terminal && !wildcard && !arm.labels.containsKey(end);
+            final List<Obj> entries = unstored ? List.of(noobj()) : found.stream().filter(o -> !o.isNoObj()).toList();
+            final Set<Obj> sharedSlots = new HashSet<>();
+            if (wildcard && !branch) {
+                final Set<Obj> seen = new HashSet<>();
+                entries.stream().filter(Obj::isRel).map(o -> o.asRel().first()).filter(k -> !seen.add(k)).forEach(sharedSlots::add);
+            }
+            for (final Obj entry : entries) {
+                if (entry.isFail()) {
+                    hits.add(new Walk(state.subject, state.bindings, entry));
+                    continue;
+                }
+                final Rel arrow = wildcard || branch ? entry.asRel() : null;
+                final fURI concrete = arrow == null ? at : head(listing).extend(keyPath(arrow.first())).q(at.qMap());
+                if (fixed && !concrete.equals(at)) continue;
+                final Obj key = wildcard ? arrow.first() : uri(path.get(end));
+                final Obj head = end == root ? key : state.subject;
+                final List<String> span = new ArrayList<>(path.subList(start, end));
+                if (wildcard) span.addAll(keyPath(key).segments());
+                else span.add(path.get(end));
+                final fURI listed = state.listedPrefix != null ? state.listedPrefix.extend(fURI.Singleton.empty().path(span))
+                        : wildcard ? keyPath(key) : null;
+                // Only a shared storage slot requires a member-local walk. A unique wildcard match resumes
+                // through the reader so a more specific route below this state.subject still takes effect.
+                final boolean sharedSlot = wildcard && sharedSlots.contains(key);
+                final Obj read = branch ? arrow : sharedSlot ? arrow.second() : wildcard ? reader.apply(concrete) : entry;
+                final List<Obj> members = unstored ? List.of(noobj()) : read.stream().toList();
+                for (final Obj value : members) {
+                    if (value.isFail()) {
+                        hits.add(new Walk(head, state.bindings, value));
+                        continue;
+                    }
+                    final Obj unit = detach(value.p(cInt.ONE()));
+                    final Map<Object, Obj> bound = new LinkedHashMap<>(state.bindings);
+                    if ((forks.contains(end) || end == root && wildcard) && !unstored) {
+                        final fURI prefix = arm.path.asNode().retract(last - end).p(cInt.ONE());
+                        // An arrow endpoint and a continuing arm meet at the underlying node.
+                        final Obj node = branch && wildcard ? detach(arrow.second().p(1)) : unit;
+                        bound.put(new Fork(prefix), rel(uri(concrete), node));
+                    }
+                    final Obj label = arm.labels.get(end);
+                    final Obj captured = branch && state.listedPrefix != null
+                            ? arrow.p(1).asRel().first(uri(listed)) : unit;
+                    if (label != null) {
+                        final Obj prior = bound.putIfAbsent(label, captured);
+                        if (prior != null && !prior.equals(captured)) continue;
+                    }
+                    final List<ProjectionStep> steps = new ArrayList<>(state.steps);
+                    // The first label names its entire arm below the state.subject; subsequent labels nest at their step.
+                    if (label != null && arm.labels.keySet().iterator().next() == end) steps.addFirst(new ProjectionStep(label, true));
+                    for (int i = Math.max(start, root + 1); i < end; i++)
+                        if (!path.get(i).isEmpty() && i >= fURI.Helper.hopsEnd(path)) steps.add(new ProjectionStep(uri(path.get(i)), false));
+                    if (label != null && arm.labels.keySet().iterator().next() != end) steps.add(new ProjectionStep(label, true));
+                    if (end > root && (!branch || !fixed && !wildcard)) steps.add(new ProjectionStep(key, false));
+                    final cInt weight = unstored ? state.point : state.point.mult(value.tid().p());
+                    if (terminal) {
+                        Obj result = captured;
+                        for (final ProjectionStep step : steps.reversed())
+                            result = step.label ? rec(step.key, result) : rel(step.key, result);
+                        if (head != null) result = rel(head, result);
+                        else if (!steps.isEmpty() && steps.getFirst().label)
+                            result = result.asRec().elements().findFirst().orElseThrow();
+                        hits.add(new Walk(head, bound, Inst.Helper.pointed(result, weight)));
+                        continue;
+                    }
+                    final fURI origin = value.vid() == null ? concrete : value.vid();
+                    final List<String> next = new ArrayList<>(origin.path());
+                    next.addAll(arm.path.path().subList(end + 1, arm.path.path().size()));
+                    final fURI tail = origin.path(next).q(arm.path.qMap());
+                    final boolean held = !unstored && (sharedSlot || !wildcard && entries.size() > 1 || members.size() > 1 || !value.tid().p().isOne())
+                            && origin.qLess().equals(concrete.qLess());
+                    final Function<fURI, Obj> below = held ? asked -> readHeld(asked, fURI.Helper.literalTagPath(origin.qLess(), false), unit) : reader;
+                    walkArm(arm, end + 1, tail, below, root, forks, new WalkState(head, steps, bound, listed, weight), hits);
+                }
+            }
         }
 
         /**

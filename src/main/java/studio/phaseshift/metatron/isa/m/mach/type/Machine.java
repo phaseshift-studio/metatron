@@ -150,8 +150,7 @@ public interface Machine extends Rec, AutoCloseable {
     static Obj read(final fURI vid) {
         if (null == ROOT_MACHINE)
             return noobj();
-        // Ordinary branches add their answers. Named siblings project one row at each shared parent,
-        // before equal field values from different parents can bulk together.
+        // Ordinary branches add their answers. A named read keeps the matched walks under their shared heads.
         if (vid.hasBranches() || null != vid.firstTag())
             return Space.Helper.readPaths(vid, Machine::read);
         // Authority dispatch comes FIRST, before the handoff to Memory: an address carrying an authority a peer has

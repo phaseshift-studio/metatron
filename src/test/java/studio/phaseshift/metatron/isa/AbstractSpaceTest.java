@@ -809,20 +809,20 @@ public abstract class AbstractSpaceTest extends AbstractMetatronTest {
     @TestCategory.Read
     @ParameterizedTest
     @CsvSource(delimiter = '%', value = {
-            "a/name:N                   % [N=>'Sandy']",
-            "+/name:N                   % {2}[N=>'Sandy']",
-            "+/name:N/                  % {[N=>(a/name=>'Sandy')],[N=>(b/name=>'Sandy')]}",
-            "+:A/name:N/                % {[A=>[name=>'Sandy',age=>8],N=>(a/name=>'Sandy')],[A=>[name=>'Sandy',age=>9],N=>(b/name=>'Sandy')]}",
-            "a:A/name                   % [A=>[name=>'Sandy',age=>8],name=>'Sandy']",
-            "a:A/name:N                 % [A=>[name=>'Sandy',age=>8],N=>'Sandy']",
-            "+:A/name                   % {[A=>[name=>'Sandy',age=>8],name=>'Sandy'],[A=>[name=>'Sandy',age=>9],name=>'Sandy']}",
-            "{a/name:N,b/age:Y}         % [N=>'Sandy',Y=>9]",
+            "a/name:N                   % a=>[N=>name=>'Sandy']",
+            "+/name:N                   % {a=>[N=>name=>'Sandy'],b=>[N=>name=>'Sandy']}",
+            "+/name:N/                  % {a=>[N=>(a/name=>'Sandy')],b=>[N=>(b/name=>'Sandy')]}",
+            "+:A/name:N/                % {a=>[A=>[N=>(a/name=>'Sandy')]],b=>[A=>[N=>(b/name=>'Sandy')]]}",
+            "a:A/name                   % namedread=>[A=>a=>name=>'Sandy']",
+            "a:A/name:N                 % namedread=>[A=>a=>[N=>name=>'Sandy']]",
+            "+:A/name                   % {a=>[A=>name=>'Sandy'],b=>[A=>name=>'Sandy']}",
+            "{a/name:N,b/age:Y}         % namedread=>[N=>a=>name=>'Sandy',Y=>b=>age=>9]",
             "{a/name:N,missing/age:Y}   % noobj",
-            "+/{name:N,age:Y}            % {[N=>'Sandy',Y=>8],[N=>'Sandy',Y=>9]}",
+            "+/{name:N,age:Y}            % {a=>[N=>name=>'Sandy',Y=>age=>8],b=>[N=>name=>'Sandy',Y=>age=>9]}",
             "a:A/missing                % noobj",
-            "a:A/+                      % {[A=>[name=>'Sandy',age=>8],name=>'Sandy'],[A=>[name=>'Sandy',age=>8],age=>8]}",
+            "a:A/+                      % namedread=>[A=>a=>{name=>'Sandy',age=>8}]",
             "a:A/age:A                  % noobj",
-            "{a/name:N,a/name:N}        % {2}[N=>'Sandy']"
+            "{a/name:N,a/name:N}        % a=>[N=>{2}(name=>'Sandy')]"
     })
     public void testNamedSegmentReads(final String path, final String expected) {
         final fURI root = this.testUri("namedread");
@@ -862,7 +862,7 @@ public abstract class AbstractSpaceTest extends AbstractMetatronTest {
         try {
             Machine.write(escaped, rec("name", str("Sandy")));
             final fURI query = root.extend("+:MATCH/name");
-            assertEquals(rec("MATCH", rec("name", str("Sandy")), "name", str("Sandy")), Machine.read(query));
+            assertEquals(rel(uri(key), rec("MATCH", rel(uri("name"), str("Sandy")))), Machine.read(query));
             checkCodeParseApply(LOG, "*<" + escaped + ">", "[name=>'Sandy']");
         } finally {
             Machine.write(escaped, noobj());

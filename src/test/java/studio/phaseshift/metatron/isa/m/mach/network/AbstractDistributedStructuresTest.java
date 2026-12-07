@@ -80,13 +80,13 @@ public abstract class AbstractDistributedStructuresTest extends AbstractMetatron
             "*<//1/data/weather/taos/wind_kph>         % 4.5",
             "*<//0/data/weather/taos/wind_kph>         % noobj",
             "*/data/weather/+/temp                   % {{2}18,23,32}",
-            "*</data/weather/+/temp:T>                % {{2}[T=>18],[T=>23],[T=>32]}",
-            "*</data/weather/+/{name:N,temp:T}> % {[N=>'Mesa Ridge',T=>18],[N=>'Taos',T=>23],[N=>'Santa Fe',T=>18],[N=>'NvidiaBlackwell',T=>32]}",
-            "*<{//0/data/weather/mesa_ridge/temp:A,//1/data/weather/taos/wind_kph:B}> % [A=>18,B=>4.5]",
-            "*<{//0/data/weather/mesa_ridge/temp:A,//1/data/weather/taos/wind_kph:B}>.count() % 1",
+            "*</data/weather/+/temp:T>                % {mesa_ridge=>[T=>temp=>18],taos=>[T=>temp=>23],santa_fe=>[T=>temp=>18],nvidia_blackwell=>[T=>temp=>32]}",
+            "*</data/weather/+/{name:N,temp:T}> % {mesa_ridge=>[N=>name=>'Mesa Ridge',T=>temp=>18],taos=>[N=>name=>'Taos',T=>temp=>23],santa_fe=>[N=>name=>'Santa Fe',T=>temp=>18],nvidia_blackwell=>[N=>name=>'NvidiaBlackwell',T=>temp=>32]}",
+            "*<{//0/data/weather/mesa_ridge/temp:A,//1/data/weather/taos/wind_kph:B}> % {A=>data=>weather=>mesa_ridge=>temp=>18,B=>data=>weather=>taos=>wind_kph=>4.5}",
+            "*<{//0/data/weather/mesa_ridge/temp:A,//1/data/weather/taos/wind_kph:B}>.count() % 2",
             "*</data/weather/+/{name:N,temp:T}>.count() % 4",
             "*</data/weather/+:S/temp>.count()        % 4",
-            "*</data/weather/+:S/temp>>>temp          % {{2}18,23,32}",
+            "*</data/weather/+:S/temp>.rng().rshift(S).rng()          % {{2}18,23,32}",
             "*/data/weather/santa_fe/name            % 'Santa Fe'",
             "*/data/weather/nvidia_blackwell/wind_kph % 96.0",
             "*/data/weather/nvidia_blackwell/raining  % false",
@@ -104,7 +104,7 @@ public abstract class AbstractDistributedStructuresTest extends AbstractMetatron
     @ParameterizedTest
     @CsvSource(delimiter = '|', value = {
             "*</data/new/field%3AA>   | 17",
-            "*</data/new/+:VALUE>    | [VALUE=>17]"
+            "*</data/new/+:VALUE>    | <field%3AA>=>[VALUE=>17]"
     })
     void testLiteralTagPlacement(final String code, final String expected) {
         checkCodeParseApply(LOG, code, expected);

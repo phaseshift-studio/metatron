@@ -79,13 +79,16 @@ public class RoutedSpaceTest extends AbstractMetatronTest {
 
     @Test
     void testBindingsAcrossSeparateMounts() {
-        Machine.evaluate("memspace::[pattern=>/catalog/left/#]@::mem/space/left");
+        Machine.evaluate("memspace::[pattern=>/catalog/left/#,route=>[/catalog/left/stations/x/temp=>hash(<//me/catalog/right/value>)]]@::mem/space/left");
         Machine.evaluate("memspace::[pattern=>/catalog/right/#]@::mem/space/right");
         try {
             Machine.evaluate("/catalog/left/value -> 3");
             Machine.evaluate("/catalog/right/value -> 7");
+            Machine.evaluate("/catalog/left/stations -> [x=>[temp=>4]]");
+            checkCodeParseApply(LOG, "*/catalog/left/stations/x/temp", "7");
+            checkCodeParseApply(LOG, "*</catalog/left/stations/+:S/temp>", "x=>[S=>temp=>7]");
             checkCodeParseApply(LOG, "*/catalog", "noobj");
-            checkCodeParseApply(LOG, "*</catalog/{left/value:L,right/value:R}>", "[L=>3,R=>7]");
+            checkCodeParseApply(LOG, "*</catalog/{left/value:L,right/value:R}>", "catalog=>[L=>left=>value=>3,R=>right=>value=>7]");
         } finally {
             Machine.current().memory().removeSpace(f("::mem/space/left"));
             Machine.current().memory().removeSpace(f("::mem/space/right"));
@@ -212,7 +215,7 @@ public class RoutedSpaceTest extends AbstractMetatronTest {
             "5.to(<g:V/marko>).map(*g:V/marko)                                 % 5",
             "5.to(<g:V/marko>).map(*<g:V/marko?hop=0>)                         % 5",
             "5.to(<g:V/marko>).map(*//me//g:V/marko)                           % 5",
-            "5.to(<g:V/marko>).map(*<//me//g:V/marko:M>)                       % [M=>5]",
+            "5.to(<g:V/marko>).map(*<//me//g:V/marko:M>)                       % <g:V>=>[M=>marko=>5]",
             "5.to(<g:V/1>).map(*g:V/1)                                         % 5",
             "[a=>1,b=>2].to(<g:E>).map(*g:E/b)                                 % 2",
     }, delimiter = '%')

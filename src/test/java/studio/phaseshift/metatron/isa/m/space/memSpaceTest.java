@@ -246,7 +246,7 @@ public class memSpaceTest extends AbstractSpaceTest implements SubQTest, LineQTe
             "*/t/br/{a/x,b}/c                      % 23",
             // a sum, not a union: the wildcard and the a branch both read /t/br/a/c
             "*/t/br/{+,a}/c                        % {3}23",
-            "/t/members -> {[station=>[temp=>18]],[station=>[temp=>23]]}; *</t/members/{+:B/,+/temp:T}> % {[B=>(station=>[temp=>18]),T=>18],[B=>(station=>[temp=>23]),T=>23]}",
+            "/t/members -> {[station=>[temp=>18]],[station=>[temp=>23]]}; *</t/members/{+:B/,+/temp:T}> % station=>[B=>(station=>[temp=>{18,23}]),T=>temp=>{18,23}]",
             // the branches are separate addresses: rewriting or deleting one leaves the other
             "/t/br/a/c -> 7; */t/br/{a,b}/c        % {7,23}",
             "/t/br/a/c -> noobj; */t/br/{a,b}/c    % 23",
