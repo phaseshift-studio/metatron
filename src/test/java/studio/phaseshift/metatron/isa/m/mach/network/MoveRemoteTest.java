@@ -147,6 +147,8 @@ public class MoveRemoteTest extends AbstractMetatronTest {
             "5.move{2}(<~::..>).cut(<~>,plus(1)).plus(2)                                                                                 % start(5).move{2}(<~::..>).cut(<~>,cut?<=int{*}(<~>,plus(1)).plus(2))                                                              % <ERROR>",
             "5.move{2}(<::>).cut(<~>,plus(1)).plus(2)                                                                                    % start(5).move{2}(<::>).cut(<~>,cut?<=int{*}(<~>,plus(1)).plus(2))                                                                 % {2}8",
             // a route moves hop by hop: the first hop is the cut, and the rest is a move its receiver resolves
+            // Both authorities of a computed route belong to the same destination expression.
+            "5.move(<//self//${_}>).plus(1) % start(5).cut(<//self//${_}>,plus?int<=int(1)) % <ERROR>",
             "5.move(<//self::a:://self::b::>).plus(1)                                                                                       % start(5).cut?<=int(<loop://self::a::>,move(<//self::b::>).plus?int<=int(1))                                                          % 6",
     }, delimiter = '%')
     void testMoveRewrite(final String code, final String expected, final String expectedResult) {
