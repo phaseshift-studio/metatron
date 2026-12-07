@@ -70,16 +70,9 @@ public abstract class AbstractSpace<SJVM> extends MRec implements Space {
 
     @Override
     public Obj read(final fURI vid) {
-        // A direct Space caller has the same projection as a Machine caller. Split before routing so every
-        // capture-free prefix is placed by its own route, including when a space overrides ordinary reads.
-        if (vid.hasBranches()) {
-            if (vid.branches().anyMatch(term -> null != term.firstTag()))
-                return objs(vid.branches().flatMap(term -> this.read(term).stream()));
-        } else {
-            final fURI.SegmentTag tag = vid.firstTag();
-            if (null != tag)
-                return Space.Helper.readNamed(vid, tag, this::read);
-        }
+        // A direct space read projects its named paths through the same door as each ordinary field read.
+        if (vid.hasBranches() ? vid.branches().anyMatch(term -> null != term.firstTag()) : null != vid.firstTag())
+            return Space.Helper.readPaths(vid, this::read);
         // A ROUTE THAT IS A CALL PLACES WHAT IT COVERS (Space.Helper.places): an access placed elsewhere is read through
         // the door at its place, and the parts of a whole answer together, as the written sum of its places does
         final List<fURI> places = this.jvm().containsKey(ROUTE_KEY) ? Space.Helper.places(this.routes(), vid, false) : List.of();

@@ -461,7 +461,10 @@ public class mInstSetTest extends AbstractInstSetTest {
 
     @TestData(value = {"1@take/a", "2@take/b", "3@take/c",
             "stations -> [mesa=>[temp=>18],taos=>[temp=>23]]",
-            "observations -> [rows=>{[temp=>17],[temp=>22]}]"})
+            "observations -> [rows=>{[temp=>17],[temp=>22]}]",
+            "ranges -> [start=>{1,2},end=>{2,3}]",
+            "reports -> [rows=>{{2}[time=>11,depth=>1],[time=>12,depth=>2]}]",
+            "mail -> [messages=>[m1=>[time=>11,depth=>1],m2=>[depth=>1,time=>12],m3=>[time=>13],m4=>[time=>11,depth=>1]]]"})
     @Training(instruction = "what does the mtron expression {{{code}}} evaluate to?", input = "{{{code}}}", output = "{{{expected}}}")
     @ParameterizedTest
     @CsvSource(value = {
@@ -469,9 +472,17 @@ public class mInstSetTest extends AbstractInstSetTest {
             "from(take/+).filter(gt(1)).count()                                           % 2",
             "from(take/+).filter(gt(1)).take(1).count()                                   % 1",
             "from(<stations/+/temp:T>)                       % {[T=>18],[T=>23]}",
-            "*<stations/{mesa/temp:M,taos/temp:T}>            % {[M=>18],[T=>23]}",
+            "*<stations/{mesa/temp:M,taos/temp:T}>            % [M=>18,T=>23]",
             "*<stations/+:S/temp>                            % {[S=>[temp=>18],temp=>18],[S=>[temp=>23],temp=>23]}",
             "from(<stations/+:S/temp>).count()               % 2",
+            "*<ranges/{start:A,end:A}>                         % [A=>2]",
+            "*<ranges/{start:A,end:B}>                         % {[A=>1,B=>2],[A=>1,B=>3],[A=>2,B=>2],[A=>2,B=>3]}",
+            "*<reports/rows/{time:A,depth:B}>                 % {{2}[A=>11,B=>1],[A=>12,B=>2]}",
+            "*mail/messages/+/{time:A,depth:B}                % {{2}[A=>11,B=>1],[A=>12,B=>1]}",
+            "*<mail/messages/+/{time:A,depth:B}>              % {{2}[A=>11,B=>1],[A=>12,B=>1]}",
+            "*<mail/messages/{m1,m2}/{time:A,depth:B}>        % {[A=>11,B=>1],[A=>12,B=>1]}",
+            "*<mail/messages/+/{time:A,depth:A}>              % noobj",
+            "*<stations/{mesa,taos}/temp:T>                   % {[T=>18],[T=>23]}",
             "*<observations/rows:S/temp>                     % {[S=>[temp=>17],temp=>17],[S=>[temp=>22],temp=>22]}",
     }, delimiter = '%')
     public void testGatherAfterRead(final String code, final String expected) {

@@ -108,11 +108,13 @@ indexes its path, and so does a write to a uri with a scheme or a host (`mydb:pe
 ### path bindings
 
 On a uri read, a **path binding** such as `temp:T` gives the value at that step the key `T` in the result `rec`.
-Each matching path contributes a row. Here the two branches reach two temperatures.
+The wildcard in `stations/+/{name:N,temp:T}` selects a station. The two arms bind its name and temperature
+in one row, such as `[N=>'Taos',T=>23]`. A station missing either field contributes no row. Equal values
+at different stations bulk only when the complete rows agree.
 
 ```mtron_pre
 stations -> [mesa=>[name=>'Mesa Ridge',temp=>18],taos=>[name=>'Taos',temp=>23]]
-*<stations/{mesa,taos}/temp:T>
+*<stations/+/{name:N,temp:T}>
 ```
 
 Move the binding one step earlier and `+:S` binds the whole station. The walk continues to `temp` and uses

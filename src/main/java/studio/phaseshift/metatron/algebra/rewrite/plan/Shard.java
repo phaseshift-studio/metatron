@@ -180,7 +180,12 @@ public final class Shard {
      * (a route to places) names no machine: it is read where the read runs.
      */
     private static List<fURI> terms(final Machine machine, final fURI read) {
-        return Machine.Helper.align(machine, written(read)).branches()
+        final fURI address = Machine.Helper.align(machine, written(read));
+        // A projected row may take columns from different owners. Keep the read together until the
+        // common parent has been matched and its fields can be routed separately.
+        if (address.hasBranches() && address.branches().anyMatch(term -> null != term.firstTag()))
+            return List.of(address);
+        return address.branches()
                 .flatMap(addressed -> Machine.Helper.align(machine, addressed).branches())
                 .flatMap(term -> {
                     // A COPY AT EVERY PLACE READS THE SAME WHEREVER A LANE RUNS (Marko, 2026-12-02): a term a route to

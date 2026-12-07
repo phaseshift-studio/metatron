@@ -150,15 +150,10 @@ public interface Machine extends Rec, AutoCloseable {
     static Obj read(final fURI vid) {
         if (null == ROOT_MACHINE)
             return noobj();
-        // A BRANCH URI IS n URIS READ IN PARALLEL (Marko, 2026-11-13): a/{a,b}/c is a/a/c and a/b/c, so the door
-        // linearizes it first and reads each term through itself again, where the term is aligned, dispatched and
-        // q-processed as any address is (its own network, space or variable stack), and the answers sum. The terms
-        // are read in turn, never on other threads: the machine a read runs in is the thread's (CURRENT)
-        if (vid.hasBranches())
-            return objs(vid.branches().map(term -> Machine.read(term)).flatMap(Obj::stream));
-        final fURI.SegmentTag tag = vid.firstTag();
-        if (null != tag)
-            return Space.Helper.readNamed(vid, tag, Machine::read);
+        // Ordinary branches add their answers. Named siblings project one row at each shared parent,
+        // before equal field values from different parents can bulk together.
+        if (vid.hasBranches() || null != vid.firstTag())
+            return Space.Helper.readPaths(vid, Machine::read);
         // Authority dispatch comes FIRST, before the handoff to Memory: an address carrying an authority a peer has
         // declared is that peer's to answer, and Memory only ever sees an address already localized. Network.read
         // answers noobj for an address with no authority, or one whose authority is not in the roster, so the local
