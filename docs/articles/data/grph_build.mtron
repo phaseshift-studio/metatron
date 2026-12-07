@@ -24,6 +24,10 @@ import(/m/math,math)
      Read */data/weather/+/temp for all four stations: {{2}18,23,32}.
      Mesa Ridge and Santa Fe each contribute one 18. Each station's readings are a stream in degrees Celsius. ==]
 |inst?{?}(){
+  @//0::mem/space/data/route >>= [/data/weather=>none];
+  @//0::mem/space/data/route >>= +[/data/weather=><//0/data/weather>];
+  @//1::mem/space/data/route >>= [/data/weather=>none];
+  @//1::mem/space/data/route >>= +[/data/weather=><//1/data/weather>];
   @::mem/space/data/route >>= [/data/weather=>none];
   @::mem/space/data/route >>= +[/data/weather=>hash(<//{0,1}/data/weather>)];
   /data/weather -> [

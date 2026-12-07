@@ -8,7 +8,7 @@ author: |
 
 [legend?align=right&right=10px&width=260px]
 
-*Draft.* The numbered claims state the proposed algebra. The Menu records which operations are available in mtron. The two-peer examples test individual instances of the claims.
+The two-peer weather experiment follows a change of layout, a fold over the resulting shards, and a temporary replica. The Menu links these experiments to their laws and lists further applications.
 
 # Introduction
 
@@ -48,7 +48,8 @@ $$
 = 0.
 $$
 
-Moving the circled entry from slot five to slot seven contributes zero because $M_{2,3}$ still reads $6$.
+For a finite sequence, stop the sum at its last mutation. Moving the circled entry from slot five to slot
+seven contributes zero because $M_{2,3}$ still reads $6$.
 
 # The Reference Ring
 
@@ -171,7 +172,9 @@ $$
 **Claim 4 (reads are linear).** For structures $D, E$ and paths $p, q$: $(D + E)(p) = D(p) + E(p)$,
 $p^{-1}(D + E) = p^{-1}D + p^{-1}E$, $(pq)^{-1}D = q^{-1}(p^{-1}D)$, and $p^{-1}(p \cdot D) = D$.
 
-<!-- quarry: Theorem 2, with its live proof (referential distributivity through recs) -->
+*Proof.* A read selects arrows with address $p$. A subtree selects arrows with prefix $p$ and strips the prefix.
+Each operation acts on individual terms, so each distributes over a sum. Stripping $pq$ is stripping $p$ and
+then $q$. Prefixing by $p$ and stripping it recovers every original term. $\square$
 
 Linearity is the license to fan a read out. A read of a structure split across places is the sum of the reads of its
 parts: each place answers for what it holds, and the answers add.
@@ -291,13 +294,12 @@ the five arrows to recover the first drawing.
 **Claim 5 (layout invariance).** Equivalent layouts give the same answer to every read, subtree, and wildcard
 read.
 
-<!-- quarry: Theorem 3; the tractatus runs the three matrix layouts live -->
+*Proof.* Each read in Definition 5 acts on the addressed arrows of the structure. Equivalent layouts have
+the same arrows with the same coefficients, so the read selects the same terms and returns their sum. $\square$
 
-Claim 5 concerns reads of the structure in Definition 5. Splitting a document into keys can change how many
-objects a store fetches for a column while preserving the column it returns. The tractatus tabulates the costs
-for the three matrix layouts [[5]](../tractatus/uri.html). A client that asks for named walks observes more
-than a column of values. Its station keys, branch names and coefficients also belong to the answer against
-which the new layout must be tested.
+Splitting a document into keys can change how many objects a store fetches for a column. A read that returns
+named walks observes the keys and branch names as well as the values. Its layout must preserve enough
+information to build that answer.
 
 **Claim 6 (what a layout shows).** The number of objects in a layout is not a function of the structure it
 denotes.
@@ -348,37 +350,34 @@ The idempotents are the shard predicates of a store: every arrow is held at exac
 [[4]](./ring-theoretic-distributed-computing.md) with combiner $C(r)$,
 $D(p)\,r = \big(D_1(p)\,r + \cdots + D_k(p)\,r\big)\;C(r)$.
 
-<!-- quarry: Theorem 4 -->
-
-Read from left to right, the identity sends the program to the data: each place folds what it holds at $p$, and the
-partials meet at home. This is entry B of the menu in [[4]](./ring-theoretic-distributed-computing.md), the data-local
-shard.
+*Proof.* Claim 4 gives $D(p)=\sum_j D_j(p)$. The cut law for $r$ folds each term in this sum and
+combines the partial results with $C(r)$. For integer addition, a partial is a sum and $C(r)$ is another
+sum. A peer with an empty share contributes the additive identity. $\square$
 
 **Claim 8 (factoring colocates).** A placement holds an object $p \cdot (E + F)$ at a single place. The
 equivalent layout with the two objects $p \cdot E$ and $p \cdot F$ admits every placement of the first, and also
 those that hold the two apart.
 
-<!-- quarry: Theorem 5 -->
-
-The object is the unit of placement, so the product in a term is what keeps data together.
-`[a=>[b=>[d=>1],c=>[d=>2]]]` is one object and lives at one place. Its expansion is two objects that a placement may
-send to two continents, and every read of the pair answers as before (Claim 5).
+*Proof.* Distributivity preserves the structure when $p(E+F)$ expands to $pE+pF$. In the factored layout
+a single assignment places the whole object. In the expanded layout the two assignments can agree or differ.
+$\square$
 
 Return to the matrix and take one contiguous disk run as the unit of locality. In row-major order,
 row two is *colocated* in slots $3,4,5$, while column three is *dislocated* across slots $2,5,8$.
 The column read can still gather its three entries because the route carries coordinates to slots.
 Column-major placement exchanges which grouping occupies a single run.
 
-**Claim 9 (replication needs idempotence).** Suppose two places hold a common part $R$. A commutative monoid fold
-over the sum of their reads answers as it would over $D$ alone, for every $R$, if and only if it is idempotent,
-$x \oplus x = x$.
+**Claim 9 (a fold over replicas needs idempotence).** Suppose two peers each return a copy of the same
+part $R$. A commutative monoid fold over both replies preserves the result for every replicated part
+exactly when its combiner is idempotent on the results of the fold, $x\oplus x=x$.
 
-<!-- quarry: Theorem 6, with its live proof ({1,1} is {2}1; sup answers 1) -->
+*Proof.* Fold the rest of the answer to $y$ and one copy of $R$ to $x$. With both copies the result is
+$y\oplus x\oplus x$. Idempotence gives $y\oplus x$, the answer with a single copy. Conversely, replicate
+an entire input with result $x$. Invariance requires $x\oplus x=x$. $\square$
 
-Copy the Taos reading to another peer, then remove the copy. A read that takes the maximum over all
-physical readings sees $32,32,32$. A read that sums them sees $91,114,91$. The sum returns to its
-starting value and contributes two visible changes to the count in the introduction. The maximum
-contributes zero. Idempotence lets a fold consume both copies without needing to identify the replica.
+The law applies when the fold receives both copies. A read can also choose an owner, or identify copies
+by the identity of the reading and count each once. Counting by value would erroneously collapse the two genuine readings
+of $18$ from Mesa Ridge and Santa Fe.
 
 **Claim 10 (a point is a share).** For $n = n_1 + n_2$,
 $n\,(p \Rightarrow x) = n_1\,(p \Rightarrow x) + n_2\,(p \Rightarrow x)$.
@@ -402,12 +401,14 @@ route are the station's fields. The following entries belong to the coordinator'
  /data/new/+/temp=><//1/data/new/+/temp>]
 ```
 
-The two field routes carry the matched station name through the rewrite. All four names go to peer 0 and all
-four temperatures to peer 1. The hash places the remaining fields. Each peer serves its own `/data/new` locally,
-so a wildcard read can collect every field it holds. The experiment keeps both layouts available for comparison. Read the same path relative to the
-old root `/data/weather` and the new root `/data/new`. On a two-peer cluster, load
-`docs/articles/data/grph_build.mtron` and run `load_weather()`. The first expression below splits the records
-and compares the result with the source.
+The field routes carry the matched station key through the rewrite. Names go to peer 0 and temperatures
+to peer 1. The remaining fields use the hash route. Each peer serves its own `/data/new` locally.
+
+To run the experiment, start with a fresh two-peer cluster whose peers are named `//0` and `//1`. Load
+`docs/articles/data/grph_build.mtron` at the coordinator and run `load_weather()`. Use the same session for
+the reads and writes below. `split_weather()` installs the field routes, waits for the writes under
+`/data/new`, and reads the reassembled data. The setup leaves `/data/weather` available for comparison. For both
+roots, the coordinator routes the read and each peer serves the share stored there.
 
 | Read | Answer | What the read establishes |
 |------|--------|---------------------------|
@@ -476,6 +477,62 @@ source/a -> 7
 Entry L uses this shared identity. If two equal subtrees are stored independently, a write to one can leave the
 other alone. If two references lead to the same subtree, both reads see the write. An anchor `@p` keeps the
 resolved location of a value so an update through the anchor can write back to $p$.
+
+## Summing at the owners
+
+Read the total from the coordinator, then send each peer the same two steps. Read its own temperature
+column with `?hop=0`, then sum at that peer. Each lane sends back one partial sum. The final `sum()`
+runs at the coordinator. These are the two sides of Claim 7.
+
+```mtron
+*/data/weather/+/temp.sum()
+branch(<//0>=>from?hop=0(/data/weather/+/temp).sum(),<//1>=>from?hop=0(/data/weather/+/temp).sum()).sum()
+```
+
+Both return `91`. Run the same reads at `/data/new` after the split.
+
+```mtron
+*/data/new/+/temp.sum()
+branch(<//0>=>from?hop=0(/data/new/+/temp).sum(),<//1>=>from?hop=0(/data/new/+/temp).sum()).sum()
+```
+
+The answers are still `91`. In the original layout each peer contributes a partial. In the split layout
+the hop-zero checks above show that peer 1 holds the entire column. Only the partials change.
+
+## Reading a replica
+
+Keep the split layout. This time each peer returns its physical temperature readings and the
+coordinator folds them. Run this pair of reads at each of the three states in the table.
+
+```mtron
+branch(<//0>=>from?hop=0(/data/new/+/temp),<//1>=>from?hop=0(/data/new/+/temp)).sum()
+branch(<//0>=>from?hop=0(/data/new/+/temp),<//1>=>from?hop=0(/data/new/+/temp)).sup()
+```
+
+Copy Taos's temperature to peer 0. The explicit peer in the write puts the copy on that peer. Check both
+owners before folding again, since a maximum alone cannot establish that a copy was made.
+
+```mtron
+*/data/new/taos/temp.to(//0/data/new/taos/temp)
+from?hop=0(//0/data/new/taos/temp)
+from?hop=0(//1/data/new/taos/temp)
+```
+
+Now remove the copy on peer 0 and repeat the folds once more.
+
+```mtron
+//0/data/new/taos/temp -> noobj
+from?hop=0(//0/data/new/taos/temp)
+```
+
+| State | Taos on peer 0 | Sum | Maximum |
+|-------|----------------|-----|---------|
+| After the split | no result | $91$ | $32$ |
+| With the replica | $23$ | $114$ | $32$ |
+| After removing the replica | no result | $91$ | $32$ |
+
+The sum returns to its starting value and contributes two visible changes to the count in the introduction.
+The maximum contributes zero. The replica preserves the maximum and changes the sum.
 
 # Writes and Deletes
 
@@ -915,8 +972,9 @@ article derives the corresponding rules for distributing a program.
 
 Read the Menu as a sequence of experiments on the same structure. In each experiment, specify the public
 read or write, change the layout or its routes, and give an expression that would detect a wrong answer.
-The *mtron* column records whether the operation is available. Entries A–C also have two-peer cases in
-`AbstractDistributedStructuresTest`.
+A check in the *mtron* column marks an available operation. Entries A–E also have two-peer cases in
+`AbstractDistributedStructuresTest`. [Split the stations](#sec-placing-a-station-by-field) for C,
+[sum at the owners](#sec-summing-at-the-owners) for D, and [add and remove the replica](#sec-reading-a-replica) for E.
 
 | Entries | Question for the experiment |
 |---------|-----------------------------|
@@ -967,11 +1025,9 @@ adds a further question: which name should a previously stored reading carry aft
 is renamed? The unit of comparison has grown from a value, to a keyed walk, to a walk observed
 after a write.
 
-The next experiment is D. Sum the temperature readings on each peer at hop zero, then add the two partials.
-Under the station layout both peers contribute. Under the field layout peer 1 holds all four temperatures.
-Both placements must give $18+18+23+32=91$ at the public address. Entry E changes one condition. Replicate Taos's $23$ and fold both physical copies. The
-maximum should remain $32$ and the sum should become $114$. A test that checks only the maximum cannot tell
-replication from partition.
+The partitioned and replicated temperature columns both give a maximum of $32$. The sum distinguishes
+the replica from the partition. This is why a layout or placement can be called invariant only with respect
+to the reads the program requires.
 
 The goal of U is to choose a placement for a given program. At each point in the program, including after a write, changing to the candidate placement must
 contribute zero changes to every required read. For the temperature sum, shipping

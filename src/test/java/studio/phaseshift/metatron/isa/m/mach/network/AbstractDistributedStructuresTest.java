@@ -176,22 +176,36 @@ public abstract class AbstractDistributedStructuresTest extends AbstractMetatron
         checkCodeParseApply(LOG, code, expected);
     }
 
-    /**
-     * Route rows by a hash of their key. Each peer must fold only its assigned rows locally
-     * ({@code ?hop=0}), and combining the partial folds must give the fold of the whole data set.
-     */
-    @Disabled("menu row D awaits test cases")
-    @Test
-    void test_D_data_local_shard_and_routed_fiber() {
+    /** Fold each peer's local temperatures and compare the combined result with the routed sum. */
+    @ParameterizedTest
+    @CsvSource(delimiter = '%', value = {
+            "branch(<//0>=>from?hop=0(/data/weather/+/temp).sum(),<//1>=>from?hop=0(/data/weather/+/temp).sum()).?int::T.count() % 2",
+            "branch(<//0>=>from?hop=0(/data/weather/+/temp).sum(),<//1>=>from?hop=0(/data/weather/+/temp).sum()).sum()   % 91",
+            "*/data/weather/+/temp.sum() % 91",
+            "split_weather(); branch(<//0>=>from?hop=0(/data/new/+/temp).sum(),<//1>=>from?hop=0(/data/new/+/temp).sum()).sum() % 91",
+            "split_weather(); */data/new/+/temp.sum() % 91",
+    })
+    void test_D_data_local_shard_and_routed_fiber(final String code, final String expected) {
+        checkCodeParseApply(LOG, code, expected);
     }
 
-    /**
-     * Replicate a subtree to both peers and read each copy locally. Folding both copies with an
-     * idempotent operation such as supremum must give the same answer as folding one copy.
-     */
-    @Disabled("menu row E awaits test cases")
+    /** Read the physical copies before replication, with Taos present on both peers, and after removal. */
     @Test
     void test_E_replicated_reads() {
+        final String physicalReads = "branch(<//0>=>from?hop=0(/data/new/+/temp),<//1>=>from?hop=0(/data/new/+/temp))";
+        checkCodeParseApply(LOG, "split_weather(); " + physicalReads + ".sum()", "91");
+        checkCodeParseApply(LOG, physicalReads + ".sup()", "32");
+
+        checkCodeParseApply(LOG, "*/data/new/taos/temp.to(//0/data/new/taos/temp)", "23");
+        checkCodeParseApply(LOG, "from?hop=0(//0/data/new/taos/temp)", "23");
+        checkCodeParseApply(LOG, "from?hop=0(//1/data/new/taos/temp)", "23");
+        checkCodeParseApply(LOG, physicalReads + ".sum()", "114");
+        checkCodeParseApply(LOG, physicalReads + ".sup()", "32");
+
+        checkCodeParseApply(LOG, "//0/data/new/taos/temp -> noobj", "noobj");
+        checkCodeParseApply(LOG, "from?hop=0(//0/data/new/taos/temp)", "noobj");
+        checkCodeParseApply(LOG, physicalReads + ".sum()", "91");
+        checkCodeParseApply(LOG, physicalReads + ".sup()", "32");
     }
 
     /**
