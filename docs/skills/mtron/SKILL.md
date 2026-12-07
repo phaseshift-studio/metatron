@@ -105,6 +105,24 @@ The writes above land because the first example mounted a `memspace` at `/a/#`. 
 indexes its path, and so does a write to a uri with a scheme or a host (`mydb:people/1`). A plain relative write
 (`a -> 5`) lands on the variable stack, while `~/a` first resolves to an absolute uri under the machine's own vid.
 
+### path bindings
+
+On a uri read, a **path binding** such as `temp:T` gives the value at that step the key `T` in the result `rec`.
+Each matching path contributes a row. Here the two branches reach two temperatures.
+
+```mtron_pre
+stations -> [mesa=>[name=>'Mesa Ridge',temp=>18],taos=>[name=>'Taos',temp=>23]]
+*<stations/{mesa,taos}/temp:T>
+```
+
+Move the binding one step earlier and `+:S` binds the whole station. The walk continues to `temp` and uses
+that endpoint's name as its key. The Taos row is `[S=>[name=>'Taos',temp=>23],temp=>23]`.
+The inner `rec` is the value stored at `stations/taos`. Both `S` and `temp` are keys of the outer `rec`.
+
+```mtron_pre
+*<stations/+:S/temp>
+```
+
 ## mtron crud cheat-sheet
 
 |      do       | mtron sugar      | mtron inst                | what it does                                |
