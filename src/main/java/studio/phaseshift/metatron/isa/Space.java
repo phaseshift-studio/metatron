@@ -775,7 +775,7 @@ public interface Space extends Addressable, Rec, Closeable {
             final int shared = single ? path.size() : sameLocation ? fURI.Helper.sharedPrefix(terms.stream().map(fURI::path).toList()) : 0;
             // The leading slash and hops belong to the location. Reading them as a parent would scan the root.
             final int start = Math.max(walked, fURI.Helper.hopsEnd(path));
-            if (!single && (shared <= start || terms.stream().anyMatch(t -> t.path().size() == shared))) {
+            if (!single && shared <= start) {
                 final Map<Object, List<fURI>> arms = terms.stream().collect(Collectors.groupingBy(t -> !sameLocation
                         ? t.path(List.of()).p(cInt.ONE()) : shared < t.path().size() ? t.path().get(shared) : List.of(),
                         LinkedHashMap::new, Collectors.toList()));
@@ -785,7 +785,13 @@ public interface Space extends Addressable, Rec, Closeable {
             }
             final fURI.SegmentTag tag = null != firstTag && firstTag.index() < shared ? firstTag : null;
             final int end = null == tag ? shared : tag.index() + 1;
-            final boolean last = single && end == path.size();
+            // A term can end at the same match from which another term continues. Bind its endpoint
+            // here, once per concrete parent, before walking the remaining terms.
+            final List<fURI> continuing = terms.stream().filter(t -> t.path().size() > end).toList();
+            final boolean last = continuing.isEmpty();
+            final boolean endpoint = continuing.size() < terms.size();
+            final cInt point = endpoint ? terms.stream().filter(t -> t.path().size() == end)
+                    .map(fURI::p).reduce(cInt.ZERO(), cInt::plus) : cInt.ONE();
             final List<String> prefix = new ArrayList<>(path.subList(0, end));
             if (null != tag)
                 prefix.set(tag.index(), tag.segment());
@@ -812,7 +818,7 @@ public interface Space extends Addressable, Rec, Closeable {
                     if (value.isNoObj() || value.isFail())
                         return value.stream();
                     final Map<Obj, Obj> row = new LinkedHashMap<>(bindings);
-                    if (null != tag || last) {
+                    if (null != tag || endpoint) {
                         final Obj key = null == tag ? uri(match.furi().asNode().name()) : uri(tag.key());
                         final Obj bound = detach(value.p(1));
                         final Obj prior = row.putIfAbsent(key, bound);
@@ -820,9 +826,9 @@ public interface Space extends Addressable, Rec, Closeable {
                             return Stream.empty();
                     }
                     if (last)
-                        return Stream.of(rec(row).p(value.tid().p().mult(term.p())));
+                        return Stream.of(rec(row).p(value.tid().p().mult(point)));
                     final fURI origin = value.vid() != null ? value.vid() : match.furi();
-                    final List<fURI> next = terms.stream().map(t -> {
+                    final List<fURI> next = continuing.stream().map(t -> {
                         final List<String> nextPath = new ArrayList<>(origin.path());
                         nextPath.addAll(t.path().subList(end, t.path().size()));
                         return origin.path(nextPath).q(t.qMap()).p(t.p());
@@ -835,9 +841,9 @@ public interface Space extends Addressable, Rec, Closeable {
                         final Function<fURI, Obj> memberReader = asked -> resolveRead(asked, at -> at.qLess().equals(atMember)
                                 ? IdObj.of(at, unit).iterator() : Collections.emptyIterator());
                         final Stream<Obj> rows = readNamed(next, origin.path().size(), memberReader, row);
-                        return rows.map(answer -> Inst.Helper.pointed(answer, value.tid().p()));
+                        return rows.map(answer -> Inst.Helper.pointed(answer, value.tid().p().mult(point)));
                     }
-                    return readNamed(next, origin.path().size(), reader, row);
+                    return readNamed(next, origin.path().size(), reader, row).map(answer -> Inst.Helper.pointed(answer, point));
                 });
             });
         }

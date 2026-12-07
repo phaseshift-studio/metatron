@@ -480,6 +480,7 @@ public class mInstSetTest extends AbstractInstSetTest {
             "*<reports/rows/{time:A,depth:B}>                 % {{2}[A=>11,B=>1],[A=>12,B=>2]}",
             "*mail/messages/+/{time:A,depth:B}                % {{2}[A=>11,B=>1],[A=>12,B=>1]}",
             "*<mail/messages/+/{time:A,depth:B}>              % {{2}[A=>11,B=>1],[A=>12,B=>1]}",
+            "*<{mail/messages/+:M,mail/messages/+:M/time:A}> % {{2}[M=>[time=>11,depth=>1],A=>11],[M=>[time=>12,depth=>1],A=>12],[M=>[time=>13],A=>13]}",
             "*<mail/messages/{m1,m2}/{time:A,depth:B}>        % {[A=>11,B=>1],[A=>12,B=>1]}",
             "*<mail/messages/+/{time:A,depth:A}>              % noobj",
             "*<stations/{mesa,taos}/temp:T>                   % {[T=>18],[T=>23]}",
