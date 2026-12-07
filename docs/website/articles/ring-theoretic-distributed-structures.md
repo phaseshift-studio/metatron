@@ -12,23 +12,27 @@ author: |
 
 # Introduction
 
-What must a data mutation preserve for a read to remain invariant? Let $R$ be a read of a structure $D$ and
-let $\mu$ change its values, layout or placement. Evaluate $R$ through the routes in effect in each case.
-The read is invariant under $\mu$ when
+What must a data mutation preserve for subsequent reads to remain invariant? The question invites another.
+*Invariant to what?* Every mutation changes something. What remains consistent along one axis while the others
+are in flux is where the meaning of a read resides. The structure supporting that invariant is its scaffolding.
+It is here that alterations may take place, so long as they preserve what the read observes.
+
+Let $R$ be a read of a structure $D$, and let $\mu$ change its values, layout or placement. Evaluate $R$ through
+the routes in effect before and after the change. The read is invariant under $\mu$ when
 
 $$
 R(\mu D) = R(D).
 $$
 
-Which mutations satisfy the equation depends on $R$. Consider three weather stations. Mesa Ridge and Santa Fe each report $18$ degrees and Taos reports $23$.
+Consider three weather stations. Mesa Ridge and Santa Fe each report $18$ degrees and Taos reports $23$.
 Exchange the names stored at Mesa Ridge and Taos. A read of the temperature column gives the same answer.
 Even a read of all the names gives the same bag of names. But ask which name goes with the temperature at Taos
 and the exchange becomes visible.
 
-Now move the Taos name to one peer and its temperature to another. The public read
+Start again with the original records. Move the Taos name to one peer and its temperature to another. The public read
 `*</data/weather/taos/{name:N,temp:T}>` asks for two walks out of Taos. Its answer should still be one relation,
 `taos=>[N=>name=>'Taos',T=>temp=>23]`. A read confined to the peer that used to hold both fields should
-see the move. The place is free to vary for the first read. For the second it is part of the answer.
+see the move. For the public read, placement is scaffolding. For the peer-local read, placement is part of the question.
 
 In Ring Theoretic Distributed Computing [[4]](./ring-theoretic-distributed-computing.md), $+$ branches a program
 and $\cdot$ composes it in series. The corresponding operations on an address are branching and path extension.
