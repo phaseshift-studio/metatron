@@ -39,8 +39,6 @@ import studio.phaseshift.metatron.util.Tuple;
 
 public class MObjs implements Objs, AutoCloseable {
 
-    public static final int BULK_TRIGGER = 10000;
-
     private fURI vid;
     private fURI tid;
     private cInt internalC = null;
@@ -122,15 +120,13 @@ public class MObjs implements Objs, AutoCloseable {
     }
 
     /* public Obj done() {
-        return this.attemptBulk(true).tryToShrink();
+        return this.attemptBulk().tryToShrink();
     }*/
 
-    private MObjs attemptBulk(final boolean force) {
-        if (force || this.jvm.size() > BULK_TRIGGER) {
-            final Map<Obj, cInt> bulk = this.bulk();
-            this.jvm.clear();
-            bulk.forEach((obj, count) -> this.jvm.add(member(obj, count)));
-        }
+    private MObjs attemptBulk() {
+        final Map<Obj, cInt> bulk = this.bulk();
+        this.jvm.clear();
+        bulk.forEach((obj, count) -> this.jvm.add(member(obj, count)));
         return this;
     }
 
@@ -197,7 +193,7 @@ public class MObjs implements Objs, AutoCloseable {
             final List<Obj> temp = new ArrayList<>();
             temp.add(o);
             IteratorUtil.fill(objs, temp);
-            return new MObjs(temp, ALL_STAR, null).attemptBulk(true).tryToShrink();
+            return new MObjs(temp, ALL_STAR, null).attemptBulk().tryToShrink();
         }
     }
 
@@ -213,7 +209,7 @@ public class MObjs implements Objs, AutoCloseable {
         // {{-2}1,2}, so a bag its tid does not hold takes any sign, #{**}
         final fURI bigTID = newTID.test(tid.big()) ? tid.big() : ANY_TID.big();
         if (!newTID.test(bigTID)) throw MTronException.of("tid does not match objs tid: %s != %s", bigTID, newTID);
-        return new MObjs(objs, bigTID, vid).attemptBulk(true).tryToShrink();
+        return new MObjs(objs, bigTID, vid).attemptBulk().tryToShrink();
     }
 
     public static Obj objs(final Stream<Obj> objs) {
@@ -244,7 +240,7 @@ public class MObjs implements Objs, AutoCloseable {
         this.jvm.stream().map(x -> Tuple.Pair.with(x.c(cInt.ONE()), x.c())).filter(x -> !x.get1().isZero()).forEach(x -> map.compute(x.get0(), (k, v) -> v == null ? x.get1() : v.plus(x.get1())));
         this.jvm.clear();
         map.forEach((k, v) -> this.jvm.add(k.c(v)));*/
-        attemptBulk(true);
+        attemptBulk();
         return cInt.of(this.jvm.size());
     }
 
@@ -412,12 +408,6 @@ public class MObjs implements Objs, AutoCloseable {
             if (bulk.size() > 1 && thatBulk.size() > 1) return bulk.equals(thatBulk);
             return (thatBulk.size() > 1 ? that : shrink(thatBulk)).equals(bulk.size() > 1 ? this : shrink(bulk));
         }
-        // another stream (a LazyObjs) is compared by its members as they are
-        if (bulk.size() > 1 && that instanceof Objs)
-            return bulk.entrySet().stream()
-                    .map(e -> member(e.getKey(), e.getValue()))
-                    .collect(Collectors.toSet())
-                    .equals(new HashSet<Obj>(that.jvm()));
         return that.equals(bulk.size() > 1 ? this : shrink(bulk));
     }
 
