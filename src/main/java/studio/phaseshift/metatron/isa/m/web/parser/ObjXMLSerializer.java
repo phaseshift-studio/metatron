@@ -264,7 +264,12 @@ public class ObjXMLSerializer extends AbstractObjSerializer<Document> {
 
     @Override
     public Document write(final Obj obj) {
-        if (obj.isStr()) return parseDocument(obj.strValue());
+        if (obj.isStr()) {
+            // The html tree builder pretty-prints by default, which re-indents the markup a str already is.
+            final Document document = parseDocument(obj.strValue());
+            document.outputSettings().prettyPrint(false);
+            return document;
+        }
         if (!obj.isRec()) throw MTronException.of("expected a markup string or element rec");
 
         final Document document = parser().parseInput("", "");

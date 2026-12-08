@@ -26,6 +26,7 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 import static studio.phaseshift.metatron.isa.m.web.webInstSet.HTML_TID;
 
 import java.io.File;
+import java.nio.charset.StandardCharsets;
 import org.jsoup.nodes.Document;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -538,6 +539,29 @@ public class ObjHTMLSerializerTest extends AbstractSerializerTest<Document> {
         assertEquals(
                 str("hello"),
                 findChildByTag(record.at(uri("html/body")), "p").asRec().at(uri(TEXT)));
+    }
+
+    // ===================================================================
+    //  A str is written without re-indenting.
+    // ===================================================================
+
+    /**
+     * A str that is already markup goes out compact, as a rec does. Pretty-printed, a served page was re-indented, and
+     * reading it back gave whitespace text its source never had. A document already in the form jsoup prints goes out
+     * byte-for-byte, and the output reads back as the rec its source reads as.
+     */
+    @ParameterizedTest
+    @CsvSource(
+            value = {
+                "<html><head></head><body><p>hello</p></body></html>                 % a paragraph",
+                "<html><head></head><body><span>a</span><span>b</span></body></html> % adjacent inline elements",
+                "<!doctype html><html><head><title>t</title></head><body><p>a <b>b</b> c</p></body></html> % a prolog",
+            },
+            delimiter = '%')
+    void testStrIsWrittenWithoutReindenting(final String document, final String desc) {
+        final String written = new String(serializer.outputBytes(str(document)).array(), StandardCharsets.UTF_8);
+        assertEquals(document, written, desc);
+        assertEquals(ObjHTMLSerializer.parse(document), ObjHTMLSerializer.parse(written), desc);
     }
 
     // ===================================================================
