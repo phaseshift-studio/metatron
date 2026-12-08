@@ -23,18 +23,18 @@ import org.buildobjects.process.ProcResult;
 import studio.phaseshift.metatron.BootLoader;
 import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.isa.AbstractInstSet;
-import studio.phaseshift.metatron.isa.m.math.mathInstSet;
-import studio.phaseshift.metatron.isa.m.type.*;
-import studio.phaseshift.metatron.isa.m.type.impl.MStr;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
+import studio.phaseshift.metatron.isa.m.math.mathInstSet;
 import studio.phaseshift.metatron.isa.m.sys.space.fsSpace;
 import studio.phaseshift.metatron.isa.m.sys.space.serialSpace;
 import studio.phaseshift.metatron.isa.m.sys.type.ThreadExecutor;
+import studio.phaseshift.metatron.isa.m.type.*;
+import studio.phaseshift.metatron.isa.m.type.impl.MStr;
+import studio.phaseshift.metatron.isa.m.type.impl.TypeBuilder;
 import studio.phaseshift.metatron.util.CommonUtil;
 import studio.phaseshift.metatron.util.ImageUtil;
 import studio.phaseshift.metatron.util.IteratorUtil;
 import studio.phaseshift.metatron.util.MTronException;
-import studio.phaseshift.metatron.isa.m.type.impl.TypeBuilder;
 
 import java.io.File;
 import java.io.FileInputStream;
@@ -56,6 +56,7 @@ import static studio.phaseshift.metatron.furi.q.QCollection.docWrap;
 import static studio.phaseshift.metatron.isa.m.mInstSet.*;
 import static studio.phaseshift.metatron.isa.m.math.mathInstSet.*;
 import static studio.phaseshift.metatron.isa.m.parser.mFluent.StartLess.*;
+import static studio.phaseshift.metatron.isa.m.sys.space.fsSpace.makeFile;
 import static studio.phaseshift.metatron.isa.m.type.Bool.BOOL_FALSE;
 import static studio.phaseshift.metatron.isa.m.type.Bool.BOOL_TRUE;
 import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
@@ -67,7 +68,6 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MReal.real;
 import static studio.phaseshift.metatron.isa.m.type.impl.MStr.str;
 import static studio.phaseshift.metatron.isa.m.type.impl.MType.T;
 import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
-import static studio.phaseshift.metatron.isa.m.sys.space.fsSpace.makeFile;
 import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
 
 /*
@@ -160,7 +160,9 @@ public class sysInstSet extends AbstractInstSet {
     private static final int MAX_DIRECTORY_DEPTH = 50;
     private static final int MAX_FILE_RESULTS = 50;
 
-    /** the cpu's model name (linux /proc/cpuinfo), falling back to os.arch where it cannot be read */
+    /**
+     * the cpu's model name (linux /proc/cpuinfo), falling back to os.arch where it cannot be read
+     */
     private static String cpuModelName() {
         try {
             for (final String line : Files.readAllLines(Path.of("/proc/cpuinfo")))
@@ -199,9 +201,9 @@ public class sysInstSet extends AbstractInstSet {
                             } catch (final Exception e) {
                                 throw MTronException.of(e);
                             }
-                        }), "read a file uri to its raw bytes — the file must resolve to an fsspace", "<mfs:.>/README.md.as(bytes::T)   [-- the file's raw bytes --]"),
+                        }), "read a file uri to its raw bytes — the file must resolve to an fsspace", "<fs:.>/README.md.as(bytes::T)   [-- the file's raw bytes --]"),
                         docWrap(instC(AS_INST_TID.dom(BYTES_TID).rng(IMAGE_TID), lst(T(IMAGE_TID), else_(real(1.0d))),
-                                (lhs, inst) -> str(ImageUtil.convertToAscii(lhs.bytesValue(), inst.arg(1).realValue())).tid(IMAGE_TID)), "render an image's bytes as ascii art — the second arg scales the rendering (default 1.0)", "<mfs:.>/photo.png.as(image::T, 0.5)   [-- the image as a multi-line ascii str --]"),
+                                (lhs, inst) -> str(ImageUtil.convertToAscii(lhs.bytesValue(), inst.arg(1).realValue())).tid(IMAGE_TID)), "render an image's bytes as ascii art — the second arg scales the rendering (default 1.0)", "<fs:.>/photo.png.as(image::T, 0.5)   [-- the image as a multi-line ascii str --]"),
                         docWrap(instC(SYS_INST_TID.extend("close").dom(ALL.maybe()).rng(NOOBJ_TID), lst(), (lhs, inst) -> {
                             if (lhs instanceof Machine)
                                 return Stream.of(noobj()).peek(o -> System.exit(0)).iterator().next();
@@ -276,7 +278,7 @@ public class sysInstSet extends AbstractInstSet {
                                         uri(DEPTH).maybe(), INT_TYPE), (lhs, inst) -> {
                                     final boolean regex = inst.arg(PATTERN, 2).orElse(BOOL_FALSE).boolValue();
                                     final Pattern pattern = regex ? CommonUtil.guardPattern(inst.arg(NAME, 0).strValue()) : null;
-                                    try (final Stream<Obj> uris = start_(inst.arg(ROOT, 1).orElse(uri("<mfs:.>"))).repeat_(rshift_(), loop_().is_(gt_(inst.arg(DEPTH, 4).orElse(jnt(MAX_DIRECTORY_DEPTH)))), BOOL_TRUE).apply().stream()
+                                    try (final Stream<Obj> uris = start_(inst.arg(ROOT, 1).orElse(uri("<fs:.>"))).repeat_(rshift_(), loop_().is_(gt_(inst.arg(DEPTH, 4).orElse(jnt(MAX_DIRECTORY_DEPTH)))), BOOL_TRUE).apply().stream()
                                             .filter(p -> regex ? CommonUtil.findSafely(pattern, p.uriValue().toString()) : p.uriValue().toString().contains(inst.arg(NAME, 0).strValue()))
                                             .limit(inst.arg(MAX, 3).orElse(jnt(MAX_FILE_RESULTS)).intValue().intValue())) {
                                         return lst(uris);
@@ -286,7 +288,7 @@ public class sysInstSet extends AbstractInstSet {
                                     }
                                 }), "maybe an obj (optional)", "a lst of all files whose path matches str regex",
                                 Map.of(uri(NAME), "a regex or plain string to match file paths against",
-                                        uri(ROOT).maybe(), "the root directory for searching (default: current working directory -- <mfs:.>)",
+                                        uri(ROOT).maybe(), "the root directory for searching (default: current working directory -- <fs:.>)",
                                         uri(PATTERN).maybe(), "if the search string should be treated as a regex pattern (default: false)",
                                         uri(MAX).maybe(), "the max number of results to return (default: 50)",
                                         uri(DEPTH).maybe(), "the max depth to search directories (default: 50)"),
@@ -318,10 +320,10 @@ public class sysInstSet extends AbstractInstSet {
                                         uri(MIN).maybe(), "the start line to read",
                                         uri(MAX).maybe(), "the end line to read"),
                                 """
-                                read a file from an fsspace::T. the min and max values represent the range to read.
-                                if no min, nor max is provided, then the entire file is read.
-                                if only a min is provided, then the file is read from that line till the end.
-                                """),
+                                        read a file from an fsspace::T. the min and max values represent the range to read.
+                                        if no min, nor max is provided, then the entire file is read.
+                                        if only a min is provided, then the file is read from that line till the end.
+                                        """),
                         docWrap(instC(SYS_INST_TID.extend("edit_file").dom(ALL.maybe()).rng(REC_TID), rec(FILE, URI_TYPE, TEXT, STR_TYPE, MIN, INT_TYPE, uri(MAX).maybe(), INT_TYPE), (lhs, inst) -> {
                                     final fURI file = inst.arg(FILE, 0).uriValue();
                                     final String text = inst.arg(TEXT, 1).strValue();
@@ -356,10 +358,10 @@ public class sysInstSet extends AbstractInstSet {
                                         uri(MIN), "the location to insert (or start to overwrite)",
                                         uri(MAX).maybe(), "the location to stop overwriting"),
                                 """
-                                write text to a file in fsspace::T. the min and max values represent the range to write.
-                                if no max is provided, then the text is inserted at the line number (shifting existing text down).
-                                if both min and max are provided, then those lines are removed and the text is inserted at the min line.
-                                """),
+                                        write text to a file in fsspace::T. the min and max values represent the range to write.
+                                        if no max is provided, then the text is inserted at the line number (shifting existing text down).
+                                        if both min and max are provided, then those lines are removed and the text is inserted at the min line.
+                                        """),
                         docWrap(instC(SYS_BASH_INST_TID.dom(ALL.maybe()).rng(LST_TID.poly(STR_TID)), rec(
                                                 uri(CMD), STR_TYPE,
                                                 uri(TIMEOUT).maybe(), union_(TIME_TYPE, INT_TYPE).tryToInst()),
@@ -405,17 +407,17 @@ public class sysInstSet extends AbstractInstSet {
                                 Map.of(
                                         uri(CMD), "the terminal command to evaluate (uses bash('-c',${cmd}) behind the scenes)",
                                         uri(TIMEOUT).maybe(), """
-                                                              a real number denoting timeout of the process (default: %s).
-                                                              """.formatted(DEFAULT_TIMEOUT)),
+                                                a real number denoting timeout of the process (default: %s).
+                                                """.formatted(DEFAULT_TIMEOUT)),
                                 """
-                                evaluate bash command. *important* the timeout argument takes a real not an int -- e.g. millis::1000.0 or second::1.0. 
-                                note that this field is optional, so when in doubt, just don't fill it out
-                                """,
+                                        evaluate bash command. *important* the timeout argument takes a real not an int -- e.g. millis::1000.0 or second::1.0. 
+                                        note that this field is optional, so when in doubt, just don't fill it out
+                                        """,
                                 """
-                                bash('ls')                                           [-- return lst containing each file/dir as str::T --]
-                                {"ls","whoami","df -h"}.-<[_ => _]==[_ => bash(_)]   [-- batch bash results indexed by cmd             --]
-                                ["ls","whoami","df -h"].mapp(-<[_ => bash(_)]).sum() [-- same as above but with lst of cmds            --]
-                                """),
+                                        bash('ls')                                           [-- return lst containing each file/dir as str::T --]
+                                        {"ls","whoami","df -h"}.-<[_ => _]==[_ => bash(_)]   [-- batch bash results indexed by cmd             --]
+                                        ["ls","whoami","df -h"].mapp(-<[_ => bash(_)]).sum() [-- same as above but with lst of cmds            --]
+                                        """),
                         docWrap(instC(SYS_INST_TID.extend("sleep").dom(A.maybe()).rng(A.maybe()), lst(TIME_TYPE), (lhs, inst) -> {
                             CommonUtil.sleepThread(inst.arg(0).as(MILLIS_TYPE).realValue().intValue());
                             return lhs;

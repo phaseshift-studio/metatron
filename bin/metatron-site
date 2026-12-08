@@ -113,6 +113,11 @@ EOF
 
 # the jar is the runner's classpath; rebuild it when missing or older than a
 # source file, so a single-document build never evaluates against old code.
+# The rebuild passes every docs skip flag: `mvn package` runs the pom's
+# generate-resources docs executions, and without the flags the jar rebuild
+# compiles EVERY article before the single-file pass ever starts.
+DOC_SKIPS=(-DskipMarkdown=true -DskipInstSet=true -DskipAsciidoc=true
+           -DskipCasts=true -DskipHeaderMenu=true -DskipSiteScripts=true)
 ensure_jar() {
     local jar newer
     # a dry run must not build anything
@@ -123,7 +128,7 @@ ensure_jar() {
     jar="$(ls -1 target/metatron-*-jar-with-dependencies.jar 2>/dev/null | head -1 || true)"
     if [[ -z "$jar" ]]; then
         echo "==> no uber-jar in target/ — mvn package (skip tests)" >&2
-        ./mvnw -q -DskipTests package >&2
+        ./mvnw -q -DskipTests "${DOC_SKIPS[@]}" package >&2
         jar="$(ls -1 target/metatron-*-jar-with-dependencies.jar | head -1)"
         echo "$jar"
         return 0
@@ -139,7 +144,7 @@ ensure_jar() {
             { echo "==> jar is older than source — mvn package (skip tests), because:"
               printf '%s\n' "$newer" | sed 's/^/      /'
               echo "      (NO_BUILD=1 runs the existing jar anyway)"; } >&2
-            ./mvnw -q -DskipTests package >&2
+            ./mvnw -q -DskipTests "${DOC_SKIPS[@]}" package >&2
             jar="$(ls -1 target/metatron-*-jar-with-dependencies.jar | head -1)"
         fi
     fi
@@ -193,8 +198,16 @@ run_file() {
             case "$f" in
                 docs/articles/*.md)
                     echo "==> article html: docs/website/articles ($(basename "$f") only)"
+                    # The input must be an EMPTY directory: MarkdownRunner runs the
+                    # markdown pass over its input BEFORE the --html pass, so passing
+                    # docs/articles here re-processed every article (the very thing the
+                    # single-file build is meant to skip). An empty input makes
+                    # collectMarkdownFiles return nothing, which is the runner's
+                    # documented shortcut straight to the VM-free html pass.
+                    mkdir -p target/temp/empty-article-pass
                     html_cmd=(java "${JVM_FLAGS[@]}" -cp "$jar" "$MARKDOWN_RUNNER"
-                              --html docs/articles -o docs/website/articles
+                              --html target/temp/empty-article-pass
+                              -o docs/website/articles
                               --only "$(basename "$f")")
                     ;;
             esac

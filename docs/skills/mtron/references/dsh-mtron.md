@@ -27,7 +27,7 @@ DSH transcript          mtron text (asset output)        the universal space
       │  assets/dsh_memory_loader.py
       │  (zstd -dc + JSON → map → emit)
       ▼
-   *<mfs:...>.parse()   -- the file EVALUATES to the lst in a live VM --
+   *<fs:...>.parse()   -- the file EVALUATES to the lst in a live VM --
       ▼
    .to(/usr/dr/message) -- and the agent is resident in metatron --
 ```
@@ -68,19 +68,19 @@ one session (42,956 events):
 > SQLite backend is simply a second reader (`sqlite rows → event dict → the
 > same load()`) — nothing downstream changes.
 
-| events | type | migration |
-|---:|---|---|
-| 1 | `session` | folded into the synthesized `system::` (id, cwd, preset, createdAt) |
-| 109 | `user/message` | → `user::` (content[].text joined) |
-| 378 | `assistant/message` | → `thinking::` (reasoning blocks) + `ai::` (text blocks) |
-| 32,282 | `reasoning-chunks` | dropped — superseded by the final `assistant/message` reasoning |
-| 4,214 + 3,961 | `assistant/chunk`, `text-chunks` | dropped — streaming deltas of finals that exist |
-| 361 | `tool/call` | → `ai::` with `tool_requests=>[tool_request::]` (name, args, contents=call-id) |
-| 377 | `tool/result` | → `tool_result::` (name, contents=same call-id, text), written together with its `ai::` (see pairing below) |
-| 388+387 | `step/start`, `step/end` | dropped — grouping carried in `chat_id` |
-| 72+71 | `turn/start`, `turn/end` | dropped — `chat_id` = turn |
-| 266 | `agent/inbox/spliced` | dropped — harness message edits, not conversation |
-| 22 | `compaction/*`, `request/*`, `permission/*`, `sandbox/*`, `command/*`, `llm/retry*`, `session/title*` | dropped bookkeeping; **unknown future types are NOT dropped** — they emit as `system::[text=>"[unmapped event] …"]` so nothing is silently lost |
+|        events | type                                                                                                  | migration                                                                                                                                       |
+|--------------:|-------------------------------------------------------------------------------------------------------|-------------------------------------------------------------------------------------------------------------------------------------------------|
+|             1 | `session`                                                                                             | folded into the synthesized `system::` (id, cwd, preset, createdAt)                                                                             |
+|           109 | `user/message`                                                                                        | → `user::` (content[].text joined)                                                                                                              |
+|           378 | `assistant/message`                                                                                   | → `thinking::` (reasoning blocks) + `ai::` (text blocks)                                                                                        |
+|        32,282 | `reasoning-chunks`                                                                                    | dropped — superseded by the final `assistant/message` reasoning                                                                                 |
+| 4,214 + 3,961 | `assistant/chunk`, `text-chunks`                                                                      | dropped — streaming deltas of finals that exist                                                                                                 |
+|           361 | `tool/call`                                                                                           | → `ai::` with `tool_requests=>[tool_request::]` (name, args, contents=call-id)                                                                  |
+|           377 | `tool/result`                                                                                         | → `tool_result::` (name, contents=same call-id, text), written together with its `ai::` (see pairing below)                                     |
+|       388+387 | `step/start`, `step/end`                                                                              | dropped — grouping carried in `chat_id`                                                                                                         |
+|         72+71 | `turn/start`, `turn/end`                                                                              | dropped — `chat_id` = turn                                                                                                                      |
+|           266 | `agent/inbox/spliced`                                                                                 | dropped — harness message edits, not conversation                                                                                               |
+|            22 | `compaction/*`, `request/*`, `permission/*`, `sandbox/*`, `command/*`, `llm/retry*`, `session/title*` | dropped bookkeeping; **unknown future types are NOT dropped** — they emit as `system::[text=>"[unmapped event] …"]` so nothing is silently lost |
 
 **Pairing at write time.** The mirrored `ai::` carrying `tool_requests` and its
 `tool_result::` rows are one group, and the bus holds them until the group is
@@ -156,8 +156,7 @@ bare-`name` emission, and the no-bare-`'…'`-strings rule.
 python3 .metatron/skills/mtron/assets/tests/test_dsh_memory_loader.py   # 3/3 green
 ```
 
-The emitted file is **mtron source**: a single `[ … ]` of typed recs
-(`user::[…], thinking::[…], system::[…], ai::[…], tool_result::[…],
+The emitted file is **mtron source**: a single `[ … ]` of typed recs (`user::[…], thinking::[…], system::[…], ai::[…], tool_result::[…],
 ai::[…, tool_requests=>[…]]`). Nothing in the file is data-about-data — the
 file **is** the program that produces the memory list.
 
@@ -172,7 +171,7 @@ message refinement, not a bare sub-rec).
 
 **`to` semantics (from `Obj.java`): `to(uri)` = `Router.writeToSpace(uri, lhs)`
 — it writes whatever the LHS evaluated to, with no internal materialization.**
-So `*<mfs:file>.to(path)` writes the parsed+type-checked lst when the deref
+So `*<fs:file>.to(path)` writes the parsed+type-checked lst when the deref
 evaluates (as in the interactive console), and the one documented ambiguity is
 the `from` TODO ("only resolves when explicit mono args (not code args)") —
 detect a wrong write immediately after with `*/path/+.tid()` (a stray `str::`
@@ -190,16 +189,16 @@ python3 .metatron/skills/mtron/assets/dsh_memory_loader.py \
        --out target/dsh_memory.mtron
 
 # 3) load in metatron — the file evaluates to the lst
-mtron> *<mfs:target/dsh_memory.mtron>.parse()
+mtron> *<fs:target/dsh_memory.mtron>.parse()
 
 # 4) the write — the agent becomes resident (confirm before firing:
 #    append vs overwrite of /usr/<agent>/message is the user's call)
-mtron> *<mfs:target/dsh_memory.mtron>.parse().to(/usr/dr/message)
+mtron> *<fs:target/dsh_memory.mtron>.parse().to(/usr/dr/message)
 
 # 5) verify — the memory should now be queryable like any other space
 mtron> */usr/dr/message/+.tid()                       [-- variant census (expect new user/ai/thinking counts) --]
 mtron> */usr/dr/message/+.(text=>?has("WidgetCanvas"))  [-- search the migrated history --]
-mtron> *<mfs:target/dsh_memory.mtron>.parse().range(0,1)  [-- spot-check provenance system:: --]
+mtron> *<fs:target/dsh_memory.mtron>.parse().range(0,1)  [-- spot-check provenance system:: --]
 ```
 
 Verified mechanics (live, session 2026-08): `parse("5+5")→10`;
@@ -238,5 +237,5 @@ Consequences that follow without new infrastructure:
 - **`depth`** — DSH `delegationDepth` 0 → emitted as 1 (matching the live
   convention) for top-level sessions; multi-deep DSH delegations are not
   exercised yet.
-- **Live append** — a running DSH session keeps growing; snapshot the bundle
-  (copy the `.zstd`) before migrating if a stable picture is required.
+- **Live append** — a running DSH session keeps growing; snapshot the bundle (copy the `.zstd`) before migrating if a
+  stable picture is required.

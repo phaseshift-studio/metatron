@@ -37,11 +37,11 @@ addresses they protect.
 ```
 
 Projects already live as data under `/dev/<project>`. The ide skill's example is
-`<mfs:src/test/resources/scratch>@</dev/scratch>.as(project::T)`. So `/m/dev` is the vocabulary of `/dev`, and each
+`<fs:src/test/resources/scratch>@</dev/scratch>.as(project::T)`. So `/m/dev` is the vocabulary of `/dev`, and each
 child adds one dimension to a project:
 
 - **ide** holds the source as it is now: the `code` and `idx` reprojections, edits, and a save that writes back to
-  `mfs:`.
+  `fs:`.
 - **git** holds the source as it was, and decides which states are recorded.
 - **dckr** is where the project builds and runs.
 
@@ -80,7 +80,7 @@ Reads become free. History is data, an agent can analyze a repository without be
 | `mgit:tag/<sha>`           | `[object=>!*…, tagger=>[…], message=>'…']`                                                    | no      |
 
 The scheme is chosen when the space is constructed (`mgit:` here, for the metatron repository), the same way
-`tblespace::[pattern=>mydb:#,…]` and `fsspace::[pattern=>mfs:#,…]` choose theirs.
+`tblespace::[pattern=>mydb:#,…]` and `fsspace::[pattern=>fs:#,…]` choose theirs.
 
 - **The vid is the hash.** An object's address is the digest of its content, so the address doubles as an integrity
   check. This is the strongest form of the VID-consistency mandate: the same object has the same vid in every space
@@ -95,7 +95,7 @@ The scheme is chosen when the space is constructed (`mgit:` here, for the metatr
 
 ## 4. Reads
 
-The gitspace mounts like the ide skill's fsspace (`fsspace::[pattern=>mfs:#, route=>[mfs:=><.>]]`), with the route
+The gitspace mounts like the ide skill's fsspace (`fsspace::[pattern=>fs:#, route=>[fs:=><.>]]`), with the route
 naming the repository root. These are sketches, not run, because there is no gitSpace yet:
 
 ```mtron
@@ -180,12 +180,12 @@ qproc; `?ffq` is a placeholder name.
 ## 7. With the ide: a project's past
 
 The ide resolves a project's source "through its routed space" (ide skill, the pull: `src/<cls>()`). Today that
-space is the fsspace (`mfs:`).
+space is the fsspace (`fs:`).
 
 - **Reading the past.** Routing the same project through `mgit:refs/heads/main/tree`, or through a commit, gives the
   same `code` and `idx` reprojections *as of that state*, read-only. An agent can compare a class across two commits
   with the machinery it already uses for one.
-- **Recording the present.** The harness's save already writes `code` back to `mfs:` through a `?subq` listener. A
+- **Recording the present.** The harness's save already writes `code` back to `fs:` through a `?subq` listener. A
   commit snapshots the saved fs subtree into tree objects, mints the commit, and asks to move the ref. The ref move is
   the step the lock governs, so an agent can propose history (objects and a commit) without being able to publish it
   (the ref).
@@ -260,5 +260,5 @@ space is the fsspace (`mfs:`).
 - **What lives at `/m/dev` itself.** `project::T`? The guards? A `workspace::T` binding a project's fs, git and
   container together?
 - **The move.** Relocating `/m/dckr` to `/m/dev/dckr` and `/m/ide` to `/m/dev/ide` renames tids that appear in
-  docs, boot files and tests. The `docker:` and `mfs:` schemes are unaffected, since schemes are chosen at
+  docs, boot files and tests. The `docker:` and `fs:` schemes are unaffected, since schemes are chosen at
   construction.

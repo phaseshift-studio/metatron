@@ -44,7 +44,7 @@
 #   DRY_RUN=1 bin/metatron-docker <anything>          # print the docker/mvn commands, run nothing
 #
 # `run` is interactive and ephemeral (--rm): it publishes console 8555 / mcp 8777, mounts the
-# repo at /work as the host user (so mfs writes land in the tree) and the docker socket (so
+# repo at /work as the host user (so fs writes land in the tree) and the docker socket (so
 # dckrspace boots can pull their infra).
 #
 # `dev` OWNS the container named $METATRON_CONTAINER (default: metatron) — it removes and

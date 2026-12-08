@@ -267,7 +267,7 @@ JSON object* — with a boot file that prints a banner, and with a tool that ren
 ### 5.2 The profile — `boot/mcp.boot.mtron`
 
 A sibling of `boot/console.boot.mtron`: no ports, no console, no shared backend — i.e. **a minimal island**
-(§1.6: the checkout via `mfs:` is shared, everything under `/usr/#` is this JVM's alone).
+(§1.6: the checkout via `fs:` is shared, everything under `/usr/#` is this JVM's alone).
 
 ```mtron
 [== mcp.boot.mtron — a portless VM whose only surface is the process's own stdio ==]
@@ -279,9 +279,9 @@ import(/m/mach/io);
 import(/m/web,web);
 import(/m/llm);
 [== the checkout, so tools can read and write source ==]
-fsspace::[pattern => mfs:#,
+fsspace::[pattern => fs:#,
           q       => [mimeq::[=>],lineq::[=>]],
-          route   => [mfs: => <.>]]@/sys/space/fs/metatron;
+          route   => [fs: => <.>]]@/sys/space/fs/metatron;
 memspace::[pattern => </usr/#>,
            q       => [docq::[=>],subq::[=>],incrq::[=>],mimeq::[=>]]]@/sys/space/usr;
 [== the server: a selection over instructions ==]
@@ -619,7 +619,7 @@ The transport is the easy half of the ask; "edit code, build" is a **profile** q
 - `import(/m/ide)` gives `project::T` — a semantic java index (`idx/classes/members`), `read_file`, a
   `code/#?subq` auto-save subscription that writes edited fields back to the file, plus `ide:find`,
   `ide:search` and `ide:command('mvn -f … compile')` through `CommandRunner`.
-- `import(/m/web)` gives fs spaces (`mfs:` over the checkout) for everything that is not java.
+- `import(/m/web)` gives fs spaces (`fs:` over the checkout) for everything that is not java.
 - `CommandRunner.run` is an unguarded `sh -c`. A shell/build tool exposed over MCP should carry the reject
   idiom drstynx already uses (`bash?reject=['\brm\b','\bgit\b']`) — which also encodes AGENTS.md's "git is off
   limits" for the agent, in data rather than in prose.
@@ -673,7 +673,7 @@ tool set would mean writing the boot files twice.
    coexist; the flag should be the contract.
 3. **Which tool set ships by default.** The idiom is now `tool => [...]`, so this is one line of boot data:
    `[!*eval, !*read_memory, !*write_memory]` (safe, matches today's `/mcp`) vs a workbench set that also
-   exposes `mfs:` writes, `/m/ide` and a guarded `bash?reject=['\bgit\b', …]`. *Recommendation:* the small set
+   exposes `fs:` writes, `/m/ide` and a guarded `bash?reject=['\bgit\b', …]`. *Recommendation:* the small set
    by default; ship the workbench as a second profile selected with `--mcp -b`.
 4. **Where the pulled-out tools live** — this decides their names, so it should be chosen deliberately:
    eval-shaped ones belong with the language (`/m/inst/*` → `m_inst_eval`); the memory chain tools write to

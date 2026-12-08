@@ -31,8 +31,8 @@ mtron> memspace::[
                q => [mintq::[=>],docq::[=>],subq::[=>],
                      mimeq::[=>], lineq::[=>],lockq::[=>],
                      incrq::[=>]]]@<~::mem/space/dev/metatron>
-mtron> fsspace::[pattern      => mfs:#,
-                  route       => [mfs:=><.>]]@~::mem/space/fs/mfs
+mtron> fsspace::[pattern      => fs:#,
+                  route       => [fs:=><.>]]@~::mem/space/fs/fs
 mtron> tblespace::[pattern    => </log/scratch/#>,
                    host       => <sqlite:target/log_scratch.sqlite>,
                    driver     => <org.sqlite.JDBC>,
@@ -40,6 +40,7 @@ mtron> tblespace::[pattern    => </log/scratch/#>,
                    q          => [incrq::[=>],subq::[=>],mimeq::[=>]],
                    route      => [/log/scratch/ => <>]]@<~::mem/space/log/scratch>
 ```
+
 ## understanding source embeddings
 
 A loaded Java file has two embeddings:
@@ -69,27 +70,29 @@ asserted in the acceptance test).
 An example Java/Maven3 project is provided with metatron. This project is used for the following examples.
 
 ```mtron
-mtron> *<mfs:src/test/resources/scratch/pom.xml>.
+mtron> *<fs:src/test/resources/scratch/pom.xml>.
          as(rec::T).
          repeat(code=>>>,until=><<.-<[has(Id),has(version)]>-,emit=>false).take(3)
 ==>project
 ==>{2}out
 ```
+
 A `project::T` consolidates source code, various space embeddings, and build commands under one `rec::T`. There exists
 an `as()`-mapping from `uri::T` to `project::T`. The resultant `project::T` is saved to the user home graph. Finally.
 maven build commands are attached to the `project::T` for each of access.
 
 ```mtron
-mtron> <mfs:src/test/resources/scratch>@</dev/scratch>.as(project::T).to(/dev/scratch)
+mtron> <fs:src/test/resources/scratch>@</dev/scratch>.as(project::T).to(/dev/scratch)
 ==>fail::[inst apply failure: unable to convert mfluent to map (at /m/inst/as@1) [Project<82>]][unable to convert mfluent to map [Project<82>]]
 ```
+
 Now that the project is stored in space, build commands can be added and the project can be built.
 
 ```mtron
 mtron> @/dev/scratch >>= +[command => [mvn_build => !ide:command('mvn -f src/test/resources/scratch compile'),
                                        mvn_clean => !ide:command('mvn -f src/test/resources/scratch clean'),
                                        mvn_exec  => !ide:command('mvn -f src/test/resources/scratch compile exec:java')]]
-==>[root=>mfs:src/test/resources/scratch,
+==>[root=>fs:src/test/resources/scratch,
     src=>[
      Operation=>λ(){<j>},
      Echo=>λ(){<j>},
@@ -107,6 +110,7 @@ mtron> */dev/scratch/command/mvn_clean
             output=>!*/sys/tmp/543b3340]
 mtron> */dev/scratch/command/mvn_build>>output
 ```
+
 The project's uri subgraph (tree) can be displayed using the `tree_widget::T` widget.
 
 ```mtron
@@ -126,6 +130,7 @@ mtron> tree_widget::[root=>/dev/scratch, max=>3, xref=>[=>]].as?str<=widget(str:
        └─ Operation
    """
 ```
+
 **NOTE**: The `sub` branch of the project graph maintains pub/sub `?subq` subscriptions (`sub::T`). The actual
 subscription registered with the query processor maintains an auto_from pointer to the code component of the `sub::T`.
 In this way, edits to the subscription code entries will automatically take hold without requiring resubscription.
@@ -134,6 +139,7 @@ The Java source files have a `str::T > web:java::T` encoding accessible via `src
 
 ```mtron
 ```
+
 ## writing code
 
 The file name serves as the key and a lambda `inst` serves as a lazy constructor of an `ide:java::T`. Calling the file
@@ -219,6 +225,7 @@ mtron> tree_widget::[root=>/dev/scratch, max=>4, xref=>[=>]].as?str<=widget(str:
        └─ Operation
    """
 ```
+
 **IMPORTANT**: pulling `Echo` is a inst call -- no `*` should be prefixed. `()` is the inst equivalent of dereference.
 
 `idx` offers a human-readable path scheme that projects to the `code` uri subgraph. Due to the `!@`-nature of the `idx`
@@ -267,6 +274,7 @@ mtron> */dev/scratch/idx/Echo/method/speak
     text=>"""
        public String speak(String wh..."""]
 ```
+
 To edit the existing `Echo::speak` method source code, update the component using an anchored uri. The `>>=` edit lands
 in `code` (due to `idx` redirection) and then the `auto_save` subscription fires and serializes the code `rec::T` to a
 `ide:java::T` before writing to disk.
@@ -283,12 +291,13 @@ mtron> @/dev/scratch/idx/Echo/method/speak >>= [body=> """{ return "marko"; }"""
     text=>"""
        public String speak(String wh..."""]
 ```
+
 A "saved" messages is displayed via `stdout`. However, to be certain the registered `sub::T` wrote the updated
 `Echo::speak` to disk, dereference the respective `fsspace::T` pointer. That is, pull the Java source code (as an
 `str::T`) back into metatron.
 
 ```mtron
-mtron> *<mfs:src/test/resources/scratch/src/main/java/com/example/scratch/Echo.java>
+mtron> *<fs:src/test/resources/scratch/src/main/java/com/example/scratch/Echo.java>
 ==>
    java::"""package com.example.scratch;
    
@@ -328,6 +337,7 @@ mtron> *<mfs:src/test/resources/scratch/src/main/java/com/example/scratch/Echo.j
    
    
 ```
+
 The standard template for selective editing of code is provided below where `[X=>Y]` is a placeholder for patterns
 itemized in the subsequent table.
 
@@ -409,6 +419,7 @@ mtron> @/dev/scratch/idx/Echo/method/speak >>= [body =>
       ...(1 more)]],
     equation=>'at(/dev/scratch/idx/Echo/method/sp...']
 ```
+
 **NOTE**: when working in the `console::T`, the the interactive `explain_tool::T` provides a much richer analysis of an
 expression with pre- and post- compilation switching, drill down into nested code structures, and access reified
 information pertaining to any obj displayed.
@@ -440,6 +451,7 @@ mtron> */dev/scratch/code/#?subq
 ==>[,]
 mtron> */dev/scratch/code/#?subq>>0>>code
 ```
+
 ## gotchas (learned the hard way)
 
 - **Edit fields, not `text`.** `text` is derived; writing it (e.g. via
@@ -461,7 +473,7 @@ mtron> */dev/scratch/code/#?subq>>0>>code
         return who;
     }']` lands in `code` immediately.
 - **Save to make it stick.** The `code/N.to(code/N)` re-save is what fires the write-back subscription — after the edit,
-  run it, then confirm on the `mfs:` file. Until then the edit is space-only.
+  run it, then confirm on the `fs:` file. Until then the edit is space-only.
 - **`text` stays stale after a body edit — by design.** the serializer composes `header + body + footer` on write, so
   an outdated `text` field is harmless; do not try to keep it in sync by hand.
 - **rec key order (since the int-key sorting, 2026-09-04):** `as(rec::T)` from a lst, `>>=` result recs, and `==`
@@ -482,7 +494,7 @@ mtron> */dev/scratch/code/#?subq>>0>>code
 The agent ide ships as a metatron app: `../../../../boot/agent-ide.boot.mtron` builds the workspace (home memspace,
 scratch
 project at `/dev/scratch`, write-back subscription, command palette) and the launcher runs it in a container with the
-repo mounted at `/work` (= the `mfs:` root).
+repo mounted at `/work` (= the `fs:` root).
 
 ```
 bin/agent-ide-docker                 # up: ws://localhost:8555/mtron, http://localhost:8777/mcp
@@ -490,7 +502,7 @@ bin/agent-ide-eval '<mtron code>'    # evaluate through the mcp door (m_inst_eva
 docker stop agent-ide                # down
 ```
 
-The launcher passes `--user $(id -u):$(id -g)`: the image's own uid cannot write the mounted repo and an mfs write then
+The launcher passes `--user $(id -u):$(id -g)`: the image's own uid cannot write the mounted repo and an fs write then
 **hangs** rather than failing — always run the container as the host user.
 
 Poke surface (in the app):
@@ -524,10 +536,10 @@ list* — multiple embeddings of one structure in the uri graph, like database i
 - **`code` base = the root URI itself** (`ideInstSet` pull lambda:
   `codeBase = lhs.isUri() ? lhs.uriValue() : lhs.vid()`). The as (project)
   lhs's dom is `uri`, so the uri is its own space location — `code` (and, on publish, `idx`) land beside the project in
-  the SAME space (mfs/fs) the root came from. A root with neither uri nor vid fails with a clear contract message
+  the SAME space (fs/fs) the root came from. A root with neither uri nor vid fails with a clear contract message
   instead of the old
   `Cannot invoke "fURI.extend(String)" because Obj.vid() is null` NPE.
-- **deref walk:** `*<mfs:root>` re-shapes the root to `/src/...`; the walk strips the leading slash
+- **deref walk:** `*<fs:root>` re-shapes the root to `/src/...`; the walk strips the leading slash
   (`replaceFirst("^/+","")`) to stay CWD-relative per its existing `startsWith("src")` filter. Without that, the project
   builds **empty** — the 257-byte `project.ide.mtron` artifact on boot and its `#{*}` passthrough class insts are that
   empty shape.
@@ -539,7 +551,7 @@ beside the root with the parsed class, (3) `ide:index` re-projects it with `code
 anchors, and (4) **idx -> anchor -> value**: the first anchor uri resolves through the space back to the stored member
 rec.
 
-**Known gap (engine, not ide):** *publishing* `base/idx` on an fs/mfs space fails — the idx value carries `!@...`
+**Known gap (engine, not ide):** *publishing* `base/idx` on an fs/fs space fails — the idx value carries `!@...`
 auto-at refs and the fs write throws `[rec::T] unable to convert uri::T`. That only affects the side effect: `ide:index`
 returns the reprojection regardless, and for a memspace-rooted project the write works (no serialization). Auto-at ref
 serialization is an fs-space / mtron-serializer matter — the domain owner's call.
@@ -574,7 +586,7 @@ Learned the hard way, in this order of cost:
   argument) it stays a code obj and dies with `[code::T] unable to convert uri::T`. The house pattern is the
   `[== boot args ==]` marker block (BootLoader parses it and overrides the CLI for same-named keys) — no `.else()`
   needed.
-- **`<uri>` literals take no splices** — `<mfs:${...}>` fails to parse. Use literal paths, or the string-with-splice
+- **`<uri>` literals take no splices** — `<fs:${...}>` fails to parse. Use literal paths, or the string-with-splice
   form:
   `side(temp -> "${*boot/args/build/file}")`.
 - **`#` is not a comment** — only `[-- .. --]` and `[== .. ==]` are.

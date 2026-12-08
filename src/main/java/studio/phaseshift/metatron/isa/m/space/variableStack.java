@@ -21,7 +21,6 @@ package studio.phaseshift.metatron.isa.m.space;
 import studio.phaseshift.metatron.Tokens;
 import studio.phaseshift.metatron.furi.QProc;
 import studio.phaseshift.metatron.furi.fURI;
-import studio.phaseshift.metatron.furi.q.QCollection;
 import studio.phaseshift.metatron.isa.AbstractSpace;
 import studio.phaseshift.metatron.isa.Space;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
@@ -71,10 +70,10 @@ public class variableStack extends AbstractSpace<Stack<Poly<?, ?>>> {
         // shadow the parent's real spaces.
         super(new Stack<>(), mutableMap(uri(PATTERN), uri(pattern)), STACK_SPACE_TID, null, false);
         this.root = memSpace.unregistered(this.pattern, null);
-        this.addQ(QCollection.refQ());
-        this.addQ(QCollection.mintQ());
-        this.addQ(QCollection.docQ());
-        this.addQ(QCollection.decQ());
+        //this.addQ(QCollection.refQ());
+        //this.addQ(QCollection.mintQ());
+        //this.addQ(QCollection.docQ());
+        //this.addQ(QCollection.decQ());
     }
 
     @Override

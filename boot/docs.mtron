@@ -43,8 +43,8 @@ import(/m/web);
  fsspace::[pattern  => local:#,
            route    => [local:=><~/>],
            script   => !*boot/script]@~::mem/space/fs;
- fsspace::[pattern  => mtronfs:#,
-           route    => [mtronfs:=><.metatron>]]@~::mem/space/mtronfs;
+ fsspace::[pattern  => fs:#,
+           route    => [fs:=><.metatron>]]@~::mem/space/fs;
 memspace::[pattern  => </usr/marko/#>,
            q        => [mintq::[=>],
                           docq::[=>],

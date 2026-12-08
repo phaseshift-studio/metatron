@@ -569,7 +569,7 @@ first link on a <strong>memory bus</strong>:</p>
       │  assets/dsh_memory_loader.py
       │  (zstd -dc + JSON → map → emit)
       ▼
-   *&lt;mfs:...&gt;.parse()   -- the file EVALUATES to the lst in a live VM --
+   *&lt;fs:...&gt;.parse()   -- the file EVALUATES to the lst in a live VM --
       ▼
    .to(/usr/dr/message) -- and the agent is resident in metatron --
 </code></pre>
@@ -694,7 +694,7 @@ carries the full <code>message::T</code> envelope (<code>text</code> + <code>ses
 message refinement, not a bare sub-rec).</p>
 <p><strong><code>to</code> semantics (from <code>Obj.java</code>): <code>to(uri)</code> = <code>Router.writeToSpace(uri, lhs)</code>
 — it writes whatever the LHS evaluated to, with no internal materialization.</strong>
-So <code>*&lt;mfs:file&gt;.to(path)</code> writes the parsed+type-checked lst when the deref
+So <code>*&lt;fs:file&gt;.to(path)</code> writes the parsed+type-checked lst when the deref
 evaluates (as in the interactive console), and the one documented ambiguity is
 the <code>from</code> TODO (&quot;only resolves when explicit mono args (not code args)&quot;) —
 detect a wrong write immediately after with <code>*/path/+.tid()</code> (a stray <code>str::</code>
@@ -709,16 +709,16 @@ python3 .metatron/skills/mtron/assets/dsh_memory_loader.py \
        --out target/dsh_memory.mtron
 
 # 3) load in metatron — the file evaluates to the lst
-mtron&gt; *&lt;mfs:target/dsh_memory.mtron&gt;.parse()
+mtron&gt; *&lt;fs:target/dsh_memory.mtron&gt;.parse()
 
 # 4) the write — the agent becomes resident (confirm before firing:
 #    append vs overwrite of /usr/&lt;agent&gt;/message is the user's call)
-mtron&gt; *&lt;mfs:target/dsh_memory.mtron&gt;.parse().to(/usr/dr/message)
+mtron&gt; *&lt;fs:target/dsh_memory.mtron&gt;.parse().to(/usr/dr/message)
 
 # 5) verify — the memory should now be queryable like any other space
 mtron&gt; */usr/dr/message/+.tid()                       [-- variant census (expect new user/ai/thinking counts) --]
 mtron&gt; */usr/dr/message/+.(text=&gt;?has(&quot;WidgetCanvas&quot;))  [-- search the migrated history --]
-mtron&gt; *&lt;mfs:target/dsh_memory.mtron&gt;.parse().range(0,1)  [-- spot-check provenance system:: --]
+mtron&gt; *&lt;fs:target/dsh_memory.mtron&gt;.parse().range(0,1)  [-- spot-check provenance system:: --]
 </code></pre>
 <p>Verified mechanics (live, session 2026-08): <code>parse(&quot;5+5&quot;)→10</code>;
 <code>parse('lst::[5,6]').range(0,1).count()→1</code>;

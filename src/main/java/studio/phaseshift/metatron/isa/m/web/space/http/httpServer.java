@@ -409,7 +409,7 @@ public final class httpServer extends Listener {
 
     /**
      * The certificate an https host serves. {@code keystore} is a PKCS12 (or JKS) key store — a path to one, or its
-     * bytes ({@code keystore => *<mfs:conf/server.p12>}) — and {@code pass} opens both the store and the key in it.
+     * bytes ({@code keystore => *<fs:conf/server.p12>}) — and {@code pass} opens both the store and the key in it.
      * Both are applied first, so either may be an expression. Every way that can be wrong fails the construction here,
      * at boot, rather than each handshake later.
      */

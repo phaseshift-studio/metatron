@@ -56,7 +56,7 @@ import(/m/dev/ide,ide);
         [=====================]
 
 memspace::[pattern => /ollama/#,
-           q       => [incrq::[=>],subq::[=>]],
+           q       => [incrq::[=>]],
            route   => [/ollama => <http://localhost:11434/api/tags>]]@~::mem/space/ollama;
 
 memspace::[
@@ -92,9 +92,9 @@ fsspace::[
         q => [mimeq::[=>]],
     route => [root: => /usr/bin]]@<~::mem/space/fs/root>; 
 fsspace::[
-  pattern => mfs:#,
+  pattern => fs:#,
   q       => [mimeq::[=>],lineq::[=>]],
-    route => [mfs: => <~/software/metatron>]]@<~::mem/space/fs/metatron>;  
+    route => [fs: => <~/software/metatron>]]@<~::mem/space/fs/metatron>;
         [=====================]
         [======== WEB ========]
         [=====================]
@@ -108,30 +108,30 @@ http_server::[origin   => !*<boot/args/external/web/http>,
                            /mcp       => mcp_mtron,
                            /docker    => docker:,
                            /usr       => /usr,
-                           /portal    => mfs:boot/space/web,
-                           /css       => mfs:docs/website/css,
-                           /js        => mfs:docs/website/js,
-                           /highlight => mfs:docs/website/highlight,
-                           /images    => mfs:docs/website/images,
-                           /docs      => mfs:docs/website/,
+                           /portal    => fs:boot/space/web,
+                           /css       => fs:docs/website/css,
+                           /js        => fs:docs/website/js,
+                           /highlight => fs:docs/website/highlight,
+                           /images    => fs:docs/website/images,
+                           /docs      => fs:docs/website/,
                            /message   => mcp_message,
-                           /          => mfs:boot/space/home]]@~/network/web/http;
+                           /          => fs:boot/space/home]]@~/network/web/http;
 [== the same table over tls: an https host serves the certificate in its keystore (a pkcs12 with a private key), opened with its pass ==]
 http_server::[origin   => !*<boot/args/external/web/https>,
-              keystore => *<mfs:conf/server.p12>,
+              keystore => *<fs:conf/server.p12>,
               pass     => 'changeit',
               route    => [/dsh       => mcp_dsh_mirror,
                            /mcp       => mcp_mtron,
                            /docker    => docker:,
                            /usr       => /usr,
-                           /portal    => mfs:boot/space/web,
-                           /css       => mfs:docs/website/css,
-                           /js        => mfs:docs/website/js,
-                           /highlight => mfs:docs/website/highlight,
-                           /images    => mfs:docs/website/images,
-                           /docs      => mfs:docs/website/,
+                           /portal    => fs:boot/space/web,
+                           /css       => fs:docs/website/css,
+                           /js        => fs:docs/website/js,
+                           /highlight => fs:docs/website/highlight,
+                           /images    => fs:docs/website/images,
+                           /docs      => fs:docs/website/,
                            /message   => mcp_message,
-                           /          => mfs:boot/space/home]]@~/network/web/https;
+                           /          => fs:boot/space/home]]@~/network/web/https;
 [== the web gateway: a peer for every http(s) authority, so the web tool's *<url> reads the web ==]
 http_client::[host => <http://#>];
 http_client::[host => <https://#>];
@@ -245,7 +245,7 @@ grphspace::[pattern  => g:#,
         [======================]
         [========= IDE ========]
         [======================]     
-<mfs:src/test/resources/scratch>@</dev/scratch>.
+<fs:src/test/resources/scratch>@</dev/scratch>.
   as(project::T).
   to(/dev/scratch);
   '/home/killswitch/software/metatron/src/test/resources/scratch'.to(temp).
@@ -258,12 +258,12 @@ grphspace::[pattern  => g:#,
                                                     as?uri<=lst(uri::T).to(x).*(_).>>=[location=>none].as(web:java::T).
                                                     to(*(*x.>>location).side(-<[location=>_,user=>/usr/marko,status=>saved,time=>!math:datetime_now()].print(_)))];
    
-<mfs:.>@</usr/marko/metatron>.
+<fs:.>@</usr/marko/metatron>.
         as(project::T).
         update(+([name   =>'metatron',
                   desc   =>'a ring-based language and virtual machine'])).
         >>=[_=>dedup()].
-  to(<mfs:metatron.ide.mtron>).
+  to(<fs:metatron.ide.mtron>).
   to(/usr/marko/metatron);
   '/home/killswitch/software/metatron'.to(temp).
       -<[mvn_build   => mvn_build -> ide:command('mvn -f ${*temp} compile'),
@@ -276,13 +276,13 @@ grphspace::[pattern  => g:#,
                                                  to(*(*x.>>location).side(-<[location=>_,user=>/usr/marko,status=>saved,time=>!math:datetime_now()].to(/log/metatron/event/_?incrq)))];
                                                  
 [==
-*<mfs:src/test/resources/scratch/project.ide.mtron>.
-  else(<mfs:src/test/resources/scratch>.
+*<fs:src/test/resources/scratch/project.ide.mtron>.
+  else(<fs:src/test/resources/scratch>.
         as(project::T).
         update(+([name   =>'scratch',
                   desc   =>'an example java/mvn project'])).
         >>=[_=>dedup()].
-        to(<mfs:src/test/resources/scratch/project.ide.mtron>)).
+        to(<fs:src/test/resources/scratch/project.ide.mtron>)).
   to(/usr/marko/scratch).
   side(temp -> "/home/killswitch/software/metatron/${*/usr/marko/scratch/root.as(rec::T)>>=[scheme=>none].as(uri::T)}")
   -<[mvn_build => mvn_build -> ide:command('mvn -f ${*temp} compile'),
@@ -333,12 +333,13 @@ scratch
         host         => <http://ginger.local:11434>,
         llm          => <mtron-qwen3.8-27b:latest>] ==]
 /usr/dr/agent -> |!*dr;
-/m/inst/web?str<=noobj{0}(url=>union(uri::T,str::T),native=>bool{?}::T){ *<url>.as(uri::T).*_.-<|[*mtron.else(false) => as(rec::T).as(str::T), _ => _]>> };
+inst?str<=noobj{0}(url=>union(uri::T,str::T),native=>bool{?}::T){ *<url>.as(uri::T).*_.-<|[*mtron.else(false) => as(rec::T).as(str::T), _ => _]>> }@/m/inst/web;
 /m/inst/web?docq -> docs::[desc=>'resolve a web url',dom=>"none",rng=>"the url referent as a str::T",args=>[url=>"the webpage url",native=>"as an mtron rec"]];
 [-- [ai=>3,user=>3,system=>34,<>=>34] --]
 [--human -> model::[llm=>'human:latest',context=>1000].to(/usr/dr/model)--]
 [-- map([ai=>3,user=>3,system=>34,<>=>34]) --]
 [-- tag::asciidoc_tag[] --]
+qwen.->(*<http://ginger.local:11440/api/tags>.as(rec::T)>>models/+.filter(>>name.?=<qwen4:latest>));
 agent::[
  name     => 'dr.stynx',
  desc     => 'the agent dr.stynx is here to be of use in the metatron',
@@ -348,15 +349,15 @@ agent::[
                                          session::[agent     => !*boot/args/internal/agent_home,
                                                    user      => !*boot/args/internal/user_home,
                                                    name      => 'general chat',
-                                                   algorithm => [max=>262144]]
+                                                   algorithm => [max=>!*qwen/details/context_length]]
                                                          ==[_=>_].to(/usr/dr/session/1)).
                                           map(token_counter_tool::[style=>[anchor=>top_right,width=>50]]@<token_widget>)},
                              to            => inst(tok=>rec::T) { @token_widget>>=(==[style=>_] + *tok).display()  },
                              session       => /usr/dr/session/1],
   chat_feature:::::::[model         => !(*</usr/dr/model>.else(model::[provider     => ollama,
                                                                        protocol     => ollama,
-                                                                       host         => <http://ginger.local:11434>,
-                                                                       llm          => <qwen3.8:27b>].to(/usr/dr/model))),
+                                                                       host         => <http://ginger.local:11440>,
+                                                                       llm          => !*qwen/name].to(/usr/dr/model))),
                       response      => [complete => println?rec<=rec("{{y}}{{:horse:}} ${>>chat}")]],
   think_feature::::::[on_agent_ctor => inst(a=>agent::T){
                                           accordion_widget::[title => "thoughts", 
@@ -372,9 +373,9 @@ agent::[
   compaction_feature::[model         => !*/usr/dr/model,
                        threshold     => 0.8],
   loop_feature::::::::[max_loop      => 100],
-  skill_feature:::::::[skill         => [<mfs:.metatron/skills/metatron>, 
-                                         <mfs:.metatron/skills/mtron>,
-                                         <mfs:.metatron/skills/ide>]],
+  skill_feature:::::::[skill         => [<fs:.metatron/skills/metatron>,
+                                         <fs:.metatron/skills/mtron>,
+                                         <fs:.metatron/skills/ide>]],
   lucene_concept_feature::::[=>],
   audit_feature::::::[on_before_chat  => inst(a=>agent::T) {   
                                          accordion_widget::[title  => "audit",
@@ -413,7 +414,7 @@ agent::[
                                         !*read_file,
                                         !*edit_file,
                                         [==mcp_client::[host=><http://ginger.local:11437/mcp>]==],
-                                        /m/inst/web?str<=#{?}(url=>union(uri::T,str::T),native=>bool{?}::T){ *<url>.as(uri::T).*_.-<|[*native.else(false) => as(rec::T).as(str::T), _ => _]>> },
+                                        |/m/inst/web?str<=#{?}(url=>union(uri::T,str::T),native=>bool{?}::T.else(true)){ *<url>.as(uri::T).*_.-<|[*native.else(false) => as(rec::T).as(str::T), _ => _]>> }@/m/inst/web,
                                         !*bash?reject=['\brm\b','\bgit\b'],
                                         [--mcp_client::[host=><http://localhost:8777/mcp>]--]
                                         ],
@@ -441,7 +442,7 @@ console::[header=>!*boot/args/header]@/usr/marko/console;
                     style  =>style::[foreground=>"{{b}}"]]@ll;
 menu_bar_widget::::[lines  =>[!*ll],
              style  =>[background=>"{{[k]}}"]]@menu.display();==]
-[==!(*<mfs:skills/agent/SKILL.md>.-<'/usr/agent'>-.
+[==!(*<fs:skills/agent/SKILL.md>.-<'/usr/agent'>-.
                                             plus(*<boot/args/internal/agent_home>.as(str::T)).
                                             sum?str<=str{*}().
                                             as(markdown::T).

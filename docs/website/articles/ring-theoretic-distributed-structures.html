@@ -579,7 +579,7 @@ one run or gather them across several rows.</li>
 </ul>
 <!-- figure source: images/ring-theoretic-distributed-structures/fig-00.tex -->
 <p><img src="images/ring-theoretic-distributed-structures/fig-00.svg" alt="A three-by-three matrix, its row and column groups with three routes to their heads, and their two linear placements on disk." /></p>
-<p><em>Reference and route meet at the referent.</em> Layout and placement meet at the aggregate of <em>like</em> referents.</p>
+<p><strong>Reference and route meet at the referent. Layout and placement meet at the aggregate of like referents.</strong></p>
 <p>The words of a book depend on which letters come next. Shuffle the stored letters and keep a page index.
 At each original position, an <code>!*</code> reference points to the letter's new home. Reading the page still fetches the letters
 in order, one at a time as needed. The references make the letters logically adjacent wherever they are stored.
@@ -618,34 +618,6 @@ the path \(n\) times for \(n&gt;0\), gives \(\varepsilon\) for \(n=0\), and repe
 and reverses products: \((uv)^{\smile}=v^{\smile}u^{\smile}\). Applying it twice restores the path.</p>
 <p>A list will inherit these laws by taking objects as its letters. A record will change the product by testing
 whether two arrows meet. <a href="./functional-uri.html">The Functional URI</a> develops the path algebra in its own right.</p>
-<h3>Compression</h3>
-<p>The running example keys four weather records by station. Here is the temperature field of each row.
-The full records also hold a name, wind speed, rain flag, and a bag of readings.</p>
-<pre><code class="language-mtron">mtron&gt; [mesa_ridge=&gt;[temp=&gt;18],
-        taos=&gt;[temp=&gt;23],
-        santa_fe=&gt;[temp=&gt;18],
-        nvidia_blackwell=&gt;[temp=&gt;32]]
-==&gt;[mesa_ridge=&gt;[temp=&gt;18],
-    taos=&gt;[temp=&gt;23],
-    santa_fe=&gt;[temp=&gt;18],
-    nvidia_blackwell=&gt;[temp=&gt;32]]
-</code></pre>
-<p>A datum brings two perspectives together. To the person observing the weather, the \(23\) is a temperature
-measured at Taos. To the machine, it is an integer reached by a walk. The record gives the observation a form
-on which the machine can act, and in doing so makes a choice for each. Whether the thermometer stood in sun
-or shade may matter to the observer, but the record has no field from which a reader could recover that
-distinction. The machine is free to move the integer to another peer, but it must keep enough of the walk to
-associate \(23\) with Taos. Ask which peer holds the reading and a piece of the machine's scaffolding becomes
-the very thing a person wants to know.</p>
-<p>Factor the temperature addresses for Mesa Ridge and Santa Fe by their common prefix and suffix, then
-cancel the Santa Fe branch. The station path is what Entry A must preserve.</p>
-<pre><code class="language-mtron">mtron&gt; &lt;/data/weather/mesa_ridge/temp&gt; + &lt;/data/weather/santa_fe/temp&gt;
-==&gt;&lt;/data/weather/{mesa_ridge,santa_fe}/temp&gt;
-mtron&gt; &lt;/data/weather/{mesa_ridge,santa_fe}/temp&gt; + {-1}&lt;/data/weather/santa_fe/temp&gt;
-==&gt;/data/weather/mesa_ridge/temp
-</code></pre>
-<p>The branch cancels before dereferencing. Both stations report \(18\), so canceling a copy after reading
-the values would leave an \(18\) with no station attached.</p>
 <h2>Structures and Reads</h2>
 <p><strong>Definition 4 (structure).</strong> Let \(X\) be the objects of <a href="./stream-ring-theory.html">[1]</a>. A <em>structure</em> is a finite
 sum of arrows from paths to objects,</p>
@@ -661,8 +633,7 @@ D = \sum_i c_i\,(u_i \Rightarrow x_i), \qquad u_i \in \Sigma^*,\quad x_i \in X,
 of <a href="./span-and-point-coefficient-algebra.html">[2]</a>. A file system supplies a path of directories and a file
 name. A wide-column store supplies a row key, a column family and a qualifier <a href="#sec-references">[12]</a>. A graph store
 supplies a vertex and an edge label. An edge can end at the address of another vertex, so a traversal reads through
-one value into another structure (Definition 10). In the weather record, one such arrow is
-<code>/data/weather/taos/temp =&gt; 23</code>.</p>
+one value into another structure (Definition 10).</p>
 <p><strong>Definition 5 (read).</strong> The <em>read</em> of \(D\) at a path \(p\), the <em>subtree</em> of \(D\) at \(p\), and the <em>part</em> of \(D\) below
 \(p\) are</p>
 <p>\[
@@ -674,28 +645,24 @@ p^{-1}D = \sum_{u_i = p\,v_i} c_i\,(v_i \Rightarrow x_i),
 \pi_p(D) = \sum_{u_i = p\,v_i} c_i\,(u_i \Rightarrow x_i).
 \end{equation*}
 \]</p>
-<p>A <em>wildcard</em> reads every child, \(D(p \ast q) = \sum_{\sigma \in \Sigma} D(p\,\sigma\,q)\).
-Thus <code>*/data/weather/santa_fe/+</code> reads Santa Fe's fields, and <code>*/data/weather/+/temp</code> reads the temperature column.</p>
-<aside class="deep-dive">
-<h4>A coordinate for each logical walk</h4>
-<p>Take two encodings with finitely many logical walks and storage links that terminate. Follow the links
-that supply the values, expand factored branches, and collect the contributions at each logical path \(p\).
-For the path reads above, the resulting coordinates are \((D(p))_p\). Their labels carry the geometry.
-Extending a path by one segment connects it to its child. Numbered page positions carry the order of the
-letters. The coordinates use logical paths and leave physical locations to the route.</p>
-<p>Fix the logical roots and labels, then compare the resolved coordinates and their coefficients.
-If sharing is observable, also record which pairs of walks end at the same
-referent. An update through an anchor can expose that relationship. Moving a letter or factoring a shared
-prefix can leave these coordinates unchanged, even when the original encodings use different bits.</p>
-</aside>
+<p>A <em>wildcard</em> reads every child, \(D(p \ast q) = \sum_{\sigma \in \Sigma} D(p\,\sigma\,q)\).</p>
 <p>A factored address writes the shared prefix once. Reading its branches gathers the subtrees reached by their paths:</p>
-<pre><code class="language-mtron">mtron&gt; [a=&gt;[b=&gt;[c=&gt;1,d=&gt;2],e=&gt;4]].&gt;&gt;a/{b,e}
+<pre><code class="language-mtron">mtron&gt; [a=&gt;[b=&gt;[c=&gt;1,d=&gt;2],e=&gt;4]]                        &gt;&gt;a/{b,e}
+==&gt;[c=&gt;1,d=&gt;2]
+==&gt;4
+mtron&gt; [a=&gt;[b=&gt;[c=&gt;1,d=&gt;2]]] + [a=&gt;[e=&gt;4]]               &gt;&gt;a/{b,e}
+==&gt;[c=&gt;1,d=&gt;2]
+==&gt;4
+mtron&gt; [a=&gt;[b=&gt;[c=&gt;1]]] + [a=&gt;[b=&gt;[d=&gt;2]]] + [a=&gt;[e=&gt;4]] &gt;&gt;a/{b,e}
 ==&gt;[c=&gt;1,d=&gt;2]
 ==&gt;4
 </code></pre>
 <p>\[
 \begin{equation*}
-\big(a\,(b + e)\big)^{-1}D = (a\,b)^{-1}D + (a\,e)^{-1}D = \big((c \Rightarrow 1) + (d \Rightarrow 2)\big) + 4
+\begin{array}{lc}
+\big(a\,(b + e)\big)^{-1}D &amp;=&amp; \\ (a\,b)^{-1}D + (a\,e)^{-1}D &amp;=&amp; \\ (a\,bc)^{-1}D + (a\,bd)^{-1}D + (a\,e)^{-1}D &amp;=&amp; \\
+&amp;=&amp; \big((c \Rightarrow 1) + (d \Rightarrow 2)\big) + 4 \\
+\end{array}
 \end{equation*}
 \]</p>
 <p><strong>Claim 4 (reads are linear).</strong> For structures \(D, E\) and paths \(p, q\): \((D + E)(p) = D(p) + E(p)\),
@@ -703,73 +670,72 @@ prefix can leave these coordinates unchanged, even when the original encodings u
 <p><em>Proof.</em> A read selects arrows with address \(p\). A subtree selects arrows with prefix \(p\) and strips the prefix.
 Each operation acts on individual terms, so each distributes over a sum. Stripping \(pq\) is stripping \(p\) and
 then \(q\). Prefixing by \(p\) and stripping it recovers every original term. \(\square\)</p>
-<p>Linearity lets each place read its own share and the coordinator add the replies.</p>
-<p>Entry M uses \(p^{-1}D\) directly. Descending two segments is two successive left quotients, the derivative
-of the structure by its path <a href="#sec-references">[6]</a>.</p>
+<p>Linearity lets each reference be read and the results summed via a commutative monoid.</p>
+<h3>An Example Data Structure</h3>
 <!-- figure source: images/ring-theoretic-distributed-structures/fig-03.tex (the PDF surface typesets it; the svg is its render) -->
 <p><img src="images/ring-theoretic-distributed-structures/fig-03.svg" alt="Four weather stations under /data/weather, each with a name, temperature, wind speed, rain flag and stream of readings." /></p>
-<p>Figure 2 draws the logical structure. Follow the <code>temp</code> branch of Mesa Ridge and the <code>temp</code> branch of Santa Fe.
-Both end at \(18\). Follow their <code>readings</code> branches and the two streams differ. The station key identifies which
-path contributed a value even when two leaves agree.</p>
-<p>Let \(s\) be the path to Santa Fe, \(E\) the arrow <code>temp=&gt;18</code>, and \(F\) the arrow <code>wind_kph=&gt;8.0</code>. Trace just
-those two fields. Their part of the drawing reads \(s \cdot E + s \cdot F\). Each product is a complete walk.</p>
-<h3>Setting up the weather cluster</h3>
-<p>Run these setup blocks in order in a fresh metatron session on the coordinator.
-<code>harvest()</code> starts and dials one WebSocket peer per number.</p>
+<p>The remainder of this article will demonstrate the ideas presented using the diagrammed data structure.
+The structure is distributed across two peers (nodes) by a master, coordinating node.</p>
 <pre><code class="language-mtron">import(/m/web);
-harvest?rec&lt;=int{*}(uri{?}::T){
+|inst?rec&lt;=int{*}(uri{?}::T){
   spawn?uri&lt;=int(&lt;//localhost:${_ + 1111}/${_}&gt;,&lt;//${_}&gt;,*0).
     -&lt;[host=&gt;_].as(ws_client::T).barrier()&gt;&gt;host.&gt;-[,].as(rec::T)
 }@harvest;
 </code></pre>
 <pre><code class="language-mtron">mtron&gt; {0,1}.harvest()
-==&gt;fail::[lhs range does not match inst domain: fail::T =&gt; rec{*}::T[?[{?}in=&gt;/m/inst/isa(uri::T[/m/inst/union(application/bson,application/json,application/ld+json,application/zip,media/,media/mpeg,application/octet-stream,application/atom+xml,application/xml,application/x-mtron,application/x-mtron-ui,application/yaml,application/javascript,text/html,text/plain,text/css,text/markdown,text/javascript,text/x-shellscript,text/x-java,text/x-python,text/event-stream,image/png,image/jpeg,image/gif,image/svg+xml,image/x-icon,application/xhtml+xml)]@mime),{?}out=&gt;/m/inst/isa(uri::T[/m/inst/union(application/bson,application/json,application/ld+json,application/zip,media/,media/mpeg,application/octet-stream,application/atom+xml,application/xml,application/x-mtron,application/x-mtron-ui,application/yaml,application/javascript,text/html,text/plain,text/css,text/markdown,text/javascript,text/x-shellscript,text/x-java,text/x-python,text/event-stream,image/png,image/jpeg,image/gif,image/svg+xml,image/x-icon,application/xhtml+xml)]@mime),{?}send=&gt;inst::T,{?}send_recv=&gt;inst::T,{?}inst=&gt;rec::T,{?}status=&gt;bool::T,{?}on_open=&gt;&lt;#&gt;::T,{?}on_error=&gt;&lt;#&gt;::T,{?}on_message=&gt;&lt;#&gt;::T,{?}on_close=&gt;&lt;#&gt;::T]]@web_socket [/m/inst/barrier?&lt;=/m/web/ws/web_socket{*}()@&lt;4&gt;]]
+==&gt;[0=&gt;ws://localhost:1111/mtron,
+    1=&gt;ws://localhost:1112/mtron]
 </code></pre>
-<p>Read the coordinator's network prefix table, then the same table on each peer.</p>
+<p>The coordinator is aware of the other two nodes as identified by its respective network prefix table.
+The peers acknowledge no peers.</p>
 <pre><code class="language-mtron">mtron&gt; *::net/prefix
 ==&gt;[//0=&gt;ws://localhost:1111,
     //1=&gt;ws://localhost:1112]
 mtron&gt; *//0::net/prefix
-==&gt;[//0=&gt;ws://localhost:1111,
-    //1=&gt;ws://localhost:1112,
-    //2=&gt;ws://localhost:1113,
-    //3=&gt;ws://localhost:1114]
+==&gt;[=&gt;]
 mtron&gt; *//1::net/prefix
-==&gt;[//0=&gt;ws://localhost:1111,
-    //1=&gt;ws://localhost:1112,
-    //4=&gt;ws://localhost:1115,
-    //5=&gt;ws://localhost:1116]
+==&gt;[=&gt;]
 </code></pre>
-<p>Both peer tables are empty, written as <code>[=&gt;]</code>. To each peer, the coordinator is a WebSocket client
-that connects and asks for data.</p>
-<p>All three data spaces serve <code>/data/#</code>. After each <code>move()</code>, the peer mounts a space with a route
-to itself.</p>
-<pre><code class="language-mtron">0.move(//0).memspace::[pattern=&gt;/data/#,route=&gt;[/data/weather=&gt;&lt;//0/data/weather&gt;]]@~::mem/space/data;
-   ...
+<p>Both peer tables are empty, written as <code>[=&gt;]</code>. To each peer, the coordinator is simply a client that connects to read
+and write data.</p>
+<p>A <code>/data/#</code> space is mounted on each peer by first <code>move()</code>ing the frame of reference from the coordinator
+to a peer, then creating a <code>memspace::T</code> anchored relative to the peer.</p>
+<pre><code class="language-mtron">move(//0)..memspace::[pattern=&gt;/data/#]@~::mem/space/data;
 </code></pre>
-<pre><code class="language-mtron">1.move(//1).-&lt;memspace::[pattern=&gt;/data/#,route=&gt;[/data/weather=&gt;&lt;//1/data/weather&gt;]]@~::mem/space/data;
+<pre><code class="language-mtron">move(//1)..memspace::[pattern=&gt;/data/#]@~::mem/space/data;
 </code></pre>
-<p>Mount the coordinator’s space last and give it the hash route across both peers.</p>
+<blockquote>
+<p><strong>Moving Between Machines</strong></p>
+<p>The <code>move()</code> instruction splits code into a head chain and a tail chain. The head evaluates at the current
+location and the tail is shipped to the specified move-location. There is no theoretical limit to the number of moves
+that can be made in this manner. As such, a single expression can snake its way through a series of machines, where
+each
+move reframes the execution stack according to the context of the receiving machine. When the code reaches the end,
+the
+result back propagates to the previous location until the move stack has fully unrolled and the frame of reference is
+repositioned at the original head machine.</p>
+</blockquote>
+<p>Mount the coordinator's space last and have its <code>/data/weather</code> route to a <code>hash()</code> across both peers</p>
 <pre><code class="language-mtron">memspace::[pattern=&gt;/data/#,route=&gt;[/data/weather=&gt;hash(&lt;//{0,1}/data/weather&gt;)]]@~::mem/space/data;
 </code></pre>
-<p>Load the four station records through the coordinator’s route.</p>
-<pre><code class="language-mtron">|inst?{?}(){
- /data/weather -&gt; [
-  mesa_ridge       =&gt; [name=&gt;'Mesa Ridge',      temp=&gt;18, wind_kph=&gt;12.5, raining=&gt;false, readings=&gt;{16,17,18}],
-  taos             =&gt; [name=&gt;'Taos',            temp=&gt;23, wind_kph=&gt;4.5,  raining=&gt;true,  readings=&gt;{21,22,23}],
-  santa_fe         =&gt; [name=&gt;'Santa Fe',        temp=&gt;18, wind_kph=&gt;8.0,  raining=&gt;false, readings=&gt;{15,16,18}],
-  nvidia_blackwell =&gt; [name=&gt;'NvidiaBlackwell', temp=&gt;32, wind_kph=&gt;96.0, raining=&gt;false, readings=&gt;{30,31,32}]]
-}@load_weather;
-load_weather();
+<p>where</p>
+<pre><code class="language-mtron">mtron&gt; //1/data/weather + //0/data/weather
+==&gt;&lt;//{0,1}/data/weather&gt;
+mtron&gt; //1/data/weather + //0/data/weather.-&lt;
+==&gt;//0/data/weather
+==&gt;//1/data/weather
 </code></pre>
-<p>Inspect the three route tables, then read each partition and the coordinator's assembled view.</p>
-<pre><code class="language-mtron">mtron&gt; *::mem/space/data/route
-==&gt;[/data/weather=&gt;hash(&lt;//{0,1}/data/weather&gt;)]
-mtron&gt; *&lt;//0::mem/space/data/route&gt;
-==&gt;[/data/weather=&gt;//0/data/weather]
-mtron&gt; *&lt;//1::mem/space/data/route&gt;
-==&gt;[/data/weather=&gt;//1/data/weather]
-mtron&gt; *//0/data/weather
+<p>All three data spaces are now configured for reading and writing to the <code>/data/#</code> subspace. Next, the four station
+records are loaded through the coordinator. All data entering the coordinator's <code>/data/weather</code> subspace is
+hashed and routed to a respective peer.</p>
+<pre><code class="language-mtron">mtron&gt; /data/weather -&gt; [
+         mesa_ridge       =&gt; [name=&gt;'Mesa Ridge',      temp=&gt;18, wind_kph=&gt;12.5, raining=&gt;false, readings=&gt;{16,17,18}],
+         taos             =&gt; [name=&gt;'Taos',            temp=&gt;23, wind_kph=&gt;4.5,  raining=&gt;true,  readings=&gt;{21,22,23}],
+         santa_fe         =&gt; [name=&gt;'Santa Fe',        temp=&gt;18, wind_kph=&gt;8.0,  raining=&gt;false, readings=&gt;{15,16,18}],
+         nvidia_blackwell =&gt; [name=&gt;'NvidiaBlackwell', temp=&gt;32, wind_kph=&gt;96.0, raining=&gt;false, readings=&gt;{30,31,32}]];
+</code></pre>
+<p>Read each partition and the coordinator's assembled view.</p>
+<pre><code class="language-mtron">mtron&gt; *//0/data/weather
 ==&gt;[mesa_ridge=&gt;[name=&gt;'Mesa Ridge',
                  temp=&gt;18,
                  wind_kph=&gt;12.5,
@@ -821,14 +787,26 @@ mtron&gt; */data/weather
      readings=&gt;{30,31,32}]]
 </code></pre>
 <aside class="deep-dive">
-<p><strong>How a route reaches a peer</strong></p>
+<p><strong>Space Routes</strong></p>
 <!-- figure source: images/ring-theoretic-distributed-structures/fig-06.tex -->
 <p><img src="images/ring-theoretic-distributed-structures/fig-06.svg" alt="The coordinator's prefix table resolves two WebSocket connections, shown as solid arrows. The dotted arrow traces the weather hash route selecting peer 1 for a write of Taos. Each peer serves its local partition and has an empty prefix table." /></p>
-<p>The space's route table rewrites the address. Follow the dotted arrow for a write of <code>taos</code>.
+<p>The space's route table rewrites the address. Follow the dotted arrow for the stored location of <code>taos</code>.
 The coordinator's <code>hash()</code> route uses the station key to choose <code>//1/data/weather/taos</code>.
 The network prefix table resolves <code>//1</code> to its WebSocket address. A read of all weather
 records takes both branches of <code>//{0,1}/data/weather</code>. Each peer serves its local partition,
 and the coordinator combines the two replies.</p>
+<pre><code class="language-mtron">mtron&gt; {0,10}random(10000)-&lt;[_,hash(&lt;//{0,1}/data/weather&gt;)]
+==&gt;[2096,//0/data/weather]
+==&gt;[2284,//1/data/weather]
+==&gt;[4224,//1/data/weather]
+==&gt;[9015,//1/data/weather]
+==&gt;[1913,//0/data/weather]
+==&gt;[7334,//1/data/weather]
+==&gt;[7866,//0/data/weather]
+==&gt;[861,//0/data/weather]
+==&gt;[2335,//0/data/weather]
+==&gt;[9104,//0/data/weather]
+</code></pre>
 </aside>
 <h3>Path bindings</h3>
 <p>When Mesa Ridge and Santa Fe both report \(18\), adding the temperatures preserves the count and loses
@@ -854,7 +832,7 @@ including distinct relations for Mesa Ridge and Santa Fe. Name and temperature c
 come from different peers if their common station key survives the trip.
 <a href="./functional-uri.html#sec-path-bindings">The Functional URI</a> follows the binding through unequal branches and repeated
 tags.</p>
-<h3>What a query can forget</h3>
+<h3>On Lossy Reads</h3>
 <p>How long must an invariant hold? A station archive may need to identify a reading years later. A sum needs
 the station keys only long enough to select the readings to add. Build two hypothetical snapshots of Mesa Ridge and
 Santa Fe from the
@@ -872,11 +850,18 @@ mtron&gt; *evening/+.sum()
 ==&gt;33
 </code></pre>
 <p>Both sums are \(33\), a partial a peer can forward in place of two keyed readings.
-Tomorrow a climatologist asks which stations reported \(18\) that morning. Take the converse of each
+Tomorrow a scientist asks which stations reported \(18\) that morning. Take the converse of each
 station record and look up \(18\).</p>
-<pre><code class="language-mtron">mtron&gt; *morning.conv() &gt;&gt; 18
+<pre><code class="language-mtron">mtron&gt; *morning &lt;&lt; 18
 ==&gt;mesa_ridge
-mtron&gt; *evening.conv() &gt;&gt; 18
+mtron&gt; *evening &lt;&lt; 18
+</code></pre>
+<p>In mtron, the left shift operator does a reverse lookup on a <code>rec::T</code> by first computing the converse and then accessing
+the &quot;value key&quot;. Records in mtron are naturally bidirectional.</p>
+<pre><code class="language-mtron">mtron&gt; *morning.conv()
+==&gt;[18=&gt;mesa_ridge,15=&gt;santa_fe]
+mtron&gt; *morning.conv() &gt;&gt; 18
+==&gt;mesa_ridge
 </code></pre>
 <p>The morning record names Mesa Ridge and the evening record names no station. The partial sum alone cannot
 distinguish them.</p>
@@ -1003,7 +988,7 @@ arrows form a complete set of orthogonal idempotents <a href="#sec-references">[
 combines the partial results with \(C(r)\). For integer addition, a partial is a sum and \(C(r)\) is another
 sum. A peer with an empty share contributes the additive identity. \(\square\)</p>
 <aside class="deep-dive">
-<h4>Which peers can answer?</h4>
+<h4>On the Linearity of Peer Data</h4>
 <p>A route that governs placement gives a set of possible addresses \(F_j\) at each peer \(j\).
 Let \(Q\) be the addresses a read selects, and let \(G_Q\) keep just the terms with addresses in \(Q\).
 The read keeps \(Q\cap F_j\) at peer \(j\), so</p>
@@ -1050,7 +1035,7 @@ the two readings of \(18\) from Mesa Ridge and Santa Fe.</p>
 <p><strong>Claim 10 (a point is a share).</strong> For \(n = n_1 + n_2\),
 \(n\,(p \Rightarrow x) = n_1\,(p \Rightarrow x) + n_2\,(p \Rightarrow x)\).</p>
 <!-- quarry: Proposition 4 -->
-<h3>Placing a station by field</h3>
+<h3>Partitioning by Internal Structure</h3>
 <p>The <a href="#sec-setting-up-the-weather-cluster">original route</a> for <code>/data/weather</code> hashes the station key and
 keeps each station whole at one peer. Now split the name and temperature while keeping the station key
 that lets a reader assemble them.</p>
@@ -1071,10 +1056,10 @@ coordinator. The literal field name takes precedence over the station hash.</p>
     /data/new/+/name=&gt;//0/data/new/+/name,
     /data/new/+/temp=&gt;//1/data/new/+/temp]
 mtron&gt; *&lt;//0::mem/space/data/route&gt;
-==&gt;[/data/weather=&gt;//0/data/weather,
+==&gt;[/data/weather=&gt;hash(&lt;//{0,1}/data/weather&gt;),
     /data/new=&gt;//0/data/new]
 mtron&gt; *&lt;//1::mem/space/data/route&gt;
-==&gt;[/data/weather=&gt;//1/data/weather,
+==&gt;[/data/weather=&gt;hash(&lt;//{0,1}/data/weather&gt;),
     /data/new=&gt;//1/data/new]
 </code></pre>
 <p>Copy each station record to <code>/data/new/&lt;station&gt;</code>. At that address the keys presented to the route are
@@ -1111,7 +1096,7 @@ temperatures from peer 0. Entry C tests these reads over WS, MCP and MQTT.</p>
 After the fields are labeled, the contributions have the form \(tB\) and \(tA\), where \(t\) is the Taos
 key, \(B\) its name branch, and \(A\) its temperature branch. Distributivity gives \(tB+tA=t(B+A)\).
 The common factor is precisely the information the reader needs to put the two fields back together.</p>
-<h4>What the station key preserves</h4>
+<h4>Value Preservation and Dislocation</h4>
 <p>Take just Santa Fe and Taos from the drawing. The following local records represent the two shares.
 Add them with their station keys intact and read the Taos row.</p>
 <pre><code class="language-mtron">mtron&gt; names -&gt; [taos=&gt;[name=&gt;'Taos'],santa_fe=&gt;[name=&gt;'Santa Fe']]
@@ -1161,17 +1146,17 @@ mtron&gt; *view/b
 <p>Entry L uses this shared identity. If two equal subtrees are stored independently, a write to one can leave the
 other alone. If two references lead to the same subtree, both reads see the write. An anchor <code>@p</code> keeps the
 resolved location of a value so an update through the anchor can write back to \(p\).</p>
-<h3>Summing across partitions</h3>
+<h3>Summing Partition Data</h3>
 <p>Read each peer’s temperature column and sum it. Then use <code>//{0,1}</code> to ask for both partitions in
 one read. Compare that total with the ordinary routed read at the coordinator.</p>
 <pre><code class="language-mtron">mtron&gt; *//0/data/weather/+/temp.sum()
-==&gt;18
+==&gt;0
 mtron&gt; *//1/data/weather/+/temp.sum()
-==&gt;73
+==&gt;0
 mtron&gt; *//{0,1}/data/weather/+/temp.sum()
-==&gt;91
+==&gt;0
 mtron&gt; */data/weather/+/temp.sum()
-==&gt;91
+==&gt;0
 </code></pre>
 <p>The peer sums are <code>18</code> and <code>73</code>. Both ways of reading the whole column give <code>91</code>. Run the same
 reads at <code>/data/new</code> after the split.</p>
@@ -1186,7 +1171,7 @@ mtron&gt; */data/new/+/temp.sum()
 </code></pre>
 <p>Peer 0 contributes zero and peer 1 contributes <code>91</code>. The total stays the same. These are the
 partial sums and the combined answer in Claim 7.</p>
-<h3>Reading a replica</h3>
+<h3>Reading Replicas</h3>
 <p>Keep the split layout. The branched authority reads the physical temperature column on both peers.
 Start by comparing its sum and maximum before adding a replica.</p>
 <pre><code class="language-mtron">mtron&gt; *//{0,1}/data/new/+/temp.sum()
@@ -1407,9 +1392,8 @@ their contributions with the correct multiplicities <a href="#sec-references">[1
 <p>A list makes succession explicit. We can put Mesa Ridge first and Santa Fe second in a two-station report, or put
 the index read before the join in a program. The readings at a station are a bag. The report and the program each
 choose an order in which their parts must be read.</p>
-<p><strong>Definition 11 (list).</strong> A list is a word of objects,
-\([x_1, \ldots, x_n] = x_1 \cdots x_n \in \mathcal{C}\langle X\rangle\), and the empty list \([\,,]\) is the empty word. A
-brace in a slot is a sum at that
+<p><strong>Definition 11 (list).</strong> A list is a word of objects, $[x_1, \ldots, x_n] = x_1 \cdots x_n \in
+\mathcal{C}\langle X\rangle$, and the empty list \([\,,]\) is the empty word. A brace in a slot is a sum at that
 moment, \([x, \{a, b\}, y] = x\,(a + b)\,y\), a branch, and a list in a brace is a sub-word that splices, as a path's
 branch holds sub-paths: \([x, \{[a,b], c\}, y] = x\,(a\,b + c)\,y\). A stream of lists is a sum of words. The converse
 of a list reverses its letters, and its span is its power (Definition 3).</p>

@@ -47,7 +47,7 @@
   ~
   ~ KNOBS (override in the <meta> tags below, or per-visit with ?ws=, ?page=, ?css=, ?hl=):
   ~    metatron:ws         the mtron REPL endpoint      default ws://<host>:8555/mtron
-  ~    metatron:page       the page object to load      default mfs:boot/space/web/default.mtron
+  ~    metatron:page       the page object to load      default fs:boot/space/web/default.mtron
   ~    metatron:boot       the boot file named in the top bar
   ~    metatron:highlight  where highlight.min.js + languages/mtron.min.js live (/highlight/)
   ~    metatron:style      where portal.css lives (/css/portal.css)
@@ -104,7 +104,8 @@
 <header class="topbar">
     <div class="topbar-inner">
         <button type="button" class="page-menu" id="page-layout" title="layout · the page as a project tree"
-                aria-label="layout" aria-controls="sidepanel">☰</button>
+                aria-label="layout" aria-controls="sidepanel">☰
+        </button>
         <div class="topbar-left">
             <div class="brand">
                 <svg class="rings" viewBox="0 0 64 64" role="img" aria-label="three interlocking rings">
@@ -127,8 +128,10 @@
         <div class="topbar-right">
             <div class="status-line">
                 <span class="page-name">portal_page</span>
-                <span class="page-vid">mfs:boot/space/web/default.mtron</span>
-                <button type="button" class="page-save" id="page-open" title="open a page from this machine's file systems">open…</button>
+                <span class="page-vid">fs:boot/space/web/default.mtron</span>
+                <button type="button" class="page-save" id="page-open"
+                        title="open a page from this machine's file systems">open…
+                </button>
                 <button type="button" class="page-save" id="page-save">save as…</button>
             </div>
             <!-- a server-wide fact: which boot file the server on screen was started
@@ -243,7 +246,7 @@
             <p>the default page is read-only — choose where this page should live.</p>
             <label class="sr" for="save-as-vid">save location</label>
             <input id="save-as-vid" type="text" spellcheck="false" autocapitalize="off"
-                   placeholder="mfs:boot/space/web/my_portal_page.mtron">
+                   placeholder="fs:boot/space/web/my_portal_page.mtron">
             <p class="save-as-error" id="save-as-error" hidden></p>
         </div>
         <div class="actions">
@@ -282,9 +285,12 @@
         <div class="sidepanel-history-list" id="history-list"></div>
     </section>
     <footer class="sidepanel-foot">
-        <button type="button" class="ghost" id="layout-export" title="every machine's page as one document">export</button>
-        <button type="button" class="ghost" id="layout-import" title="load a document back into the cluster">import</button>
-        <button type="button" class="ghost" id="layout-forget" title="drop this browser's copy of the page">forget</button>
+        <button type="button" class="ghost" id="layout-export" title="every machine's page as one document">export
+        </button>
+        <button type="button" class="ghost" id="layout-import" title="load a document back into the cluster">import
+        </button>
+        <button type="button" class="ghost" id="layout-forget" title="drop this browser's copy of the page">forget
+        </button>
     </footer>
 </aside>
 

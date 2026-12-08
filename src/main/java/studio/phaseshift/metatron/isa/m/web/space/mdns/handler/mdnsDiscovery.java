@@ -18,26 +18,6 @@
 
 package studio.phaseshift.metatron.isa.m.web.space.mdns.handler;
 
-import static studio.phaseshift.metatron.Tokens.*;
-import static studio.phaseshift.metatron.furi.fURI.Singleton.ALL;
-import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
-import static studio.phaseshift.metatron.isa.m.parser.mFluent.StartLess.auto_;
-import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
-import static studio.phaseshift.metatron.isa.m.type.impl.MBool.bool;
-import static studio.phaseshift.metatron.isa.m.type.impl.MInst.instLambda;
-import static studio.phaseshift.metatron.isa.m.type.impl.MObjs.objs;
-import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
-
-import java.io.Closeable;
-import java.io.IOException;
-import java.net.Inet4Address;
-import java.net.InetAddress;
-import java.net.NetworkInterface;
-import java.util.*;
-import javax.jmdns.JmDNS;
-import javax.jmdns.ServiceEvent;
-import javax.jmdns.ServiceInfo;
-import javax.jmdns.ServiceListener;
 import studio.phaseshift.metatron.furi.c.cInt;
 import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
@@ -52,6 +32,27 @@ import studio.phaseshift.metatron.isa.m.type.impl.MRec;
 import studio.phaseshift.metatron.isa.m.web.type.mcpMetatronBuilder;
 import studio.phaseshift.metatron.isa.m.web.webInstSet;
 import studio.phaseshift.metatron.util.CommonUtil;
+
+import javax.jmdns.JmDNS;
+import javax.jmdns.ServiceEvent;
+import javax.jmdns.ServiceInfo;
+import javax.jmdns.ServiceListener;
+import java.io.Closeable;
+import java.io.IOException;
+import java.net.Inet4Address;
+import java.net.InetAddress;
+import java.net.NetworkInterface;
+import java.util.*;
+
+import static studio.phaseshift.metatron.Tokens.*;
+import static studio.phaseshift.metatron.furi.fURI.Singleton.ALL;
+import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
+import static studio.phaseshift.metatron.isa.m.parser.mFluent.StartLess.auto_;
+import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
+import static studio.phaseshift.metatron.isa.m.type.impl.MBool.bool;
+import static studio.phaseshift.metatron.isa.m.type.impl.MInst.instLambda;
+import static studio.phaseshift.metatron.isa.m.type.impl.MObjs.objs;
+import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 
 /**
  * DISCOVERY OVER mDNS — announces the MTRON ENDPOINTS this machine answers on to the local network (a listener's
@@ -369,8 +370,8 @@ public class mdnsDiscovery extends MRec implements Closeable {
         return null == host || host.isBlank() || surface.isLoopbackHost()
                 ? List.of()
                 : List.of(rec(
-                        uri(MACHINE),
-                        rec(uri(f(host)), rec(uri(MTRON), rec(uri(transport), uri(surface.toString()))))));
+                uri(MACHINE),
+                rec(uri(f(host)), rec(uri(MTRON), rec(uri(transport), uri(surface.toString()))))));
     }
 
     /**
@@ -496,7 +497,7 @@ public class mdnsDiscovery extends MRec implements Closeable {
      * <p>
      * THE HANDLER IS READ FROM INSTRUCTION MEMORY ALONE ({@code readDeclared}), not through {@link Machine#read} as
      * the server resolves it: a route's target may be a data address ({@code /usr}, {@code docker:},
-     * {@code mfs:docs/website/}), and a read of it would list that space on every tick. So a handler type kept in
+     * {@code fs:docs/website/}), and a read of it would list that space on every tick. So a handler type kept in
      * data memory, or a route written as an instruction, is served but not announced.
      * <p>
      * THE ROOT ROUTE EXTENDS NOTHING, as in {@link #dialable}: {@code extend("/")} is a path of one empty segment that
@@ -515,8 +516,8 @@ public class mdnsDiscovery extends MRec implements Closeable {
                     if (!route.first().isUri() || route.first().uriValue().hasPattern()) return;
                     final Obj handler = route.second().isUri()
                             ? level.instset()
-                                    .readDeclared(Machine.Helper.align(
-                                            level, route.second().uriValue()))
+                            .readDeclared(Machine.Helper.align(
+                                    level, route.second().uriValue()))
                             : route.second();
                     final fURI endpoint = announceable(
                             "/".equals(route.first().uriValue().toString())
@@ -547,8 +548,8 @@ public class mdnsDiscovery extends MRec implements Closeable {
     static fURI announceable(final fURI authority) {
         final fURI address = authority.basePath();
         return null == address.host()
-                        || address.port() <= 0
-                        || address.toString().contains("@")
+                || address.port() <= 0
+                || address.toString().contains("@")
                 ? null
                 : address;
     }
@@ -668,10 +669,10 @@ public class mdnsDiscovery extends MRec implements Closeable {
                         this.heard.computeIfAbsent(info.getKey(), key -> new HashMap<>());
                 responders.put(responder, rows);
                 if (this.roster(
-                                info.getKey(),
-                                responders.values().stream()
-                                        .flatMap(List::stream)
-                                        .toList())
+                        info.getKey(),
+                        responders.values().stream()
+                                .flatMap(List::stream)
+                                .toList())
                         > 0) LOG.status(DEBUG, "mdns: discovered %s: %s", machine, rows);
             }
         } finally {
@@ -755,17 +756,17 @@ public class mdnsDiscovery extends MRec implements Closeable {
                     listedAt = !listedAt.isRec()
                             ? noobj()
                             : listedAt.asRec()
-                                    .<Rel>elements()
-                                    .filter(rel -> rel.first().isUri()
-                                            && step.first()
-                                                    .uriValue()
-                                                    .toString()
-                                                    .equals(rel.first()
-                                                            .uriValue()
-                                                            .toString()))
-                                    .map(Rel::second)
-                                    .findFirst()
-                                    .orElse(noobj());
+                            .<Rel>elements()
+                            .filter(rel -> rel.first().isUri()
+                                    && step.first()
+                                    .uriValue()
+                                    .toString()
+                                    .equals(rel.first()
+                                            .uriValue()
+                                            .toString()))
+                            .map(Rel::second)
+                            .findFirst()
+                            .orElse(noobj());
                 }
                 final String address = filedAt.uriValue().toString();
                 if (objs(listedAt.stream().toList()).stream()

@@ -18,18 +18,18 @@
 
 package studio.phaseshift.metatron.isa.m.web.parser;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertTrue;
-import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
-import static studio.phaseshift.metatron.isa.m.web.webInstSet.HTML_TID;
-import static studio.phaseshift.metatron.isa.m.web.webInstSet.MARKDOWN_TID;
-
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import studio.phaseshift.metatron.AbstractMetatronTest;
 import studio.phaseshift.metatron.isa.m.type.InstSet;
 import studio.phaseshift.metatron.isa.m.type.Obj;
 import studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
+import static studio.phaseshift.metatron.isa.m.web.webInstSet.HTML_TID;
+import static studio.phaseshift.metatron.isa.m.web.webInstSet.MARKDOWN_TID;
 
 /*
  * The .as() markdown ⇄ html instructions of webInstSet. After the
@@ -40,7 +40,7 @@ import studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer;
  * via ObjMarkdownSerializer) — NOT a str — so the instructions must normalize
  * non-str inputs (rec → canonical document text) before converting.
  *
- * e.g.  *<mfs:docs/skills/ide/SKILL.md>.as(markdown::T).as(html::T).to(<mfs:test.html>)
+ * e.g.  *<fs:docs/skills/ide/SKILL.md>.as(markdown::T).as(html::T).to(<fs:test.html>)
  *
  * @author Marko A. Rodriguez (http://markorodriguez.com)
  */
@@ -76,7 +76,7 @@ public class MarkdownHtmlAsInstTest extends AbstractMetatronTest {
     @Test
     public void testMarkdownRecAsHtmlUsesGeneralizedEngine() {
         // a dereferenced .md file is a markdown *rec* (fsSpace MIME-read) — the
-        // shape *<mfs:docs/skills/ide/SKILL.md> yields — so the md→html inst
+        // shape *<fs:docs/skills/ide/SKILL.md> yields — so the md→html inst
         // must normalize non-str inputs (rec → canonical markdown text) before
         // rendering, exactly like the old ObjMarkdownSerializer.write(obj)
         // branching did. Without it the renderer receives flattened garbage.

@@ -760,7 +760,7 @@ not a pointer the server carries.</li>
 </ul>
 <p>A server can be built from a skill instead: its instructions become tools and its documents become resources.</p>
 <pre><code class="language-mtron">[-- a skill as a server; `.as(mcp_server::T)` is the whole mapping --]
-&lt;mtronfs:skills/mtron&gt;.as(skill::T).as(mcp_server::T)@~::mem/space/mcp/mtron_skill
+&lt;fs:skills/mtron&gt;.as(skill::T).as(mcp_server::T)@~::mem/space/mcp/mtron_skill
 </code></pre>
 <h5>resources and prompts</h5>
 <ul>
@@ -821,7 +821,7 @@ claim fd 1 <em>before</em> the boot file runs:</p>
 import(/m/web);
 import(/m/web,web);
 import(/m/ai/llm);
-fsspace::[pattern =&gt; mfs:#, q =&gt; [mimeq::[=&gt;]], route =&gt; [mfs: =&gt; &lt;.&gt;]]@~::mem/space/fs/metatron;
+fsspace::[pattern =&gt; fs:#, q =&gt; [mimeq::[=&gt;]], route =&gt; [mfs: =&gt; &lt;.&gt;]]@~::mem/space/fs/metatron;
 memspace::[pattern =&gt; &lt;/usr/#&gt;, q =&gt; [docq::[=&gt;],subq::[=&gt;],incrq::[=&gt;]]]@~::mem/space/usr;
 mcp_server::[tool =&gt; [!*eval]]@~::mem/space/mcp/basic_server;
 mcp_stdio::[server =&gt; !*&lt;~::mem/space/mcp/basic_server&gt;]@/sys/io/mcp/stdio;

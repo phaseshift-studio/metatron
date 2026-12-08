@@ -33,15 +33,15 @@ import(/m/web,web);
 import(/m/math,math);
 import(/m/dev/ide,ide);
 
-print("{{y}}fs: => . (cwd) | mfs: => . (cwd)
+print("{{y}}fs: => . (cwd) | fs: => . (cwd)
 {{X}}");
 fsspace::[pattern => fs:#,
           q       => [mimeq::[=>]],
     route => [fs: => <.>]]@~::mem/space/fs/root;
-fsspace::[pattern => mfs:#,
+fsspace::[pattern => fs:#,
           q       => [mimeq::[=>],
                       lineq::[=>]],
-    route => [mfs: => <.>]]@~::mem/space/fs/metatron;
+    route => [fs: => <.>]]@~::mem/space/fs/metatron;
 
 memspace::[pattern => </usr/marko/#>,
            q       => [docq::[=>], subq::[=>],
@@ -70,13 +70,13 @@ http_client::[host => <https://#>];
 [== === THE AGENT IDE WORKSPACE === ==]
 print("{{y}}ide : /usr/${*boot/args/user}/scratch
 {{X}}");
-*<mfs:src/test/resources/scratch/project.ide.mtron>.
-  else(<mfs:src/test/resources/scratch>.
+*<fs:src/test/resources/scratch/project.ide.mtron>.
+  else(<fs:src/test/resources/scratch>.
         as(project::T).
         update(+([name   =>'scratch',
                   desc   =>'a scratch java/mvn project for the agent ide'])).
         >>=[_=>dedup()].
-        to(<mfs:src/test/resources/scratch/project.ide.mtron>)).
+        to(<fs:src/test/resources/scratch/project.ide.mtron>)).
   to(/usr/marko/scratch).
   side(temp -> "${*boot/args/build/file}")
   -<[mvn_build => mvn_build -> ide:command('mvn -f ${*temp} compile'),

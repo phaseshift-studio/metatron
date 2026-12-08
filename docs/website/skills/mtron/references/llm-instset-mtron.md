@@ -35,18 +35,21 @@ mtron> model::[provider=> ollama,
            host=>http://localhost:11434,
            llm=><qwen3.5:4b>]@qwen3
 ```
+
 Create a workspace for the agent. Create a model for the agent to use for chatting. Create the agent by composing
 the workspace and a chat feature. Then:
 
 ```mtron
 mtron> @chatter.chat('what is the meaning of nothing?')
 ```
+
 The `/usr/chatter/#` space serves a the default location for features to store their various constructions.
 
 ```mtron
 mtron> */usr/chatter/chat_result/+
 mtron> */usr/chatter/chat_result/1/chat
 ```
+
 **A tool is an instruction.** There is no tool registry to populate: anything callable *is* a tool, and `mTool`
 derives both the JSON schema and the name from the instruction's tid. That one rule is why a `tool_feature` can
 be handed an instruction (`!*bash`), a skill, an MCP client or an `mcp_server` — one vocabulary throughout — and
@@ -71,6 +74,7 @@ mtron> mcp_server::[tool => [!*eval]]@~::mem/space/mcp/basic_server
 ==>mcp_server::[tool=>[m_inst_eval=>eval?A{*}<=code(uri::T){<j>}],
                 status=>!λstatus?bool<=(){<j>}]@::mem/space/mcp/basic_server
 ```
+
 What the shown blocks assume is a route table like this one — the same mounts the live profile uses, one route
 per server, `mcp_mtron` for the metatron-native tools, `mcp_message` for the ledger, and `/basic` for the server
 just defined:
@@ -83,17 +87,17 @@ just defined:
 
 ## types
 
-| type             | vid                      | meaning                                                               |
-|------------------|--------------------------|-----------------------------------------------------------------------|
+| type             | vid                         | meaning                                                               |
+|------------------|-----------------------------|-----------------------------------------------------------------------|
 | `agent::T`       | `/m/ai/llm/agent`           | a model + features; `.chat()` runs the loop                           |
 | `model::T`       | `/m/ai/llm/model`           | a provider, a protocol, a host, an llm name                           |
 | `feature::T`     | `/m/ai/llm/feature`         | a stage in the chat loop (`tool_feature`, `chat_feature`, …)          |
 | `tool::T`        | `/m/ai/llm/tool`            | an instruction with a name, a description and an argument schema      |
 | `skill::T`       | `/m/ai/llm/skill`           | a directory of markdown: front matter, instructions, tools, resources |
 | `message::T`     | `/m/ai/llm/message`         | one ledger record — `user`, `ai`, `system`, `thinking`, `tool_result` |
-| `mcp_client::T`  | `/m/web/mcp/mcp_client`  | a connection to an MCP server                                         |
+| `mcp_client::T`  | `/m/web/mcp/mcp_client`     | a connection to an MCP server                                         |
 | `mcp_message::T` | `/m/ai/llm/mcp/mcp_message` | the message-ledger server                                             |
-| `mcp_server::T`  | `/m/web/mcp/mcp_server`  | a transport-agnostic MCP server                                       |
+| `mcp_server::T`  | `/m/web/mcp/mcp_server`     | a transport-agnostic MCP server                                       |
 
 `mcp_client::T` is *declared* by `/m/web` — transport surfaces are its business — and *implemented* by
 `studio.phaseshift.metatron.isa.m.ai.llm.type.mcp.mcpClient`, which is why this document, the llm one, is where a
@@ -195,6 +199,7 @@ mtron> """
    
    
 ```
+
 That value is a `json::T` str — exactly what the client cast takes — so a published snippet becomes a client in
 one line:
 
@@ -242,6 +247,7 @@ mtron> mcp_server::[tool => [!*eval, !*eval]]@~::mem/space/mcp/two_say
 mtron> *~::mem/space/mcp/two_say>>tool     [-- one entry: a collection is keyed by the instruction --]
 ==>[m_inst_eval=>eval?A{*}<=code(uri::T){<j>}]
 ```
+
 Three rules follow, and the third is the one that surprises people:
 
 * **a tool's name is derived, never typed.** `mTool.toolName` flattens the instruction's path, so `/m/inst/eval`
@@ -261,7 +267,7 @@ A server can be built from a skill instead: its instructions become tools and it
 
 ```mtron
 [-- a skill as a server; `.as(mcp_server::T)` is the whole mapping --]
-<mtronfs:skills/mtron>.as(skill::T).as(mcp_server::T)@~::mem/space/mcp/mtron_skill
+<fs:skills/mtron>.as(skill::T).as(mcp_server::T)@~::mem/space/mcp/mtron_skill
 ```
 
 #### resources and prompts

@@ -577,8 +577,8 @@ mtron&gt; memspace::[
                q =&gt; [mintq::[=&gt;],docq::[=&gt;],subq::[=&gt;],
                      mimeq::[=&gt;], lineq::[=&gt;],lockq::[=&gt;],
                      incrq::[=&gt;]]]@&lt;/sys/space/dev/metatron&gt;
-mtron&gt; fsspace::[pattern      =&gt; mfs:#,
-                  route       =&gt; [mfs:=&gt;&lt;.&gt;]]@/sys/space/fs/mfs
+mtron&gt; fsspace::[pattern      =&gt; fs:#,
+                  route       =&gt; [fs:=&gt;&lt;.&gt;]]@/sys/space/fs/fs
 mtron&gt; tblespace::[pattern    =&gt; &lt;/log/scratch/#&gt;,
                    host       =&gt; &lt;sqlite:target/log_scratch.sqlite&gt;,
                    driver     =&gt; &lt;org.sqlite.JDBC&gt;,
@@ -614,21 +614,21 @@ asserted in the acceptance test).</p>
 </table>
 <h3>embedding a project</h3>
 <p>An example Java/Maven3 project is provided with metatron. This project is used for the following examples.</p>
-<pre><code class="language-mtron">mtron&gt; *&lt;mfs:src/test/resources/scratch/pom.xml&gt;.
+<pre><code class="language-mtron">mtron&gt; *&lt;fs:src/test/resources/scratch/pom.xml&gt;.
          as(rec::T).
          repeat(code=&gt;&gt;&gt;,until=&gt;&lt;&lt;.-&lt;[has(Id),has(version)]&gt;-,emit=&gt;false).take(3)
 </code></pre>
 <p>A <code>project::T</code> consolidates source code, various space embeddings, and build commands under one <code>rec::T</code>. There exists
 an <code>as()</code>-mapping from <code>uri::T</code> to <code>project::T</code>. The resultant <code>project::T</code> is saved to the user home graph. Finally.
 maven build commands are attached to the <code>project::T</code> for each of access.</p>
-<pre><code class="language-mtron">mtron&gt; &lt;mfs:src/test/resources/scratch&gt;@&lt;/dev/scratch&gt;.as(project::T).to(/dev/scratch)
+<pre><code class="language-mtron">mtron&gt; &lt;fs:src/test/resources/scratch&gt;@&lt;/dev/scratch&gt;.as(project::T).to(/dev/scratch)
 ==&gt;fail::[inst apply failure: unable to convert mfluent to map (at /m/inst/as@1) [Project&lt;81&gt;]][unable to convert mfluent to map [Project&lt;81&gt;]]
 </code></pre>
 <p>Now that the project is stored in space, build commands can be added and the project can be built.</p>
 <pre><code class="language-mtron">mtron&gt; @/dev/scratch &gt;&gt;= +[command =&gt; [mvn_build =&gt; !ide:command('mvn -f src/test/resources/scratch compile'),
                                        mvn_clean =&gt; !ide:command('mvn -f src/test/resources/scratch clean'),
                                        mvn_exec  =&gt; !ide:command('mvn -f src/test/resources/scratch compile exec:java')]]
-==&gt;[root=&gt;mfs:src/test/resources/scratch,
+==&gt;[root=&gt;fs:src/test/resources/scratch,
     src=&gt;[
      Operation=&gt;λ(){&lt;j&gt;},
      Echo=&gt;λ(){&lt;j&gt;},
@@ -811,7 +811,7 @@ in <code>code</code> (due to <code>idx</code> redirection) and then the <code>au
 <p>A &quot;saved&quot; messages is displayed via <code>stdout</code>. However, to be certain the registered <code>sub::T</code> wrote the updated
 <code>Echo::speak</code> to disk, dereference the respective <code>fsspace::T</code> pointer. That is, pull the Java source code (as an
 <code>str::T</code>) back into metatron.</p>
-<pre><code class="language-mtron">mtron&gt; *&lt;mfs:src/test/resources/scratch/src/main/java/com/example/scratch/Echo.java&gt;
+<pre><code class="language-mtron">mtron&gt; *&lt;fs:src/test/resources/scratch/src/main/java/com/example/scratch/Echo.java&gt;
 ==&gt;
    java::&quot;&quot;&quot;package com.example.scratch;
    
@@ -973,7 +973,7 @@ Verified repro (2026-09-04):
 echoes as accepted; <code>code</code>, <code>idx</code>, and disk are all unchanged, no error. Plain-string RHS works in the same one line:
 <code>&gt;&gt;= [body=&gt; '{ return who; }']</code> lands in <code>code</code> immediately.</li>
 <li><strong>Save to make it stick.</strong> The <code>code/N.to(code/N)</code> re-save is what fires the write-back subscription — after the edit,
-run it, then confirm on the <code>mfs:</code> file. Until then the edit is space-only.</li>
+run it, then confirm on the <code>fs:</code> file. Until then the edit is space-only.</li>
 <li><strong><code>text</code> stays stale after a body edit — by design.</strong> the serializer composes <code>header + body + footer</code> on write, so
 an outdated <code>text</code> field is harmless; do not try to keep it in sync by hand.</li>
 <li><strong>rec key order (since the int-key sorting, 2026-09-04):</strong> <code>as(rec::T)</code> from a lst, <code>&gt;&gt;=</code> result recs, and <code>==</code>
@@ -992,12 +992,12 @@ be run safely.</li>
 <h3>running as a container app</h3>
 <p>The agent ide ships as a metatron app: <code>boot/agent-ide.boot.mtron</code> builds the workspace (home memspace, scratch
 project at <code>/dev/scratch</code>, write-back subscription, command palette) and the launcher runs it in a container with the
-repo mounted at <code>/work</code> (= the <code>mfs:</code> root).</p>
+repo mounted at <code>/work</code> (= the <code>fs:</code> root).</p>
 <pre><code>bin/agent-ide-docker                 # up: ws://localhost:8555/mtron, http://localhost:8777/mcp
 bin/agent-ide-eval '&lt;mtron code&gt;'    # evaluate through the mcp door (m_inst_eval_mtron)
 docker stop agent-ide                # down
 </code></pre>
-<p>The launcher passes <code>--user $(id -u):$(id -g)</code>: the image's own uid cannot write the mounted repo and an mfs write then
+<p>The launcher passes <code>--user $(id -u):$(id -g)</code>: the image's own uid cannot write the mounted repo and an fs write then
 <strong>hangs</strong> rather than failing — always run the container as the host user.</p>
 <p>Poke surface (in the app):</p>
 <pre><code>*/dev/scratch/name                    [-- 'scratch'
@@ -1025,10 +1025,10 @@ pull itself never changes.</li>
 <li><strong><code>code</code> base = the root URI itself</strong> (<code>ideInstSet</code> pull lambda:
 <code>codeBase = lhs.isUri() ? lhs.uriValue() : lhs.vid()</code>). The as (project)
 lhs's dom is <code>uri</code>, so the uri is its own space location — <code>code</code> (and, on publish, <code>idx</code>) land beside the project in
-the SAME space (mfs/fs) the root came from. A root with neither uri nor vid fails with a clear contract message
+the SAME space (fs/fs) the root came from. A root with neither uri nor vid fails with a clear contract message
 instead of the old
 <code>Cannot invoke &quot;fURI.extend(String)&quot; because Obj.vid() is null</code> NPE.</li>
-<li><strong>deref walk:</strong> <code>*&lt;mfs:root&gt;</code> re-shapes the root to <code>/src/...</code>; the walk strips the leading slash
+<li><strong>deref walk:</strong> <code>*&lt;fs:root&gt;</code> re-shapes the root to <code>/src/...</code>; the walk strips the leading slash
 (<code>replaceFirst(&quot;^/+&quot;,&quot;&quot;)</code>) to stay CWD-relative per its existing <code>startsWith(&quot;src&quot;)</code> filter. Without that, the project
 builds <strong>empty</strong> — the 257-byte <code>project.ide.mtron</code> artifact on boot and its <code>#{*}</code> passthrough class insts are that
 empty shape.</li>
@@ -1039,7 +1039,7 @@ routes a <code>probe:</code> space against the repo root, builds the project fro
 beside the root with the parsed class, (3) <code>ide:index</code> re-projects it with <code>code/0/.../members/...</code>
 anchors, and (4) <strong>idx -&gt; anchor -&gt; value</strong>: the first anchor uri resolves through the space back to the stored member
 rec.</p>
-<p><strong>Known gap (engine, not ide):</strong> <em>publishing</em> <code>base/idx</code> on an fs/mfs space fails — the idx value carries <code>!@...</code>
+<p><strong>Known gap (engine, not ide):</strong> <em>publishing</em> <code>base/idx</code> on an fs/fs space fails — the idx value carries <code>!@...</code>
 auto-at refs and the fs write throws <code>[rec::T] unable to convert uri::T</code>. That only affects the side effect: <code>ide:index</code>
 returns the reprojection regardless, and for a memspace-rooted project the write works (no serialization). Auto-at ref
 serialization is an fs-space / mtron-serializer matter — the domain owner's call.</p>
@@ -1071,7 +1071,7 @@ used to throw <code>lst index out of bounds: 0 &gt; 0</code> instead of appendin
 argument) it stays a code obj and dies with <code>[code::T] unable to convert uri::T</code>. The house pattern is the
 <code>[== boot args ==]</code> marker block (BootLoader parses it and overrides the CLI for same-named keys) — no <code>.else()</code>
 needed.</li>
-<li><strong><code>&lt;uri&gt;</code> literals take no splices</strong> — <code>&lt;mfs:${...}&gt;</code> fails to parse. Use literal paths, or the string-with-splice
+<li><strong><code>&lt;uri&gt;</code> literals take no splices</strong> — <code>&lt;fs:${...}&gt;</code> fails to parse. Use literal paths, or the string-with-splice
 form:
 <code>side(temp -&gt; &quot;${*boot/args/build/file}&quot;)</code>.</li>
 <li><strong><code>#</code> is not a comment</strong> — only <code>[-- .. --]</code> and <code>[== .. ==]</code> are.</li>

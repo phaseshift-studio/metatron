@@ -68,8 +68,8 @@ class fsBinaryReadTest extends AbstractMetatronTest {
     public static void bootFileSpace() {
         InstSet.importInstSet(f("#"));
         fsSpace.of(FileSystems.getDefault(), rec(
-                        uri(PATTERN), uri(f("mfs:#")),
-                        uri(ROUTE), rec(uri(f("mfs:")), uri(f(WEBSITE.toAbsolutePath().toString())))),
+                        uri(PATTERN), uri(f("fs:#")),
+                        uri(ROUTE), rec(uri(f("fs:")), uri(f(WEBSITE.toAbsolutePath().toString())))),
                 f("::mem/space/test/fsBinaryRead"));
     }
 
@@ -89,13 +89,13 @@ class fsBinaryReadTest extends AbstractMetatronTest {
     void testBinaryIsReadAsBytes(final String path, final String kind, final String expectedTid,
                                  final String desc) throws Exception {
         final long fileSize = Files.size(WEBSITE.resolve(path));
-        final Obj obj = Machine.read(f("mfs:" + path));
+        final Obj obj = Machine.read(f("fs:" + path));
         if (obj.isBytes()) {
-            LOG.info("read mfs:%s => %s [%d bytes, file is %d]", path, obj.tid(), obj.asBytes().jvm().array().length, fileSize);
+            LOG.info("read fs:%s => %s [%d bytes, file is %d]", path, obj.tid(), obj.asBytes().jvm().array().length, fileSize);
             assertEquals(fileSize, obj.asBytes().jvm().array().length,
                     desc + ": the read must carry the file's bytes, not a UTF-8 re-encoding of them");
         } else {
-            LOG.info("read mfs:%s => %s [%d chars, file is %d bytes]", path, obj.tid(), obj.strValue().length(), fileSize);
+            LOG.info("read fs:%s => %s [%d chars, file is %d bytes]", path, obj.tid(), obj.strValue().length(), fileSize);
             assertTrue(obj.isStr(), desc + ": a text document must stay a str, got " + obj.tid());
         }
         assertEquals("bytes".equals(kind), obj.isBytes(), desc);

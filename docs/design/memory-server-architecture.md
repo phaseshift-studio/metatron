@@ -252,13 +252,13 @@ handlers (`mcp_mtron_wsHandler` + `mcp_httpHandler`), plus:
   `GET = branch read` (`+/+`) plus qprocs (`?hasq`, …) as the retrieval surface. Measured live, the **verb**
   matrix:
 
-  | Verb | Semantics (implemented, 2026-08-29) |
-      |------|--------|
-  | `GET /path` (+`?+` branches, `?out=` rendering, qproc filters) | ✅ **read** — the default door |
-  | `PUT /path` | ✅ **replace** — body (IN serializer, default `application/json`, and the raw string handed the mtron data grammar as a fallback) written via `Router.writeToSpace`. `403 read-only` gates it per-route |
-  | `POST /path` | ✅ **replace** — alias of PUT, so mtron's `->` write idiom (which sends POST) works unchanged |
-  | `PATCH /path` | ✅ **update** — the `>>=` update algebra: body is a mtron *expression* (overlay `{d=>5}`, numeric add `{d=>+10}`, set promotion `+[d=>100]`, key delete `{b=>none}`, or a plain value for wholesale replace), read **raw** (a data serializer mangles the operators: `+[d=>100]` → the bare uri `<+>`) and applied to the existing object. `404` when the address is absent |
-  | `DELETE /path` | ✅ **unlink** — the metatron clear idiom: `writeToSpace(uri, noobj())`. `204` |
+  | Verb                                                           | Semantics (implemented, 2026-08-29)                                                                                                                                                                                                                                                                                                                                         |
+  |----------------------------------------------------------------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+  | `GET /path` (+`?+` branches, `?out=` rendering, qproc filters) | ✅ **read** — the default door                                                                                                                                                                                                                                                                                                                                              |
+  | `PUT /path`                                                    | ✅ **replace** — body (IN serializer, default `application/json`, and the raw string handed the mtron data grammar as a fallback) written via `Router.writeToSpace`. `403 read-only` gates it per-route                                                                                                                                                                     |
+  | `POST /path`                                                   | ✅ **replace** — alias of PUT, so mtron's `->` write idiom (which sends POST) works unchanged                                                                                                                                                                                                                                                                               |
+  | `PATCH /path`                                                  | ✅ **update** — the `>>=` update algebra: body is a mtron *expression* (overlay `{d=>5}`, numeric add `{d=>+10}`, set promotion `+[d=>100]`, key delete `{b=>none}`, or a plain value for wholesale replace), read **raw** (a data serializer mangles the operators: `+[d=>100]` → the bare uri `<+>`) and applied to the existing object. `404` when the address is absent |
+  | `DELETE /path`                                                 | ✅ **unlink** — the metatron clear idiom: `writeToSpace(uri, noobj())`. `204`                                                                                                                                                                                                                                                                                               |
 
   Two bugs closed here: (1) `ON_PUT` re-read the exchange stream after
   `HttpRec.buildRequest()` had already consumed it → `IOException("Stream is
@@ -273,11 +273,11 @@ handlers (`mcp_mtron_wsHandler` + `mcp_httpHandler`), plus:
   Remaining M1 policy work: envelope stamping of §3.4 at the write door (`session`/`origin`/`tier` from the client
   identity, not the body) and auth. Response renderings are selected by the output MIME (`MIME.MIMEType.serializer()`):
 
-  | `?out=` | Renderer | Status |
-      |---------|----------|--------|
-  | `text/plain` | the obj's `.toString()` | ✅ works |
-  | `application/json` | `ObjJSONSerializer.web()` | ✅ works (pointers flattened to strings — parseable anywhere) |
-  | `application/x-mtron` | `ObjmtronSerializer` | ✅ works (typed recs, live `!*` inst pointers) — but browsers download it as an octet stream: for programs, not tabs |
+  | `?out=`                                            | Renderer                  | Status                                                                                                                                                                                                             |
+  |----------------------------------------------------|---------------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+  | `text/plain`                                       | the obj's `.toString()`   | ✅ works                                                                                                                                                                                                           |
+  | `application/json`                                 | `ObjJSONSerializer.web()` | ✅ works (pointers flattened to strings — parseable anywhere)                                                                                                                                                      |
+  | `application/x-mtron`                              | `ObjmtronSerializer`      | ✅ works (typed recs, live `!*` inst pointers) — but browsers download it as an octet stream: for programs, not tabs                                                                                               |
   | `text/markdown` / `text/html` / `application/yaml` | `Obj*Serializer.single()` | 🚧 **landmine** — they expect the obj already shaped into the document-typed rec structure (`markdown::T`/`html::T`/`yaml::T`); that intermediate map is not built yet, so they currently return **empty strings** |
 
   Building that **obj → document-structure intermediate map** is a real M1 work item — and it pays three renderers at
@@ -326,7 +326,7 @@ harness code.
 ```
 <transcript events> ──map──► five-TID envelope (+ origin stamp) ──emit──► mtron lst
                                                                  │
-                        *<mfs:...>.parse().to(/usr/<harness>/<workspace>/message)   ◄─ contract already proven
+                        *<fs:...>.parse().to(/usr/<harness>/<workspace>/message)   ◄─ contract already proven
 ```
 
 Contract tests per emitter (the DSH loader's `test_dsh_memory_loader.py` is the template: variant census, call-id

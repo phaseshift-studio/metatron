@@ -175,7 +175,7 @@ doesn't exist isn't a reference — it's a lie. Navigation finds addresses; it n
 ## 9c. The whole arc in one line
 
 ```
-<mfs:../src>>>main/java>>3.>><Tracer.java>.*_.as(ide_java::T)
+<fs:../src>>>main/java>>3.>><Tracer.java>.*_.as(ide_java::T)
 ```
 
 walk the branch (`src`) → descend the path (`main/java`) → walk 3 levels → navigate to a *real* child (`Tracer.java`) →

@@ -97,7 +97,7 @@ public class webHelper {
      * </ol>
      * A wildcard key is no problem: a server routes each request to the most specific key that describes its path.
      * Resolvability is deliberately <em>not</em> checked: a web-root mount legitimately names a prefix to be extended
-     * (e.g. {@code docker:} or {@code mfs:docs/website/}) rather than a leaf that reads back.
+     * (e.g. {@code docker:} or {@code fs:docs/website/}) rather than a leaf that reads back.
      */
     public static Obj routeProblems(final Rec routes) {
         final List<Obj> problems = new ArrayList<>();

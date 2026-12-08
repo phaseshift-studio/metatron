@@ -83,17 +83,17 @@ just defined:
 
 ## types
 
-| type             | vid                      | meaning                                                               |
-|------------------|--------------------------|-----------------------------------------------------------------------|
+| type             | vid                         | meaning                                                               |
+|------------------|-----------------------------|-----------------------------------------------------------------------|
 | `agent::T`       | `/m/ai/llm/agent`           | a model + features; `.chat()` runs the loop                           |
 | `model::T`       | `/m/ai/llm/model`           | a provider, a protocol, a host, an llm name                           |
 | `feature::T`     | `/m/ai/llm/feature`         | a stage in the chat loop (`tool_feature`, `chat_feature`, …)          |
 | `tool::T`        | `/m/ai/llm/tool`            | an instruction with a name, a description and an argument schema      |
 | `skill::T`       | `/m/ai/llm/skill`           | a directory of markdown: front matter, instructions, tools, resources |
 | `message::T`     | `/m/ai/llm/message`         | one ledger record — `user`, `ai`, `system`, `thinking`, `tool_result` |
-| `mcp_client::T`  | `/m/web/mcp/mcp_client`  | a connection to an MCP server                                         |
+| `mcp_client::T`  | `/m/web/mcp/mcp_client`     | a connection to an MCP server                                         |
 | `mcp_message::T` | `/m/ai/llm/mcp/mcp_message` | the message-ledger server                                             |
-| `mcp_server::T`  | `/m/web/mcp/mcp_server`  | a transport-agnostic MCP server                                       |
+| `mcp_server::T`  | `/m/web/mcp/mcp_server`     | a transport-agnostic MCP server                                       |
 
 `mcp_client::T` is *declared* by `/m/web` — transport surfaces are its business — and *implemented* by
 `studio.phaseshift.metatron.isa.m.ai.llm.type.mcp.mcpClient`, which is why this document, the llm one, is where a
@@ -257,7 +257,7 @@ A server can be built from a skill instead: its instructions become tools and it
 
 ```mtron
 [-- a skill as a server; `.as(mcp_server::T)` is the whole mapping --]
-<mtronfs:skills/mtron>.as(skill::T).as(mcp_server::T)@~::mem/space/mcp/mtron_skill
+<fs:skills/mtron>.as(skill::T).as(mcp_server::T)@~::mem/space/mcp/mtron_skill
 ```
 
 #### resources and prompts
@@ -333,7 +333,7 @@ claim fd 1 *before* the boot file runs:
 import(/m/web);
 import(/m/web,web);
 import(/m/ai/llm);
-fsspace::[pattern => mfs:#, q => [mimeq::[=>]], route => [mfs: => <.>]]@~::mem/space/fs/metatron;
+fsspace::[pattern => fs:#, q => [mimeq::[=>]], route => [fs: => <.>]]@~::mem/space/fs/metatron;
 memspace::[pattern => </usr/#>, q => [docq::[=>],subq::[=>],incrq::[=>]]]@~::mem/space/usr;
 mcp_server::[tool => [!*eval]]@~::mem/space/mcp/basic_server;
 mcp_stdio::[server => !*<~::mem/space/mcp/basic_server>]@/sys/io/mcp/stdio;

@@ -12,8 +12,8 @@
 3. Implied third: the ws/http-agnostic mounting that `mcpServer` already achieves should generalize — a thin
    handler per transport rather than a handler family per (protocol × transport).
 
-The user's framing that drives everything below: **the `as` graph is the projection registry**, `as` takes a
-**path** (`obj.as(rec::T => doc::T => inst::T)`, with `<...>` meaning "the graph supplies the legal middle"),
+The user's framing that drives everything below: **the `as` graph is the projection registry**, `as` takes a **path**
+(`obj.as(rec::T => doc::T => inst::T)`, with `<...>` meaning "the graph supplies the legal middle"),
 and **`httpSpace` / `wsSpace` may not be two things at all** — probably one `webSpace`.
 
 ---
@@ -25,45 +25,45 @@ initiative: naming, re-parenting, deleting and deciding — not building.** The 
 
 **Exposure**
 
-| the draft wanted to build | it already is | consequence |
-|---|---|---|
-| a projection registry over (obj kind × protocol) | the `/m/inst/as` graph — `?dom<=rng` rows contributed by every type, with a scored single-read lookup | requirement 2 is mostly *writing rows* |
-| an override / derive / degrade ladder | row specificity (`scoreSpecificity`: dom 1000, +500 exact base, +2000 rng match) | no dispatch code; the generic row is the last resort |
-| "become a server" as a new operation | an `as`-call — the boot file already spells it `*dr.as(skill::T).as(mcp_server::T)` | `/drstynx => *dr.as(mcp::T)` |
-| a protocol/carrier dispatch | two re-parentings — `mcp_server::T <: mcp::T`, `httprec::T <: rest::T` | `test` then `as` replaces the class-sniffing ladder |
-| a transport binder | the last hop of an `as`-path — `(mcp::T => ws::T).>>` is `ws::T` | a listener pops the head it serves |
-| protocol negotiation logic | "which rngs does the graph emit for this dom" | existing boot files keep working |
-| a `<...>` path search | the as-graph audit — `checkAsGraph`'s six violation classes *are* the unambiguity rules | the audit is the path resolver's proof obligation |
-| a new language feature | repeated hops — `x.as(a => b => c) ≡ x.as(a).as(b).as(c)` | the design ships before the parser does |
-| protocol types | `markdown::T` / `html::T` / `java::T` — "one str, many renderings", MIME-bridged | `java::T → rec::T` is live proof |
-| the handler family | rows — `mcp_httpHandler` = `as?http<=mcp`, `mtron_wsHandler` = three verb rows, `web_httpHandler` = the default `rest::T` body | six classes become rows plus two dumb carriers |
-| two session recs and two IO records | one contract — both are `MRec`s of `on_*` verbs; `WebSocketRec.IO` and `HttpRec.HttpIO` are literally the same record | one `IO`, one session shape |
-| two web spaces | one implementation, N carriers — same config parse, ladder, session cache, MIME pair | `webSpace`; the client half leaves for `http::client::T` |
+| the draft wanted to build                        | it already is                                                                                                                  | consequence                                              |
+|--------------------------------------------------|--------------------------------------------------------------------------------------------------------------------------------|----------------------------------------------------------|
+| a projection registry over (obj kind × protocol) | the `/m/inst/as` graph — `?dom<=rng` rows contributed by every type, with a scored single-read lookup                          | requirement 2 is mostly *writing rows*                   |
+| an override / derive / degrade ladder            | row specificity (`scoreSpecificity`: dom 1000, +500 exact base, +2000 rng match)                                               | no dispatch code; the generic row is the last resort     |
+| "become a server" as a new operation             | an `as`-call — the boot file already spells it `*dr.as(skill::T).as(mcp_server::T)`                                            | `/drstynx => *dr.as(mcp::T)`                             |
+| a protocol/carrier dispatch                      | two re-parentings — `mcp_server::T <: mcp::T`, `httprec::T <: rest::T`                                                         | `test` then `as` replaces the class-sniffing ladder      |
+| a transport binder                               | the last hop of an `as`-path — `(mcp::T => ws::T).>>` is `ws::T`                                                               | a listener pops the head it serves                       |
+| protocol negotiation logic                       | "which rngs does the graph emit for this dom"                                                                                  | existing boot files keep working                         |
+| a `<...>` path search                            | the as-graph audit — `checkAsGraph`'s six violation classes *are* the unambiguity rules                                        | the audit is the path resolver's proof obligation        |
+| a new language feature                           | repeated hops — `x.as(a => b => c) ≡ x.as(a).as(b).as(c)`                                                                      | the design ships before the parser does                  |
+| protocol types                                   | `markdown::T` / `html::T` / `java::T` — "one str, many renderings", MIME-bridged                                               | `java::T → rec::T` is live proof                         |
+| the handler family                               | rows — `mcp_httpHandler` = `as?http<=mcp`, `mtron_wsHandler` = three verb rows, `web_httpHandler` = the default `rest::T` body | six classes become rows plus two dumb carriers           |
+| two session recs and two IO records              | one contract — both are `MRec`s of `on_*` verbs; `WebSocketRec.IO` and `HttpRec.HttpIO` are literally the same record          | one `IO`, one session shape                              |
+| two web spaces                                   | one implementation, N carriers — same config parse, ladder, session cache, MIME pair                                           | `webSpace`; the client half leaves for `http::client::T` |
 
 **Data**
 
-| the draft wanted to build | it already is | consequence |
-|---|---|---|
-| a web read | `Space.Helper.resolveRead` — direct read → branch nesting → ancestor-poly unroll | ON_GET is a weaker copy; ~120 lines → ~10 |
-| an index / directory page | branch nesting — a `rec` of children at `uri(pattern)` | `DEFAULT_PAGE` survives only for `fsSpace`-style roots |
-| mount wildcard capture | the space's own `#`/`+` plus `unrollPoly` | no capture machinery; `locateBasePoly` supersedes `locateBaseObj` |
-| a path grammar for the web face | `DataPath` — `/db/collection/entry/field/extension…`, `#` cascade, role→`Type` schema map | mount targets are `DataPath` addresses |
-| `type::T` → rest path to instances | `DataPath(collection = <type name>)` + `SchemaSpace.resolveCollectionSchema` | `person::T → /person/1`, no router scan |
-| instance enumeration | `dp.entryIsWildcard()` → the native store read | `/person/#`; only non-schema spaces still need a convention |
-| a query-parameter dialect | the traversal vocabulary + existing pushdown rewrites (`from` + `take` / `where` / `count` / `sum` … → SQL / Mongo / Gremlin) | the web face needs no query parser |
-| a PATCH merge strategy | `DataPath.expandStructural` → per-leaf `resolveWrite` | per-field native writes, pushdown preserved |
-| DELETE semantics | write `noobj` → `writeComplete` closes the value's streams | unlink *is* the resource-release hook |
-| per-request content negotiation | `DataPath.typeOf(ROLE_FIELD)` + `MIME.MIMEType.fromType` | retires the extension-hint loop |
-| "mount a space, get a webserver" | `AbstractDataPathSpace`'s flat/structured duality + migration | arbitrary paths already work; no web policy needed |
-| a collection whose membership is a type predicate | `grphSpace`'s `V` / `E` meta-collections (`isRefinementOf(VRTX_TYPE)`) | exactly the shape of `as?rest<=/m/type` |
+| the draft wanted to build                         | it already is                                                                                                                 | consequence                                                       |
+|---------------------------------------------------|-------------------------------------------------------------------------------------------------------------------------------|-------------------------------------------------------------------|
+| a web read                                        | `Space.Helper.resolveRead` — direct read → branch nesting → ancestor-poly unroll                                              | ON_GET is a weaker copy; ~120 lines → ~10                         |
+| an index / directory page                         | branch nesting — a `rec` of children at `uri(pattern)`                                                                        | `DEFAULT_PAGE` survives only for `fsSpace`-style roots            |
+| mount wildcard capture                            | the space's own `#`/`+` plus `unrollPoly`                                                                                     | no capture machinery; `locateBasePoly` supersedes `locateBaseObj` |
+| a path grammar for the web face                   | `DataPath` — `/db/collection/entry/field/extension…`, `#` cascade, role→`Type` schema map                                     | mount targets are `DataPath` addresses                            |
+| `type::T` → rest path to instances                | `DataPath(collection = <type name>)` + `SchemaSpace.resolveCollectionSchema`                                                  | `person::T → /person/1`, no router scan                           |
+| instance enumeration                              | `dp.entryIsWildcard()` → the native store read                                                                                | `/person/#`; only non-schema spaces still need a convention       |
+| a query-parameter dialect                         | the traversal vocabulary + existing pushdown rewrites (`from` + `take` / `where` / `count` / `sum` … → SQL / Mongo / Gremlin) | the web face needs no query parser                                |
+| a PATCH merge strategy                            | `DataPath.expandStructural` → per-leaf `resolveWrite`                                                                         | per-field native writes, pushdown preserved                       |
+| DELETE semantics                                  | write `noobj` → `writeComplete` closes the value's streams                                                                    | unlink *is* the resource-release hook                             |
+| per-request content negotiation                   | `DataPath.typeOf(ROLE_FIELD)` + `MIME.MIMEType.fromType`                                                                      | retires the extension-hint loop                                   |
+| "mount a space, get a webserver"                  | `AbstractDataPathSpace`'s flat/structured duality + migration                                                                 | arbitrary paths already work; no web policy needed                |
+| a collection whose membership is a type predicate | `grphSpace`'s `V` / `E` meta-collections (`isRefinementOf(VRTX_TYPE)`)                                                        | exactly the shape of `as?rest<=/m/type`                           |
 
 **Catalog**
 
-| the draft wanted to build | it already is | consequence |
-|---|---|---|
-| a universal exposure IR | a five-slot catalog appearing three times — `const/type/inst/rewrite` = `field/constructor/method` = `resource/collection/tool` (+ docs = prompt) | one row body, many surfaces |
-| a database's type index | an `InstSet` — `SchemaSpace.schema()` returns `at(SCHEMA)` as one | a DB space *is* an InstSet plus data: `as?mcp<=space` ≡ `as?mcp<=instset` |
-| an overload strategy for tools | one tool per base path, overloads resolved by the VM | corroborated live by the code index (`handleMessage` → a lst of three variants) |
+| the draft wanted to build      | it already is                                                                                                                                     | consequence                                                                     |
+|--------------------------------|---------------------------------------------------------------------------------------------------------------------------------------------------|---------------------------------------------------------------------------------|
+| a universal exposure IR        | a five-slot catalog appearing three times — `const/type/inst/rewrite` = `field/constructor/method` = `resource/collection/tool` (+ docs = prompt) | one row body, many surfaces                                                     |
+| a database's type index        | an `InstSet` — `SchemaSpace.schema()` returns `at(SCHEMA)` as one                                                                                 | a DB space *is* an InstSet plus data: `as?mcp<=space` ≡ `as?mcp<=instset`       |
+| an overload strategy for tools | one tool per base path, overloads resolved by the VM                                                                                              | corroborated live by the code index (`handleMessage` → a lst of three variants) |
 
 **The one hole.** Every row above is an identity except one: *resolve-vs-reference at the transport boundary* is
 genuinely unmade. Reads can carry auto pointers (Appendix A's probe returned `!@…` for a class rec) — correct for
@@ -77,8 +77,8 @@ item in this design that is a new decision rather than a rediscovery.
 ### 1.1 The mount table
 
 `route` is a config key on every space: `AbstractSpace.routes()` returns `at(route).jvmAs()`
-(`AbstractSpace.java:151-153`), a `Map<Uri, Obj>`. Route keys are paths (`/mcp`, `/marko`, `/`); route
-**values are objs** — a uri, a handler `Type`, or an `mcpServer` instance, or a code expression that evaluates
+(`AbstractSpace.java:151-153`), a `Map<Uri, Obj>`. Route keys are paths (`/mcp`, `/marko`, `/`); route **values are
+objs** — a uri, a handler `Type`, or an `mcpServer` instance, or a code expression that evaluates
 to one.
 
 `drstynx.boot.mtron` shows two independent tables:
@@ -89,7 +89,7 @@ httpspace::[host => <http://localhost:8777>, ..., route => [/mcp     => mcp_mtro
                                                            /dr      => /usr/dr,
                                                            /marko   => /usr/marko,
                                                            /message => mcp_message,
-                                                           /        => mfs:docs/website/]]  @/sys/space/web/http
+                                                           /        => fs:docs/website/]]  @/sys/space/web/http
 wsspace::[host => <ws://0.0.0.0:8555>,      ..., route => [/drstynx => *dr.as(skill::T).as(mcp_server::T),
                                                            /mcp     => mcp_mtron,
                                                            /message => mcp_message,
@@ -109,13 +109,13 @@ performed inline in the boot file.
 `httpSpace` (`httpSpace.java:127-172`) and `wsSpace.mWebSocketServer.createServer`
 (`wsSpace.java:201-251`) each walk the route table and run the *same* three-lane dispatch by hand:
 
-| lane | http | ws |
-|---|---|---|
-| resolve the RHS | `Space.Helper.resolveApply` + `Router.global().read` on a uri (`:139-141`) | same (`:213-215`) |
-| materialize an `mcp_server` type | constructor sniff `specificType(...).test(MCP_SERVER_TYPE)` (`:143-148`) | same (`:216-222`) |
-| handler `Type` | `createHandlerRoute(server, left, target.vid())` (`:149-152`) | `constructor().apply(config)` then `handler.self(...)` (`:233-239`) |
-| `mcpServer` instance | wrap in `mcp_httpHandler` (`:153-156`) | wrap in `mcp_wsHandler` (`:231-232`) |
-| uri (not a type) | assume web root, `createWebHandlerRoute` (`:157-161`) | not supported (throws `websocket handler type required`) |
+| lane                             | http                                                                       | ws                                                                  |
+|----------------------------------|----------------------------------------------------------------------------|---------------------------------------------------------------------|
+| resolve the RHS                  | `Space.Helper.resolveApply` + `Router.global().read` on a uri (`:139-141`) | same (`:213-215`)                                                   |
+| materialize an `mcp_server` type | constructor sniff `specificType(...).test(MCP_SERVER_TYPE)` (`:143-148`)   | same (`:216-222`)                                                   |
+| handler `Type`                   | `createHandlerRoute(server, left, target.vid())` (`:149-152`)              | `constructor().apply(config)` then `handler.self(...)` (`:233-239`) |
+| `mcpServer` instance             | wrap in `mcp_httpHandler` (`:153-156`)                                     | wrap in `mcp_wsHandler` (`:231-232`)                                |
+| uri (not a type)                 | assume web root, `createWebHandlerRoute` (`:157-161`)                      | not supported (throws `websocket handler type required`)            |
 
 Both spaces also duplicate: config parsing of host/pattern/route/q, a private session `memSpace` cache
 (`httpSpace.java:129`, `wsSpace.java:124`), session keying, `close()`/shutdown-hook handling, and an
@@ -127,8 +127,8 @@ Both spaces also duplicate: config parsing of host/pattern/route/q, a private se
 `HttpRec` and `WebSocketRec` are both `MRec`s whose jvm keys are **protocol verbs**:
 
 - `HttpRec`: `on_get`, `on_post`, `on_put`, `on_delete`, `on_patch`, `on_head`, `on_options`, `on_error`,
-  plus defaults for `send`/`close` (`HttpRec.java:94-114`); `handle()` switches on the HTTP method
-  (`:124-144`); each `do*` delegates to `dispatchToMtron(key, exchange)` (`:151-195`).
+  plus defaults for `send`/`close` (`HttpRec.java:94-114`); `handle()` switches on the HTTP method (`:124-144`); each
+  `do*` delegates to `dispatchToMtron(key, exchange)` (`:151-195`).
 - `WebSocketRec`: `on_open`, `on_message`, `on_close`, `on_error`, plus `send`, `send_recv`, `close`
   (`WebSocketRec.java:49-85`); `WebSocketObj` declares the interface (`WebSocketObj.java:45-181`).
 
@@ -140,22 +140,22 @@ by the `Mcp-Session-Id` header (`httpSpace.java:193-194`), ws keys by the socket
 
 ### 1.4 The handler family
 
-| class | role |
-|---|---|
-| `mcpServer` | the one real protocol engine; transport-agnostic JSON-RPC dispatch (`mcpServer.java:119-158`) |
-| `mcp_wsHandler` | composes an `mcpServer`; ws transport (`mcp_wsHandler.java:95-141`) |
-| `mcp_httpHandler` | composes an `mcpServer`; streamable-http transport, incl. session-id (`mcp_httpHandler.java`) |
-| `mtron_wsHandler` | 30 lines of verbs: `on_message => eval` (`mtron_wsHandler.java:70-110`) |
-| `mtron_httpHandler` | http twin |
-| `web_httpHandler` | 440 lines: the web-root GET policy + the write-verb algebra (`web_httpHandler.java`) |
-| `mcp_emulator_wsHandler` / `mcp_emulator_httpHandler` | builder-produced tool/resource/prompt recs (`mcpEmulatorBuilder`) |
+| class                                                 | role                                                                                          |
+|-------------------------------------------------------|-----------------------------------------------------------------------------------------------|
+| `mcpServer`                                           | the one real protocol engine; transport-agnostic JSON-RPC dispatch (`mcpServer.java:119-158`) |
+| `mcp_wsHandler`                                       | composes an `mcpServer`; ws transport (`mcp_wsHandler.java:95-141`)                           |
+| `mcp_httpHandler`                                     | composes an `mcpServer`; streamable-http transport, incl. session-id (`mcp_httpHandler.java`) |
+| `mtron_wsHandler`                                     | 30 lines of verbs: `on_message => eval` (`mtron_wsHandler.java:70-110`)                       |
+| `mtron_httpHandler`                                   | http twin                                                                                     |
+| `web_httpHandler`                                     | 440 lines: the web-root GET policy + the write-verb algebra (`web_httpHandler.java`)          |
+| `mcp_emulator_wsHandler` / `mcp_emulator_httpHandler` | builder-produced tool/resource/prompt recs (`mcpEmulatorBuilder`)                             |
 
 ### 1.5 Materials that already exist (nothing here needs inventing)
 
 - **MIME** — `MIME.MIMEType.of/fromType/fromExtension/toTid/serializer/fromBytes/toBytes`
   (`MIME.java:92-266`). Full content negotiation, both directions, tid↔media-type.
-- **docq** — `docWrap` in every inst set; `mTool.mtronInstToDocs` reads `?docq` for descriptions
-  (`mTool.java:206-219`). `find_inst` searches the family (`mcpMetatronBuilder.java:193-214`).
+- **docq** — `docWrap` in every inst set; `mTool.mtronInstToDocs` reads `?docq` for descriptions (`mTool.java:206-219`).
+  `find_inst` searches the family (`mcpMetatronBuilder.java:193-214`).
 - **subq** — live change notification, already wired for MCP:
   `mcpServer.subscribeResource` writes a `?subq` sub whose code captures
   `notifications/resources/updated` into a per-server outbox (`mcpServer.java:403-465`).
@@ -191,8 +191,8 @@ Each finding is a reason the current shape resists both asks.
    feature.
 
 5. **Session identity is three mechanisms.** http: `Mcp-Session-Id` header → composite `sessionVid` → handler
-   cached in a private `memSpace` (`httpSpace.java:193-218`). ws: socket attachment + counter
-   (`wsSpace.java:226`). mcp-http: a `sessions` `ConcurrentHashMap` **plus** a mutable `sessionId` field on a
+   cached in a private `memSpace` (`httpSpace.java:193-218`). ws: socket attachment + counter (`wsSpace.java:226`).
+   mcp-http: a `sessions` `ConcurrentHashMap` **plus** a mutable `sessionId` field on a
    handler instance the space shares across requests (`mcp_httpHandler.java:83-84`, `:120-129`) — the same bug
    class `HttpRec`'s `ThreadLocal` was added to fix. `initialize` also mints a fresh id even when the client
    sent one, and `sessions` only shrinks on `DELETE` (`:186-188`). `doGet` is a 501 SSE stub (`:158-162`).
@@ -211,8 +211,8 @@ Each finding is a reason the current shape resists both asks.
    address with `?docq` attached and `?subq` subscribable — the liveness is available and unused.
 
 9. **InstSet tools will collide.** `INST_TABLE` is `Map<fURI basePath, Set<Inst>>` — deliberately, for
-   overloads (`AbstractInstSet.java:50`, `:130`) — while `mTool.toolName(tid)` flattens the tid
-   (`mTool.java:134-136`), so `plus?int<=int` and `plus?real<=real` both become `m_math_plus`. MCP requires
+   overloads (`AbstractInstSet.java:50`, `:130`) — while `mTool.toolName(tid)` flattens the tid (`mTool.java:134-136`),
+   so `plus?int<=int` and `plus?real<=real` both become `m_math_plus`. MCP requires
    unique names.
 
 10. **`httpSpace` is both the web server and the `http://` client address space, and the server half is
@@ -247,11 +247,11 @@ The user's instinct is right, and `java::T` proves it: the live code index conve
 through an `as` projection (§7). Three families, distinguished by the base type, which is also what makes the
 graph's audit meaningful for each:
 
-| family | base | members | nature |
-|---|---|---|---|
-| **encoding** | `str::T` | markdown, html, xml, yaml, java, xsv/csv, css, json | how a `str` is structured; MIME-bridged (`toTid`/`fromType`); round-trippable |
-| **surface** | `rec::T` | `http::T` (the methods exist) with `rest::T <: http::T` (what they mean), `ws::T` (frames), `mcp::T`, `mtron::T`, `stream::T` | one obj, many faces |
-| **carrier** | socket-backed | `http::T` (`HTTP_SOCKET_TYPE`, `/m/web/http/http_socket`), `ws::T` (`WS_WEBSOCKET_TYPE`, `/m/web/ws/web_socket`), `stdio` | how bytes arrive |
+| family       | base          | members                                                                                                                       | nature                                                                        |
+|--------------|---------------|-------------------------------------------------------------------------------------------------------------------------------|-------------------------------------------------------------------------------|
+| **encoding** | `str::T`      | markdown, html, xml, yaml, java, xsv/csv, css, json                                                                           | how a `str` is structured; MIME-bridged (`toTid`/`fromType`); round-trippable |
+| **surface**  | `rec::T`      | `http::T` (the methods exist) with `rest::T <: http::T` (what they mean), `ws::T` (frames), `mcp::T`, `mtron::T`, `stream::T` | one obj, many faces                                                           |
+| **carrier**  | socket-backed | `http::T` (`HTTP_SOCKET_TYPE`, `/m/web/http/http_socket`), `ws::T` (`WS_WEBSOCKET_TYPE`, `/m/web/ws/web_socket`), `stdio`     | how bytes arrive                                                              |
 
 Re-parenting is the whole implementation of two of the three: `mcp_server::T <: mcp::T` and
 `httprec::T <: rest::T`. After that the transport asks `target.test(mcp::T)` and then `as` — the constructor
@@ -283,8 +283,8 @@ Two things fall out that the first draft's single surface type could not express
    wrappers today, and why those rows appear in §8.2's table.
 
 `web` therefore retires as a *type* and stays a *namespace* (`/m/web`, `webInstSet`); the type a mount names is
-`rest::T`. `rest` is a new token of the same kind as `mcp` — a protocol name — which is why it earns its place
-(Tokens already carries `mcp` for precisely this reason).
+`rest::T`. `rest` is a new token of the same kind as `mcp` — a protocol name — which is why it earns its place (Tokens
+already carries `mcp` for precisely this reason).
 
 **Hypothesis to verify (do not build on it yet):** the audit's violation classes appear to *classify* these
 families. `COUPLING`/`ISOCHAIN` mean a reverse path exists (candidate isomorphism) — what an *encoding*
@@ -300,13 +300,13 @@ the surface has no slot for). Calibration pairs already in the graph: `html ⇄ 
 "Which types must a projection be able to end at?" has no single answer, because **four different things get
 called *a web type*** and only one of them is what an obj is projected *to*:
 
-| level | what it is | in the code | chosen by |
-|---|---|---|---|
-| **addressee** | the URI of the objs | metatron's native addressing — every obj already has one | the mount + the request path |
-| **surface** | the conversation: which verbs exist | `rest::T` (`on_get`/`on_put`/… — REST), `mcp::T` (`tool`/`resource`/`prompt` + JSON-RPC), `mtron::T` (`on_message` ⇒ eval), `stream::T` | the mount (or negotiation) |
-| **carrier** | how the bytes arrive | `http::T` (`HTTP_SOCKET_TYPE`), `ws::T` (`WS_WEBSOCKET_TYPE`), `stdio` | the listener |
-| **media type** | the name of a body encoding | `MIME.MIMEType` — 26 members, typed in mtron as `MIME_OBJ_TYPE` (a union over `uri(<mediaType>)`) | the request (`Accept`, `?mimeq`) |
-| **content type** | the leaf: what the body *is* | the tids `MIME.MIMEType.toTid()` maps to — `html::T`, `markdown::T`, `web_json::T`, `xml::T`, `css::T`, `java::T`, `yaml::T` over `str::T`; the binary family over `bytes::T` (`image::T` ← `as?image<=bytes`) | the request, through the same bridge |
+| level            | what it is                          | in the code                                                                                                                                                                                                    | chosen by                            |
+|------------------|-------------------------------------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|--------------------------------------|
+| **addressee**    | the URI of the objs                 | metatron's native addressing — every obj already has one                                                                                                                                                       | the mount + the request path         |
+| **surface**      | the conversation: which verbs exist | `rest::T` (`on_get`/`on_put`/… — REST), `mcp::T` (`tool`/`resource`/`prompt` + JSON-RPC), `mtron::T` (`on_message` ⇒ eval), `stream::T`                                                                        | the mount (or negotiation)           |
+| **carrier**      | how the bytes arrive                | `http::T` (`HTTP_SOCKET_TYPE`), `ws::T` (`WS_WEBSOCKET_TYPE`), `stdio`                                                                                                                                         | the listener                         |
+| **media type**   | the name of a body encoding         | `MIME.MIMEType` — 26 members, typed in mtron as `MIME_OBJ_TYPE` (a union over `uri(<mediaType>)`)                                                                                                              | the request (`Accept`, `?mimeq`)     |
+| **content type** | the leaf: what the body *is*        | the tids `MIME.MIMEType.toTid()` maps to — `html::T`, `markdown::T`, `web_json::T`, `xml::T`, `css::T`, `java::T`, `yaml::T` over `str::T`; the binary family over `bytes::T` (`image::T` ← `as?image<=bytes`) | the request, through the same bridge |
 
 **`mcp`, `html` and `jpg` are not peers.** `mcp::T` is a *surface*; `html::T` and `image::T` are *leaves*. Every
 projection is a **pair**, and the halves are chosen at different times:
@@ -336,20 +336,20 @@ type is in force: `http::T` alone supplies the methods, `rest::T <: http::T` sup
 
 **The leaf inventory as it actually stands** — the diagnostic the row table needs:
 
-| media type | content type | `fromType` | `toTid` | note |
-|---|---|---|---|---|
-| `application/x-mtron` | *none, by design* | — | `null` (deliberate) | the vm's own encoding; the honest default |
-| `text/html` | `html::T` | ✓ | ✓ | round-trips |
-| `text/markdown` | `markdown::T` | ✓ | ✓ | round-trips |
-| `application/json` | `web_json::T` | ✓ | ✓ | `application/ld+json` has no type |
-| `application/xml` | `xml::T` | ✓ | ✓ | `atom+xml`, `xhtml+xml` have no type |
-| `text/css` | `css::T` | ✓ | ✓ | round-trips |
-| `text/x-java` | `java::T` | ✓ | ✓ | round-trips |
-| `application/yaml` | `yaml::T` | **✗ missing** | ✓ | **one-way** — outbound falls through to the default |
-| *(no member)* | `csv::T`, `tsv::T`, `xsv::T` | — | — | types exist in `webInstSet`; no media type at all |
-| `image/png` · `image/jpeg` · `image/gif` · `image/x-icon` | **none** | ✗ | ✗ | typed by extension only; `image::T` (`/m/mach/file/image`, `as?image<=bytes`) exists but nothing bridges it |
-| `image/svg+xml` | none | ✗ | ✗ | it is XML text; unclaimed |
-| `application/bson` · `application/javascript` · `text/javascript` · `text/plain` · `text/x-shellscript` · `text/x-python` · `application/octet-stream` · `media/mpeg` | none | ✗ | ✗ | some have serializers; none has a content type |
+| media type                                                                                                                                                            | content type                 | `fromType`     | `toTid`             | note                                                                                                        |
+|-----------------------------------------------------------------------------------------------------------------------------------------------------------------------|------------------------------|----------------|---------------------|-------------------------------------------------------------------------------------------------------------|
+| `application/x-mtron`                                                                                                                                                 | *none, by design*            | —              | `null` (deliberate) | the vm's own encoding; the honest default                                                                   |
+| `text/html`                                                                                                                                                           | `html::T`                    | ✓             | ✓                  | round-trips                                                                                                 |
+| `text/markdown`                                                                                                                                                       | `markdown::T`                | ✓             | ✓                  | round-trips                                                                                                 |
+| `application/json`                                                                                                                                                    | `web_json::T`                | ✓             | ✓                  | `application/ld+json` has no type                                                                           |
+| `application/xml`                                                                                                                                                     | `xml::T`                     | ✓             | ✓                  | `atom+xml`, `xhtml+xml` have no type                                                                        |
+| `text/css`                                                                                                                                                            | `css::T`                     | ✓             | ✓                  | round-trips                                                                                                 |
+| `text/x-java`                                                                                                                                                         | `java::T`                    | ✓             | ✓                  | round-trips                                                                                                 |
+| `application/yaml`                                                                                                                                                    | `yaml::T`                    | **✗ missing** | ✓                  | **one-way** — outbound falls through to the default                                                         |
+| *(no member)*                                                                                                                                                         | `csv::T`, `tsv::T`, `xsv::T` | —              | —                   | types exist in `webInstSet`; no media type at all                                                           |
+| `image/png` · `image/jpeg` · `image/gif` · `image/x-icon`                                                                                                             | **none**                     | ✗             | ✗                  | typed by extension only; `image::T` (`/m/mach/file/image`, `as?image<=bytes`) exists but nothing bridges it |
+| `image/svg+xml`                                                                                                                                                       | none                         | ✗             | ✗                  | it is XML text; unclaimed                                                                                   |
+| `application/bson` · `application/javascript` · `text/javascript` · `text/plain` · `text/x-shellscript` · `text/x-python` · `application/octet-stream` · `media/mpeg` | none                         | ✗             | ✗                  | some have serializers; none has a content type                                                              |
 
 Three gaps, all small, all worth closing before the row table is written:
 
@@ -381,17 +381,17 @@ is the default, and why the mount table enumerates four surfaces rather than 26 
 `AS_INST_TID = /m/inst/as` (`mInstSet.java:154`); `mFluent.as_(obj)` is
 `instB(AS_INST_TID, lst(obj))` (`mFluent.java:328-330`). Every type contributes rows keyed `?dom<=rng`:
 
-| capability the design needs | already provided |
-|---|---|
+| capability the design needs                       | already provided                                                                                                                        |
+|---------------------------------------------------|-----------------------------------------------------------------------------------------------------------------------------------------|
 | dispatch keyed by (what you have × what you want) | the family itself — ~70 rows; `Str`/`Int`/`Bool`/`Real`/`Uri`/`Lst`/`Rec`/`Rel`/`Code`/`Objs` plus `web`/`llm`/`ide`/`math`/`mach`/`ui` |
-| lookup in one call | `ScoringResolver` fast path: `Router.readFromSpace(as?dom=specificTypeId(lhs).rng=specificTypeId(arg))` (`:89-97`) |
-| specificity resolution | `scoreSpecificity` — dom 1000 (+500 exact basePath), args 500 (+250), **+2000 when the rng matches the requested type** (`:242-299`) |
-| wildcards / generics | dom and rng are `fURI` patterns — `ALL.maybeSome()`, `TID.some()`, `TID.maybe()`; per-instruction `A`/`B` generics |
-| refinement-aware matching | `Inst.instDomRngMatch` and `refines` = `testNominally && c().within()` (`Inst.java:445-451`, `:971-973`) |
-| typed + documented config | `checkArgs` against `lst(T(...))` arg specs (`:110-150`); `docWrap`; `find_inst` |
-| lattice audit | `Inst.Helper.checkAsGraph()` — `DUPLICATE`, `AMBIGUOUS`, `INCOMPARABLE`, `COUPLING`, `ISOCHAIN`, `RETRACT` (`Inst.java:775-925`) |
-| closure under subtyping | `implicitAsGraph()` manifests `as?src<=dst` for every refinement pair already present (`:940-963`) |
-| extension from mtron | rows are declared in an inst set's `inst` table, i.e. writable in a boot file |
+| lookup in one call                                | `ScoringResolver` fast path: `Router.readFromSpace(as?dom=specificTypeId(lhs).rng=specificTypeId(arg))` (`:89-97`)                      |
+| specificity resolution                            | `scoreSpecificity` — dom 1000 (+500 exact basePath), args 500 (+250), **+2000 when the rng matches the requested type** (`:242-299`)    |
+| wildcards / generics                              | dom and rng are `fURI` patterns — `ALL.maybeSome()`, `TID.some()`, `TID.maybe()`; per-instruction `A`/`B` generics                      |
+| refinement-aware matching                         | `Inst.instDomRngMatch` and `refines` = `testNominally && c().within()` (`Inst.java:445-451`, `:971-973`)                                |
+| typed + documented config                         | `checkArgs` against `lst(T(...))` arg specs (`:110-150`); `docWrap`; `find_inst`                                                        |
+| lattice audit                                     | `Inst.Helper.checkAsGraph()` — `DUPLICATE`, `AMBIGUOUS`, `INCOMPARABLE`, `COUPLING`, `ISOCHAIN`, `RETRACT` (`Inst.java:775-925`)        |
+| closure under subtyping                           | `implicitAsGraph()` manifests `as?src<=dst` for every refinement pair already present (`:940-963`)                                      |
+| extension from mtron                              | rows are declared in an inst set's `inst` table, i.e. writable in a boot file                                                           |
 
 Rows that already do the relevant work: `as?tool<=/m/inst` (`llmInstSet.java:716`), `as?tool<=docs`
 (`:708`), `as?mcp_server<=skill` (`webInstSet.java:535`), `as?mcp_client<=json` / `as?json<=mcp_client`
@@ -417,24 +417,24 @@ a => b => c.>>.>>  ==> c
 
 ### 5.1 What is live today (probed against the running VM)
 
-| piece | state | evidence |
-|---|---|---|
-| relation nesting | **live** | `a => b => c` → `["<a>",["<b>","<c>"]]` i.e. `a => (b => c)` |
-| left pop | **live** | `a => b => c.>>.>>` → `"<c>"` |
-| type as a path operand | **not live** | `rec::T => doc::T => inst::T` → parse error, line 1 col 7 (`could not parse at ' '`) |
-| `<...>` token | **not live** | no token |
-| single-hop `as` lookup by (dom, rng) | **live** | `ScoringResolver.java:89-97` |
-| `as` specificity scoring | **live** | `+2000` on rng alignment (`:279-286`) |
-| subtype closure of the graph | **live** | `implicitAsGraph` (`Inst.java:940-963`) |
-| as-graph audit | **live but ungated** | `AsGraphTest.java:45-59` logs everything except `INCOMPARABLE` |
-| `as()` accepting a relation path | **not live** | the argument form above |
+| piece                                | state                | evidence                                                                             |
+|--------------------------------------|----------------------|--------------------------------------------------------------------------------------|
+| relation nesting                     | **live**             | `a => b => c` → `["<a>",["<b>","<c>"]]` i.e. `a => (b => c)`                         |
+| left pop                             | **live**             | `a => b => c.>>.>>` → `"<c>"`                                                        |
+| type as a path operand               | **not live**         | `rec::T => doc::T => inst::T` → parse error, line 1 col 7 (`could not parse at ' '`) |
+| `<...>` token                        | **not live**         | no token                                                                             |
+| single-hop `as` lookup by (dom, rng) | **live**             | `ScoringResolver.java:89-97`                                                         |
+| `as` specificity scoring             | **live**             | `+2000` on rng alignment (`:279-286`)                                                |
+| subtype closure of the graph         | **live**             | `implicitAsGraph` (`Inst.java:940-963`)                                              |
+| as-graph audit                       | **live but ungated** | `AsGraphTest.java:45-59` logs everything except `INCOMPARABLE`                       |
+| `as()` accepting a relation path     | **not live**         | the argument form above                                                              |
 
 Consistent with "the AsGraph work is not integrated into the main body of code yet".
 
 ### 5.2 Integration checklist, in dependency order
 
-1. **parser** — allow a *type*-valued left operand in path position (`T => T`), and add a `<...>` token.
-   (Today `rec::T =>` fails at parse, so this is the first blocker.)
+1. **parser** — allow a *type*-valued left operand in path position (`T => T`), and add a `<...>` token. (Today
+   `rec::T =>` fails at parse, so this is the first blocker.)
 2. **resolver** — interpret a rel-valued `as` argument as a recursive plan: hop to the head type (existing
    single-hop path), then recurse on the tail. This makes the path form **sugar over repeated hops**, so
    `x.as(a => b => c) ≡ x.as(a).as(b).as(c)`. Nothing else in `as` changes.
@@ -477,13 +477,13 @@ generic dom, or `checkAsGraph` reports `AMBIGUOUS`/`INCOMPARABLE` for the same-r
 The strongest corroboration of the "re-key a catalog" reading is that the same four-to-five slot shape appears
 independently at three levels — including one that is live in the running VM:
 
-| catalog slot | `InstSet` | code index (live) | MCP face |
-|---|---|---|---|
-| payloaded values | `const` | `field` | `resource` |
-| types | `type` | `constructor` | collection / `resourceTemplate` |
-| behavior | `inst` | `method` — key maps to one vid, or a lst of signature variants | `tool` |
-| rewrites | `rewrite` | not represented | internal — never exposed |
-| documentation | `docq` / `docWrap` | `comment` | `prompt` and description |
+| catalog slot     | `InstSet`          | code index (live)                                              | MCP face                        |
+|------------------|--------------------|----------------------------------------------------------------|---------------------------------|
+| payloaded values | `const`            | `field`                                                        | `resource`                      |
+| types            | `type`             | `constructor`                                                  | collection / `resourceTemplate` |
+| behavior         | `inst`             | `method` — key maps to one vid, or a lst of signature variants | `tool`                          |
+| rewrites         | `rewrite`          | not represented                                                | internal — never exposed        |
+| documentation    | `docq` / `docWrap` | `comment`                                                      | `prompt` and description        |
 
 Live probe: `/usr/marko/metatron/src/mcpServer()` returns a rec keyed
 `field` / `comment` / `constructor` / `method`, where non-overloaded methods point at a single vid
@@ -563,8 +563,8 @@ Consequences — each one replaces something the draft proposed to build:
 7. **Sub-path reads are `navigateWithin`**, and the two mount-mapping directions are `spaceURI()` and
    `vid(pattern)`. `locateBaseObj` + `at(subPath)` is a coarser approximation of the same walk.
 8. **"Collection" can be a type category.** `grphSpace` treats `V` / `E` as meta-collections by filtering schema
-   types on `isRefinementOf(VRTX_TYPE | EDGE_TYPE)` — precedent for a collection root whose membership is a
-   *type predicate* rather than a physical container, which is exactly the shape of `as?rest<=/m/type`.
+   types on `isRefinementOf(VRTX_TYPE | EDGE_TYPE)` — precedent for a collection root whose membership is a *type
+   predicate* rather than a physical container, which is exactly the shape of `as?rest<=/m/type`.
 
 **The core data algorithm: `resolveRead` / `unrollPoly` / `resolveWrite`** — read last, and it is the
 capstone: it means **the web layer is not a data layer**. `Space.Helper.resolveRead` takes only
@@ -582,8 +582,8 @@ pre/post read. Its three tiers:
    nested structure, recursing into nested polys and returning concrete `(uri, value)` pairs. This is why
    metatron never needs deep keys materialized: a value stored at an ancestor answers any descendant pattern.
 
-The result shape is already the REST shape: a **node** pattern yields `objs` of values (a document); a
-**branch** yields `objs` of `rel(uri, obj)` (a uri→value collection). `readStream` guarantees concrete,
+The result shape is already the REST shape: a **node** pattern yields `objs` of values (a document); a **branch** yields
+`objs` of `rel(uri, obj)` (a uri→value collection). `readStream` guarantees concrete,
 wildcard-free fURIs for every element.
 
 `resolveWrite` is the mirror with the same three-tier logic: write directly when the target exists or no
@@ -617,8 +617,8 @@ Consequences:
    `Space.Helper.strip` and `navigateWithin(…, detached)` are the existing hooks; every projection needs a
    stated policy, and probably a per-request override, because it changes both payload size and whether the
    response is readable outside metatron.
-6. **The division of labor, finally stated** — the web layer is *only* transport: parse the request into
-   (pattern, method, body, Accept) → call the space → serialize under the resolve policy → choose the status
+6. **The division of labor, finally stated** — the web layer is *only* transport: parse the request into (pattern,
+   method, body, Accept) → call the space → serialize under the resolve policy → choose the status
    code. Every data behavior this design needs already lives in `Space.Helper`.
 
 **Phase impact:** P0's write verbs should use `DataPath` + `expandStructural`; P1's mounts should express
@@ -633,8 +633,8 @@ Keep `route`. One table, shared by all carriers (transports filter by `transport
 one table:
 
 - **rewrite mount** — `pattern ⇒ pattern`, e.g. `[/my/docs/# ⇒ <mfs:docs/website/#>]`. Wildcards on both sides
-  capture and substitute; this generalizes `Space.Helper.routeFromSpace`'s prefix rewrite
-  (`Space.java:224-242`) from "strip prefix" to "capture", and subsumes `fsspace`'s `route: [root: => /usr/bin]`.
+  capture and substitute; this generalizes `Space.Helper.routeFromSpace`'s prefix rewrite (`Space.java:224-242`) from
+  "strip prefix" to "capture", and subsumes `fsspace`'s `route: [root: => /usr/bin]`.
 - **obj mount** — `pattern ⇒ <obj>.as(<path to protocol>)`, e.g. `[/dr/+ ⇒ *dr.as(mcp::T)]`.
 
 A rewrite mount is an obj mount whose target is a space and whose protocol is `web`, so one implementation
@@ -659,8 +659,8 @@ principled rule and keeps existing boot files working.
 
 #### 8.1.1 A worked example — the drstynx web section, rewritten
 
-One table, written once, referenced by both carriers. Entries are `pattern ⇒ target`, where the target is a
-**plan** (`<obj>.as(<surface>)`) or a **rewrite** (`<pattern>`):
+One table, written once, referenced by both carriers. Entries are `pattern ⇒ target`, where the target is a **plan**
+(`<obj>.as(<surface>)`) or a **rewrite** (`<pattern>`):
 
 ```
 [== the mount table: one rec, every carrier ==============================================]
@@ -707,16 +707,16 @@ webspace::[carrier => ws,   host => <ws://0.0.0.0:8555>,   pattern => <ws://#>,
 
 Against today:
 
-| today | new |
-|---|---|
-| two `route` tables, `/mcp` and `/message` duplicated | one rec at `/sys/space/web/route`, referenced by both carriers |
-| `/drstynx => *dr.as(skill::T).as(mcp_server::T)` (ws only) | `/dr/# => *dr.as(mcp::T)` — a surface name, and it rides any carrier |
-| `/docker => docker:` (http only) | `/docker/# => docker:#` — declares the capture explicitly |
-| `/ => mfs:docs/website/` | `/ => <mfs:docs/website/>` and `/docs/# => <mfs:docs/website/#>` (root + a named root) |
-| `/mtron => mtron_ws` (a handler type) | `/mtron => *router.as(mtron::T)` (a surface over an obj) |
-| `/mcp => mcp_mtron` | unchanged — the protocol is inferred |
-| `httpspace` / `wsspace` as two types | one `webspace` with a `carrier` key |
-| no way to say read-only for one mount | `read_only`, `default_page` on the entry |
+| today                                                      | new                                                                                    |
+|------------------------------------------------------------|----------------------------------------------------------------------------------------|
+| two `route` tables, `/mcp` and `/message` duplicated       | one rec at `/sys/space/web/route`, referenced by both carriers                         |
+| `/drstynx => *dr.as(skill::T).as(mcp_server::T)` (ws only) | `/dr/# => *dr.as(mcp::T)` — a surface name, and it rides any carrier                   |
+| `/docker => docker:` (http only)                           | `/docker/# => docker:#` — declares the capture explicitly                              |
+| `/ => mfs:docs/website/`                                   | `/ => <mfs:docs/website/>` and `/docs/# => <mfs:docs/website/#>` (root + a named root) |
+| `/mtron => mtron_ws` (a handler type)                      | `/mtron => *router.as(mtron::T)` (a surface over an obj)                               |
+| `/mcp => mcp_mtron`                                        | unchanged — the protocol is inferred                                                   |
+| `httpspace` / `wsspace` as two types                       | one `webspace` with a `carrier` key                                                    |
+| no way to say read-only for one mount                      | `read_only`, `default_page` on the entry                                               |
 
 **The rules the example encodes**
 
@@ -733,19 +733,19 @@ Against today:
 5. **Config lives on the entry** (or on the as-row's argument — decision §13.6). The keys are today's
    `rest::T` config keys: `read_only`, `default_page`, `in`/`out`. No new tokens.
 6. **Types and code are applied per session, not at boot.** Today `Space.Helper.resolveApply` evaluates a route
-   RHS once, during space construction (`Space.java:244-252`); `createHandlerRoute` then constructs a handler
-   *per session* (`httpSpace.java:196-218`). The table above needs the second behaviour for the whole value —
+   RHS once, during space construction (`Space.java:244-252`); `createHandlerRoute` then constructs a handler *per
+   session* (`httpSpace.java:196-218`). The table above needs the second behaviour for the whole value —
    which is exactly where a handler type's constructor is already run today, so this is a relocation, not a new
    concept.
 7. **Resolution is most specific first** — longest literal prefix, then most concrete segments. Today
-   `mWebSocketServer.createServer` takes the first match in map-iteration order
-   (`wsSpace.java:208-212`), so `/` can shadow `/docs/#`. This is a new requirement on the route walker.
+   `mWebSocketServer.createServer` takes the first match in map-iteration order (`wsSpace.java:208-212`), so `/` can
+   shadow `/docs/#`. This is a new requirement on the route walker.
 8. **Two spellings of "mount an X":** by *pattern* (`/docker/# => docker:#`) and by *obj*
    (`/# => *</sys/space/usr/dr>`). The pattern form wins when the target's prefix differs from the mount; the
    obj form wins when it does not.
 
-**Note the contrast between the two collection entries.** `/person/# => person::T.as(rest::T)` mounts the
-*type* — it needs the `as?rest<=/m/type` row, and it is the answer for instances scattered outside any one
+**Note the contrast between the two collection entries.** `/person/# => person::T.as(rest::T)` mounts the *type* — it
+needs the `as?rest<=/m/type` row, and it is the answer for instances scattered outside any one
 space. `/docker/# => docker:#` mounts the *space* — and there the type view is already free, because a
 `SchemaSpace` collection deref resolves to its type (`resolveCollectionSchema`, §8.0). Prefer the space form
 where one exists; the type form is the fallback, not the default.
@@ -801,12 +801,12 @@ Three findings from doing it, all of which bind P2/P4:
    `protocol::T`** (`webInstSetTest.testProtocolUnionClassifiesValues`). It does *not* fix the type question: a
    union's predicate is applied to the objs on its lhs, so `rest::T.test(protocol::T)` is now `false` where the
    nominal version answered `true`. The two questions therefore have two mechanisms, both pinned:
-   - **classifying a value or a route target** — use the *concrete* nominal surface (`test(rest::T)`,
-     `test(mcp::T)`), which answers for values and types alike;
-   - **classifying a *type* against the umbrella** — walk the **declared** chain
-     (`webHelper.isProtocolSurface`: `rest → http → protocol`).
-   And since none of these types has a constructor, nothing can be *coerced* into a surface — projection stays
-   explicit (`as(mcp::T)` resolving to a row that builds one).
+    - **classifying a value or a route target** — use the *concrete* nominal surface (`test(rest::T)`,
+      `test(mcp::T)`), which answers for values and types alike;
+    - **classifying a *type* against the umbrella** — walk the **declared** chain (`webHelper.isProtocolSurface`:
+      `rest → http → protocol`).
+      And since none of these types has a constructor, nothing can be *coerced* into a surface — projection stays
+      explicit (`as(mcp::T)` resolving to a row that builds one).
 3. **Only a single instruction has a checkable signature.** A `code` value — a fluent chain such as
    `5.as(uri::T)`, or the production `*dr.as(skill::T).as(mcp_server::T)` — resolves its rng when it is *applied*,
    so the validator accepts it unchecked. Such a code that yields a non-surface now reaches the `NONE` lane with a
@@ -821,8 +821,8 @@ rather than swallowing the whole space into *"server not started"*. Verified: `h
 `wsRouteLadderTest` (5), `webInstSetTest` (12), `mtron_httpHandlerTest` (12), `mcp_mtronTest` (34) — 69 tests,
 0 failures.
 
-**The route-value invariant (found by characterization, 2026-09-13).** A route value must be
-**uri-convertible *and* resolvable in the Router**, and the current implementation enforces neither at boot:
+**The route-value invariant (found by characterization, 2026-09-13).** A route value must be **uri-convertible *and*
+resolvable in the Router**, and the current implementation enforces neither at boot:
 
 - not uri-convertible (a bare instance, or an instance with a null vid) → the constructor's
   `LOG.info(..., r.second().uriValue(), ...)` throws, the `catch` logs *"server not started"*, and **the whole
@@ -840,8 +840,8 @@ entirely, and boot-time validation enforces both — which is what P1 replaces t
 
 ### 8.1.2 Templated mounts — the route as a rewrite rule
 
-A route RHS need not be a literal target. **URI templates are already implemented end to end**, so a mount can
-*compute* the data uri from the request:
+A route RHS need not be a literal target. **URI templates are already implemented end to end**, so a mount can *compute*
+the data uri from the request:
 
 ```
 /people/#   => </data/person/p_${name()}>.as(rest::T)
@@ -852,20 +852,20 @@ at that address is projected into a `rest::T` surface: an `HttpRec` whose `on_ge
 `on_delete` *are* the REST semantics for that resource. The meaning of each verb is specified entirely by the
 `as`-type argument — which is what makes the protocol a type rather than a handler.
 
-| piece | already exists as |
-|---|---|
-| parsing `${...}` inside a uri, as an atomic unit | `mParser.m_furi_template()` (`mParser.java:939-950`), tried before the plain furi characters |
-| remembering which component each template belongs to | `fURI.templates()` → `List<Pair<Component, String>>`; `AbstractfURI` re-emits them when rewriting |
-| parsing each expression once | `MUri.parsedTemplates()` — a memoized `List<Pair<Component, Obj>>` (`MUri.java:40-80`) |
-| evaluating against an lhs | `Uri.apply(lhs)` → `expandTemplate(...)` (`Uri.java:150-155`, `:164-229`): each expression is `apply(lhs)`ed, coerced per component, substituted |
+| piece                                                  | already exists as                                                                                                                                 |
+|--------------------------------------------------------|---------------------------------------------------------------------------------------------------------------------------------------------------|
+| parsing `${...}` inside a uri, as an atomic unit       | `mParser.m_furi_template()` (`mParser.java:939-950`), tried before the plain furi characters                                                      |
+| remembering which component each template belongs to   | `fURI.templates()` → `List<Pair<Component, String>>`; `AbstractfURI` re-emits them when rewriting                                                 |
+| parsing each expression once                           | `MUri.parsedTemplates()` — a memoized `List<Pair<Component, Obj>>` (`MUri.java:40-80`)                                                            |
+| evaluating against an lhs                              | `Uri.apply(lhs)` → `expandTemplate(...)` (`Uri.java:150-155`, `:164-229`): each expression is `apply(lhs)`ed, coerced per component, substituted  |
 | expanding a template *argument* during inst resolution | `Inst.Helper`'s argument resolution applies each arg to the lhs and explicitly permits template expansion to change the arg (`Inst.java:641-652`) |
 
 Templates are **per component** — `SCHEME`, `HOST`, `PORT`, `PATH`, `QUERY` — so a mount can compute a host or
 inject a query, not just a path segment.
 
 **The one thing that changes.** Today `Space.Helper.resolveApply` evaluates a route RHS with **no lhs**
-(`Space.java:244-252`), so a template has nothing to bind to. The change is to apply the route value with the
-**matched request uri as its lhs** (§8.1.1 rule 6) — which is what makes `${name()}` mean "the tail of the
+(`Space.java:244-252`), so a template has nothing to bind to. The change is to apply the route value with the **matched
+request uri as its lhs** (§8.1.1 rule 6) — which is what makes `${name()}` mean "the tail of the
 request". Two bindings, kept deliberately distinct:
 
 - **addressing** — the data uri is `routeValue.apply(matchedRequestUri)`; the expressions see the request *uri*,
@@ -912,8 +912,8 @@ yield a `protocol::T`.** It need not expose any internal structure:
 /x/y/#  =>  inst?rest<=uri(){ ...written in java... }
 ```
 
-(the `a<=b` spelling is `dom=b&rng=a`, so this reads `?dom=uri&rng=rest`). The three-stage chain below is the
-*idiomatic authoring* of such an instruction using existing insts — not a required shape.
+(the `a<=b` spelling is `dom=b&rng=a`, so this reads `?dom=uri&rng=rest`). The three-stage chain below is the *idiomatic
+authoring* of such an instruction using existing insts — not a required shape.
 
 **Is `protocol::T` the general rng?** Yes, with three precisions:
 
@@ -950,12 +950,12 @@ the pattern (the user's formalization):
                       uri ::T ⇒ uri::T              uri::T ⇒ obj                  obj ⇒ protocol::T
 ```
 
-| stage | shape | existing machinery | typed by |
-|---|---|---|---|
-| **pattern** | a `uri::T` pattern — `+`, `#`, and (new) named groups | `fURI.test`, the mount key | the mount |
-| **alignment / rewrite** | `uri::T ⇒ uri::T` | uri templates (`expandTemplate`), `retractPattern().extend(capture)`, `routeToSpace` / `routeFromSpace`, `regex` + named groups | `?dom=uri&rng=uri` |
-| **generation** | `uri::T ⇒ obj` | `*` = `at` / `from`, plus the per-space qprocs | `?dom=uri&rng=#` |
-| **projection** | `obj ⇒ protocol` | the `as` rows | `?dom=#&rng=rest::T` / `mcp::T` / … |
+| stage                   | shape                                                 | existing machinery                                                                                                              | typed by                            |
+|-------------------------|-------------------------------------------------------|---------------------------------------------------------------------------------------------------------------------------------|-------------------------------------|
+| **pattern**             | a `uri::T` pattern — `+`, `#`, and (new) named groups | `fURI.test`, the mount key                                                                                                      | the mount                           |
+| **alignment / rewrite** | `uri::T ⇒ uri::T`                                     | uri templates (`expandTemplate`), `retractPattern().extend(capture)`, `routeToSpace` / `routeFromSpace`, `regex` + named groups | `?dom=uri&rng=uri`                  |
+| **generation**          | `uri::T ⇒ obj`                                        | `*` = `at` / `from`, plus the per-space qprocs                                                                                  | `?dom=uri&rng=#`                    |
+| **projection**          | `obj ⇒ protocol`                                      | the `as` rows                                                                                                                   | `?dom=#&rng=rest::T` / `mcp::T` / … |
 
 Six consequences:
 
@@ -994,11 +994,11 @@ where the pattern's matched groups go (q-values on the aligned uri, or a rec lhs
 That question was a mistake: it invents a binding step that the language does not need. The dom of the route function
 *is* the request uri, and the template expressions navigate it directly:
 
-| want | write |
-|------|-------|
-| the tail segment — `/people/34` → `34` | `${name()}` |
-| the *n*th path segment | `${as(rec::T).>>path/2}` (0-indexed, empty leading element: segment *n* is `path/(n+1)`) |
-| a mount-relative view | compose first: `retract(k)` / `removePrefix(…)` then the accessor |
+| want                                   | write                                                                                    |
+|----------------------------------------|------------------------------------------------------------------------------------------|
+| the tail segment — `/people/34` → `34` | `${name()}`                                                                              |
+| the *n*th path segment                 | `${as(rec::T).>>path/2}` (0-indexed, empty leading element: segment *n* is `path/(n+1)`) |
+| a mount-relative view                  | compose first: `retract(k)` / `removePrefix(…)` then the accessor                        |
 
 So stage 2 has no capture product to carry and no `qLess()` cleanup to remember — there is one lhs type (a uri) across
 all stages, the alignment is a pure `uri ⇒ uri` function, and a route is debuggable by looking at the request uri.
@@ -1054,8 +1054,8 @@ Three consequences, all of them favourable:
   same uri is exactly the `AMBIGUOUS` case `checkAsGraph` already defines for same-rng doms (§8.1.3). That kills
   the current "first match in map-iteration order" behaviour (`wsSpace.java:208-212`), where `/` can shadow
   `/docs/#`, by making it a boot-time complaint instead of a routing accident.
-- **The deployment describes itself.** `/m/web/route` is an obj like any other, so the mount list is readable
-  *through the protocols it defines* — `*/m/web/route` renders the table, `?mimeq` picks the rendering, `?docq`
+- **The deployment describes itself.** `/m/web/route` is an obj like any other, so the mount list is readable *through
+  the protocols it defines* — `*/m/web/route` renders the table, `?mimeq` picks the rendering, `?docq`
   documents it. An agent can enumerate its own mounts; combined with `find_inst` over the route-typed insts, the
   routing vocabulary is discoverable rather than implied by lambdas.
 
@@ -1075,16 +1075,16 @@ once, exactly as before — deliberately, because a `code` route value which *ma
 otherwise re-materialize it on every request. The live boot's `/drstynx => *dr.as(skill::T).as(mcp_server::T)` is
 the case that makes this non-optional.
 
-| piece | role |
-|---|---|
-| `webHelper.isTemplated(Obj)` | `uriValue().hasTemplates()` — the one predicate that decides per-request vs once |
-| `webHelper.align(space, value, requestUri)` | templated → `value.apply(uri(requestUri))`; else → `Space.Helper.resolveApply` (unchanged) |
-| `httpSpace.resolveRoute(value, requestUri)` | align, then classify. `resolveRoute(value)` still exists for the untemplated case, so both paths share one ladder |
-| `RouteLane.address` vs `RouteLane.webRoot` | *exactly one* is set: an aligned value has consumed the request path so its uri **is** the address; a plain uri is a root the mount still extends |
-| `HttpRec.address()` + `handle(exchange, address)` | the address rides a per-request `ThreadLocal`, mirroring `EXCHANGE` and for the same reason (the handler is shared, dispatch is pooled) |
-| `buildRequest` | puts it in the request rec as `web_root`: **present means "this is the address, nothing is appended"** |
-| `httpSpace.handlerVid(mount, sid, lane)` | the cache key — (mount, client, resolved **target**). The address is deliberately absent, for the reason §8.1.2 gives |
-| `web_httpHandler.resolveAddress(exchange)` | the two duplicated address computations (`:90-107`, `:404-413`) collapse into one that prefers the route address |
+| piece                                             | role                                                                                                                                              |
+|---------------------------------------------------|---------------------------------------------------------------------------------------------------------------------------------------------------|
+| `webHelper.isTemplated(Obj)`                      | `uriValue().hasTemplates()` — the one predicate that decides per-request vs once                                                                  |
+| `webHelper.align(space, value, requestUri)`       | templated → `value.apply(uri(requestUri))`; else → `Space.Helper.resolveApply` (unchanged)                                                        |
+| `httpSpace.resolveRoute(value, requestUri)`       | align, then classify. `resolveRoute(value)` still exists for the untemplated case, so both paths share one ladder                                 |
+| `RouteLane.address` vs `RouteLane.webRoot`        | *exactly one* is set: an aligned value has consumed the request path so its uri **is** the address; a plain uri is a root the mount still extends |
+| `HttpRec.address()` + `handle(exchange, address)` | the address rides a per-request `ThreadLocal`, mirroring `EXCHANGE` and for the same reason (the handler is shared, dispatch is pooled)           |
+| `buildRequest`                                    | puts it in the request rec as `web_root`: **present means "this is the address, nothing is appended"**                                            |
+| `httpSpace.handlerVid(mount, sid, lane)`          | the cache key — (mount, client, resolved **target**). The address is deliberately absent, for the reason §8.1.2 gives                             |
+| `web_httpHandler.resolveAddress(exchange)`        | the two duplicated address computations (`:90-107`, `:404-413`) collapse into one that prefers the route address                                  |
 
 Two findings from doing it, both worth keeping:
 
@@ -1093,8 +1093,8 @@ Two findings from doing it, both worth keeping:
   verbatim, which matches a request path by literal longest prefix (`ServerImpl.findContext`:
   `path.startsWith(ctxt)`, longest wins). So `/people/#` registers a context whose path ends in a literal `#`:
   `/people/34` — exactly what it looks like it mounts — is **unmounted** (404 from whatever else is mounted, or
-  nothing), while the context *is* reachable by a path containing a literal `#`, which no client ever sends
-  (`#` is the fragment delimiter; `%23` decodes to it, and that is the only way in). Meanwhile
+  nothing), while the context *is* reachable by a path containing a literal `#`, which no client ever sends (`#` is the
+  fragment delimiter; `%23` decodes to it, and that is the only way in). Meanwhile
   `Space.Helper.routeFromSpace` **applies** the key to the vid (`Space.java:230`), so the same table's wildcards
   behave as wildcards on the `http://` address-space read path. One table, two matchers, nothing in between — and
   the failure is silent, because `createContext` accepts the key happily. Verified, not inferred:
@@ -1140,31 +1140,31 @@ place of `createContext`'s literal prefix, overlap check, capture).
 Rows, not code. The ladder becomes row specificity: `dom(instset).rng(mcp::T)` outscores `dom(A).rng(mcp::T)`
 by the 1000-point dom term.
 
-| target kind | `mcp::T` | `rest::T` |
-|---|---|---|
-| rec declaring `tool`/`resource`/`prompt` | used verbatim | declared `on_*` if present, else one document |
-| any rec with inst-valued keys | inst keys ⇒ tools, other keys ⇒ resources | the rec as one document; `?mimeq` picks the rendering |
-| `instset::T` | insts ⇒ tools, consts ⇒ live resources, types ⇒ collections | `/<name>` per tid/vid via Router redirects; `?docq` = docs page |
-| `type::T` | one resource per instance + its insts as tools | `/person/#` collection; `PUT` validated by `test`/ctor |
-| `space::T` | its pattern/routes ⇒ resources | its pattern as a document root + the read/replace/update/unlink algebra; the index is branch nesting (§8.0) |
-| `skill::T` | already works | its references as a doc tree |
-| `inst::T` | one tool (`as?tool<=/m/inst`) | `/<name>` ⇒ the inst |
-| `lst::T` / `objs::T` | one resource per element | auto index page — branch nesting, §8.0 |
-| **generic fallback** | a trivial server: no tools, one live resource at the obj's vid | the obj as one document |
+| target kind                              | `mcp::T`                                                       | `rest::T`                                                                                                   |
+|------------------------------------------|----------------------------------------------------------------|-------------------------------------------------------------------------------------------------------------|
+| rec declaring `tool`/`resource`/`prompt` | used verbatim                                                  | declared `on_*` if present, else one document                                                               |
+| any rec with inst-valued keys            | inst keys ⇒ tools, other keys ⇒ resources                      | the rec as one document; `?mimeq` picks the rendering                                                       |
+| `instset::T`                             | insts ⇒ tools, consts ⇒ live resources, types ⇒ collections    | `/<name>` per tid/vid via Router redirects; `?docq` = docs page                                             |
+| `type::T`                                | one resource per instance + its insts as tools                 | `/person/#` collection; `PUT` validated by `test`/ctor                                                      |
+| `space::T`                               | its pattern/routes ⇒ resources                                 | its pattern as a document root + the read/replace/update/unlink algebra; the index is branch nesting (§8.0) |
+| `skill::T`                               | already works                                                  | its references as a doc tree                                                                                |
+| `inst::T`                                | one tool (`as?tool<=/m/inst`)                                  | `/<name>` ⇒ the inst                                                                                        |
+| `lst::T` / `objs::T`                     | one resource per element                                       | auto index page — branch nesting, §8.0                                                                      |
+| **generic fallback**                     | a trivial server: no tools, one live resource at the obj's vid | the obj as one document                                                                                     |
 
 Reserve **one generic row per protocol** as the last resort so "any obj can be an mcp server" is a rule rather
 than an error. Rows to add, versus rows that already exist:
 
-| row | state |
-|---|---|
-| `as?tool<=/m/inst`, `as?tool<=docs`, `as?mcp_server<=skill`, `as?mcp_client<=json`, `as?json<=mcp_client` | exist |
-| `protocol::T` with `rest::T` / `mcp::T` / `mtron::T` / `stream::T` | new (types only, no logic) |
-| `mcp_server::T <: mcp::T`, `httprec::T <: rest::T` | new (re-parenting) |
-| `as?mcp<=instset` | new — requirement 2 |
-| `as?rest<=/m/type` | new — requirement 2 (REST paths) |
-| `as?rest<=space`, `as?mcp<=space` | new — absorbs `web_httpHandler`'s mount policy |
-| `as?mcp<=A`, `as?rest<=A` | new — generic last resort |
-| `as?http<=mcp`, `as?ws<=mcp`, `as?http<=web`, … | new — the carrier bindings (today's `mcp_httpHandler` / `mcp_wsHandler`) |
+| row                                                                                                       | state                                                                    |
+|-----------------------------------------------------------------------------------------------------------|--------------------------------------------------------------------------|
+| `as?tool<=/m/inst`, `as?tool<=docs`, `as?mcp_server<=skill`, `as?mcp_client<=json`, `as?json<=mcp_client` | exist                                                                    |
+| `protocol::T` with `rest::T` / `mcp::T` / `mtron::T` / `stream::T`                                        | new (types only, no logic)                                               |
+| `mcp_server::T <: mcp::T`, `httprec::T <: rest::T`                                                        | new (re-parenting)                                                       |
+| `as?mcp<=instset`                                                                                         | new — requirement 2                                                      |
+| `as?rest<=/m/type`                                                                                        | new — requirement 2 (REST paths)                                         |
+| `as?rest<=space`, `as?mcp<=space`                                                                         | new — absorbs `web_httpHandler`'s mount policy                           |
+| `as?mcp<=A`, `as?rest<=A`                                                                                 | new — generic last resort                                                |
+| `as?http<=mcp`, `as?ws<=mcp`, `as?http<=web`, …                                                           | new — the carrier bindings (today's `mcp_httpHandler` / `mcp_wsHandler`) |
 
 ### 8.3 InstSet → mcp
 
@@ -1235,17 +1235,17 @@ and the `http://` *client* address space. The client half should move out into t
 exist as stubs/types — `HTTP_CLIENT_TYPE` (`httpSpace.java:118-124`, currently `throw "http client not
 implemented"`) and `WS_CLIENT_TYPE` / `WebSocketRecClient`.
 
-| concern | owner after the merge |
-|---|---|
-| the mount table | `webSpace` — one table for both carriers (kills the drstynx duplication) |
-| route matching + wildcard capture | `webSpace` |
-| mount config (`web_root`, `read_only`, `default_page`) | the as-row argument, not the space |
-| session cache and its keying | `webSpace`; the key is supplied by the carrier |
-| as-path evaluation, protocol selection | `webSpace` |
-| accept, frames, connection lifecycle | the carrier (`http` / `ws`) |
-| wire → request rec, MIME in/out | the carrier |
-| mcp session-id, SSE, `DELETE` teardown | the `mcp::T => http::T` row, not the space |
-| remote fetch (`*<http://x>`, Jsoup, POST) | out of the space, into `http::client::T` / `ws::client::T` |
+| concern                                                | owner after the merge                                                    |
+|--------------------------------------------------------|--------------------------------------------------------------------------|
+| the mount table                                        | `webSpace` — one table for both carriers (kills the drstynx duplication) |
+| route matching + wildcard capture                      | `webSpace`                                                               |
+| mount config (`web_root`, `read_only`, `default_page`) | the as-row argument, not the space                                       |
+| session cache and its keying                           | `webSpace`; the key is supplied by the carrier                           |
+| as-path evaluation, protocol selection                 | `webSpace`                                                               |
+| accept, frames, connection lifecycle                   | the carrier (`http` / `ws`)                                              |
+| wire → request rec, MIME in/out                        | the carrier                                                              |
+| mcp session-id, SSE, `DELETE` teardown                 | the `mcp::T => http::T` row, not the space                               |
+| remote fetch (`*<http://x>`, Jsoup, POST)              | out of the space, into `http::client::T` / `ws::client::T`               |
 
 Practical shape: **one class, one mount table, N carriers.** Not one Router space — `pattern()` is singular,
 and `*<http://x>` and `*<ws://x>` legitimately are different address spaces — so keep two registrations but
@@ -1256,16 +1256,16 @@ one implementation with a `carrier` config key
 
 ## 9. Cross-protocol affordances: qprocs are the shared capability layer
 
-| qproc | over http / web | over mcp |
-|---|---|---|
-| `docq` | `?docq` ⇒ the docs page for a vid | tool/resource description (already read by `mTool.mtronInstToDocs`) |
-| `mimeq` | `Accept` / `Content-Type` negotiation, per request | `resources/read` mimeType (today guessed from the extension) |
-| `subq` | subscribe, then push (SSE or a ws frame) | `resources/subscribe` — outbox code already exists |
-| `incrq` | `POST` to a collection address | an append tool / growing resource |
-| `constq` / `lockq` | the read-only gate (today hardcoded, `web_httpHandler.java:394-400`) | the same gate, refusing the write tool |
-| `lineq` | range requests, partial line PATCH | a line-range edit tool |
-| `embedq` | a semantic search endpoint | a search tool |
-| `typeq` (`?T`) | the declared type at a vid, for collection write validation | the resource schema (`outputSchema`) |
+| qproc              | over http / web                                                      | over mcp                                                            |
+|--------------------|----------------------------------------------------------------------|---------------------------------------------------------------------|
+| `docq`             | `?docq` ⇒ the docs page for a vid                                    | tool/resource description (already read by `mTool.mtronInstToDocs`) |
+| `mimeq`            | `Accept` / `Content-Type` negotiation, per request                   | `resources/read` mimeType (today guessed from the extension)        |
+| `subq`             | subscribe, then push (SSE or a ws frame)                             | `resources/subscribe` — outbox code already exists                  |
+| `incrq`            | `POST` to a collection address                                       | an append tool / growing resource                                   |
+| `constq` / `lockq` | the read-only gate (today hardcoded, `web_httpHandler.java:394-400`) | the same gate, refusing the write tool                              |
+| `lineq`            | range requests, partial line PATCH                                   | a line-range edit tool                                              |
+| `embedq`           | a semantic search endpoint                                           | a search tool                                                       |
+| `typeq` (`?T`)     | the declared type at a vid, for collection write validation          | the resource schema (`outputSchema`)                                |
 
 Theses: http and ws are two renderings of the same capability layer, not two subsystems.
 
@@ -1287,14 +1287,14 @@ Theses: http and ws are two renderings of the same capability layer, not two sub
 
 ## 11. Migration phases
 
-| phase | work | gate |
-|---|---|---|
-| **P0** | one `IO` record; one session shape; move the REST verb algebra + `constq` gate into `rest::T`; move the exchange ThreadLocal into the carrier | no behavior change; existing web tests pass |
-| **P1** | `route::T`-shaped entries; one shared mount table; static-prefix contexts + pattern matching with `+`/`#` capture | `/my/docs/#` serves; `/dr` reachable on both carriers |
-| **P2** | protocol/carrier types + `as` rows (incl. the two re-parentings); delete the ladder and the transport-variant handlers; registry-driven protocol fallback | `/drstynx` keeps working via `as?mcp_server<=skill`; `/mtron` via `as?mtron<=…` |
-| **P3** | `as?mcp<=instset`, `as?rest<=/m/type`; live const resources with `mimeq`/`docq`/`subq`; one tool per base path | an inst set and a user type are both served over both protocols from one mount |
-| **P4** | protocol negotiation (Accept, JSON-RPC body, ws subprotocol); SSE/`GET` on the mcp-http path (today a 501) | a stock mcp client connects over streamable-http |
-| **P5** | `webSpace` merge (carrier config key) + the client/server split (`http::client::T` / `ws::client::T`) | both carriers on one code path; `*<http://…>` no longer round-trips through the server space |
+| phase  | work                                                                                                                                                      | gate                                                                                         |
+|--------|-----------------------------------------------------------------------------------------------------------------------------------------------------------|----------------------------------------------------------------------------------------------|
+| **P0** | one `IO` record; one session shape; move the REST verb algebra + `constq` gate into `rest::T`; move the exchange ThreadLocal into the carrier             | no behavior change; existing web tests pass                                                  |
+| **P1** | `route::T`-shaped entries; one shared mount table; static-prefix contexts + pattern matching with `+`/`#` capture                                         | `/my/docs/#` serves; `/dr` reachable on both carriers                                        |
+| **P2** | protocol/carrier types + `as` rows (incl. the two re-parentings); delete the ladder and the transport-variant handlers; registry-driven protocol fallback | `/drstynx` keeps working via `as?mcp_server<=skill`; `/mtron` via `as?mtron<=…`              |
+| **P3** | `as?mcp<=instset`, `as?rest<=/m/type`; live const resources with `mimeq`/`docq`/`subq`; one tool per base path                                            | an inst set and a user type are both served over both protocols from one mount               |
+| **P4** | protocol negotiation (Accept, JSON-RPC body, ws subprotocol); SSE/`GET` on the mcp-http path (today a 501)                                                | a stock mcp client connects over streamable-http                                             |
+| **P5** | `webSpace` merge (carrier config key) + the client/server split (`http::client::T` / `ws::client::T`)                                                     | both carriers on one code path; `*<http://…>` no longer round-trips through the server space |
 
 Path integration (§5.2) is **orthogonal** — it can land at any point and is not a blocker, because paths are
 sugar over hops.
@@ -1324,23 +1324,23 @@ or if X appears in its declared parent chain. The live layout makes this concret
 *unoccupied* vids whose children are exactly the surfaces, declaring them gives the existing family the
 refinement **by path**, with no edits to those child types at all:
 
-| type | vid | parent | covers, by path |
-|---|---|---|---|
-| `protocol::T` | `/m/web/protocol` | `REC_TID` | the umbrella (nominal only) |
-| `http::T` | `/m/web/http` | `REC_TID` | http_socket, http_handler, http_client, web_http, mtron_http |
-| `ws::T` | `/m/web/ws` | `REC_TID` | web_socket, ws_handler, ws_client, mtron_ws |
-| `mcp::T` | `/m/web/mcp` | `REC_TID` | **all seven** mcp types — `mcp_server` included, so `MCP_SERVER_TYPE` needs no edit |
-| `rest::T` | `/m/web/http/rest` | `/m/web/http` | needs one declared-tid edit (below) |
-| `mtron::T` | `/m/web/mtron` | `REC_TID` | needs two declared-tid edits (below) |
-| `stream::T` | `/m/web/stream` | `REC_TID` | (future SSE / raw stream) |
+| type          | vid                | parent        | covers, by path                                                                     |
+|---------------|--------------------|---------------|-------------------------------------------------------------------------------------|
+| `protocol::T` | `/m/web/protocol`  | `REC_TID`     | the umbrella (nominal only)                                                         |
+| `http::T`     | `/m/web/http`      | `REC_TID`     | http_socket, http_handler, http_client, web_http, mtron_http                        |
+| `ws::T`       | `/m/web/ws`        | `REC_TID`     | web_socket, ws_handler, ws_client, mtron_ws                                         |
+| `mcp::T`      | `/m/web/mcp`       | `REC_TID`     | **all seven** mcp types — `mcp_server` included, so `MCP_SERVER_TYPE` needs no edit |
+| `rest::T`     | `/m/web/http/rest` | `/m/web/http` | needs one declared-tid edit (below)                                                 |
+| `mtron::T`    | `/m/web/mtron`     | `REC_TID`     | needs two declared-tid edits (below)                                                |
+| `stream::T`   | `/m/web/stream`    | `REC_TID`     | (future SSE / raw stream)                                                           |
 
 **Three `.tid(...)` edits** — down from five, because path descent covers the rest:
 
-| type | today | becomes |
-|---|---|---|
+| type                                                   | today                   | becomes                 |
+|--------------------------------------------------------|-------------------------|-------------------------|
 | `WEB_HTTP_HANDLER_TYPE` (`web_httpHandler.java:61-75`) | `tid(HTTP_HANDLER_TID)` | `tid(/m/web/http/rest)` |
-| `WS_MTRON_HANDLER_TYPE` (`mtron_wsHandler.java:58-67`) | `tid(WS_HANDLER_TID)` | `tid(/m/web/mtron)` |
-| `HTTP_MTRON_HANDLER_TYPE` (`mtron_httpHandler.java`) | `tid(HTTP_HANDLER_TID)` | `tid(/m/web/mtron)` |
+| `WS_MTRON_HANDLER_TYPE` (`mtron_wsHandler.java:58-67`) | `tid(WS_HANDLER_TID)`   | `tid(/m/web/mtron)`     |
+| `HTTP_MTRON_HANDLER_TYPE` (`mtron_httpHandler.java`)   | `tid(HTTP_HANDLER_TID)` | `tid(/m/web/mtron)`     |
 
 **No vid moves.** `mcp_server`, `mcp_http`, `mcp_ws`, `mcp_emulator_*`, `http_*`, `ws_*` keep their vids and names,
 so name uniqueness inside the inst set is untouched. `MCP_SERVER_TYPE`, `HTTP_MCP_HANDLER_TYPE` and
@@ -1354,8 +1354,8 @@ so name uniqueness inside the inst set is untouched. `MCP_SERVER_TYPE`, `HTTP_MC
    point both callers at the survivor.
 
 **Gate:** the baseline suite stays green, plus new `@ParameterizedTest` + `@CsvSource` rows for (a) the
-refinement relations (`mcp_server::T.test(mcp::T)`, `web_http::T.test(rest::T)`, `rest::T.test(http::T)`) and
-(b) a templated route RHS aligning per request.
+refinement relations (`mcp_server::T.test(mcp::T)`, `web_http::T.test(rest::T)`, `rest::T.test(http::T)`) and (b) a
+templated route RHS aligning per request.
 
 **Status (2026-09-13) — the lattice is in and verified.** The seven declarations and the six re-parentings
 landed; `webInstSetTest` is green (12 rows, java-side `typeA.test(typeB)`); the 119-test baseline is unchanged, so
@@ -1364,8 +1364,8 @@ P1 rather than P0.1:
 
 - **`resolveApply` with a request lhs is not a one-line change.** `httpSpace` resolves route values in its
   *constructor* — at boot, once per route (`httpSpace.java:131-162`), with no request in scope — so binding a
-  matched request uri requires first moving route-value resolution into the per-session closure
-  (`createHandlerRoute`) where the exchange exists. That is the same move as deleting the ladder, so it travels
+  matched request uri requires first moving route-value resolution into the per-session closure (`createHandlerRoute`)
+  where the exchange exists. That is the same move as deleting the ladder, so it travels
   with P1 instead of preceding it. `wsSpace` already resolves per connection (`wsSpace.java:201-251`) and is the
   easier of the two.
 - **The duplicate `IO` record is cosmetic, not foundational.** `WebSocketRec.IO` and `HttpRec.HttpIO` are
@@ -1382,7 +1382,8 @@ So **subsumption is expressible in mtron** as of this build (it used to regress;
 is what route-entry validation needs — `inst?protocol::T<=uri::T` is a subsumption check. Two lookalikes to avoid:
 `x.is(T)` resolves to `/m/inst/is`, a boolean-*argument* filter (`x.is(true)` → `x`), so a type argument is a
 category error (`1.is(int::T)` → `MInt cannot be cast to Bool`) — the skill doc's `is(...)` rows in "Type checking
-and casting" are a name error, not a gap; and `x.matches(T)` was **deleted** on 2026-11-18, so nothing in this design may use
+and casting" are a name error, not a gap; and `x.matches(T)` was **deleted** on 2026-11-18, so nothing in this design
+may use
 it. Use `isa`. The java twin is `typeA.test(typeB)`, which is what the transport will call and what
 `webInstSetTest` asserts (rows carry vids so the assertion stays exact rather than comparing rendered types).
 
@@ -1396,7 +1397,8 @@ So **subsumption is expressible in mtron** as of this build (it used to regress;
 is what route-entry validation needs — `inst?protocol::T<=uri::T` is a subsumption check. Two lookalikes to avoid:
 `x.is(T)` resolves to `/m/inst/is`, a boolean-*argument* filter (`x.is(true)` → `x`), so a type argument is a
 category error (`1.is(int::T)` → `MInt cannot be cast to Bool`) — the skill doc's `is(...)` rows in "Type checking
-and casting" are a name error, not a gap; and `x.matches(T)` was **deleted** on 2026-11-18, so nothing in this design may use
+and casting" are a name error, not a gap; and `x.matches(T)` was **deleted** on 2026-11-18, so nothing in this design
+may use
 it. Use `isa`. The java twin is `typeA.test(typeB)`, which is what the transport will call and what
 `webInstSetTest` asserts (rows carry vids so the assertion stays exact rather than comparing rendered types).
 
@@ -1428,13 +1430,13 @@ are the tests' own value logging, including the two `<ERROR>`-expected rows (`ma
 ladder** — `httpSpace`'s constructor dispatch and `wsSpace.createServer` — which is what it exercises least
 (`httpSpaceTest` is excluded by CI as well). So the ladder must be pinned **before** it is deleted, in P1:
 
-| mount | behavior to pin |
-|---|---|
-| `/mcp => mcp_mtron` | the type is materialized and wrapped in the mcp transport |
-| `/ => <mfs:…>` | a uri target becomes a web root |
-| `/marko => /usr/marko` | a uri target that is not a type |
-| `*dr.as(skill::T).as(mcp_server::T)` | an applied code target |
-| an unresolvable target | what *actually* happens today (the silent fallthrough) |
+| mount                                | behavior to pin                                           |
+|--------------------------------------|-----------------------------------------------------------|
+| `/mcp => mcp_mtron`                  | the type is materialized and wrapped in the mcp transport |
+| `/ => <mfs:…>`                       | a uri target becomes a web root                           |
+| `/marko => /usr/marko`               | a uri target that is not a type                           |
+| `*dr.as(skill::T).as(mcp_server::T)` | an applied code target                                    |
+| an unresolvable target               | what *actually* happens today (the silent fallthrough)    |
 
 **P1 gate — the http half is achieved (2026-09-13).** `httpRouteLadderTest` (6 tests, green, 7 s, ephemeral port,
 isolated execution) pins the ladder: `/mcp => mcp_mtron` (Type → materialize → wrap → json-rpc handshake) and
@@ -1499,8 +1501,8 @@ snapshot **after** a re-import is the cheap guard that the rows survive.
    the code index), or per-signature suffixed names?
 3. **Instance enumeration** for type collections: convention, declared index, or scan?
 4. **`prompt`** — derive from `docq` docs (recommended), or only from explicitly declared `mcp_server` recs?
-5. **Writes on an instset mount** — `PUT /m/math/plus` allowed by default, or read-only unless declared?
-   (`constq` suggests read-only by default for inst sets, opt-in for spaces.)
+5. **Writes on an instset mount** — `PUT /m/math/plus` allowed by default, or read-only unless declared? (`constq`
+   suggests read-only by default for inst sets, opt-in for spaces.)
 6. **Mount config** — the as-row argument (recommended), a `route::T` rec, or both?
 7. **One mount table across carriers** — shared with an optional `transport` tag (recommended), or per-carrier
    tables?
@@ -1546,8 +1548,8 @@ snapshot **after** a re-import is the cheap guard that the rows survive.
     boot (recommended: it replaces the runtime ladder's silent fallthrough), or let a bad entry fail per request?
 26. **Strict vs permissive entry type** — `uri::T => inst?protocol<=uri::T` only (recommended, §8.1.4), with any
     uri shorthand desugared at boot rather than admitted by the type?
-27. **Overlap checking** — should two entries whose patterns can both match a uri be a boot-time error
-    (recommended, since it is the `AMBIGUOUS` case the audit already defines), or resolved by specificity order?
+27. **Overlap checking** — should two entries whose patterns can both match a uri be a boot-time error (recommended,
+    since it is the `AMBIGUOUS` case the audit already defines), or resolved by specificity order?
 
 ---
 
@@ -1590,7 +1592,6 @@ webInstSetTest — java-side subsumption, 12 rows: all green
   (mcp_mtron, mcp_emulator_* and rest⊑protocol are all two-hop: the declared chain is transitive)
 ```
 
-
 ```
 */m/web/mcp.else('FREE')        ==> FREE     (no value at that vid — free for mcp::T)
 */m/web/protocol.else('FREE')   ==> FREE     (free for protocol::T)
@@ -1615,66 +1616,66 @@ Note for the leaf inventory (§3.2): `/m/web/mime/{csv,xsv}` exist as types, and
 Line numbers are as of the **stage-3 change** (§8.1.5). Where a row states a *before-state* defect, the citation
 points at the code that has since replaced it (marked).
 
-| claim | evidence |
-|---|---|
-| the mount table is `route` on every space | `AbstractSpace.java:151-153`; `Space.java:79` |
-| two independent route tables | `drstynx.boot.mtron:81-86`, `:152-155` |
-| the route RHS is resolved/applied | `Space.Helper.resolveApply`, `Space.java:244-252` (still the untemplated path; `webHelper.align` `:90` is the request-aware one) |
-| ~~duplicated three-lane ladder~~ (before-state; now one named ladder) | `httpSpace.java:351-369` (`classify`), reached by `:324`/`:333`; ws still `wsSpace.java:201-251` |
-| `createContext` is literal-prefix | `httpSpace.java:155`; `web_httpHandler.java:92-97`, `:397-412` |
-| `httpSpace` reads its session cache locally | `httpSpace.java:421-429`; cache read at `:201`, written at `:228` |
-| `httpSpace.directWriter` POSTs remotely | `httpSpace.java:497-529` |
-| `HTTP_CLIENT_TYPE` is a throwing stub | `httpSpace.java:120-126` |
-| sessions: header key vs socket attachment | `httpSpace.java:198`; `wsSpace.java:226` |
-| `mcp_httpHandler` session field / map | `mcp_httpHandler.java:83-84`, `:120-129`, `:186-188`; `doGet` 501 at `:158-162` |
-| one `IO` record declared twice | `WebSocketObj.java:47-53`; `HttpRec.java:406-416` |
-| `HttpRec` exchange ThreadLocal + rationale | `HttpRec.java:72-78` |
-| per-request address ThreadLocal (stage 3) | `HttpRec.java:94-116` (field `:98`, `handle(exchange, address)` `:110`); injected into the rec at `:251-258` |
-| a templated route value is resolved per request | `webHelper.isTemplated` `:76`, `webHelper.align` `:90`; `httpSpace.java:147` (once vs per request), `:188-190` (`handleRequest`) |
-| the handler cache key excludes the address | `httpSpace.java:257-263` (`handlerVid`); key rationale in the doc §8.1.2 |
-| a cache key must not be a pattern | `httpSpace.java:265-276` (`segment`): mount path not `mount.name()`, wildcards and separators neutralized, client-supplied session id included |
-| a wildcard mount key mounts nothing, and why | `httpWildcardMountTest` (200/404/200); mechanism above; `Space.Helper.routeFromSpace` applies the key at `Space.java:230` |
-| exactly one of address/webRoot is set | `httpSpace.java:293-315` (`RouteLane` + its factories) |
-| a templated ws value is resolved per connection | `wsSpace.java:158-163` (`resolveRoute(value, requestUri)` + `classify`); handshake uri passed at `:278` |
-| type-check guards in verb bodies | `web_httpHandler.java:85`, `:255`, `:324`, `:367` |
-| web write-verb algebra | `web_httpHandler.java:249-292` (`writeValue`), `:294-317` (`doPatch`), `:318-361` (`updateValue`), `:362-383` (`deleteValue`); gate `:384-390` |
-| `mcpServer` is transport-agnostic | `mcpServer.java:70-158`; `handleMessage(String)` `:174-176`, schema-aware `:183-204` |
-| resource snapshots | `mcpMetatronBuilder.java:71`, `:248-272`; read at `mcpServer.java:290-303` |
-| subq → resources/updated outbox | `mcpServer.java:403-465` |
-| `as?tool<=/m/inst`, `as?tool<=docs` | `llmInstSet.java:716`, `:708` |
-| `as?mcp_server<=skill` | `webInstSet.java:535` |
-| `AS_INST_TID` | `mInstSet.java:154`; `mFluent.java:328-330` |
-| `as` fast path + scoring | `ScoringResolver.java:89-97`, `:242-299` (`+2000` at `:279-286`) |
-| refinement relation | `Inst.java:445-451`, `:971-973` |
-| audit API + violation classes | `Inst.java:775-806`, `:809-877`, `:879-886`, `:888-925`, `:940-963` |
-| audit ungated | `AsGraphTest.java:45-59` |
-| generic `as` rows in `Obj` | `Obj.java:1187-1203` |
-| InstSet tables + overload grouping | `AbstractInstSet.java:50-53`, `:97-148`, `:150-168`, `:180-213` |
-| `INSTSET_TYPE` / `importInstSet` | `InstSet.java:55-69`, `:133-150` |
-| tool naming flattens the tid | `mTool.java:134-136`; docs via `?docq` `:206-219` |
-| MIME bridge | `MIME.java:92-266` |
-| generic vid read yields a type | `BasicRouter.java:307-333` (`:317-318`) |
-| space pattern registration/redirects | `AbstractInstSet.setup` `:108`, `:120`, `:131`; `BasicRouter.java:229`, `:353-361` |
-| qproc catalogue | `QCollection.java:74-194`; `mimeQ` `:313-346`; `constQ` `:367-384`; `typeQ` `:390-413` |
-| `DataPath` structure, schema map, wildcard cascade | `furi/DataPath.java:74-300`; `expandStructural` `:369-395`; `navigateWithin` `:312-335` |
-| the back-space contract hooks | `isa/AbstractDataPathSpace.java:78-143`; migration `:153-173`; root-constraint override `:179-185` |
-| collection segment → `Type` | `isa/SchemaSpace.java` (`schema()`, `resolveCollectionSchema`); call sites `dcmntSpace.java:593-596`, `grphSpace.java:426-429` |
-| native query pushdown vocabulary | `algebra/rewrite/RewriteBuilder.java:102`; `CommonRewrites.java` matches `from` + `take` / `skip` / `order` / `count` / `where` / `sum` / `mean` / `prod` / `dedup` |
-| graph meta-collections `V` / `E` | `grphSpace.java:444-459` (`isRefinementOf(VRTX_TYPE \| EDGE_TYPE)`) |
-| the core read algorithm | `Space.java:284-321` (`resolveRead`), `:261-282` (`unrollPoly`), `:404-416` (`locateBasePoly`) |
-| the write mirror | `Space.java:332-387` (`resolveWrite`), `:323-330` (`writeComplete` closes streams on `noobj`) |
-| read/write stream guarantees | `Space.java:101-128` (concrete fURIs; a wildcard write = expand then write each) |
-| the web layer's weaker copy of it | `web_httpHandler.java:83-200` (direct read → `DEFAULT_PAGE` → `locateBaseObj` → 404) |
-| flat / structured duality | `tbleSpace.java:671-698`; `dcmntSpace.java:854-909`; `grphSpace.java:690-786` |
-| uri template parse + per-component storage | `mParser.java:939-950`; `fURI.templates()`; `AbstractfURI.java:746-754` |
-| uri template evaluation against an lhs | `Uri.java:150-155` (`apply`), `:164-229` (`expandTemplate`); cached by `MUri.java:40-80` |
-| template expansion inside inst arguments | `Inst.java:641-652` (`isTemplateExpansion`) |
-| `regex` inst + its two output shapes | `mInstSet.java:169` (`REGEX_INST_TID`), `:220-221` (`str::rx`); body and docq `Str.java:408-431` |
-| `from` / `at` are the pushdown targets | `CommonRewrites.java` matches `FROM_INST_TID` / `AT_INST_TID`; `RewriteBuilder.forDatabase` `:102` |
-| `*X` infers its rng from the obj at X | `ScoringResolver.java:76-88`; `Inst.Helper.isFromOrAtInstToUri` `Inst.java:512-514` |
-| `as` rng is rewritten to the requested type | `ScoringResolver.java:188`, `:219` |
-| the route RHS is applied with no lhs today | `Space.java:244-252` (`resolveApply`) |
-| relevant tokens | `Tokens.java` — `route` `:173`, `transport` `:233`, `protocol` `:234`, `tool` `:115`, `resource` `:128`, `prompt` `:127`, `web_root` `:312`, `default_page` `:313`, `read_only` `:314`, `on_get`… `:221-227` |
+| claim                                                                 | evidence                                                                                                                                                                                                     |
+|-----------------------------------------------------------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| the mount table is `route` on every space                             | `AbstractSpace.java:151-153`; `Space.java:79`                                                                                                                                                                |
+| two independent route tables                                          | `drstynx.boot.mtron:81-86`, `:152-155`                                                                                                                                                                       |
+| the route RHS is resolved/applied                                     | `Space.Helper.resolveApply`, `Space.java:244-252` (still the untemplated path; `webHelper.align` `:90` is the request-aware one)                                                                             |
+| ~~duplicated three-lane ladder~~ (before-state; now one named ladder) | `httpSpace.java:351-369` (`classify`), reached by `:324`/`:333`; ws still `wsSpace.java:201-251`                                                                                                             |
+| `createContext` is literal-prefix                                     | `httpSpace.java:155`; `web_httpHandler.java:92-97`, `:397-412`                                                                                                                                               |
+| `httpSpace` reads its session cache locally                           | `httpSpace.java:421-429`; cache read at `:201`, written at `:228`                                                                                                                                            |
+| `httpSpace.directWriter` POSTs remotely                               | `httpSpace.java:497-529`                                                                                                                                                                                     |
+| `HTTP_CLIENT_TYPE` is a throwing stub                                 | `httpSpace.java:120-126`                                                                                                                                                                                     |
+| sessions: header key vs socket attachment                             | `httpSpace.java:198`; `wsSpace.java:226`                                                                                                                                                                     |
+| `mcp_httpHandler` session field / map                                 | `mcp_httpHandler.java:83-84`, `:120-129`, `:186-188`; `doGet` 501 at `:158-162`                                                                                                                              |
+| one `IO` record declared twice                                        | `WebSocketObj.java:47-53`; `HttpRec.java:406-416`                                                                                                                                                            |
+| `HttpRec` exchange ThreadLocal + rationale                            | `HttpRec.java:72-78`                                                                                                                                                                                         |
+| per-request address ThreadLocal (stage 3)                             | `HttpRec.java:94-116` (field `:98`, `handle(exchange, address)` `:110`); injected into the rec at `:251-258`                                                                                                 |
+| a templated route value is resolved per request                       | `webHelper.isTemplated` `:76`, `webHelper.align` `:90`; `httpSpace.java:147` (once vs per request), `:188-190` (`handleRequest`)                                                                             |
+| the handler cache key excludes the address                            | `httpSpace.java:257-263` (`handlerVid`); key rationale in the doc §8.1.2                                                                                                                                     |
+| a cache key must not be a pattern                                     | `httpSpace.java:265-276` (`segment`): mount path not `mount.name()`, wildcards and separators neutralized, client-supplied session id included                                                               |
+| a wildcard mount key mounts nothing, and why                          | `httpWildcardMountTest` (200/404/200); mechanism above; `Space.Helper.routeFromSpace` applies the key at `Space.java:230`                                                                                    |
+| exactly one of address/webRoot is set                                 | `httpSpace.java:293-315` (`RouteLane` + its factories)                                                                                                                                                       |
+| a templated ws value is resolved per connection                       | `wsSpace.java:158-163` (`resolveRoute(value, requestUri)` + `classify`); handshake uri passed at `:278`                                                                                                      |
+| type-check guards in verb bodies                                      | `web_httpHandler.java:85`, `:255`, `:324`, `:367`                                                                                                                                                            |
+| web write-verb algebra                                                | `web_httpHandler.java:249-292` (`writeValue`), `:294-317` (`doPatch`), `:318-361` (`updateValue`), `:362-383` (`deleteValue`); gate `:384-390`                                                               |
+| `mcpServer` is transport-agnostic                                     | `mcpServer.java:70-158`; `handleMessage(String)` `:174-176`, schema-aware `:183-204`                                                                                                                         |
+| resource snapshots                                                    | `mcpMetatronBuilder.java:71`, `:248-272`; read at `mcpServer.java:290-303`                                                                                                                                   |
+| subq → resources/updated outbox                                       | `mcpServer.java:403-465`                                                                                                                                                                                     |
+| `as?tool<=/m/inst`, `as?tool<=docs`                                   | `llmInstSet.java:716`, `:708`                                                                                                                                                                                |
+| `as?mcp_server<=skill`                                                | `webInstSet.java:535`                                                                                                                                                                                        |
+| `AS_INST_TID`                                                         | `mInstSet.java:154`; `mFluent.java:328-330`                                                                                                                                                                  |
+| `as` fast path + scoring                                              | `ScoringResolver.java:89-97`, `:242-299` (`+2000` at `:279-286`)                                                                                                                                             |
+| refinement relation                                                   | `Inst.java:445-451`, `:971-973`                                                                                                                                                                              |
+| audit API + violation classes                                         | `Inst.java:775-806`, `:809-877`, `:879-886`, `:888-925`, `:940-963`                                                                                                                                          |
+| audit ungated                                                         | `AsGraphTest.java:45-59`                                                                                                                                                                                     |
+| generic `as` rows in `Obj`                                            | `Obj.java:1187-1203`                                                                                                                                                                                         |
+| InstSet tables + overload grouping                                    | `AbstractInstSet.java:50-53`, `:97-148`, `:150-168`, `:180-213`                                                                                                                                              |
+| `INSTSET_TYPE` / `importInstSet`                                      | `InstSet.java:55-69`, `:133-150`                                                                                                                                                                             |
+| tool naming flattens the tid                                          | `mTool.java:134-136`; docs via `?docq` `:206-219`                                                                                                                                                            |
+| MIME bridge                                                           | `MIME.java:92-266`                                                                                                                                                                                           |
+| generic vid read yields a type                                        | `BasicRouter.java:307-333` (`:317-318`)                                                                                                                                                                      |
+| space pattern registration/redirects                                  | `AbstractInstSet.setup` `:108`, `:120`, `:131`; `BasicRouter.java:229`, `:353-361`                                                                                                                           |
+| qproc catalogue                                                       | `QCollection.java:74-194`; `mimeQ` `:313-346`; `constQ` `:367-384`; `typeQ` `:390-413`                                                                                                                       |
+| `DataPath` structure, schema map, wildcard cascade                    | `furi/DataPath.java:74-300`; `expandStructural` `:369-395`; `navigateWithin` `:312-335`                                                                                                                      |
+| the back-space contract hooks                                         | `isa/AbstractDataPathSpace.java:78-143`; migration `:153-173`; root-constraint override `:179-185`                                                                                                           |
+| collection segment → `Type`                                           | `isa/SchemaSpace.java` (`schema()`, `resolveCollectionSchema`); call sites `dcmntSpace.java:593-596`, `grphSpace.java:426-429`                                                                               |
+| native query pushdown vocabulary                                      | `algebra/rewrite/RewriteBuilder.java:102`; `CommonRewrites.java` matches `from` + `take` / `skip` / `order` / `count` / `where` / `sum` / `mean` / `prod` / `dedup`                                          |
+| graph meta-collections `V` / `E`                                      | `grphSpace.java:444-459` (`isRefinementOf(VRTX_TYPE \| EDGE_TYPE)`)                                                                                                                                          |
+| the core read algorithm                                               | `Space.java:284-321` (`resolveRead`), `:261-282` (`unrollPoly`), `:404-416` (`locateBasePoly`)                                                                                                               |
+| the write mirror                                                      | `Space.java:332-387` (`resolveWrite`), `:323-330` (`writeComplete` closes streams on `noobj`)                                                                                                                |
+| read/write stream guarantees                                          | `Space.java:101-128` (concrete fURIs; a wildcard write = expand then write each)                                                                                                                             |
+| the web layer's weaker copy of it                                     | `web_httpHandler.java:83-200` (direct read → `DEFAULT_PAGE` → `locateBaseObj` → 404)                                                                                                                         |
+| flat / structured duality                                             | `tbleSpace.java:671-698`; `dcmntSpace.java:854-909`; `grphSpace.java:690-786`                                                                                                                                |
+| uri template parse + per-component storage                            | `mParser.java:939-950`; `fURI.templates()`; `AbstractfURI.java:746-754`                                                                                                                                      |
+| uri template evaluation against an lhs                                | `Uri.java:150-155` (`apply`), `:164-229` (`expandTemplate`); cached by `MUri.java:40-80`                                                                                                                     |
+| template expansion inside inst arguments                              | `Inst.java:641-652` (`isTemplateExpansion`)                                                                                                                                                                  |
+| `regex` inst + its two output shapes                                  | `mInstSet.java:169` (`REGEX_INST_TID`), `:220-221` (`str::rx`); body and docq `Str.java:408-431`                                                                                                             |
+| `from` / `at` are the pushdown targets                                | `CommonRewrites.java` matches `FROM_INST_TID` / `AT_INST_TID`; `RewriteBuilder.forDatabase` `:102`                                                                                                           |
+| `*X` infers its rng from the obj at X                                 | `ScoringResolver.java:76-88`; `Inst.Helper.isFromOrAtInstToUri` `Inst.java:512-514`                                                                                                                          |
+| `as` rng is rewritten to the requested type                           | `ScoringResolver.java:188`, `:219`                                                                                                                                                                           |
+| the route RHS is applied with no lhs today                            | `Space.java:244-252` (`resolveApply`)                                                                                                                                                                        |
+| relevant tokens                                                       | `Tokens.java` — `route` `:173`, `transport` `:233`, `protocol` `:234`, `tool` `:115`, `resource` `:128`, `prompt` `:127`, `web_root` `:312`, `default_page` `:313`, `read_only` `:314`, `on_get`… `:221-227` |
 
 ## Appendix C — next steps when work resumes
 
