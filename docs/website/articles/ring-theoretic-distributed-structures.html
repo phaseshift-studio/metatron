@@ -786,8 +786,9 @@ to itself.</p>
        }@load_weather;
        load_weather();
 </code></pre>
-<p>The three route tables explain the reads that follow. An authority names one partition. At the
-coordinator, the unqualified path reads across both partitions.</p>
+<p>The three route tables explain the reads that follow. An authority selects a peer. Since each peer
+routes <code>/data/weather</code> to itself, those reads show one partition each. At the coordinator, the
+unqualified path reads across both partitions.</p>
 <pre><code class="language-mtron">mtron&gt; *::mem/space/data/route
 ==&gt;[/data/weather=&gt;hash(&lt;//{0,1}/data/weather&gt;)]
 mtron&gt; *&lt;//0::mem/space/data/route&gt;
@@ -1081,14 +1082,14 @@ The count waits for the station writes before the coordinator reads back the rea
 ==&gt;4
 mtron&gt; */data/new.eq(*/data/weather)
 ==&gt;true
-mtron&gt; from?hop=0(//0/data/new/+/name)
+mtron&gt; *//0/data/new/+/name
 ==&gt;'Taos'
 ==&gt;'Santa Fe'
 ==&gt;'NvidiaBlackwell'
 ==&gt;'Mesa Ridge'
-mtron&gt; from?hop=0(//1/data/new/+/name)
-mtron&gt; from?hop=0(//0/data/new/+/temp)
-mtron&gt; from?hop=0(//1/data/new/+/temp)
+mtron&gt; *//1/data/new/+/name
+mtron&gt; *//0/data/new/+/temp
+mtron&gt; *//1/data/new/+/temp
 ==&gt;23
 ==&gt;{2}18
 ==&gt;32
@@ -1098,8 +1099,8 @@ mtron&gt; *&lt;/data/new/taos/{name:B,temp:A}&gt;
 ==&gt;taos=&gt;[B=&gt;name=&gt;'Taos',A=&gt;temp=&gt;23]
 </code></pre>
 <p>Both named reads pair <code>'Taos'</code> with <code>23</code>. An implementation that copied every field to both peers could
-pass the equality check. The hop-zero reads of the missing columns reveal where the fields actually
-landed. Entry C tests these reads over WS, MCP and MQTT.</p>
+pass the equality check. The direct peer reads show that names are absent from peer 1 and
+temperatures from peer 0. Entry C tests these reads over WS, MCP and MQTT.</p>
 <!-- figure source: images/ring-theoretic-distributed-structures/fig-05.tex (the PDF surface typesets it; the svg is its render) -->
 <p><img src="images/ring-theoretic-distributed-structures/fig-05.svg" alt="Names on peer 0 and temperatures on peer 1. The Taos entry from each peer contributes a named arm to the same relation." /></p>
 <p>Figure 4 gives the two peers different orders for their station keys. Follow <code>taos</code> in each share.
@@ -1647,7 +1648,7 @@ exclude one that changes a required answer.</p>
 <tr><td><strong>A</strong></td><td>\(\checkmark\)</td><td>trie / prefix-suffix compression</td><td>\(a\,b\,d + a\,c\,d = a\,(b + c)\,d\)</td><td>common prefixes and suffixes factor into one branched uri <code>&lt;a/{b,c}/d&gt;</code>, compressing a grid of paths without loss (Claim 2)</td></tr>
 <tr><td><strong>B</strong></td><td>\(\checkmark\)</td><td>layout-invariant views</td><td>\(D = \sum_i O_i = \sum_j O'_j \implies D(p) = D'(p)\)</td><td>entry-wise, row-wise, and nested layouts trade <code>+</code> for <code>·</code> (<code>[]</code>) behind the same reads (<code>taos/temp</code>, <code>+/temp</code>) (Claim 5)</td></tr>
 <tr><td><strong>C</strong></td><td>\(\checkmark\)</td><td>colocation vs. dislocation</td><td>\(p \cdot (E + F) = p \cdot E + p \cdot F\)</td><td>factoring keeps parts in one object at one place (cache); expanding splits them across tiers or continents (Claim 8)</td></tr>
-<tr><td><strong>D</strong></td><td>\(\checkmark\)</td><td>data-local shard &amp; routed fiber</td><td>\(D(p)\,r = \big(\sum_j (\pi_j D)(p)\,r\big)\,C(r)\)</td><td>a route hashes a key segment to its orthogonal fiber \(\pi_j\); each place folds its own rows natively (<code>?hop=0</code>) (Claim 7)</td></tr>
+<tr><td><strong>D</strong></td><td>\(\checkmark\)</td><td>data-local shard &amp; routed fiber</td><td>\(D(p)\,r = \big(\sum_j (\pi_j D)(p)\,r\big)\,C(r)\)</td><td>a route hashes a key segment to its orthogonal fiber \(\pi_j\); fold each fiber and combine the partials (Claim 7)</td></tr>
 <tr><td><strong>E</strong></td><td>\(\checkmark\)</td><td>replicated reads</td><td>\(x \oplus x = x \implies (D + R)\,\oplus = D\,\oplus\)</td><td>copying a subtree to every place (<code>&lt;//{0,1}/data/a&gt;</code>) serves reads locally; idempotent folds answer unchanged (Claim 9)</td></tr>
 <tr><td><strong>F</strong></td><td>\(\checkmark\)</td><td>inverted index</td><td>\(\big(\sum_i (k_i \Rightarrow v_i)\big)^{\smile} = \sum_i (v_i \Rightarrow k_i)\)</td><td>the converse of a record (<code>r{-1}</code>, <code>r.conv()</code>) flips keys and values into a reverse lookup table (Claim 18)</td></tr>
 <tr><td><strong>G</strong></td><td>\(\checkmark\)</td><td>equi-join &amp; relational <code>WHERE</code></td><td>\((a \Rightarrow b) \cdot (h \Rightarrow r) = [b \vDash h]\,(a \Rightarrow b \Rightarrow r)\)</td><td>multiplying records joins values to keys keeping the middle walk (<code>path()</code>); a predicate key (<code>?&gt;1</code>) acts as \(\Delta_P\) (Def. 10)</td></tr>

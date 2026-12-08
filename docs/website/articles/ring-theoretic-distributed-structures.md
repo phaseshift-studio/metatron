@@ -269,8 +269,9 @@ Load the four station records through the coordinator’s route.
        }@load_weather;
        load_weather();
 ```
-The three route tables explain the reads that follow. An authority names one partition. At the
-coordinator, the unqualified path reads across both partitions.
+The three route tables explain the reads that follow. An authority selects a peer. Since each peer
+routes `/data/weather` to itself, those reads show one partition each. At the coordinator, the
+unqualified path reads across both partitions.
 
 ```mtron
 mtron> *::mem/space/data/route
@@ -624,14 +625,14 @@ mtron> */data/weather.dom().(station=>uri::T){
 ==>4
 mtron> */data/new.eq(*/data/weather)
 ==>true
-mtron> from?hop=0(//0/data/new/+/name)
+mtron> *//0/data/new/+/name
 ==>'Taos'
 ==>'Santa Fe'
 ==>'NvidiaBlackwell'
 ==>'Mesa Ridge'
-mtron> from?hop=0(//1/data/new/+/name)
-mtron> from?hop=0(//0/data/new/+/temp)
-mtron> from?hop=0(//1/data/new/+/temp)
+mtron> *//1/data/new/+/name
+mtron> *//0/data/new/+/temp
+mtron> *//1/data/new/+/temp
 ==>23
 ==>{2}18
 ==>32
@@ -641,8 +642,8 @@ mtron> *</data/new/taos/{name:B,temp:A}>
 ==>taos=>[B=>name=>'Taos',A=>temp=>23]
 ```
 Both named reads pair `'Taos'` with `23`. An implementation that copied every field to both peers could
-pass the equality check. The hop-zero reads of the missing columns reveal where the fields actually
-landed. Entry C tests these reads over WS, MCP and MQTT.
+pass the equality check. The direct peer reads show that names are absent from peer 1 and
+temperatures from peer 0. Entry C tests these reads over WS, MCP and MQTT.
 
 <!-- figure source: images/ring-theoretic-distributed-structures/fig-05.tex (the PDF surface typesets it; the svg is its render) -->
 ![Names on peer 0 and temperatures on peer 1. The Taos entry from each peer contributes a named arm to the same relation.](images/ring-theoretic-distributed-structures/fig-05.svg)
@@ -1283,7 +1284,7 @@ exclude one that changes a required answer.
 | **A** | $\checkmark$ | trie / prefix-suffix compression       | $a\,b\,d + a\,c\,d = a\,(b + c)\,d$                                                                                     | common prefixes and suffixes factor into one branched uri `<a/{b,c}/d>`, compressing a grid of paths without loss (Claim 2)            |
 | **B** | $\checkmark$ | layout-invariant views                 | $D = \sum_i O_i = \sum_j O'_j \implies D(p) = D'(p)$                                                                    | entry-wise, row-wise, and nested layouts trade `+` for `·` (`[]`) behind the same reads (`taos/temp`, `+/temp`) (Claim 5)                 |
 | **C** | $\checkmark$ | colocation vs. dislocation             | $p \cdot (E + F) = p \cdot E + p \cdot F$                                                                               | factoring keeps parts in one object at one place (cache); expanding splits them across tiers or continents (Claim 8)                   |
-| **D** | $\checkmark$ | data-local shard & routed fiber        | $D(p)\,r = \big(\sum_j (\pi_j D)(p)\,r\big)\,C(r)$                                                                      | a route hashes a key segment to its orthogonal fiber $\pi_j$; each place folds its own rows natively (`?hop=0`) (Claim 7)              |
+| **D** | $\checkmark$ | data-local shard & routed fiber        | $D(p)\,r = \big(\sum_j (\pi_j D)(p)\,r\big)\,C(r)$                                                                      | a route hashes a key segment to its orthogonal fiber $\pi_j$; fold each fiber and combine the partials (Claim 7)                       |
 | **E** | $\checkmark$ | replicated reads                       | $x \oplus x = x \implies (D + R)\,\oplus = D\,\oplus$                                                                   | copying a subtree to every place (`<//{0,1}/data/a>`) serves reads locally; idempotent folds answer unchanged (Claim 9)                |
 | **F** | $\checkmark$ | inverted index                         | $\big(\sum_i (k_i \Rightarrow v_i)\big)^{\smile} = \sum_i (v_i \Rightarrow k_i)$                                        | the converse of a record (`r{-1}`, `r.conv()`) flips keys and values into a reverse lookup table (Claim 18)                            |
 | **G** | $\checkmark$ | equi-join & relational `WHERE`         | $(a \Rightarrow b) \cdot (h \Rightarrow r) = [b \vDash h]\,(a \Rightarrow b \Rightarrow r)$                             | multiplying records joins values to keys keeping the middle walk (`path()`); a predicate key (`?>1`) acts as $\Delta_P$ (Def. 10)      |
