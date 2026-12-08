@@ -6,15 +6,15 @@
 ]
 \node[machine] (coordinator) at (0,0) {
   \textbf{coordinator}\\[3pt]
-  \texttt{/data/weather} $\xrightarrow{\mathrm{route}}$ \texttt{//\{0,1\}/data/weather}
+  \texttt{/data/weather => hash(<//\{0,1\}/data/weather>)}
 };
-\node[machine] (peer0) at (-2.5,-2.7) {
+\node[machine] (peer0) at (-2.5,-3.3) {
   \textbf{peer 0}\\[2pt]
   \texttt{ws://localhost:1111/mtron}\\
   prefix table \texttt{[=>]}\\
   weather partition
 };
-\node[machine] (peer1) at (2.5,-2.7) {
+\node[machine] (peer1) at (2.5,-3.3) {
   \textbf{peer 1}\\[2pt]
   \texttt{ws://localhost:1112/mtron}\\
   prefix table \texttt{[=>]}\\
@@ -24,5 +24,11 @@
   node[endpoint,left] {prefix \texttt{//0}} (peer0.north);
 \draw[->] ([xshift=2.5cm]coordinator.south) --
   node[endpoint,right] {prefix \texttt{//1}} (peer1.north);
+\draw[->, densely dotted, line width=0.9pt] (coordinator.south)
+  .. controls (-0.15,-1.08) and (-0.96,-1.06) .. (-0.76,-1.62)
+  .. controls (-0.53,-2.13) and (0.12,-1.69) .. (-0.27,-1.38)
+  .. controls (-0.60,-1.15) and (-0.71,-1.83) .. (-0.10,-1.92)
+  .. controls (0.55,-2.05) and (1.12,-1.72) .. ([xshift=-1cm]peer1.north);
+\node[endpoint, anchor=south] at (0.78,-1.65) {write \texttt{taos}};
 \end{tikzpicture}
 \end{equation*}

@@ -854,11 +854,12 @@ mtron&gt; */data/weather
 <aside class="deep-dive">
 <p><strong>How a route reaches a peer</strong></p>
 <!-- figure source: images/ring-theoretic-distributed-structures/fig-06.tex -->
-<p><img src="images/ring-theoretic-distributed-structures/fig-06.svg" alt="The coordinator's weather route produces a URI that branches over two authorities. The network prefix table resolves each authority to a WebSocket endpoint. Each peer serves its local partition and has an empty prefix table." /></p>
-<p>The space's route table rewrites the address. For a read of all weather records, the coordinator's
-hash route produces <code>//{0,1}/data/weather</code>. The network prefix table resolves <code>//0</code> and <code>//1</code>
-to their WebSocket endpoints. Each peer's own route serves its local partition, and the coordinator
-combines the two replies.</p>
+<p><img src="images/ring-theoretic-distributed-structures/fig-06.svg" alt="The coordinator's prefix table resolves two WebSocket connections, shown as solid arrows. The dotted arrow traces the weather hash route selecting peer 1 for a write of Taos. Each peer serves its local partition and has an empty prefix table." /></p>
+<p>The space's route table rewrites the address. Follow the dotted arrow for a write of <code>taos</code>.
+The coordinator's <code>hash()</code> route uses the station key to choose <code>//1/data/weather/taos</code>.
+The network prefix table resolves <code>//1</code> to its WebSocket address. A read of all weather
+records takes both branches of <code>//{0,1}/data/weather</code>. Each peer serves its local partition,
+and the coordinator combines the two replies.</p>
 </aside>
 <h3 id="sec-path-bindings">Path bindings</h3>
 <p>When Mesa Ridge and Santa Fe both report \(18\), adding the temperatures preserves the count and loses

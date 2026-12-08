@@ -269,12 +269,13 @@ Inspect the three route tables, then read each partition and the coordinator's a
 **How a route reaches a peer**
 
 <!-- figure source: images/ring-theoretic-distributed-structures/fig-06.tex -->
-![The coordinator's weather route produces a URI that branches over two authorities. The network prefix table resolves each authority to a WebSocket endpoint. Each peer serves its local partition and has an empty prefix table.](images/ring-theoretic-distributed-structures/fig-06.svg)
+![The coordinator's prefix table resolves two WebSocket connections, shown as solid arrows. The dotted arrow traces the weather hash route selecting peer 1 for a write of Taos. Each peer serves its local partition and has an empty prefix table.](images/ring-theoretic-distributed-structures/fig-06.svg)
 
-The space's route table rewrites the address. For a read of all weather records, the coordinator's
-hash route produces `//{0,1}/data/weather`. The network prefix table resolves `//0` and `//1`
-to their WebSocket endpoints. Each peer's own route serves its local partition, and the coordinator
-combines the two replies.
+The space's route table rewrites the address. Follow the dotted arrow for a write of `taos`.
+The coordinator's `hash()` route uses the station key to choose `//1/data/weather/taos`.
+The network prefix table resolves `//1` to its WebSocket address. A read of all weather
+records takes both branches of `//{0,1}/data/weather`. Each peer serves its local partition,
+and the coordinator combines the two replies.
 
 </aside>
 
