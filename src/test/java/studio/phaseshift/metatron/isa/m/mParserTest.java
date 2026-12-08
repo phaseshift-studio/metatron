@@ -21,6 +21,7 @@ package studio.phaseshift.metatron.isa.m;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import studio.phaseshift.metatron.AbstractMetatronTest;
 import studio.phaseshift.metatron.TestData;
 import studio.phaseshift.metatron.Tokens;
@@ -42,6 +43,7 @@ import studio.phaseshift.metatron.util.MTronException;
 import java.util.HexFormat;
 import java.util.List;
 import java.util.Map;
+import java.util.StringJoiner;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
@@ -827,6 +829,10 @@ public class mParserTest extends AbstractMetatronTest {
         // a typed middle in any wrap: the code's type prefix no longer swallows the wrap's head (_/knows, ~knows)
         assertFalse(mParser.parse("x.~knows::T~").isFail(), "a typed edge type in ~T~");
         assertFalse(mParser.parse("[1,2]._/knows::[weight=>?>0.4]\\_").isFail(), "a typed middle in within's wrap");
+        final Inst queried = mParser.parse("~?hop=0(knows)~>").asInst();
+        assertEquals(insts.get(at + 1).tid().basePath(), queried.tid().basePath());
+        assertEquals("0", queried.tid().q(Tokens.HOP));
+        assertEquals(uri("knows"), queried.arg(0));
         // the uris a '~' already belongs to
         assertEquals(uri("~::proc/fail"), ObjmtronSerializer.parse("~::proc/fail"));
         assertEquals(uri("a~b"), ObjmtronSerializer.parse("a~b"));
@@ -1069,6 +1075,74 @@ public class mParserTest extends AbstractMetatronTest {
         assertEquals("0", sugar.tid().q(Tokens.HOP));
         assertEquals(mParser.parse(address), sugar.arg(0));
         checkEquality(LOG, named, sugar, true);
+    }
+
+    @ParameterizedTest
+    @ValueSource(ints = {1, 2, 3, 8, 64})
+    void testSugarQueryParameterList(final int count) {
+        final StringJoiner suffix = new StringJoiner("&", "?", "()");
+        for (int i = 1; i <= count; i++)
+            suffix.add("k" + i + "=v" + i);
+        final Inst sugar = mParser.parse("_" + suffix).asInst();
+        final Inst named = mParser.parse("id" + suffix).asInst();
+        assertEquals(named.tid(), sugar.tid(), suffix.toString());
+        assertEquals(named.args(), sugar.args());
+        for (int i = 1; i <= count; i++)
+            assertEquals("v" + i, sugar.tid().q("k" + i), "query parameter k" + i);
+    }
+
+    @ParameterizedTest
+    @CsvSource(delimiter = '§', value = {
+            "%==?hop=0(a)              § group?hop=0(a)",
+            "==?hop=0(a)               § select?hop=0(a)",
+            "?~?hop=0(3)               § is(sorta?hop=0(3))",
+            "?>=?hop=0(3)              § is(gte?hop=0(3))",
+            "?>?hop=0(3)               § is(gt?hop=0(3))",
+            "?<=?hop=0(3)              § is(lte?hop=0(3))",
+            "?<?hop=0(3)               § is(lt?hop=0(3))",
+            "?!=?hop=0(3)              § is(neq?hop=0(3))",
+            "!@?hop=0(a)               § auto_at?hop=0(a)",
+            "@?hop=0(a)                § at?hop=0(a)",
+            "!*?hop=0(a)               § auto_from?hop=0(a)",
+            "1.+?hop=0(2)              § 1.plus?hop=0(2)",
+            "2 * ?hop=0(3)             § 2.mult?hop=0(3)",
+            "_?hop=0()                 § id?hop=0()",
+            ">>?hop=0()                § rshift?hop=0()",
+            "?? ?hop=0(int::T)         § sorta?hop=0(int::T)",
+            "???hop=0(int::T)           § sorta?hop=0(int::T)",
+            "??(int::T)                 § sorta(int::T)",
+            "1.?eq(1)                   § 1.isa(eq(1))",
+            "1.+?eq(1)                  § 1.plus(isa(eq(1)))",
+            "1.+?(int::T)               § 1.plus(isa(int::T))",
+            "*?flag(a)                  § from?flag(a)",
+            "{2}>>?hop=0(name)          § {2}rshift?hop=0(name)",
+            "? ?hop=0(int::T)          § isa?hop=0(int::T)",
+            "?=?tag=a&hop=0(3)         § is(eq?tag=a&hop=0(3))",
+            "^?hop=0(plus(1))          § swap(block?hop=0(plus(1)))",
+            "_/?hop=0(3)\\_            § within?hop=0(3)",
+            "|?hop=0(3)                § block?hop=0(3)",
+            ">|?hop=0(3)               § cascade?hop=0(3)",
+            ">|?hop=0()                § cascade?hop=0()",
+            ">-?hop=0(3)               § merge?hop=0(3)",
+            ">-?hop=0()                § merge?hop=0()",
+            "-<|?hop=0(3)              § choose?hop=0(3)",
+            "-<?hop=0(3)               § split?hop=0(3)",
+            "-<?hop=0()                § split?hop=0()",
+            "->?hop=0(3)               § ref?hop=0(3)",
+            ">>=?hop=0(3)              § update?hop=0(3)",
+            ">>?hop=0(3)               § rshift?hop=0(3)",
+            "<<?hop=0(3)               § lshift?hop=0(3)",
+            "<<?hop=0()                § lshift?hop=0()",
+            "-?hop=0(3)                § minus?hop=0(3)",
+            ";?hop=0()                 § end?hop=0()",
+            "!?hop=0(3)                § auto?hop=0(3)",
+            "true &?hop=0(false)       § and?hop=0(true,false)",
+            "true |?hop=0(false)       § or?hop=0(true,false)",
+    })
+    void testSugarInstructionQuery(final String sugar, final String named) {
+        final Obj expected = mParser.parse(named);
+        assertFalse(expected.isFail(), named);
+        checkEquality(LOG, expected, mParser.parse(sugar), true);
     }
 
     @Test

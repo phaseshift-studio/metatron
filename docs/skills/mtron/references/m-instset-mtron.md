@@ -789,6 +789,21 @@ nothing, so it defines no type. So:
 | `?type`   | `isa(type)`      | type/condition check     |
 | `==`      | `select()`       | structural select        |
 
+An instruction query follows the sugar token, with its arguments in parentheses. For `?` (isa),
+leave a space before the query so the two question marks stay separate. `??` is the token for
+`sorta`. In a compound sugar the instruction taking the argument receives the query:
+`?>?hop=0(3)` expands to `is(gt?hop=0(3))`. A wrap keeps its closing token, as in
+`_/?hop=0(3)\_`. For multiplication the space after `*` distinguishes it from a read.
+Use `key=value` on these sugars. A lone flag can also spell a predicate argument:
+`+?eq(1)` means `plus(isa(eq(1)))`. Write the named call `plus?flag(1)` for a flag alone.
+Dereference also accepts `*?flag(a)`.
+
+```mtron_pre
+2.+?hop=0(3)              [-- 5 --]
+2 * ?hop=0(3)             [-- 6 --]
+3.? ?hop=0(int::T)        [-- 3 --]
+```
+
 A brace glued to a prefix sugar is that sugar's leading brace, as `{2}` is in `{2}plus(1)`: `{1,2}?>5` is
 `{1,2}is(gt(5))` with no lhs, while `{1,2}.?>5` filters the literal `{1,2}`. The stream sugars `-<`, `>-` and `-<|`
 are the exception: they read a glued brace as their lhs.

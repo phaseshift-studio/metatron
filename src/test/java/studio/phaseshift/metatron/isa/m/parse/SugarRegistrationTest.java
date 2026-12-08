@@ -28,9 +28,11 @@ import studio.phaseshift.metatron.isa.m.parser.mParser;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static studio.phaseshift.metatron.isa.m.mInstSet.BLOCK_INST_TID;
 import static studio.phaseshift.metatron.isa.m.mInstSet.PLUS_INST_TID;
 import static studio.phaseshift.metatron.isa.m.mInstSet.RSHIFT_INST_TID;
 import static studio.phaseshift.metatron.isa.m.mInstSet.SPLIT_INST_TID;
+import static studio.phaseshift.metatron.isa.m.mInstSet.SWAP_INST_TID;
 
 /**
  * A SUGAR IS REGISTERED ONCE. An instruction set's sugars are registered every time it is constructed or mounted —
@@ -49,6 +51,15 @@ public class SugarRegistrationTest extends AbstractMetatronTest {
                 Sugar.prefix(">>", List.of(RSHIFT_INST_TID), 0),
                 Sugar.prefix("+", List.of(PLUS_INST_TID), 1),
                 Sugar.prefix("-<", List.of(SPLIT_INST_TID), 1));
+    }
+
+    @ParameterizedTest
+    @CsvSource(delimiter = '%', value = {
+            "«?hop=0(a)»b  % swap(block?hop=0([a=>b]))",
+    })
+    void testQueriedCompoundWrap(final String sugar, final String named) {
+        mParser.addSugar(Sugar.wrap("«", "»", List.of(SWAP_INST_TID, BLOCK_INST_TID), 2));
+        checkEquality(LOG, mParser.parse(named), mParser.parse(sugar), true);
     }
 
     @Test

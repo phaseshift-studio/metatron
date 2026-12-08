@@ -46,6 +46,7 @@ import studio.phaseshift.metatron.util.Tuple;
 import java.nio.ByteBuffer;
 import java.util.*;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.function.UnaryOperator;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -151,6 +152,8 @@ public class mParser {
     // grammar captures this parser when it is built, so only mInstSet's and catInstSet's sugars ever parsed. The packrat
     // cache is per parse run (PARSE_GENERATION), so a choice re-set between runs is never read stale.
     private static final SettableParser sugar_parser = SettableParser.undefined();
+    // m_call_prefix has already consumed the left operand when it reaches a queried infix.
+    private static final SettableParser queried_infix_tail = SettableParser.undefined();
     private static Parser cachedExpressionParser = null;
 
     //
@@ -360,10 +363,11 @@ public class mParser {
         final String trimmedStart = startToken.trim();
 
         if (sugar.getPosition() == Sugar.Position.INFIX) {
-            PARSERS.put(key, generate_infix_sugar_parser(
-                    sugar.getInstChain(),
-                    trimmedStart
-            ));
+            final Parser tail = infix_tail(key, false);
+            PARSERS.put(key, with_infix_tail(m_obj_no_sugar(), tail));
+            queried_infix_tail.set(choice(PARSERS.keySet().stream()
+                    .filter(k -> k.position() == Sugar.Position.INFIX)
+                    .map(k -> infix_tail(k, true)).toList()));
         } else if (startHasLeadingSpace || startHasTrailingSpace) {
             PARSERS.put(key, generate_space_aware_sugar_parser(
                     sugar.getInstChain(),
@@ -375,7 +379,7 @@ public class mParser {
             ));
         } else {
             // Standard space-insensitive sugar (uses .trim())
-            final Parser ordinary = generate_sugar_parser(
+            final Parser parser = generate_sugar_parser(
                     sugar.getInstChain(),
                     of(startToken),
                     sugar.getArgCount(),
@@ -388,8 +392,6 @@ public class mParser {
             // dot) is the span; a dot separates two instructions, so {0,3}.>> writes the branch the sugar follows. The
             // stream ops -<, >- and -<| read their lhs AS that brace ({1,2}-<[...]), so they keep it.
             final fURI head = sugar.getInstChain().getFirst();
-            final Parser parser = "*".equals(startToken) && key.chain().equals(List.of(FROM_INST_TID)) && key.position() == Sugar.Position.PREFIX
-                    ? queriedSugarCall(startToken, head).or(ordinary) : ordinary;
             final boolean leadingSpan = sugar.getPosition() == Sugar.Position.PREFIX
                     && !SPLIT_INST_TID.equals(head)
                     && !MERGE_INST_TID.equals(head)
@@ -403,18 +405,25 @@ public class mParser {
         return Collections.unmodifiableCollection(PARSERS.values());
     }
 
-    private static Parser generate_infix_sugar_parser(final List<fURI> instChain, final String token) {
-        // Infix parser: m_obj_no_sugar() + token + m_obj_no_sugar()
-        return seq(m_obj_no_sugar(), of(token).trim(),
-                labeled(m_obj(), "a right operand after '%s'".formatted(token))).map(t -> {
-            final Obj lhs = pick(t, 0);
+    private static Parser infix_tail(final SugarKey key, final boolean queried) {
+        final String token = key.start().trim();
+        return seq(of(token).trim(), queried ? sugar_call_query(false) : of(""),
+                labeled(m_obj(), "a right operand after '%s'".formatted(token))).map(t -> (UnaryOperator<Obj>) lhs -> {
             final Obj rhs = pick(t, 2);
             Obj current = lhs;
-            for (final fURI tid : instChain) {
-                current = instB(tid, lst(mParser.laidArgsOf(tid, current, rhs)));
+            for (int i = 0; i < key.chain().size(); i++) {
+                final fURI tid = key.chain().get(i);
+                final Inst inst = instB(queried && i == 0 ? tid.qString(pick(t, 1)) : tid,
+                        lst(mParser.laidArgsOf(tid, current, rhs)));
+                current = queried ? Inst.Helper.fullSignature(inst) : inst;
             }
             return current;
         });
+    }
+
+    private static Parser with_infix_tail(final Parser operand, final Parser tail) {
+        return seq(operand, tail).map(t -> null == pick(t, 1) ? pick(t, 0) :
+                mParser.<UnaryOperator<Obj>>pick(t, 1).apply(pick(t, 0)));
     }
 
     private static Parser generate_space_aware_sugar_parser(
@@ -445,12 +454,6 @@ public class mParser {
 
     public static Parser m_inst_b() {
         return m_inst_b(m_inst_furi());
-    }
-
-    private static Parser queriedSugarCall(final String token, final fURI instruction) {
-        // Lower to the same unqualified instruction name and call grammar as the written call.
-        final Parser tid = seq(of(token), m_furi_query()).map(t -> f(instruction.name()).qString(pick(t, 1)));
-        return m_inst_b(tid);
     }
 
     private static Parser m_inst_b(final Parser tid) {
@@ -726,7 +729,7 @@ public class mParser {
     public static Parser m_call_prefix(final Parser objParser, final fURI headTID) {
         // A DOT BEFORE A BRACE IS THE CHAIN'S: 1.{a,b} is a branch. A DOT BEFORE A VALUE IS '..'s (map), so the
         // first dot of '..value' is left for the chain element that reads it; '..{' keeps the branch path below
-        return seq(opt(objParser, null),
+        return seq(opt(with_infix_tail(objParser, opt(queried_infix_tail, null)), null),
                 opt(seq(of(".").trim(),
                         seq(of('.').trim(), of('{').trim().not()).not(),
                         of('{').trim().not()), '.'),
@@ -1439,6 +1442,10 @@ public class mParser {
                 .map(t -> "${" + pick(t, 1) + "}");
     }
 
+    private static Parser m_furi_query_key() {
+        return word().or(anyOf("+#_-")).plus();
+    }
+
     public static Parser m_furi_query() {
         // Query parser: handles dom<=rng, key=value pairs, and ${...} template expressions
         return seq(of("?"), seq(
@@ -1446,7 +1453,7 @@ public class mParser {
                 opt(of("&"), ""),
                 opt(choice(
                         m_furi_template(), // Template expressions like ${[q=>hello]}
-                        seq((word().or(anyOf("+#_-"))).plus(),
+                        seq(m_furi_query_key(),
                                 opt(seq(of("="), labeled(choice(
                                                 seq(of("["), word().or(anyOf(QMAP_POLY_VALUE_CHARS)).star(), of("]")),
                                                 m_furi_no_query(),
@@ -1856,34 +1863,42 @@ public class mParser {
         return choice(seq(of("(").trim(), obj_rel_back_parser, of(")").trim()).map(t -> pick(t, 1)), obj_rel_back_parser2);
     }
 
-    private static Parser generate_sugar_parser(final fURI tid, final Parser startToken, final int argCount) {
-        return generate_sugar_parser(tid, startToken, argCount, null);
+    private static Parser sugar_call_query(final boolean allowBareFlag) {
+        final Parser query = seq(m_furi_query(), of('(').trim().and()).pick(0);
+        // +?eq(1) already means plus(isa(eq(1))). A lone flag or empty query has exactly that
+        // spelling. Dereference has accepted the full named-call grammar since its original query form.
+        final Parser predicate = seq(of('?'), opt(m_furi_query_key(), null), of('(').trim());
+        return allowBareFlag ? query : seq(predicate.not(), query).pick(1);
     }
 
     private static Parser generate_sugar_parser(final List<fURI> instChain, final Parser startToken, final int argCount, final Parser endToken) {
-        // TODO: look into ExpressionBuilder for handling paren wrapping properly.
-        if (instChain.size() == 1) {
-            if (null != endToken && argCount > 1) {
-                return seq(startToken.trim(), opt(seq(of('?'), m_furi_inst_dom_rng()).map(t -> pick(t, 1)), null), m_paren_wrap(obj_rel_back_parser), endToken.trim(), m_paren_wrap(obj_rel_back_parser))
-                        .map(t -> instB(instChain.getFirst().qString(pick(t, 1)), lst(rec(mParser.<Obj>pick(t, 2), mParser.<Obj>pick(t, 4)))));
-            } else
-                return null == endToken ?
-                        generate_sugar_parser(instChain.getFirst(), startToken, argCount) :
-                        generate_sugar_parser(instChain.getFirst(), startToken, argCount, endToken);
+        final fURI tid = instChain.getLast();
+        final Parser start = startToken.trim();
+        final Parser signature = seq(of('?'), m_furi_inst_dom_rng()).pick(1);
+        final Parser close = endToken == null ? of("") : endToken.trim();
+        final Parser query = sugar_call_query(tid.equals(FROM_INST_TID));
+        final Parser call;
+        if (endToken != null && argCount > 1) {
+            // A two-argument wrap places one argument on each side of its closing token.
+            call = seq(start, opt(query.or(signature), null), m_paren_wrap(obj_rel_back_parser), close, m_paren_wrap(obj_rel_back_parser))
+                    .map(t -> instB(tid.qString(pick(t, 1)), lst(rec(mParser.<Obj>pick(t, 2), mParser.<Obj>pick(t, 4)))));
+        } else {
+            final Parser ordinary = argCount == 0
+                    ? seq(start, opt(signature, null)).map(t -> MInst.instA(tid.qString(pick(t, 1))))
+                    : seq(start, opt(signature, null), sugar_args(endToken != null), close)
+                        .map(t -> instB(tid.qString(pick(t, 1)), lst(laidArgsOf(tid, mParser.<Obj>pick(t, 2)))));
+            final Parser queried = m_inst_b(seq(start, query).map(t -> tid.qString(pick(t, 1))));
+            call = seq(queried, close).pick(0).or(ordinary);
         }
-        return (argCount == 0 ?
-                seq(startToken.trim(), opt(seq(of('?'), m_furi_inst_dom_rng()).map(t -> pick(t, 1)), null)).map(t -> instB(instChain.getFirst(), lst(MInst.instA(instChain.get(1).qString(pick(t, 1)))))) :
-                seq(startToken.trim(), opt(seq(of('?'), m_furi_inst_dom_rng()).map(t -> pick(t, 1)), null), sugar_args(null != endToken), null == endToken ? of("") : endToken.trim())
-                        .map(t -> instB(instChain.getFirst(), lst(instB(instChain.get(1).qString(pick(t, 1)),
-                                lst(mParser.laidArgsOf(instChain.get(1), mParser.<Obj>pick(t, 2)))))))).trim();
-    }
-
-    private static Parser generate_sugar_parser(final fURI tid, final Parser startToken, final int argCount, final Parser endToken) {
-        // TODO: look into ExpressionBuilder for handling paren wrapping properly.
-        return (argCount == 0 ?
-                seq(startToken.trim(), opt(seq(of('?'), m_furi_inst_dom_rng()).map(t -> pick(t, 1)), null)).map(t -> MInst.instA(tid.qString(pick(t, 1)))) :
-                seq(startToken.trim(), opt(seq(of('?'), m_furi_inst_dom_rng()).map(t -> pick(t, 1)), null), sugar_args(null != endToken), null == endToken ? of("") : endToken.trim())
-                        .map(t -> instB(tid.qString(pick(t, 1)), lst(mParser.laidArgsOf(tid, mParser.<Obj>pick(t, 2))))));
+        if (instChain.size() == 1)
+            return call;
+        // The instruction taking the written arguments owns the query: ?>?hop=0(3) is is(gt?hop=0(3)).
+        return call.map(t -> {
+            Inst inst = (Inst) t;
+            for (int i = instChain.size() - 2; i >= 0; i--)
+                inst = instB(instChain.get(i), lst(inst));
+            return inst;
+        }).trim();
     }
 
     /// //////////////////////////////////////////////////////////////////////////////////////////
