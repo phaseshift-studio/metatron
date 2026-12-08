@@ -5,8 +5,8 @@ Two parts. A throwaway repository whose src/test holds every shape of user the s
 longer identifiers, a file name inside a longer one, a base class or a helper that names the change only in a
 comment, a class whose only annotation is no test annotation, a class or interface with tests named after an @ in
 a string), and a dispatcher whose body, and only its body, hands its callers a class they never name. And rows on
-this repository's own tree: the incidents the selector answers (PeerNode's users reach
-MariaDBMultiServerSingleSpaceTest through PeerCluster and an abstract base; mParser.m_furi is called by fURITest;
+this repository's own tree: the incidents the selector answers (PeerCluster reaches
+MariaDBMultiServerSingleSpaceTest through an abstract base; mParser.m_furi is called by fURITest;
 fsSpace is mounted by llmInstSetTest, sysInstSetTest and ObjZipSerializerTest; fsBinaryReadTest writes through
 ObjHTMLSerializer by naming only MIME), the classes whose tests carry a composed annotation, and the test-class rule
 over every class it could misjudge. Needs git and python3.
@@ -292,10 +292,12 @@ class RecordedIncidentsTest(unittest.TestCase):
         self.assertEqual(r.returncode, 0, r.stderr)
         return selected(r.stdout)
 
-    def test_peer_node_reaches_the_mariadb_multi_server_test(self):
-        self.assertIn('MariaDBMultiServerSingleSpaceTest', self.select('PeerNode'))
+    def test_peer_cluster_reaches_the_mariadb_multi_server_test(self):
+        # the incident was PeerNode's, a test helper then; since 9281cfbe0 PeerNode is an interface no test names,
+        # and the cluster the tests build is PeerCluster, in main code
+        self.assertIn('MariaDBMultiServerSingleSpaceTest', self.select('PeerCluster'))
         self.assertIn('MariaDBMultiServerSingleSpaceTest',
-                      self.select('src/test/java/studio/phaseshift/metatron/isa/m/mach/network/PeerNode.java'))
+                      self.select('src/main/java/studio/phaseshift/metatron/isa/m/mach/type/network/PeerCluster.java'))
 
     def test_a_composed_test_annotation_makes_a_test_class(self):  # @StatefulParametrizedTest is a @TestTemplate
         scripted = {'MachineComponentScriptTest', 'MachineIsolationScriptTest', 'InstSetIsolationScriptTest',
