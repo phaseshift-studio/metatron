@@ -234,15 +234,18 @@ mtron> {0,1}.harvest()
 ==>[0=>ws://localhost:1111/mtron,
     1=>ws://localhost:1112/mtron]
 ```
-Read each peer's view of the network from the coordinator.
+Read the coordinator's network prefix table, then the same table on each peer.
 
 ```mtron
+mtron> *::net/prefix
+==>[//0=>ws://localhost:1111,
+    //1=>ws://localhost:1112]
 mtron> *//0::net/prefix
 ==>[=>]
 mtron> *//1::net/prefix
 ==>[=>]
 ```
-Neither peer has a prefix for the other. To each peer, the coordinator is a WebSocket client
+Both peer tables are empty, written as `[=>]`. To each peer, the coordinator is a WebSocket client
 that connects and asks for data.
 
 All three data spaces serve `/data/#`. After each `move()`, the peer mounts a space with a route
@@ -274,9 +277,7 @@ Load the four station records through the coordinator’s route.
        }@load_weather;
        load_weather();
 ```
-The three route tables explain the reads that follow. An authority selects a peer. Since each peer
-routes `/data/weather` to itself, those reads show one partition each. At the coordinator, the
-unqualified path reads across both partitions.
+Inspect the three route tables, then read each partition and the coordinator's assembled view.
 
 ```mtron
 mtron> *::mem/space/data/route
@@ -336,6 +337,20 @@ mtron> */data/weather
      raining=>false,
      readings=>{30,31,32}]]
 ```
+<aside class="deep-dive">
+
+**How a route reaches a peer**
+
+<!-- figure source: images/ring-theoretic-distributed-structures/fig-06.tex -->
+![The coordinator's weather route produces a URI that branches over two authorities. The network prefix table resolves each authority to a WebSocket endpoint. Each peer serves its local partition and has an empty prefix table.](images/ring-theoretic-distributed-structures/fig-06.svg)
+
+The space's route table rewrites the address. For a read of all weather records, the coordinator's
+hash route produces `//{0,1}/data/weather`. The network prefix table resolves `//0` and `//1`
+to their WebSocket endpoints. Each peer's own route serves its local partition, and the coordinator
+combines the two replies.
+
+</aside>
+
 ## Path bindings
 
 When Mesa Ridge and Santa Fe both report $18$, adding the temperatures preserves the count and loses

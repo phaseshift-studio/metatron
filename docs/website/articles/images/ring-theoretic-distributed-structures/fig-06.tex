@@ -1,0 +1,28 @@
+\begin{equation*}
+\begin{tikzpicture}[
+  machine/.style={draw, rounded corners=3pt, inner sep=7pt, font=\small, align=center},
+  endpoint/.style={font=\small, align=center},
+  >=stealth
+]
+\node[machine] (coordinator) at (0,0) {
+  \textbf{coordinator}\\[3pt]
+  \texttt{/data/weather} $\xrightarrow{\mathrm{route}}$ \texttt{//\{0,1\}/data/weather}
+};
+\node[machine] (peer0) at (-2.5,-2.7) {
+  \textbf{peer 0}\\[2pt]
+  \texttt{ws://localhost:1111/mtron}\\
+  prefix table \texttt{[=>]}\\
+  weather partition
+};
+\node[machine] (peer1) at (2.5,-2.7) {
+  \textbf{peer 1}\\[2pt]
+  \texttt{ws://localhost:1112/mtron}\\
+  prefix table \texttt{[=>]}\\
+  weather partition
+};
+\draw[->] ([xshift=-2.5cm]coordinator.south) --
+  node[endpoint,left] {prefix \texttt{//0}} (peer0.north);
+\draw[->] ([xshift=2.5cm]coordinator.south) --
+  node[endpoint,right] {prefix \texttt{//1}} (peer1.north);
+\end{tikzpicture}
+\end{equation*}

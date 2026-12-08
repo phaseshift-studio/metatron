@@ -760,13 +760,16 @@ those two fields. Their part of the drawing reads \(s \cdot E + s \cdot F\). Eac
 ==&gt;[0=&gt;ws://localhost:1111/mtron,
     1=&gt;ws://localhost:1112/mtron]
 </code></pre>
-<p>Read each peer's view of the network from the coordinator.</p>
-<pre><code class="language-mtron">mtron&gt; *//0::net/prefix
+<p>Read the coordinator's network prefix table, then the same table on each peer.</p>
+<pre><code class="language-mtron">mtron&gt; *::net/prefix
+==&gt;[//0=&gt;ws://localhost:1111,
+    //1=&gt;ws://localhost:1112]
+mtron&gt; *//0::net/prefix
 ==&gt;[=&gt;]
 mtron&gt; *//1::net/prefix
 ==&gt;[=&gt;]
 </code></pre>
-<p>Neither peer has a prefix for the other. To each peer, the coordinator is a WebSocket client
+<p>Both peer tables are empty, written as <code>[=&gt;]</code>. To each peer, the coordinator is a WebSocket client
 that connects and asks for data.</p>
 <p>All three data spaces serve <code>/data/#</code>. After each <code>move()</code>, the peer mounts a space with a route
 to itself.</p>
@@ -790,9 +793,7 @@ to itself.</p>
        }@load_weather;
        load_weather();
 </code></pre>
-<p>The three route tables explain the reads that follow. An authority selects a peer. Since each peer
-routes <code>/data/weather</code> to itself, those reads show one partition each. At the coordinator, the
-unqualified path reads across both partitions.</p>
+<p>Inspect the three route tables, then read each partition and the coordinator's assembled view.</p>
 <pre><code class="language-mtron">mtron&gt; *::mem/space/data/route
 ==&gt;[/data/weather=&gt;hash(&lt;//{0,1}/data/weather&gt;)]
 mtron&gt; *&lt;//0::mem/space/data/route&gt;
@@ -850,6 +851,15 @@ mtron&gt; */data/weather
      raining=&gt;false,
      readings=&gt;{30,31,32}]]
 </code></pre>
+<aside class="deep-dive">
+<p><strong>How a route reaches a peer</strong></p>
+<!-- figure source: images/ring-theoretic-distributed-structures/fig-06.tex -->
+<p><img src="images/ring-theoretic-distributed-structures/fig-06.svg" alt="The coordinator's weather route produces a URI that branches over two authorities. The network prefix table resolves each authority to a WebSocket endpoint. Each peer serves its local partition and has an empty prefix table." /></p>
+<p>The space's route table rewrites the address. For a read of all weather records, the coordinator's
+hash route produces <code>//{0,1}/data/weather</code>. The network prefix table resolves <code>//0</code> and <code>//1</code>
+to their WebSocket endpoints. Each peer's own route serves its local partition, and the coordinator
+combines the two replies.</p>
+</aside>
 <h3 id="sec-path-bindings">Path bindings</h3>
 <p>When Mesa Ridge and Santa Fe both report \(18\), adding the temperatures preserves the count and loses
 the station keys. A binding makes a different demand on the layout. The read must return the walk to each
