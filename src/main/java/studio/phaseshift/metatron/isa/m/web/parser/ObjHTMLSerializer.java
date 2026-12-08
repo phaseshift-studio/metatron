@@ -51,8 +51,9 @@ public class ObjHTMLSerializer extends ObjXMLSerializer {
 
     @Override
     protected Document parseDocument(final String markup) {
-        super.parseDocument(markup); // Validate the explicit root before HTML normalization.
-        return parser().parseInput(markup, "");
+        final Document document = parser().setTrackPosition(true).parseInput(markup, "");
+        if (root(document).sourceRange().isImplicit()) throw MTronException.of("expected an explicit <html> root");
+        return document;
     }
 
     @Override

@@ -68,10 +68,25 @@ public class ObjXMLSerializer extends AbstractObjSerializer<Document> {
         super(serializerId, serializerId);
     }
 
+    // Markup permits names and URL spellings outside the mtron address grammar.
+    private static Obj uriOrString(final String text) {
+        try {
+            final Obj address = uri(text);
+            if (!address.isNoObj() && address.uriValue().toString().equals(text)) return address;
+        } catch (final MTronException ignored) {
+            // Retain the literal value.
+        }
+        return str(text);
+    }
+
+    private static String spelling(final Obj value) {
+        return value.isStr() ? value.strValue() : value.uriValue().toString();
+    }
+
     // Ordinary children stay in out. When text or other DOM nodes are interleaved, order
     // records their positions, referring to out children in sequence and named HTML children by key.
     private Rec readElement(final Element element, final String role) {
-        Rec record = role.isEmpty() ? rec().at(uri(TAG), uri(element.tagName())) : rec();
+        Rec record = role.isEmpty() ? rec().at(uri(TAG), uriOrString(element.tagName())) : rec();
         Rec reserved = rec();
         for (final org.jsoup.nodes.Attribute attribute : element.attributes()) {
             final String key = attribute.getKey();
@@ -79,11 +94,9 @@ public class ObjXMLSerializer extends AbstractObjSerializer<Document> {
                 // Qualified names such as xmlns:p are literal XML names, not mtron addresses.
                 reserved = reserved.at(str(key), str(attribute.getValue()));
             } else {
-                Obj value = str(attribute.getValue());
-                if (key.equalsIgnoreCase(SRC) || key.equalsIgnoreCase(HREF)) {
-                    final Obj link = uri(attribute.getValue());
-                    if (link.uriValue().toString().equals(attribute.getValue())) value = link;
-                }
+                final Obj value = key.equalsIgnoreCase(SRC) || key.equalsIgnoreCase(HREF)
+                        ? uriOrString(attribute.getValue())
+                        : str(attribute.getValue());
                 record = record.at(uri(key), value);
             }
         }
@@ -207,10 +220,7 @@ public class ObjXMLSerializer extends AbstractObjSerializer<Document> {
     }
 
     private void appendElement(final Element parent, final Rec child, final String role) {
-        final String name = child.at(uri(TAG))
-                .orElse(uri(role.equals(HEAD) ? "meta" : DIV))
-                .uriValue()
-                .toString();
+        final String name = spelling(child.at(uri(TAG)).orElse(uri(role.equals(HEAD) ? "meta" : DIV)));
         writeElement(child, parent.appendElement(name), "");
     }
 
@@ -265,8 +275,8 @@ public class ObjXMLSerializer extends AbstractObjSerializer<Document> {
         final Obj tag = record.at(uri(TAG));
         record.at(uri("prolog"))
                 .ifPresent(nodes -> nodes.asLst().elements().forEach(node -> appendNode(document, node)));
-        if (tag.isUri()) {
-            writeElement(record, document.appendElement(tag.uriValue().toString()), "");
+        if (tag.isUri() || tag.isStr()) {
+            writeElement(record, document.appendElement(spelling(tag)), "");
         } else if (html.isRec()
                 && !html.asRec().at(uri("node")).isLst()
                 && (!html.asRec().at(uri("attr")).isRec()

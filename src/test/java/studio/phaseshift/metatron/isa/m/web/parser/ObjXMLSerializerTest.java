@@ -80,7 +80,12 @@ public class ObjXMLSerializerTest extends AbstractSerializerTest<Document> {
                         "html",
                         "<html lang=en><head><title class=x> one  two </title><title>second</title></head><body>  <script>if (a < b) f()</script><!--body--><pre> a  b </pre></body></html>",
                         false),
+                Arguments.of(
+                        "html",
+                        "<html><head><script>const s = '</html><widget/>';</script></head><body></body></html>",
+                        false),
                 Arguments.of("html", "<html><body><ul><li>one<li>two</ul>", false),
+                Arguments.of("xml", "<Racine href='a&amp;b'><été>été</été></Racine>", false),
                 Arguments.of("xml", "<Root><Item>one</Item></Root>", true),
                 Arguments.of(
                         "xml",
@@ -121,10 +126,15 @@ public class ObjXMLSerializerTest extends AbstractSerializerTest<Document> {
         return tree(doc);
     }
 
+    private static String typedMarkup(final String source, final String type) {
+        // Quote markup as literal mtron input, including configuration placeholders.
+        return str(source.replace("${", "\\${").replace("{{{", "\\{{{")).toString() + ".as(" + type + "::T)";
+    }
+
     @ParameterizedTest
     @MethodSource("markupExamples")
     void documentRoundTrip(final String type, final String source, final boolean canonical) {
-        final String start = str(source).toString() + ".as(" + type + "::T)";
+        final String start = typedMarkup(source, type);
         final Str original = eval(start);
         final Str rebuilt = eval(start + ".as(rec::T).as(" + type + "::T)");
         assertEquals(source, original.strValue());
@@ -141,7 +151,7 @@ public class ObjXMLSerializerTest extends AbstractSerializerTest<Document> {
     @ParameterizedTest
     @MethodSource("markupExamples")
     void recordRoundTrip(final String type, final String source, final boolean canonical) {
-        final String first = str(source).toString() + ".as(" + type + "::T).as(rec::T)";
+        final String first = typedMarkup(source, type) + ".as(rec::T)";
         final Rec original = eval(first);
         final Rec rebuilt = eval(first + ".as(" + type + "::T).as(rec::T)");
         assertEquals(original, rebuilt);
