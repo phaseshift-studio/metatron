@@ -1,7 +1,10 @@
 # metatron
 
 metatron is the Java virtual machine. mtron is its functional language. Use both names in lowercase.
-Use American English and established project vocabulary. Ask when a term is unclear.
+Use American English. Before naming a class, method, or field, or describing a concept in Javadoc or prose,
+look up the term in the API that defines the concept and in the project documentation. Reuse that term.
+For example, call an instruction set an instruction set and a version counter a version counter.
+If the sources disagree or the term is unclear, ask Marko before introducing a new name.
 Name new mtron files `<name>.<usage>.mtron`, such as `mach.instset.mtron`.
 
 ## Commands
