@@ -29,6 +29,7 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 import ch.qos.logback.classic.Logger;
 import ch.qos.logback.classic.spi.ILoggingEvent;
 import ch.qos.logback.core.read.ListAppender;
+import java.net.Socket;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
@@ -40,6 +41,8 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.slf4j.event.Level;
 import studio.phaseshift.metatron.AbstractMetatronTest;
+import studio.phaseshift.metatron.isa.m.iot.space.mqtt.MqttCodec;
+import studio.phaseshift.metatron.isa.m.iot.space.mqtt.MqttPacket;
 import studio.phaseshift.metatron.isa.m.iot.space.mqtt.mqttServer;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 import studio.phaseshift.metatron.isa.m.mach.type.analyzer.Analysis;
@@ -98,29 +101,77 @@ public class GraphittyLoggerTest extends AbstractMetatronTest {
     @Test
     void testClassLoggerOffBeforeConsoleAndPaneOutput() {
         final Obj previous = Machine.read(Machine.Helper.LOG_SINK);
-        final GraphittyLogger mqtt = Graphitty.log(mqttServer.class);
-        final Logger backend = (Logger) mqtt.logger();
+        final GraphittyLogger classLogger = Graphitty.log(GraphittyLoggerTest.class);
+        final Logger backend = (Logger) classLogger.logger();
         final ListAppender<ILoggingEvent> console = new ListAppender<>();
         console.start();
         backend.addAppender(console);
         GraphittyLogger.registerPaneWriter((id, message) -> this.captured.add(Graphitty.strip(message)));
         try {
-            Machine.write(Machine.Helper.LOG_SINK, ObjmtronSerializer.parse("[level=>[error=>[mqttServer]]]"));
-            mqtt.error("enabled");
-            mqtt.targetPane(0).error("enabled");
+            Machine.write(Machine.Helper.LOG_SINK, ObjmtronSerializer.parse("[level=>[error=>[GraphittyLoggerTest]]]"));
+            classLogger.error("enabled");
+            classLogger.targetPane(0).error("enabled");
             Machine.write(Machine.Helper.LOG_SINK, ObjmtronSerializer.parse("[level=>[off=>[<#>]]]"));
-            mqtt.error("unable to subscribe to space with subq qproc: %s", "::mem/space/ollama");
-            mqtt.targetPane(-1).error("unable to subscribe to space with subq qproc: %s", "::mem/space/ollama");
+            classLogger.error("muted");
+            classLogger.targetPane(-1).error("muted");
             assertEquals(
-                    List.of("[mqttServer] enabled"),
+                    List.of("[GraphittyLoggerTest] enabled"),
                     console.list.stream()
                             .map(event -> Graphitty.strip(event.getFormattedMessage()))
                             .toList());
-            assertEquals(List.of("[ERROR] [mqttServer] enabled"), this.captured);
+            assertEquals(List.of("[ERROR] [GraphittyLoggerTest] enabled"), this.captured);
         } finally {
             backend.detachAppender(console);
             console.stop();
             GraphittyLogger.registerPaneWriter((id, message) -> {});
+            Machine.write(Machine.Helper.LOG_SINK, previous);
+        }
+    }
+
+    @Test
+    void testMqttServerLogsUseTheServingObj() throws Exception {
+        final Obj previous = Machine.read(Machine.Helper.LOG_SINK);
+        final var id = f("/usr/mqtt_log_test");
+        final int port = generatePort();
+        final ListAppender<ILoggingEvent> output = new ListAppender<>();
+        final Logger backend = (Logger) org.slf4j.LoggerFactory.getLogger(mqttServer.class);
+        output.start();
+        backend.addAppender(output);
+        try {
+            Machine.write(
+                    Machine.Helper.LOG_SINK,
+                    ObjmtronSerializer.parse(
+                            "[level=>[info=>[" + mqttServer.MQTT_SERVER_TID + "],debug=>[" + id + "]]]"));
+            try (final var server = mqttServer.serve(f("mqtt://127.0.0.1").port(port))) {
+                assertEquals(mqttServer.MQTT_SERVER_TID, server.vidOrTid().basePath());
+                assertTrue(output.list.stream()
+                        .map(e -> Graphitty.strip(e.getFormattedMessage()))
+                        .anyMatch(message ->
+                                message.startsWith("[" + mqttServer.MQTT_SERVER_TID + "] mqtt_server listening:")));
+                server.selfVID(id);
+                try (final Socket client = new Socket("127.0.0.1", port)) {
+                    client.setSoTimeout(5000);
+                    MqttCodec.write(client.getOutputStream(), new MqttPacket.PingReq());
+                    assertEquals(
+                            -1,
+                            client.getInputStream().read(),
+                            "the broker closes a connection whose first packet is a ping");
+                }
+                assertTrue(output.list.stream()
+                        .map(e -> Graphitty.strip(e.getFormattedMessage()))
+                        .anyMatch(message -> message.startsWith("[" + id + "] mqtt connection from ")));
+                assertEquals(
+                        1L,
+                        Machine.read(f("/sys/log?analq"))
+                                .asRec()
+                                .at("source")
+                                .asRec()
+                                .at(uri(id))
+                                .intValue());
+            }
+        } finally {
+            backend.detachAppender(output);
+            output.stop();
             Machine.write(Machine.Helper.LOG_SINK, previous);
         }
     }

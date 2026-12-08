@@ -18,40 +18,6 @@
 
 package studio.phaseshift.metatron.isa.m.iot.space.mqtt;
 
-import studio.phaseshift.metatron.furi.QProc;
-import studio.phaseshift.metatron.furi.fURI;
-import studio.phaseshift.metatron.isa.Space;
-import studio.phaseshift.metatron.isa.m.mach.type.Machine;
-import studio.phaseshift.metatron.isa.m.mach.type.Memory;
-import studio.phaseshift.metatron.isa.m.mach.type.Network;
-import studio.phaseshift.metatron.isa.m.mach.type.analyzer.Analyzer;
-import studio.phaseshift.metatron.isa.m.mach.type.compiler.Parser;
-import studio.phaseshift.metatron.isa.m.mach.type.machine.MachineSpace;
-import studio.phaseshift.metatron.isa.m.mach.type.network.Listener;
-import studio.phaseshift.metatron.isa.m.mach.type.thread.CoreThread;
-import studio.phaseshift.metatron.isa.m.mach.type.thread.VirtualThread;
-import studio.phaseshift.metatron.isa.m.sys.type.ThreadExecutor;
-import studio.phaseshift.metatron.isa.m.sys.ui.graphitty.Graphitty;
-import studio.phaseshift.metatron.isa.m.sys.ui.graphitty.GraphittyLogger;
-import studio.phaseshift.metatron.isa.m.type.*;
-import studio.phaseshift.metatron.isa.m.type.impl.TypeBuilder;
-import studio.phaseshift.metatron.isa.m.web.parser.ObjJSONSerializer;
-import studio.phaseshift.metatron.isa.m.web.type.MIME;
-import studio.phaseshift.metatron.isa.m.web.type.ObjSerializer;
-import studio.phaseshift.metatron.util.MTronException;
-
-import java.io.IOException;
-import java.net.InetSocketAddress;
-import java.net.ServerSocket;
-import java.net.Socket;
-import java.nio.ByteBuffer;
-import java.nio.charset.StandardCharsets;
-import java.time.Instant;
-import java.util.*;
-import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.atomic.AtomicInteger;
-import java.util.function.Supplier;
-
 import static studio.phaseshift.metatron.Tokens.*;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.ALL;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
@@ -70,6 +36,37 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MObjs.objs;
 import static studio.phaseshift.metatron.isa.m.type.impl.MStr.str;
 import static studio.phaseshift.metatron.isa.m.type.impl.MType.T;
 import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
+
+import java.io.IOException;
+import java.net.InetSocketAddress;
+import java.net.ServerSocket;
+import java.net.Socket;
+import java.nio.ByteBuffer;
+import java.nio.charset.StandardCharsets;
+import java.time.Instant;
+import java.util.*;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.atomic.AtomicInteger;
+import java.util.function.Supplier;
+import studio.phaseshift.metatron.furi.QProc;
+import studio.phaseshift.metatron.furi.fURI;
+import studio.phaseshift.metatron.isa.Space;
+import studio.phaseshift.metatron.isa.m.mach.type.Machine;
+import studio.phaseshift.metatron.isa.m.mach.type.Memory;
+import studio.phaseshift.metatron.isa.m.mach.type.Network;
+import studio.phaseshift.metatron.isa.m.mach.type.analyzer.Analyzer;
+import studio.phaseshift.metatron.isa.m.mach.type.compiler.Parser;
+import studio.phaseshift.metatron.isa.m.mach.type.machine.MachineSpace;
+import studio.phaseshift.metatron.isa.m.mach.type.network.Listener;
+import studio.phaseshift.metatron.isa.m.mach.type.thread.CoreThread;
+import studio.phaseshift.metatron.isa.m.mach.type.thread.VirtualThread;
+import studio.phaseshift.metatron.isa.m.sys.type.ThreadExecutor;
+import studio.phaseshift.metatron.isa.m.type.*;
+import studio.phaseshift.metatron.isa.m.type.impl.TypeBuilder;
+import studio.phaseshift.metatron.isa.m.web.parser.ObjJSONSerializer;
+import studio.phaseshift.metatron.isa.m.web.type.MIME;
+import studio.phaseshift.metatron.isa.m.web.type.ObjSerializer;
+import studio.phaseshift.metatron.util.MTronException;
 
 /**
  * MQTT_SERVER — an mqtt broker as a machine's PRESENCE: a {@link Listener} on an {@code mqtt://host:port} socket. The
@@ -98,6 +95,7 @@ public final class mqttServer extends Listener {
      * the broker's counters, kept in its socket's analyzer and read back by its $SYS leaves
      */
     private static final fURI MESSAGES_RECEIVED = f("messages/received");
+
     private static final fURI MESSAGES_SENT = f("messages/sent");
     private static final fURI PACKETS_RECEIVED = f("packets/received");
     private static final fURI PACKETS_SENT = f("packets/sent");
@@ -115,13 +113,12 @@ public final class mqttServer extends Listener {
      * on the topic the request came from. Publish-only: a subscription to either is refused.
      */
     private static final String DOLLAR_EVAL = "$eval";
+
     private static final String DOLLAR_FROM = "$from";
 
     private static final String VERSION_TEXT = "mqtt 5.0 / metatron";
 
     private static final int CONNECT_TIMEOUT_MS = 5_000;
-
-    private static final GraphittyLogger LOG = Graphitty.log(mqttServer.class);
 
     public static final Type MQTT_SERVER_TYPE = TypeBuilder.build()
             .tid(LISTENER_TID)
@@ -149,6 +146,7 @@ public final class mqttServer extends Listener {
      * the live sessions by their vids, so a delivery pair's {@code uri} resolves back to its session
      */
     private final Map<fURI, mqttSession> sessionsByVid = new ConcurrentHashMap<>();
+
     private final AtomicInteger sessionCounter = new AtomicInteger(0);
     /**
      * the moment the socket was bound — the root of the $SYS uptime
@@ -163,12 +161,15 @@ public final class mqttServer extends Listener {
      * metatron-readable; the dispatch thread drains it
      */
     private final MqttQueue queue = new MqttQueue();
+
     private final CoreThread dispatcher;
 
     private mqttServer(final Map<Obj, Obj> jvm, final Network owner) throws IOException {
         super(jvm, MQTT_SERVER_TID, owner);
         this.machine = Machine.current();
-        this.serializer = jvm.containsKey(uri(OUT)) ? MIME.MIMEType.of(jvm.get(uri(OUT)).uriValue().toString()).serializer() : ObjJSONSerializer.simple();
+        this.serializer = jvm.containsKey(uri(OUT))
+                ? MIME.MIMEType.of(jvm.get(uri(OUT)).uriValue().toString()).serializer()
+                : ObjJSONSerializer.simple();
         this.socket = new ServerSocket();
         this.socket.setReuseAddress(true);
         this.socket.bind(address(this.at(ORIGIN).uriValue()));
@@ -176,14 +177,14 @@ public final class mqttServer extends Listener {
         this.acceptor = CoreThread.core(instLambda((_, _) -> {
             this.acceptLoop();
             return noobj();
-        }));//, this.machine.vid().extend("network").extend("mqtt-server-" + origin));
+        })); // , this.machine.vid().extend("network").extend("mqtt-server-" + origin));
         ThreadExecutor.instance().execute(this.acceptor);
         this.dispatcher = CoreThread.core(instLambda((lhs, inst) -> {
             this.dispatchLoop();
             return noobj();
-        }));//, this.machine.vid().extend("network").extend("mqtt-server-" + origin + "-dispatcher"));
+        })); // , this.machine.vid().extend("network").extend("mqtt-server-" + origin + "-dispatcher"));
         ThreadExecutor.instance().execute(this.dispatcher);
-        LOG.info("mqtt_server listening: %s", this.at(ORIGIN).uriValue());
+        this.logger().info("mqtt_server listening: %s", this.at(ORIGIN).uriValue());
     }
 
     @Override
@@ -197,20 +198,29 @@ public final class mqttServer extends Listener {
      */
     private static Rec buildSys(final mqttServer server) {
         final Rec sys = rec(
-                uri("broker"), rec(
+                uri("broker"),
+                rec(
                         uri(VERSION), str(VERSION_TEXT),
-                        uri("uptime"), sysCall("mqtt_uptime", () -> (int) (Instant.now().getEpochSecond() - server.started.getEpochSecond())),
-                        uri(LOAD), rec(
-                                uri("clients"), sysCall("mqtt_clients", server::sessionCount)),
-                        uri(STORE), rec(
-                                uri("messages"), sysCall("mqtt_pending", () -> server.queue.jvm().size()),
-                                uri("queue"), server.queue),
-                        uri("packets"), rec(
-                                uri("received"), metric(server, PACKETS_RECEIVED),
-                                uri("sent"), metric(server, PACKETS_SENT)),
-                        uri("messages"), rec(
-                                uri("received"), metric(server, MESSAGES_RECEIVED),
-                                uri("sent"), metric(server, MESSAGES_SENT))));
+                        uri("uptime"),
+                                sysCall("mqtt_uptime", () ->
+                                        (int) (Instant.now().getEpochSecond() - server.started.getEpochSecond())),
+                        uri(LOAD), rec(uri("clients"), sysCall("mqtt_clients", server::sessionCount)),
+                        uri(STORE),
+                                rec(
+                                        uri("messages"),
+                                        sysCall(
+                                                "mqtt_pending",
+                                                () -> server.queue.jvm().size()),
+                                        uri("queue"),
+                                        server.queue),
+                        uri("packets"),
+                                rec(
+                                        uri("received"), metric(server, PACKETS_RECEIVED),
+                                        uri("sent"), metric(server, PACKETS_SENT)),
+                        uri("messages"),
+                                rec(
+                                        uri("received"), metric(server, MESSAGES_RECEIVED),
+                                        uri("sent"), metric(server, MESSAGES_SENT))));
         sys.jvm().putAll(server.at(SYS_KEY).orElse(rec()).jvm());
         return sys;
     }
@@ -219,7 +229,8 @@ public final class mqttServer extends Listener {
      * An auto-resolving leaf — the statusOf shape, named: a call on read, never a stored stale value
      */
     private static Obj sysCall(final String name, final Supplier<Integer> value) {
-        return auto_(instLambda(name, ALL.maybe(), INT_TID, (_, _) -> jnt(value.get()))).tryToInst();
+        return auto_(instLambda(name, ALL.maybe(), INT_TID, (_, _) -> jnt(value.get())))
+                .tryToInst();
     }
 
     /**
@@ -229,8 +240,9 @@ public final class mqttServer extends Listener {
      */
     private static Obj metric(final mqttServer server, final fURI probe) {
         return auto_(instLambda("mqtt_" + probe.toString().replace('/', '_'), ALL.maybe(), INT_TID.maybe(), (_, _) -> {
-            return Analyzer.Helper.analysis(server.analyzer()).at(uri(probe));
-        })).tryToInst();
+                    return Analyzer.Helper.analysis(server.analyzer()).at(uri(probe));
+                }))
+                .tryToInst();
     }
 
     /**
@@ -268,25 +280,21 @@ public final class mqttServer extends Listener {
     private static Listener serve(final fURI origin, final Rec routes, final Rec config) {
         final Network level = Machine.current().network();
         final Listener held = Network.Helper.listenerFor(origin);
-        if (null != held)
-            return held;
+        if (null != held) return held;
         final mqttServer server;
         try {
             final Map<Obj, Obj> jvm = new LinkedHashMap<>();
             jvm.put(uri(ORIGIN), uri(origin));
-            if (config.has(uri(OUT)))
-                jvm.put(uri(OUT), config.at(uri(OUT)));
+            if (config.has(uri(OUT))) jvm.put(uri(OUT), config.at(uri(OUT)));
             // a route table is ABSENT rather than empty while the machine serves nothing through it (listener::T)
-            if (!routes.isEmpty())
-                jvm.put(uri(ROUTE), routes);
+            if (!routes.isEmpty()) jvm.put(uri(ROUTE), routes);
             server = new mqttServer(jvm, level);
             server.declare(config);
         } catch (final IOException e) {
             throw MTronException.of(e, "unable to bind mqtt server %s", origin);
         }
         final Rec table = withSysRoute(server, routes);
-        if (!table.isEmpty())
-            server.jvm().put(uri(ROUTE), table);
+        if (!table.isEmpty()) server.jvm().put(uri(ROUTE), table);
         Network.Helper.listen(level, server, table);
         return server;
     }
@@ -299,9 +307,12 @@ public final class mqttServer extends Listener {
         final boolean claimsSys = routes.keys()
                 .filter(Obj::isUri)
                 .map(Obj::uriValue)
-                .anyMatch(key -> "$SYS".equals(key.path().stream().filter(segment -> !segment.isEmpty()).findFirst().orElse("")));
-        if (claimsSys)
-            return routes;
+                .anyMatch(key -> "$SYS"
+                        .equals(key.path().stream()
+                                .filter(segment -> !segment.isEmpty())
+                                .findFirst()
+                                .orElse("")));
+        if (claimsSys) return routes;
         return routes.plus(rec(uri(SYS_NAMESPACE), server.sys()));
     }
 
@@ -317,7 +328,7 @@ public final class mqttServer extends Listener {
         try {
             this.socket.close();
         } catch (final IOException e) {
-            LOG.debug("closing mqtt server socket: %s", e);
+            this.logger().debug("closing mqtt server socket: %s", e);
         }
         this.dispatcher.stop();
         final List<mqttSession> live;
@@ -335,8 +346,7 @@ public final class mqttServer extends Listener {
             try {
                 conn = this.socket.accept();
             } catch (final IOException e) {
-                if (!this.closed())
-                    LOG.debug("mqtt accept failed: %s", e.getMessage());
+                if (!this.closed()) this.logger().debug("mqtt accept failed: %s", e.getMessage());
                 continue;
             }
             this.handle(conn);
@@ -346,14 +356,21 @@ public final class mqttServer extends Listener {
     private void handle(final Socket conn) {
         // a core thread, as the acceptor that spawns it: the handshake blocks on the socket, up to its connect timeout.
         // Making one writes it at its vid, here on the acceptor: a handshake that cannot be made refuses its connection
-        // (closes it), and never ends the acceptor, which would leave the port bound and every client after it unanswered
+        // (closes it), and never ends the acceptor, which would leave the port bound and every client after it
+        // unanswered
         try {
-            docWrap(CoreThread.core(instLambda((_, _) -> {
-                this.connected(conn);
-                return noobj();
-            })), "mqtt-connect").applyAsync();
+            docWrap(
+                            CoreThread.core(instLambda((_, _) -> {
+                                this.connected(conn);
+                                return noobj();
+                            })),
+                            "mqtt-connect")
+                    .applyAsync();
         } catch (final RuntimeException e) {
-            LOG.debug("unable to take the mqtt connection from %s: %s", conn.getRemoteSocketAddress(), e.getMessage());
+            this.logger()
+                    .debug(
+                            "unable to take the mqtt connection from %s: %s",
+                            conn.getRemoteSocketAddress(), e.getMessage());
             try {
                 conn.close();
             } catch (final IOException ignored) {
@@ -370,7 +387,10 @@ public final class mqttServer extends Listener {
             conn.setSoTimeout(CONNECT_TIMEOUT_MS);
             final MqttPacket first = MqttCodec.read(conn.getInputStream());
             if (!(first instanceof MqttPacket.Connect connect)) {
-                LOG.debug("mqtt connection from %s dropped: first packet was %s", conn.getRemoteSocketAddress(), first);
+                this.logger()
+                        .debug(
+                                "mqtt connection from %s dropped: first packet was %s",
+                                conn.getRemoteSocketAddress(), first);
                 conn.close();
                 return;
             }
@@ -384,7 +404,7 @@ public final class mqttServer extends Listener {
             Analyzer.Helper.set(this.analyzer(), CONNECTIONS, this.sessionCount());
             this.pushSys(); // a session opening is a moment: the client count its $SYS watchers cover has moved
         } catch (final Exception e) {
-            LOG.debug("mqtt connection from %s dropped: %s", conn.getRemoteSocketAddress(), e.getMessage());
+            this.logger().debug("mqtt connection from %s dropped: %s", conn.getRemoteSocketAddress(), e.getMessage());
             try {
                 conn.close();
             } catch (final IOException ignored) {
@@ -428,7 +448,7 @@ public final class mqttServer extends Listener {
         final fURI topic = publish.topic();
         // the $SYS namespace belongs to the broker — a client publish there is counted, never served
         if (under(topic, DOLLAR_SYS_KEY)) {
-            LOG.debug("mqtt $SYS publish dropped: %s is the broker's own namespace", topic);
+            this.logger().debug("mqtt $SYS publish dropped: %s is the broker's own namespace", topic);
             return;
         }
         Analyzer.Helper.incr(this.analyzer(), MESSAGES_RECEIVED, 1L);
@@ -440,21 +460,27 @@ public final class mqttServer extends Listener {
             final String request = new String(publish.payload(), StandardCharsets.UTF_8);
             // A nested call may come back down this same session while the first one waits for its answer.
             VirtualThread.virtual(instLambda(_ -> {
-                Listener.as(this.machine, () -> {
-                    try {
-                        final Obj answer = eval ? Machine.evaluate(Parser.Helper.toCode(Machine.parse(request))) :
-                                Space.Helper.detach(Machine.read(f(request)));
-                        session.deliver(lst(uri(topic), answer.isFail() ? answer.asFail().caughtTransient() : answer));
-                    } catch (final Exception e) {
-                        session.deliver(lst(uri(topic), fail(e).caughtTransient()));
-                    }
-                    Analyzer.Helper.incr(this.analyzer(), MESSAGES_SENT, 1L);
-                });
-                return noobj();
-            })).applyAsync();
+                        Listener.as(this.machine, () -> {
+                            try {
+                                final Obj answer = eval
+                                        ? Machine.evaluate(Parser.Helper.toCode(Machine.parse(request)))
+                                        : Space.Helper.detach(Machine.read(f(request)));
+                                session.deliver(lst(
+                                        uri(topic),
+                                        answer.isFail() ? answer.asFail().caughtTransient() : answer));
+                            } catch (final Exception e) {
+                                session.deliver(lst(uri(topic), fail(e).caughtTransient()));
+                            }
+                            Analyzer.Helper.incr(this.analyzer(), MESSAGES_SENT, 1L);
+                        });
+                        return noobj();
+                    }))
+                    .applyAsync();
             return;
         }
-        final Obj obj = publish.payload().length == 0 ? noobj() : this.serializer.inputBytes(ByteBuffer.wrap(publish.payload()));
+        final Obj obj = publish.payload().length == 0
+                ? noobj()
+                : this.serializer.inputBytes(ByteBuffer.wrap(publish.payload()));
         QProc.Layer.read(this, topic, () -> {
             Machine.write(topic, obj);
             return noobj();
@@ -486,11 +512,9 @@ public final class mqttServer extends Listener {
         // THE REQUEST TOPICS ARE PUBLISH-ONLY (Marko, 2026-12-05): a PUBLISH to $eval or $from is a request whose
         // answer rides back to the requesting session on the same topic; a subscription would ask the broker to fan
         // requests out — refused, the same code a filter over a space without subq earns
-        if (under(filter, DOLLAR_EVAL) || under(filter, DOLLAR_FROM))
-            return 0x80;
+        if (under(filter, DOLLAR_EVAL) || under(filter, DOLLAR_FROM)) return 0x80;
         // the broker's own namespace never touches the space — a $SYS filter is served from this rec
-        if (under(filter, DOLLAR_SYS_KEY))
-            return this.subscribeSys(filter, session);
+        if (under(filter, DOLLAR_SYS_KEY)) return this.subscribeSys(filter, session);
         final Machine current = Machine.current();
         Machine.current(this.machine);
         try {
@@ -498,13 +522,14 @@ public final class mqttServer extends Listener {
             final Memory memory = this.machine.memory();
             // only a space that DECLARES subq fans a write out — a filter the machine does not back, or one over a
             // space without it, is refused, not mutated
-            if (!topic.equals(ALL) && (!memory.hasSpaceFor(topic) || !memory.getSpaceFor(topic).hasQ(SUBQ_PATTERN)))
-                return 0x80;
+            if (!topic.equals(ALL)
+                    && (!memory.hasSpaceFor(topic) || !memory.getSpaceFor(topic).hasQ(SUBQ_PATTERN))) return 0x80;
             // the subscription's code is a TYPED instruction (pub in, noobj out) and nothing else — untyped code
             // under full type checking can be tested as a predicate, and only a signature, not an execution, may pass.
             // it carries the subscriber's vid as its argument, pairs a fired pub with it, and hands the [pub, uri]
             // obs to the queue; the dispatch thread drains the queue and writes each pub back to its session
-            final Obj code = instC(MQTT_SERVER_TID.extend("deliver").dom(LST_TID).rng(NOOBJ_TID),
+            final Obj code = instC(
+                    MQTT_SERVER_TID.extend("deliver").dom(LST_TID).rng(NOOBJ_TID),
                     lst(uri(session.vid())),
                     (lhs, inst) -> {
                         this.queue.offer(objs(lhs, inst.arg(0)));
@@ -521,7 +546,7 @@ public final class mqttServer extends Listener {
                             try {
                                 Machine.write(space.pattern().addQ(SUBQ), code.clone());
                             } catch (final Exception e) {
-                                LOG.error("unable to subscribe to space with subq qproc: %s", space.vid());
+                                this.logger().error("unable to subscribe to space with subq qproc: %s", space.vid());
                             }
                         });
             } else {
@@ -547,8 +572,7 @@ public final class mqttServer extends Listener {
     /**
      * a $SYS leaf to serve — its topic, and the node-and-key it hangs from, so its value is derived at read time
      */
-    private record SysLeaf(fURI topic, Rec node, Obj key) {
-    }
+    private record SysLeaf(fURI topic, Rec node, Obj key) {}
 
     /**
      * Whether a topic's first segment is a reserved one — the `$`-prefix is the spec's broker namespace: $SYS is
@@ -556,8 +580,7 @@ public final class mqttServer extends Listener {
      */
     private static boolean under(final fURI topic, final String reserved) {
         final List<String> path = topic.path();
-        if (path.isEmpty())
-            return false;
+        if (path.isEmpty()) return false;
         final int first = path.getFirst().isEmpty() ? 1 : 0;
         return first < path.size() && reserved.equals(path.get(first));
     }
@@ -571,8 +594,7 @@ public final class mqttServer extends Listener {
         final int start = path.isEmpty() || !path.get(0).isEmpty() ? 0 : 1;
         final List<String> rel = path.size() <= start + 2 ? List.of() : path.subList(start + 2, path.size());
         final Obj broker = this.sys().atDirect(uri("broker"));
-        if (broker.isNoObj() || !broker.isRec())
-            return List.of();
+        if (broker.isNoObj() || !broker.isRec()) return List.of();
         final List<SysLeaf> leaves = new ArrayList<>();
         this.walk(broker.asRec(), rel, SYS_NAMESPACE, leaves);
         return leaves;
@@ -584,29 +606,22 @@ public final class mqttServer extends Listener {
             return;
         }
         final String head = rel.getFirst();
-        if ("+".equals(head))
-            return; // a single-segment wildcard names no key in a flat rec
+        if ("+".equals(head)) return; // a single-segment wildcard names no key in a flat rec
         final Obj next = node.atDirect(uri(head));
-        if (next.isNoObj())
-            return;
+        if (next.isNoObj()) return;
         final List<String> rest = rel.subList(1, rel.size());
         final fURI headTopic = topic.extend(head);
-        if (next.isRec())
-            this.walk(next.asRec(), rest, headTopic, leaves);
-        else if (rest.isEmpty())
-            leaves.add(new SysLeaf(headTopic, node, uri(head)));
+        if (next.isRec()) this.walk(next.asRec(), rest, headTopic, leaves);
+        else if (rest.isEmpty()) leaves.add(new SysLeaf(headTopic, node, uri(head)));
     }
 
     private static void collectAll(final Rec node, final fURI topic, final List<SysLeaf> leaves) {
         for (final Obj key : node.jvm().keySet()) {
-            if (!key.isUri())
-                continue;
+            if (!key.isUri()) continue;
             final Obj value = node.jvm().get(key);
             final fURI leaf = topic.extend(key.uriValue().asNode());
-            if (value.isRec())
-                collectAll(value.asRec(), leaf, leaves);
-            else
-                leaves.add(new SysLeaf(leaf, node, key));
+            if (value.isRec()) collectAll(value.asRec(), leaf, leaves);
+            else leaves.add(new SysLeaf(leaf, node, key));
         }
     }
 
@@ -617,13 +632,11 @@ public final class mqttServer extends Listener {
      */
     private int subscribeSys(final fURI filter, final mqttSession session) {
         final List<SysLeaf> leaves = this.sysLeaves(filter);
-        if (leaves.isEmpty())
-            return 0x80; // a $SYS path the broker does not serve is refused, not a silent no-op
+        if (leaves.isEmpty()) return 0x80; // a $SYS path the broker does not serve is refused, not a silent no-op
         synchronized (this.sysSubs) {
             this.sysSubs.computeIfAbsent(session, x -> new ArrayList<>()).add(filter);
         }
-        for (final SysLeaf leaf : leaves)
-            this.deliverSys(leaf, session);
+        for (final SysLeaf leaf : leaves) this.deliverSys(leaf, session);
         return 0x00;
     }
 
@@ -640,7 +653,7 @@ public final class mqttServer extends Listener {
             pubPair.add(value);
             this.queue.offer(objs(lst(pubPair, SUBQ_PUB_TID, null), uri(session.vid())));
         } catch (final Exception e) {
-            LOG.debug("mqtt $SYS delivery to %s failed: %s", session.vid(), e.getMessage());
+            this.logger().debug("mqtt $SYS delivery to %s failed: %s", session.vid(), e.getMessage());
         }
     }
 
@@ -655,11 +668,9 @@ public final class mqttServer extends Listener {
         }
         for (final Map.Entry<mqttSession, List<fURI>> entry : snapshot.entrySet()) {
             final mqttSession session = entry.getKey();
-            if (null == this.sessionsByVid.get(session.vid()))
-                continue; // retired since
+            if (null == this.sessionsByVid.get(session.vid())) continue; // retired since
             for (final fURI filter : entry.getValue())
-                for (final SysLeaf leaf : this.sysLeaves(filter))
-                    this.deliverSys(leaf, session);
+                for (final SysLeaf leaf : this.sysLeaves(filter)) this.deliverSys(leaf, session);
         }
     }
 
@@ -677,12 +688,12 @@ public final class mqttServer extends Listener {
             }
             final List<Obj> args = pair.stream().toList();
             if (args.size() < 2) {
-                LOG.debug("mqtt delivery dropped: %s names no session", pair);
+                this.logger().debug("mqtt delivery dropped: %s names no session", pair);
                 continue;
             }
             final mqttSession session = this.sessionsByVid.get(args.get(1).uriValue());
             if (null == session) {
-                LOG.debug("mqtt delivery dropped: session %s is gone", args.get(1));
+                this.logger().debug("mqtt delivery dropped: session %s is gone", args.get(1));
                 continue;
             }
             try {
@@ -696,7 +707,7 @@ public final class mqttServer extends Listener {
                 });
                 Analyzer.Helper.incr(this.analyzer(), MESSAGES_SENT, 1L);
             } catch (final Exception e) {
-                LOG.debug("mqtt delivery to %s failed: %s", session.vid(), e.getMessage());
+                this.logger().debug("mqtt delivery to %s failed: %s", session.vid(), e.getMessage());
             }
         }
     }
