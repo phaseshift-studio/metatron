@@ -567,6 +567,7 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
 <li class="legend-lvl-2"><a href="#sec-layouts">Layouts</a></li>
 <li class="legend-lvl-3"><a href="#sec-denormalization">Denormalization</a></li>
 <li class="legend-lvl-2"><a href="#sec-placement">Placement</a></li>
+<li class="legend-lvl-4"><a href="#sec-which-peers-can-answer">Which peers can answer?</a></li>
 <li class="legend-lvl-3"><a href="#sec-placing-a-station-by-field">Placing a station by field</a></li>
 <li class="legend-lvl-4"><a href="#sec-what-the-station-key-preserves">What the station key preserves</a></li>
 <li class="legend-lvl-3"><a href="#sec-summing-across-partitions">Summing across partitions</a></li>
@@ -1038,6 +1039,33 @@ arrows form a complete set of orthogonal idempotents <a href="#sec-references">[
 <p><em>Proof.</em> Claim 4 gives \(D(p)=\sum_j D_j(p)\). The cut law for \(r\) folds each term in this sum and
 combines the partial results with \(C(r)\). For integer addition, a partial is a sum and \(C(r)\) is another
 sum. A peer with an empty share contributes the additive identity. \(\square\)</p>
+<aside class="deep-dive">
+<h4 id="sec-which-peers-can-answer">Which peers can answer?</h4>
+<p>A route that governs placement gives a set of possible addresses \(F_j\) at each peer \(j\).
+Let \(Q\) be the addresses a read selects, and let \(G_Q\) keep just the terms with addresses in \(Q\).
+The read keeps \(Q\cap F_j\) at peer \(j\), so</p>
+<p>\[
+G_Q D = \sum_{j:\,Q\cap F_j\ne\varnothing} G_Q\pi_j D.
+\]</p>
+<p>An empty intersection makes \(G_Q\pi_j=0\) for every data set placed by the route.
+If \(F_j\subseteq Q\), then \(G_Q\pi_j=\pi_j\) and the peer can return its whole share.
+Otherwise the peer still has to test the guard on its share.</p>
+<p>Suppose a temperature's address names a numbered station \(s\) and day \(d\). Route it to the peer
+labeled \((s\bmod 2,d\bmod 2)\). Now ask for the reading taken at station \(s\) on day \(s\).
+The guard \(s=d\) forces the two parities to agree.</p>
+<table>
+<thead>
+<tr><th> </th><th>even day</th><th>odd day</th></tr>
+</thead>
+<tbody>
+<tr><td>even station</td><td>\(00\), test \(s=d\)</td><td>\(01\), skip</td></tr>
+<tr><td>odd station</td><td>\(10\), skip</td><td>\(11\), test \(s=d\)</td></tr>
+</tbody>
+</table>
+<p>Only peers \(00\) and \(11\) can contribute. For the guard &quot;\(s+d\) is even&quot;, every address on either
+of those peers satisfies the guard, and neither of the other peers can contribute. The query and
+the placement rule together determine where to read and what each read must still test.</p>
+</aside>
 <p><strong>Claim 8 (factoring colocates).</strong> A placement holds an object \(p \cdot (E + F)\) at a single place. The
 equivalent layout with the two objects \(p \cdot E\) and \(p \cdot F\) admits every placement of the first, and also
 those that hold the two apart.</p>

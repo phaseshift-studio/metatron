@@ -469,6 +469,37 @@ $D(p)\,r = \big(D_1(p)\,r + \cdots + D_k(p)\,r\big)\;C(r)$.
 combines the partial results with $C(r)$. For integer addition, a partial is a sum and $C(r)$ is another
 sum. A peer with an empty share contributes the additive identity. $\square$
 
+<aside class="deep-dive">
+
+### Which peers can answer?
+
+A route that governs placement gives a set of possible addresses $F_j$ at each peer $j$.
+Let $Q$ be the addresses a read selects, and let $G_Q$ keep just the terms with addresses in $Q$.
+The read keeps $Q\cap F_j$ at peer $j$, so
+
+$$
+G_Q D = \sum_{j:\,Q\cap F_j\ne\varnothing} G_Q\pi_j D.
+$$
+
+An empty intersection makes $G_Q\pi_j=0$ for every data set placed by the route.
+If $F_j\subseteq Q$, then $G_Q\pi_j=\pi_j$ and the peer can return its whole share.
+Otherwise the peer still has to test the guard on its share.
+
+Suppose a temperature's address names a numbered station $s$ and day $d$. Route it to the peer
+labeled $(s\bmod 2,d\bmod 2)$. Now ask for the reading taken at station $s$ on day $s$.
+The guard $s=d$ forces the two parities to agree.
+
+|                 | even day           | odd day            |
+|-----------------|--------------------|--------------------|
+| even station    | $00$, test $s=d$   | $01$, skip         |
+| odd station     | $10$, skip         | $11$, test $s=d$   |
+
+Only peers $00$ and $11$ can contribute. For the guard "$s+d$ is even", every address on either
+of those peers satisfies the guard, and neither of the other peers can contribute. The query and
+the placement rule together determine where to read and what each read must still test.
+
+</aside>
+
 **Claim 8 (factoring colocates).** A placement holds an object $p \cdot (E + F)$ at a single place. The
 equivalent layout with the two objects $p \cdot E$ and $p \cdot F$ admits every placement of the first, and also
 those that hold the two apart.
