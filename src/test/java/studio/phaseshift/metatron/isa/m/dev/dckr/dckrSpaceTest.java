@@ -18,31 +18,6 @@
 
 package studio.phaseshift.metatron.isa.m.dev.dckr;
 
-import org.junit.jupiter.api.*;
-import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.CsvSource;
-import studio.phaseshift.metatron.TestData;
-import studio.phaseshift.metatron.furi.fURI;
-import studio.phaseshift.metatron.isa.AbstractSpaceTest;
-import studio.phaseshift.metatron.isa.SweepTest;
-import studio.phaseshift.metatron.isa.m.mach.type.Machine;
-import studio.phaseshift.metatron.isa.m.parser.mParser;
-import studio.phaseshift.metatron.isa.m.space.memSpace;
-import studio.phaseshift.metatron.isa.m.type.InstSet;
-import studio.phaseshift.metatron.isa.m.type.Obj;
-import studio.phaseshift.metatron.isa.m.type.Rec;
-
-import java.io.BufferedReader;
-import java.io.InputStreamReader;
-import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
-import java.nio.file.Path;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.concurrent.TimeUnit;
-import org.junit.jupiter.api.Test;
-import studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer;
-
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static studio.phaseshift.metatron.Tokens.*;
@@ -56,6 +31,30 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MLst.lst;
 import static studio.phaseshift.metatron.isa.m.type.impl.MRec.rec;
 import static studio.phaseshift.metatron.isa.m.type.impl.MStr.str;
 import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
+
+import java.io.BufferedReader;
+import java.io.InputStreamReader;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.concurrent.TimeUnit;
+import org.junit.jupiter.api.*;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
+import studio.phaseshift.metatron.TestData;
+import studio.phaseshift.metatron.furi.fURI;
+import studio.phaseshift.metatron.isa.AbstractSpaceTest;
+import studio.phaseshift.metatron.isa.SweepTest;
+import studio.phaseshift.metatron.isa.m.mach.type.Machine;
+import studio.phaseshift.metatron.isa.m.parser.mParser;
+import studio.phaseshift.metatron.isa.m.space.memSpace;
+import studio.phaseshift.metatron.isa.m.type.InstSet;
+import studio.phaseshift.metatron.isa.m.type.Obj;
+import studio.phaseshift.metatron.isa.m.type.Rec;
+import studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer;
 
 /**
  * Tests for {@link dckrSpace}.
@@ -74,9 +73,11 @@ public class dckrSpaceTest extends AbstractSpaceTest implements SweepTest {
 
     public dckrSpaceTest() {
         super(() -> {
-            return dckrSpace.of(rec(
-                    uri(PATTERN), uri("dtest:#"),
-                    uri(ROUTE), rec(uri("dtest:"), uri(""))), f("::mem/space/docker_test"));
+            return dckrSpace.of(
+                    rec(
+                            uri(PATTERN), uri("dtest:#"),
+                            uri(ROUTE), rec(uri("dtest:"), uri(""))),
+                    f("::mem/space/docker_test"));
         });
         dockerAvailable = probeDocker();
     }
@@ -87,8 +88,7 @@ public class dckrSpaceTest extends AbstractSpaceTest implements SweepTest {
     }
 
     @Override
-    public void testRshiftUriGraphSpine(final String a, final String b) {
-    }
+    public void testRshiftUriGraphSpine(final String a, final String b) {}
 
     @BeforeAll
     public static void setupInstSet() throws Exception {
@@ -103,7 +103,8 @@ public class dckrSpaceTest extends AbstractSpaceTest implements SweepTest {
     private static boolean probeDocker() {
         try {
             final Process p = new ProcessBuilder("docker", "version", "--format", "{{.Client.Version}}")
-                    .redirectErrorStream(true).start();
+                    .redirectErrorStream(true)
+                    .start();
             final String out = new String(p.getInputStream().readAllBytes(), StandardCharsets.UTF_8);
             p.waitFor(5, TimeUnit.SECONDS);
             STATIC_LOG.info("docker probe: {{b}}%s{{X}}", out.trim());
@@ -120,8 +121,7 @@ public class dckrSpaceTest extends AbstractSpaceTest implements SweepTest {
 
     @AfterAll
     public static void cleanupDockerResources() throws Exception {
-        if (!dockerAvailable)
-            return;
+        if (!dockerAvailable) return;
         // Remove test containers
         execDocker("rm -f $(docker ps -a --filter name=mtron-test- -q) 2>/dev/null || true");
         // Remove test volumes
@@ -133,7 +133,8 @@ public class dckrSpaceTest extends AbstractSpaceTest implements SweepTest {
 
     private static void execDocker(final String args) throws Exception {
         final Process p = new ProcessBuilder("/bin/sh", "-c", "docker " + args)
-                .redirectErrorStream(true).start();
+                .redirectErrorStream(true)
+                .start();
         p.waitFor(10, TimeUnit.SECONDS);
     }
 
@@ -143,12 +144,13 @@ public class dckrSpaceTest extends AbstractSpaceTest implements SweepTest {
      */
     private static List<String> dockerLines(final String args) throws Exception {
         final Process p = new ProcessBuilder("/bin/sh", "-c", "docker " + args)
-                .redirectErrorStream(true).start();
+                .redirectErrorStream(true)
+                .start();
         final List<String> lines = new ArrayList<>();
-        try (final BufferedReader reader = new BufferedReader(new InputStreamReader(p.getInputStream(), StandardCharsets.UTF_8))) {
+        try (final BufferedReader reader =
+                new BufferedReader(new InputStreamReader(p.getInputStream(), StandardCharsets.UTF_8))) {
             String line;
-            while ((line = reader.readLine()) != null)
-                if (!line.isBlank()) lines.add(line.trim());
+            while ((line = reader.readLine()) != null) if (!line.isBlank()) lines.add(line.trim());
         }
         p.waitFor(10, TimeUnit.SECONDS);
         return lines;
@@ -159,66 +161,60 @@ public class dckrSpaceTest extends AbstractSpaceTest implements SweepTest {
     // ===================================================================
 
     @Override
-    public void testMonoReadWrite(final String writeExpression, final String readExpression, final String expectedExpression) {
-
-    }
-
-    @Override
-    public void testMonoRootlessReadWrites() {
-
-    }
+    public void testMonoReadWrite(
+            final String writeExpression, final String readExpression, final String expectedExpression) {}
 
     @Override
-    public void testMonoUpdate() {
-
-    }
+    public void testMonoRootlessReadWrites() {}
 
     @Override
-    public void testMonoDepth(final String writeExpression, final String readExpression) {
-
-    }
+    public void testMonoUpdate() {}
 
     @Override
-    public void testUpdateWrite(final UpdateTestCase tc) {
-    }
+    public void testMonoDepth(final String writeExpression, final String readExpression) {}
+
+    @Override
+    public void testUpdateWrite(final UpdateTestCase tc) {}
 
     @ParameterizedTest()
-    @CsvSource(value = {
-            // resource
-            "[id => abc, created => <2024-01-01>]                              % resource::T    % true  % resource matches itself",
-            "[id => 'abc']                                                     % resource::T    % false % id type not a resource",
-            "[=>]                                                              % resource::T    % false % empty rec not a resource",
-            // image
-            //  "[id => abc, repo_tags => [nginx:latest], size => mB::142.0]        % image::T       % true  % image matches image",
-            //        "[id => abc, repo_tags => 5, size => mB::142.0]                     % image::T       % true  % bad repo_tags ignored by maybe",
-            "[id => abc, repo_tags => [nginx:latest], size => mB::142.0]        % resource::T    % true  % image is a resource",
-            "[id => abc, repo_tags => [nginx:latest], size => mB::142.0]        % container::T   % false % image not a container",
-            "[id => abc, repo_tags => [nginx:latest], size => mB::142.0]        % d:compose::T     % false % image not compose",
-            // container
-            "[id => def, image => nginx, state => running, ports => [<8080:80>]] % container::T   % true  % container matches container",
-            "[id => def, image => nginx, state => running, ports => [<8080:80>]] % resource::T    % true  % container is a resource",
-            "[id => def, image => nginx, state => running]                       % container::T   % true  % ports optional",
-            "[id => def, image => nginx, state => stopped]                       % container::T   % false % stopped not in state union",
-            // container state union
-            "running                                                                   % container_state::T % true  % running is valid state",
-            "exited                                                                    % container_state::T % true  % exited is valid state",
-            "paused                                                                    % container_state::T % true  % paused is valid state",
-            "dead                                                                      % container_state::T % true  % dead is valid state",
-            "stopped                                                                   % container_state::T % false % stopped not valid",
-            // compose
-            "[services => [web => [image => nginx]]]                               % compose::T     % true  % compose matches compose",
-            "[services => [web => [image => nginx]]]                               % resource::T    % false % compose missing id",
-            //"[services => [web => [image => nginx]]]                               % image::T       % false % compose missing id",
-            //"[repo_tags => [nginx:latest], services => [web => [image => nginx]]]  % image::T       % false % compose missing id",
-            // volume
-            "[id => v1, driver => local, mountpoint => /var/lib/docker/volumes]     % volume::T      % true  % volume matches volume",
-            "[id => v1]                                                             % volume::T      % true  % driver and mountpoint optional",
-            // network
-            "[id => <n1>, driver => bridge, scope => local]                          % network::T     % true  % network matches network",
-            "[id => <n1>, driver => bridge, scope => local]                          % resource::T    % true  % network is a resource",
-    }, delimiter = '%')
-    void testTypeMatching(final String objExpr, final String typeExpr,
-                          final boolean shouldMatch, final String description) {
+    @CsvSource(
+            value = {
+                // resource
+                "[id => abc, created => <2024-01-01>]                              % resource::T    % true  % resource matches itself",
+                "[id => 'abc']                                                     % resource::T    % false % id type not a resource",
+                "[=>]                                                              % resource::T    % false % empty rec not a resource",
+                // image
+                // "[id => abc, repo_tags => [nginx:latest], size => mB::142.0] % image::T % true % matches image",
+                // "[id => abc, repo_tags => 5, size => mB::142.0] % image::T % true % bad repo_tags ignored by maybe",
+                "[id => abc, repo_tags => [nginx:latest], size => mB::142.0]        % resource::T    % true  % image is a resource",
+                "[id => abc, repo_tags => [nginx:latest], size => mB::142.0]        % container::T   % false % image not a container",
+                "[id => abc, repo_tags => [nginx:latest], size => mB::142.0]        % d:compose::T     % false % image not compose",
+                // container
+                "[id => def, image => nginx, state => running, ports => [<8080:80>]] % container::T   % true  % container matches container",
+                "[id => def, image => nginx, state => running, ports => [<8080:80>]] % resource::T    % true  % container is a resource",
+                "[id => def, image => nginx, state => running]                       % container::T   % true  % ports optional",
+                "[id => def, image => nginx, state => stopped]                       % container::T   % false % stopped not in state union",
+                // container state union
+                "running                                                                   % container_state::T % true  % running is valid state",
+                "exited                                                                    % container_state::T % true  % exited is valid state",
+                "paused                                                                    % container_state::T % true  % paused is valid state",
+                "dead                                                                      % container_state::T % true  % dead is valid state",
+                "stopped                                                                   % container_state::T % false % stopped not valid",
+                // compose
+                "[services => [web => [image => nginx]]]                               % compose::T     % true  % compose matches compose",
+                "[services => [web => [image => nginx]]]                               % resource::T    % false % compose missing id",
+                // "[services => [web => [image => nginx]]] % image::T % false % compose missing id",
+                // "[repo_tags => [nginx:latest], services => [web => [image => nginx]]] % image::T % false % no id",
+                // volume
+                "[id => v1, driver => local, mountpoint => /var/lib/docker/volumes]     % volume::T      % true  % volume matches volume",
+                "[id => v1]                                                             % volume::T      % true  % driver and mountpoint optional",
+                // network
+                "[id => <n1>, driver => bridge, scope => local]                          % network::T     % true  % network matches network",
+                "[id => <n1>, driver => bridge, scope => local]                          % resource::T    % true  % network is a resource",
+            },
+            delimiter = '%')
+    void testTypeMatching(
+            final String objExpr, final String typeExpr, final boolean shouldMatch, final String description) {
         checkMatches(LOG, objExpr, typeExpr, shouldMatch);
     }
 
@@ -227,17 +223,19 @@ public class dckrSpaceTest extends AbstractSpaceTest implements SweepTest {
     // ===================================================================
 
     @ParameterizedTest()
-    @CsvSource(value = {
-            "[id => abc, size => bB::142000000.0] % image::T % true  % bytes match",
-            "[id => abc, size => kB::142000.0]  % image::T % true  % kilobytes match",
-            "[id => abc, size => mB::142.0]     % image::T % true  % megabytes match",
-            "[id => abc, size => gB::0.142]     % image::T % true  % gigabytes match",
-            "[id => abc, size => tB::0.000142]  % image::T % true  % terabytes match",
-            "[id => abc, size => 142.0]         % image::T % true  % plain real ignored by maybe",
-            "[id => abc, size => 142]           % image::T % true  % plain int ignored by maybe",
-    }, delimiter = '%')
-    void testImageSizeTypes(final String objExpr, final String typeExpr,
-                            final boolean shouldMatch, final String description) {
+    @CsvSource(
+            value = {
+                "[id => abc, size => bB::142000000.0] % image::T % true  % bytes match",
+                "[id => abc, size => kB::142000.0]  % image::T % true  % kilobytes match",
+                "[id => abc, size => mB::142.0]     % image::T % true  % megabytes match",
+                "[id => abc, size => gB::0.142]     % image::T % true  % gigabytes match",
+                "[id => abc, size => tB::0.000142]  % image::T % true  % terabytes match",
+                "[id => abc, size => 142.0]         % image::T % true  % plain real ignored by maybe",
+                "[id => abc, size => 142]           % image::T % true  % plain int ignored by maybe",
+            },
+            delimiter = '%')
+    void testImageSizeTypes(
+            final String objExpr, final String typeExpr, final boolean shouldMatch, final String description) {
         // checkMatches(LOG, objExpr, typeExpr, shouldMatch);
     }
 
@@ -246,22 +244,24 @@ public class dckrSpaceTest extends AbstractSpaceTest implements SweepTest {
     // ===================================================================
 
     @ParameterizedTest()
-    @CsvSource(value = {
-            "dtest:image/nginx -> [id => abc, repo_tags => [nginx:latest], size => mB::142.0] % [id => abc, repo_tags => [nginx:latest], size => mB::142.0] % writes and reads back",
-            "dtest:image/nginx/nginx:latest -> [disk_usage => mB::777.0, id => <9a4b30ea58d6>]    % [disk_usage => mB::777.0, id => <9a4b30ea58d6>] % tag-level metadata",
-    }, delimiter = '%')
+    @CsvSource(
+            value = {
+                "dtest:image/nginx -> [id => abc, repo_tags => [nginx:latest], size => mB::142.0] % [id => abc, repo_tags => [nginx:latest], size => mB::142.0] % writes and reads back",
+                "dtest:image/nginx/nginx:latest -> [disk_usage => mB::777.0, id => <9a4b30ea58d6>]    % [disk_usage => mB::777.0, id => <9a4b30ea58d6>] % tag-level metadata",
+            },
+            delimiter = '%')
     void testImageWriteRead(final String writeExpr, final String readExpr, final String description) {
         checkCodeParseApply(LOG, writeExpr, readExpr);
     }
 
     @ParameterizedTest()
-    @CsvSource(value = {
-            "*dtest:image/nginx/nginx:latest/id  %  <9a4b30ea58d6>  % nested field read",
-            "*dtest:image/nginx/nginx:latest/disk_usage  %  mB::777.0  % nested field read",
-    }, delimiter = '%')
-    @TestData(value = {
-            "dtest:image/nginx/nginx:latest -> [disk_usage => mB::777.0, id => <9a4b30ea58d6>]"
-    })
+    @CsvSource(
+            value = {
+                "*dtest:image/nginx/nginx:latest/id  %  <9a4b30ea58d6>  % nested field read",
+                "*dtest:image/nginx/nginx:latest/disk_usage  %  mB::777.0  % nested field read",
+            },
+            delimiter = '%')
+    @TestData(value = {"dtest:image/nginx/nginx:latest -> [disk_usage => mB::777.0, id => <9a4b30ea58d6>]"})
     void testRecSubPathRead(final String readPath, final String expected, final String description) {
         checkCodeParseApply(LOG, readPath, expected);
     }
@@ -271,16 +271,16 @@ public class dckrSpaceTest extends AbstractSpaceTest implements SweepTest {
     // ===================================================================
 
     @ParameterizedTest(name = "[{index}] {4}")
-    @CsvSource(value = {
-            "% *dtest:compose/my-stack/services/web % [image => nginx, ports => [<8080:80>]] % service-level access",
-            "% *dtest:compose/my-stack/services/web/image % nginx % deep field access",
-            "% *dtest:compose/my-stack/services/web/ports/0 % <8080:80> % list element access",
-    }, delimiter = '%')
-    @TestData(value = {
-            "dtest:compose/my-stack -> [services => [web => [image => nginx, ports => [<8080:80>]]]]"
-    })
-    void testComposeRecNavigation(final String ignore, final String readPath,
-                                  final String expected, final String description) {
+    @CsvSource(
+            value = {
+                "% *dtest:compose/my-stack/services/web % [image => nginx, ports => [<8080:80>]] % service-level access",
+                "% *dtest:compose/my-stack/services/web/image % nginx % deep field access",
+                "% *dtest:compose/my-stack/services/web/ports/0 % <8080:80> % list element access",
+            },
+            delimiter = '%')
+    @TestData(value = {"dtest:compose/my-stack -> [services => [web => [image => nginx, ports => [<8080:80>]]]]"})
+    void testComposeRecNavigation(
+            final String ignore, final String readPath, final String expected, final String description) {
         checkCodeParseApply(LOG, readPath, expected);
     }
 
@@ -296,14 +296,18 @@ public class dckrSpaceTest extends AbstractSpaceTest implements SweepTest {
 
         // The healthcheck exercises the compose `up -d --wait` path: the write
         // must block until the service reports healthy before returning.
-        final Obj config = rec(uri("services"),
-                rec(uri("nginx"), rec(
-                        uri("image"), str("nginx:alpine"),
-                        uri("healthcheck"), rec(
-                                uri("test"), lst(str("CMD"), str("nginx"), str("-v")),
-                                uri("interval"), str("2s"),
-                                uri("retries"), jnt(30),
-                                uri("start_period"), str("2s")))));
+        final Obj config = rec(
+                uri("services"),
+                rec(
+                        uri("nginx"),
+                        rec(
+                                uri("image"), str("nginx:alpine"),
+                                uri("healthcheck"),
+                                        rec(
+                                                uri("test"), lst(str("CMD"), str("nginx"), str("-v")),
+                                                uri("interval"), str("2s"),
+                                                uri("retries"), jnt(30),
+                                                uri("start_period"), str("2s")))));
         space.write(f("dtest:compose/" + stackName), config);
 
         final Path yamlFile = Path.of("/tmp", "metatron-docker", stackName, "docker-compose.yml");
@@ -314,8 +318,7 @@ public class dckrSpaceTest extends AbstractSpaceTest implements SweepTest {
         assertFalse(containers.isNoObj());
 
         // down
-        space.write(f("dtest:compose/" + stackName),
-                noobj());
+        space.write(f("dtest:compose/" + stackName), noobj());
         assertFalse(Files.exists(yamlFile), "compose file cleaned up");
     }
 
@@ -332,12 +335,15 @@ public class dckrSpaceTest extends AbstractSpaceTest implements SweepTest {
         assumeDockerAvailable();
         final String stackName = "mtron-test-cdn-" + System.currentTimeMillis() % 100000;
 
-        space.write(f("dtest:compose/" + stackName), rec(uri("services"),
-                rec(uri("nginx"), rec(uri("image"), str("nginx:alpine")))));
+        space.write(
+                f("dtest:compose/" + stackName),
+                rec(uri("services"), rec(uri("nginx"), rec(uri("image"), str("nginx:alpine")))));
 
         final Path yamlFile = Path.of("/tmp", "metatron-docker", stackName, "docker-compose.yml");
         assertTrue(Files.exists(yamlFile), "compose file written");
-        assertFalse(dockerLines("ps -aq --filter label=com.docker.compose.project=" + stackName).isEmpty(),
+        assertFalse(
+                dockerLines("ps -aq --filter label=com.docker.compose.project=" + stackName)
+                        .isEmpty(),
                 "stack container is up");
 
         // what a restart leaves behind: no compose file, the objects still labelled
@@ -346,9 +352,13 @@ public class dckrSpaceTest extends AbstractSpaceTest implements SweepTest {
 
         space.write(f("dtest:compose/" + stackName), noobj());
 
-        assertTrue(dockerLines("ps -aq --filter label=com.docker.compose.project=" + stackName).isEmpty(),
+        assertTrue(
+                dockerLines("ps -aq --filter label=com.docker.compose.project=" + stackName)
+                        .isEmpty(),
                 "no container of the stack survives a down with no compose file");
-        assertTrue(dockerLines("network ls -q --filter label=com.docker.compose.project=" + stackName).isEmpty(),
+        assertTrue(
+                dockerLines("network ls -q --filter label=com.docker.compose.project=" + stackName)
+                        .isEmpty(),
                 "no network of the stack survives a down with no compose file");
     }
 
@@ -363,7 +373,8 @@ public class dckrSpaceTest extends AbstractSpaceTest implements SweepTest {
     @Order(6)
     void testOnCloseRunsWhenTheSpaceCloses() {
         memSpace.of(f("dtocprobe:#"), f("::mem/space/dtocprobe"));
-        final dckrSpace closing = dckrSpace.of(rec(
+        final dckrSpace closing = dckrSpace.of(
+                rec(
                         uri(PATTERN), uri("dtoc:#"),
                         uri(ROUTE), rec(uri("dtoc:"), uri("")),
                         uri(ON_CLOSE), mParser.parse("dtocprobe:reaped -> 42")),
@@ -385,28 +396,42 @@ public class dckrSpaceTest extends AbstractSpaceTest implements SweepTest {
         assumeDockerAvailable();
         final String stack = "mtron-test-reap-" + System.currentTimeMillis() % 100000;
         final String owner = "/usr/mtron-test";
-        final dckrSpace owned = dckrSpace.of(rec(
+        final dckrSpace owned = dckrSpace.of(
+                rec(
                         uri(PATTERN), uri("ddown:#"),
                         uri(ROUTE), rec(uri("ddown:"), uri("")),
                         uri("owner"), uri(owner),
                         uri(ON_CLOSE), mParser.parse("ddown:compose/" + stack + " -> noobj")),
                 f("::mem/space/docker_owned"));
 
-        owned.write(f("ddown:compose/" + stack), rec(uri("services"),
-                rec(uri("probe"), rec(uri("image"), str("alpine:latest"),
-                        uri("command"), lst(str("sleep"), str("60"))))));
+        owned.write(
+                f("ddown:compose/" + stack),
+                rec(
+                        uri("services"),
+                        rec(
+                                uri("probe"),
+                                rec(
+                                        uri("image"),
+                                        str("alpine:latest"),
+                                        uri("command"),
+                                        lst(str("sleep"), str("60"))))));
 
-        assertFalse(dockerLines("ps -aq --filter label=" + dckrSpace.OWNER_LABEL + "=" + owner).isEmpty(),
+        assertFalse(
+                dockerLines("ps -aq --filter label=" + dckrSpace.OWNER_LABEL + "=" + owner)
+                        .isEmpty(),
                 "a service of the stack carries the owner label");
         // compose would name this …-probe-1; a single-service stack is named after the stack instead, so a
         // boot's `from(docker:container/<stack>).else(… up …)` guard adopts it rather than re-upping (and
         // re-upping is the Recreate path a second concurrent compose run deadlocks on)
-        assertTrue(dockerLines("ps -a --format {{.Names}}").contains(stack),
+        assertTrue(
+                dockerLines("ps -a --format {{.Names}}").contains(stack),
                 "a single-service stack's container is named the stack");
 
         owned.close();
 
-        assertTrue(dockerLines("ps -aq --filter label=" + dckrSpace.OWNER_LABEL + "=" + owner).isEmpty(),
+        assertTrue(
+                dockerLines("ps -aq --filter label=" + dckrSpace.OWNER_LABEL + "=" + owner)
+                        .isEmpty(),
                 "on_close reaps the stack the owner label marks");
     }
 
@@ -420,18 +445,20 @@ public class dckrSpaceTest extends AbstractSpaceTest implements SweepTest {
         space.write(f("dtest:container/" + name), runConfig);
 
         final Obj containers = space.read(f("dtest:container/+"));
-        assertTrue(containers.stream().anyMatch(x -> {
-            final Obj n = x.asRec().at(uri("names"));
-            return !n.isNoObj() && (n.isStr() ? n.strValue() : n.uriValue().name()).equals(name);
-        }), "container should be listed");
+        assertTrue(
+                containers.stream().anyMatch(x -> {
+                    final Obj n = x.asRec().at(uri("names"));
+                    return !n.isNoObj()
+                            && (n.isStr() ? n.strValue() : n.uriValue().name()).equals(name);
+                }),
+                "container should be listed");
 
         final Obj inspected = space.read(f("dtest:container/" + name));
         assertFalse(inspected.isNoObj());
         LOG.info("inspected {{b}}%s", inspected);
 
         // stop + rm
-        space.write(f("dtest:container/" + name),
-                noobj());
+        space.write(f("dtest:container/" + name), noobj());
     }
 
     @Test
@@ -449,8 +476,7 @@ public class dckrSpaceTest extends AbstractSpaceTest implements SweepTest {
         final Obj inspected = space.read(f("dtest:container/" + name));
         assertFalse(inspected.isNoObj());
 
-        Machine.write(f("dtest:container/" + name),
-                noobj());
+        Machine.write(f("dtest:container/" + name), noobj());
     }
 
     @Test
@@ -473,29 +499,32 @@ public class dckrSpaceTest extends AbstractSpaceTest implements SweepTest {
             LOG.info("image {{b}}%s", image);
 
             final Obj imageContainers = image.asRec().atDirect(uri("containers"));
-            assertFalse(imageContainers.isNoObj(),
+            assertFalse(
+                    imageContainers.isNoObj(),
                     "image.containers should not be noobj (Docker 'Containers' count should be overwritten)");
-            assertTrue(imageContainers.stream().count() >= 2,
+            assertTrue(
+                    imageContainers.stream().count() >= 2,
                     "image.containers should have at least 2 entries, got: " + imageContainers);
-            assertFalse(image.asRec().at(uri("containers")).isNoObj(),
-                    "at() should follow the !* to the container recs");
+            assertFalse(
+                    image.asRec().at(uri("containers")).isNoObj(), "at() should follow the !* to the container recs");
 
             // Each entry should be a !* pointing to a container
             imageContainers.stream().forEach(ref -> {
-                assertTrue(Obj.Helper.isAutoPointer(ref),
-                        "each containers entry should be a !*, got: " + ref);
+                assertTrue(Obj.Helper.isAutoPointer(ref), "each containers entry should be a !*, got: " + ref);
                 final String refStr = ref.asInst().arg(0).toString();
-                assertTrue(refStr.startsWith("dtest:container/"),
-                        "ref should be under dtest:container/, got: " + refStr);
+                assertTrue(
+                        refStr.startsWith("dtest:container/"), "ref should be under dtest:container/, got: " + refStr);
             });
 
             // Verify both containers are in the stream
             final List<String> refStrings = imageContainers.stream()
                     .map(ref -> ref.asInst().arg(0).uriValue().toString())
                     .toList();
-            assertTrue(refStrings.stream().anyMatch(s -> s.contains(name1)),
+            assertTrue(
+                    refStrings.stream().anyMatch(s -> s.contains(name1)),
                     "containers should include " + name1 + ", got: " + refStrings);
-            assertTrue(refStrings.stream().anyMatch(s -> s.contains(name2)),
+            assertTrue(
+                    refStrings.stream().anyMatch(s -> s.contains(name2)),
                     "containers should include " + name2 + ", got: " + refStrings);
 
             // -- Container-side: image field is a URI into dckrSpace --
@@ -504,12 +533,11 @@ public class dckrSpaceTest extends AbstractSpaceTest implements SweepTest {
                 assertFalse(container.isNoObj(), "container " + name + " should exist");
 
                 final Obj imageField = container.asRec().jvm().get(uri("image"));
-                assertFalse(imageField.isNoObj(),
-                        "container.image should not be noobj");
-                assertTrue(Obj.Helper.isAutoPointer(imageField),
-                        "container.image should be a !*, got: " + imageField);
+                assertFalse(imageField.isNoObj(), "container.image should not be noobj");
+                assertTrue(Obj.Helper.isAutoPointer(imageField), "container.image should be a !*, got: " + imageField);
                 final String imageRef = imageField.asInst().arg(0).uriValue().toString();
-                assertTrue(imageRef.contains("nginx:alpine"),
+                assertTrue(
+                        imageRef.contains("nginx:alpine"),
                         "container.image URI should reference nginx:alpine, got: " + imageRef);
                 LOG.info("container {{b}}%s{{X}} -> image ref {{y}}%s", name, imageRef);
             }
@@ -518,12 +546,12 @@ public class dckrSpaceTest extends AbstractSpaceTest implements SweepTest {
             final Obj imageByTag = space.read(f("dtest:image/nginx:alpine"));
             assertFalse(imageByTag.isNoObj(), "image lookup by repo:tag should work");
             final String imageHash = imageByTag.asRec().at(uri("id")).isNoObj()
-                    ? null : imageByTag.asRec().at(uri("id")).toString();
+                    ? null
+                    : imageByTag.asRec().at(uri("id")).toString();
             if (imageHash != null) {
                 final Obj imageByHash = space.read(f("dtest:image/" + imageHash));
                 // May or may not exist depending on key strategy; at minimum tag-lookup works
-                LOG.info("image by hash {{b}}%s{{X}}: %s", imageHash,
-                        imageByHash.isNoObj() ? "not found" : "found");
+                LOG.info("image by hash {{b}}%s{{X}}: %s", imageHash, imageByHash.isNoObj() ? "not found" : "found");
             }
         } finally {
             // Clean up both containers
@@ -550,19 +578,18 @@ public class dckrSpaceTest extends AbstractSpaceTest implements SweepTest {
             LOG.info("bridge network {{b}}%s", network);
 
             final Obj netContainers = network.asRec().atDirect(uri("containers"));
-            assertFalse(netContainers.isNoObj(),
-                    "network.containers should not be noobj");
-            assertTrue(netContainers.stream().count() >= 1,
-                    "network.containers should have at least 1 entry");
-            assertFalse(network.asRec().at(uri("containers")).isNoObj(),
-                    "at() should follow the !* to the container recs");
+            assertFalse(netContainers.isNoObj(), "network.containers should not be noobj");
+            assertTrue(netContainers.stream().count() >= 1, "network.containers should have at least 1 entry");
+            assertFalse(
+                    network.asRec().at(uri("containers")).isNoObj(), "at() should follow the !* to the container recs");
 
             // Each entry is a !*
             netContainers.stream().forEach(ref -> {
-                assertTrue(Obj.Helper.isAutoPointer(ref),
-                        "each network.containers entry should be a !*, got: " + ref);
-                assertTrue(ref.asInst().arg(0).uriValue().toString().startsWith("dtest:container/"),
-                        "ref should be under dtest:container/, got: " + ref.asInst().arg(0).toString());
+                assertTrue(Obj.Helper.isAutoPointer(ref), "each network.containers entry should be a !*, got: " + ref);
+                assertTrue(
+                        ref.asInst().arg(0).uriValue().toString().startsWith("dtest:container/"),
+                        "ref should be under dtest:container/, got: "
+                                + ref.asInst().arg(0).toString());
             });
 
             // Our container should be in the stream
@@ -574,19 +601,22 @@ public class dckrSpaceTest extends AbstractSpaceTest implements SweepTest {
             final Obj container = space.read(f("dtest:container/" + name));
             final Obj netField = container.asRec().atDirect(uri("networks"));
             assertFalse(netField.isNoObj(), "container.networks should not be noobj");
-            assertFalse(container.asRec().at(uri("networks")).isNoObj(),
-                    "at() should follow the !* to the network rec");
-            netField.stream().forEach(ref ->
-                    assertTrue(Obj.Helper.isAutoPointer(ref), "container.networks entry should be a !*, got: " + ref));
-            assertTrue(netField.stream().anyMatch(ref -> ref.asInst().arg(0).uriValue().toString().contains("bridge")),
+            assertFalse(
+                    container.asRec().at(uri("networks")).isNoObj(), "at() should follow the !* to the network rec");
+            netField.stream()
+                    .forEach(ref -> assertTrue(
+                            Obj.Helper.isAutoPointer(ref), "container.networks entry should be a !*, got: " + ref));
+            assertTrue(
+                    netField.stream()
+                            .anyMatch(ref ->
+                                    ref.asInst().arg(0).uriValue().toString().contains("bridge")),
                     "container.networks should reference bridge, got: " + netField);
             LOG.info("container {{b}}%s{{X}} -> network ref {{y}}%s", name, netField);
 
             // -- Direct network lookup works --
             final Obj bridge = space.read(f("dtest:network/bridge"));
             assertFalse(bridge.isNoObj(), "network lookup by name should work");
-            assertTrue(bridge.asRec().at(uri("name")).toString().contains("bridge"),
-                    "network should have name=bridge");
+            assertTrue(bridge.asRec().at(uri("name")).toString().contains("bridge"), "network should have name=bridge");
         } finally {
             space.write(f("dtest:container/" + name), noobj());
         }
@@ -602,9 +632,9 @@ public class dckrSpaceTest extends AbstractSpaceTest implements SweepTest {
 
         // Create a named volume and run a container with it mounted
         space.write(f("dtest:volume/" + volName), rec());
-        space.write(f("dtest:container/" + containerName),
-                rec(uri("image"), str("nginx:alpine"),
-                        uri("volumes"), lst(str(volName + ":/data"))));
+        space.write(
+                f("dtest:container/" + containerName),
+                rec(uri("image"), str("nginx:alpine"), uri("volumes"), lst(str(volName + ":/data"))));
 
         try {
             // -- Volume-side: containers field is a list --
@@ -612,17 +642,15 @@ public class dckrSpaceTest extends AbstractSpaceTest implements SweepTest {
             assertFalse(volume.isNoObj(), "volume should exist");
 
             final Obj volContainers = volume.asRec().atDirect(uri("containers"));
-            assertFalse(volContainers.isNoObj(),
-                    "volume.containers should not be noobj");
-            assertTrue(volContainers.stream().count() >= 1,
-                    "volume.containers should have at least 1 entry");
-            assertFalse(volume.asRec().at(uri("containers")).isNoObj(),
-                    "at() should follow the !* to the container recs");
+            assertFalse(volContainers.isNoObj(), "volume.containers should not be noobj");
+            assertTrue(volContainers.stream().count() >= 1, "volume.containers should have at least 1 entry");
+            assertFalse(
+                    volume.asRec().at(uri("containers")).isNoObj(), "at() should follow the !* to the container recs");
 
             volContainers.stream().forEach(ref -> {
-                assertTrue(Obj.Helper.isAutoPointer(ref),
-                        "each volume.containers entry should be a !*, got: " + ref);
-                assertTrue(ref.asInst().arg(0).uriValue().toString().startsWith("dtest:container/"),
+                assertTrue(Obj.Helper.isAutoPointer(ref), "each volume.containers entry should be a !*, got: " + ref);
+                assertTrue(
+                        ref.asInst().arg(0).uriValue().toString().startsWith("dtest:container/"),
                         "ref should be under dtest:container/");
             });
 
@@ -634,17 +662,14 @@ public class dckrSpaceTest extends AbstractSpaceTest implements SweepTest {
             final Obj container = space.read(f("dtest:container/" + containerName));
             final Obj volumesField = container.asRec().atDirect(uri("volumes"));
             assertFalse(volumesField.isNoObj(), "container.volumes should not be noobj");
-            assertFalse(container.asRec().at(uri("volumes")).isNoObj(),
-                    "at() should follow the !* to the volume rec");
+            assertFalse(container.asRec().at(uri("volumes")).isNoObj(), "at() should follow the !* to the volume rec");
 
-            final boolean volRefFound = volumesField.stream()
-                    .anyMatch(ref -> {
-                        if (!ref.isInst()) return false;
-                        final String refUri = ref.asInst().arg(0).uriValue().toString();
-                        return refUri.contains(volName);
-                    });
-            assertTrue(volRefFound,
-                    "container.volumes should contain a ref to " + volName + ", got: " + volumesField);
+            final boolean volRefFound = volumesField.stream().anyMatch(ref -> {
+                if (!ref.isInst()) return false;
+                final String refUri = ref.asInst().arg(0).uriValue().toString();
+                return refUri.contains(volName);
+            });
+            assertTrue(volRefFound, "container.volumes should contain a ref to " + volName + ", got: " + volumesField);
             LOG.info("container {{b}}%s{{X}} -> volume refs {{y}}%s", containerName, volumesField);
 
             // -- Direct volume lookup works --
@@ -676,7 +701,8 @@ public class dckrSpaceTest extends AbstractSpaceTest implements SweepTest {
                         if (!x.isRec()) return false;
                         final Rec e = x.asRec();
                         final Obj type = e.at(uri(TYPE));
-                        return !type.isNoObj() && "container".equals(type.uriValue().toString())
+                        return !type.isNoObj()
+                                && "container".equals(type.uriValue().toString())
                                 && DOCKER_EVENT_TID.equals(e.tid());
                     });
             assertTrue(anyTypedContainerEvent, "a typed container event should be present: " + events);
@@ -698,24 +724,30 @@ public class dckrSpaceTest extends AbstractSpaceTest implements SweepTest {
         final String containerName = "mtron-test-mmc-" + now;
 
         space.write(f("dtest:volume/" + volName), rec());
-        space.write(f("dtest:container/" + containerName),
-                rec(uri("image"), str("alpine:latest"),
-                        uri("volumes"), lst(str(volName + ":/data"), str("/tmp:/host"))));
+        space.write(
+                f("dtest:container/" + containerName),
+                rec(
+                        uri("image"),
+                        str("alpine:latest"),
+                        uri("volumes"),
+                        lst(str(volName + ":/data"), str("/tmp:/host"))));
         try {
             final Obj container = space.read(f("dtest:container/" + containerName));
             assertFalse(container.isNoObj(), "container should exist");
 
             final Obj volumes = container.asRec().atDirect(uri("volumes"));
             assertFalse(volumes.isNoObj(), "named volume should be a volumes edge");
-            assertTrue(volumes.stream().anyMatch(ref -> ref.isInst()
-                            && ref.asInst().arg(0).uriValue().toString().contains(volName)),
+            assertTrue(
+                    volumes.stream()
+                            .anyMatch(ref -> ref.isInst()
+                                    && ref.asInst().arg(0).uriValue().toString().contains(volName)),
                     "volumes should include " + volName + ", got: " + volumes);
-            assertFalse(container.asRec().at(uri("volumes")).isNoObj(),
-                    "at() should follow the !* to the volume rec");
+            assertFalse(container.asRec().at(uri("volumes")).isNoObj(), "at() should follow the !* to the volume rec");
 
             final Obj mounts = container.asRec().at(uri("mounts"));
             assertFalse(mounts.isNoObj(), "bind mount should stay raw in mounts");
-            assertTrue(mounts.stream().anyMatch(m -> m.toString().contains("/tmp")),
+            assertTrue(
+                    mounts.stream().anyMatch(m -> m.toString().contains("/tmp")),
                     "mounts should include the bind path /tmp, got: " + mounts);
         } finally {
             space.write(f("dtest:container/" + containerName), noobj());

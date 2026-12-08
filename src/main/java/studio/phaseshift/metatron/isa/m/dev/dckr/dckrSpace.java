@@ -18,6 +18,32 @@
 
 package studio.phaseshift.metatron.isa.m.dev.dckr;
 
+import static studio.phaseshift.metatron.Tokens.*;
+import static studio.phaseshift.metatron.furi.fURI.Singleton.ALL;
+import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
+import static studio.phaseshift.metatron.isa.m.dev.dckr.dckrInstSet.DCKR_ISA_TID;
+import static studio.phaseshift.metatron.isa.m.mInstSet.URI_TYPE;
+import static studio.phaseshift.metatron.isa.m.parser.mFluent.StartLess.auto_from_;
+import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
+import static studio.phaseshift.metatron.isa.m.type.impl.MInst.instC;
+import static studio.phaseshift.metatron.isa.m.type.impl.MInt.jnt;
+import static studio.phaseshift.metatron.isa.m.type.impl.MLst.lst;
+import static studio.phaseshift.metatron.isa.m.type.impl.MObjs.objs;
+import static studio.phaseshift.metatron.isa.m.type.impl.MStr.str;
+import static studio.phaseshift.metatron.isa.m.type.impl.MType.T;
+import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
+import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
+import static studio.phaseshift.metatron.util.IteratorUtil.map;
+
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.*;
+import java.util.concurrent.TimeUnit;
+import java.util.function.BiConsumer;
+import java.util.function.BiFunction;
+import java.util.function.Function;
+import java.util.stream.Stream;
 import org.zeroturnaround.exec.ProcessExecutor;
 import org.zeroturnaround.exec.stream.LogOutputStream;
 import studio.phaseshift.metatron.furi.DataPath;
@@ -35,33 +61,6 @@ import studio.phaseshift.metatron.isa.m.web.type.ObjYAMLSerializer;
 import studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer;
 import studio.phaseshift.metatron.util.IteratorUtil;
 import studio.phaseshift.metatron.util.MTronException;
-
-import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
-import java.nio.file.Path;
-import java.util.*;
-import java.util.concurrent.TimeUnit;
-import java.util.function.BiConsumer;
-import java.util.function.BiFunction;
-import java.util.function.Function;
-import java.util.stream.Stream;
-
-import static studio.phaseshift.metatron.Tokens.*;
-import static studio.phaseshift.metatron.furi.fURI.Singleton.ALL;
-import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
-import static studio.phaseshift.metatron.isa.m.dev.dckr.dckrInstSet.DCKR_ISA_TID;
-import static studio.phaseshift.metatron.isa.m.mInstSet.URI_TYPE;
-import static studio.phaseshift.metatron.isa.m.parser.mFluent.StartLess.auto_from_;
-import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
-import static studio.phaseshift.metatron.isa.m.type.impl.MInst.instC;
-import static studio.phaseshift.metatron.isa.m.type.impl.MInt.jnt;
-import static studio.phaseshift.metatron.isa.m.type.impl.MLst.lst;
-import static studio.phaseshift.metatron.isa.m.type.impl.MObjs.objs;
-import static studio.phaseshift.metatron.isa.m.type.impl.MStr.str;
-import static studio.phaseshift.metatron.isa.m.type.impl.MType.T;
-import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
-import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
-import static studio.phaseshift.metatron.util.IteratorUtil.map;
 
 /**
  * A metatron space bridging to a Docker daemon.
@@ -81,13 +80,12 @@ public class dckrSpace extends AbstractMemorySpace {
     public static final Type DCKR_SPACE_TYPE = TypeBuilder.build()
             .tid(SPACE_TID)
             .vid(DCKR_SPACE_TID)
-            .isaPredicate(rec(
-                    uri(HOST).maybe().asUri(), URI_TYPE,
-                    uri("progress").maybe(), mInstSet.REC_TYPE))
-            .constructor(
-                    instC(INST_CTOR_TID.dom(ALL.maybe()).rng(DCKR_SPACE_TID),
-                            lst(T(DCKR_SPACE_TID)),
-                            (lhs, inst) -> dckrSpace.of(inst.arg(0).asRec(), inst.arg(0).vid())))
+            .isaPredicate(
+                    rec(uri(HOST).maybe().asUri(), URI_TYPE, uri("progress").maybe(), mInstSet.REC_TYPE))
+            .constructor(instC(
+                    INST_CTOR_TID.dom(ALL.maybe()).rng(DCKR_SPACE_TID),
+                    lst(T(DCKR_SPACE_TID)),
+                    (lhs, inst) -> dckrSpace.of(inst.arg(0).asRec(), inst.arg(0).vid())))
             .create();
 
     private static final Path COMPOSE_DIR = Path.of("/tmp", "metatron-docker");
@@ -120,19 +118,17 @@ public class dckrSpace extends AbstractMemorySpace {
         return new dckrSpace(new TopicTrie(), config.jvm(), DCKR_SPACE_TID, vid);
     }
 
-    protected dckrSpace(final TopicTrie sjvm, final Map<Obj, Obj> config,
-                        final fURI tid, final fURI vid) {
+    protected dckrSpace(final TopicTrie sjvm, final Map<Obj, Obj> config, final fURI tid, final fURI vid) {
         super(sjvm, config, tid, vid);
-        this.dockerHost = this.at(uri(HOST)).isNoObj() ? null
+        this.dockerHost = this.at(uri(HOST)).isNoObj()
+                ? null
                 : this.at(uri(HOST)).uriValue().toString();
-        if (this.dockerHost != null)
-            LOG.info("docker host {{y}}%s", this.dockerHost);
+        if (this.dockerHost != null) LOG.info("docker host {{y}}%s", this.dockerHost);
         // unregistered: a private cache mirroring this space's q-procs, not a `#` mount of its own
         this.cache = memSpace.unregistered(f("#"), null);
         this.qs().lstValue().forEach(qq -> this.cache.addQ(qq.as()));
         final Obj pw = this.at(uri("progress"));
-        this.progressWidget = (!pw.isNoObj() && pw instanceof ProgressTableWidget)
-                ? (ProgressTableWidget) pw : null;
+        this.progressWidget = (!pw.isNoObj() && pw instanceof ProgressTableWidget) ? (ProgressTableWidget) pw : null;
         checkDockerAvailable();
     }
 
@@ -154,8 +150,7 @@ public class dckrSpace extends AbstractMemorySpace {
         return (pattern) -> {
             final fURI routed = Space.Helper.routeFromSpace(pattern, this.routes());
             final Iterator<IdObj> storeResults = this.cache.directReader().apply(routed);
-            return map(storeResults, kv ->
-                    IdObj.of(Space.Helper.routeToSpace(kv.furi(), this.routes()), kv.obj()));
+            return map(storeResults, kv -> IdObj.of(Space.Helper.routeToSpace(kv.furi(), this.routes()), kv.obj()));
         };
     }
 
@@ -165,18 +160,15 @@ public class dckrSpace extends AbstractMemorySpace {
             if (pattern.hasPattern()) {
                 // Expand wildcard: read matching entries, write obj to each -- an interior node a + listing reports
                 // (noobj, nothing stored there) is no entry to write
-                this.directReader().apply(pattern)
-                        .forEachRemaining(kv -> {
-                            if (!kv.obj().isNoObj())
-                                this.write(kv.furi(), obj);
-                        });
+                this.directReader().apply(pattern).forEachRemaining(kv -> {
+                    if (!kv.obj().isNoObj()) this.write(kv.furi(), obj);
+                });
             } else {
                 final fURI routed = Space.Helper.routeFromSpace(pattern, this.routes());
                 if (obj.isNoObj()) {
                     this.cache.sjvm().remove(routed);
                 } else {
-                    if (obj.isRec())
-                        Rec.Helper.stripNone(obj.asRec());
+                    if (obj.isRec()) Rec.Helper.stripNone(obj.asRec());
                     this.cache.sjvm().put(routed, obj);
                 }
             }
@@ -237,7 +229,9 @@ public class dckrSpace extends AbstractMemorySpace {
                 final String imageName = c.at(uri("image")).isNoObj() ? null : objToString(c.at(uri("image")));
                 if (imageName != null) {
                     // Replace string image name with !* ref into dckrSpace image
-                    final Obj imageRef = auto_from_(uri(this.pattern().retractPattern().toString() + "image/" + imageName)).tryToInst();
+                    final Obj imageRef = auto_from_(
+                                    uri(this.pattern().retractPattern().toString() + "image/" + imageName))
+                            .tryToInst();
                     c.jvm().put(uri("image"), imageRef);
                     this.cache.write(f("container").extend(name.uriValue().name()), c);
                     byImage.computeIfAbsent(imageName, k -> new ArrayList<>()).add(name);
@@ -269,7 +263,8 @@ public class dckrSpace extends AbstractMemorySpace {
                 networksObj.stream().forEach(net -> {
                     final String n = Str.Helper.cleanString(net, true);
                     if (n.isEmpty()) return;
-                    netRefs.add(auto_from_(uri(this.pattern().retractPattern().toString() + "network/" + n)).tryToInst());
+                    netRefs.add(auto_from_(uri(this.pattern().retractPattern().toString() + "network/" + n))
+                            .tryToInst());
                     byNetwork.computeIfAbsent(n, k -> new ArrayList<>()).add(name);
                 });
                 if (!netRefs.isEmpty()) {
@@ -301,7 +296,8 @@ public class dckrSpace extends AbstractMemorySpace {
                     final Obj nameObj = v.asRec().at(uri("name"));
                     final Obj mpObj = v.asRec().at(uri("mountpoint"));
                     if (!nameObj.isNoObj() && !mpObj.isNoObj())
-                        mountpointToName.put(Str.Helper.cleanString(mpObj, true), Str.Helper.cleanString(nameObj, true));
+                        mountpointToName.put(
+                                Str.Helper.cleanString(mpObj, true), Str.Helper.cleanString(nameObj, true));
                 }
 
             final Map<String, List<Obj>> byVolume = new LinkedHashMap<>();
@@ -315,25 +311,25 @@ public class dckrSpace extends AbstractMemorySpace {
                 final List<Obj> bindPaths = new ArrayList<>();
                 mountsObj.stream().forEach(mount -> {
                     final String m = Str.Helper.cleanString(mount, true);
-                    String volName = extractVolumeName(mount);   // named volume → its name
-                    if (volName == null)                          // anonymous volume → resolve by mountpoint
-                        volName = mountpointToName.get(m);
+                    String volName = extractVolumeName(mount); // named volume → its name
+                    // anonymous volume → resolve by mountpoint
+                    if (volName == null) volName = mountpointToName.get(m);
                     if (volName != null)
-                        volumeRefs.add(auto_from_(uri(this.pattern().retractPattern().toString() + "volume/" + volName)).tryToInst());
-                    else
-                        bindPaths.add(mount);                     // already a uri
+                        volumeRefs.add(
+                                auto_from_(uri(this.pattern().retractPattern().toString() + "volume/" + volName))
+                                        .tryToInst());
+                    else bindPaths.add(mount); // already a uri
                 });
                 if (!volumeRefs.isEmpty()) {
                     c.jvm().put(uri("volumes"), objs(volumeRefs));
                     volumeRefs.forEach(ref -> {
                         final String volName = ref.asInst().arg(0).uriValue().name();
-                        byVolume.computeIfAbsent(volName, k -> new ArrayList<>()).add(name);
+                        byVolume.computeIfAbsent(volName, k -> new ArrayList<>())
+                                .add(name);
                     });
                 }
-                if (!bindPaths.isEmpty())
-                    c.jvm().put(uri("mounts"), objs(bindPaths));
-                else
-                    c.jvm().remove(uri("mounts"));
+                if (!bindPaths.isEmpty()) c.jvm().put(uri("mounts"), objs(bindPaths));
+                else c.jvm().remove(uri("mounts"));
                 this.cache.write(f("container").extend(name.uriValue().name()), c);
             });
             // Path-based lookup may need fallback to Rec scan for memSpace individual writes
@@ -373,23 +369,21 @@ public class dckrSpace extends AbstractMemorySpace {
         if (mount.isUri()) {
             final fURI furi = mount.uriValue();
             final String scheme = furi.scheme();
-            if (scheme != null && !scheme.isEmpty())
-                return scheme;                        // "myvol:/data" → myvol
+            if (scheme != null && !scheme.isEmpty()) return scheme; // "myvol:/data" → myvol
             // No scheme: bare named volume ("myvol") or bind mount ("/host/path")
             if (furi.path().size() == 1) {
                 final String name = furi.pathString();
                 if (!name.startsWith("/") && !name.startsWith(".") && !name.startsWith("~"))
-                    return name;                      // bare named volume
+                    return name; // bare named volume
             }
-            return null;                              // multi-segment: bind mount, skip
+            return null; // multi-segment: bind mount, skip
         }
         if (mount.isRec()) {
             // Mount object: {source: "myvol", destination: "/data", ...}
             final Obj src = mount.asRec().at(uri("source"));
             if (src.isNoObj()) return null;
             final String s = objToString(src);
-            if (s.startsWith("/") || s.startsWith(".") || s.startsWith("~"))
-                return null;                          // bind mount
+            if (s.startsWith("/") || s.startsWith(".") || s.startsWith("~")) return null; // bind mount
             return s;
         }
         return null;
@@ -403,14 +397,11 @@ public class dckrSpace extends AbstractMemorySpace {
             for (final String line : r.stdout().split("\\R")) {
                 if (line.isBlank()) continue;
                 final Rec img = (Rec) DOCKER_SERIALIZER.inputBytes(line);
-                final String repo = img.at(uri("repository")).isNoObj() ? null
-                        : objToString(img.at(uri("repository")));
-                final String tag = img.at(uri("tag")).isNoObj() ? null
-                        : objToString(img.at(uri("tag")));
-                final String key = repo != null && tag != null ? repo + ":" + tag
-                        : repo != null ? repo
-                        : tag != null ? tag
-                        : objToString(img.at(uri("id")));
+                final String repo = img.at(uri("repository")).isNoObj() ? null : objToString(img.at(uri("repository")));
+                final String tag = img.at(uri("tag")).isNoObj() ? null : objToString(img.at(uri("tag")));
+                final String key = repo != null && tag != null
+                        ? repo + ":" + tag
+                        : repo != null ? repo : tag != null ? tag : objToString(img.at(uri("id")));
                 this.cache.write(f("image").extend(key), img);
             }
         } catch (final Exception e) {
@@ -424,10 +415,8 @@ public class dckrSpace extends AbstractMemorySpace {
             for (final String line : r.stdout().split("\\R")) {
                 if (line.isBlank()) continue;
                 final Rec vol = (Rec) DOCKER_SERIALIZER.inputBytes(line);
-                final String name = vol.at(uri("name")).isNoObj() ? null
-                        : objToString(vol.at(uri("name")));
-                if (name != null)
-                    this.cache.write(f("volume").extend(name), vol);
+                final String name = vol.at(uri("name")).isNoObj() ? null : objToString(vol.at(uri("name")));
+                if (name != null) this.cache.write(f("volume").extend(name), vol);
             }
         } catch (final Exception e) {
             throw MTronException.of(e);
@@ -440,10 +429,8 @@ public class dckrSpace extends AbstractMemorySpace {
             for (final String line : r.stdout().split("\\R")) {
                 if (line.isBlank()) continue;
                 final Rec net = (Rec) DOCKER_SERIALIZER.inputBytes(line);
-                final String name = net.at(uri("name")).isNoObj() ? null
-                        : objToString(net.at(uri("name")));
-                if (name != null)
-                    this.cache.write(f("network").extend(name), net);
+                final String name = net.at(uri("name")).isNoObj() ? null : objToString(net.at(uri("name")));
+                if (name != null) this.cache.write(f("network").extend(name), net);
             }
         } catch (final Exception e) {
             throw MTronException.of(e);
@@ -464,16 +451,15 @@ public class dckrSpace extends AbstractMemorySpace {
             final long sinceNano = this.eventSinceNano % 1_000_000_000L;
             final String since = sinceSec + "." + String.format("%09d", sinceNano);
             final long until = System.currentTimeMillis() / 1000L + 1L;
-            final ProcessResult r = exec(dockerCmd("events", "--format", "json",
-                    "--since", since, "--until", String.valueOf(until)));
+            final ProcessResult r =
+                    exec(dockerCmd("events", "--format", "json", "--since", since, "--until", String.valueOf(until)));
             long maxNano = this.eventSinceNano;
             for (final String line : r.stdout().split("\\R")) {
                 if (line.isBlank()) continue;
                 final Rec event = (Rec) DOCKER_SERIALIZER.readEvent(line);
                 this.cache.write(f("event").extend(String.valueOf(this.eventSeq++)), event);
                 final long timeNano = DOCKER_SERIALIZER.eventTimeNano(line);
-                if (timeNano > maxNano)
-                    maxNano = timeNano;
+                if (timeNano > maxNano) maxNano = timeNano;
             }
             this.eventSinceNano = maxNano;
         } catch (final Exception e) {
@@ -488,9 +474,9 @@ public class dckrSpace extends AbstractMemorySpace {
         try {
             // Last two varargs are keyFieldFallback and storePath; rest are docker args
             final int n = argsAndKeyFields.length;
-            final String storePathKey = argsAndKeyFields[n - 1];    // e.g. "container"
-            final String fallbackKey = argsAndKeyFields[n - 2];     // e.g. "ID"
-            final String primaryKey = argsAndKeyFields[n - 3];      // e.g. "Names"
+            final String storePathKey = argsAndKeyFields[n - 1]; // e.g. "container"
+            final String fallbackKey = argsAndKeyFields[n - 2]; // e.g. "ID"
+            final String primaryKey = argsAndKeyFields[n - 3]; // e.g. "Names"
             final String[] dockerArgs = new String[n - 3];
             System.arraycopy(argsAndKeyFields, 0, dockerArgs, 0, n - 3);
 
@@ -503,7 +489,7 @@ public class dckrSpace extends AbstractMemorySpace {
                 results.put(uri(name), rec);
             }
             this.cache.write(f(storePathKey), rec(results));
-            //LOG.warn("refresh {{b}}%s{{X}}: stored %d entries: %s", storePathKey, results.size(), results.keySet());
+            // LOG.warn("refresh {{b}}%s{{X}}: stored %d entries: %s", storePathKey, results.size(), results.keySet());
 
         } catch (final Exception e) {
             throw MTronException.of(e);
@@ -570,8 +556,9 @@ public class dckrSpace extends AbstractMemorySpace {
                 this.cache.write(routed, noobj());
                 return noobj();
             } else if (obj.isRec()) {
-                // WHAT DOCKER RUNS CARRIES NO VID (Space.Helper.strip): objToString renders any value but a str or a uri
-                // through mtron's serializer, vid included, so an anchored environment value would run as WORKERS=4@/conf/w
+                // WHAT DOCKER RUNS CARRIES NO VID (Space.Helper.strip): objToString renders any value but a str
+                // or a uri through mtron's serializer, vid included, so an anchored environment value would run
+                // as WORKERS=4@/conf/w
                 containerRun(dp.entry(), Space.Helper.strip(obj).asRec());
                 refreshContainers();
                 return this.cache.read(routed);
@@ -581,16 +568,19 @@ public class dckrSpace extends AbstractMemorySpace {
         if ("volume".equals(dp.collection()) && dp.hasEntry() && !dp.hasField()) {
             // each volume the address names: a pattern's matches keyed below its head, a plain address itself
             final fURI head = Space.Helper.head(vid);
-            (vid.hasPattern() ? this.read(vid.asBranch()).stream().map(rel -> head.extend(rel.asRel().first().uriValue()))
-                    : this.read(vid).isNoObj() ? Stream.<fURI>empty() : Stream.of(vid)).forEach(volume -> {
-                final DataPath vp = DataPath.of(volume);
-                if (obj.isNoObj()) {
-                    volumeRemove(vp.entry());
-                    this.cache.write(volume, noobj());
-                } else if (obj.isRec()) {
-                    volumeCreate(vp.entry(), obj.asRec());
-                }
-            });
+            (vid.hasPattern()
+                            ? this.read(vid.asBranch()).stream()
+                                    .map(rel -> head.extend(rel.asRel().first().uriValue()))
+                            : this.read(vid).isNoObj() ? Stream.<fURI>empty() : Stream.of(vid))
+                    .forEach(volume -> {
+                        final DataPath vp = DataPath.of(volume);
+                        if (obj.isNoObj()) {
+                            volumeRemove(vp.entry());
+                            this.cache.write(volume, noobj());
+                        } else if (obj.isRec()) {
+                            volumeCreate(vp.entry(), obj.asRec());
+                        }
+                    });
             refreshVolumes();
             return this.read(vid);
         }
@@ -618,13 +608,16 @@ public class dckrSpace extends AbstractMemorySpace {
 
     private void composeUp(final String name, final Rec config) {
         try {
-            this.pullWidget = Console.getTerminal() == null ? null :
-                    (this.progressWidget != null
-                            ? this.progressWidget : new ProgressTableWidget());
+            this.pullWidget = Console.getTerminal() == null
+                    ? null
+                    : (this.progressWidget != null ? this.progressWidget : new ProgressTableWidget());
             final Path dir = COMPOSE_DIR.resolve(name);
             Files.createDirectories(dir);
             final Path yamlFile = dir.resolve("docker-compose.yml");
-            Files.writeString(yamlFile, YAML_SERIALIZER.write(this.withContainerName(name, this.withOwnerLabels(config))), StandardCharsets.UTF_8);
+            Files.writeString(
+                    yamlFile,
+                    YAML_SERIALIZER.write(this.withContainerName(name, this.withOwnerLabels(config))),
+                    StandardCharsets.UTF_8);
             LOG.info("wrote compose file {{y}}%s", yamlFile);
             // --wait: block until the stack reports healthy (per-service
             // healthchecks) so a boot file can register spaces that must be
@@ -632,11 +625,22 @@ public class dckrSpace extends AbstractMemorySpace {
             // compose's default wait timeout (10s) is too short for long-
             // starting backends.  exec timeout (30m): covers cold pulls +
             // healthcheck retries.
-            exec(1800, dockerCmd("compose", "--progress=plain", "-f", yamlFile.toString(),
-                    "-p", name, "up", "-d", "--wait", "--timeout", "600"));
+            exec(
+                    1800,
+                    dockerCmd(
+                            "compose",
+                            "--progress=plain",
+                            "-f",
+                            yamlFile.toString(),
+                            "-p",
+                            name,
+                            "up",
+                            "-d",
+                            "--wait",
+                            "--timeout",
+                            "600"));
             LOG.info("compose {{b}}%s{{X}} up (healthy)", name);
-            if (null != this.pullWidget)
-                this.pullWidget.close();
+            if (null != this.pullWidget) this.pullWidget.close();
             this.pullWidget = null;
         } catch (final Exception e) {
             if (this.pullWidget != null) {
@@ -662,8 +666,7 @@ public class dckrSpace extends AbstractMemorySpace {
      * into it would change the caller's value under it.  Services that are not recs pass through.
      */
     private Rec withOwnerLabels(final Rec config) {
-        if (this.owner().isNoObj() || !config.has("services"))
-            return config;
+        if (this.owner().isNoObj() || !config.has("services")) return config;
         return withServices(config, (service, copy) -> {
             final Rec labels = rec();
             if (copy.has("labels") && copy.at(uri("labels")).isRec())
@@ -690,13 +693,10 @@ public class dckrSpace extends AbstractMemorySpace {
      * {@code container_name} the caller set itself wins.
      */
     private Rec withContainerName(final String stack, final Rec config) {
-        if (!config.has("services") || !config.at(uri("services")).isRec())
-            return config;
-        if (config.at(uri("services")).asRec().jvm().size() != 1)
-            return config;
+        if (!config.has("services") || !config.at(uri("services")).isRec()) return config;
+        if (config.at(uri("services")).asRec().jvm().size() != 1) return config;
         return withServices(config, (service, copy) -> {
-            if (!copy.has("container_name"))
-                copy.jvm().put(uri("container_name"), str(stack));
+            if (!copy.has("container_name")) copy.jvm().put(uri("container_name"), str(stack));
         });
     }
 
@@ -750,8 +750,7 @@ public class dckrSpace extends AbstractMemorySpace {
             // Sweep only when compose could not: a successful `down` has already removed the stack, and a
             // docker CLI spawned from this JVM is not cheap here, so do not spawn two more queries for a
             // stack that is provably gone.  The sweep is the fix for the missing-file case, and it is idempotent.
-            if (!composedDown)
-                composeDownByLabel(name);
+            if (!composedDown) composeDownByLabel(name);
             Files.deleteIfExists(yamlFile);
             Files.deleteIfExists(yamlFile.getParent());
         } catch (final Exception e) {
@@ -789,16 +788,22 @@ public class dckrSpace extends AbstractMemorySpace {
      * The non-blank stdout lines of a docker command — an id list, one id per line.
      */
     private List<String> execLines(final List<String> cmd) {
-        return exec(cmd).stdout().lines().map(String::trim).filter(line -> !line.isEmpty()).toList();
+        return exec(cmd)
+                .stdout()
+                .lines()
+                .map(String::trim)
+                .filter(line -> !line.isEmpty())
+                .toList();
     }
 
     private void containerRun(final String name, final Rec config) {
         // headless (no terminal) means nothing to draw on: composeUp already guards this way, and
         // a widget constructed with nowhere to render is exactly what breaks a headless docker space
-        this.pullWidget = Console.getTerminal() == null ? null :
-                (this.progressWidget != null ? this.progressWidget : new ProgressTableWidget());
-        final String image = objToString(config.at(uri("image"))
-                .orThrow(MTronException.of("container config must have an 'image' field")));
+        this.pullWidget = Console.getTerminal() == null
+                ? null
+                : (this.progressWidget != null ? this.progressWidget : new ProgressTableWidget());
+        final String image = objToString(
+                config.at(uri("image")).orThrow(MTronException.of("container config must have an 'image' field")));
         final List<String> cmd = dockerCmd("run", "-d", "--name", name);
         if (!this.owner().isNoObj()) {
             cmd.add("--label");
@@ -809,40 +814,37 @@ public class dckrSpace extends AbstractMemorySpace {
             cmd.add(objToString(config.at(uri("user"))));
         }
         if (config.has("ports")) {
-            config.at(uri("ports")).asLst().elements()
-                    .forEach(p -> {
-                        cmd.add("-p");
-                        cmd.add(objToString(p));
-                    });
+            config.at(uri("ports")).asLst().elements().forEach(p -> {
+                cmd.add("-p");
+                cmd.add(objToString(p));
+            });
         }
         if (config.has("environment")) {
-            config.at(uri("environment")).asRec().jvm()
-                    .forEach((k, v) -> {
-                        cmd.add("-e");
-                        cmd.add(k.uriValue().name() + "=" + objToString(v));
-                    });
+            config.at(uri("environment")).asRec().jvm().forEach((k, v) -> {
+                cmd.add("-e");
+                cmd.add(k.uriValue().name() + "=" + objToString(v));
+            });
         }
         if (config.has("volumes")) {
-            config.at(uri("volumes")).asLst().elements()
-                    .forEach(v -> {
-                        final String volStr = objToString(v);
-                        // Auto-create named volumes (format: "volName:/container/path")
-                        final int colonIdx = volStr.indexOf(':');
-                        if (colonIdx > 0) {
-                            final String source = volStr.substring(0, colonIdx);
-                            // Named volumes are simple names (not paths starting with / or .)
-                            if (!source.startsWith("/") && !source.startsWith(".") && !source.startsWith("~")) {
-                                try {
-                                    exec(dockerCmd("volume", "create", source));
-                                    LOG.info("auto-created volume {{b}}%s", source);
-                                } catch (final Exception e) {
-                                    LOG.warn("could not create volume %s: %s", source, e.getMessage());
-                                }
-                            }
+            config.at(uri("volumes")).asLst().elements().forEach(v -> {
+                final String volStr = objToString(v);
+                // Auto-create named volumes (format: "volName:/container/path")
+                final int colonIdx = volStr.indexOf(':');
+                if (colonIdx > 0) {
+                    final String source = volStr.substring(0, colonIdx);
+                    // Named volumes are simple names (not paths starting with / or .)
+                    if (!source.startsWith("/") && !source.startsWith(".") && !source.startsWith("~")) {
+                        try {
+                            exec(dockerCmd("volume", "create", source));
+                            LOG.info("auto-created volume {{b}}%s", source);
+                        } catch (final Exception e) {
+                            LOG.warn("could not create volume %s: %s", source, e.getMessage());
                         }
-                        cmd.add("-v");
-                        cmd.add(volStr);
-                    });
+                    }
+                }
+                cmd.add("-v");
+                cmd.add(volStr);
+            });
         }
         if (config.has("network")) {
             cmd.add("--network");
@@ -854,11 +856,11 @@ public class dckrSpace extends AbstractMemorySpace {
             if (commandObj.isStr() || commandObj.isUri()) {
                 // Split on whitespace so each token becomes a separate argv entry.
                 // Use raw string (not objToString) to preserve leading slashes in paths.
-                final String cmdStr = commandObj.isStr() ? commandObj.strValue()
+                final String cmdStr = commandObj.isStr()
+                        ? commandObj.strValue()
                         : commandObj.uriValue().toString();
                 for (final String token : cmdStr.split("\\s+")) {
-                    if (!token.isBlank())
-                        cmd.add(token);
+                    if (!token.isBlank()) cmd.add(token);
                 }
             } else if (commandObj.isLst()) {
                 commandObj.asLst().elements().forEach(c -> {
@@ -980,8 +982,8 @@ public class dckrSpace extends AbstractMemorySpace {
         final int barEnd = rest.indexOf(']');
         if (barStart >= 0 && barEnd > barStart) {
             final String bar = rest.substring(barStart + 1, barEnd);
-            percent = (int) (100.0 * bar.replace(">", "=").chars().filter(c -> c == '=').count()
-                    / Math.max(1, bar.length()));
+            percent = (int)
+                    (100.0 * bar.replace(">", "=").chars().filter(c -> c == '=').count() / Math.max(1, bar.length()));
         }
         // Extract sizes: "93.31MB/160MB"
         String downloaded = null, total = null;
@@ -1002,11 +1004,10 @@ public class dckrSpace extends AbstractMemorySpace {
                 uri("total").maybe(), total != null ? uri(total) : noobj()));
     }
 
-    private record ProcessResult(String stdout, String stderr) {
-    }
+    private record ProcessResult(String stdout, String stderr) {}
 
     private ProcessResult exec(final List<String> cmd) {
-        return exec(300, cmd);  // default 5 min for long-running pulls
+        return exec(300, cmd); // default 5 min for long-running pulls
     }
 
     /**

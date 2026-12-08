@@ -18,25 +18,24 @@
 
 package studio.phaseshift.metatron.isa.m.type.impl;
 
-import studio.phaseshift.metatron.furi.c.cInt;
-import studio.phaseshift.metatron.furi.fURI;
-import studio.phaseshift.metatron.isa.m.type.Obj;
-import studio.phaseshift.metatron.isa.m.type.Objs;
-import studio.phaseshift.metatron.isa.m.mach.type.Machine;
-import studio.phaseshift.metatron.util.CommonUtil;
-import studio.phaseshift.metatron.util.IteratorUtil;
-import studio.phaseshift.metatron.util.MTronException;
-import studio.phaseshift.metatron.util.Tuple;
+import static studio.phaseshift.metatron.Tokens.ALL_STAR;
+import static studio.phaseshift.metatron.Tokens.ANY_TID;
+import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
 
 import java.util.*;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 import java.util.stream.Stream;
-
-import static studio.phaseshift.metatron.Tokens.ALL_STAR;
-import static studio.phaseshift.metatron.Tokens.ANY_TID;
-import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
+import studio.phaseshift.metatron.furi.c.cInt;
+import studio.phaseshift.metatron.furi.fURI;
+import studio.phaseshift.metatron.isa.m.mach.type.Machine;
+import studio.phaseshift.metatron.isa.m.type.Obj;
+import studio.phaseshift.metatron.isa.m.type.Objs;
+import studio.phaseshift.metatron.util.CommonUtil;
+import studio.phaseshift.metatron.util.IteratorUtil;
+import studio.phaseshift.metatron.util.MTronException;
+import studio.phaseshift.metatron.util.Tuple;
 
 public class MObjs implements Objs, AutoCloseable {
 
@@ -55,8 +54,7 @@ public class MObjs implements Objs, AutoCloseable {
         this.jvm = flatten(jvm);
         this.vid = vid;
         this.tid = tid;
-        if (null != vid)
-            Machine.write(vid, this);
+        if (null != vid) Machine.write(vid, this);
     }
 
     /**
@@ -107,8 +105,7 @@ public class MObjs implements Objs, AutoCloseable {
         final List<Obj> flat = new ArrayList<>();
         collect(list, flat);
         this.internalC = cInt.ZERO();
-        for (final Obj o : flat)
-            this.internalC = this.internalC.plus(o.c());
+        for (final Obj o : flat) this.internalC = this.internalC.plus(o.c());
         return flat;
     }
 
@@ -118,47 +115,43 @@ public class MObjs implements Objs, AutoCloseable {
      */
     private static void collect(final List<Obj> list, final List<Obj> flat) {
         for (final Obj o : list) {
-            if (o.isNoObj())
-                continue;
-            if (o.isObjs())
-                collect((List<Obj>) o.objsValue(), flat);
-            else
-                flat.add(o);
+            if (o.isNoObj()) continue;
+            if (o.isObjs()) collect((List<Obj>) o.objsValue(), flat);
+            else flat.add(o);
         }
     }
 
-   /* public Obj done() {
+    /* public Obj done() {
         return this.attemptBulk(true).tryToShrink();
     }*/
 
     private MObjs attemptBulk(final boolean force) {
         if (force || this.jvm.size() > BULK_TRIGGER) {
             final Map<Obj, cInt> map = new LinkedHashMap<>();
-            // A SPAN IS PART OF THE OBJ ({s}inst{p}, Marko 2026-11-10): a spanned obj bulks by its point p and keeps its
-            // span. c(one) folds a span into the point and drops it, so {?}plus(2) bulked with plus(2)
+            // A SPAN IS PART OF THE OBJ ({s}inst{p}, Marko 2026-11-10): a spanned obj bulks by its point p and
+            // keeps its span. c(one) folds a span into the point and drops it, so {?}plus(2) bulked with plus(2)
             for (final Obj o : this.jvm) {
                 final boolean spanned = !o.tid().s().isOne();
-                map.merge(spanned ? o.p(cInt.ONE()) : o.c(studio.phaseshift.metatron.furi.C::one), spanned ? o.tid().p() : o.c(), cInt::plus);
+                map.merge(
+                        spanned ? o.p(cInt.ONE()) : o.c(studio.phaseshift.metatron.furi.C::one),
+                        spanned ? o.tid().p() : o.c(),
+                        cInt::plus);
             }
             this.jvm.clear();
             // COPIES THAT CANCEL ARE GONE: zero copies of an obj is noobj, the ring's zero, and noobj is no member of a
             // stream (Marko, 2026-11-22) -- {2,[a,b,c]} with {-1}2 is [a,b,c], never {[a,b,c],noobj}
             map.forEach((k, v) -> {
-                if (!v.isZero())
-                    this.jvm.add(k.tid().s().isOne() ? k.c(v) : k.p(v));
+                if (!v.isZero()) this.jvm.add(k.tid().s().isOne() ? k.c(v) : k.p(v));
             });
             assert this.jvm.size() <= map.size();
             map.clear();
         }
         return this;
-
     }
 
     private Obj tryToShrink() {
-        if (this.jvm.isEmpty())
-            return noobj();
-        if (1 == this.jvm.size())
-            return this.jvm.getFirst();
+        if (this.jvm.isEmpty()) return noobj();
+        if (1 == this.jvm.size()) return this.jvm.getFirst();
         return this;
     }
 
@@ -170,17 +163,14 @@ public class MObjs implements Objs, AutoCloseable {
         return objs(new ArrayList<Obj>(List.of(objs)));
     }
 
-
     public static Obj objs(final Iterable<Obj> objs) {
         return objs(objs.iterator());
     }
 
     public static Obj objs(final Iterator<Obj> objs) {
-        if (!objs.hasNext())
-            return noobj();
+        if (!objs.hasNext()) return noobj();
         final Obj o = objs.next();
-        if (!objs.hasNext())
-            return o;
+        if (!objs.hasNext()) return o;
         else {
             final List<Obj> temp = new ArrayList<>();
             temp.add(o);
@@ -200,8 +190,7 @@ public class MObjs implements Objs, AutoCloseable {
         // A BAG IS SIGNED (Marko, 2026-12-04: neg is {-1}<={1}): a difference can leave a point no #{*} holds,
         // {{-2}1,2}, so a bag its tid does not hold takes any sign, #{**}
         final fURI bigTID = newTID.test(tid.big()) ? tid.big() : ANY_TID.big();
-        if (!newTID.test(bigTID))
-            throw MTronException.of("tid does not match objs tid: %s != %s", bigTID, newTID);
+        if (!newTID.test(bigTID)) throw MTronException.of("tid does not match objs tid: %s != %s", bigTID, newTID);
         return new MObjs(objs, bigTID, vid).attemptBulk(true).tryToShrink();
     }
 
@@ -220,8 +209,7 @@ public class MObjs implements Objs, AutoCloseable {
 
         this.internalC = this.computeC().internalC.plus(obj.c());
         if (obj instanceof Objs) {
-            if (this != obj)
-                IteratorUtil.fill(((Iterable<Obj>) obj.jvm()).iterator(), this.jvm);
+            if (this != obj) IteratorUtil.fill(((Iterable<Obj>) obj.jvm()).iterator(), this.jvm);
         } else {
             this.jvm.add(obj);
         }
@@ -261,7 +249,8 @@ public class MObjs implements Objs, AutoCloseable {
      */
     @Override
     public Obj c(final Function<cInt, cInt> func) {
-        final List<Obj> members = this.jvm.stream().map(obj -> obj.c(func)).collect(Collectors.toCollection(ArrayList::new));
+        final List<Obj> members =
+                this.jvm.stream().map(obj -> obj.c(func)).collect(Collectors.toCollection(ArrayList::new));
         if (IntStream.range(0, members.size()).allMatch(i -> members.get(i) == this.jvm.get(i)))
             return this.tryToShrink();
         final MObjs copy = new MObjs(members, this.tid, null);
@@ -280,8 +269,7 @@ public class MObjs implements Objs, AutoCloseable {
     public Tuple.Pair<Obj, Obj> take(final cInt c) {
         boolean isNegative = c.lt(cInt.ZERO());
         final cInt abs = c.abs();
-        if (abs.isZero())
-            return Tuple.Pair.with(noobj(), this);
+        if (abs.isZero()) return Tuple.Pair.with(noobj(), this);
         if (abs.isMaybeSome() || Objects.equals(abs.max(), this.c().max())) {
             this.internalC = cInt.ZERO();
             return Tuple.Pair.with(this, noobj());
@@ -295,7 +283,8 @@ public class MObjs implements Objs, AutoCloseable {
             final cInt toTake = abs.minus(total);
             if (null == toTake.max() || toTake.max() > 0L) {
                 // a member is taken as one obj is (Obj.take), so a range of copies is never set to the count
-                final Tuple.Pair<Obj, Obj> split = entry.take(cInt.of(null == toTake.min() ? 0L : Math.max(0L, toTake.min()), toTake.max()));
+                final Tuple.Pair<Obj, Obj> split =
+                        entry.take(cInt.of(null == toTake.min() ? 0L : Math.max(0L, toTake.min()), toTake.max()));
                 if (!split.get0().isNoObj()) {
                     retrieved.add(split.get0());
                     total = total.plus(split.get0().c());
@@ -336,11 +325,12 @@ public class MObjs implements Objs, AutoCloseable {
      */
     @Override
     public fURI tid() {
-       /* if (null == this.tid || ALL_STAR == this.tid) {
+        /* if (null == this.tid || ALL_STAR == this.tid) {
             List<Type> types = this.jvm.stream().map(o -> o.isType() ? o.asType() : o.type()).toList();
             final Type lcd = Type.Helper.findLCD(types);
             this.tid = lcd.vid();
-        }*/ // TODO: messes up at reduction instructions
+        }*/
+        // TODO: messes up at reduction instructions
         try {
             return fURI.Helper.sum(this.jvm.stream().map(Obj::tid)).c(this.c());
         } catch (final Exception e) {
@@ -378,8 +368,7 @@ public class MObjs implements Objs, AutoCloseable {
     @Override
     public boolean equals(final Object other) {
         // zero members is the one zero: equal to any zero-coefficient obj, no bulking needed
-        if (this.isNoObj() && other instanceof Obj otherObj && otherObj.isNoObj())
-            return true;
+        if (this.isNoObj() && other instanceof Obj otherObj && otherObj.isNoObj()) return true;
         final Obj a;
         final Obj b;
         a = this.attemptBulk(true).tryToShrink();
@@ -390,11 +379,11 @@ public class MObjs implements Objs, AutoCloseable {
         }
         if (a instanceof Objs && b instanceof Objs) {
             return new HashSet<>(a.jvm()).equals(new HashSet<>(b.jvm()));
-        }/* else if (a instanceof MObjs) {
-            return b.equals(((MObjs) a).attemptBulk(true).tryToShrink());
-        } else if (b instanceof MObjs) {
-            return a.equals(((MObjs) b).attemptBulk(true).tryToShrink());
-        }*/ else {
+        } /* else if (a instanceof MObjs) {
+              return b.equals(((MObjs) a).attemptBulk(true).tryToShrink());
+          } else if (b instanceof MObjs) {
+              return a.equals(((MObjs) b).attemptBulk(true).tryToShrink());
+          }*/ else {
             return b.equals(a);
         }
     }

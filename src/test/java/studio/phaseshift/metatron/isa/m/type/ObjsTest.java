@@ -18,6 +18,18 @@
 
 package studio.phaseshift.metatron.isa.m.type;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static studio.phaseshift.metatron.isa.m.math.mathInstSet.MATH_ISA_TID;
+import static studio.phaseshift.metatron.isa.m.parser.mFluent.StartLess.plus_;
+import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
+import static studio.phaseshift.metatron.isa.m.type.impl.MBool.bool;
+import static studio.phaseshift.metatron.isa.m.type.impl.MInt.jnt;
+import static studio.phaseshift.metatron.isa.m.type.impl.MObjs.objs;
+
+import java.util.List;
+import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -32,19 +44,6 @@ import studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer;
 import studio.phaseshift.metatron.util.CommonUtil;
 import studio.phaseshift.metatron.util.IteratorUtil;
 
-import java.util.List;
-import java.util.concurrent.atomic.AtomicInteger;
-
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertSame;
-import static org.junit.jupiter.api.Assertions.assertThrows;
-import static studio.phaseshift.metatron.isa.m.math.mathInstSet.MATH_ISA_TID;
-import static studio.phaseshift.metatron.isa.m.parser.mFluent.StartLess.plus_;
-import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
-import static studio.phaseshift.metatron.isa.m.type.impl.MBool.bool;
-import static studio.phaseshift.metatron.isa.m.type.impl.MInt.jnt;
-import static studio.phaseshift.metatron.isa.m.type.impl.MObjs.objs;
-
 public class ObjsTest extends AbstractObjTest {
 
     @BeforeAll
@@ -57,33 +56,43 @@ public class ObjsTest extends AbstractObjTest {
             input = "{{{objs}}}.type()",
             output = "{{{expectedType}}}")
     @ParameterizedTest
-    @CsvSource(value = {
-            "{1,1,1,1}                      |int{4}::T       |true",
-            //    "{1,1,1,nat::1}                 |int{4}::T       |true",
-            //    "{1,1,1,'hello'}                |#{4}::T         |true"
-    }, delimiter = '|')
+    @CsvSource(
+            value = {
+                "{1,1,1,1}                      |int{4}::T       |true",
+                //    "{1,1,1,nat::1}                 |int{4}::T       |true",
+                //    "{1,1,1,'hello'}                |#{4}::T         |true"
+            },
+            delimiter = '|')
     public void testType(final String objs, final String expectedType, final boolean shouldEqual) {
-        AbstractMetatronTest.checkEquality(LOG, ObjmtronSerializer.parse(expectedType), ObjmtronSerializer.parse(objs).type(), shouldEqual);
+        AbstractMetatronTest.checkEquality(
+                LOG,
+                ObjmtronSerializer.parse(expectedType),
+                ObjmtronSerializer.parse(objs).type(),
+                shouldEqual);
     }
 
-    @Training.SkipTraining(reason = "asserts the (retrieved, remaining) PAIR of a Java-side take(count), whose count may be a range; the mtron take() and skip() each answer one side, so no single expression yields the expected columns")
+    @Training.SkipTraining(
+            reason =
+                    "asserts the (retrieved, remaining) PAIR of a Java-side take(count), whose count may be a range; the mtron take() and skip() each answer one side, so no single expression yields the expected columns")
     @ParameterizedTest
-    @CsvSource(value = {
-            "{1,1,1,1}                      |int{0}       |{,}                            |{1,1,1,1}",
-            "int{4}::1                      |int{4}       |int{4}::1                      |{,}",
-            "{int{2}::1,int{2}::1}          |int{4}       |int{4}::1                      |{,}",
-            "{int{2}::1,int{2}::1}          |int{0}       |{,}                            |{int{4}::1}",
-            "{int{2}::1,int{2}::2}          |int{0}       |{,}                            |{int{2}::1,int{2}::2}",
-            "{int{2}::1,int{2}::2}          |int{4}       |{int{2}::1,int{2}::2}          |{,}",
-            "{1,2,3,4}                      |int{4}       |{1,2,3,4}                      |{,}",
-            "{1,2,3,4,5,5,5,5,5}            |int{4}       |{1,2,3,4}                      |int{5}::5",
-            "{1,2,3,'four',5,5,5,5,5}       |obj{4}       |{1,2,3,'four'}                 |int{5}::5",
-            // UP TO THE COUNT, BOUND FOR BOUND (2026-11-26): what is left after a range of copies is a range, so each
-            // member after it is maybe taken, and a count from the end meets the range first
-            "{int{2,7}::1,2}                |int{5}       |{int{2,5}::1,int{?}::2}        |{int{0,2}::1,int{?}::2}",
-            "{int{2,7}::1,2,3}              |int{5}       |{int{2,5}::1,int{?}::2,int{?}::3} |{int{0,2}::1,int{?}::2,int{?}::3}",
-            "{2,int{2,7}::1}                |int{-5}      |{int{2,5}::1,int{?}::2}        |{int{0,2}::1,int{?}::2}",
-    }, delimiter = '|')
+    @CsvSource(
+            value = {
+                "{1,1,1,1}                      |int{0}       |{,}                            |{1,1,1,1}",
+                "int{4}::1                      |int{4}       |int{4}::1                      |{,}",
+                "{int{2}::1,int{2}::1}          |int{4}       |int{4}::1                      |{,}",
+                "{int{2}::1,int{2}::1}          |int{0}       |{,}                            |{int{4}::1}",
+                "{int{2}::1,int{2}::2}          |int{0}       |{,}                            |{int{2}::1,int{2}::2}",
+                "{int{2}::1,int{2}::2}          |int{4}       |{int{2}::1,int{2}::2}          |{,}",
+                "{1,2,3,4}                      |int{4}       |{1,2,3,4}                      |{,}",
+                "{1,2,3,4,5,5,5,5,5}            |int{4}       |{1,2,3,4}                      |int{5}::5",
+                "{1,2,3,'four',5,5,5,5,5}       |obj{4}       |{1,2,3,'four'}                 |int{5}::5",
+                // UP TO THE COUNT, BOUND FOR BOUND (2026-11-26): what is left after a range of copies is a range,
+                // so each member after it is maybe taken, and a count from the end meets the range first
+                "{int{2,7}::1,2}                |int{5}       |{int{2,5}::1,int{?}::2}        |{int{0,2}::1,int{?}::2}",
+                "{int{2,7}::1,2,3}              |int{5}       |{int{2,5}::1,int{?}::2,int{?}::3} |{int{0,2}::1,int{?}::2,int{?}::3}",
+                "{2,int{2,7}::1}                |int{-5}      |{int{2,5}::1,int{?}::2}        |{int{0,2}::1,int{?}::2}",
+            },
+            delimiter = '|')
     public void testTake(final String current, final String remove, final String retrieved, final String remaining) {
         super.testTake(current, remove, retrieved, remaining);
     }
@@ -103,8 +112,7 @@ public class ObjsTest extends AbstractObjTest {
         @Override
         public void close() {
             this.closes.incrementAndGet();
-            if (this.failing)
-                throw new IllegalStateException("cannot close " + this.strValue());
+            if (this.failing) throw new IllegalStateException("cannot close " + this.strValue());
         }
     }
 
@@ -196,8 +204,14 @@ public class ObjsTest extends AbstractObjTest {
      */
     @Test
     public void testInstructionsBulkTheirPoints() {
-        assertEquals(plus_(jnt(2)).tryToInst().p(15), objs(plus_(jnt(2)).tryToInst().p(10), plus_(jnt(2)).tryToInst().p(5)));
-        assertEquals(2L, objs(plus_(jnt(2)).tryToInst().p(10), plus_(jnt(3)).tryToInst().p(5)).stream().count(), "plus(2) and plus(3) stay two");
+        assertEquals(
+                plus_(jnt(2)).tryToInst().p(15),
+                objs(plus_(jnt(2)).tryToInst().p(10), plus_(jnt(2)).tryToInst().p(5)));
+        assertEquals(
+                2L,
+                objs(plus_(jnt(2)).tryToInst().p(10), plus_(jnt(3)).tryToInst().p(5)).stream()
+                        .count(),
+                "plus(2) and plus(3) stay two");
         final Inst plus2 = plus_(jnt(2)).tryToInst().asInst();
         final Inst run = plus2.tid(plus2.tid().s(cInt.MAYBE()));
         assertEquals(cInt.MAYBE(), run.p(10).tid().s(), "d sets the point and keeps the span");
@@ -206,25 +220,28 @@ public class ObjsTest extends AbstractObjTest {
     }
 
     @ParameterizedTest
-    @CsvSource(value = {
-            "{1,2,3}.count()                                                     % 3",
-            "{1}.count()                                                         % 1",
-            "{}.count()                                                          % 0",
-            "{1,1,1}.count()                                                     % 3",
-            "{1,2,1,2}.count()                                                   % 4",
-    }, delimiter = '%')
+    @CsvSource(
+            value = {
+                "{1,2,3}.count()                                                     % 3",
+                "{1}.count()                                                         % 1",
+                "{}.count()                                                          % 0",
+                "{1,1,1}.count()                                                     % 3",
+                "{1,2,1,2}.count()                                                   % 4",
+            },
+            delimiter = '%')
     public void testCount(final String code, final String expected) {
         AbstractMetatronTest.checkCodeParseApply(LOG, code, expected);
     }
 
     @ParameterizedTest
-    @CsvSource(value = {
-            "{1,2,3}.merge()                                                     % {1,2,3}",
-            "{a,b,c}.merge()                                                     % {a,b,c}",
-            "{}.merge()                                                          % {}",
-    }, delimiter = '%')
+    @CsvSource(
+            value = {
+                "{1,2,3}.merge()                                                     % {1,2,3}",
+                "{a,b,c}.merge()                                                     % {a,b,c}",
+                "{}.merge()                                                          % {}",
+            },
+            delimiter = '%')
     public void testMerge(final String code, final String expected) {
         AbstractMetatronTest.checkCodeParseApply(LOG, code, expected);
     }
-
 }
