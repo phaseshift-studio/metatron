@@ -18,28 +18,30 @@
 
 package studio.phaseshift.metatron.furi.q;
 
+import static org.junit.jupiter.api.Assertions.*;
+import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
+import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
+import static studio.phaseshift.metatron.isa.m.type.impl.MInt.jnt;
+import static studio.phaseshift.metatron.isa.m.type.impl.MStr.str;
+
+import java.nio.ByteBuffer;
+import java.util.ArrayList;
+import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import studio.phaseshift.metatron.AbstractMetatronTest;
 import studio.phaseshift.metatron.Training;
+import studio.phaseshift.metatron.furi.QProc;
 import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.isa.Space;
+import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 import studio.phaseshift.metatron.isa.m.space.memSpace;
 import studio.phaseshift.metatron.isa.m.type.Obj;
-import studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer;
-import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 import studio.phaseshift.metatron.isa.m.web.type.MIME;
+import studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer;
 import studio.phaseshift.metatron.util.CommonUtil;
-
-import java.nio.ByteBuffer;
-
-import static org.junit.jupiter.api.Assertions.*;
-import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
-import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
-import static studio.phaseshift.metatron.isa.m.type.impl.MInt.jnt;
-import static studio.phaseshift.metatron.isa.m.type.impl.MStr.str;
 
 /*
  * @author Marko A. Rodriguez (http://markorodriguez.com)
@@ -63,12 +65,16 @@ public class QProcIntegrationTest extends AbstractMetatronTest {
     // constQ — parameterized: blocks mutation of constant URIs
     // ================================================================
 
-    @Training.SkipTraining(reason = "the subject is a space's constq write policy: the assertion is that a seeded mutation is BLOCKED and the original value survives, not a value an expression yields")
+    @Training.SkipTraining(
+            reason =
+                    "the subject is a space's constq write policy: the assertion is that a seeded mutation is BLOCKED and the original value survives, not a value an expression yields")
     @ParameterizedTest(name = "[{index}] {3}")
-    @CsvSource(value = {
-            "/c1 % \"immutable\" % \"mutated\" % blocks overwrite after constQ",
-            "/c2 % \"first\"     % \"second\"  % preserves initial value",
-    }, delimiter = '%')
+    @CsvSource(
+            value = {
+                "/c1 % \"immutable\" % \"mutated\" % blocks overwrite after constQ",
+                "/c2 % \"first\"     % \"second\"  % preserves initial value",
+            },
+            delimiter = '%')
     void testConstQ(final String uri, final String initial, final String mutate, final String desc) {
         final fURI target = f(BASE + uri);
         final Obj initialObj = ObjmtronSerializer.parse(initial);
@@ -92,24 +98,36 @@ public class QProcIntegrationTest extends AbstractMetatronTest {
     // typeQ — parameterized: enforces type constraints on writes
     // ================================================================
 
-    @Training.SkipTraining(reason = "the subject is a space's typeq write policy (a write accepted or rejected under a declared type); the expected column is the state read back after the policy, not an evaluation of the input")
+    @Training.SkipTraining(
+            reason =
+                    "the subject is a space's typeq write policy (a write accepted or rejected under a declared type); the expected column is the state read back after the policy, not an evaluation of the input")
     @ParameterizedTest
-    @CsvSource(value = {
-            "/t1 % int::T     % 42                  % false % 42               % int accepted under int::T",
-            "/t2 % int::T     % \"hi\"              % true  % {0}              % str rejected under int::T",
-            "/t3 % str::T     % \"hi\"              % false % \"hi\"           % str accepted under str::T",
-            "/t4 % str::T     % 99                  % true  % {0}              % int rejected under str::T",
-            "/t5 % bool::T    % true                % false % true             % bool accepted under bool::T",
-            "/t6 % bool::T    % 1                   % true  % {0}              % int rejected under bool::T",
-            "/t7 % bool::T    % {true,false}        % true  % {0}              % bool{2} rejected under bool::T",
-            "/t8 % bool{2}::T % {true,false}        % false % {true,false}     % bool{2} accepted under bool::T",
-    }, delimiter = '%')
-    void testTypeQ(final String uri, final String typeConstraint, final String writeVal,
-                   final boolean expectFail, final String expectedRead, final String desc) {
+    @CsvSource(
+            value = {
+                "/t1 % int::T     % 42                  % false % 42               % int accepted under int::T",
+                "/t2 % int::T     % \"hi\"              % true  % {0}              % str rejected under int::T",
+                "/t3 % str::T     % \"hi\"              % false % \"hi\"           % str accepted under str::T",
+                "/t4 % str::T     % 99                  % true  % {0}              % int rejected under str::T",
+                "/t5 % bool::T    % true                % false % true             % bool accepted under bool::T",
+                "/t6 % bool::T    % 1                   % true  % {0}              % int rejected under bool::T",
+                "/t7 % bool::T    % {true,false}        % true  % {0}              % bool{2} rejected under bool::T",
+                "/t8 % bool{2}::T % {true,false}        % false % {true,false}     % bool{2} accepted under bool::T",
+            },
+            delimiter = '%')
+    void testTypeQ(
+            final String uri,
+            final String typeConstraint,
+            final String writeVal,
+            final boolean expectFail,
+            final String expectedRead,
+            final String desc) {
         final fURI target = f(BASE + uri);
 
         // Declare type constraint (preWrite holds the address's data to it, then declares it)
-        assertFalse(space.write(f(BASE + uri + "?typeq"), ObjmtronSerializer.parse(typeConstraint)).isFail(), desc + ": the declaration is refused");
+        assertFalse(
+                space.write(f(BASE + uri + "?typeq"), ObjmtronSerializer.parse(typeConstraint))
+                        .isFail(),
+                desc + ": the declaration is refused");
 
         // Write data — qlessWrite checks type, accepts or rejects
         final Obj dataObj = ObjmtronSerializer.parse(writeVal);
@@ -120,7 +138,8 @@ public class QProcIntegrationTest extends AbstractMetatronTest {
                 assertTrue(writeResult.isFail(), desc + ": write should be rejected");
             } else {
                 assertFalse(writeResult.isFail(), desc + ": write should succeed");
-                checkEquality(LOG, ObjmtronSerializer.parse(expectedRead), Space.Helper.detach(space.read(target)), true);
+                checkEquality(
+                        LOG, ObjmtronSerializer.parse(expectedRead), Space.Helper.detach(space.read(target)), true);
             }
         } catch (final Exception e) {
             assertTrue(expectFail, "expected an exception");
@@ -131,22 +150,25 @@ public class QProcIntegrationTest extends AbstractMetatronTest {
     // mimeQ — parameterized: MIME serialization on postRead
     // ================================================================
 
-    @Training.SkipTraining(reason = "the subject is a space's mimeq SERIALIZATION round trip: the input is a value written to a uri and the assertion re-parses the MIME output, not that the input evaluates to the expected column")
+    @Training.SkipTraining(
+            reason =
+                    "the subject is a space's mimeq SERIALIZATION round trip: the input is a value written to a uri and the assertion re-parses the MIME output, not that the input evaluates to the expected column")
     @ParameterizedTest
-    @CsvSource(value = {
-            //"/m1 % text/plain        % \"hello\"    % str serialized as plain text",
-            //"/m2 % text/plain        % 42           % jnt serialized as plain text",
-            //"/m3 % text/plain        % true         % bool serialized as plain text",
-            //"/m4 % application/json  % \"hello\"    % str serialized as JSON",
-            "/m5 % application/json  % 42           % jnt serialized as JSON",
-            "/m6 % application/json  % true         % bool serialized as JSON",
-            "/m7 % application/json  % [a=>1,b=>2]  % rec serialized as JSON",
-            "/m8 % application/x-mtron % \"hello\"    % str serialized as mtron",
-            "/m9 % application/x-mtron % 42           % jnt serialized as mtron",
-            "/m10 % application/x-mtron % true        % bool serialized as mtron",
-    }, delimiter = '%')
-    void testMimeQ(final String uri, final String contentType, final String writeExpr,
-                   final String desc) {
+    @CsvSource(
+            value = {
+                // "/m1 % text/plain        % \"hello\"    % str serialized as plain text",
+                // "/m2 % text/plain        % 42           % jnt serialized as plain text",
+                // "/m3 % text/plain        % true         % bool serialized as plain text",
+                // "/m4 % application/json  % \"hello\"    % str serialized as JSON",
+                "/m5 % application/json  % 42           % jnt serialized as JSON",
+                "/m6 % application/json  % true         % bool serialized as JSON",
+                "/m7 % application/json  % [a=>1,b=>2]  % rec serialized as JSON",
+                "/m8 % application/x-mtron % \"hello\"    % str serialized as mtron",
+                "/m9 % application/x-mtron % 42           % jnt serialized as mtron",
+                "/m10 % application/x-mtron % true        % bool serialized as mtron",
+            },
+            delimiter = '%')
+    void testMimeQ(final String uri, final String contentType, final String writeExpr, final String desc) {
         final MIME.MIMEType expectedContentType = MIME.MIMEType.of(contentType);
         final Obj mtronObj = ObjmtronSerializer.parse(writeExpr);
         assertEquals(mtronObj, space.write(f(BASE + uri), mtronObj));
@@ -157,7 +179,9 @@ public class QProcIntegrationTest extends AbstractMetatronTest {
         assertTrue(result.isStr(), desc + ": mimeQ output should be a string");
         assertNotNull(result.strValue(), desc + ": mimeQ output should have content");
         LOG.warn("result post mime conversion: %s", result);
-        final Obj reparsed = expectedContentType.serializer().inputBytes(ByteBuffer.wrap(result.strValue().getBytes()));
+        final Obj reparsed = expectedContentType
+                .serializer()
+                .inputBytes(ByteBuffer.wrap(result.strValue().getBytes()));
         assertEquals(mtronObj, reparsed);
     }
 
@@ -165,26 +189,46 @@ public class QProcIntegrationTest extends AbstractMetatronTest {
     // incrQ — parameterized: auto-incrementing counter in path
     // ================================================================
 
-    @Training.SkipTraining(reason = "the subject is the vid an incrq write MINTS (a path position holding the counter), not a value the input evaluates to")
+    @Training.SkipTraining(
+            reason =
+                    "the subject is the vid an incrq write MINTS (a path position holding the counter), not a value the input evaluates to")
     @ParameterizedTest(name = "[{index}] {3}")
-    @CsvSource(value = {
-            "i0/_              % 2      % a    % basic-increment counter",
-            "i1/counter/_/data % 3      % b    % single-increment counter",
-            "i2/idx/_/a/b      % 3      % c    % simple counter",
-            "i3/a/b/c/_/d      % 5      % d    % mid-path counter",
-    }, delimiter = '%')
+    @CsvSource(
+            value = {
+                "i0/_              % 2      % a    % basic-increment counter",
+                "i1/counter/_/data % 3      % b    % single-increment counter",
+                "i2/idx/_/a/b      % 3      % c    % simple counter",
+                "i3/a/b/c/_/d      % 5      % d    % mid-path counter",
+            },
+            delimiter = '%')
     void testIncrQ(final String uri, final int pattern, final String value, final String desc) {
         final fURI vid = BASE.extend(uri).addQ("incrq");
-        final Obj r1 = Machine.write(vid, ObjmtronSerializer.parse(value));// ObjmtronSerializer.parse(value).vid(f(vid));
+        final Obj r1 =
+                Machine.write(vid, ObjmtronSerializer.parse(value)); // ObjmtronSerializer.parse(value).vid(f(vid));
         LOG.warn("incr %s => %s", vid, r1.vid());
         assertNotNull(r1.vid(), desc + ": should have a VID");
         final int index = BASE.segmentLength() - 1 + pattern;
-        assertTrue(CommonUtil.isInt(r1.vid().segments(index, "NOT_AN_INT")), desc + ": " + r1.vid() + " should contain counter at " + index);
+        assertTrue(
+                CommonUtil.isInt(r1.vid().segments(index, "NOT_AN_INT")),
+                desc + ": " + r1.vid() + " should contain counter at " + index);
 
-        //Second write produces a different path
+        // Second write produces a different path
         final Obj r2 = ObjmtronSerializer.parse(value).vid(vid);
         assertNotNull(r2.vid(), desc + ": second write should also have VID");
         assertNotEquals(r1.vid(), r2.vid(), desc + ": paths should increment");
+    }
+
+    @Test
+    void testIncrQBroadcastsOnceAtTheNumberedAddress() {
+        final List<fURI> broadcasts = new ArrayList<>();
+        space.addQ(QProc.Helper.build(f("/test/qproc/writes"), f("writes"))
+                .broadcast((vid, obj) -> {
+                    broadcasts.add(vid);
+                    return noobj();
+                })
+                .create());
+        final Obj stored = Machine.write(BASE.extend("entries/_").addQ("incrq"), str("one event"));
+        assertEquals(List.of(stored.vid()), broadcasts);
     }
 
     // ================================================================
@@ -197,7 +241,8 @@ public class QProcIntegrationTest extends AbstractMetatronTest {
         final Obj written = Machine.write(target, str("hello"));
         assertNotEquals(noobj(), written);
         assertNotNull(written.vid());
-        assertTrue(written.vid().toString().startsWith(BASE + "/mint/"),
+        assertTrue(
+                written.vid().toString().startsWith(BASE + "/mint/"),
                 "VID should be under /mint/ with a minted UUID path");
     }
 
@@ -215,9 +260,7 @@ public class QProcIntegrationTest extends AbstractMetatronTest {
             ObjmtronSerializer.parse(expr).apply();
         }
 
-        for (int i = 0; i < numSubscriptions; i++)
-            for (int j = 0; j < 3; j++)
-                Machine.write(BASE + "/sub" + i, jnt(j));
+        for (int i = 0; i < numSubscriptions; i++) for (int j = 0; j < 3; j++) Machine.write(BASE + "/sub" + i, jnt(j));
 
         CommonUtil.sleepThread(500);
 

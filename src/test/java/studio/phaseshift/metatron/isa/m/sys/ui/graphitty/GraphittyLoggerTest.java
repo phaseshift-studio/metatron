@@ -59,18 +59,38 @@ public class GraphittyLoggerTest extends AbstractMetatronTest {
     private static final GraphittyLogger LOG = Graphitty.log(GraphittyLoggerTest.class);
 
     @ParameterizedTest
-    @CsvSource({
-        "INFO, /usr/alice, true",
-        "WARN, /usr/alice/process, true",
-        "DEBUG, /usr/alice, false",
-        "DEBUG, /dev/test_app/worker, true",
-        "INFO, /dev/test_app/worker, true",
-        "TRACE, /dev/test_app/worker, false",
-        "ERROR, /dev/test_application/worker, false"
-    })
+    @CsvSource(
+            delimiter = '%',
+            value = {
+                "INFO % /usr/alice % true",
+                "WARN % /usr/alice/process % true",
+                "DEBUG % /usr/alice % false",
+                "DEBUG % /dev/test_app/worker % true",
+                "INFO % /dev/test_app/worker % true",
+                "TRACE % /dev/test_app/worker % false",
+                "ERROR % /dev/test_application/worker % false"
+            })
     void testSenderThreshold(final Level level, final String sender, final boolean expected) {
         final Obj sink = ObjmtronSerializer.parse("[level=>[info=>[/usr/#],debug=>[/dev/test_app/#]]]");
         assertEquals(expected, LogObj.check(sink, level, f(sender)));
+    }
+
+    @Test
+    void testMissingSinkAdmitsDebugToPane() {
+        final GraphittyLogger logger = new GraphittyObjLogger(str("worker")) {
+            @Override
+            protected studio.phaseshift.metatron.furi.fURI sinkAddress() {
+                return f("/sys/logger_test_missing");
+            }
+        };
+        GraphittyLogger.registerPaneWriter((id, msg) -> this.captured.add(Graphitty.strip(msg)));
+        try {
+            logger.targetPane(0).debug("missing sink");
+            assertEquals(1, this.captured.size());
+            assertEquals(true, this.captured.getFirst().endsWith("] missing sink"));
+        } finally {
+            GraphittyLogger.registerPaneWriter((id, msg) -> {});
+        }
     }
 
     @Test

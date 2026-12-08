@@ -44,9 +44,9 @@ public class GraphittyObjLogger extends GraphittyLogger {
 
     @Override
     protected boolean accepts(final Level level, final Obj sink) {
-        return sink == null || sink.isNoObj()
-                ? super.accepts(level, sink)
-                : LogObj.check(sink, level, ((Obj) this.source).vidOrTid().basePath());
+        if (sink == null) return super.accepts(level, null);
+        return sink.isNoObj()
+                || LogObj.check(sink, level, ((Obj) this.source).vidOrTid().basePath());
     }
 
     @Override
