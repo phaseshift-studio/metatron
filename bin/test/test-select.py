@@ -34,7 +34,8 @@ HARBOR = {
     'src/main/java/org/harbor/Beacon.java':
         'package org.harbor;\npublic class Beacon { public static int flash(int n) { return n; } }\n',
     'src/main/java/org/harbor/tideSpace.java': 'package org.harbor;\npublic class tideSpace { }\n',
-    'src/main/java/org/harbor/Bell.java': 'package org.harbor;\npublic class Bell { static Bell single() { return null; } }\n',
+    'src/main/java/org/harbor/Bell.java':
+        'package org.harbor;\npublic class Bell { static Bell single() { return null; } }\n',
     # the dispatcher DISPATCHERS names: its callers reach Bell without naming it. Foghorn is in another method, Siren
     # in a literal (whose braces must not end the body) and Horn in a comment: none of them is dispatched
     'src/main/java/org/harbor/MIME.java': textwrap.dedent('''\
@@ -299,22 +300,48 @@ class RecordedIncidentsTest(unittest.TestCase):
         self.assertEqual(r.returncode, 0, r.stderr)
         return selected(r.stdout)
 
+    def premise(self, *names: str) -> None:
+        """What a row names must still be on this tree: a path, a class, or Class.member. A row whose names are gone is
+        stale, and fails saying so rather than as the selector missing a user."""
+        files: dict[str, list[Path]] = {}
+        for p in (REPO / 'src').rglob('*.java'):
+            files.setdefault(p.stem, []).append(p)
+
+        def present(name: str) -> bool:
+            if '/' in name:
+                return (REPO / name).is_file()
+            cls, _, member = name.partition('.')
+            return any(not member or re.search(rf'\b{re.escape(member)}\b', p.read_text(encoding='utf-8'))
+                       for p in files.get(cls, ()))
+
+        if gone := [name for name in names if not present(name)]:
+            self.fail(f'stale row: {", ".join(gone)} no longer on this tree; follow the incident to its new names')
+
+    def test_a_row_whose_names_are_gone_says_it_is_stale(self):  # PeerSpawn became RemotePeerNode in 9281cfbe0
+        mime = 'src/main/java/studio/phaseshift/metatron/isa/m/web/type/MIME.java'
+        self.premise('PeerCluster', 'MIME.serializer', mime)
+        with self.assertRaisesRegex(AssertionError, r'stale row: PeerSpawn, MIME\.nosuchmember, src/nowhere\.java no'):
+            self.premise('PeerCluster', 'PeerSpawn', 'MIME.nosuchmember', 'src/nowhere.java')
+
     def test_peer_cluster_reaches_the_mariadb_multi_server_test(self):
         # the incident was PeerNode's, a test helper then; since 9281cfbe0 PeerNode is an interface no test names,
         # and the cluster the tests build is PeerCluster, in main code
+        cluster = 'src/main/java/studio/phaseshift/metatron/isa/m/mach/type/network/PeerCluster.java'
+        self.premise('PeerCluster', cluster, 'AbstractMultiServerSingleSpaceTest', 'MariaDBMultiServerSingleSpaceTest')
         self.assertIn('MariaDBMultiServerSingleSpaceTest', self.select('PeerCluster'))
-        self.assertIn('MariaDBMultiServerSingleSpaceTest',
-                      self.select('src/main/java/studio/phaseshift/metatron/isa/m/mach/type/network/PeerCluster.java'))
+        self.assertIn('MariaDBMultiServerSingleSpaceTest', self.select(cluster))
 
     def test_a_composed_test_annotation_makes_a_test_class(self):  # @StatefulParametrizedTest is a @TestTemplate
         scripted = {'MachineComponentScriptTest', 'MachineIsolationScriptTest', 'InstSetIsolationScriptTest',
                     'NetworkComponentScriptTest', 'SysIsolationScriptTest', 'MemoryScriptTest', 'ProcessorScriptTest'}
+        self.premise('StatefulParametrizedTest', *sorted(scripted))
         self.assertEqual(self.select('StatefulParametrizedTest') & scripted, scripted)
 
     def test_every_runnable_test_class_on_this_tree_is_a_test(self):
         # the classes the rule can misjudge: test-named, with no JUnit test annotation in their own code, read as the
         # rule reads it (comments out). Each one judged a test selects itself (its file names it), so a name missing
         # from the list is one the rule rejects
+        self.premise('MachineIsolationScriptTest', 'tbleInstSetTest')
         sources = REPO / 'src' / 'test' / 'java'
         named = {p.stem: p for p in sources.rglob('*.java')
                  if re.fullmatch(r'Test\w*|\w*(Test|Tests|TestCase)', p.stem)}
@@ -331,20 +358,23 @@ class RecordedIncidentsTest(unittest.TestCase):
         self.assertLessEqual(rejected - cannot_run, {'TestCategory', 'DcmntSpaceLLMMemoryIntegrationTest'})
 
     def test_the_bare_uri_parser_reaches_furi_test(self):
+        self.premise('mParser.m_furi', 'fURITest')
         self.assertIn('fURITest', self.select('mParser.m_furi'))
 
     def test_fs_space_reaches_the_classes_that_mount_it(self):
         mounts = {'llmInstSetTest', 'sysInstSetTest', 'ObjZipSerializerTest'}
+        space = 'src/main/java/studio/phaseshift/metatron/isa/m/sys/space/fsSpace.java'
+        self.premise('fsSpace', space, *sorted(mounts))
         self.assertEqual(self.select('fsSpace') & mounts, mounts)
-        self.assertEqual(self.select('src/main/java/studio/phaseshift/metatron/isa/m/sys/space/fsSpace.java')
-                         & mounts, mounts)
+        self.assertEqual(self.select(space) & mounts, mounts)
 
     def test_a_serializer_reaches_the_tests_that_write_through_mime(self):
         # observation 0091: fsBinaryReadTest wrote text/html through MIME.serializer without naming ObjHTMLSerializer,
         # so the serializer's explicit-root rule landed with it red
+        serializer = 'src/main/java/studio/phaseshift/metatron/isa/m/web/parser/ObjHTMLSerializer.java'
+        self.premise('ObjHTMLSerializer', serializer, 'MIME.serializer', 'fsBinaryReadTest')
         self.assertIn('fsBinaryReadTest', self.select('ObjHTMLSerializer'))
-        self.assertIn('fsBinaryReadTest',
-                      self.select('src/main/java/studio/phaseshift/metatron/isa/m/web/parser/ObjHTMLSerializer.java'))
+        self.assertIn('fsBinaryReadTest', self.select(serializer))
 
 
 if __name__ == '__main__':
