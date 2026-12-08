@@ -791,10 +791,9 @@ Reordering two contributions preserves their sum. Delivering one twice can chang
 
 # Polys: Space and Time
 
-A walk returns objects. Two algebras govern what happens when those objects are collected. A record keeps branches
-together at a key, as
-`B` and `A` meet at Taos. A list keeps the order in which steps are to be taken. When the list holds calls, folding the
-list runs those steps in order.
+When we split Taos across peers, the station key told us which name and temperature to put back together. When we
+renamed Santa Fe, the name a reading reached depended on when we ran the join. The first dependency belongs to a
+record, which keeps fields together under a key. The second belongs to a list, which keeps steps in the order they run.
 
 > **Monos, polys, and calls.** metatron's type system has three kinds of object. A *mono* is one value: a `bool`, an
 > `int`, a `real`, a `str`, a `uri`, or `bytes`. A *call* computes: an `inst` or a `code`. A *poly* binds objects
@@ -808,14 +807,10 @@ list runs those steps in order.
 > poly's operations read a variable only by equality or a predicate (Claim 27). A uri is a mono, one address, though
 > its own value is a polynomial in segments (Definition 2).
 
-A record and a list are the polys that collect, and every program builds both. They extend a structure in two
-directions. A record extends it through *space*. It is a branch of arrows out of its keys, so its comma is a $+$, and
-two records superpose wherever their keys meet. A list extends it through *time*. It is a word of objects, so its comma
-is a $\cdot$: a timeline whose moments follow one another. In both, $+$ branches and $\cdot$ composes.
-
-In both, too, the operations rearrange structure only. A poly compares what it holds, by equality or by a
-predicate, and never applies its contents' own operations: adding two lists of numbers never adds a number. The
-contents' operations enter at one place, where a poly is run as a program (Claim 22).
+A record extends a structure through *space*. Its comma adds arrows, so records superpose where their keys meet.
+A list extends a structure through *time*. Its comma puts one moment after another. In both, $+$ branches and
+$\cdot$ composes. A list can hold the reads that fetch the index and the name table as data. Folding it runs those
+steps (Claim 22).
 
 | poly               | extends through | its comma | $+$    | $\cdot$       | converse  |
 |--------------------|-----------------|-----------|--------|---------------|-----------|
@@ -834,7 +829,8 @@ zero vanishes. Merge is a commutative monoid whose identity is the empty record.
 
 <!-- quarry: Theorem 10, with its live proof -->
 
-Merge is what a multimap does: put two records together, and a key they share holds both values.
+In [Placing a station by field](#sec-placing-a-station-by-field), both partial Taos records have the key `taos`.
+Merging `names` and `temps` puts both fields beneath it.
 
 ```mtron_pre
 [a=>b,c=>d] + [b=>e,d=>f]
@@ -845,8 +841,8 @@ Merge is what a multimap does: put two records together, and a key they share ho
 The first answers `[a=>b,c=>d,b=>e,d=>f]`. The second branches the values at the shared key, `[a=>{b,c}]`, and the
 third merges below it, `[a=>[x=>1,y=>2]]`, because a nested record extends its key.
 
-The record's product is a lookup through two records: follow an arrow out of a key, then continue along the arrow out
-of the value it reached.
+The reading index gives us a second way for records to meet. Look up a reading in `by_reading` and follow the
+station key it gives you into `by_station`. That continuation is the record's product.
 
 **Definition 10 (join).** For arrows $a \Rightarrow b$ and $h \Rightarrow r$,
 
@@ -889,19 +885,19 @@ These answer `[a=>b=>e,c=>d=>f]`; `[1=>2=>3]`, since `2` satisfies the predicate
 the point on the value, `[a=>b].neg()` is `[a=>{-1}b]`: a point on both ends of an arrow would cancel itself.
 
 **Claim 17 (a record's sum forgets its rows).** Merge adds arrows at their keys and keeps no record of which arrows
-arrived together: if $r'$ and $s'$ exchange the values of $r$ and $s$ at a shared key, then $r + s = r' + s'$. Arrows
-stay together only below a shared address, as in $(p \Rightarrow r) + (q \Rightarrow s)$, and the address that keeps
-them together also colocates them (Claim 8).
+arrived together: if $r'$ and $s'$ exchange the values of $r$ and $s$ at a shared key, then $r + s = r' + s'$. Give the
+rows separate keys, as in $(p \Rightarrow r) + (q \Rightarrow s)$, to preserve their associations. Storing each row as
+one object also colocates its fields (Claim 8).
 
 ```mtron_pre
-[name=>marko,age=>29] + [name=>josh,age=>32]
-[name=>marko,age=>32] + [name=>josh,age=>29]
+*reassembled/taos + *reassembled/santa_fe
+*crossed/taos + *crossed/santa_fe
 ```
 
-Both answer the same record, `[name=>{marko,josh},age=>{29,32}]` (the second prints its ages as `{32,29}`, an order a
-sum does not keep): which name went with which age is gone. In space an address is all a value has, so this is right.
-Two records stay two rows only when they are filed under two row keys, the primary key of a table, and that key is also
-what lets a reader put a row back together when its fields live on different peers (entry C).
+We took the station keys off [the two pairings](#sec-what-the-station-key-preserves) before adding their rows.
+Both sums now hold the same name bag and the same temperature bag. Under each station key the fields formed a row.
+Without that key, the sum has only the field names at which to merge. The station key is also what lets a reader put
+a row back together when its fields live on different peers (entry C).
 
 **Claim 18 (the record converse).** The converse of a record transposes its arrows,
 $\big(\sum_i (k_i \Rightarrow v_i)\big)^{\smile} = \sum_i (v_i \Rightarrow k_i)$, an involution that reverses joins.
@@ -910,9 +906,9 @@ the transpose. A span range is the sum of its powers ([[2]](./span-and-point-coe
 so $r^{[1,\infty)}$ is the transitive closure, finite when some power of $r$ is zero, as it is when $r$ has no cycle. A
 key that is a predicate has no converse a record can list: it relates its value to every object the predicate admits.
 
-The transpose is an inverted index, filing each key under the value it held. The square is the two-hop query, friends
-of friends, and the closure is reachability. On a cycle the closure counts routes without end, so it is finite only
-where the relation is acyclic.
+The transpose is how we recovered Mesa Ridge from the morning snapshot. It files each station key under its
+temperature. The square follows an arrow and one continuation, as a reading reaches a station and then a name.
+The closure collects walks of every positive length. On a cycle it counts routes without end.
 
 ```mtron_pre
 [a=>b]{-1}
@@ -939,8 +935,9 @@ their contributions with the correct multiplicities [[14]](#sec-references).
 
 ## Lists
 
-A list is a timeline: a moment, then the next. It adds as alternatives add, two timelines side by side, and it
-multiplies as time does, one timeline after another.
+A list makes succession explicit. We can put Mesa Ridge first and Santa Fe second in a two-station report, or put
+the index read before the join in a program. The readings at a station are a bag. The report and the program each
+choose an order in which their parts must be read.
 
 **Definition 11 (list).** A list is a word of objects, $[x_1, \ldots, x_n] = x_1 \cdots x_n \in
 \mathcal{C}\langle X\rangle$, and the empty list $[\,,]$ is the empty word. A brace in a slot is a sum at that
@@ -1012,8 +1009,8 @@ These answer `6`; `{6,7}`, two timelines run as two programs; and `{6,5,8,7}`. T
 instead of two whole timelines, and its fold crosses them: $1 + 2 + 5$ and $1 \cdot 2 + 3$ are timelines neither list
 held (Claim 26).
 
-Written to a space, a list is laid out by its positions, as a matrix's rows are in *Layouts*: its moments become
-addresses.
+Written to a space, a list can give each position an address. In the two-station report, slot $0$ holds Mesa Ridge's
+contribution and slot $1$ holds Santa Fe's. Those positions play the role of the page index in the introduction.
 
 **Definition 12 (layout of a list).** Laid out, a list is the sum of the arrows out of its positions,
 $[x_0, \ldots, x_{n-1}] \mapsto \sum_{i<n} (i \Rightarrow x_i)$.
@@ -1047,17 +1044,27 @@ holds every timeline that crosses from $u$ to $v$ between slots. It is lockstep,
 SCCS [[9]](#sec-references),
 and it lives outside the list ring.
 
-Lockstep is the right sum for space and the wrong one for time. A record merges the values at a shared key because a
-key is an address (Claim 17). A moment's address is the history that reaches it: slot $i$ of $u$ and slot $i$ of $v$
-share an index, not a past, and superposing them by index reads time as space.
+Put the [morning and evening snapshots](#sec-what-a-query-can-forget) in the same station order. Add the two lists
+as words.
 
-Entry X asks for an interleaving of two ordered runs. A shuffle preserves the order within each run
-[[10]](#sec-references). A sorted merge must also choose a next element by its value. That extra operation is where
-to look for a distributed top-$k$ rule.
+```mtron_pre
+*morning.-<[>>mesa_ridge,>>santa_fe].to(morning_pair)
+*evening.-<[>>mesa_ridge,>>santa_fe].to(evening_pair)
+*morning_pair + *evening_pair
+```
+
+The branch preserves the two pairs, each summing to $33$. Merging slot by slot would also produce $[18,16]$
+and $[17,15]$, with sums $34$ and $32$. Each of those pairs crosses from one snapshot to the other. A moment's
+address is the history that reaches it. Sharing a slot number supplies only one part of that address.
+
+Entry X asks what happens when each station sorts its readings locally and a reader merges the resulting runs.
+A shuffle preserves the order within each run [[10]](#sec-references). A sorted merge also chooses which
+reading comes next by its value. That choice is where to look for a distributed top-$k$ rule.
 
 ## Polys in Polys
 
-A poly may hold anything, other polys included, and its operations do not look inside what it holds.
+A record can keep both ordered reports as alternatives under one key. Each report remains a list, so adding the
+record can branch at the key while keeping the order within each report.
 
 **Claim 27 (polys hold letters).** A poly's sum, product, and converse read what its slots hold only by
 equality or a predicate. A record held at a key is the exception that is none: it extends the key (Definition 9), so
@@ -1106,9 +1113,9 @@ branch none of whose walks connects is the zero.
 [[a=>b],[b=>e]]>|
 ```
 
-This answers `[a=>b=>e]`. In the weather data that middle `b` is the station key. Consider two
-programs written as lists. The first reads the observations and then reads the station names. The second
-uses the observations as the left operand of a join.
+This answers `[a=>b=>e]`. In the weather join, that middle `b` is the station key.
+We can now spell out the two steps of the join after the Santa Fe rename. Compare a list that reads each table
+with one that reads the index and passes it into the join.
 
 ```mtron_pre
 [*by_reading,*by_station]>|

@@ -1342,10 +1342,9 @@ record, and writing it changes nothing.</p>
 requirement for convergence. Every replica must receive the same contributions with the same multiplicities.
 Reordering two contributions preserves their sum. Delivering one twice can change it.</p>
 <h2 id="sec-polys-space-and-time">Polys: Space and Time</h2>
-<p>A walk returns objects. Two algebras govern what happens when those objects are collected. A record keeps branches
-together at a key, as
-<code>B</code> and <code>A</code> meet at Taos. A list keeps the order in which steps are to be taken. When the list holds calls, folding the
-list runs those steps in order.</p>
+<p>When we split Taos across peers, the station key told us which name and temperature to put back together. When we
+renamed Santa Fe, the name a reading reached depended on when we ran the join. The first dependency belongs to a
+record, which keeps fields together under a key. The second belongs to a list, which keeps steps in the order they run.</p>
 <blockquote>
 <p><strong>Monos, polys, and calls.</strong> metatron's type system has three kinds of object. A <em>mono</em> is one value: a <code>bool</code>, an
 <code>int</code>, a <code>real</code>, a <code>str</code>, a <code>uri</code>, or <code>bytes</code>. A <em>call</em> computes: an <code>inst</code> or a <code>code</code>. A <em>poly</em> binds objects
@@ -1359,13 +1358,10 @@ makes it a sum, \([x, \{y, z\}] = x\,y + x\,z\). In both, a coefficient counts a
 poly's operations read a variable only by equality or a predicate (Claim 27). A uri is a mono, one address, though
 its own value is a polynomial in segments (Definition 2).</p>
 </blockquote>
-<p>A record and a list are the polys that collect, and every program builds both. They extend a structure in two
-directions. A record extends it through <em>space</em>. It is a branch of arrows out of its keys, so its comma is a \(+\), and
-two records superpose wherever their keys meet. A list extends it through <em>time</em>. It is a word of objects, so its comma
-is a \(\cdot\): a timeline whose moments follow one another. In both, \(+\) branches and \(\cdot\) composes.</p>
-<p>In both, too, the operations rearrange structure only. A poly compares what it holds, by equality or by a
-predicate, and never applies its contents' own operations: adding two lists of numbers never adds a number. The
-contents' operations enter at one place, where a poly is run as a program (Claim 22).</p>
+<p>A record extends a structure through <em>space</em>. Its comma adds arrows, so records superpose where their keys meet.
+A list extends a structure through <em>time</em>. Its comma puts one moment after another. In both, \(+\) branches and
+\(\cdot\) composes. A list can hold the reads that fetch the index and the name table as data. Folding it runs those
+steps (Claim 22).</p>
 <table>
 <thead>
 <tr><th>poly</th><th>extends through</th><th>its comma</th><th>\(+\)</th><th>\(\cdot\)</th><th>converse</th></tr>
@@ -1383,7 +1379,8 @@ the key, \(\big(k \Rightarrow [j \Rightarrow v]\big) = (kj \Rightarrow v)\).</p>
 \((k \Rightarrow E) + (k \Rightarrow F) = k \cdot (E + F)\); at a shared address their values branch; and a key into the
 zero vanishes. Merge is a commutative monoid whose identity is the empty record.</p>
 <!-- quarry: Theorem 10, with its live proof -->
-<p>Merge is what a multimap does: put two records together, and a key they share holds both values.</p>
+<p>In <a href="#sec-placing-a-station-by-field">Placing a station by field</a>, both partial Taos records have the key <code>taos</code>.
+Merging <code>names</code> and <code>temps</code> puts both fields beneath it.</p>
 <pre><code class="language-mtron">mtron&gt; [a=&gt;b,c=&gt;d] + [b=&gt;e,d=&gt;f]
 ==&gt;[a=&gt;b,c=&gt;d,b=&gt;e,d=&gt;f]
 mtron&gt; [a=&gt;b] + [a=&gt;c]
@@ -1393,8 +1390,8 @@ mtron&gt; [a=&gt;[x=&gt;1]] + [a=&gt;[y=&gt;2]]
 </code></pre>
 <p>The first answers <code>[a=&gt;b,c=&gt;d,b=&gt;e,d=&gt;f]</code>. The second branches the values at the shared key, <code>[a=&gt;{b,c}]</code>, and the
 third merges below it, <code>[a=&gt;[x=&gt;1,y=&gt;2]]</code>, because a nested record extends its key.</p>
-<p>The record's product is a lookup through two records: follow an arrow out of a key, then continue along the arrow out
-of the value it reached.</p>
+<p>The reading index gives us a second way for records to meet. Look up a reading in <code>by_reading</code> and follow the
+station key it gives you into <code>by_station</code>. That continuation is the record's product.</p>
 <p><strong>Definition 10 (join).</strong> For arrows \(a \Rightarrow b\) and \(h \Rightarrow r\),</p>
 <p>\[
 \begin{equation*} (a \Rightarrow b) \cdot (h \Rightarrow r) = [\,b \vDash h\,]\;\big(a \Rightarrow (b \Rightarrow r)\big),
@@ -1431,27 +1428,29 @@ mtron&gt; [a=&gt;b,a=&gt;c] * [b=&gt;e,c=&gt;e]
 <code>[a=&gt;{b=&gt;e,c=&gt;e}]</code>, the two routes from <code>a</code> to <code>e</code>, which contract to <code>[a=&gt;{2}e]</code>. A record negates arrow by arrow, with
 the point on the value, <code>[a=&gt;b].neg()</code> is <code>[a=&gt;{-1}b]</code>: a point on both ends of an arrow would cancel itself.</p>
 <p><strong>Claim 17 (a record's sum forgets its rows).</strong> Merge adds arrows at their keys and keeps no record of which arrows
-arrived together: if \(r'\) and \(s'\) exchange the values of \(r\) and \(s\) at a shared key, then \(r + s = r' + s'\). Arrows
-stay together only below a shared address, as in \((p \Rightarrow r) + (q \Rightarrow s)\), and the address that keeps
-them together also colocates them (Claim 8).</p>
-<pre><code class="language-mtron">mtron&gt; [name=&gt;marko,age=&gt;29] + [name=&gt;josh,age=&gt;32]
-==&gt;[name=&gt;{marko,josh},age=&gt;{29,32}]
-mtron&gt; [name=&gt;marko,age=&gt;32] + [name=&gt;josh,age=&gt;29]
-==&gt;[name=&gt;{marko,josh},age=&gt;{32,29}]
+arrived together: if \(r'\) and \(s'\) exchange the values of \(r\) and \(s\) at a shared key, then \(r + s = r' + s'\). Give the
+rows separate keys, as in \((p \Rightarrow r) + (q \Rightarrow s)\), to preserve their associations. Storing each row as
+one object also colocates its fields (Claim 8).</p>
+<pre><code class="language-mtron">mtron&gt; *reassembled/taos + *reassembled/santa_fe
+==&gt;[name=&gt;{'Taos','Santa Fe'},
+    temp=&gt;{23,18}]
+mtron&gt; *crossed/taos + *crossed/santa_fe
+==&gt;[name=&gt;{'Taos','Santa Fe'},
+    temp=&gt;{18,23}]
 </code></pre>
-<p>Both answer the same record, <code>[name=&gt;{marko,josh},age=&gt;{29,32}]</code> (the second prints its ages as <code>{32,29}</code>, an order a
-sum does not keep): which name went with which age is gone. In space an address is all a value has, so this is right.
-Two records stay two rows only when they are filed under two row keys, the primary key of a table, and that key is also
-what lets a reader put a row back together when its fields live on different peers (entry C).</p>
+<p>We took the station keys off <a href="#sec-what-the-station-key-preserves">the two pairings</a> before adding their rows.
+Both sums now hold the same name bag and the same temperature bag. Under each station key the fields formed a row.
+Without that key, the sum has only the field names at which to merge. The station key is also what lets a reader put
+a row back together when its fields live on different peers (entry C).</p>
 <p><strong>Claim 18 (the record converse).</strong> The converse of a record transposes its arrows,
 \(\big(\sum_i (k_i \Rightarrow v_i)\big)^{\smile} = \sum_i (v_i \Rightarrow k_i)\), an involution that reverses joins.
 A record's span is its power under the join: \(r^{2}\) reaches two arrows away, \(r^{0}\) is the unity, and \(r^{-1}\) is
 the transpose. A span range is the sum of its powers (<a href="./span-and-point-coefficient-algebra.html">[2]</a>, Definition 3),
 so \(r^{[1,\infty)}\) is the transitive closure, finite when some power of \(r\) is zero, as it is when \(r\) has no cycle. A
 key that is a predicate has no converse a record can list: it relates its value to every object the predicate admits.</p>
-<p>The transpose is an inverted index, filing each key under the value it held. The square is the two-hop query, friends
-of friends, and the closure is reachability. On a cycle the closure counts routes without end, so it is finite only
-where the relation is acyclic.</p>
+<p>The transpose is how we recovered Mesa Ridge from the morning snapshot. It files each station key under its
+temperature. The square follows an arrow and one continuation, as a reading reaches a station and then a name.
+The closure collects walks of every positive length. On a cycle it counts routes without end.</p>
 <pre><code class="language-mtron">mtron&gt; [a=&gt;b]{-1}
 ==&gt;[b=&gt;a]
 mtron&gt; [a=&gt;b,b=&gt;c]{2}
@@ -1479,8 +1478,9 @@ pair they connect.</p>
 carries a decay coefficient. Several walks may reach the same vertex, so a distributed implementation must add
 their contributions with the correct multiplicities <a href="#sec-references">[14]</a>.</p>
 <h3 id="sec-lists">Lists</h3>
-<p>A list is a timeline: a moment, then the next. It adds as alternatives add, two timelines side by side, and it
-multiplies as time does, one timeline after another.</p>
+<p>A list makes succession explicit. We can put Mesa Ridge first and Santa Fe second in a two-station report, or put
+the index read before the join in a program. The readings at a station are a bag. The report and the program each
+choose an order in which their parts must be read.</p>
 <p><strong>Definition 11 (list).</strong> A list is a word of objects, $[x_1, \ldots, x_n] = x_1 \cdots x_n \in
 \mathcal{C}\langle X\rangle$, and the empty list \([\,,]\) is the empty word. A brace in a slot is a sum at that
 moment, \([x, \{a, b\}, y] = x\,(a + b)\,y\), a branch, and a list in a brace is a sub-word that splices, as a path's
@@ -1547,8 +1547,8 @@ mtron&gt; [1,{plus(2),mult(2)},{plus(3),plus(5)}]&gt;|
 <p>These answer <code>6</code>; <code>{6,7}</code>, two timelines run as two programs; and <code>{6,5,8,7}</code>. The third has a branch at each step
 instead of two whole timelines, and its fold crosses them: \(1 + 2 + 5\) and \(1 \cdot 2 + 3\) are timelines neither list
 held (Claim 26).</p>
-<p>Written to a space, a list is laid out by its positions, as a matrix's rows are in <em>Layouts</em>: its moments become
-addresses.</p>
+<p>Written to a space, a list can give each position an address. In the two-station report, slot \(0\) holds Mesa Ridge's
+contribution and slot \(1\) holds Santa Fe's. Those positions play the role of the page index in the introduction.</p>
 <p><strong>Definition 12 (layout of a list).</strong> Laid out, a list is the sum of the arrows out of its positions,
 \([x_0, \ldots, x_{n-1}] \mapsto \sum_{i&lt;n} (i \Rightarrow x_i)\).</p>
 <p>A list is one object, and its order is a dependency, so a placement holds it whole (Claim 8). Laid out, its positions
@@ -1572,14 +1572,24 @@ they form no ring, and \(\otimes\) distributes over \(\oplus\) on neither side. 
 holds every timeline that crosses from \(u\) to \(v\) between slots. It is lockstep, the synchronous product of
 SCCS <a href="#sec-references">[9]</a>,
 and it lives outside the list ring.</p>
-<p>Lockstep is the right sum for space and the wrong one for time. A record merges the values at a shared key because a
-key is an address (Claim 17). A moment's address is the history that reaches it: slot \(i\) of \(u\) and slot \(i\) of \(v\)
-share an index, not a past, and superposing them by index reads time as space.</p>
-<p>Entry X asks for an interleaving of two ordered runs. A shuffle preserves the order within each run
-<a href="#sec-references">[10]</a>. A sorted merge must also choose a next element by its value. That extra operation is where
-to look for a distributed top-\(k\) rule.</p>
+<p>Put the <a href="#sec-what-a-query-can-forget">morning and evening snapshots</a> in the same station order. Add the two lists
+as words.</p>
+<pre><code class="language-mtron">mtron&gt; *morning.-&lt;[&gt;&gt;mesa_ridge,&gt;&gt;santa_fe].to(morning_pair)
+==&gt;[18,15]
+mtron&gt; *evening.-&lt;[&gt;&gt;mesa_ridge,&gt;&gt;santa_fe].to(evening_pair)
+==&gt;[17,16]
+mtron&gt; *morning_pair + *evening_pair
+==&gt;[{[17,16],[18,15]}]
+</code></pre>
+<p>The branch preserves the two pairs, each summing to \(33\). Merging slot by slot would also produce \([18,16]\)
+and \([17,15]\), with sums \(34\) and \(32\). Each of those pairs crosses from one snapshot to the other. A moment's
+address is the history that reaches it. Sharing a slot number supplies only one part of that address.</p>
+<p>Entry X asks what happens when each station sorts its readings locally and a reader merges the resulting runs.
+A shuffle preserves the order within each run <a href="#sec-references">[10]</a>. A sorted merge also chooses which
+reading comes next by its value. That choice is where to look for a distributed top-\(k\) rule.</p>
 <h3 id="sec-polys-in-polys">Polys in Polys</h3>
-<p>A poly may hold anything, other polys included, and its operations do not look inside what it holds.</p>
+<p>A record can keep both ordered reports as alternatives under one key. Each report remains a list, so adding the
+record can branch at the key while keeping the order within each report.</p>
 <p><strong>Claim 27 (polys hold letters).</strong> A poly's sum, product, and converse read what its slots hold only by
 equality or a predicate. A record held at a key is the exception that is none: it extends the key (Definition 9), so
 merge recurses into it.</p>
@@ -1626,9 +1636,9 @@ branch none of whose walks connects is the zero.</p>
 <pre><code class="language-mtron">mtron&gt; [[a=&gt;b],[b=&gt;e]]&gt;|
 ==&gt;[a=&gt;b=&gt;e]
 </code></pre>
-<p>This answers <code>[a=&gt;b=&gt;e]</code>. In the weather data that middle <code>b</code> is the station key. Consider two
-programs written as lists. The first reads the observations and then reads the station names. The second
-uses the observations as the left operand of a join.</p>
+<p>This answers <code>[a=&gt;b=&gt;e]</code>. In the weather join, that middle <code>b</code> is the station key.
+We can now spell out the two steps of the join after the Santa Fe rename. Compare a list that reads each table
+with one that reads the index and passes it into the join.</p>
 <pre><code class="language-mtron">mtron&gt; [*by_reading,*by_station]&gt;|
 ==&gt;[santa_fe=&gt;'Santa Fe Central']
 mtron&gt; [*by_reading,mult(*by_station)]&gt;|
