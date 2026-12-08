@@ -1,0 +1,9 @@
+# A traced failure must leave the next complete command for the prompt.
+WAIT_CONSOLE
+SEND :tracer java_stack
+WAIT tracer points [java_stack]
+SEND 1.move(123).plus(1)
+WAIT fail::
+MARK next
+SEND 6.mult(7)
+WAIT_SINCE next ==>42 10

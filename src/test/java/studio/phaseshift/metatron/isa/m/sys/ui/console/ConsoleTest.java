@@ -37,11 +37,13 @@ import studio.phaseshift.metatron.isa.m.type.Obj;
 import studio.phaseshift.metatron.isa.m.type.Rec;
 
 import java.io.IOException;
+import java.io.PrintWriter;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.atomic.AtomicInteger;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static studio.phaseshift.metatron.Tokens.*;
@@ -68,13 +70,24 @@ public class ConsoleTest extends AbstractMetatronTest {
 
     @Test
     void aFailedReadAndAFailedCommandReturnToTheCommandPrompt() throws IOException {
+        final AtomicInteger traces = new AtomicInteger();
         final Console console = new Console(rec(), VID) {
             @Override
             void command(final String line) {
-                throw new IllegalStateException("command failed");
+                if (":broken".equals(line)) {
+                    throw new IllegalStateException("command failed") {
+                        @Override
+                        public void printStackTrace(final PrintWriter writer) {
+                            traces.incrementAndGet();
+                            super.printStackTrace(writer);
+                        }
+                    };
+                }
+                super.command(line);
             }
         };
         try {
+            new CommandPalette(console).attach(rec());
             final var question = console.human().post("question?");
             final List<String> prompts = new ArrayList<>();
             console.readCommands(new LineReaderImpl(Console.getTerminal()) {
@@ -85,12 +98,17 @@ public class ConsoleTest extends AbstractMetatronTest {
                         case 1 -> throw new NullPointerException("midVal is null");
                         case 2 -> ":broken";
                         case 3 -> "6.mult(7)";
+                        case 4 -> {
+                            assertEquals(0, traces.get(), "recovery did not open a diagnostic");
+                            yield ":error";
+                        }
                         default -> throw new EndOfFileException();
                     };
                 }
             });
             assertTrue(question.answer().isCompletedExceptionally(), "release the job waiting for input");
-            assertEquals(List.of(console.prompt(), console.prompt(), console.prompt()), prompts.subList(1, prompts.size()));
+            assertEquals(Collections.nCopies(4, console.prompt()), prompts.subList(1, prompts.size()));
+            assertEquals(1, traces.get(), "the explicit command displayed the saved exception");
             assertFalse(console.inReadLine(), "EOF releases the reader");
             final Lst answers = console.executor().at(uri("result"));
             checkEquality(this.LOG, answers.lstValue().getLast().asRec().at(uri(OBJ)), jnt(42), true);

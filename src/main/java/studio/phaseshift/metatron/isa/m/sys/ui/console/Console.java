@@ -42,7 +42,9 @@ import studio.phaseshift.metatron.isa.m.sys.ui.graphitty.GraphittyLogger;
 import studio.phaseshift.metatron.isa.m.sys.ui.tmux.Pane;
 import studio.phaseshift.metatron.isa.m.sys.ui.tmux.SplitLayout;
 import studio.phaseshift.metatron.isa.m.sys.ui.tool.TraceTool;
+import studio.phaseshift.metatron.isa.m.sys.ui.tool.TypeDiffTool;
 import studio.phaseshift.metatron.isa.m.sys.ui.widget.FloatingSurface;
+import studio.phaseshift.metatron.isa.m.sys.ui.widget.AbstractWidget;
 import studio.phaseshift.metatron.isa.m.sys.ui.widget.PanelWidget;
 import studio.phaseshift.metatron.isa.m.sys.ui.widget.Utilities;
 import studio.phaseshift.metatron.isa.m.type.*;
@@ -155,6 +157,7 @@ public class Console extends MRec implements Closeable, Runnable {
     private final PaneManager panes = new PaneManager();
 
     private final AtomicBoolean needsRedraw = new AtomicBoolean(false);
+    private volatile Throwable lastTurnFailure;
     private boolean traceEnabled = false; // True when :trace toggled on — dumps Java stack on fail
     private FloatingSurface floatingSurface;
 
@@ -1632,112 +1635,11 @@ public class Console extends MRec implements Closeable, Runnable {
         // emit the fail stack trace after the result is on screen, not during its
         // serialization (which used to interleave the [ERROR] line before the value)
         reported.stream().filter(o -> o.isFail() || o.isCaughtFail())
-                .forEach(o -> MTronException.emitStackTrace(o.asFail().jvm()));
-    }
-
-    private void renderTrace(final Obj failObj) {
-        if (this.panes.splitMode() && this.panes.activePane() != null)
-            this.panes.activePane().appendOutput(formatTraceAnsi(failObj), false);
-        else
-            this.write(formatTraceMarkup(failObj));
-    }
-
-    /**
-     * If {@link Tracer#java_stack} is enabled, prompt the user to launch the
-     * {@link TraceTool} for each fail object.  Falls back to
-     * {@link #renderTrace} when the user declines.
-     */
-    void promptTraceForFails(final Obj result) {
-        if (!Tracer.Helper.javaStack()) return;
-        result.stream().filter(Obj::isFail).forEach(failObj -> {
-            terminal.writer().write(Graphitty.string("{{y}}display trace tool? {{g}}[y/N]{{y}} {{X}}"));
-            terminal.writer().flush();
-            // Enter raw mode so Ctrl-C / Ctrl-D arrive as bytes (0x03/0x04) rather
-            // than a swallowed SIGINT/EOF that would block the read and lock the
-            // REPL.  Restore the prior mode and drain any leftover input after.
-            final org.jline.terminal.Attributes saved = terminal.enterRawMode();
-            try {
-                final int ch = terminal.reader().read();
-                if (ch == 'y' || ch == 'Y') {
-                    terminal.writer().write("\n");
-                    final TraceTool traceTool = new TraceTool(failObj.asFail());
-                    if (Console.this.panes.splitMode() && Console.this.panes.activePane() != null) {
-                        final int[] pos = Console.this.panes.calculatePanePosition(Console.this, Console.this.panes.activePane());
-                        if (pos != null) traceTool.setPaneBounds(pos[0], pos[1], pos[2], pos[3]);
-                    }
-                    Utilities.runCursorLessWidget(traceTool, true);
-                    if (Console.this.panes.splitMode()) {
-                        Console.this.renderPanes(false);
-                    }
-                    redrawBuffer();
-                } else {
-                    terminal.writer().write("\n");
-                    renderTrace(failObj);
-                }
-            } catch (final Exception e) {
-                renderTrace(failObj);
-            } finally {
-                this.drainTerminalInput();
-                terminal.setAttributes(saved);
-            }
-        });
-    }
-
-    /**
-     * Consume any input left in the terminal buffer (e.g. the remainder of an
-     * arrow-key escape sequence after a single-byte read) so it doesn't leak
-     * into the next {@code readLine()} as garbage.  Best-effort only.
-     */
-    private void drainTerminalInput() {
-        try {
-            while (terminal.reader().ready()) {
-                if (terminal.reader().read() < 0) break;
-            }
-        } catch (final Exception ignored) {
-            // never let draining break the REPL
-        }
-    }
-
-    /**
-     * Walk the fail's Throwable cause chain and render as Graphitty markup.
-     * The mtron cause chain is threaded through {@link Throwable#getCause()}.
-     */
-    private static String formatTraceMarkup(final Obj failObj) {
-        final StringBuilder sb = new StringBuilder();
-        // Collect the full cause chain first so we know which entries have siblings
-        final java.util.List<Throwable> chain = new java.util.ArrayList<>();
-        Throwable throwable = failObj.asFail().jvm();
-        while (null != throwable) {
-            chain.add(throwable);
-            throwable = throwable.getCause();
-        }
-
-        for (int i = 0; i < chain.size(); i++) {
-            final boolean last = (i == chain.size() - 1);
-            final Throwable current = chain.get(i);
-
-            // Build tree prefixes
-            final StringBuilder depthBar = new StringBuilder();
-            for (int d = 0; d < i; d++)
-                depthBar.append("{{y}}│{{X}}  ");
-            // Cause line: depth bars + branch connector
-            sb.append(depthBar).append(last ? "{{y}}└─{{X}}" : "{{y}}├─{{X}}")
-                    .append("{{y}}").append(current.toString()).append("{{X}}\n");
-            // Frame prefix: depth bars + continuation under this cause
-            final StringBuilder framePrefix = new StringBuilder(depthBar);
-            framePrefix.append(last ? "   " : "{{y}}│{{X}}  ");
-            for (final StackTraceElement frame : current.getStackTrace()) {
-                sb.append("{{k}}").append(framePrefix).append("at ").append(frame.toString()).append("{{X}}\n");
-            }
-        }
-        return sb.toString();
-    }
-
-    /**
-     * Walk the fail's cause chain and render as ANSI (for pane appendOutput).
-     */
-    private static String formatTraceAnsi(final Obj failObj) {
-        return Highlighter.format(formatTraceMarkup(failObj));
+                .forEach(o -> {
+                    final Throwable failure = o.asFail().jvm();
+                    this.lastTurnFailure = failure;
+                    MTronException.emitStackTrace(failure);
+                });
     }
 
     /**
@@ -1789,16 +1691,13 @@ public class Console extends MRec implements Closeable, Runnable {
                     if (mach instanceof AbstractThread worker && null != worker.landedPerspective())
                         Machine.current(worker.landedPerspective());
                     value.stream().forEach(this::printResult);
-                    this.promptTraceForFails(value);
                 }
             } else {
                 answer.stream().forEach(this::printResult);
-                this.promptTraceForFails(answer);
             }
         } catch (final Exception e) {
             final Obj failResult = fail(e);
             this.printResult(failResult);
-            this.promptTraceForFails(failResult);
         } finally {
             Console.userMode.set(false);
             if (this.getActivePane() != null)
@@ -1959,7 +1858,43 @@ public class Console extends MRec implements Closeable, Runnable {
         System.exit(0);
     }
 
+    void showLastTurnFailure(final String view) {
+        final Throwable failure = this.lastTurnFailure;
+        if (null == failure) {
+            this.LOG.info("no console failure recorded");
+            return;
+        }
+        final AbstractWidget<?> widget;
+        switch (view) {
+            case "" -> {
+                failure.printStackTrace(terminal.writer());
+                terminal.flush();
+                return;
+            }
+            case "trace" -> widget = new TraceTool(MFail.transientFail(failure));
+            case "type" -> {
+                if (!(failure instanceof TypeMismatchException mismatch)) {
+                    this.LOG.info("the last console failure has no type table");
+                    return;
+                }
+                widget = new TypeDiffTool(mismatch.instance(), mismatch.type());
+            }
+            default -> {
+                this.LOG.info("usage: :error [trace|type]");
+                return;
+            }
+        }
+        if (this.panes.splitMode() && this.panes.activePane() != null) {
+            final int[] pos = this.panes.calculatePanePosition(this, this.panes.activePane());
+            if (null != pos) widget.setPaneBounds(pos[0], pos[1], pos[2], pos[3]);
+        }
+        Utilities.runCursorLessWidget(widget, true);
+        if (this.panes.splitMode()) this.renderPanes(false);
+        this.redrawBuffer();
+    }
+
     private void reportTurnFailure(final Throwable failure) {
+        this.lastTurnFailure = failure;
         try {
             this.LOG.error(failure);
             if (Tracer.Helper.javaStack()) failure.printStackTrace(System.err);
@@ -2143,6 +2078,7 @@ public class Console extends MRec implements Closeable, Runnable {
             } catch (final EndOfFileException e) {
                 break;
             } catch (final Exception | StackOverflowError e) {
+                this.inReadLine = false;
                 this.seedBuffer = null;
                 this.reportTurnFailure(e);
             } finally {

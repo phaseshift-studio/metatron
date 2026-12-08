@@ -116,6 +116,7 @@ public final class CommandPalette extends MRec {
                     .addRow(List.of("{{[g]&w}}console", "{{[g]&w}}"))
                     .addRow(List.of(kc("<ctrl>+q") + "  " + cc(":quit"), "exit the console"))
                     .addRow(List.of(cc(":reset"), "reboot the metatron vm"))
+                    .addRow(List.of(cc(":error [trace|type]"), "print the last failure or inspect it in the trace tool or type table"))
                     .addRow(List.of(cc(":clear"), "clear the console"))
                     .addRow(List.of(cc(":collab [on|off]"), "shared-console status, or let agents submit (on) or not (off)"))
                     .addRow(List.of(cc(":collab +tool -tool"), "allow or refuse an agent a tool: submit, status, halt, history, chat"))
@@ -220,6 +221,11 @@ public final class CommandPalette extends MRec {
             System.out.println("\n");
             console.close();
             System.exit(BootLoader.EXIT_RESET);
+            return noobj();
+        }), MUTABLE);
+
+        this.at("error", instC(M_ISA_INST_TID.dom(ALL.maybe()).rng(NOOBJ_TID), lst(), (lhs, inst) -> {
+            console.showLastTurnFailure(lhs.isStr() ? lhs.strValue().trim() : "");
             return noobj();
         }), MUTABLE);
 
