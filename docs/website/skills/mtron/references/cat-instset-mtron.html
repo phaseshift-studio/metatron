@@ -670,7 +670,7 @@ unchanged, so its <code>obj</code> names the type that declared it: <code>*/m/ma
 Declaring a <code>?decq</code> of its own is how a type says its algebra differs (nat declares a <code>rig</code> over int's operations), and
 it replaces the inherited one; writing an inherited declaration back stores nothing.</p>
 <p>A one-off type, one a frame binds by a relative name (<code>real::T@grams</code>), has its parent's algebra as well: <code>order()</code>,
-the law rewrites and <code>~::cmpl/typer/audit(T)</code> read it through the same walk. Its own <code>?decq</code> is not that read: a frame
+the law rewrites and <code>~::compiler/typer/audit(T)</code> read it through the same walk. Its own <code>?decq</code> is not that read: a frame
 answers a relative name with its binding, so <code>*grams?decq</code> is <code>grams</code> itself. An algebra worth declaring is declared at
 a stable, absolute address. (An unnamed refinement is named by its tid, so <code>int::T[?&gt;0]</code> reads int's declaration as int
 does.)</p>
@@ -907,8 +907,8 @@ derivations instructions declare beside themselves: both are data already, so bo
 <p>The process laws' rules are <code>/m</code>'s too, one rewrite per rule (Marko, 2026-11-10), so each can be added to or
 removed from the machine's rewrite pool on its own, and <code>path::T</code> draws one edge per rule. A rule is switched off by
 its shadow, <code>inactive()</code>: the identity on code under the rule's own tid, listed in the pool in the rule's place, and
-<code>active()</code> answers the rule back. The pool is <code>~::isa/rewrite</code>, and a rule is written there by name, in the
-machine's own level: <code>*~::isa/rewrite/law_absorbing.inactive().to(~::isa/rewrite/law_absorbing)</code> switches it
+<code>active()</code> answers the rule back. The pool is <code>~::instset/rewrite</code>, and a rule is written there by name, in the
+machine's own level: <code>*~::instset/rewrite/law_absorbing.inactive().to(~::instset/rewrite/law_absorbing)</code> switches it
 off for that machine, and writing back <code>.active()</code>, or <code>-&gt; noobj</code>, switches it on. The shadow is written with <code>to</code>, the
 obj flowing in: an argument that is an instruction is code, and a block (<code>-&gt; |inst</code>) hands over a literal instruction,
 not the value an expression computes. A rewrite's declared
@@ -1132,7 +1132,7 @@ mtron&gt; [start(5).plus(0).neg().neg()]==[as(cat:path::T)]==[&gt;&gt;law_involu
 ==&gt;[path::[obj=&gt;start(5)]]
 </code></pre>
 <p><strong>Liveness.</strong> An edge is live iff its rule changes the code: the lift applies each rewrite of the machine's pool
-(<code>*~::isa/rewrite</code>) once, and a rule that leaves the code as it is draws no edge. The edges are the pool, so a rule
+(<code>*~::instset/rewrite</code>) once, and a rule that leaves the code as it is draws no edge. The edges are the pool, so a rule
 switched off with <code>inactive()</code> draws none.</p>
 <h4><code>abstraction::T</code> — the α-word</h4>
 <table>
@@ -1245,7 +1245,7 @@ dialed at it self-registers a <code>peer::T</code> into the network; that regist
 A dial back to this machine's own listener registers a <code>peer::T</code> too, but a machine is never its own peer, so that one
 turns nothing live:</p>
 <pre><code class="language-mtron">mtron&gt; 0.spawn(&lt;//localhost/peer&gt;,&lt;//peer&gt;).-&lt;[host=&gt;_].as(ws_client::T)&gt;&gt;host
-==&gt;ws://localhost:42197/mtron
+==&gt;ws://localhost:39777/mtron
 mtron&gt; *::net
 </code></pre>
 <p><code>*~::net</code> reads back the current machine's network block — the dialed <code>peer::T</code> at the spawned node's address.
@@ -1271,16 +1271,16 @@ partials recombine at home through the reducer's combiner (Thm 19). A peer hande
 again over its own peers, so the shards
 form a tree. Every rewrite of the machine's pool is an edge, so the rewrite table is the category itself.</p>
 <pre><code class="language-mtron">mtron&gt; [start({1,2,3,4,5}).plus(10).sum()]==[as(cat:path::T)]==[&gt;&gt;law_shard&gt;&gt;result]
-==&gt;[path::[obj=&gt;branch?int{*}&lt;={0}(cut(&lt;ws://localhost:42197?hop=0&gt;,
+==&gt;[path::[obj=&gt;branch?int{*}&lt;={0}(cut(&lt;ws://localhost:39777?hop=0&gt;,
                           start({1,2,3,4,5}).plus?int&lt;=int(10).sum?int&lt;=int{*}())).sum(),
-           where=&gt;[[span=&gt;at]=&gt;[//localhost:42197=&gt;1]]]]
+           where=&gt;[[span=&gt;at]=&gt;[//localhost:39777=&gt;1]]]]
 </code></pre>
 <p>A keyed fold distributes the same way, its master recombining pointwise: the <code>sum()</code> after the branch deep-merges the
 partial recs and <code>select([_=&gt;sum()])</code> folds each key (see <em>the deep merge</em>).</p>
 <pre><code class="language-mtron">mtron&gt; [start({1,2,3,4,5,6}).group([mod(3)=&gt;sum()])]==[as(cat:path::T)]==[&gt;&gt;law_shard&gt;&gt;result]
-==&gt;[path::[obj=&gt;branch?rec{*}&lt;={0}(cut(&lt;ws://localhost:42197?hop=0&gt;,
+==&gt;[path::[obj=&gt;branch?rec{*}&lt;={0}(cut(&lt;ws://localhost:39777?hop=0&gt;,
                           start({1,2,3,4,5,6}).group?rec&lt;=int{*}([mod(3)=&gt;sum()]))).sum?rec&lt;=rec{*}().select([id()=&gt;sum()]),
-           where=&gt;[[span=&gt;at]=&gt;[//localhost:42197=&gt;1]]]]
+           where=&gt;[[span=&gt;at]=&gt;[//localhost:39777=&gt;1]]]]
 </code></pre>
 <h4>may / must — the fiber modality</h4>
 <p>An abstraction stands for its <strong>fiber</strong> — every concrete chain that lifts to it — so the moves a <code>path::T</code> exposes,
@@ -1314,7 +1314,7 @@ abstraction. The replayed route <em>is</em> the derivation witness.</p>
 map</strong> (who is dialed) — and is not a rewrite projection at all: a place is a machine, a <code>path::T</code> is code.</p>
 <pre><code class="language-mtron">mtron&gt; &lt;//localhost&gt;.as(place::T)
 ==&gt;place::[obj=&gt;//localhost,
-           authority=&gt;[ws://localhost:42197],
+           authority=&gt;[ws://localhost:39777],
            linked_to=&gt;!λ(){&lt;j&gt;},
            linked_from=&gt;!λ(){&lt;j&gt;},
            status=&gt;!λ(){&lt;j&gt;}]

@@ -832,7 +832,7 @@ if (predObj.isRec()) {
 }
 </code></pre>
 <h3>The typer's check state</h3>
-<p>There is no global registry: the type-check state is the <code>typer::T</code> stage's own rec, at <code>::cmpl/typer/check</code>. It is
+<p>There is no global registry: the type-check state is the <code>typer::T</code> stage's own rec, at <code>::compiler/typer/check</code>. It is
 one <code>bool::T</code> per check point, grouped under <code>check</code> so the typer can grow other features beside them (and so a point
 can later become a finer realization than true/false):</p>
 <pre><code>typer::[check=&gt;[code_resolve=&gt;false, inst_rng=&gt;true, inst_dom=&gt;true, type_pred=&gt;true, obj_write=&gt;true],
@@ -850,7 +850,7 @@ Typer.Helper.level();                    // how many (the console's strictness l
 Machine.current().compiler().typer().at(&quot;check/inst_dom&quot;, BOOL_TRUE, Poly.MUTABLE);
 
 // and from mtron (the address is part of the machine, so its space folds the write into the compiler)
-//   @::cmpl/typer/check &gt;&gt;= [inst_dom =&gt; false]
+//   @::compiler/typer/check &gt;&gt;= [inst_dom =&gt; false]
 </code></pre>
 <p>Enforcement sites ask the gateway (<code>Typer.Helper</code>), never a static set: the processor before invoking, the space
 before a write, the obj before a type-predicate test, the selector before a dynamic resolution.</p>

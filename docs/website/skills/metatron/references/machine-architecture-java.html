@@ -559,7 +559,7 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
 <h3>What a Machine is</h3>
 <p>A <strong>Machine</strong> is a <em>space of spaces</em> — the container in which address resolution happens. The interface is
 <code>Machine extends Rec, AutoCloseable</code> and the concrete body is <code>AbstractMachine extends MRec</code>. Its five members
-(<code>isa</code>, <code>mem</code>, <code>net</code>, <code>cmpl</code>, <code>proc</code>, ruling 13's short names) are rec entries shaped as <code>machine::T</code>. Its own address
+(<code>instset</code>, <code>mem</code>, <code>net</code>, <code>compiler</code>, <code>proc</code>) are rec entries shaped as <code>machine::T</code>. Its own address
 surface is its <strong>space</strong> — <code>MachineSpace</code>, a <code>memSpace</code> over its location's parts and their data (<code>{::a::#,::a::#/#}</code>,
 the root's also <code>/#</code>), one per machine (2026-11-05: the machine's sphere and its data level are one space; ruling 14).
 Only a parentless machine's space is in its memory's index: each space routes its children (ruling 15), so an address
@@ -568,7 +568,7 @@ memory, then instruction memory, and memory's ordinary routing reaches the machi
 itself and its components live, and keeps <code>~/sys</code> and the machine's data in its own store. A part is a mount: the
 machine mounts its components and its pattern in its rec, a write at another label mounts its obj in the space's mount
 table (never the rec, which a bare name falls back to), a write below a label goes to what is mounted there (a
-component takes only what it models: the instset its table doors, <code>~::isa/&lt;table&gt;/&lt;name&gt;</code>), and below a label where
+component takes only what it models: the instset its table doors, <code>~::instset/&lt;table&gt;/&lt;name&gt;</code>), and below a label where
 nothing is mounted it fails (&quot;machine %s has nothing mounted at %s&quot;). The space's raw reader and writer answer a part
 where it is mounted, so the store holds the data alone. Of the five:</p>
 <ul>
@@ -597,7 +597,7 @@ isa/mach/type/machine/MachineSpace.java     ← the machine's own space, {&lt;lo
 isa/mach/type/network/BasicNetwork.java     ← one level of network, a space over a memSpace store (the dckrSpace
                                         pattern); answers &lt;location&gt;net/# when the machine's space hands it an address
 isa/mach/type/network/NetworkUnion.java     ← a pushed frame's own level: reach is never inherited; its roster is the
-                                        root's, at ::net/rstr
+                                        root's, at ::net/roster
 isa/mach/type/network/PeerSupervisor.java   ← per-level supervision of Network.Link members: redial failures, drop hang-ups
 isa/mach/type/machine/BasicInstSet.java     ← one machine's ISA LEVEL: own structure over its imports, over the
                                         enclosing machine's (via `previous`)
@@ -614,7 +614,7 @@ isa/mach/machInstSet.java                    ← type registration (machine::T e
 </thead>
 <tbody>
 <tr><td>Memory</td><td><code>Space, Component.Prefix, Closeable</code></td><td>relative bindings (names) + absolute index of DATA spaces (no ISAs; its lookup weighs the instset's libraries)</td><td>accumulates (<code>MemoryUnion</code>)</td></tr>
-<tr><td>Network</td><td><code>Addressable, Component.Prefix, Closeable</code></td><td>this frame's peers <code>service → peer::T</code> + the root-shared roster and names (<code>~::net/prefix</code>), <code>own</code>/<code>isPeer</code>, supervision of links</td><td>a level of its own (<code>NetworkUnion</code>): knowledge (the roster at <code>::net/rstr</code>) is shared, reach (<code>peer</code>) is never inherited, and a pop hangs up the frame's dials</td></tr>
+<tr><td>Network</td><td><code>Addressable, Component.Prefix, Closeable</code></td><td>this frame's peers <code>service → peer::T</code> + the root-shared roster and names (<code>~::net/prefix</code>), <code>own</code>/<code>isPeer</code>, supervision of links</td><td>a level of its own (<code>NetworkUnion</code>): knowledge (the roster at <code>::net/roster</code>) is shared, reach (<code>peer</code>) is never inherited, and a pop hangs up the frame's dials</td></tr>
 <tr><td>InstSet</td><td><code>Space, Component.Prefix</code> (via <code>AbstractInstSet</code>)</td><td>the vocabulary: types/insts/rewrites/sugars; <code>import</code> lands here</td><td>accumulates — <code>BasicInstSet</code> is own structure over its imports over the enclosing machine's ISA; membership in the rec under <code>reference</code></td></tr>
 <tr><td>Compiler</td><td><code>Component, Rec</code></td><td><code>code::T → code::T</code> in three stages</td><td>constructive (inherited/replaced)</td></tr>
 <tr><td>Processor</td><td><code>mThread, Component</code></td><td><code>code::T → obj</code>; the monadic execution engine</td><td>constructive</td></tr>
@@ -668,7 +668,7 @@ descending — so <code>Extension.hasHost()</code> refuses it: a machine is a fr
 <tbody>
 <tr><td>memory</td><td><code>MemoryUnion(this.memory())</code> — the child's own spaces over the enclosing memory's</td></tr>
 <tr><td>instset</td><td><code>BasicInstSet(this.instset())</code> — the child's own declarations over the enclosing vocabulary</td></tr>
-<tr><td>network</td><td><code>NetworkUnion()</code> — a fresh level, NOT a read-through: reach starts empty, knowledge is the one root roster (a child's <code>~::net/rstr[/…]</code> is read, written and walked at the root's <code>::net/rstr</code>), and the level's supervision is its own</td></tr>
+<tr><td>network</td><td><code>NetworkUnion()</code> — a fresh level, NOT a read-through: reach starts empty, knowledge is the one root roster (a child's <code>~::net/roster[/…]</code> is read, written and walked at the root's <code>::net/roster</code>), and the level's supervision is its own</td></tr>
 </tbody>
 </table>
 <p>Reads go <strong>through</strong> (own first, then <code>previous</code>), writes reach only the own level, and a popped frame takes its own
@@ -793,11 +793,11 @@ per-candidate selection, so there is no separate binder).</li>
 </ul>
 <p>Stages are rec entries, not Java fields: <code>BasicCompiler.defaultStages()</code> supplies all four and <code>BasicCompiler.stages</code>
 merges a caller's over them, so <code>compiler::[=&gt;]</code> mints the default compiler <em>with</em> its stages and
-<code>compiler::[rwtr=&gt;fixpoint_rewriter::[max=&gt;3]]</code> overrides one.</p>
+<code>compiler::[rewriter=&gt;fixpoint_rewriter::[max=&gt;3]]</code> overrides one.</p>
 <p><code>Parser</code> is where a <strong>language is hosted</strong>. Its contract is <code>Code apply(Obj source)</code>: read source text, emit
 <code>code::T</code>. Because the three stages after it, the processor and the distributed runtime all take code, a parser that
 emits mtron code <em>is</em> another language on metatron — no new instruction set, no new evaluator, no new type system;
-wire it as <code>compiler::[prsr=&gt;my_parser::T]</code>. mtron is a deliberate substrate for this (Turing complete, rich type
+wire it as <code>compiler::[parser=&gt;my_parser::T]</code>. mtron is a deliberate substrate for this (Turing complete, rich type
 system, object-oriented and functional), so a new surface syntax lowers into a language worth lowering into rather
 than into an IR. A language whose syntax is elaborate but whose semantics are mtron's is a parser and nothing else:
 the default rewriter already runs on the code it produced. The stage is total over objs — an obj that is not a <code>str</code>
@@ -858,7 +858,7 @@ deleted at its vid, and so is its doc, which holds the thread (<code>QCollection
 <h3>Bootstrap and the type hierarchy</h3>
 <p><code>machInstSet.setup()</code> registers the whole <code>machine::T</code> family under <code>/m/mach/component/…</code> — <code>processor::T</code>,
 <code>monad_processor::T</code>, <code>swarm_processor::T</code>, <code>compiler::T</code> (with its <code>BasicCompiler</code> constructor, so
-<code>compiler::[prsr=&gt;…,rwtr=&gt;…,resolver=&gt;…,typer=&gt;…]</code> mints one), the parser family (<code>parser::T</code>,
+<code>compiler::[parser=&gt;…,rewriter=&gt;…,resolver=&gt;…,typer=&gt;…]</code> mints one), the parser family (<code>parser::T</code>,
 <code>mtron_parser::T</code>), the rewriter/resolver/typer families,
 <code>memory::T</code>, <code>network::T</code>, and <code>machine::T</code> (whose shape is <code>instset</code>/<code>compiler</code>/<code>memory</code>/<code>network</code>/<code>processor</code>). The
 default machine lives at <code>/sys/mach/default</code> (a <code>const</code> built by <code>BasicMachine.of</code>). <code>sum_gather</code> — the rewrite that
@@ -879,7 +879,7 @@ that is slated to go: an instruction set is vocabulary, not a place.</li>
 <li><strong><code>ComponentUnion.previous()</code> is a rec entry (<code>&gt;&gt;previous</code>), never a Java field, and never <code>Obj.orElse</code>.</strong> The parent
 fallback must be lazy — <code>orElse</code> evaluates the parent unconditionally on every hit.</li>
 <li><strong>Never write a roster under <code>/sys/mach</code>.</strong> The machine claims that address and <code>AbstractSpace</code>'s default writer is a
-no-op, so writes there are silently dropped. The roster lives at <code>::net/rstr</code>.</li>
+no-op, so writes there are silently dropped. The roster lives at <code>::net/roster</code>.</li>
 <li><strong><code>push()</code> must mint a child, not the parent.</strong> Use the 3-arg <code>clone</code> — <code>selfVID</code> <em>pins</em> an already-set vid, so a
 2-arg clone would silently keep the parent's address.</li>
 <li><strong>A machine's own addresses are its space's</strong> (<code>MachineSpace</code>, <code>{::a::#,::a::#/#}</code>, reached through its ancestors'

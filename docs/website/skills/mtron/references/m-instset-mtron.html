@@ -600,7 +600,7 @@ documents, which carry backslashes by the dozen.</p>
 <tr><th>spelling</th><th>resolved by</th><th>declared by</th></tr>
 </thead>
 <tbody>
-<tr><td><code>math:cos</code></td><td>an <strong>isa prefix</strong> — a scheme with no host names a vocabulary</td><td><code>import(/m/math, math)</code>; the table is <code>*&lt;::isa/prefix&gt;</code></td></tr>
+<tr><td><code>math:cos</code></td><td>an <strong>isa prefix</strong> — a scheme with no host names a vocabulary</td><td><code>import(/m/math, math)</code>; the table is <code>*&lt;::instset/prefix&gt;</code></td></tr>
 <tr><td><code>//ginger/a</code></td><td>a <strong>network name</strong> — a host with no scheme and no port names a peer</td><td><code>::net/prefix -&gt; [//ginger =&gt; &lt;ws://ginger.local:8555&gt;]</code>, or <code>&lt;::net/prefix/ginger&gt;</code> by label</td></tr>
 <tr><td><code>cos</code></td><td>a <strong>redirect</strong> — the short name an address already has</td><td>derived from what is mounted; <code>*&lt;::mem/redirect&gt;</code></td></tr>
 <tr><td><code>/mcp</code></td><td>a <strong>route</strong> — a path prefix a space serves</td><td>the space's own <code>route</code> field, e.g. <code>http_server::[route=&gt;[/mcp =&gt; mcp_mtron]]</code></td></tr>
@@ -850,7 +850,7 @@ mtron&gt; (x=&gt;?int::T){ *args }@bump; 10.bump('five')             [-- [=&gt;]
 mtron&gt; inst({0,2}int::T){ *args }@pair; 5.pair(1)              [-- [1] --]
 ==&gt;[1]
 mtron&gt; inst({0,2}int::T){ *args }@pair; 5.pair(1,2,3)  [-- an arity error: at most two --]
-==&gt;fail::[pair takes at most 2 args, given 3]@::proc/fail/10
+==&gt;fail::[pair takes at most 2 args, given 3]@::proc/fail/3
 </code></pre>
 <p>An instruction made of instructions is pure when they all are, so its purity is deduced, never declared. The laws its
 code cannot state are written on its tid, <code>inst?law=[involution](…){…}</code>.</p>
@@ -1201,6 +1201,7 @@ mtron&gt; a.^mult(x)               [-- x/a --]
 mtron&gt; 1.^plus(2).mult(3)       [-- 9         (^ binds plus(2) alone) --]
 ==&gt;9
 mtron&gt; a.^^mult(x)              [-- a/x       (an involution) --]
+==&gt;a/x
 mtron&gt; 1.^plus({10,20})         [-- {11,21}   (the stream is emitted) --]
 ==&gt;11
 ==&gt;21
@@ -1218,10 +1219,6 @@ mtron&gt; [1,2]@a &gt;&gt;= [_,+4]                      [-- [1,6]@a  (second ele
 mtron&gt; [a=&gt;1,b=&gt;2] &gt;&gt;= [b=&gt;none]               [-- [a=&gt;1]  (remove field b) --]
 ==&gt;[a=&gt;1]
 mtron&gt; @&lt;people/+&gt;.&gt;&gt;= [name=&gt;&quot;Micky Mouse&quot;]   [-- wildcard update --]
-==&gt;[name=&gt;'Micky Mouse',
-    town=&gt;[name=&gt;'Santa Fe']]
-==&gt;[name=&gt;'Micky Mouse',
-    town=&gt;[name=&gt;'Taos']]
 </code></pre>
 <p><code>@</code> means &quot;anchor the write-back to the VID&quot; (persist).  <code>*</code> means &quot;anonymous copy&quot; (no write-back):</p>
 <pre><code class="language-mtron">mtron&gt; @a/b/c&gt;&gt;= +10      [-- modifies *a/b/c and writes back   --]

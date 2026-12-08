@@ -53,7 +53,7 @@ They are distinct, and knowing which is which is most of the uri grammar:
 
 | spelling     | resolved by                                                         | declared by                                                                                         |
 |--------------|---------------------------------------------------------------------|-----------------------------------------------------------------------------------------------------|
-| `math:cos`   | an **isa prefix** — a scheme with no host names a vocabulary        | `import(/m/math, math)`; the table is `*<::isa/prefix>`                                          |
+| `math:cos`   | an **isa prefix** — a scheme with no host names a vocabulary        | `import(/m/math, math)`; the table is `*<::instset/prefix>`                                          |
 | `//ginger/a` | a **network name** — a host with no scheme and no port names a peer | `::net/prefix -> [//ginger => <ws://ginger.local:8555>]`, or `<::net/prefix/ginger>` by label |
 | `cos`        | a **redirect** — the short name an address already has              | derived from what is mounted; `*<::mem/redirect>`                                                 |
 | `/mcp`       | a **route** — a path prefix a space serves                          | the space's own `route` field, e.g. `http_server::[route=>[/mcp => mcp_mtron]]`                     |
@@ -326,7 +326,7 @@ mtron> (x=>?int::T){ *args }@bump; 10.bump('five')             [-- [=>]     (?in
 mtron> inst({0,2}int::T){ *args }@pair; 5.pair(1)              [-- [1] --]
 ==>[1]
 mtron> inst({0,2}int::T){ *args }@pair; 5.pair(1,2,3)  [-- an arity error: at most two --]
-==>fail::[pair takes at most 2 args, given 3]@::proc/fail/10
+==>fail::[pair takes at most 2 args, given 3]@::proc/fail/3
 ```
 An instruction made of instructions is pure when they all are, so its purity is deduced, never declared. The laws its
 code cannot state are written on its tid, `inst?law=[involution](…){…}`.
@@ -751,6 +751,7 @@ mtron> a.^mult(x)               [-- x/a --]
 mtron> 1.^plus(2).mult(3)       [-- 9         (^ binds plus(2) alone) --]
 ==>9
 mtron> a.^^mult(x)              [-- a/x       (an involution) --]
+==>a/x
 mtron> 1.^plus({10,20})         [-- {11,21}   (the stream is emitted) --]
 ==>11
 ==>21
@@ -772,10 +773,6 @@ mtron> [1,2]@a >>= [_,+4]                      [-- [1,6]@a  (second element +4) 
 mtron> [a=>1,b=>2] >>= [b=>none]               [-- [a=>1]  (remove field b) --]
 ==>[a=>1]
 mtron> @<people/+>.>>= [name=>"Micky Mouse"]   [-- wildcard update --]
-==>[name=>'Micky Mouse',
-    town=>[name=>'Santa Fe']]
-==>[name=>'Micky Mouse',
-    town=>[name=>'Taos']]
 ```
 `@` means "anchor the write-back to the VID" (persist).  `*` means "anonymous copy" (no write-back):
 

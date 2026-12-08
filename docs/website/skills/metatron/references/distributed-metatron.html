@@ -599,7 +599,7 @@ isa/mach/io/type/*Serializer.java             ← what actually goes on the wire
 <tr><td><code>~::net/peer</code></td><td>dialed peers: <code>&lt;dial as a path&gt;</code> =&gt; peer::T (one per surface)</td><td><code>Network.java:333</code></td></tr>
 <tr><td><code>~::net/listener</code></td><td>bound sockets: origin → listener::T (a machine's presence)</td><td><code>Network.java:199</code></td></tr>
 <tr><td><code>~::net/prefix</code></td><td>the NAMES a peer goes by: <code>//ginger =&gt; origin</code>, stored <code>ginger =&gt; origin</code></td><td><code>Network.java</code> (<code>alignPrefix</code>)</td></tr>
-<tr><td><code>~::isa/prefix</code></td><td>the NAMES a vocabulary goes by: scheme → vid (<code>import(/m/math, math)</code>)</td><td><code>AbstractInstSet.java</code></td></tr>
+<tr><td><code>~::instset/prefix</code></td><td>the NAMES a vocabulary goes by: scheme → vid (<code>import(/m/math, math)</code>)</td><td><code>AbstractInstSet.java</code></td></tr>
 <tr><td><code>Machine.Helper.align</code></td><td>the ONE canonicalization door: read, write and the nomadic extractor ask it</td><td><code>Machine.java</code></td></tr>
 <tr><td><code>Network.Helper.authorities()</code></td><td>the origins this VM answers on (its listeners)</td><td><code>Network.java:695</code></td></tr>
 <tr><td><code>fURI.origin()</code> / <code>authority()</code> / <code>localize()</code></td><td><code>scheme://host:port</code>; <code>host:port</code>; strip scheme+origin, keep path</td><td><code>fURI.java:215</code>, <code>:319</code>, <code>:353</code></td></tr>
