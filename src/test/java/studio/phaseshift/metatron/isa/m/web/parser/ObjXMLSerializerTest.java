@@ -31,6 +31,7 @@ import org.jsoup.nodes.Document;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import studio.phaseshift.metatron.AbstractSerializerTest;
 import studio.phaseshift.metatron.isa.m.type.Rec;
 import studio.phaseshift.metatron.isa.m.type.Str;
@@ -71,10 +72,11 @@ public class ObjXMLSerializerTest extends AbstractSerializerTest<Document> {
         assertEquals(record, ObjXMLSerializer.parse(document.outerHtml()));
     }
 
-    @Test
-    public void testWritePreviouslyParsedXmlRecord() {
+    @ParameterizedTest
+    @ValueSource(strings = {"Catalog", "html"})
+    public void testWritePreviouslyParsedXmlRecord(final String rootName) {
         final Rec legacy = rec(
-                "Catalog",
+                rootName,
                 rec(
                         "attr",
                         rec("ID", str("42")),
@@ -83,6 +85,7 @@ public class ObjXMLSerializerTest extends AbstractSerializerTest<Document> {
                         "text",
                         str("stock")));
         final Document document = ObjXMLSerializer.single().write(legacy);
+        assertEquals(rootName, document.child(0).tagName());
         assertEquals("42", document.child(0).attr("ID"));
         assertEquals("Item", document.child(0).child(0).tagName());
         assertEquals("stock", document.child(0).child(0).text());

@@ -362,7 +362,9 @@ public class ObjXMLSerializer extends AbstractObjSerializer<Document> {
         final Rec record = obj.asRec();
         final Obj html = record.at(uri(HTML));
         final Obj tag = record.at(uri(TAG));
-        if (html.isRec()) {
+        if (html.isRec()
+                && !html.asRec().at(uri("attr")).isRec()
+                && !html.asRec().at(uri("node")).isLst()) {
             writeHtmlElement(html.asRec(), document.appendElement(HTML));
         } else {
             document.parser(Parser.xmlParser());
