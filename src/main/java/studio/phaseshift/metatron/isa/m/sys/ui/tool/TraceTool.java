@@ -18,6 +18,9 @@
 
 package studio.phaseshift.metatron.isa.m.sys.ui.tool;
 
+import static org.jline.keymap.KeyMap.key;
+
+import java.util.*;
 import org.jline.keymap.BindingReader;
 import org.jline.keymap.KeyMap;
 import org.jline.terminal.Attributes;
@@ -25,16 +28,13 @@ import org.jline.utils.InfoCmp;
 import studio.phaseshift.metatron.isa.m.sys.ui.Border;
 import studio.phaseshift.metatron.isa.m.sys.ui.graphitty.Graphitty;
 import studio.phaseshift.metatron.isa.m.sys.ui.widget.AbstractWidget;
+import studio.phaseshift.metatron.isa.m.sys.ui.widget.PanelWidget;
 import studio.phaseshift.metatron.isa.m.sys.ui.widget.TableWidget;
 import studio.phaseshift.metatron.isa.m.sys.ui.widget.Utilities;
 import studio.phaseshift.metatron.isa.m.sys.ui.widget.WidgetCanvas;
 import studio.phaseshift.metatron.isa.m.type.Fail;
 import studio.phaseshift.metatron.isa.m.type.impl.MFail;
 import studio.phaseshift.metatron.util.MTronException;
-
-import java.util.*;
-
-import static org.jline.keymap.KeyMap.key;
 
 /**
  * Interactive fail-cause-chain explorer.
@@ -57,11 +57,14 @@ public class TraceTool extends AbstractWidget<TraceTool> {
     /**
      * Raw left-side character of the border used by every table in this tool.
      */
-    private static final String LEFT_BORDER = Graphitty.strip(
-            Border.continuous.foreground("{{y}}").leftSide());
+    private static final String LEFT_BORDER =
+            Graphitty.strip(Border.continuous.foreground("{{y}}").leftSide());
 
     private enum Action {
-        QUIT, DOWN_ROW, UP_ROW, SELECT
+        QUIT,
+        DOWN_ROW,
+        UP_ROW,
+        SELECT
     }
 
     /* ---- one level in the drill-down stack ---- */
@@ -78,6 +81,7 @@ public class TraceTool extends AbstractWidget<TraceTool> {
          * Horizontal indent from the left.
          */
         final int offsetX;
+
         final int offsetY;
         int selectedRow;
         /**
@@ -85,9 +89,7 @@ public class TraceTool extends AbstractWidget<TraceTool> {
          */
         final int spawnRow;
 
-        TraceLevel(final List<CauseEntry> entries,
-                   final int offsetX, final int offsetY,
-                   final int spawnRow) {
+        TraceLevel(final List<CauseEntry> entries, final int offsetX, final int offsetY, final int spawnRow) {
             this.entries = entries;
             this.table = buildTable(entries);
             this.offsetX = offsetX;
@@ -104,8 +106,7 @@ public class TraceTool extends AbstractWidget<TraceTool> {
     /**
      * One row in the cause-chain table.
      */
-    private record CauseEntry(String className, int line, String message, Throwable throwable) {
-    }
+    private record CauseEntry(String className, int line, String message, Throwable throwable) {}
 
     /* ---- instance state ---- */
 
@@ -143,8 +144,11 @@ public class TraceTool extends AbstractWidget<TraceTool> {
 
             final StackTraceElement origin = MTronException.originOf(jvm);
             sink.add(new CauseEntry(
-                    origin.getClassName().substring(origin.getClassName().lastIndexOf('.') + 1),
-                    origin.getLineNumber(),
+                    null == origin
+                            ? jvm.getClass().getSimpleName()
+                            : origin.getClassName()
+                                    .substring(origin.getClassName().lastIndexOf('.') + 1),
+                    null == origin ? -1 : origin.getLineNumber(),
                     jvm.getMessage(),
                     jvm));
 
@@ -171,10 +175,7 @@ public class TraceTool extends AbstractWidget<TraceTool> {
                 .pointer("{{r}}>")
                 .applyStyle();
         for (final CauseEntry e : entries) {
-            table.addRow(List.of(
-                    "{{c}}" + e.className(),
-                    "{{g}}" + e.line(),
-                    "{{y}}" + firstLine(e.message())));
+            table.addRow(List.of("{{c}}" + e.className(), "{{g}}" + e.line(), "{{y}}" + firstLine(e.message())));
         }
         return table;
     }
@@ -264,9 +265,7 @@ public class TraceTool extends AbstractWidget<TraceTool> {
 
     /* ---- stack helpers ---- */
 
-    private void pushLevel(final List<CauseEntry> entries,
-                           final int offsetX, final int offsetY,
-                           final int spawnRow) {
+    private void pushLevel(final List<CauseEntry> entries, final int offsetX, final int offsetY, final int spawnRow) {
         stack.push(new TraceLevel(entries, offsetX, offsetY, spawnRow));
     }
 
@@ -315,6 +314,7 @@ public class TraceTool extends AbstractWidget<TraceTool> {
             final String dimColor = isTop ? "" : "{{w}}";
             final String indent = " ".repeat(level.offsetX);
 
+            final List<String> panelRows = new ArrayList<>(lines.size());
             for (int lineIdx = 0; lineIdx < lines.size(); lineIdx++) {
                 final String line = lines.get(lineIdx);
                 final int dataLineIdx = lineIdx - 2; // skip header + divider
@@ -324,16 +324,19 @@ public class TraceTool extends AbstractWidget<TraceTool> {
 
                 final String content;
                 if (isSelected) {
-                    content = indent + highlightPointer(line);
+                    content = highlightPointer(line);
                 } else if (isSpawn) {
-                    content = Graphitty.string(dimColor) + indent + line;
+                    content = Graphitty.string(dimColor) + line;
                 } else if (isTop && isDataRow) {
-                    content = indent + line;
+                    content = line;
                 } else {
-                    content = Graphitty.string(dimColor) + indent + line;
+                    content = Graphitty.string(dimColor) + line;
                 }
-                canvas.line(content);
+                panelRows.add(content);
             }
+            final PanelWidget panel =
+                    new PanelWidget(levelIdx == 0 ? "stack trace" : "stack frames", String.join("\n", panelRows));
+            panel.rowStrings().forEach(row -> canvas.line(indent + row));
 
             if (hasChild) canvas.blankLine();
             if (isTop && stack.size() > 1) {

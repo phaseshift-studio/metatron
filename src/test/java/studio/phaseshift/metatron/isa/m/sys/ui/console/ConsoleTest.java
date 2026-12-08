@@ -18,33 +18,6 @@
 
 package studio.phaseshift.metatron.isa.m.sys.ui.console;
 
-import org.junit.jupiter.api.Test;
-import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.CsvSource;
-import studio.phaseshift.metatron.AbstractMetatronTest;
-import studio.phaseshift.metatron.furi.fURI;
-import org.jline.reader.EndOfFileException;
-import org.jline.reader.impl.LineReaderImpl;
-import org.jline.utils.AttributedString;
-import studio.phaseshift.metatron.isa.Space;
-import studio.phaseshift.metatron.isa.m.mach.type.Computer;
-import studio.phaseshift.metatron.isa.m.mach.type.Machine;
-import studio.phaseshift.metatron.isa.m.space.memSpace;
-import studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer;
-import studio.phaseshift.metatron.isa.m.type.Lst;
-import studio.phaseshift.metatron.isa.m.sys.ui.graphitty.Graphitty;
-import studio.phaseshift.metatron.isa.m.type.Obj;
-import studio.phaseshift.metatron.isa.m.type.Rec;
-
-import java.io.IOException;
-import java.io.PrintWriter;
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.concurrent.atomic.AtomicInteger;
-
 import static org.junit.jupiter.api.Assertions.*;
 import static studio.phaseshift.metatron.Tokens.*;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
@@ -53,9 +26,33 @@ import static studio.phaseshift.metatron.isa.m.type.Uri.uri_noobj;
 import static studio.phaseshift.metatron.isa.m.type.impl.MInst.instC;
 import static studio.phaseshift.metatron.isa.m.type.impl.MInt.jnt;
 import static studio.phaseshift.metatron.isa.m.type.impl.MLst.lst;
-import static studio.phaseshift.metatron.isa.m.type.impl.MStr.str;
 import static studio.phaseshift.metatron.isa.m.type.impl.MRec.rec;
+import static studio.phaseshift.metatron.isa.m.type.impl.MStr.str;
 import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
+
+import java.io.IOException;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.concurrent.atomic.AtomicInteger;
+import org.jline.reader.impl.LineReaderImpl;
+import org.jline.utils.AttributedString;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
+import studio.phaseshift.metatron.AbstractMetatronTest;
+import studio.phaseshift.metatron.furi.fURI;
+import studio.phaseshift.metatron.isa.Space;
+import studio.phaseshift.metatron.isa.m.mach.type.Computer;
+import studio.phaseshift.metatron.isa.m.mach.type.Machine;
+import studio.phaseshift.metatron.isa.m.space.memSpace;
+import studio.phaseshift.metatron.isa.m.sys.ui.graphitty.Graphitty;
+import studio.phaseshift.metatron.isa.m.type.Lst;
+import studio.phaseshift.metatron.isa.m.type.Obj;
+import studio.phaseshift.metatron.isa.m.type.Rec;
+import studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer;
 
 /**
  * A console is one consumer of its executor, not the executor itself: it
@@ -75,15 +72,15 @@ public class ConsoleTest extends AbstractMetatronTest {
             @Override
             void command(final String line) {
                 if (":broken".equals(line)) {
-                    throw new IllegalStateException("command failed") {
-                        @Override
-                        public void printStackTrace(final PrintWriter writer) {
-                            traces.incrementAndGet();
-                            super.printStackTrace(writer);
-                        }
-                    };
+                    throw new IllegalStateException("command failed");
                 }
                 super.command(line);
+            }
+
+            @Override
+            void showLastTurnFailure(final String view) {
+                assertEquals("trace", view);
+                traces.incrementAndGet();
             }
         };
         try {
@@ -97,17 +94,19 @@ public class ConsoleTest extends AbstractMetatronTest {
                     return switch (prompts.size()) {
                         case 1 -> throw new NullPointerException("midVal is null");
                         case 2 -> ":broken";
-                        case 3 -> "6.mult(7)";
+                        case 3 -> "y";
                         case 4 -> {
-                            assertEquals(0, traces.get(), "recovery did not open a diagnostic");
-                            yield ":error";
+                            assertEquals(1, traces.get(), "y opens the trace viewer");
+                            yield "6.mult(7)";
                         }
-                        default -> throw new EndOfFileException();
+                        default -> null;
                     };
                 }
             });
             assertTrue(question.answer().isCompletedExceptionally(), "release the job waiting for input");
-            assertEquals(Collections.nCopies(4, console.prompt()), prompts.subList(1, prompts.size()));
+            assertEquals(
+                    List.of("see stack trace [y/N]? ", "see stack trace [y/N]? ", console.prompt(), console.prompt()),
+                    prompts.subList(1, prompts.size()));
             assertEquals(1, traces.get(), "the explicit command displayed the saved exception");
             assertFalse(console.inReadLine(), "EOF releases the reader");
             final Lst answers = console.executor().at(uri("result"));
@@ -129,11 +128,15 @@ public class ConsoleTest extends AbstractMetatronTest {
             final Lst answers = executor.at(uri("result"));
             assertEquals(1L, submits.count(), "the console's line stands on the submit ledger");
             checkEquality(this.LOG, submits.lstValue().getFirst().asRec().at(uri(CODE)), jnt(7), true);
-            assertFalse(submits.lstValue().getFirst().asRec().at(uri(USER)).isNoObj(), "the line names who submitted it");
+            assertFalse(
+                    submits.lstValue().getFirst().asRec().at(uri(USER)).isNoObj(), "the line names who submitted it");
             assertEquals(1L, answers.count(), "and its answer on the result ledger");
             checkEquality(this.LOG, answers.lstValue().getFirst().asRec().at(uri(OBJ)), jnt(7), true);
-            checkEquality(this.LOG, answers.lstValue().getFirst().asRec().at(uri(SUBMIT)),
-                    submits.lstValue().getFirst().asRec().at(uri(SEQ)), true);
+            checkEquality(
+                    this.LOG,
+                    answers.lstValue().getFirst().asRec().at(uri(SUBMIT)),
+                    submits.lstValue().getFirst().asRec().at(uri(SEQ)),
+                    true);
         } finally {
             closeConsole(console);
         }
@@ -147,13 +150,22 @@ public class ConsoleTest extends AbstractMetatronTest {
             console.execute("2.plus(3)");
             console.execute("7");
             final Executor executor = console.executor();
-            assertEquals(3L, executor.at(uri("submit")).asLst().count(), "every executed line stands on the history, read through the submit door");
+            assertEquals(
+                    3L,
+                    executor.at(uri("submit")).asLst().count(),
+                    "every executed line stands on the history, read through the submit door");
             // a job's answer lands when it halts, on a thread of its own: wait for all three
             assertTrue(awaits(() -> executor.at(uri("result")).asLst().count() >= 3, 2000), "every answer lands");
             // each answer names the submit it answers, whatever order the jobs halted in
             final Map<Obj, Obj> answers = new HashMap<>();
-            executor.at(uri("result")).asLst().lstValue().forEach(landed -> answers.put(landed.asRec().at(uri(SUBMIT)), landed.asRec().at(uri(OBJ))));
-            final List<Obj> submits = executor.at(uri("submit")).asLst().lstValue().stream().map(submit -> submit.asRec().<Obj>at(uri(SEQ))).toList();
+            executor.at(uri("result"))
+                    .asLst()
+                    .lstValue()
+                    .forEach(landed -> answers.put(
+                            landed.asRec().at(uri(SUBMIT)), landed.asRec().at(uri(OBJ))));
+            final List<Obj> submits = executor.at(uri("submit")).asLst().lstValue().stream()
+                    .map(submit -> submit.asRec().<Obj>at(uri(SEQ)))
+                    .toList();
             checkEquality(this.LOG, answers.get(submits.get(0)), jnt(42), true);
             checkEquality(this.LOG, answers.get(submits.get(1)), jnt(5), true);
             checkEquality(this.LOG, answers.get(submits.get(2)), jnt(7), true);
@@ -207,12 +219,13 @@ public class ConsoleTest extends AbstractMetatronTest {
         final Console console = new Console(rec(), VID);
         final List<Obj> heard = Collections.synchronizedList(new ArrayList<>());
         try {
-            Machine.write(VID.extend("executor").extend("chat").addQ(SUBQ), instC(f("/test/console/listener").dom(LST_TID).rng(NOOBJ_TID), lst(),
-                    (lhs, inst) -> {
+            Machine.write(
+                    VID.extend("executor").extend("chat").addQ(SUBQ),
+                    instC(f("/test/console/listener").dom(LST_TID).rng(NOOBJ_TID), lst(), (lhs, inst) -> {
                         heard.add(lhs.asLst().at(1));
                         return noobj();
                     }));
-            console.executor().recValue().remove(uri(OUT));   // shown nowhere: the subscriber is the test's
+            console.executor().recValue().remove(uri(OUT)); // shown nowhere: the subscriber is the test's
             console.executor().chat(uri("/usr/claude"), str("the build is green"));
             assertTrue(awaits(() -> !heard.isEmpty(), 2000), "the subscriber heard the chat line");
             checkEquality(this.LOG, heard.getFirst().asRec().at(uri(TEXT)), str("the build is green"), true);
@@ -230,9 +243,14 @@ public class ConsoleTest extends AbstractMetatronTest {
             assertNotNull(console.collabPanel, "the agent glyph opened the panel");
             console.executor().chat(uri_noobj(), str("only mine"));
             console.executor().chat(uri("/usr/claude"), str("are you there?"));
-            assertTrue(awaits(() -> null != console.collabPanel && console.collabPanel.format().contains("are you there?"), 2000),
+            assertTrue(
+                    awaits(
+                            () -> null != console.collabPanel
+                                    && console.collabPanel.format().contains("are you there?"),
+                            2000),
                     "the agent's line shows on the panel");
-            assertFalse(console.collabPanel.format().contains("only mine"), "the console's own line is not shown again");
+            assertFalse(
+                    console.collabPanel.format().contains("only mine"), "the console's own line is not shown again");
             CommandPalette.toggleCollabPanel();
             assertNull(console.collabPanel, "a second click closed it");
         } finally {
@@ -247,8 +265,14 @@ public class ConsoleTest extends AbstractMetatronTest {
         final Executor executor = new Executor(f("/usr/marko"), null);
         executor.submit(jnt(7), uri("/usr/claude"));
         executor.chat(uri("/usr/claude"), str("{{r}}are you there?{{X}}"));
-        assertEquals(List.of("/usr/claude mtron> 7", "/usr/claude ==> 7", "\uD83D\uDCAC /usr/claude {{r}}are you there?{{X}}"),
-                executor.entries().stream().map(entry -> shown(Console.entryMarkup(entry))).toList());
+        assertEquals(
+                List.of(
+                        "/usr/claude mtron> 7",
+                        "/usr/claude ==> 7",
+                        "\uD83D\uDCAC /usr/claude {{r}}are you there?{{X}}"),
+                executor.entries().stream()
+                        .map(entry -> shown(Console.entryMarkup(entry)))
+                        .toList());
     }
 
     /**
@@ -267,8 +291,7 @@ public class ConsoleTest extends AbstractMetatronTest {
         return new Console(rec(), vid) {
             @Override
             public void write(final Object object) {
-                if (!(object instanceof Obj))
-                    shown.add(shown(object.toString()));
+                if (!(object instanceof Obj)) shown.add(shown(object.toString()));
             }
         };
     }
@@ -283,8 +306,11 @@ public class ConsoleTest extends AbstractMetatronTest {
             shown.clear();
             console.executor().submit(ObjmtronSerializer.parse("5.mult(5)"), uri_noobj());
             console.executor().submit(ObjmtronSerializer.parse("6.mult(7)"), uri("/usr/claude"));
-            assertTrue(awaits(() -> shown.contains("/usr/claude ==> 42"), 2000), "the agent's answer is shown: " + shown);
-            assertEquals(List.of("/usr/claude mtron> start(6).mult(7)", "/usr/claude ==> 42"), List.copyOf(shown),
+            assertTrue(
+                    awaits(() -> shown.contains("/usr/claude ==> 42"), 2000), "the agent's answer is shown: " + shown);
+            assertEquals(
+                    List.of("/usr/claude mtron> start(6).mult(7)", "/usr/claude ==> 42"),
+                    List.copyOf(shown),
                     "the agent's submit then its answer, and nothing of the console's own");
         } finally {
             closeConsole(console);
@@ -299,7 +325,11 @@ public class ConsoleTest extends AbstractMetatronTest {
             console.executor().recValue().put(uri(OUT), uri(WIDGET));
             shown.clear();
             console.executor().chat(uri("/usr/claude"), str("pushed the fix"));
-            assertTrue(awaits(() -> StatusLine.history().stream().anyMatch(message -> message.contains("new on the shared console")), 2000),
+            assertTrue(
+                    awaits(
+                            () -> StatusLine.history().stream()
+                                    .anyMatch(message -> message.contains("new on the shared console")),
+                            2000),
                     "the bar says so: " + StatusLine.history());
             assertEquals(List.of(), List.copyOf(shown), "and nothing is printed inline");
             assertNull(console.collabPanel, "nor is the panel opened for the person");
@@ -314,7 +344,9 @@ public class ConsoleTest extends AbstractMetatronTest {
         final Console console = new Console(rec(), VID);
         final fURI chat = VID.extend("executor").extend("chat");
         try {
-            Machine.write(chat.addQ(SUBQ), instC(f("/test/console/listener").dom(LST_TID).rng(NOOBJ_TID), lst(), (lhs, inst) -> noobj()));
+            Machine.write(
+                    chat.addQ(SUBQ),
+                    instC(f("/test/console/listener").dom(LST_TID).rng(NOOBJ_TID), lst(), (lhs, inst) -> noobj()));
             assertEquals(2L, subscriptionsOf(chat), "the console's and the third party's");
         } finally {
             closeConsole(console);
@@ -336,9 +368,22 @@ public class ConsoleTest extends AbstractMetatronTest {
             final Obj answer = executor.submit(ObjmtronSerializer.parse("6.mult(7)"), uri("/usr/claude"));
             assertTrue(answer instanceof Computer, "the line started: " + answer);
             assertTrue(awaits(() -> executor.at(uri(RESULT)).asLst().count() == 1, 2000), "its answer landed");
-            checkEquality(this.LOG, executor.at(uri(RESULT)).asLst().lstValue().getFirst().asRec().at(uri(OBJ)), jnt(42), true);
+            checkEquality(
+                    this.LOG,
+                    executor.at(uri(RESULT))
+                            .asLst()
+                            .lstValue()
+                            .getFirst()
+                            .asRec()
+                            .at(uri(OBJ)),
+                    jnt(42),
+                    true);
             executor.chat(uri("/usr/claude"), str("nobody hears this"));
-            assertEquals(List.of(0L, 1L), executor.at(uri(HISTORY)).asLst().lstValue().stream().map(entry -> entry.asRec().at(uri(SEQ)).intValue()).toList(),
+            assertEquals(
+                    List.of(0L, 1L),
+                    executor.at(uri(HISTORY)).asLst().lstValue().stream()
+                            .map(entry -> entry.asRec().at(uri(SEQ)).intValue())
+                            .toList(),
                     "one submit and one answer: the line ran once");
             assertTrue(space.isSpace(), "the space stood for the test");
         } finally {
@@ -347,20 +392,25 @@ public class ConsoleTest extends AbstractMetatronTest {
     }
 
     @ParameterizedTest
-    @CsvSource(value = {
-            ":collab> are you there?  % are you there?",
-            ":collab>are you there?   % are you there?",
-            ":collab >  hi            % hi",
-            ":collab>                 % ",               // no text, nothing said
-            ":nosuchcommand> hi       % "                // no such command, nothing done
-    }, delimiter = '%')
+    @CsvSource(
+            value = {
+                ":collab> are you there?  % are you there?",
+                ":collab>are you there?   % are you there?",
+                ":collab >  hi            % hi",
+                ":collab>                 % ", // no text, nothing said
+                ":nosuchcommand> hi       % " // no such command, nothing done
+            },
+            delimiter = '%')
     void aColonLineNamesItsCommandUpToASpaceOrAChevron(final String line, final String said) {
         final Console console = new Console(rec(), VID);
         try {
             new CommandPalette(console).attach(rec());
             console.command(line);
-            assertEquals(null == said ? List.of() : List.of(str(said)),
-                    console.executor().at(uri(CHAT)).asLst().lstValue().stream().map(entry -> entry.asRec().<Obj>at(uri(TEXT))).toList(),
+            assertEquals(
+                    null == said ? List.of() : List.of(str(said)),
+                    console.executor().at(uri(CHAT)).asLst().lstValue().stream()
+                            .map(entry -> entry.asRec().<Obj>at(uri(TEXT)))
+                            .toList(),
                     line);
         } finally {
             closeConsole(console);
@@ -381,14 +431,16 @@ public class ConsoleTest extends AbstractMetatronTest {
     }
 
     @ParameterizedTest
-    @CsvSource(value = {
-            "on                % submit  % true",
-            "off               % submit  % false",
-            "+halt             % halt    % true",
-            "-history          % history % false",
-            "on +halt -chat    % chat    % false",
-            "+nosuchtool       % nosuchtool % false"  // an unknown tool is reported, and allowed nothing
-    }, delimiter = '%')
+    @CsvSource(
+            value = {
+                "on                % submit  % true",
+                "off               % submit  % false",
+                "+halt             % halt    % true",
+                "-history          % history % false",
+                "on +halt -chat    % chat    % false",
+                "+nosuchtool       % nosuchtool % false" // an unknown tool is reported, and allowed nothing
+            },
+            delimiter = '%')
     void theCollabCommandSetsTheExecutorsAllowances(final String args, final String tool, final boolean allowed) {
         final Console console = new Console(rec(), VID);
         try {

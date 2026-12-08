@@ -18,6 +18,37 @@
 
 package studio.phaseshift.metatron.isa.m.sys.ui.console;
 
+import static studio.phaseshift.metatron.BootLoader.BOOTING;
+import static studio.phaseshift.metatron.Tokens.*;
+import static studio.phaseshift.metatron.furi.fURI.Singleton.ALL;
+import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
+import static studio.phaseshift.metatron.furi.q.QCollection.docWrap;
+import static studio.phaseshift.metatron.isa.m.mach.type.thread.VirtualThread.virtual;
+import static studio.phaseshift.metatron.isa.m.parser.mFluent.StartLess.auto_;
+import static studio.phaseshift.metatron.isa.m.sys.sysInstSet.SYS;
+import static studio.phaseshift.metatron.isa.m.sys.ui.uiInstSet.UI_CONSOLE_TID;
+import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
+import static studio.phaseshift.metatron.isa.m.type.Uri.uri_noobj;
+import static studio.phaseshift.metatron.isa.m.type.impl.MFail.fail;
+import static studio.phaseshift.metatron.isa.m.type.impl.MInst.*;
+import static studio.phaseshift.metatron.isa.m.type.impl.MInt.jnt;
+import static studio.phaseshift.metatron.isa.m.type.impl.MLst.lst;
+import static studio.phaseshift.metatron.isa.m.type.impl.MObjs.objs;
+import static studio.phaseshift.metatron.isa.m.type.impl.MStr.str;
+import static studio.phaseshift.metatron.isa.m.type.impl.MType.T;
+import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
+import static studio.phaseshift.metatron.util.CommonUtil.HEADER_FILE;
+import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
+
+import java.io.Closeable;
+import java.io.IOException;
+import java.nio.file.Path;
+import java.nio.file.Paths;
+import java.util.Calendar;
+import java.util.Comparator;
+import java.util.List;
+import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.stream.IntStream;
 import org.jline.builtins.ConfigurationPath;
 import org.jline.keymap.KeyMap;
 import org.jline.reader.*;
@@ -43,8 +74,8 @@ import studio.phaseshift.metatron.isa.m.sys.ui.tmux.Pane;
 import studio.phaseshift.metatron.isa.m.sys.ui.tmux.SplitLayout;
 import studio.phaseshift.metatron.isa.m.sys.ui.tool.TraceTool;
 import studio.phaseshift.metatron.isa.m.sys.ui.tool.TypeDiffTool;
-import studio.phaseshift.metatron.isa.m.sys.ui.widget.FloatingSurface;
 import studio.phaseshift.metatron.isa.m.sys.ui.widget.AbstractWidget;
+import studio.phaseshift.metatron.isa.m.sys.ui.widget.FloatingSurface;
 import studio.phaseshift.metatron.isa.m.sys.ui.widget.PanelWidget;
 import studio.phaseshift.metatron.isa.m.sys.ui.widget.Utilities;
 import studio.phaseshift.metatron.isa.m.type.*;
@@ -57,38 +88,6 @@ import studio.phaseshift.metatron.util.CommonUtil;
 import studio.phaseshift.metatron.util.IteratorUtil;
 import studio.phaseshift.metatron.util.MTronException;
 
-import java.io.Closeable;
-import java.io.IOException;
-import java.nio.file.Path;
-import java.nio.file.Paths;
-import java.util.Calendar;
-import java.util.Comparator;
-import java.util.List;
-import java.util.concurrent.atomic.AtomicBoolean;
-import java.util.stream.IntStream;
-
-import static studio.phaseshift.metatron.BootLoader.BOOTING;
-import static studio.phaseshift.metatron.Tokens.*;
-import static studio.phaseshift.metatron.furi.fURI.Singleton.ALL;
-import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
-import static studio.phaseshift.metatron.furi.q.QCollection.docWrap;
-import static studio.phaseshift.metatron.isa.m.mach.type.thread.VirtualThread.virtual;
-import static studio.phaseshift.metatron.isa.m.parser.mFluent.StartLess.auto_;
-import static studio.phaseshift.metatron.isa.m.sys.sysInstSet.SYS;
-import static studio.phaseshift.metatron.isa.m.sys.ui.uiInstSet.UI_CONSOLE_TID;
-import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
-import static studio.phaseshift.metatron.isa.m.type.Uri.uri_noobj;
-import static studio.phaseshift.metatron.isa.m.type.impl.MFail.fail;
-import static studio.phaseshift.metatron.isa.m.type.impl.MInst.*;
-import static studio.phaseshift.metatron.isa.m.type.impl.MInt.jnt;
-import static studio.phaseshift.metatron.isa.m.type.impl.MLst.lst;
-import static studio.phaseshift.metatron.isa.m.type.impl.MObjs.objs;
-import static studio.phaseshift.metatron.isa.m.type.impl.MStr.str;
-import static studio.phaseshift.metatron.isa.m.type.impl.MType.T;
-import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
-import static studio.phaseshift.metatron.util.CommonUtil.HEADER_FILE;
-import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
-
 public class Console extends MRec implements Closeable, Runnable {
 
     public static final String METATRON_VERSION = "0.1-alpha";
@@ -97,6 +96,7 @@ public class Console extends MRec implements Closeable, Runnable {
      * The one prompt the console shows — mtron is the only language it runs.
      */
     public static final String PROMPT = "{{m}}mtron{{g}}> ";
+
     public static final String MTRON_NANORC = "mtron.nanorc";
     public static Path HISTORY_FILE = Paths.get(".metatron.history");
     public Inst history = instA(f("dummy"));
@@ -110,6 +110,7 @@ public class Console extends MRec implements Closeable, Runnable {
      * plain serializer writes the uri and nothing downstream can tell it apart from text.
      */
     public ObjSerializer<String> serializer = new ObjmtronUISerializer();
+
     public Inst statusLine = instLambda((lhs, inst) -> {
         StatusLine.message(inst.arg(0));
         return noobj();
@@ -119,10 +120,10 @@ public class Console extends MRec implements Closeable, Runnable {
     private final LineReader reader;
     private final Widgets widgets;
     private final StatusLine status;
-    private final static ConfigurationPath configurations = new ConfigurationPath(
-            Paths.get("conf"),                                     // application-wide settings
+    private static final ConfigurationPath configurations = new ConfigurationPath(
+            Paths.get("conf"), // application-wide settings
             Paths.get(System.getProperty("user.home"), ".metatron") // user-specific settings
-    );
+            );
     /**
      * The console of this process, or null when there is none: set by the
      * constructor and given back by {@link #close()}, together with the terminal.
@@ -133,6 +134,7 @@ public class Console extends MRec implements Closeable, Runnable {
      * evaluation.  Set when the console binds its repl thread.
      */
     public static volatile fURI CONSOLE_THREAD_VID = null;
+
     public Computer machine = null;
     public static AtomicBoolean userMode = new AtomicBoolean(false);
 
@@ -158,6 +160,7 @@ public class Console extends MRec implements Closeable, Runnable {
 
     private final AtomicBoolean needsRedraw = new AtomicBoolean(false);
     private volatile Throwable lastTurnFailure;
+    private volatile boolean offerStackTrace;
     private boolean traceEnabled = false; // True when :trace toggled on — dumps Java stack on fail
     private FloatingSurface floatingSurface;
 
@@ -220,7 +223,6 @@ public class Console extends MRec implements Closeable, Runnable {
      */
     private final ScreenView screenView = new ScreenView(this);
 
-
     /**
      * The shared {@link FloatingSurface} for this console session.
      * Widgets pinned here are redrawn automatically at every prompt cycle.
@@ -233,17 +235,14 @@ public class Console extends MRec implements Closeable, Runnable {
             this.screenView.installScreenWriter();
             // The screen also takes the rows the widgets draw over: the surface reports
             // what it erased and stops blanking rows it does not own (see repairRowedRows).
-            if (screenMode())
-                this.floatingSurface.setDamageListener(band -> this.repairRows(band[0], band[1]));
+            if (screenMode()) this.floatingSurface.setDamageListener(band -> this.repairRows(band[0], band[1]));
         }
         return this.floatingSurface;
     }
 
-
     boolean screenAppends() {
         return this.screenView.screenAppends();
     }
-
 
     /**
      * Where the link trace goes, when it is asked for (see {@link #linkTrace}) — a file, never the
@@ -263,9 +262,11 @@ public class Console extends MRec implements Closeable, Runnable {
     static void linkTrace(final String format, final Object... args) {
         if (null == LINK_TRACE) return;
         try {
-            java.nio.file.Files.writeString(java.nio.file.Path.of(LINK_TRACE),
+            java.nio.file.Files.writeString(
+                    java.nio.file.Path.of(LINK_TRACE),
                     String.format(format, args) + System.lineSeparator(),
-                    java.nio.file.StandardOpenOption.CREATE, java.nio.file.StandardOpenOption.APPEND);
+                    java.nio.file.StandardOpenOption.CREATE,
+                    java.nio.file.StandardOpenOption.APPEND);
         } catch (final Exception ignore) {
             // a trace is never worth an error
         }
@@ -303,7 +304,7 @@ public class Console extends MRec implements Closeable, Runnable {
             public int read() {
                 if (this.at >= this.pending.length) {
                     final String line = HumanBroker.readHumanLine(null);
-                    if (null == line) return -1;    // end of input, not a blank line
+                    if (null == line) return -1; // end of input, not a blank line
                     this.pending = (line + "\n").getBytes(java.nio.charset.StandardCharsets.UTF_8);
                     this.at = 0;
                 }
@@ -323,7 +324,8 @@ public class Console extends MRec implements Closeable, Runnable {
      */
     public String linkReport() {
         final Terminal term = getTerminal();
-        return String.format("clickable %s, underline %s, screen %s, %s, %d row(s) with links, pointer %s, "
+        return String.format(
+                "clickable %s, underline %s, screen %s, %s, %d row(s) with links, pointer %s, "
                         + "terminal mouse %s, at prompt %s",
                 Graphitty.linkClickable() ? "on" : "off",
                 Graphitty.linkUnderline() ? "on" : "off",
@@ -351,11 +353,11 @@ public class Console extends MRec implements Closeable, Runnable {
         this.screenView.clearTranscript();
     }
 
-
     /**
      * Minimum ms between content-only live redraws triggered by pane output.
      */
     private static final long PANE_RENDER_THROTTLE_MS = 80;
+
     private volatile long lastPaneRenderMs = 0;
 
     /**
@@ -372,6 +374,7 @@ public class Console extends MRec implements Closeable, Runnable {
      * Snapshot of buffer length used to detect keystrokes via polling.
      */
     private volatile int lastBufferLength = 0;
+
     private volatile boolean pendingPaneFlush = false;
     /**
      * When non-null, the next {@code readLine()} call will pre-fill the JLine
@@ -395,10 +398,9 @@ public class Console extends MRec implements Closeable, Runnable {
 
     public Console(final Rec options, final fURI vid) {
         super(options.jvm(), UI_CONSOLE_TID, vid);
-        if (this.at(USER).isNoObj() && null != vid)
-            this.at(USER, uri(this.vid.retract(1)), MUTABLE);
+        if (this.at(USER).isNoObj() && null != vid) this.at(USER, uri(this.vid.retract(1)), MUTABLE);
         this.executor = new Executor(
-                this.at(USER).uriValue(),   // user
+                this.at(USER).uriValue(), // user
                 vid == null ? null : vid.extend("executor")); // vid
         this.recValue().put(uri("executor"), this.executor);
         BootLoader.ONE_SHOT = false;
@@ -410,20 +412,18 @@ public class Console extends MRec implements Closeable, Runnable {
             // Register the pane writer so GraphittyLogger.targetPane(id) works.
             // GraphittyLogger lives in the graphitty sub-package and cannot import Console
             // directly, so we supply a lambda here to bridge the two.
-            GraphittyLogger.registerPaneWriter((paneId, message) ->
-                    this.getAllPanes().stream()
-                            .filter(p -> p.id() == paneId)
-                            .findFirst()
-                            .ifPresent(p -> p.appendOutput(message)));
+            GraphittyLogger.registerPaneWriter((paneId, message) -> this.getAllPanes().stream()
+                    .filter(p -> p.id() == paneId)
+                    .findFirst()
+                    .ifPresent(p -> p.appendOutput(message)));
             // Append-without-newline writer — mirrors System.out.print() for
             // logger.none() (e.g. waiting dots in mModel.chat()).  Without this,
             // each . would be its own buffer line, producing vertical dots instead
             // of horizontal accumulation.
-            GraphittyLogger.registerAppendPaneWriter((paneId, message) ->
-                    this.getAllPanes().stream()
-                            .filter(p -> p.id() == paneId)
-                            .findFirst()
-                            .ifPresent(p -> p.appendOutput(message, false)));
+            GraphittyLogger.registerAppendPaneWriter((paneId, message) -> this.getAllPanes().stream()
+                    .filter(p -> p.id() == paneId)
+                    .findFirst()
+                    .ifPresent(p -> p.appendOutput(message, false)));
 
             final DefaultParser parser = ReaderSetup.parser();
             Console.terminal = ReaderSetup.buildTerminal(this.jobs::interruptActive, this::onResize);
@@ -453,7 +453,7 @@ public class Console extends MRec implements Closeable, Runnable {
             // xterm with modifyOtherKeys, iTerm2, etc.) will send distinguishable
             // sequences for Shift+Backspace and other modified keys.
             // Backward-compatible: terminals that don't understand these sequences ignore them.
-            terminal.writer().print("\033[>1u");   // kitty progressive enhancement 1 (disambiguate)
+            terminal.writer().print("\033[>1u"); // kitty progressive enhancement 1 (disambiguate)
             terminal.writer().print("\033[>4;2m"); // xterm modifyOtherKeys level 2
             terminal.writer().flush();
             // Give the cursor a visible, blinking style from the first prompt — a terminal
@@ -464,39 +464,67 @@ public class Console extends MRec implements Closeable, Runnable {
             this.outputHeader("");
             ReaderSetup.installSystemRegistry(parser, terminal, configurations);
             this.reader = ReaderSetup.buildReader(parser, terminal, this);
-            this.widgets = new Widgets(this.reader) { /* keys bound by CommandPalette.bindKeys */
-            };
+            this.widgets =
+                    new Widgets(this.reader) {
+                        /* keys bound by CommandPalette.bindKeys */
+                    };
             this.status = new StatusLine(this);
-            docWrap(virtual(instLambda((lhs, inst2) -> {
-                Console.this.status.run();
-                return jnt(0);
-            }), SYS.extend("thread/console_statusline")), "console statusline").apply();
+            docWrap(
+                            virtual(
+                                    instLambda((lhs, inst2) -> {
+                                        Console.this.status.run();
+                                        return jnt(0);
+                                    }),
+                                    SYS.extend("thread/console_statusline")),
+                            "console statusline")
+                    .apply();
             // The hotkey watcher reads the terminal whenever a foreground job
             // holds the console (see awaitForeground).  It is a platform thread
             // on purpose: it parks inside a blocking terminal read, which is
             // exactly the work the repl thread must not be doing.
-            docWrap(CoreThread.core(instLambda((lhs, inst2) -> {
-                Console.this.watchTerminal();
-                return noobj();
-            }), SYS.extend("thread/console_hotkey")), "console hotkey watcher").applyAsync();
-            this.history = auto_(instC(f("history").dom(ALL).rng(REC_TID.maybeSome()), lst(T(ALL)),
-                    (lhs, inst) -> objs(IteratorUtil.list(this.reader.getHistory().reverseIterator())
-                            .stream()
-                            .sorted(Comparator.comparing(History.Entry::time))
-                            .map(s -> rec(uri(TIME), str(s.time().toString()), uri(ENTRY), str(s.line())))
-                    ))).tryToInst().as();
+            docWrap(
+                            CoreThread.core(
+                                    instLambda((lhs, inst2) -> {
+                                        Console.this.watchTerminal();
+                                        return noobj();
+                                    }),
+                                    SYS.extend("thread/console_hotkey")),
+                            "console hotkey watcher")
+                    .applyAsync();
+            this.history = auto_(instC(
+                            f("history").dom(ALL).rng(REC_TID.maybeSome()),
+                            lst(T(ALL)),
+                            (lhs, inst) -> objs(
+                                    IteratorUtil.list(this.reader.getHistory().reverseIterator()).stream()
+                                            .sorted(Comparator.comparing(History.Entry::time))
+                                            .map(s -> rec(
+                                                    uri(TIME), str(s.time().toString()), uri(ENTRY), str(s.line()))))))
+                    .tryToInst()
+                    .as();
             // THE SHARED STREAM'S SUBSCRIBER (Marko, 2026-12-03): the executor publishes every submit, answer and
             // chat line at its doors (<executor>/history, <executor>/chat) to the ?subq subscriptions of the space
             // this console stands in, and this one shows the entries it did not take itself where the executor's
             // out says. Anyone may subscribe another; a space without subq shares nothing
             // A NAMED SUBSCRIPTION (its sub::T's vid), so the console unsubscribes itself alone when it closes
             if (null != vid && QCollection.subscribable(vid.extend("executor").extend("+")))
-                Machine.write(vid.extend("executor").extend("+").addQ(SUBQ), rec(mutableMap(
-                        uri(TARGET), uri(vid.extend("executor").extend("+")),
-                        uri(CODE), instC(UI_CONSOLE_TID.extend("deliver").dom(LST_TID).rng(NOOBJ_TID), lst(), (lhs, inst) -> {
-                            this.deliver();
-                            return noobj();
-                        })), QCollection.SUBQ_SUB_TID, vid.extend("deliver")));
+                Machine.write(
+                        vid.extend("executor").extend("+").addQ(SUBQ),
+                        rec(
+                                mutableMap(
+                                        uri(TARGET), uri(vid.extend("executor").extend("+")),
+                                        uri(CODE),
+                                                instC(
+                                                        UI_CONSOLE_TID
+                                                                .extend("deliver")
+                                                                .dom(LST_TID)
+                                                                .rng(NOOBJ_TID),
+                                                        lst(),
+                                                        (lhs, inst) -> {
+                                                            this.deliver();
+                                                            return noobj();
+                                                        })),
+                                QCollection.SUBQ_SUB_TID,
+                                vid.extend("deliver")));
         } catch (final Exception e) {
             throw MTronException.of(e);
         }
@@ -512,11 +540,11 @@ public class Console extends MRec implements Closeable, Runnable {
         final String cmd = line.substring(1).trim();
         final int end = IntStream.range(0, cmd.length())
                 .filter(i -> Character.isWhitespace(cmd.charAt(i)) || '>' == cmd.charAt(i))
-                .findFirst().orElse(cmd.length());
+                .findFirst()
+                .orElse(cmd.length());
         final String args = cmd.substring(end).trim();
         final Obj command = this.at("menu/" + cmd.substring(0, end));
-        if (!command.isNoObj())
-            command.apply(args.isEmpty() ? noobj() : str(args));
+        if (!command.isNoObj()) command.apply(args.isEmpty() ? noobj() : str(args));
     }
 
     /**
@@ -535,6 +563,7 @@ public class Console extends MRec implements Closeable, Runnable {
      * How many rows of the shared stream the panel shows, and how wide it is.
      */
     private static final int COLLAB_ROWS = 20;
+
     private static final int COLLAB_WIDTH = 80;
 
     /**
@@ -549,22 +578,19 @@ public class Console extends MRec implements Closeable, Runnable {
         final List<Rec> fresh = this.executor.entries().stream()
                 .filter(entry -> entry.at(uri(SEQ)).intValue() > this.shown)
                 .toList();
-        if (fresh.isEmpty())
-            return;
+        if (fresh.isEmpty()) return;
         this.shown = fresh.getLast().at(uri(SEQ)).intValue();
-        final List<Rec> shared = fresh.stream().filter(entry -> !this.executor.defaultUser.equals(entry.at(uri(USER)))).toList();
-        if (shared.isEmpty())
-            return;
+        final List<Rec> shared = fresh.stream()
+                .filter(entry -> !this.executor.defaultUser.equals(entry.at(uri(USER))))
+                .toList();
+        if (shared.isEmpty()) return;
         final Obj out = this.executor.at(uri(OUT));
-        if (uri(CONSOLE).equals(out))
-            shared.forEach(entry -> this.showAbove(entryMarkup(entry)));
-            // the panel is only ever floated, refreshed and closed under the console's lock (see the glyph's toggle), so a
-            // delivery never brings back a panel the person just closed
+        if (uri(CONSOLE).equals(out)) shared.forEach(entry -> this.showAbove(entryMarkup(entry)));
+        // the panel is only ever floated, refreshed and closed under the console's lock (see the glyph's toggle), so a
+        // delivery never brings back a panel the person just closed
         else if (uri(WIDGET).equals(out)) {
-            if (null != this.collabPanel)
-                this.floatCollabPanel();
-            else
-                StatusLine.message(str("\uD83E\uDD16 " + shared.size() + " new on the shared console"));
+            if (null != this.collabPanel) this.floatCollabPanel();
+            else StatusLine.message(str("\uD83E\uDD16 " + shared.size() + " new on the shared console"));
         }
     }
 
@@ -575,12 +601,18 @@ public class Console extends MRec implements Closeable, Runnable {
      */
     static String entryMarkup(final Rec entry) {
         final Obj user = entry.at(uri(USER));
-        final String who = "{{m}}" + literal(user.isNoObj() ? "?" : user.uriValue().toString()) + "{{X}} ";
+        final String who =
+                "{{m}}" + literal(user.isNoObj() ? "?" : user.uriValue().toString()) + "{{X}} ";
         if (entry.has(uri(CODE)))
-            return who + PROMPT + literal(Highlighter.line(ObjmtronUISerializer.blackWhite().write(entry.atDirect(uri(CODE)))));
+            return who
+                    + PROMPT
+                    + literal(Highlighter.line(ObjmtronUISerializer.blackWhite().write(entry.atDirect(uri(CODE)))));
         if (entry.has(uri(TEXT)))
-            return "{{y}}\uD83D\uDCAC{{X}} " + who + literal(entry.atDirect(uri(TEXT)).toCleanString());
-        return who + "{{m}}=={{g}}>{{X}} " + Highlighter.indentResult(Highlighter.format(ObjmtronUISerializer.unlinked().write(entry.atDirect(uri(OBJ)))));
+            return "{{y}}\uD83D\uDCAC{{X}} " + who
+                    + literal(entry.atDirect(uri(TEXT)).toCleanString());
+        return who + "{{m}}=={{g}}>{{X}} "
+                + Highlighter.indentResult(
+                        Highlighter.format(ObjmtronUISerializer.unlinked().write(entry.atDirect(uri(OBJ)))));
     }
 
     /**
@@ -597,12 +629,10 @@ public class Console extends MRec implements Closeable, Runnable {
      * {@code printAbove} while it reads, the screen or the active pane where those own the rows, else a plain write.
      */
     private void showAbove(final String markup) {
-        if (this.inReadLine && !screenMode() && !this.isSplitMode())
-            this.reader.printAbove(Graphitty.string(markup));
+        if (this.inReadLine && !screenMode() && !this.isSplitMode()) this.reader.printAbove(Graphitty.string(markup));
         else if (this.isSplitMode() && null != this.panes.activePane())
             this.panes.activePane().appendOutput(Graphitty.string(markup));
-        else
-            this.write(markup + "\n");
+        else this.write(markup + "\n");
     }
 
     /**
@@ -614,7 +644,8 @@ public class Console extends MRec implements Closeable, Runnable {
                 .filter(entry -> !this.executor.defaultUser.equals(entry.at(uri(USER))))
                 .map(Console::entryMarkup)
                 .toList();
-        final PanelWidget panel = new PanelWidget("\uD83E\uDD16 {{m}}shared console{{g}} (" + rows.size() + "){{b}}",
+        final PanelWidget panel = new PanelWidget(
+                "\uD83E\uDD16 {{m}}shared console{{g}} (" + rows.size() + "){{b}}",
                 String.join("\n", rows.subList(Math.max(0, rows.size() - COLLAB_ROWS), rows.size())));
         final Stylable.Style<PanelWidget> style = Stylable.Style.empty();
         style.floatAt(FloatingSurface.Anchor.BOTTOM_RIGHT, COLLAB_WIDTH, 1, 0);
@@ -625,8 +656,7 @@ public class Console extends MRec implements Closeable, Runnable {
         panel.style(style);
         final PanelWidget previous = this.collabPanel;
         this.collabPanel = panel;
-        if (null != previous)
-            this.getFloatingSurface().remove(previous);
+        if (null != previous) this.getFloatingSurface().remove(previous);
         panel.run();
     }
 
@@ -638,8 +668,14 @@ public class Console extends MRec implements Closeable, Runnable {
     public void close() {
         try {
             // the shared stream's subscriber goes with the console: nothing is shown on a console that is gone
-            if (null != this.vid() && QCollection.subscribable(this.vid().extend("executor").extend("+")))
-                Machine.write(this.vid().extend("executor").extend("+").addQ(SUBQ, this.vid().extend("deliver")), noobj());
+            if (null != this.vid()
+                    && QCollection.subscribable(this.vid().extend("executor").extend("+")))
+                Machine.write(
+                        this.vid()
+                                .extend("executor")
+                                .extend("+")
+                                .addQ(SUBQ, this.vid().extend("deliver")),
+                        noobj());
         } catch (final Exception e) {
             LOG.debug("unable to unsubscribe the shared stream: %s", e.getMessage());
         }
@@ -703,7 +739,7 @@ public class Console extends MRec implements Closeable, Runnable {
             if (this == Console.LOCAL_INSTANCE) {
                 Console.LOCAL_INSTANCE = null;
                 Console.terminal = null;
-                //Graphitty.init(null);
+                // Graphitty.init(null);
             }
         }
     }
@@ -794,8 +830,8 @@ public class Console extends MRec implements Closeable, Runnable {
             // the same way; see the split branch below.
             this.reader.unsetOpt(LineReader.Option.AUTO_FRESH_LINE);
             this.reader.setVariable("COLUMNS", terminal.getWidth());
-            this.reader.setVariable(LineReader.SECONDARY_PROMPT_PATTERN,
-                    Graphitty.string("{{-X&v1&^1&m}}     {{g}}| {{X}}"));
+            this.reader.setVariable(
+                    LineReader.SECONDARY_PROMPT_PATTERN, Graphitty.string("{{-X&v1&^1&m}}     {{g}}| {{X}}"));
             // Repaint in full: a prompt begins after Enter has run jline's cursor down
             // a row, and jline's status line moves the terminal when it makes room for
             // itself — the screen has scrolled, so every row the painter believed it
@@ -825,17 +861,16 @@ public class Console extends MRec implements Closeable, Runnable {
             // ----------------------------------------------------------------
             final int[] pos = panes.calculatePanePosition(this, this.panes.activePane());
             if (pos == null) return; // activePane not in tree (stale ref) – skip constraints
-            final int paneStartCol = pos[1];   // 1-based left col of pane box
+            final int paneStartCol = pos[1]; // 1-based left col of pane box
             final int paneAvailWidth = pos[3];
-            final int contentStartCol = paneStartCol + 1;             // inside left border
+            final int contentStartCol = paneStartCol + 1; // inside left border
             final int rightBoundary = paneStartCol + paneAvailWidth - 2;
             this.reader.setVariable("COLUMNS", rightBoundary);
 
             // Secondary prompt: pad to the pane's left content column so
             // continuation lines also stay within the pane borders.
             final String secondaryPrompt =
-                    " ".repeat(Math.max(0, contentStartCol - 1))
-                            + Graphitty.string("{{g}}|{{X}} ");
+                    " ".repeat(Math.max(0, contentStartCol - 1)) + Graphitty.string("{{g}}|{{X}} ");
             this.reader.setVariable(LineReader.SECONDARY_PROMPT_PATTERN, secondaryPrompt);
 
         } else {
@@ -847,7 +882,8 @@ public class Console extends MRec implements Closeable, Runnable {
             // Use a clean secondary prompt when the seed buffer contains \_ lines
             // so the JLine "|" decoration doesn't appear before the \_ marker.
             final boolean hasChatLines = null != this.seedBuffer && this.seedBuffer.contains("\\_ ");
-            this.reader.setVariable(LineReader.SECONDARY_PROMPT_PATTERN,
+            this.reader.setVariable(
+                    LineReader.SECONDARY_PROMPT_PATTERN,
                     hasChatLines
                             ? Graphitty.string("{{-X-}}{{v1&^1&m}}")
                             : Graphitty.string("{{-X&v1&^1&m}}     {{g}}| {{X}}"));
@@ -1303,10 +1339,13 @@ public class Console extends MRec implements Closeable, Runnable {
      * has to happen on every exit path: quit, ctrl-c, or the launcher restarting the VM.
      */
     private void releaseTerminalOnExit() {
-        Runtime.getRuntime().addShutdownHook(new Thread(() -> {
-            this.pointer.releaseTerminalModesForExit();
-            ReaderSetup.resetCursor(terminal);
-        }, "metatron-console-teardown"));
+        Runtime.getRuntime()
+                .addShutdownHook(new Thread(
+                        () -> {
+                            this.pointer.releaseTerminalModesForExit();
+                            ReaderSetup.resetCursor(terminal);
+                        },
+                        "metatron-console-teardown"));
     }
 
     /**
@@ -1326,8 +1365,8 @@ public class Console extends MRec implements Closeable, Runnable {
      * @param widgets         widgets with a drawn region on screen
      * @param statusClickable the status bar has at least one segment with an action
      */
-    static boolean pointerWanted(final boolean focused, final boolean released, final int widgets,
-                                 final boolean statusClickable) {
+    static boolean pointerWanted(
+            final boolean focused, final boolean released, final int widgets, final boolean statusClickable) {
         return !released && (focused || widgets > 0 || statusClickable);
     }
 
@@ -1457,7 +1496,7 @@ public class Console extends MRec implements Closeable, Runnable {
         if (deferIfTyping && deferNonActivePaneRender()) return;
 
         // Get terminal dimensions (leave room for status line)
-        final int height = terminal.getHeight() - 1;  // -1 for status line only
+        final int height = terminal.getHeight() - 1; // -1 for status line only
         final int width = terminal.getWidth();
 
         // Clear pane area row-by-row with \033[K (erase-to-end-of-line).
@@ -1559,7 +1598,6 @@ public class Console extends MRec implements Closeable, Runnable {
         return this.screenView.openScreenLink(row, col, follow);
     }
 
-
     /**
      * Put back the rows a widget erased, then draw the widgets back over them.
      *
@@ -1621,12 +1659,11 @@ public class Console extends MRec implements Closeable, Runnable {
         if (this.panes.splitMode() && this.panes.activePane() != null) {
             this.panes.activePane().appendResult(reported);
         } else {
-            reported.stream().takeWhile(o -> !this.jobs.interruptRequested())
-                    .forEach(o -> {
-                        this.write("{{-X-}}{{m}}=={{g}}>{{X}}");
-                        this.write(Highlighter.indentResult(Highlighter.format(this.serializer.write(o))));
-                        this.write("\n");
-                    });
+            reported.stream().takeWhile(o -> !this.jobs.interruptRequested()).forEach(o -> {
+                this.write("{{-X-}}{{m}}=={{g}}>{{X}}");
+                this.write(Highlighter.indentResult(Highlighter.format(this.serializer.write(o))));
+                this.write("\n");
+            });
             terminal.flush();
             // the results went into the screen's buffer (screen mode) rather than the
             // terminal, so this is where they reach the screen
@@ -1634,12 +1671,11 @@ public class Console extends MRec implements Closeable, Runnable {
         }
         // emit the fail stack trace after the result is on screen, not during its
         // serialization (which used to interleave the [ERROR] line before the value)
-        reported.stream().filter(o -> o.isFail() || o.isCaughtFail())
-                .forEach(o -> {
-                    final Throwable failure = o.asFail().jvm();
-                    this.lastTurnFailure = failure;
-                    MTronException.emitStackTrace(failure);
-                });
+        reported.stream().filter(o -> o.isFail() || o.isCaughtFail()).forEach(o -> {
+            final Throwable failure = o.asFail().jvm();
+            this.rememberFailure(failure);
+            MTronException.emitStackTrace(failure);
+        });
     }
 
     /**
@@ -1673,8 +1709,7 @@ public class Console extends MRec implements Closeable, Runnable {
                 // THE MACHINE ANSWER IS A JOB THE TURN WAITS ON: the bar carries the
                 // submit's fact (a start with dynamic resolution), and the console keeps
                 // the machine so the repl's interrupt paths reach it.
-                if (Level.WARN == level)
-                    this.status.setState(Level.WARN);
+                if (Level.WARN == level) this.status.setState(Level.WARN);
                 this.machine = mach;
                 if (this.getActivePane() != null) {
                     this.getActivePane().machine(mach);
@@ -1700,12 +1735,10 @@ public class Console extends MRec implements Closeable, Runnable {
             this.printResult(failResult);
         } finally {
             Console.userMode.set(false);
-            if (this.getActivePane() != null)
-                this.getActivePane().clearMachine();
+            if (this.getActivePane() != null) this.getActivePane().clearMachine();
             this.status.setState(startLevel);
         }
     }
-
 
     /**
      * Poll a foreground job's future until it completes, watching the terminal
@@ -1753,8 +1786,7 @@ public class Console extends MRec implements Closeable, Runnable {
      */
     void injectTypedText() {
         final String text = this.jobs.hotkeys().takePendingText();
-        if (text.isEmpty())
-            return;
+        if (text.isEmpty()) return;
         if (this.inReadLine) {
             try {
                 // the prompt is live: the keystroke belongs on the line being
@@ -1774,7 +1806,13 @@ public class Console extends MRec implements Closeable, Runnable {
     /**
      * what the foreground poll loop does with the keys it just read
      */
-    enum ForegroundStep {WAIT, DETACH, INTERRUPT, CANCEL, OFFER_CANCEL}
+    enum ForegroundStep {
+        WAIT,
+        DETACH,
+        INTERRUPT,
+        CANCEL,
+        OFFER_CANCEL
+    }
 
     /**
      * Decide the next step of the foreground poll loop from the keys typed
@@ -1791,8 +1829,13 @@ public class Console extends MRec implements Closeable, Runnable {
      * @param nowMs     the current time
      * @param offerAtMs when the next cancel offer is due
      */
-    static ForegroundStep foregroundStep(final boolean detach, final boolean interrupt, final boolean cancel,
-                                         final boolean userMode, final long nowMs, final long offerAtMs) {
+    static ForegroundStep foregroundStep(
+            final boolean detach,
+            final boolean interrupt,
+            final boolean cancel,
+            final boolean userMode,
+            final long nowMs,
+            final long offerAtMs) {
         if (detach) return ForegroundStep.DETACH;
         if (interrupt) return ForegroundStep.INTERRUPT;
         if (cancel) return ForegroundStep.CANCEL;
@@ -1829,9 +1872,7 @@ public class Console extends MRec implements Closeable, Runnable {
     static String preview(final String line) {
         if (null == line) return "";
         final String flat = line.replace('\n', ' ').trim();
-        return flat.length() <= DETACH_PREVIEW_CHARS
-                ? flat
-                : flat.substring(0, DETACH_PREVIEW_CHARS - 3) + "...";
+        return flat.length() <= DETACH_PREVIEW_CHARS ? flat : flat.substring(0, DETACH_PREVIEW_CHARS - 3) + "...";
     }
 
     public void redrawBuffer() {
@@ -1866,12 +1907,7 @@ public class Console extends MRec implements Closeable, Runnable {
         }
         final AbstractWidget<?> widget;
         switch (view) {
-            case "" -> {
-                failure.printStackTrace(terminal.writer());
-                terminal.flush();
-                return;
-            }
-            case "trace" -> widget = new TraceTool(MFail.transientFail(failure));
+            case "", "trace" -> widget = new TraceTool(MFail.transientFail(failure));
             case "type" -> {
                 if (!(failure instanceof TypeMismatchException mismatch)) {
                     this.LOG.info("the last console failure has no type table");
@@ -1893,14 +1929,19 @@ public class Console extends MRec implements Closeable, Runnable {
         this.redrawBuffer();
     }
 
-    private void reportTurnFailure(final Throwable failure) {
+    private void rememberFailure(final Throwable failure) {
         this.lastTurnFailure = failure;
+        this.offerStackTrace = !Tracer.Helper.javaStack();
+    }
+
+    private void reportTurnFailure(final Throwable failure) {
         try {
-            this.LOG.error(failure);
-            if (Tracer.Helper.javaStack()) failure.printStackTrace(System.err);
+            this.rememberFailure(failure);
+            this.LOG.error("%s", failure.getMessage());
+            MTronException.emitStackTrace(failure);
         } catch (final Exception | StackOverflowError reportingFailure) {
             // Terminal rendering itself can be the failing operation.
-            failure.printStackTrace(System.err);
+            System.err.println(failure.getMessage());
         }
     }
 
@@ -1940,9 +1981,11 @@ public class Console extends MRec implements Closeable, Runnable {
                 final String typedAhead = this.jobs.hotkeys().takePendingText();
                 if (!typedAhead.isEmpty())
                     this.seedBuffer = null == this.seedBuffer ? typedAhead : this.seedBuffer + typedAhead;
+                final boolean offered = this.offerStackTrace;
+                final String inputPrompt = offered ? "see stack trace [y/N]? " : this.prompt();
                 final String read = null != this.seedBuffer
-                        ? reader.readLine(this.prompt(), null, (MaskingCallback) null, this.seedBuffer)
-                        : reader.readLine(this.prompt());
+                        ? reader.readLine(inputPrompt, null, (MaskingCallback) null, this.seedBuffer)
+                        : reader.readLine(inputPrompt);
                 // null is end of input, not a line to trim
                 if (null == read) break;
                 final String line = read.trim();
@@ -1953,6 +1996,14 @@ public class Console extends MRec implements Closeable, Runnable {
                     this.pendingPaneFlush = false;
                     if (this.panes.splitMode()) this.renderPanes();
                     else this.renderScreen(false);
+                }
+                if (offered) {
+                    this.offerStackTrace = false;
+                    if ("y".equalsIgnoreCase(line)) {
+                        this.showLastTurnFailure("trace");
+                        continue;
+                    }
+                    if (line.isEmpty() || "n".equalsIgnoreCase(line)) continue;
                 }
                 // --- Expression overlay (\_) detection ---
                 // Each \_ line is an expression stored in the metatron-addressable
@@ -1971,8 +2022,7 @@ public class Console extends MRec implements Closeable, Runnable {
                         final int uScore = rawLines[i].indexOf("\\_ ");
                         if (uScore >= 0) {
                             this.expressionStack.add(
-                                    str(rawLines[i].substring(uScore + 3).trim()),
-                                    Poly.MUTABLE);
+                                    str(rawLines[i].substring(uScore + 3).trim()), Poly.MUTABLE);
                         }
                     }
                     // Evaluate the deepest expression (>> -1, top of stack)
@@ -1981,8 +2031,10 @@ public class Console extends MRec implements Closeable, Runnable {
                         if (!chatPart.isEmpty()) {
                             this.status.startTimer();
                             if (this.panes.splitMode() && this.panes.activePane() != null) {
-                                this.panes.activePane().appendOutput(
-                                        Graphitty.string("{{c}}  \\_{{X}} ") + Highlighter.format(chatPart));
+                                this.panes
+                                        .activePane()
+                                        .appendOutput(
+                                                Graphitty.string("{{c}}  \\_{{X}} ") + Highlighter.format(chatPart));
                             }
                             this.execute(chatPart);
                             this.machine = null;
@@ -1991,8 +2043,7 @@ public class Console extends MRec implements Closeable, Runnable {
                             }
                         }
                         // Pop the evaluated expression (>> -1)
-                        this.expressionStack
-                                .at(jnt(-1), noobj(), Poly.MUTABLE);
+                        this.expressionStack.at(jnt(-1), noobj(), Poly.MUTABLE);
                     }
                     // Rebuild seed buffer: >>0 (mtron>), then remaining \_ lines
                     // in display order (mtron> part first, then \_ lines).
@@ -2007,9 +2058,7 @@ public class Console extends MRec implements Closeable, Runnable {
                         }
                         this.seedBuffer = sb.toString();
                     } else {
-                        this.seedBuffer = remaining.length == 1
-                                ? remaining[0].strValue()
-                                : "";
+                        this.seedBuffer = remaining.length == 1 ? remaining[0].strValue() : "";
                         if (this.seedBuffer.isBlank()) this.seedBuffer = "";
                     }
                     continue;
@@ -2035,7 +2084,8 @@ public class Console extends MRec implements Closeable, Runnable {
                     // screenOutput's immediate paint request raced the next prompt's own render,
                     // leaving a stray blank row between consecutive empty prompts.  A bare Enter
                     // echoes exactly the one prompt row and nothing else.
-                    if (screenMode() && !screenAppends()) this.screenView.screen().appendRow(this.prompt());
+                    if (screenMode() && !screenAppends())
+                        this.screenView.screen().appendRow(this.prompt());
                     continue;
                 }
                 if (line.startsWith(COLON) && !line.startsWith(COLON + COLON)) {
@@ -2045,8 +2095,7 @@ public class Console extends MRec implements Closeable, Runnable {
                     // Echo the input line to the pane's output (with prompt, syntax highlighted)
                     if (this.panes.splitMode() && this.panes.activePane() != null) {
                         // the line is the user's own: colored, never resolved (see Highlighter.line)
-                        this.panes.activePane().appendOutput(Graphitty.string(PROMPT)
-                                + Highlighter.line(line));
+                        this.panes.activePane().appendOutput(Graphitty.string(PROMPT) + Highlighter.line(line));
                     } else if (screenMode()) {
                         // The screen's transcript has to read like the conversation it is:
                         // the prompt and what was typed at it are history too — they scroll
@@ -2061,8 +2110,7 @@ public class Console extends MRec implements Closeable, Runnable {
                         // rule.  The prompt is markup and is resolved here; the line is
                         // syntax-highlighted and appended verbatim.  The newline is the Enter
                         // itself, ending the echoed line so the result lands on the next row.
-                        this.screenView.screen().appendAnsi(Graphitty.string(PROMPT)
-                                + Highlighter.line(line) + "\n");
+                        this.screenView.screen().appendAnsi(Graphitty.string(PROMPT) + Highlighter.line(line) + "\n");
                     }
                     this.execute(line);
                     this.machine = null;
@@ -2072,8 +2120,7 @@ public class Console extends MRec implements Closeable, Runnable {
                     }
                 }
             } catch (final UserInterruptException e) {
-                if (null != this.machine)
-                    this.machine.stop();
+                if (null != this.machine) this.machine.stop();
                 LOG.none(Graphitty.sillyPrint("\n\rmachine interrupted\n\r", true, true));
             } catch (final EndOfFileException e) {
                 break;
@@ -2110,7 +2157,8 @@ public class Console extends MRec implements Closeable, Runnable {
                         : Graphitty.string(Str.Helper.cleanString(this.at(HEADER)));
                 this.screenView.screenOutput(banner);
                 // screenOutput takes resolved text: the prompt prefix is markup
-                this.screenView.screenOutput(Graphitty.string("\t{{b}}ve{{y}}rs{{m}}ion {{y}}" + METATRON_VERSION + "{{X}}\n"));
+                this.screenView.screenOutput(
+                        Graphitty.string("\t{{b}}ve{{y}}rs{{m}}ion {{y}}" + METATRON_VERSION + "{{X}}\n"));
                 this.screenView.screenOutput(Graphitty.string("   {{m}}:help{{X}} for console features\n\n"));
                 this.renderScreen(false);
                 return;
@@ -2125,15 +2173,18 @@ public class Console extends MRec implements Closeable, Runnable {
         } catch (final Exception e) {
             terminal.writer().println("...a fundamental boot exception has occurred.");
             terminal.writer().println("      ...this does not bode well for your time in the meTaRon: " + e);
-            terminal.writer().println(" __  __  ____  ____   __   ____  ____  _____  _  _ \n" +
-                    "(  \\/  )( ___)(_  _) /__\\ (_  _)(  _ \\(  _  )( \\( )\n" +
-                    " )    (  )__)   )(  /(__)\\  )(   )   / )(_)(  )  ( \n" +
-                    "(_/\\/\\_)(____) (__)(__)(__)(__) (_)\\_)(_____)(_)\\_)");
-            terminal.writer().printf("\t\t\tby PhaseShift Studio (%s)\n", Calendar.getInstance().get(Calendar.YEAR));
+            terminal.writer()
+                    .println(" __  __  ____  ____   __   ____  ____  _____  _  _ \n"
+                            + "(  \\/  )( ___)(_  _) /__\\ (_  _)(  _ \\(  _  )( \\( )\n"
+                            + " )    (  )__)   )(  /(__)\\  )(   )   / )(_)(  )  ( \n"
+                            + "(_/\\/\\_)(____) (__)(__)(__)(__) (_)\\_)(_____)(_)\\_)");
+            terminal.writer()
+                    .printf(
+                            "\t\t\tby PhaseShift Studio (%s)\n",
+                            Calendar.getInstance().get(Calendar.YEAR));
             terminal.flush();
         }
         LOG.none("\t{{b}}ve{{y}}rs{{m}}ion {{y}}%s{{X}}\n", METATRON_VERSION);
         Graphitty.out(terminal.output(), "   {{m}}:help{{X}} for console features\n\n");
     }
-
 }
