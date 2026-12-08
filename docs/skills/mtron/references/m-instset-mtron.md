@@ -293,6 +293,13 @@ A walk keeps the anchor: each step `>>` takes into an anchored read is anchored 
 *</pa.th/to/o b .j>        [-- angle-bracket handles special chars --]
 ```
 
+Put the query after `*` and the address in parentheses. The `hop=0` parameter on `from` reads the local shard.
+
+```mtron_pre
+/deref-example/name -> 'Taos'
+*?hop=0(/deref-example/name)     [-- 'Taos' --]
+```
+
 uri wildcards:
 
 ```mtron

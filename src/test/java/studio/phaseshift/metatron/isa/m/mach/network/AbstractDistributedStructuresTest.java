@@ -168,6 +168,7 @@ public abstract class AbstractDistributedStructuresTest extends AbstractMetatron
             "split_weather().eq(*/data/weather)                % true",
             "split_weather(); from?hop=0(//0/data/new/+/name)  % {'Mesa Ridge','Taos','Santa Fe','NvidiaBlackwell'}",
             "split_weather(); from?hop=0(//1/data/new/+/name)  % noobj",
+            "split_weather(); *?hop=0(//1/data/new/+/name)     % noobj",
             "split_weather(); from?hop=0(//0/data/new/+/temp)  % noobj",
             "split_weather(); from?hop=0(//1/data/new/+/temp)  % {{2}18,23,32}",
             "split_weather(); *</data/new/taos/{name:N,temp:T}> % taos=>[N=>name=>'Taos',T=>temp=>23]",

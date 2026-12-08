@@ -375,7 +375,7 @@ public class mParser {
             ));
         } else {
             // Standard space-insensitive sugar (uses .trim())
-            final Parser parser = generate_sugar_parser(
+            final Parser ordinary = generate_sugar_parser(
                     sugar.getInstChain(),
                     of(startToken),
                     sugar.getArgCount(),
@@ -388,6 +388,8 @@ public class mParser {
             // dot) is the span; a dot separates two instructions, so {0,3}.>> writes the branch the sugar follows. The
             // stream ops -<, >- and -<| read their lhs AS that brace ({1,2}-<[...]), so they keep it.
             final fURI head = sugar.getInstChain().getFirst();
+            final Parser parser = "*".equals(startToken) && key.chain().equals(List.of(FROM_INST_TID)) && key.position() == Sugar.Position.PREFIX
+                    ? queriedSugarCall(startToken, head).or(ordinary) : ordinary;
             final boolean leadingSpan = sugar.getPosition() == Sugar.Position.PREFIX
                     && !SPLIT_INST_TID.equals(head)
                     && !MERGE_INST_TID.equals(head)
@@ -442,8 +444,18 @@ public class mParser {
     }
 
     public static Parser m_inst_b() {
+        return m_inst_b(m_inst_furi());
+    }
+
+    private static Parser queriedSugarCall(final String token, final fURI instruction) {
+        // Lower to the same unqualified instruction name and call grammar as the written call.
+        final Parser tid = seq(of(token), m_furi_query()).map(t -> f(instruction.name()).qString(pick(t, 1)));
+        return m_inst_b(tid);
+    }
+
+    private static Parser m_inst_b(final Parser tid) {
         return seq(
-                m_inst_furi(), // 0 inst_tid
+                tid, // 0 inst_tid
                 seq(of('(').trim(), choice(rec_internal(obj_rel_back_parser, m_call_prefix(MAP_INST_TID)), lst_internal(), of("")).trim(), labeledCloser(of(')').trim(), "')' to close the inst args"), of('{').not()).pick(1), // 1 inst_args
                 m_vid_postfix()) //  inst_code
                 // inst_seed []

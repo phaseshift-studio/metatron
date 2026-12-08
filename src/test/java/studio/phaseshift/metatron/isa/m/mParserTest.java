@@ -455,6 +455,10 @@ public class mParserTest extends AbstractMetatronTest {
             "1.{?}{plus(1),mult(2)}          % 1.{?}branch(plus(1),mult(2))",
             // a deref's leading coefficient is its span, as a named instruction's is (Marko, 2026-11-10: read left to
             // right, greedy until a syntax error), never the point of a bare uri *a
+            "*a                              % from(a)",
+            "*<a>                            % from(a)",
+            "2 * 3                           % 2.mult(3)",
+            "1.?int::T                       % 1.isa(int::T)",
             "{2}*a                           % {2}from(a)",
             "{2}*a                           % {2,2}from(a)",
             "{3}*/x/y                        % {3}from(/x/y)",
@@ -1048,6 +1052,23 @@ public class mParserTest extends AbstractMetatronTest {
         final Hop hop = Hop.of(tid.qValue(Tokens.HOP, Lst.class));
         assertEquals(height, hop.height(), "the height of " + stated);
         assertEquals(arity, hop.arity().toString(), "the arity of " + stated);
+    }
+
+    @ParameterizedTest
+    @CsvSource(delimiter = '%', value = {
+            "hop=0             % //1/data/new/+/name",
+            "hop=0             % <//1/data/new/+/{name,temp}>",
+            "tag=local&hop=0   % //1/data/new/+/name",
+            "hop=0&tag=local   % //1/data/new/+/name",
+    })
+    void testQueriedDereference(final String query, final String address) {
+        final String call = "?" + query + "(" + address + ")";
+        final Inst named = mParser.parse("from" + call).asInst();
+        final Inst sugar = mParser.parse("*" + call).asInst();
+        assertEquals(named.tid(), sugar.tid());
+        assertEquals("0", sugar.tid().q(Tokens.HOP));
+        assertEquals(mParser.parse(address), sugar.arg(0));
+        checkEquality(LOG, named, sugar, true);
     }
 
     @Test
