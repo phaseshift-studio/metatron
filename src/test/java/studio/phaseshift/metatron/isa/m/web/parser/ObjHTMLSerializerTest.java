@@ -18,23 +18,24 @@
 
 package studio.phaseshift.metatron.isa.m.web.parser;
 
-import org.jsoup.nodes.Document;
-import org.junit.jupiter.api.Test;
-import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.CsvSource;
-import studio.phaseshift.metatron.AbstractSerializerTest;
-import studio.phaseshift.metatron.isa.m.type.Obj;
-import studio.phaseshift.metatron.isa.m.type.Rec;
-import studio.phaseshift.metatron.isa.m.type.Str;
-
-import java.io.File;
-
 import static org.junit.jupiter.api.Assertions.*;
 import static studio.phaseshift.metatron.Tokens.*;
 import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
 import static studio.phaseshift.metatron.isa.m.type.impl.MStr.str;
 import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 import static studio.phaseshift.metatron.isa.m.web.webInstSet.HTML_TID;
+
+import java.io.File;
+import org.jsoup.nodes.Document;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
+import studio.phaseshift.metatron.AbstractSerializerTest;
+import studio.phaseshift.metatron.isa.m.type.Obj;
+import studio.phaseshift.metatron.isa.m.type.Rec;
+import studio.phaseshift.metatron.isa.m.type.Str;
+import studio.phaseshift.metatron.util.MTronException;
 
 /*
  * @author Marko A. Rodriguez (http://markorodriguez.com)
@@ -68,7 +69,13 @@ public class ObjHTMLSerializerTest extends AbstractSerializerTest<Document> {
         final Obj children = parent.asRec().at(uri(OUT));
         if (children.isNoObj() || !children.isLst()) return noobj();
         for (Obj child : children.asLst().elements().toList()) {
-            if (child.isRec() && child.asRec().at(uri(TAG)).orElse(uri("")).uriValue().toString().equals(tagName)) {
+            if (child.isRec()
+                    && child.asRec()
+                            .at(uri(TAG))
+                            .orElse(uri(""))
+                            .uriValue()
+                            .toString()
+                            .equals(tagName)) {
                 return child;
             }
         }
@@ -134,7 +141,8 @@ public class ObjHTMLSerializerTest extends AbstractSerializerTest<Document> {
         assertFalse(body.isNoObj());
         final Obj a = findChildByTag(body, "a");
         assertFalse(a.isNoObj());
-        assertTrue(a.asRec().at(uri("href")).isUri() || a.asRec().at(uri("href")).strValue().equals("https://example.com"));
+        assertTrue(a.asRec().at(uri("href")).isUri()
+                || a.asRec().at(uri("href")).strValue().equals("https://example.com"));
         assertEquals(str("Link"), a.asRec().at(uri("text")));
     }
 
@@ -147,7 +155,8 @@ public class ObjHTMLSerializerTest extends AbstractSerializerTest<Document> {
         assertFalse(body.isNoObj());
         final Obj img = findChildByTag(body, "img");
         assertFalse(img.isNoObj());
-        assertTrue(img.asRec().at(uri("src")).isUri() || img.asRec().at(uri("src")).strValue().equals("/image.png"));
+        assertTrue(img.asRec().at(uri("src")).isUri()
+                || img.asRec().at(uri("src")).strValue().equals("/image.png"));
         assertEquals(str("Test Image"), img.asRec().at(uri("alt")));
     }
 
@@ -218,13 +227,15 @@ public class ObjHTMLSerializerTest extends AbstractSerializerTest<Document> {
     }
 
     @ParameterizedTest
-    @CsvSource(value = {
-            "<html><body><h1>Heading 1</h1></body></html>|h1|Heading 1",
-            "<html><body><h2>Heading 2</h2></body></html>|h2|Heading 2",
-            "<html><body><p>Paragraph</p></body></html>|p|Paragraph",
-            "<html><body><span>Span</span></body></html>|span|Span",
-            "<html><body><div>Division</div></body></html>|div|Division"
-    }, delimiter = '|')
+    @CsvSource(
+            value = {
+                "<html><body><h1>Heading 1</h1></body></html>|h1|Heading 1",
+                "<html><body><h2>Heading 2</h2></body></html>|h2|Heading 2",
+                "<html><body><p>Paragraph</p></body></html>|p|Paragraph",
+                "<html><body><span>Span</span></body></html>|span|Span",
+                "<html><body><div>Division</div></body></html>|div|Division"
+            },
+            delimiter = '|')
     public void testHTMLElements(String html, String tagName, String expectedText) {
         final Obj rec = ObjHTMLSerializer.parse(html);
         final Obj htmlObj = rec.asRec().at(uri(HTML));
@@ -266,7 +277,8 @@ public class ObjHTMLSerializerTest extends AbstractSerializerTest<Document> {
 
     @Test
     public void testHTMLForm() {
-        final String html = "<html><body><form action=\"/submit\" method=\"post\"><input type=\"text\" name=\"username\"></form></body></html>";
+        final String html =
+                "<html><body><form action=\"/submit\" method=\"post\"><input type=\"text\" name=\"username\"></form></body></html>";
         final Obj rec = ObjHTMLSerializer.parse(html);
         final Obj htmlObj = rec.asRec().at(uri(HTML));
         final Obj body = findChildByTag(htmlObj, BODY);
@@ -364,7 +376,9 @@ public class ObjHTMLSerializerTest extends AbstractSerializerTest<Document> {
         assertFalse(head2.isNoObj());
         final Obj headOut2 = head2.asRec().at(uri(OUT));
         assertFalse(headOut2.isNoObj(), "head OUT children must survive round-trip");
-        assertEquals(headChildCount1, headOut2.asLst().elements().toList().size(),
+        assertEquals(
+                headChildCount1,
+                headOut2.asLst().elements().toList().size(),
                 "head must have same number of children after round-trip");
         final Obj body1 = findChildByTag(htmlObj1, BODY);
         assertFalse(body1.isNoObj());
@@ -374,7 +388,9 @@ public class ObjHTMLSerializerTest extends AbstractSerializerTest<Document> {
         assertFalse(body2.isNoObj());
         final Obj bodyOut2 = body2.asRec().at(uri(OUT));
         assertFalse(bodyOut2.isNoObj(), "body must have OUT children");
-        assertEquals(bodyChildCount1, bodyOut2.asLst().elements().toList().size(),
+        assertEquals(
+                bodyChildCount1,
+                bodyOut2.asLst().elements().toList().size(),
                 "body must have same number of children after round-trip");
         final Obj h1_1 = findChildByTag(body1, "h1");
         final Obj h1_2 = findChildByTag(body2, "h1");
@@ -397,7 +413,8 @@ public class ObjHTMLSerializerTest extends AbstractSerializerTest<Document> {
         final Obj ul2 = findChildByTag(body2, "ul");
         assertFalse(ul1.isNoObj());
         assertFalse(ul2.isNoObj());
-        assertEquals(ul1.asRec().at(uri(OUT)).asLst().elements().toList().size(),
+        assertEquals(
+                ul1.asRec().at(uri(OUT)).asLst().elements().toList().size(),
                 ul2.asRec().at(uri(OUT)).asLst().elements().toList().size());
         final Obj footer1 = findChildByTag(body1, "div");
         final Obj footer2 = findChildByTag(body2, "div");
@@ -405,7 +422,8 @@ public class ObjHTMLSerializerTest extends AbstractSerializerTest<Document> {
         assertFalse(footer2.isNoObj());
         assertEquals(str("footer"), footer1.asRec().at(uri("id")));
         assertEquals(str("footer"), footer2.asRec().at(uri("id")));
-        assertEquals(footer1.asRec().at(uri(OUT)).asLst().elements().toList().size(),
+        assertEquals(
+                footer1.asRec().at(uri(OUT)).asLst().elements().toList().size(),
                 footer2.asRec().at(uri(OUT)).asLst().elements().toList().size());
         final Obj img1 = findChildByTag(footer1, "img");
         final Obj img2 = findChildByTag(footer2, "img");
@@ -419,12 +437,14 @@ public class ObjHTMLSerializerTest extends AbstractSerializerTest<Document> {
         final Obj span2 = findChildByTag(footer2, "span");
         assertFalse(span1.isNoObj());
         assertFalse(span2.isNoObj());
-        assertEquals((Object) span1.asRec().at(uri(TEXT)), (Object) span2.asRec().at(uri(TEXT)));
+        assertEquals(
+                (Object) span1.asRec().at(uri(TEXT)), (Object) span2.asRec().at(uri(TEXT)));
     }
 
     @Test
     public void testRoundTripHTMLString() {
-        final String originalHtml = "<html><head><title>Test</title></head><body><h1>Hello</h1><p>This is <strong>bold</strong> text.</p></body></html>";
+        final String originalHtml =
+                "<html><head><title>Test</title></head><body><h1>Hello</h1><p>This is <strong>bold</strong> text.</p></body></html>";
         final Obj htmlRec = ObjHTMLSerializer.parse(originalHtml);
         assertEquals(str("Test"), htmlRec.asRec().at(uri("html/head/title")));
         final Document doc = serializer.write(htmlRec);
@@ -452,12 +472,15 @@ public class ObjHTMLSerializerTest extends AbstractSerializerTest<Document> {
     // ===================================================================
 
     @ParameterizedTest(name = "[{index}] {1}")
-    @CsvSource(quoteCharacter = '~', value = {
-            "'<html><body><h1>Hello</h1></body></html>'  %  simple page",
-            "'<html><body><p>Text</p></body></html>'      %  paragraph",
-            "'<html></html>'                               %  empty html",
-            "'<html><body><div id=\"x\">C</div></body></html>'  %  with attribute",
-    }, delimiter = '%')
+    @CsvSource(
+            quoteCharacter = '~',
+            value = {
+                "'<html><body><h1>Hello</h1></body></html>'  %  simple page",
+                "'<html><body><p>Text</p></body></html>'      %  paragraph",
+                "'<html></html>'                               %  empty html",
+                "'<html><body><div id=\"x\">C</div></body></html>'  %  with attribute",
+            },
+            delimiter = '%')
     void testStrToHtmlType(final String mtronValue, final String desc) {
         final Str result = assertStrToType(mtronValue);
         assertTrue(result.strValue().contains("html"), "must contain html: " + desc);
@@ -468,11 +491,14 @@ public class ObjHTMLSerializerTest extends AbstractSerializerTest<Document> {
     // ===================================================================
 
     @ParameterizedTest(name = "[{index}] {1}")
-    @CsvSource(quoteCharacter = '~', value = {
-            "'<html><body><h1>Hello</h1></body></html>'  %  heading parses to rec",
-            "'<html><body><p>Text</p></body></html>'      %  paragraph parses to rec",
-            "'<html></html>'                               %  empty parses to rec",
-    }, delimiter = '%')
+    @CsvSource(
+            quoteCharacter = '~',
+            value = {
+                "'<html><body><h1>Hello</h1></body></html>'  %  heading parses to rec",
+                "'<html><body><p>Text</p></body></html>'      %  paragraph parses to rec",
+                "'<html></html>'                               %  empty parses to rec",
+            },
+            delimiter = '%')
     void testHtmlToRec(final String mtronValue, final String desc) {
         final Rec result = assertTypeToRec(mtronValue);
         assertTrue(result.count() >= 0, "must be a valid rec: " + desc);
@@ -483,20 +509,36 @@ public class ObjHTMLSerializerTest extends AbstractSerializerTest<Document> {
     // ===================================================================
 
     @ParameterizedTest(name = "[{index}] {1}")
-    @CsvSource(quoteCharacter = '~', value = {
-            "'<html><body><h1>Hello</h1></body></html>'  %  round-trip through rec",
-            "'<html><body><p>Text</p></body></html>'      %  paragraph round-trip",
-    }, delimiter = '%')
+    @CsvSource(
+            quoteCharacter = '~',
+            value = {
+                "'<html><body><h1>Hello</h1></body></html>'  %  round-trip through rec",
+                "'<html><body><p>Text</p></body></html>'      %  paragraph round-trip",
+            },
+            delimiter = '%')
     void testRecToHtml(final String mtronValue, final String desc) {
         final Str roundTripped = assertRecToType(mtronValue);
         assertTrue(roundTripped.strValue().contains("html"), "round-trip must produce html: " + desc);
     }
 
     // ===================================================================
-    //  NOTE: no predicate rejection test — Jsoup is lenient and parses
-    //  any string as HTML (wrapping text in <html><body><p>...</p></body></html>).
-    //  The predicate is a best-effort validator, not a strict gate.
+    //  Only documents with an explicit HTML root qualify.
     // ===================================================================
+
+    @ParameterizedTest
+    @ValueSource(strings = {"<catalog/>", "<outer><html></html></outer>", "<body>text</body>", "text"})
+    void testRequiresHtmlRoot(final String markup) {
+        assertThrows(MTronException.class, () -> ObjHTMLSerializer.parse(markup));
+        assertRejected("'" + markup + "'");
+    }
+
+    @Test
+    void testExplicitRootAfterProlog() {
+        final Rec record = ObjHTMLSerializer.parse("<!doctype html><!-- header --><HTML><p>hello");
+        assertEquals(
+                str("hello"),
+                findChildByTag(record.at(uri("html/body")), "p").asRec().at(uri(TEXT)));
+    }
 
     // ===================================================================
     //  Integration: full type chain via mtron runtime

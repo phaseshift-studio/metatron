@@ -18,17 +18,22 @@
 
 package studio.phaseshift.metatron.isa.m.web.parser;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static studio.phaseshift.metatron.isa.m.type.impl.MLst.lst;
+import static studio.phaseshift.metatron.isa.m.type.impl.MRec.rec;
+import static studio.phaseshift.metatron.isa.m.type.impl.MRel.rel;
+import static studio.phaseshift.metatron.isa.m.type.impl.MStr.str;
+import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
+import static studio.phaseshift.metatron.isa.m.web.webInstSet.XML_TID;
+
+import org.jsoup.nodes.Document;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
-import org.w3c.dom.Document;
 import studio.phaseshift.metatron.AbstractSerializerTest;
 import studio.phaseshift.metatron.isa.m.type.Rec;
 import studio.phaseshift.metatron.isa.m.type.Str;
-
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertTrue;
-import static studio.phaseshift.metatron.isa.m.web.webInstSet.XML_TID;
 
 /*
  * @author Marko A. Rodriguez (http://markorodriguez.com)
@@ -41,7 +46,7 @@ public class ObjXMLSerializerTest extends AbstractSerializerTest<Document> {
 
     @Override
     public void testSerializeDeserializeObj(final String objString) {
-        // XML serializer.write() returns null — no generic Obj round-trip
+        // Only markup strings and element records have an XML representation.
     }
 
     // ===================================================================
@@ -51,7 +56,36 @@ public class ObjXMLSerializerTest extends AbstractSerializerTest<Document> {
     @Test
     public void testParseProducesRec() {
         final Rec rec = ObjXMLSerializer.parse("<root>hello</root>");
-        assertTrue(rec.isRec(), "XML parse must produce a Rec");
+        assertEquals("root", rec.at(uri("tag")).uriValue().toString());
+        assertEquals("hello", rec.at(uri("text")).strValue());
+    }
+
+    @Test
+    public void testLenientXmlRoundTrip() {
+        final Rec record = ObjXMLSerializer.parse("<Inventory ItemID=42 tag=sku><body>stock</Inventory>");
+        final Document document = ObjXMLSerializer.single().write(record);
+        assertEquals("Inventory", document.child(0).tagName());
+        assertEquals("42", document.child(0).attributes().get("ItemID"));
+        assertEquals("sku", document.child(0).attr("tag"));
+        assertEquals("stock", document.child(0).child(0).text());
+        assertEquals(record, ObjXMLSerializer.parse(document.outerHtml()));
+    }
+
+    @Test
+    public void testWritePreviouslyParsedXmlRecord() {
+        final Rec legacy = rec(
+                "Catalog",
+                rec(
+                        "attr",
+                        rec("ID", str("42")),
+                        "node",
+                        lst(rel(uri("Item"), rec("text", str("stock")))),
+                        "text",
+                        str("stock")));
+        final Document document = ObjXMLSerializer.single().write(legacy);
+        assertEquals("42", document.child(0).attr("ID"));
+        assertEquals("Item", document.child(0).child(0).tagName());
+        assertEquals("stock", document.child(0).child(0).text());
     }
 
     @Test
@@ -65,17 +99,21 @@ public class ObjXMLSerializerTest extends AbstractSerializerTest<Document> {
     // ===================================================================
 
     @ParameterizedTest(name = "[{index}] {1}")
-    @CsvSource(quoteCharacter = '~', value = {
-            "'<root>hello</root>'                         %  simple element",
-            "'<root id=\"1\">hello</root>'                 %  with attribute",
-            "'<root><child>value</child></root>'           %  nested",
-            "'<root><a>1</a><b>2</b></root>'               %  multiple children",
-            "'<root><empty/></root>'                       %  self-closing",
-            "'<root></root>'                               %  empty",
-    }, delimiter = '%')
+    @CsvSource(
+            quoteCharacter = '~',
+            value = {
+                "'<root>hello</root>'                         %  simple element",
+                "'<root id=\"1\">hello</root>'                 %  with attribute",
+                "'<root><child>value</child></root>'           %  nested",
+                "'<root><a>1</a><b>2</b></root>'               %  multiple children",
+                "'<root><empty/></root>'                       %  self-closing",
+                "'<root></root>'                               %  empty",
+            },
+            delimiter = '%')
     void testStrToXmlType(final String mtronValue, final String desc) {
         final Str result = assertStrToType(mtronValue);
-        assertTrue(result.strValue().contains("root") || result.strValue().contains("child"),
+        assertTrue(
+                result.strValue().contains("root") || result.strValue().contains("child"),
                 "must contain XML content: " + desc);
     }
 
@@ -84,11 +122,14 @@ public class ObjXMLSerializerTest extends AbstractSerializerTest<Document> {
     // ===================================================================
 
     @ParameterizedTest(name = "[{index}] {1}")
-    @CsvSource(quoteCharacter = '~', value = {
-            "'<root>hello</root>'                         %  simple element parses to rec",
-            "'<root><child>value</child></root>'           %  nested parses to rec",
-            "'<root></root>'                               %  empty parses to rec",
-    }, delimiter = '%')
+    @CsvSource(
+            quoteCharacter = '~',
+            value = {
+                "'<root>hello</root>'                         %  simple element parses to rec",
+                "'<root><child>value</child></root>'           %  nested parses to rec",
+                "'<root></root>'                               %  empty parses to rec",
+            },
+            delimiter = '%')
     void testXmlToRec(final String mtronValue, final String desc) {
         final Rec result = assertTypeToRec(mtronValue);
         assertTrue(result.count() >= 0, "must be a valid rec: " + desc);
@@ -99,10 +140,13 @@ public class ObjXMLSerializerTest extends AbstractSerializerTest<Document> {
     // ===================================================================
 
     @ParameterizedTest(name = "[{index}] {1}")
-    @CsvSource(quoteCharacter = '~', value = {
-            "'<root>hello</root>'                         %  simple element round-trip",
-            "'<root><child>value</child></root>'           %  nested round-trip",
-    }, delimiter = '%')
+    @CsvSource(
+            quoteCharacter = '~',
+            value = {
+                "'<root>hello</root>'                         %  simple element round-trip",
+                "'<root><child>value</child></root>'           %  nested round-trip",
+            },
+            delimiter = '%')
     void testRecToXml(final String mtronValue, final String desc) {
         final Str roundTripped = assertRecToType(mtronValue);
         assertTrue(roundTripped.strValue().contains("root"), "round-trip must produce XML: " + desc);
@@ -110,14 +154,15 @@ public class ObjXMLSerializerTest extends AbstractSerializerTest<Document> {
 
     // ===================================================================
     //  Predicate rejection: invalid XML
-    //  The DOM parser is error-resilient (continue-after-fatal-error) so
-    //  only truly malformed input is rejected.
     // ===================================================================
 
     @ParameterizedTest(name = "[{index}] {1}")
-    @CsvSource(quoteCharacter = '~', value = {
-            "'not xml'                    %  plain text rejected",
-    }, delimiter = '%')
+    @CsvSource(
+            quoteCharacter = '~',
+            value = {
+                "'not xml'                    %  plain text rejected",
+            },
+            delimiter = '%')
     void testInvalidXmlRejected(final String mtronValue, final String desc) {
         assertRejected(mtronValue);
     }
