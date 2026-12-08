@@ -379,9 +379,21 @@ public class MObjs implements Objs, AutoCloseable {
     }
 
     /**
-     * THE HASH IS THE LAYOUT'S, NOT THE BULK'S (open): {@link #equals} compares what a bag bulks to, but this hashes the
-     * list as laid out, so equal bags laid out differently ({1,1,2} and {int{2}::1,2}) hash apart, and a hashed
-     * collection holding the one misses the other. A hash of the bulk would close that, at the cost of a bulk per hash.
+     * THE HASH IS THE LAYOUT'S, NOT THE BULK'S (open, 2026-12-08). {@link #equals} compares what a bag bulks to, but
+     * this hashes the list as laid out, its size and vid. So these equal pairs hash apart: bags laid out differently
+     * ({1,1,2} and {int{2}::1,2}), equal bags with different vids, a bag that bulks to one member and that member, and
+     * a bag whose copies cancel and noobj. A hashed collection holding the one misses the other. {@code dedup} is
+     * Stream.distinct(), hash then equals, so two equal recs whose bags are laid out differently both survive it, and a
+     * bag a HashSet holds is lost once {@link #uniqueC} compacts it. It rarely bites: every {@code objs(...)} factory
+     * bulks at creation, so most bags share a layout. Only a bag built by {@link #append} (a barrier's slice, Rec.at
+     * appending to a held bag) or compacted by uniqueC differs.
+     * <p>
+     * Hashing the bulk would close it: noobj's hash for an empty bulk, the member's for a bulk of one, the bulk map's
+     * otherwise, with no vid, as equals reads none. The cost is O(n) and a map allocation per hash, against O(1) now,
+     * paid wherever a bag or a poly holding one is hashed (distinct, hash keys, memo keys). A hash cached as
+     * {@code internalC} is, reset by append, take and self, would make it O(1) again, at the price of state that every
+     * new mutator must reset. Either way {@code member.equals(bag)} stays false, so a member key never finds a bag, and
+     * any hashed collection holding bags would iterate in a new order.
      */
     @Override
     public int hashCode() {
