@@ -569,7 +569,7 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
 <li class="legend-lvl-2"><a href="#sec-placement">Placement</a></li>
 <li class="legend-lvl-3"><a href="#sec-placing-a-station-by-field">Placing a station by field</a></li>
 <li class="legend-lvl-4"><a href="#sec-what-the-station-key-preserves">What the station key preserves</a></li>
-<li class="legend-lvl-3"><a href="#sec-summing-at-the-owners">Summing at the owners</a></li>
+<li class="legend-lvl-3"><a href="#sec-summing-across-partitions">Summing across partitions</a></li>
 <li class="legend-lvl-3"><a href="#sec-reading-a-replica">Reading a replica</a></li>
 <li class="legend-lvl-2"><a href="#sec-writes-and-deletes">Writes and Deletes</a></li>
 <li class="legend-lvl-2"><a href="#sec-polys-space-and-time">Polys: Space and Time</a></li>
@@ -916,13 +916,14 @@ each field on its own, store one record per station, or store all the station re
 \end{equation*}
 \]</p>
 <p>Build the row and nested layouts from <code>/data/weather</code>. The first write stores each station as one
-object under its key. The second stores all four station records in one object.</p>
+object under its key. The second stores all four station records in one object. Both counts report
+four station keys.</p>
 <pre><code class="language-mtron">mtron&gt; */data/weather.dom().(station=&gt;uri::T){
          *&lt;/data/weather/${*station}&gt;.to(&lt;/data/station_rows/${*station}&gt;)
        }.count()
 ==&gt;4
-mtron&gt; */data/weather.to(/data/station_table)
-...
+mtron&gt; */data/weather.to(/data/station_table).dom().count()
+==&gt;4
 </code></pre>
 <p>Read the temperature column as a vector \(\mathbf t\), in the order Mesa Ridge, Taos, Santa Fe,
 NvidiaBlackwell. A two-row matrix \(W\) selects Taos in its first row and totals the column in its second.</p>
@@ -1157,59 +1158,58 @@ mtron&gt; *view/b
 <p>Entry L uses this shared identity. If two equal subtrees are stored independently, a write to one can leave the
 other alone. If two references lead to the same subtree, both reads see the write. An anchor <code>@p</code> keeps the
 resolved location of a value so an update through the anchor can write back to \(p\).</p>
-<h3 id="sec-summing-at-the-owners">Summing at the owners</h3>
-<p>Read the total from the coordinator, then send each peer the same two steps. Read its own temperature
-column with <code>?hop=0</code>, then sum at that peer. Each lane sends back one partial sum. The final <code>sum()</code>
-runs at the coordinator. These are the two sides of Claim 7.</p>
-<pre><code class="language-mtron">mtron&gt; */data/weather/+/temp.sum()
-==&gt;91
-mtron&gt; branch(&lt;//0&gt;=&gt;from?hop=0(/data/weather/+/temp).sum())
+<h3 id="sec-summing-across-partitions">Summing across partitions</h3>
+<p>Read each peer’s temperature column and sum it. Then use <code>//{0,1}</code> to ask for both partitions in
+one read. Compare that total with the ordinary routed read at the coordinator.</p>
+<pre><code class="language-mtron">mtron&gt; *//0/data/weather/+/temp.sum()
 ==&gt;18
-mtron&gt; branch(&lt;//1&gt;=&gt;from?hop=0(/data/weather/+/temp).sum())
+mtron&gt; *//1/data/weather/+/temp.sum()
 ==&gt;73
-mtron&gt; branch(&lt;//0&gt;=&gt;from?hop=0(/data/weather/+/temp).sum(),&lt;//1&gt;=&gt;from?hop=0(/data/weather/+/temp).sum()).sum()
+mtron&gt; *//{0,1}/data/weather/+/temp.sum()
+==&gt;91
+mtron&gt; */data/weather/+/temp.sum()
 ==&gt;91
 </code></pre>
-<p>The coordinator reads <code>91</code>. The two peers send back <code>18</code> and <code>73</code>, which combine to the same total.
-Run the same reads at <code>/data/new</code> after the split.</p>
-<pre><code class="language-mtron">mtron&gt; */data/new/+/temp.sum()
-==&gt;91
-mtron&gt; branch(&lt;//0&gt;=&gt;from?hop=0(/data/new/+/temp).sum())
+<p>The peer sums are <code>18</code> and <code>73</code>. Both ways of reading the whole column give <code>91</code>. Run the same
+reads at <code>/data/new</code> after the split.</p>
+<pre><code class="language-mtron">mtron&gt; *//0/data/new/+/temp.sum()
 ==&gt;0
-mtron&gt; branch(&lt;//1&gt;=&gt;from?hop=0(/data/new/+/temp).sum())
+mtron&gt; *//1/data/new/+/temp.sum()
 ==&gt;91
-mtron&gt; branch(&lt;//0&gt;=&gt;from?hop=0(/data/new/+/temp).sum(),&lt;//1&gt;=&gt;from?hop=0(/data/new/+/temp).sum()).sum()
+mtron&gt; *//{0,1}/data/new/+/temp.sum()
+==&gt;91
+mtron&gt; */data/new/+/temp.sum()
 ==&gt;91
 </code></pre>
-<p>The total is still <code>91</code>. Both peers have a positive partial under the original layout. After the split,
-peer 0 contributes zero and peer 1 contributes the entire total.</p>
+<p>Peer 0 contributes zero and peer 1 contributes <code>91</code>. The total stays the same. These are the
+partial sums and the combined answer in Claim 7.</p>
 <h3 id="sec-reading-a-replica">Reading a replica</h3>
-<p>Keep the split layout. This time each peer returns its physical temperature readings and the
-coordinator folds them. Start with the split layout before adding a replica.</p>
-<pre><code class="language-mtron">mtron&gt; branch(&lt;//0&gt;=&gt;from?hop=0(/data/new/+/temp),&lt;//1&gt;=&gt;from?hop=0(/data/new/+/temp)).sum()
+<p>Keep the split layout. The branched authority reads the physical temperature column on both peers.
+Start by comparing its sum and maximum before adding a replica.</p>
+<pre><code class="language-mtron">mtron&gt; *//{0,1}/data/new/+/temp.sum()
 ==&gt;91
-mtron&gt; branch(&lt;//0&gt;=&gt;from?hop=0(/data/new/+/temp),&lt;//1&gt;=&gt;from?hop=0(/data/new/+/temp)).sup()
+mtron&gt; *//{0,1}/data/new/+/temp.sup()
 ==&gt;32
 </code></pre>
 <p>Copy Taos's temperature to peer 0. The explicit peer in the write puts the copy on that peer. Check both
 owners before folding again, since a maximum alone cannot establish that a copy was made.</p>
 <pre><code class="language-mtron">mtron&gt; */data/new/taos/temp.to(//0/data/new/taos/temp)
 ==&gt;23
-mtron&gt; from?hop=0(//0/data/new/taos/temp)
+mtron&gt; *//0/data/new/taos/temp
 ==&gt;23
-mtron&gt; from?hop=0(//1/data/new/taos/temp)
+mtron&gt; *//1/data/new/taos/temp
 ==&gt;23
-mtron&gt; branch(&lt;//0&gt;=&gt;from?hop=0(/data/new/+/temp),&lt;//1&gt;=&gt;from?hop=0(/data/new/+/temp)).sum()
+mtron&gt; *//{0,1}/data/new/+/temp.sum()
 ==&gt;114
-mtron&gt; branch(&lt;//0&gt;=&gt;from?hop=0(/data/new/+/temp),&lt;//1&gt;=&gt;from?hop=0(/data/new/+/temp)).sup()
+mtron&gt; *//{0,1}/data/new/+/temp.sup()
 ==&gt;32
 </code></pre>
 <p>Now remove the copy on peer 0 and repeat the folds once more.</p>
 <pre><code class="language-mtron">mtron&gt; //0/data/new/taos/temp -&gt; noobj
-mtron&gt; from?hop=0(//0/data/new/taos/temp)
-mtron&gt; branch(&lt;//0&gt;=&gt;from?hop=0(/data/new/+/temp),&lt;//1&gt;=&gt;from?hop=0(/data/new/+/temp)).sum()
+mtron&gt; *//0/data/new/taos/temp
+mtron&gt; *//{0,1}/data/new/+/temp.sum()
 ==&gt;91
-mtron&gt; branch(&lt;//0&gt;=&gt;from?hop=0(/data/new/+/temp),&lt;//1&gt;=&gt;from?hop=0(/data/new/+/temp)).sup()
+mtron&gt; *//{0,1}/data/new/+/temp.sup()
 ==&gt;32
 </code></pre>
 <table>
@@ -1624,7 +1624,7 @@ article derives the corresponding rules for distributing a program.</p>
 read or write, change the layout or its routes, and give an expression that would detect a wrong answer.
 A check in the <em>mtron</em> column marks an available operation. Entries A–E also have two-peer cases in
 <code>AbstractDistributedStructuresTest</code>. <a href="#sec-placing-a-station-by-field">Split the stations</a> for C,
-<a href="#sec-summing-at-the-owners">sum at the owners</a> for D, and <a href="#sec-reading-a-replica">add and remove the replica</a> for E.</p>
+<a href="#sec-summing-across-partitions">sum across partitions</a> for D, and <a href="#sec-reading-a-replica">add and remove the replica</a> for E.</p>
 <table>
 <thead>
 <tr><th>Entries</th><th>Question for the experiment</th></tr>

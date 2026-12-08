@@ -334,13 +334,14 @@ $$
 $$
 
 Build the row and nested layouts from `/data/weather`. The first write stores each station as one
-object under its key. The second stores all four station records in one object.
+object under its key. The second stores all four station records in one object. Both counts report
+four station keys.
 
 ```mtron_pre
 */data/weather.dom().(station=>uri::T){ /
   *</data/weather/${*station}>.to(</data/station_rows/${*station}>) /
 }.count()
-[NO_OUTPUT] */data/weather.to(/data/station_table)
+*/data/weather.to(/data/station_table).dom().count()
 ```
 
 Read the temperature column as a vector $\mathbf t$, in the order Mesa Ridge, Taos, Santa Fe,
@@ -584,40 +585,39 @@ Entry L uses this shared identity. If two equal subtrees are stored independentl
 other alone. If two references lead to the same subtree, both reads see the write. An anchor `@p` keeps the
 resolved location of a value so an update through the anchor can write back to $p$.
 
-## Summing at the owners
+## Summing across partitions
 
-Read the total from the coordinator, then send each peer the same two steps. Read its own temperature
-column with `?hop=0`, then sum at that peer. Each lane sends back one partial sum. The final `sum()`
-runs at the coordinator. These are the two sides of Claim 7.
+Read each peer’s temperature column and sum it. Then use `//{0,1}` to ask for both partitions in
+one read. Compare that total with the ordinary routed read at the coordinator.
 
 ```mtron_pre
+*//0/data/weather/+/temp.sum()
+*//1/data/weather/+/temp.sum()
+*//{0,1}/data/weather/+/temp.sum()
 */data/weather/+/temp.sum()
-branch(<//0>=>from?hop=0(/data/weather/+/temp).sum())
-branch(<//1>=>from?hop=0(/data/weather/+/temp).sum())
-branch(<//0>=>from?hop=0(/data/weather/+/temp).sum(),<//1>=>from?hop=0(/data/weather/+/temp).sum()).sum()
 ```
 
-The coordinator reads `91`. The two peers send back `18` and `73`, which combine to the same total.
-Run the same reads at `/data/new` after the split.
+The peer sums are `18` and `73`. Both ways of reading the whole column give `91`. Run the same
+reads at `/data/new` after the split.
 
 ```mtron_pre
+*//0/data/new/+/temp.sum()
+*//1/data/new/+/temp.sum()
+*//{0,1}/data/new/+/temp.sum()
 */data/new/+/temp.sum()
-branch(<//0>=>from?hop=0(/data/new/+/temp).sum())
-branch(<//1>=>from?hop=0(/data/new/+/temp).sum())
-branch(<//0>=>from?hop=0(/data/new/+/temp).sum(),<//1>=>from?hop=0(/data/new/+/temp).sum()).sum()
 ```
 
-The total is still `91`. Both peers have a positive partial under the original layout. After the split,
-peer 0 contributes zero and peer 1 contributes the entire total.
+Peer 0 contributes zero and peer 1 contributes `91`. The total stays the same. These are the
+partial sums and the combined answer in Claim 7.
 
 ## Reading a replica
 
-Keep the split layout. This time each peer returns its physical temperature readings and the
-coordinator folds them. Start with the split layout before adding a replica.
+Keep the split layout. The branched authority reads the physical temperature column on both peers.
+Start by comparing its sum and maximum before adding a replica.
 
 ```mtron_pre
-branch(<//0>=>from?hop=0(/data/new/+/temp),<//1>=>from?hop=0(/data/new/+/temp)).sum()
-branch(<//0>=>from?hop=0(/data/new/+/temp),<//1>=>from?hop=0(/data/new/+/temp)).sup()
+*//{0,1}/data/new/+/temp.sum()
+*//{0,1}/data/new/+/temp.sup()
 ```
 
 Copy Taos's temperature to peer 0. The explicit peer in the write puts the copy on that peer. Check both
@@ -625,19 +625,19 @@ owners before folding again, since a maximum alone cannot establish that a copy 
 
 ```mtron_pre
 */data/new/taos/temp.to(//0/data/new/taos/temp)
-from?hop=0(//0/data/new/taos/temp)
-from?hop=0(//1/data/new/taos/temp)
-branch(<//0>=>from?hop=0(/data/new/+/temp),<//1>=>from?hop=0(/data/new/+/temp)).sum()
-branch(<//0>=>from?hop=0(/data/new/+/temp),<//1>=>from?hop=0(/data/new/+/temp)).sup()
+*//0/data/new/taos/temp
+*//1/data/new/taos/temp
+*//{0,1}/data/new/+/temp.sum()
+*//{0,1}/data/new/+/temp.sup()
 ```
 
 Now remove the copy on peer 0 and repeat the folds once more.
 
 ```mtron_pre
 //0/data/new/taos/temp -> noobj
-from?hop=0(//0/data/new/taos/temp)
-branch(<//0>=>from?hop=0(/data/new/+/temp),<//1>=>from?hop=0(/data/new/+/temp)).sum()
-branch(<//0>=>from?hop=0(/data/new/+/temp),<//1>=>from?hop=0(/data/new/+/temp)).sup()
+*//0/data/new/taos/temp
+*//{0,1}/data/new/+/temp.sum()
+*//{0,1}/data/new/+/temp.sup()
 ```
 
 | State | Taos on peer 0 | Sum | Maximum |
@@ -1092,7 +1092,7 @@ Read the Menu as a sequence of experiments on the same structure. In each experi
 read or write, change the layout or its routes, and give an expression that would detect a wrong answer.
 A check in the *mtron* column marks an available operation. Entries A–E also have two-peer cases in
 `AbstractDistributedStructuresTest`. [Split the stations](#sec-placing-a-station-by-field) for C,
-[sum at the owners](#sec-summing-at-the-owners) for D, and [add and remove the replica](#sec-reading-a-replica) for E.
+[sum across partitions](#sec-summing-across-partitions) for D, and [add and remove the replica](#sec-reading-a-replica) for E.
 
 | Entries | Question for the experiment                                                                                                                                           |
 |---------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------------|
