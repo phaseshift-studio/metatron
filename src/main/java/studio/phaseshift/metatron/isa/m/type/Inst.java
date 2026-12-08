@@ -1494,11 +1494,20 @@ public interface Inst extends Call {
          * Record what an element's value name matched, false when the name already holds another obj: a name met twice
          * must meet the same obj, as a generic met twice must meet the same type.
          */
-        private static boolean named(final Map<fURI, Obj> names, final Obj element, final Obj matched) {
+        private static boolean named(
+                final Map<fURI, Obj> names, final Obj element, final Obj matched, final Set<fURI> conflicts) {
             final fURI name = Helper.name(element);
-            if (null == name) return true;
+            return null == name || bindName(names, name, matched, conflicts);
+        }
+
+        private static boolean bindName(
+                final Map<fURI, Obj> names, final fURI name, final Obj matched, final Set<fURI> conflicts) {
             final Obj prior = names.putIfAbsent(name, matched);
-            return null == prior || prior.equals(matched);
+            final boolean consistent = null == prior || prior.equals(matched);
+            // A nested predicate may have a different shape from its match. A conflicting name is different:
+            // it invalidates the whole code pattern even if the nested binding itself is optional.
+            if (!consistent && null != conflicts) conflicts.add(name);
+            return consistent;
         }
 
         /**
@@ -1509,31 +1518,32 @@ public interface Inst extends Call {
          * ({@code is?int{?}<=int}) or are no point. A variable binds only an endpoint the call states, and an unresolved
          * instruction states none.
          */
-        private static boolean coefficients(final Map<fURI, Obj> names, final Obj pattern, final Obj call) {
+        private static boolean coefficients(
+                final Map<fURI, Obj> names, final Obj pattern, final Obj call, final Set<fURI> conflicts) {
             if (!pattern.isInst() || !call.isInst()) return true;
             final fURI declared = pattern.tid();
             final fURI stated = call.tid();
             return coefficient(
                             names,
                             declared.hasDom() ? declared.dom().c() : null,
-                            stated.hasDom() ? stated.dom().c() : null)
+                            stated.hasDom() ? stated.dom().c() : null,
+                            conflicts)
                     && coefficient(
                             names,
                             declared.hasRng() ? declared.rng().c() : null,
-                            stated.hasRng() ? stated.rng().c() : null);
+                            stated.hasRng() ? stated.rng().c() : null,
+                            conflicts);
         }
 
         /**
          * One endpoint's coefficient variable bound to the coefficient the call states there ({@link #coefficients}).
          */
-        private static boolean coefficient(final Map<fURI, Obj> names, final cInt variable, final cInt stated) {
+        private static boolean coefficient(
+                final Map<fURI, Obj> names, final cInt variable, final cInt stated, final Set<fURI> conflicts) {
             if (null == variable || !variable.isVariable()) return true;
             if (null == stated) return false;
-            final BiPredicate<String, Long> bind = (name, bound) -> {
-                final Obj value = null == bound ? noobj() : jnt(bound);
-                final Obj prior = names.putIfAbsent(fURI.Singleton.f(name), value);
-                return null == prior || prior.equals(value);
-            };
+            final BiPredicate<String, Long> bind =
+                    (name, bound) -> bindName(names, fURI.Singleton.f(name), null == bound ? noobj() : jnt(bound), conflicts);
             // a point names both bounds alike, and binds only a point
             if (null != variable.minName() && variable.minName().equals(variable.maxName()))
                 return null != stated.min()
@@ -1575,8 +1585,20 @@ public interface Inst extends Call {
                 final Obj userInst,
                 final Map<fURI, fURI> generics,
                 final Map<fURI, Obj> names) {
+            return bindGenerics(lhs, apiInst, userInst, generics, names, null);
+        }
+
+        static Inst bindGenerics(
+                final Obj lhs,
+                final Inst apiInst,
+                final Obj userInst,
+                final Map<fURI, fURI> generics,
+                final Map<fURI, Obj> names,
+                final Set<fURI> conflicts) {
             final GraphittyLogger LOG = Graphitty.log(lhs);
-            if (!Helper.named(names, apiInst, userInst) || !Helper.coefficients(names, apiInst, userInst)) return null;
+            if (!Helper.named(names, apiInst, userInst, conflicts)
+                    || !Helper.coefficients(names, apiInst, userInst, conflicts))
+                return null;
             Inst apiInstTemp = apiInst;
             if (apiInstTemp.dom().typeId().one().isGeneric()
                     && !lhs.isNoObj()
@@ -1639,7 +1661,7 @@ public interface Inst extends Call {
                         // a name binds what the call holds in its place, and a call that is no instruction holds no
                         // places:
                         // mult(neg(#::T@b)) against mult(2) leaves b unbound, never bound to the 2
-                        if (userInst.isObjInst() && !Helper.named(names, apiArg, userArg)) return null;
+                        if (userInst.isObjInst() && !Helper.named(names, apiArg, userArg, conflicts)) return null;
                         if (apiArg.typeId().isGeneric()) {
                             final fURI lastBinding =
                                     generics.get(apiArg.typeId().one());
@@ -1659,7 +1681,7 @@ public interface Inst extends Call {
                         if (apiArg.isObjInst()) { // todo: isCall()?
                             // a nested instruction is part of the same signature, so its generics and names are the
                             // same variables
-                            apiArg = Helper.bindGenerics(lhs, apiArg.asInst(), userArg, generics, names);
+                            apiArg = Helper.bindGenerics(lhs, apiArg.asInst(), userArg, generics, names, conflicts);
                         } else if (apiArg.isCode() && userArg.isCall()) {
                             // so is a code argument, instruction by instruction, walked for its names and generics;
                             // each
@@ -1670,7 +1692,7 @@ public interface Inst extends Call {
                             final List<Inst> userInsts = userArg.asCall().insts();
                             for (int k = 0; k < Math.min(apiArg.asCode().insts().size(), userInsts.size()); k++)
                                 Helper.bindGenerics(
-                                        noobj(), apiArg.asCode().inst(k), userInsts.get(k), generics, names);
+                                        noobj(), apiArg.asCode().inst(k), userInsts.get(k), generics, names, conflicts);
                         } else {
                             if (apiArg.typeId().one().isGeneric()) {
                                 // A BOUND GENERIC IS ENFORCED. Its binding is written into the argument as the

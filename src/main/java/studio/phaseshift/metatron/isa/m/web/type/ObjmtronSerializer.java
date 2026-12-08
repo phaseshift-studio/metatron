@@ -46,6 +46,7 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MFail.fail;
 import static studio.phaseshift.metatron.isa.m.type.impl.MInst.instB;
 import static studio.phaseshift.metatron.isa.m.type.impl.MLst.lst;
 import static studio.phaseshift.metatron.isa.m.type.impl.MStr.str;
+import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 
 /**
  * The mtron string serializer: the de facto computer-to-computer format of the language.
@@ -81,6 +82,13 @@ public class ObjmtronSerializer extends AbstractObjSerializer<String> {
      * so there is nothing to hold here but the tid and vid.
      */
     private static final ObjmtronSerializer INSTANCE = new ObjmtronSerializer();
+
+    private static final ObjmtronSerializer DECLARATIONS = new ObjmtronSerializer() {
+        @Override
+        protected fURI renderAddress(final fURI address) {
+            return address;
+        }
+    };
 
     /**
      * The canonical instance.
@@ -153,9 +161,17 @@ public class ObjmtronSerializer extends AbstractObjSerializer<String> {
 
     // ── Byte I/O ─────────────────────────────────────────────────
 
+    /** The declaration's source with its absolute addresses. */
+    public static String declaration(final Obj obj) {
+        return DECLARATIONS.write(obj);
+    }
+
     @Override
     public ByteBuffer outputBytes(final Obj obj) {
-        return ByteBuffer.wrap(this.write(obj).getBytes(StandardCharsets.UTF_8));
+        // An instruction set read in a fresh frame must define its own addresses, even when its
+        // authoring frame had a short name for them.
+        final ObjmtronSerializer writer = obj instanceof InstSet ? DECLARATIONS : this;
+        return ByteBuffer.wrap(writer.write(obj).getBytes(StandardCharsets.UTF_8));
     }
 
     @Override
@@ -526,11 +542,21 @@ public class ObjmtronSerializer extends AbstractObjSerializer<String> {
         // A BUILT OBJ TRAVELS AS ITS DATA: reading it re-runs its type's constructor wherever it lands, so the Java
         // bodies that constructor derived (a client's status and send, its rec of overrides) are left out here and
         // derived again there, against that machine. Every other rec is written whole.
-        final Map<Obj, Obj> fields = built(rec) ? rec.jvm().entrySet().stream()
-                .filter(field -> !isJava(field.getValue()))
-                .collect(LinkedHashMap<Obj, Obj>::new, (map, field) -> map.put(field.getKey(), field.getValue()),
-                        Map::putAll)
-                : rec.jvm();
+        final Map<Obj, Obj> fields = this == DECLARATIONS && rec instanceof InstSet
+                ? rec.jvm().entrySet().stream()
+                        .filter(field -> !field.getKey().equals(uri(QPROC)))
+                        .collect(
+                                LinkedHashMap::new,
+                                (map, field) -> map.put(field.getKey(), field.getValue()),
+                                Map::putAll)
+                : built(rec)
+                        ? rec.jvm().entrySet().stream()
+                                .filter(field -> !isJava(field.getValue()))
+                                .collect(
+                                        LinkedHashMap<Obj, Obj>::new,
+                                        (map, field) -> map.put(field.getKey(), field.getValue()),
+                                        Map::putAll)
+                        : rec.jvm();
         if (fields.isEmpty()) {
             sb.append("[=>]");
         } else {
@@ -815,10 +841,14 @@ public class ObjmtronSerializer extends AbstractObjSerializer<String> {
                 return sb;
             }
         }
-        sb.append(Machine.loaded() ? Machine.current().memory().redirect(obj.tid(), false) : obj.tid());
+        sb.append(this.renderAddress(obj.tid()));
         if (!obj.isObjInst())
             sb.append("::");
         return sb;
+    }
+
+    protected fURI renderAddress(final fURI address) {
+        return Machine.loaded() ? Machine.current().memory().redirect(address, false) : address;
     }
 
     protected StringBuilder handleVID(final StringBuilder sb, final Obj obj) {
@@ -827,7 +857,7 @@ public class ObjmtronSerializer extends AbstractObjSerializer<String> {
         // through writeUri, not wrapUri: this is a uri written into the output, and a renderer tags
         // uris where the serializer writes them.  Going around it left every vid -- and every type
         // named inside a refinement or a collection -- unclickable while plain uri values were fine
-        final fURI vid = Machine.loaded() ? Machine.current().memory().redirect(obj.vid(), false) : obj.vid();
+        final fURI vid = this.renderAddress(obj.vid());
         return sb.append("@").append(this.writeUri(vid.toUri()));
     }
 
@@ -937,7 +967,7 @@ public class ObjmtronSerializer extends AbstractObjSerializer<String> {
         // where the serializer writes them, and appending the raw string left every type named in a
         // result (inst::T, union(…), #::T, uri::T) unclickable while the plain uri values beside it
         // were fine
-        final fURI name = Machine.loaded() ? Machine.current().memory().redirect(type.tid(), false) : type.tid();
+        final fURI name = this.renderAddress(type.tid());
         // a type is {span}type{point}, and before ::T a leading {n} IS the span (mParser.m_type_prefix), so the span
         // is written as that prefix: inside the name it would be bracketed, as a value that leads with its span is
         if (!name.s().isOne())

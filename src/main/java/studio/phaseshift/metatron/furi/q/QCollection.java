@@ -371,6 +371,7 @@ public final class QCollection {
                     // retagged,
                     // a stamped answer wrote itself back to its address, and rendered, it carried the address as text
                     obj = Space.Helper.detach(obj);
+                    if (MIME.MIMEType.APPLICATION_OCTET_STREAM == mimeType && obj.isBytes()) return obj;
                     // Determine the content-specific MIME type from the obj's TID,
                     // falling back to URI/file extension if the TID is bare STR_TID.
                     // This is independent of the ?mimeq= value — ?mimeq= controls what

@@ -33,6 +33,7 @@ import studio.phaseshift.metatron.Tokens;
 import studio.phaseshift.metatron.furi.c.cInt;
 import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.isa.Sugar;
+import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 import studio.phaseshift.metatron.isa.m.mInstSet;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.Typer;
 import studio.phaseshift.metatron.isa.m.math.cat.catInstSet;
@@ -58,6 +59,7 @@ import static org.petitparser.parser.primitive.CharacterParser.of;
 import static org.petitparser.parser.primitive.CharacterParser.word;
 import static org.petitparser.parser.primitive.StringParser.of;
 import static studio.phaseshift.metatron.Tokens.NOOBJ_TID;
+import static studio.phaseshift.metatron.Tokens.SUGAR;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.*;
 import static studio.phaseshift.metatron.isa.m.mInstSet.*;
 import static studio.phaseshift.metatron.isa.m.parser.mFluent.StartLess.and_;
@@ -73,6 +75,7 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MObjs.objs;
 import static studio.phaseshift.metatron.isa.m.type.impl.MRec.rec;
 import static studio.phaseshift.metatron.isa.m.type.impl.MRel.rel;
 import static studio.phaseshift.metatron.isa.m.type.impl.MType.T;
+import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 import static studio.phaseshift.metatron.util.CommonUtil.mutableList;
 import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
 import static studio.phaseshift.metatron.util.Tuple.Triplet;
@@ -154,6 +157,21 @@ public class mParser {
     private static final SettableParser sugar_parser = SettableParser.undefined();
     // m_call_prefix has already consumed the left operand when it reaches a queried infix.
     private static final SettableParser queried_infix_tail = SettableParser.undefined();
+    private static final ThreadLocal<Parser> declaredInfix = new ThreadLocal<>();
+    private static final Parser declaredInfixTail = new Parser() {
+        @Override
+        public Result parseOn(final Context context) {
+            final Parser parser = declaredInfix.get();
+            return null == parser
+                    ? context.failure("expected an instruction set's infix sugar")
+                    : parser.parseOn(context);
+        }
+
+        @Override
+        public Parser copy() {
+            return this;
+        }
+    };
     private static Parser cachedExpressionParser = null;
 
     //
@@ -618,6 +636,24 @@ public class mParser {
      * shifts, so this is a buffer for <em>parsing</em>, never for locating anything in the
      * source — use {@link #prepare(String)} when a position has to be reported.
      */
+    /** Extract the record text in the module's structured block comment. */
+    public static String moduleMetadata(final String source) {
+        String metadata = "";
+        for (final int[] region : commentRegions(source)) {
+            if (!source.startsWith("[==", region[0])) continue;
+            final String body = source.substring(region[0] + 3, region[1] - 3).strip();
+            if (!body.startsWith("|")) continue;
+            if (!body.endsWith("|") || body.length() < 2)
+                throw MTronException.of("module metadata must end with |");
+            if (!metadata.isEmpty())
+                throw MTronException.of("a module has one metadata block");
+            metadata = body.substring(1, body.length() - 1).strip();
+            if (metadata.isEmpty())
+                throw MTronException.of("module metadata must contain a rec");
+        }
+        return metadata;
+    }
+
     public static String stripComments(final String input) {
         final List<int[]> regions = commentRegions(input);
         if (regions.isEmpty())
@@ -729,7 +765,7 @@ public class mParser {
     public static Parser m_call_prefix(final Parser objParser, final fURI headTID) {
         // A DOT BEFORE A BRACE IS THE CHAIN'S: 1.{a,b} is a branch. A DOT BEFORE A VALUE IS '..'s (map), so the
         // first dot of '..value' is left for the chain element that reads it; '..{' keeps the branch path below
-        return seq(opt(with_infix_tail(objParser, opt(queried_infix_tail, null)), null),
+        return seq(opt(with_infix_tail(objParser, opt(choice(declaredInfixTail, queried_infix_tail), null)), null),
                 opt(seq(of(".").trim(),
                         seq(of('.').trim(), of('{').trim().not()).not(),
                         of('{').trim().not()), '.'),
@@ -884,17 +920,46 @@ public class mParser {
     private static Step step(final Prepared prepared, final int position, final Obj previous) {
         final String text = prepared.text();
         final Result result;
+        final Parser enclosingInfix = declaredInfix.get();
         try {
+            final Map<String, Parser> infix = new LinkedHashMap<>();
+            if (Machine.loaded())
+                Machine.current()
+                        .instset()
+                        .members()
+                        .forEach(isa -> Sugar.declared(isa.atDirect(uri(SUGAR)))
+                                .forEach(sugar -> infix.computeIfAbsent(
+                                        sugar.getStartToken(),
+                                        token -> seq(
+                                                        of(token)
+                                                                .seq(CharacterParser.whitespace()
+                                                                        .plus())
+                                                                .trim(),
+                                                        choice(m_paren_wrap(m_obj(), true), obj_no_code_parser))
+                                                .map(t -> (UnaryOperator<Obj>) lhs -> {
+                                                    final fURI tid =
+                                                            sugar.getInstChain().getFirst();
+                                                    return instB(tid, lst(mParser.laidArgsOf(tid, lhs, pick(t, 1))));
+                                                }))));
+            if (infix.isEmpty()) declaredInfix.remove();
+            else declaredInfix.set(choice(infix.values().toArray(new Parser[0])));
             result = cachedExpressionParser.parseOn(new Context(text, position));
         } catch (final StackOverflowError e) {
-            return new Step(null, position,
+            return new Step(
+                    null,
+                    position,
                     parseFail(prepared, position, "infinite recursion in the parser — possible left recursion"));
         } catch (final MTronException e) {
             // a construction-time type violation (nat::-3): the grammar read the value and the
             // value's type rejected it. It is already a mtron failure; keep its text, name the
             // source it came from, and locate it.
-            return new Step(null, position, parseFail(prepared, position,
-                    "%s%n\twhile parsing: %s".formatted(e.getMessage(), text)));
+            return new Step(
+                    null,
+                    position,
+                    parseFail(prepared, position, "%s%n\twhile parsing: %s".formatted(e.getMessage(), text)));
+        } finally {
+            if (null == enclosingInfix) declaredInfix.remove();
+            else declaredInfix.set(enclosingInfix);
         }
         if (result.isFailure())
             return new Step(null, position, parseFail(prepared, result));

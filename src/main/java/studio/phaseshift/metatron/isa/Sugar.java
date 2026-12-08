@@ -19,8 +19,12 @@
 package studio.phaseshift.metatron.isa;
 
 import studio.phaseshift.metatron.furi.fURI;
+import studio.phaseshift.metatron.isa.m.type.Obj;
+import studio.phaseshift.metatron.util.MTronException;
 
 import java.util.List;
+
+import static studio.phaseshift.metatron.isa.m.type.impl.MInt.jnt;
 
 public class Sugar {
 
@@ -55,6 +59,28 @@ public class Sugar {
 
     public static Sugar infix(final String token, final List<fURI> instChain) {
         return new Sugar(token, null, instChain, 2, Position.INFIX);
+    }
+
+    /** Decode the infix declarations carried by an instruction set's sugar list. */
+    public static List<Sugar> declared(final Obj declarations) {
+        if (declarations.isNoObj()) return List.of();
+        if (!declarations.isLst())
+            throw MTronException.of("instruction-set sugars are a list of declarations: %s", declarations);
+        return declarations.lstValue().stream()
+                .map(declaration -> {
+                    if (!declaration.isLst() || declaration.lstValue().size() != 2)
+                        throw MTronException.of("an infix sugar is [token, instruction uri]: %s", declaration);
+                    final Obj token = declaration.asLst().atDirect(jnt(0));
+                    final Obj instruction = declaration.asLst().atDirect(jnt(1));
+                    if (!token.isStr()
+                            || token.strValue().isBlank()
+                            || !instruction.isUri()
+                            || !instruction.uriValue().isAbsolute())
+                        throw MTronException.of(
+                                "an infix sugar needs a token and an absolute instruction uri: %s", declaration);
+                    return infix(token.strValue().strip(), List.of(instruction.uriValue()));
+                })
+                .toList();
     }
 
     public String getStartToken() {

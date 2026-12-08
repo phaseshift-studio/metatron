@@ -1,0 +1,315 @@
+/*
+ * metatron: a distributed virtual machine and language
+ *  Copyright (C) 2025- PhaseShift Studio, LLC
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU Affero General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU Affero General Public License for more details.
+ *
+ * You should have received a copy of the GNU Affero General Public License
+ * along with this program.  If not, see <http://www.gnu.org/licenses/>.
+ */
+
+package studio.phaseshift.metatron.isa.m.mach.type.instset;
+
+import static studio.phaseshift.metatron.Tokens.*;
+import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
+import static studio.phaseshift.metatron.isa.m.mTypes.URI_TYPE;
+import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
+import static studio.phaseshift.metatron.isa.m.type.impl.MBool.bool;
+import static studio.phaseshift.metatron.isa.m.type.impl.MInt.jnt;
+import static studio.phaseshift.metatron.isa.m.type.impl.MLst.lst;
+import static studio.phaseshift.metatron.isa.m.type.impl.MRec.rec;
+import static studio.phaseshift.metatron.isa.m.type.impl.MStr.str;
+import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
+import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
+
+import java.nio.charset.StandardCharsets;
+import java.util.Comparator;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.stream.Stream;
+import studio.phaseshift.metatron.furi.fURI;
+import studio.phaseshift.metatron.isa.m.mach.type.Machine;
+import studio.phaseshift.metatron.isa.m.type.Call;
+import studio.phaseshift.metatron.isa.m.type.Inst;
+import studio.phaseshift.metatron.isa.m.type.InstSet;
+import studio.phaseshift.metatron.isa.m.type.Obj;
+import studio.phaseshift.metatron.isa.m.type.Rec;
+import studio.phaseshift.metatron.isa.m.type.Type;
+import studio.phaseshift.metatron.isa.m.type.impl.InstBuilder;
+import studio.phaseshift.metatron.isa.m.type.impl.TypeBuilder;
+import studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer;
+import studio.phaseshift.metatron.util.MTronException;
+
+/** Runs an instruction set's mtron test cases and reports their results and wire round trips. */
+public final class MTestRunner {
+
+    private static final fURI MUNIT = M_ISA_TID.extend("munit");
+    private static final String MODULE = "module";
+    private static final String CASES = "cases";
+    private static final String EXPECT = "expect";
+    private static final String ACTUAL = "actual";
+    private static final String PASSED = "passed";
+    private static final String FAILED = "failed";
+    private static final String FRIENDLY = "friendly";
+
+    private MTestRunner() {}
+
+    public static Type type() {
+        return TypeBuilder.build()
+                .tid(REC_TID)
+                .vid(MUNIT, "an instruction set module's test configuration")
+                .isaPredicate(rec(uri(MODULE), URI_TYPE))
+                .create();
+    }
+
+    public static Inst instruction() {
+        return InstBuilder.build()
+                .tid(M_ISA_INST_TID.extend(RUN))
+                .dom(MUNIT)
+                .rng(REC_TID)
+                .argLst()
+                .desc("run a module's tests and report its mtron wire serialization checks")
+                .body((lhs, inst) -> MTronException.wrap(
+                        () -> run(lhs.asRec().atDirect(uri(MODULE)).uriValue())))
+                .create();
+    }
+
+    public static Rec run(final fURI address) {
+        final ModuleSource module = ModuleSource.read(address);
+        final Machine parent = Machine.current();
+        final Machine suite = parent.push();
+        try {
+            final InstSet isa = module.mount();
+            final Rec cases = testCases(module, parent);
+            final long passed = cases.jvm().values().stream()
+                    .filter(result -> result.asRec().atDirect(uri(PASSED)).boolValue())
+                    .count();
+            final Rec wire = wireReport(isa, parent);
+            final Map<Obj, Obj> fields = mutableMap(
+                    uri(INSTSET), uri(isa.vid()),
+                    uri(MODULE), uri(address),
+                    uri(CASES), cases,
+                    uri(PASSED), jnt(passed),
+                    uri(FAILED), jnt(cases.jvm().size() - passed),
+                    uri(WIRE), wire);
+            fields.put(uri(FORMAT), str(format(rec(fields))));
+            return rec(fields);
+        } finally {
+            suite.pop();
+        }
+    }
+
+    private static Rec testCases(final ModuleSource module, final Machine parent) {
+        final Obj selector = module.metadata().atDirect(uri(TEST));
+        if (!selector.isNoObj() && !selector.isUri())
+            throw MTronException.of("module test metadata must be a relative URI: %s", selector);
+        final fURI tests = selector.isNoObj() ? f("test/#") : selector.uriValue();
+        if (tests.hasScheme() || tests.hasHost() || !tests.isRelative())
+            throw MTronException.of("test paths are relative to the module: %s", tests);
+        final fURI pattern = module.address().retract(1).extend(tests);
+        // Read the directory's lazy tree, then fetch only selected files as bytes.
+        // A # read would walk the leaves of the files' values, not the files.
+        // Count the literal path components, including the empty component that introduces a peer's local scheme.
+        final fURI head = pattern.path(pattern.path().stream()
+                .takeWhile(step -> !"+".equals(step) && !"#".equals(step))
+                .toList());
+        // The caller owns the module address and its peer connections. Tests execute in the suite frame.
+        final Obj directory = pattern.hasPattern() ? Machine.Helper.evalAt(parent, () -> Machine.read(head)) : noobj();
+        final Stream<fURI> files = pattern.hasPattern() ? testFiles(head, directory) : Stream.of(pattern);
+        final fURI match = pattern.hasHost() ? pattern.localize() : pattern;
+        final Map<Obj, Obj> cases = new LinkedHashMap<>();
+        for (final fURI path : files.filter(file ->
+                        file.name().endsWith(".test.mtron") && (file.hasHost() ? file.localize() : file).test(match))
+                .sorted(Comparator.comparing(fURI::toString))
+                .toList()) {
+            final Obj value = Machine.Helper.evalAt(parent, () -> Machine.read(ModuleSource.asBytes(path)));
+            final Obj parsed = value.isBytes()
+                    ? Machine.parse(new String(value.asBytes().jvm().array(), StandardCharsets.UTF_8))
+                    : value;
+            final Obj fileName = uri(f(path.name().replaceFirst("[.]test[.]mtron$", "")));
+            if (!parsed.isRec()) {
+                cases.put(fileName, result(path, false, noobj(), parsed, "expected a test record"));
+                continue;
+            }
+            if (parsed.asRec().jvm().containsKey(uri(RUN))) {
+                addCase(cases, fileName, path, parsed);
+            } else {
+                parsed.asRec().jvm().forEach((name, test) -> addCase(cases, name, path, test));
+            }
+        }
+        if (cases.isEmpty() && !selector.isNoObj()) throw MTronException.of("no test files matched %s", pattern);
+        return rec(cases);
+    }
+
+    private static Stream<fURI> testFiles(final fURI directory, final Obj tree) {
+        if (tree.isFail()) throw MTronException.of("unable to list tests at %s: %s", directory, tree);
+        if (!tree.isRec()) return Stream.empty();
+        return tree.asRec().jvm().entrySet().stream()
+                .filter(entry -> entry.getKey().isUri())
+                .flatMap(entry -> {
+                    final fURI child = directory.extend(entry.getKey().uriValue());
+                    return entry.getValue().isRec() ? testFiles(child, entry.getValue()) : Stream.of(child);
+                });
+    }
+
+    private static void addCase(final Map<Obj, Obj> cases, final Obj name, final fURI file, final Obj test) {
+        if (cases.containsKey(name)) {
+            cases.put(name, result(file, false, noobj(), noobj(), "duplicate test name"));
+            return;
+        }
+        final Machine frame = Machine.current().push();
+        try {
+            if (!name.isUri() || !test.isRec()) {
+                cases.put(name, result(file, false, noobj(), test, "expected a URI key and a test record"));
+                return;
+            }
+            final Obj run = test.asRec().atDirect(uri(RUN));
+            final Obj code = run.isLst() && run.asLst().lstValue().size() == 1
+                    ? run.asLst().lstValue().getFirst()
+                    : run;
+            final Obj expect = test.asRec().atDirect(uri(EXPECT));
+            if (!code.isObjCall() || !test.asRec().jvm().containsKey(uri(EXPECT))) {
+                cases.put(name, result(file, false, expect, noobj(), "expected a quoted call and an expect field"));
+                return;
+            }
+            final Obj actual = code.apply(noobj());
+            cases.put(name, result(file, expect.equals(actual), expect, actual, ""));
+        } catch (final RuntimeException e) {
+            cases.put(name, result(file, false, noobj(), noobj(), String.valueOf(e.getMessage())));
+        } finally {
+            frame.pop();
+        }
+    }
+
+    private static Rec result(
+            final fURI file, final boolean passed, final Obj expect, final Obj actual, final String message) {
+        return rec(
+                uri(SOURCE),
+                uri(file),
+                uri(PASSED),
+                bool(passed),
+                uri(EXPECT),
+                expect,
+                uri(ACTUAL),
+                actual,
+                uri(MESSAGE),
+                message.isEmpty() ? noobj() : str(message));
+    }
+
+    private static Rec wireReport(final InstSet isa, final Machine parent) {
+        final Map<Obj, Obj> checks = new LinkedHashMap<>();
+        checks.put(uri(INSTSET), lst(wireCheck(isa, parent)));
+        for (final String field : List.of(CONST, TYPE, INST, SUGAR, REWRITE)) {
+            final Obj declarations = isa.jvm().get(uri(field));
+            if (null != declarations && declarations.isLst())
+                checks.put(
+                        uri(field),
+                        lst(declarations.asLst().lstValue().stream().map(value -> (Obj) wireCheck(value, parent))));
+        }
+        final boolean friendly = checks.values().stream()
+                .flatMap(entries -> entries.asLst().lstValue().stream())
+                .allMatch(check -> check.asRec().atDirect(uri(FRIENDLY)).boolValue());
+        checks.put(uri(FRIENDLY), bool(friendly));
+        return rec(checks);
+    }
+
+    private static Rec wireCheck(final Obj declaration, final Machine parent) {
+        final Obj label = null == declaration.vidOrTid() ? noobj() : uri(declaration.vidOrTid());
+        try {
+            if (containsNativeBody(declaration))
+                return rec(uri(NAME), label, uri(FRIENDLY), bool(false), uri(MESSAGE), str("contains a Java function"));
+            // A field carried as data travels inside a record; decoding an instruction
+            // by itself could run it, and would not test that it survived as a declaration.
+            final Obj value = declaration instanceof InstSet ? declaration : rec(uri(RESULT), declaration);
+            final String expected = ObjmtronSerializer.declaration(value);
+            final var bytes = ObjmtronSerializer.single().outputBytes(value);
+            return Machine.Helper.evalAt(parent, () -> {
+                final Machine receiver = parent.push();
+                try {
+                    final Obj decoded = ObjmtronSerializer.single().inputBytes(bytes);
+                    final boolean same = !decoded.isFail() && expected.equals(ObjmtronSerializer.declaration(decoded));
+                    return rec(
+                            uri(NAME),
+                            label,
+                            uri(FRIENDLY),
+                            bool(same),
+                            uri(MESSAGE),
+                            same
+                                    ? noobj()
+                                    : str(
+                                            decoded.isFail()
+                                                    ? decoded.toString()
+                                                    : "mtron wire round trip changed the declaration"));
+                } finally {
+                    receiver.pop();
+                }
+            });
+        } catch (final RuntimeException e) {
+            return rec(uri(NAME), label, uri(FRIENDLY), bool(false), uri(MESSAGE), str(String.valueOf(e.getMessage())));
+        }
+    }
+
+    private static boolean containsNativeBody(final Obj value) {
+        if (value instanceof InstSet) return false;
+        if (value.isType()) {
+            final Call predicate = value.asType().predicate();
+            final Call constructor = value.asType().constructor();
+            return (null != predicate && predicate.containsJavaFunction())
+                    || (null != constructor && constructor.containsJavaFunction());
+        }
+        if (value.isObjCall()) return value.asCall().containsJavaFunction();
+        return value.isPoly() && value.asPoly().elements().anyMatch(MTestRunner::containsNativeBody);
+    }
+
+    private static String format(final Rec report) {
+        final StringBuilder text =
+                new StringBuilder(report.atDirect(uri(INSTSET)).toString()).append('\n');
+        report.atDirect(uri(CASES)).asRec().jvm().forEach((name, obj) -> {
+            final Rec result = obj.asRec();
+            final boolean passed = result.atDirect(uri(PASSED)).boolValue();
+            text.append(passed ? "  PASS  " : "  FAIL  ").append(name).append('\n');
+            if (!passed) {
+                text.append("        source    ")
+                        .append(result.<Obj>atDirect(uri(SOURCE)))
+                        .append('\n');
+                final Obj message = result.atDirect(uri(MESSAGE));
+                if (message.isStr())
+                    text.append("        ").append(message.strValue()).append('\n');
+                text.append("        expected  ")
+                        .append(result.<Obj>atDirect(uri(EXPECT)))
+                        .append('\n')
+                        .append("        actual    ")
+                        .append(result.<Obj>atDirect(uri(ACTUAL)))
+                        .append('\n');
+            }
+        });
+        text.append(report.<Obj>atDirect(uri(PASSED)))
+                .append(" passed, ")
+                .append(report.<Obj>atDirect(uri(FAILED)))
+                .append(" failed\n");
+        final Rec wire = report.atDirect(uri(WIRE));
+        text.append("mtron wire round trip: ")
+                .append(wire.atDirect(uri(FRIENDLY)).boolValue() ? "OK" : "issues found");
+        wire.jvm().forEach((field, entries) -> {
+            if (!entries.isLst()) return;
+            entries.asLst().lstValue().stream()
+                    .filter(check -> !check.asRec().atDirect(uri(FRIENDLY)).boolValue())
+                    .forEach(check -> text.append("\n  ")
+                            .append(field)
+                            .append(' ')
+                            .append(check.asRec().<Obj>atDirect(uri(NAME)))
+                            .append("  ")
+                            .append(check.asRec().<Obj>atDirect(uri(MESSAGE))));
+        });
+        return text.toString();
+    }
+}

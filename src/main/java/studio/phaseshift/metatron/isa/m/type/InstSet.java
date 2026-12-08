@@ -26,6 +26,7 @@ import studio.phaseshift.metatron.isa.Sugar;
 import studio.phaseshift.metatron.isa.m.mach.type.Component;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.Typer;
+import studio.phaseshift.metatron.isa.m.mach.type.instset.ModuleSource;
 import studio.phaseshift.metatron.isa.m.parser.mParser;
 import studio.phaseshift.metatron.isa.m.sys.ui.graphitty.Graphitty;
 import studio.phaseshift.metatron.isa.m.type.impl.TypeBuilder;
@@ -85,7 +86,12 @@ public interface InstSet extends Space, Component.Prefix {
                     // ISA owns its own shorthand the way it owns its consts and insts, and memory holds no part of it.
                     uri(PREFIX).maybe().asUri(), rec(URI_TYPE, URI_TYPE)))
             .constructor(arg -> {
+                Sugar.declared(arg.asRec().atDirect(uri(SUGAR)));
                 final InstSet isa = new AbstractInstSet(arg.asRec().jvm(), arg.tid(), arg.vid()) {
+                    @Override
+                    public void setup() {
+                        this.setup(true);
+                    }
                 };
                 InstSet.mount(isa);
                 isa.setup();
@@ -338,10 +344,19 @@ public interface InstSet extends Space, Component.Prefix {
     }
 
     static Stream<InstSet> importInstSetStream(final fURI vid, final fURI prefix) {
-        if (null != prefix)
-            // THE NAME LANDS WITH THE VOCABULARY IT NAMES. an import is the act that gives the shorthand, so the
-            // instset keeps the table -- not memory, which mounts nothing and names nothing.
-            Machine.current().instset().registerPrefix(prefix, vid);
+        if (ModuleSource.isModule(vid)) {
+            final ModuleSource module = ModuleSource.read(vid);
+            final Obj declared = module.metadata().atDirect(uri(INSTSET));
+            if (declared.isUri() && Machine.current().instset().members().stream()
+                    .anyMatch(isa -> declared.uriValue().equals(isa.vid()))) {
+                if (null != prefix) Machine.current().instset().registerPrefix(prefix, declared.uriValue());
+                return Stream.empty();
+            }
+            final InstSet isa = module.mount();
+            if (null != prefix) Machine.current().instset().registerPrefix(prefix, isa.vid());
+            return Stream.of(isa);
+        }
+
         // IMPORT IS "ENSURE MOUNTED" -- AN OPTIMIZATION, NEVER A PROTECTION. a provider whose
         // instruction set is already mounted in scope is skipped BEFORE it is instantiated (the
         // service annotation carries the vid), so re-running an import is observationally identical
@@ -355,7 +370,15 @@ public interface InstSet extends Space, Component.Prefix {
                 .map(PlatonicObj::vid)
                 .filter(java.util.Objects::nonNull)
                 .collect(java.util.stream.Collectors.toSet());
-        return loadInstSetProvider(vid)
+        final List<ServiceLoader.Provider<InstSet>> providers =
+                loadInstSetProvider(vid).toList();
+        if (null != prefix) {
+            // A prefix can name an instruction set mounted from mtron as well as one supplied by Java.
+            if (providers.isEmpty() && mounted.stream().noneMatch(member -> member.test(vid)))
+                throw MTronException.of("no instruction set at %s for prefix %s", vid, prefix);
+            Machine.current().instset().registerPrefix(prefix, vid);
+        }
+        return providers.stream()
                 .filter(p -> !mounted.contains(JREService.Helper.vid(p.type())))
                 .map(ServiceLoader.Provider::get)
                 .peek(InstSet::mount)

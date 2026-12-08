@@ -1547,8 +1547,9 @@ public interface Obj extends PlatonicObj, Function<Obj, Obj>, Streamable<Obj>, I
                             .tid(IMPORT_INST_TID)
                             .dom(ALL.maybe(), "any obj")
                             .rng(SPACE_TID.maybeSome(), "the imported instset space")
-                            .argLst(URI_TYPE, "the uri of the instset to import", T(URI_TID.maybe()), "an optional namespace prefix to prevent short name collisions")
-                            .desc("an import function: registers the instset at the arg uri into the current space")
+                            .argLst(URI_TYPE, "an instruction set address or a .instset.mtron module source address",
+                                    T(URI_TID.maybe()), "an optional namespace prefix to prevent short name collisions")
+                            .desc("mounts an instruction set in the current machine, loading .instset.mtron module source at a local or peer address")
                             .body((lhs, inst) -> MTronException.wrap(() ->
                                     objs((Stream) InstSet.importInstSetStream(inst.arg(0).uriValue(), inst.arg(1).isNoObj() ? null : inst.arg(1).uriValue()))))
                             .create(),

@@ -1,0 +1,109 @@
+/*
+ * metatron: a distributed virtual machine and language
+ *  Copyright (C) 2025- PhaseShift Studio, LLC
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU Affero General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU Affero General Public License for more details.
+ *
+ * You should have received a copy of the GNU Affero General Public License
+ * along with this program.  If not, see <http://www.gnu.org/licenses/>.
+ */
+
+package studio.phaseshift.metatron.isa.m.mach.type.instset;
+
+import static studio.phaseshift.metatron.Tokens.INSTSET;
+import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
+import static studio.phaseshift.metatron.furi.q.QCollection.MIMEQ_PATTERN;
+import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
+import static studio.phaseshift.metatron.isa.m.type.impl.MRec.rec0;
+import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
+
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.List;
+import studio.phaseshift.metatron.furi.fURI;
+import studio.phaseshift.metatron.isa.m.mach.type.Machine;
+import studio.phaseshift.metatron.isa.m.parser.mParser;
+import studio.phaseshift.metatron.isa.m.type.InstSet;
+import studio.phaseshift.metatron.isa.m.type.Obj;
+import studio.phaseshift.metatron.isa.m.type.Rec;
+import studio.phaseshift.metatron.isa.m.web.type.MIME;
+import studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer;
+import studio.phaseshift.metatron.util.MTronException;
+
+/** Module source is read as text from its address and loaded in the caller's machine. */
+public record ModuleSource(fURI address, String source, Rec metadata) {
+
+    public static boolean isModule(final fURI address) {
+        return address.name().endsWith(".instset.mtron");
+    }
+
+    public static ModuleSource read(final fURI address) {
+        if (!isModule(address) || address.hasPattern() || address.hasBranches())
+            throw MTronException.of("expected one .instset.mtron module address: %s", address);
+        final fURI file = sourceAddress(address);
+        final Obj bytes = Machine.read(asBytes(file));
+        if (!bytes.isBytes()) throw MTronException.of("unable to read module source at %s: %s", address, bytes);
+        final String source = new String(bytes.asBytes().jvm().array(), StandardCharsets.UTF_8);
+        final String header = mParser.moduleMetadata(source);
+        final Obj metadata = header.isEmpty() ? rec0() : Machine.parse(header);
+        if (!metadata.isRec()) throw MTronException.of("module metadata at %s must be a rec: %s", address, metadata);
+        final Obj instset = metadata.asRec().atDirect(uri(INSTSET));
+        if (!instset.isNoObj()
+                && (!instset.isUri()
+                        || !instset.uriValue().isAbsolute()
+                        || instset.uriValue().hasPattern()
+                        || instset.uriValue().hasBranches()))
+            throw MTronException.of(
+                    "module metadata at %s must name one absolute instruction set: %s", address, instset);
+        return new ModuleSource(file, source, metadata.asRec());
+    }
+
+    public static fURI asBytes(final fURI address) {
+        return address.q(MIMEQ_PATTERN.toString(), MIME.MIMEType.APPLICATION_OCTET_STREAM.value);
+    }
+
+    private static fURI sourceAddress(final fURI address) {
+        // A scheme on the peer's first path component names one of its spaces. Keep the
+        // peer route and hand its localize() the explicit separator before that scheme.
+        final List<String> path = address.path();
+        if (address.hasHost()
+                && path.size() > 1
+                && path.getFirst().isEmpty()
+                && !path.get(1).isEmpty()
+                && path.get(1).indexOf(':') > 0
+                && f(path.get(1)).hasScheme()) {
+            final List<String> qualified = new ArrayList<>(path);
+            qualified.addFirst("");
+            return address.path(qualified);
+        }
+        return address;
+    }
+
+    public InstSet mount() {
+        final List<InstSet> before = Machine.current().instset().members();
+        final Obj installer = ObjmtronSerializer.single().read(this.source);
+        final Obj result = installer.isObjCall()
+                ? installer.apply(installer.asCall().dom().c().isZero() ? noobj() : uri(this.address))
+                : installer;
+        final Obj failure = result.stream().filter(Obj::isFail).findFirst().orElse(null);
+        if (null != failure) throw MTronException.of("unable to load module %s: %s", this.address, failure);
+        final Obj declared = this.metadata.atDirect(uri(INSTSET));
+        final List<InstSet> mounted = Machine.current().instset().members().stream()
+                .filter(set -> null != set.vid() && before.stream().noneMatch(old -> old == set))
+                .filter(set -> declared.isNoObj() || set.vid().equals(declared.uriValue()))
+                .toList();
+        if (mounted.size() != 1)
+            throw MTronException.of(
+                    "module %s must declare one instruction set, found %s",
+                    this.address, mounted.stream().map(InstSet::vid).toList());
+        return mounted.getFirst();
+    }
+}

@@ -25,6 +25,7 @@ import static studio.phaseshift.metatron.isa.m.mach.machInstSet.MACH_MACHINE_TID
 import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
 import static studio.phaseshift.metatron.isa.m.type.impl.MObjs.objs;
 import static studio.phaseshift.metatron.isa.m.type.impl.MStr.str;
+import static studio.phaseshift.metatron.isa.m.type.impl.MType.T;
 import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 
 import java.io.Closeable;
@@ -209,7 +210,7 @@ public interface Machine extends Rec, AutoCloseable {
             throw MTronException.keepInterrupt(e);
         }
         final Obj read;
-        if (!inMemory.isNoObj()) read = inMemory;
+        if (!inMemory.isNoObj()) read = Helper.withInstructionDeclarations(machine, name, inMemory);
         else {
             // ... AND A READ READS INSTRUCTION MEMORY. A read is the language's ONE way in, so it answers from the
             // machine's own instset when data memory has nothing: that is where an instruction, a type or a declared
@@ -1090,6 +1091,30 @@ public interface Machine extends Rec, AutoCloseable {
          * (measured: seven StackOverflowErrors in MachPushTest, where reads happen while a machine is mid-construction
          * and memory has not been populated yet).
          */
+        /**
+         * An instruction set can add an overload to a family owned by another set. Include those declarations when
+         * memory has already answered the family, without letting instruction memory shadow an ordinary data read.
+         */
+        private static Obj withInstructionDeclarations(final Machine machine, final fURI name, final Obj answer) {
+            if (!name.isNode() || name.hasPattern() || name.hasNonDomRngQ() || !answer.stream().allMatch(Obj::isObjInst))
+                return answer;
+            final fURI family = machine.memory().redirect(name, true);
+            final List<Obj> contracts = answer.stream().toList();
+            if (contracts.stream().anyMatch(contract -> !family.basePath().equals(contract.tid().basePath())))
+                return answer;
+            final List<Inst> declarations = machine.instset().insts(family);
+            final Set<fURI> found = new HashSet<>();
+            contracts.forEach(contract -> found.add(contract.tid()));
+            final List<Inst> missing =
+                    declarations.stream().filter(contract -> found.add(contract.tid())).toList();
+            if (missing.isEmpty()) return answer;
+            final Type dom = family.hasDom() ? T(family.dom()) : null;
+            final Type rng = family.hasRng() ? T(family.rng()) : null;
+            final List<Inst> additional = Typer.Helper.admitted(missing.stream(), family, dom, rng, true)
+                    .toList();
+            return additional.isEmpty() ? answer : objs(Stream.concat(contracts.stream(), additional.stream()));
+        }
+
         private static final ThreadLocal<Boolean> READING_INSTRUCTION_MEMORY = ThreadLocal.withInitial(() -> false);
 
         static boolean isReadingInstructionMemory() {

@@ -236,11 +236,15 @@ public interface Code extends Call {
             if (null == slots)
                 return null;
             final Map<fURI, Obj> names = new LinkedHashMap<>();
+            final Set<fURI> conflicts = new HashSet<>();
             for (int i = 0; i < users.size(); i++) {
                 final Inst slot = slots.get(i).asInst();
                 // a span in the pattern is a run of args: it binds at the user's shape, as a declaration does at a call's
                 final Inst pattern = Inst.Helper.unfold(slot, users.get(i));
-                if (null == pattern || !users.get(i).test(slot) || null == Inst.Helper.bindGenerics(noobj(), pattern, users.get(i), generics, names))
+                if (null == pattern
+                        || !users.get(i).test(slot)
+                        || null == Inst.Helper.bindGenerics(noobj(), pattern, users.get(i), generics, names, conflicts)
+                        || !conflicts.isEmpty())
                     return null;
             }
             return names.keySet().containsAll(declared) ? names : null;

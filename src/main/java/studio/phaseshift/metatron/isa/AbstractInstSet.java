@@ -259,6 +259,14 @@ public abstract class AbstractInstSet extends AbstractSpace<Map<fURI, Set<? exte
 
     @Override
     public void setup() {
+        this.setup(false);
+    }
+
+    /**
+     * Set up the vocabulary. An mtron declaration keeps its entries in the declaring set so a shared operation
+     * can see an overload through the current frame's instruction set without adding it to an enclosing frame.
+     */
+    protected final void setup(final boolean keepDeclarations) {
         this.jvm().forEach((k, v) -> {
             if (k.equals(uri(CONST))) {
                 v.lstValue().stream()
@@ -267,12 +275,10 @@ public abstract class AbstractInstSet extends AbstractSpace<Map<fURI, Set<? exte
                         // map key makes every readTables() on this set throw
                         .filter(c -> !Objects.isNull(c) && !Objects.isNull(c.vid()))
                         .forEach(c -> {
-                            if (!checkPattern(c)) Machine.write(c);
+                            if (!keepDeclarations && !checkPattern(c)) Machine.write(c);
                             else {
                                 CONST_TABLE.put(c.vid(), c);
-                                Machine.current()
-                                        .memory()
-                                        .registerRedirect(f(c.vid().name()), c.vid());
+                                this.registerDeclarationName(c.vid(), keepDeclarations);
                             }
                         });
             } else if (k.equals(uri(TYPE))) {
@@ -280,38 +286,31 @@ public abstract class AbstractInstSet extends AbstractSpace<Map<fURI, Set<? exte
                         .filter(t -> checkDepth(t, this.tid))
                         .filter(t -> !Objects.isNull(t))
                         .forEach(t -> {
-                            if (!checkPattern(t)) Machine.write(t);
+                            if (!keepDeclarations && !checkPattern(t)) Machine.write(t);
                             else {
                                 TYPE_TABLE.put(t.vid(), t.as());
-                                Machine.current()
-                                        .memory()
-                                        .registerRedirect(f(t.vid().name()), t.vid());
+                                this.registerDeclarationName(t.vid(), keepDeclarations);
                             }
                         });
             } else if (k.equals(uri(INST))) {
                 v.lstValue().stream()
                         .filter(i -> checkDepth(i, this.tid.extend(INST)))
                         .forEach(i -> {
-                            if (!checkPattern(i)) Machine.write(i.tid(), i);
+                            if (!keepDeclarations && !checkPattern(i)) Machine.write(i.tid(), i);
                             else {
                                 INST_TABLE
                                         .computeIfAbsent(i.tid().basePath(), kk -> new LinkedHashSet<>())
                                         .add(i.as());
-                                Machine.current()
-                                        .memory()
-                                        .registerRedirect(
-                                                f(i.tid().name()), i.tid().basePath());
+                                this.registerDeclarationName(i.tid().basePath(), keepDeclarations);
                             }
                         });
             } else if (k.equals(uri(REWRITE))) {
                 v.lstValue().stream()
                         .filter(r -> checkDepth(r, this.tid.extend(INST).extend(REWRITE)))
                         .forEach(r -> {
-                            if (!checkPattern(r)) Machine.write(r.tid(), r);
+                            if (!keepDeclarations && !checkPattern(r)) Machine.write(r.tid(), r);
                             else REWRITE_TABLE.put(r.tid(), r.as());
                         });
-            } else if (k.equals(uri(SUGAR))) {
-                LOG.warn("unable to load sugar: %s", v);
             }
         });
         Machine.current().memory().write(this.vid(), this);
@@ -343,6 +342,11 @@ public abstract class AbstractInstSet extends AbstractSpace<Map<fURI, Set<? exte
         } catch (final Exception e) {
             LOG.error("unable to evaluate %s for %s: %s", mtron, this.vid(), e);
         }
+    }
+
+    private void registerDeclarationName(final fURI address, final boolean keepDeclarations) {
+        if (!keepDeclarations || !address.isAbsolute() || address.test(this.pattern()))
+            Machine.current().memory().registerRedirect(f(address.name()), address);
     }
 
     @Override

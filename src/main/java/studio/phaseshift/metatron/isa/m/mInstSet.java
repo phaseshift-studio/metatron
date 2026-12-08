@@ -29,6 +29,7 @@ import studio.phaseshift.metatron.furi.q.QCollection;
 import studio.phaseshift.metatron.isa.AbstractInstSet;
 import studio.phaseshift.metatron.isa.Sugar;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
+import studio.phaseshift.metatron.isa.m.mach.type.instset.MTestRunner;
 import studio.phaseshift.metatron.isa.m.mach.type.MachinePerspective;
 import studio.phaseshift.metatron.isa.m.mach.type.Network;
 import studio.phaseshift.metatron.isa.m.mach.type.Processor;
@@ -811,6 +812,7 @@ public class mInstSet extends AbstractInstSet {
         this.jvm().putAll(new LinkedHashMap<>(Map.of(
                 uri(PATTERN), uri(M_ISA_TID.extend(ALL)),
                 uri(TYPE), lst(
+                        MTestRunner.type(),
                         //  docWrap(MONO_TYPE, "an atomic obj"),
                         //  docWrap(POLY_TYPE, "a obj composed of other objs"),
                         //  docWrap(NOOBJ_TYPE, "a no object"),
@@ -975,6 +977,7 @@ public class mInstSet extends AbstractInstSet {
                 uri(CONST), lst(
                         /*docWrap(NONE, "a token uri denoting nothing. used for deleting obj in space.")*/),
                 uri(INST), lst(Stream.of(
+                        Stream.of(MTestRunner.instruction()),
                         Bytes.BytesType.insts().stream(),
                         mInsts.int_insts().stream(),
                         mInsts.real_insts().stream(),

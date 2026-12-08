@@ -191,7 +191,7 @@ public class BasicInstSet extends AbstractInstSet implements ComponentUnion<Inst
         // libraries below are recomputed on this path).
         this.isaChanged();
         final fURI vid = isa.vid();
-        if (this.referVids().stream()
+        if (this.ownReferVids().stream()
                 .anyMatch(reference -> reference.isUri() && reference.uriValue().equals(vid))) {
             // ALREADY A MEMBER — REFRESH THE OBJECT. A re-mount (a new instance of the same ISA, which is what a test
             // fixture, a reload, or a second `import` does) must resolve to the ISA now in hand rather than to

@@ -25,6 +25,7 @@ import studio.phaseshift.metatron.isa.m.type.Code;
 import studio.phaseshift.metatron.isa.m.type.Inst;
 import studio.phaseshift.metatron.isa.m.type.Obj;
 import studio.phaseshift.metatron.isa.m.type.impl.BranchInst;
+import studio.phaseshift.metatron.isa.m.type.impl.MCode;
 import studio.phaseshift.metatron.util.MTronException;
 
 import java.util.*;
@@ -105,6 +106,9 @@ public class FixPointRewriter extends AbstractRewriter {
                         }
                         if (out.isCode())
                             rewritten.set(out.asCode());
+                        else if (out.isObjInst())
+                            // a mtron rule can collapse a chain to one instruction
+                            rewritten.set(MCode.of(out.asInst().insts(), before.tid(), before.vid()));
                     });
             // bottom-up after the pass: the rules are flat on the top-level chain, so a call-type inst argument
             // — a branch's member, a map's function — is rewritten by the very same rules before the top-level
