@@ -246,8 +246,7 @@ public class dckrSpace extends AbstractMemorySpace {
                                     + n.uriValue().name()))
                             .map(i -> (Obj) auto_from_(i).tryToInst())
                             .toList();
-                    image.asRec().jvm().put(uri("containers"), objs(refs));
-                    this.cache.write(f("image").extend(imageName), image);
+                    this.linkContainers(f("image").extend(imageName), image, refs);
                 }
             });
 
@@ -280,8 +279,7 @@ public class dckrSpace extends AbstractMemorySpace {
                                     + n.uriValue().name()))
                             .map(i -> (Obj) auto_from_(i).tryToInst())
                             .toList();
-                    network.asRec().at(uri("containers"), objs(refs), Poly.MUTABLE);
-                    this.cache.write(f("network").extend(netName), network);
+                    this.linkContainers(f("network").extend(netName), network, refs);
                 }
             });
 
@@ -353,8 +351,7 @@ public class dckrSpace extends AbstractMemorySpace {
                                     + n.uriValue().name()))
                             .map(i -> (Obj) auto_from_(i).tryToInst())
                             .toList();
-                    volume.asRec().jvm().put(uri("containers"), objs(refs));
-                    this.cache.write(f("volume").extend(volName), volume);
+                    this.linkContainers(f("volume").extend(volName), volume, refs);
                 }
             });
         }
@@ -387,6 +384,19 @@ public class dckrSpace extends AbstractMemorySpace {
             return s;
         }
         return null;
+    }
+
+    /**
+     * A RESOURCE'S CONTAINERS ARE RELINKED ON A DETACHED COPY. A cache read is stamped with the cache's own relative
+     * address ({@code network/<name>}), and an edit that writes back (MUTABLE) files the rec there through
+     * Machine.write, which resolves a relative address in the machine's root variable frame, shared by every thread: a
+     * read of the docker networks bound {@code network} for every program on the machine. The links are replaced,
+     * never appended: at() on a key that holds a bag appends to that bag in place, and an image or volume read links
+     * the containers without refreshing the networks first.
+     */
+    private void linkContainers(final fURI resource, final Obj read, final List<Obj> refs) {
+        final Rec unlinked = Space.Helper.detach(read).asRec().at(uri("containers"), noobj());
+        this.cache.write(resource, unlinked.at(uri("containers"), objs(refs)));
     }
 
     private void refreshImages() {

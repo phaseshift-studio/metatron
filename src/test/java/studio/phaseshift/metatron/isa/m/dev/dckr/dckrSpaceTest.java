@@ -18,6 +18,7 @@
 
 package studio.phaseshift.metatron.isa.m.dev.dckr;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static studio.phaseshift.metatron.Tokens.*;
@@ -45,6 +46,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import studio.phaseshift.metatron.TestData;
+import studio.phaseshift.metatron.furi.c.cInt;
 import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.isa.AbstractSpaceTest;
 import studio.phaseshift.metatron.isa.SweepTest;
@@ -566,22 +568,42 @@ public class dckrSpaceTest extends AbstractSpaceTest implements SweepTest {
         assumeDockerAvailable();
         final long now = System.currentTimeMillis() % 100000;
         final String name = "mtron-test-net-" + now;
+        // a second container on the bridge makes its containers field a bag of !* refs, never a single ref
+        final String peer = name + "-peer";
 
         // Run a container on the default bridge network
-        final Obj runConfig = rec(uri("image"), str("nginx:alpine"));
-        space.write(f("dtest:container/" + name), runConfig);
+        space.write(f("dtest:container/" + name), rec(uri("image"), str("nginx:alpine")));
+        space.write(f("dtest:container/" + peer), rec(uri("image"), str("nginx:alpine")));
 
         try {
             // -- Network-side: containers field is a stream of !* --
             final Obj network = space.read(f("dtest:network/bridge"));
             assertFalse(network.isNoObj(), "bridge network should exist");
             LOG.info("bridge network {{b}}%s", network);
+            // the private cache answers at its own relative addresses: linking a network's containers wrote
+            // the rec back to network/bridge, which Machine.write files in the machine's root variable frame,
+            // shared by every thread
+            assertEquals(
+                    noobj(),
+                    Machine.read(f("network/bridge")),
+                    "a network read should bind no network/bridge variable in the machine's root frame");
 
             final Obj netContainers = network.asRec().atDirect(uri("containers"));
             assertFalse(netContainers.isNoObj(), "network.containers should not be noobj");
-            assertTrue(netContainers.stream().count() >= 1, "network.containers should have at least 1 entry");
+            final long entries = netContainers.stream().count();
+            assertTrue(entries >= 2, "network.containers should have at least 2 entries, got " + entries);
+            // at() walks the bag, and each !* it resolves reads this space, which refreshes the links
             assertFalse(
                     network.asRec().at(uri("containers")).isNoObj(), "at() should follow the !* to the container recs");
+            // an image read links the containers again without refreshing the networks: the links are
+            // replaced, and the bag the last network read answered (the cache's own, shared) is left as it is
+            final Obj relinked = space.read(f("dtest:network/bridge"));
+            final cInt linked = relinked.asRec().atDirect(uri("containers")).c();
+            space.read(f("dtest:image"));
+            assertEquals(
+                    linked,
+                    relinked.asRec().atDirect(uri("containers")).c(),
+                    "an image read should not append to a network's containers");
 
             // Each entry is a !*
             netContainers.stream().forEach(ref -> {
@@ -619,6 +641,7 @@ public class dckrSpaceTest extends AbstractSpaceTest implements SweepTest {
             assertTrue(bridge.asRec().at(uri("name")).toString().contains("bridge"), "network should have name=bridge");
         } finally {
             space.write(f("dtest:container/" + name), noobj());
+            space.write(f("dtest:container/" + peer), noobj());
         }
     }
 
