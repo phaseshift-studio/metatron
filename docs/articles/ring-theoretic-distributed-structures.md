@@ -39,7 +39,13 @@ recover what the observer distinguished. Consider five aspects of that agreement
 
 *Reference and route meet at the referent.* Layout and placement meet at the aggregate of *like* referents.
 
-Hold the reference $q$ fixed. After the $k$th mutation, evaluate it using the layout $L_k$, placement
+The words of a book depend on which letters come next. Shuffle the stored letters and keep a page index.
+At each original position, an `!*` reference points to the letter's new home. Reading the page still fetches the letters
+in order, one at a time as needed. The references make the letters logically adjacent wherever they are stored.
+Two encodings are *iso-referential* for a family of reads when corresponding logical walks recover the same
+values and relationships [[5]](#sec-references).
+
+Hold a reference $q$ from that family fixed. After the $k$th mutation, evaluate it using the layout $L_k$, placement
 $P_k$, and routes $\rho_k$ then in effect. Call the answer $E_k(q)$, with $E_0(q)$ the answer before
 the first mutation. Count one each time the answer changes. The read is invariant along the sequence when
 
@@ -152,6 +158,23 @@ p^{-1}D = \sum_{u_i = p\,v_i} c_i\,(v_i \Rightarrow x_i),
 $$
 
 A *wildcard* reads every child, $D(p \ast q) = \sum_{\sigma \in \Sigma} D(p\,\sigma\,q)$.
+
+<aside class="deep-dive">
+
+### A coordinate for each logical walk
+
+Take two encodings with finitely many logical walks and storage links that terminate. Follow the links
+that supply the values, expand factored branches, and collect the contributions at each logical path $p$.
+For the path reads above, the resulting coordinates are $(D(p))_p$. Their labels carry the geometry.
+Extending a path by one segment connects it to its child. Numbered page positions carry the order of the
+letters. The coordinates use logical paths and leave physical locations to the route.
+
+This gives a comparison procedure. Fix the logical roots and labels, then compare the resolved coordinates
+including their coefficients. If sharing is observable, also record which pairs of walks end at the same
+referent. An update through an anchor can expose that relationship. Moving a letter or factoring a shared
+prefix can leave these coordinates unchanged, even when the original encodings use different bits.
+
+</aside>
 
 The read is a lookup, the subtree is a change of directory to $p$, and the part is everything below $p$ with its
 address kept. A wildcard reads a whole level. In the weather table, `*/data/weather/santa_fe/+` reads Santa Fe’s
