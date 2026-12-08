@@ -913,6 +913,12 @@ A walk keeps the anchor: each step <code>&gt;&gt;</code> takes into an anchored 
 *local:software/           [-- its children, keyed below it --]
 *&lt;/pa.th/to/o b .j&gt;        [-- angle-bracket handles special chars --]
 </code></pre>
+<p>Put the query after <code>*</code> and the address in parentheses. The <code>hop=0</code> parameter on <code>from</code> reads the local shard.</p>
+<pre><code class="language-mtron">mtron&gt; /deref-example/name -&gt; 'Taos'
+==&gt;'Taos'
+mtron&gt; *?hop=0(/deref-example/name)     [-- 'Taos' --]
+==&gt;'Taos'
+</code></pre>
 <p>uri wildcards:</p>
 <pre><code class="language-mtron">*/path/+/obj               [-- + matches one segment --]
 */path/+/+                 [-- ++, children at depth 2 --]
@@ -1430,6 +1436,21 @@ and die there; in one shared machine their definitions collide.</li>
 <tr><td><code>==</code></td><td><code>select()</code></td><td>structural select</td></tr>
 </tbody>
 </table>
+<p>An instruction query follows the sugar token, with its arguments in parentheses. For <code>?</code> (isa),
+leave a space before the query so the two question marks stay separate. <code>??</code> is the token for
+<code>sorta</code>. In a compound sugar the instruction taking the argument receives the query:
+<code>?&gt;?hop=0(3)</code> expands to <code>is(gt?hop=0(3))</code>. A wrap keeps its closing token, as in
+<code>_/?hop=0(3)\_</code>. For multiplication the space after <code>*</code> distinguishes it from a read.
+Use <code>key=value</code> on these sugars. A lone flag can also spell a predicate argument:
+<code>+?eq(1)</code> means <code>plus(isa(eq(1)))</code>. Write the named call <code>plus?flag(1)</code> for a flag alone.
+Dereference also accepts <code>*?flag(a)</code>.</p>
+<pre><code class="language-mtron">mtron&gt; 2.+?hop=0(3)              [-- 5 --]
+==&gt;5
+mtron&gt; 2 * ?hop=0(3)             [-- 6 --]
+==&gt;6
+mtron&gt; 3.? ?hop=0(int::T)        [-- 3 --]
+==&gt;3
+</code></pre>
 <p>A brace glued to a prefix sugar is that sugar's leading brace, as <code>{2}</code> is in <code>{2}plus(1)</code>: <code>{1,2}?&gt;5</code> is
 <code>{1,2}is(gt(5))</code> with no lhs, while <code>{1,2}.?&gt;5</code> filters the literal <code>{1,2}</code>. The stream sugars <code>-&lt;</code>, <code>&gt;-</code> and <code>-&lt;|</code>
 are the exception: they read a glued brace as their lhs.</p>

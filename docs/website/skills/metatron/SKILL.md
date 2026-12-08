@@ -15,20 +15,13 @@ instructions and MCP servers. A general purpose instruction is `eval?#{*}<=#{?}(
 snippet is sufficient for the spawned agent to execute mtron code.
 
 ```mtron
-mtron> feature=>[
-        tool_feature::[tool=>[!*eval]]
-       [-- ... other features attached to agent --]
-==>fail::[parse error at line 1, col 8:
-     feature=>[
-           tool_feature::[tool=>[!*eval...
-            ^
-     unexpected '=']
-mtron> ]
-==>fail::[parse error at line 1, col 1:
-     ]
-     ^
-     unexpected ']']
+... [-- larger agent definition --]
+feature=>[
+ tool_feature::[tool=>[!*eval]]
+ ... [-- other features attached to agent --]
+]
 ```
+
 ## References
 
 * **MCP Client and Servers (mtron)**: `references/mcp-mtron.md` — Using existing MCP server tools, dynamically creating

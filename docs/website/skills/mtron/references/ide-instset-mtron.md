@@ -72,6 +72,8 @@ An example Java/Maven3 project is provided with metatron. This project is used f
 mtron> *<mfs:src/test/resources/scratch/pom.xml>.
          as(rec::T).
          repeat(code=>>>,until=><<.-<[has(Id),has(version)]>-,emit=>false).take(3)
+==>project
+==>{2}out
 ```
 A `project::T` consolidates source code, various space embeddings, and build commands under one `rec::T`. There exists
 an `as()`-mapping from `uri::T` to `project::T`. The resultant `project::T` is saved to the user home graph. Finally.
@@ -100,9 +102,9 @@ mtron> @/dev/scratch >>= +[command => [mvn_build => !ide:command('mvn -f src/tes
      mvn_exec=>!ide:command('mvn -f src/test/resources/scratch ...')]]
 mtron> */dev/scratch/command/mvn_clean
 ==>result::[status=>success,
-            runtime=>millis::901.0,
+            runtime=>millis::1066.0,
             command=>'mvn -f src/test/resources/scratch ...',
-            output=>!*/sys/tmp/7f3462d3]
+            output=>!*/sys/tmp/543b3340]
 mtron> */dev/scratch/command/mvn_build>>output
 ```
 The project's uri subgraph (tree) can be displayed using the `tree_widget::T` widget.

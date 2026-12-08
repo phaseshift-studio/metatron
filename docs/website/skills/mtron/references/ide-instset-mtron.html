@@ -617,6 +617,8 @@ asserted in the acceptance test).</p>
 <pre><code class="language-mtron">mtron&gt; *&lt;mfs:src/test/resources/scratch/pom.xml&gt;.
          as(rec::T).
          repeat(code=&gt;&gt;&gt;,until=&gt;&lt;&lt;.-&lt;[has(Id),has(version)]&gt;-,emit=&gt;false).take(3)
+==&gt;project
+==&gt;{2}out
 </code></pre>
 <p>A <code>project::T</code> consolidates source code, various space embeddings, and build commands under one <code>rec::T</code>. There exists
 an <code>as()</code>-mapping from <code>uri::T</code> to <code>project::T</code>. The resultant <code>project::T</code> is saved to the user home graph. Finally.
@@ -641,9 +643,9 @@ maven build commands are attached to the <code>project::T</code> for each of acc
      mvn_exec=&gt;!ide:command('mvn -f src/test/resources/scratch ...')]]
 mtron&gt; */dev/scratch/command/mvn_clean
 ==&gt;result::[status=&gt;success,
-            runtime=&gt;millis::901.0,
+            runtime=&gt;millis::1066.0,
             command=&gt;'mvn -f src/test/resources/scratch ...',
-            output=&gt;!*/sys/tmp/7f3462d3]
+            output=&gt;!*/sys/tmp/543b3340]
 mtron&gt; */dev/scratch/command/mvn_build&gt;&gt;output
 </code></pre>
 <p>The project's uri subgraph (tree) can be displayed using the <code>tree_widget::T</code> widget.</p>

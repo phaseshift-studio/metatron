@@ -6,10 +6,7 @@ author: |
   Dr. Stynx
 ---
 
-[legend?align=right&right=10px&width=260px]
-
-Follow a weather dataset across two peers as it changes layout, splits into shards, and gains a replica.
-The Menu links each experiment to its law.
+<!--[legend?align=right&right=10px&width=260px]-->
 
 # Introduction
 
@@ -244,33 +241,30 @@ All three data spaces serve `/data/#`. After each `move()`, the peer mounts a sp
 to itself.
 
 ```mtron_pre
-[NO_PROMPT] [MAXOUTPUT 0] 0.move(//0).-<memspace::[pattern=>/data/#, /
-  route=>[/data/weather=><//0/data/weather>]]@~::mem/space/data;
+[NO_PROMPT][MAXOUTPUT 0]0.move(//0).memspace::[pattern=>/data/#,route=>[/data/weather=><//0/data/weather>]]@~::mem/space/data;
 ```
 
 ```mtron_pre
-[NO_PROMPT] [MAXOUTPUT 0] 1.move(//1).-<memspace::[pattern=>/data/#, /
-  route=>[/data/weather=><//1/data/weather>]]@~::mem/space/data;
+[NO_PROMPT][MAXOUTPUT 0]1.move(//1).-<memspace::[pattern=>/data/#,route=>[/data/weather=><//1/data/weather>]]@~::mem/space/data;
 ```
 
 Mount the coordinator’s space last and give it the hash route across both peers.
 
 ```mtron_pre
-[NO_PROMPT] [MAXOUTPUT 0] memspace::[pattern=>/data/#, /
-                                      route=>[/data/weather=>hash(<//{0,1}/data/weather>)]]@~::mem/space/data;
+[NO_PROMPT][MAXOUTPUT 0]memspace::[pattern=>/data/#,route=>[/data/weather=>hash(<//{0,1}/data/weather>)]]@~::mem/space/data;
 ```
 
 Load the four station records through the coordinator’s route.
 
 ```mtron_pre
-[NO_PROMPT] [MAXOUTPUT 0] |inst?{?}(){ /
-  /data/weather -> [ /
-    mesa_ridge       => [name=>'Mesa Ridge',      temp=>18, wind_kph=>12.5, raining=>false, readings=>{16,17,18}], /
-    taos             => [name=>'Taos',            temp=>23, wind_kph=>4.5,  raining=>true,  readings=>{21,22,23}], /
-    santa_fe         => [name=>'Santa Fe',        temp=>18, wind_kph=>8.0,  raining=>false, readings=>{15,16,18}], /
-    nvidia_blackwell => [name=>'NvidiaBlackwell', temp=>32, wind_kph=>96.0, raining=>false, readings=>{30,31,32}]] /
+[NO_PROMPT][MAXOUTPUT 0]|inst?{?}(){ /
+ /data/weather -> [ /
+  mesa_ridge       => [name=>'Mesa Ridge',      temp=>18, wind_kph=>12.5, raining=>false, readings=>{16,17,18}], /
+  taos             => [name=>'Taos',            temp=>23, wind_kph=>4.5,  raining=>true,  readings=>{21,22,23}], /
+  santa_fe         => [name=>'Santa Fe',        temp=>18, wind_kph=>8.0,  raining=>false, readings=>{15,16,18}], /
+  nvidia_blackwell => [name=>'NvidiaBlackwell', temp=>32, wind_kph=>96.0, raining=>false, readings=>{30,31,32}]] /
 }@load_weather;
-[NO_PROMPT] [MAXOUTPUT 0] load_weather();
+[NO_PROMPT][MAXOUTPUT 0]load_weather();
 ```
 
 Inspect the three route tables, then read each partition and the coordinator's assembled view.
@@ -320,7 +314,8 @@ tags.
 ## What a query can forget
 
 How long must an invariant hold? A station archive may need to identify a reading years later. A sum needs
-the station keys only long enough to select the readings to add. Build two hypothetical snapshots of Mesa Ridge and Santa Fe from the
+the station keys only long enough to select the readings to add. Build two hypothetical snapshots of Mesa Ridge and
+Santa Fe from the
 weather data. For morning, take Mesa Ridge's current temperature and Santa Fe's lowest reading.
 For evening, order each station's readings by value and take the middle one.
 
@@ -503,10 +498,10 @@ Suppose a temperature's address names a numbered station $s$ and day $d$. Route 
 labeled $(s\bmod 2,d\bmod 2)$. Now ask for the reading taken at station $s$ on day $s$.
 The guard $s=d$ forces the two parities to agree.
 
-|                 | even day           | odd day            |
-|-----------------|--------------------|--------------------|
-| even station    | $00$, test $s=d$   | $01$, skip         |
-| odd station     | $10$, skip         | $11$, test $s=d$   |
+|              | even day         | odd day          |
+|--------------|------------------|------------------|
+| even station | $00$, test $s=d$ | $01$, skip       |
+| odd station  | $10$, skip       | $11$, test $s=d$ |
 
 Only peers $00$ and $11$ can contribute. For the guard "$s+d$ is even", every address on either
 of those peers satisfies the guard, and neither of the other peers can contribute. The query and
@@ -553,9 +548,10 @@ For the next layout, give each peer a local route for `/data/new` and install th
 coordinator. The literal field name takes precedence over the station hash.
 
 ```mtron_pre
-[NO_PROMPT] [MAXOUTPUT 0] @//0::mem/space/data/route >>= +[/data/new=><//0/data/new>];
-[NO_PROMPT] [MAXOUTPUT 0] @//1::mem/space/data/route >>= +[/data/new=><//1/data/new>];
-[NO_PROMPT] [MAXOUTPUT 0] @::mem/space/data/route >>= +[/data/new        => hash(<//{0,1}/data/new>), /
+[NO_PROMPT][MAXOUTPUT 0]@//0::mem/space/data/route >>= +[/data/new=><//0/data/new>];
+[NO_PROMPT][MAXOUTPUT 0]@//1::mem/space/data/route >>= +[/data/new=><//1/data/new>];
+[NO_PROMPT][MAXOUTPUT 0]@::mem/space/data/route >>= + /
+ [/data/new        => hash(<//{0,1}/data/new>), /
   /data/new/+      => hash(<//{0,1}/data/new/+>), /
   /data/new/+/name => <//0/data/new/+/name>, /
   /data/new/+/temp => <//1/data/new/+/temp>];
@@ -622,8 +618,8 @@ Both pairings produce the same name and temperature bags. The named read returns
 first record and $18$ in the second. It retains the station key beside the value.
 
 The name and temperature are *colocated* under `/data/weather` and *dislocated* under `/data/new`.
-A read of `*/data/new/taos` still reaches both and assembles the partial records. A field becomes
-*disconnected* from that root when the walk to it is lost. A temperature-only read can stay at its owner.
+A read of `*/data/new/taos` still reaches both and assembles the partial records. A field becomes *disconnected* from
+that root when the walk to it is lost. A temperature-only read can stay at its owner.
 These choices also arise in placing a graph [[15]](#sec-references).
 
 A reference stored in a field gives another way to reach data held elsewhere. For instance, writing a new value at
@@ -696,11 +692,11 @@ Now remove the copy on peer 0 and repeat the folds once more.
 *//{0,1}/data/new/+/temp.sup()
 ```
 
-| State | Taos on peer 0 | Sum | Maximum |
-|-------|----------------|-----|---------|
-| After the split | no result | $91$ | $32$ |
-| With the replica | $23$ | $114$ | $32$ |
-| After removing the replica | no result | $91$ | $32$ |
+| State                      | Taos on peer 0 | Sum   | Maximum |
+|----------------------------|----------------|-------|---------|
+| After the split            | no result      | $91$  | $32$    |
+| With the replica           | $23$           | $114$ | $32$    |
+| After removing the replica | no result      | $91$  | $32$    |
 
 The sum contributes two visible changes to the count in the introduction, one for the copy and one for its
 removal. The maximum contributes zero.
@@ -978,7 +974,7 @@ Written to a space, a list can give each position an address. In the two-station
 contribution and slot $1$ holds Santa Fe's. Those positions play the role of the page index in the introduction.
 
 **Definition 12 (layout of a list).** Laid out, a list is the sum of the arrows out of its positions,
-$[x_0, \ldots, x_{n-1}] \mapsto \sum_{i<n} (i \Rightarrow x_i)$.
+$[x_0,\ldots,x_{n-1}] \mapsto \sum_{i=0}^{n-1} (i \Rightarrow x_i)$.
 
 A list is one object, and its order is a dependency, so a placement holds it whole (Claim 8). Laid out, its positions
 are independent arrows that a placement may separate, and a read of the timeline needs every position back.
@@ -1128,9 +1124,9 @@ needs an order. The companion article derives the corresponding rules for distri
 | synchronization | the cut, a reduce                                                       | the overwrite (Claim 11)                                                 |
 | identity        | the shard identity                                                      | the data shard identity (Claim 7)                                        |
 | partition       | the deal, $\sum_j \pi_j = 1$                                            | the placement, orthogonal idempotents                                    |
-| crossing        | the program sent to its data, entry B                                   | a cross-place reference followed on demand (`!*`)                          |
+| crossing        | the program sent to its data, entry B                                   | a cross-place reference followed on demand (`!*`)                        |
 | redundancy      | entry H                                                                 | replication needs idempotence (Claim 9)                                  |
-| invariance      | the answer at every hop and schedule                                    | the same logical read across equivalent layouts (Claim 5)                 |
+| invariance      | the answer at every hop and schedule                                    | the same logical read across equivalent layouts (Claim 5)                |
 | converse        | the program run backward [[2]](./span-and-point-coefficient-algebra.md) | the path and the list reversed, the record transposed (Claims 3, 18, 21) |
 
 # The Menu
@@ -1139,7 +1135,8 @@ Read the Menu as a sequence of experiments on the same structure. In each experi
 read or write, change the layout or its routes, and give an expression that would detect a wrong answer.
 A check in the *mtron* column marks an available operation. Entries A–E also have two-peer cases in
 `AbstractDistributedStructuresTest`. [Split the stations](#sec-placing-a-station-by-field) for C,
-[sum across partitions](#sec-summing-across-partitions) for D, and [add and remove the replica](#sec-reading-a-replica) for E.
+[sum across partitions](#sec-summing-across-partitions) for D, and [add and remove the replica](#sec-reading-a-replica)
+for E.
 
 | Entries | Question for the experiment                                                                                                                                           |
 |---------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------------|
@@ -1152,34 +1149,34 @@ A check in the *mtron* column marks an available operation. Entries A–E also h
 Entry U draws on all five questions. Before a layout optimizer can price two placements, it needs a way to
 exclude one that changes a required answer.
 
-| entry | mtron        | pattern                                | law                                                                                                                     | description                                                                                                                            |
-|-------|--------------|----------------------------------------|-------------------------------------------------------------------------------------------------------------------------|----------------------------------------------------------------------------------------------------------------------------------------|
-| **A** | $\checkmark$ | trie / prefix-suffix compression       | $a\,b\,d + a\,c\,d = a\,(b + c)\,d$                                                                                     | common prefixes and suffixes factor into one branched uri `<a/{b,c}/d>`, compressing a grid of paths without loss (Claim 2)            |
-| **B** | $\checkmark$ | layout-invariant views                 | $D = \sum_i O_i = \sum_j O'_j \implies D(p) = D'(p)$                                                                    | entry-wise, row-wise, and nested layouts trade `+` for `·` (`[]`) behind the same reads (`taos/temp`, `+/temp`) (Claim 5)                 |
-| **C** | $\checkmark$ | colocation vs. dislocation | $p\cdot(E+F)=p\cdot E+p\cdot F$ | factoring stores fields together, while expansion permits separate placements (Claim 8) |
-| **D** | $\checkmark$ | data-local shard & routed fiber        | $D(p)\,r = \big(\sum_j (\pi_j D)(p)\,r\big)\,C(r)$                                                                      | a route hashes a key segment to its orthogonal fiber $\pi_j$; fold each fiber and combine the partials (Claim 7)                       |
-| **E** | $\checkmark$ | replicated reads | $(S+R+R)\,r=(S+R)\,r$ when $C(r)$ is idempotent | the fold receives the same shard twice (Claim 9) |
-| **F** | $\checkmark$ | inverted index                         | $\big(\sum_i (k_i \Rightarrow v_i)\big)^{\smile} = \sum_i (v_i \Rightarrow k_i)$                                        | the converse of a record (`r{-1}`, `r.conv()`) flips keys and values into a reverse lookup table (Claim 18)                            |
-| **G** | $\checkmark$ | equi-join & relational `WHERE` | $(a\Rightarrow b)\cdot(h\Rightarrow r)=[b\vDash h]\,(a\Rightarrow b\Rightarrow r)$ | the join keeps the middle of the walk. A predicate key such as `?>1` acts as $\Delta_P$ (Def. 10, Claim 16) |
-| **H** | $\checkmark$ | adjacency list colocation              | $\mathrm{fold}_{[=>]}\big(\sum_i (u_i \Rightarrow v_i)\big) = \sum_u \big(u \Rightarrow \sum_{u_i=u} v_i\big)$          | `>-[=>]` folds edge bags into row adjacency records (and `>-[#=>_]` into in-adjacency); partial folds merge additively                 |
-| **I** | $\checkmark$ | $n$-hop traversal & transitive closure | $r^n = r \cdots r,\quad r^+ = \sum_{k=1}^{\infty} r^k$                                                                  | a positive span on a record (`r{2}`) walks $n$ hops; an open span (`r{+}`) computes reachability on acyclic graphs (Claim 18)          |
-| **J** | $\checkmark$ | sparse matrix mult & walk counting     | $\varphi(R \cdot S) = \varphi(R)\,\varphi(S),\quad (i \Rightarrow l)(l \Rightarrow j) = i \Rightarrow j$                | contracting intermediate nodes maps walks onto `rel::T` matrix units (`{c}(i=>j)`), multiplying matrices natively via `*`              |
-| **K** |  | spreading activation | $H\sum_{t=0}^{\infty}(\lambda r)^t=H\,(1-\lambda r)^{-1}$ | the formal series in $\lambda$ weights a walk of length $t$ by $\lambda^t$ |
-| **L** | $\checkmark$ | shared-tail DAG (symlink / CSE) | $bW+cW=(b+c)W$ | `!*<q>` lets two paths share one target. A write can expose that shared identity. |
-| **M** | $\checkmark$ | subtree quotient & checked descent | $(u\,v)\ll v=u,\quad p^{-1}(p\cdot D)=D$ | `<<` strips a matching suffix. `>>` descends an existing path. The left quotient $p^{-1}D$ strips a prefix. |
-| **N** |  | additive CRDTs & CALM writes | $D+E=E+D,\quad(D+E)(p)=D(p)+E(p)$ | replicas given the same additive contributions converge in any delivery order (Claim 11) |
-| **O** | $\checkmark$ | algebraic deltas & refcounting         | $c\,u + (-c)\,u = 0 = \langle\text{noobj}\rangle$                                                                       | negative points subtract terms from factored sums (`</a/{b,c}/d> + {-1}</a/c/d>`) for lossless diffs, undo, and refcounting            |
-| **P** |              | distributed delete broadcast           | $\delta_p(D_1 + \cdots + D_k) = \delta_p(D_1) + \cdots + \delta_p(D_k)$                                                 | prefix deletion ($\delta_p = 1 - \pi_p$) distributes across every place in a placement without reading target values first (Claim 12)  |
-| **Q** |              | relational key complement              | $\big((1 \Rightarrow 1) - (k \Rightarrow k)\big) \cdot D = \delta_k(D)$                                                 | subtracting a key's diagonal unit from the parametric unity gives an idempotent algebraic delete inside the ring (Claim 14)            |
-| **R** | $\checkmark$ | in-place anchored mutation             | $v@p \xrightarrow{f} f(v)@p$                                                                                            | carrying a resolved vid across pure walks commits computed updates back to the original leaf or poly slot in space                     |
-| **S** | $\checkmark$ | staged & reversible programs | $\mathrm{fold}(u\,v)=\mathrm{fold}(u)\,\mathrm{fold}(v),\quad\mathrm{fold}(u+v)=\mathrm{fold}(u)+\mathrm{fold}(v)$ | for distributive steps, the fold carries list concatenation to composition and list sum to branch (Claim 22) |
-| **T** | $\checkmark$ | pattern subsumption & specificity      | $u \le v \iff \mathcal{L}(u) \subseteq \mathcal{L}(v)$                                                                  | wildcards (`+`, `#`) induce a `poset_theory` on `uri::T` for route priority (`order()`), ACL filtering (`?`), and disjoint writes      |
-| **U** |  | minimal automaton / layout optimizer | $\min_{\text{admissible layouts }L}\mathrm{cost}(L)$ | price the layouts that preserve the required reads, for example by counting objects or weighting cross-peer reads |
-| **V** |              | Peirce block partitioning              | $D = \sum_{i,j} \pi_i D \pi_j$                                                                                          | cutting the reference graph by orthogonal idempotents isolates cross-place `!*` glues in off-diagonal blocks $\text{min-cut}$          |
-| **W** | $\checkmark$ | point-share load balancing             | $n\,(p \Rightarrow x) = n_1\,(p \Rightarrow x) + n_2\,(p \Rightarrow x)$                                                | splitting an object's point multiplicity across places distributes weighted/replicated entries evenly (Claim 10)                       |
-| **X** |              | sorted merge / interleaving            | $u \; \text{shuffle} \; v,\quad \mathrm{take}(k)$                                                                       | lifting list concatenation to the shuffle algebra models sorted merges (`kmerge`) and causal top $k$ push-downs                        |
-| **Y** | $\checkmark$ | cluster hosts, hops & crossroads | $(//+_h)\,p=\sum_h //h/p,\quad //a\cdot //b/p=//a//b/p$ | `//+/data/weather` fans out across peers. Relative hops compose, and crossroads `.` switches the active URI component. |
-| **Z** | $\checkmark$ | data & frame mobility                  | $\mathrm{from}(//h/p) \leftrightarrow \mathrm{move}(//h) \cdot \mathrm{from}(p),\quad \mathrm{to}(p/)$                  | `from()` (`*//h/p`) pulls remote data, `to()` pushes or merges into routed/trailing-`/` paths, and `move(//h)` migrates the frame      |
+| entry | mtron        | pattern                                | law                                                                                                                | description                                                                                                                           |
+|-------|--------------|----------------------------------------|--------------------------------------------------------------------------------------------------------------------|---------------------------------------------------------------------------------------------------------------------------------------|
+| **A** | $\checkmark$ | trie / prefix-suffix compression       | $a\,b\,d + a\,c\,d = a\,(b + c)\,d$                                                                                | common prefixes and suffixes factor into one branched uri `<a/{b,c}/d>`, compressing a grid of paths without loss (Claim 2)           |
+| **B** | $\checkmark$ | layout-invariant views                 | $D = \sum_i O_i = \sum_j O'_j \implies D(p) = D'(p)$                                                               | entry-wise, row-wise, and nested layouts trade `+` for `·` (`[]`) behind the same reads (`taos/temp`, `+/temp`) (Claim 5)             |
+| **C** | $\checkmark$ | colocation vs. dislocation             | $p\cdot(E+F)=p\cdot E+p\cdot F$                                                                                    | factoring stores fields together, while expansion permits separate placements (Claim 8)                                               |
+| **D** | $\checkmark$ | data-local shard & routed fiber        | $D(p)\,r = \big(\sum_j (\pi_j D)(p)\,r\big)\,C(r)$                                                                 | a route hashes a key segment to its orthogonal fiber $\pi_j$; fold each fiber and combine the partials (Claim 7)                      |
+| **E** | $\checkmark$ | replicated reads                       | $(S+R+R)\,r=(S+R)\,r$ when $C(r)$ is idempotent                                                                    | the fold receives the same shard twice (Claim 9)                                                                                      |
+| **F** | $\checkmark$ | inverted index                         | $\big(\sum_i (k_i \Rightarrow v_i)\big)^{\smile} = \sum_i (v_i \Rightarrow k_i)$                                   | the converse of a record (`r{-1}`, `r.conv()`) flips keys and values into a reverse lookup table (Claim 18)                           |
+| **G** | $\checkmark$ | equi-join & relational `WHERE`         | $(a\Rightarrow b)\cdot(h\Rightarrow r)=[b\vDash h]\,(a\Rightarrow b\Rightarrow r)$                                 | the join keeps the middle of the walk. A predicate key such as `?>1` acts as $\Delta_P$ (Def. 10, Claim 16)                           |
+| **H** | $\checkmark$ | adjacency list colocation              | $\mathrm{fold}_{[=>]}\big(\sum_i (u_i \Rightarrow v_i)\big) = \sum_u \big(u \Rightarrow \sum_{u_i=u} v_i\big)$     | `>-[=>]` folds edge bags into row adjacency records (and `>-[#=>_]` into in-adjacency); partial folds merge additively                |
+| **I** | $\checkmark$ | $n$-hop traversal & transitive closure | $r^n = r \cdots r,\quad r^+ = \sum_{k=1}^{\infty} r^k$                                                             | a positive span on a record (`r{2}`) walks $n$ hops; an open span (`r{+}`) computes reachability on acyclic graphs (Claim 18)         |
+| **J** | $\checkmark$ | sparse matrix mult & walk counting     | $\varphi(R \cdot S) = \varphi(R)\,\varphi(S),\quad (i \Rightarrow l)(l \Rightarrow j) = i \Rightarrow j$           | contracting intermediate nodes maps walks onto `rel::T` matrix units (`{c}(i=>j)`), multiplying matrices natively via `*`             |
+| **K** |              | spreading activation                   | $H\sum_{t=0}^{\infty}(\lambda r)^t=H\,(1-\lambda r)^{-1}$                                                          | the formal series in $\lambda$ weights a walk of length $t$ by $\lambda^t$                                                            |
+| **L** | $\checkmark$ | shared-tail DAG (symlink / CSE)        | $bW+cW=(b+c)W$                                                                                                     | `!*<q>` lets two paths share one target. A write can expose that shared identity.                                                     |
+| **M** | $\checkmark$ | subtree quotient & checked descent     | $(u\,v)\ll v=u,\quad p^{-1}(p\cdot D)=D$                                                                           | `<<` strips a matching suffix. `>>` descends an existing path. The left quotient $p^{-1}D$ strips a prefix.                           |
+| **N** |              | additive CRDTs & CALM writes           | $D+E=E+D,\quad(D+E)(p)=D(p)+E(p)$                                                                                  | replicas given the same additive contributions converge in any delivery order (Claim 11)                                              |
+| **O** | $\checkmark$ | algebraic deltas & refcounting         | $c\,u + (-c)\,u = 0 = \langle\text{noobj}\rangle$                                                                  | negative points subtract terms from factored sums (`</a/{b,c}/d> + {-1}</a/c/d>`) for lossless diffs, undo, and refcounting           |
+| **P** |              | distributed delete broadcast           | $\delta_p(D_1 + \cdots + D_k) = \delta_p(D_1) + \cdots + \delta_p(D_k)$                                            | prefix deletion ($\delta_p = 1 - \pi_p$) distributes across every place in a placement without reading target values first (Claim 12) |
+| **Q** |              | relational key complement              | $\big((1 \Rightarrow 1) - (k \Rightarrow k)\big) \cdot D = \delta_k(D)$                                            | subtracting a key's diagonal unit from the parametric unity gives an idempotent algebraic delete inside the ring (Claim 14)           |
+| **R** | $\checkmark$ | in-place anchored mutation             | $v@p \xrightarrow{f} f(v)@p$                                                                                       | carrying a resolved vid across pure walks commits computed updates back to the original leaf or poly slot in space                    |
+| **S** | $\checkmark$ | staged & reversible programs           | $\mathrm{fold}(u\,v)=\mathrm{fold}(u)\,\mathrm{fold}(v),\quad\mathrm{fold}(u+v)=\mathrm{fold}(u)+\mathrm{fold}(v)$ | for distributive steps, the fold carries list concatenation to composition and list sum to branch (Claim 22)                          |
+| **T** | $\checkmark$ | pattern subsumption & specificity      | $u \le v \iff \mathcal{L}(u) \subseteq \mathcal{L}(v)$                                                             | wildcards (`+`, `#`) induce a `poset_theory` on `uri::T` for route priority (`order()`), ACL filtering (`?`), and disjoint writes     |
+| **U** |              | minimal automaton / layout optimizer   | $\min_{\text{admissible layouts }L}\mathrm{cost}(L)$                                                               | price the layouts that preserve the required reads, for example by counting objects or weighting cross-peer reads                     |
+| **V** |              | Peirce block partitioning              | $D = \sum_{i,j} \pi_i D \pi_j$                                                                                     | cutting the reference graph by orthogonal idempotents isolates cross-place `!*` glues in off-diagonal blocks $\text{min-cut}$         |
+| **W** | $\checkmark$ | point-share load balancing             | $n\,(p \Rightarrow x) = n_1\,(p \Rightarrow x) + n_2\,(p \Rightarrow x)$                                           | splitting an object's point multiplicity across places distributes weighted/replicated entries evenly (Claim 10)                      |
+| **X** |              | sorted merge / interleaving            | $u \; \text{shuffle} \; v,\quad \mathrm{take}(k)$                                                                  | lifting list concatenation to the shuffle algebra models sorted merges (`kmerge`) and causal top $k$ push-downs                       |
+| **Y** | $\checkmark$ | cluster hosts, hops & crossroads       | $(//+_h)\,p=\sum_h //h/p,\quad //a\cdot //b/p=//a//b/p$                                                            | `//+/data/weather` fans out across peers. Relative hops compose, and crossroads `.` switches the active URI component.                |
+| **Z** | $\checkmark$ | data & frame mobility                  | $\mathrm{from}(//h/p) \leftrightarrow \mathrm{move}(//h) \cdot \mathrm{from}(p),\quad \mathrm{to}(p/)$             | `from()` (`*//h/p`) pulls remote data, `to()` pushes or merges into routed/trailing-`/` paths, and `move(//h)` migrates the frame     |
 
 # Conclusion
 

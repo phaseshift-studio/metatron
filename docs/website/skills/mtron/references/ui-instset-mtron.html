@@ -780,7 +780,7 @@ the face's row-th line, one-to-one. The grid is read with <code>at()</code>, so 
 referent</strong> (<code>grid=&gt;!*g</code>): the widget is a view over that grid, and the board is mutated by writing
 the referent — never through the widget. The next surface pass (a prompt cycle, a resize, a click)
 reads it again and draws it, so no per-cell repaint machinery is involved:</p>
-<pre><code class="language-mtron">mtron&gt; g10 -&gt; [,].repeat(code=&gt;_ * ['.'],until=&gt;loop()?&gt;9)-&lt;[_].repeat(code=&gt;_ * (&gt;&gt;0.-&lt;[_]),until=&gt;loop()?&gt;8).to(/usr/uidoc/g10)
+<pre><code class="language-mtron">mtron&gt; [,].repeat(code=&gt;_ * ['.'],until=&gt;loop()?&gt;9)-&lt;[_].repeat(code=&gt;_ * (&gt;&gt;0.-&lt;[_]),until=&gt;loop()?&gt;8).to(/usr/uidoc/g10)
 ==&gt;[[
      '.',
      '.',
@@ -791,61 +791,8 @@ reads it again and draws it, so no per-cell repaint machinery is involved:</p>
      '.',
      ...(3 more)],
     [
-     '.',
-     '.',
-     '.',
-     '.',
-     '.',
-     '.',
-     '.',
-     ...(3 more)],
-    [
-     '.',
-     '.',
-     '.',
-     '.',
-     '.',
-     '.',
-     '.',
-     ...(3 more)],
-    [
-     '.',
-     '.',
-     '.',
-     '.',
-     '.',
-     '.',
-     '.',
-     ...(3 more)],
-    [
-     '.',
-     '.',
-     '.',
-     '.',
-     '.',
-     '.',
-     '.',
-     ...(3 more)],
-    [
-     '.',
-     '.',
-     '.',
-     '.',
-     '.',
-     '.',
-     '.',
-     ...(3 more)],
-    [
-     '.',
-     '.',
-     '.',
-     '.',
-     '.',
-     '.',
-     '.',
-     ...(3 more)],
-    ...(3 more)]
-mtron&gt; board -&gt; matrix_widget::[grid=&gt;!*/usr/uidoc/g10, style=&gt;[anchor=&gt;top_right,border=&gt;continuous]]@/usr/uidoc/board
+   ...
+mtron&gt; matrix_widget::[grid=&gt;!*/usr/uidoc/g10, style=&gt;[anchor=&gt;top_right,border=&gt;continuous]]@/usr/uidoc/board
 ==&gt;fail::[parse error at line 1, col 1: unable to construct matrix_widget::T: fail::[&quot;&quot;&quot;inst apply failure: obj does not match /m/sys/ui/widget/matrix_widget::T
      [[grid=&gt;!*/usr/uidoc/g10,
       style=&gt;[anchor=&gt;top_right,border=&gt;continuous]]@/usr/uidoc/board
@@ -856,7 +803,7 @@ mtron&gt; board -&gt; matrix_widget::[grid=&gt;!*/usr/uidoc/g10, style=&gt;[anch
       noobj=&gt;(==&gt;{?}title)=&gt;noobj=&gt;/=&gt;str::T,
       style=&gt;(/=&gt;{?}style)=&gt;[anchor=&gt;top_right,border=&gt;continuous]=&gt;X=&gt;style::T]]
      predicate apply failed on execution (at /m/inst/ctor)&quot;&quot;&quot;]
-   	while parsing: board -&gt; matrix_widget::[grid=&gt;!*/usr/uidoc/g10, style=&gt;[anchor=&gt;top_right,border=&gt;continuous]]@/usr/uidoc/board]
+   	while parsing: matrix_widget::[grid=&gt;!*/usr/uidoc/g10, style=&gt;[anchor=&gt;top_right,border=&gt;continuous]]@/usr/uidoc/board]
 mtron&gt; @/usr/uidoc/board.display()             [-- pin it once              --]
 ==&gt;fail::[lhs range does not match inst domain: rec::T =&gt; rec::T[?[{?}style=&gt;rec::T[?[{?}border=&gt;str::T,{?}background=&gt;str::T,{?}foreground=&gt;str::T,{?}divider=&gt;str::T,{?}headerDivider=&gt;str::T,{?}pointer=&gt;str::T,{?}leftMargin=&gt;int::T,{?}rightMargin=&gt;int::T,{?}topMargin=&gt;int::T,{?}bottomMargin=&gt;int::T,{?}anchor=&gt;uri::T[?/m/inst/union(top_left,top_middle,top_right,middle,bottom_left,bottom_middle,bottom_right)]@anchor,{?}width=&gt;int::T,{?}height=&gt;int::T,{?}top=&gt;int::T,{?}left=&gt;int::T,{?}zIndex=&gt;int::T,{?}scroll=&gt;&lt;#&gt;::T,{?}scrollX=&gt;int::T,{?}scrollY=&gt;int::T,{?}wordWrap=&gt;bool::T]][/m/inst/ctor?/m/sys/ui/style&lt;=(&lt;#{*}&gt;::T)]@style]]@widget [/m/sys/ui/inst/display?{0}&lt;=/m/sys/ui/widget()@&lt;1&gt;]]
 mtron&gt; @/usr/uidoc/g10/1/0 &gt;&gt;= '@'             [-- one cell of the REFERENT --]
