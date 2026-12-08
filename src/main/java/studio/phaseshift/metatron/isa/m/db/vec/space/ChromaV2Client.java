@@ -134,10 +134,11 @@ public class ChromaV2Client implements VectorDBClient {
     @Override
     public void deleteCollection(final String name) throws Exception {
         final HttpRequest req = HttpRequest.newBuilder()
-                .uri(URI.create(baseUrl.extend(collectionsPath).extend(name).toString()))
+                .uri(URI.create(
+                        this.baseUrl.extend(this.collectionsPath).extend(name).toString()))
                 .DELETE()
                 .build();
-        final HttpResponse<String> resp = http.send(req, HttpResponse.BodyHandlers.ofString());
+        final HttpResponse<String> resp = this.http.send(req, HttpResponse.BodyHandlers.ofString());
         if (resp.statusCode() != 200) throw MTronException.of("deleteCollection: %s", resp.body());
     }
 

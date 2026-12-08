@@ -22,6 +22,9 @@ import static org.junit.jupiter.api.Assertions.*;
 import static studio.phaseshift.metatron.Tokens.*;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
 import static studio.phaseshift.metatron.isa.m.db.vec.vecInstSet.VEC_ISA_TID;
+import static studio.phaseshift.metatron.isa.m.mInstSet.LST_TYPE;
+import static studio.phaseshift.metatron.isa.m.mInstSet.STR_TYPE;
+import static studio.phaseshift.metatron.isa.m.mInstSet.URI_TYPE;
 import static studio.phaseshift.metatron.isa.m.type.impl.MLst.lst;
 import static studio.phaseshift.metatron.isa.m.type.impl.MReal.real;
 import static studio.phaseshift.metatron.isa.m.type.impl.MRec.rec;
@@ -48,6 +51,8 @@ import studio.phaseshift.metatron.isa.m.db.vec.space.VectorDBClient;
 import studio.phaseshift.metatron.isa.m.db.vec.space.vecSpace;
 import studio.phaseshift.metatron.isa.m.type.InstSet;
 import studio.phaseshift.metatron.isa.m.type.Lst;
+import studio.phaseshift.metatron.isa.m.type.Obj;
+import studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer;
 import studio.phaseshift.metatron.util.MTronException;
 
 /**
@@ -147,8 +152,8 @@ public abstract class AbstractVecSpaceTest extends AbstractDataPathTest {
     @TestData({"<vctr:test/a> -> 345", "<vctr:pile/volta> -> \"cell\""})
     @CsvSource(
             value = {
-                // a wildcard collection answers the type of each collection the store holds: clearDatabase drops every
-                // collection before the case, so the case writes the two it reads
+                // a wildcard collection answers the type of each collection the store holds: clearDatabase deletes
+                // every collection before the case, so the case writes the two it reads
                 "*<vctr:+>               % collection % evaluation",
             },
             delimiter = '%')
@@ -157,19 +162,32 @@ public abstract class AbstractVecSpaceTest extends AbstractDataPathTest {
     }
 
     /**
-     * a collection's type is read while the store holds the collection. One dropped past the space (here through the
-     * client, as clearDatabase drops them) answers no type, by name or by wildcard, and no fields, though the space's
-     * instset keeps the type the write that created the collection registered
+     * a collection's type is read while the store holds the collection. One deleted past the space (here through the
+     * client, as clearDatabase deletes them) answers no type, by name or by wildcard, and no fields, though the space's
+     * instset keeps the type the write that created the collection registered; the collection beside it keeps its own
      */
     @Test
-    public void testACollectionDroppedPastTheSpaceHasNoType() throws Exception {
+    public void testACollectionDeletedPastTheSpaceHasNoType() throws Exception {
+        final vecSpace vec = (vecSpace) this.space;
+        final Obj shape = rec(
+                uri(vecSpace.DOC_ID), URI_TYPE, uri(vecSpace.DOC_TEXT), STR_TYPE, uri(vecSpace.EMBEDDING), LST_TYPE);
         AbstractMetatronTest.checkCodeParseApply(LOG, "<vctr:pile/volta> -> \"cell\"", "\"cell\"");
-        AbstractMetatronTest.checkCodeParseApply(LOG, "*<vctr:pile>.count()", "1");
-        AbstractMetatronTest.checkEquality(LOG, rec0(), ((vecSpace) this.space).fields("pile"), false);
+        AbstractMetatronTest.checkCodeParseApply(LOG, "<vctr:coil/tesla> -> \"spark\"", "\"spark\"");
+        for (final String held : List.of("pile", "coil")) {
+            // the type named at the space's instset: a collection read that finds no type answers the documents below
+            final Obj type = ObjmtronSerializer.parse("*<vctr:" + held + ">").apply();
+            assertTrue(type.isType(), held + " answers its type, not the documents below it: " + type);
+            AbstractMetatronTest.checkEquality(
+                    LOG, uri(SPACE_VID.extend(INSTSET).extend(held)), uri(type.vid()), true);
+            AbstractMetatronTest.checkEquality(LOG, shape, vec.fields(held), true);
+        }
         staticClient.deleteCollection("pile");
         AbstractMetatronTest.checkCodeParseApply(LOG, "*<vctr:pile>", "noobj");
-        AbstractMetatronTest.checkCodeParseApply(LOG, "*<vctr:+>", "noobj");
-        AbstractMetatronTest.checkEquality(LOG, rec0(), ((vecSpace) this.space).fields("pile"), true);
+        AbstractMetatronTest.checkEquality(LOG, rec0(), vec.fields("pile"), true);
+        AbstractMetatronTest.checkCodeParseApply(LOG, "*<vctr:+>.count()", "1");
+        final Obj coil = ObjmtronSerializer.parse("*<vctr:coil>").apply();
+        assertTrue(coil.isType(), "coil, beside the deleted pile, answers its type: " + coil);
+        AbstractMetatronTest.checkEquality(LOG, shape, vec.fields("coil"), true);
     }
 
     // =========================================================================
@@ -514,16 +532,17 @@ public abstract class AbstractVecSpaceTest extends AbstractDataPathTest {
 
     @Test
     public void testDeleteCollectionRefusesACollectionTheServerDoesNotHold() throws Exception {
-        staticClient.createCollection("dropped");
-        staticClient.deleteCollection("dropped");
-        assertTrue(
-                staticClient.listCollections().stream().noneMatch(c -> "dropped".equals(c.name())),
-                "a deleted collection is listed no more");
+        staticClient.createCollection("farad");
+        staticClient.deleteCollection("farad");
+        assertEquals(
+                List.of(),
+                staticClient.listCollections().stream()
+                        .map(VectorDBClient.CollectionData::name)
+                        .toList(),
+                "a deleted collection is listed no more, and the store emptied before the case lists none");
         // a delete the server refuses is an error naming the server's answer, never a delete that silently did nothing
-        final MTronException refusal =
-                assertThrows(MTronException.class, () -> staticClient.deleteCollection("dropped"));
-        assertTrue(
-                refusal.getMessage().contains("dropped"), "the refusal names the collection: " + refusal.getMessage());
+        final MTronException refusal = assertThrows(MTronException.class, () -> staticClient.deleteCollection("farad"));
+        assertTrue(refusal.getMessage().contains("farad"), "the refusal names the collection: " + refusal.getMessage());
     }
 
     @Test

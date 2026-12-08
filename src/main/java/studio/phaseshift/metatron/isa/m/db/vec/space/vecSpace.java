@@ -203,20 +203,34 @@ public class vecSpace extends AbstractSpace<VectorDBClient> implements SchemaSpa
     /**
      * A VECTOR COLLECTION'S TYPE IS ITS OWN, the one shape its instset holds (an id, a document, an embedding), read at
      * the collection's level; a wildcard collection answers the type of every collection. Only a collection the store
-     * holds has one: the instset keeps the type of a collection dropped past the space (through its client, say), and
+     * holds has one: the instset keeps the type of a collection deleted past the space (through its client, say), and
      * that type answers for nothing.
      */
     @Override
     public Iterator<IdObj> resolveCollectionSchema(final String collectionName) {
         final boolean wildcard = ALL.name().equals(collectionName)
                 || fURI.Singleton.WILD_ONE.name().equals(collectionName);
-        return this.collections()
-                .filter(collection -> wildcard || collection.equals(collectionName))
+        return (wildcard ? this.collections() : Stream.of(collectionName).filter(this::holds))
                 .map(collection ->
                         this.schemaInstset.read(this.schemaInstset.vid().extend(collection)))
                 .filter(Obj::isType)
                 .map(type -> IdObj.of(type.vid(), type))
                 .iterator();
+    }
+
+    /**
+     * whether the store holds a collection, asked of the store for that collection alone. Space.Helper reads a
+     * collection's level on the way to each document it writes new, reads missing or lists with +, so a read by name
+     * costs one lookup, never a listing of every collection
+     */
+    private boolean holds(final String collection) {
+        try {
+            this.sjvm().getCollection(collection);
+            return true;
+        } catch (final Exception e) {
+            if (e.getMessage() != null && e.getMessage().contains("does not exist")) return false;
+            throw MTronException.of(e);
+        }
     }
 
     @Override
@@ -232,7 +246,7 @@ public class vecSpace extends AbstractSpace<VectorDBClient> implements SchemaSpa
      */
     @Override
     public Rec fields(final String collection) {
-        final Obj type = this.collections().anyMatch(collection::equals)
+        final Obj type = this.holds(collection)
                 ? this.schemaInstset.readDeclared(this.schemaInstset.vid().extend(collection))
                 : noobj();
         return type.isType() ? type.<Type>as().isPredicateObj().asRec() : rec0();
@@ -359,9 +373,8 @@ public class vecSpace extends AbstractSpace<VectorDBClient> implements SchemaSpa
         return (pattern, obj) -> {
             LOG.debug("writing to %s: %s", pattern, obj);
             // a pattern writes every document it matches (as dcmntSpace writes), and a noobj deletes each. A stored
-            // address
-            // that is itself a pattern (a document the old naming called + or #) is not written through: it matches the
-            // pattern, and writing it would write the pattern again, without end
+            // address that is itself a pattern (a document the old naming called + or #) is not written through: it
+            // matches the pattern, and writing it would write the pattern again, without end
             if (pattern.qLessExceptDomRng().hasPattern()) {
                 IteratorUtil.stream(this.directReader().apply(pattern))
                         .filter(kv -> !kv.obj().isNoObj() && !kv.furi().hasPattern())
@@ -411,13 +424,11 @@ public class vecSpace extends AbstractSpace<VectorDBClient> implements SchemaSpa
                                         .apply(obj));
                 final Rec metadata = isAlreadyEmbedded ? obj.asRec().at(META).orElse(rec0()) : rec0();
                 // a failed embedding is its own failure (a model that could not be built, say), and an embedding that
-                // is no
-                // lst of reals, an empty one included, is no embedding: neither is cast first (the client casts each
-                // element
-                // to a real), where it would surface as a class cast naming neither. a refusal names the embedding's
-                // source:
-                // the address a carried lst was written to (VEC_EMBEDDING_TYPE asks for a lst under embed, so a carried
-                // non-lst is a document like any other), the model the embedq names, or the config's function
+                // is no lst of reals, an empty one included, is no embedding: neither is cast first (the client casts
+                // each element to a real), where it would surface as a class cast naming neither. a refusal names the
+                // embedding's source: the address a carried lst was written to (VEC_EMBEDDING_TYPE asks for a lst under
+                // embed, so a carried non-lst is a document like any other), the model the embedq names, or the
+                // config's function
                 if (embedded.isFail()) throw embedded.asFail().asException();
                 if (!embedded.isLst()
                         || embedded.lstValue().isEmpty()
