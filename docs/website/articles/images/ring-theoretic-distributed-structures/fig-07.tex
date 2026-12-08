@@ -1,0 +1,26 @@
+\begin{equation*}
+\begin{tikzpicture}[
+  >=stealth,
+  field/.style={font=\small\ttfamily, inner sep=3pt},
+  label/.style={font=\small},
+  rename/.style={->, draw=renameorange, line width=1.1pt}
+]
+\definecolor{renameorange}{HTML}{D88D45}
+\node[label] at (1.8,1.5) {\textbf{join on read}};
+\node[label] at (7.2,1.5) {\textbf{stored walks}};
+\node[field] (station) at (1.55,0) {santa\_fe};
+\node[field] (name) at (3.65,0) {'Santa Fe'};
+\draw[rename] (station) -- (name);
+\foreach \reading/\height in {15/.75,16/0,18/-.75} {
+  \node[field] (reading-\reading) at (0,\height) {\reading};
+  \draw[->] (reading-\reading.east) -- (station.west);
+  \node[field] (stored-\reading) at (5.05,\height) {\reading};
+  \node[field] (key-\reading) at (6.55,\height) {santa\_fe};
+  \node[field] (name-\reading) at (8.65,\height) {'Santa Fe'};
+  \draw[->] (stored-\reading) -- (key-\reading);
+  \draw[rename] (key-\reading) -- (name-\reading);
+}
+\node[label] at (1.8,-1.4) {one name edge to update};
+\node[label] at (7.2,-1.4) {three name edges to update};
+\end{tikzpicture}
+\end{equation*}
