@@ -150,8 +150,14 @@ public final class MtronPreprocessor {
     private static final Pattern NOOUT = Pattern.compile("\\[NO_OUTPUT]");
     private static final Pattern NOPROMPT = Pattern.compile("\\[NO_PROMPT]");
     private static final Pattern MAXOUTPUT = Pattern.compile("\\[MAXOUTPUT (\\d+)]");
+    private static final Pattern LEADING_DIRECTIVES = Pattern.compile("^([ \\t]*)(?:(?:"
+            + String.join("|", HIDDEN.pattern(), NOHDR.pattern(), ERROR.pattern(), NOOUT.pattern(),
+                    NOPROMPT.pattern(), MAXOUTPUT.pattern()) + ")[ \\t]*)+");
     /** A trailing documentation annotation: shown as a caption, never typed. */
     private static final Pattern ANNOTATION = Pattern.compile("\\[--(.*?)--]\\s*$");
+
+    private static final String INPUT_PROMPT = "mtron> ";
+    private static final String INPUT_CONTINUATION = "\n" + " ".repeat(INPUT_PROMPT.length());
 
     private static final ObjmtronUISerializer SER;
 
@@ -382,17 +388,17 @@ public final class MtronPreprocessor {
             if (HIDDEN.matcher(raw).find()) hidden = true;
             final Matcher maxm = MAXOUTPUT.matcher(raw);
             if (maxm.find()) maxOutput = Integer.parseInt(maxm.group(1));
+            // Keep the source indent before the directives and discard their separators.
+            raw = LEADING_DIRECTIVES.matcher(raw).replaceFirst("$1");
 
             // ── Line continuation ──
             if (raw.endsWith("/")) {
-                acc.append(raw.substring(0, raw.length() - 1).stripTrailing()).append("\n       ");
+                acc.append(raw.substring(0, raw.length() - 1).stripTrailing()).append(INPUT_CONTINUATION);
                 continue;
             }
 
             acc.append(raw);
-            // Strip AFTER the directive tokens are removed so that a directive
-            // such as "[MAXOUTPUT 5] code" does not leave its trailing space
-            // behind and render as a doubled space after the "mtron> " prompt.
+            // Remove any inline directives and strip the statement's edges.
             String expr = HIDDEN.matcher(acc).replaceAll("").replace("%", "");
             expr = ERROR.matcher(expr).replaceAll("");
             expr = NOHDR.matcher(expr).replaceAll("");
@@ -458,9 +464,7 @@ public final class MtronPreprocessor {
 
             // ── The statement: the exact line the page shows, and the raw
             //    expression a recording would type ──
-            // [NO_PROMPT] drops the prompt but keeps its width as indent, so a
-            // section-break comment still lines up with the statements
-            final String listing = (noPrompt ? " ".repeat("mtron> ".length()) : "mtron> ") + expr
+            final String listing = (noPrompt ? expr.replace(INPUT_CONTINUATION, "\n") : INPUT_PROMPT + expr)
                     + (calloutNumber == null ? "" : " ".repeat(5) + "\u200B" + calloutNumber + "\u200B");
             statements.add(new Statement(typed, listing, List.copyOf(outputs), hidden, noPrompt,
                     caption == null || caption.isEmpty() ? null : caption));

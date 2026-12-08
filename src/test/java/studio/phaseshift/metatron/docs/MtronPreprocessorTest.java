@@ -22,6 +22,8 @@ import ch.qos.logback.classic.Logger;
 import ch.qos.logback.classic.spi.ILoggingEvent;
 import ch.qos.logback.core.read.ListAppender;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.slf4j.LoggerFactory;
 import studio.phaseshift.metatron.AbstractMetatronTest;
 import studio.phaseshift.metatron.isa.m.sys.ui.graphitty.Graphitty;
@@ -116,6 +118,26 @@ public class MtronPreprocessorTest extends AbstractMetatronTest {
         assertTrue(output.contains("quiet two"));
         assertFalse(output.contains("mtron> \"\"\"quiet"));   // no prompt prefix
         assertTrue(output.contains("mtron> \"prompted value\""));  // prefix returns next statement
+    }
+
+    @ParameterizedTest
+    @CsvSource(delimiter = '%', value = {
+            "true  % [NO_PROMPT] [MAXOUTPUT 1] % ''            % true",
+            "false % [NO_PROMPT]               % [MAXOUTPUT 1] % true",
+            "true  % [MAXOUTPUT 1]             % [NO_PROMPT]   % true",
+            "false % [MAXOUTPUT 1]             % [MAXOUTPUT 1] % false",
+            "true  % [MAXOUTPUT 1]             % ''            % false",
+    })
+    void testDirectiveListingIndent(final boolean adoc, final String firstDirective, final String continuationDirective,
+                                    final boolean noPrompt) {
+        final String body = firstDirective + " [1, /\n  "
+                + (continuationDirective.isEmpty() ? "" : continuationDirective + " ") + "2]";
+        final String source = adoc ? "[mtron]\n----\n" + body + "\n----" : "```mtron_pre\n" + body + "\n```";
+        final String listing = (noPrompt ? "[1,\n  2]" : "mtron> [1,\n         2]") + "\n==>[1,2]\n";
+        final MtronPreprocessor preprocessor = new MtronPreprocessor(
+                adoc ? MtronPreprocessor.ADOC_HEADER : MtronPreprocessor.MARKDOWN_HEADER, adoc);
+        assertEquals(adoc ? "[source,mtron]\n----\n" + listing + "----" : "```mtron\n" + listing + "```",
+                preprocessor.process(source));
     }
 
     /// [HIDDEN] hides the entire multi-line statement (input and output).
