@@ -243,7 +243,7 @@ public class GraphittyLogger extends LayoutBase<ILoggingEvent> {
         final Object[] args2 = args.length == 0
                 ? new Object[0]
                 : Stream.of(args)
-                        .map(x -> isLambda(x) ? ((Supplier<?>) x).get() : x)
+                        .map(x -> x instanceof Supplier<?> supplier ? supplier.get() : x)
                         .map(x ->
                                 x instanceof Obj obj ? renderObj(obj) : x instanceof String ? Highlighter.format(x) : x)
                         .toArray();
