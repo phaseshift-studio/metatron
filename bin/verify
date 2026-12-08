@@ -1,14 +1,26 @@
 #!/usr/bin/env bash
-# bin/verify — the landing check: lint, then the test classes the change can break.
+# bin/verify — the landing check: lint, the landing scripts' own suites, then the test classes
+# the change can break.
 #
-# Run from the root of your own worktree (AGENTS.md, "Verification gate"). Both halves run
-# in the isolated build image, never on the host: ./bin/lint is spotless:check plus
+# Run from the root of your own worktree (AGENTS.md, "Verification gate"). Lint and the tests
+# run in the isolated build image, never on the host: ./bin/lint is spotless:check plus
 # checkstyle:check, and the test half is bin/test-select piped into `bin/metatron-docker
-# build test`.
+# build test`. The landing scripts' suites need only git and python3, so they run on the
+# host, as bin/test-select itself does.
 set -euo pipefail
 cd "$(dirname "$(readlink -f "$0")")/.."
 
 ./bin/lint
+
+# Each suite runs whenever a change can break it. bin/test-select's rows pin class names on
+# this tree, so a rename anywhere can (PeerNode's left one red for eight days): it runs every
+# time, before the selection it vouches for. bin/hunk-revert-check's suite is synthetic, so
+# only that script and bin/lib can break it.
+python3 bin/test/test-select.py -q
+changed="$(git diff --name-only "$(git merge-base main HEAD)"; git ls-files --others --exclude-standard)"
+if grep -qE '^bin/(hunk-revert-check|test/hunk-revert-check\.py|lib/.+)$' <<<"$changed"; then
+    python3 bin/test/hunk-revert-check.py -q
+fi
 
 # bin/test-select prints the -Dtest= argument, and exits 1 with empty stdout when no test
 # class uses the change. An empty selector would run the whole suite, so say so instead.
