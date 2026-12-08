@@ -8,12 +8,13 @@ author: |
 
 [legend?align=right&right=10px&width=260px]
 
-The two-peer weather experiment follows a change of layout, a fold over the resulting shards, and a temporary replica. The Menu links these experiments to their laws and lists further applications.
+The two-peer weather experiment follows a change of layout, a fold over the resulting shards, and a temporary replica.
+The Menu links these experiments to their laws and lists further applications.
 
 # Introduction
 
-What must a data mutation preserve for subsequent reads to remain invariant? The question invites another.
-*Invariant to what?* Every mutation changes something. What remains consistent along one axis while the others
+What must a data mutation preserve for subsequent reads to remain invariant? The question invites another. *Invariant to
+what?* Every mutation changes something. What remains consistent along one axis while the others
 are in flux is where the meaning of a read resides. The structure supporting that invariant is its scaffolding.
 It is here that alterations may take place, so long as they preserve what the read observes.
 
@@ -154,8 +155,8 @@ where an arrow into the zero is no arrow, $u \Rightarrow 0 = 0$. A reference ext
 $p \cdot (u \Rightarrow x) = (pu \Rightarrow x)$, bilinearly, and the structures form a left $\mathcal{U}$-module
 $\mathcal{D}$.
 
-An arrow $u \Rightarrow x$ stores the object $x$ at the address $u$. Its coefficient counts copies, the
-*point* of [[2]](./span-and-point-coefficient-algebra.md). A file system supplies a path of directories and a file
+An arrow $u \Rightarrow x$ stores the object $x$ at the address $u$. Its coefficient counts copies, the *point*
+of [[2]](./span-and-point-coefficient-algebra.md). A file system supplies a path of directories and a file
 name. A wide-column store supplies a row key, a column family and a qualifier [[12]](#sec-references). A graph store
 supplies a vertex and an edge label. An edge can end at the address of another vertex, so a traversal reads through
 one value into another structure (Definition 10). In the weather record, one such arrow is
@@ -193,7 +194,6 @@ $$
 \end{equation*}
 $$
 
-
 **Claim 4 (reads are linear).** For structures $D, E$ and paths $p, q$: $(D + E)(p) = D(p) + E(p)$,
 $p^{-1}(D + E) = p^{-1}D + p^{-1}E$, $(pq)^{-1}D = q^{-1}(p^{-1}D)$, and $p^{-1}(p \cdot D) = D$.
 
@@ -217,6 +217,26 @@ path contributed a value even when two leaves agree.
 Let $s$ be the path to Santa Fe, $E$ the arrow `temp=>18`, and $F$ the arrow `wind_kph=>8.0`. Trace just
 those two fields. Their part of the drawing reads $s \cdot E + s \cdot F$. Each product is a complete walk.
 
+The weather examples share one cluster. `harvest()` starts the peers with the weather boot fixture.
+The coordinator hashes the station key to choose a peer. Each peer serves its own share.
+
+```mtron
+mtron> {0,1}.harvest(<src/test/resources/boot/space/weather/peer.boot.mtron>)
+==>[0=>ws://localhost:1111/mtron,
+    1=>ws://localhost:1112/mtron]
+mtron> |inst?{?}(){
+         /data/weather -> [
+           mesa_ridge       => [name=>'Mesa Ridge',      temp=>18, wind_kph=>12.5, raining=>false, readings=>{16,17,18}],
+           taos             => [name=>'Taos',            temp=>23, wind_kph=>4.5,  raining=>true,  readings=>{21,22,23}],
+           santa_fe         => [name=>'Santa Fe',        temp=>18, wind_kph=>8.0,  raining=>false, readings=>{15,16,18}],
+           nvidia_blackwell => [name=>'NvidiaBlackwell', temp=>32, wind_kph=>96.0, raining=>false, readings=>{30,31,32}]]
+       }@load_weather;
+...
+mtron> load_weather().dom().count()
+==>4
+mtron> from?hop=0(//1/data/weather/taos/temp)
+==>23
+```
 ## Path bindings
 
 When Mesa Ridge and Santa Fe both report $18$, adding the temperatures preserves the count and loses
@@ -224,22 +244,26 @@ the station keys. A binding makes a different demand on the layout. The read mus
 value under the key of the station that supplied it.
 
 ```mtron
-mtron> stations -> [mesa_ridge=>[name=>'Mesa Ridge',temp=>18],santa_fe=>[name=>'Santa Fe',temp=>18]]
-==>[mesa_ridge=>[name=>'Mesa Ridge',temp=>18],
-    santa_fe=>[name=>'Santa Fe',temp=>18]]
-mtron> *<stations/+/temp>
+mtron> *</data/weather/+/temp>
 ==>{2}18
-mtron> *<stations/+/temp:T>
-==>mesa_ridge=>[<T>=>temp=>18]
-==>santa_fe=>[<T>=>temp=>18]
-mtron> *<stations/+/{name:N,temp:T}>
-==>mesa_ridge=>[N=>name=>'Mesa Ridge',<T>=>temp=>18]
-==>santa_fe=>[N=>name=>'Santa Fe',<T>=>temp=>18]
+==>23
+==>32
+mtron> *</data/weather/+/temp:A>
+==>mesa_ridge=>[A=>temp=>18]
+==>taos=>[A=>temp=>23]
+==>santa_fe=>[A=>temp=>18]
+==>nvidia_blackwell=>[A=>temp=>32]
+mtron> *</data/weather/+/{name:B,temp:A}>
+==>mesa_ridge=>[B=>name=>'Mesa Ridge',A=>temp=>18]
+==>taos=>[B=>name=>'Taos',A=>temp=>23]
+==>santa_fe=>[B=>name=>'Santa Fe',A=>temp=>18]
+==>nvidia_blackwell=>[B=>name=>'NvidiaBlackwell',A=>temp=>32]
 ```
-The temperature read gives `{2}18`. The final read gives Mesa Ridge its own relation,
-`mesa_ridge=>[N=>name=>'Mesa Ridge',T=>temp=>18]`, and Santa Fe another. Name and temperature can now
+The temperature read includes `{2}18`. The final read pairs each temperature with its station name,
+including distinct relations for Mesa Ridge and Santa Fe. Name and temperature can now
 come from different peers if their common station key survives the trip.
-[The Functional URI](./functional-uri.md#sec-path-bindings) follows the binding through unequal branches and repeated tags.
+[The Functional URI](./functional-uri.md#sec-path-bindings) follows the binding through unequal branches and repeated
+tags.
 
 ## What a query can forget
 
@@ -264,15 +288,16 @@ could equally well have held the evening observations. Take the converse of each
 $18$. The morning record names both stations and the evening record names none.
 
 ```mtron
-mtron> *morning.conv().rshift(18)
+mtron> *morning.conv() >> 18
 ==>mesa_ridge
 ==>santa_fe
-mtron> *evening.conv().rshift(18)
+mtron> *evening.conv() >> 18
 ```
 No operation on $36$ can recover that answer.
 
 Let $S(D)$ be what is kept at some point in a computation. A later read $R$ can be answered from it exactly
-when there is a function $g$ such that $R(D)=g(S(D))$ for every admissible $D$. Apply this test at the point where a query can release its input. To compute a mean across peers with different numbers of readings, keep
+when there is a function $g$ such that $R(D)=g(S(D))$ for every admissible $D$. Apply this test at the point where a
+query can release its input. To compute a mean across peers with different numbers of readings, keep
 the sum *and* the count until the final division. To classify a reading as below freezing, a Boolean suffices
 once the comparison has been made. A later change of threshold can require the temperature again.
 
@@ -362,18 +387,27 @@ the name once under a station key and store that key with each observation. The 
 A denormalized database can store the joined rows. The join has moved from the read to the construction and
 maintenance of those rows [[17]](#sec-references).
 
-In mtron, file Santa Fe's three readings under their temperatures. The arrows in the first record lead to the
-station key. The second record continues from that key to the station name.
+The first read pulls the weather records and builds an index by temperature. It keeps the station key
+while it emits one arrow per reading. The one-row name table continues from `santa_fe` to the station name.
 
 ```mtron
-mtron> by_reading -> [15=>santa_fe,16=>santa_fe,18=>santa_fe]
-==>[15=>santa_fe,16=>santa_fe,18=>santa_fe]
-mtron> by_station -> [santa_fe=>'Santa Fe']
+mtron> *</data/weather/+/>.(station=>rel::T){
+         rng().rshift(readings).map(-<[_=>*station.dom()])
+       }.sum?rec<=rec{*}().to(by_reading)
+==>[16=>{mesa_ridge,santa_fe},
+    17=>mesa_ridge,
+    18=>{mesa_ridge,santa_fe},
+    22=>taos,
+    23=>taos,
+    30=>nvidia_blackwell,
+    31=>nvidia_blackwell,
+    ...(3 more)]
+mtron> [santa_fe=>'Santa Fe'].to(by_station)
 ==>[santa_fe=>'Santa Fe']
 mtron> *by_reading.mult(*by_station).to(named_readings)
-==>[15=>santa_fe=>'Santa Fe',
-    16=>santa_fe=>'Santa Fe',
-    18=>santa_fe=>'Santa Fe']
+==>[16=>santa_fe=>'Santa Fe',
+    18=>santa_fe=>'Santa Fe',
+    15=>santa_fe=>'Santa Fe']
 ```
 The product keeps the middle of each walk. One of them is `15=>santa_fe=>'Santa Fe'`. The $16$ and $18$
 walks carry the same name. Distributivity explains the repetition: $(a+b+c)\,n=an+bn+cn$, where $a,b,c$
@@ -426,7 +460,8 @@ $y\oplus x\oplus x$. Idempotence gives $y\oplus x$, the answer with a single cop
 an entire input with result $x$. Invariance requires $x\oplus x=x$. $\square$
 
 The law applies when the fold receives both copies. A read can also choose an owner, or identify copies
-by the identity of the reading and count each once. Counting by value would erroneously collapse the two genuine readings
+by the identity of the reading and count each once. Counting by value would erroneously collapse the two genuine
+readings
 of $18$ from Mesa Ridge and Santa Fe.
 
 **Claim 10 (a point is a share).** For $n = n_1 + n_2$,
@@ -440,46 +475,68 @@ Take the four station records of Figure 3 and separate each name from its temper
 route table rewrites the request address. It can therefore place the two fields at different peers
 while a reader continues to ask for both under one station key.
 
-In the first layout, `/data/weather` hashes the station key. Each station lives whole at one place. For the second
-layout, read each station record and write it at `/data/new/<station>`. At *that address* the keys presented to the
-route are the station's fields. The following entries belong to the coordinator's route table.
+In the first layout, `/data/weather` hashes the station key. Each station lives whole at one place.
 
 ```mtron
-[/data/new        =>hash(<//{0,1}/data/new>),
- /data/new/+      =>hash(<//{0,1}/data/new/+>),
- /data/new/+/name=><//0/data/new/+/name>,
- /data/new/+/temp=><//1/data/new/+/temp>]
+mtron> *::mem/space/data
 ```
+For the next layout, give each peer a local route for `/data/new` and install the field routes at the
+coordinator. The literal field name takes precedence over the station hash.
 
-The field routes carry the matched station key through the rewrite. Names go to peer 0 and temperatures
-to peer 1. The remaining fields use the hash route. Each peer serves its own `/data/new` locally.
+```mtron
+mtron> @//0::mem/space/data/route >>= +[/data/new=><//0/data/new>]
+...
+mtron> @//1::mem/space/data/route >>= +[/data/new=><//1/data/new>]
+...
+mtron> @::mem/space/data/route >>= +[/data/new        => hash(<//{0,1}/data/new>),
+                                              /data/new/+      => hash(<//{0,1}/data/new/+>),
+                                              /data/new/+/name => <//0/data/new/+/name>,
+                                              /data/new/+/temp => <//1/data/new/+/temp>]
+...
+mtron> *::mem/space/data/route
+==>[/data/weather=>hash(<//{0,1}/data/weather>),
+    /data/new=>hash(<//{0,1}/data/new>),
+    /data/new/+=>hash(<//{0,1}/data/new/+>),
+    /data/new/+/name=>//0/data/new/+/name,
+    /data/new/+/temp=>//1/data/new/+/temp]
+```
+Copy each station record to `/data/new/<station>`. At that address the keys presented to the route are
+the fields. Names go to peer 0 and temperatures to peer 1. The remaining fields use the hash route.
+The count waits for the station writes before the coordinator reads back the reassembled records.
 
-To run the experiment, start with a fresh two-peer cluster whose peers are named `//0` and `//1`. Load
-`docs/articles/data/grph_build.mtron` at the coordinator and run `load_weather()`. Use the same session for
-the reads and writes below. `split_weather()` installs the field routes, waits for the writes under
-`/data/new`, and reads the reassembled data. The setup leaves `/data/weather` available for comparison. For both
-roots, the coordinator routes the read and each peer serves the share stored there.
-
-| Read | Answer | What the read establishes |
-|------|--------|---------------------------|
-| `split_weather().eq(*/data/weather)` | `true` | Reassembling the second layout returns all four station records, including the streams of readings. |
-| `from?hop=0(//0/data/new/+/name)` | `{'Mesa Ridge','Taos','Santa Fe','NvidiaBlackwell'}` | Peer 0 holds every name. |
-| `from?hop=0(//1/data/new/+/name)` | `noobj` | Peer 1 holds none of the names. |
-| `from?hop=0(//1/data/new/+/temp)` | `{{2}18,23,32}` | Peer 1 holds every temperature, including both observations of $18$. |
-| `from?hop=0(//0/data/new/+/temp)` | `noobj` | Peer 0 holds none of the temperatures. |
-
-Read `*</data/new/taos/{name:N,temp:T}>` after the split. It gives the same
-`taos=>[N=>name=>'Taos',T=>temp=>23]` as `*</data/weather/taos/{name:N,temp:T}>` in the original layout. The routes have
-two different authorities, yet the head of the relation is still `taos`. This is the experiment in entry C of
-`AbstractDistributedStructuresTest` over WS, MCP and MQTT. An implementation that copied every field to both
-peers could pass the equality check and would fail both checks for absence.
+```mtron
+mtron> */data/weather.dom().(station=>uri::T){
+         *</data/weather/${*station}>.to(</data/new/${*station}>)
+       }.count()
+==>4
+mtron> */data/new.eq(*/data/weather)
+==>true
+mtron> from?hop=0(//0/data/new/+/name)
+==>'Taos'
+==>'Santa Fe'
+==>'NvidiaBlackwell'
+==>'Mesa Ridge'
+mtron> from?hop=0(//1/data/new/+/name)
+mtron> from?hop=0(//0/data/new/+/temp)
+mtron> from?hop=0(//1/data/new/+/temp)
+==>23
+==>{2}18
+==>32
+mtron> *</data/weather/taos/{name:B,temp:A}>
+==>taos=>[B=>name=>'Taos',A=>temp=>23]
+mtron> *</data/new/taos/{name:B,temp:A}>
+==>taos=>[B=>name=>'Taos',A=>temp=>23]
+```
+Both named reads pair `'Taos'` with `23`. An implementation that copied every field to both peers could
+pass the equality check. The hop-zero reads of the missing columns reveal where the fields actually
+landed. Entry C tests these reads over WS, MCP and MQTT.
 
 <!-- figure source: images/ring-theoretic-distributed-structures/fig-05.tex (the PDF surface typesets it; the svg is its render) -->
 ![Names on peer 0 and temperatures on peer 1. The Taos entry from each peer contributes a named arm to the same relation.](images/ring-theoretic-distributed-structures/fig-05.svg)
 
 Figure 4 gives the two peers different orders for their station keys. Follow `taos` in each share.
-After the fields are labeled, the contributions have the form $tN$ and $tT$, where $t$ is the Taos
-key, $N$ its name branch, and $T$ its temperature branch. Distributivity gives $tN+tT=t(N+T)$.
+After the fields are labeled, the contributions have the form $tB$ and $tA$, where $t$ is the Taos
+key, $B$ its name branch, and $A$ its temperature branch. Distributivity gives $tB+tA=t(B+A)$.
 The common factor is precisely the information the reader needs to put the two fields back together.
 
 ### What the station key preserves
@@ -496,8 +553,8 @@ mtron> temps -> [santa_fe=>[temp=>18],taos=>[temp=>23]]
 mtron> *names.plus(*temps).to(reassembled)
 ==>[taos=>[name=>'Taos',temp=>23],
     santa_fe=>[name=>'Santa Fe',temp=>18]]
-mtron> *<reassembled/taos/{name:N,temp:T}>
-==>taos=>[N=>name=>'Taos',<T>=>temp=>23]
+mtron> *<reassembled/taos/{name:B,temp:A}>
+==>taos=>[B=>name=>'Taos',A=>temp=>23]
 ```
 Suppose the receiver keeps only the two columns of values. It can now also assemble the following
 record, in which the two temperatures have traded stations. Which read detects the exchange?
@@ -512,8 +569,8 @@ mtron> *reassembled/+/temp
 mtron> *crossed/+/temp
 ==>18
 ==>23
-mtron> *<crossed/taos/{name:N,temp:T}>
-==>taos=>[N=>name=>'Taos',<T>=>temp=>18]
+mtron> *<crossed/taos/{name:B,temp:A}>
+==>taos=>[B=>name=>'Taos',A=>temp=>18]
 ```
 The temperature column contains one $18$ and one $23$ either way. Even checking the entire name
 column would pass. The named read returns $23$ for Taos in the first record and $18$ in the second.
@@ -522,7 +579,8 @@ Both pairings fit those two bags of values. The shared station key distinguishes
 The fields are *colocated* in the original Taos record and *dislocated* in the second layout. A read of
 `*/data/new/taos` still reaches both. A field is *disconnected* from that root when no walk from the root reaches
 it. The distinction has a cost. Reading the dislocated record as a whole brings two partial records together.
-The temperature alone can be read at its owner. This is the placement question in scalable graph computing [[16]](#sec-references).
+The temperature alone can be read at its owner. This is the placement question in scalable graph
+computing [[16]](#sec-references).
 
 A reference stored in a field gives another way to reach data held elsewhere. For instance, writing a new value at
 `source/a` changes the answer at `view/b` every time the latter follows the reference.
@@ -550,46 +608,67 @@ column with `?hop=0`, then sum at that peer. Each lane sends back one partial su
 runs at the coordinator. These are the two sides of Claim 7.
 
 ```mtron
-*/data/weather/+/temp.sum()
-branch(<//0>=>from?hop=0(/data/weather/+/temp).sum(),<//1>=>from?hop=0(/data/weather/+/temp).sum()).sum()
+mtron> */data/weather/+/temp.sum()
+==>91
+mtron> branch(<//0>=>from?hop=0(/data/weather/+/temp).sum())
+==>18
+mtron> branch(<//1>=>from?hop=0(/data/weather/+/temp).sum())
+==>73
+mtron> branch(<//0>=>from?hop=0(/data/weather/+/temp).sum(),<//1>=>from?hop=0(/data/weather/+/temp).sum()).sum()
+==>91
 ```
-
-Both return `91`. Run the same reads at `/data/new` after the split.
+The coordinator reads `91`. The two peers send back `18` and `73`, which combine to the same total.
+Run the same reads at `/data/new` after the split.
 
 ```mtron
-*/data/new/+/temp.sum()
-branch(<//0>=>from?hop=0(/data/new/+/temp).sum(),<//1>=>from?hop=0(/data/new/+/temp).sum()).sum()
+mtron> */data/new/+/temp.sum()
+==>91
+mtron> branch(<//0>=>from?hop=0(/data/new/+/temp).sum())
+==>0
+mtron> branch(<//1>=>from?hop=0(/data/new/+/temp).sum())
+==>91
+mtron> branch(<//0>=>from?hop=0(/data/new/+/temp).sum(),<//1>=>from?hop=0(/data/new/+/temp).sum()).sum()
+==>91
 ```
-
-The answers are still `91`. In the original layout each peer contributes a partial. In the split layout
-the hop-zero checks above show that peer 1 holds the entire column. Only the partials change.
+The total is still `91`. Both peers have a positive partial under the original layout. After the split,
+peer 0 contributes zero and peer 1 contributes the entire total.
 
 ## Reading a replica
 
 Keep the split layout. This time each peer returns its physical temperature readings and the
-coordinator folds them. Run this pair of reads at each of the three states in the table.
+coordinator folds them. Start with the split layout before adding a replica.
 
 ```mtron
-branch(<//0>=>from?hop=0(/data/new/+/temp),<//1>=>from?hop=0(/data/new/+/temp)).sum()
-branch(<//0>=>from?hop=0(/data/new/+/temp),<//1>=>from?hop=0(/data/new/+/temp)).sup()
+mtron> branch(<//0>=>from?hop=0(/data/new/+/temp),<//1>=>from?hop=0(/data/new/+/temp)).sum()
+==>91
+mtron> branch(<//0>=>from?hop=0(/data/new/+/temp),<//1>=>from?hop=0(/data/new/+/temp)).sup()
+==>32
 ```
-
 Copy Taos's temperature to peer 0. The explicit peer in the write puts the copy on that peer. Check both
 owners before folding again, since a maximum alone cannot establish that a copy was made.
 
 ```mtron
-*/data/new/taos/temp.to(//0/data/new/taos/temp)
-from?hop=0(//0/data/new/taos/temp)
-from?hop=0(//1/data/new/taos/temp)
+mtron> */data/new/taos/temp.to(//0/data/new/taos/temp)
+==>23
+mtron> from?hop=0(//0/data/new/taos/temp)
+==>23
+mtron> from?hop=0(//1/data/new/taos/temp)
+==>23
+mtron> branch(<//0>=>from?hop=0(/data/new/+/temp),<//1>=>from?hop=0(/data/new/+/temp)).sum()
+==>114
+mtron> branch(<//0>=>from?hop=0(/data/new/+/temp),<//1>=>from?hop=0(/data/new/+/temp)).sup()
+==>32
 ```
-
 Now remove the copy on peer 0 and repeat the folds once more.
 
 ```mtron
-//0/data/new/taos/temp -> noobj
-from?hop=0(//0/data/new/taos/temp)
+mtron> //0/data/new/taos/temp -> noobj
+mtron> from?hop=0(//0/data/new/taos/temp)
+mtron> branch(<//0>=>from?hop=0(/data/new/+/temp),<//1>=>from?hop=0(/data/new/+/temp)).sum()
+==>91
+mtron> branch(<//0>=>from?hop=0(/data/new/+/temp),<//1>=>from?hop=0(/data/new/+/temp)).sup()
+==>32
 ```
-
 | State | Taos on peer 0 | Sum | Maximum |
 |-------|----------------|-----|---------|
 | After the split | no result | $91$ | $32$ |
@@ -609,13 +688,13 @@ Read the join again, then read the product stored before the rename.
 mtron> by_station/santa_fe -> 'Santa Fe Central'
 ==>'Santa Fe Central'
 mtron> *by_reading * *by_station
-==>[15=>santa_fe=>'Santa Fe Central',
-    16=>santa_fe=>'Santa Fe Central',
-    18=>santa_fe=>'Santa Fe Central']
+==>[16=>santa_fe=>'Santa Fe Central',
+    18=>santa_fe=>'Santa Fe Central',
+    15=>santa_fe=>'Santa Fe Central']
 mtron> *named_readings
-==>[15=>santa_fe=>'Santa Fe',
-    16=>santa_fe=>'Santa Fe',
-    18=>santa_fe=>'Santa Fe']
+==>[16=>santa_fe=>'Santa Fe',
+    18=>santa_fe=>'Santa Fe',
+    15=>santa_fe=>'Santa Fe']
 ```
 Let $R$ take a reading to its station key and $N$ take that key to a name. The stored walks are
 the product $R\cdot N$. If $w$ renames the station and $\widehat w$ updates the stored walks,
@@ -631,7 +710,8 @@ what happens if the store omits that update. A query for the name *at the time o
 require the old name on those same walks. The question the archive promises to answer determines
 which write is correct.
 
-**Definition 8 (writes).** An *additive write* adds, $D \mapsto D + E$. A *delete* at a path $p$ removes the part below it,
+**Definition 8 (writes).** An *additive write* adds, $D \mapsto D + E$. A *delete* at a path $p$ removes the part below
+it,
 $\delta_p = 1 - \pi_p$. An *overwrite* stores $x$ at $p$ alone,
 $\omega_{p,x}(D) = \delta_p(D) + (p \Rightarrow x)$.
 
@@ -671,8 +751,10 @@ Reordering two contributions preserves their sum. Delivering one twice can chang
 
 # Polys: Space and Time
 
-A walk returns objects. Two algebras govern what happens when those objects are collected. A record keeps branches together at a key, as
-`N` and `T` meet at Taos. A list keeps the order in which steps are to be taken. When the list holds calls, folding the list runs those steps in order.
+A walk returns objects. Two algebras govern what happens when those objects are collected. A record keeps branches
+together at a key, as
+`N` and `T` meet at Taos. A list keeps the order in which steps are to be taken. When the list holds calls, folding the
+list runs those steps in order.
 
 > **Monos, polys, and calls.** metatron's type system has three kinds of object. A *mono* is one value: a `bool`, an
 > `int`, a `real`, a `str`, a `uri`, or `bytes`. A *call* computes: an `inst` or a `code`. A *poly* binds objects
@@ -898,10 +980,10 @@ mtron> {[1,plus(2),plus(3)],[1,mult(2),plus(5)]}>|
 ==>6
 ==>7
 mtron> [1,{plus(2),mult(2)},{plus(3),plus(5)}]>|
-==>6
 ==>5
-==>8
+==>6
 ==>7
+==>8
 ```
 These answer `6`; `{6,7}`, two timelines run as two programs; and `{6,5,8,7}`. The third has a branch at each step
 instead of two whole timelines, and its fold crosses them: $1 + 2 + 5$ and $1 \cdot 2 + 3$ are timelines neither list
@@ -1011,13 +1093,13 @@ uses the observations as the left operand of a join.
 mtron> [*by_reading,*by_station]>|
 ==>[santa_fe=>'Santa Fe Central']
 mtron> [*by_reading,mult(*by_station)]>|
-==>[15=>santa_fe=>'Santa Fe Central',
-    16=>santa_fe=>'Santa Fe Central',
-    18=>santa_fe=>'Santa Fe Central']
+==>[16=>santa_fe=>'Santa Fe Central',
+    18=>santa_fe=>'Santa Fe Central',
+    15=>santa_fe=>'Santa Fe Central']
 mtron> *named_readings
-==>[15=>santa_fe=>'Santa Fe',
-    16=>santa_fe=>'Santa Fe',
-    18=>santa_fe=>'Santa Fe']
+==>[16=>santa_fe=>'Santa Fe',
+    18=>santa_fe=>'Santa Fe',
+    15=>santa_fe=>'Santa Fe']
 ```
 The first program ends with the name table. The second carries the readings through the station key.
 Follow the walk starting at $15$. The join now reaches `'Santa Fe Central'`. The product stored before
@@ -1053,7 +1135,7 @@ article derives the corresponding rules for distributing a program.
 
 |                 | Distributed Computing [[4]](./ring-theoretic-distributed-computing.md)  | Distributed Structures                                                   |
 |-----------------|-------------------------------------------------------------------------|--------------------------------------------------------------------------|
-| term            | a program in the stream ring                                            | a structure acted on by the reference ring                                        |
+| term            | a program in the stream ring                                            | a structure acted on by the reference ring                               |
 | $+$             | branch: placement is free                                               | branch: placement is free                                                |
 | $\cdot$         | composition in series                                                   | extension, which colocates (Claim 8)                                     |
 | linear part     | the floatable run                                                       | the read (Claim 4)                                                       |
@@ -1073,19 +1155,19 @@ A check in the *mtron* column marks an available operation. Entries A–E also h
 `AbstractDistributedStructuresTest`. [Split the stations](#sec-placing-a-station-by-field) for C,
 [sum at the owners](#sec-summing-at-the-owners) for D, and [add and remove the replica](#sec-reading-a-replica) for E.
 
-| Entries | Question for the experiment |
-|---------|-----------------------------|
-| A–C | Can the address be factored and a branch canceled? Can the same read survive a new layout? Can a read confined to one peer establish which field moved? |
-| D–E | Which folds can be performed at the owners, and which still give the same answer if an owner holds a replica? |
-| F–K | Which keys and intermediate vertices must an index, join or traversal keep when its partial results meet? The [record algebra](#sec-records) supplies the operations. |
-| L–R | Does a write through one path become visible through another? What information or ordering does an update or delete require? |
-| S–Z | Which steps can be reordered or moved, and at what cost? The [list algebra](#sec-lists) distinguishes preserving the order of a walk from preserving its endpoints. |
+| Entries | Question for the experiment                                                                                                                                           |
+|---------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| A–C     | Can the address be factored and a branch canceled? Can the same read survive a new layout? Can a read confined to one peer establish which field moved?               |
+| D–E     | Which folds can be performed at the owners, and which still give the same answer if an owner holds a replica?                                                         |
+| F–K     | Which keys and intermediate vertices must an index, join or traversal keep when its partial results meet? The [record algebra](#sec-records) supplies the operations. |
+| L–R     | Does a write through one path become visible through another? What information or ordering does an update or delete require?                                          |
+| S–Z     | Which steps can be reordered or moved, and at what cost? The [list algebra](#sec-lists) distinguishes preserving the order of a walk from preserving its endpoints.   |
 
 Entry U draws on all five questions. Before a layout optimizer can price two placements, it needs a way to
 exclude one that changes a required answer.
 
-| entry | mtron | pattern | law | description |
-|-------|-------|---------|-----|-------------|
+| entry | mtron        | pattern                                | law                                                                                                                     | description                                                                                                                            |
+|-------|--------------|----------------------------------------|-------------------------------------------------------------------------------------------------------------------------|----------------------------------------------------------------------------------------------------------------------------------------|
 | **A** | $\checkmark$ | trie / prefix-suffix compression       | $a\,b\,d + a\,c\,d = a\,(b + c)\,d$                                                                                     | common prefixes and suffixes factor into one branched uri `<a/{b,c}/d>`, compressing a grid of paths without loss (Claim 2)            |
 | **B** | $\checkmark$ | layout-invariant views                 | $D = \sum_i O_i = \sum_j O'_j \implies D(p) = D'(p)$                                                                    | entry-wise, row-wise, and nested layouts trade `+` for `·` (`[]`) behind the same reads (`*m/0/+`, `*m/+/0`) (Claim 5)                 |
 | **C** | $\checkmark$ | colocation vs. dislocation             | $p \cdot (E + F) = p \cdot E + p \cdot F$                                                                               | factoring keeps parts in one object at one place (cache); expanding splits them across tiers or continents (Claim 8)                   |
@@ -1104,7 +1186,7 @@ exclude one that changes a required answer.
 | **P** |              | distributed delete broadcast           | $\delta_p(D_1 + \cdots + D_k) = \delta_p(D_1) + \cdots + \delta_p(D_k)$                                                 | prefix deletion ($\delta_p = 1 - \pi_p$) distributes across every place in a placement without reading target values first (Claim 12)  |
 | **Q** |              | relational key complement              | $\big((1 \Rightarrow 1) - (k \Rightarrow k)\big) \cdot D = \delta_k(D)$                                                 | subtracting a key's diagonal unit from the parametric unity gives an idempotent algebraic delete inside the ring (Claim 14)            |
 | **R** | $\checkmark$ | in-place anchored mutation             | $v@p \xrightarrow{f} f(v)@p$                                                                                            | carrying a resolved vid across pure walks commits computed updates back to the original leaf or poly slot in space                     |
-| **S** | $\checkmark$ | staged & reversible programs           | $\mathrm{fold}(u\,v) = \mathrm{fold}(u)\,\mathrm{fold}(v),\,\mathrm{fold}(u + v) = \mathrm{fold}(u) + \mathrm{fold}(v)$ | a `lst` of steps can be factored or reversed as data before the ordered fold runs it (Claim 22) |
+| **S** | $\checkmark$ | staged & reversible programs           | $\mathrm{fold}(u\,v) = \mathrm{fold}(u)\,\mathrm{fold}(v),\,\mathrm{fold}(u + v) = \mathrm{fold}(u) + \mathrm{fold}(v)$ | a `lst` of steps can be factored or reversed as data before the ordered fold runs it (Claim 22)                                        |
 | **T** | $\checkmark$ | pattern subsumption & specificity      | $u \le v \iff \mathcal{L}(u) \subseteq \mathcal{L}(v)$                                                                  | wildcards (`+`, `#`) induce a `poset_theory` on `uri::T` for route priority (`order()`), ACL filtering (`?`), and disjoint writes      |
 | **U** |              | minimal automaton / layout optimizer   | $\min_{\text{layout}} \mathrm{cost}(D) \in \langle\mathbb{R} \cup \{\infty\}, \min, +\rangle$                           | minimizing distinct subtrees (Myhill–Nerode) or pricing parenthesizations in the tropical semiring chooses the cheapest layout         |
 | **V** |              | Peirce block partitioning              | $D = \sum_{i,j} \pi_i D \pi_j$                                                                                          | cutting the reference graph by orthogonal idempotents isolates cross-place `!*` glues in off-diagonal blocks $\text{min-cut}$          |
@@ -1126,10 +1208,12 @@ The partitioned and replicated temperature columns both give a maximum of $32$. 
 the replica from the partition. This is why a layout or placement can be called invariant only with respect
 to the reads the program requires.
 
-The goal of U is to choose a placement for a given program. At each point in the program, including after a write, changing to the candidate placement must
+The goal of U is to choose a placement for a given program. At each point in the program, including after a write,
+changing to the candidate placement must
 contribute zero changes to every required read. For the temperature sum, shipping
 two partials may suffice. For the named station walk, the parts must retain a common key. For an overwrite,
-the resulting value must respect the order of writes. For each proposed rewrite, the Menu owes the reader two expressions.
+the resulting value must respect the order of writes. For each proposed rewrite, the Menu owes the reader two
+expressions.
 One establishes what the mutation preserves. The other exposes what is free to vary. For Taos they are the
 named station walk and the read at its former owner.
 
@@ -1161,5 +1245,6 @@ named station walk and the read at its former owner.
 16. Rodriguez, M.A., "[Scalable Graph Computing: Der Gekrümmte
     Graph](https://thinkaurelius.wordpress.com/2013/07/22/scalable-graph-computing-der-gekrummte-graph/)," Aurelius,
     July 22, 2013.
-17. Microsoft, "[Modeling for Performance](https://learn.microsoft.com/en-us/ef/core/performance/modeling-for-performance#denormalization-and-caching),"
+17. Microsoft,
+    "[Modeling for Performance](https://learn.microsoft.com/en-us/ef/core/performance/modeling-for-performance#denormalization-and-caching),"
     *Entity Framework Core*, section on denormalization and caching.

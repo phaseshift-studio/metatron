@@ -180,10 +180,13 @@ public abstract class AbstractDistributedStructuresTest extends AbstractMetatron
     /** Fold each peer's local temperatures and compare the combined result with the routed sum. */
     @ParameterizedTest
     @CsvSource(delimiter = '%', value = {
-            "branch(<//0>=>from?hop=0(/data/weather/+/temp).sum(),<//1>=>from?hop=0(/data/weather/+/temp).sum()).?int::T.count() % 2",
+            "branch(<//0>=>from?hop=0(/data/weather/+/temp).sum()) % 18",
+            "branch(<//1>=>from?hop=0(/data/weather/+/temp).sum()) % 73",
             "branch(<//0>=>from?hop=0(/data/weather/+/temp).sum(),<//1>=>from?hop=0(/data/weather/+/temp).sum()).sum()   % 91",
             "*/data/weather/+/temp.sum() % 91",
             "split_weather(); branch(<//0>=>from?hop=0(/data/new/+/temp).sum(),<//1>=>from?hop=0(/data/new/+/temp).sum()).sum() % 91",
+            "split_weather(); branch(<//0>=>from?hop=0(/data/new/+/temp).sum()) % 0",
+            "split_weather(); branch(<//1>=>from?hop=0(/data/new/+/temp).sum()) % 91",
             "split_weather(); */data/new/+/temp.sum() % 91",
     })
     void test_D_data_local_shard_and_routed_fiber(final String code, final String expected) {
