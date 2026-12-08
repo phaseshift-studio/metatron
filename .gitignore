@@ -71,6 +71,14 @@ metatron-remote.env
 !.claude/
 .claude/*
 !.claude/settings.json
+!.claude/agents/
+.claude/agents/*
+!.claude/agents/metatron-reviewer.md
+!.codex/
+.codex/*
+!.codex/agents/
+.codex/agents/*
+!.codex/agents/metatron-reviewer.toml
 !.claude/hooks/
 .claude/hooks/*
 !.claude/hooks/metatron-guard*.py

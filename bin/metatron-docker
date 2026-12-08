@@ -90,14 +90,25 @@ HOST_REPO="${METATRON_HOST_REPO:-}"
 # (the deployment exports it for the main checkout, so a worktree needs the suffix too).
 # Field 4 is the mount ROOT, which for a bind mount is the host directory; field 5 is the mount
 # point and the post-"-" source is the backing DEVICE (/dev/nvme0n1p2), not the path.
-_mount_line="$(awk -v t="$REPO" '
+mount_for() {
+    METATRON_MOUNT_PATH="$1" awk '
+    function decoded(path) {
+        gsub(/\\040/, " ", path)
+        gsub(/\\011/, "\t", path)
+        gsub(/\\012/, "\n", path)
+        gsub(/\\134/, "\\\\", path)
+        return path
+    }
+    BEGIN { t = ENVIRON["METATRON_MOUNT_PATH"] }
     $4 ~ /^\// {
-        p = $5
+        p = decoded($5)
         if (p != "/") sub(/\/$/, "", p)
         if (p == "/" || t == p || index(t, p "/") == 1)
-            if (length(p) > best) { best = length(p); mnt = p; src = $4 }
+            if (length(p) > best) { best = length(p); mnt = p; src = decoded($4) }
     }
-    END { if (best) printf "%s|%s\n", mnt, src }' /proc/self/mountinfo 2>/dev/null)"
+    END { if (best) printf "%s|%s\n", mnt, src }' /proc/self/mountinfo 2>/dev/null
+}
+_mount_line="$(mount_for "$REPO")"
 _mount_point="${_mount_line%%|*}"
 _mount_root="${_mount_line#*|}"
 if [ -z "$HOST_REPO" ]; then
@@ -246,20 +257,29 @@ build_run() {
         # access); this run recreates them owned by the invoking uid.
         set -- -c "umask 002; find /work/target -not -user \$(id -u) -delete 2>/dev/null; $_cmd" "$@"
     fi
-    # A linked worktree records ABSOLUTE paths in its .git file and in the admin dir's
-    # "gitdir" file (<main>/.git/worktrees/<name>/gitdir -> <worktree>/.git). Git and JGit
-    # resolve them by path, so bind the MAIN checkout at the path those files name: then the
-    # admin dir, the recorded worktree and the worktree mount are all one consistent tree.
-    # The recorded main path is a host path for a worktree created outside this container;
-    # mounting host-to-host is harmless.
-    GIT_MOUNT=""
-    if [ -f "$REPO/.git" ] && [ -n "$_mount_root" ]; then
-        _gd="$(sed -n 's/^gitdir: //p' "$REPO/.git" 2>/dev/null)"
-        if [ -n "${_gd:-}" ] && [ "${_gd#/}" != "$_gd" ]; then
-            _common="$(dirname "$(dirname "$_gd")")"
-            _main_recorded="$(dirname "$_common")"
-            GIT_MOUNT="-v $_mount_root:$_main_recorded"
-        fi
+    set -- -e HOME=/work -v "$HOST_REPO":/work -w /work \
+        -v "$HOST_REPO/$BUILD_TARGET":/work/target "$BUILD_IMAGE" "$@"
+    # Git and Spotless follow both absolute pointers in a linked worktree. The common git
+    # directory can be on a different bind mount from the worktree (e.g. ~/.codex/worktrees).
+    if [ -f "$REPO/.git" ]; then
+        _gd="$(sed -n 's/^gitdir: //p' "$REPO/.git")"
+        case "$_gd" in
+            /*)
+                _common="$(dirname "$(dirname "$_gd")")"
+                _host_common="$_common"
+                if [ -d "$_common" ]; then
+                    _line="$(mount_for "$_common")"
+                    _mnt="${_line%%|*}" _root="${_line#*|}"
+                    [ -z "$_mnt" ] || _host_common="${_root%/}${_common#"${_mnt%/}"}"
+                fi
+                set -- -v "$_host_common:$_common:ro" "$@"
+                _recorded="$HOST_REPO"
+                if [ -r "$_gd/gitdir" ]; then
+                    _recorded="$(dirname "$(cat "$_gd/gitdir")")"
+                fi
+                [ "$_recorded" = /work ] || set -- -v "$HOST_REPO:$_recorded" "$@"
+                ;;
+        esac
     fi
     # shellcheck disable=SC2086
     D docker run --rm --name "$BUILD_NAME" \
@@ -268,11 +288,7 @@ build_run() {
         $EP_FLAGS \
         $SOCKET_ARGS \
         $ENV_FLAGS \
-        $GIT_MOUNT \
-        -e HOME=/work \
-        -v "$HOST_REPO":/work -w /work \
-        -v "$HOST_REPO/$BUILD_TARGET":/work/target \
-        "$BUILD_IMAGE" "$@"
+        "$@"
 }
 
 # the build image auto-builds on first use (maven + JDK 25 + patchelf + python3)
