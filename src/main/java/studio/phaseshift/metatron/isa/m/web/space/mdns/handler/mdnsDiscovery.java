@@ -59,7 +59,7 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
  * origin extended by each route whose handler speaks mtron — an {@code mtron::T} carried by the socket's scheme, or
  * metatron's mcp server carried by {@code mcp}; never a backend it dials out to: see {@link #surfaces()}), and writes
  * what it hears, and what it announces at an address ({@link #ownRow}: never its wildcard or loopback bind), into the
- * roster's machine table: {@code ::net/rstr/machine/<host>/<protocol>/<transport>}.
+ * roster's machine table: {@code ::net/roster/machine/<host>/<protocol>/<transport>}.
  * It serves no bytes: a peer list is its whole product, which is why it feeds the roster rather than answering an
  * address.
  * <p>
@@ -69,7 +69,7 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
  * <p>
  * A PASSIVE BACKGROUND OBJECT. It publishes ONE field, {@code status} → {@link #status()}: the health bit, the
  * only thing {@code discovery::T} requires of any protocol, so
- * {@code ~::net/rstr/discover/+.?[status=>false]} answers "what is down" without knowing what mDNS is.
+ * {@code ~::net/roster/discover/+.?[status=>false]} answers "what is down" without knowing what mDNS is.
  * Wrapped in {@code auto_} so a READ resolves it — a bare inst comes back as an inst, and that filter would then
  * compare a Call against a bool and never match — and declaring its RANGE, since an undeclared Call answers
  * {@code ?rng=#{*}} and satisfies every predicate vacuously.
@@ -180,10 +180,10 @@ public class mdnsDiscovery extends MRec implements Closeable {
 
     /**
      * REGISTER IN THE ROSTER'S discover BAG. Being constructed is being turned on, and a handler nobody can see
-     * is not on in any useful sense: {@code ~::net/rstr/discover} is where a user looks for what is
+     * is not on in any useful sense: {@code ~::net/roster/discover} is where a user looks for what is
      * discovering and where the status query reads from.
      * <p>
-     * The handler is MOUNTED at {@code ::net/rstr/discover}, a live member of the bag rather than data laid out
+     * The handler is MOUNTED at {@code ::net/roster/discover}, a live member of the bag rather than data laid out
      * there, so the roster is read, the bag amended and the roster written back around it — every sibling kept —
      * idempotent in THIS instance, so mounting again is not a second entry. Two distinct handlers on the same service are left alone: closing
      * someone else's responders on a name collision is a policy, not a mechanism.

@@ -54,7 +54,7 @@ import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
  * THE NETWORK BRANCH IS THE NETWORK'S OWN SPACE. A machine's {@code <vid>/network/#} is answered by its network — handed
  * there by the machine's own space (MachineSpace, mounted in memory; the network is no space in memory) — from the
  * memSpace cache behind it, so a field written there lands in the network the machine holds (never a rebuilt copy), the
- * root's {@code ::net/rstr} is the root network's own roster, and the component itself is not a value an address
+ * root's {@code ::net/roster} is the root network's own roster, and the component itself is not a value an address
  * can overwrite. An address under no network branch is still the authority dispatch's.
  */
 //@Isolated
@@ -111,10 +111,10 @@ public class NetworkBranchTest extends AbstractMetatronTest {
             // a row is <host> => [<protocol> => [<transport> => uri{+}]]
             final Obj lab = rec(uri("lab"), rec(uri(MTRON), rec(uri(WS), uri("ws://10.0.0.9:8555/"))));
             Machine.write(Network.ROOT_ROSTER, rec(mutableMap(uri(MACHINE), lab)));
-            final Obj field = Machine.root().network().read(f(RSTR));
+            final Obj field = Machine.root().network().read(f(ROSTER));
             assertTrue(field.isRec(), "the roster is the root network's own, not an entry beside it: " + field);
             checkEquality(LOG, field.asRec().at(uri(MACHINE)), lab, true);
-            this.script("[STATE] <::net/rstr/machine/lab/mtron/ws> -> <ws://10.0.0.9:8777/>");
+            this.script("[STATE] <::net/roster/machine/lab/mtron/ws> -> <ws://10.0.0.9:8777/>");
             checkEquality(LOG, Machine.current().network().machines().at(uri("lab")), uri("ws://10.0.0.9:8777/"), true);
         } finally {
             Machine.write(Network.ROOT_ROSTER, declared);

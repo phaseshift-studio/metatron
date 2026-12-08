@@ -86,7 +86,7 @@ import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
  *     <li>{@code ::a::proc/…} — the processor, read live and written in place: the computers it indexes
  *     ({@code comp/<n>}) and the fail stacks, the machine's ({@code fail}) and each evaluation's under the computer
  *     that ran it ({@code comp/<n>/fail}), whose {@code ?incrq} keys this space's q-processors mint;</li>
- *     <li>{@code ::a::cmpl/…} — written in place: the typer's state lives at {@code ::a::cmpl/typer/check};</li>
+ *     <li>{@code ::a::compiler/…} — written in place: the typer's state lives at {@code ::a::compiler/typer/check};</li>
  *     <li>{@code ::a::<component>/analyzer/…} — a measuring component's analyzer (the network's, the processor's): read
  *     live through the component that carries it, written in place (a write declares its settings, never replaces it),
  *     and subscribed to here, so one {@code ?subq} registry hears every analyzer's publication. A data space's metrics
@@ -94,7 +94,7 @@ import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
  *     <li>{@code ::a::<component>/…} — any component, read live; a branch answers each match keyed by its path below
  *     the head ({@code key => obj}), as a space's does, which {@code @} extends the head by to anchor a value. A
  *     component is the machine's own mount, never written whole, and takes only what it models: the instset its table
- *     doors ({@code ~::isa/<table>/<name>}), the memory its space index;</li>
+ *     doors ({@code ~::instset/<table>/<name>}), the memory its space index;</li>
  *     <li>{@code ::a::<label>/…} — A PART IS A MOUNT (ruling 17): a write at any other label mounts its obj in this
  *     space's mount table and noobj unmounts it; below the label the mount answers and takes the write (a space
  *     through its own read and write), and where nothing is mounted the write fails;</li>
@@ -121,7 +121,7 @@ public final class MachineSpace extends memSpace {
     /**
      * the parts the machine mounts itself, in its own rec: its components and its pattern (a write at one is no mount)
      */
-    private static final Set<String> MOUNTS_OF_THE_MACHINE = Set.of(MEM, NET, ISA, CMPL, PROC, PATTERN);
+    private static final Set<String> MOUNTS_OF_THE_MACHINE = Set.of(MEM, NET, INSTSET, COMPILER, PROC, PATTERN);
     /**
      * the route table, {@code [::a::b:: => λ]}: made once with the space, so pushes into one parent never race to make it,
      * and read at its part ({@code ::a::route}, see {@link #read}). It is no field of the space's rec, which would read
@@ -382,9 +382,9 @@ public final class MachineSpace extends memSpace {
                     .map(id -> rel(uri(Space.Helper.rest(head, id.furi())), id.obj())));
         } else
             live = branch.isEmpty() ? mount : this.mounted(part, uri(part + "/" + String.join("/", branch)));
-        // WHAT THE INSTSET'S REC DOES NOT HOLD, ITS OWN READ ANSWERS, under its union: below ::isa is the instset's
-        // (ruling 17), so ~::isa/plus reads the plus vocabulary, as a write there is refused by the instset itself
-        return live.isNoObj() && ISA.equals(part) && !branch.isEmpty() ? this.owner.instset().read(vid.qLess().machine(List.of()).asRelative()) : live;
+        // WHAT THE INSTSET'S REC DOES NOT HOLD, ITS OWN READ ANSWERS, under its union: below ::instset is the instset's
+        // (ruling 17), so ~::instset/plus reads the plus vocabulary, as a write there is refused by the instset itself
+        return live.isNoObj() && INSTSET.equals(part) && !branch.isEmpty() ? this.owner.instset().read(vid.qLess().machine(List.of()).asRelative()) : live;
     }
 
     /**
@@ -573,9 +573,9 @@ public final class MachineSpace extends memSpace {
                 return obj;
             });
         }
-        // THE INSTSET TAKES EVERY WRITE BELOW IT (ruling 17), at its table doors, ~::isa/<table>/<name>, into this
+        // THE INSTSET TAKES EVERY WRITE BELOW IT (ruling 17), at its table doors, ~::instset/<table>/<name>, into this
         // machine's own level: BasicInstSet refuses any other name
-        if (ISA.equals(part) && !vid.hasQ() && !branch.isEmpty())
+        if (INSTSET.equals(part) && !vid.hasQ() && !branch.isEmpty())
             return this.owner.instset().write(vid.qLess().machine(List.of()).asRelative(), obj);
         // THE PATTERN IS THE MACHINE'S OWN MOUNT, a uri, so it holds nothing below it
         if (PATTERN.equals(part) && !vid.hasQ() && !branch.isEmpty())
@@ -600,7 +600,7 @@ public final class MachineSpace extends memSpace {
             if (!branch.isEmpty() && !(mount.isPoly() && (!mount.isLst() || CommonUtil.isInt(branch.getFirst()))))
                 return transientFail(MTronException.of("machine %s has %s mounted at %s, which holds nothing at %s", this.location, mount, mountedAt, vid));
         }
-        if (null != part && !vid.hasQ() && branch.isEmpty() && MOUNTS_OF_THE_MACHINE.contains(part) && !CMPL.equals(part) && !PROC.equals(part))
+        if (null != part && !vid.hasQ() && branch.isEmpty() && MOUNTS_OF_THE_MACHINE.contains(part) && !COMPILER.equals(part) && !PROC.equals(part))
             return transientFail(MTronException.of("machine %s mounts %s itself, so %s is never written whole", this.location, part, vid));
         // a component is the machine's own rec, so its write folds there — through the COMPONENT's own rec, which is
         // the object the machine holds (writing the machine rec itself would re-type the whole machine). The compiler
@@ -608,7 +608,7 @@ public final class MachineSpace extends memSpace {
         // q-processors this space speaks so a fail's ?incrq mints its key in the stack it is filed in. THE MEMORY holds
         // the space index at ::a::mem/space, so a write below it is applied to that index in place
         final boolean folds = (MEM.equals(part) && !branch.isEmpty())
-                || (CMPL.equals(part) && !vid.hasQ())
+                || (COMPILER.equals(part) && !vid.hasQ())
                 || (PROC.equals(part) && (!vid.hasQ() || vid.hasQ(QCollection.INCRQ)));
         if (!folds)
             return super.write(vid, obj);
@@ -627,7 +627,7 @@ public final class MachineSpace extends memSpace {
                 this.owner.memory().at(below, Space.Helper.strip(obj), MUTABLE);
                 return obj;
             });
-        if (CMPL.equals(part)) {
+        if (COMPILER.equals(part)) {
             // A COMPILER WRITE IS CHECKED BY THE COMPILER IN FORCE, NEVER BY ITSELF. compiler::T's predicate runs
             // through the processor, and runtime resolution asks the machine's own resolver, so a write typed IN PLACE
             // was checked by the stage it was installing: a first-find selector resolved the predicate first-match

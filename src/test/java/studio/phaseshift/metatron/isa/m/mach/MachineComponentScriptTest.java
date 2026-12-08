@@ -44,7 +44,7 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
  * A MACHINE'S COMPONENTS, EVERY VIEW AND EVERY PERMUTATION (Marko, 2026-11-10): the component half of the
  * machine-isolation family. A machine holds five components (memory, instset, network, compiler and processor), and
  * each is reached four ways: its accessor ({@code machine.compiler()}), the machine rec's slot, the machine's own
- * address ({@code ~::cmpl}) and its absolute address ({@code ::xyz::cmpl}). All four answer ONE object, in
+ * address ({@code ~::compiler}) and its absolute address ({@code ::xyz::compiler}). All four answer ONE object, in
  * every machine, and push gives each component its own semantic:
  * <ul>
  *   <li>memory and instset are a level over the enclosing machine's: the parent's later additions read through, and
@@ -64,13 +64,13 @@ public class MachineComponentScriptTest extends AbstractMetatronTest {
     // a component by its accessor, keyed by the part that names it (ruling 13: its short name)
     private static final Map<String, Function<Machine, Obj>> COMPONENTS = Map.of(
             MEM, Machine::memory,
-            ISA, Machine::instset,
+            INSTSET, Machine::instset,
             NET, Machine::network,
-            CMPL, Machine::compiler,
+            COMPILER, Machine::compiler,
             PROC, Machine::processor);
 
     // the compiler's stages that carry state a write can reach
-    private static final List<String> STAGES = List.of(RWTR, RESOLVER, TYPER);
+    private static final List<String> STAGES = List.of(REWRITER, RESOLVER, TYPER);
 
     @AfterEach
     public void retractTheRootsDeclaration() {
@@ -125,14 +125,14 @@ public class MachineComponentScriptTest extends AbstractMetatronTest {
         STAGES.forEach(stage -> {
             final Obj own = machine.compiler().at(uri(stage));
             if (own == other.compiler().at(uri(stage)))
-                shared.add(CMPL + "/" + stage);
+                shared.add(COMPILER + "/" + stage);
         });
         return shared.isEmpty() ? jnt(1) : str(machine.vid() + " shares with " + other.vid() + ": " + String.join(", ", shared));
     }
 
     private static Obj name(final Machine machine, final String part) {
         final String accessor = machine.compiler().at(uri(part)).tid().name();
-        final String address = Machine.read(f("~::" + CMPL).extend(part)).tid().name();
+        final String address = Machine.read(f("~::" + COMPILER).extend(part)).tid().name();
         return str(accessor.equals(address) ? accessor : "accessor " + accessor + ", address " + address);
     }
 
@@ -160,14 +160,14 @@ public class MachineComponentScriptTest extends AbstractMetatronTest {
             "[DISTINCT ::]",
             "*/sys/component/probe/distinct % 1             [-- nor the root's --]",
             "[STATE] *~.pop(_)",
-            "*::views_a::views_b::cmpl % noobj % true      [-- POP DISCARDS THE ADDRESS: the components go --]",
+            "*::views_a::views_b::compiler % noobj % true      [-- POP DISCARDS THE ADDRESS: the components go --]",
             "*<::views_a::views_b::> % noobj % true               [-- the root's registration of the frame --]",
             "*<::views_a::views_b> % noobj % true           [-- and the parent's reference to it (ruling 14) --]",
             "[VIEWS]",
             "*/sys/component/probe/views % 1                [-- and its parent's views are as they were --]",
             "[STATE] move(<::>)",
             "*<::views_a::> % noobj % false                      [-- a frame moved away from stands at its address --]",
-            "*::views_a::cmpl % noobj % false",
+            "*::views_a::compiler % noobj % false",
             "[STATE] *~.push(~::views_c::)",
             "[VIEWS]",
             "*/sys/component/probe/views % 1                [-- a sibling's --]",
@@ -190,39 +190,39 @@ public class MachineComponentScriptTest extends AbstractMetatronTest {
     @StatefulParametrizedTest
     @StatefulCSVSource({
             "[STATE] *~.push(~::fork_root::)                               [-- a parent of the test's own: a fork shares its root --]",
-            "*~::cmpl/typer/check/inst_rng % true                  [-- forked from the root, as booted --]",
-            "[STATE] ~::cmpl/typer/check/inst_rng -> false         [-- the parent, before the push --]",
+            "*~::compiler/typer/check/inst_rng % true                  [-- forked from the root, as booted --]",
+            "[STATE] ~::compiler/typer/check/inst_rng -> false         [-- the parent, before the push --]",
             "[STATE] *~.push(~::fork_a::)",
-            "*~::cmpl/typer/check/inst_rng % false                 [-- INHERIT: the clone carries it --]",
-            "[STATE] ~::cmpl/typer/check/inst_rng -> true          [-- OWN --]",
-            "*~::cmpl/typer/check/inst_rng % true",
-            "*::fork_root::fork_a::cmpl/typer/check/inst_rng % true  [-- one address, spelled absolutely --]",
-            "*::fork_root::cmpl/typer/check/inst_rng % false        [-- NO LEAK UP --]",
-            "[STATE] @~::cmpl/typer/check >>= [obj_write=>false]   [-- an update is a write too --]",
-            "*~::cmpl/typer/check/obj_write % false",
-            "*::fork_root::cmpl/typer/check/obj_write % true",
-            "[STATE] ::fork_root::cmpl/typer/check/type_pred -> false   [-- the parent writes after the push --]",
-            "*::fork_root::cmpl/typer/check/type_pred % false",
-            "*~::cmpl/typer/check/type_pred % true                 [-- FORK: the child compiles as its parent did --]",
+            "*~::compiler/typer/check/inst_rng % false                 [-- INHERIT: the clone carries it --]",
+            "[STATE] ~::compiler/typer/check/inst_rng -> true          [-- OWN --]",
+            "*~::compiler/typer/check/inst_rng % true",
+            "*::fork_root::fork_a::compiler/typer/check/inst_rng % true  [-- one address, spelled absolutely --]",
+            "*::fork_root::compiler/typer/check/inst_rng % false        [-- NO LEAK UP --]",
+            "[STATE] @~::compiler/typer/check >>= [obj_write=>false]   [-- an update is a write too --]",
+            "*~::compiler/typer/check/obj_write % false",
+            "*::fork_root::compiler/typer/check/obj_write % true",
+            "[STATE] ::fork_root::compiler/typer/check/type_pred -> false   [-- the parent writes after the push --]",
+            "*::fork_root::compiler/typer/check/type_pred % false",
+            "*~::compiler/typer/check/type_pred % true                 [-- FORK: the child compiles as its parent did --]",
             "[STATE] *~.push(~::fork_b::)",
-            "*~::cmpl/typer/check/inst_rng % true                  [-- a grandchild forks its parent --]",
-            "*~::cmpl/typer/check/obj_write % false",
-            "*~::cmpl/typer/check/type_pred % true",
+            "*~::compiler/typer/check/inst_rng % true                  [-- a grandchild forks its parent --]",
+            "*~::compiler/typer/check/obj_write % false",
+            "*~::compiler/typer/check/type_pred % true",
             "[STATE] *~.pop(_)",
             "[STATE] move(::fork_root::)",
             "[STATE] *~.push(~::fork_c::)",
-            "*~::cmpl/typer/check/inst_rng % false                 [-- NO LEAK ACROSS: a sibling forks the parent --]",
-            "*~::cmpl/typer/check/obj_write % true",
-            "*~::cmpl/typer/check/type_pred % false                [-- and was pushed after the parent's write --]",
+            "*~::compiler/typer/check/inst_rng % false                 [-- NO LEAK ACROSS: a sibling forks the parent --]",
+            "*~::compiler/typer/check/obj_write % true",
+            "*~::compiler/typer/check/type_pred % false                [-- and was pushed after the parent's write --]",
             "[STATE] *~.pop(_)",
             "[STATE] move(::fork_root::fork_a::)",
-            "*~::cmpl/typer/check/inst_rng % true                  [-- fork_a kept its own across the moves --]",
+            "*~::compiler/typer/check/inst_rng % true                  [-- fork_a kept its own across the moves --]",
             "[STATE] *~.pop(_)",
-            "*~::cmpl/typer/check/inst_rng % false                 [-- the parent kept its own --]",
-            "*~::cmpl/typer/check/type_pred % false",
+            "*~::compiler/typer/check/inst_rng % false                 [-- the parent kept its own --]",
+            "*~::compiler/typer/check/type_pred % false",
             "[STATE] *~.pop(_)",
-            "*~::cmpl/typer/check/inst_rng % true                  [-- and the root never saw any of it --]",
-            "*~::cmpl/typer/check/type_pred % true"
+            "*~::compiler/typer/check/inst_rng % true                  [-- and the root never saw any of it --]",
+            "*~::compiler/typer/check/type_pred % true"
     })
     void testTheCompilerIsForkedAtThePush() {
     }
@@ -246,33 +246,33 @@ public class MachineComponentScriptTest extends AbstractMetatronTest {
             "[NAME resolver]",
             "*/sys/component/probe/name % 'scoring_resolver'          [-- the root's, as booted --]",
             "[STATE] *~.push(~::stage_a::)",
-            "~::cmpl/resolver -> firstfind_resolver::[=>] % <ERROR>   [-- unblocked, the stage is applied to the address --]",
+            "~::compiler/resolver -> firstfind_resolver::[=>] % <ERROR>   [-- unblocked, the stage is applied to the address --]",
             "[NAME resolver]",
             "*/sys/component/probe/name % 'scoring_resolver'",
             // each write answers the stage it wrote, so a refused write fails here rather than at the read after it
-            "~::cmpl/resolver -> |firstfind_resolver::[slctr=>specificity_selector::[=>]] % firstfind_resolver::[slctr=>specificity_selector::[=>]]",
+            "~::compiler/resolver -> |firstfind_resolver::[selector=>specificity_selector::[=>]] % firstfind_resolver::[selector=>specificity_selector::[=>]]",
             "[NAME resolver]",
             "*/sys/component/probe/name % 'firstfind_resolver'",
-            "[STATE] ~::cmpl/rwtr -> |identity_rewriter::[=>]   [-- a rewriter is checked by name --]",
-            "[NAME rwtr]",
+            "[STATE] ~::compiler/rewriter -> |identity_rewriter::[=>]   [-- a rewriter is checked by name --]",
+            "[NAME rewriter]",
             "*/sys/component/probe/name % 'identity_rewriter'",
             "1.plus(2).plus(0) % 3                                     [-- the child still computes --]",
             // a first-find selector, written last: the compiler in force (specificity's) checks it, not the selector itself
-            "~::cmpl/resolver/slctr -> |firstfind_selector::[=>] % firstfind_selector::[=>]",
-            "[NAME resolver/slctr]",
+            "~::compiler/resolver/selector -> |firstfind_selector::[=>] % firstfind_selector::[=>]",
+            "[NAME resolver/selector]",
             "*/sys/component/probe/name % 'firstfind_selector'       [-- a nested write into the replaced stage --]",
             "[NAME resolver]",
             "*/sys/component/probe/name % 'firstfind_resolver'",
             "[STATE] *~.push(~::stage_b::)",
-            "[NAME rwtr]",
+            "[NAME rewriter]",
             "*/sys/component/probe/name % 'identity_rewriter'        [-- a grandchild forks the replaced stages --]",
             "[STATE] *~.pop(_)",
             "[STATE] *~.pop(_)",
             "[NAME resolver]",
             "*/sys/component/probe/name % 'scoring_resolver'         [-- the root never saw the child's stages --]",
-            "[NAME resolver/slctr]",
+            "[NAME resolver/selector]",
             "*/sys/component/probe/name % 'specificity_selector'",
-            "[NAME rwtr]",
+            "[NAME rewriter]",
             "*/sys/component/probe/name % 'fixpoint_rewriter'"
     })
     void testACompilerStageIsReplacedThroughItsAddress() {

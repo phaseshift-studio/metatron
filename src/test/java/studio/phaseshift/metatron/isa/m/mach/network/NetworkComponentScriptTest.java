@@ -89,7 +89,7 @@ public class NetworkComponentScriptTest extends AbstractMetatronTest {
      */
     @StatefulParametrizedTest
     @StatefulCSVSource({
-            "*~::net/rstr.?rec::T.count()                 % 1                  [-- the roster is a rec at its address --]",
+            "*~::net/roster.?rec::T.count()                 % 1                  [-- the roster is a rec at its address --]",
             "*~::net/peer.count()                           % 0                  [-- no peer has been dialed --]"
     })
     void testTheRosterAndPeerAreAddresses() {

@@ -7,7 +7,7 @@ portal_page::[
       obj_card::[tid => </m/mach/component/network>,  vid => <~::net>,            label => 'network',            view => panel, span => [col => 2, row => 1]],
       obj_card::[tid => </m/mach/component/memory>,   vid => <~::mem>,             label => 'memory',             view => panel, span => [col => 2, row => 1]],
       obj_card::[tid => </m/mach/component/network/trace>, vid => <~::net/analyzer/analysis/trace>, label => 'wire', view => panel, span => [col => 2, row => 1]],
-      obj_card::[tid => </m/mach/component/compiler>, vid => <~::cmpl>,           label => 'compiler',           view => panel, span => [col => 4, row => 2]],
+      obj_card::[tid => </m/mach/component/compiler>, vid => <~::compiler>,           label => 'compiler',           view => panel, span => [col => 4, row => 2]],
       obj_card::[tid => </m/inst/explain/explanation>, vid => <~>,                   label => 'explain',            view => panel, span => [col => 4, row => 2]]
     ]],
     obj_card::[label => 'server', card => [

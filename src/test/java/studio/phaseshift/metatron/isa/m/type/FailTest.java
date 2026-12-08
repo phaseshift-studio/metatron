@@ -413,7 +413,7 @@ public class FailTest extends AbstractObjTest {
     @Test
     public void testABodysExceptionIsTheFailsReason() {
         // one door refuses a literal and a blocked (computed) argument alike, and both fails carry the door's reason
-        for (final String refused : List.of("~::isa/type/int -> 5", "~::isa/type/int -> |plus(1)")) {
+        for (final String refused : List.of("~::instset/type/int -> 5", "~::instset/type/int -> |plus(1)")) {
             final Obj result = ObjmtronSerializer.parse(refused).apply();
             final Fail failed = result.stream().filter(Obj::isFail).map(Obj::asFail).findFirst()
                     .orElseThrow(() -> new AssertionError(refused + " did not fail: " + result));

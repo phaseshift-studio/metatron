@@ -62,7 +62,7 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 
 /**
  * A remote peer — one mtron instance in its own OS process — both the SPAWNER and the NODE. {@link #spawn} forks a JVM
- * (whose entry point is {@link #main}), declares it in the {@code ::net/rstr} roster, and reaps it with the machine
+ * (whose entry point is {@link #main}), declares it in the {@code ::net/roster} roster, and reaps it with the machine
  * that holds its connection ({@link #reap}, from {@code pop()} and {@code close()}). The spawned node also exits with
  * the process that forked it ({@link #PARENT}), so a parent that dies unreaped leaves no node behind.
  * <p>

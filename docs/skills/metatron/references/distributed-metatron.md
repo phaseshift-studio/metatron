@@ -51,7 +51,7 @@ One function decides local vs remote; everything else is a transport it can call
 | `~::net/peer`                               | dialed peers: `<dial as a path>` => peer::T (one per surface)                | `Network.java:333`         |
 | `~::net/listener`                           | bound sockets: origin → listener::T (a machine's presence)                    | `Network.java:199`         |
 | `~::net/prefix`                             | the NAMES a peer goes by: `//ginger => origin`, stored `ginger => origin`     | `Network.java` (`alignPrefix`) |
-| `~::isa/prefix`                             | the NAMES a vocabulary goes by: scheme → vid (`import(/m/math, math)`)        | `AbstractInstSet.java`     |
+| `~::instset/prefix`                             | the NAMES a vocabulary goes by: scheme → vid (`import(/m/math, math)`)        | `AbstractInstSet.java`     |
 | `Machine.Helper.align`                         | the ONE canonicalization door: read, write and the nomadic extractor ask it   | `Machine.java`             |
 | `Network.Helper.authorities()`                 | the origins this VM answers on (its listeners)                               | `Network.java:695`         |
 | `fURI.origin()` / `authority()` / `localize()` | `scheme://host:port`; `host:port`; strip scheme+origin, keep path            | `fURI.java:215`, `:319`, `:353` |

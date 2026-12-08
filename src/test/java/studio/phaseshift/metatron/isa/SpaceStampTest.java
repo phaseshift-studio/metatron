@@ -161,9 +161,9 @@ public class SpaceStampTest extends AbstractMetatronTest {
             // a component's field keeps no vid: the compiler's typer check, written through an anchor, last, as it switches
             // range checks off (in the frame's own compiler, which the pop drops)
             "[STATE] /stamp/flag -> false",
-            "[STATE] ~::cmpl/typer/check/inst_rng -> @/stamp/flag",
-            "*~::cmpl/typer/check/inst_rng                % false",
-            "*~::cmpl/typer/check>>inst_rng.vid()         % noobj",
+            "[STATE] ~::compiler/typer/check/inst_rng -> @/stamp/flag",
+            "*~::compiler/typer/check/inst_rng                % false",
+            "*~::compiler/typer/check>>inst_rng.vid()         % noobj",
             "[STATE] pop()",
             "*~.vid()                                     % <::>",
     })

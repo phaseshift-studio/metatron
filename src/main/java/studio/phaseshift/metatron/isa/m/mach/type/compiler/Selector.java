@@ -50,7 +50,7 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
  * {@code code::T}) and hands each instruction to its selector. The binder arrives as an argument
  * rather than as a field so that one selector composes with any binder, and neither holds global
  * state:
- * {@code resolver::[slctr=>specificity_selector::T, bndr=>generic_binder::T]}.
+ * {@code resolver::[selector=>specificity_selector::T, binder=>generic_binder::T]}.
  * <p>
  * The ordering rule is the whole strategy — and it is where the interesting variation lives:
  * {@code specificity_selector::T} scores by signature specificity and takes the best,

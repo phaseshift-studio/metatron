@@ -153,22 +153,22 @@ public class MemoryIsolationScriptTest extends AbstractMetatronTest {
             // component level (no leak up, no leak across).
             "*<::>     % *<~>                 % true",
             "*~::mem % *<::mem> % true",
-            "*~::isa % *<::isa> % true",
+            "*~::instset % *<::instset> % true",
             "*~::net % *<::net> % true",
-            "*~::cmpl % *<::cmpl> % true",
+            "*~::compiler % *<::compiler> % true",
             "*~::proc % *<::proc> % true",
             // the machine's five components are all reachable through ~ (the machine's own slots)
             "*~::mem % noobj % false",
-            "*~::isa % noobj % false",
+            "*~::instset % noobj % false",
             "*~::net % noobj % false",
-            "*~::cmpl % noobj % false",
+            "*~::compiler % noobj % false",
             "*~::proc % noobj % false",
             // a child has its own components, reachable through the same ~
             "[STATE] *~.push(~::xyz::)",
             "*~::mem % *<::xyz::mem> % true",
-            "*~::isa % *<::xyz::isa> % true",
+            "*~::instset % *<::xyz::instset> % true",
             "*~::net % *<::xyz::net> % true",
-            "*~::cmpl % *<::xyz::cmpl> % true",
+            "*~::compiler % *<::xyz::compiler> % true",
             "*~::proc % *<::xyz::proc> % true",
             // THE FRAME'S COMPONENT IS NOT THE ROOT'S. A slot read is per-machine now rather than an alias of the
             // parent's — for the components a machine actually mints: memory, the instruction set, and the processor,
@@ -178,27 +178,27 @@ public class MemoryIsolationScriptTest extends AbstractMetatronTest {
             // aliasing rather than the ownership.
             "*~::mem % *<::mem> % false",
             "*<::xyz::mem> % *<::mem> % false",
-            "*~::isa % *<::isa> % false",
-            "*<::xyz::isa> % *<::isa> % false",
+            "*~::instset % *<::instset> % false",
+            "*<::xyz::instset> % *<::instset> % false",
             "*~::proc % *<::proc> % false",
             "*<::xyz::proc> % *<::proc> % false",
             "*<::>     % *<~>                 % false",
             "[STATE] move(::xyz::)",
             "~::mem() % ::mem() % false",
             "*~::mem % *<::mem> % false",
-            "*~::isa % *<::isa> % false",
+            "*~::instset % *<::instset> % false",
             "*~::net % *<::net> % false",
-            "*~::cmpl % *<::cmpl> % true", // compiler propagates through
+            "*~::compiler % *<::compiler> % true", // compiler propagates through
             "*~::proc % *<::proc> % false",
             "*~::mem % *<::mem> % false",
-            "*~::isa % *<::isa> % false",
+            "*~::instset % *<::instset> % false",
             "*~::net % *<::net> % false",
-            "*~::cmpl % *<::cmpl> % true", // compiler propagates through
+            "*~::compiler % *<::compiler> % true", // compiler propagates through
             "*~::proc % *<::proc> % false",
             "*~::mem % noobj % false",
-            "*~::isa % noobj % false",
+            "*~::instset % noobj % false",
             "*~::net % noobj % false",
-            "*~::cmpl % noobj % false",
+            "*~::compiler % noobj % false",
             "*~::proc % noobj % false",
             "[STATE] *~.pop(_)"
     })

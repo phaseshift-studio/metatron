@@ -125,8 +125,8 @@ public interface Network extends Addressable, Component.Prefix, Closeable {
     /**
      * known endpoints: knowledge is the root's, reach is this machine's.
      */
-    fURI CURRENT_ROSTER = f("~::net/rstr");
-    fURI ROOT_ROSTER = f("::net/rstr");
+    fURI CURRENT_ROSTER = f("~::net/roster");
+    fURI ROOT_ROSTER = f("::net/roster");
     /**
      * THE WIRE'S PROBES in a level's analyzer: the frames that crossed its sockets each way, counted where each one
      * crosses, and {@code peer}, a gauge of the peers the level holds, sampled when the analysis is read.
@@ -197,7 +197,7 @@ public interface Network extends Addressable, Component.Prefix, Closeable {
      * address whose TRANSPORT IS ITS OWN SCHEME ({@code ws} at {@code ws://…}, {@code http} at {@code http://…}), the
      * addresses whose client the scheme names. mtron carried by {@code mcp} rides {@code ws://} and {@code http://}
      * too, and a scheme's client cannot speak it, so it is read at its own address
-     * ({@code ::net/rstr/machine/<host>/mtron/mcp}) and not here. KNOWLEDGE, NEVER REACH: a row is not a way to
+     * ({@code ::net/roster/machine/<host>/mtron/mcp}) and not here. KNOWLEDGE, NEVER REACH: a row is not a way to
      * talk to the machine — reaching it is dialing it and the client that dial constructs brings the instructions it
      * is talked to with ({@code inst}).
      * <p>

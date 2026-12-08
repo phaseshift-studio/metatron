@@ -192,7 +192,7 @@ public class InstSetUnionReadTest extends AbstractMetatronTest {
     }
 
     /**
-     * THE REWRITE DOOR (Marko, 2026-11-10) — mtron reaches a machine's rewrites at {@code ~::isa/rewrite}. A read there
+     * THE REWRITE DOOR (Marko, 2026-11-10) — mtron reaches a machine's rewrites at {@code ~::instset/rewrite}. A read there
      * answers the effective pool, and {@code rewrite/<name>} a rewrite by its name, walked as a path or projected with
      * {@code >>}. A write there lands in the machine's own level. So a rewrite is switched off and back on in mtron, in a
      * child and only there. And a set's own path walks its rec as {@code >>} projects it. An argument that is an
@@ -211,24 +211,24 @@ public class InstSetUnionReadTest extends AbstractMetatronTest {
 
         final Machine child = parent.push(f("~::rewrite_door::"));
         try {
-            assertEquals(rule, Machine.evaluate("*~::isa/rewrite/law_absorbing"), "the door reads a rewrite of the pool by name");
-            assertEquals(rule, Inst.Helper.shadowed(Machine.evaluate("*~::isa.>>rewrite/law_absorbing.inactive()").asInst()),
+            assertEquals(rule, Machine.evaluate("*~::instset/rewrite/law_absorbing"), "the door reads a rewrite of the pool by name");
+            assertEquals(rule, Inst.Helper.shadowed(Machine.evaluate("*~::instset.>>rewrite/law_absorbing.inactive()").asInst()),
                     "and >> projects it, so its shadow is in reach");
 
-            final Obj off = Machine.evaluate("*~::isa/rewrite/law_absorbing.inactive().to(~::isa/rewrite/law_absorbing)");
+            final Obj off = Machine.evaluate("*~::instset/rewrite/law_absorbing.inactive().to(~::instset/rewrite/law_absorbing)");
             assertFalse(off.isFail(), () -> "the door takes the shadow: " + off);
-            assertEquals(rule, Inst.Helper.shadowed(Machine.evaluate("*~::isa/rewrite/law_absorbing").asInst()),
+            assertEquals(rule, Inst.Helper.shadowed(Machine.evaluate("*~::instset/rewrite/law_absorbing").asInst()),
                     "the pool lists the rewrite as off");
             checkEquality(LOG, ObjmtronSerializer.parse("start(5).plus(3).zero()"), ObjmtronSerializer.<Code>parse("5.plus(3).zero()").rewrite().tryToInst(), true);
             assertTrue(parent.instset().rewrites().contains(rule), "the enclosing machine keeps its rewrite");
 
-            Machine.evaluate("*~::isa/rewrite/law_absorbing.active().to(~::isa/rewrite/law_absorbing)");
-            assertEquals(rule, Machine.evaluate("*~::isa/rewrite/law_absorbing"), "writing back the inherited rewrite removes the override");
+            Machine.evaluate("*~::instset/rewrite/law_absorbing.active().to(~::instset/rewrite/law_absorbing)");
+            assertEquals(rule, Machine.evaluate("*~::instset/rewrite/law_absorbing"), "writing back the inherited rewrite removes the override");
             checkEquality(LOG, ObjmtronSerializer.parse("start(5).zero()"), ObjmtronSerializer.<Code>parse("5.plus(3).zero()").rewrite().tryToInst(), true);
 
-            Machine.evaluate("*~::isa/rewrite/law_absorbing.inactive().to(~::isa/rewrite/law_absorbing)");
-            Machine.evaluate("~::isa/rewrite/law_absorbing -> noobj");
-            assertEquals(rule, Machine.evaluate("*~::isa/rewrite/law_absorbing"), "and so does noobj");
+            Machine.evaluate("*~::instset/rewrite/law_absorbing.inactive().to(~::instset/rewrite/law_absorbing)");
+            Machine.evaluate("~::instset/rewrite/law_absorbing -> noobj");
+            assertEquals(rule, Machine.evaluate("*~::instset/rewrite/law_absorbing"), "and so does noobj");
         } finally {
             child.pop();
         }
@@ -242,27 +242,27 @@ public class InstSetUnionReadTest extends AbstractMetatronTest {
     @Test
     public void testEveryTableHasADoor() {
         final Machine parent = Machine.current();
-        assertTrue(1 < Machine.evaluate("*~::isa/inst/plus").stream().count(), "plus's overloads are read by name");
+        assertTrue(1 < Machine.evaluate("*~::instset/inst/plus").stream().count(), "plus's overloads are read by name");
         assertEquals(Machine.evaluate("*/m/inst/plus").stream().count(), Machine.evaluate("*/m>>inst/plus").stream().count(),
                 "an address and the door name the same instructions");
-        assertEquals(f("/m/int"), Machine.evaluate("*~::isa/type/int").vid(), "a type is read by its name");
+        assertEquals(f("/m/int"), Machine.evaluate("*~::instset/type/int").vid(), "a type is read by its name");
 
         // a name no other test declares: the shadowing tests leave their unionTest contracts in the root's own level
         final Inst declared = contract(f("/m/inst/doorTest").dom(f("/m/int")).rng(f("/m/int")), 2);
         final Obj answer = jnt(42).vid(f("/t/door/answer"));
         final Machine child = parent.push(f("~::table_doors::"));
         try {
-            Machine.write(f("~::isa/inst/doorTest"), declared);
-            Machine.write(f("~::isa/const/answer"), answer);
-            assertEquals(declared, Machine.evaluate("*~::isa/inst/doorTest"), "an instruction is declared in the child");
-            assertEquals(jnt(42), Machine.evaluate("*~::isa/const/answer"), "and a const, read as its value");
+            Machine.write(f("~::instset/inst/doorTest"), declared);
+            Machine.write(f("~::instset/const/answer"), answer);
+            assertEquals(declared, Machine.evaluate("*~::instset/inst/doorTest"), "an instruction is declared in the child");
+            assertEquals(jnt(42), Machine.evaluate("*~::instset/const/answer"), "and a const, read as its value");
             assertTrue(parent.instset().insts().stream().noneMatch(inst -> "doorTest".equals(inst.tid().name())), "the parent declares neither");
             assertTrue(parent.instset().consts().stream().noneMatch(constant -> answer.vid().equals(constant.vid())), "nor the const");
 
-            Machine.write(f("~::isa/inst/doorTest"), noobj());
-            Machine.write(f("~::isa/const/answer"), noobj());
-            assertTrue(Machine.evaluate("*~::isa/inst/doorTest").isNoObj(), "noobj clears the child's instruction");
-            assertTrue(Machine.evaluate("*~::isa/const/answer").isNoObj(), "and its const");
+            Machine.write(f("~::instset/inst/doorTest"), noobj());
+            Machine.write(f("~::instset/const/answer"), noobj());
+            assertTrue(Machine.evaluate("*~::instset/inst/doorTest").isNoObj(), "noobj clears the child's instruction");
+            assertTrue(Machine.evaluate("*~::instset/const/answer").isNoObj(), "and its const");
         } finally {
             child.pop();
         }
@@ -277,11 +277,11 @@ public class InstSetUnionReadTest extends AbstractMetatronTest {
             "[plus(1)]==[inactive()]>-    % <ERROR>",
             "[plus(1)]==[active()]        % [plus(1)]",
             // the door holds rewrites by name: a value is no rewrite, and a name the pool lacks names nothing
-            "~::isa/rewrite/law_absorbing -> 5      % <ERROR>",
-            "~::isa/inst/plus -> 5                  % <ERROR>",
-            "~::isa/type/int -> 5                   % <ERROR>",
+            "~::instset/rewrite/law_absorbing -> 5      % <ERROR>",
+            "~::instset/inst/plus -> 5                  % <ERROR>",
+            "~::instset/type/int -> 5                   % <ERROR>",
             // ... and an entry is written under its own name
-            "*~::isa/rewrite/law_absorbing.to(~::isa/rewrite/wrong_name)   % <ERROR>",
+            "*~::instset/rewrite/law_absorbing.to(~::instset/rewrite/wrong_name)   % <ERROR>",
     }, delimiter = '%')
     public void testOnlyAPooledRewriteIsSwitchedOff(final String code, final String expected) {
         checkCodeParseApply(LOG, code, expected);

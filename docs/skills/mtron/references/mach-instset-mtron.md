@@ -15,7 +15,7 @@ is the processor of the machine at `::a::`):
 | slot   | type           | holds                                                                 |
 |--------|----------------|-----------------------------------------------------------------------|
 | `isa`  | `instset::T`   | the visible vocabulary: types, instructions, rewrites, sugars         |
-| `cmpl` | `compiler::T`  | the map from source to `code::T`                                      |
+| `compiler` | `compiler::T`  | the map from source to `code::T`                                      |
 | `mem`  | `memory::T`    | the address space: relative bindings and the index of absolute spaces |
 | `net`  | `network::T`   | reach (peers), presence (listeners) and names (prefixes)              |
 | `proc` | `processor::T` | the runtime that executes `code::T`                                   |
@@ -32,7 +32,7 @@ a rec takes a path (a rec written at a branch below the label, `~::notes/meta/`,
 space its own write. Below a label where nothing is mounted a write fails
 (`machine ::a:: has nothing mounted at ::a::notes`), while data, past the `/`, is pure address and a write creates it. A
 component takes only what it models: `~::net/x` is the network's, and the instset is written at its table doors,
-`~::isa/<table>/<name>`.
+`~::instset/<table>/<name>`.
 
 ```mtron_pre
 push(~::mounts::)
@@ -50,7 +50,7 @@ pop()
 | `mem`, `isa`  | a level over the parent's: the parent's later writes read through, the child's stay its own |
 | `net`         | a level of its own: peers and listeners are not inherited; names inherit by shadowing       |
 | `proc`        | a fresh processor of the parent's architecture, with its own computers and fail stacks      |
-| `cmpl`        | a deep clone of the parent's at the push: a later write on either side stays on that side   |
+| `compiler`        | a deep clone of the parent's at the push: a later write on either side stays on that side   |
 
 Three components are **prefixed**: each keeps a table of names, and the three tables resolve by one rule, the nearest
 declaration wins.
@@ -85,14 +85,14 @@ lookup that weighs the machine's libraries against its data spaces.
 
 ### the table doors
 
-Each table is read and written at `~::isa/<table>/<name>`, $\mathit{table} \in \{$`rewrite`, `inst`, `type`,
+Each table is read and written at `~::instset/<table>/<name>`, $\mathit{table} \in \{$`rewrite`, `inst`, `type`,
 `const`$\}$. A read answers the frame's live, effective table. A write declares a **difference** in the frame's own
 level: an entry replaces this level's entry of the same identity, an inherited entry written back adds nothing, and
 `noobj` clears this level's entries of that name. The entry's own name must match the door's. Identity is the
 schema's: an instruction or a rewrite by its tid, a type or a const by its vid.
 
 ```mtron_pre
-*~::isa/type/int.vid()
+*~::instset/type/int.vid()
 ```
 
 A literal instruction is written blocked, `addr -> |inst`; one an expression computes is written with `to()`, which
@@ -100,7 +100,7 @@ writes the obj flowing in. A rewrite is thereby switched off in one frame:
 
 ```mtron
 push(~::rules::)
-*~::isa/rewrite/law_absorbing.inactive().to(~::isa/rewrite/law_absorbing)
+*~::instset/rewrite/law_absorbing.inactive().to(~::instset/rewrite/law_absorbing)
 pop()
 ```
 
@@ -137,8 +137,8 @@ $$\mathrm{compile} = \mathrm{type} \circ \mathrm{resolve} \circ \mathrm{rewrite}
 
 | stage   | key        | default                | settles                                         |
 |---------|------------|------------------------|-------------------------------------------------|
-| parse   | `prsr`     | `mtron_parser::T`      | the obj the source denotes, hence the language  |
-| rewrite | `rwtr`     | `fixpoint_rewriter::T` | the instruction chain, before any type is known |
+| parse   | `parser`     | `mtron_parser::T`      | the obj the source denotes, hence the language  |
+| rewrite | `rewriter`     | `fixpoint_rewriter::T` | the instruction chain, before any type is known |
 | resolve | `resolver` | `scoring_resolver::T`  | the concrete instruction each call becomes      |
 | type    | `typer`    | `typer::T`             | the type-check points in force                  |
 
@@ -146,12 +146,12 @@ $$\mathrm{compile} = \mathrm{type} \circ \mathrm{resolve} \circ \mathrm{rewrite}
 code; every later stage maps `code::T` to `code::T`.
 
 ```mtron_pre
-compiler::[prsr=>mtron_parser::[=>]]
-compiler::[rwtr=>fixpoint_rewriter::[max=>3]]
+compiler::[parser=>mtron_parser::[=>]]
+compiler::[rewriter=>fixpoint_rewriter::[max=>3]]
 ```
 
 The typer also answers two questions about a type's algebra, as calls to its entries.
-`~::cmpl/typer/verify(T,[laws])` judges the laws `T` claims over its elements, and `~::cmpl/typer/audit(T)`
+`~::compiler/typer/verify(T,[laws])` judges the laws `T` claims over its elements, and `~::compiler/typer/audit(T)`
 reports where `T`'s algebra comes from: `obj`, the type that declared the algebra `T` reads (`T` itself, an ancestor, or
 `noobj` when nothing on its path declares one; a one-off type, bound by a relative name, reads its parent's);
 `theory`, the names of that declaration's instances; `structural`, whether a predicate stands between `T` and that
@@ -159,8 +159,8 @@ declaration, so that `T`'s operations can leave it while a rewrite still uses th
 compared. Audited over an instruction set's types, it is the report of what each of them is missing.
 
 ```mtron_pre
-~::cmpl/typer/audit(int::T)>>structural
-~::cmpl/typer/audit(int::T)>>order
+~::compiler/typer/audit(int::T)>>structural
+~::compiler/typer/audit(int::T)>>order
 ```
 
 ### a machine's compiler
@@ -172,12 +172,12 @@ by the stage being installed:
 
 ```mtron
 push(~::literal::)
-~::cmpl/rwtr -> |identity_rewriter::[=>]   [-- this frame compiles without rewrites --]
+~::compiler/rewriter -> |identity_rewriter::[=>]   [-- this frame compiles without rewrites --]
 pop()
 ```
 
 **Not yet**: a stage of the wrong kind is refused when written, with one exception. An instruction is admitted into a
-structural stage slot (`~::cmpl/resolver -> |plus(1)`), because a call is tested against a structural type by its
+structural stage slot (`~::compiler/resolver -> |plus(1)`), because a call is tested against a structural type by its
 coefficient only; the nominal `rewriter::T` refuses it by name.
 
 ### parse
@@ -186,7 +186,7 @@ coefficient only; the nominal `rewriter::T` refuses it by name.
 processor and distribution.
 
 ```mtron
-compiler::[prsr=>a_lang::[=>]]   [-- a_lang::T, a registered parser::T subtype --]
+compiler::[parser=>a_lang::[=>]]   [-- a_lang::T, a registered parser::T subtype --]
 ```
 
 The stage is total over objs: an obj that is not a `str` is lifted as it stands, not re-read. mtron's grammar yields
@@ -224,15 +224,15 @@ collaborators:
 
 | collaborator | question                                 | default                   |
 |--------------|------------------------------------------|---------------------------|
-| `slctr`      | which candidates, and in what order      | `specificity_selector::T` |
-| `bndr`       | whether a candidate can be made concrete | `generic_binder::T`       |
+| `selector`      | which candidates, and in what order      | `specificity_selector::T` |
+| `binder`       | whether a candidate can be made concrete | `generic_binder::T`       |
 
 Binding gates selection (it runs inside the selector's candidate walk), so the pair are two entries of one stage, and
 any selector composes with any binder:
 
 ```mtron_pre
 firstfind_resolver::[=>]
-scoring_resolver::[slctr=>firstfind_selector::[=>]]
+scoring_resolver::[selector=>firstfind_selector::[=>]]
 identity_resolver::[=>]
 ```
 
@@ -250,15 +250,15 @@ semi-resolved, not failed.
 
 ### type
 
-`typer::T` holds the frame's check points at `~::cmpl/typer/check`, one `bool::T` each: `code_resolve`, `inst_rng`,
+`typer::T` holds the frame's check points at `~::compiler/typer/check`, one `bool::T` each: `code_resolve`, `inst_rng`,
 `inst_dom`, `type_pred`, `obj_write`. The boot default enables every point except `code_resolve`; a boot profile
 overrides points with `typer/check => [code_resolve => true]`. The state is changed by a nested write and, since each
 machine owns its compiler, the change is the frame's own:
 
 ```mtron_pre
 push(~::lenient::)
-@~::cmpl/typer/check >>= [inst_dom => false]
-*~::cmpl/typer/check
+@~::compiler/typer/check >>= [inst_dom => false]
+*~::compiler/typer/check
 pop()
 ```
 
@@ -266,7 +266,7 @@ The stages query the state through `Typer.Helper`: the processor before invoking
 a
 write (`objWrite`), a predicate test (`typePred`), and the selector before a dynamic resolution (`codeResolve`).
 
-Beside `check`, `~::cmpl/typer/unfold` bounds how many copies a span may unfold into, one `int::T` each, 100 by
+Beside `check`, `~::compiler/typer/unfold` bounds how many copies a span may unfold into, one `int::T` each, 100 by
 default: `uri` for a uri's path (`<a>{n}`, `pow(n)`, a span a uri takes from its lhs), `lst` for the copies laid
 along a lst axis (`[5{n}]`, an argument list), a lst's power (`[1,2]{n}`, `pow(n)`, `{n}[a].prod()`) and the
 copies of a lst's own letters it holds that the words a sum or `as(uri::T)` expands it into come to, a range's powers
@@ -276,7 +276,7 @@ walk). A span past its bound fails, so a cycle's closure does, and a boot profil
 `typer/unfold => [uri => 1000]`:
 
 ```mtron_pre
-*~::cmpl/typer/unfold
+*~::compiler/typer/unfold
 <a/b>{2}
 [5{3}]
 [a=>b,b=>c]{+}
@@ -435,7 +435,7 @@ reach and presence and restores a shadowed name.
 
 ### knowledge
 
-| `rstr` field   | value                                                                                                                    |
+| `roster` field   | value                                                                                                                    |
 |----------------|--------------------------------------------------------------------------------------------------------------------------|
 | `discover`     | where the discovery protocols are mounted (`mdns_discovery::T`, a `discovery::T`); `discover/+.?[status=>false]` is what is down, and deleting one at its own address stops it |
 | `machine`      | `<host> => [<protocol> => [<transport> => uri{+}]]`: the dialect a machine answers in, the client that carries it there |
@@ -446,9 +446,9 @@ mtron over websockets and over its mcp server are two lists of one row. A row is
 stays until both take it back, and a read nets the terms.
 
 ```mtron
-@::net/rstr >>= +[machine=>[lab=>[mtron=>[ws=><ws://192.168.1.42:8555/mtron>]]]]   [-- file one address --]
-@::net/rstr >>= +[machine=>[lab=>[mtron=>[mcp=><ws://192.168.1.42:8555/mcp>]]]]    [-- the same box, carried by mcp --]
-@::net/rstr >>= -[machine=>[lab=>[mtron=>[ws=><ws://192.168.1.42:8555/mtron>]]]]   [-- take it back --]
+@::net/roster >>= +[machine=>[lab=>[mtron=>[ws=><ws://192.168.1.42:8555/mtron>]]]]   [-- file one address --]
+@::net/roster >>= +[machine=>[lab=>[mtron=>[mcp=><ws://192.168.1.42:8555/mcp>]]]]    [-- the same box, carried by mcp --]
+@::net/roster >>= -[machine=>[lab=>[mtron=>[ws=><ws://192.168.1.42:8555/mtron>]]]]   [-- take it back --]
 ```
 
 mDNS files each announcing instance's rows this way and takes them back by the instance's name, which is all a removal
@@ -577,7 +577,7 @@ once, and `law_shard` plans over the peers that answer.
 
 ### prefix
 
-`rstr` (the roster) is what the system knows, `peer` what this level dialed, `listener` what it serves on, and `prefix` what a peer
+`roster` (the roster) is what the system knows, `peer` what this level dialed, `listener` what it serves on, and `prefix` what a peer
 is called.
 
 ```mtron
@@ -759,7 +759,7 @@ A language is a parser that emits `code::T`:
 1. register a `parser::T` subtype with a constructor;
 2. emit mtron code — a value, an instruction or a `code::T`, each of which lifts into a program;
 3. lift a non-`str` obj unchanged, so the compiler accepts what is already parsed;
-4. wire it, `compiler::[prsr=>my_lang::[=>]]`, or place it in a machine's `cmpl` slot.
+4. wire it, `compiler::[parser=>my_lang::[=>]]`, or place it in a machine's `compiler` slot.
 
 Rewriting, resolution, the type system, the processor and distribution are inherited. The smallest instance is a
 two-word syntax (`add 6 to 1`) whose parser emits `6.plus(1)`.

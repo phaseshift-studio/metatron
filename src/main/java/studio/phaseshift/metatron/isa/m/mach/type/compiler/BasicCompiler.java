@@ -42,7 +42,7 @@ import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
  * The defaults are data, not Java fallbacks: {@link #defaultStages()} supplies the four default
  * entries and {@link #stages(Map)} merges a caller's entries over them, so
  * {@code compiler::[=>]} mints the default compiler WITH its stages in the rec and
- * {@code compiler::[rwtr=>fixpoint_rewriter::[max=>3]]} overrides just one of them.
+ * {@code compiler::[rewriter=>fixpoint_rewriter::[max=>3]]} overrides just one of them.
  *
  * @author Marko A. Rodriguez (http://markorodriguez.com)
  */
@@ -64,12 +64,12 @@ public class BasicCompiler extends MRec implements Compiler {
      * The default stage entries — mtron parse, fixpoint rewrite, scoring resolution, type assertions.
      * Every defaulting path goes through here, so a compiler's stages live in its rec rather than in
      * a Java-side {@code orElse}. Every stage a write can reach is the compiler's own (a write under
-     * {@code ~::cmpl} changes it in place), so only the stateless parser is shared.
+     * {@code ~::compiler} changes it in place), so only the stateless parser is shared.
      */
     public static Map<Obj, Obj> defaultStages() {
         return mutableMap(
-                uri(PRSR), mtronParser.single(),
-                uri(RWTR), new FixPointRewriter(),
+                uri(PARSER), mtronParser.single(),
+                uri(REWRITER), new FixPointRewriter(),
                 uri(RESOLVER), new ScoringResolver(),
                 uri(TYPER), new BasicTyper());
     }

@@ -449,16 +449,16 @@ public class machInstSet extends AbstractInstSet {
                                 .tid(MACH_MACHINE_COMPONENT_TID)
                                 .vid(MACH_COMPILER_TID, "the compiler contract of machine::T — a machine's lowering axis, source to code::T, composed of four atomic overridable stages: the stages are the vocabulary and these rec entries are the wiring, all optional and each defaulting when absent, so a compiler is its composition rather than an algorithm. compiler.apply runs the default schedule — parse → rewrite → resolve → type — each stage handed the whole of what the last produced and returning the same, and the processor is the sibling that then runs what the compiler produced. Only the parse stage accepts anything but code — source text, or an already-parsed obj it lifts as it stands instead of re-reading; every stage returns code::T. A compiler is constructed from its stages, and a bare compiler::[=>] is the default compiler.")
                                 .isaPredicate(rec(
-                                        uri(PRSR).maybe().asUri(), T(MACH_PARSER_TID),
-                                        uri(RWTR).maybe().asUri(), T(MACH_REWRITER_TID),
+                                        uri(PARSER).maybe().asUri(), T(MACH_PARSER_TID),
+                                        uri(REWRITER).maybe().asUri(), T(MACH_REWRITER_TID),
                                         uri(RESOLVER).maybe().asUri(), T(MACH_RESOLVER_TID),
                                         uri(TYPER).maybe().asUri(), T(MACH_TYPER_TID)), Map.of(
-                                        uri(PRSR).maybe(), "the first stage — source text to obj, and the identity for anything that is not a str, so a compiler accepts a program's text or its parsed obj alike: mtron_parser::T by default",
-                                        uri(RWTR).maybe(), "the second stage — the code::T to code::T lowering that runs before any type is resolved: fixpoint_rewriter::T by default (every registered rewrite rule to a stable fixpoint), identity_rewriter::T for a compiler that wants no rewrites",
+                                        uri(PARSER).maybe(), "the first stage — source text to obj, and the identity for anything that is not a str, so a compiler accepts a program's text or its parsed obj alike: mtron_parser::T by default",
+                                        uri(REWRITER).maybe(), "the second stage — the code::T to code::T lowering that runs before any type is resolved: fixpoint_rewriter::T by default (every registered rewrite rule to a stable fixpoint), identity_rewriter::T for a compiler that wants no rewrites",
                                         uri(RESOLVER).maybe(), "the third stage — the walk that threads each inst's range into the next inst's domain, delegating per inst to a selector (which candidates) and a binder (make one concrete): scoring_resolver::T by default",
-                                        uri(TYPER).maybe(), "the fourth stage — the per-machine runtime type assertions (inst_dom, inst_rng, type_pred), carried in the machine's {@code ::cmpl/typer/check}, not a global registry"))
+                                        uri(TYPER).maybe(), "the fourth stage — the per-machine runtime type assertions (inst_dom, inst_rng, type_pred), carried in the machine's {@code ::compiler/typer/check}, not a global registry"))
                                 .constructor(arg -> new BasicCompiler(BasicCompiler.stages(arg.asRec().jvm()), MACH_COMPILER_TID, arg.vid()))
-                                .example("compiler::[rwtr=>fixpoint_rewriter::[max=>3],resolver=>scoring_resolver::[=>]]   [-- wire the stages that matter; parser and typer default --]", "compiler::[prsr=>mtron_parser::[=>]]   [-- name the read stage explicitly --]", "compiler::[=>]   [-- the default compiler: mtron parse, fixpoint, scoring, typer --]")
+                                .example("compiler::[rewriter=>fixpoint_rewriter::[max=>3],resolver=>scoring_resolver::[=>]]   [-- wire the stages that matter; parser and typer default --]", "compiler::[parser=>mtron_parser::[=>]]   [-- name the read stage explicitly --]", "compiler::[=>]   [-- the default compiler: mtron parse, fixpoint, scoring, typer --]")
                                 .create(),
                         // the parser family — structural contract, one concrete language (mtron itself)
                         MACH_PARSER_TYPE = TypeBuilder.build()
@@ -534,11 +534,11 @@ public class machInstSet extends AbstractInstSet {
                                 .tid(MACH_MACHINE_COMPONENT_TID)
                                 .vid(MACH_RESOLVER_TID, "the resolution contract of compiler::T — the stage that turns a generic instruction chain into a typed one, and the compiler's widest-reaching stage: it threads each inst's range into the next inst's domain and, per inst, delegates to a selector (fetch and order the candidates) and a binder (make the chosen candidate concrete, or reject it), so which concrete inst a call becomes — and with it whether the inst is a filter, a gather/barrier, or an initial — is settled here, per element type. What it settles is what the processor then runs (a filter's {0,1} wing dropped for compile-time typing, an initial inst seeding the element type from its own argument, a cast's range rebound to the named type), and an inst it cannot resolve is left in place for runtime resolution — a semi-resolved code, not a failed one. Structural, not nominal: its two collaborators are rec fields, both optional and both defaulting, so a resolver is its walk plus whichever strategies it names. Its members are scoring_resolver::T (the default pair), firstfind_resolver::T (first match, no scoring) and identity_resolver::T (the no-op)")
                                 .isaPredicate(rec(
-                                        uri(SLCTR).maybe().asUri(), T(MACH_SELECTOR_TID),
-                                        uri(BNDR).maybe().asUri(), T(MACH_BINDER_TID)), Map.of(
-                                        uri(SLCTR).maybe(), "the strategy that decides which candidates a call may resolve to, and in what order — absent, the walk uses specificity_selector::T (score by signature specificity, take the first the binder can bind)",
-                                        uri(BNDR).maybe(), "the strategy each candidate is handed to — absent, the walk uses generic_binder::T (bind generics to the lhs, gate on the lhs domain, resolve the call's arguments)"))
-                                .example("scoring_resolver::[slctr=>firstfind_selector::[=>]]   [-- a resolver::T: the same walk, first-match selection --]", "scoring_resolver::[=>]   [-- a resolver::T: both strategies default --]")
+                                        uri(SELECTOR).maybe().asUri(), T(MACH_SELECTOR_TID),
+                                        uri(BINDER).maybe().asUri(), T(MACH_BINDER_TID)), Map.of(
+                                        uri(SELECTOR).maybe(), "the strategy that decides which candidates a call may resolve to, and in what order — absent, the walk uses specificity_selector::T (score by signature specificity, take the first the binder can bind)",
+                                        uri(BINDER).maybe(), "the strategy each candidate is handed to — absent, the walk uses generic_binder::T (bind generics to the lhs, gate on the lhs domain, resolve the call's arguments)"))
+                                .example("scoring_resolver::[selector=>firstfind_selector::[=>]]   [-- a resolver::T: the same walk, first-match selection --]", "scoring_resolver::[=>]   [-- a resolver::T: both strategies default --]")
                                 .create(),
                         MACH_IDENTITY_RESOLVER_TYPE = TypeBuilder.build()
                                 .tid(MACH_RESOLVER_TID)
@@ -556,7 +556,7 @@ public class machInstSet extends AbstractInstSet {
                                 .tid(MACH_RESOLVER_TID)
                                 .vid(MACH_FIRSTFIND_RESOLVER_TID, "at the resolution stage of compiler::T, firstfind_resolver::T is the same walk wired to firstfind_selector::T — a call resolves to the first viable candidate in read order, with no specificity scoring; the pre-scoring behavior, kept as the A/B counterpart of scoring_resolver::T")
                                 .constructor(arg -> {
-                                    final Map<Obj, Obj> stages = mutableMap(uri(SLCTR), FirstFindSelector.single(), uri(BNDR), GenericBinder.single());
+                                    final Map<Obj, Obj> stages = mutableMap(uri(SELECTOR), FirstFindSelector.single(), uri(BINDER), GenericBinder.single());
                                     stages.putAll(arg.asRec().jvm());
                                     return new ScoringResolver(stages, MACH_FIRSTFIND_RESOLVER_TID, arg.vid());
                                 })
@@ -842,7 +842,7 @@ public class machInstSet extends AbstractInstSet {
                                 // A map is not a fixed-key rec, so the map idiom is the positional
                                 // (keyType, valueType) pair — the same one a space's `route` uses. Every
                                 // field is reached through Network at its own address: the roster at
-                                // ::net/rstr, where a filer adds its row with Rec.plus and takes it
+                                // ::net/roster, where a filer adds its row with Rec.plus and takes it
                                 // back with Rec.minus (rec plus with the coefficients inverted), so the
                                 // roster keeps a count and a read nets the terms; the connections at the
                                 // machine's own ~::net/peer.
@@ -865,7 +865,7 @@ public class machInstSet extends AbstractInstSet {
                                         // discover => discovery::T{*}; machine => <host> => [<protocol> =>
                                         // [<transport> => uri{+}]], e.g. lab => [mtron => [ws =>
                                         // <ws://lab:8555/mtron>, mcp => <ws://lab:8555/mcp>]]
-                                        uri(RSTR).maybe().asUri(), rec(
+                                        uri(ROSTER).maybe().asUri(), rec(
                                                 uri(DISCOVER).maybe().asUri(), T(MACH_DISCOVERY_TID.maybeSome()),
                                                 uri(MACHINE).maybe().asUri(), rec(URI_TYPE, rec(URI_TYPE, rec(URI_TYPE, T(URI_TID.some()))))),
                                         uri(PEER).maybe().asUri(), rec(PATH_ENCODING_TYPE, T(PEER_TID)),
@@ -888,12 +888,12 @@ public class machInstSet extends AbstractInstSet {
                                         // them per frame, and the machine's space answers ~::net/analyzer
                                         uri(ANALYZER).maybe().asUri(), T(MACH_ANALYZER_TID)), Map.of(uri(PATTERN).maybe().asUri(), "the branch this network answers as a space: <location>net/#, every field at its own address and every member at its key's path",
                                         uri(ANALYZER).maybe(), "the network's statistics (analyzer::T): wire/sent and wire/recv count the frames each way on its sockets, and peer gauges the peers it holds, sampled when read",
-                                        uri(RSTR).maybe(), "what the system knows, connectionless, one listing at the root: discover => where the discovery protocols that fill it are mounted (mdns_discovery::T, each a discovery::T with its status); machine => <host> => [<protocol> => [<transport> => uri{+}]], every address a machine answers at by the dialect it speaks (mtron) and the client that carries it (ws, http, mcp). knowledge, not reach — a machine is reached by dialing one of its addresses with the client its transport names",
+                                        uri(ROSTER).maybe(), "what the system knows, connectionless, one listing at the root: discover => where the discovery protocols that fill it are mounted (mdns_discovery::T, each a discovery::T with its status); machine => <host> => [<protocol> => [<transport> => uri{+}]], every address a machine answers at by the dialect it speaks (mtron) and the client that carries it (ws, http, mcp). knowledge, not reach — a machine is reached by dialing one of its addresses with the client its transport names",
                                         uri(PEER).maybe(), "machine's own connections, one per surface: <dial as a path> => peer::T (ws/localhost/8555/mtron), each addressable at ~::net/peer/<key> and hung up by writing noobj there",
                                         uri(LISTENER).maybe(), "the sockets this machine serves through, one per authority: <authority as a path> => listener::T (ws/localhost/8555) carrying this machine's own routes — a socket it opened, or one inherited from above",
                                         uri(STATUS).maybe(), "the health method — an auto inst closing over this network, one peer::T report per declared peer"))
                                 .constructor(arg -> new BasicNetwork(arg.asRec().jvm()))
-                                .example("network::[rstr=>[machine=>[lab=>[mtron=>[ws=><ws://192.168.1.42:8555/mtron>]]]]] [-- a network that knows a machine before dialing it --]", "network::[peer=>[<ws/localhost/39111/worker>=>[origin=><ws://localhost:39111>]]] [-- a machine whose reach is the one node it holds --]")
+                                .example("network::[roster=>[machine=>[lab=>[mtron=>[ws=><ws://192.168.1.42:8555/mtron>]]]]] [-- a network that knows a machine before dialing it --]", "network::[peer=>[<ws/localhost/39111/worker>=>[origin=><ws://localhost:39111>]]] [-- a machine whose reach is the one node it holds --]")
                                 .create(),
                         MACH_MACHINE_TYPE = TypeBuilder.build()
                                 .tid(REC_TID)
@@ -907,9 +907,9 @@ public class machInstSet extends AbstractInstSet {
                                         (::) is the root machine.
                                         """)
                                 .isaPredicate(
-                                        TypeBuilder.DocArg.of(uri(ISA).maybe().asUri(), INSTSET_TYPE,
+                                        TypeBuilder.DocArg.of(uri(INSTSET).maybe().asUri(), INSTSET_TYPE,
                                                 "the machine's instruction set architecture"),
-                                        TypeBuilder.DocArg.of(uri(CMPL).maybe().asUri(), MACH_COMPILER_TYPE,
+                                        TypeBuilder.DocArg.of(uri(COMPILER).maybe().asUri(), MACH_COMPILER_TYPE,
                                                 "the lowering axis: parser, rewriter, resolver, and typer"),
                                         TypeBuilder.DocArg.of(uri(MEM).maybe().asUri(), MACH_MEMORY_TYPE,
                                                 "the machine's address space, bounded by the parent machine"),

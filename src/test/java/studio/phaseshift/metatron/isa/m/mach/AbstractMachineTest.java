@@ -329,7 +329,7 @@ public abstract class AbstractMachineTest extends AbstractMetatronTest {
         assertTrue(machine.test(machine.type()), "the booted machine is a machine::T");
         final Compiler original = machine.compiler();
         try {
-            machine.compiler(ObjmtronSerializer.<Compiler>parse("compiler::[rwtr=>identity_rewriter::[=>]]"));
+            machine.compiler(ObjmtronSerializer.<Compiler>parse("compiler::[rewriter=>identity_rewriter::[=>]]"));
             assertInstanceOf(IdentityRewriter.class, machine.compiler().rewriter(), "the identity rewriter is the bound stage");
         } finally {
             machine.compiler(original);
@@ -419,6 +419,6 @@ public abstract class AbstractMachineTest extends AbstractMetatronTest {
         assertInstanceOf(MachineSpace.class, Machine.root().memory().findSpace(f("/thread/main")),
                 "~/thread must stay covered by the machine's space");
         assertInstanceOf(Rec.class, Machine.root().network().roster(),
-                "the roster registers at ::net/rstr, the network's own branch");
+                "the roster registers at ::net/roster, the network's own branch");
     }
 }

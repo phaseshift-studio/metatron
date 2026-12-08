@@ -794,9 +794,9 @@ public class TinkerGrphSpaceTest extends AbstractGrphSpaceTest implements SweepT
 
         final Machine child = parent.push(f("~::pushdown_door::"));
         try {
-            final Obj off = Machine.evaluate("*~::isa/rewrite/gremlin_pushdown.inactive().to(~::isa/rewrite/gremlin_pushdown)");
+            final Obj off = Machine.evaluate("*~::instset/rewrite/gremlin_pushdown.inactive().to(~::instset/rewrite/gremlin_pushdown)");
             assertFalse(off.isFail(), () -> "the door takes the shadow: " + off);
-            final Obj listed = Machine.evaluate("*~::isa/rewrite/gremlin_pushdown");
+            final Obj listed = Machine.evaluate("*~::instset/rewrite/gremlin_pushdown");
             assertEquals(1, listed.stream().count(), () -> "the pool lists the pushdown once, never beside its shadow: " + listed);
             assertEquals(pushdown, Inst.Helper.shadowed(listed.asInst()), "and lists it as off");
             final Code walk = studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer.parse(chain).asCode().rewrite();
@@ -807,14 +807,14 @@ public class TinkerGrphSpaceTest extends AbstractGrphSpaceTest implements SweepT
             AbstractMetatronTest.checkCodeParseApply(LOG, chain, "{'vadas','josh','lop'}");
             assertTrue(parent.instset().rewrites().contains(pushdown), "the enclosing machine keeps its pushdown");
 
-            Machine.evaluate("*~::isa/rewrite/gremlin_pushdown.active().to(~::isa/rewrite/gremlin_pushdown)");
-            assertEquals(pushdown, Machine.evaluate("*~::isa/rewrite/gremlin_pushdown"), "writing back the inherited rewrite removes the override");
+            Machine.evaluate("*~::instset/rewrite/gremlin_pushdown.active().to(~::instset/rewrite/gremlin_pushdown)");
+            assertEquals(pushdown, Machine.evaluate("*~::instset/rewrite/gremlin_pushdown"), "writing back the inherited rewrite removes the override");
             assertEquals("g.V(1).out().values('name')", script(studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer
                     .parse(chain).asCode().rewrite()), "on again, the chain is one gremlin call");
 
-            Machine.evaluate("*~::isa/rewrite/gremlin_pushdown.inactive().to(~::isa/rewrite/gremlin_pushdown)");
-            Machine.evaluate("~::isa/rewrite/gremlin_pushdown -> noobj");
-            assertEquals(pushdown, Machine.evaluate("*~::isa/rewrite/gremlin_pushdown"), "and so does noobj");
+            Machine.evaluate("*~::instset/rewrite/gremlin_pushdown.inactive().to(~::instset/rewrite/gremlin_pushdown)");
+            Machine.evaluate("~::instset/rewrite/gremlin_pushdown -> noobj");
+            assertEquals(pushdown, Machine.evaluate("*~::instset/rewrite/gremlin_pushdown"), "and so does noobj");
         } finally {
             child.pop();
         }
@@ -843,7 +843,7 @@ public class TinkerGrphSpaceTest extends AbstractGrphSpaceTest implements SweepT
         AbstractMetatronTest.checkCodeParseApply(LOG, chain.trim(), expected.trim());
         final Machine child = Machine.current().push(f("~::labels_walked::"));
         try {
-            final Obj off = Machine.evaluate("*~::isa/rewrite/gremlin_pushdown.inactive().to(~::isa/rewrite/gremlin_pushdown)");
+            final Obj off = Machine.evaluate("*~::instset/rewrite/gremlin_pushdown.inactive().to(~::instset/rewrite/gremlin_pushdown)");
             assertFalse(off.isFail(), () -> "the door takes the shadow: " + off);
             AbstractMetatronTest.checkCodeParseApply(LOG, chain.trim(), expected.trim());
         } finally {

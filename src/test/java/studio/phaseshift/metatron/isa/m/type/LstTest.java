@@ -322,7 +322,7 @@ public class LstTest extends AbstractObjTest {
     @Test
     public void testALiveRecInAFoldRunsItsOwnApply() {
         final Obj network = Machine.parse("*~::net").apply(noobj());
-        final Obj parser = Machine.parse("*~::cmpl/prsr").apply(noobj());
+        final Obj parser = Machine.parse("*~::compiler/parser").apply(noobj());
         checkEquality(LOG, jnt(1), Lst.Helper.fold(lst(jnt(1), network), noobj()), true);
         checkEquality(LOG, ObjmtronSerializer.parse("[a,b]"), Lst.Helper.fold(lst(str("[a,b]"), parser), noobj()), true);
         checkEquality(LOG, jnt(1), Lst.Helper.fold(lst(jnt(1), parser), noobj()), true);

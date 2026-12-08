@@ -176,7 +176,7 @@ public class mdnsDiscoveryTest extends AbstractMetatronTest {
             assertFalse(field.isNoObj(), "status is published");
             assertEquals(BOOL_TRUE, field.apply(handler), "live while its responders are up");
             // AND THROUGH A READ, which is the path a query takes: auto_ is what makes
-            // ~::net/rstr/discover/+.?[status=>false] compare a bool instead of a Call
+            // ~::net/roster/discover/+.?[status=>false] compare a bool instead of a Call
             assertEquals(BOOL_TRUE, handler.at(uri(STATUS)), "a read resolves it — auto_ is doing its job");
             handler.close();
             assertEquals(BOOL_FALSE, field.apply(handler), "and false once closed — derived, never stored");
@@ -457,7 +457,7 @@ public class mdnsDiscoveryTest extends AbstractMetatronTest {
     /**
      * A WILDCARD OR LOOPBACK SURFACE FILES NO OWN ROW. {@code 0.0.0.0} is a bind, not an address, and a loopback is this
      * machine; filed in its own row, either is what a reader dialing every roster address
-     * ({@code *~::net/rstr/machine/+/mtron/ws.-<[host=>_].as(ws_client::T)}) dials as this machine's own peer. Each
+     * ({@code *~::net/roster/machine/+/mtron/ws.-<[host=>_].as(ws_client::T)}) dials as this machine's own peer. Each
      * row: the surface % the rows its own row files.
      */
     @ParameterizedTest
@@ -952,7 +952,7 @@ public class mdnsDiscoveryTest extends AbstractMetatronTest {
     }
 
     /**
-     * the NET of the list at {@code ::net/rstr/machine/<machine>/<protocol>/<transport>}, read at its own
+     * the NET of the list at {@code ::net/roster/machine/<machine>/<protocol>/<transport>}, read at its own
      * address: a filer adds its row and takes it back as the ring does, so the list holds every signed term
      */
     private static Obj addresses(final fURI machine, final fURI protocol, final fURI transport) {

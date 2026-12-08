@@ -28,7 +28,7 @@ import studio.phaseshift.metatron.util.IteratorUtil;
 import java.util.Iterator;
 import java.util.function.Function;
 
-import static studio.phaseshift.metatron.Tokens.RSTR;
+import static studio.phaseshift.metatron.Tokens.ROSTER;
 
 /**
  * NetworkUnion — one machine's OWN level of reach in a frame stack: the network's seat in the same
@@ -37,7 +37,7 @@ import static studio.phaseshift.metatron.Tokens.RSTR;
  * <ol>
  *     <li><b>knowledge is shared</b> — the roster is ONE listing, the root's (like Memory's base frame, but
  *     machine-global rather than per variable stack), so this level keeps none of its own: a call at or below its
- *     {@code roster} is the root's, {@code ~::net/rstr/x/y/z} answered as {@code ::net/rstr/x/y/z} — read,
+ *     {@code roster} is the root's, {@code ~::net/roster/x/y/z} answered as {@code ::net/roster/x/y/z} — read,
  *     written, and walked by the uri tree there. A declaration made from a child lands in the one listing and
  *     outlives the frame.</li>
  *     <li><b>reach is not</b> — peers are neither inherited from the parent (not even shadowed) nor
@@ -62,7 +62,7 @@ public class NetworkUnion extends BasicNetwork {
      */
     private fURI rostered(final fURI vid) {
         final fURI at = this.stored(vid);
-        return null != at && !at.segments().isEmpty() && RSTR.equals(at.segments().getFirst()) ? at : null;
+        return null != at && !at.segments().isEmpty() && ROSTER.equals(at.segments().getFirst()) ? at : null;
     }
 
     @Override
@@ -75,7 +75,7 @@ public class NetworkUnion extends BasicNetwork {
     public <OBJ extends Obj> OBJ at(final Obj key) {
         // The roster is the ROOT's alone (knowledge is shared), and an ancestor resolving a descendant's address walks
         // the descendant's rec with Rec.at, never network.read — so this level must redirect roster addresses here too,
-        // or *::a::b::net/rstr read from the root answers noobj (this level's own store holds no roster).
+        // or *::a::b::net/roster read from the root answers noobj (this level's own store holds no roster).
         if (key.isUri()) {
             final fURI at = this.rostered(key.uriValue());
             if (null != at)

@@ -299,7 +299,7 @@ public final class mcpMetatronBuilder {
                                 // COUNTS AND NAMES, NEVER THE TABLES. 500+ redirect rows in a tool result would burn an
                                 // agent's whole budget; the actionable facts are the spellings it may write and the short
                                 // names that are AMBIGUOUS, because those are the ones that bite.
-                                final Obj isaPrefix = Machine.read(f("::isa/prefix"));
+                                final Obj isaPrefix = Machine.read(f("::instset/prefix"));
                                 final Obj redirect = Machine.read(f("::mem/redirect"));
                                 return rec(
                                         uri(MACHINE), rec(uri(VID), uri(machine.vid()), uri(TID), uri(machine.tid())),

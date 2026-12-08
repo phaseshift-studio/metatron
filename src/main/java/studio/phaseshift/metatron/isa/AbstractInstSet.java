@@ -115,7 +115,7 @@ public abstract class AbstractInstSet extends AbstractSpace<Map<fURI, Set<? exte
      * imported under the way it owns its consts and insts, and memory mounts nothing and names nothing.
      * <p>
      * A Java field, with the rec's {@code prefix} entry as its MIRROR, written on every change so
-     * {@code *<::isa/prefix>} answers the relation the resolver actually uses. The mirror is a write, never the
+     * {@code *<::instset/prefix>} answers the relation the resolver actually uses. The mirror is a write, never the
      * source: the read path consults this map, exactly as memory's redirect tables are consulted rather than their
      * (absent) recs.
      */
@@ -123,7 +123,7 @@ public abstract class AbstractInstSet extends AbstractSpace<Map<fURI, Set<? exte
 
     /**
      * THIS LEVEL's own rows, from the map the RESOLVER reads — never from the rec: {@code BasicInstSet} overrides
-     * {@code at}/{@code atDirect} to UNION the frame chain (so {@code *~::isa/reference} answers in a child), which
+     * {@code at}/{@code atDirect} to UNION the frame chain (so {@code *~::instset/reference} answers in a child), which
      * means no rec read can say "own only". The map can, and it is the source the mirror is written from; that is what
      * makes {@code inheritance is not a copy} true for the parental view.
      */

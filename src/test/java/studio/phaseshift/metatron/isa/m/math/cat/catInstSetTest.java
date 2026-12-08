@@ -1979,9 +1979,9 @@ public class catInstSetTest extends AbstractInstSetTest {
         final Machine child = Machine.current().push(f("~::path_edges::"));
         try {
             assertTrue(catInstSet.PATH_TYPE.constructor().apply(code).asRec().has(uri("law_involution")), "a live rewrite is an edge");
-            Machine.evaluate(ObjmtronSerializer.<Code>parse("*~::isa/rewrite/law_involution.inactive().to(~::isa/rewrite/law_involution)"));
+            Machine.evaluate(ObjmtronSerializer.<Code>parse("*~::instset/rewrite/law_involution.inactive().to(~::instset/rewrite/law_involution)"));
             assertFalse(catInstSet.PATH_TYPE.constructor().apply(code).asRec().has(uri("law_involution")), "a rewrite switched off is no edge");
-            Machine.write(f("~::isa/rewrite/law_involution"), noobj());
+            Machine.write(f("~::instset/rewrite/law_involution"), noobj());
             assertTrue(catInstSet.PATH_TYPE.constructor().apply(code).asRec().has(uri("law_involution")), "back on, it is an edge again");
         } finally {
             child.pop();
@@ -1999,7 +1999,7 @@ public class catInstSetTest extends AbstractInstSetTest {
         final Code code = ObjmtronSerializer.parse("start(5).plus(1)");
         final Machine child = Machine.current().push(f("~::refusing_edges::"));
         try {
-            Machine.write(f("~::isa/rewrite/refusing_rule"), InstSet.Helper.rewriter(M_ISA_REWRITE_TID.extend("refusing_rule"),
+            Machine.write(f("~::instset/rewrite/refusing_rule"), InstSet.Helper.rewriter(M_ISA_REWRITE_TID.extend("refusing_rule"),
                     refused -> {
                         throw MTronException.of("the rule refuses %s", refused);
                     }));

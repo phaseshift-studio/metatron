@@ -39,7 +39,7 @@ import static studio.phaseshift.metatron.util.CommonUtil.mutableList;
  * stage after it — rewrite, resolve, type — plus the processor and the distributed runtime all take
  * code, writing a parser IS writing a language on metatron. A new surface syntax needs no new
  * instruction set, no new evaluator and no new type system: it needs a {@code parser::T} that emits
- * mtron code, wired into a {@code compiler::T} — {@code compiler::[prsr=>my_parser::T]}. What that
+ * mtron code, wired into a {@code compiler::T} — {@code compiler::[parser=>my_parser::T]}. What that
  * buys is the substrate — mtron is Turing complete, has a rich type system, and carries both the
  * object-oriented and the functional paradigm — so the target of the lowering is a language worth
  * lowering into, rather than an IR that has to be taught about types, higher-order functions or

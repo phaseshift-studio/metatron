@@ -7,7 +7,7 @@
 WAIT_CONSOLE
 SLEEP 1
 NOTE confirm the checks are on
-SEND *<::cmpl/typer/check>
+SEND *<::compiler/typer/check>
 SLEEP 2
 NOTE the frame that died in production — it must answer, with sane percentages
 SEND sys_stat()

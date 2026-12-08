@@ -150,7 +150,7 @@ public class ScoringResolverTest extends AbstractResolverTest {
 
     /**
      * RUNTIME RESOLUTION GOES THROUGH THE MACHINE (Marko, 2026-11-10): a call resolved against a value asks the selector
-     * the machine's resolver holds at that moment, {@code ~::cmpl/resolver/slctr}, never a process-wide default.
+     * the machine's resolver holds at that moment, {@code ~::compiler/resolver/selector}, never a process-wide default.
      * A selector written there is asked, and once another is written in its place it is asked no more. Each call is
      * parsed fresh, so each must be resolved.
      */
@@ -165,12 +165,12 @@ public class ScoringResolverTest extends AbstractResolverTest {
             }
         };
         final Selector installed = Machine.current().compiler().resolver().selector();
-        Machine.write(f("~::cmpl/resolver/slctr"), recording);
+        Machine.write(f("~::compiler/resolver/selector"), recording);
         final Obj first = mParser.m_obj().parse("plus(2)").get();
         assertEquals(jnt(3), first.apply(jnt(1)), "the call resolves at run time");
         final int seen = asked.get();
         assertTrue(0 < seen, "through the selector the machine's resolver holds");
-        Machine.write(f("~::cmpl/resolver/slctr"), installed);
+        Machine.write(f("~::compiler/resolver/selector"), installed);
         final Obj second = mParser.m_obj().parse("plus(2)").get();
         assertEquals(jnt(5), second.apply(jnt(3)), "a fresh call resolves again");
         assertEquals(seen, asked.get(), "and a selector the machine no longer holds is asked no more");

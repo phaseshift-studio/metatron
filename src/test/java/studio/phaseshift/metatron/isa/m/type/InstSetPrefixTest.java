@@ -34,7 +34,7 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 /**
  * THE PREFIX TABLE IS THE INSTRUCTION SET'S, because a MOUNT is what gives the name: {@code import(/m/math, math)} is
  * one act, and it produces both the vocabulary and the shorthand. Memory holds no part of it, which is why the table
- * answers at {@code *<::isa/prefix>} and nowhere else.
+ * answers at {@code *<::instset/prefix>} and nowhere else.
  * <p>
  * The rows below are the live form of the (never-subclassed, therefore never-run) {@code AbstractRouterTest}: a
  * prefixed spelling denotes exactly what its aligned form denotes, and the short name inside the prefix is placed by
@@ -70,7 +70,7 @@ public class InstSetPrefixTest extends AbstractMetatronTest {
         try {
             assertEquals(Machine.read(f("/m/math/pi")), Machine.read(f("tag:pi")));
             // THE TABLE ANSWERS WHERE IT LIVES — the instset's own rec, not memory's
-            final Obj table = Machine.read(f("::isa/prefix"));
+            final Obj table = Machine.read(f("::instset/prefix"));
             assertTrue(table.isRec(), "the prefix table is the instset's: " + table);
             assertEquals(f("/m/math"), table.asRec().at(uri("tag")).uriValue());
         } finally {
@@ -114,7 +114,7 @@ public class InstSetPrefixTest extends AbstractMetatronTest {
             Machine.current(child);
             child.instset().registerPrefix(f("childprobe"), f("/m/math"));
             // THE CHILD'S DOOR, not the root's: the component lives under the machine's own address.
-            final fURI door = f("::" + name + "::isa/prefix");
+            final fURI door = f("::" + name + "::instset/prefix");
             final Obj table = Machine.read(door);
             assertTrue(table.isRec(), "the child door answers a table: " + table);
             assertEquals(f("/m/math"), table.asRec().at(uri("math")).uriValue(), "the inherited row is visible");

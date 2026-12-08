@@ -24,7 +24,7 @@ import studio.phaseshift.metatron.isa.m.mach.type.compiler.rewriter.IdentityRewr
 
 import java.util.Map;
 
-import static studio.phaseshift.metatron.Tokens.RWTR;
+import static studio.phaseshift.metatron.Tokens.REWRITER;
 import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 import static studio.phaseshift.metatron.isa.m.mach.machInstSet.MACH_COMPILER_TID;
 import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
@@ -39,7 +39,7 @@ import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
 public class IdentityCompiler extends BasicCompiler {
 
     private static final IdentityCompiler INSTANCE = new IdentityCompiler(
-            stages(mutableMap(uri(RWTR), IdentityRewriter.single())), MACH_COMPILER_TID, null);
+            stages(mutableMap(uri(REWRITER), IdentityRewriter.single())), MACH_COMPILER_TID, null);
 
     public static final IdentityCompiler single() {
         return INSTANCE;

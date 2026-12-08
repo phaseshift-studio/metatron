@@ -76,7 +76,7 @@ public abstract class AbstractResolverTest extends AbstractMetatronTest {
         // time both resolve through. Never the root's: a fork's classes share its root, and a root resolving
         // first-match would resolve their code first-match too
         Machine.current().push(f("~::resolver_" + MACHINES.incrementAndGet() + "::"));
-        Machine.write(f("~::cmpl/resolver/slctr"), this.resolverSupplier.get());
+        Machine.write(f("~::compiler/resolver/selector"), this.resolverSupplier.get());
     }
 
     @AfterEach

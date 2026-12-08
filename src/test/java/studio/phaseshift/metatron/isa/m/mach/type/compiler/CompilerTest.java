@@ -62,7 +62,7 @@ import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
 
 /**
  * EVERY MACHINE OWNS ITS COMPILER (Marko, 2026-11-10). push gives the child a deep clone of its parent's compiler,
- * stages and all: the child compiles as its parent did at the push, a write under the child's {@code ~::cmpl}
+ * stages and all: the child compiles as its parent did at the push, a write under the child's {@code ~::compiler}
  * stays the child's, and a write the parent makes after the push stays the parent's.
  */
 public class CompilerTest extends AbstractMetatronTest {
@@ -84,8 +84,8 @@ public class CompilerTest extends AbstractMetatronTest {
                 assertFalse(Typer.Helper.instDom(), "both start as the parent's were at the push");
 
                 // the typer first: a first-find selector, once in force, checks every later compiler write first-match
-                Machine.write(f("~::cmpl/typer/check/inst_dom"), BOOL_TRUE);
-                Machine.write(f("~::cmpl/resolver/slctr"), new FirstFindSelector());
+                Machine.write(f("~::compiler/typer/check/inst_dom"), BOOL_TRUE);
+                Machine.write(f("~::compiler/resolver/selector"), new FirstFindSelector());
                 assertInstanceOf(FirstFindSelector.class, child.compiler().resolver().selector(), "the child's write is the child's");
                 assertTrue(Typer.Helper.instDom(), "its typer's included");
                 assertSame(selector, parent.compiler().resolver().selector(), "the parent keeps its selector");
@@ -114,7 +114,7 @@ public class CompilerTest extends AbstractMetatronTest {
         assertTrue(Resolver.Helper.RESOLVE_CACHE.containsValue(byParent), "the parent's resolution is cached");
         final Machine child = parent.push(f("~::own_resolution::"));
         try {
-            Machine.write(f("~::cmpl/resolver/slctr"), new SpecificitySelector() {
+            Machine.write(f("~::compiler/resolver/selector"), new SpecificitySelector() {
                 @Override
                 public Inst apply(final Obj lhs, final Inst userInst, final Binder binder) {
                     asked.incrementAndGet();
@@ -176,7 +176,7 @@ public class CompilerTest extends AbstractMetatronTest {
         final AtomicInteger starts = new AtomicInteger();
         final Machine child = Machine.current().push(f("~::held_members::"));
         try {
-            Machine.write(f("~::cmpl/resolver/slctr"), new SpecificitySelector() {
+            Machine.write(f("~::compiler/resolver/selector"), new SpecificitySelector() {
                 @Override
                 public Inst apply(final Obj lhs, final Inst userInst, final Binder binder) {
                     if (START_INST_TID.equals(userInst.tid().basePath()))

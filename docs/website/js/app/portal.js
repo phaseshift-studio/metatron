@@ -2115,7 +2115,7 @@ async function loadServers() {
     if (!bar) return;
     let machines = {};
     try {
-        const roster = await localRead("application/json", "::net/rstr");
+        const roster = await localRead("application/json", "::net/roster");
         machines = roster && roster.machine && typeof roster.machine === "object" ? roster.machine : {};
     } catch (ignored) { }
 

@@ -980,11 +980,11 @@ public class mathInstSetTest extends AbstractInstSetTest {
      */
     @ParameterizedTest
     @CsvSource(value = {
-            "~::cmpl/typer/audit(second::T)>>structural     % false",
-            "~::cmpl/typer/audit(second::T)>>order          % true",
-            "~::cmpl/typer/audit(nat::T)>>structural        % false",
-            "~::cmpl/typer/audit(nat::T)>>order             % true",
-            "~::cmpl/typer/audit(cmplx::T)>>order           % false",
+            "~::compiler/typer/audit(second::T)>>structural     % false",
+            "~::compiler/typer/audit(second::T)>>order          % true",
+            "~::compiler/typer/audit(nat::T)>>structural        % false",
+            "~::compiler/typer/audit(nat::T)>>order             % true",
+            "~::compiler/typer/audit(cmplx::T)>>order           % false",
     }, delimiter = '%')
     public void testTheAuditOfTheMathTypes(final String code, final String expected) {
         AbstractMetatronTest.checkCodeParseApply(LOG, code, expected);

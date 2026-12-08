@@ -85,7 +85,7 @@ public class MachineSpaceTest extends AbstractMetatronTest {
         final MachineSpace space = spaceOf(root);
         assertNotNull(space, "every machine with a vid mounts its own space");
         assertTrue(space.covers(f("::")), "the machine itself");
-        assertTrue(space.covers(f("::net/rstr")), "a component");
+        assertTrue(space.covers(f("::net/roster")), "a component");
         assertFalse(space.covers(f("/sys/log")), "its system information is plain machine data (ruling 12)");
         assertFalse(space.covers(f("/scratch/x")), "the machine's data is not one of its parts");
         assertSame(space, root.memory().findSpace(f("::net")), "memory routes a component to the machine's space");
@@ -150,13 +150,13 @@ public class MachineSpaceTest extends AbstractMetatronTest {
             "::a                                % true",
             "::a::                              % false",
             "::a::net                           % false",
-            "::net/rstr                    % true",
+            "::net/roster                    % true",
             "::proc/fail/_?incrq            % true",
             "::proc/comp/7/fail/1       % true",
             "::mem?docq                       % true",
             "/scratch/x                         % false",
             "ws://10.0.0.9:8555/                % false",
-            "ws://10.0.0.9:8555::net/rstr       % false",
+            "ws://10.0.0.9:8555::net/roster       % false",
             "ws://10.0.0.9:8555/sys/log         % false",
             "ide:command                        % false"})
     public void testTheRootsSpaceCoversOnlyItsOwnParts(final String address, final boolean covered) {
@@ -512,21 +512,21 @@ public class MachineSpaceTest extends AbstractMetatronTest {
     }
 
     /**
-     * THE INSTSET IS WRITTEN AT ITS TABLE DOORS (BasicInstSet, Marko 2026-11-10: {@code ~::isa/<table>/<name>}): the
-     * instset takes every write below {@code ::isa} and refuses one at any other name, as it would file it as a
+     * THE INSTSET IS WRITTEN AT ITS TABLE DOORS (BasicInstSet, Marko 2026-11-10: {@code ~::instset/<table>/<name>}): the
+     * instset takes every write below {@code ::instset} and refuses one at any other name, as it would file it as a
      * declaration (a const answering every bare name of its spelling) that no door reads back and no noobj removes.
      * Nothing of it lands anywhere: not in the instset, not under its bare name, not in the machine's store. What the
-     * instset's rec does not hold, its own read answers (ruling 17), so {@code ::isa/plus} reads the plus vocabulary.
+     * instset's rec does not hold, its own read answers (ruling 17), so {@code ::instset/plus} reads the plus vocabulary.
      */
     @Test
     public void testTheInstSetIsWrittenAtItsTableDoors() {
-        final MTronException refused = assertThrows(MTronException.class, () -> Machine.write(f("::isa/space_stray"), jnt(5)));
+        final MTronException refused = assertThrows(MTronException.class, () -> Machine.write(f("::instset/space_stray"), jnt(5)));
         assertTrue(refused.getMessage().contains("the instset is written at its table doors"), "a name that is no table door is refused: " + refused);
-        checkEquality(LOG, noobj(), Machine.read(f("::isa/space_stray")), true);
+        checkEquality(LOG, noobj(), Machine.read(f("::instset/space_stray")), true);
         checkEquality(LOG, noobj(), Machine.read(f("space_stray")), true);
         assertTrue(spaceOf(Machine.root()).sjvm().entrySet().stream().noneMatch(entry -> entry.getKey().toString().contains("space_stray")),
                 "the machine's store holds none of it");
-        assertFalse(Machine.read(f("::isa/plus")).isNoObj(), "below ::isa is the instset's own read: its plus vocabulary");
+        assertFalse(Machine.read(f("::instset/plus")).isNoObj(), "below ::instset is the instset's own read: its plus vocabulary");
     }
 
     /**

@@ -43,7 +43,7 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
  * <p>
  * The identity questions ("is this address mine / a declared peer") are NOT here: they do not route anything, so
  * they are asked directly in {@code NetworkIdentityTest} rather than scripted. These scripts drive the
- * KNOWN-SERVER ROSTER ({@code ::net/rstr}) — the list of machines the system knows about, one shared address
+ * KNOWN-SERVER ROSTER ({@code ::net/roster}) — the list of machines the system knows about, one shared address
  * rather than per-machine state. The CONNECTIONS a machine holds are a different question and live on the
  * component ({@code network.peer}); that is what {@code NetworkWireScriptTest} pins.
  * <p>
@@ -164,13 +164,13 @@ public class NetworkIsolationScriptTest extends NetworkScriptTest {
             // shape                                                                        % accepted % why
             "[=>]                                                                            % true  % the empty rec a deferred slot holds",
             "[pattern => <::branch_child::net/#>]                                          % true  % the branch alone",
-            "[rstr => [b => <ws://192.168.1.42:8555>]]                                     % true  % the roster rec is open: a key beside discover and machine",
-            "[rstr => [machine => [lab => [mtron => [ws => <ws://192.168.1.42:8555/mtron>]]]]] % true % a machine row: host, protocol, transport, address",
-            "[rstr => [machine => [lab => [mtron => [ws => {<ws://a:8555/mtron>,<ws://b:8555/mtron>}]]]]] % true % several addresses under one transport",
-            "[rstr => [machine => [lab => <ws://192.168.1.42:8555>]]]                      % false % the flat row of old names no protocol or transport",
-            "[rstr => [machine => [lab => [mtron => [ws => 5]]]]]                          % false % an address is a uri",
+            "[roster => [b => <ws://192.168.1.42:8555>]]                                     % true  % the roster rec is open: a key beside discover and machine",
+            "[roster => [machine => [lab => [mtron => [ws => <ws://192.168.1.42:8555/mtron>]]]]] % true % a machine row: host, protocol, transport, address",
+            "[roster => [machine => [lab => [mtron => [ws => {<ws://a:8555/mtron>,<ws://b:8555/mtron>}]]]]] % true % several addresses under one transport",
+            "[roster => [machine => [lab => <ws://192.168.1.42:8555>]]]                      % false % the flat row of old names no protocol or transport",
+            "[roster => [machine => [lab => [mtron => [ws => 5]]]]]                          % false % an address is a uri",
             "[peer => [<ws/192/168/1/42/8555> => [origin => <ws://192.168.1.42:8555>]]] % true  % a connection alone, keyed by the dial's path encoding",
-            "[rstr => 5]                                                                   % false % a roster names a rec of addresses, not a value",
+            "[roster => 5]                                                                   % false % a roster names a rec of addresses, not a value",
     }, delimiter = '%')
     void testTheNetworkPredicateConstrainsOnlyWhatIsPresent(final String shape, final boolean accepted,
                                                             final String why) {
@@ -245,7 +245,7 @@ public class NetworkIsolationScriptTest extends NetworkScriptTest {
 
     /**
      * A CHILD'S ROSTER IS THE ROOT'S, AT THE CHILD'S OWN ADDRESS. Knowledge is one listing, so a machine that is not
-     * the root answers {@code ~::net/rstr/x/y/z} as {@code *<::net/rstr/x/y/z>} — read, written and walked by
+     * the root answers {@code ~::net/roster/x/y/z} as {@code *<::net/roster/x/y/z>} — read, written and walked by
      * the uri tree there — and a declaration made from the child lands in the root's roster and outlives the frame.
      */
     @StatefulParametrizedTest
@@ -253,21 +253,21 @@ public class NetworkIsolationScriptTest extends NetworkScriptTest {
             "[ROSTER_CLEAR]",
             "[DECLARE ws://known-to-root:1111]",
             "[STATE] *~.push(~::machine_b::)",
-            "*~::net/rstr                          % *::net/rstr              % true   [-- the child reads the one roster at its own address --]",
-            "*<::machine_b::net/rstr/machine>       % *::net/rstr/machine      % true   [-- and everything below it --]",
-            "<::machine_b::net/rstr>.>>             % <::machine_b::net/rstr/machine>    [-- the uri tree walks it from the child's branch --]",
-            "[STATE] <::machine_b::net/rstr/machine/lab/mtron/ws> -> <ws://lab:8555>",
-            "*<::net/rstr/machine/lab/mtron/ws>    % <ws://lab:8555>                        [-- knowledge declared from the child lands in the root's roster --]",
+            "*~::net/roster                          % *::net/roster              % true   [-- the child reads the one roster at its own address --]",
+            "*<::machine_b::net/roster/machine>       % *::net/roster/machine      % true   [-- and everything below it --]",
+            "<::machine_b::net/roster>.>>             % <::machine_b::net/roster/machine>    [-- the uri tree walks it from the child's branch --]",
+            "[STATE] <::machine_b::net/roster/machine/lab/mtron/ws> -> <ws://lab:8555>",
+            "*<::net/roster/machine/lab/mtron/ws>    % <ws://lab:8555>                        [-- knowledge declared from the child lands in the root's roster --]",
             "[PROBE_MACHINES]",
             "*/m/networkProbe/machines % 2",
             "[STATE] *~.pop(_)",
-            "*<::net/rstr/machine/lab/mtron/ws>    % <ws://lab:8555>                        [-- and outlives the frame that declared it --]",
+            "*<::net/roster/machine/lab/mtron/ws>    % <ws://lab:8555>                        [-- and outlives the frame that declared it --]",
             "[STATE] *~.push(~::machine_b::)",
             "[STATE] *~.push(~::machine_c::)",
-            "*<::machine_b::machine_c::net/rstr/machine/lab/mtron/ws> % <ws://lab:8555>   [-- a grandchild's roster is the root's too --]",
+            "*<::machine_b::machine_c::net/roster/machine/lab/mtron/ws> % <ws://lab:8555>   [-- a grandchild's roster is the root's too --]",
             "[STATE] *~.pop(_)",
-            "[STATE] <::machine_b::net/rstr/machine/lab> -> noobj",
-            "*<::net/rstr/machine/lab>             % noobj                                  [-- and a child's noobj write retracts the root's row --]",
+            "[STATE] <::machine_b::net/roster/machine/lab> -> noobj",
+            "*<::net/roster/machine/lab>             % noobj                                  [-- and a child's noobj write retracts the root's row --]",
             "[STATE] *~.pop(_)",
             "[ROSTER_CLEAR]"
     })
@@ -276,7 +276,7 @@ public class NetworkIsolationScriptTest extends NetworkScriptTest {
 
     /**
      * A DESCENDANT'S ROSTER READ FROM AN ANCESTOR IS THE ROOT'S TOO. A child answers its roster through its own
-     * {@code NetworkUnion.read} (redirect), but an ancestor resolving {@code ::a::b::net/rstr} walks the child's
+     * {@code NetworkUnion.read} (redirect), but an ancestor resolving {@code ::a::b::net/roster} walks the child's
      * rec with {@code Rec.at} — which must redirect the same way, or the ancestor reads {@code noobj} instead of the
      * one shared roster.
      */
@@ -287,8 +287,8 @@ public class NetworkIsolationScriptTest extends NetworkScriptTest {
             "[STATE] *~.push(~::machine_b::)",
             "[STATE] *~.push(~::machine_c::)",
             "[STATE] move(<::>)",
-            "*<::machine_b::machine_c::net/rstr/machine> % *::net/rstr/machine % true   [-- the descendant's roster, read from the root --]",
-            "*<::machine_b::machine_c::net/rstr>          % *::net/rstr         % true   [-- and the whole listing --]",
+            "*<::machine_b::machine_c::net/roster/machine> % *::net/roster/machine % true   [-- the descendant's roster, read from the root --]",
+            "*<::machine_b::machine_c::net/roster>          % *::net/roster         % true   [-- and the whole listing --]",
             "[STATE] move(::machine_b::machine_c::)",
             "[STATE] *~.pop(_)",
             "[STATE] *~.pop(_)",

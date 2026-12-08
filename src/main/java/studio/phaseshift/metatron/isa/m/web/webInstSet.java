@@ -817,7 +817,7 @@ public class webInstSet extends AbstractInstSet {
                                                         mdns.asRec().vid()))
                                                 .example(
                                                         "mdns_discovery::[=>]",
-                                                        "~::net/rstr/discover/+.?[status=>false] [-- the discovery protocols that are down --]")
+                                                        "~::net/roster/discover/+.?[status=>false] [-- the discovery protocols that are down --]")
                                                 .create(),
                                         // declared *after* its members so their Type objects exist when the union is
                                         // built

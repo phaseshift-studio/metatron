@@ -226,7 +226,7 @@ public class NetworkIdentityTest extends AbstractMetatronTest {
         final Machine machine = Machine.current();
         final Obj network = machine.atDirect(uri(NET));
         final Obj memory = machine.atDirect(uri(MEM));
-        final Obj compiler = machine.atDirect(uri(CMPL));
+        final Obj compiler = machine.atDirect(uri(COMPILER));
         final Obj processor = machine.atDirect(uri(PROC));
         assertFalse(network.isInst(), "the network slot is not a template: " + network);
         assertFalse(memory.isInst(), "the memory slot is not a template: " + memory);

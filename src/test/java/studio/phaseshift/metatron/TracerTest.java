@@ -37,7 +37,7 @@ import static studio.phaseshift.metatron.isa.m.mach.machInstSet.MACH_TRACER_TID;
 
 /**
  * THE TRACER IS THE PROCESSOR'S, IN THE TYPER'S FORM (Marko, 2026-11-10): its state is its rec at
- * {@code ~::proc/tracer/stack}, as the typer's is at {@code ~::cmpl/typer/check}. There are two spellings of one
+ * {@code ~::proc/tracer/stack}, as the typer's is at {@code ~::compiler/typer/check}. There are two spellings of one
  * nested write, java and mtron; every trace point is off by default; and a pushed machine's processor carries a copy
  * of its parent's tracer, so the child traces as its parent did at the push and a later change stays on its side.
  */

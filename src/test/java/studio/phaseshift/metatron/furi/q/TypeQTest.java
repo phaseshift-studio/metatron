@@ -673,7 +673,7 @@ public interface TypeQTest extends QProcTest {
     /**
      * THE DATA CHECK READS THE LEVELS THE SPAN SWEEPS AND NO OTHER: a value above the window or below it never refuses
      * a declaration, an open window reads down until a level holds nothing, and a span unfolds no further than the
-     * typer's bound for a uri's span (::cmpl/typer/unfold/uri, 100 by default).
+     * typer's bound for a uri's span (::compiler/typer/unfold/uri, 100 by default).
      */
     @Test
     default void testTheDataCheckReadsTheSweptLevels() {

@@ -404,7 +404,7 @@ public interface Machine extends Rec, AutoCloseable {
      * write: a pushed child shares its parent's rec map, and a rec write on a machine rec fails its own type check.
      */
     default InstSet instset() {
-        final Obj proto = this.atDirect(uri(ISA));
+        final Obj proto = this.atDirect(uri(INSTSET));
         return proto instanceof InstSet isa ? isa : new BasicInstSet();
     }
 
@@ -546,7 +546,7 @@ public interface Machine extends Rec, AutoCloseable {
         // component forever and the rec slot is dead weight (measured: net= identity equal across push).
         child.network(childNetwork);
         child.jvm().put(uri(MEM), memory);
-        child.jvm().put(uri(ISA), childInstSet);
+        child.jvm().put(uri(INSTSET), childInstSet);
         child.jvm().put(uri(NET), childNetwork);
         // THE CHILD IS CURRENT WHILE IT BOOTSTRAPS. bootstrap writes the child's own infra (its space, the
         // per-machine log sink, ~-relative state), and every one of those writes belongs to the
@@ -572,7 +572,7 @@ public interface Machine extends Rec, AutoCloseable {
         child.jvm().put(uri(PROC), new BasicSwarmProcessor(new LinkedHashMap<>(processor.jvm()), processor.tid(),
                 Helper.part(childVID, PROC)).parent(child));
         // ... and its own COMPILER (Marko, 2026-11-10): a deep clone of this machine's, stages and all, so a write under
-        // the child's ~::cmpl (its selector, a typer check) is the child's alone, and a write this machine makes after the
+        // the child's ~::compiler (its selector, a typer check) is the child's alone, and a write this machine makes after the
         // push stays this machine's. The child compiles as this machine did at the push. Through the setter, which drops
         // the compiler the clone carried in its cache.
         child.compiler(Obj.Helper.deepClone(this.compiler()).<Compiler>as());
@@ -656,14 +656,14 @@ public interface Machine extends Rec, AutoCloseable {
     default Machine instset(final InstSet instset) {
         // NO close of the outgoing value: it is a COMPONENT now rather than a template, and on a pushed child the
         // value being replaced is the ENCLOSING machine's ISA — closing it would release the parent's vocabulary.
-        return this.at(uri(ISA), instset, MUTABLE).as();
+        return this.at(uri(INSTSET), instset, MUTABLE).as();
     }
 
     /**
      * @return the machine's compiler, creating one if the slot is unbound
      */
     default Compiler compiler() {
-        final Obj protoCompiler = this.atDirect(CMPL).orThrow(MTronException.of("machine has no compiler: %s", this.type().vid()));
+        final Obj protoCompiler = this.atDirect(COMPILER).orThrow(MTronException.of("machine has no compiler: %s", this.type().vid()));
         if (protoCompiler.isCall())
             return protoCompiler.apply().as();
         return protoCompiler.as();
@@ -673,11 +673,11 @@ public interface Machine extends Rec, AutoCloseable {
      * @return this machine with the given compiler bound
      */
     default Machine compiler(final Compiler compiler) {
-        return this.at(uri(CMPL), compiler, MUTABLE).as();
+        return this.at(uri(COMPILER), compiler, MUTABLE).as();
     }
 
     default Machine compiler(final Call templateCompiler) {
-        return this.at(uri(CMPL), templateCompiler, MUTABLE).as();
+        return this.at(uri(COMPILER), templateCompiler, MUTABLE).as();
 
     }
 

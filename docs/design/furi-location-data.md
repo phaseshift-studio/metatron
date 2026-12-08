@@ -272,7 +272,7 @@ unclosed:
 | `::a::proc/fail` | the processor's branch of the datascape: its fail stack |
 
 - Memory is the one component whose data is the machine's own: the data off a machine starts at memory's indexed
-  spaces. Every other component's data is its own branch (`::a::net/peer/+`, `::a::cmpl/typer/check`).
+  spaces. Every other component's data is its own branch (`::a::net/peer/+`, `::a::compiler/typer/check`).
 - The data dimension has no reserved roots, so `/processor` is data like any other address.
 - `sys` is no part ("a 2 refactors ago blemish", Marko): `~/sys/log` is the machine's data, `::a::/sys/log`, until it
   is retired.
@@ -428,13 +428,11 @@ label: read their `::a/x` as `::a::/x`.
     start of memory's indexed spaces", while `::a::processor/fail` is "on a different branch of the datascape than
     memory". So the data dimension holds no reserved roots, and `sys` ("a 2 refactors ago blemish") is plain machine
     data until it is retired.
-13. **The components take their short names** (Marko, 2026-12-04, choosing them for slice (a2), with this mapping:
-    compiler => cmpl, parser => prsr, rewriter => rwtr, selector => slctr, binder => bndr; instset => isa; memory
-    => mem, space => space; network => net, peer => peer, roster => rstr; processor => proc, computer => comp). A
-    machine's parts are `::cmpl`, `::isa`, `::mem`, `::net` and `::proc` (`::a::proc/comp/1`, `::a::net/rstr`), so
-    rulings 11 and 12's long names read as these. Until Marko says otherwise, this record reads the list as complete:
-    a name it leaves out keeps its spelling (`typer`, `tracer`, `analyzer`, `fail`), and a type keeps its name
-    (`processor::T`), as only addresses change.
+13. **Component addresses and record keys share their spelling** (Marko, 2026-12-04, revised 2026-12-07).
+    The machine parts are `::compiler`, `::instset`, `::mem`, `::net` and `::proc`. Four names take a short
+    spelling: memory => mem, network => net, processor => proc, and computer => comp. For example,
+    `::a::proc/comp/1` names a computer and `::a::net/roster` names the roster. Compiler stages use their
+    full names, including `parser`, `rewriter`, `selector` and `binder`. A type keeps its name (`processor::T`).
 14. **A parent holds a reference to each child, and each machine has its own space** (Marko, 2026-12-04: "the
     parent machine should maintain a *reference to the child machine in it's MachineSpace, but each machine has its
     own space and thus, the tree of machines are a collection of spaces with uri references linking them together in
@@ -661,7 +659,7 @@ dot fold reads a branch as one segment today, folding before it sums: `/a/{b,c}/
 
 Phase 3 respells machines with `::` and moves the route onto that spelling, in slices that each land on their own.
 Marko, 2026-12-04: the vids go first. Rulings 11 and 12 move the components into the machine dimension, and ruling 13
-gives them their short names there, in the same slice, as every spelling moves anyway.
+sets their names there, in the same slice, as every spelling moves anyway.
 
 - **(a1) A machine closes with `::` (ruling 11), in the grammar.**
   - fURI reads a closing `::` as the machine marker, where phase 1 refused it, and a label left unclosed as a part:
@@ -678,7 +676,7 @@ gives them their short names there, in the same slice, as every spelling moves a
     Its segment arithmetic and its reserved data roots go.
   - A machine is reached from any other through its parent, which answers its parts: components, and children as a
     live view of the machines it parents.
-  - Every component spelling moves, to its short name (ruling 13): `~/processor/fail` becomes `~::proc/fail`,
+  - Every component spelling moves, to its part address (ruling 13): `~/processor/fail` becomes `~::proc/fail`,
     `~/processor/computer/1` becomes `~::proc/comp/1`.
   - mParser's vid rule and the serializer write `@::a::b::`.
   - An unlocated `/x` stays the root's (ruling 9), so `::/x` reads as `/x`.
@@ -716,11 +714,9 @@ Phase 4 (`//..` for `back()`) and phase 5 (`:var` and the trail) follow.
 Slice (a1) is on main (f6f8e1723): the grammar reads a closing `::`. Slice (a2) moves the run time onto it. What follows
 is the design, with the one question it could not answer alone settled by ruling 14 (the last item).
 
-- **Names: addresses short, types long (ruling 13).** The type ids are built from the component tokens
-  (`MACH_PROCESSOR_TID` extends `PROCESSOR`, `MACH_COMPUTER_TID` extends `COMPUTER`), so the tokens' values cannot
-  change without renaming `processor::T`. The addresses get their own tokens beside them, none of which exists today:
-  `PROC`, `MEM`, `NET`, `CMPL`, `ISA`, `COMP`, `RSTR`, `PRSR`, `RWTR`, `SLCTR`, `BNDR`. A machine's rec keys and every
-  address use these; the type ids keep theirs.
+- **Component names (ruling 13).** The machine's record keys and addresses use the same tokens. Four have
+  abbreviated tokens (`PROC`, `MEM`, `NET` and `COMP`). The other components use their full names in both
+  places. Type ids use the full names, as in `processor::T` and `computer::T`.
 - **Vids.** The root's vid is `::` (`ROOT_MACHINE_VID`, `BootLoader`). `push` mints a child below its parent and
   closes it (`::a::b::`). `Machine.Helper.machineAddress`, the one definition of `.`, `..` and `~` that `push`, `move`
   and `pop` share, walks the machine part: `::x::y::` from the host's root, `~::x::` below here, `::..` up (the root
@@ -852,9 +848,9 @@ root's memory, and no stored reference. A parent's space routes its children.
     hears one); a query on a label reads the mount, and a pattern over the labels lands on every mount it matches,
     never on a component;
   - a write at a component or the pattern is refused, as the machine mounts those itself; the instset takes every
-    write below `::isa` and refuses any name but its table doors (`~::isa/<table>/<name>`), as it would file it as a
-    declaration that no door reads back and no noobj removes, while a read below `::isa` its rec does not answer is the
-    instset's own read (`~::isa/plus` is the plus vocabulary);
+    write below `::instset` and refuses any name but its table doors (`~::instset/<table>/<name>`), as it would file it as a
+    declaration that no door reads back and no noobj removes, while a read below `::instset` its rec does not answer is the
+    instset's own read (`~::instset/plus` is the plus vocabulary);
   - an access the machine's own listener places (`?hop=0`) spends the mark first and meets every rule a plain one does;
     an unmount closes what it held but never a machine or a component; a mount and a push at one label check each
     other's table under one lock, so they never both land;

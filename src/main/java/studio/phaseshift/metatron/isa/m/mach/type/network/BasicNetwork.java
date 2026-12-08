@@ -64,7 +64,7 @@ import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
  * {@link #mount} stamps the branch, {@code <location>net/#}, and the machine's own space
  * ({@link studio.phaseshift.metatron.isa.m.mach.type.machine.MachineSpace}) hands every address below it here:
  * <pre>
- *   *<::net/rstr>                                   [-- what the system knows --]
+ *   *<::net/roster>                                   [-- what the system knows --]
  *   *<~::net/peer>                                    [-- what this machine reaches: <key> => peer::T --]
  *   *<~::net/peer/ws/localhost/8555/mtron>            [-- the peer::T --]
  *   *<~::net/peer/ws/localhost/8555/mtron/origin>     [-- one of its fields --]

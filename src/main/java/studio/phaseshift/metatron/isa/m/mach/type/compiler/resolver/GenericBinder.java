@@ -142,7 +142,7 @@ public class GenericBinder extends MRec implements Binder {
         }
         // PUBLISH THE BINDING THIS PASS DEDUCED (Marko, 2026-11-25). The map is otherwise local to this
         // call, so nothing — human or panel — can see what a generic became ("A => int::T"). It rides the
-        // binder's own rec at <location>cmpl/resolver/bndr/generic_binding, as ONE put: a reader sees
+        // binder's own rec at <location>compiler/resolver/binder/generic_binding, as ONE put: a reader sees
         // the whole map or the previous one, never a torn one. The binder is this compiler's own
         // (ScoringResolver mints it), so the write is machine-local; the rec's map is concurrent because a
         // machine resolves on many threads. Publishing is diagnostic: a binder built over an immutable rec

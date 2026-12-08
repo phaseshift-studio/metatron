@@ -2384,7 +2384,7 @@ public final class mInsts {
                                                     // and SPACES are exempt from the detaching copy: everything else may be copied and
                                                     // have its address stripped (a dereferenced value is a value, not a place), but a
                                                     // component read through an address is the ONE object stored there. Copying one made
-                                                    // every dereference of `*~::isa` a different object from `*<::isa>` — two
+                                                    // every dereference of `*~::instset` a different object from `*<::instset>` — two
                                                     // reads of one slot that could not be compared — and no identity-stable read of a
                                                     // memory, an ISA or a mounted space was possible at all. A NotDetachable obj (a thread)
                                                     // is one too: a copy shared the thread's Java thread but not its rec, so mtron's stop
