@@ -116,14 +116,14 @@ public abstract class AbstractVecSpaceTest extends AbstractDataPathTest {
         InstSet.importInstSet(VEC_ISA_TID);
     }
 
+    /**
+     * every case starts on an empty store, and a cleanup the server refuses fails the case with the server's answer: a
+     * case run past a failed cleanup would read the collections the case before it left
+     */
     @BeforeEach
-    public void clearDatabase() {
-        try {
-            for (final VectorDBClient.CollectionData c : staticClient.listCollections()) {
-                staticClient.deleteCollection(c.name());
-            }
-        } catch (final Exception e) {
-            System.err.println("ChromaDB cleanup warning: " + e.getMessage());
+    public void clearDatabase() throws Exception {
+        for (final VectorDBClient.CollectionData c : staticClient.listCollections()) {
+            staticClient.deleteCollection(c.name());
         }
     }
 
@@ -510,6 +510,20 @@ public abstract class AbstractVecSpaceTest extends AbstractDataPathTest {
 
         // a collection the server does not hold is an error the server names, never a number misread from its answer
         assertThrows(MTronException.class, () -> staticClient.count(f("00000000-0000-0000-0000-000000000000")));
+    }
+
+    @Test
+    public void testDeleteCollectionRefusesACollectionTheServerDoesNotHold() throws Exception {
+        staticClient.createCollection("dropped");
+        staticClient.deleteCollection("dropped");
+        assertTrue(
+                staticClient.listCollections().stream().noneMatch(c -> "dropped".equals(c.name())),
+                "a deleted collection is listed no more");
+        // a delete the server refuses is an error naming the server's answer, never a delete that silently did nothing
+        final MTronException refusal =
+                assertThrows(MTronException.class, () -> staticClient.deleteCollection("dropped"));
+        assertTrue(
+                refusal.getMessage().contains("dropped"), "the refusal names the collection: " + refusal.getMessage());
     }
 
     @Test

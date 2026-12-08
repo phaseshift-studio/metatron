@@ -123,7 +123,8 @@ public interface VectorDBClient {
     CollectionData getCollection(String name) throws Exception;
 
     /*
-     * Delete a collection by name.
+     * Delete a collection by name. A delete the server refuses (a collection it does not hold, say) is an error naming
+     * the server's answer, never a delete that silently did nothing.
      */
     void deleteCollection(String name) throws Exception;
 
