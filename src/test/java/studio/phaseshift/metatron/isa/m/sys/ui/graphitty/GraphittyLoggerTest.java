@@ -137,9 +137,18 @@ public class GraphittyLoggerTest extends AbstractMetatronTest {
             final Rec sources = after.at("source");
             assertEquals(2L, sources.jvm().get(uri(amy.vid())).intValue());
             assertEquals(1L, sources.jvm().get(uri(childSender.vid())).intValue());
-            final Machine child = Machine.current().push(f("~::log_analysis_child::"));
+            final Machine parent = Machine.current();
+            final Machine child = parent.push(f("~::log_analysis_child::"));
             try {
                 amy.logger().info("child frame");
+                Machine.current(parent);
+                amy.logger()
+                        .info(
+                                "%s",
+                                (java.util.function.Supplier<String>) () -> {
+                                    Machine.current(child);
+                                    return "accepted in the parent";
+                                });
                 final Rec local =
                         ObjmtronSerializer.parse("*~/sys/log?analq").apply().asRec();
                 assertEquals(
@@ -148,7 +157,7 @@ public class GraphittyLoggerTest extends AbstractMetatronTest {
                 child.pop();
             }
             assertEquals(
-                    2L,
+                    3L,
                     Machine.read(f("/sys/log?analq"))
                             .asRec()
                             .at("source")

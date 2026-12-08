@@ -42,6 +42,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.slf4j.event.Level;
 import studio.phaseshift.metatron.furi.fURI;
+import studio.phaseshift.metatron.isa.Space;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 import studio.phaseshift.metatron.isa.m.mach.type.machine.MachineSpace;
 import studio.phaseshift.metatron.isa.m.math.mathInstSet;
@@ -298,21 +299,27 @@ public class GraphittyLogger extends LayoutBase<ILoggingEvent> {
         EMITTING.set(true);
         try {
             final fURI address = sinkAddress();
-            final Obj sink = Machine.loaded() && !address.isZero()
-                    ? Machine.current().memory().read(address)
-                    : null;
+            final Machine machine = Machine.loaded() && !address.isZero() ? Machine.current() : null;
+            final fURI at = machine == null ? null : Machine.Helper.locate(machine.vid(), address);
+            final Space owner = machine == null ? null : machine.memory().findSpace(at);
+            // Resolve the machine sink once for both the filter and its analyzer. A miss or a custom
+            // address keeps the normal memory read, including its enclosing-frame and name fallbacks.
+            Obj sink = null;
+            if (machine != null) {
+                if (owner != null && Machine.Helper.LOG_SINK.equals(address))
+                    sink = machine.memory().through(owner, at);
+                if (sink == null || sink.isNoObj()) sink = machine.memory().read(address);
+            }
             if (!accepts(level, sink)) return this;
-            final String payload = this.makeMessage(false, f, args);
             final String source = this.toSourceString();
+            final String payload = this.makeMessage(false, f, args);
             final String line = Graphitty.string("[{{b}}%s{{/b}}] ".formatted(source)) + payload;
             if (hasTargetPane()) paneWriter.accept(effectivePaneId(), formatPaneMessage(level, line));
             else this.logger().makeLoggingEventBuilder(level).log(line);
             if (sink instanceof Rec config) {
                 final fURI sender = fURI.Singleton.f(source);
                 if (!(this.source instanceof Obj) && !LogObj.check(config, level, sender)) return this;
-                final Machine machine = Machine.current();
-                final fURI at = Machine.Helper.locate(machine.vid(), address);
-                if (machine.memory().findSpace(at) instanceof MachineSpace space) {
+                if (owner instanceof MachineSpace space) {
                     final LogAnalyzer analyzer = space.logAnalyzer(at);
                     if (analyzer != null) analyzer.count(level, sender);
                 }
