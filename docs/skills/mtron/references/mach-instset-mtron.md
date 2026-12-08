@@ -14,7 +14,7 @@ is the processor of the machine at `::a::`):
 
 | slot   | type           | holds                                                                 |
 |--------|----------------|-----------------------------------------------------------------------|
-| `isa`  | `instset::T`   | the visible vocabulary: types, instructions, rewrites, sugars         |
+| `instset`  | `instset::T`   | the visible vocabulary: types, instructions, rewrites, sugars         |
 | `compiler` | `compiler::T`  | the map from source to `code::T`                                      |
 | `mem`  | `memory::T`    | the address space: relative bindings and the index of absolute spaces |
 | `net`  | `network::T`   | reach (peers), presence (listeners) and names (prefixes)              |
@@ -47,7 +47,7 @@ pop()
 
 | slot          | in a pushed child                                                                           |
 |---------------|---------------------------------------------------------------------------------------------|
-| `mem`, `isa`  | a level over the parent's: the parent's later writes read through, the child's stay its own |
+| `mem`, `instset`  | a level over the parent's: the parent's later writes read through, the child's stay its own |
 | `net`         | a level of its own: peers and listeners are not inherited; names inherit by shadowing       |
 | `proc`        | a fresh processor of the parent's architecture, with its own computers and fail stacks      |
 | `compiler`        | a deep clone of the parent's at the push: a later write on either side stays on that side   |
@@ -57,7 +57,7 @@ declaration wins.
 
 | slot  | a name denotes                       | example                                   |
 |-------|--------------------------------------|-------------------------------------------|
-| `isa` | a scheme alias for a vocabulary root | `math:cos` → `/m/math/inst/cos`           |
+| `instset` | a scheme alias for a vocabulary root | `math:cos` → `/m/math/inst/cos`           |
 | `net` | an authority                         | `//ginger/a` → `ws://ginger.local:8555/a` |
 | `mem` | a path (the redirect table)          | `cos` → `/m/inst/cos`                     |
 
@@ -72,7 +72,7 @@ consulted by the instset's resolver; the three slots are disjoint, so the order 
 */m/instset?docq
 ```
 
-`isa` is a frame's visible vocabulary, the union of
+`instset` is a frame's visible vocabulary, the union of
 
 1. the frame's own `type`, `inst`, `rewrite` and `sugar` entries;
 2. `reference`, an ordered list of the vids of the sets it imported, held by reference, never copied;
