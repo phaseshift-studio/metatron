@@ -19,6 +19,7 @@
 package studio.phaseshift.metatron.isa.m.type;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static studio.phaseshift.metatron.isa.m.math.mathInstSet.MATH_ISA_TID;
@@ -217,6 +218,81 @@ public class ObjsTest extends AbstractObjTest {
         assertEquals(cInt.MAYBE(), run.p(10).tid().s(), "d sets the point and keeps the span");
         assertEquals(2L, objs(run.p(10), plus2.p(5)).stream().count(), "{?}plus(2) and plus(2) stay two");
         assertEquals(run.p(15), objs(run.p(10), run.p(5)), "two {?}plus(2) bulk their points and keep their span");
+    }
+
+    /**
+     * EQUALITY READS THE BULK, IT NEVER WRITES IT: bags that bulk to the same members at the same counts are equal however
+     * their copies are laid out (in order, in coefficients, in copies that cancel), and comparing them leaves both lists
+     * as they were.
+     */
+    @Test
+    public void testEqualityLeavesBothBagsAsTheyAre() {
+        final Objs bag = MObjs.objs0();
+        bag.append(jnt(1));
+        bag.append(jnt(1));
+        bag.append(jnt(2));
+        final Objs same = MObjs.objs0();
+        same.append(jnt(2));
+        same.append(jnt(1).c(cInt.of(2)));
+        same.append(jnt(2).c(cInt.of(-1)));
+        same.append(jnt(2));
+        assertEquals(bag, same, "{1,1,2} and {2,int{2}::1,int{-1}::2,2} bulk alike");
+        assertEquals(same, bag, "and alike the other way");
+        assertEquals(List.of(jnt(1), jnt(1), jnt(2)), bag.stream().toList(), "the compared bag keeps its copies");
+        assertEquals(
+                List.of(jnt(2), jnt(1).c(cInt.of(2)), jnt(2).c(cInt.of(-1)), jnt(2)),
+                same.stream().toList(),
+                "and so does the other");
+        assertNotEquals(bag, objs(jnt(1), jnt(2)), "{1,2} holds one copy of 1");
+        assertNotEquals(bag, "{1,1,2}", "a bag equals no java string");
+    }
+
+    /**
+     * a bag compares by its bulk, from the bag's side (a member's own equals does not look into a bag): a bag that
+     * bulks to one member equals that member, one whose copies cancel equals noobj, and spanned instructions bulk by
+     * their points and keep their spans
+     */
+    @Test
+    public void testEqualityComparesTheBulk() {
+        final Objs pair = MObjs.objs0();
+        pair.append(jnt(1));
+        pair.append(jnt(1));
+        assertEquals(pair, jnt(1).c(cInt.of(2)), "a bag that bulks to one member equals that member");
+        final Objs canceled = MObjs.objs0();
+        canceled.append(jnt(1));
+        canceled.append(jnt(1).c(cInt.of(-1)));
+        assertEquals(canceled, noobj(), "a bag whose copies cancel equals noobj");
+        final Inst plus2 = plus_(jnt(2)).tryToInst().asInst();
+        final Inst run = plus2.tid(plus2.tid().s(cInt.MAYBE()));
+        final Obj plus3 = plus_(jnt(3)).tryToInst();
+        final Objs runs = MObjs.objs0();
+        runs.append(run.p(10));
+        runs.append(run.p(5));
+        runs.append(plus3);
+        assertEquals(runs, objs(plus3, run.p(15)), "two {?}plus(2) bulk their points");
+        assertNotEquals(runs, objs(plus3, plus2.p(15)), "and keep their span");
+    }
+
+    /**
+     * a comparison made while a bag is walked leaves the walk standing, the walked bag on either side of it: an equals
+     * that bulked both bags in place ended the walk with ConcurrentModificationException, on one thread
+     * (dckrSpaceTest.testNetworkGraphLinks, 2026-12-08)
+     */
+    @Test
+    public void testEqualityDuringAWalkOfTheBag() {
+        final Objs bag = MObjs.objs0();
+        bag.append(jnt(1));
+        bag.append(jnt(1));
+        bag.append(jnt(2));
+        final Obj same = objs(jnt(2), jnt(1), jnt(1));
+        assertEquals(
+                List.of(true, true, true),
+                bag.stream().map(member -> bag.equals(same)).toList(),
+                "the walked bag compares");
+        assertEquals(
+                List.of(true, true, true),
+                bag.stream().map(member -> same.equals(bag)).toList(),
+                "the walked bag is compared");
     }
 
     @ParameterizedTest

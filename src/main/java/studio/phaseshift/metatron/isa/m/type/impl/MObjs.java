@@ -127,26 +127,48 @@ public class MObjs implements Objs, AutoCloseable {
 
     private MObjs attemptBulk(final boolean force) {
         if (force || this.jvm.size() > BULK_TRIGGER) {
-            final Map<Obj, cInt> map = new LinkedHashMap<>();
-            // A SPAN IS PART OF THE OBJ ({s}inst{p}, Marko 2026-11-10): a spanned obj bulks by its point p and
-            // keeps its span. c(one) folds a span into the point and drops it, so {?}plus(2) bulked with plus(2)
-            for (final Obj o : this.jvm) {
-                final boolean spanned = !o.tid().s().isOne();
-                map.merge(
-                        spanned ? o.p(cInt.ONE()) : o.c(studio.phaseshift.metatron.furi.C::one),
-                        spanned ? o.tid().p() : o.c(),
-                        cInt::plus);
-            }
+            final Map<Obj, cInt> bulk = this.bulk();
             this.jvm.clear();
-            // COPIES THAT CANCEL ARE GONE: zero copies of an obj is noobj, the ring's zero, and noobj is no member of a
-            // stream (Marko, 2026-11-22) -- {2,[a,b,c]} with {-1}2 is [a,b,c], never {[a,b,c],noobj}
-            map.forEach((k, v) -> {
-                if (!v.isZero()) this.jvm.add(k.tid().s().isOne() ? k.c(v) : k.p(v));
-            });
-            assert this.jvm.size() <= map.size();
-            map.clear();
+            bulk.forEach((obj, count) -> this.jvm.add(member(obj, count)));
         }
         return this;
+    }
+
+    /**
+     * WHAT THE BAG BULKS TO, READ WITHOUT WRITING IT: each member at coefficient one, keyed to the count its copies sum
+     * to. {@link #attemptBulk} lays the bag out as this bulk and {@link #equals} compares it, so the two judge one bulk.
+     */
+    private Map<Obj, cInt> bulk() {
+        final Map<Obj, cInt> bulk = new LinkedHashMap<>();
+        // A SPAN IS PART OF THE OBJ ({s}inst{p}, Marko 2026-11-10): a spanned obj bulks by its point p and keeps its
+        // span. c(one) folds a span into the point and drops it, so {?}plus(2) bulked with plus(2)
+        for (final Obj o : this.jvm) {
+            final boolean spanned = !o.tid().s().isOne();
+            bulk.merge(
+                    spanned ? o.p(cInt.ONE()) : o.c(studio.phaseshift.metatron.furi.C::one),
+                    spanned ? o.tid().p() : o.c(),
+                    cInt::plus);
+        }
+        // COPIES THAT CANCEL ARE GONE: zero copies of an obj is noobj, the ring's zero, and noobj is no member of a
+        // stream (Marko, 2026-11-22) -- {2,[a,b,c]} with {-1}2 is [a,b,c], never {[a,b,c],noobj}
+        bulk.values().removeIf(cInt::isZero);
+        return bulk;
+    }
+
+    /**
+     * one member of a bulk: the obj at its count, a spanned obj at its point
+     */
+    private static Obj member(final Obj obj, final cInt count) {
+        return obj.tid().s().isOne() ? obj.c(count) : obj.p(count);
+    }
+
+    /**
+     * a bulk of one member or none as the obj it is, as {@link #tryToShrink} answers a bulked bag
+     */
+    private static Obj shrink(final Map<Obj, cInt> bulk) {
+        if (bulk.isEmpty()) return noobj();
+        final Map.Entry<Obj, cInt> only = bulk.entrySet().iterator().next();
+        return member(only.getKey(), only.getValue());
     }
 
     private Obj tryToShrink() {
@@ -360,32 +382,43 @@ public class MObjs implements Objs, AutoCloseable {
         return Helper.objToString(this);
     }
 
+    /**
+     * THE HASH IS THE LAYOUT'S, NOT THE BULK'S (open): {@link #equals} compares what a bag bulks to, but this hashes the
+     * list as laid out, so equal bags laid out differently ({1,1,2} and {int{2}::1,2}) hash apart, and a hashed
+     * collection holding the one misses the other. A hash of the bulk would close that, at the cost of a bulk per hash.
+     */
     @Override
     public int hashCode() {
         return this.isNoObj() ? noobj().hashCode() : Objects.hash(this.jvm.size(), this.vid);
     }
 
+    /**
+     * EQUALITY READS THE BULK, IT NEVER WRITES IT (2026-12-08): two bags are equal when they bulk to the same members at
+     * the same counts, in any order ({@link #bulk}), and a bag that bulks to one member or none compares as that member
+     * or noobj. Bulking both bags in place to compare them cleared and refilled their lists, so a comparison ended every
+     * walk over either bag -- a variable-stack merge comparing a rec that held the bag {@link Objs#autoResolve} was
+     * walking threw ConcurrentModificationException on one thread (dckrSpaceTest.testNetworkGraphLinks) -- and changed
+     * the hashCode of a bag a hashed collection held.
+     */
     @Override
     public boolean equals(final Object other) {
+        if (this == other) return true;
+        if (!(other instanceof Obj that)) return false;
         // zero members is the one zero: equal to any zero-coefficient obj, no bulking needed
-        if (this.isNoObj() && other instanceof Obj otherObj && otherObj.isNoObj()) return true;
-        final Obj a;
-        final Obj b;
-        a = this.attemptBulk(true).tryToShrink();
-        if (other instanceof MObjs) {
-            b = (((MObjs) other).attemptBulk(true).tryToShrink()); // TODO: might require attemptBulk(true)
-        } else {
-            b = (Obj) other;
+        if (this.isNoObj() && that.isNoObj()) return true;
+        final Map<Obj, cInt> bulk = this.bulk();
+        if (that instanceof MObjs thatBag) {
+            final Map<Obj, cInt> thatBulk = thatBag.bulk();
+            if (bulk.size() > 1 && thatBulk.size() > 1) return bulk.equals(thatBulk);
+            return (thatBulk.size() > 1 ? that : shrink(thatBulk)).equals(bulk.size() > 1 ? this : shrink(bulk));
         }
-        if (a instanceof Objs && b instanceof Objs) {
-            return new HashSet<>(a.jvm()).equals(new HashSet<>(b.jvm()));
-        } /* else if (a instanceof MObjs) {
-              return b.equals(((MObjs) a).attemptBulk(true).tryToShrink());
-          } else if (b instanceof MObjs) {
-              return a.equals(((MObjs) b).attemptBulk(true).tryToShrink());
-          }*/ else {
-            return b.equals(a);
-        }
+        // another stream (a LazyObjs) is compared by its members as they are
+        if (bulk.size() > 1 && that instanceof Objs)
+            return bulk.entrySet().stream()
+                    .map(e -> member(e.getKey(), e.getValue()))
+                    .collect(Collectors.toSet())
+                    .equals(new HashSet<Obj>(that.jvm()));
+        return that.equals(bulk.size() > 1 ? this : shrink(bulk));
     }
 
     @Override
