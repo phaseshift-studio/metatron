@@ -18,6 +18,12 @@ links here where it applies. AGENTS.md's "Tests" section is the summary.
 - Use standalone `@Test` methods only for multistep orchestration (e.g., concurrency tests, complex setup/teardown) or
   non-tabular scenarios.
 - The `%` delimiter avoids collision with mtron syntax which use commas, pipes, semicolons.
+- When a CSV column starts with a single-quoted mtron string, set `quoteCharacter` to a character absent from the row
+  so JUnit preserves the mtron quotes.
+- When a row depends on uncertain syntax or fixture behavior, check the expression on the same execution path the
+  test uses.
+- Before a scratch test script edits files it will restore from a commit, check that each target matches that commit,
+  including staged and unstaged changes. Save pending edits before running the script.
 - The `@TestData` test method annotation enables preloading data (or configuring metatron state) prior to test
   evaluation.
 
