@@ -4,12 +4,12 @@
 Two parts. A throwaway repository whose src/test holds every shape of user the selector must find (or must not:
 longer identifiers, a file name inside a longer one, a base class or a helper that names the change only in a
 comment, a class whose only annotation is no test annotation, a class or interface with tests named after an @ in
-a string), and a dispatcher whose body, and only its body, hands its callers a class they never name. And rows on
-this repository's own tree: the incidents the selector answers (PeerCluster reaches
-MariaDBMultiServerSingleSpaceTest through an abstract base; mParser.m_furi is called by fURITest;
-fsSpace is mounted by llmInstSetTest, sysInstSetTest and ObjZipSerializerTest; fsBinaryReadTest writes through
-ObjHTMLSerializer by naming only MIME), the classes whose tests carry a composed annotation, and the test-class rule
-over every class it could misjudge. Needs git and python3.
+a string, a scratch probe under src/test/java/.probe), and a dispatcher whose body, and only its body, hands its
+callers a class they never name. And rows on this repository's own tree: the incidents the selector answers
+(PeerCluster reaches MariaDBMultiServerSingleSpaceTest through an abstract base; mParser.m_furi is called by
+fURITest; fsSpace is mounted by llmInstSetTest, sysInstSetTest and ObjZipSerializerTest; fsBinaryReadTest writes
+through ObjHTMLSerializer by naming only MIME), the classes whose tests carry a composed annotation, and the
+test-class rule over every class it could misjudge. Needs git and python3.
 
     python3 bin/test/test-select.py
 """
@@ -111,6 +111,8 @@ HARBOR = {
     TEST_JAVA + 'KelpTest.java': 'class KelpTest { Kelp kelp; @Test void t() {} }',
     TEST_JAVA + 'SignalTest.java': 'class SignalTest { Object o = new MIME().serializer(); @Test void t() {} }',
     # names the selector must not take for users
+    # a scratch probe: gitignored, yet rsynced, compiled and named like a test (observation 0086)
+    'src/test/java/.probe/BeaconProbeTest.java': 'class BeaconProbeTest { Beacon b; @Test void probe() {} }',
     TEST_JAVA + 'LongerNameTest.java':
         'class LongerNameTest { BeaconLight a; Object myBeacon, Beacon_2, $Beacon; @Test void t() {} }',
     TEST_JAVA + 'FlagsTest.java': 'class FlagsTest { Beacon b; @TestReport void notATest() {} }',  # no test method
@@ -211,6 +213,11 @@ class SyntheticHarborTest(unittest.TestCase):
         r = self.select('src/main/mtron/harbor/harbor.mtron')
         self.assertEqual(selected(r.stdout), {'SoundTest', 'ChimeTest', 'HarborMtronTest', 'KnotsTest', 'FathomTest'})
         self.assertNotIn('  inst:', r.stderr)
+
+    def test_a_scratch_probe_is_never_a_user(self):
+        r = self.select('Beacon')
+        self.assertNotIn('BeaconProbeTest', selected(r.stdout))
+        self.assertNotIn('.probe', r.stderr)
 
     def test_a_dispatcher_hands_its_users_the_classes_its_body_names(self):
         r = self.select('--explain', 'Bell')

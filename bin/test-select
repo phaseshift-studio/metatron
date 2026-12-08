@@ -171,6 +171,8 @@ def main(argv: list[str]) -> int:
         queue += [(name, arg) for name in names]
     files: dict[Path, tuple[str, str]] = {}  # each searched file: its text, and a Java file's without comments
     for p in sorted((root / 'src' / 'test').rglob('*')) + sorted((root / 'boot').rglob('*.mtron')):
+        if p.is_relative_to(root / 'src/test/java/.probe'):
+            continue
         raw = p.read_bytes() if p.is_file() else b'\0'
         if b'\0' not in raw[:8192]:
             text = raw.decode('utf-8', errors='replace')
