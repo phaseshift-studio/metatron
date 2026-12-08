@@ -399,7 +399,7 @@ For one arm we can write out the work as code. Read the person, take the town fi
 its name. The same three coordinates can be handed to the space in one reference.
 
 ```mtron
-mtron> *people/marko.rshift(town).rshift(name)
+mtron> *people/marko>>town>>name
 ==>'Santa Fe'
 mtron> *<people/marko/town/name>
 ==>'Santa Fe'

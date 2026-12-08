@@ -301,27 +301,30 @@ tags.
 
 How long must an invariant hold? A station archive may be asked for the temperature at a particular station
 years after the observation. A query that asks for today's total needs the station keys only until it has
-selected the readings to add. Consider two possible observations of Mesa Ridge and Santa Fe.
+selected the readings to add. Build two hypothetical snapshots of Mesa Ridge and Santa Fe from the
+weather data. For morning, take Mesa Ridge's current temperature and Santa Fe's lowest reading.
+For evening, order each station's readings by value and take the middle one.
 
 ```mtron_pre
-morning -> [mesa_ridge=>18,santa_fe=>18]
-evening -> [mesa_ridge=>17,santa_fe=>19]
+*/data/weather.-<[mesa_ridge => >><mesa_ridge/temp>, /
+                  santa_fe   => >><santa_fe/readings>.inf()].to(morning)
+*/data/weather.-<[mesa_ridge => >><mesa_ridge/readings>.order()>>1, /
+                  santa_fe   => >><santa_fe/readings>.order()>>1].to(evening)
 *morning/+.sum()
 *evening/+.sum()
 ```
 
-Both sums are $36$. Once a peer has sent that partial sum, the next peer can add it to the other stations'
+Both sums are $33$. Once a peer has sent that partial sum, the next peer can add it to the other stations'
 partials. Two readings and their keys have been reduced to one number in transit. Tomorrow a climatologist
-asks which stations reported $18$ that morning. The archive can name both. An archive that kept only $36$
-could equally well have held the evening observations. Take the converse of each station record and look up
-$18$. The morning record names both stations and the evening record names none.
+asks which stations reported $18$ that morning. Take the converse of each station record and look up $18$.
+The morning record names Mesa Ridge and the evening record names none.
 
 ```mtron_pre
 *morning.conv() >> 18
 *evening.conv() >> 18
 ```
 
-No operation on $36$ can recover that answer.
+No operation on $33$ can recover that answer.
 
 Let $S(D)$ be what is kept at some point in a computation. A later read $R$ can be answered from it exactly
 when there is a function $g$ such that $R(D)=g(S(D))$ for every admissible $D$. Apply this test at the point where a
@@ -431,7 +434,7 @@ while it emits one arrow per reading. The one-row name table continues from `san
 
 ```mtron_pre
 *</data/weather/+/>.(station=>rel::T){ /
-  rng().rshift(readings).map(-<[_=>*station.dom()]) /
+  rng()>>readings.map(-<[_=>*station.dom()]) /
 }.sum?rec<=rec{*}().to(by_reading)
 [santa_fe=>'Santa Fe'].to(by_station)
 *by_reading.mult(*by_station).to(named_readings)

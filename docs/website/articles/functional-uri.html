@@ -910,7 +910,7 @@ both walks. An application can ask for the person's name or the town's name with
 which string.</p>
 <p>For one arm we can write out the work as code. Read the person, take the town field, then take
 its name. The same three coordinates can be handed to the space in one reference.</p>
-<pre><code class="language-mtron">mtron&gt; *people/marko.rshift(town).rshift(name)
+<pre><code class="language-mtron">mtron&gt; *people/marko&gt;&gt;town&gt;&gt;name
 ==&gt;'Santa Fe'
 mtron&gt; *&lt;people/marko/town/name&gt;
 ==&gt;'Santa Fe'

@@ -888,27 +888,29 @@ tags.</p>
 <h3 id="sec-what-a-query-can-forget">What a query can forget</h3>
 <p>How long must an invariant hold? A station archive may be asked for the temperature at a particular station
 years after the observation. A query that asks for today's total needs the station keys only until it has
-selected the readings to add. Consider two possible observations of Mesa Ridge and Santa Fe.</p>
-<pre><code class="language-mtron">mtron&gt; morning -&gt; [mesa_ridge=&gt;18,santa_fe=&gt;18]
-==&gt;[mesa_ridge=&gt;18,santa_fe=&gt;18]
-mtron&gt; evening -&gt; [mesa_ridge=&gt;17,santa_fe=&gt;19]
-==&gt;[mesa_ridge=&gt;17,santa_fe=&gt;19]
+selected the readings to add. Build two hypothetical snapshots of Mesa Ridge and Santa Fe from the
+weather data. For morning, take Mesa Ridge's current temperature and Santa Fe's lowest reading.
+For evening, order each station's readings by value and take the middle one.</p>
+<pre><code class="language-mtron">mtron&gt; */data/weather.-&lt;[mesa_ridge =&gt; &gt;&gt;&lt;mesa_ridge/temp&gt;,
+                         santa_fe   =&gt; &gt;&gt;&lt;santa_fe/readings&gt;.inf()].to(morning)
+==&gt;[mesa_ridge=&gt;18,santa_fe=&gt;15]
+mtron&gt; */data/weather.-&lt;[mesa_ridge =&gt; &gt;&gt;&lt;mesa_ridge/readings&gt;.order()&gt;&gt;1,
+                         santa_fe   =&gt; &gt;&gt;&lt;santa_fe/readings&gt;.order()&gt;&gt;1].to(evening)
+==&gt;[mesa_ridge=&gt;17,santa_fe=&gt;16]
 mtron&gt; *morning/+.sum()
-==&gt;36
+==&gt;33
 mtron&gt; *evening/+.sum()
-==&gt;36
+==&gt;33
 </code></pre>
-<p>Both sums are \(36\). Once a peer has sent that partial sum, the next peer can add it to the other stations'
+<p>Both sums are \(33\). Once a peer has sent that partial sum, the next peer can add it to the other stations'
 partials. Two readings and their keys have been reduced to one number in transit. Tomorrow a climatologist
-asks which stations reported \(18\) that morning. The archive can name both. An archive that kept only \(36\)
-could equally well have held the evening observations. Take the converse of each station record and look up
-\(18\). The morning record names both stations and the evening record names none.</p>
+asks which stations reported \(18\) that morning. Take the converse of each station record and look up \(18\).
+The morning record names Mesa Ridge and the evening record names none.</p>
 <pre><code class="language-mtron">mtron&gt; *morning.conv() &gt;&gt; 18
 ==&gt;mesa_ridge
-==&gt;santa_fe
 mtron&gt; *evening.conv() &gt;&gt; 18
 </code></pre>
-<p>No operation on \(36\) can recover that answer.</p>
+<p>No operation on \(33\) can recover that answer.</p>
 <p>Let \(S(D)\) be what is kept at some point in a computation. A later read \(R\) can be answered from it exactly
 when there is a function \(g\) such that \(R(D)=g(S(D))\) for every admissible \(D\). Apply this test at the point where a
 query can release its input. To compute a mean across peers with different numbers of readings, keep
@@ -997,7 +999,7 @@ maintenance of those rows <a href="#sec-references">[17]</a>.</p>
 <p>The first read pulls the weather records and builds an index by temperature. It keeps the station key
 while it emits one arrow per reading. The one-row name table continues from <code>santa_fe</code> to the station name.</p>
 <pre><code class="language-mtron">mtron&gt; *&lt;/data/weather/+/&gt;.(station=&gt;rel::T){
-         rng().rshift(readings).map(-&lt;[_=&gt;*station.dom()])
+         rng()&gt;&gt;readings.map(-&lt;[_=&gt;*station.dom()])
        }.sum?rec&lt;=rec{*}().to(by_reading)
 ==&gt;[16=&gt;{mesa_ridge,santa_fe},
     17=&gt;mesa_ridge,
