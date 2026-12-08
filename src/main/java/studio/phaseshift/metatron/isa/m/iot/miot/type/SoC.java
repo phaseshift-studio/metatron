@@ -35,7 +35,6 @@ import java.util.function.BiFunction;
 import java.util.stream.Collectors;
 
 import static studio.phaseshift.metatron.Tokens.STR_TID;
-import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
 import static studio.phaseshift.metatron.isa.m.iot.miot.miotInstSet.*;
 import static studio.phaseshift.metatron.isa.m.mInstSet.URI_TYPE;
 import static studio.phaseshift.metatron.isa.m.parser.mFluent.StartLess.*;
@@ -148,7 +147,7 @@ public final class SoC {
                 .inst(MIOT_INST_TID.extend("render").dom(MIOT_WEMOS_D1_MINI_TID).rng(STR_TID), lst(), (lhs, inst) -> {
                     final Map<Integer, String> pinMap = pinMap(lhs.asRec());
                     final String rendering = """
-                                             
+
                                              {{b}}___________________
                                              {{b}}|                 |
                                              {{b}}|%7s  %7s    %7s  %7s {{b}}|  %4s
@@ -161,7 +160,7 @@ public final class SoC {
                                              {{b}}|          %7s  %7s{{b}} |
                                              {{b}} \\_               |
                                              {{b}}   +____{{y}}USB{{b}}_______|{{X}}
-                                             
+
                                              """.formatted(
                             pinMap.get(1), pinMap.get(16), pinMap.get(23), pinMap.get(8),
                             "{{w}}nc",
@@ -182,12 +181,12 @@ public final class SoC {
                 })
                 .inst(miotInstSet.MIOT_INST_TID.extend("reboot").dom(MIOT_DEVICE_TID).rng(MIOT_DEVICE_TID), lst(),
                         (lhs, inst) -> {
-                            final fURI toVID = miotInstSet.deduceVID(lhs, f("+").extend(lhs.tid().name()));
-                            Machine.current().memory().write(toVID.extend("status"), uri("offline"));
+                            final fURI toVID = lhs.vid();
+                            if (null != toVID)
+                                Machine.current().memory().write(toVID.extend("status"), uri("offline"));
                             return lhs;
                         })
                 .create(types, insts);
     }
 
 }
-                

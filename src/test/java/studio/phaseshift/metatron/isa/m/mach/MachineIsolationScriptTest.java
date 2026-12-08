@@ -21,7 +21,6 @@ package studio.phaseshift.metatron.isa.m.mach;
 import studio.phaseshift.metatron.AbstractMetatronTest;
 import studio.phaseshift.metatron.StatefulCSVSource;
 import studio.phaseshift.metatron.StatefulParametrizedTest;
-import studio.phaseshift.metatron.isa.m.mach.type.Component;
 
 /**
  * MACHINE navigation as a stateful script — the movement half of the machine-isolation family, beside
@@ -53,7 +52,7 @@ public class MachineIsolationScriptTest extends AbstractMetatronTest {
     /* ============================================================================================
      * WHY THERE IS NO TEST HERE FOR "A MACHINE NOTHING HOLDS" THAT IS NOT THE ROOT.
      *
-     * The guard in POP asks about CONTAINMENT — `!(here.parent() instanceof Machine)` — and there are nominally
+     * The guard in POP asks about CONTAINMENT — `here.parent() == null` — and there are nominally
      * two ways to have no container: the root, and a machine minted at an address rather than pushed
      * (`machine::[=>]@/random/location`). Only the FIRST is a state a program can be in, and the second branch is
      * defensive. Measured, on this suite:

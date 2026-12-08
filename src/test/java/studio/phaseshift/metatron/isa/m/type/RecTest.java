@@ -68,6 +68,18 @@ public class RecTest extends AbstractObjTest {
         Machine.current().memory().stackBaseFrame().at(f("+"), uri(NOOBJ).c(cInt::zero), MUTABLE);
     }
 
+    @Test
+    public void testRelativeReferenceUsesItsCurrentReadScope() {
+        final Rec shared = rec(uri("b"), auto_from_(f("../../x")).tryToInst());
+        final Rec one = rec(uri("a"), shared, uri("x"), jnt(1));
+        final Rec two = rec(uri("a"), shared, uri("x"), jnt(2));
+        final Uri path = uri("a/b");
+        assertEquals(jnt(1), one.at(path));
+        assertEquals(jnt(2), two.at(path));
+        assertEquals(noobj(), shared.at("b"));
+        assertEquals(jnt(1), one.at(path));
+    }
+
     // one of the sample's ends is its own key (1=>a meets a=>1), so its products with itself hold walks and the
     // multiplicative rows compare walks, not [=>] with [=>] (mInstSetTest registers rec with this sample too)
     private Obj sample() {
@@ -226,7 +238,7 @@ public class RecTest extends AbstractObjTest {
             "{2}[a=>1,b=>2,c=>3]>>{a,{23}b/,c}>>                                        % {46}2",
             "{2}[a=>1,b=>2,c=>3]>>{a,{23}b/,c}                                          % {{2}1,{46}b=>2,{2}3}",
             "{2}[a=>1,b=>2,c=>3]>>{a,{23}b/,c}                                          % {2}[{1,{23}b=>2,3}]>-",
-            "{2}[a=>1,b=>2,c=>3]>>{a,b,c}.<<                                            % {6}[a=>1,b=>2,c=>3]",
+            "{2}[a=>1,b=>2,c=>3]>>{a,b,c}.<<                                            % noobj",
             "{2}[a=>1,b=>2,c=>{4}3]>>c                                                  % {8}3",
             // "{2}[a=>1,b=>2,c=>3]>>{a,{23}b/,c}.<<                                       % {25}[a=>1,b=>2,c=>3]", // TODO: review: is this the semantics we want?
             // AN INTERIOR ADDRESS READS AS ITS SUBTREE (Marko, 2026-11-24), as a space reads one: flat, path-keyed and
@@ -290,8 +302,7 @@ public class RecTest extends AbstractObjTest {
             "[a=>{2}[1,2,3]]>>(a/+)                                                      % {{2}1,{2}2,{2}3}",
             "[a=>{2}[b=>1]]>>a>>b                                                        % {2}1",
             "[y=>[c=>7],a=>{[b=>!*<../../y>],[q=>1]},a/b/d=>2]>>(a/b)                    % [c=>7,d=>2]",
-            // a lst in a bag has no parent of its own; the read gives it the link back to the holder
-            "[a=>{[[b=>1]],[q=>2]}]>>(a/0).rshift(<..>).<<                                         % [a=>{[[b=>1]],[q=>2]}]",
+            "[a=>{[[b=>1]],[q=>2]}]>>(a/0).rshift(<..>).<<                                         % noobj",
             "[x=>[b=>[c=>1]],a=>!*<../x>,a/b/c=>2]>>(a/b)                                % [c=>{1,2}]",
             "[x=>[b=>[c=>1]],a=>!*<../x>,a/b/c=>2]>>(a/b/c)                              % {1,2}",
             // OPEN, the costs of reading the normal form, each as the merge holds it: a reference inside a bulked poly

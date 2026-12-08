@@ -22,14 +22,11 @@ import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.isa.m.type.Obj;
 import studio.phaseshift.metatron.util.MTronException;
 
-import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
-
 public abstract class MObj implements Obj, Cloneable {
 
     protected Object jvm;
     protected fURI tid;
     protected fURI vid;
-    protected Obj parent = null;
 
     protected MObj() {
         // for non-standard constructions
@@ -43,17 +40,6 @@ public abstract class MObj implements Obj, Cloneable {
 
     public static <O extends Obj> O of(final Object jvm, final fURI tid, final fURI vid, final Class<O> clazz) {
         return Obj.Helper.construct(clazz, jvm, tid, vid);
-    }
-
-    @Override
-    public <O extends Obj> O parent(final Obj parent) {
-        this.parent = parent;
-        return (O) this;
-    }
-
-    @Override
-    public Obj parent() {
-        return null == this.parent ? noobj() : this.parent;
     }
 
     @Override

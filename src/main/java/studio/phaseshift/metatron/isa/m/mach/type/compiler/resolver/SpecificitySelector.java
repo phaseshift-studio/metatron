@@ -18,6 +18,7 @@
 
 package studio.phaseshift.metatron.isa.m.mach.type.compiler.resolver;
 
+import studio.phaseshift.metatron.isa.m.mach.type.Component;
 import studio.phaseshift.metatron.Tokens;
 import studio.phaseshift.metatron.furi.c.cInt;
 import studio.phaseshift.metatron.furi.fURI;
@@ -30,7 +31,6 @@ import studio.phaseshift.metatron.isa.m.type.Inst;
 import studio.phaseshift.metatron.isa.m.type.Obj;
 import studio.phaseshift.metatron.isa.m.type.Poly;
 import studio.phaseshift.metatron.isa.m.type.Type;
-import studio.phaseshift.metatron.isa.m.type.impl.MRec;
 import studio.phaseshift.metatron.util.Tuple;
 
 import java.util.*;
@@ -65,7 +65,7 @@ import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
  *
  * @author Marko A. Rodriguez (http://markorodriguez.com)
  */
-public class SpecificitySelector extends MRec implements Selector {
+public class SpecificitySelector extends Component.Base implements Selector {
 
     /**
      * the resolver's lookup and hint composition, timed while a run is profiled

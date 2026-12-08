@@ -23,16 +23,15 @@ import studio.phaseshift.metatron.isa.Space;
 import studio.phaseshift.metatron.isa.m.type.Obj;
 import studio.phaseshift.metatron.isa.m.type.Rec;
 import studio.phaseshift.metatron.isa.m.type.TypeGraph;
-import studio.phaseshift.metatron.isa.m.type.impl.MRec;
 import studio.phaseshift.metatron.isa.m.mach.type.ComponentUnion;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
+import studio.phaseshift.metatron.isa.m.mach.type.Component;
 import studio.phaseshift.metatron.isa.m.mach.type.Memory;
 import studio.phaseshift.metatron.util.MTronException;
 
 import java.util.Set;
 
 import static studio.phaseshift.metatron.Tokens.SPACE;
-import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
 import static studio.phaseshift.metatron.isa.m.mach.machInstSet.MACH_MEMORY_TID;
 import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
@@ -53,7 +52,7 @@ import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
  * catch-all {@code /#} space claims every relative vid, so {@code who -> 1} written in a child landed in the
  * root's space and was readable from a sibling. The split is the one {@link Memory#write} already makes.
  */
-public class MemoryUnion extends MRec implements Memory, ComponentUnion<Memory> {
+public class MemoryUnion extends Component.Base implements Memory, ComponentUnion<Memory> {
 
     private Memory current;
     private final Memory previous;

@@ -702,17 +702,16 @@ public interface Lst extends Poly<Lst, List<Obj>> {
                             Stream.of(autoToggle(alst, alst.jvm().get(k.intValue().intValue()), doAuto));
                 }
                 if (key.uriValue().segmentLength() == 1) {
-                    return (OBJ) objs(result.filter(x -> !x.isNoObj()).map(x -> x.c(c -> c.mult(cKey)).parent(alst)));
+                    return (OBJ) objs(result.filter(x -> !x.isNoObj()).map(x -> x.c(c -> c.mult(cKey))));
                 } else {
                     // Multi-segment path: recurse into the matched element keeping the
                     // doAuto toggle — atDirect must stay raw to the very end (only the
                     // final stored value is resolved/unresolved by the toggle).
-                    return (OBJ) objs(result.filter(x -> !x.isNoObj()).filter(Obj::isPoly).map(x -> (Poly<?, ?>) x.c(c -> c.mult(cKey)).parent(alst))
-                            .map(r -> isBranch ?
-                                    (doAuto ? r.at(uri(key.<Uri>as().uriValue().pretract(1).asBranch()))
-                                            : r.atDirect(uri(key.<Uri>as().uriValue().pretract(1).asBranch()))) :
-                                    (doAuto ? r.at(uri(key.<Uri>as().uriValue().pretract(1)))
-                                            : r.atDirect(uri(key.<Uri>as().uriValue().pretract(1))))));
+                    final fURI next = key.uriValue().pretract(1);
+                    final Uri nextKey = uri(isBranch ? next.asBranch() : next);
+                    return (OBJ) objs(result.filter(Obj::isPoly).map(x -> (Poly<?, ?>) x.c(c -> c.mult(cKey)))
+                            .map(r -> Poly.Helper.readBelow(doAuto ? alst : null, r,
+                                    child -> doAuto ? child.at(nextKey) : child.atDirect(nextKey))));
                 }
             } else {
                 throw MTronException.of("unknown key for lst: %s", key);

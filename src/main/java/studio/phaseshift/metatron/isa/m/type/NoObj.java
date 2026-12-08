@@ -103,11 +103,6 @@ public final class NoObj implements Obj, Inst {
     }
 
     @Override
-    public NoObj parent() {
-        return this;
-    }
-
-    @Override
     public boolean test(final Obj rhs) {
         return rhs.isNoObj() || rhs.c().isZeroable() || (rhs.hasVID() && rhs.vid().isZero());
     }

@@ -75,9 +75,8 @@ isa/mach/machInstSet.java                    ← type registration (machine::T e
 | Compiler  | `Component, Rec`                                  | `code::T → code::T` in three stages                                                                                                  | constructive (inherited/replaced)                                                                                                                                   |
 | Processor | `mThread, Component`                              | `code::T → obj`; the monadic execution engine                                                                                        | constructive                                                                                                                                                        |
 
-`Component` is a `Rec` that answers `machine()` by walking its `parent()` chain up to the nearest `Machine`
-(falling back to `mach0()`). Components are `Rec`s *on purpose*: memory and network must be reachable from mtron
-(`>>space`, `>>previous`), not just from Java accessors.
+`Component` is a `Rec` with a direct owner. `machine()` returns the owning `Machine` or `mach0()` before
+installation. Component configuration is readable from mtron, for example through `>>space` or `>>previous`.
 
 **The parental prefix contract.** `Component.Prefix` is the one algorithm by which a component manages its names:
 `prefixes()` (this level's rows), `previousLevel()` / `on(Machine)` (the level chain), `registerPrefix` /
@@ -429,10 +428,8 @@ But `Frame` was carrying three responsibilities that must be rehomed, not delete
    `atDirect(uri(MEM))` →
    `uri(MEM)` → `MObj.<init>` → `fURI.big()` → `memory()`. The field memoizes the slot and breaks that cycle.)
 
-2. **The upward link — done two ways, deliberately.** `push()` wires it explicitly (`child.parent(this)`) for the
-   components' `Component.machine()` walk, and a machine's address still carries its ancestry (`vid.retract(1)`-style
-   arithmetic), so an enclosing frame is reachable without a map. `Obj.parent()` on a machine that was never pushed
-   remains a `noobj`-returning stub.
+2. **The enclosing frame.** `push()` binds `Machine.parent()` to the enclosing machine. A machine without an
+   enclosing frame returns `null` from this accessor. Each machine's address also encodes its ancestry.
 
 3. **The downward/address index (`FRAMES`) — rehomed into memory, and stronger than the map was.** `push()` registers
    the child rec in the **root's** space (`Machine.root().memory().write(childVID, child)`), so `read(childVID)` from

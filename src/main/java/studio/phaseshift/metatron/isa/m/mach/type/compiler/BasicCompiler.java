@@ -25,18 +25,17 @@ import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
 
 import java.util.Map;
 import studio.phaseshift.metatron.furi.fURI;
+import studio.phaseshift.metatron.isa.m.mach.type.Component;
 import studio.phaseshift.metatron.isa.m.mach.type.Compiler;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.parser.mtronParser;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.resolver.ScoringResolver;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.rewriter.FixPointRewriter;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.typer.BasicTyper;
 import studio.phaseshift.metatron.isa.m.type.Obj;
-import studio.phaseshift.metatron.isa.m.type.impl.MRec;
 
 /**
- * BasicCompiler — the concrete {@code compiler::T}: a thin wrapper over the rec. It holds no Java
- * fields; its four stages ARE its rec entries, so a compiler is always introspectable — read
- * {@code .>>parser}, {@code .>>rewriter}, {@code .>>resolver}, {@code .>>typer} straight off the obj.
+ * BasicCompiler — the concrete {@code compiler::T}. Its four stages are rec entries accessible through
+ * {@code .>>parser}, {@code .>>rewriter}, {@code .>>resolver}, and {@code .>>typer}.
  * <p>
  * The defaults are data, not Java fallbacks: {@link #defaultStages()} supplies the four default
  * entries and {@link #stages(Map)} merges a caller's entries over them, so
@@ -45,7 +44,7 @@ import studio.phaseshift.metatron.isa.m.type.impl.MRec;
  *
  * @author Marko A. Rodriguez (http://markorodriguez.com)
  */
-public class BasicCompiler extends MRec implements Compiler {
+public class BasicCompiler extends Component.Base implements Compiler {
 
     public BasicCompiler(final Map<Obj, Obj> jvm, final fURI tid, final fURI vid) {
         super(jvm, tid, vid);

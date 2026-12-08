@@ -20,6 +20,7 @@ package studio.phaseshift.metatron.isa.m.space;
 
 import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.isa.Space;
+import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 import studio.phaseshift.metatron.isa.m.type.*;
 
 import java.util.Map;
@@ -41,6 +42,14 @@ public final class noobjSpace implements Space, InstSet {
     public static <S extends Space> S single() {
         return (S) INSTANCE;
     }
+
+    @Override
+    public Machine machine() {
+        return Machine.mach0();
+    }
+
+    @Override
+    public void machine(final Machine machine) {}
 
     @Override
     public void setup() {

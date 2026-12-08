@@ -20,7 +20,6 @@ package studio.phaseshift.metatron.isa.m.type;
 
 import studio.phaseshift.metatron.furi.c.cInt;
 import studio.phaseshift.metatron.furi.fURI;
-import studio.phaseshift.metatron.isa.m.type.impl.MLst;
 import studio.phaseshift.metatron.util.*;
 
 import java.util.*;
@@ -161,12 +160,6 @@ public interface Poly<P extends Poly<P, J>, J> extends Obj {
     default boolean isResolved(final boolean nested) {
         return true;
     }//return this.elements().allMatch(x -> x.isResolved(nested));
-    
-
-  /*  @Override
-    default Obj autoResolve(final Obj obj) {
-        return Obj.super.autoResolve(obj).parent(this);
-    }*/
 
 
     /// ///////////////////////////////////////////////////////////////////////////////////////
@@ -187,8 +180,46 @@ public interface Poly<P extends Poly<P, J>, J> extends Obj {
             return cycles.min();
         }
 
-        public static <OBJ extends Obj> OBJ autoToggle(final Obj parent, final Obj obj, final boolean autoResolve) {
-            return null == obj ? (OBJ) noobj() : (null != parent && autoResolve ? obj.autoResolve(parent) : obj).parent(parent);
+        public static <OBJ extends Obj> OBJ autoToggle(final Obj holder, final Obj obj, final boolean autoResolve) {
+            return (OBJ) (null == obj ? noobj() : null != holder && autoResolve ? obj.autoResolve(holder) : obj);
+        }
+
+        private record ReadScope(Poly<?, ?> holder, ReadScope enclosing) {}
+
+        private static final ScopedValue<ReadScope> READ_SCOPE = ScopedValue.newInstance();
+
+        /**
+         * The first dot step leaves the reference. Further dot steps climb the lexical holders of this read.
+         */
+        public static Obj readRelative(final Poly<?, ?> holder, final fURI target) {
+            fURI rest = target.pretract(1);
+            if (!rest.segments(0, "").equals(".."))
+                return 0 == rest.segmentLength() ? holder : holder.at(rest.toUri());
+            ReadScope scope = READ_SCOPE.isBound() ? READ_SCOPE.get() : null;
+            if (null == scope || scope.holder() != holder)
+                return noobj();
+            while (rest.segments(0, "").equals("..")) {
+                scope = scope.enclosing();
+                if (null == scope)
+                    return noobj();
+                rest = rest.pretract(1);
+            }
+            final ReadScope home = scope;
+            final fURI path = rest;
+            return 0 == path.segmentLength() ? home.holder()
+                    : ScopedValue.where(READ_SCOPE, home).call(() -> home.holder().at(path.toUri()));
+        }
+
+        /**
+         * Carry the lexical holder into the nested read for relative auto_from. A raw walk does not bind a holder.
+         */
+        public static Obj readBelow(final Poly<?, ?> holder, final Poly<?, ?> below,
+                                    final Function<Poly<?, ?>, Obj> read) {
+            if (null == holder)
+                return read.apply(below);
+            final ReadScope active = READ_SCOPE.isBound() ? READ_SCOPE.get() : null;
+            final ReadScope enclosing = null != active && active.holder() == holder ? active : new ReadScope(holder, null);
+            return ScopedValue.where(READ_SCOPE, new ReadScope(below, enclosing)).call(() -> read.apply(below));
         }
 
         public static Rec transformLstToRec(final Lst lhs, final fURI tid, final fURI vid) {
@@ -879,23 +910,12 @@ public interface Poly<P extends Poly<P, J>, J> extends Obj {
          * a bag read as their one fused rec, and a bulked rec as the rec its copies spread into, so
          * {@code [a=>{2}[b=>[x=>1]]]} reads {@code a/b} as {@code [x=>{2}1]}, as {@code [a=>[b=>[x=>{2}1]]]} does. The
          * callers are the keys an address runs through, in Rec.at and in Space.Helper.within, and the polys
-         * Space.Helper.held reads at an address. A holder, where one is passed (a walk passes none), becomes the parent
-         * of each poly of data read here, a rec of walks or a plain lst, so a link climbs to it: a reference's {@code ..}
-         * through a rec (Rec.at's {@code ..} step reads the link), and {@code <<} from either. A lst in a bag gets no
-         * parent elsewhere (an objs takes none): {@code [a=>{[[b=>1]],[q=>2]}]>>(a/0).<<.<<} is the holder. On main,
-         * Rec.at parented every poly here and Space.Helper.within none. A live poly (a space, a machine, a queue) is not
-         * re-parented here, nor a vec (a lst of reals, not of class MLst). Rec.at toggles the value before it reaches
-         * here, which parents a single value, a live one too, as on main, but not the members of a bag, so on that
-         * linear branch a live member of a bag keeps its parent, where main re-parented it; Rec.at's wildcard step still
-         * parents each member, as on main. Space.Helper.within toggles only code at a key it runs through, so a live value
-         * stored there keeps its parent.
+         * Space.Helper.held reads at an address. A holder supplies the enclosed read with its lexical scope.
          */
-        public static List<Obj> readsBelow(final Obj value, final Obj holder, final Function<Poly<?, ?>, Obj> read) {
+        public static List<Obj> readsBelow(final Obj value, final Poly<?, ?> holder, final Function<Poly<?, ?>, Obj> read) {
             return normal(value).stream()
                     .filter(Obj::isPoly)
-                    .map(poly -> read.apply((null == holder
-                            || !(MLst.class == poly.getClass() || Rec.Helper.holdsWalks(poly))
-                            ? poly : poly.parent(holder)).as()))
+                    .map(poly -> readBelow(holder, poly.as(), read))
                     .toList();
         }
 

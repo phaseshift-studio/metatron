@@ -113,14 +113,6 @@ public interface Obj
         return (O) this.c(cInt::antiSome);
     }
 
-    default <O extends Obj> O parent(final Obj parent) {
-        return (O) this;
-    }
-
-    default Obj parent() {
-        return noobj();
-    }
-
     default boolean isResolved(final boolean nested) {
         return true;
     }
@@ -1685,15 +1677,9 @@ public interface Obj
                             .body((lhs, inst) -> {
                                 final fURI target = inst.arg(0).uriValue();
                                 final Obj resolved;
-                                if (lhs.isPoly() && target.segments(0, "").equals("..")) {
-                                    // A ..-LED URI IS RELATIVE TO THE REFERENCE, not the machine: its first .. leaves
-                                    // the reference's own key, so the rest is read from the poly at() fired it with
-                                    // (the poly holding it), and a bare .. is that poly, so a poly can refer to itself
-                                    final fURI rest = target.pretract(1);
-                                    resolved = 0 == rest.segmentLength()
-                                            ? lhs
-                                            : lhs.<Poly<?, ?>>as().at(rest.toUri());
-                                } else resolved = Machine.read(target).autoResolve(lhs);
+                                if (lhs.isPoly() && target.segments(0, "").equals(".."))
+                                    resolved = Poly.Helper.readRelative(lhs.as(), target);
+                                else resolved = Machine.read(target).autoResolve(lhs);
                                 // A TYPE IS ITS NAME, so it comes back as itself, as from() hands back a type: a
                                 // dereferenced value is detached, but a type stripped of its vid is a nameless type
                                 // that no slot can be checked against (an auto_from element in a lst type slot NPE'd
@@ -2057,14 +2043,6 @@ public interface Obj
                                             : inst.arg(0).toString())))
                             .create(),
                     InstBuilder.build()
-                            .tid(PARENT_INST_TID)
-                            .dom(ALL, "any obj")
-                            .rng(ALL.maybe(), "the parent of the lhs obj")
-                            .argLst()
-                            .desc("a parent function \\(f(x) \\mapsto x'\\): the parent link of the lhs obj")
-                            .body((lhs, inst) -> lhs.parent())
-                            .create(),
-                    InstBuilder.build()
                             .tid(COUNT_INST_TID)
                             .dom(A.maybeSome(), "any objs")
                             .rng(INT_TID, "the count of objs")
@@ -2356,19 +2334,13 @@ public interface Obj
                     InstBuilder.build()
                             .tid(LSHIFT_INST_TID)
                             .dom(A, "any obj")
-                            .rng(B.maybeSome(), "the keys selected from a rec, or the obj ascended to")
-                            .argLst(
-                                    T(C.maybeSome()),
-                                    "the values to look up on a rec, or the depth or path to ascend by")
-                            .desc(
-                                    "a shift function \\(f(x) \\mapsto x'\\): looks up values in a rec's converse or ascends out of other objs (sugar'd <<)")
+                            .rng(B.maybeSome(), "the keys selected from a rec, or the shortened uri")
+                            .argLst(T(C.maybeSome()), "the values to look up on a rec, or the count or suffix to drop from a uri")
+                            .desc("a shift function \\(f(x) \\mapsto x'\\): looks up values in a rec's converse or retracts a uri (sugar'd <<)")
                             .body((lhs, inst) -> {
                                 final Obj arg = inst.arg(0);
                                 if (lhs.isRec()) return Rec.Helper.lshiftRec(lhs.asRec(), arg);
                                 if (lhs.isUri()) {
-                                    // uri << — pure uri arithmetic, no obj parent link: the uri
-                                    // carries its own parent.  a/b/c << => a/b, a/b/c << 2 => a,
-                                    // a/b/c/d << c/d => a/b (retract a matching postfix).
                                     final fURI u = lhs.uriValue();
                                     if (arg.isNoObj()) return uri(u.retract(1));
                                     if (arg.isInt())
@@ -2381,15 +2353,6 @@ public interface Obj
                                     }
                                     return noobj();
                                 }
-                                // Other objs ascend their parent link. A ..-led path can then descend to a sibling.
-                                if (arg.isNoObj()) return lhs.parent();
-                                if (arg.isUri()
-                                        && arg.uriValue().segments(0, "").equals(".."))
-                                    return arg.uriValue().segmentLength() > 1
-                                            ? rshift_(arg.uriValue().pretract(1).toUri())
-                                                    .tryToInst()
-                                                    .apply(lhs.parent())
-                                            : lhs.parent();
                                 return noobj();
                             })
                             .create()));

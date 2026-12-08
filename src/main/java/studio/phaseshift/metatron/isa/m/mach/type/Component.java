@@ -27,19 +27,14 @@ import java.util.Objects;
 import java.util.stream.Stream;
 import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
 import static studio.phaseshift.metatron.isa.m.type.impl.MRec.rec;
-import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 import studio.phaseshift.metatron.isa.m.type.Obj;
 import studio.phaseshift.metatron.isa.m.type.Rec;
+import studio.phaseshift.metatron.isa.m.type.impl.MRec;
 
 /**
  * ONE OF THE THINGS A MACHINE IS MADE OF — memory, network, instset, compiler, processor (and the vocabulary a
  * component may add, such as a resolver) — and the one question every component answers about itself: WHICH MACHINE
  * it belongs to.
- * <p>
- * {@link #machine()} walks {@code parent()} up to the nearest {@link Machine}, seeding through {@link Machine#mach0()}
- * when the chain holds none (a component built before a machine exists, as on a bare test rig). That walk is why a
- * component carries no back-reference and why it is meaningful in a FRAME: the answer is the level the component
- * currently stands in, not the level that constructed it.
  * <p>
  * It is its own file because it is the shared root of the component family — {@code Memory}, {@code Network},
  * {@code InstSet}, {@code Compiler} and {@code Processor} all extend it, and {@link Component.Prefix} refines it with
@@ -47,22 +42,35 @@ import studio.phaseshift.metatron.isa.m.type.Rec;
  */
 public interface Component extends Analyzer.Aggregator {
 
-    /**
-     * THE MACHINE THIS COMPONENT BELONGS TO: the nearest {@link Machine} above it in the {@code parent()} chain, or
-     * {@link Machine#mach0()} when the chain names none.
-     */
-    default Machine machine() {
-        Obj mach = this.parent();
-        while (!mach.isNoObj() && !(mach instanceof Machine))
-            mach = mach.parent();
-        return mach instanceof Machine ? mach.as() : Machine.mach0();
+    /** The owning machine, or the zero machine until this component is installed. */
+    Machine machine();
+
+    /** Bind this component to its owning machine. */
+    void machine(Machine machine);
+
+    /** Base for components that store their configuration in a rec. */
+    abstract class Base extends MRec implements Component {
+        private Machine machine;
+
+        protected Base(final Map<Obj, Obj> jvm, final fURI tid, final fURI vid) {
+            super(jvm, tid, vid);
+        }
+
+        @Override
+        public Machine machine() {
+            return null == this.machine ? Machine.mach0() : this.machine;
+        }
+
+        @Override
+        public void machine(final Machine machine) {
+            this.machine = machine;
+        }
     }
 
     /**
-     * A COMPONENT THAT SPEAKS A NAMED VOCABULARY WITH PARENTAL SHADOWING — the one algorithm behind the network's peer
-     * names and the ISA's scheme aliases. A name binds to a value at the level that declares it; resolution walks the
-     * level chain NEAREST FIRST; a level INHERITS a name it does not declare and SHADOWS the one it does; a popped
-     * frame takes only its own rows, and nothing is ever copied upward or downward.
+     * A COMPONENT THAT SPEAKS A NAMED VOCABULARY WITH PARENTAL SHADOWING — the algorithm behind peer names and ISA
+     * scheme aliases. Resolution walks the machine levels nearest first. A frame declares its own rows, inherits the
+     * names it leaves open, and shadows the names it declares.
      * <p>
      * WHAT DIFFERS between components is only the SLOT a name occupies and therefore its value — a network name is an
      * authority ({@code //ginger} => a full origin), an ISA name a scheme alias ({@code math} => a vid) — never the

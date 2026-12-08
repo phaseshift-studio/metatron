@@ -32,6 +32,7 @@ import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
 
 import java.util.LinkedHashMap;
 import java.util.Map;
+import studio.phaseshift.metatron.isa.m.mach.type.Component;
 import studio.phaseshift.metatron.algebra.AlgebraTool;
 import studio.phaseshift.metatron.algebra.Law;
 import studio.phaseshift.metatron.furi.fURI;
@@ -39,7 +40,6 @@ import studio.phaseshift.metatron.isa.m.mach.type.compiler.Typer;
 import studio.phaseshift.metatron.isa.m.type.Code;
 import studio.phaseshift.metatron.isa.m.type.Obj;
 import studio.phaseshift.metatron.isa.m.type.Rec;
-import studio.phaseshift.metatron.isa.m.type.impl.MRec;
 
 /*
  * TypeTyper — the concrete {@code typer::T}: the runtime type-assertion stage. Identity for now —
@@ -49,7 +49,7 @@ import studio.phaseshift.metatron.isa.m.type.impl.MRec;
  *
  * @author Marko A. Rodriguez (http://markorodriguez.com)
  */
-public class BasicTyper extends MRec implements Typer {
+public class BasicTyper extends Component.Base implements Typer {
 
     /**
      * A typer whose {@code check} state is {@code check} — what the boot installs into the machine's compiler, and

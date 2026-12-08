@@ -33,6 +33,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
+import studio.phaseshift.metatron.isa.m.mach.type.Component;
 import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.isa.m.mach.type.analyzer.Analyzer;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.Binder;
@@ -40,7 +41,6 @@ import studio.phaseshift.metatron.isa.m.type.Inst;
 import studio.phaseshift.metatron.isa.m.type.Obj;
 import studio.phaseshift.metatron.isa.m.type.Poly;
 import studio.phaseshift.metatron.isa.m.type.impl.BranchInst;
-import studio.phaseshift.metatron.isa.m.type.impl.MRec;
 
 /*
  * GenericBinder — the concrete {@code generic_binder::T}: the binding algorithm the machine has
@@ -56,7 +56,7 @@ import studio.phaseshift.metatron.isa.m.type.impl.MRec;
  *
  * @author Marko A. Rodriguez (http://markorodriguez.com)
  */
-public class GenericBinder extends MRec implements Binder {
+public class GenericBinder extends Component.Base implements Binder {
 
     /**
      * the binder's two steps, timed while a run is profiled

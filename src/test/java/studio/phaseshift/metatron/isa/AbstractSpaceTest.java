@@ -637,8 +637,8 @@ public abstract class AbstractSpaceTest extends AbstractMetatronTest {
                 "@$$/people/1/age >>= 140                 %  *$$/people/1==[name=>_,age=>_,title=>_]                         % [name=>'Alice',age=>140,title=>'Engineer Specialist']",
                 "@$$/people/1 >>= [name=>'XYZ']                                       %  *$$/people/1==[name=>_,age=>_,title=>_]                         % [name=>'XYZ',age=>140,title=>'Engineer Specialist']",
                 "@$$/people/1 >>= [name=>+'ZYX']                                      %  *$$/people/1==[name=>_,age=>_,title=>_]                         % [name=>'XYZZYX',age=>140,title=>'Engineer Specialist']",
-                "@$$/people/1 >>= [name=><<.>>name.+'ABC']                            %  *$$/people/1==[name=>_,age=>_,title=>_]                         % [name=>'XYZZYXABC',age=>140,title=>'Engineer Specialist']",
-                "@$$/people/2 >>= [name=><<.-<[>>name,' the ',>>title]._/sum()\\_>-]  %  *$$/people/2==[name=>_,age=>_,title=>_]                         % [name=>'Bob the Designer',age=>25,title=>'Designer']",
+                "@$$/people/1 >>= [name=>_+'ABC']                            %  *$$/people/1==[name=>_,age=>_,title=>_]                         % [name=>'XYZZYXABC',age=>140,title=>'Engineer Specialist']",
+                "@$$/people/2 >>= [name=>-<[_, ' the ', *$$/people/2/title]._/sum()\\_>-]  %  *$$/people/2==[name=>_,age=>_,title=>_]                         % [name=>'Bob the Designer',age=>25,title=>'Designer']",
                 //  "@<$$/people/+>                                                       %  *<$$/people/+>.vid()                                            % {$$/people/1,$$/people/2,$$/people/3,$$/people/4}",
                 "@<$$/people/+>.>>= [name=>\"Micky Mouse\"]                           %  *<$$/people/+>.>>name                                           % {4}\"Micky Mouse\"",
                 "@<$$/people/+>.>>= [name=>\"Optimus Prime\"]                         %  *<$$/people/+/name>                                             % {4}\"Optimus Prime\"",
@@ -646,7 +646,7 @@ public abstract class AbstractSpaceTest extends AbstractMetatronTest {
                 "@<$$/people/+>.>>= [name=>none]                                      %  *<$$/people/+/name>                                             % noobj",
                 "@<$$/people/+>                                                       %  *<$$/people/2>==[active=>_]                                     % [active=>true]",
                 "@<$$/people/+>.>>=[active=>not(_)]                                   %  *<$$/people/2>==[active=>_]                                     % [active=>false]",
-                "@<$$/companies/102>.>>=[name=> _ + ' ' + (<<.>>city)]                %  *<$$/companies/102/name>                                        % \"Globex Inc LA\"",
+                "@<$$/companies/102>.>>=[name=> _ + ' ' + *<$$/companies/102/city>]                %  *<$$/companies/102/name>                                        % \"Globex Inc LA\"",
                 "noobj                                                                %  *$$/people/+.>>company.group([>>name => _])==[_=>count()]       % [\"Acme Corp\"=>3,\"Globex Inc LA\"=>1]",
                 // A REC BELOW A STORED VID (Marko, 2026-12-02: "that is like fundamental to metatron"): a clone (*) is
                 // updated off the graph and the stored rec holds, while an anchor (@) is updated where it is bound, the
@@ -1152,8 +1152,7 @@ public abstract class AbstractSpaceTest extends AbstractMetatronTest {
             "*$$/r/p/a/b/+      % {1,2}"};
 
     /**
-     * a reference in a poly of a bag that climbs past the poly ({@code ../../y}): the polys a read finds below a key
-     * take the key's holder as their parent, so the reference reaches the holder, as Rec.at's does
+     * A reference in a poly of a bag reaches its enclosing scope ({@code ../../y}) during a single path read.
      */
     private static final List<Map.Entry<String, String[]>> UP = List.of(
             Map.entry("nested", new String[]{"$$/u -> [y=>[c=>7],a=>{[b=>!*<../../y>],[q=>1]},a/b/d=>2]"}),
@@ -1952,7 +1951,7 @@ public abstract class AbstractSpaceTest extends AbstractMetatronTest {
                 tc("M16", "Deep compute on nested leaf", s("$$/a16/b0->[ca=>[cb=>0]]"), "@$$/a16/b0>>=[ca=>[cb=>+1]]", "*$$/a16/b0/ca", "[cb=>1]", t("rec", "C__")),
                 tc("M17", "+ on sub-rec: overlap → Objs", s("$$/a17/b0->[ca=>[cb=>0,cc=>2]]"), "@$$/a17/b0>>=[ca=>+[cb=>+1]]", "*$$/a17/b0/ca==[cb=>_,cc=>_]", "[cb=>{0,plus(1)},cc=>2]", t("rec", "C_A")),
                 tc("M18", "Deep field delete", s("$$/a18/b0->[ca=>[cb=>0,cc=>2]]"), "@$$/a18/b0>>=[ca=>[cb=>none]]", "*$$/a18/b0/ca", "[cc=>2]", t("rec", "_R_")),
-                tc("M19", "Self-ref compute on rec field", s("$$/a19/b0->[cname=>'Bob',ctitle=>'Designer']"), "@$$/a19/b0 >>= [cname=><<.-<[>>cname,' the ',>>ctitle]._/sum()\\_>-]", "*$$/a19/b0==[cname=>_]", "[cname=>'Bob the Designer']", t("rec", "C__"))
+                tc("M19", "Self-ref compute on rec field", s("$$/a19/b0->[cname=>'Bob',ctitle=>'Designer']"), "@$$/a19/b0 >>= [cname=>-<[_, ' the ', *$$/a19/b0/ctitle]._/sum()\\_>-]", "*$$/a19/b0==[cname=>_]", "[cname=>'Bob the Designer']", t("rec", "C__"))
         );
     }
 
@@ -1978,7 +1977,7 @@ public abstract class AbstractSpaceTest extends AbstractMetatronTest {
                 tc("M28", "Bulk rec write to wildcard", s("$$/a28/b1->[cname=>'Alice',ccount=>0]", "$$/a28/b2->[cname=>'Bob',ccount=>0]"), "@<$$/a28/+> >>= [cname=>'Mickey']", "*<$$/a28/+/cname>", "{2}'Mickey'", t("wildcard", "C__")),
                 tc("M29", "Bulk toggle boolean", s("$$/a29/b1->[cactive=>true]", "$$/a29/b2->[cactive=>false]"), "@<$$/a29/+> >>= [cactive=>not(_)]", "*<$$/a29/+/cactive>", "{false,true}", t("wildcard", "C__")),
                 tc("M30", "Bulk compute on counter", s("$$/a30/b1->[ccnt=>0]", "$$/a30/b2->[ccnt=>5]"), "@<$$/a30/+> >>= [ccnt=>+1]", "*<$$/a30/+/ccnt>", "{1,6}", t("wildcard", "C__")),
-                tc("M31", "Bulk self-ref string compute", s("$$/a31/b1->[cname=>'Acme Corp',ccity=>'NYC']", "$$/a31/b2->[cname=>'Globex Inc',ccity=>'LA']"), "@<$$/a31/+> >>= [cname=>_+' '+(<<.>>ccity)]", "*<$$/a31/+/cname>", "{'Acme Corp NYC','Globex Inc LA'}", t("wildcard", "C__"))
+                tc("M31", "Bulk self-ref string compute", s("$$/a31/b1->[cname=>'Acme Corp',ccity=>'NYC']", "$$/a31/b2->[cname=>'Globex Inc',ccity=>'LA']"), "@<$$/a31/+> >>= (-<[cname=>-<[>>cname,' ',>>ccity]._/sum()\\_>-,ccity => >>ccity])", "*<$$/a31/+/cname>", "{'Acme Corp NYC','Globex Inc LA'}", t("wildcard", "C__"))
         );
     }
 

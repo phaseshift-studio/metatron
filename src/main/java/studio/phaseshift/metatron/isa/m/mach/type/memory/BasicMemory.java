@@ -21,6 +21,7 @@ package studio.phaseshift.metatron.isa.m.mach.type.memory;
 import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.isa.Space;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
+import studio.phaseshift.metatron.isa.m.mach.type.Component;
 import studio.phaseshift.metatron.isa.m.mach.type.Memory;
 import studio.phaseshift.metatron.isa.m.mach.type.machine.MachineSpace;
 import studio.phaseshift.metatron.isa.m.mach.type.instset.BasicInstSet;
@@ -59,7 +60,7 @@ import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
  *
  * @author Marko A. Rodriguez (http://markorodriguez.com)
  */
-public class BasicMemory extends MRec implements Memory {
+public class BasicMemory extends Component.Base implements Memory {
 
     private final GraphittyLogger LOG = Graphitty.log(this);
 

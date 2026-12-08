@@ -500,8 +500,7 @@ menu entry X of the [distributed computing reference](distributed-computing-mtro
 ## 11. right-shift / left-shift (`>>`, `<<`)
 
 On a poly, `>>` selects by index from a `lst`, by key from a `rec`, or follows a `rel` to its second. On a
-`rec`, `<<` selects by value through the converse. Other objs reached through a poly can use `<<` to follow their
-parent link. On an anchored read (`@`), each step by key or index carries its own address, so `@x>>a` is `@x/a`
+`rec`, `<<` selects by value through the converse. On a uri, it drops trailing segments. On an anchored read (`@`), each step by key or index carries its own address, so `@x>>a` is `@x/a`
 and a mutation through the step writes back. Pattern matches, branches (`<{a,b}>`), relation reads with a
 trailing `/`, `..`, keys with queries, rel steps, and steps into graph elements answer values.
 
@@ -511,7 +510,7 @@ trailing `/`, `..`, keys with queries, rel steps, and steps into graph elements 
 [1,2,[a=>3],4]>>2                  [-- [a=>3]            (by index) --]
 [1,2,[a=>3],4]>>(-2)               [-- [a=>3]            (negative indices) --]
 [1,2,[a=>3],4]>>+                  [-- {1,2,[a=>3],4}    (selectors are uris) --]
-[1,2,[a=>3],4]>>2.rshift(<..>)      [-- [1,2,[a=>3],4]    (back to the lst) --]
+[1,2,[a=>3],4]>><2/a>              [-- 3                  (by index, then by key) --]
 ```
 
 ### recs
@@ -533,8 +532,7 @@ two selected values contributes twice.
 
 ```mtron_pre
 (1=>(2=>3))>>                      [-- (2=>3)            (the second) --]
-(1=>(2=>3)).dom()                  [-- 1                 (the first is the dom, not the parent) --]
-(1=>(2=>3))>>1.<<                  [-- (1=>(2=>3))       (back to the rel) --]
+(1=>(2=>3)).dom()                  [-- 1                 (the first is the dom) --]
 ```
 
 ### uris
@@ -816,7 +814,7 @@ nothing, so it defines no type. So:
 | `_`       | `id()`           | identity function        |
 | `>>=`     | `update()`       | update-and-write-back    |
 | `>>`      | `rshift()`       | descend to the children  |
-| `<<`      | `lshift()`       | ascend to the parent     |
+| `<<`      | `lshift()`       | converse or uri retract  |
 | `>-`      | `merge()`        | flatten / merge barrier  |
 | `-<`      | `split()`        | distribute into branches |
 | `\|`      | `block()`        | block/prevent evaluation |

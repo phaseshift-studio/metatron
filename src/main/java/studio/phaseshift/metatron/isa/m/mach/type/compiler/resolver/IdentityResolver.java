@@ -18,11 +18,11 @@
 
 package studio.phaseshift.metatron.isa.m.mach.type.compiler.resolver;
 
+import studio.phaseshift.metatron.isa.m.mach.type.Component;
 import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.Resolver;
 import studio.phaseshift.metatron.isa.m.type.Code;
 import studio.phaseshift.metatron.isa.m.type.Obj;
-import studio.phaseshift.metatron.isa.m.type.impl.MRec;
 
 import java.util.Map;
 
@@ -35,7 +35,7 @@ import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
  *
  * @author Marko A. Rodriguez (http://markorodriguez.com)
  */
-public class IdentityResolver extends MRec implements Resolver {
+public class IdentityResolver extends Component.Base implements Resolver {
 
     private static final IdentityResolver INSTANCE = new IdentityResolver(mutableMap(), MACH_RESOLVER_TID, null);
 

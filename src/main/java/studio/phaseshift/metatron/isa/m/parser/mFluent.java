@@ -467,10 +467,6 @@ public class mFluent<F extends Fluent<F>> extends MCode implements Fluent<F>, Co
         return this.addInst(instB(mInstSet.REF_INST_TID, lst(obj)));
     }
 
-    public F parent_(final Obj obj) {
-        return this.addInst(instB(mInstSet.PARENT_INST_TID, lst(obj)));
-    }
-
     public F within_(final Obj obj) {
         return this.addInst(instB(mInstSet.WITHIN_INST_TID, lst(obj)));
     }
@@ -954,14 +950,10 @@ public class mFluent<F extends Fluent<F>> extends MCode implements Fluent<F>, Co
             return new mFluent<F>().ref_(obj);
         }
 
-        public static <F extends mFluent<F>> F parent_(final Obj obj) {
-            return new mFluent<F>().parent_(obj);
-        }
-
         public static <F extends mFluent<F>> F within_(final Obj obj) {
             return new mFluent<F>().within_(obj);
         }
-        
+
 /*       public static <F extends mFluent<F>> F lift_(final Obj obj) {
             return new mFluent<F>().lift_(obj);
         }*/

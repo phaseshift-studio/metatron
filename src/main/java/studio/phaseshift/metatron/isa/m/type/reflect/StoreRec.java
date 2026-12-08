@@ -166,7 +166,7 @@ public class StoreRec extends MRec {
             if (value.isNoObj())
                 next.remove(name);
             else
-                next.put(name, value.parent(this));
+                next.put(name, value);
             this.store = next;
             if (null != this.commit)
                 this.commit.accept(next);

@@ -30,7 +30,6 @@ import studio.phaseshift.metatron.isa.m.type.impl.TypeBuilder;
 import java.util.Set;
 
 import static studio.phaseshift.metatron.Tokens.*;
-import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
 import static studio.phaseshift.metatron.isa.m.iot.miot.miotInstSet.MIOT_DEVICE_TID;
 import static studio.phaseshift.metatron.isa.m.parser.mFluent.StartLess.*;
 import static studio.phaseshift.metatron.isa.m.type.impl.MLst.lst;
@@ -54,7 +53,7 @@ public final class Device {
                 .vid(MIOT_DEVICE_TID)
                 .isaPredicate(rec(uri("status"), is_(or_(eq_(uri(ONLINE)), eq_(uri(OFFLINE)))).tryToInst()))
                 .constructor(lhs -> {
-                    final fURI toVID = miotInstSet.deduceVID(lhs, f("+").extend(lhs.tid().name()));
+                    final fURI toVID = lhs.vid();
                     if (toVID != null) {
                         final Obj sub = Machine.read(toVID.extend("status").q("sub"));
                         if (sub.isNoObj())
@@ -64,7 +63,7 @@ public final class Device {
                 })
                 .inst(miotInstSet.MIOT_INST_TID.extend("attach").dom(MIOT_DEVICE_TID).rng(MIOT_DEVICE_TID), lst(T(miotInstSet.MIOT_ENTITY_TID)),
                         (lhs, inst) -> {
-                            final fURI toVID = miotInstSet.deduceVID(lhs, f("+").extend(lhs.tid().name()));
+                            final fURI toVID = lhs.vid();
                             if (null != toVID) {
                                 lhs.asRec().at(inst.arg(0).tid().name(), inst.arg(0), Poly.MUTABLE);
                                 Machine.current().memory().write(toVID.extend(inst.arg(0).tid().name()), inst.arg(0));

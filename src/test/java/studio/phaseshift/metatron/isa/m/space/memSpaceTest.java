@@ -43,6 +43,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static studio.phaseshift.metatron.Tokens.DATA;
 import static studio.phaseshift.metatron.Tokens.PATTERN;
+import static studio.phaseshift.metatron.Tokens.SUPER;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
 import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
 import static studio.phaseshift.metatron.isa.m.type.impl.MObjs.objs;
@@ -104,34 +105,25 @@ public class memSpaceTest extends AbstractSpaceTest implements SubQTest, LineQTe
         space2.close();
     }
 
-    /**
-     * A READ BELOW A LIVE VALUE LEAVES ITS PARENT ALONE (Machine.pop and Component.machine read that link). At a key a
-     * read runs through, Space.Helper.within toggles only code, and Poly.Helper.readsBelow parents only polys of data,
-     * so a space stored at the key does not take the rec holding it as its parent (main's within parented nothing
-     * there either: this guards the gate). On its linear branch Rec.at parents a single value it toggles, as on main,
-     * but not the members of a bag, where main parented each. Each read checks its value, so no check passes on a read
-     * that reached nothing. Open, each as on main: a read of the key itself toggles its value, so does a read that
-     * misses and falls back to Rec.at, and Rec.at's wildcard step ({@code +/pattern}) parents each member of a bag
-     */
     @Test
-    public void testAReadBelowALiveValueKeepsItsParent() {
-        final memSpace live = memSpace.of(rec(uri(PATTERN), uri("/live_parent/#")), f("::mem/space/live_parent"));
-        final memSpace other = memSpace.of(rec(uri(PATTERN), uri("/live_other/#")), f("::mem/space/live_other"));
-        final Obj parent = live.parent();
-        final Obj otherParent = other.parent();
+    public void testReadsKeepSpaceSuperRelation() {
+        final memSpace live = memSpace.of(rec(uri(PATTERN), uri("/live_parent/#"), uri(SUPER), uri("/space_super")), f("::mem/space/live_parent"));
+        final memSpace other = memSpace.of(rec(uri(PATTERN), uri("/live_other/#"), uri(SUPER), uri("/other_super")), f("::mem/space/live_other"));
+        final Obj superSpace = uri("/space_super");
+        final Obj otherSuperSpace = uri("/other_super");
         final fURI holder = this.baseURI.extend("holder");
         try {
             // a space stored at the key
             Machine.write(holder, rec(uri("s"), live));
             AbstractMetatronTest.checkEquality(LOG, uri("/live_parent/#"),
                     Machine.read(holder.extend("s").extend(PATTERN)).selfVID(null), true);
-            AbstractMetatronTest.checkEquality(LOG, parent, live.parent(), true);
+            AbstractMetatronTest.checkEquality(LOG, superSpace, live.at(SUPER), true);
             // a bag of spaces at a key, read below by Rec.at
             final Obj read = rec(uri("a"), objs(live, other)).at(uri(f("a").extend(PATTERN)));
             AbstractMetatronTest.checkEquality(LOG, objs(uri("/live_parent/#"), uri("/live_other/#")),
                     objs(read.stream().map(obj -> (Obj) obj.selfVID(null)).toList()), true);
-            AbstractMetatronTest.checkEquality(LOG, parent, live.parent(), true);
-            AbstractMetatronTest.checkEquality(LOG, otherParent, other.parent(), true);
+            AbstractMetatronTest.checkEquality(LOG, superSpace, live.at(SUPER), true);
+            AbstractMetatronTest.checkEquality(LOG, otherSuperSpace, other.at(SUPER), true);
         } finally {
             Machine.write(holder, noobj());
             live.close();

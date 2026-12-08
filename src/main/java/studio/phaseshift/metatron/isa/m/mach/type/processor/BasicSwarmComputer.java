@@ -323,16 +323,6 @@ public class BasicSwarmComputer extends VirtualThread implements Computer, Analy
      * {@link #createTask()} (async via {@link #applyAsync(Obj)}).
      */
     private Obj runMonadicLoop() {
-        final Code submitted = this.code();
-        final List<Inst> submittedInsts = submitted.insts();
-        if (submittedInsts.size() < 2) {
-            // profile()/explain() collapse to a single *_compute inst by design — a 1-inst
-            // sequence here is the point, not a smell. suppress the warning for those.
-            final String name = submittedInsts.isEmpty() ? "" : submittedInsts.getFirst().tid().name();
-            if (null != this.parent && !this.parent.isNoObj() && !"profile".equals(name) && !"explain".equals(name)
-                    && !"profile_compute".equals(name) && !"explain_compute".equals(name))
-                LOG.debug("processor %s evaluating a %d-instruction code sequence: %s", this.vid(), submittedInsts.size(), submitted);
-        }
         // THE RUN IS COUNTED BY THE MACHINE'S PROCESSOR as it starts and timed to its end, into ~::proc/analyzer,
         // which outlives this computer (read off the slot, so a machine with no processor of its own -- mach0 -- or one
         // switched off counts nothing, and a processor template is never applied to count)...

@@ -102,9 +102,9 @@ embed:notes/welcome -> [msg=>'metatron docker boot', n=>1];
 [== console ==]
 console::[header=>!*boot/args/header]@/usr/avatar/console;
 ["",
- "*~::mem/space/+/+/.<<",
+ "*~::mem/space/+/+/.dom()",
  "*g:V.count()",
- "*~::mem/space/+/.<<"].mapp(|plus("\n"))>-.sum?str<=str{*}().to(body);
+ "*~::mem/space/+/.dom()"].mapp(|plus("\n"))>-.sum?str<=str{*}().to(body);
 panel::[title=>"{{y}}expression to explore{{b}}",
         style=>[border=>continuous,foreground=>"{{b}}"],
         body=>!*body].display();

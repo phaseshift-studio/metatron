@@ -92,10 +92,10 @@ name=>"Bob"
 *a.>>{a,b/c}         % navigate into multiple fields
 ```
 
-**`<<` - Navigate Out (Move Left)**
+**`<<` - Select a record's keys or retract a URI**
 ```metatron
-*a.>>b.<<            % navigate in, then back out
-*a.>>b>>d.>>.<<.<<   % navigate in multiple levels, then back out
+[a=>1,b=>2]<<2      % b, the key whose value is 2
+a/b/c <<           % a/b, the URI with its last segment removed
 ```
 
 ### Split and Merge Operators

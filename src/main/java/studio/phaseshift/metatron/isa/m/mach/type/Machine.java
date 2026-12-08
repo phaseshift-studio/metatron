@@ -82,7 +82,7 @@ import studio.phaseshift.metatron.util.MTronException;
  *     <li><b>the address surface</b> -- {@code read}, {@code write}, {@code loaded}: the one way in, asking the
  *     network, then data memory — where the machine's own space ({@link MachineSpace}: the machine, its components,
  *     its system information and its data) is mounted — then instruction memory.</li>
- *     <li><b>the component contract</b> -- {@link Component} and its {@code machine()} walk.</li>
+ *     <li><b>the component contract</b> -- {@link Component} and its owning machine.</li>
  *     <li><b>execution</b> -- {@code push}, {@code pop}, {@code move}, and {@code evalAt} (the scoped move). {@code
  *     apply} is inherited identity here: the
  *     re-homing of {@code CURRENT} as an apply side effect is disabled, so dereference stays pure and {@code move} is
@@ -92,7 +92,7 @@ import studio.phaseshift.metatron.util.MTronException;
  *     <li><b>inner types</b> -- {@link Component}, {@link Helper}, and {@link Helper.Machine0}, the zero machine.</li>
  * </ol>
  * <p>
- * The concrete machine is an address space ({@code AbstractMachine extends AbstractSpace}), but the space contract --
+ * The machine routes through its address space. The space contract --
  * {@code addSpace}, {@code removeSpace}, {@code getSpaceFor}, {@code spaces}, and the route table -- is
  * {@link Memory}'s, reached through {@code memory()}.
  *
@@ -101,6 +101,12 @@ import studio.phaseshift.metatron.util.MTronException;
 public interface Machine extends Rec, AutoCloseable {
 
     // ======================== identity and place ========================
+
+    /** The enclosing machine frame, or null when this machine has no enclosing frame. */
+    Machine parent();
+
+    /** Set the enclosing frame when pushing a machine. */
+    Machine parent(Machine parent);
 
     static Machine mach0() {
         return Helper.Machine0.single();
@@ -523,12 +529,7 @@ public interface Machine extends Rec, AutoCloseable {
                     extension);
         child.parent(this);
         // The child's memory is a union over this machine's memory: its own fresh level over the enclosing one.
-        // Parent the union to the CHILD (not to the parent machine): Component.machine() walks parent(), and the
-        // read path's getSpaceFor/readAbsolute/writeAbsolute use it to decide whether the machine answers for its
-        // own rec keys. AbstractMachine.memory(Memory) stores only the resolvedMemory field, which is why the
-        // parent link must be set explicitly here.
         final MemoryUnion memory = new MemoryUnion(this.memory());
-        memory.parent(child);
         child.memory(memory);
         // The child's instruction set is its OWN level over this machine's — the same move as the memory union
         // above, and for the same reason: a component belongs to the machine that holds it, so a declaration or an
@@ -547,7 +548,6 @@ public interface Machine extends Rec, AutoCloseable {
         // shadowed) nor shared with children. A connection belongs to exactly the machine that dialed it,
         // so a pop retracts precisely this machine's dials and a sibling never sees them.
         final NetworkUnion childNetwork = new NetworkUnion();
-        childNetwork.parent(child);
         // the SETTER, not just the rec: AbstractMachine caches resolvedNetwork, and the child's clone
         // carries the parent's cached field — without the setter the accessor answers the parent's
         // component forever and the rec slot is dead weight (measured: net= identity equal across push).
@@ -578,14 +578,10 @@ public interface Machine extends Rec, AutoCloseable {
         // typer gets below), and new meters under the ANALYZER's settings. Minted once the child's space is mounted, so
         // its write at <child>proc is the child's.
         final Processor processor = this.processor();
-        child.jvm()
-                .put(
-                        uri(PROC),
-                        new BasicSwarmProcessor(
-                                        new LinkedHashMap<>(processor.jvm()),
-                                        processor.tid(),
-                                        Helper.part(childVID, PROC))
-                                .parent(child));
+        final Processor childProcessor = new BasicSwarmProcessor(
+                new LinkedHashMap<>(processor.jvm()), processor.tid(), Helper.part(childVID, PROC));
+        childProcessor.machine(child);
+        child.jvm().put(uri(PROC), childProcessor);
         // ... and its own COMPILER (Marko, 2026-11-10): a deep clone of this machine's, stages and all, so a write
         // under
         // the child's ~::compiler (its selector, a typer check) is the child's alone, and a write this machine makes
@@ -610,8 +606,8 @@ public interface Machine extends Rec, AutoCloseable {
         // A spawned peer's lifetime is its machine's: a process this machine forked is reaped with the machine (a
         // no-op for a machine that forked none).
         RemotePeerNode.reap(machine);
-        final Obj parent = machine.parent();
-        if (!(parent instanceof Machine parentMachine)) return this;
+        final Machine parentMachine = machine.parent();
+        if (null == parentMachine) return this;
         machine.close();
         CURRENT.set(parentMachine);
         // POP DISCARDS THE ADDRESS: the route push wrote into the parent's space goes with the frame, or the closed
@@ -691,7 +687,9 @@ public interface Machine extends Rec, AutoCloseable {
      * @return this machine with the given compiler bound
      */
     default Machine compiler(final Compiler compiler) {
-        return this.at(uri(COMPILER), compiler, MUTABLE).as();
+        final Machine machine = this.at(uri(COMPILER), compiler, MUTABLE).as();
+        compiler.machine(machine);
+        return machine;
     }
 
     default Machine compiler(final Call templateCompiler) {
@@ -712,7 +710,9 @@ public interface Machine extends Rec, AutoCloseable {
      * @return this machine with the given processor bound
      */
     default Machine processor(final Processor processor) {
-        return this.at(uri(PROC), processor, MUTABLE).as();
+        final Machine machine = this.at(uri(PROC), processor, MUTABLE).as();
+        processor.machine(machine);
+        return machine;
     }
 
     default Machine processor(final Call templateProcessor) {
@@ -760,7 +760,8 @@ public interface Machine extends Rec, AutoCloseable {
                 // route table, and only a machine with no parent, the root or one built outside push, mounts its space
                 // in
                 // its own memory, where it covers every location below it
-                if (!(machine.parent() instanceof Machine parent))
+                final Machine parent = machine.parent();
+                if (null == parent)
                     machine.memory().addSpace(space);
                 else {
                     // a frame whose own route is gone (popped, while a thread still stands in it) can route no child
@@ -790,7 +791,8 @@ public interface Machine extends Rec, AutoCloseable {
          * routed by its parent's (Marko, 2026-12-05), so it is found from the root, one label at a time.
          */
         public static MachineSpace space(final Machine machine) {
-            if (!(machine.parent() instanceof Machine parent))
+            final Machine parent = machine.parent();
+            if (null == parent)
                 return machine.memory().spaces().jvm().get(uri(machine.vid())) instanceof MachineSpace space
                         ? space
                         : null;
@@ -1076,8 +1078,8 @@ public interface Machine extends Rec, AutoCloseable {
          * The levels a machine's log sink starts with — the enclosing machine's, else the boot profile's default.
          */
         static Rec logLevels(final Machine machine) {
-            final Obj parent = machine.parent();
-            if (parent instanceof Machine enclosing && enclosing.hasVID()) {
+            final Machine enclosing = machine.parent();
+            if (null != enclosing && enclosing.hasVID()) {
                 // the enclosing machine's own sink, in its space's store
                 final Obj sink =
                         enclosing.memory().read(enclosing.vid().resolve().extend(SYS_DIR.extend(LOGG)));
@@ -1148,6 +1150,16 @@ public interface Machine extends Rec, AutoCloseable {
 
             private Machine0() {
                 super(Map.of(), MACH_MACHINE_TID.zero(), null);
+            }
+
+            @Override
+            public Machine parent() {
+                return null;
+            }
+
+            @Override
+            public Machine parent(final Machine parent) {
+                return this;
             }
 
             @Override

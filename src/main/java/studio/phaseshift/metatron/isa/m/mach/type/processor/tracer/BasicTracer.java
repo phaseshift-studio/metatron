@@ -18,11 +18,11 @@
 
 package studio.phaseshift.metatron.isa.m.mach.type.processor.tracer;
 
+import studio.phaseshift.metatron.isa.m.mach.type.Component;
 import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.isa.m.mach.type.processor.Tracer;
 import studio.phaseshift.metatron.isa.m.type.Obj;
 import studio.phaseshift.metatron.isa.m.type.Rec;
-import studio.phaseshift.metatron.isa.m.type.impl.MRec;
 
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -35,7 +35,7 @@ import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
  * The concrete {@link Tracer}, as {@code BasicTyper} is the concrete typer: a rec whose {@code stack} field is the
  * state, one per processor.
  */
-public class BasicTracer extends MRec implements Tracer {
+public class BasicTracer extends Component.Base implements Tracer {
 
     /**
      * A tracer whose {@code stack} state is {@code stack} — what the boot installs into the root's processor.

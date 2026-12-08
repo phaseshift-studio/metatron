@@ -141,10 +141,10 @@ a/b/c.-</                    % [a, b, c] - split by slash
 *a.>>{a,b/c}                 % navigate into multiple fields → {1,2}
 ```
 
-### Navigate Out (`<<`)
+### Select a key or retract a URI (`<<`)
 ```metatron
-*a.>>b.<<                    % navigate in, then back out → *a
-*a.>>b>>d.>>.<<.<<           % navigate in 2 levels, out 2 levels → *b
+[a=>1,b=>2]<<2              % b
+a/b/c <<                   % a/b
 ```
 
 ### Navigation Example (from test)

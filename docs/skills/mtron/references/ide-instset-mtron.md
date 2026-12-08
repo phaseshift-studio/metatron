@@ -67,12 +67,11 @@ asserted in the acceptance test).
 
 ## embedding a project
 
-An example Java/Maven3 project is provided with metatron. This project is used for the following examples.
+The following examples use the Java project in `src/test/resources/scratch`. Its POM begins with the Maven group ID,
+artifact ID, and version. Read those fields by parsing the XML and selecting the first three child elements.
 
 ```mtron_pre
-*<fs:src/test/resources/scratch/pom.xml>.                                        /
-  as(rec::T).                                                                     /
-  repeat(code=>>>,until=><<.-<[has(Id),has(version)]>-,emit=>false).take(3)
+parse(application/xml::'<project><groupId>com.example.scratch</groupId><artifactId>scratch</artifactId><version>0.1.0-SNAPSHOT</version></project>')>>out>>{0,1,2}>>text
 ```
 
 A `project::T` consolidates source code, various space embeddings, and build commands under one `rec::T`. There exists

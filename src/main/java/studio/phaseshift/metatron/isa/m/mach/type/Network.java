@@ -263,8 +263,8 @@ public interface Network extends Addressable, Component.Prefix, Closeable {
      */
     @Override
     default Component.Prefix previousLevel() {
-        final Obj above = this.machine().parent();
-        return above instanceof Machine enclosing ? enclosing.network() : null;
+        final Machine enclosing = this.machine().parent();
+        return null == enclosing ? null : enclosing.network();
     }
 
     /**
@@ -895,7 +895,7 @@ public interface Network extends Addressable, Component.Prefix, Closeable {
             final Set<fURI> mine = new LinkedHashSet<>();
             // PRESENCE IS INHERITED: a machine answers on the sockets it opened and on every ancestor's, up to the
             // root -- a port binds once per physical machine, so a child serves through the sockets above it
-            for (Obj at = Machine.current(); at instanceof Machine machine; at = machine.parent())
+            for (Machine machine = Machine.current(); null != machine; machine = machine.parent())
                 machine.network()
                         .listeners()
                         .values()
@@ -1035,7 +1035,7 @@ public interface Network extends Addressable, Component.Prefix, Closeable {
          */
         public static Listener listenerFor(final fURI origin) {
             final fURI key = origin.pathEncoding();
-            for (Obj at = Machine.current(); at instanceof Machine machine; at = machine.parent()) {
+            for (Machine machine = Machine.current(); null != machine; machine = machine.parent()) {
                 final Obj entry = machine.network().listener(key);
                 if (entry.isRec()
                         && entry.asRec().atDirect(uri(SERVER)) instanceof Listener listener
@@ -1622,7 +1622,7 @@ public interface Network extends Addressable, Component.Prefix, Closeable {
          * The nearest ANCIENT holding a dial at {@code origin}, or null — the hint, never a promise of reach.
          */
         private static Machine dialedAbove(final Machine asking, final fURI origin) {
-            for (Obj at = null == asking ? null : asking.parent(); at instanceof Machine above; at = above.parent())
+            for (Machine above = null == asking ? null : asking.parent(); null != above; above = above.parent())
                 if (reachable(above, origin)) return above;
             return null;
         }

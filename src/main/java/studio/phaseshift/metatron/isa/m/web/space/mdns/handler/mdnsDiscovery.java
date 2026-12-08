@@ -508,7 +508,8 @@ public class mdnsDiscovery extends MRec implements Closeable {
      */
     static Map<fURI, fURI> surfaces() {
         final Map<fURI, fURI> endpoints = new LinkedHashMap<>();
-        for (Obj at = Machine.current(); at instanceof Machine level; at = level.parent())
+        for (Machine at = Machine.current(); null != at; at = at.parent()) {
+            final Machine level = at;
             level.network().listeners().values().forEach(entry -> {
                 final fURI origin = Network.Helper.originOf(entry);
                 if (null == origin) return;
@@ -530,6 +531,7 @@ public class mdnsDiscovery extends MRec implements Closeable {
                         endpoints.putIfAbsent(endpoint, f(MCP));
                 });
             });
+        }
         return endpoints;
     }
 

@@ -85,6 +85,19 @@ import studio.phaseshift.metatron.util.MTronException;
  */
 public class BasicNetwork extends AbstractSpace<memSpace> implements Network {
 
+    private Machine machine;
+
+    @Override
+    public Machine machine() {
+        return null == this.machine ? Machine.mach0() : this.machine;
+    }
+
+    @Override
+    public void machine(final Machine machine) {
+        this.machine = machine;
+    }
+
+
     /**
      * the pattern a network carries until it is mounted: the network branch of the machine it serves, unresolved. It
      * claims no address (a resolved vid never begins with {@code ~}), and {@link #mount} stamps the resolved branch.

@@ -54,6 +54,19 @@ public abstract class AbstractMachine extends MRec implements Machine {
 
     private final GraphittyLogger LOG = Graphitty.log(this);
 
+    private Machine parent;
+
+    @Override
+    public Machine parent() {
+        return this.parent;
+    }
+
+    @Override
+    public Machine parent(final Machine parent) {
+        this.parent = parent;
+        return this;
+    }
+
     private Memory resolvedMemory = null;
     private Network resolvedNetwork = null;
     private InstSet resolvedInstSet = null;
@@ -82,6 +95,7 @@ public abstract class AbstractMachine extends MRec implements Machine {
      */
     @Override
     public Machine memory(final Memory memory) {
+        memory.machine(this);
         this.resolvedMemory = memory;
         return this;
     }
@@ -94,6 +108,7 @@ public abstract class AbstractMachine extends MRec implements Machine {
      */
     @Override
     public Machine network(final Network network) {
+        network.machine(this);
         this.resolvedNetwork = network;
         return this;
     }
@@ -120,6 +135,7 @@ public abstract class AbstractMachine extends MRec implements Machine {
      */
     @Override
     public Machine instset(final InstSet instset) {
+        instset.machine(this);
         this.resolvedInstSet = instset;
         return this;
     }
@@ -157,16 +173,14 @@ public abstract class AbstractMachine extends MRec implements Machine {
         // Mount this machine's own space (its location's parts and their data, <location>+ and <location>+/#). Mounted FIRST so a fail thrown during
         // component adoption (below) already has a space to land in (~::proc/fail).
         Machine.Helper.bootstrap(this);
-        // Adopt the components. `at` is what sets a value's parent to the rec holding it, and
-        // Component.machine() walks exactly that — seeding through the constructor map alone would leave
-        // every component's machine() quietly answering mach0().
-        // Parent the RESOLVED components, not the slot values: the slots hold templates now, and parenting one
-        // would leave the memory's own machine() answering mach0().
-        this.memory().parent(this);
-        this.network().parent(this);
-        // the ISA is the machine's own component too, so it must be parented like the other two: `Component.machine()`
-        // walks parent(), and a shared component that cannot name its owner cannot resolve against it.
-        this.instset().parent(this);
+        // Bind the resolved components: a slot can hold a construction template.
+        this.memory().machine(this);
+        this.network().machine(this);
+        this.instset().machine(this);
+        if (this.atDirect(uri(COMPILER)) instanceof Compiler compiler)
+            compiler.machine(this);
+        if (this.atDirect(uri(PROC)) instanceof Processor processor)
+            processor.machine(this);
         // DO NOT mount the machine's own ISA overlay into the memory index. A BasicInstSet claims `/m/#` -- the SAME
         // pattern the library space claims -- so mounting it creates a same-pattern collision and `mostSpecific`
         // breaks the tie arbitrarily: writes land in the empty overlay while the library is what should answer.

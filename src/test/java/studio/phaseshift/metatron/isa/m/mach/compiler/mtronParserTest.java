@@ -34,13 +34,13 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import studio.phaseshift.metatron.AbstractMetatronTest;
 import studio.phaseshift.metatron.isa.m.mach.type.Compiler;
+import studio.phaseshift.metatron.isa.m.mach.type.Component;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.BasicCompiler;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.Parser;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.parser.mtronParser;
 import studio.phaseshift.metatron.isa.m.type.Code;
 import studio.phaseshift.metatron.isa.m.type.Obj;
-import studio.phaseshift.metatron.isa.m.type.impl.MRec;
 import studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer;
 import studio.phaseshift.metatron.util.MTronException;
 
@@ -273,7 +273,7 @@ public class mtronParserTest extends AbstractMetatronTest {
      * A real language registers its own {@code parser::T} subtype in its own instset; the base tid
      * stands in for one here, because this test is about the wiring and not about type registration.
      */
-    private static final class ToyLanguageParser extends MRec implements Parser {
+    private static final class ToyLanguageParser extends Component.Base implements Parser {
 
         private ToyLanguageParser() {
             super(mutableMap(), MACH_PARSER_TID, null);

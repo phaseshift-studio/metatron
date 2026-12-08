@@ -222,8 +222,8 @@ public final class RemotePeerNode implements PeerNode {
     public static void reap(final Machine machine) {
         if (null == machine) return;
         final Obj network = machine.atDirect(uri(NET));
-        final Obj parent = machine.parent();
-        if (parent instanceof Machine parentMachine && network == parentMachine.atDirect(uri(NET))) return;
+        final Machine parent = machine.parent();
+        if (null != parent && network == parent.atDirect(uri(NET))) return;
         network.<Network>as().peers().jvm().values().stream()
                 .filter(Obj::isRec)
                 .map(connection -> connection.asRec().<Obj>atDirect(uri(ORIGIN)))

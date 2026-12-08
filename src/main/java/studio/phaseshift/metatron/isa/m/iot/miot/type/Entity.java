@@ -55,13 +55,14 @@ public final class Entity {
 
     private static Rec writePin(final Rec pinholder, final fURI entityName, final Obj pinID, final Function<Int, Int> updateFunction) {
         AtomicBoolean found = new AtomicBoolean(false);
+        final Obj entity = pinholder.tid().name().equals(entityName.name()) ? pinholder : pinholder.at(entityName);
+        final fURI toVID = null != entity.vid() ? entity.vid()
+                : entity == pinholder || null == pinholder.vid() ? null : pinholder.vid().extend(entityName);
         final Uri pinUri = pinID.isUri() ? pinID.asUri() : uri("" + pinID.asInt().intValue());
         pinholder.elements().forEach(kv -> {
             if (kv.first().test(pinUri)) {
                 final Int currentValue = kv.second().asInt();
                 final Int newValue = updateFunction.apply(currentValue);
-                final boolean atEntity = pinholder.tid().name().equals(entityName.name());
-                final fURI toVID = deduceVID(atEntity ? pinholder : pinholder.at(entityName), atEntity ? entityName : f("+/+").extend(entityName));
                 if (toVID == null)
                     pinholder.logger().warn("no vid associated with %s", pinholder, entityName);
                 else {
@@ -74,8 +75,6 @@ public final class Entity {
         if (!found.get()) {
             final long currentValue = pinholder.asRec().at(pinholder).orElse(jnt(0)).asInt().intValue();
             final Int newValue = 0 == currentValue ? jnt(1) : jnt(0);
-            final boolean atEntity = pinholder.tid().name().equals(entityName.name());
-            final fURI toVID = deduceVID(atEntity ? pinholder : pinholder.at(entityName), atEntity ? entityName : f("+/+").extend(entityName));
             if (toVID == null)
                 pinholder.logger().warn("no vid associated with %s", pinholder, entityName);
             else {

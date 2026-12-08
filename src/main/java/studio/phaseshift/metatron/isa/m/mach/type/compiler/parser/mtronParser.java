@@ -18,10 +18,10 @@
 
 package studio.phaseshift.metatron.isa.m.mach.type.compiler.parser;
 
+import studio.phaseshift.metatron.isa.m.mach.type.Component;
 import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.Parser;
 import studio.phaseshift.metatron.isa.m.type.Obj;
-import studio.phaseshift.metatron.isa.m.type.impl.MRec;
 import studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer;
 
 import java.util.Map;
@@ -42,7 +42,7 @@ import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
  *
  * @author Marko A. Rodriguez (http://markorodriguez.com)
  */
-public class mtronParser extends MRec implements Parser {
+public class mtronParser extends Component.Base implements Parser {
 
     private static final mtronParser INSTANCE = new mtronParser(mutableMap(), MACH_MTRON_PARSER_TID, null);
 

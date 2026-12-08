@@ -22,6 +22,7 @@ import static studio.phaseshift.metatron.Tokens.*;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
 import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
 import static studio.phaseshift.metatron.isa.m.type.impl.MInt.jnt;
+import static studio.phaseshift.metatron.isa.m.type.impl.MRec.rec;
 import static studio.phaseshift.metatron.isa.m.type.impl.MStr.str;
 import static studio.phaseshift.metatron.isa.m.type.impl.MType.T;
 import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
@@ -35,6 +36,7 @@ import studio.phaseshift.metatron.AbstractMetatronTest;
 import studio.phaseshift.metatron.StatefulCSVSource;
 import studio.phaseshift.metatron.StatefulParametrizedTest;
 import studio.phaseshift.metatron.furi.fURI;
+import studio.phaseshift.metatron.isa.m.mach.type.Component;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 import studio.phaseshift.metatron.isa.m.type.InstSet;
 import studio.phaseshift.metatron.isa.m.type.Obj;
@@ -95,7 +97,7 @@ public class MachineComponentScriptTest extends AbstractMetatronTest {
                                 distinct(
                                         Machine.current(),
                                         0 == args.length
-                                                ? Machine.current().parent().as()
+                                                ? Machine.current().parent()
                                                 : Machine.read(f(args[0])).as())),
                 // the name of a compiler part (resolver, resolver/selector, ...), read through the accessor and
                 // through the address: the one name, or both when they disagree
@@ -125,6 +127,9 @@ public class MachineComponentScriptTest extends AbstractMetatronTest {
             final Obj component = accessor.apply(machine);
             final Obj slot = machine.at(uri(name));
             if (component != slot) disagree.add(name + " at the rec's slot");
+            final Obj held = rec(uri(name), component).at(uri(name));
+            if (component != held || ((Component) held).machine() != machine)
+                disagree.add(name + " owner after reading it from a rec");
             if (machine == Machine.current() && component != Machine.read(f("~::" + name)))
                 disagree.add(name + " at ~::" + name);
             if (component != Machine.read(Machine.Helper.part(address, name)))

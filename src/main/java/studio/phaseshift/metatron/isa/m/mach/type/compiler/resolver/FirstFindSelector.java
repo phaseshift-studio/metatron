@@ -18,13 +18,13 @@
 
 package studio.phaseshift.metatron.isa.m.mach.type.compiler.resolver;
 
+import studio.phaseshift.metatron.isa.m.mach.type.Component;
 import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.Binder;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.Selector;
 import studio.phaseshift.metatron.isa.m.type.Inst;
 import studio.phaseshift.metatron.isa.m.type.Obj;
-import studio.phaseshift.metatron.isa.m.type.impl.MRec;
 
 import java.util.Map;
 import java.util.Objects;
@@ -45,7 +45,7 @@ import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
  *
  * @author Marko A. Rodriguez (http://markorodriguez.com)
  */
-public class FirstFindSelector extends MRec implements Selector {
+public class FirstFindSelector extends Component.Base implements Selector {
 
     private static final FirstFindSelector INSTANCE = new FirstFindSelector(mutableMap(), MACH_FIRSTFIND_SELECTOR_TID, null);
 

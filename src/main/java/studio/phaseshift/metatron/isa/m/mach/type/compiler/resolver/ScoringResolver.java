@@ -24,10 +24,10 @@ import static studio.phaseshift.metatron.isa.m.mach.machInstSet.MACH_SCORING_RES
 import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
 
 import java.util.Map;
+import studio.phaseshift.metatron.isa.m.mach.type.Component;
 import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.Resolver;
 import studio.phaseshift.metatron.isa.m.type.Obj;
-import studio.phaseshift.metatron.isa.m.type.impl.MRec;
 
 /*
  * ScoringResolver — the concrete {@code scoring_resolver::T}: the resolution stage of
@@ -43,7 +43,7 @@ import studio.phaseshift.metatron.isa.m.type.impl.MRec;
  *
  * @author Marko A. Rodriguez (http://markorodriguez.com)
  */
-public class ScoringResolver extends MRec implements Resolver {
+public class ScoringResolver extends Component.Base implements Resolver {
 
     private static final ScoringResolver INSTANCE = new ScoringResolver(mutableMap(), MACH_SCORING_RESOLVER_TID, null);
 

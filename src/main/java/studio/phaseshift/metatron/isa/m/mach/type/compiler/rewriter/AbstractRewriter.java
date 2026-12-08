@@ -18,10 +18,10 @@
 
 package studio.phaseshift.metatron.isa.m.mach.type.compiler.rewriter;
 
+import studio.phaseshift.metatron.isa.m.mach.type.Component;
 import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.Rewriter;
 import studio.phaseshift.metatron.isa.m.type.Obj;
-import studio.phaseshift.metatron.isa.m.type.impl.MRec;
 
 import java.util.ArrayList;
 import java.util.Map;
@@ -33,7 +33,7 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MObjs.objs;
 import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
 
-public abstract class AbstractRewriter extends MRec implements Rewriter {
+public abstract class AbstractRewriter extends Component.Base implements Rewriter {
 
     public AbstractRewriter(final Map<Obj, Obj> jvm, final fURI tid, final fURI vid) {
         // a copy: the rewriter adds its rewrite entry, and the rec it was constructed from (an mtron rec literal's map is

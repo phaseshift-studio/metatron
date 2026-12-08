@@ -66,7 +66,7 @@ public class EdgeRec extends ElementRec<Edge> {
                 space.logger().warn("an auto routing parse error occured: %s", parsed);
             else
                 try {
-                    return parsed.apply().parent(new VertexRec(vertex, space));
+                    return parsed.apply();
                 } catch (final Exception e) {
                     space.logger().warn("an auto routing error occured: %s", e);
                 }

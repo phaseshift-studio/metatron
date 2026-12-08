@@ -112,7 +112,7 @@ public class SpaceStampTest extends AbstractMetatronTest {
                 "/stamp/wk/d -> [a=>[b=>1]]; @/stamp/wk/d>>a>>b + 1; */stamp/wk/d        % [a=>[b=>2]]",
                 "/stamp/wk/e -> [a=>[b=>1]]; @/stamp/wk/e>><a/b>.vid()                  % </stamp/wk/e/a/b>",
                 "/stamp/wk/f -> [a=>1,b=>2]; @/stamp/wk/f.>>.vid()                       % {</stamp/wk/f/a>,</stamp/wk/f/b>}",
-                "/stamp/wk/g -> [a=>[b=>1]]; @/stamp/wk/g>>a>>b.<<.vid()                 % </stamp/wk/g/a>",
+                "/stamp/wk/g -> [a=>[b=>1]]; @/stamp/wk/g>>a>>b.vid().<<                 % </stamp/wk/g/a>",
                 "[a=>1,b=>2]@svw; @svw>>a + 2; *svw                                       % [a=>3,b=>2]",
                 // a lst's slot is its index, from the end when negative: @x>>1 writes back as @x/1 does
                 "/stamp/wk/h -> [1,2,3]; @/stamp/wk/h/1 + 10; */stamp/wk/h               % [1,12,3]",

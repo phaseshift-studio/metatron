@@ -232,9 +232,10 @@ print("{{r}}------------\n{{g}}*{{y}}boot/args{{X}}: ", *boot/args, "\n{{r}}----
 *posts/+.>>author.>>name     % Get author names of all posts
 ```
 
-### Navigate and Return
+### Navigate by address
 ```metatron
-*a.>>b>>c.<<.<<              % Navigate in 2 levels, back out 2 levels
+a/b/c <<                   % a/b
+a/b/c.<<.*_                % read the object at a/b
 ```
 
 ## Query Optimization Patterns

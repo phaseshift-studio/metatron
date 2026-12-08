@@ -48,6 +48,19 @@ import studio.phaseshift.metatron.util.MTronException;
 
 public abstract class AbstractInstSet extends AbstractSpace<Map<fURI, Set<? extends Obj>>> implements InstSet {
 
+    private Machine machine;
+
+    @Override
+    public Machine machine() {
+        return null == this.machine ? Machine.mach0() : this.machine;
+    }
+
+    @Override
+    public void machine(final Machine machine) {
+        this.machine = machine;
+    }
+
+
     protected static final String[] EMPTY_STRING_ARRAY = new String[0];
 
     /// /////////////////////////////////////////////////////////////////////////////////////////

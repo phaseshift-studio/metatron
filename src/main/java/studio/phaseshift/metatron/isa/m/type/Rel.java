@@ -47,7 +47,6 @@ import static studio.phaseshift.metatron.isa.m.type.Poly.Helper.autoToggle;
 import static studio.phaseshift.metatron.isa.m.type.impl.MCode.code;
 import static studio.phaseshift.metatron.isa.m.type.impl.MInst.instA;
 import static studio.phaseshift.metatron.isa.m.type.impl.MObjs.objs;
-import static studio.phaseshift.metatron.isa.m.type.impl.MRec.rec;
 import static studio.phaseshift.metatron.isa.m.type.impl.MRel.rel;
 import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 import static studio.phaseshift.metatron.util.Tuple.Pair;
@@ -127,8 +126,8 @@ public interface Rel extends Poly<Rel, Tuple.Pair<Obj, Obj>> {
     default boolean has(final Obj key) {
         return this.jvm().get0().test(key);
     }
-    
-    
+
+
     /*@Override
     default Rel autoResolve(final Obj obj) {
         return this.first(this.first().autoResolve(obj)).second(this.second().autoResolve(obj));
@@ -176,7 +175,7 @@ public interface Rel extends Poly<Rel, Tuple.Pair<Obj, Obj>> {
     default Obj tid(final fURI tid) {
        return tid.isZero() ? this.zero() : Poly.super.tid(tid);
     }*/
-    
+
     /*default Type dom() {
         return this.value().getValue0().dom();
     }
@@ -386,7 +385,8 @@ public interface Rel extends Poly<Rel, Tuple.Pair<Obj, Obj>> {
                 if (!stepped || !arel.jvm().get1().isPoly())
                     return (OBJ) noobj();
                 final Poly below = arel.jvm().get1().as();
-                return (OBJ) (doAuto ? below.at(uri(nextKey)) : below.atDirect(uri(nextKey)));
+                return (OBJ) Poly.Helper.readBelow(doAuto ? arel : null, below,
+                        child -> doAuto ? child.at(uri(nextKey)) : child.atDirect(uri(nextKey)));
             } else {
                 return autoToggle(arel, arel.jvm().get0().test(key) ? arel.jvm().get1() : noobj(), doAuto);
             }

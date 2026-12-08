@@ -169,10 +169,10 @@ public interface Rec extends Poly<Rec, Map<Obj, Obj>> {
             final Map<Obj, Obj> map = new LinkedHashMap<>(this.recValue());
             map.compute(uri(k.path().getFirst()), (k1, v) ->
                     k.path().size() == 1 ?
-                            (value.isNoObj() ? null : (null != v && v.isObjs() ? v.append(value.parent(this)) : value.parent(this))) :
+                            (value.isNoObj() ? null : (null != v && v.isObjs() ? v.append(value) : value)) :
                             (null != v && v.isPoly()
-                                    ? v.<Poly<?, ?>>as().at(k.pretract(1).toUri(), value.parent(this), operation)
-                                    : rec().at(k.pretract(1).toUri(), value.parent(this), operation)));
+                                    ? v.<Poly<?, ?>>as().at(k.pretract(1).toUri(), value, operation)
+                                    : rec().at(k.pretract(1).toUri(), value, operation)));
             final Poly<?, ?> applied1 = operation.apply(this, map);
             if (applied1 instanceof Fail fail)
                 throw MTronException.of("rec at(%s): operation failed: %s", key, fail.message());
@@ -584,12 +584,7 @@ public interface Rec extends Poly<Rec, Map<Obj, Obj>> {
                 final Uri asNode = uri(keyF.asNode());
                 final cInt cKey = key.c();
                 final boolean isBranch = keyF.isBranch();
-                if (step.equals("..")) {
-                    // UP: the ancestor keeps its own link. The re-parenting below would point it back down at arec
-                    final Obj up = arec.parent();
-                    return singleSegment ? up.c(c -> c.mult(cKey)).as()
-                            : (OBJ) (up.isPoly() ? up.<Poly<?, ?>>as().at(uri(isBranch ? keyF.pretract(1).asBranch() : keyF.pretract(1))) : noobj());
-                } else if (step.equals("+") || step.equals("#")) {
+                if (step.equals("+") || step.equals("#")) {
                     // a trailing '/' asks for rels at the LAST step only: an earlier step hands its values on, and the
                     // walk below carries the branch to the step it belongs to (z/+/ is z's entries, not z as a rel)
                     result = objs(isBranch && singleSegment ?
@@ -637,7 +632,7 @@ public interface Rec extends Poly<Rec, Map<Obj, Obj>> {
                         if (kF.segmentLength() < length && (v.isPoly() || v.isObjs() || v.isObjCall()) && (k.equals(literal) || Space.Helper.runsThrough(kF, keyF))) {
                             // the raw toggle runs the whole path: atDirect stays raw below the key, as on a flat key
                             final Uri rest = uri(isBranch && !whole ? keyF.pretract(kF.segmentLength()).asBranch() : keyF.pretract(kF.segmentLength()).asNode());
-                            reads.addAll(Poly.Helper.readsBelow(autoToggle(arec, v, doAuto), arec,
+                            reads.addAll(Poly.Helper.readsBelow(autoToggle(arec, v, doAuto), doAuto ? arec : null,
                                     poly -> doAuto ? poly.at(rest) : poly.atDirect(rest)));
                         } else if (kF.segmentLength() > length && Space.Helper.runsThrough(keyF, kF) && !kF.pretract(length).hasPattern())
                             under.add(new Space.IdObj(kF.pretract(length), v));
@@ -660,12 +655,13 @@ public interface Rec extends Poly<Rec, Map<Obj, Obj>> {
                 }
                 /// ///////////////////////////////////////////////////////////////////////////////////////////////////////
                 if (singleSegment) {
-                    return result.parent(arec).c(c -> c.mult(cKey)).as();
+                    return result.c(c -> c.mult(cKey)).as();
                 } else {
                     final fURI nextKey = isBranch ? keyF.pretract(1).asBranch() : keyF.pretract(1);
                     // the raw toggle runs the whole path: atDirect stays raw past the first hop, as on a flat key
-                    return (OBJ) objs(IteratorUtil.stream(result.iterator()).filter(Obj::isPoly).map(o -> o.parent(arec).<Poly<?, ?>>as())
-                            .map(r -> doAuto ? r.<Poly<?, ?>>as().at(uri(nextKey)) : r.<Poly<?, ?>>as().atDirect(uri(nextKey))));
+                    return (OBJ) objs(IteratorUtil.stream(result.iterator()).filter(Obj::isPoly).map(o -> o.<Poly<?, ?>>as())
+                            .map(r -> Poly.Helper.readBelow(doAuto ? arec : null, r,
+                                    child -> doAuto ? child.at(uri(nextKey)) : child.atDirect(uri(nextKey)))));
                 }
             }
         }
