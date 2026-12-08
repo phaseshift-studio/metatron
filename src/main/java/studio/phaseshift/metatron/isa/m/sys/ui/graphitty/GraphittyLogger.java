@@ -18,44 +18,49 @@
 
 package studio.phaseshift.metatron.isa.m.sys.ui.graphitty;
 
+import static studio.phaseshift.metatron.Tokens.*;
+import static studio.phaseshift.metatron.furi.q.QCollection.INCRQ;
+import static studio.phaseshift.metatron.isa.m.sys.sysInstSet.LOG_ENTRY_TID;
+import static studio.phaseshift.metatron.isa.m.type.impl.MRec.rec;
+import static studio.phaseshift.metatron.isa.m.type.impl.MStr.str;
+import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
+import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
+
 import ch.qos.logback.classic.LoggerContext;
 import ch.qos.logback.classic.spi.ILoggingEvent;
 import ch.qos.logback.core.LayoutBase;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-import org.slf4j.event.Level;
-import studio.phaseshift.metatron.isa.m.math.mathInstSet;
-import studio.phaseshift.metatron.isa.m.type.Obj;
-import studio.phaseshift.metatron.isa.m.web.type.ObjmtronUISerializer;
-import studio.phaseshift.metatron.isa.m.mach.type.Machine;
-import studio.phaseshift.metatron.isa.m.sys.ui.console.Highlighter;
-import studio.phaseshift.metatron.isa.m.sys.ui.console.StatusLine;
-
 import java.util.HashMap;
 import java.util.IllegalFormatException;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.function.BiConsumer;
 import java.util.function.Supplier;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
-
-import static studio.phaseshift.metatron.Tokens.*;
-import static studio.phaseshift.metatron.furi.q.QCollection.INCRQ;
-import static studio.phaseshift.metatron.isa.m.type.impl.MRec.rec;
-import static studio.phaseshift.metatron.isa.m.type.impl.MStr.str;
-import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
-import static studio.phaseshift.metatron.isa.m.sys.sysInstSet.LOG_ENTRY_TID;
-import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.slf4j.event.Level;
+import studio.phaseshift.metatron.furi.fURI;
+import studio.phaseshift.metatron.isa.m.mach.type.Machine;
+import studio.phaseshift.metatron.isa.m.math.mathInstSet;
+import studio.phaseshift.metatron.isa.m.sys.LogObj;
+import studio.phaseshift.metatron.isa.m.sys.ui.console.Highlighter;
+import studio.phaseshift.metatron.isa.m.sys.ui.console.StatusLine;
+import studio.phaseshift.metatron.isa.m.type.Obj;
+import studio.phaseshift.metatron.isa.m.type.Rec;
+import studio.phaseshift.metatron.isa.m.web.type.ObjmtronUISerializer;
 
 public class GraphittyLogger extends LayoutBase<ILoggingEvent> {
-    private static final Map<String, String> COLORS = new HashMap<>() {{
-        put("INFO", "g");
-        put("WARN", "y");
-        put("ERROR", "r");
-        put("DEBUG", "m");
-        put("TRACE", "c");
-    }};
+    private static final Map<String, String> COLORS = new HashMap<>() {
+        {
+            put("INFO", "g");
+            put("WARN", "y");
+            put("ERROR", "r");
+            put("DEBUG", "m");
+            put("TRACE", "c");
+        }
+    };
 
     // -----------------------------------------------------------------------
     // Static pane-writer hook – set by Console on startup.
@@ -64,14 +69,12 @@ public class GraphittyLogger extends LayoutBase<ILoggingEvent> {
     // Console or Pane (avoiding a circular package dependency).
     // -----------------------------------------------------------------------
 
-    private static BiConsumer<Integer, String> paneWriter = (id, msg) -> {
-    }; // no-op until Console registers
+    private static BiConsumer<Integer, String> paneWriter = (id, msg) -> {}; // no-op until Console registers
     /**
      * Writer for messages — mirrors {@code System.out.print()}
      * semantics (append without a trailing line break).
      */
-    private static BiConsumer<Integer, String> appendPaneWriter = (id, msg) -> {
-    };
+    private static BiConsumer<Integer, String> appendPaneWriter = (id, msg) -> {};
 
     /**
      * Register the pane writer.  Called once by {@code Console} during
@@ -178,14 +181,10 @@ public class GraphittyLogger extends LayoutBase<ILoggingEvent> {
     /**
      * Format a message with level-coloured prefix for pane output.
      */
-    private String formatPaneMessage(final Level level, final Object f, final Object... args) {
-        final String msg = this.makeMessage(true, f, args);
+    private String formatPaneMessage(final Level level, final String msg) {
         final String color = COLORS.getOrDefault(level.name(), "w");
-        return Graphitty.string("{{w}}[{{%s}}%s%s{{w}}]{{X}} %s".formatted(
-                color,
-                level.name(),
-                level.name().length() == 4 ? " " : "",
-                msg));
+        return Graphitty.string("{{w}}[{{%s}}%s%s{{w}}]{{X}} %s"
+                .formatted(color, level.name(), level.name().length() == 4 ? " " : "", msg));
     }
 
     protected final Object source;
@@ -199,14 +198,13 @@ public class GraphittyLogger extends LayoutBase<ILoggingEvent> {
     }
 
     private static String toStringOrNull(final Object o) {
-        if (o instanceof Obj obj)
-            return renderObj(obj);
+        if (o instanceof Obj obj) return renderObj(obj);
         if (o instanceof Throwable t) {
             final StackTraceElement[] trace = t.getStackTrace();
             if (trace != null && trace.length > 0) {
                 final StackTraceElement top = trace[0];
-                return t + " at " + top.getClassName() + "." + top.getMethodName()
-                        + "(" + top.getFileName() + ":" + top.getLineNumber() + ")";
+                return t + " at " + top.getClassName() + "." + top.getMethodName() + "(" + top.getFileName() + ":"
+                        + top.getLineNumber() + ")";
             }
         }
         return null == o ? "null" : o.toString();
@@ -223,9 +221,14 @@ public class GraphittyLogger extends LayoutBase<ILoggingEvent> {
     }
 
     private String toSourceString() {
-        return this.source instanceof Obj ? ((Obj) this.source).vidOrTid().basePath().toString() : (this.source instanceof Class ? ((Class<?>) this.source).getSimpleName() : this.source.getClass().getSimpleName());
+        return this.source == null
+                ? GraphittyLogger.class.getSimpleName()
+                : this.source instanceof Obj
+                        ? ((Obj) this.source).vidOrTid().basePath().toString()
+                        : (this.source instanceof Class
+                                ? ((Class<?>) this.source).getSimpleName()
+                                : this.source.getClass().getSimpleName());
     }
-
 
     public static boolean isLambda(Object obj) {
         return null != obj && obj.getClass().toString().contains("$$Lambda$");
@@ -234,16 +237,17 @@ public class GraphittyLogger extends LayoutBase<ILoggingEvent> {
     private String makeMessage(final boolean metadata, final Object f, final Object... args) {
         // arguments are values, not format strings — an argument holding "%s" or
         // "%d" is payload text and must reach the line verbatim
-        final Object[] args2 = args.length == 0 ? new Object[0] :
-                Stream.of(args)
+        final Object[] args2 = args.length == 0
+                ? new Object[0]
+                : Stream.of(args)
                         .map(x -> isLambda(x) ? ((Supplier<?>) x).get() : x)
-                        .map(x -> x instanceof Obj obj ? renderObj(obj)
-                                : x instanceof String ? Highlighter.format(x) : x)
+                        .map(x ->
+                                x instanceof Obj obj ? renderObj(obj) : x instanceof String ? Highlighter.format(x) : x)
                         .toArray();
         final String message = safeFormat(toStringOrNull(f), args2);
-        return metadata ?
-                Graphitty.string("[{{b}}%s{{/b}}] %s".formatted(toSourceString(), message)) :
-                Graphitty.string(message);
+        return metadata
+                ? Graphitty.string("[{{b}}%s{{/b}}] %s".formatted(toSourceString(), message))
+                : Graphitty.string(message);
     }
 
     /**
@@ -264,8 +268,7 @@ public class GraphittyLogger extends LayoutBase<ILoggingEvent> {
      * arguments appended: logging must never break its caller.
      */
     private static String safeFormat(final String template, final Object... args) {
-        if (args.length == 0)
-            return template;
+        if (args.length == 0) return template;
         try {
             return template.formatted(args);
         } catch (final IllegalFormatException e) {
@@ -273,24 +276,62 @@ public class GraphittyLogger extends LayoutBase<ILoggingEvent> {
         }
     }
 
+    // Resolving the sink, formatting objs and writing entries can themselves log on this thread.
+    private static final ThreadLocal<Boolean> EMITTING = new ThreadLocal<>();
+
+    // subq starts a virtual thread during the write. Its own diagnostics may print, but must
+    // not feed the same subscription another log entry.
+    private static final InheritableThreadLocal<Boolean> PUBLISHING = new InheritableThreadLocal<>();
+
+    protected fURI sinkAddress() {
+        return Machine.Helper.LOG_SINK;
+    }
+
+    protected boolean accepts(final Level level, final Obj sink) {
+        return this.logger().isEnabledForLevel(level);
+    }
+
     protected GraphittyLogger logLevel(final Level level, final Object f, final Object... args) {
+        if (EMITTING.get() != null) return this;
+        EMITTING.set(true);
         try {
-            if (hasTargetPane()) {
-                paneWriter.accept(effectivePaneId(), formatPaneMessage(level, f, args));
-            } else {
-                this.logger().makeLoggingEventBuilder(level).log(() -> this.makeMessage(true, f, args));
-                // the mirror roots live in the same sink GraphittyObjLogger reads
-                final Obj roots = Machine.read(Machine.Helper.LOG_SINK.extend(ROOT));
-                roots.stream().filter(Obj::isUri).forEach(root -> {
-                    rec(mutableMap(
-                            uri(TIME), mathInstSet.nowDatetime(),
-                            uri(LEVEL), uri(level.name().toLowerCase()),
-                            uri(SOURCE), uri(this.toSourceString()),
-                            uri(MESSAGE), str(f.toString().formatted(args))), LOG_ENTRY_TID, root.uriValue().extend("_").addQ(INCRQ));
-                });
+            final fURI address = sinkAddress();
+            final Obj sink = Machine.loaded() && !address.isZero()
+                    ? Machine.current().memory().read(address)
+                    : null;
+            if (!accepts(level, sink)) return this;
+            final String payload = this.makeMessage(false, f, args);
+            final String source = this.toSourceString();
+            final String line = Graphitty.string("[{{b}}%s{{/b}}] ".formatted(source)) + payload;
+            if (hasTargetPane()) paneWriter.accept(effectivePaneId(), formatPaneMessage(level, line));
+            else this.logger().makeLoggingEventBuilder(level).log(line);
+            if (sink instanceof Rec config && PUBLISHING.get() == null) {
+                final Obj roots = config.at(ROOT);
+                if (roots.isNoObj()
+                        || (!(this.source instanceof Obj) && !LogObj.check(config, level, fURI.Singleton.f(source))))
+                    return this;
+                PUBLISHING.set(true);
+                try {
+                    (roots.isLst() ? roots.asLst().elements() : roots.stream())
+                            .filter(Obj::isUri)
+                            .forEach(root -> Machine.write(
+                                    root.uriValue().extend("_").addQ(INCRQ),
+                                    rec(
+                                            mutableMap(
+                                                    uri(TIME), mathInstSet.nowDatetime(),
+                                                    uri(LEVEL), uri(level.name().toLowerCase(Locale.ROOT)),
+                                                    uri(SOURCE), uri(source),
+                                                    uri(MESSAGE), str(Graphitty.strip(payload))),
+                                            LOG_ENTRY_TID,
+                                            null)));
+                } finally {
+                    PUBLISHING.remove();
+                }
             }
         } catch (final Exception e) {
             System.err.println(e);
+        } finally {
+            EMITTING.remove();
         }
         return this;
     }
@@ -300,11 +341,13 @@ public class GraphittyLogger extends LayoutBase<ILoggingEvent> {
     }
 
     public Optional<String> localInfo(final Object f, final Object... args) {
-        return Optional.ofNullable(this.logger().isEnabledForLevel(Level.INFO) ? this.localLog(Level.INFO, f, args) : null);
+        return Optional.ofNullable(
+                this.logger().isEnabledForLevel(Level.INFO) ? this.localLog(Level.INFO, f, args) : null);
     }
 
     public Optional<String> localError(final Object f, final Object... args) {
-        return Optional.ofNullable(this.logger().isEnabledForLevel(Level.ERROR) ? this.localLog(Level.ERROR, f, args) : null);
+        return Optional.ofNullable(
+                this.logger().isEnabledForLevel(Level.ERROR) ? this.localLog(Level.ERROR, f, args) : null);
     }
 
     public GraphittyLogger info(final Object f, final Object... args) {
@@ -328,15 +371,12 @@ public class GraphittyLogger extends LayoutBase<ILoggingEvent> {
     }
 
     public GraphittyLogger log(final String level, final Object f, final Object... args) {
-        // the message may already be fully formatted (status() routes through here
-        // with no args) — re-formatting it treats its percent signs as specifiers
-        final String message = safeFormat(f.toString(), args);
         return switch (level) {
-            case TRACE -> this.trace(message);
-            case DEBUG -> this.debug(message);
-            case INFO -> this.info(message);
-            case WARN -> this.warn(message);
-            case ERROR -> this.error(message);
+            case TRACE -> this.trace(f, args);
+            case DEBUG -> this.debug(f, args);
+            case INFO -> this.info(f, args);
+            case WARN -> this.warn(f, args);
+            case ERROR -> this.error(f, args);
             default -> this;
         };
     }
@@ -367,28 +407,26 @@ public class GraphittyLogger extends LayoutBase<ILoggingEvent> {
         LoggerContext lc = (LoggerContext) LoggerFactory.getILoggerFactory();
         final Logger log = (null == this.source)
                 ? lc.getLogger(GraphittyLogger.class)
-                : (this.source instanceof Logger)
-                ? (Logger) this.source
-                : lc.getLogger(this.source.getClass());
+                : (this.source instanceof Logger) ? (Logger) this.source : lc.getLogger(this.source.getClass());
         final ch.qos.logback.classic.Logger current = (ch.qos.logback.classic.Logger) log;
         current.setLevel(ch.qos.logback.classic.Level.valueOf(level.name()));
         return log;
     }
 
     public Logger logger() {
-        if (null == this.source)
-            return LoggerFactory.getLogger(GraphittyLogger.class);
-        else if (!(this.source instanceof Logger))
-            return LoggerFactory.getLogger(this.source.getClass());
+        if (null == this.source) return LoggerFactory.getLogger(GraphittyLogger.class);
+        else if (!(this.source instanceof Logger)) return LoggerFactory.getLogger(this.source.getClass());
         return (Logger) this.source;
     }
 
     public String doLayout(final ILoggingEvent event) {
         try {
-            return Graphitty.string("{{w}}[{{%s}}%s%s{{w}}]{{X}} %s\n".formatted(COLORS.get(event.getLevel().levelStr),
-                    event.getLevel(),
-                    event.getLevel().toString().length() == 4 ? " " : "",
-                    event.getFormattedMessage()));
+            return Graphitty.string("{{w}}[{{%s}}%s%s{{w}}]{{X}} %s\n"
+                    .formatted(
+                            COLORS.get(event.getLevel().levelStr),
+                            event.getLevel(),
+                            event.getLevel().toString().length() == 4 ? " " : "",
+                            event.getFormattedMessage()));
         } catch (final Exception e) {
             return "[ERROR] error in logger: " + e.getMessage();
         }

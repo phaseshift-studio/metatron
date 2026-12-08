@@ -18,32 +18,40 @@
 
 package studio.phaseshift.metatron.isa.m.sys;
 
-import ch.qos.logback.classic.filter.ThresholdFilter;
-import ch.qos.logback.core.Appender;
-import ch.qos.logback.core.filter.Filter;
-import org.slf4j.LoggerFactory;
-import org.slf4j.event.Level;
-import studio.phaseshift.metatron.Tokens;
-import studio.phaseshift.metatron.furi.fURI;
-import studio.phaseshift.metatron.isa.m.type.Lst;
-import studio.phaseshift.metatron.isa.m.type.Obj;
-import studio.phaseshift.metatron.isa.m.type.Rec;
-import studio.phaseshift.metatron.isa.m.type.Uri;
-import studio.phaseshift.metatron.isa.m.type.impl.MRec;
-import studio.phaseshift.metatron.isa.m.sys.ui.graphitty.GraphittyObjLogger;
-import studio.phaseshift.metatron.util.MTronException;
-
-import java.lang.reflect.Field;
-import java.util.LinkedHashMap;
-
 import static studio.phaseshift.metatron.Tokens.MACH_ISA_TID;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
 import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
 
+import java.util.LinkedHashMap;
+import java.util.Locale;
+import java.util.Map;
+import org.slf4j.LoggerFactory;
+import org.slf4j.event.Level;
+import studio.phaseshift.metatron.Tokens;
+import studio.phaseshift.metatron.furi.fURI;
+import studio.phaseshift.metatron.isa.m.sys.ui.graphitty.GraphittyObjLogger;
+import studio.phaseshift.metatron.isa.m.type.Lst;
+import studio.phaseshift.metatron.isa.m.type.Obj;
+import studio.phaseshift.metatron.isa.m.type.Rec;
+import studio.phaseshift.metatron.isa.m.type.Uri;
+import studio.phaseshift.metatron.isa.m.type.impl.MRec;
+
 public class LogObj extends MRec {
 
     public static final fURI LOG_TID = MACH_ISA_TID.extend("log");
+
+    private static final Map<String, Level> THRESHOLDS = Map.of(
+            Tokens.TRACE,
+            Level.TRACE,
+            Tokens.DEBUG,
+            Level.DEBUG,
+            Tokens.INFO,
+            Level.INFO,
+            Tokens.WARN,
+            Level.WARN,
+            Tokens.ERROR,
+            Level.ERROR);
 
     public LogObj(final Obj log) {
         super(new LinkedHashMap<>(log.recValue()), LOG_TID, null);
@@ -74,47 +82,36 @@ public class LogObj extends MRec {
     }
 
     public static Level getSLF4J() {
-        final ch.qos.logback.classic.Logger root = (ch.qos.logback.classic.Logger) LoggerFactory.getLogger(org.slf4j.Logger.ROOT_LOGGER_NAME);
+        final ch.qos.logback.classic.Logger root =
+                (ch.qos.logback.classic.Logger) LoggerFactory.getLogger(org.slf4j.Logger.ROOT_LOGGER_NAME);
         return org.slf4j.event.Level.valueOf(root.getLevel().toString());
     }
 
     public static Uri setSLF4J(final String level) {
-        final ch.qos.logback.classic.Logger root = (ch.qos.logback.classic.Logger) LoggerFactory.getLogger(org.slf4j.Logger.ROOT_LOGGER_NAME);
-        if (null == level || level.isEmpty()) {
-            return uri(root.getAppender("STDOUT").getCopyOfAttachedFiltersList()
-                    .stream()
-                    .filter(x -> x instanceof ThresholdFilter)
-                    .map(x -> {
-                        try {
-                            final Field field = x.getClass().getDeclaredField(Tokens.LEVEL);
-                            field.trySetAccessible();
-                            return field.get(x).toString();
-                        } catch (final Exception e) {
-                            throw MTronException.of(e);
-                        }
-                    }).findFirst().orElse("TRACE"), f(root.getClass().getCanonicalName().replace(".", "/")));
-        } else {
-            final Appender<?> appender = root.getAppender("STDOUT");
-            if (null != appender)
-                appender.clearAllFilters();
-            root.setLevel(ch.qos.logback.classic.Level.valueOf(level));
-            ThresholdFilter filter = new ThresholdFilter();
-            filter.setLevel(level);
-            filter.start();
-            if (appender != null)
-                appender.addFilter((Filter) filter);
-            return uri(level);
-        }
+        final ch.qos.logback.classic.Logger root =
+                (ch.qos.logback.classic.Logger) LoggerFactory.getLogger(org.slf4j.Logger.ROOT_LOGGER_NAME);
+        if (null == level || level.isEmpty())
+            return uri(
+                    root.getLevel().toString(),
+                    f(root.getClass().getCanonicalName().replace(".", "/")));
+        root.setLevel(ch.qos.logback.classic.Level.valueOf(level));
+        return uri(level);
     }
 
-    public boolean check(final Level level, final fURI pattern) {
-        return ((Rec) this.jvm().get(uri("level"))).jvm()
-                .entrySet()
-                .stream()
-                .filter(kv -> Level.valueOf(kv.getKey().uriValue().toString().toUpperCase()).compareTo(level) >= 0)
-                .flatMap(kv -> kv.getValue().<Lst>as().jvm().stream())
-                .anyMatch(v -> pattern.test(v.uriValue()));
+    public boolean check(final Level level, final fURI sender) {
+        return check(this, level, sender);
+    }
+
+    public static boolean check(final Obj sink, final Level level, final fURI sender) {
+        if (!(sink instanceof Rec rec) || !(rec.jvm().get(uri(Tokens.LEVEL)) instanceof Rec levels)) return false;
+        for (final var rule : levels.jvm().entrySet()) {
+            if (!(rule.getKey() instanceof Uri key) || !(rule.getValue() instanceof Lst patterns)) continue;
+            final Level threshold = THRESHOLDS.get(key.uriValue().toString().toLowerCase(Locale.ROOT));
+            if (threshold != null
+                    && level.toInt() >= threshold.toInt()
+                    && patterns.elements().anyMatch(pattern -> pattern.isUri() && sender.test(pattern.uriValue())))
+                return true;
+        }
+        return false;
     }
 }
-
-

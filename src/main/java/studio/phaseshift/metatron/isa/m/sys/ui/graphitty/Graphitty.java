@@ -18,21 +18,18 @@
 
 package studio.phaseshift.metatron.isa.m.sys.ui.graphitty;
 
-import org.jline.utils.AttributedString;
-import org.jline.utils.WCWidth;
-import studio.phaseshift.metatron.furi.fURI;
-import studio.phaseshift.metatron.isa.m.type.Obj;
-import studio.phaseshift.metatron.isa.m.web.type.ObjmtronUISerializer;
-
-import studio.phaseshift.metatron.isa.m.mach.type.Machine;
-import studio.phaseshift.metatron.isa.m.sys.ui.console.Highlighter;
-import studio.phaseshift.metatron.util.MTronException;
-
 import java.io.ByteArrayOutputStream;
 import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.*;
 import java.util.stream.Stream;
+import org.jline.utils.AttributedString;
+import org.jline.utils.WCWidth;
+import studio.phaseshift.metatron.furi.fURI;
+import studio.phaseshift.metatron.isa.m.sys.ui.console.Highlighter;
+import studio.phaseshift.metatron.isa.m.type.Obj;
+import studio.phaseshift.metatron.isa.m.web.type.ObjmtronUISerializer;
+import studio.phaseshift.metatron.util.MTronException;
 
 public class Graphitty {
     public static final Map<String, String> COLOR_REWRITES = new LinkedHashMap<>();
@@ -55,15 +52,16 @@ public class Graphitty {
      * spelling of {@code {{syntax:lang}}} … {@code {{/syntax:lang}}}.
      */
     public static final String FENCE = "```";
+
     public static final Map<String, String> CURSOR_REWRITES = new LinkedHashMap<>();
     private static final Graphitty GRAPHITTY_STDOUT = new Graphitty(System.out);
 
     static {
-        COLOR_REWRITES.put("X", "\033[m");  // reset
+        COLOR_REWRITES.put("X", "\033[m"); // reset
         COLOR_REWRITES.put("k", "\033[30m"); // black
         COLOR_REWRITES.put("r", "\033[31m"); // red
         COLOR_REWRITES.put("g", "\033[32m"); // green
-        COLOR_REWRITES.put("y", "\033[33m");  // yellow
+        COLOR_REWRITES.put("y", "\033[33m"); // yellow
         COLOR_REWRITES.put("b", "\033[34m"); // blue
         COLOR_REWRITES.put("m", "\033[35m"); // magenta
         COLOR_REWRITES.put("c", "\033[36m"); // cyan
@@ -73,7 +71,7 @@ public class Graphitty {
         COLOR_REWRITES.put("[k]", "\033[40m"); // red
         COLOR_REWRITES.put("[r]", "\033[41m"); // red
         COLOR_REWRITES.put("[g]", "\033[42m"); // green
-        COLOR_REWRITES.put("[y]", "\033[43m");  // yellow
+        COLOR_REWRITES.put("[y]", "\033[43m"); // yellow
         COLOR_REWRITES.put("[b]", "\033[44m"); // blue
         COLOR_REWRITES.put("[m]", "\033[45m"); // magenta
         COLOR_REWRITES.put("[c]", "\033[46m"); // cyan
@@ -103,9 +101,9 @@ public class Graphitty {
         CURSOR_REWRITES.put("<", "\033[{{<}}D"); // left X
         CURSOR_REWRITES.put("|", "\033[{{|}}G"); // column X
         CURSOR_REWRITES.put("-", "\033[{{-}}H"); // row X
-        CURSOR_REWRITES.put("X-", "\033[0K");  // clear line right
-        CURSOR_REWRITES.put("-X", "\033[1K");  // clear line left
-        CURSOR_REWRITES.put("-X-", "\033[2K");  // clear line
+        CURSOR_REWRITES.put("X-", "\033[0K"); // clear line right
+        CURSOR_REWRITES.put("-X", "\033[1K"); // clear line left
+        CURSOR_REWRITES.put("-X-", "\033[2K"); // clear line
         CURSOR_REWRITES.put("Xv", "\033[0J"); // clear to bottom of screen
         CURSOR_REWRITES.put("X^", "\033[1J"); // clear to top of screen
         CURSOR_REWRITES.put("(s)", "\033[s"); // save
@@ -255,12 +253,8 @@ public class Graphitty {
     }
 
     public static GraphittyLogger log(final Object source) {
-        return source instanceof Obj && !(source instanceof Machine) ? new GraphittyObjLogger((Obj) source) : new GraphittyLogger(source);
+        return source instanceof Obj obj ? new GraphittyObjLogger(obj) : new GraphittyLogger(source);
     }
-
-    /*    public static GraphittyLogger log(final Object source, final Level level) {
-        final GraphittyLogger logger = source instanceof Obj && !(source instanceof Machine) ? new GraphittyObjLogger((Obj) source) : new GraphittyLogger(source);
-    }*/
 
     public static void out(final OutputStream out, final String f, final Object... args) {
         // Route terminal writes through the FloatingSurface render thread
@@ -316,7 +310,8 @@ public class Graphitty {
     public String writeToString(final String f, final Object... args) {
         final Object[] args2 = new Object[args.length];
         for (int i = 0; i < args.length; i++) {
-            args2[i] = args[i] instanceof Obj ? ObjmtronUISerializer.linkBodies().write((Obj) args[i]) : args[i];
+            args2[i] =
+                    args[i] instanceof Obj ? ObjmtronUISerializer.linkBodies().write((Obj) args[i]) : args[i];
         }
         this.parseDSL(f.formatted(args2));
         final String result = new String(((ByteArrayOutputStream) this.out).toByteArray(), StandardCharsets.UTF_8);
@@ -333,7 +328,8 @@ public class Graphitty {
         // "logging must never break its caller" tests catch exactly this).
         final Object[] args2 = new Object[args.length];
         for (int i = 0; i < args.length; i++) {
-            args2[i] = args[i] instanceof Obj ? ObjmtronUISerializer.linkBodies().write((Obj) args[i]) : args[i];
+            args2[i] =
+                    args[i] instanceof Obj ? ObjmtronUISerializer.linkBodies().write((Obj) args[i]) : args[i];
         }
         try (ByteArrayOutputStream out = new ByteArrayOutputStream()) {
             final Graphitty temp = new Graphitty(out);
@@ -357,13 +353,17 @@ public class Graphitty {
         final StringBuilder ret = new StringBuilder();
         for (int i = 0; i < text.length(); i++) {
             if (rainbow)
-                ret.append("{{").append(colors.charAt(random.nextInt(colors.length()))).append("}}");
-            ret.append((rollercoaster ? (random.nextBoolean() ?
-                    ("" + text.charAt(i)).toLowerCase(Locale.ROOT) :
-                    ("" + text.charAt(i)).toUpperCase(Locale.ROOT)) : text.charAt(i)));
+                ret.append("{{")
+                        .append(colors.charAt(random.nextInt(colors.length())))
+                        .append("}}");
+            ret.append(
+                    (rollercoaster
+                            ? (random.nextBoolean()
+                                    ? ("" + text.charAt(i)).toLowerCase(Locale.ROOT)
+                                    : ("" + text.charAt(i)).toUpperCase(Locale.ROOT))
+                            : text.charAt(i)));
         }
-        if (rainbow)
-            ret.append("{{X}}");
+        if (rainbow) ret.append("{{X}}");
         return ret.toString();
     }
 
@@ -463,7 +463,8 @@ public class Graphitty {
      */
     public static String viewPrefix(final String string, final int columns) {
         if (string.isEmpty()) return string;
-        return string.substring(0, Math.max(Character.charCount(string.codePointAt(0)), viewIndex(string, Math.max(0, columns))));
+        return string.substring(
+                0, Math.max(Character.charCount(string.codePointAt(0)), viewIndex(string, Math.max(0, columns))));
     }
 
     /**
@@ -511,8 +512,10 @@ public class Graphitty {
                 // the input's line count (the marker becomes an empty line).  Inside
                 // a {{syntax:…}} block a fence is just code, so it falls through and
                 // is emitted verbatim.
-                if (buffer.charAt(i) == '`' && i + 2 < bufferLength
-                        && buffer.charAt(i + 1) == '`' && buffer.charAt(i + 2) == '`') {
+                if (buffer.charAt(i) == '`'
+                        && i + 2 < bufferLength
+                        && buffer.charAt(i + 1) == '`'
+                        && buffer.charAt(i + 2) == '`') {
                     final boolean closing = null != this.syntaxBlock && this.syntaxFence;
                     final boolean opening = null == this.syntaxBlock;
                     if (opening) {
@@ -522,11 +525,9 @@ public class Graphitty {
                         // (the marker becomes an empty line) and can sit in a floating
                         // widget's cursor-code buffer (no '\n') without swallowing it.
                         int end = i + FENCE.length();
-                        while (end < bufferLength && (buffer.charAt(end) == ' ' || buffer.charAt(end) == '\t'))
-                            end++;
+                        while (end < bufferLength && (buffer.charAt(end) == ' ' || buffer.charAt(end) == '\t')) end++;
                         final int tokenStart = end;
-                        while (end < bufferLength && !Character.isWhitespace(buffer.charAt(end)))
-                            end++;
+                        while (end < bufferLength && !Character.isWhitespace(buffer.charAt(end))) end++;
                         this.openFence(buffer.substring(tokenStart, end));
                         i = end - 1;
                         continue;
@@ -576,10 +577,10 @@ public class Graphitty {
                     } else {
                         this.emit(buffer.charAt(i));
                     }
-                } else if (i + 4 < buffer.length() &&
-                        buffer.charAt(i) == '{' &&
-                        buffer.charAt(i + 1) == '{' &&
-                        buffer.charAt(i + 2) != '{') {
+                } else if (i + 4 < buffer.length()
+                        && buffer.charAt(i) == '{'
+                        && buffer.charAt(i + 1) == '{'
+                        && buffer.charAt(i + 2) != '{') {
                     final int ruleAt = i;
                     i = i + 2;
                     final StringBuilder rule = new StringBuilder();
@@ -616,8 +617,8 @@ public class Graphitty {
                     // uri").  The tags are handled here, before the rule machinery, because
                     // a link is not a colour: it captures text instead of rewriting it.
                     if (LINK_RULE.contentEquals(rule) || 0 == rule.indexOf(LINK_RULE + ":")) {
-                        this.openLink(rule.length() > LINK_RULE.length()
-                                ? rule.substring(LINK_RULE.length() + 1) : null);
+                        this.openLink(
+                                rule.length() > LINK_RULE.length() ? rule.substring(LINK_RULE.length() + 1) : null);
                         continue;
                     }
                     if (("/" + LINK_RULE).contentEquals(rule)) {
@@ -641,7 +642,7 @@ public class Graphitty {
                         if (rule.indexOf("/" + SYNTAX_RULE_PREFIX) == 0) {
                             if (("/" + SYNTAX_RULE_PREFIX + this.syntaxLanguage).contentEquals(rule)) {
                                 this.closeSyntax();
-                                continue;   // the end tag closes the block here and is not a rule of its own
+                                continue; // the end tag closes the block here and is not a rule of its own
                             }
                             // A close for a different language — the viewport
                             // clipped the block's open and this close belongs to
@@ -653,8 +654,7 @@ public class Graphitty {
                         this.flushSyntax(true);
                     } else if (rule.indexOf(SYNTAX_RULE_PREFIX) >= 0) {
                         final String language = syntaxPiece(rule.toString());
-                        if (null != language)
-                            this.openSyntax(language);
+                        if (null != language) this.openSyntax(language);
                     }
                     if (this.ansiOn) {
                         Stream.of(rule.toString().split(RULE_SEPARATOR))
@@ -667,17 +667,19 @@ public class Graphitty {
                                         // open half of a wrap (or a {{syntax:…}} block) can be
                                         // clipped away while its close survives.  Drop the stray
                                         // instead of failing the whole render.
-                                        if (this.rewriteStack.isEmpty())
-                                            return;
+                                        if (this.rewriteStack.isEmpty()) return;
                                         final String openRule = this.rewriteStack.pop();
                                         if (!openRule.equals(closeRule)) {
                                             this.rewriteStack.push(openRule);
                                             return;
                                         }
-                                        String reset = this.rewriteStack.isEmpty() ? null : this.rewrites.get(this.rewriteStack.peek());
-                                        reset = null == reset ? this.rewrites.get("X") : reset.replace("\033[", "\033[0;");
-                                        if (null != reset)
-                                            this.parseDSL(reset);
+                                        String reset = this.rewriteStack.isEmpty()
+                                                ? null
+                                                : this.rewrites.get(this.rewriteStack.peek());
+                                        reset = null == reset
+                                                ? this.rewrites.get("X")
+                                                : reset.replace("\033[", "\033[0;");
+                                        if (null != reset) this.parseDSL(reset);
                                     } else {
                                         // {{:beer:}} → GitHub shortcode → Unicode emoji.  Emitted as
                                         // whole-string UTF-8 (emoji are surrogate pairs in Java, so
@@ -691,7 +693,8 @@ public class Graphitty {
                                             try {
                                                 // Unknown shortcodes render the literal ":name:" text
                                                 // (Slack/GitHub convention) so typos stay visible.
-                                                this.out.write((null != emoji ? emoji : rulePiece).getBytes(StandardCharsets.UTF_8));
+                                                this.out.write((null != emoji ? emoji : rulePiece)
+                                                        .getBytes(StandardCharsets.UTF_8));
                                             } catch (final Exception e) {
                                                 throw MTronException.of(e);
                                             }
@@ -706,12 +709,22 @@ public class Graphitty {
                                         while (null != r && r.startsWith("{{") && r.endsWith("}}"))
                                             r = this.rewrites.get(r.substring(2, r.length() - 2));
 
-                                        if (rulePiece.length() > 2 && Set.of("^<", "v<").contains(rulePiece.substring(0, 2))) {
+                                        if (rulePiece.length() > 2
+                                                && Set.of("^<", "v<").contains(rulePiece.substring(0, 2))) {
                                             if (!rulePiece.substring(2).equals("0"))
-                                                r = this.rewrites.get(rulePiece.substring(0, 2)).replace("{{" + rulePiece.substring(0, 2) + "}}", rulePiece.substring(2));
-                                        } else if (Set.of('^', 'v', '<', '>', '|').contains(rulePiece.charAt(0))) {
+                                                r = this.rewrites
+                                                        .get(rulePiece.substring(0, 2))
+                                                        .replace(
+                                                                "{{" + rulePiece.substring(0, 2) + "}}",
+                                                                rulePiece.substring(2));
+                                        } else if (Set.of('^', 'v', '<', '>', '|')
+                                                .contains(rulePiece.charAt(0))) {
                                             if (!rulePiece.substring(1).equals("0"))
-                                                r = this.rewrites.get("" + rulePiece.charAt(0)).replace("{{" + rulePiece.charAt(0) + "}}", rulePiece.substring(1));
+                                                r = this.rewrites
+                                                        .get("" + rulePiece.charAt(0))
+                                                        .replace(
+                                                                "{{" + rulePiece.charAt(0) + "}}",
+                                                                rulePiece.substring(1));
                                         }
                                         if (null != r) this.parseDSL(r);
                                     }
@@ -723,9 +736,9 @@ public class Graphitty {
                 }
             }
             if (1 == this.parseDepth && null != this.linkBuffer)
-                this.commitLink();    // {{link}} left open: it still renders as a link
+                this.commitLink(); // {{link}} left open: it still renders as a link
             if (1 == this.parseDepth && null != this.syntaxLanguage)
-                this.closeSyntax();   // {{syntax:…}} left open: flush what was captured
+                this.closeSyntax(); // {{syntax:…}} left open: flush what was captured
             this.flush();
         } catch (final Exception e) {
             throw MTronException.of(e);
@@ -742,32 +755,24 @@ public class Graphitty {
      * draws it as the text it is instead of consuming the line as a tag.
      */
     private boolean isKnownRule(final String rule) {
-        if (rule.isEmpty())
-            return false;
-        if (LINK_RULE.contentEquals(rule) || 0 == rule.indexOf(LINK_RULE + ":"))
-            return true;
-        if (("/" + LINK_RULE).contentEquals(rule))
-            return true;
-        if (rule.indexOf(SYNTAX_RULE_PREFIX) >= 0)
-            return true;
+        if (rule.isEmpty()) return false;
+        if (LINK_RULE.contentEquals(rule) || 0 == rule.indexOf(LINK_RULE + ":")) return true;
+        if (("/" + LINK_RULE).contentEquals(rule)) return true;
+        if (rule.indexOf(SYNTAX_RULE_PREFIX) >= 0) return true;
         for (final String piece : rule.split(RULE_SEPARATOR)) {
-            if (piece.isEmpty())
-                continue;
+            if (piece.isEmpty()) continue;
             // an emoji shortcode — an unknown name renders as its literal ":name:", so it is one
-            if (piece.length() > 2 && ':' == piece.charAt(0) && ':' == piece.charAt(piece.length() - 1))
-                return true;
-            if (this.rewrites.containsKey(piece))
-                return true;
+            if (piece.length() > 2 && ':' == piece.charAt(0) && ':' == piece.charAt(piece.length() - 1)) return true;
+            if (this.rewrites.containsKey(piece)) return true;
             if ('/' == piece.charAt(0) && this.rewrites.containsKey(piece.substring(1)))
-                return true;    // the close of a known rule
+                return true; // the close of a known rule
             if (piece.length() > 2
                     && ("^<".equals(piece.substring(0, 2)) || "v<".equals(piece.substring(0, 2)))
-                    && this.rewrites.containsKey(piece.substring(0, 2)))
-                return true;    // a cursor move with its count
+                    && this.rewrites.containsKey(piece.substring(0, 2))) return true; // a cursor move with its count
             if (piece.length() > 1
                     && Set.of('^', 'v', '<', '>', '|').contains(piece.charAt(0))
                     && this.rewrites.containsKey(String.valueOf(piece.charAt(0))))
-                return true;    // a cursor move with its count
+                return true; // a cursor move with its count
         }
         return false;
     }
@@ -857,8 +862,7 @@ public class Graphitty {
         }
         String restore = this.rewriteStack.isEmpty() ? null : this.rewrites.get(this.rewriteStack.peek());
         restore = null == restore ? this.rewrites.get("X") : restore.replace("\033[", "\033[0;");
-        this.writeRaw(LINK_OPEN + uri + LINK_ST + (linkUnderline ? LINK_UNDERLINE : "")
-                + text + LINK_CLOSE + restore);
+        this.writeRaw(LINK_OPEN + uri + LINK_ST + (linkUnderline ? LINK_UNDERLINE : "") + text + LINK_CLOSE + restore);
     }
 
     /**
@@ -887,10 +891,8 @@ public class Graphitty {
         if (midBlock) this.syntaxFragmented = true;
         final int end = trimTrailingWhitespace(pending);
         final String code = pending.substring(0, end);
-        if (!code.isEmpty())
-            this.writeRaw(null == this.syntaxSession ? code : this.syntaxSession.highlight(code));
-        if (end < pending.length())
-            this.writeRaw(pending.substring(end));
+        if (!code.isEmpty()) this.writeRaw(null == this.syntaxSession ? code : this.syntaxSession.highlight(code));
+        if (end < pending.length()) this.writeRaw(pending.substring(end));
     }
 
     private static int trimTrailingWhitespace(final String string) {
@@ -924,16 +926,14 @@ public class Graphitty {
             // nothing drew inside the block: the whole text is one pass, and a pass
             // repeated on every render of a widget is what the block memo exists for
             final String code = this.syntaxBlock.toString();
-            if (!code.isEmpty())
-                this.writeRaw(Highlighter.highlightBlock(language, code));
+            if (!code.isEmpty()) this.writeRaw(Highlighter.highlightBlock(language, code));
         }
         this.syntaxBlock = null;
         // what resumes after the block is the rule the stack leads with — the same restore
         // {{/rule}} performs, and the reason a block inside {{c}}…{{/c}} stays cyan
         String reset = this.rewriteStack.isEmpty() ? null : this.rewrites.get(this.rewriteStack.peek());
         reset = null == reset ? this.rewrites.get("X") : reset.replace("\033[", "\033[0;");
-        if (null != reset)
-            this.parseDSL(reset);
+        if (null != reset) this.parseDSL(reset);
     }
 
     /**
@@ -972,12 +972,9 @@ public class Graphitty {
      * Emit literal text (a code point above ASCII, written as UTF-8).
      */
     private void emit(final String string) {
-        if (null != this.linkBuffer)
-            this.linkBuffer.append(string);
-        else if (null != this.syntaxBlock)
-            this.syntaxBlock.append(string);
-        else
-            this.writeRaw(string);
+        if (null != this.linkBuffer) this.linkBuffer.append(string);
+        else if (null != this.syntaxBlock) this.syntaxBlock.append(string);
+        else this.writeRaw(string);
     }
 
     /**
@@ -1003,8 +1000,7 @@ public class Graphitty {
     }
 
     public Graphitty println(final String c) {
-        if (!c.isEmpty())
-            this.print(c);
+        if (!c.isEmpty()) this.print(c);
         this.print('\n');
         return this;
     }
@@ -1021,16 +1017,12 @@ public class Graphitty {
     /// ///////////////////////
 
     public void newLine() {
-        if (this.ansiOn)
-            this.print('\n');
-        else
-            this.print("\n");
+        if (this.ansiOn) this.print('\n');
+        else this.print("\n");
     }
 
     public void htab() {
-        if (this.ansiOn)
-            this.print('\t');
-        else
-            this.print("\t");
+        if (this.ansiOn) this.print('\t');
+        else this.print("\t");
     }
 }

@@ -134,7 +134,7 @@ public class BootLoader implements Rec, Feature.SelfClone {
     /**
      * The levels every machine's log sink starts with, published to {@link Machine.Helper#bootstrap(Machine)} before the root is minted.
      */
-    public static Rec LOG_LEVELS = rec(uri(TRACE), lst(uri(ALL)));
+    public static Rec LOG_LEVELS = rec(uri(WARN), lst(uri(ALL)));
     /**
      * Tracks the currently executing metatron thread on this Java thread.
      */
@@ -550,7 +550,8 @@ public class BootLoader implements Rec, Feature.SelfClone {
                     args.at(uri(BOOT), uri(bootPath), MUTABLE);
                 }
             }
-            LogObj.setSLF4J(args.at(uri("log")).orElse(uri("warn")).uriValue().toString());
+            final Obj logLevel = args.at(LOGG).orElse(uri(WARN));
+            LogObj.setSLF4J(logLevel.uriValue().toString());
             LOG.info("%s", Graphitty.sillyPrint("booting metatron", true, true));
             /// /// INITIAL PHASE OF BOOT PROCESS /// ///
             Runtime.getRuntime().addShutdownHook(new Thread(BootLoader::close));
@@ -641,7 +642,7 @@ public class BootLoader implements Rec, Feature.SelfClone {
             Machine.write(f("/sys/thread?docq"), QCollection.Docs.doc("metatron threads globally"));
             // published before the root is minted: bootstrap seeds the sink during construction, so [log=>…] must be
             // readable by then
-            LOG_LEVELS = rec(args.at(LOGG).orElse(uri(TRACE)), lst(uri(ALL)));
+            LOG_LEVELS = rec(logLevel, lst(uri(ALL)));
             /// CREATE A ROUTER AND ATTACH IT TO SYS
             // minted from the template at /sys/mach, so the root has all five slots. Built by the
             // pattern/vid constructor it had only pattern, primary, memory and network — an address space

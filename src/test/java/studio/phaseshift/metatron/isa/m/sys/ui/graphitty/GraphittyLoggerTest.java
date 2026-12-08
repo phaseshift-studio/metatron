@@ -18,18 +18,30 @@
 
 package studio.phaseshift.metatron.isa.m.sys.ui.graphitty;
 
-import org.junit.jupiter.api.AfterEach;
-import org.junit.jupiter.api.Test;
-import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.CsvSource;
-import studio.phaseshift.metatron.AbstractMetatronTest;
-import studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer;
+import static org.junit.jupiter.api.Assertions.*;
+import static studio.phaseshift.metatron.Tokens.DEBUG;
+import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
+import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
+import static studio.phaseshift.metatron.isa.m.type.impl.MInst.instLambda;
+import static studio.phaseshift.metatron.isa.m.type.impl.MStr.str;
+import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 
 import java.util.ArrayList;
 import java.util.List;
-
-import static org.junit.jupiter.api.Assertions.*;
-import static studio.phaseshift.metatron.Tokens.DEBUG;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.TimeUnit;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.parallel.Isolated;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
+import org.slf4j.event.Level;
+import studio.phaseshift.metatron.AbstractMetatronTest;
+import studio.phaseshift.metatron.isa.m.mach.type.Machine;
+import studio.phaseshift.metatron.isa.m.sys.LogObj;
+import studio.phaseshift.metatron.isa.m.type.Obj;
+import studio.phaseshift.metatron.isa.m.type.Rec;
+import studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer;
 
 /**
  * A payload or exception message carrying a percent sign is literal text, never a
@@ -41,9 +53,69 @@ import static studio.phaseshift.metatron.Tokens.DEBUG;
  *
  * @author Marko A. Rodriguez (http://markorodriguez.com)
  */
+@Isolated
 public class GraphittyLoggerTest extends AbstractMetatronTest {
 
     private static final GraphittyLogger LOG = Graphitty.log(GraphittyLoggerTest.class);
+
+    @ParameterizedTest
+    @CsvSource({
+        "INFO, /usr/alice, true",
+        "WARN, /usr/alice/process, true",
+        "DEBUG, /usr/alice, false",
+        "DEBUG, /dev/test_app/worker, true",
+        "INFO, /dev/test_app/worker, true",
+        "TRACE, /dev/test_app/worker, false",
+        "ERROR, /dev/test_application/worker, false"
+    })
+    void testSenderThreshold(final Level level, final String sender, final boolean expected) {
+        final Obj sink = ObjmtronSerializer.parse("[level=>[info=>[/usr/#],debug=>[/dev/test_app/#]]]");
+        assertEquals(expected, LogObj.check(sink, level, f(sender)));
+    }
+
+    @Test
+    void testAcceptedTraceReachesPaneAndSubscriber() throws Exception {
+        final Obj previous = Machine.read(Machine.Helper.LOG_SINK);
+        final String entries = "/sys/logger_test_entries";
+        final var subscription = f(entries + "/+?subq");
+        final CompletableFuture<Obj> received = new CompletableFuture<>();
+        final Obj sender = str("worker", null, f("/usr/logger_test"));
+        try {
+            Machine.write(subscription, instLambda(pub -> {
+                sender.logger().trace("subscriber handled the event");
+                received.complete(pub.asLst().at(1));
+                return noobj();
+            }));
+            Machine.write(
+                    Machine.Helper.LOG_SINK,
+                    ObjmtronSerializer.parse("[level=>[trace=>[/usr/logger_test]],root=>" + entries + "]"));
+            GraphittyLogger.registerPaneWriter((id, msg) -> this.captured.add(Graphitty.strip(msg)));
+            final GraphittyLogger logger = sender.logger().targetPane(0);
+            logger.trace("100% done");
+            final Rec entry = received.get(5, TimeUnit.SECONDS).asRec();
+            assertEquals(1L, Machine.read(f(entries + "/+")).stream().count(), "one entry per log call");
+            assertEquals(uri("trace"), entry.at("level"));
+            assertEquals(uri("/usr/logger_test"), entry.at("source"));
+            assertEquals(str("100% done"), entry.at("message"));
+            Machine.write(
+                    Machine.Helper.LOG_SINK,
+                    ObjmtronSerializer.parse("[level=>[info=>[/usr/#]],root=>" + entries + "]"));
+            LOG.warn("class warning outside /usr");
+            logger.debug(
+                    "filtered %s",
+                    (java.util.function.Supplier<String>) () -> {
+                        throw new AssertionError("a filtered event evaluated its payload");
+                    });
+            assertEquals(1L, Machine.read(f(entries + "/+")).stream().count());
+            assertEquals(List.of("[TRACE] [/usr/logger_test] 100% done"), this.captured);
+        } finally {
+            Machine.write(Machine.Helper.LOG_SINK, previous);
+            Machine.write(subscription, noobj());
+            Machine.write(f(entries + "/+"), noobj());
+            Machine.write(sender.vid(), noobj());
+            GraphittyLogger.registerPaneWriter((id, msg) -> {});
+        }
+    }
 
     /**
      * Neither {@code status()} nor {@code log()} may format a message twice: with no
@@ -52,12 +124,16 @@ public class GraphittyLoggerTest extends AbstractMetatronTest {
      * through {@code log()}.
      */
     @ParameterizedTest()
-    @CsvSource(quoteCharacter = '"', delimiter = '|', value = {
-            "sent %s to %s              | {text: use %s and %d}    | mcp response payload carrying percent tokens",
-            "error sending %s to %s: %s | Conversion = `           | percent followed by a backtick",
-            "dropping session: %s       | MissingFormatArgumentException: Format specifier '%s' | exception text carrying a percent token",
-            "100% of the space is live  | noobj                    | bare percent in the message itself",
-            "reading %d tokens from %s  | 128                      | fewer arguments than specifiers"})
+    @CsvSource(
+            quoteCharacter = '"',
+            delimiter = '|',
+            value = {
+                "sent %s to %s              | {text: use %s and %d}    | mcp response payload carrying percent tokens",
+                "error sending %s to %s: %s | Conversion = `           | percent followed by a backtick",
+                "dropping session: %s       | MissingFormatArgumentException: Format specifier '%s' | exception text carrying a percent token",
+                "100% of the space is live  | noobj                    | bare percent in the message itself",
+                "reading %d tokens from %s  | 128                      | fewer arguments than specifiers"
+            })
     public void testStatusAndLogSurvivePercentContent(final String format, final String arg, final String desc) {
         final String literal = format + " " + arg;
         assertDoesNotThrow(() -> LOG.status(DEBUG, format, arg), desc + " [status with args]");
@@ -71,10 +147,15 @@ public class GraphittyLoggerTest extends AbstractMetatronTest {
      * is never treated as a specifier, nor silently deleted by an argument sanitizer.
      */
     @ParameterizedTest()
-    @CsvSource(quoteCharacter = '"', delimiter = '|', value = {
-            "loaded %s tokens | a %s and a %d    | loaded a %s and a %d tokens | percent tokens inside an argument are values",
-            "reading %s       | 100% coverage     | reading 100% coverage       | percent inside an argument reaching a template"})
-    public void testLogArgumentsAreValues(final String format, final String arg, final String expected, final String desc) {
+    @CsvSource(
+            quoteCharacter = '"',
+            delimiter = '|',
+            value = {
+                "loaded %s tokens | a %s and a %d    | loaded a %s and a %d tokens | percent tokens inside an argument are values",
+                "reading %s       | 100% coverage     | reading 100% coverage       | percent inside an argument reaching a template"
+            })
+    public void testLogArgumentsAreValues(
+            final String format, final String arg, final String expected, final String desc) {
         final String line = Graphitty.strip(LOG.localError(format, arg).orElse("logging disabled"));
         assertEquals("[" + GraphittyLoggerTest.class.getSimpleName() + "] " + expected, line, desc);
     }
@@ -85,10 +166,15 @@ public class GraphittyLoggerTest extends AbstractMetatronTest {
      * appended rather than throwing out of the logger.
      */
     @ParameterizedTest()
-    @CsvSource(quoteCharacter = '"', delimiter = '|', value = {
-            "compiled 100% of %s  | 12 files | compiled 100% of %s 12 files | literal percent next to a specifier",
-            "mismatched %s and %s | one      | mismatched %s and %s one     | fewer arguments than specifiers"})
-    public void testMalformedTemplateDegradesToText(final String format, final String arg, final String expected, final String desc) {
+    @CsvSource(
+            quoteCharacter = '"',
+            delimiter = '|',
+            value = {
+                "compiled 100% of %s  | 12 files | compiled 100% of %s 12 files | literal percent next to a specifier",
+                "mismatched %s and %s | one      | mismatched %s and %s one     | fewer arguments than specifiers"
+            })
+    public void testMalformedTemplateDegradesToText(
+            final String format, final String arg, final String expected, final String desc) {
         final String line = Graphitty.strip(LOG.localError(format, arg).orElse("logging disabled"));
         assertEquals("[" + GraphittyLoggerTest.class.getSimpleName() + "] " + expected, line, desc);
     }
@@ -103,8 +189,7 @@ public class GraphittyLoggerTest extends AbstractMetatronTest {
 
     @AfterEach
     void tearDown() {
-        GraphittyLogger.registerAppendPaneWriter((id, msg) -> {
-        });
+        GraphittyLogger.registerAppendPaneWriter((id, msg) -> {});
         GraphittyLogger.setDefaultTargetPane(-1);
     }
 
@@ -118,8 +203,10 @@ public class GraphittyLoggerTest extends AbstractMetatronTest {
         assertEquals(1, this.captured.size(), "one message was written");
         final String msg = this.captured.get(0);
         assertTrue(msg.contains("\033[32m"), "{{g}} green reaches the line: " + msg.replace("\033", "<E>"));
-        assertFalse(msg.contains("\033[33m"), "no integer-highlight yellow overrides it: " + msg.replace("\033", "<E>"));
-        assertFalse(msg.contains("\033[34m"), "no identifier-highlight blue on the text: " + msg.replace("\033", "<E>"));
+        assertFalse(
+                msg.contains("\033[33m"), "no integer-highlight yellow overrides it: " + msg.replace("\033", "<E>"));
+        assertFalse(
+                msg.contains("\033[34m"), "no identifier-highlight blue on the text: " + msg.replace("\033", "<E>"));
     }
 
     /**
@@ -138,8 +225,12 @@ public class GraphittyLoggerTest extends AbstractMetatronTest {
         assertEquals(1, this.captured.size(), "print wrote one message");
         final String msg = this.captured.get(0);
         assertTrue(msg.contains("\033[32m"), "{{g}} green reaches the terminal: " + msg.replace("\033", "<E>"));
-        assertTrue(msg.contains("\033[3D"), "the {{<3}} cursor move survives for the screen to apply: " + msg.replace("\033", "<E>"));
-        assertFalse(msg.contains("\033[33m"), "no integer-highlight yellow overrides it: " + msg.replace("\033", "<E>"));
-        assertFalse(msg.contains("\033[34m"), "no identifier-highlight blue on the text: " + msg.replace("\033", "<E>"));
+        assertTrue(
+                msg.contains("\033[3D"),
+                "the {{<3}} cursor move survives for the screen to apply: " + msg.replace("\033", "<E>"));
+        assertFalse(
+                msg.contains("\033[33m"), "no integer-highlight yellow overrides it: " + msg.replace("\033", "<E>"));
+        assertFalse(
+                msg.contains("\033[34m"), "no identifier-highlight blue on the text: " + msg.replace("\033", "<E>"));
     }
 }

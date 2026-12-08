@@ -18,6 +18,38 @@
 
 package studio.phaseshift.metatron.furi.q;
 
+import static studio.phaseshift.metatron.Tokens.*;
+import static studio.phaseshift.metatron.furi.QProc.QPROC_TID;
+import static studio.phaseshift.metatron.furi.fURI.Singleton.ALL;
+import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
+import static studio.phaseshift.metatron.isa.m.mInstSet.*;
+import static studio.phaseshift.metatron.isa.m.mach.type.thread.VirtualThread.virtual;
+import static studio.phaseshift.metatron.isa.m.math.mathInstSet.DATETIME_TYPE;
+import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
+import static studio.phaseshift.metatron.isa.m.type.Poly.MUTABLE;
+import static studio.phaseshift.metatron.isa.m.type.Type.LOG;
+import static studio.phaseshift.metatron.isa.m.type.impl.MBool.bool;
+import static studio.phaseshift.metatron.isa.m.type.impl.MBytes.bytes;
+import static studio.phaseshift.metatron.isa.m.type.impl.MFail.fail;
+import static studio.phaseshift.metatron.isa.m.type.impl.MInst.instB;
+import static studio.phaseshift.metatron.isa.m.type.impl.MInt.jnt;
+import static studio.phaseshift.metatron.isa.m.type.impl.MLst.lst;
+import static studio.phaseshift.metatron.isa.m.type.impl.MObjs.objs;
+import static studio.phaseshift.metatron.isa.m.type.impl.MRec.rec;
+import static studio.phaseshift.metatron.isa.m.type.impl.MRel.rel;
+import static studio.phaseshift.metatron.isa.m.type.impl.MStr.str;
+import static studio.phaseshift.metatron.isa.m.type.impl.MType.T;
+import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
+import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
+
+import java.nio.ByteBuffer;
+import java.nio.charset.StandardCharsets;
+import java.util.*;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.concurrent.atomic.AtomicLong;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 import studio.phaseshift.metatron.Tokens;
 import studio.phaseshift.metatron.furi.QProc;
 import studio.phaseshift.metatron.furi.c.cInt;
@@ -43,39 +75,6 @@ import studio.phaseshift.metatron.util.IteratorUtil;
 import studio.phaseshift.metatron.util.MTronException;
 import studio.phaseshift.metatron.util.TriConsumer;
 import studio.phaseshift.metatron.util.Tuple;
-
-import java.nio.ByteBuffer;
-import java.nio.charset.StandardCharsets;
-import java.util.*;
-import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.CopyOnWriteArrayList;
-import java.util.concurrent.atomic.AtomicLong;
-import java.util.stream.Collectors;
-import java.util.stream.Stream;
-
-import static studio.phaseshift.metatron.Tokens.*;
-import static studio.phaseshift.metatron.furi.QProc.QPROC_TID;
-import static studio.phaseshift.metatron.furi.fURI.Singleton.ALL;
-import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
-import static studio.phaseshift.metatron.isa.m.mInstSet.*;
-import static studio.phaseshift.metatron.isa.m.mach.type.thread.VirtualThread.virtual;
-import static studio.phaseshift.metatron.isa.m.math.mathInstSet.DATETIME_TYPE;
-import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
-import static studio.phaseshift.metatron.isa.m.type.Poly.MUTABLE;
-import static studio.phaseshift.metatron.isa.m.type.Type.LOG;
-import static studio.phaseshift.metatron.isa.m.type.impl.MBool.bool;
-import static studio.phaseshift.metatron.isa.m.type.impl.MBytes.bytes;
-import static studio.phaseshift.metatron.isa.m.type.impl.MFail.fail;
-import static studio.phaseshift.metatron.isa.m.type.impl.MInst.instB;
-import static studio.phaseshift.metatron.isa.m.type.impl.MInt.jnt;
-import static studio.phaseshift.metatron.isa.m.type.impl.MLst.lst;
-import static studio.phaseshift.metatron.isa.m.type.impl.MObjs.objs;
-import static studio.phaseshift.metatron.isa.m.type.impl.MRec.rec;
-import static studio.phaseshift.metatron.isa.m.type.impl.MRel.rel;
-import static studio.phaseshift.metatron.isa.m.type.impl.MStr.str;
-import static studio.phaseshift.metatron.isa.m.type.impl.MType.T;
-import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
-import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
 
 /*
  * @author Marko A. Rodriguez (http://markorodriguez.com)
@@ -154,15 +153,17 @@ public final class QCollection {
     public static final Type EMBEDQ_TYPE = TypeBuilder.build()
             .tid(QPROC_TID)
             .vid(EMBEDQ_TID)
-            // the rec an embedq is built from may reference the model a space embeds with, embedq::[model=>!*<location>],
-            // and the embedq keeps the reference as it is, read with atDirect: at() would resolve it now, and the embedq
-            // would hold the model of this moment. Reading embedq>>model resolves it, to the model at the location then (Marko,
+            // the rec an embedq is built from may reference the model a space embeds with,
+            // embedq::[model=>!*<location>],
+            // and the embedq keeps the reference as it is, read with atDirect: at() would resolve it now, and the
+            // embedq
+            // would hold the model of this moment. Reading embedq>>model resolves it, to the model at the location then
+            // (Marko,
             // 2026-11-26: "the !* is just a reference. It references a model. It doesn't pull it into the embedq")
             .constructor(rec -> {
                 final QProc embedq = embedQ();
                 final Obj model = rec.isRec() ? rec.asRec().atDirect(uri(MODEL)) : noobj();
-                if (!model.isNoObj())
-                    embedq.at(uri(MODEL), model, MUTABLE);
+                if (!model.isNoObj()) embedq.at(uri(MODEL), model, MUTABLE);
                 return embedq;
             })
             .create();
@@ -204,21 +205,21 @@ public final class QCollection {
             .constructor(rec -> rec.isNoObj() || rec.asRec().isEmpty() ? QCollection.docQ() : QCollection.docQ(rec))
             .create();
     public static final fURI DOCS_TID = DOCQ_TID.extend("docs");
-    public static final Type DOCS_TYPE =
-            TypeBuilder.build()
-                    .tid(REC_TID)
-                    .vid(DOCS_TID)
-                    .isaPredicate(rec(
-                            uri(OBJ).maybe().asUri(), T(ALL.maybeSome()),
-                            uri(DOM).maybe(), STR_TYPE,
-                            uri(RNG).maybe(), STR_TYPE,
-                            uri(ARGS).maybe(), T(ALL), // fix: noobj=>noobj slipping trhough the cracks somewhere rec(URI_TYPE,STR_TYPE).maybe(),
-                            uri(DESC), STR_TYPE,
-                            uri(DOC_BUILD).maybe(), STR_TYPE,
-                            uri(EXAMPLE).maybe(), LST_TYPE))
-                    .constructor(arg0 -> new Docs(arg0.recValue(), DOCS_TID, null))
-                    .inst(AS_INST_TID.dom(DOCS_TID).rng(STR_TID), lst(STR_TYPE), (lhs, inst) -> str(lhs.toString()))
-                    .create();
+    public static final Type DOCS_TYPE = TypeBuilder.build()
+            .tid(REC_TID)
+            .vid(DOCS_TID)
+            .isaPredicate(rec(
+                    uri(OBJ).maybe().asUri(), T(ALL.maybeSome()),
+                    uri(DOM).maybe(), STR_TYPE,
+                    uri(RNG).maybe(), STR_TYPE,
+                    uri(ARGS).maybe(), T(ALL), // fix: noobj=>noobj slipping trhough the cracks somewhere
+                    // rec(URI_TYPE,STR_TYPE).maybe(),
+                    uri(DESC), STR_TYPE,
+                    uri(DOC_BUILD).maybe(), STR_TYPE,
+                    uri(EXAMPLE).maybe(), LST_TYPE))
+            .constructor(arg0 -> new Docs(arg0.recValue(), DOCS_TID, null))
+            .inst(AS_INST_TID.dom(DOCS_TID).rng(STR_TID), lst(STR_TYPE), (lhs, inst) -> str(lhs.toString()))
+            .create();
 
     //
     public static final String TYPEQ = "typeq";
@@ -244,40 +245,51 @@ public final class QCollection {
             .vid(LOCKQ_TID)
             .constructor(QCollection::lockQ)
             .create();
-    public static final Type LOCK_TYPE =
-            TypeBuilder.build()
-                    .tid(REC_TID)
-                    .vid(LOCKQ_LOCK_TID, "an advisory lock over a region of space")
-                    .isaPredicate(rec(
+    public static final Type LOCK_TYPE = TypeBuilder.build()
+            .tid(REC_TID)
+            .vid(LOCKQ_LOCK_TID, "an advisory lock over a region of space")
+            .isaPredicate(
+                    rec(
                             uri(USR), URI_TYPE,
-                            uri(EXPIRE).maybe(), DATETIME_TYPE), mutableMap(
+                            uri(EXPIRE).maybe(), DATETIME_TYPE),
+                    mutableMap(
                             uri(USR), "the owner of the lock",
                             uri(EXPIRE), "when the lock expires (a datetime::T) — no value means never"))
-                    .example("cs:src/#?lockq -> lock::[usr=>/usr/agent1,expire=>datetime://...]", "cs:src/.../Foo.java -> ...  [-- throws while a matching lock is held --]", "cs:src/#?lockq -> noobj    [-- releases the lock --]")
-                    .create();
-    public static final Type SUB_TYPE =
-            TypeBuilder.build()
-                    .tid(REC_TID)
-                    .vid(SUBQ_SUB_TID, "subscribe to mutations over regions of space")
-                    .isaPredicate(rec(
-                            uri(TARGET).maybe().asUri(), URI_TYPE,
-                            uri(CODE), T(ALL.dom(LST_TID))), mutableMap(
-                            uri(TARGET), "the pattern that will trigger the code callback (automatically added when new sub created)",
+            .example(
+                    "cs:src/#?lockq -> lock::[usr=>/usr/agent1,expire=>datetime://...]",
+                    "cs:src/.../Foo.java -> ...  [-- throws while a matching lock is held --]",
+                    "cs:src/#?lockq -> noobj    [-- releases the lock --]")
+            .create();
+    public static final Type SUB_TYPE = TypeBuilder.build()
+            .tid(REC_TID)
+            .vid(SUBQ_SUB_TID, "subscribe to mutations over regions of space")
+            .isaPredicate(
+                    rec(uri(TARGET).maybe().asUri(), URI_TYPE, uri(CODE), T(ALL.dom(LST_TID))),
+                    mutableMap(
+                            uri(TARGET),
+                                    "the pattern that will trigger the code callback (automatically added when new sub created)",
                             uri(CODE), "the code to execute when target state changes"))
-                    .example("abc?subq -> sub::[code=>print(>>1+1)] [-- mutations to abc generate pub::T objs pass through sub::T code --]", "abc -> 5                                [-- prints 6 to stdout                                             --]", "see pub::T")
-                    .create();
-    public static final Type PUB_TYPE =
-            TypeBuilder.build()
-                    .tid(LST_TID)
-                    .vid(SUBQ_PUB_TID, "publications are generated when there is a source<=>target match with subscriptions")
-                    .isaPredicate(lst(URI_TYPE, T(ALL_STAR)), mutableMap(
+            .example(
+                    "abc?subq -> sub::[code=>print(>>1+1)] [-- mutations to abc generate pub::T objs pass through sub::T code --]",
+                    "abc -> 5                                [-- prints 6 to stdout                                             --]",
+                    "see pub::T")
+            .create();
+    public static final Type PUB_TYPE = TypeBuilder.build()
+            .tid(LST_TID)
+            .vid(SUBQ_PUB_TID, "publications are generated when there is a source<=>target match with subscriptions")
+            .isaPredicate(
+                    lst(URI_TYPE, T(ALL_STAR)),
+                    mutableMap(
                             jnt(0), "the uri that triggered this publication",
                             jnt(1), "the obj that triggered this publication"))
-                    .example("abc?subq -> sub::[code=>>>1+1.println(_).to(abc)] [-- mutations to abc generate pub::T objs passed through sub::T code --]", "abc      -> 5                                       [-- triggers creation of pub::[abc,5]                      --]", "see sub::T")
-                    .create();
+            .example(
+                    "abc?subq -> sub::[code=>>>1+1.println(_).to(abc)] [-- mutations to abc generate pub::T objs passed through sub::T code --]",
+                    "abc      -> 5                                       [-- triggers creation of pub::[abc,5]                      --]",
+                    "see sub::T")
+            .create();
 
     private QCollection() {
-        // do nothing 
+        // do nothing
     }
 
     /// ///////////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -290,28 +302,25 @@ public final class QCollection {
             // insert mode: push everything below down, never overwrite.
             // lineq=+ → insert at the end; lineq=N+ → insert before line N; lineq=0+ → at the top.
             final String num = lines.substring(0, lines.length() - 1).trim();
-            if (num.isEmpty())
-                return new int[]{maxLines, maxLines - 1}; // insert at end
+            if (num.isEmpty()) return new int[] {maxLines, maxLines - 1}; // insert at end
             final int insert = Integer.parseInt(num);
-            return new int[]{Math.min(insert, maxLines), Math.min(insert, maxLines) - 1};
+            return new int[] {Math.min(insert, maxLines), Math.min(insert, maxLines) - 1};
         }
         final String[] lineRange = lines.split("-");
-        if (lineRange.length == 0 || lineRange.length > 2)
-            throw MTronException.of("not a legal line range: %s", lines);
+        if (lineRange.length == 0 || lineRange.length > 2) throw MTronException.of("not a legal line range: %s", lines);
         int start = Integer.parseInt(lineRange[0].trim());
         int stop = lineRange.length == 2 ? Integer.parseInt(lineRange[1].trim()) : start;
-        if (start >= maxLines)
-            return new int[]{maxLines, maxLines - 1}; // appending: the position after the last line
-        if (stop >= maxLines)
-            stop = maxLines - 1;
-        return new int[]{start, stop};
+        if (start >= maxLines) return new int[] {maxLines, maxLines - 1}; // appending: the position after the last line
+        if (stop >= maxLines) stop = maxLines - 1;
+        return new int[] {start, stop};
     }
 
     public static QProc refQ() {
-        return QProc.Helper.build(REFQ_TID, REFQ_PATTERN).postRead((u, o) ->
-                        objs(Stream.of(u.q(REFQ_PATTERN).split(","))
+        return QProc.Helper.build(REFQ_TID, REFQ_PATTERN)
+                .postRead((u, o) -> objs(Stream.of(u.q(REFQ_PATTERN).split(","))
                                 .map(fURI.Singleton::f)
-                                .map(Machine::read)).append(o))
+                                .map(Machine::read))
+                        .append(o))
                 .create();
     }
 
@@ -331,7 +340,8 @@ public final class QCollection {
                     for (int i = lineRange[1] + 1; i < split.length; i++) result.add(split[i]);
                     Machine.write(furi.removeQ(LINEQ_PATTERN), str(String.join("\n", result)));
                     return obj;
-                }).postRead((furi, obj) -> {
+                })
+                .postRead((furi, obj) -> {
                     final String objString = Str.Helper.cleanString(obj);
                     final String[] split = objString.split("\n");
                     int[] lineRange = lineRange(furi, split.length);
@@ -341,7 +351,8 @@ public final class QCollection {
                         result[counter++] = split[i];
                     }
                     return str(String.join("\n", result));
-                }).create();
+                })
+                .create();
     }
 
     /// ///////////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -353,11 +364,11 @@ public final class QCollection {
                 .postRead((furi, obj) -> {
                     final String mime = furi.q(MIMEQ_PATTERN.toString());
                     final MIME.MIMEType mimeType = MIME.MIMEType.of(mime);
-                    if (null == mimeType)
-                        throw MTronException.of("unknown mime type: %s", mime);
+                    if (null == mimeType) throw MTronException.of("unknown mime type: %s", mime);
                     if (!mime.equals(mimeType.value))
                         throw MTronException.of("mime-type mismatch: %s %s", mime, mimeType.value);
-                    // A REPRESENTATION IS OF THE VALUE, never of the stamp a read put on it (Space.Helper.stamp): retagged,
+                    // A REPRESENTATION IS OF THE VALUE, never of the stamp a read put on it (Space.Helper.stamp):
+                    // retagged,
                     // a stamped answer wrote itself back to its address, and rendered, it carried the address as text
                     obj = Space.Helper.detach(obj);
                     // Determine the content-specific MIME type from the obj's TID,
@@ -365,8 +376,7 @@ public final class QCollection {
                     // This is independent of the ?mimeq= value — ?mimeq= controls what
                     // we DO with the result (tag vs structural parse), not what the content IS.
                     MIME.MIMEType probed = MIME.MIMEType.fromType(obj, null);
-                    if (null == probed)
-                        probed = MIME.MIMEType.fromExtension(furi.name(), null);
+                    if (null == probed) probed = MIME.MIMEType.fromExtension(furi.name(), null);
                     // Step 1: tag with probed MIME's TID (triggers predicate validation)
                     if (null != probed) {
                         final fURI tid = probed.toTid();
@@ -374,7 +384,9 @@ public final class QCollection {
                             obj = obj.tid(tid);
                             // Step 2: application/x-mtron → structural parse via content serializer
                             if (MIME.MIMEType.APPLICATION_MTRON == mimeType && obj.isStr())
-                                return probed.serializer().inputBytes(ByteBuffer.wrap(obj.strValue().getBytes(StandardCharsets.UTF_8)));
+                                return probed.serializer()
+                                        .inputBytes(
+                                                ByteBuffer.wrap(obj.strValue().getBytes(StandardCharsets.UTF_8)));
                             return obj;
                         }
                     }
@@ -387,7 +399,8 @@ public final class QCollection {
                                 ? str(mimeType.serializer().write(obj).toString())
                                 : bytes(mimeType.serializer().outputBytes(obj).array());
                     return obj;
-                }).create();
+                })
+                .create();
     }
 
     /// ///////////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -402,7 +415,8 @@ public final class QCollection {
                     LOG.info("vid %s minted for %s", mint, mintedObj);
                     Machine.write(mintedObj);
                     return mintedObj;
-                }).create();
+                })
+                .create();
     }
 
     /// ///////////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -421,11 +435,13 @@ public final class QCollection {
                         return obj;
                     }
                     return noobj();
-                }).qlessWrite((furi, obj) -> {
+                })
+                .qlessWrite((furi, obj) -> {
                     if (!furi.hasQ(CONSTQ) && CONSTQ_FURIS.contains(furi.noQ()))
                         return fail(MTronException.of("%s is a constant", furi.noQ()));
                     return noobj();
-                }).create();
+                })
+                .create();
     }
 
     /// ///////////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -537,7 +553,8 @@ public final class QCollection {
      * @return the typeq q-proc, its declarations held in its own memspace (the q-proc's obj)
      */
     public static QProc typeQ() {
-        // THE DECLARATIONS, a memspace keyed by the address each declares (Marko, 2026-12-04), so what holds at an address
+        // THE DECLARATIONS, a memspace keyed by the address each declares (Marko, 2026-12-04), so what holds at an
+        // address
         // is found by walking its tree up to the nearest declaration (TypeHelper.nearest), not by testing every
         // declaration against every write. An address holds one term per run of levels it declares, a stream of them. A
         // declaration is held as written, so the store is read and written raw, its directReader and directWriter: a
@@ -547,12 +564,19 @@ public final class QCollection {
         final java.util.function.Function<fURI, Iterator<Space.IdObj>> stored = declarations.directReader();
         final java.util.function.BiFunction<fURI, Obj, Obj> store = declarations.directWriter();
         // WHAT JUDGES: the declarations without the types named by their own declaration, which describe and judge
-        // nothing, so they own no subtree either: a declaration above one judges what it reaches as if it were not there
-        final java.util.function.Function<fURI, Iterator<Space.IdObj>> judging = at -> IteratorUtil.stream(stored.apply(at))
-                .map(entry -> Space.IdObj.of(entry.furi(), objs(entry.obj().stream()
-                        .filter(term -> !entry.furi().addQ(TYPEQ).equals(Type.Helper.unit(term).vid())).toList())))
-                .filter(entry -> !entry.obj().isNoObj())
-                .iterator();
+        // nothing, so they own no subtree either: a declaration above one judges what it reaches as if it were not
+        // there
+        final java.util.function.Function<fURI, Iterator<Space.IdObj>> judging =
+                at -> IteratorUtil.stream(stored.apply(at))
+                        .map(entry -> Space.IdObj.of(
+                                entry.furi(),
+                                objs(entry.obj().stream()
+                                        .filter(term -> !entry.furi()
+                                                .addQ(TYPEQ)
+                                                .equals(Type.Helper.unit(term).vid()))
+                                        .toList())))
+                        .filter(entry -> !entry.obj().isNoObj())
+                        .iterator();
         return QProc.Helper.build(TYPEQ_TID, TYPEQ_PATTERN)
                 .obj(f(OBJ), declarations)
                 // write: ?typeq declares what an address may hold, and its span the levels below it that hold it too:
@@ -563,78 +587,102 @@ public final class QCollection {
                 // and opened by a trailing # (any depth, the head included: x/a/# -> int::T is {*}int::T, {0} being the
                 // identity). A declaration replaces the levels it names and keeps the others its head holds. ?typeq ->
                 // noobj withdraws: at an address every level it holds, at a pattern the levels the pattern names. A
-                // DECLARATION THE DATA ALREADY BREAKS IS REFUSED (Marko, 2026-11-30): each level it reaches is judged as
+                // DECLARATION THE DATA ALREADY BREAKS IS REFUSED (Marko, 2026-11-30): each level it reaches is judged
+                // as
                 // it stands, past the addresses a nearer declaration owns
                 .preWrite((vid, obj) -> {
-                    // ONE DECLARATION AT A TIME: a declaration reads what its head holds and stores it back with its own
+                    // ONE DECLARATION AT A TIME: a declaration reads what its head holds and stores it back with its
+                    // own
                     // levels, so two at one head (x/+ and x/+/+ both store at x) would each keep only their own
                     synchronized (declarations) {
                         final fURI declared = vid.qLess();
                         // ONLY DATA PATHS ARE TYPED (Marko, 2026-12-05: "I would not allow machine typing quite yet")
                         if (declared.hasMachine())
-                            return fail(MTronException.of(TYPEQ_TID, "%s names a machine: only data paths can be typed", declared));
+                            return fail(MTronException.of(
+                                    TYPEQ_TID, "%s names a machine: only data paths can be typed", declared));
                         final List<String> steps = declared.segments();
-                        final int literal = (int) steps.stream().takeWhile(step -> !"+".equals(step) && !"#".equals(step)).count();
+                        final int literal = (int) steps.stream()
+                                .takeWhile(step -> !"+".equals(step) && !"#".equals(step))
+                                .count();
                         final List<String> wild = steps.subList(literal, steps.size());
                         final boolean open = !wild.isEmpty() && "#".equals(wild.getLast());
                         final long deeper = wild.stream().filter("+"::equals).count();
                         if (wild.size() != deeper + (open ? 1 : 0))
-                            return fail(MTronException.of(TYPEQ_TID, "%s has a step after a wildcard: a declaration spans the levels below one address", declared));
-                        // the root is no address of the store's tree (TypeHelper.nearest walks up to the first step), so a
+                            return fail(MTronException.of(
+                                    TYPEQ_TID,
+                                    "%s has a step after a wildcard: a declaration spans the levels below one address",
+                                    declared));
+                        // the root is no address of the store's tree (TypeHelper.nearest walks up to the first step),
+                        // so a
                         // declaration there, or at a pattern that opens with a wildcard, would hold nowhere
                         if (0 == literal)
-                            return fail(MTronException.of(TYPEQ_TID, "%s has no step before its wildcards: a declaration spans the levels below one address", declared));
-                        // below each address a pattern names, a run of no steps is the identity, a level of none of them: {0}
+                            return fail(MTronException.of(
+                                    TYPEQ_TID,
+                                    "%s has no step before its wildcards: a declaration spans the levels below one address",
+                                    declared));
+                        // below each address a pattern names, a run of no steps is the identity, a level of none of
+                        // them: {0}
                         // at a pattern would shadow every one alone, which no span at their head says
                         final cInt runs = obj.isNoObj() ? cInt.ONE() : obj.tid().s();
                         if (!wild.isEmpty() && null != runs.max() && 0L == runs.max())
-                            return fail(MTronException.of(TYPEQ_TID, "%s declares the identity {0}, which holds at no level: declare it at the address it frees", declared));
+                            return fail(MTronException.of(
+                                    TYPEQ_TID,
+                                    "%s declares the identity {0}, which holds at no level: declare it at the address it frees",
+                                    declared));
                         final fURI target = wild.isEmpty() ? declared : declared.head(literal);
                         final long least = null == runs.min() ? 1L : runs.min();
                         final long first = (wild.isEmpty() ? least : Math.max(1L, least)) + deeper;
-                        final cInt levels = open && 1L == first ? cInt.MAYBESOME() : cInt.of(first, open || null == runs.max() ? null : runs.max() + deeper);
+                        final cInt levels = open && 1L == first
+                                ? cInt.MAYBESOME()
+                                : cInt.of(first, open || null == runs.max() ? null : runs.max() + deeper);
                         final Iterator<Space.IdObj> held = stored.apply(target);
                         final Obj own = held.hasNext() ? held.next().obj() : noobj();
                         if (obj.isNoObj()) {
                             store.apply(target, wild.isEmpty() ? noobj() : TypeHelper.without(own, levels));
-                            // a withdrawal answers what is admitted without the declaration: a noobj answer is no answer,
+                            // a withdrawal answers what is admitted without the declaration: a noobj answer is no
+                            // answer,
                             // and the layer would go on to write it, deleting the data the declaration held
                             final Obj admitted = TypeHelper.held(TypeHelper.nearest(declared, stored), declared);
                             return admitted.isNoObj() ? T(ALL.maybeSome()) : admitted;
                         }
                         final Obj term = wild.isEmpty() ? obj : TypeHelper.span(obj, levels);
                         // each level a run reaches, as it stands, the span unfolding as a uri's span does, within the
-                        // typer's bound: a span with a last level is judged by it before any data is read, an open one level
+                        // typer's bound: a span with a last level is judged by it before any data is read, an open one
+                        // level
                         // by level, as deep as the data runs. A type named by its own declaration describes the data it
                         // was read from, and judges nothing
                         if (!target.addQ(TYPEQ).equals(Type.Helper.unit(term).vid()))
                             try {
-                                if (null != levels.max())
-                                    Typer.Helper.unfolds(Typer.UNFOLD_URI, levels.max());
+                                if (null != levels.max()) Typer.Helper.unfolds(Typer.UNFOLD_URI, levels.max());
                                 for (int depth = 0; ; depth++) {
                                     final Obj holds = TypeHelper.below(term, depth);
-                                    if (holds.isNoObj())
-                                        break;
+                                    if (holds.isNoObj()) break;
                                     Typer.Helper.unfolds(Typer.UNFOLD_URI, depth + 1L);
-                                    if (!cInt.ONE().within(holds.tid().s()))
-                                        continue;
+                                    if (!cInt.ONE().within(holds.tid().s())) continue;
                                     final Map<fURI, Obj> level = typeqLevel(target, depth, judging);
                                     // nothing at this depth: nothing below it either
-                                    if (level.isEmpty())
-                                        break;
+                                    if (level.isEmpty()) break;
                                     final Obj judged = typeqJudge(holds, () -> level, level);
-                                    if (judged.isFail())
-                                        return judged;
+                                    if (judged.isFail()) return judged;
                                 }
                             } catch (final MTronException e) {
                                 return fail(e);
                             }
-                        // A WRITE DECLARES DIFFERENCES (AGENTS.md, API design 6): a declaration that restates what the address
-                        // inherits from above stores nothing, as a copy would shadow the declaration it restates for good, so
+                        // A WRITE DECLARES DIFFERENCES (AGENTS.md, API design 6): a declaration that restates what the
+                        // address
+                        // inherits from above stores nothing, as a copy would shadow the declaration it restates for
+                        // good, so
                         // long as the address keeps no other level, which would shadow it as well
                         final Obj rest = TypeHelper.without(own, levels);
-                        final boolean restates = rest.isNoObj() && TypeHelper.held(TypeHelper.nearest(target.retract(1), stored), target).stream().anyMatch(term::equals);
-                        store.apply(target, restates ? noobj() : objs(Stream.concat(rest.stream(), Stream.of(term)).toList()));
+                        final boolean restates = rest.isNoObj()
+                                && TypeHelper.held(TypeHelper.nearest(target.retract(1), stored), target).stream()
+                                        .anyMatch(term::equals);
+                        store.apply(
+                                target,
+                                restates
+                                        ? noobj()
+                                        : objs(Stream.concat(rest.stream(), Stream.of(term))
+                                                .toList()));
                         return obj;
                     }
                 })
@@ -647,9 +695,12 @@ public final class QCollection {
                     final fURI at = vid.qLess();
                     if (at.isBranch()) {
                         final fURI asked = at.asNode();
-                        final fURI node = asked.hasPattern() ? asked : (0 == asked.segmentLength() ? Space.Helper.root(at) : asked).extend("+");
+                        final fURI node = asked.hasPattern()
+                                ? asked
+                                : (0 == asked.segmentLength() ? Space.Helper.root(at) : asked).extend("+");
                         final fURI head = Space.Helper.head(node);
-                        final Obj below = objs(IteratorUtil.stream(stored.apply(node)).filter(entry -> !entry.obj().isNoObj())
+                        final Obj below = objs(IteratorUtil.stream(stored.apply(node))
+                                .filter(entry -> !entry.obj().isNoObj())
                                 .map(entry -> rel(uri(Space.Helper.rest(head, entry.furi())), entry.obj())));
                         return below.isNoObj() ? T(ALL.maybeSome()) : below;
                     }
@@ -657,7 +708,8 @@ public final class QCollection {
                     return declared.isNoObj() ? T(ALL.maybeSome()) : declared;
                 })
                 // qless write: every write to the space is judged on each level it lands on, the level of an address
-                // being its depth below its nearest declaration and the term that reaches it there. A PATTERN WRITE LANDS
+                // being its depth below its nearest declaration and the term that reaches it there. A PATTERN WRITE
+                // LANDS
                 // ON THE ADDRESSES IT MATCHES, all at once, so a level is judged with every change on it, and a BRANCH
                 // on the entries it lays out (Space.Helper.resolveWrite: x/ -> [a=>1] writes x/a, the rest of x kept).
                 // A LEVEL IS CLOSED WHATEVER WRITES IT: a poly written at an address puts its parts on the levels below
@@ -665,141 +717,222 @@ public final class QCollection {
                 // reaches them. A WRITE BELOW A DECLARED POLY EDITS IT (Marko, 2026-12-05: "they need not write a
                 // lst[int,str]::T to edit index 0"): where a lst, rec or rel is declared at the nearest declaration's
                 // address or at a level its span sweeps, the poly the head holds with the writes set in it
-                // (Poly.IMMUTABLE, a clone) is judged by that type, so x/0 holds what lst[int,str]::T says index 0 holds
+                // (Poly.IMMUTABLE, a clone) is judged by that type, so x/0 holds what lst[int,str]::T says index 0
+                // holds
                 .qlessWrite((vid, obj) -> {
                     final fURI at = vid.qLess();
-                    // nothing judging at, above or below what the write reaches: nothing to judge, and a pattern's matches
+                    // nothing judging at, above or below what the write reaches: nothing to judge, and a pattern's
+                    // matches
                     // go unread (a database space describes every collection, and a bulk write is no reason to read it)
                     final fURI scope = at.hasPattern() ? Space.Helper.head(at) : at.asNode();
-                    if (TypeHelper.nearest(scope, judging).obj().isNoObj() && !judging.apply(scope.extend(ALL)).hasNext())
-                        return noobj();
+                    if (TypeHelper.nearest(scope, judging).obj().isNoObj()
+                            && !judging.apply(scope.extend(ALL)).hasNext()) return noobj();
                     final Map<fURI, Obj> changes = new LinkedHashMap<>();
-                    // a pattern's matches are judged here together; a store that then writes them one by one (memSpace's
+                    // a pattern's matches are judged here together; a store that then writes them one by one
+                    // (memSpace's
                     // targets) has each of those writes judged again, alone
                     if (at.hasPattern())
                         // a branch read keys each match below the pattern's head (Space.Helper.head)
-                        Machine.read(at.asBranch()).stream().filter(Obj::isRel).forEach(entry -> changes.put(scope.extend(entry.asRel().first().uriValue()), obj));
-                    else if (at.isBranch())
-                        changes.putAll(TypeHelper.parts(at.asNode(), obj));
-                    else
-                        changes.put(at, obj);
+                        Machine.read(at.asBranch()).stream()
+                                .filter(Obj::isRel)
+                                .forEach(entry -> changes.put(
+                                        scope.extend(entry.asRel().first().uriValue()), obj));
+                    else if (at.isBranch()) changes.putAll(TypeHelper.parts(at.asNode(), obj));
+                    else changes.put(at, obj);
                     final Map<fURI, Space.IdObj> nearest = new LinkedHashMap<>();
                     changes.keySet().forEach(address -> nearest.put(address, TypeHelper.nearest(address, judging)));
-                    // the parts a value puts below its address, where a run reaches below the address or a declaration is
+                    // the parts a value puts below its address, where a run reaches below the address or a declaration
+                    // is
                     // stored below it: elsewhere nothing judges them
                     if (!at.isBranch() || at.hasPattern())
                         List.copyOf(changes.entrySet()).forEach(change -> {
                             final Space.IdObj near = nearest.get(change.getKey());
-                            if (!TypeHelper.below(near.obj(), change.getKey().segmentLength() - near.furi().segmentLength() + 1).isNoObj()
-                                    || IteratorUtil.stream(judging.apply(change.getKey().extend(ALL))).anyMatch(entry -> !entry.furi().equals(change.getKey())))
+                            if (!TypeHelper.below(
+                                                    near.obj(),
+                                                    change.getKey().segmentLength()
+                                                            - near.furi().segmentLength()
+                                                            + 1)
+                                            .isNoObj()
+                                    || IteratorUtil.stream(judging.apply(
+                                                    change.getKey().extend(ALL)))
+                                            .anyMatch(entry -> !entry.furi().equals(change.getKey())))
                                 changes.putAll(TypeHelper.parts(change.getKey(), change.getValue()));
                         });
                     // the changes by the declaration that holds each, the nearest at or above it that judges
                     final Map<fURI, Obj> declarers = new LinkedHashMap<>();
                     final Map<fURI, Map<fURI, Obj>> governed = new LinkedHashMap<>();
                     changes.forEach((address, value) -> {
-                        final Space.IdObj near = nearest.computeIfAbsent(address, part -> TypeHelper.nearest(part, judging));
+                        final Space.IdObj near =
+                                nearest.computeIfAbsent(address, part -> TypeHelper.nearest(part, judging));
                         if (!near.obj().isNoObj()) {
                             declarers.putIfAbsent(near.furi(), near.obj());
-                            governed.computeIfAbsent(near.furi(), declarer -> new LinkedHashMap<>()).put(address, value);
+                            governed.computeIfAbsent(near.furi(), declarer -> new LinkedHashMap<>())
+                                    .put(address, value);
                         }
                     });
                     for (final Map.Entry<fURI, Map<fURI, Obj>> declared : governed.entrySet()) {
                         final fURI declarer = declared.getKey();
                         final Obj terms = declarers.get(declarer);
                         final Map<Integer, Map<fURI, Obj>> levels = new TreeMap<>();
-                        declared.getValue().forEach((address, value) -> levels.computeIfAbsent(address.segmentLength() - declarer.segmentLength(),
-                                depth -> new LinkedHashMap<>()).put(address, value));
+                        declared.getValue()
+                                .forEach((address, value) -> levels.computeIfAbsent(
+                                                address.segmentLength() - declarer.segmentLength(),
+                                                depth -> new LinkedHashMap<>())
+                                        .put(address, value));
                         for (final Map.Entry<Integer, Map<fURI, Obj>> level : levels.entrySet()) {
                             final int depth = level.getKey();
                             final Obj reaching = TypeHelper.below(terms, depth).stream()
-                                    .filter(term -> cInt.ONE().within(term.tid().s())).findFirst().orElse(noobj());
-                            if (reaching.isNoObj())
-                                continue;
-                            // the level as it stands, but for what the write replaces: a value written at an address replaces
-                            // the parts it held, its own among the changes (a store's entries below an address that holds
-                            // nothing are kept by the write, and Space.Helper does not yet tell them from a held poly's)
-                            final Obj judged = typeqJudge(reaching, () -> {
-                                final Map<fURI, Obj> stands = 0 == depth ? new LinkedHashMap<>() : typeqLevel(declarer, depth, judging);
-                                stands.keySet().removeIf(address -> changes.keySet().stream().anyMatch(written -> !written.equals(address) && address.hasPrefix(written)));
-                                return stands;
-                            }, level.getValue());
-                            if (judged.isFail())
-                                return judged;
+                                    .filter(term -> cInt.ONE().within(term.tid().s()))
+                                    .findFirst()
+                                    .orElse(noobj());
+                            if (reaching.isNoObj()) continue;
+                            // the level as it stands, but for what the write replaces: a value written at an address
+                            // replaces
+                            // the parts it held, its own among the changes (a store's entries below an address that
+                            // holds
+                            // nothing are kept by the write, and Space.Helper does not yet tell them from a held
+                            // poly's)
+                            final Obj judged = typeqJudge(
+                                    reaching,
+                                    () -> {
+                                        final Map<fURI, Obj> stands = 0 == depth
+                                                ? new LinkedHashMap<>()
+                                                : typeqLevel(declarer, depth, judging);
+                                        stands.keySet()
+                                                .removeIf(address -> changes.keySet().stream()
+                                                        .anyMatch(written -> !written.equals(address)
+                                                                && address.hasPrefix(written)));
+                                        return stands;
+                                    },
+                                    level.getValue());
+                            if (judged.isFail()) return judged;
                         }
-                        // the polys a declaration holds, at its own level (x?typeq -> lst[int,str]::T) or at one its span
-                        // sweeps (x/+?typeq -> lst[int,str]::T, stored as {2}lst[int,str]::T at x, makes each x/a a lst):
+                        // the polys a declaration holds, at its own level (x?typeq -> lst[int,str]::T) or at one its
+                        // span
+                        // sweeps (x/+?typeq -> lst[int,str]::T, stored as {2}lst[int,str]::T at x, makes each x/a a
+                        // lst):
                         // each change below one is a write to it, and a poly the write lands on was judged at its level
                         final Map<fURI, Obj> polys = new LinkedHashMap<>();
                         final Map<fURI, Map<fURI, Obj>> edits = new LinkedHashMap<>();
                         final Map<Integer, Obj> reach = new HashMap<>();
                         if (terms.stream().anyMatch(TypeHelper::holdsParts))
                             declared.getValue().forEach((address, value) -> {
-                                for (int depth = 0; declarer.segmentLength() + depth < address.segmentLength(); depth++) {
+                                for (int depth = 0;
+                                        declarer.segmentLength() + depth < address.segmentLength();
+                                        depth++) {
                                     final fURI head = address.head(declarer.segmentLength() + depth);
-                                    if (changes.containsKey(head))
-                                        continue;
-                                    final Obj poly = TypeHelper.whole(Space.IdObj.of(head, reach.computeIfAbsent(depth, level -> TypeHelper.below(terms, level))), address);
+                                    if (changes.containsKey(head)) continue;
+                                    final Obj poly = TypeHelper.whole(
+                                            Space.IdObj.of(
+                                                    head,
+                                                    reach.computeIfAbsent(
+                                                            depth, level -> TypeHelper.below(terms, level))),
+                                            address);
                                     if (!poly.isNoObj()) {
                                         polys.putIfAbsent(head, poly);
-                                        edits.computeIfAbsent(head, holder -> new LinkedHashMap<>()).put(address, value);
+                                        edits.computeIfAbsent(head, holder -> new LinkedHashMap<>())
+                                                .put(address, value);
                                     }
                                 }
                             });
                         for (final Map.Entry<fURI, Map<fURI, Obj>> edit : edits.entrySet()) {
                             final fURI head = edit.getKey();
                             final Obj type = Type.Helper.unit(polys.get(head));
-                            final boolean lst = LST_TID.basePath().equals(type.tid().basePath());
-                            // each poly of the declared kind the head holds, a bag's every member, with the writes set in it
-                            // (Poly.IMMUTABLE, a clone); entries below a head that stores no lst read as a rec, no lst to edit
-                            final List<Obj> held = Machine.read(head).stream().filter(member -> member.isPoly() && lst == member.isLst()).toList();
+                            final boolean lst =
+                                    LST_TID.basePath().equals(type.tid().basePath());
+                            // each poly of the declared kind the head holds, a bag's every member, with the writes set
+                            // in it
+                            // (Poly.IMMUTABLE, a clone); entries below a head that stores no lst read as a rec, no lst
+                            // to edit
+                            final List<Obj> held = Machine.read(head).stream()
+                                    .filter(member -> member.isPoly() && lst == member.isLst())
+                                    .toList();
                             if (held.isEmpty()) {
-                                // a head that holds none has each part judged by the type its declaration registers there,
-                                // the slot ?typeq reads, its point the mass at that index (Marko, 2026-12-05: "check against
+                                // a head that holds none has each part judged by the type its declaration registers
+                                // there,
+                                // the slot ?typeq reads, its point the mass at that index (Marko, 2026-12-05: "check
+                                // against
                                 // the typeq's registered type")
-                                for (final Map.Entry<fURI, Obj> change : edit.getValue().entrySet()) {
+                                for (final Map.Entry<fURI, Obj> change :
+                                        edit.getValue().entrySet()) {
                                     final Obj slot = TypeHelper.slot(type, TypeHelper.rest(head, change.getKey()));
-                                    if (!slot.isNoObj() && typeqJudge(slot, LinkedHashMap::new, Map.of(change.getKey(), change.getValue())).isFail())
-                                        return fail(MTronException.of(TYPEQ_TID, "%s at %s is not %s, the slot %s declares at that index",
-                                                change.getValue(), change.getKey(), slot, TypeHelper.span(polys.get(head), null)));
+                                    if (!slot.isNoObj()
+                                            && typeqJudge(
+                                                            slot,
+                                                            LinkedHashMap::new,
+                                                            Map.of(change.getKey(), change.getValue()))
+                                                    .isFail())
+                                        return fail(MTronException.of(
+                                                TYPEQ_TID,
+                                                "%s at %s is not %s, the slot %s declares at that index",
+                                                change.getValue(),
+                                                change.getKey(),
+                                                slot,
+                                                TypeHelper.span(polys.get(head), null)));
                                 }
                                 continue;
                             }
-                            final Obj broken = held.stream().map(member -> {
-                                final Obj edited = edit.getValue().entrySet().stream().reduce(member, (poly, change) ->
-                                        poly.<Poly<?, ?>>as().at(TypeHelper.rest(head, change.getKey()), change.getValue(), Poly.IMMUTABLE), (one, other) -> other);
-                                return Type.Helper.unit(edited).test(type) ? noobj() : edited;
-                            }).filter(edited -> !edited.isNoObj()).findFirst().orElse(noobj());
+                            final Obj broken = held.stream()
+                                    .map(member -> {
+                                        final Obj edited = edit.getValue().entrySet().stream()
+                                                .reduce(
+                                                        member,
+                                                        (poly, change) -> poly.<Poly<?, ?>>as()
+                                                                .at(
+                                                                        TypeHelper.rest(head, change.getKey()),
+                                                                        change.getValue(),
+                                                                        Poly.IMMUTABLE),
+                                                        (one, other) -> other);
+                                        return Type.Helper.unit(edited).test(type) ? noobj() : edited;
+                                    })
+                                    .filter(edited -> !edited.isNoObj())
+                                    .findFirst()
+                                    .orElse(noobj());
                             if (!broken.isNoObj())
-                                return fail(MTronException.of(TYPEQ_TID, "%s leaves %s holding %s, which is not %s", edit.getValue().keySet(), head, broken, TypeHelper.span(polys.get(head), null)));
+                                return fail(MTronException.of(
+                                        TYPEQ_TID,
+                                        "%s leaves %s holding %s, which is not %s",
+                                        edit.getValue().keySet(),
+                                        head,
+                                        broken,
+                                        TypeHelper.span(polys.get(head), null)));
                         }
                     }
                     return noobj();
-                }).create();
+                })
+                .create();
     }
 
     /**
      * THE LEVEL OF A DECLARATION {@code depth} steps below its address: each address there with what it holds, read
      * through the space, but for the addresses a nearer declaration owns.
      */
-    private static Map<fURI, Obj> typeqLevel(final fURI declarer, final int depth, final java.util.function.Function<fURI, Iterator<Space.IdObj>> stored) {
+    private static Map<fURI, Obj> typeqLevel(
+            final fURI declarer,
+            final int depth,
+            final java.util.function.Function<fURI, Iterator<Space.IdObj>> stored) {
         final List<fURI> owned = IteratorUtil.stream(stored.apply(declarer.extend(ALL)))
-                .map(Space.IdObj::furi).filter(at -> !at.equals(declarer)).toList();
+                .map(Space.IdObj::furi)
+                .filter(at -> !at.equals(declarer))
+                .toList();
         final Map<fURI, Obj> level = new LinkedHashMap<>();
         if (0 == depth) {
             // the declarer's own value AS STORED, its arrow in a branch read of the level it sits at: a read of the
             // address would fire a stored !* (a directory's program runs only when its key is called)
             final fURI above = 1 == declarer.segmentLength() ? Space.Helper.root(declarer) : declarer.retract(1);
-            Machine.read(above.extend("+").asBranch()).stream().filter(Obj::isRel).map(Obj::asRel)
+            Machine.read(above.extend("+").asBranch()).stream()
+                    .filter(Obj::isRel)
+                    .map(Obj::asRel)
                     .filter(entry -> above.extend(entry.first().uriValue()).equals(declarer))
                     .forEach(entry -> level.put(declarer, entry.second()));
             return level;
         }
         fURI at = declarer;
-        for (int step = 0; step < depth; step++)
-            at = at.extend("+");
+        for (int step = 0; step < depth; step++) at = at.extend("+");
         // a branch read keys each address below the declarer, the pattern's literal head (Space.Helper.resolveRead)
-        Machine.read(at.asBranch()).stream().filter(Obj::isRel).map(Obj::asRel)
+        Machine.read(at.asBranch()).stream()
+                .filter(Obj::isRel)
+                .map(Obj::asRel)
                 .map(entry -> Map.entry(declarer.extend(entry.first().uriValue()), entry.second()))
                 .filter(entry -> owned.stream().noneMatch(entry.getKey()::hasPrefix))
                 .forEach(entry -> level.put(entry.getKey(), entry.getValue()));
@@ -815,44 +948,51 @@ public final class QCollection {
      * gate, which takes any lst for lst[int,str]::T by its id. changes are what the level takes (address => value, noobj
      * a delete); the level as it stands is read only when the point counts.
      */
-    private static Obj typeqJudge(final Obj term, final java.util.function.Supplier<Map<fURI, Obj>> stands, final Map<fURI, Obj> changes) {
+    private static Obj typeqJudge(
+            final Obj term, final java.util.function.Supplier<Map<fURI, Obj>> stands, final Map<fURI, Obj> changes) {
         final Obj type = Type.Helper.unit(term);
         for (final Map.Entry<fURI, Obj> change : changes.entrySet()) {
-            if (!change.getValue().isNoObj() && !change.getValue().stream().allMatch(member -> Type.Helper.unit(member).test(type)))
-                return fail(MTronException.of(TYPEQ_TID, "%s at %s is not %s", change.getValue(), change.getKey(), term));
+            if (!change.getValue().isNoObj()
+                    && !change.getValue().stream()
+                            .allMatch(member -> Type.Helper.unit(member).test(type)))
+                return fail(
+                        MTronException.of(TYPEQ_TID, "%s at %s is not %s", change.getValue(), change.getKey(), term));
         }
         final cInt point = term.tid().p();
-        if ((null == point.min() || point.min() <= 0L) && null == point.max())
-            return noobj();
+        if ((null == point.min() || point.min() <= 0L) && null == point.max()) return noobj();
         final Map<fURI, Obj> after = new LinkedHashMap<>(stands.get());
         after.putAll(changes);
         final cInt total = after.values().stream().map(Obj::c).reduce(cInt.ZERO(), cInt::plus);
-        if (total.within(point))
-            return noobj();
-        return fail(changes.values().stream().allMatch(Obj::isNoObj)
-                ? MTronException.of(TYPEQ_TID, "%s can not be deleted as its level is declared %s", changes.keySet(), term)
-                : MTronException.of(TYPEQ_TID, "%s leaves its level holding %s, where %s is declared", changes.keySet(), total, term));
+        if (total.within(point)) return noobj();
+        return fail(
+                changes.values().stream().allMatch(Obj::isNoObj)
+                        ? MTronException.of(
+                                TYPEQ_TID, "%s can not be deleted as its level is declared %s", changes.keySet(), term)
+                        : MTronException.of(
+                                TYPEQ_TID,
+                                "%s leaves its level holding %s, where %s is declared",
+                                changes.keySet(),
+                                total,
+                                term));
     }
 
     /// ///////////////////////////////////////////////////////////////////////////////////////////////////////////
     /// ///////////////////////////////////////////////////////////////////////////////////////////////////////////
     /// ///////////////////////////////////////////////////////////////////////////////////////////////////////////
     public static final String NO_DOCS_STRING = "no documentation available";
-    public final static Rec NO_DOCS = rec(mutableMap(uri(DESC), str(NO_DOCS_STRING)), DOCS_TID, null);
+    public static final Rec NO_DOCS = rec(mutableMap(uri(DESC), str(NO_DOCS_STRING)), DOCS_TID, null);
 
     public static boolean isNoDocs(final Obj obj) {
-        if (obj.isNoObj() || !obj.isRec())
-            return true;
+        if (obj.isNoObj() || !obj.isRec()) return true;
         return obj.asRec().at(DESC).orElse(str("okay")).equals(str(NO_DOCS_STRING));
     }
 
     public static boolean hasDocs(final Obj obj) {
-        if (obj.isNoObj() || !obj.isRec())
-            return false;
+        if (obj.isNoObj() || !obj.isRec()) return false;
         return !obj.asRec().at(DESC).orElse(str(NO_DOCS_STRING)).equals(str(NO_DOCS_STRING));
     }
 
-    protected final static class DocInstSet extends AbstractInstSet {
+    protected static final class DocInstSet extends AbstractInstSet {
         protected final Map<fURI, Set<Rec>> INST_TABLE = Collections.synchronizedMap(new LinkedHashMap<>());
         protected final Map<fURI, Rec> REWRITE_TABLE = Collections.synchronizedMap(new LinkedHashMap<>());
 
@@ -862,13 +1002,15 @@ public final class QCollection {
 
         @Override
         public Obj write(final fURI vid, final Obj obj) {
-            //if (vid.hasRng()) {
+            // if (vid.hasRng()) {
             final Inst inst = obj.asRec().atDirect(OBJ).as();
             if (inst.dom().isCode()) {
                 REWRITE_TABLE.put(inst.tid(), obj.asRec());
             } else {
                 Machine.current().memory().registerRedirect(f(vid.name()), vid);
-                INST_TABLE.computeIfAbsent(inst.tid().basePath(), k -> Collections.synchronizedSet(new LinkedHashSet<>())).add(obj.asRec());
+                INST_TABLE
+                        .computeIfAbsent(inst.tid().basePath(), k -> Collections.synchronizedSet(new LinkedHashSet<>()))
+                        .add(obj.asRec());
             }
             return obj;
         }
@@ -886,36 +1028,36 @@ public final class QCollection {
             // a branch read keys each arrow by its path below the pattern's head (Space.Helper.rest)
             final fURI head = pattern.isNode() ? null : Space.Helper.head(pattern);
             final java.util.function.Function<fURI, Uri> key = at -> uri(Space.Helper.rest(head, at));
-            return objs(entries
-                    .stream()
-                    .filter(kv -> kv.getKey().test(pattern.basePath().asNode()))
-                    .flatMap(kv -> {
-                        final Set<Rec> set = kv.getValue();
-                        synchronized (set) {
-                            return new ArrayList<>(set).stream();
-                        }
-                    })
-                    .filter(i -> !pattern.hasDom() || i.asRec().atDirect(OBJ).dom().test(T(pattern.dom().big())))
-                    .filter(i -> !pattern.hasRng() || i.asRec().atDirect(OBJ).rng().test(T(pattern.rng().big())))
-                    .map(i -> pattern.isNode() ? i : rel(key.apply(i.asRec().atDirect(OBJ).tid()), i)))
-                    .append(objs(TYPE_TABLE.entrySet()
-                            .stream()
+            return objs(entries.stream()
+                            .filter(kv -> kv.getKey().test(pattern.basePath().asNode()))
+                            .flatMap(kv -> {
+                                final Set<Rec> set = kv.getValue();
+                                synchronized (set) {
+                                    return new ArrayList<>(set).stream();
+                                }
+                            })
+                            .filter(i -> !pattern.hasDom()
+                                    || i.asRec()
+                                            .atDirect(OBJ)
+                                            .dom()
+                                            .test(T(pattern.dom().big())))
+                            .filter(i -> !pattern.hasRng()
+                                    || i.asRec()
+                                            .atDirect(OBJ)
+                                            .rng()
+                                            .test(T(pattern.rng().big())))
+                            .map(i -> pattern.isNode()
+                                    ? i
+                                    : rel(key.apply(i.asRec().atDirect(OBJ).tid()), i)))
+                    .append(objs(TYPE_TABLE.entrySet().stream()
                             .filter(kv -> kv.getKey().test(pattern.asNode()))
-                            .map(kv -> pattern.isNode() ?
-                                    kv.getValue() :
-                                    rel(key.apply(kv.getKey()), kv.getValue()))))
-                    .append(objs(REWRITE_TABLE.entrySet()
-                            .stream()
+                            .map(kv -> pattern.isNode() ? kv.getValue() : rel(key.apply(kv.getKey()), kv.getValue()))))
+                    .append(objs(REWRITE_TABLE.entrySet().stream()
                             .filter(kv -> kv.getKey().test(pattern.asNode()))
-                            .map(kv -> pattern.isNode() ?
-                                    kv.getValue() :
-                                    rel(key.apply(kv.getKey()), kv.getValue()))))
-                    .append(objs(CONST_TABLE.entrySet()
-                            .stream()
+                            .map(kv -> pattern.isNode() ? kv.getValue() : rel(key.apply(kv.getKey()), kv.getValue()))))
+                    .append(objs(CONST_TABLE.entrySet().stream()
                             .filter(kv -> kv.getKey().test(pattern.asNode()))
-                            .map(kv -> pattern.isNode() ?
-                                    kv.getValue() :
-                                    rel(key.apply(kv.getKey()), kv.getValue()))));
+                            .map(kv -> pattern.isNode() ? kv.getValue() : rel(key.apply(kv.getKey()), kv.getValue()))));
         }
     }
 
@@ -925,7 +1067,7 @@ public final class QCollection {
      * a type's vid). This is the space `?docq` and `?decq` now share a realization with; {@code Law.Helper} is a
      * READ-ONLY CACHE over it and holds no store of its own.
      */
-    protected final static class DecInstSet extends AbstractInstSet {
+    protected static final class DecInstSet extends AbstractInstSet {
         private final Map<fURI, Obj> DECL_TABLE = Collections.synchronizedMap(new LinkedHashMap<>());
 
         public DecInstSet() {
@@ -944,8 +1086,7 @@ public final class QCollection {
             if (pattern.isBranch() && !pattern.hasPattern())
                 return this.read(pattern.asNode().extend("+").asBranch());
             final Obj exact = DECL_TABLE.get(pattern);
-            if (null != exact)
-                return exact;
+            if (null != exact) return exact;
             // a PATTERN read (a wildcard over the declaration space): match by address, then by the queried dom/rng —
             // the type subsumption the InstSet read applies, so `plus?real<=#&decq` answers the contracts whose carrier
             // refines real rather than every plus.
@@ -955,9 +1096,17 @@ public final class QCollection {
             synchronized (DECL_TABLE) {
                 matches = DECL_TABLE.entrySet().stream()
                         .filter(kv -> kv.getKey().test(pattern.basePath().asNode()))
-                        .filter(kv -> !pattern.hasDom() || kv.getKey().hasDom() && T(kv.getKey().dom()).test(T(pattern.dom().big())))
-                        .filter(kv -> !pattern.hasRng() || kv.getKey().hasRng() && T(kv.getKey().rng()).test(T(pattern.rng().big())))
-                        .map(kv -> pattern.isNode() ? kv.getValue() : (Obj) rel(uri(Space.Helper.rest(head, kv.getKey())), kv.getValue()))
+                        .filter(kv -> !pattern.hasDom()
+                                || kv.getKey().hasDom()
+                                        && T(kv.getKey().dom())
+                                                .test(T(pattern.dom().big())))
+                        .filter(kv -> !pattern.hasRng()
+                                || kv.getKey().hasRng()
+                                        && T(kv.getKey().rng())
+                                                .test(T(pattern.rng().big())))
+                        .map(kv -> pattern.isNode()
+                                ? kv.getValue()
+                                : (Obj) rel(uri(Space.Helper.rest(head, kv.getKey())), kv.getValue()))
                         .toList();
             }
             return objs(matches);
@@ -981,8 +1130,7 @@ public final class QCollection {
      * the store holds it, in the writer's thread, so a memo derived from declarations evicts before the write returns.
      * Installed by {@code PendingWrites}, for the reason {@link #LAZY_PUBLISH} is.
      */
-    public static volatile java.util.function.BiConsumer<fURI, Obj> EVICT = (address, declaration) -> {
-    };
+    public static volatile java.util.function.BiConsumer<fURI, Obj> EVICT = (address, declaration) -> {};
 
     /**
      * THE WRITER HOOK THAT ADMITS A DECLARATION: asked before the store holds a {@code decs::T}, it answers the refusal
@@ -1030,46 +1178,69 @@ public final class QCollection {
      */
     public static QProc analQ(final Rec cap) {
         final BasicAnalyzer analyzer = new BasicAnalyzer();
-        // a meter kind, from a request's or a cap's value: counter::T or timer::T (a gauge is set where it is kept, never
+        // a meter kind, from a request's or a cap's value: counter::T or timer::T (a gauge is set where it is kept,
+        // never
         // asked of an address)
-        final java.util.function.Function<Obj, fURI> kind = obj -> Stream.of(obj.tid(), obj.vid()).filter(Objects::nonNull)
-                .map(fURI::basePath).filter(meter -> Analysis.COUNTER_TID.equals(meter) || Analysis.TIMER_TID.equals(meter))
-                .findFirst().orElse(null);
-        // A CAP STATES EVENTS, OR NONE: one that states none (analq::[=>], analq::[max=>100]) allows every event as a timer
-        final boolean states = ANALQ_EVENTS.stream().anyMatch(event -> !cap.at(uri(event)).isNoObj());
+        final java.util.function.Function<Obj, fURI> kind = obj -> Stream.of(obj.tid(), obj.vid())
+                .filter(Objects::nonNull)
+                .map(fURI::basePath)
+                .filter(meter -> Analysis.COUNTER_TID.equals(meter) || Analysis.TIMER_TID.equals(meter))
+                .findFirst()
+                .orElse(null);
+        // A CAP STATES EVENTS, OR NONE: one that states none (analq::[=>], analq::[max=>100]) allows every event as a
+        // timer
+        final boolean states =
+                ANALQ_EVENTS.stream().anyMatch(event -> !cap.at(uri(event)).isNoObj());
         final Map<String, fURI> allowed = new LinkedHashMap<>();
         for (final String event : ANALQ_EVENTS) {
             final fURI most = states ? kind.apply(cap.at(uri(event))) : Analysis.TIMER_TID;
-            if (null != most)
-                allowed.put(event, most);
+            if (null != most) allowed.put(event, most);
         }
         final long max = cap.at(uri(MAX)).isInt() ? cap.at(uri(MAX)).intValue() : Long.MAX_VALUE;
         // the cap is read where the analyzer is, beside the requests it governs
         analyzer.jvm().put(ANALQ_CAP, cap);
         // address (or pattern) => event => kind, and the addresses that hold a slot of max
         // kept in address order, so which request governs an address never rests on hash order
-        final Map<fURI, Map<String, fURI>> requests = new java.util.concurrent.ConcurrentSkipListMap<>(Comparator.comparing(fURI::toString));
+        final Map<fURI, Map<String, fURI>> requests =
+                new java.util.concurrent.ConcurrentSkipListMap<>(Comparator.comparing(fURI::toString));
         final Set<fURI> measured = ConcurrentHashMap.newKeySet();
-        // AN ADDRESS'S READINGS nest under addr/<its path>. One whose path names an event (…/read) would put a child where
+        // AN ADDRESS'S READINGS nest under addr/<its path>. One whose path names an event (…/read) would put a child
+        // where
         // its parent's reading is, and a wildcard access names no address: both count in the totals alone
-        final java.util.function.Predicate<fURI> measurable = at -> !at.hasPattern()
-                && at.segments().stream().noneMatch(ANALQ_EVENTS::contains);
-        // a located address's readings are keyed by its labels and then its path, ::mem/space/logs at mem/space/logs and a
-        // machine's data ::a::/space at a/space, so addresses that differ only by their location keep their own readings
-        final java.util.function.Function<fURI, fURI> readings = at -> ANALQ_ADDR.extend(!at.hasMachine() ? at.asRelative()
-                : fURI.Singleton.empty().path(Stream.concat(at.machine().stream().filter(label -> !label.isEmpty()),
-                at.machine(List.of()).segments().stream()).toList()));
+        final java.util.function.Predicate<fURI> measurable =
+                at -> !at.hasPattern() && at.segments().stream().noneMatch(ANALQ_EVENTS::contains);
+        // a located address's readings are keyed by its labels and then its path, ::mem/space/logs at mem/space/logs
+        // and a
+        // machine's data ::a::/space at a/space, so addresses that differ only by their location keep their own
+        // readings
+        final java.util.function.Function<fURI, fURI> readings = at -> ANALQ_ADDR.extend(
+                !at.hasMachine()
+                        ? at.asRelative()
+                        : fURI.Singleton
+                                .empty()
+                                .path(Stream.concat(
+                                                at.machine().stream().filter(label -> !label.isEmpty()),
+                                                at.machine(List.of()).segments().stream())
+                                        .toList()));
         // the request an address falls under: its own, else the most specific pattern that covers it
         final java.util.function.Function<fURI, Map<String, fURI>> asked = at -> {
             final Map<String, fURI> own = requests.get(at);
-            return null != own ? own : requests.entrySet().stream()
-                    .filter(entry -> entry.getKey().hasPattern() && at.test(entry.getKey()))
-                    .max(Comparator.<Map.Entry<fURI, Map<String, fURI>>>comparingInt(entry -> entry.getKey().segments().size())
-                            .thenComparingInt(entry -> (int) entry.getKey().segments().stream().filter(segment -> !"+".equals(segment) && !"#".equals(segment)).count())
-                            .thenComparingInt(entry -> entry.getKey().segments().contains("#") ? 0 : 1))
-                    .map(Map.Entry::getValue).orElse(null);
+            return null != own
+                    ? own
+                    : requests.entrySet().stream()
+                            .filter(entry -> entry.getKey().hasPattern() && at.test(entry.getKey()))
+                            .max(Comparator.<Map.Entry<fURI, Map<String, fURI>>>comparingInt(
+                                            entry -> entry.getKey().segments().size())
+                                    .thenComparingInt(entry -> (int) entry.getKey().segments().stream()
+                                            .filter(segment -> !"+".equals(segment) && !"#".equals(segment))
+                                            .count())
+                                    .thenComparingInt(
+                                            entry -> entry.getKey().segments().contains("#") ? 0 : 1))
+                            .map(Map.Entry::getValue)
+                            .orElse(null);
         };
-        // WHAT EACH EVENT AT AN ADDRESS WAS MEASURED AS, so a reading is always the type its governing request asks for:
+        // WHAT EACH EVENT AT AN ADDRESS WAS MEASURED AS, so a reading is always the type its governing request asks
+        // for:
         // an event whose kind changed, or that no request asks for any more, is reset -- exactly that event's probe, so
         // an address nested below it and the user's own mutes are untouched
         final Map<fURI, fURI> recorded = new ConcurrentHashMap<>();
@@ -1086,34 +1257,27 @@ public final class QCollection {
         };
         // one event at one address, measured as it asked: a counter counts it, a timer times it too
         final TriConsumer<fURI, String, Long> measure = (vid, event, nanos) -> {
-            if (requests.isEmpty())
-                return;
+            if (requests.isEmpty()) return;
             final fURI at = vid.qLess();
-            if (!measurable.test(at))
-                return;
+            if (!measurable.test(at)) return;
             final Map<String, fURI> request = asked.apply(at);
             final fURI meter = null == request ? null : request.get(event);
             // a timer needs a duration: a source that runs its own q-proc sequence (mqttSpace, an instset) gives none
-            if (null == meter || (Analysis.TIMER_TID.equals(meter) && nanos < 0L))
-                return;
+            if (null == meter || (Analysis.TIMER_TID.equals(meter) && nanos < 0L)) return;
             if (!measured.contains(at)) {
                 // a slot is taken under the lock a withdrawal takes, and only while a request still covers the address
                 synchronized (measured) {
                     if (!measured.contains(at)) {
-                        if (measured.size() >= max || null == asked.apply(at))
-                            return;
+                        if (measured.size() >= max || null == asked.apply(at)) return;
                         measured.add(at);
                     }
                 }
             }
             final fURI probe = readings.apply(at).extend(event);
             final fURI was = recorded.put(probe, meter);
-            if (null != was && !was.equals(meter))
-                analyzer.reset(probe);
-            if (Analysis.TIMER_TID.equals(meter))
-                Analyzer.Helper.record(analyzer, probe, nanos);
-            else
-                Analyzer.Helper.incr(analyzer, probe, 1L);
+            if (null != was && !was.equals(meter)) analyzer.reset(probe);
+            if (Analysis.TIMER_TID.equals(meter)) Analyzer.Helper.record(analyzer, probe, nanos);
+            else Analyzer.Helper.incr(analyzer, probe, 1L);
         };
         // the requests as mtron reads them, rewritten whole on each change
         final Runnable publish = () -> {
@@ -1129,19 +1293,20 @@ public final class QCollection {
         };
         return QProc.Helper.build(ANALQ_TID, ANALQ_PATTERN)
                 .obj(f(OBJ), analyzer)
-                // ALWAYS AN ANALYSIS, never noobj: a q-proc's noobj is no answer, and the read would fall through to the data
+                // ALWAYS AN ANALYSIS, never noobj: a q-proc's noobj is no answer, and the read would fall through to
+                // the data
                 .preRead(vid -> {
                     final fURI at = vid.qLess();
                     final Analysis analysis = analyzer.analysis();
-                    if (!at.hasPattern() && requests.containsKey(at))
-                        return own(analysis.at(uri(readings.apply(at))));
-                    if (at.hasPattern() && "+".equals(at.segments().getLast()) && at.segments().size() > 1) {
+                    if (!at.hasPattern() && requests.containsKey(at)) return own(analysis.at(uri(readings.apply(at))));
+                    if (at.hasPattern()
+                            && "+".equals(at.segments().getLast())
+                            && at.segments().size() > 1) {
                         final Map<Obj, Obj> each = new LinkedHashMap<>();
                         final Obj children = analysis.at(uri(readings.apply(at.retract(1))));
                         if (children.isRec())
                             children.asRec().jvm().forEach((child, sub) -> {
-                                if (!ANALQ_EVENTS.contains(child.toString()) && sub.isRec())
-                                    each.put(child, own(sub));
+                                if (!ANALQ_EVENTS.contains(child.toString()) && sub.isRec()) each.put(child, own(sub));
                             });
                         return rec(each, Analysis.ANALYSIS_TID, null);
                     }
@@ -1150,7 +1315,8 @@ public final class QCollection {
                 .preWrite((vid, obj) -> {
                     final fURI at = vid.qLess();
                     if (obj.isNoObj()) {
-                        // WITHDRAWN: the request goes, and so does what no standing request still covers. Answered with an
+                        // WITHDRAWN: the request goes, and so does what no standing request still covers. Answered with
+                        // an
                         // analysis, never noobj, so the write ends here: nothing is stored at <addr>?analq or broadcast
                         synchronized (measured) {
                             requests.remove(at);
@@ -1158,8 +1324,7 @@ public final class QCollection {
                                 if (address.equals(at) || (at.hasPattern() && address.test(at))) {
                                     // what no request covers any more frees its slot; what one still covers keeps only
                                     // the readings it asks for
-                                    if (null == asked.apply(address))
-                                        measured.remove(address);
+                                    if (null == asked.apply(address)) measured.remove(address);
                                     align.accept(address);
                                 }
                             }
@@ -1168,61 +1333,62 @@ public final class QCollection {
                         return rec(new LinkedHashMap<>(), Analysis.ANALYSIS_TID, null);
                     }
                     if (!obj.isRec())
-                        return fail(MTronException.of("an analysis request is a rec, analysis::[event=>meter::T]: %s", obj));
+                        return fail(MTronException.of(
+                                "an analysis request is a rec, analysis::[event=>meter::T]: %s", obj));
                     if (!at.hasPattern() && !measurable.test(at))
-                        return fail(MTronException.of("%s cannot be measured on its own: a segment named after an event %s is where its parent's reading is", at, ANALQ_EVENTS));
+                        return fail(MTronException.of(
+                                "%s cannot be measured on its own: a segment named after an event %s is where its parent's reading is",
+                                at, ANALQ_EVENTS));
                     final Map<String, fURI> request = new LinkedHashMap<>();
-                    if (obj.asRec().isEmpty())
-                        request.putAll(allowed);
+                    if (obj.asRec().isEmpty()) request.putAll(allowed);
                     for (final Map.Entry<Obj, Obj> entry : obj.asRec().jvm().entrySet()) {
                         final String event = entry.getKey().toString();
                         final fURI want = kind.apply(entry.getValue());
                         final fURI most = allowed.get(event);
-                        if (null == most || null == want || !(want.equals(most) || (Analysis.COUNTER_TID.equals(want) && Analysis.TIMER_TID.equals(most))))
-                            return fail(MTronException.of("%s asks for %s=>%s, which its space's analq allows as %s", at, event, entry.getValue(), null == most ? "nothing" : T(most)));
+                        if (null == most
+                                || null == want
+                                || !(want.equals(most)
+                                        || (Analysis.COUNTER_TID.equals(want) && Analysis.TIMER_TID.equals(most))))
+                            return fail(MTronException.of(
+                                    "%s asks for %s=>%s, which its space's analq allows as %s",
+                                    at, event, entry.getValue(), null == most ? "nothing" : T(most)));
                         request.put(event, want);
                     }
                     synchronized (measured) {
                         if (!at.hasPattern() && !measured.contains(at) && measured.size() >= max)
-                            return fail(MTronException.of("%s cannot be measured: its space measures at most %s addresses", at, max));
+                            return fail(MTronException.of(
+                                    "%s cannot be measured: its space measures at most %s addresses", at, max));
                         // a concrete request holds its slot from the start, and every address it now governs keeps only
                         // readings of the kinds it asks for
                         requests.put(at, request);
-                        if (!at.hasPattern())
-                            measured.add(at);
+                        if (!at.hasPattern()) measured.add(at);
                         for (final fURI address : List.copyOf(measured))
-                            if (address.equals(at) || (at.hasPattern() && address.test(at)))
-                                align.accept(address);
+                            if (address.equals(at) || (at.hasPattern() && address.test(at))) align.accept(address);
                     }
                     publish.run();
                     return obj;
                 })
                 .qlessRead((vid, obj) -> {
-                    if (vid.hasQ())
-                        return noobj();
+                    if (vid.hasQ()) return noobj();
                     final long nanos = QProc.Layer.elapsedNanos();
                     Analyzer.Helper.incr(analyzer, READ_COUNT, 1L);
-                    if (nanos >= 0L)            // no Layer bracket (a source with its own sequence) is not a 0ns read
-                        Analyzer.Helper.record(analyzer, READ_LATENCY, nanos);
+                    if (nanos >= 0L) // no Layer bracket (a source with its own sequence) is not a 0ns read
+                    Analyzer.Helper.record(analyzer, READ_LATENCY, nanos);
                     measure.accept(vid, "read", nanos);
-                    if (obj.isNoObj())
-                        measure.accept(vid, "miss", nanos);
+                    if (obj.isNoObj()) measure.accept(vid, "miss", nanos);
                     return noobj();
                 })
                 .broadcast((vid, obj) -> {
-                    if (vid.hasQ())
-                        return noobj();
+                    if (vid.hasQ()) return noobj();
                     // write/latency times EVERY write, deletes included, exactly as write/count counts them: the
                     // delete subset is a second view of the same accesses, not a mutually exclusive bucket
                     final long nanos = QProc.Layer.elapsedNanos();
                     Analyzer.Helper.incr(analyzer, WRITE_COUNT, 1L);
-                    if (nanos >= 0L)
-                        Analyzer.Helper.record(analyzer, WRITE_LATENCY, nanos);
+                    if (nanos >= 0L) Analyzer.Helper.record(analyzer, WRITE_LATENCY, nanos);
                     measure.accept(vid, "write", nanos);
                     if (obj.isNoObj()) {
                         Analyzer.Helper.incr(analyzer, DELETE_COUNT, 1L);
-                        if (nanos >= 0L)
-                            Analyzer.Helper.record(analyzer, DELETE_LATENCY, nanos);
+                        if (nanos >= 0L) Analyzer.Helper.record(analyzer, DELETE_LATENCY, nanos);
                         measure.accept(vid, "delete", nanos);
                     }
                     return noobj();
@@ -1237,12 +1403,10 @@ public final class QCollection {
         final Map<Obj, Obj> events = new LinkedHashMap<>();
         if (readings.isRec())
             readings.asRec().jvm().forEach((key, value) -> {
-                if (ANALQ_EVENTS.contains(key.toString()))
-                    events.put(key, value);
+                if (ANALQ_EVENTS.contains(key.toString())) events.put(key, value);
             });
         return rec(events, Analysis.ANALYSIS_TID, null);
     }
-
 
     public static QProc docQ() {
         return docQ(noobj());
@@ -1257,8 +1421,7 @@ public final class QCollection {
                 .obj(f(OBJ), OBJ_DOCS)
                 .preWrite((vid, obj) -> {
                     final fURI vidBig = vid.big();
-                    if (!vidBig.equals(vid))
-                        return Machine.write(vidBig, obj);
+                    if (!vidBig.equals(vid)) return Machine.write(vidBig, obj);
                     final Rec doc = obj.tid().equals(DOCS_TID) ? obj.asRec() : new Docs(obj.toCleanString());
                     if (vid.hasRng()) {
                         INST_DOCS.write(vidBig.removeQ(DOCQ), doc);
@@ -1269,25 +1432,26 @@ public final class QCollection {
                 })
                 .preRead((vid) -> {
                     final fURI vidBig = vid.big();
-                    if (!vidBig.equals(vid))
-                        return Machine.read(vidBig);
+                    if (!vidBig.equals(vid)) return Machine.read(vidBig);
                     if (INST_DOCS.read(vidBig.removeQ(DOCQ)).isNoObj()
                             && OBJ_DOCS.read(vidBig.removeQ(DOCQ)).isNoObj()) {
                         LAZY_PUBLISH.test(vid);
                         // A DOC IS ABOUT THE OPERATION: a builder queues it at the full tid (args in tid), while a
                         // reader asks at the operation address -- ask for the operation's own doc as well.
-                        final fURI opAddr = Inst.Helper.operationTid(vidBig.removeQ(DOCQ)).addQ(DOCQ);
+                        final fURI opAddr =
+                                Inst.Helper.operationTid(vidBig.removeQ(DOCQ)).addQ(DOCQ);
                         if (INST_DOCS.read(opAddr.removeQ(DOCQ)).isNoObj()
-                                && OBJ_DOCS.read(opAddr.removeQ(DOCQ)).isNoObj())
-                            LAZY_PUBLISH.test(opAddr);
+                                && OBJ_DOCS.read(opAddr.removeQ(DOCQ)).isNoObj()) LAZY_PUBLISH.test(opAddr);
                     }
                     // PURE READS ONLY inside a q-proc: a value read of an inst/type address RESOLVES it, and doing
                     // that on every doc miss perturbed type resolution for the rest of the VM. The builder writes
                     // the doc at the bare address as well, so the lookup below finds it without a side effect.
                     final Obj instDoc = INST_DOCS.read(vidBig.removeQ(DOCQ));
-                    final Obj doc = instDoc.isNoObj() ?
-                            OBJ_DOCS.read(vidBig.removeQ(DOCQ)).orElse(NO_DOCS.plus(rec(uri(OBJ), Machine.current().memory().read(vidBig.removeQ(DOCQ))))) :
-                            instDoc;
+                    final Obj doc = instDoc.isNoObj()
+                            ? OBJ_DOCS.read(vidBig.removeQ(DOCQ))
+                                    .orElse(NO_DOCS.plus(rec(
+                                            uri(OBJ), Machine.current().memory().read(vidBig.removeQ(DOCQ)))))
+                            : instDoc;
                     // dual-mode interface doc: a doc carrying 'build' (how to implement) alongside
                     // 'desc' (how to use).  The branch is implementation status: an interface inst's
                     // tid is the docq'd uri itself, and the watchdog swaps in the implementation on
@@ -1295,8 +1459,9 @@ public final class QCollection {
                     // → surface the build docs; implemented → surface the use docs.
                     if (doc.isRec() && doc.asRec().has(DOC_BUILD)) {
                         final Obj live = Machine.current().memory().read(vidBig.removeQ(DOCQ));
-                        final boolean implemented = !live.isNoObj() && live.isInst() &&
-                                !live.<Inst>as().tid().basePath().equals(vidBig.removeQ(DOCQ));
+                        final boolean implemented = !live.isNoObj()
+                                && live.isInst()
+                                && !live.<Inst>as().tid().basePath().equals(vidBig.removeQ(DOCQ));
                         if (!implemented)
                             return ((Obj) doc.asRec().at(DESC, doc.asRec().at(DOC_BUILD))).tid(DOCS_TID);
                     }
@@ -1321,6 +1486,7 @@ public final class QCollection {
      * the q name a declaration is written under ({@code int::T?decq}).
      */
     public static final String DECQ = "decq";
+
     public static final fURI DECQ_PATTERN = f(DECQ);
     public static final fURI DECQ_TID = QPROC_TID.extend(DECQ_PATTERN);
     /**
@@ -1328,6 +1494,7 @@ public final class QCollection {
      * declaration is about (required) and the facets it declares. The slots are {@code #::T} for now.
      */
     public static final fURI DECS_TID = DECQ_TID.extend("decs");
+
     public static final Type DECS_TYPE = TypeBuilder.build()
             .tid(REC_TID)
             .vid(DECS_TID)
@@ -1361,12 +1528,15 @@ public final class QCollection {
      * type.
      */
     public static Obj declaration(final Type type) {
-        final Obj declared = null == type.vid() || type.isRootType() ? noobj() : Machine.read(type.vid().addQ(DECQ));
-        if (declared.isRec())
-            return declared;
+        final Obj declared = null == type.vid() || type.isRootType()
+                ? noobj()
+                : Machine.read(type.vid().addQ(DECQ));
+        if (declared.isRec()) return declared;
         final Type parent = type.parentType();
         return (null != type.vid() && type.vid().isAbsolute())
-                || type.isBaseType() || parent.isRootType() || parent.pathIncludes(type)
+                        || type.isBaseType()
+                        || parent.isRootType()
+                        || parent.pathIncludes(type)
                 ? noobj()
                 : declaration(parent);
     }
@@ -1382,44 +1552,48 @@ public final class QCollection {
                 .obj(f(OBJ), declarations)
                 .preWrite((vid, obj) -> {
                     final fURI vidBig = vid.big();
-                    if (!vidBig.equals(vid))
-                        return Machine.write(vidBig, obj);
+                    if (!vidBig.equals(vid)) return Machine.write(vidBig, obj);
                     final fURI address = vidBig.removeQ(DECQ);
-                    // a claim the store already holds changes nothing, so it evicts nothing: a read that misses re-writes
-                    // every staged sibling of its operation (PendingWrites.publish), most of them already published. Asked
-                    // before the decs::T test: an equal claim (vid, tid and value) passed that test when it landed, and the
+                    // a claim the store already holds changes nothing, so it evicts nothing: a read that misses
+                    // re-writes
+                    // every staged sibling of its operation (PendingWrites.publish), most of them already published.
+                    // Asked
+                    // before the decs::T test: an equal claim (vid, tid and value) passed that test when it landed, and
+                    // the
                     // test was most of the cost of every such re-write (measured 2026-11-08, ~270 µs a write)
-                    if (obj.equals(declarations.read(address)))
-                        return obj;
+                    if (obj.equals(declarations.read(address))) return obj;
                     // A READ WRITTEN BACK DECLARES NOTHING (AGENTS.md §6): a type that declares nothing reads the first
-                    // declaration on its path (preRead), and storing that copy would shadow the ancestor's for good. Only
+                    // declaration on its path (preRead), and storing that copy would shadow the ancestor's for good.
+                    // Only
                     // a declaration whose obj is another type can be one, so only it is read against
                     final Obj named = obj.isRec() ? obj.asRec().atDirect(uri(OBJ)) : noobj();
-                    if (named.isType() && null != named.asType().vid() && declarations.read(address).isNoObj()
-                            && !address.basePath().equals(named.asType().vid().basePath()) && obj.equals(Machine.read(vidBig)))
-                        return obj;
+                    if (named.isType()
+                            && null != named.asType().vid()
+                            && declarations.read(address).isNoObj()
+                            && !address.basePath().equals(named.asType().vid().basePath())
+                            && obj.equals(Machine.read(vidBig))) return obj;
                     // a declaration is about an obj: only a decs::T is stored (noobj, the override, clears it)
                     if (!obj.isNoObj() && !obj.test(DECS_TYPE))
                         return fail(MTronException.of("%s is not a decs::T declaration", obj));
-                    // ... and a new claim is stored only when it is sound: a law outside law::T, or an equation that cannot
+                    // ... and a new claim is stored only when it is sound: a law outside law::T, or an equation that
+                    // cannot
                     // run both ways, is refused (a claim the store holds was admitted when it landed)
                     final Obj refused = obj.isNoObj() ? noobj() : VALIDATE.apply(obj.asRec());
-                    if (refused.isFail())
-                        return refused;
+                    if (refused.isFail()) return refused;
                     declarations.write(address, obj);
                     EVICT.accept(address, obj);
                     return obj;
                 })
                 .preRead((vid) -> {
                     final fURI bare = vid.removeQ(DECQ);
-                    final fURI key = Inst.Helper.operationTid(bare.big());     // ← the write's own spelling
+                    final fURI key = Inst.Helper.operationTid(bare.big()); // ← the write's own spelling
                     Obj decl = declarations.read(key);
-                    if (decl.isNoObj()) {                                       // lazy: publish from the retained log
+                    if (decl.isNoObj()) { // lazy: publish from the retained log
                         LAZY_PUBLISH.test(key.addQ(DECQ));
                         decl = declarations.read(key);
                     }
-                    if (decl.isNoObj())                                         // a contract-specific fallback
-                        decl = declarations.read(bare.big());
+                    if (decl.isNoObj()) // a contract-specific fallback
+                    decl = declarations.read(bare.big());
                     if (decl.isNoObj()) {
                         // THE DECLARATION BEHIND A SPECIALIZED ADDRESS (Marko, 2026-11-29): a read binds the
                         // declaration's variables, so an address naming a specialization (int) or another variable
@@ -1430,7 +1604,8 @@ public final class QCollection {
                             // stated in the declaration's variable scope, so the rec answers the FOUND obj (A),
                             // never the queried spelling (B or int) — one scope per rec. A consumer wanting the
                             // specialized inst has the inst read, which binds
-                            decl = declarations.read(Inst.Helper.operationTid(declared.asInst().tid()));
+                            decl = declarations.read(
+                                    Inst.Helper.operationTid(declared.asInst().tid()));
                         else if (declared.isType()) {
                             // A TYPE THAT DECLARES NOTHING HAS ITS PARENT'S ALGEBRA (Marko, 2026-12-02): the read walks
                             // the type's path to the root (second -> time -> real), the path instruction admission
@@ -1442,16 +1617,22 @@ public final class QCollection {
                             // ?decq answers its binding) is walked past as well
                             final Type type = declared.asType();
                             final Type parent = type.parentType();
-                            if (!type.isBaseType() && !parent.isRootType() && null != parent.vid() && !parent.pathIncludes(type))
-                                decl = declaration(parent);
+                            if (!type.isBaseType()
+                                    && !parent.isRootType()
+                                    && null != parent.vid()
+                                    && !parent.pathIncludes(type)) decl = declaration(parent);
                         }
                     }
-                    return decl;                                                // noobj, never the inst
+                    return decl; // noobj, never the inst
                 })
                 .create();
         if (!initialDeclarations.isNoObj())
-            initialDeclarations.asRec().elements().forEach(kv ->
-                    decq.onWrite().get().preWrite(kv.first().uriValue().big().addQ(DECQ), kv.second()));
+            initialDeclarations
+                    .asRec()
+                    .elements()
+                    .forEach(kv -> decq.onWrite()
+                            .get()
+                            .preWrite(kv.first().uriValue().big().addQ(DECQ), kv.second()));
         return decq;
     }
 
@@ -1459,8 +1640,7 @@ public final class QCollection {
     /// ///////////////////////////////////////////////////////////////////////////////////////////////////////////
     /// ///////////////////////////////////////////////////////////////////////////////////////////////////////////
     private static Obj shortObj(final Obj o, final int currentDepth, final int maxLength, final int maxDepth) {
-        if (currentDepth >= maxDepth)
-            return noobj();
+        if (currentDepth >= maxDepth) return noobj();
         if (o.isStr()) {
             final String valueString = o.toCleanString();
             return str(valueString.substring(0, Math.min(valueString.length(), maxLength)));
@@ -1470,9 +1650,13 @@ public final class QCollection {
         } else if (o.isMono()) {
             return o;
         } else if (o.isRec()) {
-            return o.asRec().jvm().entrySet().stream().map(kv -> rel(kv.getKey(), shortObj(kv.getValue(), currentDepth + 1, maxLength, maxDepth))).collect(new CommonUtil.RecCollector());
+            return o.asRec().jvm().entrySet().stream()
+                    .map(kv -> rel(kv.getKey(), shortObj(kv.getValue(), currentDepth + 1, maxLength, maxDepth)))
+                    .collect(new CommonUtil.RecCollector());
         } else if (o.isLst()) {
-            return o.asLst().jvm().stream().map(e -> shortObj(e, currentDepth + 1, maxLength, maxDepth)).collect(new CommonUtil.LstCollector());
+            return o.asLst().jvm().stream()
+                    .map(e -> shortObj(e, currentDepth + 1, maxLength, maxDepth))
+                    .collect(new CommonUtil.LstCollector());
         }
         return o;
     }
@@ -1480,20 +1664,25 @@ public final class QCollection {
     public static int DEFAULT_SHORTQ_MAX_LENGTH = 25;
 
     public static QProc shortQ() {
-        return QProc.Helper.build(SHORTQ_TID, SHORTQ_PATTERN).
-                postRead((vid, obj) -> {
-                    final Integer maxLength = vid.q(SHORTQ_PATTERN.toString()).isBlank() ? DEFAULT_SHORTQ_MAX_LENGTH : vid.qValue(SHORTQ_PATTERN.toString(), Integer.class);
+        return QProc.Helper.build(SHORTQ_TID, SHORTQ_PATTERN)
+                .postRead((vid, obj) -> {
+                    final Integer maxLength = vid.q(SHORTQ_PATTERN.toString()).isBlank()
+                            ? DEFAULT_SHORTQ_MAX_LENGTH
+                            : vid.qValue(SHORTQ_PATTERN.toString(), Integer.class);
                     return QCollection.shortObj(obj, 0, maxLength, 2);
-                }).create();
+                })
+                .create();
     }
 
     /// ///////////////////////////////////////////////////////////////////////////////////////////////////////////
     /// ///////////////////////////////////////////////////////////////////////////////////////////////////////////
     /// ///////////////////////////////////////////////////////////////////////////////////////////////////////////
     public static QProc safeQ() {
-        return QProc.Helper.build(SAFEQ_TID, SAFEQ_PATTERN).
-                qlessWrite((vid, obj) -> {
-                    LOG.warn("allow {{b}}%s{{m}}::T{{X}} to be written to {{b}}%s{{X}} [{{g}}Y{{X}}/{{r}}n{{X}}]?", obj.tid().small(), vid);
+        return QProc.Helper.build(SAFEQ_TID, SAFEQ_PATTERN)
+                .qlessWrite((vid, obj) -> {
+                    LOG.warn(
+                            "allow {{b}}%s{{m}}::T{{X}} to be written to {{b}}%s{{X}} [{{g}}Y{{X}}/{{r}}n{{X}}]?",
+                            obj.tid().small(), vid);
                     final Obj result = instB(f("stdin"), lst()).apply();
                     if (result.strValue().toLowerCase().startsWith("n")) {
                         LOG.warn("{{r}}denying{{X}} writing to %s", vid);
@@ -1502,7 +1691,8 @@ public final class QCollection {
                         LOG.warn("{{g}}accepting{{X}} writing to %s", vid);
                         return noobj();
                     }
-                }).create();
+                })
+                .create();
     }
 
     /// ///////////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -1524,14 +1714,13 @@ public final class QCollection {
                     final String hash = Integer.toHexString(sourceVid.toString().hashCode());
                     final fURI embedVid = f(sourceVid.scheme() + ":embedding/" + model + "/" + hash);
                     final Obj embedding = Machine.read(embedVid);
-                    if (!embedding.isNoObj())
-                        return embedding;
+                    if (!embedding.isNoObj()) return embedding;
                     // Lazy compute: read source, write to embedding URI.
                     final Obj source = Machine.read(sourceVid);
-                    if (source.isNoObj())
-                        return source;
+                    if (source.isNoObj()) return source;
                     return Machine.write(embedVid, source);
-                }).create();
+                })
+                .create();
     }
 
     /// ///////////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -1542,16 +1731,16 @@ public final class QCollection {
 
     public static QProc incrQ() {
         final java.util.Map<String, AtomicLong> counters = new java.util.concurrent.ConcurrentHashMap<>();
-        return QProc.Helper.build(INCRQ_TID, INCRQ_PATTERN).
-                preWrite((vid, obj) -> {
+        return QProc.Helper.build(INCRQ_TID, INCRQ_PATTERN)
+                .preWrite((vid, obj) -> {
                     final fURI incrPattern = vid.extend(vid.qValue(INCRQ_PATTERN, fURI.class));
                     // Per-collection counter so each typed collection has its own ID sequence.
                     final StringBuilder prefix = new StringBuilder();
                     final List<String> newPath = new ArrayList<>();
                     for (final String p : incrPattern.path()) {
                         if (p.equals(INCRQ_INCR_PATTERN)) {
-                            final AtomicLong counter = counters.computeIfAbsent(
-                                    prefix.toString(), k -> new AtomicLong(0));
+                            final AtomicLong counter =
+                                    counters.computeIfAbsent(prefix.toString(), k -> new AtomicLong(0));
                             newPath.add(counter.incrementAndGet() + "");
                         } else {
                             if (!prefix.isEmpty()) prefix.append("/");
@@ -1560,12 +1749,14 @@ public final class QCollection {
                         }
                     }
                     final fURI cleaned = vid.removeQ(INCRQ_PATTERN).path(newPath);
-                    final Obj stored = obj.vid(cleaned);
+                    // vid(cleaned) saves as a side effect. Bind a copy so this write broadcasts exactly once.
+                    final Obj stored = obj.clone().selfVID(cleaned);
                     // QProc handles storage itself (same pattern as tbleIncrQ).
                     // cleaned URI has no ?incrq → won't rematch on recursive write.
                     return Machine.write(cleaned, stored);
-                    //return obj;
-                }).create();
+                    // return obj;
+                })
+                .create();
     }
 
     /// ///////////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -1581,20 +1772,32 @@ public final class QCollection {
                 .obj(f(OBJ), subscriptions)
                 .preRead(vid -> {
                     subscriptions.logger().debug("reading: %s", vid.basePath());
-                    return lst(subscriptions.elements().filter(e -> vid.basePath().bimatches(e.asRec().at(TARGET).uriValue())));
+                    return lst(subscriptions
+                            .elements()
+                            .filter(e -> vid.basePath()
+                                    .bimatches(e.asRec().at(TARGET).uriValue())));
                 })
                 .preWrite((vid, obj) -> {
                     final Obj subscription;
-                    // ?subq=<vid> NAMES ONE SUBSCRIPTION (its sub::T's vid): an unsubscribe that names one removes that one
-                    // only, so a subscriber leaving takes nobody else's with it; a bare ?subq removes every subscription
+                    // ?subq=<vid> NAMES ONE SUBSCRIPTION (its sub::T's vid): an unsubscribe that names one removes that
+                    // one
+                    // only, so a subscriber leaving takes nobody else's with it; a bare ?subq removes every
+                    // subscription
                     // whose target the address matches
                     final String named = vid.qValue(SUBQ, String.class);
                     final fURI subID = null == named || named.isEmpty() ? null : f(named);
                     if (obj.isNoObj() || obj.isNone()) {
                         subscription = noobj();
-                        final boolean unsubscribed = subscriptions.lstValue().removeIf(existingSub -> null != subID
-                                ? null != existingSub.vid() && existingSub.vid().bimatches(subID)
-                                : vid.basePath().bimatches(existingSub.asRec().at(TARGET).uriValue()));
+                        final boolean unsubscribed = subscriptions
+                                .lstValue()
+                                .removeIf(existingSub -> null != subID
+                                        ? null != existingSub.vid()
+                                                && existingSub.vid().bimatches(subID)
+                                        : vid.basePath()
+                                                .bimatches(existingSub
+                                                        .asRec()
+                                                        .at(TARGET)
+                                                        .uriValue()));
                         if (unsubscribed) {
                             LOG.status(DEBUG, "unsubscribed from %s", vid.basePath());
                         }
@@ -1608,27 +1811,33 @@ public final class QCollection {
                             LOG.status(DEBUG, "subscribed to %s", vid.basePath());
                         }
                     } else {
-                        subscription = rec(mutableMap(uri(TARGET), uri(vid.basePath()), uri(CODE), obj), SUBQ_SUB_TID, null);
+                        subscription =
+                                rec(mutableMap(uri(TARGET), uri(vid.basePath()), uri(CODE), obj), SUBQ_SUB_TID, null);
                         subscriptions.lstValue().add(subscription);
                         LOG.status(DEBUG, "subscribed to %s", vid.basePath());
                     }
-                    //LOG.debug("current subscriptions: %s", subscriptions);
+                    // LOG.debug("current subscriptions: %s", subscriptions);
                     return subscription;
                 })
                 // A BROADCAST, NOT A GUARD: it runs once the write has landed (QProc.Layer.write), so a subscriber
                 // that registers and then reads finds every write in one place or the other
                 .broadcast((vid, obj) -> {
                     // subscriptions.logger().info("qless write to %s", vid.basePath());
-                    if (vid.hasQ(SUBQ))
-                        return noobj();
+                    if (vid.hasQ(SUBQ)) return noobj();
                     // NOTHING ARMED is the common case on a hot source: the broadcast runs on every write to a
                     // source that declares subq at all -- the network now does, so every write in the VM passes
                     // here -- and an empty registry must cost one check, not a stream and a match per write
-                    if (subscriptions.isEmpty())
-                        return noobj();
-                    publish(subscriptions.elements().filter(e -> vid.basePath().bimatches(e.asRec().at(TARGET).uriValue())), vid, obj);
+                    if (subscriptions.isEmpty()) return noobj();
+                    publish(
+                            subscriptions
+                                    .elements()
+                                    .filter(e -> vid.basePath()
+                                            .bimatches(e.asRec().at(TARGET).uriValue())),
+                            vid,
+                            obj);
                     return noobj();
-                }).create();
+                })
+                .create();
     }
 
     /**
@@ -1656,7 +1865,8 @@ public final class QCollection {
     public static void publish(final Stream<Obj> subscriptions, final fURI vid, final Obj obj) {
         subscriptions.forEach(s -> {
             s.logger().debug("spawning virtual thread for subscription code: %s", s);
-            virtual(s.asRec().at(uri(CODE))).applyAsync(lst(List.of(vid.basePath().toUri(), obj), SUBQ_PUB_TID, null));
+            virtual(s.asRec().at(uri(CODE)))
+                    .applyAsync(lst(List.of(vid.basePath().toUri(), obj), SUBQ_PUB_TID, null));
         });
     }
 
@@ -1676,10 +1886,12 @@ public final class QCollection {
                 // write: ?lockq=lock::[usr=>...,expire=>...] registers; ?lockq=noobj releases
                 .preWrite((vid, obj) -> {
                     if (obj.isNoObj() || obj.isNone()) {
-                        locks.lstValue().removeIf(existing ->
-                                vid.basePath().bimatches(existing.asRec().at(TARGET).uriValue()));
+                        locks.lstValue()
+                                .removeIf(existing -> vid.basePath()
+                                        .bimatches(existing.asRec().at(TARGET).uriValue()));
                         locks.logger().info("released lock on %s", vid.basePath());
-                        // A RELEASE ANSWERS THE LOCKS STILL HELD (Marko, 2026-11-30): a noobj answer from a pre_write is
+                        // A RELEASE ANSWERS THE LOCKS STILL HELD (Marko, 2026-11-30): a noobj answer from a pre_write
+                        // is
                         // no answer (BaseQ), so the layer went on to write noobj at the lock's pattern, deleting every
                         // entry the lock covered
                         return held.apply(vid);
@@ -1689,7 +1901,10 @@ public final class QCollection {
                             : obj.asRec().at(TARGET, uri(vid.basePath())); // registry copy carries the pattern
                     if (locks.lstValue().stream().noneMatch(lock::equals))
                         locks.lstValue().add(lock);
-                    locks.logger().info("locked %s by %s", vid.basePath(), lock.asRec().at(USR));
+                    locks.logger()
+                            .info(
+                                    "locked %s by %s",
+                                    vid.basePath(), lock.asRec().at(USR));
                     return obj; // the writer receives exactly what they wrote
                 })
                 // qless write: every write to the space passes through here — the conflict check.
@@ -1704,12 +1919,15 @@ public final class QCollection {
                         final Obj target = lock.at(TARGET);
                         final Obj usr = lock.at(USR);
                         if (target.isNoObj() || usr.isNoObj()) continue;
-                        if (vid.basePath().test(target.uriValue()) && !expired(lock.at(EXPIRE)) && !usr.equals(writer)) {
+                        if (vid.basePath().test(target.uriValue())
+                                && !expired(lock.at(EXPIRE))
+                                && !usr.equals(writer)) {
                             return fail(MTronException.of("write blocked: %s is locked by %s", vid.toUri(false), usr));
                         }
                     }
                     return noobj(); // no lock held — let the write proceed
-                }).create();
+                })
+                .create();
     }
 
     /**
@@ -1721,7 +1939,6 @@ public final class QCollection {
     private static Obj currentOwner() {
         return noobj(); // TODO: walk thread source spine → owner when threads carry it
     }
-
 
     /**
      * True if the {@code expire} datetime::T is in the past.  No expiry → never expires.
@@ -1737,7 +1954,8 @@ public final class QCollection {
         try {
             return System.currentTimeMillis() > mathInstSet.datetimeToMillis(expire.asUri());
         } catch (final Exception e) {
-            LOG.warn("{{r}}unreadable{{X}} lock expiry {{b}}%s{{X}} — holding the lock (fail-closed): %s",
+            LOG.warn(
+                    "{{r}}unreadable{{X}} lock expiry {{b}}%s{{X}} — holding the lock (fail-closed): %s",
                     expire, MTronException.translateMessage(e));
             return false;
         }
@@ -1745,10 +1963,14 @@ public final class QCollection {
 
     /// //////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
-    private static Docs internalDocWrap(final Obj obj, final String domDesc, final String rngDesc,
-                                        final Map<Obj, String> argDescription, final String description, final String... examples) {
-        if (obj.isNoObj())
-            return new Docs("nothing").c(cInt.ZERO()).as();
+    private static Docs internalDocWrap(
+            final Obj obj,
+            final String domDesc,
+            final String rngDesc,
+            final Map<Obj, String> argDescription,
+            final String description,
+            final String... examples) {
+        if (obj.isNoObj()) return new Docs("nothing").c(cInt.ZERO()).as();
         final fURI objID = obj.isInst() ? obj.tid() : obj.vid();
         if (null == objID) {
             obj.logger().warn("unable to generate docs for a vid-less obj: %s", obj);
@@ -1761,13 +1983,13 @@ public final class QCollection {
         // an ISA is not in memory's index, but the lookup weighs the instset's libraries, so its own docq keeps the doc
         // local (a fall-through to the enclosing data space's docq cost 52x per ISA setup, asColdProbeTest)
         final Space objSpace = Machine.current().memory().hasSpaceFor(objID)
-                ? Machine.current().memory().getSpaceFor(objID) : null;
-        if (null == objSpace)
-            return doc;
+                ? Machine.current().memory().getSpaceFor(objID)
+                : null;
+        if (null == objSpace) return doc;
         final Optional<QProc> docq = docqOf(objSpace);
         if (docq.isEmpty()) {
-            if (objSpace.hasVID())// && !obj.tid().equals(NOOBJ_TID))
-                objSpace.logger().warn("no doc query attachment mounted on %s for %s", objSpace, objID);
+            if (objSpace.hasVID()) // && !obj.tid().equals(NOOBJ_TID))
+            objSpace.logger().warn("no doc query attachment mounted on %s for %s", objSpace, objID);
         } else if (obj.isInst()) {
             docq.get().at(INST).<Space>as().write(objID, doc);
         } else {
@@ -1782,66 +2004,121 @@ public final class QCollection {
      */
     public static void docDrop(final fURI vid) {
         if (Machine.current().memory().hasSpaceFor(vid))
-            docqOf(Machine.current().memory().getSpaceFor(vid)).ifPresent(docq -> docq.at(OBJ).<Space>as().write(vid, noobj()));
+            docqOf(Machine.current().memory().getSpaceFor(vid))
+                    .ifPresent(docq -> docq.at(OBJ).<Space>as().write(vid, noobj()));
     }
 
     /**
      * the doc query attached to {@code space}: where docWrap files the docs of the objs that space holds
      */
     private static Optional<QProc> docqOf(final Space space) {
-        return space.qs().jvm().stream().filter(q -> q.tid().basePath().equals(DOCQ_TID)).map(Obj::<QProc>as).findAny();
+        return space.qs().jvm().stream()
+                .filter(q -> q.tid().basePath().equals(DOCQ_TID))
+                .map(Obj::<QProc>as)
+                .findAny();
     }
 
-    public static Inst docWrap(final Inst inst, final String domDesc, final String rngDesc,
-                               final Map<Obj, String> argDescription, final String description, final String... examples) {
+    public static Inst docWrap(
+            final Inst inst,
+            final String domDesc,
+            final String rngDesc,
+            final Map<Obj, String> argDescription,
+            final String description,
+            final String... examples) {
         final Inst.Form form = Inst.Form.of(inst);
         final String domPrepend = inst.tid().dom().isGeneric() ? "[generic] " : "";
         final String rngPrepend = inst.tid().rng().isGeneric() ? "[generic] " : "";
         final String descPrepend = form != Inst.Form.standard ? ("[" + form.name() + "] ") : "";
         final String descAppend = form != Inst.Form.standard ? form.description : "";
-        internalDocWrap(inst, domPrepend + domDesc, rngPrepend + rngDesc, argDescription, descPrepend + description + (descAppend.isEmpty() || description.isEmpty() ? "" : "\n") + descAppend, examples);
+        internalDocWrap(
+                inst,
+                domPrepend + domDesc,
+                rngPrepend + rngDesc,
+                argDescription,
+                descPrepend + description + (descAppend.isEmpty() || description.isEmpty() ? "" : "\n") + descAppend,
+                examples);
         return inst;
     }
 
-    public static Docs docWrapDocs(final Inst inst, final String domDesc, final String rngDesc,
-                                   final Map<Obj, String> argDescription, final String description, final String... examples) {
+    public static Docs docWrapDocs(
+            final Inst inst,
+            final String domDesc,
+            final String rngDesc,
+            final Map<Obj, String> argDescription,
+            final String description,
+            final String... examples) {
         return internalDocWrap(inst, domDesc, rngDesc, argDescription, description, examples);
     }
 
     public static Inst docWrap(final Inst inst, final String description, final String... examples) {
-        docWrap(inst, inst.tid().dom().toString(), inst.tid().rng().toString(),
-                inst.args().isRec() ?
-                        inst.args().asRec().elements()
-                                .map(r -> Tuple.Pair.with(r.first(), r.second().tid().toString()))
-                                .collect(Collectors.<Tuple.Pair<Obj, String>, Obj, String>toMap(Tuple.Pair::get0, Tuple.Pair::get1)) :
-                        inst.args().asLst().indexedStream().map(r -> Tuple.Pair.with(r.first(), r.second().tid().toString()))
-                                .collect(Collectors.<Tuple.Pair<Obj, String>, Obj, String>toMap(Tuple.Pair::get0, Tuple.Pair::get1)),
+        docWrap(
+                inst,
+                inst.tid().dom().toString(),
+                inst.tid().rng().toString(),
+                inst.args().isRec()
+                        ? inst.args()
+                                .asRec()
+                                .elements()
+                                .map(r -> Tuple.Pair.with(
+                                        r.first(), r.second().tid().toString()))
+                                .collect(Collectors.<Tuple.Pair<Obj, String>, Obj, String>toMap(
+                                        Tuple.Pair::get0, Tuple.Pair::get1))
+                        : inst.args()
+                                .asLst()
+                                .indexedStream()
+                                .map(r -> Tuple.Pair.with(
+                                        r.first(), r.second().tid().toString()))
+                                .collect(Collectors.<Tuple.Pair<Obj, String>, Obj, String>toMap(
+                                        Tuple.Pair::get0, Tuple.Pair::get1)),
                 description,
                 examples);
         return inst;
     }
 
     public static <OBJ extends Obj> OBJ docWrap(final OBJ obj, final String description, final String... examples) {
-        if (obj.isType())
-            return (OBJ) docWrap(obj.asType(), null, null, Map.of(), description, examples);
+        if (obj.isType()) return (OBJ) docWrap(obj.asType(), null, null, Map.of(), description, examples);
         internalDocWrap(obj, null, null, null, description, examples);
         return obj;
     }
 
-    public static Type docWrap(final Type type, final String predicate, final String constructor,
-                               final Map<Obj, String> predicateDescription, final String description, final String... examples) {
-        internalDocWrap(type, predicate, constructor, predicateDescription, (type.isNominal() ? "[nominal] " : "[structural] ") + description, examples);
+    public static Type docWrap(
+            final Type type,
+            final String predicate,
+            final String constructor,
+            final Map<Obj, String> predicateDescription,
+            final String description,
+            final String... examples) {
+        internalDocWrap(
+                type,
+                predicate,
+                constructor,
+                predicateDescription,
+                (type.isNominal() ? "[nominal] " : "[structural] ") + description,
+                examples);
         return type;
     }
 
-    public static Type docWrap(final Type type, final Map<Obj, String> predicateDescription, final String description, final String... examples) {
-        internalDocWrap(type, null, null, predicateDescription, (type.isNominal() ? "[nominal] " : "[structural] ") + description, examples);
+    public static Type docWrap(
+            final Type type,
+            final Map<Obj, String> predicateDescription,
+            final String description,
+            final String... examples) {
+        internalDocWrap(
+                type,
+                null,
+                null,
+                predicateDescription,
+                (type.isNominal() ? "[nominal] " : "[structural] ") + description,
+                examples);
         return type;
     }
 
-    public static Obj docWrap(final Obj value, final Map<Obj, String> structuralDescription, final String description, final String... examples) {
-        if (value.isType())
-            return docWrap((Type) value, structuralDescription, description, examples);
+    public static Obj docWrap(
+            final Obj value,
+            final Map<Obj, String> structuralDescription,
+            final String description,
+            final String... examples) {
+        if (value.isType()) return docWrap((Type) value, structuralDescription, description, examples);
         internalDocWrap(value, null, null, structuralDescription, description, examples);
         return value;
     }
@@ -1889,19 +2166,35 @@ public final class QCollection {
             return new Docs(description);
         }
 
-        public static Docs doc(final Obj inst, final String domDesc, final String rngDesc, final Map<Obj, String> argDescription, final String description, final String... examples) {
+        public static Docs doc(
+                final Obj inst,
+                final String domDesc,
+                final String rngDesc,
+                final Map<Obj, String> argDescription,
+                final String description,
+                final String... examples) {
             final List<Str> ex = Arrays.stream(examples).map(MStr::str).toList();
-            return new Docs(mutableMap(
-                    uri(OBJ), inst,
-                    uri(DOM), null == domDesc || domDesc.isBlank() ? noobj() : str(domDesc),
-                    uri(RNG), null == rngDesc || rngDesc.isBlank() ? noobj() : str(rngDesc),
-                    uri(ARGS), null == argDescription || argDescription.isEmpty() ? noobj() : rec(argDescription.entrySet().stream().map(kv -> rel(kv.getKey(), str(kv.getValue())))),
-                    uri(DESC), null == description || description.isBlank() ? noobj() : str(description),
-                    uri(EXAMPLE), (ex.isEmpty() ? noobj() : lst((List) ex))), DOCS_TID, null);
+            return new Docs(
+                    mutableMap(
+                            uri(OBJ), inst,
+                            uri(DOM), null == domDesc || domDesc.isBlank() ? noobj() : str(domDesc),
+                            uri(RNG), null == rngDesc || rngDesc.isBlank() ? noobj() : str(rngDesc),
+                            uri(ARGS),
+                                    null == argDescription || argDescription.isEmpty()
+                                            ? noobj()
+                                            : rec(argDescription.entrySet().stream()
+                                                    .map(kv -> rel(kv.getKey(), str(kv.getValue())))),
+                            uri(DESC), null == description || description.isBlank() ? noobj() : str(description),
+                            uri(EXAMPLE), (ex.isEmpty() ? noobj() : lst((List) ex))),
+                    DOCS_TID,
+                    null);
         }
 
         public static Docs doc(final Inst inst) {
-            return doc(Machine.read(inst.tid().addQ(DOCQ)).stream().findFirst().orElse(NO_DOCS).asRec());
+            return doc(Machine.read(inst.tid().addQ(DOCQ)).stream()
+                    .findFirst()
+                    .orElse(NO_DOCS)
+                    .asRec());
         }
     }
 }

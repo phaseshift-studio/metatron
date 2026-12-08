@@ -18,19 +18,16 @@
 
 package studio.phaseshift.metatron.isa.m.sys.ui.graphitty;
 
-import org.slf4j.event.Level;
-import studio.phaseshift.metatron.furi.fURI;
-import studio.phaseshift.metatron.isa.m.type.Obj;
-import studio.phaseshift.metatron.isa.m.mach.type.Machine;
-import studio.phaseshift.metatron.isa.m.sys.LogObj;
-
-import static org.slf4j.event.Level.*;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.NOOBJ;
 
+import org.slf4j.event.Level;
+import studio.phaseshift.metatron.furi.fURI;
+import studio.phaseshift.metatron.isa.m.sys.LogObj;
+import studio.phaseshift.metatron.isa.m.type.Obj;
 
 public class GraphittyObjLogger extends GraphittyLogger {
 
-    private static fURI LOG_VID = NOOBJ;
+    private static volatile fURI LOG_VID = NOOBJ;
 
     public GraphittyObjLogger(final Obj source) {
         super(source);
@@ -40,59 +37,45 @@ public class GraphittyObjLogger extends GraphittyLogger {
         LOG_VID = logvid;
     }
 
+    @Override
+    protected fURI sinkAddress() {
+        return LOG_VID;
+    }
 
-    private boolean doLog(final Level level) {
-        if (!Machine.loaded())
-            return true;
-        else {
-            if (!LOG_VID.isZero()) {
-                // a LOCAL read: the sink is in the machine's space (~/sys), and a miss must not scan instruction memory
-                final Obj o = Machine.current().memory().read(LOG_VID);
-                if (o.isNoObj()) {
-                    //if (!BOOTING && !CLOSING)
-                    //    this.none("no space embedded logger found at %s\n", LOG_VID.toUri());
-                    return true;
-                } else
-                    return null == this.source || LogObj.from(o.as()).check(level, ((Obj) this.source).vidOrTid());
-            } else
-                return level.compareTo(LogObj.getSLF4J()) <= 0;
-        }
-        //   } catch(final Exception e) {
-        //return false;
-        // }
+    @Override
+    protected boolean accepts(final Level level, final Obj sink) {
+        return sink == null || sink.isNoObj()
+                ? super.accepts(level, sink)
+                : LogObj.check(sink, level, ((Obj) this.source).vidOrTid().basePath());
     }
 
     @Override
     public GraphittyObjLogger info(final Object f, final Object... args) {
-        if (doLog(INFO)) super.logLevel(INFO, f, args);
+        this.logLevel(Level.INFO, f, args);
         return this;
     }
-
-    @Override
-    public GraphittyObjLogger error(final Object f, final Object... args) {
-        if (doLog(ERROR)) super.logLevel(ERROR, f, args);
-        return this;
-    }
-
-
-    @Override
-    public GraphittyObjLogger warn(final Object f, final Object... args) {
-        if (doLog(WARN)) super.logLevel(WARN, f, args);
-        return this;
-    }
-
 
     @Override
     public GraphittyObjLogger debug(final Object f, final Object... args) {
-        if (doLog(DEBUG)) super.logLevel(DEBUG, f, args);
+        this.logLevel(Level.DEBUG, f, args);
         return this;
     }
 
     @Override
     public GraphittyObjLogger trace(final Object f, final Object... args) {
-        //if (doLog(TRACE)) super.logLevel(TRACE, f, args);
+        this.logLevel(Level.TRACE, f, args);
         return this;
     }
 
+    @Override
+    public GraphittyObjLogger warn(final Object f, final Object... args) {
+        this.logLevel(Level.WARN, f, args);
+        return this;
+    }
 
+    @Override
+    public GraphittyObjLogger error(final Object f, final Object... args) {
+        this.logLevel(Level.ERROR, f, args);
+        return this;
+    }
 }
