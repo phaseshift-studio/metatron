@@ -18,6 +18,26 @@
 
 package studio.phaseshift.metatron.isa.m.type;
 
+import static studio.phaseshift.metatron.Tokens.*;
+import static studio.phaseshift.metatron.furi.fURI.Singleton.ALL;
+import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
+import static studio.phaseshift.metatron.isa.m.mInstSet.*;
+import static studio.phaseshift.metatron.isa.m.type.impl.MInst.instC;
+import static studio.phaseshift.metatron.isa.m.type.impl.MLst.lst;
+import static studio.phaseshift.metatron.isa.m.type.impl.MRec.rec;
+import static studio.phaseshift.metatron.isa.m.type.impl.MType.T;
+import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
+import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
+
+import java.lang.annotation.Retention;
+import java.lang.annotation.RetentionPolicy;
+import java.util.List;
+import java.util.Map;
+import java.util.ServiceLoader;
+import java.util.Set;
+import java.util.function.BiFunction;
+import java.util.function.Function;
+import java.util.stream.Stream;
 import studio.phaseshift.metatron.furi.c.cInt;
 import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.isa.AbstractInstSet;
@@ -32,27 +52,6 @@ import studio.phaseshift.metatron.isa.m.sys.ui.graphitty.Graphitty;
 import studio.phaseshift.metatron.isa.m.type.impl.TypeBuilder;
 import studio.phaseshift.metatron.util.MTronException;
 
-import java.lang.annotation.Retention;
-import java.lang.annotation.RetentionPolicy;
-import java.util.List;
-import java.util.Map;
-import java.util.ServiceLoader;
-import java.util.Set;
-import java.util.function.BiFunction;
-import java.util.function.Function;
-import java.util.stream.Stream;
-
-import static studio.phaseshift.metatron.Tokens.*;
-import static studio.phaseshift.metatron.furi.fURI.Singleton.ALL;
-import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
-import static studio.phaseshift.metatron.isa.m.mInstSet.*;
-import static studio.phaseshift.metatron.isa.m.type.impl.MInst.instC;
-import static studio.phaseshift.metatron.isa.m.type.impl.MLst.lst;
-import static studio.phaseshift.metatron.isa.m.type.impl.MRec.rec;
-import static studio.phaseshift.metatron.isa.m.type.impl.MType.T;
-import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
-import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
-
 /**
  * A machine component that happens to also be a Space.
  * <p>
@@ -65,11 +64,13 @@ import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
 public interface InstSet extends Space, Component.Prefix {
 
     public static InstSet instset_noobj() {
-        return new AbstractInstSet(Map.of(), INSTSET_TID, null) {
-        }.c(cInt.ZERO()).as();
+        return new AbstractInstSet(Map.of(), INSTSET_TID, null) {}.c(cInt.ZERO())
+                .as();
     }
 
-    Type INSTSET_TYPE = TypeBuilder.build().tid(REC_TID).vid(INSTSET_TID)
+    Type INSTSET_TYPE = TypeBuilder.build()
+            .tid(REC_TID)
+            .vid(INSTSET_TID)
             .isaPredicate(rec(
                     uri(PATTERN).maybe().asUri(), URI_TYPE,
                     uri(CONST).maybe().asUri(), lst(T(ALL.maybe())),
@@ -97,13 +98,15 @@ public interface InstSet extends Space, Component.Prefix {
                 isa.setup();
                 return isa;
             })
-            .refinement("an extension of space with structural requirements regarding obj construction",
+            .refinement(
+                    "an extension of space with structural requirements regarding obj construction",
                     "creates the instset and registers it with the global router")
             .slots(mutableMap(
                     uri(CONST).maybe(), "constants used across the instset",
                     uri(TYPE).maybe(), "types used to structure objs of the instset",
                     uri(INST).maybe(), "instructions associated with the types of the instset",
-                    uri(REWRITE).maybe(), "code<=code instructions that capture the algebraic equalities of the instset",
+                    uri(REWRITE).maybe(),
+                            "code<=code instructions that capture the algebraic equalities of the instset",
                     uri(SUGAR).maybe(), "custom instruction syntax sugars given to the parser"))
             .desc("an aggregate of consts, types, insts, rewrites, and sugars structuring a domain of discourse")
             .create();
@@ -286,7 +289,10 @@ public interface InstSet extends Space, Component.Prefix {
          * the value it was built with, so the argument is the one source of its rules.
          */
         public static Inst rewriter(final fURI tid, final Rec rules, final BiFunction<Code, Rec, Code> rewrite) {
-            return instC(tid.dom(CODE_TID).rng(CODE_TID.maybe()), lst(rules), (lhs, inst) -> rewrite.apply(lhs.asCode(), inst.arg(0).asRec()));
+            return instC(
+                    tid.dom(CODE_TID).rng(CODE_TID.maybe()),
+                    lst(rules),
+                    (lhs, inst) -> rewrite.apply(lhs.asCode(), inst.arg(0).asRec()));
         }
     }
 
@@ -297,15 +303,16 @@ public interface InstSet extends Space, Component.Prefix {
     @interface JREService {
         String vid();
 
-
         class Helper {
             public static fURI vid(final Class<?> spec) {
                 return f(spec.getAnnotation(JREService.class).vid());
             }
 
             public static void verifyClass(final Class<?> spec, final fURI vid) throws MTronException {
-                if (!(!spec.isAnnotationPresent(JREService.class) || Helper.vid(spec).equals(vid))) {
-                    throw MTronException.of("invalid service annotation for %s: %s (expected %s)", spec, vid, Helper.vid(spec));
+                if (!(!spec.isAnnotationPresent(JREService.class)
+                        || Helper.vid(spec).equals(vid))) {
+                    throw MTronException.of(
+                            "invalid service annotation for %s: %s (expected %s)", spec, vid, Helper.vid(spec));
                 }
             }
         }
@@ -314,11 +321,12 @@ public interface InstSet extends Space, Component.Prefix {
     /// ///////////////////////////////////////////////////////////////////////////////////////
 
     static Stream<ServiceLoader.Provider<InstSet>> loadInstSetProvider(final fURI pattern) {
-        return ServiceLoader.load(InstSet.class)
-                .stream()
+        return ServiceLoader.load(InstSet.class).stream()
                 .peek(p -> {
                     if (!p.type().isAnnotationPresent(JREService.class))
-                        throw MTronException.of("an inst set without a service metadata located: %s", p.type().getCanonicalName());
+                        throw MTronException.of(
+                                "an inst set without a service metadata located: %s",
+                                p.type().getCanonicalName());
                 })
                 .filter(p -> p.type().isAnnotationPresent(JREService.class))
                 .filter(p -> f(p.type().getAnnotation(JREService.class).vid()).test(pattern));
@@ -347,13 +355,16 @@ public interface InstSet extends Space, Component.Prefix {
         if (ModuleSource.isModule(vid)) {
             final ModuleSource module = ModuleSource.read(vid);
             final Obj declared = module.metadata().atDirect(uri(INSTSET));
-            if (declared.isUri() && Machine.current().instset().members().stream()
-                    .anyMatch(isa -> declared.uriValue().equals(isa.vid()))) {
+            if (declared.isUri()
+                    && Machine.current().instset().members().stream()
+                            .anyMatch(isa -> declared.uriValue().equals(isa.vid()))) {
                 if (null != prefix) Machine.current().instset().registerPrefix(prefix, declared.uriValue());
                 return Stream.empty();
             }
-            final InstSet isa = module.mount();
+            final InstSet isa = module.load();
             if (null != prefix) Machine.current().instset().registerPrefix(prefix, isa.vid());
+            InstSet.mount(isa);
+            isa.setup();
             return Stream.of(isa);
         }
 

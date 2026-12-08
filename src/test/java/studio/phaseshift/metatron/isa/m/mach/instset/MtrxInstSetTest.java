@@ -28,6 +28,7 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.List;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -39,6 +40,7 @@ import studio.phaseshift.metatron.AbstractMetatronTest;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 import studio.phaseshift.metatron.isa.m.mach.type.network.PeerCluster;
 import studio.phaseshift.metatron.isa.m.type.Code;
+import studio.phaseshift.metatron.isa.m.type.Obj;
 
 /** The user-defined vocabulary is written and loaded entirely in mtron. */
 @Isolated("Mounts an instruction set with staged declarations")
@@ -76,6 +78,9 @@ class MtrxInstSetTest extends AbstractMetatronTest {
                 "iden(3) % /phaseshift/mtrx/mtrx::[<0>=>[<0>=>1],<1>=>[<1>=>1],<2>=>[<2>=>1]]",
                 "iden(-1) % <ERROR>",
                 "hada(" + M + "," + F + ") % /phaseshift/mtrx/mtrx::[<0>=>[<0>=>2,<1>=>6],<1>=>[<0>=>12,<1>=>20]]",
+                M + " o " + F + " o " + F + " % /phaseshift/mtrx/mtrx::[<0>=>[<0>=>2,<1>=>12],<1>=>[<0>=>36,<1>=>80]]",
+                M + " o (" + F + " o " + F
+                        + ") % /phaseshift/mtrx/mtrx::[<0>=>[<0>=>2,<1>=>12],<1>=>[<0>=>36,<1>=>80]]",
                 "hada(iden(2)," + F + ") % /phaseshift/mtrx/mtrx::[<0>=>[<0>=>1],<1>=>[<1>=>4]]",
                 "/phaseshift/mtrx/vec::[<0>=>[<0>=>1,<1>=>2]] % <ERROR>",
                 "/phaseshift/mtrx/mtrx::[<0>=>[<0>=>leaf]] % <ERROR>"
@@ -130,6 +135,55 @@ class MtrxInstSetTest extends AbstractMetatronTest {
         }
     }
 
+    @Test
+    void rejectedModuleImportsLeaveTheCallerVocabularyIntact() throws IOException {
+        this.mountFixtureFiles();
+        this.writeFixtureModule("other", "module");
+        final var before = this.frame.instset().members();
+        checkCodeParseApply(LOG, "import(<fixture:sample.instset.mtron>)", "<ERROR>");
+        assertEquals(before, this.frame.instset().members(), "the metadata mismatch must leave the caller unchanged");
+
+        this.writeFixtureModule("module", "module");
+        this.frame.instset().registerPrefix(f("reserved"), f("/m/math"));
+        checkCodeParseApply(LOG, "import(<fixture:sample.instset.mtron>,reserved)", "<ERROR>");
+        assertEquals(before, this.frame.instset().members(), "the conflicting prefix must leave the caller unchanged");
+        checkCodeParseApply(LOG, "*<~::instset/prefix/reserved>", "/m/math");
+        checkCodeParseApply(LOG, "import(<fixture:sample.instset.mtron>,accepted).count()", "1");
+    }
+
+    @Test
+    void reportsCasesFromBothFilesAndRestoresTheCallingFrame() throws IOException {
+        this.mountFixtureFiles();
+        this.writeFixtureModule("module", "module");
+        final Path tests = Files.createDirectory(this.directory.resolve("test"));
+        Files.writeString(
+                tests.resolve("first.test.mtron"), "[shared=>[run=>[start(1).push(~::case_child::)],expect=>1]]");
+        Files.writeString(tests.resolve("second.test.mtron"), "[shared=>[run=>[start(2)],expect=>2]]");
+        final Obj routes = Machine.read(f("~::route"));
+        final Obj report = Machine.evaluate("munit::[module=><fixture:sample.instset.mtron>].run()");
+        assertFalse(report.isFail(), report::toString);
+        assertEquals(this.frame, Machine.current(), "a test that pushes must restore the caller");
+        assertEquals(routes, Machine.read(f("~::route")), "the suite must leave no route in the caller");
+        assertEquals(2L, report.asRec().at(uri("passed")).intValue(), report::toString);
+        assertEquals(
+                List.of("first.test.mtron", "second.test.mtron"),
+                report.asRec().at(uri("cases")).asLst().lstValue().stream()
+                        .map(entry -> entry.asRec().at(uri("source")).uriValue().name())
+                        .toList());
+    }
+
+    private void mountFixtureFiles() {
+        Machine.evaluate("fsspace::[pattern=>fixture:#,q=>[mimeq::[=>]],route=>[fixture:=><" + this.directory
+                + ">]]@~::mem/space/fixture");
+    }
+
+    private void writeFixtureModule(final String declared, final String actual) throws IOException {
+        Files.writeString(this.directory.resolve("sample.instset.mtron"), """
+                [== | [instset=>/munit-review/%s,test=><test/#>] | ==]
+                |inst?{?}(){ /m/instset::[pattern=>/munit-review/%s/#]@/munit-review/%s }
+                """.formatted(declared, actual, actual));
+    }
+
     private void checkModuleReport(final String module) {
         final var report = Machine.evaluate("munit::[module=><" + module + ">].run()");
         assertFalse(report.isFail(), report::toString);
@@ -146,6 +200,7 @@ class MtrxInstSetTest extends AbstractMetatronTest {
                         .at(uri("friendly"))
                         .boolValue(),
                 wire::toString);
+        assertEquals(true, wire.at(uri("friendly")).boolValue(), wire::toString);
         assertEquals(2, wire.at(uri("type")).asLst().lstValue().size());
         assertEquals(3, wire.at(uri("inst")).asLst().lstValue().size());
         assertEquals(1, wire.at(uri("sugar")).asLst().lstValue().size());

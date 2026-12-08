@@ -1096,17 +1096,21 @@ public interface Machine extends Rec, AutoCloseable {
          * memory has already answered the family, without letting instruction memory shadow an ordinary data read.
          */
         private static Obj withInstructionDeclarations(final Machine machine, final fURI name, final Obj answer) {
-            if (!name.isNode() || name.hasPattern() || name.hasNonDomRngQ() || !answer.stream().allMatch(Obj::isObjInst))
-                return answer;
+            if (!name.isNode()
+                    || name.hasPattern()
+                    || name.hasNonDomRngQ()
+                    || !answer.stream().allMatch(Obj::isObjInst)) return answer;
             final fURI family = machine.memory().redirect(name, true);
             final List<Obj> contracts = answer.stream().toList();
-            if (contracts.stream().anyMatch(contract -> !family.basePath().equals(contract.tid().basePath())))
-                return answer;
+            if (contracts.stream()
+                    .anyMatch(
+                            contract -> !family.basePath().equals(contract.tid().basePath()))) return answer;
             final List<Inst> declarations = machine.instset().insts(family);
             final Set<fURI> found = new HashSet<>();
             contracts.forEach(contract -> found.add(contract.tid()));
-            final List<Inst> missing =
-                    declarations.stream().filter(contract -> found.add(contract.tid())).toList();
+            final List<Inst> missing = declarations.stream()
+                    .filter(contract -> found.add(contract.tid()))
+                    .toList();
             if (missing.isEmpty()) return answer;
             final Type dom = family.hasDom() ? T(family.dom()) : null;
             final Type rng = family.hasRng() ? T(family.rng()) : null;

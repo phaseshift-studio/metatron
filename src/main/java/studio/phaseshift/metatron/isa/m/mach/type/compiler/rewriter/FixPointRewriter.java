@@ -18,19 +18,6 @@
 
 package studio.phaseshift.metatron.isa.m.mach.type.compiler.rewriter;
 
-import studio.phaseshift.metatron.furi.fURI;
-import studio.phaseshift.metatron.isa.m.mach.type.analyzer.Analyzer;
-import studio.phaseshift.metatron.isa.m.mach.type.compiler.Rewriter;
-import studio.phaseshift.metatron.isa.m.type.Code;
-import studio.phaseshift.metatron.isa.m.type.Inst;
-import studio.phaseshift.metatron.isa.m.type.Obj;
-import studio.phaseshift.metatron.isa.m.type.impl.BranchInst;
-import studio.phaseshift.metatron.isa.m.type.impl.MCode;
-import studio.phaseshift.metatron.util.MTronException;
-
-import java.util.*;
-import java.util.concurrent.atomic.AtomicReference;
-
 import static studio.phaseshift.metatron.Tokens.IN;
 import static studio.phaseshift.metatron.Tokens.MAX;
 import static studio.phaseshift.metatron.Tokens.OUT;
@@ -44,6 +31,18 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MInt.jnt;
 import static studio.phaseshift.metatron.isa.m.type.impl.MLst.lst;
 import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
 
+import java.util.*;
+import java.util.concurrent.atomic.AtomicReference;
+import studio.phaseshift.metatron.furi.fURI;
+import studio.phaseshift.metatron.isa.m.mach.type.analyzer.Analyzer;
+import studio.phaseshift.metatron.isa.m.mach.type.compiler.Rewriter;
+import studio.phaseshift.metatron.isa.m.type.Code;
+import studio.phaseshift.metatron.isa.m.type.Inst;
+import studio.phaseshift.metatron.isa.m.type.Obj;
+import studio.phaseshift.metatron.isa.m.type.impl.BranchInst;
+import studio.phaseshift.metatron.isa.m.type.impl.MCode;
+import studio.phaseshift.metatron.util.MTronException;
+
 /*
  * FixPointRewriter — the concrete {@code fixpoint_rewriter::T}: rewrites code to a fixpoint over the
  * rewrite rules. It carries the whole rewrite algorithm — the {@code max} rec entry (default 2) is
@@ -56,7 +55,8 @@ import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
  */
 public class FixPointRewriter extends AbstractRewriter {
 
-    private static final FixPointRewriter INSTANCE = new FixPointRewriter(mutableMap(), MACH_FIXPOINT_REWRITER_TID, null);
+    private static final FixPointRewriter INSTANCE =
+            new FixPointRewriter(mutableMap(), MACH_FIXPOINT_REWRITER_TID, null);
 
     public static FixPointRewriter single() {
         return INSTANCE;
@@ -87,36 +87,36 @@ public class FixPointRewriter extends AbstractRewriter {
             // a PROFILED run measures each rule, keyed by its leaf name: its time, and the instructions it took in and
             // gave back (rewrite/<rule>/time, in, out) -- the reduction profile() reports
             final Analyzer profile = Analyzer.PROFILE.get();
-            rules
-                    .forEach(r -> {
-                        //this.logger().warn("rewrite: %s", r);
-                        //this.logger().warn("code: %s", rewritten.get());
-                        final long t0 = Analyzer.Helper.start(profile);
-                        final Code before = rewritten.get();
-                        // capture the inst count BEFORE apply: rewriters mutate the code in place
-                        // (selfJVM), so reading before.size() after the fact reports the post size.
-                        final int in = before.codeValue().size();
-                        final Obj out = r.apply(before);
-                        // the rule's probes are named by the rule, so their path is built only while a run is profiled
-                        if (null != profile) {
-                            final fURI rule = f(REWRITE).extend(r.tid().name());
-                            Analyzer.Helper.stop(profile, rule.extend(TIME), t0);
-                            Analyzer.Helper.incr(profile, rule.extend(IN), in);
-                            Analyzer.Helper.incr(profile, rule.extend(OUT), out.isCode() ? out.asCode().codeValue().size() : in);
-                        }
-                        if (out.isCode())
-                            rewritten.set(out.asCode());
-                        else if (out.isObjInst())
-                            // a mtron rule can collapse a chain to one instruction
-                            rewritten.set(MCode.of(out.asInst().insts(), before.tid(), before.vid()));
-                    });
+            rules.forEach(r -> {
+                // this.logger().warn("rewrite: %s", r);
+                // this.logger().warn("code: %s", rewritten.get());
+                final long t0 = Analyzer.Helper.start(profile);
+                final Code before = rewritten.get();
+                // capture the inst count BEFORE apply: rewriters mutate the code in place
+                // (selfJVM), so reading before.size() after the fact reports the post size.
+                final int in = before.codeValue().size();
+                final Obj out = r.apply(before);
+                // the rule's probes are named by the rule, so their path is built only while a run is profiled
+                if (null != profile) {
+                    final fURI rule = f(REWRITE).extend(r.tid().name());
+                    Analyzer.Helper.stop(profile, rule.extend(TIME), t0);
+                    Analyzer.Helper.incr(profile, rule.extend(IN), in);
+                    Analyzer.Helper.incr(
+                            profile,
+                            rule.extend(OUT),
+                            out.isCode() ? out.asCode().codeValue().size() : in);
+                }
+                if (out.isCode()) rewritten.set(out.asCode());
+                else if (out.isObjInst())
+                    // a mtron rule can collapse a chain to one instruction
+                    rewritten.set(MCode.of(out.asInst().insts(), before.tid(), before.vid()));
+            });
             // bottom-up after the pass: the rules are flat on the top-level chain, so a call-type inst argument
             // — a branch's member, a map's function — is rewritten by the very same rules before the top-level
             // pass sees it, and the fixpoint iterates over a branch that carries a branch. Recursion is
             // strictly descending (an argument is a proper sub-code), so it terminates.
             rewritten.set(descend(rewritten.get()));
-            if (hash == (hash = rewritten.get().hashCode()))
-                done--;
+            if (hash == (hash = rewritten.get().hashCode())) done--;
         }
         return rewritten.get();
     }
@@ -137,7 +137,8 @@ public class FixPointRewriter extends AbstractRewriter {
         boolean changed = false;
         final List<Inst> out = new ArrayList<>(code.insts().size());
         for (final Inst inst : code.insts()) {
-            if (!BRANCH_INST_TID.equals(inst.tid().basePath()) || 0 == inst.args().count()) {
+            if (!BRANCH_INST_TID.equals(inst.tid().basePath())
+                    || 0 == inst.args().count()) {
                 out.add(inst);
                 continue;
             }
@@ -157,22 +158,22 @@ public class FixPointRewriter extends AbstractRewriter {
                     built.add(arg);
                     continue;
                 }
-                // A MEMBER REWRITTEN TO NOTHING IS THE UNIT, NEVER THE ZERO: neg().neg() and plus(0) do nothing to an obj,
+                // A MEMBER REWRITTEN TO NOTHING IS THE UNIT, NEVER THE ZERO: neg().neg() and plus(0) do nothing to an
+                // obj,
                 // so the empty code is 1, id() (tryToInst), the path that passes its obj on, where noobj, the 0, kills
-                // it (1.branch(id(),neg(),neg().neg()) answered {1,-1}). As id() it is a like term of an id() beside it,
+                // it (1.branch(id(),neg(),neg().neg()) answered {1,-1}). As id() it is a like term of an id() beside
+                // it,
                 // so the two collapse and bulk: id{2}() (Marko, 2026-11-10: a rewrite also aligns a member with its
                 // parallel branches)
                 final Code rewritten = arg.isCall() && 0 < arg.asCall().insts().size() ? apply(arg) : null;
                 final Obj next = null == rewritten ? arg : rewritten.tryToInst();
-                if (arg != next)
-                    argChanged = true;
+                if (arg != next) argChanged = true;
                 built.add(next);
             }
             if (argChanged) {
                 changed = true;
                 out.add(inst.args(lst(built)));
-            } else
-                out.add(inst);
+            } else out.add(inst);
         }
         return changed ? code(out) : code;
     }

@@ -1542,8 +1542,8 @@ public interface Inst extends Call {
                 final Map<fURI, Obj> names, final cInt variable, final cInt stated, final Set<fURI> conflicts) {
             if (null == variable || !variable.isVariable()) return true;
             if (null == stated) return false;
-            final BiPredicate<String, Long> bind =
-                    (name, bound) -> bindName(names, fURI.Singleton.f(name), null == bound ? noobj() : jnt(bound), conflicts);
+            final BiPredicate<String, Long> bind = (name, bound) ->
+                    bindName(names, fURI.Singleton.f(name), null == bound ? noobj() : jnt(bound), conflicts);
             // a point names both bounds alike, and binds only a point
             if (null != variable.minName() && variable.minName().equals(variable.maxName()))
                 return null != stated.min()
@@ -1597,8 +1597,7 @@ public interface Inst extends Call {
                 final Set<fURI> conflicts) {
             final GraphittyLogger LOG = Graphitty.log(lhs);
             if (!Helper.named(names, apiInst, userInst, conflicts)
-                    || !Helper.coefficients(names, apiInst, userInst, conflicts))
-                return null;
+                    || !Helper.coefficients(names, apiInst, userInst, conflicts)) return null;
             Inst apiInstTemp = apiInst;
             if (apiInstTemp.dom().typeId().one().isGeneric()
                     && !lhs.isNoObj()

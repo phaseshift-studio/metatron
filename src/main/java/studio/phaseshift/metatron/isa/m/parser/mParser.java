@@ -18,39 +18,6 @@
 
 package studio.phaseshift.metatron.isa.m.parser;
 
-import org.petitparser.context.Context;
-import org.petitparser.context.Failure;
-import org.petitparser.context.Result;
-import org.petitparser.context.Token;
-import org.petitparser.parser.Parser;
-import org.petitparser.parser.combinators.ChoiceParser;
-import org.petitparser.parser.combinators.OptionalParser;
-import org.petitparser.parser.combinators.SequenceParser;
-import org.petitparser.parser.combinators.SettableParser;
-import org.petitparser.parser.primitive.CharacterParser;
-import org.petitparser.utils.FailureJoiner;
-import studio.phaseshift.metatron.Tokens;
-import studio.phaseshift.metatron.furi.c.cInt;
-import studio.phaseshift.metatron.furi.fURI;
-import studio.phaseshift.metatron.isa.Sugar;
-import studio.phaseshift.metatron.isa.m.mach.type.Machine;
-import studio.phaseshift.metatron.isa.m.mInstSet;
-import studio.phaseshift.metatron.isa.m.mach.type.compiler.Typer;
-import studio.phaseshift.metatron.isa.m.math.cat.catInstSet;
-import studio.phaseshift.metatron.isa.m.sys.ui.graphitty.Graphitty;
-import studio.phaseshift.metatron.isa.m.sys.ui.graphitty.GraphittyLogger;
-import studio.phaseshift.metatron.isa.m.type.*;
-import studio.phaseshift.metatron.isa.m.type.impl.*;
-import studio.phaseshift.metatron.util.MTronException;
-import studio.phaseshift.metatron.util.Tuple;
-
-import java.nio.ByteBuffer;
-import java.util.*;
-import java.util.concurrent.atomic.AtomicInteger;
-import java.util.function.UnaryOperator;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
-
 import static org.petitparser.parser.primitive.CharacterParser.any;
 import static org.petitparser.parser.primitive.CharacterParser.anyOf;
 import static org.petitparser.parser.primitive.CharacterParser.digit;
@@ -80,6 +47,38 @@ import static studio.phaseshift.metatron.util.CommonUtil.mutableList;
 import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
 import static studio.phaseshift.metatron.util.Tuple.Triplet;
 
+import java.nio.ByteBuffer;
+import java.util.*;
+import java.util.concurrent.atomic.AtomicInteger;
+import java.util.function.UnaryOperator;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+import org.petitparser.context.Context;
+import org.petitparser.context.Failure;
+import org.petitparser.context.Result;
+import org.petitparser.context.Token;
+import org.petitparser.parser.Parser;
+import org.petitparser.parser.combinators.ChoiceParser;
+import org.petitparser.parser.combinators.OptionalParser;
+import org.petitparser.parser.combinators.SequenceParser;
+import org.petitparser.parser.combinators.SettableParser;
+import org.petitparser.parser.primitive.CharacterParser;
+import org.petitparser.utils.FailureJoiner;
+import studio.phaseshift.metatron.Tokens;
+import studio.phaseshift.metatron.furi.c.cInt;
+import studio.phaseshift.metatron.furi.fURI;
+import studio.phaseshift.metatron.isa.Sugar;
+import studio.phaseshift.metatron.isa.m.mInstSet;
+import studio.phaseshift.metatron.isa.m.mach.type.Machine;
+import studio.phaseshift.metatron.isa.m.mach.type.compiler.Typer;
+import studio.phaseshift.metatron.isa.m.math.cat.catInstSet;
+import studio.phaseshift.metatron.isa.m.sys.ui.graphitty.Graphitty;
+import studio.phaseshift.metatron.isa.m.sys.ui.graphitty.GraphittyLogger;
+import studio.phaseshift.metatron.isa.m.type.*;
+import studio.phaseshift.metatron.isa.m.type.impl.*;
+import studio.phaseshift.metatron.util.MTronException;
+import studio.phaseshift.metatron.util.Tuple;
+
 public class mParser {
 
     private static final SettableParser furi_parser = SettableParser.undefined();
@@ -108,12 +107,10 @@ public class mParser {
     private static final Set<String> CLOSERS = java.util.concurrent.ConcurrentHashMap.newKeySet();
 
     private static final FailureJoiner FURTHEST = (final Failure a, final Failure b) -> {
-        if (a.getPosition() != b.getPosition())
-            return a.getPosition() > b.getPosition() ? a : b;
+        if (a.getPosition() != b.getPosition()) return a.getPosition() > b.getPosition() ? a : b;
         final boolean aExpectation = LABELS.contains(a.getMessage()) && !CLOSERS.contains(a.getMessage());
         final boolean bExpectation = LABELS.contains(b.getMessage()) && !CLOSERS.contains(b.getMessage());
-        if (aExpectation != bExpectation)
-            return aExpectation ? a : b;
+        if (aExpectation != bExpectation) return aExpectation ? a : b;
         return a;
     };
     /**
@@ -137,22 +134,31 @@ public class mParser {
     // Sugars defined with spaces (e.g., " * ") require those spaces in the source code.
     // Sugars without spaces (e.g., "*") are space-insensitive (use .trim()).
     // This allows: *x → from(x) and x * y → x.mult(y) to coexist.
-    // ONE PARSER PER SUGAR, keyed by what the sugar IS (its tokens, position, inst chain and arity). An ISA's sugars are
+    // ONE PARSER PER SUGAR, keyed by what the sugar IS (its tokens, position, inst chain and arity). An ISA's sugars
+    // are
     // registered every time it is constructed (AbstractInstSet) or mounted (InstSet.mount) — every boot re-imports /m,
-    // and a test fixture builds an ISA per row — and a generated parser is a fresh object each time, so a set of parsers
+    // and a test fixture builds an ISA per row — and a generated parser is a fresh object each time, so a set of
+    // parsers
     // (identity equality) grew without bound in a long-lived JVM. Re-registering a sugar is a no-op: the first
     // registration keeps its place, and with it its precedence.
     private static final Map<SugarKey, Parser> PARSERS = new LinkedHashMap<>();
 
     private record SugarKey(String start, String end, Sugar.Position position, List<fURI> chain, int arity) {
         static SugarKey of(final Sugar sugar) {
-            return new SugarKey(sugar.getStartToken(), sugar.getEndToken(), sugar.getPosition(), sugar.getInstChain(), sugar.getArgCount());
+            return new SugarKey(
+                    sugar.getStartToken(),
+                    sugar.getEndToken(),
+                    sugar.getPosition(),
+                    sugar.getInstChain(),
+                    sugar.getArgCount());
         }
     }
 
-    // THE SUGARS ARE ONE SETTABLE CHOICE that every addSugar re-sets, so a sugar an ISA registers when it is constructed
+    // THE SUGARS ARE ONE SETTABLE CHOICE that every addSugar re-sets, so a sugar an ISA registers when it is
+    // constructed
     // or mounted (grphInstSet's ~T~ and ~T~>) parses at once. It was a choice built once in the static block, and the
-    // grammar captures this parser when it is built, so only mInstSet's and catInstSet's sugars ever parsed. The packrat
+    // grammar captures this parser when it is built, so only mInstSet's and catInstSet's sugars ever parsed. The
+    // packrat
     // cache is per parse run (PARSE_GENERATION), so a choice re-set between runs is never read stale.
     private static final SettableParser sugar_parser = SettableParser.undefined();
     // m_call_prefix has already consumed the left operand when it reaches a queried infix.
@@ -213,6 +219,7 @@ public class mParser {
      * postfix needs a delimiter that is unambiguous in both positions.)
      */
     private static final String REDUCED_FURI_CHARS = "~/%$!#_-+:*";
+
     private static final String FULL_FURI_CHARS = REDUCED_FURI_CHARS + ". @";
     private static final String QMAP_VALUE_CHARS = FULL_FURI_CHARS + "\"\\'";
     // a bracketed value is a set, and a set's members may be counted: a place set's demand, ?place=[{2}//a,//b] (Marko,
@@ -225,11 +232,18 @@ public class mParser {
         new catInstSet().sugars().forEach(mParser::addSugar);
         // Initialize all parsers first
         final Parser furiChar = word().or(seq(of("::").not(), anyOf(REDUCED_FURI_CHARS)));
-        furi_parser.set(seq(seq(furiChar, m_furi_rest(furiChar).star()).flatten(),
-                opt(m_furi_poly_type(), null),
-                opt(m_furi_coefficient(), null),
-                opt(none(), null)).map(t -> f(pick(t, 0)).poly(pick(t, 1)).p(coefficientOrOne(pick(t, 2))).qString(pick(t, 3))));
-        rel_parser.set(seq(m_type_prefix(Tokens.REL_TID), m_paren_wrap(seq(obj_rel_back_parser, of("=>").trim(), m_obj()))).map(t -> rel(Tuple.Pair.with(pick(pick(t, 1), 0), pick(pick(t, 1), 2)), pick(t, 0), null)));
+        furi_parser.set(seq(
+                        seq(furiChar, m_furi_rest(furiChar).star()).flatten(),
+                        opt(m_furi_poly_type(), null),
+                        opt(m_furi_coefficient(), null),
+                        opt(none(), null))
+                .map(t -> f(pick(t, 0))
+                        .poly(pick(t, 1))
+                        .p(coefficientOrOne(pick(t, 2)))
+                        .qString(pick(t, 3))));
+        rel_parser.set(seq(
+                        m_type_prefix(Tokens.REL_TID), m_paren_wrap(seq(obj_rel_back_parser, of("=>").trim(), m_obj())))
+                .map(t -> rel(Tuple.Pair.with(pick(pick(t, 1), 0), pick(pick(t, 1), 2)), pick(t, 0), null)));
         obj_no_call_parser.set(choice(
                 m_comment(),
                 m_type(),
@@ -314,46 +328,59 @@ public class mParser {
         // LST IS ITS POWER in the word ring (Marko, 2026-11-25, Lst.Helper.power), realized here as a rec's is:
         // [1,2]{2} is [1,2,1,2], {-1} the converse, a range the sum of its powers. The prefix's tid and the vid go on
         // the power, so a point before the brackets counts copies of the whole power, and the zero stays the zero
-        lst_parser.set(seq(m_type_prefix(Tokens.LST_TID),
-                of('[').trim(),
-                labeled(lst_internal(), "an lst entry — a value, or an inst"),
-                labeledCloser(of(']').trim(), "']' to close the lst"),
-                opt(m_furi_coefficient(), null),
-                m_vid_postfix())
+        lst_parser.set(seq(
+                        m_type_prefix(Tokens.LST_TID),
+                        of('[').trim(),
+                        labeled(lst_internal(), "an lst entry — a value, or an inst"),
+                        labeledCloser(of(']').trim(), "']' to close the lst"),
+                        opt(m_furi_coefficient(), null),
+                        m_vid_postfix())
                 .map(t -> {
                     final List<Obj> entries = Lst.Helper.laid(pick(t, 2));
-                    if (null == pick(t, 4))
-                        return new MLst(entries, pick(t, 0), pick(t, 5));
+                    if (null == pick(t, 4)) return new MLst(entries, pick(t, 0), pick(t, 5));
                     final Lst power = Lst.Helper.power(lst(entries), cInt.of(mParser.<String>pick(t, 4)));
                     return power.isNoObj() ? power : new MLst(power.lstValue(), pick(t, 0), pick(t, 5));
                 }));
 
         // A SPAN AFTER A REC IS ITS POWER under the walk join (Marko, 2026-11-24, Rec.Helper.power), realized here as a
-        // uri's is in m_uri: [a=>b,b=>c]{2} is [a=>(b=>c)], {-1} the converse, a range or {+} the sum of its powers. The
+        // uri's is in m_uri: [a=>b,b=>c]{2} is [a=>(b=>c)], {-1} the converse, a range or {+} the sum of its powers.
+        // The
         // prefix's tid and the vid go on the power, so a point before the brackets counts copies of the whole power
-        rec_parser.set(seq(m_type_prefix(Tokens.REC_TID), of('[').trim(), labeled(rec_internal(obj_rel_back_parser, m_call_prefix(MAP_INST_TID)), "a poly entry (a lst or a rec) — a value, key=>value, ',' or ']'"), labeledCloser(of(']').trim(), "']' to close the rec"), opt(m_furi_coefficient(), null), m_vid_postfix()).trim().map(t -> {
-            if (null == pick(t, 4))
-                return rec((Map<Obj, Obj>) pick(t, 2), pick(t, 0), pick(t, 5));
-            final Rec power = Rec.Helper.power(rec((Map<Obj, Obj>) pick(t, 2)), cInt.of(mParser.<String>pick(t, 4))).tid(mParser.<fURI>pick(t, 0));
-            return null == pick(t, 5) ? power : power.vid(mParser.<fURI>pick(t, 5));
-        }));
+        rec_parser.set(seq(
+                        m_type_prefix(Tokens.REC_TID),
+                        of('[').trim(),
+                        labeled(
+                                rec_internal(obj_rel_back_parser, m_call_prefix(MAP_INST_TID)),
+                                "a poly entry (a lst or a rec) — a value, key=>value, ',' or ']'"),
+                        labeledCloser(of(']').trim(), "']' to close the rec"),
+                        opt(m_furi_coefficient(), null),
+                        m_vid_postfix())
+                .trim()
+                .map(t -> {
+                    if (null == pick(t, 4)) return rec((Map<Obj, Obj>) pick(t, 2), pick(t, 0), pick(t, 5));
+                    final Rec power = Rec.Helper.power(
+                                    rec((Map<Obj, Obj>) pick(t, 2)), cInt.of(mParser.<String>pick(t, 4)))
+                            .tid(mParser.<fURI>pick(t, 0));
+                    return null == pick(t, 5) ? power : power.vid(mParser.<fURI>pick(t, 5));
+                }));
         inst_parser.set(choice(m_inst_b(), m_inst_c()));
-        and_or_parser.set(seq(m_obj(), choice(of("||").trim(), of("&&").trim()), m_obj()).map(t -> {
-            final Obj lhs = pick(t, 0);
-            final Obj rhs = pick(t, 2);
-            final String op = pick(t, 1).toString();
-            return (op.equals("||") ? or_(lhs, rhs) : and_(lhs, rhs)).tryToInst();
-        }));
+        and_or_parser.set(seq(m_obj(), choice(of("||").trim(), of("&&").trim()), m_obj())
+                .map(t -> {
+                    final Obj lhs = pick(t, 0);
+                    final Obj rhs = pick(t, 2);
+                    final String op = pick(t, 1).toString();
+                    return (op.equals("||") ? or_(lhs, rhs) : and_(lhs, rhs)).tryToInst();
+                }));
 
         // Core expression parser (without .end()) — reusable for multi-statement parsing
         cachedExpressionParser = seq(
-                m_comment().star(),
-                choice(m_call_prefix(START_INST_TID), m_obj(false)),
-                opt(m_comment().trim(), null)
-        ).map(t -> {
-            final Obj x = pick(t, 1);
-            return null == x ? noobj() : x;
-        });
+                        m_comment().star(),
+                        choice(m_call_prefix(START_INST_TID), m_obj(false)),
+                        opt(m_comment().trim(), null))
+                .map(t -> {
+                    final Obj x = pick(t, 1);
+                    return null == x ? noobj() : x;
+                });
 
         // A source is a sequence of expressions, and ';' does NOT separate them in the
         // grammar — it is a prefix sugar for end() (mInstSet: Sugar.prefix(";", ...)), so the
@@ -370,8 +397,7 @@ public class mParser {
      */
     public static synchronized Collection<Parser> addSugar(final Sugar sugar) {
         final SugarKey key = SugarKey.of(sugar);
-        if (PARSERS.containsKey(key))
-            return Collections.unmodifiableCollection(PARSERS.values());
+        if (PARSERS.containsKey(key)) return Collections.unmodifiableCollection(PARSERS.values());
         final String startToken = sugar.getStartToken();
         final String endToken = sugar.getEndToken();
 
@@ -385,27 +411,26 @@ public class mParser {
             PARSERS.put(key, with_infix_tail(m_obj_no_sugar(), tail));
             queried_infix_tail.set(choice(PARSERS.keySet().stream()
                     .filter(k -> k.position() == Sugar.Position.INFIX)
-                    .map(k -> infix_tail(k, true)).toList()));
+                    .map(k -> infix_tail(k, true))
+                    .toList()));
         } else if (startHasLeadingSpace || startHasTrailingSpace) {
-            PARSERS.put(key, generate_space_aware_sugar_parser(
-                    sugar.getInstChain(),
-                    trimmedStart,
-                    startHasLeadingSpace,
-                    startHasTrailingSpace,
-                    sugar.getArgCount(),
-                    endToken
-            ));
+            PARSERS.put(
+                    key,
+                    generate_space_aware_sugar_parser(
+                            sugar.getInstChain(),
+                            trimmedStart,
+                            startHasLeadingSpace,
+                            startHasTrailingSpace,
+                            sugar.getArgCount(),
+                            endToken));
         } else {
             // Standard space-insensitive sugar (uses .trim())
             final Parser parser = generate_sugar_parser(
-                    sugar.getInstChain(),
-                    of(startToken),
-                    sugar.getArgCount(),
-                    null == endToken ? null : of(endToken)
-            );
+                    sugar.getInstChain(), of(startToken), sugar.getArgCount(), null == endToken ? null : of(endToken));
             // A PREFIX SUGAR'S LEADING COEFFICIENT IS ITS SPAN, as a named instruction's is (Marko, 2026-11-10: read
             // left to right, greedy until a syntax error, and 2026-11-19: every sugar but the stream ops): {2}*a is
-            // {2}from(a), the run from(a).from(a), and {0,3}>> is {0,3}rshift(), a run of the scatter. '*' is a bare-uri
+            // {2}from(a), the run from(a).from(a), and {0,3}>> is {0,3}rshift(), a run of the scatter. '*' is a
+            // bare-uri
             // char, so without this the uri *a took the coefficient as its point. A coefficient glued to the sugar (no
             // dot) is the span; a dot separates two instructions, so {0,3}.>> writes the branch the sugar follows. The
             // stream ops -<, >- and -<| read their lhs AS that brace ({1,2}-<[...]), so they keep it.
@@ -414,10 +439,16 @@ public class mParser {
                     && !SPLIT_INST_TID.equals(head)
                     && !MERGE_INST_TID.equals(head)
                     && !CHOOSE_INST_TID.equals(head);
-            PARSERS.put(key, !leadingSpan ? parser : seq(opt(m_furi_coefficient(), null), parser).map(t -> {
-                final Inst inst = pick(t, 1);
-                return null == pick(t, 0) ? inst : inst.tid(inst.tid().s(coefficientOrOne(pick(t, 0))));
-            }));
+            PARSERS.put(
+                    key,
+                    !leadingSpan
+                            ? parser
+                            : seq(opt(m_furi_coefficient(), null), parser).map(t -> {
+                                final Inst inst = pick(t, 1);
+                                return null == pick(t, 0)
+                                        ? inst
+                                        : inst.tid(inst.tid().s(coefficientOrOne(pick(t, 0))));
+                            }));
         }
         sugar_parser.set(choice(PARSERS.values().toArray(new Parser[0])));
         return Collections.unmodifiableCollection(PARSERS.values());
@@ -425,23 +456,38 @@ public class mParser {
 
     private static Parser infix_tail(final SugarKey key, final boolean queried) {
         final String token = key.start().trim();
-        return seq(of(token).trim(), queried ? sugar_call_query(false) : of(""),
-                labeled(m_obj(), "a right operand after '%s'".formatted(token))).map(t -> (UnaryOperator<Obj>) lhs -> {
-            final Obj rhs = pick(t, 2);
-            Obj current = lhs;
-            for (int i = 0; i < key.chain().size(); i++) {
-                final fURI tid = key.chain().get(i);
-                final Inst inst = instB(queried && i == 0 ? tid.qString(pick(t, 1)) : tid,
-                        lst(mParser.laidArgsOf(tid, current, rhs)));
-                current = queried ? Inst.Helper.fullSignature(inst) : inst;
-            }
-            return current;
-        });
+        return seq(
+                        of(token).trim(),
+                        queried ? sugar_call_query(false) : of(""),
+                        labeled(m_obj(), "a right operand after '%s'".formatted(token)))
+                .map(t -> (UnaryOperator<Obj>) lhs -> {
+                    final Obj rhs = pick(t, 2);
+                    Obj current = lhs;
+                    for (int i = 0; i < key.chain().size(); i++) {
+                        final fURI tid = key.chain().get(i);
+                        final Inst inst = instB(
+                                queried && i == 0 ? tid.qString(pick(t, 1)) : tid,
+                                lst(mParser.laidArgsOf(tid, current, rhs)));
+                        current = queried ? Inst.Helper.fullSignature(inst) : inst;
+                    }
+                    return current;
+                });
     }
 
     private static Parser with_infix_tail(final Parser operand, final Parser tail) {
-        return seq(operand, tail).map(t -> null == pick(t, 1) ? pick(t, 0) :
-                mParser.<UnaryOperator<Obj>>pick(t, 1).apply(pick(t, 0)));
+        return seq(operand, tail)
+                .map(t -> null == pick(t, 1)
+                        ? pick(t, 0)
+                        : mParser.<UnaryOperator<Obj>>pick(t, 1).apply(pick(t, 0)));
+    }
+
+    private static Parser declared_infix_expression(final Parser operand) {
+        return seq(operand, declaredInfixTail.star()).map(t -> {
+            Obj value = pick(t, 0);
+            for (final UnaryOperator<Obj> tail : mParser.<List<UnaryOperator<Obj>>>pick(t, 1))
+                value = tail.apply(value);
+            return value;
+        });
     }
 
     private static Parser generate_space_aware_sugar_parser(
@@ -462,12 +508,7 @@ public class mParser {
         }
 
         // Generate the sugar parser with the space-aware token
-        return generate_sugar_parser(
-                instChain,
-                tokenParser,
-                argCount,
-                null == endToken ? null : of(endToken)
-        );
+        return generate_sugar_parser(instChain, tokenParser, argCount, null == endToken ? null : of(endToken));
     }
 
     public static Parser m_inst_b() {
@@ -476,18 +517,31 @@ public class mParser {
 
     private static Parser m_inst_b(final Parser tid) {
         return seq(
-                tid, // 0 inst_tid
-                seq(of('(').trim(), choice(rec_internal(obj_rel_back_parser, m_call_prefix(MAP_INST_TID)), lst_internal(), of("")).trim(), labeledCloser(of(')').trim(), "')' to close the inst args"), of('{').not()).pick(1), // 1 inst_args
-                m_vid_postfix()) //  inst_code
+                        tid, // 0 inst_tid
+                        seq(
+                                        of('(').trim(),
+                                        choice(
+                                                        rec_internal(obj_rel_back_parser, m_call_prefix(MAP_INST_TID)),
+                                                        lst_internal(),
+                                                        of(""))
+                                                .trim(),
+                                        labeledCloser(of(')').trim(), "')' to close the inst args"),
+                                        of('{').not())
+                                .pick(1), // 1 inst_args
+                        m_vid_postfix()) //  inst_code
                 // inst_seed []
                 .map(t -> {
-                    final Inst temp = (Inst) new MInst(Triplet.with(
-                            pick(t, 1).equals("") ? lst() : pick(t, 1) instanceof List ?
-                                    lst(mParser.laidArgs(pick(t, 0), pick(t, 1))) :
-                                    rec(mParser.<Map<Obj, Obj>>pick(t, 1)),
-                            null,
-                            noobj()), // todo: encode seed in parser
-                            pick(t, 0), pick(t, 2));
+                    final Inst temp = (Inst) new MInst(
+                            Triplet.with(
+                                    pick(t, 1).equals("")
+                                            ? lst()
+                                            : pick(t, 1) instanceof List
+                                                    ? lst(mParser.laidArgs(pick(t, 0), pick(t, 1)))
+                                                    : rec(mParser.<Map<Obj, Obj>>pick(t, 1)),
+                                    null,
+                                    noobj()), // todo: encode seed in parser
+                            pick(t, 0),
+                            pick(t, 2));
                     // THE FULL SIGNATURE IS ONE RULE (Inst.Helper.fullSignature): the parser completes the contract it
                     // just parsed, and the nested-element guard there keeps an unrepresentable tid from being built
                     return Inst.Helper.fullSignature(temp);
@@ -512,8 +566,12 @@ public class mParser {
      * {@code int::T}.
      */
     private static List<Obj> laidArgs(final Object tid, final List<Obj> args) {
-        return tid instanceof fURI furi && (START_INST_TID.name().equals(furi.name()) || BRANCH_INST_TID.name().equals(furi.name())
-                || REF_INST_TID.name().equals(furi.name())) ? args : Lst.Helper.laid(args);
+        return tid instanceof fURI furi
+                        && (START_INST_TID.name().equals(furi.name())
+                                || BRANCH_INST_TID.name().equals(furi.name())
+                                || REF_INST_TID.name().equals(furi.name()))
+                ? args
+                : Lst.Helper.laid(args);
     }
 
     /**
@@ -522,7 +580,9 @@ public class mParser {
      * laid along code (Marko, 2026-12-03), so the same holds on a lst's axis: {@code [{0}plus(1)]} is {@code [id()]}.
      */
     private static Obj zeroSpanIsId(final Obj obj) {
-        return obj instanceof Inst inst && inst.tid().s().isZero() ? instB(ID_INST_TID.p(inst.tid().p()), lst()) : obj;
+        return obj instanceof Inst inst && inst.tid().s().isZero()
+                ? instB(ID_INST_TID.p(inst.tid().p()), lst())
+                : obj;
     }
 
     private static List<Obj> laidArgsOf(final Object tid, final Obj... args) {
@@ -531,22 +591,37 @@ public class mParser {
 
     public static Parser m_inst_c() {
         return seq(
-                choice(m_inst_furi(), m_type_prefix(Tokens.M_ISA_INST_TID)), // 0 inst_tid
-                seq(of('(').trim(), choice(rec_internal(obj_rel_back_parser, m_call_prefix(MAP_INST_TID)), lst_internal(), of("")).trim(), labeledCloser(of(')').trim(), "')' to close the inst args")).pick(1), // 1 inst_args
-                seq(of('{').trim(), choice(
-                                of('?').map(t -> null),
-                                of("<j>").map(t -> null),
-                                new StatementsParser(m_call_prefix(MAP_INST_TID))),
-                        of('}').trim()).pick(1),
-                m_vid_postfix()) //  inst_code
+                        choice(m_inst_furi(), m_type_prefix(Tokens.M_ISA_INST_TID)), // 0 inst_tid
+                        seq(
+                                        of('(').trim(),
+                                        choice(
+                                                        rec_internal(obj_rel_back_parser, m_call_prefix(MAP_INST_TID)),
+                                                        lst_internal(),
+                                                        of(""))
+                                                .trim(),
+                                        labeledCloser(of(')').trim(), "')' to close the inst args"))
+                                .pick(1), // 1 inst_args
+                        seq(
+                                        of('{').trim(),
+                                        choice(
+                                                of('?').map(t -> null),
+                                                of("<j>").map(t -> null),
+                                                new StatementsParser(m_call_prefix(MAP_INST_TID))),
+                                        of('}').trim())
+                                .pick(1),
+                        m_vid_postfix()) //  inst_code
                 // inst_seed []
-                .map(t -> Inst.Helper.fullSignature((Inst) new MInst(Triplet.with(
-                        pick(t, 1).equals("") ? lst() : pick(t, 1) instanceof List ?
-                                lst(mParser.laidArgs(pick(t, 0), pick(t, 1))) :
-                                rec(mParser.<Map<Obj, Obj>>pick(t, 1)),
-                        Inst.f.of(mParser.<Obj>pick(t, 2)),
-                        noobj()), // todo: encode seed in parser
-                        pick(t, 0), pick(t, 3))));
+                .map(t -> Inst.Helper.fullSignature((Inst) new MInst(
+                        Triplet.with(
+                                pick(t, 1).equals("")
+                                        ? lst()
+                                        : pick(t, 1) instanceof List
+                                                ? lst(mParser.laidArgs(pick(t, 0), pick(t, 1)))
+                                                : rec(mParser.<Map<Obj, Obj>>pick(t, 1)),
+                                Inst.f.of(mParser.<Obj>pick(t, 2)),
+                                noobj()), // todo: encode seed in parser
+                        pick(t, 0),
+                        pick(t, 3))));
     }
 
     /**
@@ -566,7 +641,7 @@ public class mParser {
     private static List<int[]> commentRegions(final String input) {
         final List<int[]> regions = new ArrayList<>();
         final int length = input.length();
-        int quoteCount = 0;     // the run that opened the current string literal; 0 outside one
+        int quoteCount = 0; // the run that opened the current string literal; 0 outside one
         char quoteChar = 0;
         boolean escaped = false;
         int i = 0;
@@ -575,7 +650,7 @@ public class mParser {
             if (0 == quoteCount && '[' == c) {
                 final int end = commentEnd(input, i);
                 if (-1 != end) {
-                    regions.add(new int[]{i, end});
+                    regions.add(new int[] {i, end});
                     escaped = false;
                     i = end;
                     continue;
@@ -593,8 +668,7 @@ public class mParser {
             }
             if ('\'' == c || '"' == c) {
                 int run = 0;
-                while (i + run < length && input.charAt(i + run) == c)
-                    run++;
+                while (i + run < length && input.charAt(i + run) == c) run++;
                 if (0 == quoteCount) {
                     if (0 != run % 2) {
                         quoteCount = run;
@@ -643,24 +717,19 @@ public class mParser {
             if (!source.startsWith("[==", region[0])) continue;
             final String body = source.substring(region[0] + 3, region[1] - 3).strip();
             if (!body.startsWith("|")) continue;
-            if (!body.endsWith("|") || body.length() < 2)
-                throw MTronException.of("module metadata must end with |");
-            if (!metadata.isEmpty())
-                throw MTronException.of("a module has one metadata block");
+            if (!body.endsWith("|") || body.length() < 2) throw MTronException.of("module metadata must end with |");
+            if (!metadata.isEmpty()) throw MTronException.of("a module has one metadata block");
             metadata = body.substring(1, body.length() - 1).strip();
-            if (metadata.isEmpty())
-                throw MTronException.of("module metadata must contain a rec");
+            if (metadata.isEmpty()) throw MTronException.of("module metadata must contain a rec");
         }
         return metadata;
     }
 
     public static String stripComments(final String input) {
         final List<int[]> regions = commentRegions(input);
-        if (regions.isEmpty())
-            return input;
+        if (regions.isEmpty()) return input;
         final StringBuilder result = new StringBuilder(input);
-        for (int r = regions.size() - 1; r >= 0; r--)
-            result.delete(regions.get(r)[0], regions.get(r)[1]);
+        for (int r = regions.size() - 1; r >= 0; r--) result.delete(regions.get(r)[0], regions.get(r)[1]);
         return result.toString();
     }
 
@@ -685,8 +754,7 @@ public class mParser {
          */
         static Prepared identity(final String buffer) {
             final int[] offsets = new int[buffer.length()];
-            for (int i = 0; i < offsets.length; i++)
-                offsets[i] = i;
+            for (int i = 0; i < offsets.length; i++) offsets[i] = i;
             return new Prepared(buffer, buffer, offsets, buffer.length());
         }
 
@@ -705,23 +773,19 @@ public class mParser {
      * {@link #stripComments(String)} produced before, now carrying the index map.
      */
     private static Prepared prepare(final String code) {
-        PARSE_GENERATION.incrementAndGet();   // a new source → a new memo epoch
+        PARSE_GENERATION.incrementAndGet(); // a new source → a new memo epoch
         final List<int[]> regions = commentRegions(code);
         int start = 0;
         int end = code.length();
-        while (start < end && Character.isWhitespace(code.charAt(start)))
-            start++;
-        while (end > start && Character.isWhitespace(code.charAt(end - 1)))
-            end--;
+        while (start < end && Character.isWhitespace(code.charAt(start))) start++;
+        while (end > start && Character.isWhitespace(code.charAt(end - 1))) end--;
         final StringBuilder text = new StringBuilder(end - start);
         final int[] offsets = new int[end - start];
         int kept = 0;
         int region = 0;
         for (int i = start; i < end; i++) {
-            while (region < regions.size() && regions.get(region)[1] <= i)
-                region++;
-            if (region < regions.size() && regions.get(region)[0] <= i)
-                continue;                                    // inside a comment — skip it
+            while (region < regions.size() && regions.get(region)[1] <= i) region++;
+            if (region < regions.size() && regions.get(region)[0] <= i) continue; // inside a comment — skip it
             text.append(code.charAt(i));
             offsets[kept++] = i;
         }
@@ -732,13 +796,10 @@ public class mParser {
         // character — the raw end is inside the comment that was deleted.
         int from = 0;
         int to = kept;
-        while (from < to && Character.isWhitespace(text.charAt(from)))
-            from++;
-        while (to > from && Character.isWhitespace(text.charAt(to - 1)))
-            to--;
+        while (from < to && Character.isWhitespace(text.charAt(from))) from++;
+        while (to > from && Character.isWhitespace(text.charAt(to - 1))) to--;
         final int endOffset = 0 == to ? end : keptOffsets[to - 1] + 1;
-        return new Prepared(code, text.substring(from, to),
-                Arrays.copyOfRange(keptOffsets, from, to), endOffset);
+        return new Prepared(code, text.substring(from, to), Arrays.copyOfRange(keptOffsets, from, to), endOffset);
     }
 
     public static Parser m_paren_wrap(final Parser parser) {
@@ -746,11 +807,20 @@ public class mParser {
     }
 
     public static Parser m_paren_wrap(final Parser parser, boolean forced) {
-        // A GROUP FOLLOWED BY A BODY IS AN INSTRUCTION (Marko, 2026-12-03): (a=>int::T){ +*a } is inst(a=>int::T){ +*a },
+        // A GROUP FOLLOWED BY A BODY IS AN INSTRUCTION (Marko, 2026-12-03): (a=>int::T){ +*a } is inst(a=>int::T){ +*a
+        // },
         // so a group closes only where no body follows. A brace that reads as a coefficient is no body, so (x){2} is no
         // instruction
-        return forced ? seq(of('(').trim(), parser, of(')').trim()).map(t -> pick(t, 1)) :
-                choice(seq(of('(').trim(), parser, of(')').trim(), seq(m_furi_coefficient().not(), of('{')).not()).map(t -> pick(t, 1)), parser);
+        return forced
+                ? seq(of('(').trim(), parser, of(')').trim()).map(t -> pick(t, 1))
+                : choice(
+                        seq(
+                                        of('(').trim(),
+                                        parser,
+                                        of(')').trim(),
+                                        seq(m_furi_coefficient().not(), of('{')).not())
+                                .map(t -> pick(t, 1)),
+                        parser);
     }
 
     public static Parser m_call_prefix(final fURI headTID) {
@@ -765,47 +835,62 @@ public class mParser {
     public static Parser m_call_prefix(final Parser objParser, final fURI headTID) {
         // A DOT BEFORE A BRACE IS THE CHAIN'S: 1.{a,b} is a branch. A DOT BEFORE A VALUE IS '..'s (map), so the
         // first dot of '..value' is left for the chain element that reads it; '..{' keeps the branch path below
-        return seq(opt(with_infix_tail(objParser, opt(choice(declaredInfixTail, queried_infix_tail), null)), null),
-                opt(seq(of(".").trim(),
-                        seq(of('.').trim(), of('{').trim().not()).not(),
-                        of('{').trim().not()), '.'),
-                opt(labeled(m_code(), "an instruction name after '.' (e.g. plus, map, from)"), null),
-                m_vid_postfix()).map(t -> {
-            if (((List) t).get(0) instanceof List) {
-                return noobj();
-            }
-            final Obj first = mParser.pick(t, 0);
-            final Obj second = mParser.pick(t, 2);
-            if (null == first)
-                return second;
-            // A SPAN STAYS ON ITS INSTRUCTION (Marko, 2026-11-15), at the head of an expression as in a chain (m_code):
-            // {2}*a is one from(a), a run of two that applying it walks (Inst.Helper.runs). A ZERO SPAN IS id() (Marko,
-            // 2026-11-16): {0}*a is f to the zero, the identity, never the noobj that annihilated the chain after it. ITS
-            // POINT STAYS (Marko, 2026-11-17): {0}f{c} is c·f⁰, id{c}(). On a lst's axis too (Marko, 2026-12-03): the
-            // span of an instruction is laid along code, so [{0}plus(1)] is [id()]
-            final Obj lead = zeroSpanIsId(first);
-            if (null == second)
-                return lead;
-            final List<Inst> newCode = new ArrayList<>();
-            if (lead.isNoObj() || !lead.isInst())
-                newCode.add(instB(headTID, lst(lead.isInst() ? noobj() : lead)));
-            else newCode.add(lead.asInst());
-            newCode.addAll(mParser.<Call>pick(t, 2).insts());
-            return MCode.of(startAfterEnd(newCode), Tokens.CODE_TID, pick(t, 3)).tryToInst();
-        });
+        return seq(
+                        opt(with_infix_tail(declared_infix_expression(objParser), opt(queried_infix_tail, null)), null),
+                        opt(
+                                seq(
+                                        of(".").trim(),
+                                        seq(of('.').trim(), of('{').trim().not())
+                                                .not(),
+                                        of('{').trim().not()),
+                                '.'),
+                        opt(labeled(m_code(), "an instruction name after '.' (e.g. plus, map, from)"), null),
+                        m_vid_postfix())
+                .map(t -> {
+                    if (((List) t).get(0) instanceof List) {
+                        return noobj();
+                    }
+                    final Obj first = mParser.pick(t, 0);
+                    final Obj second = mParser.pick(t, 2);
+                    if (null == first) return second;
+                    // A SPAN STAYS ON ITS INSTRUCTION (Marko, 2026-11-15), at the head of an expression as in a chain
+                    // (m_code):
+                    // {2}*a is one from(a), a run of two that applying it walks (Inst.Helper.runs). A ZERO SPAN IS id()
+                    // (Marko,
+                    // 2026-11-16): {0}*a is f to the zero, the identity, never the noobj that annihilated the chain
+                    // after it. ITS
+                    // POINT STAYS (Marko, 2026-11-17): {0}f{c} is c·f⁰, id{c}(). On a lst's axis too (Marko,
+                    // 2026-12-03): the
+                    // span of an instruction is laid along code, so [{0}plus(1)] is [id()]
+                    final Obj lead = zeroSpanIsId(first);
+                    if (null == second) return lead;
+                    final List<Inst> newCode = new ArrayList<>();
+                    if (lead.isNoObj() || !lead.isInst())
+                        newCode.add(instB(headTID, lst(lead.isInst() ? noobj() : lead)));
+                    else newCode.add(lead.asInst());
+                    newCode.addAll(mParser.<Call>pick(t, 2).insts());
+                    return MCode.of(startAfterEnd(newCode), Tokens.CODE_TID, pick(t, 3))
+                            .tryToInst();
+                });
     }
 
     public static Parser lst_internal() {
-        return choice(of(','), m_call_prefix(m_paren_wrap(obj_no_code_parser), MAP_INST_TID).separatedBy(of(',').trim())).map(t -> t.equals(',') ? mutableList() : mutableList(((List) t).stream().filter(o -> o instanceof Obj).toList()));
+        return choice(
+                        of(','),
+                        m_call_prefix(m_paren_wrap(obj_no_code_parser), MAP_INST_TID)
+                                .separatedBy(of(',').trim()))
+                .map(t -> t.equals(',')
+                        ? mutableList()
+                        : mutableList(((List) t)
+                                .stream().filter(o -> o instanceof Obj).toList()));
     }
 
     public static Parser rec_internal(final Parser keyParser, final Parser valueParser) {
-        return choice(of("=>").trim(),
-                /*choice(seq(of('(').trim(), m_obj(), of("=>").trim(), m_obj(), of(')').trim()),*/
-                seq(keyParser, of("=>").trim(), valueParser).separatedBy(of(',').trim()))
-                .map(t -> t.equals("=>") ?
-                        mutableMap() :
-                        collectRec((List) t));
+        return choice(
+                        of("=>").trim(),
+                        /*choice(seq(of('(').trim(), m_obj(), of("=>").trim(), m_obj(), of(')').trim()),*/
+                        seq(keyParser, of("=>").trim(), valueParser).separatedBy(of(',').trim()))
+                .map(t -> t.equals("=>") ? mutableMap() : collectRec((List) t));
     }
 
     /**
@@ -818,15 +903,13 @@ public class mParser {
     private static Map<Obj, Obj> collectRec(final List<?> pairs) {
         final Map<Obj, Obj> m = new LinkedHashMap<>();
         for (final Object o : pairs) {
-            if (!(o instanceof List kv))
-                continue;
+            if (!(o instanceof List kv)) continue;
             final Obj key = pick(kv, 0);
             final Obj value = pick(kv, 2);
             if (null != key && null != value) {
                 m.merge(key, value, Obj::append);
-                //throw MTronException.of("rec entry malformed (missing key or value): %s", kv);
+                // throw MTronException.of("rec entry malformed (missing key or value): %s", kv);
             }
-
         }
         return m;
     }
@@ -851,7 +934,9 @@ public class mParser {
         final String prefix = snippetStart > 0 ? "..." : "";
         final String suffix = snippetEnd < buffer.length() ? "..." : "";
         final String snippet = prefix
-                + buffer.substring(snippetStart, snippetEnd).replace("\n", "\\n").replace("\r", "\\r")
+                + buffer.substring(snippetStart, snippetEnd)
+                        .replace("\n", "\\n")
+                        .replace("\r", "\\r")
                 + suffix;
 
         // Caret position within the displayed snippet (adjust for "..." prefix)
@@ -861,8 +946,8 @@ public class mParser {
         // ── Simplify the PetitParser message ───────────────────────────
         final String simplified = simplifyParseMessage(rawMsg, failure.getBuffer(), failure.getPosition(), snippet);
 
-        return String.format("parse error at line %d, col %d:\n  %s\n  %s\n  %s",
-                lc[0], lc[1], snippet, caretLine, simplified);
+        return String.format(
+                "parse error at line %d, col %d:\n  %s\n  %s\n  %s", lc[0], lc[1], snippet, caretLine, simplified);
     }
 
     /**
@@ -871,18 +956,15 @@ public class mParser {
      * through verbatim; the position heuristics that follow would otherwise
      * rewrite them into generic bracket talk.
      */
-
-    private static String simplifyParseMessage(final String rawMsg, final String buffer,
-                                               final int pos, final String snippet) {
+    private static String simplifyParseMessage(
+            final String rawMsg, final String buffer, final int pos, final String snippet) {
         // a rule that declared what it expected has already said the best thing it can say
-        if (null != rawMsg && LABELS.contains(rawMsg))
-            return rawMsg;
-        if (pos >= buffer.length())
-            return "unexpected end of source — the expression is incomplete";
+        if (null != rawMsg && LABELS.contains(rawMsg)) return rawMsg;
+        if (pos >= buffer.length()) return "unexpected end of source — the expression is incomplete";
         return "unexpected '%s'".formatted(buffer.charAt(pos));
     }
     /**
-     /**
+     * /**
      * The one door: mtron source in, an {@link Obj} out.
      * <p>
      * A source is one expression or a {@code ;}-separated sequence of them: one statement parses to that statement's obj, several parse to
@@ -903,14 +985,12 @@ public class mParser {
     /**
      * A brace directly on a type name, followed by {@code ::T}: a coefficient, never a branch.
      */
-    private static final Pattern TYPE_COEFFICIENT =
-            Pattern.compile("([A-Za-z0-9_\\-\\.]+)\\{([^{}]*)\\}\\s*::\\s*T");
+    private static final Pattern TYPE_COEFFICIENT = Pattern.compile("([A-Za-z0-9_\\-\\.]+)\\{([^{}]*)\\}\\s*::\\s*T");
 
     /**
      * One step of the walk: the statement, where the next one starts, or the fault.
      */
-    private record Step(Obj statement, int next, Obj fault) {
-    }
+    private record Step(Obj statement, int next, Obj fault) {}
 
     /**
      * Parse ONE statement from {@code position}, given the statement before it. The adjacency rule
@@ -935,7 +1015,9 @@ public class mParser {
                                                                 .seq(CharacterParser.whitespace()
                                                                         .plus())
                                                                 .trim(),
-                                                        choice(m_paren_wrap(m_obj(), true), obj_no_code_parser))
+                                                        choice(
+                                                                m_paren_wrap(m_call_prefix(START_INST_TID), true),
+                                                                obj_no_code_parser))
                                                 .map(t -> (UnaryOperator<Obj>) lhs -> {
                                                     final fURI tid =
                                                             sugar.getInstChain().getFirst();
@@ -961,8 +1043,7 @@ public class mParser {
             if (null == enclosingInfix) declaredInfix.remove();
             else declaredInfix.set(enclosingInfix);
         }
-        if (result.isFailure())
-            return new Step(null, position, parseFail(prepared, result));
+        if (result.isFailure()) return new Step(null, position, parseFail(prepared, result));
         if (result.getPosition() <= position) {
             // m_call_prefix is a sequence of OPTIONAL parts, so it can "succeed" without consuming
             // anything. Ask the value rule what it objected to and report that instead.
@@ -970,8 +1051,8 @@ public class mParser {
             return new Step(null, position, parseFail(prepared, probe.isFailure() ? probe : result));
         }
         if (null != previous && !endsStatement(previous))
-            return new Step(null, position, parseFail(prepared, new Context(text, position)
-                    .failure(EXPECTED_OBJ, position)));
+            return new Step(
+                    null, position, parseFail(prepared, new Context(text, position).failure(EXPECTED_OBJ, position)));
         return new Step(result.get(), result.getPosition(), null);
     }
 
@@ -983,19 +1064,19 @@ public class mParser {
     public static Obj parse(final String mtron) {
         final Prepared prepared = prepare(mtron);
         final String text = prepared.text();
-        if (text.isEmpty())
-            return noobj();
+        if (text.isEmpty()) return noobj();
         // the ::T says this is a type position, so the brace on the type name is a coefficient: a
         // body cInt does not recognize is a malformed coefficient, not a branch segment
         final Matcher coefficients = TYPE_COEFFICIENT.matcher(text);
         while (coefficients.find()) {
             try {
                 // an empty body is not a coefficient either: there is no "the coefficient is nothing"
-                if (coefficients.group(2).isBlank())
-                    throw new IllegalArgumentException("empty coefficient body");
+                if (coefficients.group(2).isBlank()) throw new IllegalArgumentException("empty coefficient body");
                 cInt.of(coefficients.group(2));
             } catch (final Exception e) {
-                return parseFail(prepared, prepared.toOriginal(coefficients.start(2)),
+                return parseFail(
+                        prepared,
+                        prepared.toOriginal(coefficients.start(2)),
                         "a coefficient body — {int,int}, {,int}, {int,}, {int}, or a sugar encoding such as {*}, {**}, {?}, {??}, {+}");
             }
         }
@@ -1004,8 +1085,7 @@ public class mParser {
         int position = 0;
         while (position < text.length()) {
             final Step step = step(prepared, position, previous);
-            if (null != step.fault())
-                return step.fault();
+            if (null != step.fault()) return step.fault();
             statements.add(step.statement());
             previous = step.statement();
             position = step.next();
@@ -1044,8 +1124,7 @@ public class mParser {
          * The next statement, or {@code noobj} when the source is exhausted or has faulted.
          */
         public Obj next() {
-            if (!hasNext())
-                return noobj();
+            if (!hasNext()) return noobj();
             final Step step = step(this.prepared, this.position, this.previous);
             if (null != step.fault()) {
                 this.fault = step.fault();
@@ -1073,8 +1152,7 @@ public class mParser {
      * {@code end()} instruction, so a statement is closed when its last instruction is one.
      */
     private static boolean endsStatement(final Obj statement) {
-        if (null == statement)
-            return false;
+        if (null == statement) return false;
         if (statement.isCode()) {
             final List<Inst> insts = statement.asCode().jvm();
             return !insts.isEmpty()
@@ -1092,15 +1170,18 @@ public class mParser {
     private static Obj parseFail(final Prepared prepared, final Result failure) {
         final int position = prepared.toOriginal(failure.getPosition());
         final int[] lc = Token.lineAndColumnOf(prepared.original(), position);
-        return parseFail(new ParseFault(
-                formatParseError(failure, prepared), prepared.original(), lc[0], lc[1], position));
+        return parseFail(
+                new ParseFault(formatParseError(failure, prepared), prepared.original(), lc[0], lc[1], position));
     }
 
     private static Obj parseFail(final Prepared prepared, final int position, final String message) {
         final int[] lc = Token.lineAndColumnOf(prepared.original(), position);
         return parseFail(new ParseFault(
                 "parse error at line %d, col %d: %s".formatted(lc[0], lc[1], message),
-                prepared.original(), lc[0], lc[1], position));
+                prepared.original(),
+                lc[0],
+                lc[1],
+                position));
     }
 
     /**
@@ -1129,17 +1210,14 @@ public class mParser {
      * built by hand).
      */
     private static Obj assemble(final List<Obj> statements) {
-        if (statements.isEmpty())
-            return noobj();
+        if (statements.isEmpty()) return noobj();
         // One expression is that expression. Several are the chain the grammar built, joined
         // as parsed: ';' is sugar for an end() INST — an Obj with a place in the chain — so
         // nothing is stripped, inserted, or normalized away here. A ';' that produced an
         // end() stays in the program for whoever applies it.
-        if (statements.size() == 1)
-            return statements.get(0);
+        if (statements.size() == 1) return statements.get(0);
         final List<Inst> insts = new ArrayList<>();
-        for (final Obj statement : statements)
-            appendToInstList(insts, statement);
+        for (final Obj statement : statements) appendToInstList(insts, statement);
         return MCode.of(startAfterEnd(insts), Tokens.CODE_TID, null).tryToInst();
     }
 
@@ -1155,7 +1233,8 @@ public class mParser {
         final List<Inst> started = new ArrayList<>(insts.size() + 1);
         for (int i = 0; i < insts.size(); i++) {
             started.add(insts.get(i));
-            if (END_INST_TID.equals(insts.get(i).tid().basePath()) && i + 1 < insts.size()
+            if (END_INST_TID.equals(insts.get(i).tid().basePath())
+                    && i + 1 < insts.size()
                     && !START_INST_TID.equals(insts.get(i + 1).tid().basePath())
                     && !END_INST_TID.equals(insts.get(i + 1).tid().basePath()))
                 started.add(instB(START_INST_TID, lst(noobj())));
@@ -1175,8 +1254,8 @@ public class mParser {
         private final int column;
         private final int position;
 
-        private ParseFault(final String message, final String source,
-                           final int line, final int column, final int position) {
+        private ParseFault(
+                final String message, final String source, final int line, final int column, final int position) {
             super(message, null, true);
             this.source = source;
             this.line = line;
@@ -1243,8 +1322,16 @@ public class mParser {
 
     public static Parser m_comment() {
         return choice(
-                seq(of("[--").trim(), any().starGreedy(of("--]")), of("--]").trim()),
-                seq(of("[==").trim(), any().starGreedy(of("==]")), of("==]").trim())).trim().map(t -> noobj());
+                        seq(
+                                of("[--").trim(),
+                                any().starGreedy(of("--]")),
+                                of("--]").trim()),
+                        seq(
+                                of("[==").trim(),
+                                any().starGreedy(of("==]")),
+                                of("==]").trim()))
+                .trim()
+                .map(t -> noobj());
     }
 
     public static Parser m_furi() {
@@ -1263,8 +1350,15 @@ public class mParser {
      */
     public static Parser m_furi_ip_literal() {
         final Parser hexOrDot = anyOf("0123456789abcdefABCDEF.");
-        return seq(of("//"), of('['), hexOrDot.star(), of(':'), hexOrDot.or(of(':')).star(),
-                opt(seq(of('%'), word().or(anyOf(".~-%")).plus()), null), of(']')).flatten();
+        return seq(
+                        of("//"),
+                        of('['),
+                        hexOrDot.star(),
+                        of(':'),
+                        hexOrDot.or(of(':')).star(),
+                        opt(seq(of('%'), word().or(anyOf(".~-%")).plus()), null),
+                        of(']'))
+                .flatten();
     }
 
     /**
@@ -1276,34 +1370,62 @@ public class mParser {
         return seq(of('~').not(), element).or(seq(of('~'), element.and()));
     }
 
-    private static Parser m_furi_internal(final String furiCharacterSet, final boolean polynomial, final boolean coefficient, final boolean query, final boolean allowLeadingBranch) {
-        // a quoted uri reads every spelling of a location, :: included (<::a::{b,c}>, </a/b::x>); bare, a :: is a type's
+    private static Parser m_furi_internal(
+            final String furiCharacterSet,
+            final boolean polynomial,
+            final boolean coefficient,
+            final boolean query,
+            final boolean allowLeadingBranch) {
+        // a quoted uri reads every spelling of a location, :: included (<::a::{b,c}>, </a/b::x>); bare, a :: is a
+        // type's
         // (nat::29), so a bare location is read from its anchor (m_furi_location)
-        final Parser element = (allowLeadingBranch ? m_furi_machine_branch().or(m_furi_ip_literal()) : m_furi_ip_literal())
-                .or(m_furi_host_branch()).or(word()).or(m_furi_template()).or(m_furi_branch_literal()).or(m_furi_coefficient_marked_atom())
-                .or(allowLeadingBranch ? seq(of("->").not(), anyOf(furiCharacterSet)) : seq(of("::").not(), of("->").not(), anyOf(furiCharacterSet)));
+        final Parser element = (allowLeadingBranch
+                        ? m_furi_machine_branch().or(m_furi_ip_literal())
+                        : m_furi_ip_literal())
+                .or(m_furi_host_branch())
+                .or(word())
+                .or(m_furi_template())
+                .or(m_furi_branch_literal())
+                .or(m_furi_coefficient_marked_atom())
+                .or(
+                        allowLeadingBranch
+                                ? seq(of("->").not(), anyOf(furiCharacterSet))
+                                : seq(of("::").not(), of("->").not(), anyOf(furiCharacterSet)));
         // a quoted uri may lead with its span before a `/` (`<{2}/m/int{3}>`): the text goes to f(), which reads it
         // ...and so may a quoted location (<{2}::a>, <{2}~::c>)
-        final Parser first = allowLeadingBranch ? seq(m_furi_coefficient(), choice(of('/'), of("::"), of("~::")).and()).or(m_furi_leading_coefficient_marked_atom()).or(element) : element;
-        // a bare uri (m_furi_bare) keeps a '~' past its first character only before another uri character (m_furi_rest);
+        final Parser first = allowLeadingBranch
+                ? seq(m_furi_coefficient(), choice(of('/'), of("::"), of("~::")).and())
+                        .or(m_furi_leading_coefficient_marked_atom())
+                        .or(element)
+                : element;
+        // a bare uri (m_furi_bare) keeps a '~' past its first character only before another uri character
+        // (m_furi_rest);
         // a quoted one has its own closer and keeps every '~'
-        final Parser contentParser = seq(first, (allowLeadingBranch ? element : m_furi_rest(element)).star()).flatten();
+        final Parser contentParser = seq(first, (allowLeadingBranch ? element : m_furi_rest(element)).star())
+                .flatten();
         final Parser leadingBraceGuard = allowLeadingBranch ? of("") : of('{').not();
         // A POINT THE TEXT ITSELF SPELLS STANDS when none follows it here: past the data a // is data, so the brace
         // after it is the uri's own point (</a//{2}> is /a// with {2}), though the host branch took its text
-        return new FuriPolyRuleParser(seq(of('-').not(), leadingBraceGuard, contentParser,
-                opt(polynomial ? m_furi_poly_type() : none(), null),
-                opt(coefficient ? m_furi_coefficient() : none(), null),
-                opt(query ? m_furi_query() : none(), null)).map(t -> {
-            final String point = pick(t, 4);
-            final fURI read = f(pick(t, 2)).poly(pick(t, 3)).qString(pick(t, 5));
-            return null == point ? read : read.p(coefficientOrOne(point));
-        }));
+        return new FuriPolyRuleParser(seq(
+                        of('-').not(),
+                        leadingBraceGuard,
+                        contentParser,
+                        opt(polynomial ? m_furi_poly_type() : none(), null),
+                        opt(coefficient ? m_furi_coefficient() : none(), null),
+                        opt(query ? m_furi_query() : none(), null))
+                .map(t -> {
+                    final String point = pick(t, 4);
+                    final fURI read = f(pick(t, 2)).poly(pick(t, 3)).qString(pick(t, 5));
+                    return null == point ? read : read.p(coefficientOrOne(point));
+                }));
     }
 
-    public static Parser m_furi(final String furiCharacterSet, final boolean polynomial, final boolean coefficient, final boolean query) {
-        // {x}y BEFORE {0} (Marko, 2026-11-19): a coefficient leads the uri after it, a zero one too, so {0}3 is 3 with a
-        // zero coefficient, as {2}2 is 2 with {2}. Only the zero has a form with no y, {0}, the noobj shorthand, so it is
+    public static Parser m_furi(
+            final String furiCharacterSet, final boolean polynomial, final boolean coefficient, final boolean query) {
+        // {x}y BEFORE {0} (Marko, 2026-11-19): a coefficient leads the uri after it, a zero one too, so {0}3 is 3 with
+        // a
+        // zero coefficient, as {2}2 is 2 with {2}. Only the zero has a form with no y, {0}, the noobj shorthand, so it
+        // is
         // tried last. Tried first, it took the {0} of a q value and left the rest unread: start?hop={0}3(…) parsed as
         // start(start?hop={0}).3(…), with an instruction named 3
         return choice(
@@ -1312,10 +1434,18 @@ public class mParser {
                 seq(of('<'), m_furi_coefficient(), of('>')).map(x -> empty().p(coefficientOrOne(pick(x, 1)))),
                 // THE EMPTY URI WITH A QUERY (Marko, 2026-12-03): <?hop=0> and <{2}?hop=0> are fURIs the serializer
                 // writes, so they read back; bare, a ? after a value is the isa sugar, so only the bracketed form. Only
-                // where a query is read: the query's own dom/rng reads a uri without one, and building it here would recurse
-                query ? seq(of('<'), opt(m_furi_coefficient(), null), m_furi_query(), of('>'))
-                        .map(x -> empty().p(coefficientOrOne(pick(x, 1))).qString(pick(x, 2))) : none(),
-                seq(of('<'), m_furi_internal(FULL_FURI_CHARS, polynomial, coefficient, query, true), labeledCloser(of('>'), "'>' to close the uri")).pick(1),
+                // where a query is read: the query's own dom/rng reads a uri without one, and building it here would
+                // recurse
+                query
+                        ? seq(of('<'), opt(m_furi_coefficient(), null), m_furi_query(), of('>'))
+                                .map(x ->
+                                        empty().p(coefficientOrOne(pick(x, 1))).qString(pick(x, 2)))
+                        : none(),
+                seq(
+                                of('<'),
+                                m_furi_internal(FULL_FURI_CHARS, polynomial, coefficient, query, true),
+                                labeledCloser(of('>'), "'>' to close the uri"))
+                        .pick(1),
                 m_furi_bare(furiCharacterSet, polynomial, coefficient, query),
                 of("{0}").trim().map(t -> NOOBJ));
     }
@@ -1325,13 +1455,17 @@ public class mParser {
      * ({@code uri{4}::e}), not a stream. Parse the coefficient first, then the flat uri, and attach the coefficient.
      * A leading {@code {…}} that is NOT a coefficient (a branch) is rejected — it is a stream (objs), not a uri.
      */
-    private static Parser m_furi_bare(final String furiCharacterSet, final boolean polynomial, final boolean coefficient, final boolean query) {
-        return m_furi_location(furiCharacterSet, polynomial, coefficient, query).or(seq(opt(m_furi_coefficient(), null), m_furi_internal(furiCharacterSet, polynomial, coefficient, query, false))
-                .map(t -> {
-                    final String c = pick(t, 0);
-                    final fURI f = pick(t, 1);
-                    return null == c ? f : f.p(coefficientOrOne(c));
-                }));
+    private static Parser m_furi_bare(
+            final String furiCharacterSet, final boolean polynomial, final boolean coefficient, final boolean query) {
+        return m_furi_location(furiCharacterSet, polynomial, coefficient, query)
+                .or(seq(
+                                opt(m_furi_coefficient(), null),
+                                m_furi_internal(furiCharacterSet, polynomial, coefficient, query, false))
+                        .map(t -> {
+                            final String c = pick(t, 0);
+                            final fURI f = pick(t, 1);
+                            return null == c ? f : f.p(coefficientOrOne(c));
+                        }));
     }
 
     /**
@@ -1343,31 +1477,54 @@ public class mParser {
      * ({@code {0}::T}): a counted location is bracketed ({@code <{2}::a>}), and so is one written data first
      * ({@code </a/b::x>}).
      */
-    private static Parser m_furi_location(final String furiCharacterSet, final boolean polynomial, final boolean coefficient, final boolean query) {
-        final Parser host = seq(choice(m_furi_ip_literal(), m_furi_host_branch(), seq(of("//"), word().or(anyOf("~%$!#_-+*")).plus())),
+    private static Parser m_furi_location(
+            final String furiCharacterSet, final boolean polynomial, final boolean coefficient, final boolean query) {
+        final Parser host = seq(
+                choice(
+                        m_furi_ip_literal(),
+                        m_furi_host_branch(),
+                        seq(of("//"), word().or(anyOf("~%$!#_-+*")).plus())),
                 opt(seq(of(':'), digit().plus()), null));
         // a route's hosts lead its last one's machine part too (//0//1::b)
         final Parser anchor = choice(of("::").and(), seq(of('~'), of("::").and()), seq(host.plus(), of("::").and()));
-        final Parser element = m_furi_machine_branch().or(m_furi_ip_literal()).or(m_furi_host_branch()).or(word()).or(m_furi_template())
-                .or(m_furi_branch_literal()).or(m_furi_coefficient_marked_atom()).or(seq(of("->").not(), anyOf(furiCharacterSet)));
+        final Parser element = m_furi_machine_branch()
+                .or(m_furi_ip_literal())
+                .or(m_furi_host_branch())
+                .or(word())
+                .or(m_furi_template())
+                .or(m_furi_branch_literal())
+                .or(m_furi_coefficient_marked_atom())
+                .or(seq(of("->").not(), anyOf(furiCharacterSet)));
         // a point the text itself spells stands when none follows it, as in m_furi_internal (//0::a/x//{2})
-        return new FuriPolyRuleParser(seq(seq(anchor, m_furi_rest(element).star()).flatten(),
-                opt(polynomial ? m_furi_poly_type() : none(), null),
-                opt(coefficient ? m_furi_coefficient() : none(), null),
-                opt(query ? m_furi_query() : none(), null)).map(t -> {
-            final String point = pick(t, 2);
-            final fURI read = f(pick(t, 0)).poly(pick(t, 1)).qString(pick(t, 3));
-            return null == point ? read : read.p(coefficientOrOne(point));
-        }));
+        return new FuriPolyRuleParser(seq(
+                        seq(anchor, m_furi_rest(element).star()).flatten(),
+                        opt(polynomial ? m_furi_poly_type() : none(), null),
+                        opt(coefficient ? m_furi_coefficient() : none(), null),
+                        opt(query ? m_furi_query() : none(), null))
+                .map(t -> {
+                    final String point = pick(t, 2);
+                    final fURI read = f(pick(t, 0)).poly(pick(t, 1)).qString(pick(t, 3));
+                    return null == point ? read : read.p(coefficientOrOne(point));
+                }));
     }
 
     public static Parser m_furi_poly_type() {
-        return seq(of('[').trim(),
-                seq(opt(m_furi_coefficient(), cInt.ONE()), m_furi(REDUCED_FURI_CHARS, false, true, false), opt(seq(of("=>").trim(), m_furi(REDUCED_FURI_CHARS, false, true, false)), "")).flatten()
-                        .separatedBy(of(',').trim()),
-                labeledCloser(of(']').trim(),
-                        "']' to close the uri poly — a uri poly can not nest (an element is a type, not another poly)"))
-                .map(t -> ((List) (pick(t, 1))).stream().filter(c -> !c.equals(',')).map(Object::toString).toList());
+        return seq(
+                        of('[').trim(),
+                        seq(
+                                        opt(m_furi_coefficient(), cInt.ONE()),
+                                        m_furi(REDUCED_FURI_CHARS, false, true, false),
+                                        opt(seq(of("=>").trim(), m_furi(REDUCED_FURI_CHARS, false, true, false)), ""))
+                                .flatten()
+                                .separatedBy(of(',').trim()),
+                        labeledCloser(
+                                of(']').trim(),
+                                "']' to close the uri poly — a uri poly can not nest (an element is a type, not another poly)"))
+                .map(t -> ((List) (pick(t, 1)))
+                        .stream()
+                                .filter(c -> !c.equals(','))
+                                .map(Object::toString)
+                                .toList());
     }
 
     /**
@@ -1378,14 +1535,24 @@ public class mParser {
      * is a coefficient-marked atom and {@code c} is a plain atom.
      */
     public static Parser m_furi_branch() {
-        return seq(of('{').trim(),
-                labeled(seq(of('}').not(),
-                                seq(opt(m_furi_coefficient(), cInt.ONE()), m_furi(REDUCED_FURI_CHARS, false, true, false)).flatten())
-                                .map(t -> pick(t, 1)),
-                        "a coefficient body — {int,int}, {,int}, {int,}, {int}, or a sugar encoding such as {*}, {+}, {?}")
-                        .separatedBy(of(',').trim()),
-                of('}').trim())
-                .map(t -> ((List) (pick(t, 1))).stream().filter(c -> !c.equals(',')).map(Object::toString).toList());
+        return seq(
+                        of('{').trim(),
+                        labeled(
+                                        seq(
+                                                        of('}').not(),
+                                                        seq(
+                                                                        opt(m_furi_coefficient(), cInt.ONE()),
+                                                                        m_furi(REDUCED_FURI_CHARS, false, true, false))
+                                                                .flatten())
+                                                .map(t -> pick(t, 1)),
+                                        "a coefficient body — {int,int}, {,int}, {int,}, {int}, or a sugar encoding such as {*}, {+}, {?}")
+                                .separatedBy(of(',').trim()),
+                        of('}').trim())
+                .map(t -> ((List) (pick(t, 1)))
+                        .stream()
+                                .filter(c -> !c.equals(','))
+                                .map(Object::toString)
+                                .toList());
     }
 
     /**
@@ -1395,9 +1562,13 @@ public class mParser {
      * Handles one level of nesting (a coefficient inside a branch).
      */
     public static Parser m_furi_branch_literal() {
-        return seq(m_furi_coefficient().not(), of('{'),
-                labeled(m_furi_branch_body(), "a coefficient body — {int,int}, {,int}, {int,}, {int}, or a sugar encoding such as {*}, {+}, {?}"),
-                of('}'))
+        return seq(
+                        m_furi_coefficient().not(),
+                        of('{'),
+                        labeled(
+                                m_furi_branch_body(),
+                                "a coefficient body — {int,int}, {,int}, {int,}, {int}, or a sugar encoding such as {*}, {+}, {?}"),
+                        of('}'))
                 .map(t -> "{" + pick(t, 2) + "}");
     }
 
@@ -1426,7 +1597,11 @@ public class mParser {
      * A branch's body, the text between its braces, holding one level of nested braces (a point on an element).
      */
     private static Parser m_furi_branch_body() {
-        return seq(of('{'), noneOf("}").star(), of('}')).flatten().or(noneOf("}")).plus().flatten();
+        return seq(of('{'), noneOf("}").star(), of('}'))
+                .flatten()
+                .or(noneOf("}"))
+                .plus()
+                .flatten();
     }
 
     /**
@@ -1446,8 +1621,7 @@ public class mParser {
      * {@link #m_furi_coefficient_marked_atom()} without the mandatory slash.
      */
     private static Parser m_furi_leading_coefficient_marked_atom() {
-        return seq(m_furi_coefficient(), word().or(m_furi_template()))
-                .map(t -> "{" + pick(t, 0) + "}" + pick(t, 1));
+        return seq(m_furi_coefficient(), word().or(m_furi_template())).map(t -> "{" + pick(t, 0) + "}" + pick(t, 1));
     }
 
     /**
@@ -1474,24 +1648,35 @@ public class mParser {
      * rec, whose span is its power under the walk join ({@code [a=>b]{-1}}, {@code [a=>b,b=>c]{+}}; Rec.Helper.power).
      */
     private static Parser m_value_span() {
-        return seq(of('{'), digit().plus().flatten(), of('}')).map(t -> cInt.of(Long.parseLong(mParser.<String>pick(t, 1))));
+        return seq(of('{'), digit().plus().flatten(), of('}'))
+                .map(t -> cInt.of(Long.parseLong(mParser.<String>pick(t, 1))));
     }
 
     public static Parser m_furi_coefficient() {
-        return seq(of('{'), labeled(choice(
-                                seq(opt(seq(opt(of('-'), ""), digit().plus()), ""), of(','), opt(seq(opt(of('-'), ""), digit().plus()), "")).flatten(),
-                                seq(opt(of('-'), ""), digit().plus()).flatten().map(t -> t + "," + t),
-                                of(","),
-                                of("**"),
-                                of("-*"),
-                                of("-?"),
-                                of('*'),
-                                of('+'),
-                                of('-'),
-                                of("??"),
-                                of('?')),
-                        "a coefficient body — {int,int}, {,int}, {int,}, {int}, or a sugar encoding such as {*}, {**}, {?}, {??}, {+}"),
-                of('}')).map(t -> pick(t, 1).toString());
+        return seq(
+                        of('{'),
+                        labeled(
+                                choice(
+                                        seq(
+                                                        opt(seq(opt(of('-'), ""), digit().plus()), ""),
+                                                        of(','),
+                                                        opt(seq(opt(of('-'), ""), digit().plus()), ""))
+                                                .flatten(),
+                                        seq(opt(of('-'), ""), digit().plus())
+                                                .flatten()
+                                                .map(t -> t + "," + t),
+                                        of(","),
+                                        of("**"),
+                                        of("-*"),
+                                        of("-?"),
+                                        of('*'),
+                                        of('+'),
+                                        of('-'),
+                                        of("??"),
+                                        of('?')),
+                                "a coefficient body — {int,int}, {,int}, {int,}, {int}, or a sugar encoding such as {*}, {**}, {?}, {??}, {+}"),
+                        of('}'))
+                .map(t -> pick(t, 1).toString());
     }
 
     /**
@@ -1503,8 +1688,7 @@ public class mParser {
         // Match ${ followed by any characters (including nested parens) until }
         // We need to handle balanced braces, but for simplicity we'll match non-} chars
         // For expressions with nested braces like ${[a=>b]}, we'd need more complex parsing
-        return seq(of("${"), noneOf("}").star().flatten(), of("}"))
-                .map(t -> "${" + pick(t, 1) + "}");
+        return seq(of("${"), noneOf("}").star().flatten(), of("}")).map(t -> "${" + pick(t, 1) + "}");
     }
 
     private static Parser m_furi_query_key() {
@@ -1513,19 +1697,43 @@ public class mParser {
 
     public static Parser m_furi_query() {
         // Query parser: handles dom<=rng, key=value pairs, and ${...} template expressions
-        return seq(of("?"), seq(
-                opt(m_furi_inst_dom_rng(), ""),
-                opt(of("&"), ""),
-                opt(choice(
-                        m_furi_template(), // Template expressions like ${[q=>hello]}
-                        seq(m_furi_query_key(),
-                                opt(seq(of("="), labeled(choice(
-                                                seq(of("["), word().or(anyOf(QMAP_POLY_VALUE_CHARS)).star(), of("]")),
-                                                m_furi_no_query(),
-                                                word().or(anyOf(QMAP_VALUE_CHARS)).plus()),
-                                        "a value for the query parameter ('=' must be followed by one)")), ""))
-                ).separatedBy(of("&")), "").flatten())
-        ).map(t -> mParser.<List<String>>pick(t, 1).stream().reduce((a, b) -> a + b).orElse(""));
+        return seq(
+                        of("?"),
+                        seq(
+                                opt(m_furi_inst_dom_rng(), ""),
+                                opt(of("&"), ""),
+                                opt(
+                                                choice(
+                                                                m_furi_template(), // Template expressions like
+                                                                // ${[q=>hello]}
+                                                                seq(
+                                                                        m_furi_query_key(),
+                                                                        opt(
+                                                                                seq(
+                                                                                        of("="),
+                                                                                        labeled(
+                                                                                                choice(
+                                                                                                        seq(
+                                                                                                                of("["),
+                                                                                                                word().or(
+                                                                                                                                anyOf(
+                                                                                                                                        QMAP_POLY_VALUE_CHARS))
+                                                                                                                        .star(),
+                                                                                                                of(
+                                                                                                                        "]")),
+                                                                                                        m_furi_no_query(),
+                                                                                                        word().or(
+                                                                                                                        anyOf(
+                                                                                                                                QMAP_VALUE_CHARS))
+                                                                                                                .plus()),
+                                                                                                "a value for the query parameter ('=' must be followed by one)")),
+                                                                                "")))
+                                                        .separatedBy(of("&")),
+                                                "")
+                                        .flatten()))
+                .map(t -> mParser.<List<String>>pick(t, 1).stream()
+                        .reduce((a, b) -> a + b)
+                        .orElse(""));
     }
 
     public static Parser m_furi_inst_dom_rng() {
@@ -1533,40 +1741,38 @@ public class mParser {
         // ?<={*}(…) is a barrier and ?<={2,3}(…) takes two or three, and {0} stays the zero type, so ?{0}<=str(…) is a
         // terminal and ?int{*}<={0}(…) an initial. Alone, with no <=, a coefficient is the dom: ?{*}(…), ?{5}(…). It
         // must be followed by the args or the next query key, so a uri's ?{2}int::T stays the isa it was
-        final Parser side = choice(m_furi(REDUCED_FURI_CHARS, true, true, false),
+        final Parser side = choice(
+                m_furi(REDUCED_FURI_CHARS, true, true, false),
                 m_furi_coefficient().map(c -> coefficientOrOne(c).isZero() ? NOOBJ : ALL.p(coefficientOrOne(c))));
-        return choice(seq(
-                opt(side, null),
-                of("<=").trim(),
-                opt(side, null)),
-                seq(m_furi_coefficient(), anyOf("(&").and()).map(t -> {
-                    final cInt c = coefficientOrOne(pick(t, 0));
-                    return Arrays.asList(null, "<=", c.isZero() ? NOOBJ : ALL.p(c));
-                }))
+        return choice(
+                        seq(opt(side, null), of("<=").trim(), opt(side, null)),
+                        seq(m_furi_coefficient(), anyOf("(&").and()).map(t -> {
+                            final cInt c = coefficientOrOne(pick(t, 0));
+                            return Arrays.asList(null, "<=", c.isZero() ? NOOBJ : ALL.p(c));
+                        }))
                 .map(t -> {
                     String domrng = "";
                     final fURI dom = pick(t, 2);
                     final fURI rng = pick(t, 0);
-                    if (null != dom)
-                        domrng = "dom=" + dom;
+                    if (null != dom) domrng = "dom=" + dom;
                     if (null != rng) {
-                        if (null != dom)
-                            domrng = domrng + "&";
+                        if (null != dom) domrng = domrng + "&";
                         domrng = domrng + "rng=" + rng;
                     }
                     return domrng;
                 });
-
-
     }
-
 
     public static Parser m_inst_furi() {
         // AN INSTRUCTION IS {span}inst{point}, as a type is: a leading coefficient is a run of the instruction (Marko,
         // 2026-11-09: {2}plus{3}(34) is plus{3}(34).plus{3}(34)), so it is the tid's span, not the point m_furi_bare
         // would read it as. Every span stays on the tid, a run a code pattern matches and applying walks (Marko,
         // 2026-11-15), and m_code drops a zero one: a zero run is no step
-        return seq(opt(m_furi_coefficient(), null), m_furi(REDUCED_FURI_CHARS, true, true, false), opt(m_furi_query(), ""), opt(of("::").trim(), "::"))
+        return seq(
+                        opt(m_furi_coefficient(), null),
+                        m_furi(REDUCED_FURI_CHARS, true, true, false),
+                        opt(m_furi_query(), ""),
+                        opt(of("::").trim(), "::"))
                 .map(t -> {
                     final fURI tid = mParser.<fURI>pick(t, 1).qString(mParser.pick(t, 2));
                     return null == pick(t, 0) ? tid : tid.s(coefficientOrOne(pick(t, 0)));
@@ -1591,8 +1797,9 @@ public class mParser {
 
     public static Parser m_objs() {
         return choice(
-                seq(of('{').trim(), of(',').trim(), of('}').trim()),
-                seq(of('{').trim(), m_call_prefix(MAP_INST_TID).separatedBy(of(',').trim()), of('}').trim()).pick(1))
+                        seq(of('{').trim(), of(',').trim(), of('}').trim()),
+                        seq(of('{').trim(), m_call_prefix(MAP_INST_TID).separatedBy(of(',').trim()), of('}').trim())
+                                .pick(1))
                 .map(t -> objs(((List) t).stream().filter(x -> x instanceof Obj).toList()));
     }
 
@@ -1656,15 +1863,13 @@ public class mParser {
         @Override
         public Result parseOn(final Context ctx) {
             final Result result = this.inner.parseOn(ctx);
-            if (result.isFailure())
-                return result;
+            if (result.isFailure()) return result;
             final String text = ctx.getBuffer().substring(ctx.getPosition(), result.getPosition());
             final int close = text.lastIndexOf('}');
-            if (close < 0)
-                return result;
+            if (close < 0) return result;
             final int open = text.lastIndexOf('{', close);
             if (open < 0 || (open > 0 && text.charAt(open - 1) == '/'))
-                return result;                                   // a path branch, not a coefficient
+                return result; // a path branch, not a coefficient
             try {
                 cInt.of(text.substring(open + 1, close));
             } catch (final Exception e) {
@@ -1694,25 +1899,45 @@ public class mParser {
     public static Parser m_type_prefix(final fURI baseType) {
         // a type is {span}type{point}: a leading coefficient is the span (how many in a row), not the point that
         // m_furi_bare would read it as; `{0}::T` is the noobj type, so a coefficient right before `::` is not a span
-        return (null == baseType) ? seq(opt(seq(m_furi_coefficient(), of("::").not()).pick(0), null),
-                m_furi(REDUCED_FURI_CHARS, true, true, true), of("://").not(), of(":").repeat(2, Integer.MAX_VALUE))
-                .map(t -> null == pick(t, 0) ? pick(t, 1) : mParser.<fURI>pick(t, 1).s(coefficientOrOne(pick(t, 0)))) :
-                opt(choice(seq(m_furi(REDUCED_FURI_CHARS, true, true, true), of("://").not(), of(":").repeat(2, Integer.MAX_VALUE)).pick(0), m_furi_coefficient().map(t -> {
-                    try {
-                        return baseType.p(coefficientOrOne(t));
-                    } catch (Exception e) {
-                        return baseType;
-                    }
-                })), baseType);
+        return (null == baseType)
+                ? seq(
+                                opt(seq(m_furi_coefficient(), of("::").not()).pick(0), null),
+                                m_furi(REDUCED_FURI_CHARS, true, true, true),
+                                of("://").not(),
+                                of(":").repeat(2, Integer.MAX_VALUE))
+                        .map(t -> null == pick(t, 0)
+                                ? pick(t, 1)
+                                : mParser.<fURI>pick(t, 1).s(coefficientOrOne(pick(t, 0))))
+                : opt(
+                        choice(
+                                seq(
+                                                m_furi(REDUCED_FURI_CHARS, true, true, true),
+                                                of("://").not(),
+                                                of(":").repeat(2, Integer.MAX_VALUE))
+                                        .pick(0),
+                                m_furi_coefficient().map(t -> {
+                                    try {
+                                        return baseType.p(coefficientOrOne(t));
+                                    } catch (Exception e) {
+                                        return baseType;
+                                    }
+                                })),
+                        baseType);
     }
 
     public static Parser m_vid_postfix() {
         // A BRACKETED VID READS ITS QUERY (Marko, 2026-12-01), as the > closes it: the writer brackets every uri that
         // carries one (ObjmtronSerializer.requiresQuoting). A bare vid reads none, as a ? after it is the is sugar; a
         // value and a type's name read theirs bare and bracketed alike
-        return opt(seq(of('@'), choice(
-                seq(of('<'), m_furi_internal(FULL_FURI_CHARS, true, false, true, true), of('>')).pick(1),
-                m_furi(REDUCED_FURI_CHARS, true, false, false))).map(t -> pick(t, 1)), null);
+        return opt(
+                seq(
+                                of('@'),
+                                choice(
+                                        seq(of('<'), m_furi_internal(FULL_FURI_CHARS, true, false, true, true), of('>'))
+                                                .pick(1),
+                                        m_furi(REDUCED_FURI_CHARS, true, false, false)))
+                        .map(t -> pick(t, 1)),
+                null);
     }
 
     public static Parser m_fail() {
@@ -1721,7 +1946,13 @@ public class mParser {
         // fail's own message, each following bracket is one level of cause
         // (reading right gets you to the source of the fail). This mirrors
         // writeFail's rendering, so parse(write(fail)) preserves the stack.
-        return seq(choice(of("fail"), of(Tokens.FAIL_TID.toString())), of("::"), seq(of('[').trim(), m_obj(), of(']').trim()).map(t -> pick(t, 1)).plus(), m_vid_postfix())
+        return seq(
+                        choice(of("fail"), of(Tokens.FAIL_TID.toString())),
+                        of("::"),
+                        seq(of('[').trim(), m_obj(), of(']').trim())
+                                .map(t -> pick(t, 1))
+                                .plus(),
+                        m_vid_postfix())
                 .map(t -> {
                     final Object test = pick(t, 2);
                     final List<Obj> objs = test instanceof List ? ((List) test) : List.of((Obj) test);
@@ -1733,8 +1964,7 @@ public class mParser {
                     // any diagnostic text can travel); the older raw spelling — fail::[a] — still reads through the
                     // obj's own text, so both parses agree on the message a reader sees.
                     MTronException chain = MTronException.of(messageOf(objs.get(n - 1)));
-                    for (int i = n - 2; i >= 0; i--)
-                        chain = MTronException.of(chain, messageOf(objs.get(i)));
+                    for (int i = n - 2; i >= 0; i--) chain = MTronException.of(chain, messageOf(objs.get(i)));
                     return fail(chain).vid(pick(t, 3));
                 });
     }
@@ -1744,26 +1974,59 @@ public class mParser {
     }
 
     public static Parser m_bool() {
-        return seq(m_type_prefix(Tokens.BOOL_TID), of("true").trim().or(of("false").trim()), opt(m_value_span(), cInt.ONE()), m_vid_postfix())
-                .map(t -> bool(pick(t, 1).equals("true"), mParser.<fURI>pick(t, 0).s(pick(t, 2)), pick(t, 3)));
+        return seq(
+                        m_type_prefix(Tokens.BOOL_TID),
+                        of("true").trim().or(of("false").trim()),
+                        opt(m_value_span(), cInt.ONE()),
+                        m_vid_postfix())
+                .map(t ->
+                        bool(pick(t, 1).equals("true"), mParser.<fURI>pick(t, 0).s(pick(t, 2)), pick(t, 3)));
     }
 
     public static Parser m_bytes() {
-        return seq(m_type_prefix(Tokens.BYTES_TID),
-                of("0x"), choice(digit(), anyOf("abcdefABCDEF")).plus().flatten(), opt(m_value_span(), cInt.ONE()), m_vid_postfix()).
-                map(t -> bytes(ByteBuffer.wrap(HexFormat.of().parseHex(mParser.<String>pick(t, 2))), mParser.<fURI>pick(t, 0).s(pick(t, 3)), pick(t, 4)));
+        return seq(
+                        m_type_prefix(Tokens.BYTES_TID),
+                        of("0x"),
+                        choice(digit(), anyOf("abcdefABCDEF")).plus().flatten(),
+                        opt(m_value_span(), cInt.ONE()),
+                        m_vid_postfix())
+                .map(t -> bytes(
+                        ByteBuffer.wrap(HexFormat.of().parseHex(mParser.<String>pick(t, 2))),
+                        mParser.<fURI>pick(t, 0).s(pick(t, 3)),
+                        pick(t, 4)));
     }
 
     public static Parser m_int() {
-        return seq(m_type_prefix(Tokens.INT_TID), seq(opt(of('-'), '+'), choice(of('0'), digit().plus()))
-                .flatten().trim(), opt(m_value_span(), cInt.ONE()), m_vid_postfix())
-                .map(t -> jnt(Long.parseLong(pick(t, 1).toString()), mParser.<fURI>pick(t, 0).s(pick(t, 2)), pick(t, 3)));
+        return seq(
+                        m_type_prefix(Tokens.INT_TID),
+                        seq(opt(of('-'), '+'), choice(of('0'), digit().plus()))
+                                .flatten()
+                                .trim(),
+                        opt(m_value_span(), cInt.ONE()),
+                        m_vid_postfix())
+                .map(t -> jnt(
+                        Long.parseLong(pick(t, 1).toString()),
+                        mParser.<fURI>pick(t, 0).s(pick(t, 2)),
+                        pick(t, 3)));
     }
 
     public static Parser m_real() {
-        return seq(m_type_prefix(Tokens.REAL_TID), seq(opt(of('-'), '+'), choice(of('0'), digit().plus()), of('.'), digit().plus(), opt(seq(of("E"), opt(of("-"), ""), digit().plus()), ""))
-                .flatten().trim(), opt(m_value_span(), cInt.ONE()), m_vid_postfix())
-                .map(t -> new MReal(Double.parseDouble(pick(t, 1).toString()), mParser.<fURI>pick(t, 0).s(pick(t, 2)), pick(t, 3)));
+        return seq(
+                        m_type_prefix(Tokens.REAL_TID),
+                        seq(
+                                        opt(of('-'), '+'),
+                                        choice(of('0'), digit().plus()),
+                                        of('.'),
+                                        digit().plus(),
+                                        opt(seq(of("E"), opt(of("-"), ""), digit().plus()), ""))
+                                .flatten()
+                                .trim(),
+                        opt(m_value_span(), cInt.ONE()),
+                        m_vid_postfix())
+                .map(t -> new MReal(
+                        Double.parseDouble(pick(t, 1).toString()),
+                        mParser.<fURI>pick(t, 0).s(pick(t, 2)),
+                        pick(t, 3)));
     }
 
     public static Parser m_str() {
@@ -1773,16 +2036,33 @@ public class mParser {
         // whole, the triple quote (tried first) claimed every failure where a string could have started, so a <…>
         // nested in a query value read "unclosed triple-quote". A double quote never opens with """: that is an
         // unclosed triple quote, which would otherwise read as the empty string "" and then an unclosed double quote.
-        final Parser singleQuote = seq(of('\''), labeled(seq(sqInner.starLazy(of('\'')), of('\'')),
-                "unclosed single-quote — missing closing '''")).flatten()
+        final Parser singleQuote = seq(
+                        of('\''),
+                        labeled(
+                                seq(sqInner.starLazy(of('\'')), of('\'')),
+                                "unclosed single-quote — missing closing '''"))
+                .flatten()
                 .map(t -> unescape(t.toString().substring(1, t.toString().length() - 1)));
-        final Parser doubleQuote = seq(of('"'), of("\"\"").not(), labeled(seq(dqInner.starLazy(of('"')), of('"')),
-                "unclosed double-quote — missing closing '\"'")).flatten()
+        final Parser doubleQuote = seq(
+                        of('"'),
+                        of("\"\"").not(),
+                        labeled(
+                                seq(dqInner.starLazy(of('"')), of('"')),
+                                "unclosed double-quote — missing closing '\"'"))
+                .flatten()
                 .map(t -> unescape(t.toString().substring(1, t.toString().length() - 1)));
-        final Parser tripleQuote = seq(of('"').repeat(3, 3), labeled(seq(any().starLazy(of('"').repeat(3, 3)),
-                of('"').repeat(3, 3)), "unclosed triple-quote — missing closing '\"\"\"'")).flatten()
+        final Parser tripleQuote = seq(
+                        of('"').repeat(3, 3),
+                        labeled(
+                                seq(any().starLazy(of('"').repeat(3, 3)), of('"').repeat(3, 3)),
+                                "unclosed triple-quote — missing closing '\"\"\"'"))
+                .flatten()
                 .map(t -> t.toString().substring(3, t.toString().length() - 3));
-        return seq(m_type_prefix(Tokens.STR_TID), choice(tripleQuote, singleQuote, doubleQuote), opt(m_value_span(), cInt.ONE()), m_vid_postfix())
+        return seq(
+                        m_type_prefix(Tokens.STR_TID),
+                        choice(tripleQuote, singleQuote, doubleQuote),
+                        opt(m_value_span(), cInt.ONE()),
+                        m_vid_postfix())
                 .map(t -> new MStr(mParser.pick(t, 1), mParser.<fURI>pick(t, 0).s(pick(t, 2)), pick(t, 3)));
     }
 
@@ -1796,11 +2076,11 @@ public class mParser {
         final StringBuilder sb = new StringBuilder(text.length());
         for (int i = 0; i < text.length(); i++) {
             final char c = text.charAt(i);
-            if ('\\' == c && i + 1 < text.length()
+            if ('\\' == c
+                    && i + 1 < text.length()
                     && ('\\' == text.charAt(i + 1) || '\'' == text.charAt(i + 1) || '"' == text.charAt(i + 1)))
                 sb.append(text.charAt(++i));
-            else
-                sb.append(c);
+            else sb.append(c);
         }
         return sb.toString();
     }
@@ -1811,11 +2091,18 @@ public class mParser {
         // power (a span a uri takes later is realized by MUri). It reads only after a quoted uri, the brackets marking
         // the locus: inside them a trailing {n} is the path's own point, as a bare a/b{n}'s is. A quoted uri is read
         // once, its span optional
-        final Parser span = seq(of('{'), seq(opt(of('-'), ""), digit().plus()).flatten(), of('}')).map(t -> Long.parseLong(mParser.<String>pick(t, 1)));
-        return seq(m_type_prefix(Tokens.URI_TID),
-                choice(seq(of('<').and(), m_furi(REDUCED_FURI_CHARS, true, true, true), opt(span, 1L)).map(t -> fURI.Helper.power(pick(t, 1), Typer.Helper.unfolds(Typer.UNFOLD_URI, mParser.<Long>pick(t, 2)))),
-                        m_furi(REDUCED_FURI_CHARS, true, true, true)),
-                m_vid_postfix()).map(t -> mParser.<fURI>pick(t, 0).isZero() ? noobj() : new MUri(pick(t, 1), pick(t, 0), pick(t, 2)));
+        final Parser span = seq(of('{'), seq(opt(of('-'), ""), digit().plus()).flatten(), of('}'))
+                .map(t -> Long.parseLong(mParser.<String>pick(t, 1)));
+        return seq(
+                        m_type_prefix(Tokens.URI_TID),
+                        choice(
+                                seq(of('<').and(), m_furi(REDUCED_FURI_CHARS, true, true, true), opt(span, 1L))
+                                        .map(t -> fURI.Helper.power(
+                                                pick(t, 1),
+                                                Typer.Helper.unfolds(Typer.UNFOLD_URI, mParser.<Long>pick(t, 2)))),
+                                m_furi(REDUCED_FURI_CHARS, true, true, true)),
+                        m_vid_postfix())
+                .map(t -> mParser.<fURI>pick(t, 0).isZero() ? noobj() : new MUri(pick(t, 1), pick(t, 0), pick(t, 2)));
     }
 
     public static Parser m_rel() {
@@ -1834,11 +2121,16 @@ public class mParser {
         // a type literal has two coefficient places, {span}int{point}::T, and none after the ::T: int::T{3} once
         // named the type /m/type{3}, a count no algebra reads (Marko, 2026-11-18: "We should not allow it to parse
         // until (and if) we find how it incorporates algebraically into mtron")
-        return seq(new TypeCoefficientParser(m_type_prefix(null)), of('T'),
-                opt(seq(of('['), opt(m_obj(), null), of(']')).map(t -> pick(t, 1)), null),
-                opt(seq(of('['), opt(m_obj(), null), of(']')).map(t -> pick(t, 1)), null),
-                m_vid_postfix())
-                .map(t -> T(Tuple.Pair.with(pick(t, 2), pick(t, 3)), pick(t, 0).toString().equals("noobj") ? NOOBJ_TID : pick(t, 0), pick(t, 4)));
+        return seq(
+                        new TypeCoefficientParser(m_type_prefix(null)),
+                        of('T'),
+                        opt(seq(of('['), opt(m_obj(), null), of(']')).map(t -> pick(t, 1)), null),
+                        opt(seq(of('['), opt(m_obj(), null), of(']')).map(t -> pick(t, 1)), null),
+                        m_vid_postfix())
+                .map(t -> T(
+                        Tuple.Pair.with(pick(t, 2), pick(t, 3)),
+                        pick(t, 0).toString().equals("noobj") ? NOOBJ_TID : pick(t, 0),
+                        pick(t, 4)));
     }
 
     /**
@@ -1855,63 +2147,76 @@ public class mParser {
         // '.' is the ring's multiplication; '{a,b}' is the ring's addition. A brace after
         // the dot is therefore a BRANCH, on the same footing as the dot rather than a
         // sugar: 1.plus(2).{plus(4),plus(10)} is 1.plus(2).branch(plus(4),plus(10)).
-        final Parser branch = seq(of('{').trim(),
-                labeled(m_obj().separatedBy(of(',').trim()),
-                        "a branch — objs separated by ',' inside '{...}'"),
-                of('}').trim())
-                .map(t -> instB(BRANCH_INST_TID, lst(((List<Object>) pick(t, 1)).stream()
-                        .filter(part -> part instanceof Obj)
-                        .filter(part -> !((Obj) part).isNoObj())
-                        .map(part -> (Obj) part)
-                        .toList())));
+        final Parser branch = seq(
+                        of('{').trim(),
+                        labeled(m_obj().separatedBy(of(',').trim()), "a branch — objs separated by ',' inside '{...}'"),
+                        of('}').trim())
+                .map(t -> instB(
+                        BRANCH_INST_TID,
+                        lst(((List<Object>) pick(t, 1))
+                                .stream()
+                                        .filter(part -> part instanceof Obj)
+                                        .filter(part -> !((Obj) part).isNoObj())
+                                        .map(part -> (Obj) part)
+                                        .toList())));
         return choice(
                 // '..' IS THE MAP INFIX (Marko, 2026-11-29): a non-inst obj has no inst to run, so it is applied by
                 // map — x..a is x.map(a). A brace stays the branch's (1..{a,b} is 1.{a,b}), so this never takes one
                 seq(of("..").trim(), of('{').trim().not(), m_obj(false))
                         .map(t -> instB(MAP_INST_TID, lst(mParser.<Obj>pick(t, 2)))),
                 seq(opt(of('.').trim(), null), m_inst()).map(t -> pick(t, 1)),
-                // A SPAN ON A BRANCH IS A RUN OF THE BRANCH (Marko, 2026-11-10), as a span on any instruction is its run:
+                // A SPAN ON A BRANCH IS A RUN OF THE BRANCH (Marko, 2026-11-10), as a span on any instruction is its
+                // run:
                 // 1.{2}{plus(34),plus(34),plus(34)} is 1.{2}branch(plus(34),plus(34),plus(34)), (a + a + a)^2, {9}69.
                 // Tried before the bare brace, which would read {2} as a branch of the one value 2
                 seq(of('.').trim(), m_furi_coefficient(), branch)
-                        .map(t -> mParser.<Inst>pick(t, 2).tid(mParser.<Inst>pick(t, 2).tid().s(coefficientOrOne(pick(t, 1))))),
+                        .map(t -> mParser.<Inst>pick(t, 2)
+                                .tid(mParser.<Inst>pick(t, 2).tid().s(coefficientOrOne(pick(t, 1))))),
                 seq(of('.').trim(), branch).map(t -> pick(t, 1)),
                 seq(of('.').trim(), m_obj(false)).map(t -> {
                     final Obj value = pick(t, 1);
                     // branch one already had its chance: never double-wrap an inst a wider
                     // grammar change may now allow here
-                    return value.isInst() || value.isCode()
-                            ? value
-                            : instB(MAP_INST_TID, lst(value));
+                    return value.isInst() || value.isCode() ? value : instB(MAP_INST_TID, lst(value));
                 }));
     }
 
     public static Parser m_code() {
         // only a typed prefix (code{2}::…) is the code's own: a bare leading coefficient is the first instruction's
         // span (m_inst_furi), so it is not read here as the code's coefficient
-        // A TYPE PREFIX THAT LEADS NO CHAIN IS NOT ONE: the code's own type (code{2}::…) is read first, and when no chain
+        // A TYPE PREFIX THAT LEADS NO CHAIN IS NOT ONE: the code's own type (code{2}::…) is read first, and when no
+        // chain
         // follows it, the chain is read from the same place without it. A wrap sugar's head reads like a prefix: before
         // this, ~knows::[weight=>?>0.4]~> and _/knows::[…]\_ took ~knows and _/knows for the code's type and failed
         // (docs/design/smooth-crumple-relations.md)
-        // A CODE IS ITS CHAIN, one element at least and no brackets around it (Marko, 2026-11-24: the |[…]| brackets are
+        // A CODE IS ITS CHAIN, one element at least and no brackets around it (Marko, 2026-11-24: the |[…]| brackets
+        // are
         // gone, and an empty code is the unit, spelled id())
-        final Parser prefixed = seq(seq(m_furi(REDUCED_FURI_CHARS, true, true, true), of("://").not(), of(":").repeat(2, Integer.MAX_VALUE)).pick(0),
-                m_chain_element().plus(), m_vid_postfix());
-        final Parser plain = seq(of("").map(t -> Tokens.CODE_TID), m_chain_element().plus(), m_vid_postfix());
-        return choice(prefixed, plain)
-                .map(t -> {
-                    // a span stays on its instruction, a run that applying it walks (Inst.Helper.runs), and a zero span
-                    // is id() (Marko, 2026-11-16): {0}plus(1) is plus(1) to the zero, the identity. The point stays
-                    // (Marko, 2026-11-17): {0}plus{3}(1) is c·f⁰, id{3}(), and {0}plus{0}(1) is the zero
-                    final List<Object> elements = mParser.<List<Object>>pick(t, 1).stream()
-                            .map(e -> e instanceof Obj obj ? zeroSpanIsId(obj) : e)
-                            .toList();
-                    return elements.size() == 1 ? elements.getFirst() : new MCode((List) startAfterEnd(elements
-                            .stream()
-                            .filter(x -> x instanceof Inst)
-                            .map(x -> (Inst) x)
-                            .toList()), pick(t, 0), pick(t, 2)).tryToInst();
-                });
+        final Parser prefixed = seq(
+                seq(m_furi(REDUCED_FURI_CHARS, true, true, true), of("://").not(), of(":").repeat(2, Integer.MAX_VALUE))
+                        .pick(0),
+                m_chain_element().plus(),
+                m_vid_postfix());
+        final Parser plain =
+                seq(of("").map(t -> Tokens.CODE_TID), m_chain_element().plus(), m_vid_postfix());
+        return choice(prefixed, plain).map(t -> {
+            // a span stays on its instruction, a run that applying it walks (Inst.Helper.runs), and a zero span
+            // is id() (Marko, 2026-11-16): {0}plus(1) is plus(1) to the zero, the identity. The point stays
+            // (Marko, 2026-11-17): {0}plus{3}(1) is c·f⁰, id{3}(), and {0}plus{0}(1) is the zero
+            final List<Object> elements = mParser.<List<Object>>pick(t, 1).stream()
+                    .map(e -> e instanceof Obj obj ? zeroSpanIsId(obj) : e)
+                    .toList();
+            return elements.size() == 1
+                    ? elements.getFirst()
+                    : new MCode(
+                                    (List) startAfterEnd(elements.stream()
+                                            .filter(x -> x instanceof Inst)
+                                            .map(x -> (Inst) x)
+                                            .toList()),
+                                    pick(t, 0),
+                                    pick(t, 2))
+                            .tryToInst();
+        });
     }
 
     public static Parser m_inst() {
@@ -1923,9 +2228,9 @@ public class mParser {
     /// //////////////////////////////////////////////////////////////////////////////////////////
 
     private static Parser sugar_args(boolean endToken) {
-        if (endToken)
-            return m_paren_wrap(obj_rel_back_parser);
-        return choice(seq(of("(").trim(), obj_rel_back_parser, of(")").trim()).map(t -> pick(t, 1)), obj_rel_back_parser2);
+        if (endToken) return m_paren_wrap(obj_rel_back_parser);
+        return choice(
+                seq(of("(").trim(), obj_rel_back_parser, of(")").trim()).map(t -> pick(t, 1)), obj_rel_back_parser2);
     }
 
     private static Parser sugar_call_query(final boolean allowBareFlag) {
@@ -1936,7 +2241,8 @@ public class mParser {
         return allowBareFlag ? query : seq(predicate.not(), query).pick(1);
     }
 
-    private static Parser generate_sugar_parser(final List<fURI> instChain, final Parser startToken, final int argCount, final Parser endToken) {
+    private static Parser generate_sugar_parser(
+            final List<fURI> instChain, final Parser startToken, final int argCount, final Parser endToken) {
         final fURI tid = instChain.getLast();
         final Parser start = startToken.trim();
         final Parser signature = seq(of('?'), m_furi_inst_dom_rng()).pick(1);
@@ -1945,25 +2251,30 @@ public class mParser {
         final Parser call;
         if (endToken != null && argCount > 1) {
             // A two-argument wrap places one argument on each side of its closing token.
-            call = seq(start, opt(query.or(signature), null), m_paren_wrap(obj_rel_back_parser), close, m_paren_wrap(obj_rel_back_parser))
-                    .map(t -> instB(tid.qString(pick(t, 1)), lst(rec(mParser.<Obj>pick(t, 2), mParser.<Obj>pick(t, 4)))));
+            call = seq(
+                            start,
+                            opt(query.or(signature), null),
+                            m_paren_wrap(obj_rel_back_parser),
+                            close,
+                            m_paren_wrap(obj_rel_back_parser))
+                    .map(t ->
+                            instB(tid.qString(pick(t, 1)), lst(rec(mParser.<Obj>pick(t, 2), mParser.<Obj>pick(t, 4)))));
         } else {
             final Parser ordinary = argCount == 0
                     ? seq(start, opt(signature, null)).map(t -> MInst.instA(tid.qString(pick(t, 1))))
                     : seq(start, opt(signature, null), sugar_args(endToken != null), close)
-                        .map(t -> instB(tid.qString(pick(t, 1)), lst(laidArgsOf(tid, mParser.<Obj>pick(t, 2)))));
+                            .map(t -> instB(tid.qString(pick(t, 1)), lst(laidArgsOf(tid, mParser.<Obj>pick(t, 2)))));
             final Parser queried = m_inst_b(seq(start, query).map(t -> tid.qString(pick(t, 1))));
             call = seq(queried, close).pick(0).or(ordinary);
         }
-        if (instChain.size() == 1)
-            return call;
+        if (instChain.size() == 1) return call;
         // The instruction taking the written arguments owns the query: ?>?hop=0(3) is is(gt?hop=0(3)).
         return call.map(t -> {
-            Inst inst = (Inst) t;
-            for (int i = instChain.size() - 2; i >= 0; i--)
-                inst = instB(instChain.get(i), lst(inst));
-            return inst;
-        }).trim();
+                    Inst inst = (Inst) t;
+                    for (int i = instChain.size() - 2; i >= 0; i--) inst = instB(instChain.get(i), lst(inst));
+                    return inst;
+                })
+                .trim();
     }
 
     /// //////////////////////////////////////////////////////////////////////////////////////////
@@ -2032,14 +2343,12 @@ public class mParser {
         @Override
         public Result parseOn(final Context ctx) {
             Result last = this.inner.parseOn(ctx);
-            if (last.isFailure())
-                return last;
+            if (last.isFailure()) return last;
             final List<Obj> statements = new ArrayList<>();
             statements.add(last.get());
             while (endsStatement(statements.getLast())) {
                 final Result next = cachedExpressionParser.parseOn(last);
-                if (next.isFailure() || next.getPosition() <= last.getPosition())
-                    break;
+                if (next.isFailure() || next.getPosition() <= last.getPosition()) break;
                 statements.add(next.get());
                 last = next;
             }
@@ -2074,8 +2383,7 @@ public class mParser {
         @Override
         public Result parseOn(final Context ctx) {
             final Result r = this.inner.parseOn(ctx);
-            if (r.isFailure())
-                return ctx.failure(this.message, r.getPosition());
+            if (r.isFailure()) return ctx.failure(this.message, r.getPosition());
             return r;
         }
 
@@ -2095,8 +2403,11 @@ public class mParser {
         } catch (final Exception e) {
             // designed text: the raw IndexOutOfBounds + a java List dump said
             // nothing about what went wrong in the parse structure
-            throw MTronException.of(e, "token list end — asked for token %d of %d (a malformed parse structure)",
-                    index, ((List) list).size());
+            throw MTronException.of(
+                    e,
+                    "token list end — asked for token %d of %d (a malformed parse structure)",
+                    index,
+                    ((List) list).size());
         }
     }
 
@@ -2120,8 +2431,7 @@ public class mParser {
 
         @Override
         public Result parseOn(final org.petitparser.context.Context context) {
-            if (!MEMOIZE)
-                return super.parseOn(context);
+            if (!MEMOIZE) return super.parseOn(context);
             final State s = this.state.get();
             final int generation = PARSE_GENERATION.get();
             // clear on a new top-level parse (the generation, bumped in prepare) OR a different buffer (a direct
@@ -2133,8 +2443,7 @@ public class mParser {
             }
             final int position = context.getPosition();
             final Result cached = s.cache.get(position);
-            if (null != cached)
-                return cached;
+            if (null != cached) return cached;
             final Result result = super.parseOn(context);
             s.cache.put(position, result);
             return result;

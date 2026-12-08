@@ -53,6 +53,31 @@ And a **rewrite** is none of these: it is the compiler's code-transform rule (`i
 for
 a different thing. When in doubt: a rewrite changes *code*, a redirect changes *what a name means*.
 
+### instruction set modules
+
+An `.instset.mtron` module can define types, instructions, rewrites, and sugars. The module's mtron code mounts its
+`/m/instset` declaration. An optional `[== | […] | ==]` block gives the instruction set address and selects test files
+with a URI relative to the module. The matrix module in `lib/phaseshift/mtrx.instset.mtron` declares
+`sugar=>[[' o ',/phaseshift/mtrx/inst/hada]]` so `a o b` calls `hada(a,b)`.
+
+Mount the source directory with `mimeq` to make the files available as source. Run the module's tests in an isolated
+machine frame, then import it into the current machine to use its vocabulary.
+
+```mtron_pre
+fsspace::[pattern=>mtrxdoc:#,q=>[mimeq::[=>]],route=>[mtrxdoc:=><lib/phaseshift>]]@~::mem/space/mtrxdoc
+munit::[module=><mtrxdoc:mtrx.instset.mtron>].run()>>format
+import(<mtrxdoc:mtrx.instset.mtron>,psmtrx).count()
+psmtrx:iden(2)
+psmtrx:mtrx::[<0>=>[<0>=>1]]
+psmtrx:mtrx::[<0>=>[<0>=>2]] o (psmtrx:mtrx::[<0>=>[<0>=>3]] o psmtrx:mtrx::[<0>=>[<0>=>4]])
+```
+
+Each `.test.mtron` file contains named records with a quoted `run` expression and an `expect` value. `munit.run()`
+reports each case with its source file, along with the module's declaration round trips under `wire`. A wire issue
+leaves the test's pass or fail result intact. The test report can also use a source on a connected peer. With peer
+`//0` serving the checkout at `fs:`, use `munit::[module=><//0/fs:lib/phaseshift/mtrx.instset.mtron>].run()>>format` or
+`import(<//0/fs:lib/phaseshift/mtrx.instset.mtron>,psmtrx)`.
+
 ### the words, one line each
 
 The vocabulary above is small and every term is load-bearing, so the confusions are specific. These are the ones that

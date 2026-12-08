@@ -18,13 +18,6 @@
 
 package studio.phaseshift.metatron.isa.m.type;
 
-import org.jspecify.annotations.NonNull;
-import studio.phaseshift.metatron.furi.fURI;
-import studio.phaseshift.metatron.isa.m.mach.type.Machine;
-import studio.phaseshift.metatron.isa.m.type.impl.MCode;
-
-import java.util.*;
-
 import static studio.phaseshift.metatron.Tokens.*;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
 import static studio.phaseshift.metatron.isa.m.mInstSet.*;
@@ -32,6 +25,12 @@ import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
 import static studio.phaseshift.metatron.isa.m.type.impl.MInst.instB;
 import static studio.phaseshift.metatron.isa.m.type.impl.MInst.instLambda;
 import static studio.phaseshift.metatron.isa.m.type.impl.MLst.lst;
+
+import java.util.*;
+import org.jspecify.annotations.NonNull;
+import studio.phaseshift.metatron.furi.fURI;
+import studio.phaseshift.metatron.isa.m.mach.type.Machine;
+import studio.phaseshift.metatron.isa.m.type.impl.MCode;
 
 public interface Code extends Call {
 
@@ -61,8 +60,7 @@ public interface Code extends Call {
     default boolean test(final Obj other) {
         // A REFERENCE IS ASSUMED LEGAL: !*, !@ and ! name something elsewhere or later, and a test can neither
         // dereference the reference nor evaluate the code to see what it would be
-        if (this == other || this.isAuto())
-            return true;
+        if (this == other || this.isAuto()) return true;
         if (other.isCode())
             return null != Helper.bind(this.insts(), other.asCode().insts());
         if (other.isObjInst()) {
@@ -84,7 +82,9 @@ public interface Code extends Call {
      */
     @Override
     default @NonNull Iterator<Obj> iterator() {
-        return this.tid().hasQ(BLOCK) ? List.<Obj>of(this).iterator() : this.apply().iterator();
+        return this.tid().hasQ(BLOCK)
+                ? List.<Obj>of(this).iterator()
+                : this.apply().iterator();
     }
 
     default Code rewrite() {
@@ -111,27 +111,30 @@ public interface Code extends Call {
         if (inst.isNoObj() && inst.isTerminal()) return noobj();
         final List<Inst> insts = this.jvm();
         final fURI vid = inst.vid();
-        final int hash = null == vid ? 0 : vid.hashCode();          // memoized in fURI (volatile int read)
+        final int hash = null == vid ? 0 : vid.hashCode(); // memoized in fURI (volatile int read)
         final int size = this.jvm().size();
         final int last = size - 1;
         for (int i = 0; i < last; i++) {
             final Inst check = insts.get(i);
             final fURI cvid = check.vid();
-            if (inst == check || cvid == vid                            // identity, then shared vid reference
-                    || (null != vid && null != cvid                     // do NOT lean on fURI's 0-sentinel
-                    && cvid.hashCode() == hash && Objects.equals(cvid, vid)))   // hash filters, equals confirms
-                return insts.get(i + 1);
+            if (inst == check
+                    || cvid == vid // identity, then shared vid reference
+                    || (null != vid
+                            && null != cvid // do NOT lean on fURI's 0-sentinel
+                            && cvid.hashCode() == hash
+                            && Objects.equals(cvid, vid))) // hash filters, equals confirms
+            return insts.get(i + 1);
         }
         return noobj();
     }
 
     default boolean isAuto() {
-        if (this.isNoObj())
-            return false;
-        if (this.codeValue().isEmpty())
-            return false;
+        if (this.isNoObj()) return false;
+        if (this.codeValue().isEmpty()) return false;
         final fURI firstBase = this.codeValue().getFirst().tid().basePath();
-        return firstBase.equals(AUTO_FROM_INST_TID) || firstBase.equals(AUTO_AT_INST_TID) || firstBase.equals(AUTO_INST_TID);
+        return firstBase.equals(AUTO_FROM_INST_TID)
+                || firstBase.equals(AUTO_AT_INST_TID)
+                || firstBase.equals(AUTO_INST_TID);
     }
 
     @Override
@@ -156,13 +159,14 @@ public interface Code extends Call {
 
     @Override
     default Type dom() {
-        return this.jvm().isEmpty() ? NOOBJ_TYPE : this.jvm().getFirst().dom(); // TODO: if unresolved, it's maybe.. is that good?
+        return this.jvm().isEmpty()
+                ? NOOBJ_TYPE
+                : this.jvm().getFirst().dom(); // TODO: if unresolved, it's maybe.. is that good?
     }
 
     default Type rng() {
         return this.jvm().isEmpty() ? NOOBJ_TYPE : this.jvm().getLast().rng();
     }
-
 
     @Override
     default Obj apply() {
@@ -173,8 +177,7 @@ public interface Code extends Call {
     default Obj apply(final Obj lhs) {
         // an empty code is the unit, id{c}() (tryToInst): it passes its lhs on and puts its point on the answer, as the
         // processor puts an instruction's point (Inst.Helper.pointed), so {3}ε answers {3}5 at 5
-        if (this.jvm().isEmpty())
-            return this.tid().isZero() ? noobj() : Inst.Helper.pointed(lhs, this.c());
+        if (this.jvm().isEmpty()) return this.tid().isZero() ? noobj() : Inst.Helper.pointed(lhs, this.c());
         return Machine.evaluate(lhs, this);
     }
 
@@ -185,14 +188,12 @@ public interface Code extends Call {
      * {@code noobj}). Monadic and empty starts pass the code through unchanged.
      */
     static Code wrapStart(final Obj lhs, final Code code) {
-        if (lhs.isNoObj() || lhs.isMonad())
-            return code;
+        if (lhs.isNoObj() || lhs.isMonad()) return code;
         final List<Inst> insts = new ArrayList<>();
         insts.add(instB(START_INST_TID, lst(lhs)));
         insts.addAll(code.codeValue());
         return MCode.of(insts);
     }
-
 
     class Helper {
         private Helper() {
@@ -205,7 +206,9 @@ public interface Code extends Call {
          * {@code Code.apply}'s {@code start(lhs)} does.
          */
         public static boolean computesPath(final Code code) {
-            return code.insts().stream().anyMatch(i -> i.tid().hasQ(MONAD_IN) && PATH.equals(f(i.tid().q(MONAD_IN)).name()));
+            return code.insts().stream()
+                    .anyMatch(i -> i.tid().hasQ(MONAD_IN)
+                            && PATH.equals(f(i.tid().q(MONAD_IN)).name()));
         }
 
         /**
@@ -229,23 +232,23 @@ public interface Code extends Call {
         public static Map<fURI, Obj> bind(final List<Inst> users, final List<Inst> patterns) {
             final Set<fURI> declared = new HashSet<>();
             final Map<fURI, fURI> generics = Inst.Helper.declarations(patterns, declared);
-            if (null == generics)
-                return null;
-            final List<? extends Obj> slots = patterns.stream().allMatch(pattern -> pattern.tid().s().isOne())
-                    ? (users.size() == patterns.size() ? patterns : null) : Type.Helper.unfold(users, patterns);
-            if (null == slots)
-                return null;
+            if (null == generics) return null;
+            final List<? extends Obj> slots =
+                    patterns.stream().allMatch(pattern -> pattern.tid().s().isOne())
+                            ? (users.size() == patterns.size() ? patterns : null)
+                            : Type.Helper.unfold(users, patterns);
+            if (null == slots) return null;
             final Map<fURI, Obj> names = new LinkedHashMap<>();
             final Set<fURI> conflicts = new HashSet<>();
             for (int i = 0; i < users.size(); i++) {
                 final Inst slot = slots.get(i).asInst();
-                // a span in the pattern is a run of args: it binds at the user's shape, as a declaration does at a call's
+                // a span in the pattern is a run of args: it binds at the user's shape, as a declaration does at a
+                // call's
                 final Inst pattern = Inst.Helper.unfold(slot, users.get(i));
                 if (null == pattern
                         || !users.get(i).test(slot)
                         || null == Inst.Helper.bindGenerics(noobj(), pattern, users.get(i), generics, names, conflicts)
-                        || !conflicts.isEmpty())
-                    return null;
+                        || !conflicts.isEmpty()) return null;
             }
             return names.keySet().containsAll(declared) ? names : null;
         }

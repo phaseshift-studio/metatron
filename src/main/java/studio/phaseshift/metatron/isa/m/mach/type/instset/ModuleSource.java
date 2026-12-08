@@ -28,6 +28,7 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Supplier;
 import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 import studio.phaseshift.metatron.isa.m.parser.mParser;
@@ -87,23 +88,42 @@ public record ModuleSource(fURI address, String source, Rec metadata) {
         return address;
     }
 
-    public InstSet mount() {
-        final List<InstSet> before = Machine.current().instset().members();
-        final Obj installer = ObjmtronSerializer.single().read(this.source);
-        final Obj result = installer.isObjCall()
-                ? installer.apply(installer.asCall().dom().c().isZero() ? noobj() : uri(this.address))
-                : installer;
+    public InstSet load() {
+        return inFrame(this::mount);
+    }
+
+    static <T> T inFrame(final Supplier<T> body) {
+        final Machine frame = Machine.current().push();
+        try {
+            return Machine.Helper.evalAt(frame, body);
+        } finally {
+            frame.pop();
+        }
+    }
+
+    InstSet mount() {
+        final Machine frame = Machine.current();
+        final List<InstSet> before = frame.instset().members();
+        final Obj result = Machine.Helper.evalAt(frame, () -> {
+            final Obj installer = ObjmtronSerializer.single().read(this.source);
+            return installer.isObjCall()
+                    ? installer.apply(installer.asCall().dom().c().isZero() ? noobj() : uri(this.address))
+                    : installer;
+        });
         final Obj failure = result.stream().filter(Obj::isFail).findFirst().orElse(null);
         if (null != failure) throw MTronException.of("unable to load module %s: %s", this.address, failure);
-        final Obj declared = this.metadata.atDirect(uri(INSTSET));
-        final List<InstSet> mounted = Machine.current().instset().members().stream()
+        final List<InstSet> mounted = frame.instset().members().stream()
                 .filter(set -> null != set.vid() && before.stream().noneMatch(old -> old == set))
-                .filter(set -> declared.isNoObj() || set.vid().equals(declared.uriValue()))
                 .toList();
         if (mounted.size() != 1)
             throw MTronException.of(
                     "module %s must declare one instruction set, found %s",
                     this.address, mounted.stream().map(InstSet::vid).toList());
-        return mounted.getFirst();
+        final InstSet isa = mounted.getFirst();
+        final Obj declared = this.metadata.atDirect(uri(INSTSET));
+        if (!declared.isNoObj() && !isa.vid().equals(declared.uriValue()))
+            throw MTronException.of(
+                    "module %s names %s in its metadata but declares %s", this.address, declared, isa.vid());
+        return isa;
     }
 }
