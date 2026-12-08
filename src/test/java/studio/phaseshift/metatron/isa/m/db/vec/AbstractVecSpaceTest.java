@@ -147,7 +147,10 @@ public abstract class AbstractVecSpaceTest extends AbstractDataPathTest {
 
     @Override
     @ParameterizedTest
+    @TestData({"<vctr:test/a> -> 345", "<vctr:pile/volta> -> \"cell\""})
     @CsvSource(value = {
+            // a wildcard collection answers the type of each collection the store holds: clearDatabase drops every
+            // collection before the case, so the case writes the two it reads
             "*<vctr:+>               % collection % evaluation",
     }, delimiter = '%')
     public void testDataPathSegmentTypes(final String code, final String segmentType, final String answer) {
@@ -175,6 +178,8 @@ public abstract class AbstractVecSpaceTest extends AbstractDataPathTest {
             "*<vctr:test/rec1/age>                      % 30",
             // wildcard listing
             "*<vctr:test/+>.count()                     % 4",
+            // a wildcard collection answers one type for each stored collection
+            "*<vctr:+>.count()                          % 1",
             // embedding virtual field (384-d from TestEmbeddingFunction)
             "*<vctr:test/a?embedq>.>-.>-.count()          % 2",
             // non-existent
