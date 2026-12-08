@@ -26,7 +26,11 @@ How:
      (`is(matches(int::T[]))`, a %-delimited CSV row). Strings count, since mtron lives in them. A comment counts
      in a concrete test class, where it names what the test depends on (MarkdownHtmlAsInstTest's notes on how
      fsSpace reads a file), but not in a helper, an annotation or a base class: following a {@link} there pulls
-     in classes that never run the change.
+     in classes that never run the change. One hop goes into main code: a dispatcher hands its callers a class
+     they never name (MIME.serializer maps a media type to its serializer, so fsBinaryReadTest writes through
+     ObjHTMLSerializer by naming only MIME), and a name in a dispatcher's body, comments and literals out, also
+     searches the dispatcher's class. DISPATCHERS lists them: following every user in main code would select most
+     of the suite.
   3. Classes. A test class is a concrete class under src/test/java with surefire's name (Test*, *Test, *Tests,
      *TestCase) and a test method of its own or from a class or interface above it. A test method carries JUnit's
      @Test, @ParameterizedTest, @RepeatedTest, @TestFactory or @TestTemplate, or an annotation under src/test/java
@@ -62,6 +66,7 @@ MTRON_DEFINITIONS = [re.compile(p, re.M) for p in (
     r'@(?:[A-Za-z_][\w]*/)*([A-Za-z_]\w*)\b(?!\s*/)',  # ...@name, ...@a/b/name
 )]
 NOT_DEFINITIONS = {'inst', 'code', 'T'}
+DISPATCHERS = ('MIME.serializer',)  # Class.method, the class's file found under src/main
 
 
 class JavaClass:
@@ -99,6 +104,27 @@ def changed_files(base: str) -> list[str]:
     merge_base = git('merge-base', base, 'HEAD').strip()
     tracked = git('diff', '--name-only', '--no-renames', merge_base).split('\n')
     return sorted({f for f in tracked + git('ls-files', '--others', '--exclude-standard').split('\n') if f})
+
+
+def dispatcher_bodies(root: Path) -> dict[str, str]:
+    """Each dispatcher's class and its method's body, comments and literals out (a literal's braces would miscount)."""
+    bodies: dict[str, str] = {}
+    for dispatcher in DISPATCHERS:
+        cls, method = dispatcher.split('.')
+        for p in sorted((root / 'src' / 'main').rglob(cls + '.java')):
+            code = '\n'.join(line.text for line in lex(p.read_text(encoding='utf-8', errors='replace')))
+            code = re.sub(r'"""[\s\S]*?"""|"(?:\\.|[^"\\\n])*"|\'(?:\\.|[^\'\\\n])*\'', '""', code)
+            m = re.search(r'[\w>\]]\s+' + re.escape(method) + r'\s*\([^)]*\)\s*(?:throws\s[^{;]*)?\{', code)
+            if m:
+                depth, end = 1, m.end()
+                while depth and end < len(code):
+                    depth += {'{': 1, '}': -1}.get(code[end], 0)
+                    end += 1
+                bodies[cls] = bodies.get(cls, '') + code[m.end():end]
+        if cls not in bodies:
+            print(f'test-select: no dispatcher {dispatcher} under src/main: its callers are not followed',
+                  file=sys.stderr)
+    return bodies
 
 
 def with_mtron_spelling(name: str) -> list[str]:
@@ -149,6 +175,7 @@ def main(argv: list[str]) -> int:
         if b'\0' not in raw[:8192]:
             text = raw.decode('utf-8', errors='replace')
             files[p] = (text, '\n'.join(line.text for line in lex(text)) if p.suffix == '.java' else text)
+    dispatchers = dispatcher_bodies(root)
     sources = root / 'src' / 'test' / 'java'  # a .java file anywhere else under src/test is data, not a class
     by_path = {p: JavaClass(p, code) for p, (_, code) in files.items()
                if p.suffix == '.java' and p.is_relative_to(sources)}
@@ -215,6 +242,10 @@ def main(argv: list[str]) -> int:
                     boot_users.add(rel)
                 queue.append((p.name, via))
                 said.append(f'{rel} (followed)')
+        for cls, body in dispatchers.items():  # its users reach the name through it, never naming the name
+            if cls != name and token.search(body):
+                queue.append((cls, via))
+                said.insert(0, f'{cls} (dispatcher, followed)')
         if said:
             trail.append(f'  {name}: ' + ', '.join(said[:12]) + (f' and {len(said) - 12} more' if len(said) > 12
                                                                  else ''))

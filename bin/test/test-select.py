@@ -4,11 +4,12 @@
 Two parts. A throwaway repository whose src/test holds every shape of user the selector must find (or must not:
 longer identifiers, a file name inside a longer one, a base class or a helper that names the change only in a
 comment, a class whose only annotation is no test annotation, a class or interface with tests named after an @ in
-a string). And rows on this repository's own tree: the three
-incidents the selector exists for (PeerNode's users reach MariaDBMultiServerSingleSpaceTest through PeerCluster
-and an abstract base; mParser.m_furi is called by fURITest; fsSpace is mounted by llmInstSetTest, sysInstSetTest
-and ObjZipSerializerTest), the classes whose tests carry a composed annotation, and the test-class rule over every
-class it could misjudge. Needs git and python3.
+a string), and a dispatcher whose body, and only its body, hands its callers a class they never name. And rows on
+this repository's own tree: the incidents the selector answers (PeerNode's users reach
+MariaDBMultiServerSingleSpaceTest through PeerCluster and an abstract base; mParser.m_furi is called by fURITest;
+fsSpace is mounted by llmInstSetTest, sysInstSetTest and ObjZipSerializerTest; fsBinaryReadTest writes through
+ObjHTMLSerializer by naming only MIME), the classes whose tests carry a composed annotation, and the test-class rule
+over every class it could misjudge. Needs git and python3.
 
     python3 bin/test/test-select.py
 """
@@ -33,6 +34,20 @@ HARBOR = {
     'src/main/java/org/harbor/Beacon.java':
         'package org.harbor;\npublic class Beacon { public static int flash(int n) { return n; } }\n',
     'src/main/java/org/harbor/tideSpace.java': 'package org.harbor;\npublic class tideSpace { }\n',
+    'src/main/java/org/harbor/Bell.java': 'package org.harbor;\npublic class Bell { static Bell single() { return null; } }\n',
+    # the dispatcher DISPATCHERS names: its callers reach Bell without naming it. Foghorn is in another method, Siren
+    # in a literal (whose braces must not end the body) and Horn in a comment: none of them is dispatched
+    'src/main/java/org/harbor/MIME.java': textwrap.dedent('''\
+        package org.harbor;
+        public class MIME {
+            public Object serializer() {
+                final String brace = "} Siren {";  // a Horn sounds here
+                return brace.isEmpty() ? null : Bell.single();
+            }
+
+            public Object fallback() { return Foghorn.single(); }
+        }
+        '''),
     'src/main/mtron/harbor/harbor.mtron': 'sound -> |sound?int<=int(){_.plus(1)};\ninst?int<=int(){_.mult(2)}@chime;\n'
                                           '[knots => |inst?int<=int(){_.mult(3)}];\nfathom?int<=int(){_.mult(6)};\n',
     'src/test/resources/harbor/chart.csv': 'Beacon(1) % 1\n',
@@ -94,6 +109,7 @@ HARBOR = {
     TEST_JAVA + 'HarborMtronTest.java':
         'class HarborMtronTest { String file = "harbor/harbor.mtron"; @Test void t() {} }',
     TEST_JAVA + 'KelpTest.java': 'class KelpTest { Kelp kelp; @Test void t() {} }',
+    TEST_JAVA + 'SignalTest.java': 'class SignalTest { Object o = new MIME().serializer(); @Test void t() {} }',
     # names the selector must not take for users
     TEST_JAVA + 'LongerNameTest.java':
         'class LongerNameTest { BeaconLight a; Object myBeacon, Beacon_2, $Beacon; @Test void t() {} }',
@@ -196,6 +212,26 @@ class SyntheticHarborTest(unittest.TestCase):
         self.assertEqual(selected(r.stdout), {'SoundTest', 'ChimeTest', 'HarborMtronTest', 'KnotsTest', 'FathomTest'})
         self.assertNotIn('  inst:', r.stderr)
 
+    def test_a_dispatcher_hands_its_users_the_classes_its_body_names(self):
+        r = self.select('--explain', 'Bell')
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertEqual(selected(r.stdout), {'SignalTest'})
+        self.assertIn('  Bell: MIME (dispatcher, followed)\n', r.stderr)
+        self.assertIn('  SignalTest <- MIME <- Bell\n', r.stderr)
+        self.assertEqual(selected(self.select('src/main/java/org/harbor/Bell.java').stdout), {'SignalTest'})
+
+    def test_only_a_dispatchers_body_dispatches(self):
+        for name in ('Foghorn', 'Siren', 'Horn'):  # another method, a literal, a comment
+            r = self.select(name)
+            self.assertEqual(r.returncode, 1, f'{name}: {r.stderr}')
+            self.assertIn(f'  {name}: no users\n', r.stderr)
+
+    def test_a_missing_dispatcher_is_said(self):  # a rename must not stop the hop quietly
+        (self.repo / 'src/main/java/org/harbor/MIME.java').unlink()
+        r = self.select('Bell')
+        self.assertEqual(r.returncode, 1, r.stderr)
+        self.assertIn('no dispatcher MIME.serializer under src/main', r.stderr)
+
     def test_the_default_is_the_branch_against_main_with_the_working_tree(self):
         self.git('checkout', '-qb', 'feature')
         beacon = self.repo / 'src/main/java/org/harbor/Beacon.java'
@@ -247,7 +283,7 @@ class SyntheticHarborTest(unittest.TestCase):
 
 
 class RecordedIncidentsTest(unittest.TestCase):
-    """On this repository's tree: the incidents of observations 0020 and 0033, the classes whose tests carry a
+    """On this repository's tree: the incidents of observations 0020, 0033 and 0091, the classes whose tests carry a
     composed annotation, and the test-class rule over every class it could misjudge."""
 
     def select(self, *args: str) -> set[str]:
@@ -293,6 +329,13 @@ class RecordedIncidentsTest(unittest.TestCase):
         self.assertEqual(self.select('fsSpace') & mounts, mounts)
         self.assertEqual(self.select('src/main/java/studio/phaseshift/metatron/isa/m/sys/space/fsSpace.java')
                          & mounts, mounts)
+
+    def test_a_serializer_reaches_the_tests_that_write_through_mime(self):
+        # observation 0091: fsBinaryReadTest wrote text/html through MIME.serializer without naming ObjHTMLSerializer,
+        # so the serializer's explicit-root rule landed with it red
+        self.assertIn('fsBinaryReadTest', self.select('ObjHTMLSerializer'))
+        self.assertIn('fsBinaryReadTest',
+                      self.select('src/main/java/studio/phaseshift/metatron/isa/m/web/parser/ObjHTMLSerializer.java'))
 
 
 if __name__ == '__main__':
