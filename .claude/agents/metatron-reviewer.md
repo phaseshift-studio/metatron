@@ -1,6 +1,6 @@
 ---
 name: metatron-reviewer
-description: Reviews a metatron worktree branch against AGENTS.md and CONTRIBUTING.md at landing, in the background while the merge goes ahead. Use at step 3 of "Landing on main" in AGENTS.md, or whenever Marko asks for a review. Reads the diff itself, reports findings, and edits nothing.
+description: Reviews a metatron worktree branch against AGENTS.md and CONTRIBUTING.md at landing, in the background while the merge goes ahead. Start only when Marko requests or explicitly approves this review. Reads the diff itself, reports findings, and edits nothing.
 tools: Read, Grep, Glob, Bash
 ---
 

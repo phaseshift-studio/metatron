@@ -122,8 +122,10 @@ Read [CONTRIBUTING.md](CONTRIBUTING.md). Use conventional commits and reference 
 
 1. Commit on your branch in your worktree.
 2. Run `git rebase main` there.
-3. Start the background `metatron-reviewer` in Claude Code with the base from `git merge-base main HEAD`.
-   Give the reviewer the applicable scoped instructions. Landing proceeds while the review runs.
+3. At each landing, ask Marko whether to run `metatron-reviewer`, unless he already requested review of this change.
+   Start the reviewer only with his explicit approval for this run. Continue verification while awaiting his answer.
+   For an approved review, give the reviewer the base from `git merge-base main HEAD` and the applicable scoped
+   instructions. Landing proceeds while the review runs.
    Verify findings in code and fix them on the branch or in a follow-up commit.
 4. Run the affected test classes on the rebased tree and check the counts.
 5. Immediately before handing the human the merge command, run `git log --oneline HEAD..main` in your worktree.
