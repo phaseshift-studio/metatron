@@ -18,6 +18,12 @@
 
 package studio.phaseshift.metatron.isa.m.math.geo;
 
+import static org.junit.jupiter.api.Assertions.*;
+import static studio.phaseshift.metatron.isa.m.mach.type.Machine.Helper.evalAt;
+import static studio.phaseshift.metatron.isa.m.mach.type.Machine.current;
+import static studio.phaseshift.metatron.isa.m.mach.type.Machine.parse;
+import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
+
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
@@ -25,12 +31,6 @@ import studio.phaseshift.metatron.AbstractMetatronTest;
 import studio.phaseshift.metatron.isa.AbstractInstSetTest;
 import studio.phaseshift.metatron.isa.m.sys.ui.graphitty.Graphitty;
 import studio.phaseshift.metatron.isa.m.type.Obj;
-
-import static org.junit.jupiter.api.Assertions.*;
-import static studio.phaseshift.metatron.isa.m.mach.type.Machine.Helper.evalAt;
-import static studio.phaseshift.metatron.isa.m.mach.type.Machine.current;
-import static studio.phaseshift.metatron.isa.m.mach.type.Machine.parse;
-import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
 
 /**
  * The {@code /m/math/geo} instruction set — the GeoJSON (RFC 7946) model as mtron types, and the algorithms.
@@ -65,12 +65,14 @@ public class geoInstSetTest extends AbstractInstSetTest {
      * points concatenated are no point) — the over-claim the audit reports, for the family to narrow or opt out of.
      */
     @ParameterizedTest
-    @CsvSource(value = {
-            "~::compiler/typer/audit(geometry::T)>>obj.vid()    % /m/lst",
-            "~::compiler/typer/audit(geometry::T)>>structural   % false",
-            "~::compiler/typer/audit(point::T)>>obj.vid()       % /m/lst",
-            "~::compiler/typer/audit(point::T)>>structural      % true",
-    }, delimiter = '%')
+    @CsvSource(
+            value = {
+                "~::compiler/typer/audit(geometry::T)>>obj.vid()    % /m/lst",
+                "~::compiler/typer/audit(geometry::T)>>structural   % false",
+                "~::compiler/typer/audit(point::T)>>obj.vid()       % /m/lst",
+                "~::compiler/typer/audit(point::T)>>structural      % true",
+            },
+            delimiter = '%')
     public void testTheAuditOfTheGeoTypes(final String code, final String expected) {
         AbstractMetatronTest.checkCodeParseApply(LOG, code, expected);
     }
@@ -80,22 +82,25 @@ public class geoInstSetTest extends AbstractInstSetTest {
      * one or more lines. mtron's int is not a real, and a bad arity is refused.
      */
     @ParameterizedTest
-    @CsvSource(value = {
-            POINT + "                                              % " + POINT,
-            "point::[-123.13,44.47,1240.0]                          % point::[-123.13,44.47,1240.0]",
-            POINT + ".?point::T                                       % " + POINT,
-            POINT + ".?line::T                                        % noobj",
-            LINE + "                                                % " + LINE,
-            LINE + ".?line::T                                         % " + LINE,
-            LINE + ".?point::T                                        % noobj",
-            POLYGON + "                                             % " + POLYGON,
-            POLYGON + ".?polygon::T                                    % " + POLYGON,
-            // the declaration refuses what it does not describe
-            "point::[-123.13]                                        % <ERROR>",
-            "point::[1,2]                                            % <ERROR>",
-            "line::[-123.13,44.47]                                   % <ERROR>",
-            "polygon::[[-123.2,44.4],[-122.9,44.6]]                  % <ERROR>",
-    }, delimiter = '%', quoteCharacter = '~')
+    @CsvSource(
+            value = {
+                POINT + "                                              % " + POINT,
+                "point::[-123.13,44.47,1240.0]                          % point::[-123.13,44.47,1240.0]",
+                POINT + ".?point::T                                       % " + POINT,
+                POINT + ".?line::T                                        % noobj",
+                LINE + "                                                % " + LINE,
+                LINE + ".?line::T                                         % " + LINE,
+                LINE + ".?point::T                                        % noobj",
+                POLYGON + "                                             % " + POLYGON,
+                POLYGON + ".?polygon::T                                    % " + POLYGON,
+                // the declaration refuses what it does not describe
+                "point::[-123.13]                                        % <ERROR>",
+                "point::[1,2]                                            % <ERROR>",
+                "line::[-123.13,44.47]                                   % <ERROR>",
+                "polygon::[[-123.2,44.4],[-122.9,44.6]]                  % <ERROR>",
+            },
+            delimiter = '%',
+            quoteCharacter = '~')
     public void testConstruction(final String code, final String expected) {
         AbstractMetatronTest.checkCodeParseApply(LOG, code, expected);
     }
@@ -104,20 +109,23 @@ public class geoInstSetTest extends AbstractInstSetTest {
      * The kind, the coordinates, the envelope and the measures — the questions the wire answers with a `type` key.
      */
     @ParameterizedTest
-    @CsvSource(value = {
-            POINT + ".type()                                        % point::T",
-            LINE + ".type()                                          % line::T",
-            POLYGON + ".type()                                       % polygon::T",
-            POINT + ".coordinates()                                  % [" + POINT + "]",
-            LINE + ".coordinates()                                   % [" + POINT + ",point::[-121.18,45.61]]",
-            POINT + ".as(bbox2d::T)                                 % bbox2d::[-123.13,44.47,-123.13,44.47]",
-            LINE + ".as(bbox2d::T)                                  % bbox2d::[-123.13,44.47,-121.18,45.61]",
-            POLYGON + ".as(bbox2d::T)                               % bbox2d::[-123.2,44.4,-122.9,44.6]",
-            // the lossy projection a 3D envelope offers: z dropped, stated as lossy
-            "bbox3d::[-123.2,44.4,0.0,-122.9,44.6,1300.0].as(bbox2d::T)   % bbox2d::[-123.2,44.4,-122.9,44.6]",
-            POINT + ".area()                                       % 0.0",
-            LINE + ".area()                                        % 0.0",
-    }, delimiter = '%', quoteCharacter = '~')
+    @CsvSource(
+            value = {
+                POINT + ".type()                                        % point::T",
+                LINE + ".type()                                          % line::T",
+                POLYGON + ".type()                                       % polygon::T",
+                POINT + ".coordinates()                                  % [" + POINT + "]",
+                LINE + ".coordinates()                                   % [" + POINT + ",point::[-121.18,45.61]]",
+                POINT + ".as(bbox2d::T)                                 % bbox2d::[-123.13,44.47,-123.13,44.47]",
+                LINE + ".as(bbox2d::T)                                  % bbox2d::[-123.13,44.47,-121.18,45.61]",
+                POLYGON + ".as(bbox2d::T)                               % bbox2d::[-123.2,44.4,-122.9,44.6]",
+                // the lossy projection a 3D envelope offers: z dropped, stated as lossy
+                "bbox3d::[-123.2,44.4,0.0,-122.9,44.6,1300.0].as(bbox2d::T)   % bbox2d::[-123.2,44.4,-122.9,44.6]",
+                POINT + ".area()                                       % 0.0",
+                LINE + ".area()                                        % 0.0",
+            },
+            delimiter = '%',
+            quoteCharacter = '~')
     public void testQuestions(final String code, final String expected) {
         AbstractMetatronTest.checkCodeParseApply(LOG, code, expected);
     }
@@ -126,15 +134,18 @@ public class geoInstSetTest extends AbstractInstSetTest {
      * The predicates: containment, inside an envelope, and overlap.
      */
     @ParameterizedTest
-    @CsvSource(value = {
-            POLYGON + ".inside(bbox2d::[-123.2,44.4,-122.9,44.6])         % " + POLYGON,
-            POLYGON + ".inside(bbox2d::[-124.2,44.4,-123.9,44.6])         % noobj",
-            // `has` preserves the CONTAINER, `inside` the CONTAINED
-            POLYGON + ".has(point::[-123.05,44.5])                       % " + POLYGON,
-            POLYGON + ".has(point::[-120.0,44.5])                        % noobj",
-            "bbox2d::[-123.2,44.4,-122.9,44.6].has(" + POLYGON + ")      % bbox2d::[-123.2,44.4,-122.9,44.6]",
-            POINT + ".inside(bbox2d::[-123.2,44.4,-122.9,44.6])           % " + POINT,
-    }, delimiter = '%', quoteCharacter = '~')
+    @CsvSource(
+            value = {
+                POLYGON + ".inside(bbox2d::[-123.2,44.4,-122.9,44.6])         % " + POLYGON,
+                POLYGON + ".inside(bbox2d::[-124.2,44.4,-123.9,44.6])         % noobj",
+                // `has` preserves the CONTAINER, `inside` the CONTAINED
+                POLYGON + ".has(point::[-123.05,44.5])                       % " + POLYGON,
+                POLYGON + ".has(point::[-120.0,44.5])                        % noobj",
+                "bbox2d::[-123.2,44.4,-122.9,44.6].has(" + POLYGON + ")      % bbox2d::[-123.2,44.4,-122.9,44.6]",
+                POINT + ".inside(bbox2d::[-123.2,44.4,-122.9,44.6])           % " + POINT,
+            },
+            delimiter = '%',
+            quoteCharacter = '~')
     public void testPredicates(final String code, final String expected) {
         AbstractMetatronTest.checkCodeParseApply(LOG, code, expected);
     }
@@ -143,13 +154,17 @@ public class geoInstSetTest extends AbstractInstSetTest {
      * The wire: the document carries the wrapper, the value does not — and `as(json::T)` is the door.
      */
     @ParameterizedTest
-    @CsvSource(value = {
-            POINT + ".as(json::T)    % json::'{\"type\":\"Point\",\"coordinates\":[-123.13,44.47]}'",
-            LINE + ".as(json::T)     % json::'{\"type\":\"LineString\",\"coordinates\":[[-123.13,44.47],[-121.18,45.61]]}'",
-            POINT + ".wkt()          % 'POINT (-123.13 44.47)'",
-            LINE + ".wkt()           % 'LINESTRING (-123.13 44.47, -121.18 45.61)'",
-            "'POINT (-123.13 44.47)'.as(point::T)       % " + POINT,
-    }, delimiter = '%', quoteCharacter = '~')
+    @CsvSource(
+            value = {
+                POINT + ".as(json::T)    % json::'{\"type\":\"Point\",\"coordinates\":[-123.13,44.47]}'",
+                LINE
+                        + ".as(json::T)     % json::'{\"type\":\"LineString\",\"coordinates\":[[-123.13,44.47],[-121.18,45.61]]}'",
+                POINT + ".wkt()          % 'POINT (-123.13 44.47)'",
+                LINE + ".wkt()           % 'LINESTRING (-123.13 44.47, -121.18 45.61)'",
+                "'POINT (-123.13 44.47)'.as(point::T)       % " + POINT,
+            },
+            delimiter = '%',
+            quoteCharacter = '~')
     public void testEncodings(final String code, final String expected) {
         AbstractMetatronTest.checkCodeParseApply(LOG, code, expected);
     }
@@ -168,15 +183,22 @@ public class geoInstSetTest extends AbstractInstSetTest {
                 + "[[[-10.0,-10.0],[10.0,-10.0],[10.0,10.0],[-10.0,10.0],[-10.0,-10.0]]]}\"\"\"";
         // a bare document, a Feature document, and the generic rec round trip all land on the same POLYGON: the
         // parsed value carries stamped points (the serializer canonicalizes), so compare by kind and positions
-        for (final String code : new String[]{
-                bareDocument + ".as(polygon::T)",
-                feature + ".as(polygon::T)",
-                feature + ".as(geometry::T)",
-                bareDocument + ".as(geometry::T)",
-                feature + ".as(rec::T)>>geometry.as(polygon::T)"}) {
+        for (final String code : new String[] {
+            bareDocument + ".as(polygon::T)",
+            feature + ".as(polygon::T)",
+            feature + ".as(geometry::T)",
+            bareDocument + ".as(geometry::T)",
+            feature + ".as(rec::T)>>geometry.as(polygon::T)"
+        }) {
             final Obj actual = eval(code);
-            assertEquals(eval(polygon).tid(), actual.tid(), Graphitty.string("%s did not read as a polygon: %s", code, actual));
-            assertEquals(GeoUtil.positions(eval(polygon)), GeoUtil.positions(actual), Graphitty.string("%s changed the shape", code));
+            assertEquals(
+                    eval(polygon).tid(),
+                    actual.tid(),
+                    Graphitty.string("%s did not read as a polygon: %s", code, actual));
+            assertEquals(
+                    GeoUtil.positions(eval(polygon)),
+                    GeoUtil.positions(actual),
+                    Graphitty.string("%s changed the shape", code));
         }
     }
 

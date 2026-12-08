@@ -18,28 +18,6 @@
 
 package studio.phaseshift.metatron.isa.m.type;
 
-import org.junit.jupiter.api.Disabled;
-import org.junit.jupiter.api.Test;
-import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.CsvSource;
-import studio.phaseshift.metatron.AbstractMetatronTest;
-import studio.phaseshift.metatron.TestData;
-import studio.phaseshift.metatron.furi.fURI;
-import studio.phaseshift.metatron.isa.AbstractObjTest;
-import studio.phaseshift.metatron.isa.m.mach.type.Machine;
-import studio.phaseshift.metatron.isa.m.mach.type.compiler.Typer;
-import studio.phaseshift.metatron.isa.m.type.impl.MFail;
-import studio.phaseshift.metatron.isa.m.type.impl.TypeBuilder;
-import studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer;
-import studio.phaseshift.metatron.util.MTronException;
-
-import java.io.FileNotFoundException;
-import java.io.IOException;
-import java.util.HashSet;
-import java.util.List;
-import java.util.Set;
-import java.util.concurrent.atomic.AtomicBoolean;
-
 import static org.junit.jupiter.api.Assertions.*;
 import static studio.phaseshift.metatron.Tokens.ALL_STAR;
 import static studio.phaseshift.metatron.Tokens.CODE_TID;
@@ -60,48 +38,75 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MRec.rec;
 import static studio.phaseshift.metatron.isa.m.type.impl.MType.T;
 import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 
+import java.io.FileNotFoundException;
+import java.io.IOException;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+import java.util.concurrent.atomic.AtomicBoolean;
+import org.junit.jupiter.api.Disabled;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
+import studio.phaseshift.metatron.AbstractMetatronTest;
+import studio.phaseshift.metatron.TestData;
+import studio.phaseshift.metatron.furi.fURI;
+import studio.phaseshift.metatron.isa.AbstractObjTest;
+import studio.phaseshift.metatron.isa.m.mach.type.Machine;
+import studio.phaseshift.metatron.isa.m.mach.type.compiler.Typer;
+import studio.phaseshift.metatron.isa.m.type.impl.MFail;
+import studio.phaseshift.metatron.isa.m.type.impl.TypeBuilder;
+import studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer;
+import studio.phaseshift.metatron.util.MTronException;
+
 /*
  * @author Marko A. Rodriguez (http://markorodriguez.com)
  */
 public class FailTest extends AbstractObjTest {
 
     @ParameterizedTest
-    @CsvSource(value = {
-            "fail::[a][b][c][d].catch()                                                                      % noobj",
-            "fail::[a][b][c][d].catch(_)                                                                     % fail::[a][b][c][d].catch(_)",
-            "fail::[a][b][c][d].catch(_).cause()                                                             % fail::[b][c][d].catch(_)",
-            "fail::[a][b][c][d].catch(34)                                                                    % 34",
-            "fail::[a][b][c][d].catch(_).map?int<=#{?}(34)                                                   % 34",
-            "fail::[a][b][c][d].catch(_).map(34)                                                             % 34",
-            "{fail::[a],fail::[b]}.catch(34)                                                                 % {2}34",
-            "{fail::[a],fail::[a]}.catch(34)                                                                 % {2}34",
-            "{fail::[a],fail::[a]}.dedup().catch(34)                                                         % 34",
-            "fail::[a][b][c][d].catch(-<[_,_]>-).map?int<=#{?}(34)                                           % {2}34",
-            "fail::[a][b][c][d].catch(cause())                                                               % fail::[b][c][d].catch(_)",
-            "fail::[a][b][c][d].catch(cause().cause())                                                       % fail::[c][d].catch(_)",
-            "fail::[a][b][c][d].catch(cause().cause().cause())                                               % fail::[d].catch(_)",
-            "fail::[a][b][c][d].catch(cause().cause().cause().cause())                                       % noobj",
-            "fail::[a][b][c][d].cause().catch(_)                                                             % fail::[a][b][c][d].catch(_)",
-            "fail::[a][b][c][d].catch(_).cause()                                                             % fail::[b][c][d].catch(_)",
-            "fail::[a][b][c][d].catch(cause())                                                               % fail::[b][c][d].catch(_)",
-            "fail::[a][b][c][d].catch(cause()).cause()                                                       % fail::[c][d].catch(_)",
-            "fail::[a][b][c][d].catch(cause().cause()).cause()                                               % fail::[d].catch(_)",
-            "fail::[a][b][c][d].catch(cause().cause().cause()).cause()                                       % noobj",
-            "fail::[a][b][c][d].catch(fail::[e])                                                            % fail::[e]"
-    }, delimiter = '%')
+    @CsvSource(
+            value = {
+                "fail::[a][b][c][d].catch()                                                                      % noobj",
+                "fail::[a][b][c][d].catch(_)                                                                     % fail::[a][b][c][d].catch(_)",
+                "fail::[a][b][c][d].catch(_).cause()                                                             % fail::[b][c][d].catch(_)",
+                "fail::[a][b][c][d].catch(34)                                                                    % 34",
+                "fail::[a][b][c][d].catch(_).map?int<=#{?}(34)                                                   % 34",
+                "fail::[a][b][c][d].catch(_).map(34)                                                             % 34",
+                "{fail::[a],fail::[b]}.catch(34)                                                                 % {2}34",
+                "{fail::[a],fail::[a]}.catch(34)                                                                 % {2}34",
+                "{fail::[a],fail::[a]}.dedup().catch(34)                                                         % 34",
+                "fail::[a][b][c][d].catch(-<[_,_]>-).map?int<=#{?}(34)                                           % {2}34",
+                "fail::[a][b][c][d].catch(cause())                                                               % fail::[b][c][d].catch(_)",
+                "fail::[a][b][c][d].catch(cause().cause())                                                       % fail::[c][d].catch(_)",
+                "fail::[a][b][c][d].catch(cause().cause().cause())                                               % fail::[d].catch(_)",
+                "fail::[a][b][c][d].catch(cause().cause().cause().cause())                                       % noobj",
+                "fail::[a][b][c][d].cause().catch(_)                                                             % fail::[a][b][c][d].catch(_)",
+                "fail::[a][b][c][d].catch(_).cause()                                                             % fail::[b][c][d].catch(_)",
+                "fail::[a][b][c][d].catch(cause())                                                               % fail::[b][c][d].catch(_)",
+                "fail::[a][b][c][d].catch(cause()).cause()                                                       % fail::[c][d].catch(_)",
+                "fail::[a][b][c][d].catch(cause().cause()).cause()                                               % fail::[d].catch(_)",
+                "fail::[a][b][c][d].catch(cause().cause().cause()).cause()                                       % noobj",
+                "fail::[a][b][c][d].catch(fail::[e])                                                            % fail::[e]"
+            },
+            delimiter = '%')
     public void testCause(final String code, final String expected) {
         AbstractMetatronTest.checkCodeParseApply(LOG, code, expected);
     }
 
     @ParameterizedTest
     @Disabled
-    @TestData(value = {"1.plus(b)"}, oneTime = true)
-    @CsvSource(value = {
-            "*~::proc/comp/+/fail/+.count().to(xyzabc).gt(0)                                           % true",
-            "*~::proc/comp/+/fail/+.count()                                                            % *xyzabc",
-            "*~::proc/comp/+/fail/+.catch(_).count().eq(*xyzabc)                                       % true",
-            //"*~::proc/comp/+/fail/+.catch(_).count()                                                   % 0",
-    }, delimiter = '%')
+    @TestData(
+            value = {"1.plus(b)"},
+            oneTime = true)
+    @CsvSource(
+            value = {
+                "*~::proc/comp/+/fail/+.count().to(xyzabc).gt(0)                                           % true",
+                "*~::proc/comp/+/fail/+.count()                                                            % *xyzabc",
+                "*~::proc/comp/+/fail/+.catch(_).count().eq(*xyzabc)                                       % true",
+                // "*~::proc/comp/+/fail/+.catch(_).count()                                                   % 0",
+            },
+            delimiter = '%')
     public void testFailStackAndCatch(final String code, final String expected) {
         AbstractMetatronTest.checkCodeParseApply(LOG, code, expected);
     }
@@ -126,10 +131,12 @@ public class FailTest extends AbstractObjTest {
             assertTrue(Typer.Helper.typePred(), "the strict typer is on");
             final Obj raw = MFail.transientFail(new StackOverflowError());
             assertDoesNotThrow(() -> Obj.Helper.objToString(raw), "printing a fail of an Error terminates");
-            assertDoesNotThrow(() -> Machine.write(f("/usr/fail/raw_error"), raw),
+            assertDoesNotThrow(
+                    () -> Machine.write(f("/usr/fail/raw_error"), raw),
                     "a fail of an Error is writable under type_pred");
             final Obj answered = MFail.fail(new StackOverflowError()).caughtTransient();
-            assertDoesNotThrow(() -> Machine.write(f("/usr/fail/answered_error"), answered),
+            assertDoesNotThrow(
+                    () -> Machine.write(f("/usr/fail/answered_error"), answered),
                     "the caught form of a fail of an Error is writable under type_pred");
         } finally {
             Typer.Helper.set(Typer.TYPE_PRED, false);
@@ -271,7 +278,9 @@ public class FailTest extends AbstractObjTest {
         assertNotNull(reported.vid(), "reporting must give the fail an address");
         assertTrue(reported.vid().toString().contains("fail"), "at the machine's fail stack: " + reported.vid());
         assertEquals(reported.vid(), MFail.reported(reported).vid(), "reporting is idempotent");
-        assertEquals(reported.vid(), MFail.reported(reported.asFail().caughtTransient()).vid(),
+        assertEquals(
+                reported.vid(),
+                MFail.reported(reported.asFail().caughtTransient()).vid(),
                 "a caught fail is reported (addressed) too, and keeps that address");
     }
 
@@ -296,8 +305,11 @@ public class FailTest extends AbstractObjTest {
     @Test
     public void testARecTestRunsNoPredicateUnderAnUnmatchedKey() {
         // percent::T's shape: one refinement of two predicates
-        final Type gauge = TypeBuilder.build().tid(INT_TID).vid(f("fail_gauge"))
-                .isaPredicate(is_(gte_(jnt(0))).is_(lte_(jnt(100)))).create();
+        final Type gauge = TypeBuilder.build()
+                .tid(INT_TID)
+                .vid(f("fail_gauge"))
+                .isaPredicate(is_(gte_(jnt(0))).is_(lte_(jnt(100))))
+                .create();
         // the docs case: an instset tested against itself, which paired its q-procs with its types
         final Rec holder = rec(uri("q"), lst(rec(uri("x"), jnt(1))), uri("type"), lst(gauge));
         final long before = failStackDepth();
@@ -332,7 +344,12 @@ public class FailTest extends AbstractObjTest {
     public void testAnEmptyStackReadsEmpty() {
         ObjmtronSerializer.parse("@~::proc/comp/+/fail/+.catch(_)").apply();
         assertTrue(Machine.read(f("~::proc/comp/+/fail/+/")).isNoObj(), "the cleared stacks hold nothing");
-        checkEquality(LOG, jnt(0), ObjmtronSerializer.parse("@~::proc/comp/+/fail/+.catch(_).count()").apply(), true);
+        checkEquality(
+                LOG,
+                jnt(0),
+                ObjmtronSerializer.parse("@~::proc/comp/+/fail/+.catch(_).count()")
+                        .apply(),
+                true);
     }
 
     /**
@@ -376,7 +393,10 @@ public class FailTest extends AbstractObjTest {
         final Objs stream = objs0();
         stream.append(collected);
         final Obj gathered = gather.apply(stream);
-        assertEquals(collected.vid(), gathered.vid(), "the gathered fail passes the inst at its own fail stack address: " + gathered);
+        assertEquals(
+                collected.vid(),
+                gathered.vid(),
+                "the gathered fail passes the inst at its own fail stack address: " + gathered);
     }
 
     /**
@@ -386,7 +406,9 @@ public class FailTest extends AbstractObjTest {
     public void testEachFailConsumesOneIncrqValue() {
         final Obj first = fail("incrq probe one");
         final Obj second = fail("incrq probe two");
-        assertEquals(Integer.parseInt(first.vid().name()) + 1, Integer.parseInt(second.vid().name()),
+        assertEquals(
+                Integer.parseInt(first.vid().name()) + 1,
+                Integer.parseInt(second.vid().name()),
                 "consecutive fails must land on consecutive incrq addresses");
     }
 
@@ -396,10 +418,12 @@ public class FailTest extends AbstractObjTest {
     @Test
     public void testReadingTheFailStackDoesNotGrowIt() {
         fail("loop probe: reading the stack must not stack");
-        final long before = ObjmtronSerializer.parse("*~::proc/fail/+").apply().stream().count();
-        for (int i = 0; i < 3; i++)
-            ObjmtronSerializer.parse("*~::proc/fail/").apply();
-        assertEquals(before, ObjmtronSerializer.parse("*~::proc/fail/+").apply().stream().count(),
+        final long before =
+                ObjmtronSerializer.parse("*~::proc/fail/+").apply().stream().count();
+        for (int i = 0; i < 3; i++) ObjmtronSerializer.parse("*~::proc/fail/").apply();
+        assertEquals(
+                before,
+                ObjmtronSerializer.parse("*~::proc/fail/+").apply().stream().count(),
                 "reading the fail stack must not append to it");
     }
 
@@ -415,16 +439,27 @@ public class FailTest extends AbstractObjTest {
         // one door refuses a literal and a blocked (computed) argument alike, and both fails carry the door's reason
         for (final String refused : List.of("~::instset/type/int -> 5", "~::instset/type/int -> |plus(1)")) {
             final Obj result = ObjmtronSerializer.parse(refused).apply();
-            final Fail failed = result.stream().filter(Obj::isFail).map(Obj::asFail).findFirst()
+            final Fail failed = result.stream()
+                    .filter(Obj::isFail)
+                    .map(Obj::asFail)
+                    .findFirst()
                     .orElseThrow(() -> new AssertionError(refused + " did not fail: " + result));
-            assertTrue(failed.message().contains("holds a"), () -> refused + " keeps the door's reason: " + failed.message());
-            assertFalse(failed.message().contains("args do not match"), () -> refused + " is no args mismatch: " + failed.message());
+            assertTrue(
+                    failed.message().contains("holds a"),
+                    () -> refused + " keeps the door's reason: " + failed.message());
+            assertFalse(
+                    failed.message().contains("args do not match"),
+                    () -> refused + " is no args mismatch: " + failed.message());
         }
         // an argument the declared types refuse is still a mismatch, now with the body's exception as its cause
         ObjmtronSerializer.parse("~/fail_test/count -> 'three'").apply();
         try {
-            final Obj result = ObjmtronSerializer.parse("{1,2,3}.take(*~/fail_test/count)").apply();
-            final Fail failed = result.stream().filter(Obj::isFail).map(Obj::asFail).findFirst()
+            final Obj result =
+                    ObjmtronSerializer.parse("{1,2,3}.take(*~/fail_test/count)").apply();
+            final Fail failed = result.stream()
+                    .filter(Obj::isFail)
+                    .map(Obj::asFail)
+                    .findFirst()
                     .orElseThrow(() -> new AssertionError("take of a str did not fail: " + result));
             assertTrue(failed.message().contains("args do not match take's args"), failed::message);
             assertTrue(failed.message().contains("X=>"), () -> "the diff marks the refused arg: " + failed.message());

@@ -18,6 +18,17 @@
 
 package studio.phaseshift.metatron.isa.m.mach.compiler;
 
+import static org.junit.jupiter.api.Assertions.*;
+import static studio.phaseshift.metatron.Tokens.*;
+import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
+import static studio.phaseshift.metatron.isa.m.mach.machInstSet.*;
+import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
+import static studio.phaseshift.metatron.isa.m.type.impl.MInt.jnt;
+import static studio.phaseshift.metatron.isa.m.type.impl.MStr.str;
+import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
+import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
+
+import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
@@ -32,18 +43,6 @@ import studio.phaseshift.metatron.isa.m.type.Obj;
 import studio.phaseshift.metatron.isa.m.type.impl.MRec;
 import studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer;
 import studio.phaseshift.metatron.util.MTronException;
-
-import java.util.List;
-
-import static org.junit.jupiter.api.Assertions.*;
-import static studio.phaseshift.metatron.Tokens.*;
-import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
-import static studio.phaseshift.metatron.isa.m.mach.machInstSet.*;
-import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
-import static studio.phaseshift.metatron.isa.m.type.impl.MInt.jnt;
-import static studio.phaseshift.metatron.isa.m.type.impl.MStr.str;
-import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
-import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
 
 /**
  * The parse stage of {@code compiler::T} — {@code mtron_parser::T}.
@@ -74,7 +73,9 @@ public class mtronParserTest extends AbstractMetatronTest {
         assertTrue(ObjmtronSerializer.parse("5").isInt(), "the grammar reads a literal as itself");
         assertTrue(ObjmtronSerializer.parse("[a=>1]").isRec(), "the grammar reads a rec literal as a rec");
         for (final String source : List.of("6.plus(1)", "plus(1)", "5", "[a=>1]")) {
-            assertEquals(ObjmtronSerializer.parse(source), mtronParser.single().apply(str(source)),
+            assertEquals(
+                    ObjmtronSerializer.parse(source),
+                    mtronParser.single().apply(str(source)),
                     "the stage emits the obj the grammar made for '" + source + "', not a re-shaped one");
         }
     }
@@ -87,10 +88,13 @@ public class mtronParserTest extends AbstractMetatronTest {
     @Test
     public void testNonSourceTextIsNotReRead() {
         final Code code = ObjmtronSerializer.parse("6.plus(1)");
-        assertSame(code, mtronParser.single().apply(code), "an already-parsed code passes through as the same instance");
+        assertSame(
+                code, mtronParser.single().apply(code), "an already-parsed code passes through as the same instance");
         final Obj located = ObjmtronSerializer.parse("6").vid(f("/tmp/scalar"));
         final Obj lifted = mtronParser.single().apply(located);
-        assertEquals(located, lifted,
+        assertEquals(
+                located,
+                lifted,
                 "a value passes through as itself, addressing intact — not re-parsed from its rendering");
     }
 
@@ -102,12 +106,18 @@ public class mtronParserTest extends AbstractMetatronTest {
     public void testToCodeLiftsAllThreeShapes() {
         final Code fromValue = Parser.Helper.toCode(mtronParser.single().apply(str("5")));
         assertTrue(fromValue.isCode(), "a bare value lifts into a code");
-        assertEquals(ObjmtronSerializer.parse("5"), fromValue.apply(noobj()), "the lifted code evaluates to the value it was lifted from");
+        assertEquals(
+                ObjmtronSerializer.parse("5"),
+                fromValue.apply(noobj()),
+                "the lifted code evaluates to the value it was lifted from");
         final Code fromInst = Parser.Helper.toCode(ObjmtronSerializer.parse("plus(1)"));
         assertTrue(fromInst.isCode(), "a lone inst lifts into a one-inst code");
-        assertEquals(ObjmtronSerializer.parse("7"), fromInst.apply(jnt(6)),
+        assertEquals(
+                ObjmtronSerializer.parse("7"),
+                fromInst.apply(jnt(6)),
                 "the fragment is the inst applied to whatever lhs it is handed — the lift adds no start and no argument");
-        assertEquals(noobj(), fromInst.apply(noobj()), "a head-first call carries no start, so on nothing it is nothing");
+        assertEquals(
+                noobj(), fromInst.apply(noobj()), "a head-first call carries no start, so on nothing it is nothing");
         final Code already = ObjmtronSerializer.parse("6.plus(1)");
         assertSame(already, Parser.Helper.toCode(already), "a code passes through the lift untouched");
     }
@@ -143,10 +153,17 @@ public class mtronParserTest extends AbstractMetatronTest {
         // only has to make an absent field LEGAL, which the {?} key does.)
         final Compiler compiler = ObjmtronSerializer.parse("compiler::[=>]");
         assertInstanceOf(BasicCompiler.class, compiler, "compiler::[=>] mints the rec-backed compiler");
-        assertInstanceOf(mtronParser.class, compiler.at(uri(PARSER)), "mtron reads the parse stage off a compiler::[=>]");
+        assertInstanceOf(
+                mtronParser.class, compiler.at(uri(PARSER)), "mtron reads the parse stage off a compiler::[=>]");
         assertEquals(MACH_MTRON_PARSER_TID, compiler.parser().tid(), "the default parse stage is mtron_parser::T");
-        assertEquals(MACH_FIXPOINT_REWRITER_TID, compiler.at(uri(REWRITER)).tid(), "the default rewriter is fixpoint_rewriter::T");
-        assertEquals(MACH_SCORING_RESOLVER_TID, compiler.at(uri(RESOLVER)).tid(), "the default resolver is scoring_resolver::T");
+        assertEquals(
+                MACH_FIXPOINT_REWRITER_TID,
+                compiler.at(uri(REWRITER)).tid(),
+                "the default rewriter is fixpoint_rewriter::T");
+        assertEquals(
+                MACH_SCORING_RESOLVER_TID,
+                compiler.at(uri(RESOLVER)).tid(),
+                "the default resolver is scoring_resolver::T");
         assertEquals(MACH_TYPER_TID, compiler.at(uri(TYPER)).tid(), "the default typer is typer::T");
     }
 
@@ -181,18 +198,22 @@ public class mtronParserTest extends AbstractMetatronTest {
      * that parsing returned something.
      */
     @ParameterizedTest
-    @CsvSource(value = {
-            "6.plus(1)     %  7",
-            "5             %  5",
-            "'hello'       %  'hello'",
-            "[a=>1]        %  [a=>1]",
-            "[a=>1]>>a     %  1",
-            "1.plus(2).mult(3)  %  9",
-    }, delimiter = '%')
+    @CsvSource(
+            value = {
+                "6.plus(1)     %  7",
+                "5             %  5",
+                "'hello'       %  'hello'",
+                "[a=>1]        %  [a=>1]",
+                "[a=>1]>>a     %  1",
+                "1.plus(2).mult(3)  %  9",
+            },
+            delimiter = '%')
     public void testCompileSourceText(final String source, final String expected) {
         final Code compiled = Machine.current().compiler().apply(str(source));
         assertTrue(compiled.isCode(), "compiling source text yields code");
-        assertEquals(ObjmtronSerializer.parse(expected).apply(), compiled.apply(noobj()),
+        assertEquals(
+                ObjmtronSerializer.parse(expected).apply(),
+                compiled.apply(noobj()),
                 "the compiled program evaluates to the source's value");
     }
 
@@ -231,7 +252,8 @@ public class mtronParserTest extends AbstractMetatronTest {
     public void testMalformedSourceStaysAFailure() {
         try {
             final Obj parsed = mtronParser.single().apply(str("plus(1,2"));
-            assertTrue(parsed.isFail() || parsed.apply(noobj()).isFail(),
+            assertTrue(
+                    parsed.isFail() || parsed.apply(noobj()).isFail(),
                     "malformed source text is carried as a failure, not quietly minted into a program");
         } catch (final RuntimeException e) {
             // the grammar throws at its own reporting points; either way the source is what failed
@@ -259,8 +281,7 @@ public class mtronParserTest extends AbstractMetatronTest {
 
         @Override
         public Obj apply(final Obj source) {
-            if (!source.isStr())
-                return Parser.Helper.toCode(source);
+            if (!source.isStr()) return Parser.Helper.toCode(source);
             final String[] words = source.strValue().trim().split("\\s+");
             if (words.length == 4 && words[0].equals("add") && words[2].equals("to"))
                 return ObjmtronSerializer.parse("%s.plus(%s)".formatted(words[1], words[3]));
@@ -271,13 +292,19 @@ public class mtronParserTest extends AbstractMetatronTest {
     @Test
     public void testAnotherLanguageLowersOntoMtron() {
         final Obj lowered = new ToyLanguageParser().apply(str("add 6 to 1"));
-        assertEquals(ObjmtronSerializer.parse("6.plus(1)"), lowered,
+        assertEquals(
+                ObjmtronSerializer.parse("6.plus(1)"),
+                lowered,
                 "the foreign source lowers to mtron code and nothing else — no new node type, no new inst");
         final Compiler toy = new BasicCompiler(
                 BasicCompiler.stages(mutableMap(uri(PARSER), new ToyLanguageParser())), MACH_COMPILER_TID, null);
-        assertEquals(ObjmtronSerializer.parse("7"), toy.apply(str("add 6 to 1")).apply(noobj()),
+        assertEquals(
+                ObjmtronSerializer.parse("7"),
+                toy.apply(str("add 6 to 1")).apply(noobj()),
                 "a foreign surface syntax becomes a running mtron program, on mtron's own plus");
-        assertThrows(MTronException.class, () -> toy.apply(str("multiply 6 by 1")),
+        assertThrows(
+                MTronException.class,
+                () -> toy.apply(str("multiply 6 by 1")),
                 "the toy language rejects what is not its syntax, with its own message");
     }
 }

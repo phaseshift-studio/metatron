@@ -18,6 +18,16 @@
 
 package studio.phaseshift.metatron.isa.m.math.cat;
 
+import static org.junit.jupiter.api.Assertions.*;
+import static studio.phaseshift.metatron.Tokens.*;
+import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
+import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
+import static studio.phaseshift.metatron.isa.m.type.impl.MBool.bool;
+import static studio.phaseshift.metatron.isa.m.type.impl.MInt.jnt;
+import static studio.phaseshift.metatron.isa.m.type.impl.MRec.rec;
+import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
+import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
+
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -31,19 +41,8 @@ import studio.phaseshift.metatron.isa.m.mach.type.Network;
 import studio.phaseshift.metatron.isa.m.mach.type.network.Signatures;
 import studio.phaseshift.metatron.isa.m.type.Code;
 import studio.phaseshift.metatron.isa.m.type.Obj;
-import studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer;
 import studio.phaseshift.metatron.isa.m.type.impl.BranchInst;
-
-import static org.junit.jupiter.api.Assertions.*;
-import static studio.phaseshift.metatron.Tokens.*;
-import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
-import static studio.phaseshift.metatron.isa.m.mInstSet.MUTABLE;
-import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
-import static studio.phaseshift.metatron.isa.m.type.impl.MBool.bool;
-import static studio.phaseshift.metatron.isa.m.type.impl.MInt.jnt;
-import static studio.phaseshift.metatron.isa.m.type.impl.MRec.rec;
-import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
-import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
+import studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer;
 
 /**
  * The geometry coordinate (§11.4, Phase 5): an abstraction's {@code where} is the α place-class word — the places the
@@ -81,7 +80,8 @@ public class AbstractPlacementTest extends AbstractInstSetTest {
      */
     @Test
     public void testNoReachNoWord() {
-        final Code code = ObjmtronSerializer.parse("start({1,2,3,4}).plus(1).sum()").asCode();
+        final Code code =
+                ObjmtronSerializer.parse("start({1,2,3,4}).plus(1).sum()").asCode();
         final Obj abstraction = catInstSet.ABSTRACTION_TYPE.constructor().apply(code);
         assertTrue(abstraction.isRec(), "the code lifts: " + abstraction);
         assertTrue(abstraction.asRec().at(uri(WHERE)).isNoObj(), "no peers → no place-class word: " + abstraction);
@@ -93,7 +93,8 @@ public class AbstractPlacementTest extends AbstractInstSetTest {
     @Test
     public void testDialedPeerIsTheWord() {
         Network.Helper.connect(Machine.current().network(), f("loop://ginger.local:8555"));
-        final Code code = ObjmtronSerializer.parse("start({1,2,3,4}).plus(1).sum()").asCode();
+        final Code code =
+                ObjmtronSerializer.parse("start({1,2,3,4}).plus(1).sum()").asCode();
         final Obj abstraction = catInstSet.ABSTRACTION_TYPE.constructor().apply(code);
         final Obj word = abstraction.asRec().at(uri(WHERE));
         assertTrue(word.isLst() && 1 == word.asLst().count(), "the word is the dialed peer: " + word);
@@ -108,7 +109,8 @@ public class AbstractPlacementTest extends AbstractInstSetTest {
      */
     @Test
     public void testLawShardRequiresReach() {
-        final Code code = ObjmtronSerializer.parse("start({1,2,3,4}).plus(1).sum()").asCode();
+        final Code code =
+                ObjmtronSerializer.parse("start({1,2,3,4}).plus(1).sum()").asCode();
         final Obj unpeered = catInstSet.PATH_TYPE.constructor().apply(code);
         assertTrue(unpeered.asRec().at(uri("law_shard")).isNoObj(), "no peers → law_shard is pruned: " + unpeered);
         Network.Helper.connect(Machine.current().network(), f("loop://ginger.local:8555"));
@@ -122,9 +124,11 @@ public class AbstractPlacementTest extends AbstractInstSetTest {
     @Test
     public void testAbstractionWithWordIsAbstractionT() {
         Network.Helper.connect(Machine.current().network(), f("loop://ginger.local:8555"));
-        final Code code = ObjmtronSerializer.parse("start({1,2,3,4}).plus(1).sum()").asCode();
+        final Code code =
+                ObjmtronSerializer.parse("start({1,2,3,4}).plus(1).sum()").asCode();
         final Obj abstraction = catInstSet.ABSTRACTION_TYPE.constructor().apply(code);
-        assertTrue(abstraction.test(catInstSet.ABSTRACTION_TYPE),
+        assertTrue(
+                abstraction.test(catInstSet.ABSTRACTION_TYPE),
                 "an abstraction with a word is abstraction::T: " + abstraction);
     }
 
@@ -135,21 +139,23 @@ public class AbstractPlacementTest extends AbstractInstSetTest {
      * the group home.
      */
     @ParameterizedTest
-    @CsvSource(value = {
-            "start({1,2,3}).mean()  % true",
-            "start({1,2,3}).group([mod(2)=>count()])                   % true",
-            "start({1,2,3}).plus(1).group([mod(2)=>sum()])             % true",
-            "start({1,2,3}).group([mod(2)=>group([mod(3)=>sum()])])    % true",
-            "start({1,2,3}).group([mod(2)=>mean()])                    % true",
-            "start({1,2,3}).group([cc()=>count()])                     % false",
-            "start({1,2,3}).group([cc()=>mean()])                      % false",
-            "start({1,2,3}).group([mod(2)=>mean(),mod(3)=>count()])    % false",
-            "start({1,2,3}).group([mod(2)=>sum(),mod(3)=>sum()])       % true",
-            "start({1,2,3}).group([mod(2)=>sum(),mod(3)=>count()])     % false",
-            "start({1,2,3}).group([mod(2)=>order(_)])                  % true",
-            "start({1,2,3}).group([mod(2)=>_])                         % false",
-            "start({[a=>1],[b=>2]}).sum()                              % true",
-    }, delimiter = '%')
+    @CsvSource(
+            value = {
+                "start({1,2,3}).mean()  % true",
+                "start({1,2,3}).group([mod(2)=>count()])                   % true",
+                "start({1,2,3}).plus(1).group([mod(2)=>sum()])             % true",
+                "start({1,2,3}).group([mod(2)=>group([mod(3)=>sum()])])    % true",
+                "start({1,2,3}).group([mod(2)=>mean()])                    % true",
+                "start({1,2,3}).group([cc()=>count()])                     % false",
+                "start({1,2,3}).group([cc()=>mean()])                      % false",
+                "start({1,2,3}).group([mod(2)=>mean(),mod(3)=>count()])    % false",
+                "start({1,2,3}).group([mod(2)=>sum(),mod(3)=>sum()])       % true",
+                "start({1,2,3}).group([mod(2)=>sum(),mod(3)=>count()])     % false",
+                "start({1,2,3}).group([mod(2)=>order(_)])                  % true",
+                "start({1,2,3}).group([mod(2)=>_])                         % false",
+                "start({[a=>1],[b=>2]}).sum()                              % true",
+            },
+            delimiter = '%')
     void testShardShapePruning(final String code, final boolean live) {
         Network.Helper.connect(Machine.current().network(), f("loop://localhost:8555"));
         final Obj path = catInstSet.PATH_TYPE.constructor().apply(ObjmtronSerializer.parse(code));
@@ -162,11 +168,16 @@ public class AbstractPlacementTest extends AbstractInstSetTest {
     @Test
     public void testLoweredShardCarriesRealizedWhere() {
         Network.Helper.connect(Machine.current().network(), f("loop://localhost:8555"));
-        final Code code = ObjmtronSerializer.parse("start({1,2,3,4,5,6}).plus(1).sum()").asCode();
+        final Code code =
+                ObjmtronSerializer.parse("start({1,2,3,4,5,6}).plus(1).sum()").asCode();
         final Obj lifted = catInstSet.realized(PlanInterpreter.lower(PlanInterpreter.SHARD_PLAN, code));
-        assertTrue(lifted.isRec() && lifted.asRec().has(uri(WHERE)), "a shipped shard writes a realized where: " + lifted);
-        final Obj places = lifted.asRec().at(uri(WHERE)).asRec().values().findFirst().orElse(noobj());
-        assertEquals("[//localhost:8555=>1]", places.toString(),
+        assertTrue(
+                lifted.isRec() && lifted.asRec().has(uri(WHERE)), "a shipped shard writes a realized where: " + lifted);
+        final Obj places =
+                lifted.asRec().at(uri(WHERE)).asRec().values().findFirst().orElse(noobj());
+        assertEquals(
+                "[//localhost:8555=>1]",
+                places.toString(),
                 "the AT span maps to the one place that ran, with the lane it ran: " + lifted);
     }
 
@@ -185,14 +196,21 @@ public class AbstractPlacementTest extends AbstractInstSetTest {
                 Machine.current().network().peers(),
                 Machine.current().network().machines(),
                 java.util.Set.of(f("loop://mantis:8555")));
-        final Code emitted = PlanInterpreter.apply(PlanInterpreter.SHARD_PLAN,
-                ObjmtronSerializer.parse("start?place=[local,peer]({1,2,3,4,5,6}).plus(1).sum()").asCode(), env);
+        final Code emitted = PlanInterpreter.apply(
+                PlanInterpreter.SHARD_PLAN,
+                ObjmtronSerializer.parse("start?place=[local,peer]({1,2,3,4,5,6}).plus(1).sum()")
+                        .asCode(),
+                env);
         // the home lane is the lane with no place: no move, as a home lane gets none (BranchInst#lanes)
-        assertTrue(BranchInst.lanes(emitted.insts().getFirst()).getFirst().home(), "the home lane runs here: " + emitted);
+        assertTrue(
+                BranchInst.lanes(emitted.insts().getFirst()).getFirst().home(), "the home lane runs here: " + emitted);
         final Obj lifted = catInstSet.realized(emitted);
         assertTrue(lifted.isRec() && lifted.asRec().has(uri(WHERE)), "a home lane writes a realized where: " + lifted);
-        final Obj places = lifted.asRec().at(uri(WHERE)).asRec().values().findFirst().orElse(noobj());
-        assertEquals("[local=>1,//localhost:8555=>1]", places.toString(),
+        final Obj places =
+                lifted.asRec().at(uri(WHERE)).asRec().values().findFirst().orElse(noobj());
+        assertEquals(
+                "[local=>1,//localhost:8555=>1]",
+                places.toString(),
                 "both lanes are realized: the home one as `local`, the shipped one by its authority: " + lifted);
     }
 
@@ -209,16 +227,32 @@ public class AbstractPlacementTest extends AbstractInstSetTest {
     public void testRealizedWhereRecordsTheRealizedDemands() {
         Network.Helper.connect(Machine.current().network(), f("loop://ginger:8555"));
         Network.Helper.connect(Machine.current().network(), f("loop://booger:8555"));
-        final Code emitted = PlanInterpreter.lower(PlanInterpreter.SHARD_PLAN,
-                ObjmtronSerializer.parse("start?place=[//ginger,//ginger,//booger]({1,2,3,4,5,6}).side(plus(1)).plus(1).sum()").asCode());
+        final Code emitted = PlanInterpreter.lower(
+                PlanInterpreter.SHARD_PLAN,
+                ObjmtronSerializer.parse(
+                                "start?place=[//ginger,//ginger,//booger]({1,2,3,4,5,6}).side(plus(1)).plus(1).sum()")
+                        .asCode());
         final Obj lifted = catInstSet.realized(emitted);
-        final Obj demands = lifted.asRec().at(uri(WHERE)).asRec().values().findFirst().orElse(noobj());
-        assertEquals("[//ginger:8555=>2,//booger:8555=>1]", demands.toString(),
+        final Obj demands =
+                lifted.asRec().at(uri(WHERE)).asRec().values().findFirst().orElse(noobj());
+        assertEquals(
+                "[//ginger:8555=>2,//booger:8555=>1]",
+                demands.toString(),
                 "each realized place carries the shares it actually ran: " + lifted);
         assertEquals(2, demands.asRec().jvm().size(), "and only the places that ran are recorded: " + lifted);
-        final Obj literal = catInstSet.realized(PlanInterpreter.lower(PlanInterpreter.SHARD_PLAN,
-                ObjmtronSerializer.parse("start?place=[//ginger,//ginger,//booger]({1,2,3,4,5,6}).plus(1).sum()").asCode()));
-        assertEquals("[//ginger:8555=>1,//booger:8555=>1]", literal.asRec().at(uri(WHERE)).asRec().values().findFirst().orElse(noobj()).toString(),
+        final Obj literal = catInstSet.realized(PlanInterpreter.lower(
+                PlanInterpreter.SHARD_PLAN,
+                ObjmtronSerializer.parse("start?place=[//ginger,//ginger,//booger]({1,2,3,4,5,6}).plus(1).sum()")
+                        .asCode()));
+        assertEquals(
+                "[//ginger:8555=>1,//booger:8555=>1]",
+                literal.asRec()
+                        .at(uri(WHERE))
+                        .asRec()
+                        .values()
+                        .findFirst()
+                        .orElse(noobj())
+                        .toString(),
                 "a literal deal's lanes hold their parts, one share apiece: " + literal);
     }
 
@@ -229,7 +263,8 @@ public class AbstractPlacementTest extends AbstractInstSetTest {
     @Test
     public void testUnshippedLowerHasNoWhere() {
         Network.Helper.connect(Machine.current().network(), f("loop://localhost:8555"));
-        final Code code = ObjmtronSerializer.parse("start?split=copy({1,2,3,4,5,6}).plus(1).sum()").asCode();
+        final Code code = ObjmtronSerializer.parse("start?split=copy({1,2,3,4,5,6}).plus(1).sum()")
+                .asCode();
         final Obj lifted = catInstSet.realized(PlanInterpreter.lower(PlanInterpreter.SHARD_PLAN, code));
         assertTrue(lifted.isCode(), "an unshipped lower leaves the code as-is (no realized where): " + lifted);
     }
@@ -242,9 +277,14 @@ public class AbstractPlacementTest extends AbstractInstSetTest {
      */
     @Test
     public void testRosterMachineAloneIsNoReach() {
-        Machine.write(Network.ROOT_ROSTER, rec(mutableMap(uri(MACHINE), rec(mutableMap(
-                uri("known.test"), rec(uri(MTRON), rec(uri(WS), uri("ws://known.test:8555"))))))));
-        final Code code = ObjmtronSerializer.parse("start({1,2,3,4}).plus(1).sum()").asCode();
+        Machine.write(
+                Network.ROOT_ROSTER,
+                rec(mutableMap(
+                        uri(MACHINE),
+                        rec(mutableMap(
+                                uri("known.test"), rec(uri(MTRON), rec(uri(WS), uri("ws://known.test:8555"))))))));
+        final Code code =
+                ObjmtronSerializer.parse("start({1,2,3,4}).plus(1).sum()").asCode();
         final Obj abstraction = catInstSet.ABSTRACTION_TYPE.constructor().apply(code);
         checkEquality(LOG, noobj(), abstraction.asRec().at(uri(WHERE)), true);
         final Obj path = catInstSet.PATH_TYPE.constructor().apply(code);
@@ -259,9 +299,14 @@ public class AbstractPlacementTest extends AbstractInstSetTest {
      */
     @Test
     public void testALaterPlaceSetDoesNotLetTheRosterIn() {
-        Machine.write(Network.ROOT_ROSTER, rec(mutableMap(uri(MACHINE), rec(mutableMap(
-                uri("known.test"), rec(uri(MTRON), rec(uri(WS), uri("ws://known.test:8555"))))))));
-        final Code code = ObjmtronSerializer.parse("start({1,2,3,4}).plus(1).sum().{0,3}plus(1).sum?place=[peer]()").asCode();
+        Machine.write(
+                Network.ROOT_ROSTER,
+                rec(mutableMap(
+                        uri(MACHINE),
+                        rec(mutableMap(
+                                uri("known.test"), rec(uri(MTRON), rec(uri(WS), uri("ws://known.test:8555"))))))));
+        final Code code = ObjmtronSerializer.parse("start({1,2,3,4}).plus(1).sum().{0,3}plus(1).sum?place=[peer]()")
+                .asCode();
         final Obj lifted = catInstSet.realized(PlanInterpreter.lower(PlanInterpreter.SHARD_PLAN, code));
         assertTrue(lifted.isCode(), "nothing dialed, so nothing ships, roster or not: " + lifted);
     }
@@ -274,12 +319,19 @@ public class AbstractPlacementTest extends AbstractInstSetTest {
      */
     @Test
     public void testANamedRosterMachineIsATarget() {
-        Machine.write(Network.ROOT_ROSTER, rec(mutableMap(uri(MACHINE), rec(mutableMap(
-                uri("known"), rec(uri(MTRON), rec(uri(WS), uri("ws://known:8555"))))))));
-        final Obj lifted = catInstSet.realized(PlanInterpreter.lower(PlanInterpreter.SHARD_PLAN,
-                ObjmtronSerializer.parse("start?place=[//known]({1,2,3,4}).plus(1).sum()").asCode()));
-        final Obj demands = lifted.asRec().at(uri(WHERE)).asRec().values().findFirst().orElse(noobj());
-        assertEquals("[//known:8555=>1]", demands.toString(), "the named machine takes the fold's one share: " + lifted);
+        Machine.write(
+                Network.ROOT_ROSTER,
+                rec(mutableMap(
+                        uri(MACHINE),
+                        rec(mutableMap(uri("known"), rec(uri(MTRON), rec(uri(WS), uri("ws://known:8555"))))))));
+        final Obj lifted = catInstSet.realized(PlanInterpreter.lower(
+                PlanInterpreter.SHARD_PLAN,
+                ObjmtronSerializer.parse("start?place=[//known]({1,2,3,4}).plus(1).sum()")
+                        .asCode()));
+        final Obj demands =
+                lifted.asRec().at(uri(WHERE)).asRec().values().findFirst().orElse(noobj());
+        assertEquals(
+                "[//known:8555=>1]", demands.toString(), "the named machine takes the fold's one share: " + lifted);
     }
 
     /**
@@ -288,7 +340,8 @@ public class AbstractPlacementTest extends AbstractInstSetTest {
     @Test
     public void testZeroHopPrunesDistribution() {
         Network.Helper.connect(Machine.current().network(), f("loop://localhost:8555"));
-        final Code code = ObjmtronSerializer.parse("start?hop=0({1,2,3,4}).plus(1).sum()").asCode();
+        final Code code =
+                ObjmtronSerializer.parse("start?hop=0({1,2,3,4}).plus(1).sum()").asCode();
         final Obj path = catInstSet.PATH_TYPE.constructor().apply(code);
         assertTrue(path.asRec().at(uri("law_shard")).isNoObj(), "?hop=0 opts the fold out: " + path);
     }
@@ -300,9 +353,11 @@ public class AbstractPlacementTest extends AbstractInstSetTest {
      */
     @Test
     public void testHopQDoesNotLeakAcrossParses() {
-        final Code first = ObjmtronSerializer.parse("start?hop=0({1,2,3,4}).plus(1).sum()").asCode();
+        final Code first =
+                ObjmtronSerializer.parse("start?hop=0({1,2,3,4}).plus(1).sum()").asCode();
         assertTrue(first.insts().getFirst().tid().hasQ(HOP), "the first parse declares ?hop=0: " + first);
-        final Code second = ObjmtronSerializer.parse("start({1,2,3,4}).plus(1).sum()").asCode();
+        final Code second =
+                ObjmtronSerializer.parse("start({1,2,3,4}).plus(1).sum()").asCode();
         assertFalse(second.insts().getFirst().tid().hasQ(HOP), "?hop=0 must not leak into the next parse: " + second);
     }
 
@@ -321,8 +376,12 @@ public class AbstractPlacementTest extends AbstractInstSetTest {
      */
     @Test
     public void testPlaceAdmissibility() {
-        Machine.write(Network.ROOT_ROSTER, rec(mutableMap(uri(MACHINE), rec(mutableMap(
-                uri("ginger.local"), rec(uri(MTRON), rec(uri(WS), uri("ws://ginger.local:8555"))))))));
+        Machine.write(
+                Network.ROOT_ROSTER,
+                rec(mutableMap(
+                        uri(MACHINE),
+                        rec(mutableMap(
+                                uri("ginger.local"), rec(uri(MTRON), rec(uri(WS), uri("ws://ginger.local:8555"))))))));
         final Obj place = Places.place(uri("//ginger.local"));
         assertTrue(Places.admissible(place), "a ws place is admissible: " + place);
     }
@@ -336,8 +395,16 @@ public class AbstractPlacementTest extends AbstractInstSetTest {
         Network.Helper.connect(Machine.current().network(), f("loop://localhost:8555"));
         final Code code = ObjmtronSerializer.parse("start(5).plus(1)").asCode();
         final Code emitted = PlanInterpreter.bind(
-                PlanBuilder.plan("move").where(Placement.chain(f("loop://localhost:8555"), Span.at())).create(), code);
-        checkEquality(LOG, jnt(6),
-                TransportRewriteHarness.single(TransportRewriteHarness.evaluate(emitted)).clone().selfVID(null), true);
+                PlanBuilder.plan("move")
+                        .where(Placement.chain(f("loop://localhost:8555"), Span.at()))
+                        .create(),
+                code);
+        checkEquality(
+                LOG,
+                jnt(6),
+                TransportRewriteHarness.single(TransportRewriteHarness.evaluate(emitted))
+                        .clone()
+                        .selfVID(null),
+                true);
     }
 }

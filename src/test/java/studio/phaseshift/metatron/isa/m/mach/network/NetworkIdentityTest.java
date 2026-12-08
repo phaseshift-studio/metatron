@@ -18,24 +18,6 @@
 
 package studio.phaseshift.metatron.isa.m.mach.network;
 
-import org.junit.jupiter.api.Test;
-import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.CsvSource;
-import studio.phaseshift.metatron.AbstractMetatronTest;
-import studio.phaseshift.metatron.BootLoader;
-import studio.phaseshift.metatron.furi.fURI;
-import studio.phaseshift.metatron.isa.m.mach.machInstSet;
-import studio.phaseshift.metatron.isa.m.space.memSpace;
-import studio.phaseshift.metatron.isa.m.type.Obj;
-import studio.phaseshift.metatron.isa.m.mach.type.*;
-import studio.phaseshift.metatron.isa.m.web.space.http.httpServer;
-import studio.phaseshift.metatron.isa.m.web.space.ws.wsServer;
-import studio.phaseshift.metatron.util.CommonUtil;
-
-import java.io.Closeable;
-import java.util.Map;
-import java.util.Set;
-
 import static org.junit.jupiter.api.Assertions.*;
 import static studio.phaseshift.metatron.Tokens.*;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
@@ -44,6 +26,22 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MObjs.objs;
 import static studio.phaseshift.metatron.isa.m.type.impl.MRec.rec;
 import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
+
+import java.io.Closeable;
+import java.util.Set;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
+import studio.phaseshift.metatron.AbstractMetatronTest;
+import studio.phaseshift.metatron.BootLoader;
+import studio.phaseshift.metatron.furi.fURI;
+import studio.phaseshift.metatron.isa.m.mach.machInstSet;
+import studio.phaseshift.metatron.isa.m.mach.type.*;
+import studio.phaseshift.metatron.isa.m.space.memSpace;
+import studio.phaseshift.metatron.isa.m.type.Obj;
+import studio.phaseshift.metatron.isa.m.web.space.http.httpServer;
+import studio.phaseshift.metatron.isa.m.web.space.ws.wsServer;
+import studio.phaseshift.metatron.util.CommonUtil;
 
 /**
  * The NETWORK's two membership questions, kept apart.
@@ -75,9 +73,13 @@ public class NetworkIdentityTest extends AbstractMetatronTest {
         final boolean booting = BootLoader.BOOTING;
         BootLoader.BOOTING = true;
         try {
-            Machine.current().memory().addSpace(memSpace.of(rec(
-                    uri(PATTERN), uri(vid.toString() + "/#"),
-                    uri(HOST), uri(host.toString())), vid));
+            Machine.current()
+                    .memory()
+                    .addSpace(memSpace.of(
+                            rec(
+                                    uri(PATTERN), uri(vid.toString() + "/#"),
+                                    uri(HOST), uri(host.toString())),
+                            vid));
         } finally {
             BootLoader.BOOTING = booting;
         }
@@ -96,17 +98,20 @@ public class NetworkIdentityTest extends AbstractMetatronTest {
      * machine answer on its authority. One row per kind of server a machine mounts.
      */
     @ParameterizedTest
-    @CsvSource(value = {
-            "ws   % a websocket server binds its host",
-            "http % and so does an http server",
-    }, delimiter = '%')
+    @CsvSource(
+            value = {
+                "ws   % a websocket server binds its host",
+                "http % and so does an http server",
+            },
+            delimiter = '%')
     public void testAMountedListenersHostIsAnAuthority(final String scheme, final String desc) {
         final fURI host = f(scheme + "://0.0.0.0:" + generatePort());
         final fURI vid = f("::mem/space/network-identity-" + scheme);
         assertFalse(Network.Helper.authorities().contains(host), "nothing has claimed that authority yet");
         final Closeable listener = mountListener(scheme, host, vid);
         try {
-            assertTrue(Network.Helper.authorities().contains(host),
+            assertTrue(
+                    Network.Helper.authorities().contains(host),
                     desc + ", so its host IS an authority this machine answers on: " + Network.Helper.authorities());
         } finally {
             CommonUtil.close(listener);
@@ -122,19 +127,23 @@ public class NetworkIdentityTest extends AbstractMetatronTest {
      * nothing: the gremlin row is {@code ws://} exactly as a listener is.
      */
     @ParameterizedTest
-    @CsvSource(value = {
-            "mariadb://127.0.0.1:3306/metatron?user=archivist&password=quill-and-ink % quill-and-ink % a database login rides the query",
-            "mariadb://archivist:quill-and-ink@127.0.0.1:3306/metatron              % quill-and-ink % or the userinfo",
-            "mariadb://archivist:7341@127.0.0.1:3306/metatron                       % 7341          % where a numeric password parses as the PORT",
-            "mqtt://ginger.local:1883                                                % ginger.local  % a broker on another box is that box's",
-            "ws://ginger.local:8182/gremlin                                          % ginger.local  % and a ws backend is still a backend",
-    }, delimiter = '%')
+    @CsvSource(
+            value = {
+                "mariadb://127.0.0.1:3306/metatron?user=archivist&password=quill-and-ink % quill-and-ink % a database login rides the query",
+                "mariadb://archivist:quill-and-ink@127.0.0.1:3306/metatron              % quill-and-ink % or the userinfo",
+                "mariadb://archivist:7341@127.0.0.1:3306/metatron                       % 7341          % where a numeric password parses as the PORT",
+                "mqtt://ginger.local:1883                                                % ginger.local  % a broker on another box is that box's",
+                "ws://ginger.local:8182/gremlin                                          % ginger.local  % and a ws backend is still a backend",
+            },
+            delimiter = '%')
     public void testABackendsHostIsNeverAnAuthority(final String host, final String forbidden, final String desc) {
         final fURI vid = f("::mem/space/network-identity-backend");
         mountSpaceWithHost(vid, f(host));
         try {
             assertFalse(Network.Helper.authorities().contains(f(host)), desc + ": " + Network.Helper.authorities());
-            assertTrue(Network.Helper.authorities().stream().noneMatch(mine -> mine.toString().contains(forbidden)),
+            assertTrue(
+                    Network.Helper.authorities().stream()
+                            .noneMatch(mine -> mine.toString().contains(forbidden)),
                     desc + " — and no authority carries any of it: " + Network.Helper.authorities());
         } finally {
             Machine.current().memory().removeSpace(vid);
@@ -148,17 +157,19 @@ public class NetworkIdentityTest extends AbstractMetatronTest {
      * ({@code peerOf}, {@code isPeer}, the ensure-peered scan).
      */
     @ParameterizedTest
-    @CsvSource(value = {
-            "ws://0.0.0.0:19193 % ws://localhost:19193/x % true  % localhost and 0.0.0.0 are one service",
-            "ws://0.0.0.0:19193 % ws://127.0.0.1:19193/x % true  % and so is 127.0.0.1",
-            "ws://0.0.0.0:19193 % ws://[::1]:19193/x     % true  % and the IPv6 loopback",
-            "ws://[::]:19193    % ws://localhost:19193/x % true  % and the IPv6 wildcard bind",
-            "ws://[0:0:0:0:0:0:0:0]:19193 % ws://127.0.0.1:19193/x % true % spelled uncompressed, as a socket reports it",
-            "ws://0.0.0.0:19193 % ws://localhost:19194/x % false % a different port is a different service",
-            "ws://0.0.0.0:19193 % ws://elsewhere:19193/x % false % and a different host certainly is",
-    }, delimiter = '%')
-    public void testAliasesCollapseIntoOneService(final String bound, final String addressed, final boolean same,
-                                                  final String desc) {
+    @CsvSource(
+            value = {
+                "ws://0.0.0.0:19193 % ws://localhost:19193/x % true  % localhost and 0.0.0.0 are one service",
+                "ws://0.0.0.0:19193 % ws://127.0.0.1:19193/x % true  % and so is 127.0.0.1",
+                "ws://0.0.0.0:19193 % ws://[::1]:19193/x     % true  % and the IPv6 loopback",
+                "ws://[::]:19193    % ws://localhost:19193/x % true  % and the IPv6 wildcard bind",
+                "ws://[0:0:0:0:0:0:0:0]:19193 % ws://127.0.0.1:19193/x % true % spelled uncompressed, as a socket reports it",
+                "ws://0.0.0.0:19193 % ws://localhost:19194/x % false % a different port is a different service",
+                "ws://0.0.0.0:19193 % ws://elsewhere:19193/x % false % and a different host certainly is",
+            },
+            delimiter = '%')
+    public void testAliasesCollapseIntoOneService(
+            final String bound, final String addressed, final boolean same, final String desc) {
         assertEquals(same, Network.Helper.sameService(f(bound), f(addressed)), desc);
     }
 
@@ -170,8 +181,11 @@ public class NetworkIdentityTest extends AbstractMetatronTest {
     public void testMembershipIsNeverEmergentAndFailsClosed() {
         final Network network = Machine.current().network();
         final fURI stranger = f("ws://never-declared:19999/x");
-        assertFalse(Network.Helper.isPeer(network, stranger), "a uri must not make itself a peer merely by being addressed");
-        assertTrue(Network.Helper.authorities().stream().noneMatch(mine -> Network.Helper.sameService(mine, stranger)),
+        assertFalse(
+                Network.Helper.isPeer(network, stranger),
+                "a uri must not make itself a peer merely by being addressed");
+        assertTrue(
+                Network.Helper.authorities().stream().noneMatch(mine -> Network.Helper.sameService(mine, stranger)),
                 "and it is not mine either: " + Network.Helper.authorities());
         final Obj read = network.read(stranger);
         assertTrue(read.isNoObj(), "an undeclared authority resolves to noobj rather than dialing: " + read);
@@ -190,21 +204,34 @@ public class NetworkIdentityTest extends AbstractMetatronTest {
     public void testPeersAreTheMachinesConnections() throws Exception {
         final Network network = Machine.current().network();
         final fURI member = f(PEER).extend(f("ws://localhost:21001/n").pathEncoding());
-        assertTrue(Network.Helper.peerAuthorities().isEmpty(), "nothing is declared yet: " + Network.Helper.peerAuthorities());
-        final Obj[] addresses = { uri("ws://localhost:21001/mtron"), uri("ws://localhost:21002/mtron") };
-        Machine.write(Network.ROOT_ROSTER, rec(mutableMap(uri(MACHINE),
-                rec(mutableMap(uri("localhost"), rec(uri(MTRON), rec(uri(WS), objs(addresses))))))));
+        assertTrue(
+                Network.Helper.peerAuthorities().isEmpty(),
+                "nothing is declared yet: " + Network.Helper.peerAuthorities());
+        final Obj[] addresses = {uri("ws://localhost:21001/mtron"), uri("ws://localhost:21002/mtron")};
+        Machine.write(
+                Network.ROOT_ROSTER,
+                rec(mutableMap(
+                        uri(MACHINE),
+                        rec(mutableMap(uri("localhost"), rec(uri(MTRON), rec(uri(WS), objs(addresses))))))));
         try {
-            assertTrue(Network.Helper.isPeer(network, f("ws://localhost:21001/usr/x")),
+            assertTrue(
+                    Network.Helper.isPeer(network, f("ws://localhost:21001/usr/x")),
                     "a server the roster declares IS a peer this frame may dial");
-            assertTrue(Network.Helper.peerAuthorities().isEmpty(),
-                    "but the roster is the known servers, NOT the connections the machine holds: " + Network.Helper.peerAuthorities());
+            assertTrue(
+                    Network.Helper.peerAuthorities().isEmpty(),
+                    "but the roster is the known servers, NOT the connections the machine holds: "
+                            + Network.Helper.peerAuthorities());
             // THE CONNECTION IS THE MACHINE'S OWN REACH, and declaring one is what peers() reports. A member sits at
             // its dial's own path and carries the service it reaches as its authority.
-            network.write(member, rec(mutableMap(uri(ORIGIN), uri("ws://localhost:21001"))).selfTID(machInstSet.PEER_TID));
-            assertEquals(Set.of(f("ws://localhost:21001")), Network.Helper.peerAuthorities(),
+            network.write(
+                    member,
+                    rec(mutableMap(uri(ORIGIN), uri("ws://localhost:21001"))).selfTID(machInstSet.PEER_TID));
+            assertEquals(
+                    Set.of(f("ws://localhost:21001")),
+                    Network.Helper.peerAuthorities(),
                     "the members' authorities ARE the peers — declared, not emergent");
-            assertTrue(Network.Helper.authorities().stream()
+            assertTrue(
+                    Network.Helper.authorities().stream()
                             .noneMatch(mine -> Network.Helper.sameService(mine, f("ws://localhost:21001"))),
                     "a declared peer is not mine: " + Network.Helper.authorities());
         } finally {
@@ -253,14 +280,18 @@ public class NetworkIdentityTest extends AbstractMetatronTest {
         final Network parent = Machine.current().network();
         Machine.write(Network.ROOT_ROSTER, rec(mutableMap()));
         final Machine child = Machine.current().push(f("~::network-roster-scope::"));
-        Machine.write(Network.ROOT_ROSTER, rec(mutableMap(
-                uri("ws://declared-in-child:21011"),
-                rec(mutableMap(uri(ORIGIN), uri("ws://declared-in-child:21011"))))));
+        Machine.write(
+                Network.ROOT_ROSTER,
+                rec(mutableMap(
+                        uri("ws://declared-in-child:21011"),
+                        rec(mutableMap(uri(ORIGIN), uri("ws://declared-in-child:21011"))))));
         child.pop();
         try {
-            assertTrue(parent.roster().jvm().keySet().stream()
+            assertTrue(
+                    parent.roster().jvm().keySet().stream()
                             .anyMatch(key -> key.isUri()
-                                    && "ws://declared-in-child:21011".equals(key.uriValue().toString())),
+                                    && "ws://declared-in-child:21011"
+                                            .equals(key.uriValue().toString())),
                     "the roster is one shared address: a declaration made while standing in a child is the "
                             + "parent's too — so the known servers are global, not per-machine: " + parent.roster());
         } finally {
@@ -274,16 +305,18 @@ public class NetworkIdentityTest extends AbstractMetatronTest {
      * spelled {@code localhost}, so the aliases of one service share one member. Each row: the dial % its key.
      */
     @ParameterizedTest
-    @CsvSource(value = {
-            "ws://peer:8555/mtron                % ws/peer/8555/mtron",
-            "ws://peer.local:8555/mtron          % ws/peer/local/8555/mtron",
-            "ws://10.0.0.7:8555/mtron            % ws/10/0/0/7/8555/mtron",
-            "ws://10.0.0.8:8555/mtron            % ws/10/0/0/8/8555/mtron",
-            "ws://localhost:8555/mtron?clientq=me   % ws/localhost/8555/mtron",
-            "ws://127.0.0.1:8555/mtron           % ws/localhost/8555/mtron",
-            "ws://peer:8555                      % ws/peer/8555",
-            "loop://self                         % loop/self",
-    }, delimiter = '%')
+    @CsvSource(
+            value = {
+                "ws://peer:8555/mtron                % ws/peer/8555/mtron",
+                "ws://peer.local:8555/mtron          % ws/peer/local/8555/mtron",
+                "ws://10.0.0.7:8555/mtron            % ws/10/0/0/7/8555/mtron",
+                "ws://10.0.0.8:8555/mtron            % ws/10/0/0/8/8555/mtron",
+                "ws://localhost:8555/mtron?clientq=me   % ws/localhost/8555/mtron",
+                "ws://127.0.0.1:8555/mtron           % ws/localhost/8555/mtron",
+                "ws://peer:8555                      % ws/peer/8555",
+                "loop://self                         % loop/self",
+            },
+            delimiter = '%')
     public void testAPeerKeyIsALegalPath(final String dial, final String key) {
         assertEquals(f(key), f(dial).pathEncoding(), "the key of " + dial);
     }

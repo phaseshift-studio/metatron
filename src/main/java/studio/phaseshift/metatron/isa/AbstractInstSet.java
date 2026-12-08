@@ -18,6 +18,21 @@
 
 package studio.phaseshift.metatron.isa;
 
+import static studio.phaseshift.metatron.Tokens.*;
+import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
+import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
+import static studio.phaseshift.metatron.isa.m.type.impl.MLst.lst;
+import static studio.phaseshift.metatron.isa.m.type.impl.MObjs.objs;
+import static studio.phaseshift.metatron.isa.m.type.impl.MRel.rel;
+import static studio.phaseshift.metatron.isa.m.type.impl.MType.T;
+import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
+
+import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
+import java.util.*;
+import java.util.concurrent.atomic.AtomicLong;
+import java.util.function.Function;
+import java.util.stream.Stream;
 import studio.phaseshift.metatron.algebra.PendingWrites;
 import studio.phaseshift.metatron.furi.QProc;
 import studio.phaseshift.metatron.furi.fURI;
@@ -30,22 +45,6 @@ import studio.phaseshift.metatron.isa.m.type.*;
 import studio.phaseshift.metatron.isa.m.type.impl.ObjectMap;
 import studio.phaseshift.metatron.isa.m.type.impl.TypeBuilder;
 import studio.phaseshift.metatron.util.MTronException;
-
-import java.io.InputStream;
-import java.nio.charset.StandardCharsets;
-import java.util.*;
-import java.util.concurrent.atomic.AtomicLong;
-import java.util.function.Function;
-import java.util.stream.Stream;
-
-import static studio.phaseshift.metatron.Tokens.*;
-import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
-import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
-import static studio.phaseshift.metatron.isa.m.type.impl.MLst.lst;
-import static studio.phaseshift.metatron.isa.m.type.impl.MObjs.objs;
-import static studio.phaseshift.metatron.isa.m.type.impl.MRel.rel;
-import static studio.phaseshift.metatron.isa.m.type.impl.MType.T;
-import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 
 public abstract class AbstractInstSet extends AbstractSpace<Map<fURI, Set<? extends Obj>>> implements InstSet {
 
@@ -175,11 +174,9 @@ public abstract class AbstractInstSet extends AbstractSpace<Map<fURI, Set<? exte
     @Override
     public fURI alignPrefix(final fURI vid) {
         final fURI readableVID = vid.one();
-        if (!readableVID.hasScheme())
-            return readableVID;
+        if (!readableVID.hasScheme()) return readableVID;
         final Obj prefix = Component.Prefix.Helper.effectivePrefix(this, f(readableVID.scheme()));
-        if (!prefix.isUri())
-            return readableVID;
+        if (!prefix.isUri()) return readableVID;
         final fURI prefixed = prefix.uriValue();
         final fURI suffix = readableVID.scheme(null);
         // THE REDIRECT TABLE IS MEMORY'S, and this is a question for it rather than a copy of it: the winner
@@ -187,11 +184,10 @@ public abstract class AbstractInstSet extends AbstractSpace<Map<fURI, Set<? exte
         // already knows the root it must live under.
         final Machine current = Machine.current();
         final Set<fURI> routes = null == current ? Set.of() : current.memory().redirects(suffix);
-        final Optional<fURI> target = routes.stream()
-                .filter(r -> r.hasPrefix(prefixed.toString()))
-                .findFirst();
-        return Component.Prefix.Helper.substitute(target.orElse(prefixed), vid,
-                target.isPresent() ? "" : suffix.pathString());
+        final Optional<fURI> target =
+                routes.stream().filter(r -> r.hasPrefix(prefixed.toString())).findFirst();
+        return Component.Prefix.Helper.substitute(
+                target.orElse(prefixed), vid, target.isPresent() ? "" : suffix.pathString());
     }
 
     /**
@@ -200,8 +196,7 @@ public abstract class AbstractInstSet extends AbstractSpace<Map<fURI, Set<? exte
     @Override
     public boolean hasPrefixFor(final fURI target) {
         for (final Obj value : this.PREFIX_TABLE.values()) {
-            if (value.isUri() && target.hasPrefix(value.uriValue()))
-                return true;
+            if (value.isUri() && target.hasPrefix(value.uriValue())) return true;
         }
         return false;
     }
@@ -236,8 +231,7 @@ public abstract class AbstractInstSet extends AbstractSpace<Map<fURI, Set<? exte
     private static Map<Obj, Obj> addMetaQProcs(final Map<Obj, Obj> jvm) {
         if (jvm.containsKey(uri(QPROC))) {
             Obj qprocs = jvm.get(uri(QPROC));
-            if (qprocs.isFail() || qprocs.isNoObj())
-                jvm.put(uri(QPROC), lst(QCollection.docQ(), QCollection.decQ()));
+            if (qprocs.isFail() || qprocs.isNoObj()) jvm.put(uri(QPROC), lst(QCollection.docQ(), QCollection.decQ()));
             else {
                 if (qprocs.lstValue().stream().noneMatch(q -> q.tid().equals(QCollection.DOCQ_TID)))
                     qprocs.lstValue().add(QCollection.docQ());
@@ -273,11 +267,12 @@ public abstract class AbstractInstSet extends AbstractSpace<Map<fURI, Set<? exte
                         // map key makes every readTables() on this set throw
                         .filter(c -> !Objects.isNull(c) && !Objects.isNull(c.vid()))
                         .forEach(c -> {
-                            if (!checkPattern(c))
-                                Machine.write(c);
+                            if (!checkPattern(c)) Machine.write(c);
                             else {
                                 CONST_TABLE.put(c.vid(), c);
-                                Machine.current().memory().registerRedirect(f(c.vid().name()), c.vid());
+                                Machine.current()
+                                        .memory()
+                                        .registerRedirect(f(c.vid().name()), c.vid());
                             }
                         });
             } else if (k.equals(uri(TYPE))) {
@@ -285,32 +280,35 @@ public abstract class AbstractInstSet extends AbstractSpace<Map<fURI, Set<? exte
                         .filter(t -> checkDepth(t, this.tid))
                         .filter(t -> !Objects.isNull(t))
                         .forEach(t -> {
-                            if (!checkPattern(t))
-                                Machine.write(t);
+                            if (!checkPattern(t)) Machine.write(t);
                             else {
                                 TYPE_TABLE.put(t.vid(), t.as());
-                                Machine.current().memory().registerRedirect(f(t.vid().name()), t.vid());
+                                Machine.current()
+                                        .memory()
+                                        .registerRedirect(f(t.vid().name()), t.vid());
                             }
                         });
             } else if (k.equals(uri(INST))) {
                 v.lstValue().stream()
                         .filter(i -> checkDepth(i, this.tid.extend(INST)))
                         .forEach(i -> {
-                            if (!checkPattern(i))
-                                Machine.write(i.tid(), i);
+                            if (!checkPattern(i)) Machine.write(i.tid(), i);
                             else {
-                                INST_TABLE.computeIfAbsent(i.tid().basePath(), kk -> new LinkedHashSet<>()).add(i.as());
-                                Machine.current().memory().registerRedirect(f(i.tid().name()), i.tid().basePath());
+                                INST_TABLE
+                                        .computeIfAbsent(i.tid().basePath(), kk -> new LinkedHashSet<>())
+                                        .add(i.as());
+                                Machine.current()
+                                        .memory()
+                                        .registerRedirect(
+                                                f(i.tid().name()), i.tid().basePath());
                             }
                         });
             } else if (k.equals(uri(REWRITE))) {
                 v.lstValue().stream()
                         .filter(r -> checkDepth(r, this.tid.extend(INST).extend(REWRITE)))
                         .forEach(r -> {
-                            if (!checkPattern(r))
-                                Machine.write(r.tid(), r);
-                            else
-                                REWRITE_TABLE.put(r.tid(), r.as());
+                            if (!checkPattern(r)) Machine.write(r.tid(), r);
+                            else REWRITE_TABLE.put(r.tid(), r.as());
                         });
             } else if (k.equals(uri(SUGAR))) {
                 LOG.warn("unable to load sugar: %s", v);
@@ -359,7 +357,8 @@ public abstract class AbstractInstSet extends AbstractSpace<Map<fURI, Set<? exte
 
     @Override
     public Set<Inst> insts() {
-        return new LinkedHashSet<>(INST_TABLE.values().stream().flatMap(Set::stream).toList());
+        return new LinkedHashSet<>(
+                INST_TABLE.values().stream().flatMap(Set::stream).toList());
     }
 
     @Override
@@ -388,24 +387,28 @@ public abstract class AbstractInstSet extends AbstractSpace<Map<fURI, Set<? exte
     @Override
     public <O extends Obj> O at(final Obj key) {
         final List<String> door = key.isUri() ? key.uriValue().resolve().segments() : List.of();
-        final Set<? extends Obj> table = door.isEmpty() || door.size() > 2 ? null : switch (door.getFirst()) {
-            case REWRITE -> this.rewrites();
-            case INST -> this.insts();
-            case TYPE -> this.types();
-            case CONST -> this.consts();
-            default -> null;
-        };
-        if (null == table)
-            return super.at(key);
-        return (O) (1 == door.size()
-                ? lst(table.stream().map(entry -> (Obj) entry).toList())
-                : objs(table.stream().filter(entry -> null != identity(entry) && door.get(1).equals(identity(entry).name())).map(entry -> (Obj) entry)));
+        final Set<? extends Obj> table = door.isEmpty() || door.size() > 2
+                ? null
+                : switch (door.getFirst()) {
+                    case REWRITE -> this.rewrites();
+                    case INST -> this.insts();
+                    case TYPE -> this.types();
+                    case CONST -> this.consts();
+                    default -> null;
+                };
+        if (null == table) return super.at(key);
+        return (O)
+                (1 == door.size()
+                        ? lst(table.stream().map(entry -> (Obj) entry).toList())
+                        : objs(table.stream()
+                                .filter(entry -> null != identity(entry)
+                                        && door.get(1).equals(identity(entry).name()))
+                                .map(entry -> (Obj) entry)));
     }
 
     @Override
     public fURI vidToTid(final fURI vid) {
-        if (null == vid)
-            return null;
+        if (null == vid) return null;
         // type registry — the refinement edge (vid → parent tid); base types (vid == tid) have no parent
         final Type type = TYPE_TABLE.get(vid);
         if (null != type) {
@@ -414,27 +417,36 @@ public abstract class AbstractInstSet extends AbstractSpace<Map<fURI, Set<? exte
         }
         // constants — keyed by vid
         final Obj constant = CONST_TABLE.get(vid);
-        if (null != constant)
-            return constant.tid();
+        if (null != constant) return constant.tid();
         // rewrites — keyed by tid
         final Inst rewrite = REWRITE_TABLE.get(vid);
-        if (null != rewrite)
-            return rewrite.tid();
+        if (null != rewrite) return rewrite.tid();
         // instructions — keyed by basePath
         final Set<Inst> insts = INST_TABLE.get(vid.basePath());
-        if (null != insts)
-            for (final Inst inst : insts)
-                if (inst.tid().test(vid))
-                    return inst.tid();
+        if (null != insts) for (final Inst inst : insts) if (inst.tid().test(vid)) return inst.tid();
         return null;
     }
 
     @Override
     public void close() {
-        this.types().stream().filter(t -> t.vid() != null).filter(t -> t.vid().test(this.pattern())).forEach(t -> Machine.current().memory().unregisterRedirect(f(t.vid().name()), t.vid()));
-        this.consts().stream().filter(c -> c.vid() != null).filter(c -> c.vid().test(this.pattern())).forEach(c -> Machine.current().memory().unregisterRedirect(f(c.vid().name()), c.vid()));
-        this.insts().stream().filter(i -> i.tid().test(this.pattern())).forEach(i -> Machine.current().memory().unregisterRedirect(f(i.tid().name()), i.tid()));
-        this.rewrites().stream().filter(r -> r.tid().test(this.pattern())).forEach(r -> Machine.current().memory().unregisterRedirect(f(r.tid().name()), r.tid()));
+        this.types().stream()
+                .filter(t -> t.vid() != null)
+                .filter(t -> t.vid().test(this.pattern()))
+                .forEach(t ->
+                        Machine.current().memory().unregisterRedirect(f(t.vid().name()), t.vid()));
+        this.consts().stream()
+                .filter(c -> c.vid() != null)
+                .filter(c -> c.vid().test(this.pattern()))
+                .forEach(c ->
+                        Machine.current().memory().unregisterRedirect(f(c.vid().name()), c.vid()));
+        this.insts().stream()
+                .filter(i -> i.tid().test(this.pattern()))
+                .forEach(i ->
+                        Machine.current().memory().unregisterRedirect(f(i.tid().name()), i.tid()));
+        this.rewrites().stream()
+                .filter(r -> r.tid().test(this.pattern()))
+                .forEach(r ->
+                        Machine.current().memory().unregisterRedirect(f(r.tid().name()), r.tid()));
         super.close();
     }
 
@@ -462,8 +474,7 @@ public abstract class AbstractInstSet extends AbstractSpace<Map<fURI, Set<? exte
      * stack died. Both forms reach the tables through this, so an override of either cannot do that.
      */
     private Obj readTables(final fURI pattern) {
-        if (Objects.equals(this.vid, pattern))
-            return this;
+        if (Objects.equals(this.vid, pattern)) return this;
         // a trailing / reads the arrows below its head, as u/+/ does (Space.Helper.resolveRead)
         if (pattern.isBranch() && !pattern.hasPattern())
             return this.readTables(pattern.asNode().extend("+").asBranch());
@@ -479,36 +490,34 @@ public abstract class AbstractInstSet extends AbstractSpace<Map<fURI, Set<? exte
             final fURI head = pattern.isNode() ? null : Space.Helper.head(pattern);
             final Function<fURI, Uri> key = at -> uri(Space.Helper.rest(head, at));
             final Obj result = objs(admitted(pattern, queriedDom, queriedRng)
-                    // copy any user qs to api inst
-                    .map(i -> pattern.hasNonDomRngQ() ? i.clone().selfTID(i.tid().copyQ(pattern)) : i)
-                    .map(i -> pattern.isNode() ? i : rel(key.apply(i.tid()), i)))
-                    .append(objs(TYPE_TABLE.entrySet()
-                            .stream()
+                            // copy any user qs to api inst
+                            .map(i -> pattern.hasNonDomRngQ()
+                                    ? i.clone().selfTID(i.tid().copyQ(pattern))
+                                    : i)
+                            .map(i -> pattern.isNode() ? i : rel(key.apply(i.tid()), i)))
+                    .append(objs(TYPE_TABLE.entrySet().stream()
                             .filter(kv -> !Objects.isNull(kv.getKey()))
                             .filter(kv -> kv.getKey().test(pattern.asNode()))
-                            .map(kv -> pattern.isNode() ?
-                                    kv.getValue() :
-                                    rel(key.apply(kv.getKey()), kv.getValue()))))
-                    .append(objs(REWRITE_TABLE.entrySet()
-                            .stream()
+                            .map(kv -> pattern.isNode() ? kv.getValue() : rel(key.apply(kv.getKey()), kv.getValue()))))
+                    .append(objs(REWRITE_TABLE.entrySet().stream()
                             .filter(kv -> !Objects.isNull(kv.getKey()))
                             .filter(kv -> kv.getKey().test(pattern.asNode()))
-                            .map(kv -> pattern.isNode() ?
-                                    kv.getValue() :
-                                    rel(key.apply(kv.getKey()), kv.getValue()))))
-                    .append(objs(CONST_TABLE.entrySet()
-                            .stream()
+                            .map(kv -> pattern.isNode() ? kv.getValue() : rel(key.apply(kv.getKey()), kv.getValue()))))
+                    .append(objs(CONST_TABLE.entrySet().stream()
                             .filter(kv -> !Objects.isNull(kv.getKey()))
                             .filter(kv -> kv.getKey().test(pattern.asNode()))
-                            .map(kv -> pattern.isNode() ?
-                                    kv.getValue() :
-                                    rel(key.apply(kv.getKey()), kv.getValue()))));
+                            .map(kv -> pattern.isNode() ? kv.getValue() : rel(key.apply(kv.getKey()), kv.getValue()))));
             // A PATH BELOW THE SET WALKS ITS REC (Marko, 2026-11-10): what no table holds is the rec's, so
-            // */m/math/cat/rewrite answers what */m/math/cat>>rewrite does. A pattern or a query read is the tables' alone
+            // */m/math/cat/rewrite answers what */m/math/cat>>rewrite does. A pattern or a query read is the tables'
+            // alone
             final int depth = null == this.vid ? 0 : this.vid.segments().size();
             final List<String> below = pattern.segments();
-            final Obj walked = result.isNoObj() && 0 < depth && !pattern.hasQ() && !pattern.hasPattern()
-                    && pattern.hasPrefix(this.vid) && below.size() > depth
+            final Obj walked = result.isNoObj()
+                            && 0 < depth
+                            && !pattern.hasQ()
+                            && !pattern.hasPattern()
+                            && pattern.hasPrefix(this.vid)
+                            && below.size() > depth
                     ? this.at(uri(String.join("/", below.subList(depth, below.size()))))
                     : result;
             return QProc.Helper.processPostRead(this.qs(), pattern, walked);
@@ -529,7 +538,8 @@ public abstract class AbstractInstSet extends AbstractSpace<Map<fURI, Set<? exte
         // doms survive, so nat admits nothing and imperial admits only itself.
         // A READ BINDS A GENERIC (Marko, 2026-11-29): the question here is "the declaration behind this address",
         // not "which contract does this call run", so a generic declaration binds (the selection path does not)
-        return Typer.Helper.admitted(this.family(pattern), pattern, queriedDom, queriedRng, true).map(i -> (Obj) i);
+        return Typer.Helper.admitted(this.family(pattern), pattern, queriedDom, queriedRng, true)
+                .map(i -> (Obj) i);
     }
 
     /**
@@ -537,8 +547,7 @@ public abstract class AbstractInstSet extends AbstractSpace<Map<fURI, Set<? exte
      * {@link Typer.Helper#family} without a scan.
      */
     private Stream<Inst> family(final fURI pattern) {
-        return INST_TABLE.entrySet()
-                .stream()
+        return INST_TABLE.entrySet().stream()
                 .filter(kv -> kv.getKey().bimatches(pattern.basePath().asNode()))
                 .flatMap(kv -> kv.getValue().stream());
     }
@@ -561,29 +570,33 @@ public abstract class AbstractInstSet extends AbstractSpace<Map<fURI, Set<? exte
      * @param obj
      * @return
      */
-
     @Override
     public Obj write(final fURI vid, final Obj obj) {
-        return QProc.Helper.processPreWrite(this.qs(), vid, obj).orElseGet(
-                () -> QProc.Helper.processQlessWrite(this.qs(), vid, obj).orElseGet(
-                        () -> {
+        return QProc.Helper.processPreWrite(this.qs(), vid, obj)
+                .orElseGet(() -> QProc.Helper.processQlessWrite(this.qs(), vid, obj)
+                        .orElseGet(() -> {
                             // EVERY BRANCH BELOW LANDS IN A TABLE, so the version advances here, where the mutation
                             // begins, and once more where it ends — a version bumped per branch is a version a new
                             // branch can forget.
                             this.isaChanged();
-                            // noobj is the zero inst, so an actual instruction is told by isObjInst: an isInst() here took
-                            // every noobj write for an instruction, filed noobj in INST_TABLE, and never reached the delete
+                            // noobj is the zero inst, so an actual instruction is told by isObjInst: an isInst() here
+                            // took
+                            // every noobj write for an instruction, filed noobj in INST_TABLE, and never reached the
+                            // delete
                             if (obj.isObjInst()) {
                                 final Inst inst = obj.as();
                                 // AN INSTRUCTION WRITTEN UNDER A REWRITE'S TID IS THAT REWRITE (Marko, 2026-11-10): a
                                 // rewrite's identity is its tid, so what is written there replaces it here, or shadows
                                 // what this set imports, as any re-declared identity does (its inactive shadow, or the
                                 // rewrite itself). A code dom alone makes no rewrite: code's own operations are insts
-                                if (this.rewrites().stream().anyMatch(rewrite -> rewrite.tid().equals(inst.tid()))) {
+                                if (this.rewrites().stream()
+                                        .anyMatch(rewrite -> rewrite.tid().equals(inst.tid()))) {
                                     REWRITE_TABLE.put(inst.tid(), inst);
                                 } else {
                                     Machine.current().memory().registerRedirect(f(vid.name()), vid);
-                                    INST_TABLE.computeIfAbsent(inst.tid().basePath(), k -> new LinkedHashSet<>()).add(inst);
+                                    INST_TABLE
+                                            .computeIfAbsent(inst.tid().basePath(), k -> new LinkedHashSet<>())
+                                            .add(inst);
                                 }
                             } else if (obj.isType()) {
                                 TYPE_TABLE.put(vid, obj.as());
@@ -591,7 +604,8 @@ public abstract class AbstractInstSet extends AbstractSpace<Map<fURI, Set<? exte
                                 // A NOOBJ WRITE IS A DELETE: every instruction at the address goes, and every rewrite,
                                 // which is keyed by its tid (Marko, 2026-11-10: a rewrite is switched off and on in the
                                 // pool). An address that holds no instruction holds none to remove. A write the q-procs
-                                // speak (?decq resets a declaration with noobj) is theirs, and deletes no entry here: the
+                                // speak (?decq resets a declaration with noobj) is theirs, and deletes no entry here:
+                                // the
                                 // contract's own tid tests that address, so it would delete the instruction it declares
                                 if (!vid.hasNonDomRngQ()) {
                                     final Set<Inst> insts = INST_TABLE.get(vid.basePath());
@@ -601,17 +615,18 @@ public abstract class AbstractInstSet extends AbstractSpace<Map<fURI, Set<? exte
                                 }
                             } else if (!Objects.isNull(vid)) {
                                 CONST_TABLE.put(vid, obj);
-                                // throw MTronException.of("inst set %s can only store insts, types, and rewrites: {{r}}!{{/r}} %s", this.simpeToString(), obj);
+                                // throw MTronException.of("inst set %s can only store insts, types, and rewrites:
+                                // {{r}}!{{/r}} %s", this.simpeToString(), obj);
                             }
                             // ... and once more where it ends: a view a reader memoized while the table changed was
                             // stamped with the first bump, so this one retakes it
                             this.isaChanged();
-                            return QProc.Helper.processPostWrite(this.qs(), vid, obj).orElse(obj);
+                            return QProc.Helper.processPostWrite(this.qs(), vid, obj)
+                                    .orElse(obj);
                         }));
     }
 
     public Set<Sugar> sugars() {
         return Set.of();
     }
-
 }

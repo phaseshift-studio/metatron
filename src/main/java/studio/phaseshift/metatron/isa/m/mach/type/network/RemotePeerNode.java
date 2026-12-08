@@ -18,6 +18,29 @@
 
 package studio.phaseshift.metatron.isa.m.mach.type.network;
 
+import static studio.phaseshift.metatron.Tokens.*;
+import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
+import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
+import static studio.phaseshift.metatron.isa.m.type.impl.MInt.jnt;
+import static studio.phaseshift.metatron.isa.m.type.impl.MRec.rec;
+import static studio.phaseshift.metatron.isa.m.type.impl.MRec.rec0;
+import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
+
+import java.io.File;
+import java.io.IOException;
+import java.lang.management.ManagementFactory;
+import java.net.ServerSocket;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.TimeUnit;
+import java.util.function.Function;
 import studio.phaseshift.metatron.BootLoader;
 import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.isa.m.iot.space.mqtt.mqttServer;
@@ -35,30 +58,6 @@ import studio.phaseshift.metatron.isa.m.web.type.MIME;
 import studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer;
 import studio.phaseshift.metatron.isa.m.web.type.mcpMetatronBuilder;
 import studio.phaseshift.metatron.util.MTronException;
-
-import java.io.File;
-import java.io.IOException;
-import java.lang.management.ManagementFactory;
-import java.net.ServerSocket;
-import java.nio.file.Files;
-import java.nio.file.Path;
-import java.nio.file.Paths;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Map;
-import java.util.Set;
-import java.util.concurrent.CompletableFuture;
-import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.TimeUnit;
-import java.util.function.Function;
-
-import static studio.phaseshift.metatron.Tokens.*;
-import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
-import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
-import static studio.phaseshift.metatron.isa.m.type.impl.MInt.jnt;
-import static studio.phaseshift.metatron.isa.m.type.impl.MRec.rec;
-import static studio.phaseshift.metatron.isa.m.type.impl.MRec.rec0;
-import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 
 /**
  * A remote peer — one mtron instance in its own OS process — both the SPAWNER and the NODE. {@link #spawn} forks a JVM
@@ -148,8 +147,7 @@ public final class RemotePeerNode implements PeerNode {
     public static fURI spawn(final fURI requested, final fURI boot, final Rec bootArgs) {
         final fURI authority = resolve(requested);
         final fURI key = authority.origin();
-        if (FORKED.containsKey(key) || DECLARED.contains(key))
-            return address(authority);
+        if (FORKED.containsKey(key) || DECLARED.contains(key)) return address(authority);
         final boolean here = authority.isLoopbackHost();
         try {
             final Path log = Files.createTempFile("metatron-node-" + authority.port() + "-", ".log");
@@ -158,7 +156,12 @@ public final class RemotePeerNode implements PeerNode {
                 if (Network.Helper.listeningAt(authority, 1000)) {
                     LOG.warn("{{g}}listening{{/g}} node {{b}}%s{{/b}} already alive (no boot provided)", key);
                 } else {
-                    final Process process = fork(authority, log, boot, bootArgs, ProcessHandle.current().pid());
+                    final Process process = fork(
+                            authority,
+                            log,
+                            boot,
+                            bootArgs,
+                            ProcessHandle.current().pid());
                     pid = process.pid();
                     FORKED.put(key, new Forked(process, log));
                     awaitReady(process, log, authority);
@@ -166,11 +169,21 @@ public final class RemotePeerNode implements PeerNode {
             }
             final fURI address = address(authority);
             synchronized (Network.ROOT_ROSTER) {
-                Machine.write(Network.ROOT_ROSTER, Machine.read(Network.ROOT_ROSTER).orElse(rec0()).asRec()
-                        .plus(rec(uri(MACHINE), rec(uri(key.host()), rec(uri(MTRON), rec(uri(address.scheme()), uri(address)))))));
+                Machine.write(
+                        Network.ROOT_ROSTER,
+                        Machine.read(Network.ROOT_ROSTER)
+                                .orElse(rec0())
+                                .asRec()
+                                .plus(rec(
+                                        uri(MACHINE),
+                                        rec(
+                                                uri(key.host()),
+                                                rec(uri(MTRON), rec(uri(address.scheme()), uri(address)))))));
             }
             DECLARED.add(key);
-            LOG.warn("{{g}}spawned{{/g}} node {{b}}%s{{/b}} [pid=%s][log=%s][boot=%s][boot/args=>%s]", key, jnt(pid), uri(log.toAbsolutePath().toString()), null == boot ? noobj() : uri(boot), bootArgs);
+            LOG.warn(
+                    "{{g}}spawned{{/g}} node {{b}}%s{{/b}} [pid=%s][log=%s][boot=%s][boot/args=>%s]",
+                    key, jnt(pid), uri(log.toAbsolutePath().toString()), null == boot ? noobj() : uri(boot), bootArgs);
             return address;
         } catch (final IOException | RuntimeException e) {
             cleanup(key);
@@ -181,7 +194,8 @@ public final class RemotePeerNode implements PeerNode {
     /**
      * Spawn a node and dial it: the handle this JVM holds for the remote, callable without a cluster.
      */
-    public static RemotePeerNode spawn(final fURI requested, final fURI boot, final Rec bootArgs, final Function<fURI, Client> dial) {
+    public static RemotePeerNode spawn(
+            final fURI requested, final fURI boot, final Rec bootArgs, final Function<fURI, Client> dial) {
         final fURI authority = spawn(requested, boot, bootArgs);
         return new RemotePeerNode(authority, dial.apply(authority));
     }
@@ -190,8 +204,7 @@ public final class RemotePeerNode implements PeerNode {
      * is the node serving this authority still running?
      */
     public static boolean alive(final fURI authority) {
-        if (null == authority)
-            return false;
+        if (null == authority) return false;
         final Forked forked = FORKED.get(authority.origin());
         return null != forked && forked.process().isAlive();
     }
@@ -207,12 +220,10 @@ public final class RemotePeerNode implements PeerNode {
      * is safe from both {@code pop()} and {@code close()}.
      */
     public static void reap(final Machine machine) {
-        if (null == machine)
-            return;
+        if (null == machine) return;
         final Obj network = machine.atDirect(uri(NET));
         final Obj parent = machine.parent();
-        if (parent instanceof Machine parentMachine && network == parentMachine.atDirect(uri(NET)))
-            return;
+        if (parent instanceof Machine parentMachine && network == parentMachine.atDirect(uri(NET))) return;
         network.<Network>as().peers().jvm().values().stream()
                 .filter(Obj::isRec)
                 .map(connection -> connection.asRec().<Obj>atDirect(uri(ORIGIN)))
@@ -228,11 +239,25 @@ public final class RemotePeerNode implements PeerNode {
         if (DECLARED.remove(key)) {
             synchronized (Network.ROOT_ROSTER) {
                 if (Machine.current().network().machines().jvm().entrySet().stream()
-                        .filter(row -> row.getKey().isUri() && key.host().equals(row.getKey().uriValue().toString()))
+                        .filter(row -> row.getKey().isUri()
+                                && key.host().equals(row.getKey().uriValue().toString()))
                         .flatMap(row -> row.getValue().stream())
-                        .anyMatch(listed -> listed.isUri() && address(key).toString().equals(listed.uriValue().toString())))
-                    Machine.write(Network.ROOT_ROSTER, Machine.read(Network.ROOT_ROSTER).orElse(rec0()).asRec()
-                            .minus(rec(uri(MACHINE), rec(uri(key.host()), rec(uri(MTRON), rec(uri(address(key).scheme()), uri(address(key))))))));
+                        .anyMatch(listed -> listed.isUri()
+                                && address(key)
+                                        .toString()
+                                        .equals(listed.uriValue().toString())))
+                    Machine.write(
+                            Network.ROOT_ROSTER,
+                            Machine.read(Network.ROOT_ROSTER)
+                                    .orElse(rec0())
+                                    .asRec()
+                                    .minus(rec(
+                                            uri(MACHINE),
+                                            rec(
+                                                    uri(key.host()),
+                                                    rec(
+                                                            uri(MTRON),
+                                                            rec(uri(address(key).scheme()), uri(address(key))))))));
             }
         }
     }
@@ -241,20 +266,24 @@ public final class RemotePeerNode implements PeerNode {
      * Where a spawned node answers: the broker origin for MQTT, or the mtron route for WebSocket.
      */
     public static fURI address(final fURI authority) {
-        return MQTT.equals(authority.scheme()) ? authority.origin() : authority.origin().extend(MTRON_ROUTE);
+        return MQTT.equals(authority.scheme())
+                ? authority.origin()
+                : authority.origin().extend(MTRON_ROUTE);
     }
 
     /**
      * @param parent the pid of the process the node lives no longer than ({@link #PARENT}): this one when {@link #spawn}
      *               forks, a stand-in when a test plays the parent
      */
-    static Process fork(final fURI authority, final Path log, final fURI boot, final Rec bootArgs, final long parent) throws IOException {
+    static Process fork(final fURI authority, final Path log, final fURI boot, final Rec bootArgs, final long parent)
+            throws IOException {
         final List<String> command = new ArrayList<>();
         command.add(Paths.get(System.getProperty("java.home"), "bin", "java").toString());
         for (final String arg : ManagementFactory.getRuntimeMXBean().getInputArguments())
-            if (arg.startsWith("--add-opens") || arg.startsWith("--add-modules")
-                    || arg.startsWith("--enable-native-access") || arg.startsWith("--sun-misc-unsafe-memory-access"))
-                command.add(arg);
+            if (arg.startsWith("--add-opens")
+                    || arg.startsWith("--add-modules")
+                    || arg.startsWith("--enable-native-access")
+                    || arg.startsWith("--sun-misc-unsafe-memory-access")) command.add(arg);
         command.add("-D" + PARENT + "=" + parent);
         command.add("-cp");
         command.add(System.getProperty("java.class.path"));
@@ -278,8 +307,7 @@ public final class RemotePeerNode implements PeerNode {
         while (System.currentTimeMillis() < deadline) {
             if (!process.isAlive())
                 throw MTronException.of("node %s exited before it was ready:\n%s", authority.origin(), trace(log));
-            if (trace(log).contains(READY))
-                return;
+            if (trace(log).contains(READY)) return;
             try {
                 Thread.sleep(100L);
             } catch (final InterruptedException e) {
@@ -292,13 +320,11 @@ public final class RemotePeerNode implements PeerNode {
 
     private static void reapForked(final fURI key) {
         final Forked forked = FORKED.remove(key);
-        if (null == forked)
-            return;
+        if (null == forked) return;
         final Process process = forked.process();
         process.destroy();
         try {
-            if (!process.waitFor(5, TimeUnit.SECONDS))
-                process.destroyForcibly();
+            if (!process.waitFor(5, TimeUnit.SECONDS)) process.destroyForcibly();
         } catch (final InterruptedException e) {
             Thread.currentThread().interrupt();
             process.destroyForcibly();
@@ -380,7 +406,8 @@ public final class RemotePeerNode implements PeerNode {
 
     public static void main(final String[] args) throws Exception {
         // A NODE LIVES NO LONGER THAN ITS PARENT. The parent reaps its nodes when a frame pops or the machine closes,
-        // but a parent that dies without reaping leaves nothing to destroy this process. The parent names itself by pid.
+        // but a parent that dies without reaping leaves nothing to destroy this process. The parent names itself by
+        // pid.
         final String parent = System.getProperty(PARENT);
         if (null != parent)
             ProcessHandle.of(Long.parseLong(parent))
@@ -392,7 +419,9 @@ public final class RemotePeerNode implements PeerNode {
                     });
         // A bare port is the original WebSocket node invocation.
         final fURI requested = f(args[0]);
-        final fURI origin = requested.hasHost() ? requested : f().scheme(WS).host("localhost").port(Integer.parseInt(args[0]));
+        final fURI origin = requested.hasHost()
+                ? requested
+                : f().scheme(WS).host("localhost").port(Integer.parseInt(args[0]));
         final int port = origin.port();
         final String root = args[1];
         final String boot = args.length > 2 ? args[2] : null;
@@ -405,8 +434,9 @@ public final class RemotePeerNode implements PeerNode {
         if (null != boot) {
             try {
                 Machine.Helper.evaluate(java.nio.file.Path.of(boot).toFile(), error -> {
-                    throw MTronException.of("boot file %s: %s", boot, error);
-                }).count();
+                            throw MTronException.of("boot file %s: %s", boot, error);
+                        })
+                        .count();
             } catch (final IOException e) {
                 throw MTronException.of(e);
             }
@@ -418,8 +448,13 @@ public final class RemotePeerNode implements PeerNode {
             InstSet.importInstSet(f("/m/iot"));
             mqttServer.of(rec(uri(ORIGIN), uri(origin), uri(OUT), uri(MIME.MIMEType.APPLICATION_MTRON.value)));
         } else {
-            wsServer.serve(f().scheme(WS).host("0.0.0.0").port(port), rec(uri(MTRON_ROUTE), uri(mtron_wsHandler.WS_MTRON_HANDLER_TID.toString()),
-                    uri("/mcp"), uri(mcpMetatronBuilder.MCP_MTRON_SERVER_TID.toString())));
+            wsServer.serve(
+                    f().scheme(WS).host("0.0.0.0").port(port),
+                    rec(
+                            uri(MTRON_ROUTE),
+                            uri(mtron_wsHandler.WS_MTRON_HANDLER_TID.toString()),
+                            uri("/mcp"),
+                            uri(mcpMetatronBuilder.MCP_MTRON_SERVER_TID.toString())));
         }
         trace("node: serving %s", address(origin));
         System.out.println(READY + " " + port);
@@ -435,6 +470,5 @@ public final class RemotePeerNode implements PeerNode {
         System.out.flush();
     }
 
-    private record Forked(Process process, Path log) {
-    }
+    private record Forked(Process process, Path log) {}
 }

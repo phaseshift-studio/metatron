@@ -18,6 +18,12 @@
 
 package studio.phaseshift.metatron.isa.m.type.resolver;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
+import static studio.phaseshift.metatron.isa.m.type.impl.MInt.jnt;
+
+import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -29,13 +35,6 @@ import studio.phaseshift.metatron.isa.m.mach.type.compiler.resolver.SpecificityS
 import studio.phaseshift.metatron.isa.m.parser.mParser;
 import studio.phaseshift.metatron.isa.m.type.Inst;
 import studio.phaseshift.metatron.isa.m.type.Obj;
-
-import java.util.concurrent.atomic.AtomicInteger;
-
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertTrue;
-import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
-import static studio.phaseshift.metatron.isa.m.type.impl.MInt.jnt;
 
 /**
  * Test suite for ScoringResolver — the compiler's {@code scoring_resolver::T}, which
@@ -68,18 +67,21 @@ public class ScoringResolverTest extends AbstractResolverTest {
      * specifications like as?bytes<=file(bytes::T).
      */
     @ParameterizedTest
-    @CsvSource(value = {
-            "1.as(str::T)                                                           % \"1\"",
-            "1.as(real::T)                                                          % 1.0",
-            "1.5.as(int::T)                                                         % 1",
-            "1.5.as(str::T)                                                         % \"1.5\"",
-            "'42'.as(int::T)                                                        % 42",
-            "'3.14'.as(real::T)                                                     % 3.14",
-            "'true'.as(bool::T)                                                     % true",
-            "true.as(str::T)                                                        % \"true\"",
-            "true.as(int::T)                                                        % 1",
-            "false.as(int::T)                                                       % 0",
-    }, delimiter = '%', quoteCharacter = '~')
+    @CsvSource(
+            value = {
+                "1.as(str::T)                                                           % \"1\"",
+                "1.as(real::T)                                                          % 1.0",
+                "1.5.as(int::T)                                                         % 1",
+                "1.5.as(str::T)                                                         % \"1.5\"",
+                "'42'.as(int::T)                                                        % 42",
+                "'3.14'.as(real::T)                                                     % 3.14",
+                "'true'.as(bool::T)                                                     % true",
+                "true.as(str::T)                                                        % \"true\"",
+                "true.as(int::T)                                                        % 1",
+                "false.as(int::T)                                                       % 0",
+            },
+            delimiter = '%',
+            quoteCharacter = '~')
     @DisplayName("as() specificity: should resolve without explicit dom/rng")
     public void testAsSpecificity(final String code, final String expected) {
         checkCodeParseApply(LOG, code, expected);
@@ -90,11 +92,13 @@ public class ScoringResolverTest extends AbstractResolverTest {
      * The scoring resolver should prefer bytes.as(str) over A.as(type).
      */
     @ParameterizedTest
-    @CsvSource(value = {
-            "0x48656c6c6f.as(str::T)                                                % \"Hello\"",
-            "0x776f726c64.as(str::T)                                                % \"world\"",
-            "\"abc\".as(bytes::T)                                                    % 0x616263",
-    }, delimiter = '%')
+    @CsvSource(
+            value = {
+                "0x48656c6c6f.as(str::T)                                                % \"Hello\"",
+                "0x776f726c64.as(str::T)                                                % \"world\"",
+                "\"abc\".as(bytes::T)                                                    % 0x616263",
+            },
+            delimiter = '%')
     @DisplayName("bytes/str conversion: should use specific converters")
     public void testBytesStrConversion(final String code, final String expected) {
         checkCodeParseApply(LOG, code, expected);
@@ -105,13 +109,16 @@ public class ScoringResolverTest extends AbstractResolverTest {
      * Each step should resolve to the most specific converter.
      */
     @ParameterizedTest
-    @CsvSource(value = {
-            "42.as(real::T).as(str::T)                                              % \"42.0\"",
-            "'10'.as(int::T).as(real::T)                                            % 10.0",
-            "true.as(int::T).as(str::T)                                             % \"1\"",
-            "1.0.as(int::T).as(real::T)                                             % 1.0",
-            "1.0.as(int::T).as(real::T).as(str::T)                                  % \"1.0\"",
-    }, delimiter = '%', quoteCharacter = '~')
+    @CsvSource(
+            value = {
+                "42.as(real::T).as(str::T)                                              % \"42.0\"",
+                "'10'.as(int::T).as(real::T)                                            % 10.0",
+                "true.as(int::T).as(str::T)                                             % \"1\"",
+                "1.0.as(int::T).as(real::T)                                             % 1.0",
+                "1.0.as(int::T).as(real::T).as(str::T)                                  % \"1.0\"",
+            },
+            delimiter = '%',
+            quoteCharacter = '~')
     @DisplayName("chained as(): each step should use specific converter")
     public void testChainedAsConversions(final String code, final String expected) {
         checkCodeParseApply(LOG, code, expected);
@@ -122,12 +129,14 @@ public class ScoringResolverTest extends AbstractResolverTest {
      * int.plus(int) should use int-specific impl, real.plus(real) should use real-specific.
      */
     @ParameterizedTest
-    @CsvSource(value = {
-            "10.plus(5).plus(15)                                                    % 30",
-            "100.minus(25).minus(60)                                                % 15",
-            "10.0.plus(5.0).plus(15.0)                                              % 30.0",
-            "100.0.minus(25.0).minus(60.0)                                          % 15.0",
-    }, delimiter = '%')
+    @CsvSource(
+            value = {
+                "10.plus(5).plus(15)                                                    % 30",
+                "100.minus(25).minus(60)                                                % 15",
+                "10.0.plus(5.0).plus(15.0)                                              % 30.0",
+                "100.0.minus(25.0).minus(60.0)                                          % 15.0",
+            },
+            delimiter = '%')
     @DisplayName("numeric operations: should use type-specific implementations")
     public void testNumericSpecificity(final String code, final String expected) {
         checkCodeParseApply(LOG, code, expected);
@@ -137,12 +146,14 @@ public class ScoringResolverTest extends AbstractResolverTest {
      * Tests count() on different types - each type should use its specific implementation.
      */
     @ParameterizedTest
-    @CsvSource(value = {
-            "[1,2,3,4,5]>-.count()                                                    % 5",
-            "[,]>-.count()                                                            % 0",
-            "[a=>1,b=>2,c=>3]>-.count()                                               % 3",
-            "[x=>1]>-.count()                                                         % 1",
-    }, delimiter = '%')
+    @CsvSource(
+            value = {
+                "[1,2,3,4,5]>-.count()                                                    % 5",
+                "[,]>-.count()                                                            % 0",
+                "[a=>1,b=>2,c=>3]>-.count()                                               % 3",
+                "[x=>1]>-.count()                                                         % 1",
+            },
+            delimiter = '%')
     @DisplayName("count(): should use type-specific implementations")
     public void testCountSpecificity(final String code, final String expected) {
         checkCodeParseApply(LOG, code, expected);

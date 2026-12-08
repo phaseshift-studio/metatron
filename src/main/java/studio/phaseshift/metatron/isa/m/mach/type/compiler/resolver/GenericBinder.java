@@ -18,21 +18,6 @@
 
 package studio.phaseshift.metatron.isa.m.mach.type.compiler.resolver;
 
-import studio.phaseshift.metatron.furi.fURI;
-import studio.phaseshift.metatron.isa.m.mach.type.analyzer.Analyzer;
-import studio.phaseshift.metatron.isa.m.mach.type.compiler.Binder;
-import studio.phaseshift.metatron.isa.m.type.Inst;
-import studio.phaseshift.metatron.isa.m.type.Obj;
-import studio.phaseshift.metatron.isa.m.type.Poly;
-import studio.phaseshift.metatron.isa.m.type.impl.BranchInst;
-import studio.phaseshift.metatron.isa.m.type.impl.MRec;
-
-import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.concurrent.ConcurrentHashMap;
-
 import static studio.phaseshift.metatron.Tokens.GENERIC_BINDING;
 import static studio.phaseshift.metatron.Tokens.INST_COMPOSITION;
 import static studio.phaseshift.metatron.Tokens.RESOLVE;
@@ -42,6 +27,20 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MRec.rec;
 import static studio.phaseshift.metatron.isa.m.type.impl.MType.T;
 import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
+
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
+import studio.phaseshift.metatron.furi.fURI;
+import studio.phaseshift.metatron.isa.m.mach.type.analyzer.Analyzer;
+import studio.phaseshift.metatron.isa.m.mach.type.compiler.Binder;
+import studio.phaseshift.metatron.isa.m.type.Inst;
+import studio.phaseshift.metatron.isa.m.type.Obj;
+import studio.phaseshift.metatron.isa.m.type.Poly;
+import studio.phaseshift.metatron.isa.m.type.impl.BranchInst;
+import studio.phaseshift.metatron.isa.m.type.impl.MRec;
 
 /*
  * GenericBinder — the concrete {@code generic_binder::T}: the binding algorithm the machine has
@@ -63,6 +62,7 @@ public class GenericBinder extends MRec implements Binder {
      * the binder's two steps, timed while a run is profiled
      */
     private static final fURI GENERIC_BINDING_PROBE = f(RESOLVE).extend(GENERIC_BINDING);
+
     private static final fURI INST_COMPOSITION_PROBE = f(RESOLVE).extend(INST_COMPOSITION);
     private static final GenericBinder INSTANCE = new GenericBinder(mutableMap(), MACH_GENERIC_BINDER_TID, null);
 
@@ -82,11 +82,11 @@ public class GenericBinder extends MRec implements Binder {
 
     @Override
     public List<Inst> apply(final Obj lhs, final List<Inst> users, final List<Inst> candidates) {
-        // ONE BINDING FOR THE LENGTH OF THE SEQUENCE, starting from the pattern's declarations: a generic a candidate binds
+        // ONE BINDING FOR THE LENGTH OF THE SEQUENCE, starting from the pattern's declarations: a generic a candidate
+        // binds
         // holds for every candidate after it
         final Map<fURI, fURI> generics = Inst.Helper.declarations(candidates);
-        if (null == generics)
-            return null;
+        if (null == generics) return null;
         final List<Inst> sequence = new ArrayList<>(candidates.size());
         Obj input = lhs;
         final Analyzer profile = Analyzer.PROFILE.get();
@@ -97,33 +97,39 @@ public class GenericBinder extends MRec implements Binder {
             final long t1 = Analyzer.Helper.start(profile);
             // binding copies the candidate (generics, args, coefficient): never at the definition's own address
             final Inst unaddressed = Inst.Helper.unaddressed(candidates.get(i));
-            // an instruction lhs (higher-order) binds nothing; noobj is an Inst too (the ring's zero) but binds like any obj
-            Inst bound = input.isObjInst() ? unaddressed : Inst.Helper.bindGenerics(input, unaddressed, userInst, generics, new HashMap<>());
-            if (null == bound)
-                return null;
-            if (!input.isObjInst() && !Inst.Helper.filterOnDomainAllowUnique(input, bound.dom()))
-                return null;
+            // an instruction lhs (higher-order) binds nothing; noobj is an Inst too (the ring's zero) but binds like
+            // any obj
+            Inst bound = input.isObjInst()
+                    ? unaddressed
+                    : Inst.Helper.bindGenerics(input, unaddressed, userInst, generics, new HashMap<>());
+            if (null == bound) return null;
+            if (!input.isObjInst() && !Inst.Helper.filterOnDomainAllowUnique(input, bound.dom())) return null;
             // 2. arguments: resolve the user's args against the bound candidate (this is where nested
             //    code arguments are compiled), then seed an initial inst's range from its own argument
             //    and carry the call's coefficient onto the result.
             final long t2 = Analyzer.Helper.start(profile);
             final Poly<?, ?> resolvedArgs = Inst.Helper.resolveArgs(userInst, bound, input);
-            if (null == resolvedArgs)
-                return null;
+            if (null == resolvedArgs) return null;
             bound = bound.args(resolvedArgs);
-            // AN INITIAL INST EMITS ITS ARGUMENT (start(x) answers x), so its range is read off it: a value's type, or —
-            // since a call argument is computed before the inst runs — the type of what the call computes, any number of
-            // it: start(5.plus(1)) answers an int, not a code, and start({1,2,3}.plus(1)) three of them (a call's rng is
+            // AN INITIAL INST EMITS ITS ARGUMENT (start(x) answers x), so its range is read off it: a value's type, or
+            // —
+            // since a call argument is computed before the inst runs — the type of what the call computes, any number
+            // of
+            // it: start(5.plus(1)) answers an int, not a code, and start({1,2,3}.plus(1)) three of them (a call's rng
+            // is
             // per input, so its count is unknown here). Under ?block the arguments ride raw, so the call itself is what
             // it answers. A LAYOUT answers what its lanes answer — a branch of seeded lanes, keyed
             // (branch?<={0}(<p> => start(…)…)) or headed by the cuts their moves compile to
             // (branch?<={0}(cut(<p>, start(…)…), …), or a deal, BranchInst#isLayout, read off the call, whose query
             // the contract takes only below) — which no single argument states, so its declared range stands
-            bound = !bound.isInitial() || !bound.args().isLst() || BranchInst.isLayout(userInst) ? bound
-                    : bound.rng(bound.arg(0).isObjCall() && !userInst.isBlocking()
-                    ? T(bound.arg(0).rng().typeId().maybeSome())
-                    : bound.arg(0).type());
-            // THE CALL'S COEFFICIENT RIDES ON AS WRITTEN, {s}inst{p}: c(count) writes the whole count into the point and
+            bound = !bound.isInitial() || !bound.args().isLst() || BranchInst.isLayout(userInst)
+                    ? bound
+                    : bound.rng(
+                            bound.arg(0).isObjCall() && !userInst.isBlocking()
+                                    ? T(bound.arg(0).rng().typeId().maybeSome())
+                                    : bound.arg(0).type());
+            // THE CALL'S COEFFICIENT RIDES ON AS WRITTEN, {s}inst{p}: c(count) writes the whole count into the point
+            // and
             // drops a span it does not divide, so {2,3}plus(1) ran once at the point {2,3} instead of as its run
             bound = bound.tid(bound.tid().s(userInst.tid().s()).p(userInst.tid().p()));
             // THE RESOLVED CONTRACT IS THE CALL'S. The candidate's tid states its DECLARED argument types — `args=[#]`

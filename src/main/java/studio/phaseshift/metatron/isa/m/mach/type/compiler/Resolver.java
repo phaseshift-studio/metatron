@@ -18,20 +18,6 @@
 
 package studio.phaseshift.metatron.isa.m.mach.type.compiler;
 
-import studio.phaseshift.metatron.furi.c.cInt;
-import studio.phaseshift.metatron.furi.fURI;
-import studio.phaseshift.metatron.isa.m.mach.type.Component;
-import studio.phaseshift.metatron.isa.m.sys.ui.graphitty.Graphitty;
-import studio.phaseshift.metatron.isa.m.sys.ui.graphitty.GraphittyLogger;
-import studio.phaseshift.metatron.isa.m.type.*;
-import studio.phaseshift.metatron.isa.m.type.impl.BranchInst;
-import studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer;
-
-import java.util.ArrayList;
-import java.util.List;
-import java.util.concurrent.ConcurrentHashMap;
-import java.util.stream.IntStream;
-
 import static studio.phaseshift.metatron.Tokens.BINDER;
 import static studio.phaseshift.metatron.Tokens.SELECTOR;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
@@ -40,6 +26,19 @@ import static studio.phaseshift.metatron.isa.m.mInstSet.START_INST_TID;
 import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
 import static studio.phaseshift.metatron.isa.m.type.impl.MLst.lst;
 import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.stream.IntStream;
+import studio.phaseshift.metatron.furi.c.cInt;
+import studio.phaseshift.metatron.furi.fURI;
+import studio.phaseshift.metatron.isa.m.mach.type.Component;
+import studio.phaseshift.metatron.isa.m.sys.ui.graphitty.Graphitty;
+import studio.phaseshift.metatron.isa.m.sys.ui.graphitty.GraphittyLogger;
+import studio.phaseshift.metatron.isa.m.type.*;
+import studio.phaseshift.metatron.isa.m.type.impl.BranchInst;
+import studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer;
 
 /**
  * InstResolver — the resolution stage of {@code compiler::T}: lowers {@code code::T} to
@@ -78,14 +77,13 @@ public interface Resolver extends Component {
         // one inst, short-circuited here and reached the processor un-numbered:
         //   NullPointerException: Inst.vid() is null   (Code.nextInst -> StatefulMonad.next)
         // Requiring the numbering keeps the gate from accepting a chain the processor cannot walk.
-        if (code.isResolved(true) && Helper.isNumbered(code))
-            return code;
+        if (code.isResolved(true) && Helper.isNumbered(code)) return code;
         final fURI typeId = Obj.Helper.specificTypeId(lhs);
         if (!typeId.isGeneric()) {
-            final Resolver.Helper.ResolveKey key = new Resolver.Helper.ResolveKey(code, typeId, this.selector(), this.binder());
+            final Resolver.Helper.ResolveKey key =
+                    new Resolver.Helper.ResolveKey(code, typeId, this.selector(), this.binder());
             final Code cached = Resolver.Helper.RESOLVE_CACHE.get(key);
-            if (cached != null)
-                return cached;
+            if (cached != null) return cached;
             final Code resolved = Resolver.Helper.resolveCode(lhs, code, this);
             if (resolved.isResolved(true)) {
                 if (Resolver.Helper.RESOLVE_CACHE.size() >= Resolver.Helper.RESOLVE_CACHE_MAX)
@@ -111,7 +109,8 @@ public interface Resolver extends Component {
             // do nothing
         }
 
-        // compile-once memo of nested-code resolution, keyed by (code identity, runtime lhs type id, and the selector and
+        // compile-once memo of nested-code resolution, keyed by (code identity, runtime lhs type id, and the selector
+        // and
         // binder that resolve it): every machine owns its compiler, so one code resolved by two machines is two entries
         public static final ConcurrentHashMap<ResolveKey, Code> RESOLVE_CACHE = new ConcurrentHashMap<>();
         public static final int RESOLVE_CACHE_MAX = 4096;
@@ -123,17 +122,16 @@ public interface Resolver extends Component {
          * ({@code Code.nextInst}), so such a chain must not be treated as compile-once.
          */
         public static boolean isNumbered(final Code code) {
-            // NO TWO SHARE A NUMBER (2026-11-26): Code.nextInst finds an instruction by its vid, so a repeated vid walks
-            // back to its first holder and the chain never ends. A rewrite that splices a compiled branch member into the
+            // NO TWO SHARE A NUMBER (2026-11-26): Code.nextInst finds an instruction by its vid, so a repeated vid
+            // walks
+            // back to its first holder and the chain never ends. A rewrite that splices a compiled branch member into
+            // the
             // chain brings the member's own numbers (start@<0>.plus@<0>.mult@<1>). No set: this runs on every resolve
             final List<Inst> insts = code.jvm();
             for (int i = 0; i < insts.size(); i++) {
                 final fURI vid = insts.get(i).vid();
-                if (null == vid)
-                    return false;
-                for (int j = 0; j < i; j++)
-                    if (vid.equals(insts.get(j).vid()))
-                        return false;
+                if (null == vid) return false;
+                for (int j = 0; j < i; j++) if (vid.equals(insts.get(j).vid())) return false;
             }
             return true;
         }
@@ -150,7 +148,8 @@ public interface Resolver extends Component {
                 this.typeId = typeId;
                 this.selector = selector;
                 this.binder = binder;
-                this.identity = 31 * (31 * System.identityHashCode(code) + System.identityHashCode(selector)) + System.identityHashCode(binder);
+                this.identity = 31 * (31 * System.identityHashCode(code) + System.identityHashCode(selector))
+                        + System.identityHashCode(binder);
             }
 
             @Override
@@ -160,11 +159,13 @@ public interface Resolver extends Component {
 
             @Override
             public boolean equals(final Object other) {
-                return other instanceof ResolveKey k && k.code == this.code && k.selector == this.selector && k.binder == this.binder
+                return other instanceof ResolveKey k
+                        && k.code == this.code
+                        && k.selector == this.selector
+                        && k.binder == this.binder
                         && k.typeId.equals(this.typeId);
             }
         }
-
 
         public static Inst getPolyAutoInst(final Poly<?, ?> poly, final Obj key) {
             final Obj slot = poly.atDirect(key);
@@ -172,7 +173,10 @@ public interface Resolver extends Component {
                 if (slot.asInst().isInitial()) {
                     return slot.asInst();
                 } else if (slot.isAuto()) {
-                    return Obj.Helper.getAuto(slot).filter(Obj::isInst).orElse(noobj()).as();
+                    return Obj.Helper.getAuto(slot)
+                            .filter(Obj::isInst)
+                            .orElse(noobj())
+                            .as();
                 }
             }
             return noobj();
@@ -202,75 +206,115 @@ public interface Resolver extends Component {
                 final Obj before = token;
                 try {
                     final Inst bound = inst.resolve(token, sel, binder);
-                    // A CALL A BUNDLE'S TYPE BINDS THROUGH ONE OF ITS FIBERS COMPILES TO THE LIFT OF THE CALL (FiberedRec):
-                    // left bound, one fiber's overload would be offered to every fiber. An unbound call stays for run time
-                    final Inst resolvedInst = bound.hasf() ? FiberedRec.Helper.resolve(token.asType(), bound, inst) : bound;
+                    // A CALL A BUNDLE'S TYPE BINDS THROUGH ONE OF ITS FIBERS COMPILES TO THE LIFT OF THE CALL
+                    // (FiberedRec):
+                    // left bound, one fiber's overload would be offered to every fiber. An unbound call stays for run
+                    // time
+                    final Inst resolvedInst =
+                            bound.hasf() ? FiberedRec.Helper.resolve(token.asType(), bound, inst) : bound;
                     if (!resolvedInst.hasDom()) {
                         resolvedCode.add(inst.clone().selfVID(f(i)).as());
                         token = inst.hasRng() ? inst.rng() : token;
                     } else {
-                        // A BRANCH'S OWN MEMBERS COMPILE WITH IT (Marko, 2026-11-25): a positional member of a branch that
-                        // is no layout runs here, so it is resolved against the carrier flowing in and held in the branch's
-                        // args, and route runs it as compiled rather than compiling it again for every obj. A keyed or a
-                        // laid-out member runs where its place is, so it compiles there (ed27688a1). The carrier must be
-                        // the type of each obj a member is fed, which holds for a branch that feeds its members one obj at
+                        // A BRANCH'S OWN MEMBERS COMPILE WITH IT (Marko, 2026-11-25): a positional member of a branch
+                        // that
+                        // is no layout runs here, so it is resolved against the carrier flowing in and held in the
+                        // branch's
+                        // args, and route runs it as compiled rather than compiling it again for every obj. A keyed or
+                        // a
+                        // laid-out member runs where its place is, so it compiles there (ed27688a1). The carrier must
+                        // be
+                        // the type of each obj a member is fed, which holds for a branch that feeds its members one obj
+                        // at
                         // a time, once: a batching branch feeds them a bag, a spanned one feeds its later runs its own
-                        // output, and a stream of two types ({2,'ab'} carries </m/{int,str}>::T) has no one type. A member
-                        // is held compiled only when the carrier resolves it whole and it reads no walked path (its path
-                        // starts at Code.apply's start(lhs), a step the compiled member never takes); any other member is
+                        // output, and a stream of two types ({2,'ab'} carries </m/{int,str}>::T) has no one type. A
+                        // member
+                        // is held compiled only when the carrier resolves it whole and it reads no walked path (its
+                        // path
+                        // starts at Code.apply's start(lhs), a step the compiled member never takes); any other member
+                        // is
                         // held as written and compiles per obj, as before
                         final Obj carrier = token;
-                        final List<Obj> members = BRANCH_INST_TID.equals(inst.tid().basePath()) && resolvedInst.args().isLst()
-                                && !resolvedInst.isBatching() && resolvedInst.tid().s().isOne() && !carrier.tid().hasBranches()
-                                && resolvedInst.args().lstValue().stream().anyMatch(member -> member.isCode() && 1 < member.asCode().insts().size())
-                                && !BranchInst.isLayout(resolvedInst)
-                                ? resolvedInst.args().lstValue() : List.of();
-                        final List<Obj> compiledMembers = members.stream().map(member -> {
-                            if (!member.isCode() || 2 > member.asCode().insts().size())
-                                return member;
-                            final Code compiledMember = resolver.apply(carrier, member.asCode());
-                            return compiledMember.isResolved(true) && !Code.Helper.computesPath(compiledMember) ? compiledMember : member;
-                        }).toList();
+                        final List<Obj> members =
+                                BRANCH_INST_TID.equals(inst.tid().basePath())
+                                                && resolvedInst.args().isLst()
+                                                && !resolvedInst.isBatching()
+                                                && resolvedInst.tid().s().isOne()
+                                                && !carrier.tid().hasBranches()
+                                                && resolvedInst.args().lstValue().stream()
+                                                        .anyMatch(member -> member.isCode()
+                                                                && 1
+                                                                        < member.asCode()
+                                                                                .insts()
+                                                                                .size())
+                                                && !BranchInst.isLayout(resolvedInst)
+                                        ? resolvedInst.args().lstValue()
+                                        : List.of();
+                        final List<Obj> compiledMembers = members.stream()
+                                .map(member -> {
+                                    if (!member.isCode()
+                                            || 2 > member.asCode().insts().size()) return member;
+                                    final Code compiledMember = resolver.apply(carrier, member.asCode());
+                                    return compiledMember.isResolved(true) && !Code.Helper.computesPath(compiledMember)
+                                            ? compiledMember
+                                            : member;
+                                })
+                                .toList();
                         // the args are rebuilt only when a member compiled: an untouched branch keeps its own args poly
-                        final Inst compiled = IntStream.range(0, members.size()).allMatch(k -> members.get(k) == compiledMembers.get(k))
-                                ? resolvedInst : resolvedInst.args(lst(compiledMembers));
+                        final Inst compiled = IntStream.range(0, members.size())
+                                        .allMatch(k -> members.get(k) == compiledMembers.get(k))
+                                ? resolvedInst
+                                : resolvedInst.args(lst(compiledMembers));
                         resolvedCode.add(compiled.clone().selfVID(f(i)).as());
                         // A filter's rng is X{0,1} ("one-or-none": emit the object or ∅). Threading that
                         // {0,1} into the next inst makes a map's dom X{1,1} fail to match, but the ∅ branch
                         // can never reach the map — a filter that emits ∅ short-circuits the chain. So drop
                         // the 0 wing ({0,n} → {n,n}) for compile-time typing only, leaving rng() itself maybe
                         // so isFilter()/isPredicate()/gather-classification still read the filter cardinality.
-                        token = resolvedInst.isFilter() ? resolvedInst.rng().c(resolvedInst.tid().p().max()) : resolvedInst.rng();
-                        if (resolvedInst.isInitial() && !resolvedInst.hasRng() && resolvedInst.tid().basePath().equals(START_INST_TID)) {
+                        token = resolvedInst.isFilter()
+                                ? resolvedInst.rng().c(resolvedInst.tid().p().max())
+                                : resolvedInst.rng();
+                        if (resolvedInst.isInitial()
+                                && !resolvedInst.hasRng()
+                                && resolvedInst.tid().basePath().equals(START_INST_TID)) {
                             LOG.trace("  {{g}}==>{{/g}} marking {{y}}initial{{/y}} at %s", resolvedInst);
-                            token = resolvedInst.arg(0).isType() ? resolvedInst.arg(0) : resolvedInst.arg(0).type();
+                            token = resolvedInst.arg(0).isType()
+                                    ? resolvedInst.arg(0)
+                                    : resolvedInst.arg(0).type();
                         }
                     }
-                    // A SPAN TYPES ITS RUNS (Marko, 2026-11-15), never span × point copies: c() counts a value's copies,
-                    // while a run of a one-to-one step emits one obj, at the step's point. The zero-step run is the lhs as
-                    // it came and a backward run returns to the lhs's type, so {10}plus(4) types one int, {2,3}plus(1) two,
-                    // and {?}plus(1) the lhs and one more. A step whose type changes between runs is resolved once per run
+                    // A SPAN TYPES ITS RUNS (Marko, 2026-11-15), never span × point copies: c() counts a value's
+                    // copies,
+                    // while a run of a one-to-one step emits one obj, at the step's point. The zero-step run is the lhs
+                    // as
+                    // it came and a backward run returns to the lhs's type, so {10}plus(4) types one int, {2,3}plus(1)
+                    // two,
+                    // and {?}plus(1) the lhs and one more. A step whose type changes between runs is resolved once per
+                    // run
                     // type, until the runs' common type stops changing
                     final cInt span = resolvedInst.tid().s();
-                    if (span.isOne() || null == span.min())
-                        token = token.c(c -> c.mult(resolvedInst.c()));
+                    if (span.isOne() || null == span.min()) token = token.c(c -> c.mult(resolvedInst.c()));
                     else {
                         final boolean zero = span.min() <= 0 && (null == span.max() || span.max() >= 0);
                         Type met = span.min() <= 0 ? before.c(cInt.ONE()).asType() : null;
                         Obj run = token;
                         for (long k = 1; null == span.max() || k <= span.max(); k++) {
-                            final Type joined = null == met ? run.c(cInt.ONE()).asType() : Type.Helper.findLCD(List.of(met, run.c(cInt.ONE()).asType()));
-                            if (joined.equals(met))
-                                break;
+                            final Type joined = null == met
+                                    ? run.c(cInt.ONE()).asType()
+                                    : Type.Helper.findLCD(
+                                            List.of(met, run.c(cInt.ONE()).asType()));
+                            if (joined.equals(met)) break;
                             met = joined;
-                            if (!resolvedInst.hasDom() || (null != span.max() && k == span.max()))
-                                break;
+                            if (!resolvedInst.hasDom() || (null != span.max() && k == span.max())) break;
                             final Inst again = inst.resolve(run, sel, binder);
-                            if (!again.hasDom())
-                                break;
-                            run = again.isFilter() ? again.rng().c(again.tid().p().max()) : again.rng();
+                            if (!again.hasDom()) break;
+                            run = again.isFilter()
+                                    ? again.rng().c(again.tid().p().max())
+                                    : again.rng();
                         }
-                        final cInt runs = null == span.max() ? cInt.MAYBESOME() : cInt.of(span.max() - span.min() + (zero ? 0L : 1L));
+                        final cInt runs = null == span.max()
+                                ? cInt.MAYBESOME()
+                                : cInt.of(span.max() - span.min() + (zero ? 0L : 1L));
                         token = met.c(runs.mult(resolvedInst.tid().p()).plus(zero ? before.c() : cInt.ZERO()));
                     }
                 } catch (final Exception e) {
@@ -284,7 +328,8 @@ public interface Resolver extends Component {
             // the code is printed only when it is logged: its constants may be as large as a lst a span's copies share,
             // whose text is every letter it stands for
             if (LOG.logger().isDebugEnabled())
-                LOG.debug("%s code:\n        [{{g}}COMPILED{{/g}}]\n%s",
+                LOG.debug(
+                        "%s code:\n        [{{g}}COMPILED{{/g}}]\n%s",
                         fullResolution ? "{{g}}resolved{{/g}}" : "{{y}}semi-resolved{{/y}}",
                         ObjmtronSerializer.prettyPrintCode(resolved));
             return resolved;

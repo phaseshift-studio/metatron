@@ -18,35 +18,6 @@
 
 package studio.phaseshift.metatron.isa.m.web.space.mdns.handler;
 
-import studio.phaseshift.metatron.isa.m.mach.type.network.Listener;
-import org.junit.jupiter.api.AfterEach;
-import org.junit.jupiter.api.Test;
-import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.CsvSource;
-import studio.phaseshift.metatron.AbstractMetatronTest;
-import studio.phaseshift.metatron.BootLoader;
-import studio.phaseshift.metatron.furi.fURI;
-import studio.phaseshift.metatron.isa.m.space.memSpace;
-import studio.phaseshift.metatron.isa.m.type.Obj;
-import studio.phaseshift.metatron.isa.m.mach.type.Machine;
-import studio.phaseshift.metatron.isa.m.mach.type.Network;
-import studio.phaseshift.metatron.isa.m.web.space.ws.wsServer;
-import studio.phaseshift.metatron.util.CommonUtil;
-import studio.phaseshift.metatron.util.MTronException;
-
-import javax.jmdns.ServiceInfo;
-import javax.jmdns.impl.ServiceInfoImpl;
-import java.net.Inet4Address;
-import java.net.InetAddress;
-import java.net.NetworkInterface;
-import java.net.SocketException;
-import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.stream.Stream;
-
 import static org.junit.jupiter.api.Assertions.*;
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
 import static studio.phaseshift.metatron.Tokens.*;
@@ -59,6 +30,34 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MRec.rec;
 import static studio.phaseshift.metatron.isa.m.type.impl.MRec.rec0;
 import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
+
+import java.net.Inet4Address;
+import java.net.InetAddress;
+import java.net.NetworkInterface;
+import java.net.SocketException;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.stream.Stream;
+import javax.jmdns.ServiceInfo;
+import javax.jmdns.impl.ServiceInfoImpl;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
+import studio.phaseshift.metatron.AbstractMetatronTest;
+import studio.phaseshift.metatron.BootLoader;
+import studio.phaseshift.metatron.furi.fURI;
+import studio.phaseshift.metatron.isa.m.mach.type.Machine;
+import studio.phaseshift.metatron.isa.m.mach.type.Network;
+import studio.phaseshift.metatron.isa.m.mach.type.network.Listener;
+import studio.phaseshift.metatron.isa.m.space.memSpace;
+import studio.phaseshift.metatron.isa.m.type.Obj;
+import studio.phaseshift.metatron.isa.m.web.space.ws.wsServer;
+import studio.phaseshift.metatron.util.CommonUtil;
+import studio.phaseshift.metatron.util.MTronException;
 
 /**
  * A DISCOVERY PROTOCOL'S WHOLE CONTRACT, pinned: it is live because it exists, dead because it was closed, its
@@ -113,6 +112,7 @@ public class mdnsDiscoveryTest extends AbstractMetatronTest {
     private static InetAddress peer() {
         return ip(10, 0, 0, 1);
     }
+
     private static final fURI FIRST = f("ws://203.0.113.7:9999/mtron");
     private static final fURI SECOND = f("ws://198.51.100.4:9999/mtron");
     /** the same box's metatron mcp server: mtron again, carried by mcp rather than by its socket's scheme */
@@ -155,7 +155,8 @@ public class mdnsDiscoveryTest extends AbstractMetatronTest {
             final Obj discover = discover();
             assertFalse(discover.isNoObj(), "construction registers in roster/discover: " + roster());
             assertEquals(1L, discover.stream().count(), "one construction, one registration: " + roster());
-            assertTrue(discover.stream().anyMatch(known -> known == handler),
+            assertTrue(
+                    discover.stream().anyMatch(known -> known == handler),
                     "the roster holds the handler ITSELF, not a copy: " + roster());
         } finally {
             handler.close();
@@ -222,8 +223,7 @@ public class mdnsDiscoveryTest extends AbstractMetatronTest {
             Machine.write(address, handler);
             assertTrue(handler.status(), "still live once written to its address");
             Machine.write(address, noobj());
-            assertTrue(awaitStatus(handler, false),
-                    "mdns_uri -> noobj closes it: eviction must close what it evicts");
+            assertTrue(awaitStatus(handler, false), "mdns_uri -> noobj closes it: eviction must close what it evicts");
         } finally {
             handler.close();
         }
@@ -236,19 +236,21 @@ public class mdnsDiscoveryTest extends AbstractMetatronTest {
             assumeTrue(awaitStatus(handler, true), "no multicast-capable interface here — mdns is inert");
             final Map<Obj, Obj> fields = handler.jvm();
             assertTrue(fields.containsKey(uri(STATUS)), "status: " + fields.keySet());
-            assertFalse(fields.containsKey(uri(HOST)),
+            assertFalse(
+                    fields.containsKey(uri(HOST)),
                     "the host name is private — a passive background object publishes only its liveness: "
                             + fields.keySet());
-            assertFalse(fields.containsKey(uri(LOCAL)),
+            assertFalse(
+                    fields.containsKey(uri(LOCAL)),
                     "where this machine answers is a ROW in roster/machine, not a field: " + fields.keySet());
-            assertFalse(fields.containsKey(uri(AUTHORITY)),
+            assertFalse(
+                    fields.containsKey(uri(AUTHORITY)),
                     "what this machine exposes is a ROW in roster/machine, not a field: " + fields.keySet());
-            assertFalse(fields.containsKey(uri(MACHINE)),
+            assertFalse(
+                    fields.containsKey(uri(MACHINE)),
                     "there is one machine table and it is at roster/machine: " + fields.keySet());
-            assertFalse(fields.containsKey(uri(CLOSE)),
-                    "a destructor is assumed, not published: " + fields.keySet());
-            assertEquals(2, fields.size(),
-                    "service and status — and nothing else: " + fields.keySet());
+            assertFalse(fields.containsKey(uri(CLOSE)), "a destructor is assumed, not published: " + fields.keySet());
+            assertEquals(2, fields.size(), "service and status — and nothing else: " + fields.keySet());
         } finally {
             handler.close();
         }
@@ -269,11 +271,20 @@ public class mdnsDiscoveryTest extends AbstractMetatronTest {
             // failure -- only a populated table can be wrong
             assumeTrue(machines.isRec(), "nothing in the machine table yet");
             // ONCE PER LIST: an address is a duplicate where it is filed twice under one protocol and transport
-            machines.asRec().jvm().forEach((machine, protocols) ->
-                    protocols.orElse(rec0()).asRec().jvm().forEach((protocol, transports) ->
-                            transports.orElse(rec0()).asRec().jvm().forEach((transport, endpoints) ->
-                                    assertTrue(once(objs(endpoints.stream().toList())), "every endpoint of " + machine
-                                            + " under " + protocol + "/" + transport + " is counted once: " + endpoints))));
+            machines.asRec()
+                    .jvm()
+                    .forEach((machine, protocols) -> protocols
+                            .orElse(rec0())
+                            .asRec()
+                            .jvm()
+                            .forEach((protocol, transports) -> transports
+                                    .orElse(rec0())
+                                    .asRec()
+                                    .jvm()
+                                    .forEach((transport, endpoints) -> assertTrue(
+                                            once(objs(endpoints.stream().toList())),
+                                            "every endpoint of " + machine + " under " + protocol + "/" + transport
+                                                    + " is counted once: " + endpoints))));
         } finally {
             handler.close();
         }
@@ -284,15 +295,17 @@ public class mdnsDiscoveryTest extends AbstractMetatronTest {
      * slugged on the way in. The root dot goes the way the stray dashes do: it is qualification, not name.
      */
     @ParameterizedTest
-    @CsvSource(value = {
-            "metatron        % metatron       % a plain instance name is already a segment",
-            "probe-155476    % probe-155476   % dots and dashes are legal in a segment",
-            "fakepeer.local. % fakepeer.local % the DNS root dot is qualification, not part of the name",
-            "metatron (2)    % metatron-2     % JmDNS disambiguates a collision with a space and parens",
-            "lab a/b         % lab-a-b        % anything else becomes a dash rather than a broken uri",
-    }, delimiter = '%')
-    public void testAnInstanceNameBecomesAValidSegment(final String instance, final String expected,
-                                                       final String desc) {
+    @CsvSource(
+            value = {
+                "metatron        % metatron       % a plain instance name is already a segment",
+                "probe-155476    % probe-155476   % dots and dashes are legal in a segment",
+                "fakepeer.local. % fakepeer.local % the DNS root dot is qualification, not part of the name",
+                "metatron (2)    % metatron-2     % JmDNS disambiguates a collision with a space and parens",
+                "lab a/b         % lab-a-b        % anything else becomes a dash rather than a broken uri",
+            },
+            delimiter = '%')
+    public void testAnInstanceNameBecomesAValidSegment(
+            final String instance, final String expected, final String desc) {
         assertEquals(expected, mdnsDiscovery.segment(instance), desc);
     }
 
@@ -310,19 +323,22 @@ public class mdnsDiscoveryTest extends AbstractMetatronTest {
      * appended to its own row on every re-announcement, accumulating a coefficient instead of deduplicating.
      */
     @ParameterizedTest
-    @CsvSource(value = {
-            "/                           % ws://10.0.0.1:8555                   % the root route extends nothing",
-            "/mtron                      % ws://10.0.0.1:8555/mtron             % a real route is kept",
-            "/,version=0.1-SNAPSHOT      % ws://10.0.0.1:8555                   % an announcer that welded its TXT together: recover the route it meant",
-            "/mtron,version=0.1-SNAPSHOT % ws://10.0.0.1:8555/mtron             % ...and the same when a real route precedes the junk",
-            "mtron                       % ws://10.0.0.1:8555                   % a route must be a PATH, so a bare name is refused",
-            "/mtron?out=mtron            % ws://10.0.0.1:8555/mtron?out=mtron   % a query legitimately belongs to the route",
-            "/a b                        % ws://10.0.0.1:8555                   % whitespace is refused",
-            "/mtron/mcp                  % ws://10.0.0.1:8555/mtron/mcp         % a deeper route is kept whole",
-    }, delimiter = '%')
-    public void testAnAdvertisedRouteBecomesAUsableAddress(final String route, final String expected,
-                                                           final String desc) {
-        assertEquals(expected, mdnsDiscovery.dialable(peer(), PEER_PORT, "ws", route).toString(), desc);
+    @CsvSource(
+            value = {
+                "/                           % ws://10.0.0.1:8555                   % the root route extends nothing",
+                "/mtron                      % ws://10.0.0.1:8555/mtron             % a real route is kept",
+                "/,version=0.1-SNAPSHOT      % ws://10.0.0.1:8555                   % an announcer that welded its TXT together: recover the route it meant",
+                "/mtron,version=0.1-SNAPSHOT % ws://10.0.0.1:8555/mtron             % ...and the same when a real route precedes the junk",
+                "mtron                       % ws://10.0.0.1:8555                   % a route must be a PATH, so a bare name is refused",
+                "/mtron?out=mtron            % ws://10.0.0.1:8555/mtron?out=mtron   % a query legitimately belongs to the route",
+                "/a b                        % ws://10.0.0.1:8555                   % whitespace is refused",
+                "/mtron/mcp                  % ws://10.0.0.1:8555/mtron/mcp         % a deeper route is kept whole",
+            },
+            delimiter = '%')
+    public void testAnAdvertisedRouteBecomesAUsableAddress(
+            final String route, final String expected, final String desc) {
+        assertEquals(
+                expected, mdnsDiscovery.dialable(peer(), PEER_PORT, "ws", route).toString(), desc);
     }
 
     /**
@@ -372,18 +388,21 @@ public class mdnsDiscoveryTest extends AbstractMetatronTest {
      * PORT, and nothing can be stripped back out of that.
      */
     @ParameterizedTest
-    @CsvSource(value = {
-            "ws://0.0.0.0:8555                                 % ws://0.0.0.0:8555       % a bare listener is announced as it stands",
-            "ws://0.0.0.0:8555/mtron                           % ws://0.0.0.0:8555/mtron % its path is the route a peer dials",
-            "ws://0.0.0.0:8555/mtron?out=application/x-mtron   % ws://0.0.0.0:8555/mtron % a query is configuration, never announced",
-            "http://0.0.0.0:8777?user=archivist&password=quill % http://0.0.0.0:8777     % so a login in the query goes with it",
-            "ws://archivist@0.0.0.0:8555                       % null                    % userinfo welds into the host: refused, not stripped",
-            "ws://archivist:7341@0.0.0.0:8555                  % null                    % a numeric password parses as the PORT: refused",
-            "ws://archivist:quill@0.0.0.0:8555                 % null                    % any other password leaves no port at all",
-            "ws://0.0.0.0                                      % null                    % no port is nothing a peer can dial",
-    }, delimiter = '%', nullValues = "null")
-    public void testOnlyTheDialableAddressIsAnnounced(final String authority, final String expected,
-                                                      final String desc) {
+    @CsvSource(
+            value = {
+                "ws://0.0.0.0:8555                                 % ws://0.0.0.0:8555       % a bare listener is announced as it stands",
+                "ws://0.0.0.0:8555/mtron                           % ws://0.0.0.0:8555/mtron % its path is the route a peer dials",
+                "ws://0.0.0.0:8555/mtron?out=application/x-mtron   % ws://0.0.0.0:8555/mtron % a query is configuration, never announced",
+                "http://0.0.0.0:8777?user=archivist&password=quill % http://0.0.0.0:8777     % so a login in the query goes with it",
+                "ws://archivist@0.0.0.0:8555                       % null                    % userinfo welds into the host: refused, not stripped",
+                "ws://archivist:7341@0.0.0.0:8555                  % null                    % a numeric password parses as the PORT: refused",
+                "ws://archivist:quill@0.0.0.0:8555                 % null                    % any other password leaves no port at all",
+                "ws://0.0.0.0                                      % null                    % no port is nothing a peer can dial",
+            },
+            delimiter = '%',
+            nullValues = "null")
+    public void testOnlyTheDialableAddressIsAnnounced(
+            final String authority, final String expected, final String desc) {
         final fURI surface = mdnsDiscovery.announceable(f(authority));
         if (null == expected) {
             assertNull(surface, desc + ": " + surface);
@@ -419,8 +438,10 @@ public class mdnsDiscoveryTest extends AbstractMetatronTest {
                 .flatMap(NetworkInterface::inetAddresses)
                 .filter(address -> address instanceof Inet4Address)
                 .map(InetAddress::getHostAddress)
-                .findFirst().orElse(null);
-        final fURI listening = f("").scheme(WS).host(null == routable ? "0.0.0.0" : routable).port(generatePort());
+                .findFirst()
+                .orElse(null);
+        final fURI listening =
+                f("").scheme(WS).host(null == routable ? "0.0.0.0" : routable).port(generatePort());
         final fURI endpoint = listening.extend(f("/mtron"));
         final fURI backend = f("::mem/space/mdns-backend");
         // patterned as the boot's are: a <vid>/# pattern would retract onto the vid, and the cache a web space
@@ -432,20 +453,26 @@ public class mdnsDiscoveryTest extends AbstractMetatronTest {
         final mdnsDiscovery handler = handler();
         try {
             // THE ANNOUNCED SET needs no multicast: it is what every responder registers
-            final List<String> surfaces = mdnsDiscovery.surfaces().keySet().stream().map(fURI::toString).toList();
+            final List<String> surfaces = mdnsDiscovery.surfaces().keySet().stream()
+                    .map(fURI::toString)
+                    .toList();
             assertTrue(surfaces.contains(endpoint.toString()), "the mtron endpoint is announced: " + surfaces);
             surfaces.forEach(surface -> assertFalse(leaks(surface), "a backend is never a surface: " + surfaces));
-            mdnsDiscovery.surfaces().forEach((surface, transport) -> mdnsDiscovery.txt(surface, transport).values()
-                    .forEach(entry -> assertFalse(leaks(entry), "no TXT entry carries the backend: " + entry)));
+            mdnsDiscovery
+                    .surfaces()
+                    .forEach((surface, transport) -> mdnsDiscovery
+                            .txt(surface, transport)
+                            .values()
+                            .forEach(entry -> assertFalse(leaks(entry), "no TXT entry carries the backend: " + entry)));
             // THE ROSTER is filed after the initial sweep, and status turns true at the first responder: the own row
             // is awaited, never assumed to be there the moment the handler is live
             assumeTrue(null != routable, "no routable interface here — this machine files no own row");
             assumeTrue(awaitStatus(handler, true, 20000L), "no multicast-capable interface here — mdns is inert");
             for (final long until = System.currentTimeMillis() + 5000L;
-                 !machineRows().contains(endpoint.toString()) && System.currentTimeMillis() < until; )
+                    !machineRows().contains(endpoint.toString()) && System.currentTimeMillis() < until; )
                 CommonUtil.sleepThread(25);
-            assertTrue(machineRows().contains(endpoint.toString()),
-                    "the endpoint's own row is the control: " + roster());
+            assertTrue(
+                    machineRows().contains(endpoint.toString()), "the endpoint's own row is the control: " + roster());
             machineRows().forEach(row -> assertFalse(leaks(row), "no roster row carries the backend: " + roster()));
         } finally {
             handler.close();
@@ -461,14 +488,16 @@ public class mdnsDiscoveryTest extends AbstractMetatronTest {
      * row: the surface % the rows its own row files.
      */
     @ParameterizedTest
-    @CsvSource(value = {
-            "ws://0.0.0.0:8555/mtron     % 0",
-            "ws://127.0.0.1:8555/mtron   % 0",
-            "ws://localhost:8555/mtron   % 0",
-            "ws://[::]:8555/mtron        % 0",
-            "ws://[0:0:0:0:0:0:0:0]:8555/mtron % 0",
-            "ws://203.0.113.7:8555/mtron % 1",
-    }, delimiter = '%')
+    @CsvSource(
+            value = {
+                "ws://0.0.0.0:8555/mtron     % 0",
+                "ws://127.0.0.1:8555/mtron   % 0",
+                "ws://localhost:8555/mtron   % 0",
+                "ws://[::]:8555/mtron        % 0",
+                "ws://[0:0:0:0:0:0:0:0]:8555/mtron % 0",
+                "ws://203.0.113.7:8555/mtron % 1",
+            },
+            delimiter = '%')
     void testAWildcardOrLoopbackSurfaceFilesNoOwnRow(final String surface, final int rows) {
         final mdnsDiscovery handler = handler();
         try {
@@ -489,42 +518,52 @@ public class mdnsDiscoveryTest extends AbstractMetatronTest {
      * address must also read back as itself: this machine's own row stores its text and deduplicates against it.
      */
     @ParameterizedTest
-    @CsvSource(value = {
-            "ws   % ws_server::[origin=><{{socket}}>,route=>[/mtron=>mtron_ws]]                          % /mtron:ws           % the mtron route is the endpoint a peer dials",
-            "ws   % ws_server::[origin=><{{socket}}>,route=>[/=>mtron_ws]]                               % /:ws                % an mtron handler on the root route is the bare socket",
-            "ws   % ws_server::[origin=><{{socket}}>,route=>[/mtron=>mtron_ws,/mcp=>mcp_mtron]]          % /mcp:mcp,/mtron:ws  % metatron's mcp server speaks mtron too, carried by mcp",
-            "ws   % ws_server::[origin=><{{socket}}>,route=>[/mtron=>mtron_ws,/agent=>mtron_ws]]         % /agent:ws,/mtron:ws % every mtron route is its own endpoint",
-            "ws   % ws_server::[origin=><{{socket}}>,route=>[/mtron=></m/web/ws/mtron_ws>]]              % /mtron:ws           % a handler named by its full tid, as a forked node mounts it",
-            "ws   % ws_server::[origin=><{{socket}}>,route=>[/mcp=>mcp_mtron,/usr=>/usr]]                % /mcp:mcp            % a socket whose only mtron rides mcp announces that, and its data route nothing",
-            "ws   % ws_server::[origin=><{{socket}}>,route=>[/mcp=>mcp_emulator_ws]]                     % none                % an mcp server that is not metatron's speaks no mtron",
-            "ws   % ws_server::[origin=><{{socket}}>,route=>[/a/#=>mtron_ws]]                            % none                % a wildcard route names no address to dial",
-            "ws   % ws_server::[origin=><{{socket}}>]                                                    % none                % nor does a socket that serves no route",
-            "http % http_server::[origin=><{{socket}}>,route=>[/mtron=>mtron_http,/=>fs:docs/website]] % /mtron:http         % mtron over http is an mtron endpoint too",
-            "http % http_server::[origin=><{{socket}}>,route=>[/mcp=>mcp_mtron]]                       % /mcp:mcp            % and metatron's mcp server on an http socket is carried by mcp",
-    }, delimiter = '%')
-    public void testOnlyAnMtronRouteIsAnnounced(final String scheme, final String construction, final String expected,
-                                                final String desc) {
+    @CsvSource(
+            value = {
+                "ws   % ws_server::[origin=><{{socket}}>,route=>[/mtron=>mtron_ws]]                          % /mtron:ws           % the mtron route is the endpoint a peer dials",
+                "ws   % ws_server::[origin=><{{socket}}>,route=>[/=>mtron_ws]]                               % /:ws                % an mtron handler on the root route is the bare socket",
+                "ws   % ws_server::[origin=><{{socket}}>,route=>[/mtron=>mtron_ws,/mcp=>mcp_mtron]]          % /mcp:mcp,/mtron:ws  % metatron's mcp server speaks mtron too, carried by mcp",
+                "ws   % ws_server::[origin=><{{socket}}>,route=>[/mtron=>mtron_ws,/agent=>mtron_ws]]         % /agent:ws,/mtron:ws % every mtron route is its own endpoint",
+                "ws   % ws_server::[origin=><{{socket}}>,route=>[/mtron=></m/web/ws/mtron_ws>]]              % /mtron:ws           % a handler named by its full tid, as a forked node mounts it",
+                "ws   % ws_server::[origin=><{{socket}}>,route=>[/mcp=>mcp_mtron,/usr=>/usr]]                % /mcp:mcp            % a socket whose only mtron rides mcp announces that, and its data route nothing",
+                "ws   % ws_server::[origin=><{{socket}}>,route=>[/mcp=>mcp_emulator_ws]]                     % none                % an mcp server that is not metatron's speaks no mtron",
+                "ws   % ws_server::[origin=><{{socket}}>,route=>[/a/#=>mtron_ws]]                            % none                % a wildcard route names no address to dial",
+                "ws   % ws_server::[origin=><{{socket}}>]                                                    % none                % nor does a socket that serves no route",
+                "http % http_server::[origin=><{{socket}}>,route=>[/mtron=>mtron_http,/=>fs:docs/website]] % /mtron:http         % mtron over http is an mtron endpoint too",
+                "http % http_server::[origin=><{{socket}}>,route=>[/mcp=>mcp_mtron]]                       % /mcp:mcp            % and metatron's mcp server on an http socket is carried by mcp",
+            },
+            delimiter = '%')
+    public void testOnlyAnMtronRouteIsAnnounced(
+            final String scheme, final String construction, final String expected, final String desc) {
         final int port = generatePort();
         final fURI socket = f("").scheme(scheme).host("0.0.0.0").port(port);
         try {
             Machine.evaluate(construction.replace("{{socket}}", socket.toString()));
-            assertTrue(Machine.current().network().listener(socket.pathEncoding()).isRec(),
-                    desc + " — the server was constructed: " + Machine.current().network().listeners());
+            assertTrue(
+                    Machine.current().network().listener(socket.pathEncoding()).isRec(),
+                    desc + " — the server was constructed: "
+                            + Machine.current().network().listeners());
             assertEquals(expected, announced(port).isEmpty() ? "none" : String.join(",", announced(port)), desc);
             mdnsDiscovery.surfaces().forEach((surface, transport) -> {
-                if (surface.port() != port)
-                    return;
-                assertEquals(surface.basePath(), f(surface.toString()).basePath(), desc
-                        + " — an announced address reads back as itself, or this machine's row grows on every announcement: "
-                        + surface);
+                if (surface.port() != port) return;
+                assertEquals(
+                        surface.basePath(),
+                        f(surface.toString()).basePath(),
+                        desc
+                                + " — an announced address reads back as itself, or this machine's row grows on every announcement: "
+                                + surface);
                 final Map<String, String> txt = mdnsDiscovery.txt(surface, transport);
                 final fURI filed = mdnsDiscovery.dialable(peer(), port, txt.get(SCHEME), txt.get(ROUTE));
-                assertEquals(List.of(scheme, PEER_HOST, port, surface.path()),
+                assertEquals(
+                        List.of(scheme, PEER_HOST, port, surface.path()),
                         List.of(filed.scheme(), filed.host(), filed.port(), filed.path()),
                         desc + " — a hearer files the endpoint, route and all: " + txt);
                 final ServiceInfo heard = ServiceInfo.create(TEST_SERVICE.toString(), "probe", port, 0, 0, txt);
-                assertEquals(List.of(MTRON, transport.toString()),
-                        List.of(mdnsDiscovery.protocol(heard).toString(), mdnsDiscovery.transport(heard).toString()),
+                assertEquals(
+                        List.of(MTRON, transport.toString()),
+                        List.of(
+                                mdnsDiscovery.protocol(heard).toString(),
+                                mdnsDiscovery.transport(heard).toString()),
                         desc + " — under the protocol and transport it was announced with: " + txt);
             });
         } finally {
@@ -547,10 +586,14 @@ public class mdnsDiscoveryTest extends AbstractMetatronTest {
             final Machine frame = root.push(f("~::mdns_frame::"));
             try {
                 Machine.evaluate("ws_server::[origin=><" + socket + ">,route=>[/agent=>mtron_ws]]");
-                assertEquals(List.of("/agent:ws", "/mtron:ws"), announced(port), "the frame announces its own route and its parent's");
+                assertEquals(
+                        List.of("/agent:ws", "/mtron:ws"),
+                        announced(port),
+                        "the frame announces its own route and its parent's");
                 Machine.current(root);
                 try {
-                    assertEquals(List.of("/mtron:ws"), announced(port), "the parent's walk never descends into the frame");
+                    assertEquals(
+                            List.of("/mtron:ws"), announced(port), "the parent's walk never descends into the frame");
                 } finally {
                     Machine.current(frame);
                 }
@@ -570,15 +613,17 @@ public class mdnsDiscoveryTest extends AbstractMetatronTest {
      * name it always had.
      */
     @ParameterizedTest
-    @CsvSource(value = {
-            "ws://0.0.0.0:8555/mtron                         % lighthouse-ws-8555/mtron   % the route is part of the name",
-            "ws://0.0.0.0:8555/agent                         % lighthouse-ws-8555/agent   % so a second mtron route on the socket is a second name",
-            "ws://0.0.0.0:8555/a/b                           % lighthouse-ws-8555/a/b     % a deeper route is kept whole...",
-            "ws://0.0.0.0:8555/a-b                           % lighthouse-ws-8555/a-b     % ...so it never meets the route a slug would fold it into",
-            "http://0.0.0.0:8777/mtron                       % lighthouse-http-8777/mtron % scheme and port still tell surfaces apart",
-            "ws://0.0.0.0:8555/mtron?out=application/x-mtron % lighthouse-ws-8555/mtron   % a listener's query is configuration, never part of the name",
-            "ws://0.0.0.0:8555                               % lighthouse-ws-8555         % a route-less address keeps the name it had",
-    }, delimiter = '%')
+    @CsvSource(
+            value = {
+                "ws://0.0.0.0:8555/mtron                         % lighthouse-ws-8555/mtron   % the route is part of the name",
+                "ws://0.0.0.0:8555/agent                         % lighthouse-ws-8555/agent   % so a second mtron route on the socket is a second name",
+                "ws://0.0.0.0:8555/a/b                           % lighthouse-ws-8555/a/b     % a deeper route is kept whole...",
+                "ws://0.0.0.0:8555/a-b                           % lighthouse-ws-8555/a-b     % ...so it never meets the route a slug would fold it into",
+                "http://0.0.0.0:8777/mtron                       % lighthouse-http-8777/mtron % scheme and port still tell surfaces apart",
+                "ws://0.0.0.0:8555/mtron?out=application/x-mtron % lighthouse-ws-8555/mtron   % a listener's query is configuration, never part of the name",
+                "ws://0.0.0.0:8555                               % lighthouse-ws-8555         % a route-less address keeps the name it had",
+            },
+            delimiter = '%')
     public void testAnEndpointIsOneNamedInstance(final String surface, final String expected, final String desc) {
         assertEquals(expected, mdnsDiscovery.instanceName("lighthouse", f(surface)), desc);
     }
@@ -587,14 +632,21 @@ public class mdnsDiscoveryTest extends AbstractMetatronTest {
     public void testADiscoveredMachineLandsInRosterMachine() {
         final mdnsDiscovery handler = handler();
         try {
-            assertEquals(1, handler.roster("peer-ws", List.of(row(PEER, f(WS), FIRST))), "one row newly filed: " + roster());
-            assertTrue(holds(PEER, f(WS), FIRST), "a heard address lands under its machine, protocol and transport: " + roster());
+            assertEquals(
+                    1, handler.roster("peer-ws", List.of(row(PEER, f(WS), FIRST))), "one row newly filed: " + roster());
+            assertTrue(
+                    holds(PEER, f(WS), FIRST),
+                    "a heard address lands under its machine, protocol and transport: " + roster());
 
             handler.roster("peer-ws", List.of(row(PEER, f(WS), FIRST), row(PEER, f(WS), SECOND)));
-            assertEquals(sorted(FIRST, SECOND), texts(addresses(PEER, f(MTRON), f(WS))),
+            assertEquals(
+                    sorted(FIRST, SECOND),
+                    texts(addresses(PEER, f(MTRON), f(WS))),
                     "one machine on two interfaces is ONE list with two addresses: " + roster());
 
-            assertEquals(0, handler.roster("peer-ws", List.of(row(PEER, f(WS), FIRST), row(PEER, f(WS), SECOND))),
+            assertEquals(
+                    0,
+                    handler.roster("peer-ws", List.of(row(PEER, f(WS), FIRST), row(PEER, f(WS), SECOND))),
                     "re-hearing an instance files nothing: " + roster());
             assertTrue(once(addresses(PEER, f(MTRON), f(WS))), "each address is counted once: " + roster());
         } finally {
@@ -612,11 +664,13 @@ public class mdnsDiscoveryTest extends AbstractMetatronTest {
 
             handler.roster("peer-ws", List.of(row(PEER, f(WS), FIRST)));
             assertTrue(holds(PEER, f(WS), FIRST), "the address landed: " + roster());
-            assertTrue(discover().stream().anyMatch(known -> known == handler),
+            assertTrue(
+                    discover().stream().anyMatch(known -> known == handler),
                     "a machine write keeps discover, the handler itself: " + roster());
 
             handler.roster("peer-ws", List.of());
-            assertTrue(discover().stream().anyMatch(known -> known == handler),
+            assertTrue(
+                    discover().stream().anyMatch(known -> known == handler),
                     "and so does taking a row back: " + roster());
         } finally {
             handler.close();
@@ -634,12 +688,17 @@ public class mdnsDiscoveryTest extends AbstractMetatronTest {
         final mdnsDiscovery handler = handler();
         try {
             handler.roster("peer", List.of(row(PEER, f(WS), FIRST), row(PEER, f(MCP), THIRD)));
-            assertTrue(holds(PEER, f(WS), FIRST) && holds(PEER, f(MCP), THIRD), "each under its transport: " + roster());
+            assertTrue(
+                    holds(PEER, f(WS), FIRST) && holds(PEER, f(MCP), THIRD), "each under its transport: " + roster());
             assertFalse(holds(PEER, f(WS), THIRD), "an mcp endpoint is never filed as ws: " + roster());
             final Network network = Machine.current().network();
-            assertEquals(List.of(FIRST.toString()), texts(network.machines().at(uri(PEER))),
+            assertEquals(
+                    List.of(FIRST.toString()),
+                    texts(network.machines().at(uri(PEER))),
                     "the scheme-keyed view holds what a ws_client dials, and no mcp endpoint: " + network.machines());
-            assertEquals(List.of(THIRD.toString()), texts(addresses(PEER, f(MTRON), f(MCP))),
+            assertEquals(
+                    List.of(THIRD.toString()),
+                    texts(addresses(PEER, f(MTRON), f(MCP))),
                     "the mcp endpoint is read at its own address: " + roster());
         } finally {
             handler.close();
@@ -659,7 +718,9 @@ public class mdnsDiscoveryTest extends AbstractMetatronTest {
             handler.roster("b", List.of(row(PEER, f(WS), FIRST)));
             handler.roster("c", List.of(row(OTHER, f(WS), FIRST)));
             handler.roster("a", List.of());
-            assertEquals(List.of(FIRST.toString()), texts(addresses(PEER, f(MTRON), f(WS))),
+            assertEquals(
+                    List.of(FIRST.toString()),
+                    texts(addresses(PEER, f(MTRON), f(WS))),
                     "the address another instance files stays, the other goes: " + roster());
             handler.roster("b", List.of());
             checkEquality(LOG, noobj(), addresses(PEER, f(MTRON), f(WS)), true);
@@ -681,7 +742,9 @@ public class mdnsDiscoveryTest extends AbstractMetatronTest {
         try {
             handler.roster("a", List.of(row(PEER, f(WS), FIRST)));
             handler.roster("a", List.of(row(PEER, f(WS), SECOND)));
-            assertEquals(List.of(SECOND.toString()), texts(addresses(PEER, f(MTRON), f(WS))),
+            assertEquals(
+                    List.of(SECOND.toString()),
+                    texts(addresses(PEER, f(MTRON), f(WS))),
                     "the moved address replaces the old one: " + roster());
         } finally {
             handler.close();
@@ -701,7 +764,9 @@ public class mdnsDiscoveryTest extends AbstractMetatronTest {
             handler.roster("a", List.of());
             handler.roster("a", List.of());
             handler.roster("b", List.of(row(PEER, f(WS), FIRST)));
-            assertEquals(List.of(FIRST.toString()), texts(addresses(PEER, f(MTRON), f(WS))),
+            assertEquals(
+                    List.of(FIRST.toString()),
+                    texts(addresses(PEER, f(MTRON), f(WS))),
                     "a filing after removals is whole, no negative count behind it: " + roster());
             assertTrue(once(addresses(PEER, f(MTRON), f(WS))), "and counted once: " + roster());
         } finally {
@@ -718,7 +783,9 @@ public class mdnsDiscoveryTest extends AbstractMetatronTest {
         final mdnsDiscovery handler = handler();
         try {
             handler.admit(responder(1), resolved("peerbox-ws-8555/mtron", peer()));
-            assertEquals(List.of(heardAt(peer()).toString()), texts(addresses(f("peer"), f(MTRON), f(WS))),
+            assertEquals(
+                    List.of(heardAt(peer()).toString()),
+                    texts(addresses(f("peer"), f(MTRON), f(WS))),
                     "the resolution files its address: " + roster());
             handler.retract(responder(1), removal("peerbox-ws-8555/mtron"));
             checkEquality(LOG, noobj(), addresses(f("peer"), f(MTRON), f(WS)), true);
@@ -739,7 +806,9 @@ public class mdnsDiscoveryTest extends AbstractMetatronTest {
             handler.admit(responder(1), resolved("peerbox-ws-8555/mtron", peer()));
             handler.admit(responder(1), resolved("peerbox-ws-8555/mtron"));
             handler.admit(responder(1), resolution("peerbox-ws-8555/mtron", Map.of(), other()));
-            assertEquals(List.of(heardAt(peer()).toString()), texts(addresses(f("peer"), f(MTRON), f(WS))),
+            assertEquals(
+                    List.of(heardAt(peer()).toString()),
+                    texts(addresses(f("peer"), f(MTRON), f(WS))),
                     "neither the address-less nor the TXT-less re-resolution moves what was filed: " + roster());
         } finally {
             handler.close();
@@ -757,10 +826,14 @@ public class mdnsDiscoveryTest extends AbstractMetatronTest {
         try {
             handler.admit(responder(1), resolved("peerbox-ws-8555/mtron", peer()));
             handler.admit(responder(2), resolved("peerbox-ws-8555/mtron", other()));
-            assertEquals(sorted(heardAt(peer()), heardAt(other())), texts(addresses(f("peer"), f(MTRON), f(WS))),
+            assertEquals(
+                    sorted(heardAt(peer()), heardAt(other())),
+                    texts(addresses(f("peer"), f(MTRON), f(WS))),
                     "the instance files what both responders resolve: " + roster());
             handler.retract(responder(1), removal("peerbox-ws-8555/mtron"));
-            assertEquals(List.of(heardAt(other()).toString()), texts(addresses(f("peer"), f(MTRON), f(WS))),
+            assertEquals(
+                    List.of(heardAt(other()).toString()),
+                    texts(addresses(f("peer"), f(MTRON), f(WS))),
                     "one responder's removal keeps what the other resolves: " + roster());
             handler.retract(responder(2), removal("peerbox-ws-8555/mtron"));
             checkEquality(LOG, noobj(), addresses(f("peer"), f(MTRON), f(WS)), true);
@@ -781,7 +854,9 @@ public class mdnsDiscoveryTest extends AbstractMetatronTest {
             handler.admit(responder(1), resolved("peerbox-ws-8555/mtron", peer()));
             handler.admit(responder(2), resolved("peerbox-ws-8555/mtron", peer()));
             handler.retract(responder(1), removal("peerbox-ws-8555/mtron"));
-            assertEquals(List.of(heardAt(peer()).toString()), texts(addresses(f("peer"), f(MTRON), f(WS))),
+            assertEquals(
+                    List.of(heardAt(peer()).toString()),
+                    texts(addresses(f("peer"), f(MTRON), f(WS))),
                     "the address the other responder resolves stays: " + roster());
             assertTrue(once(addresses(f("peer"), f(MTRON), f(WS))), "and is counted once: " + roster());
             handler.retract(responder(2), removal("peerbox-ws-8555/mtron"));
@@ -808,7 +883,8 @@ public class mdnsDiscoveryTest extends AbstractMetatronTest {
         final mdnsDiscovery second = handler();
         try {
             second.roster("a", List.of(row(PEER, f(WS), FIRST)));
-            assertTrue(once(addresses(PEER, f(MTRON), f(WS))), "a handler mounted again files over nothing: " + roster());
+            assertTrue(
+                    once(addresses(PEER, f(MTRON), f(WS))), "a handler mounted again files over nothing: " + roster());
         } finally {
             second.close();
         }
@@ -827,7 +903,9 @@ public class mdnsDiscoveryTest extends AbstractMetatronTest {
             handler.roster("a", List.of());
             checkEquality(LOG, noobj(), Machine.current().network().machines().at(uri(PEER)), true);
             handler.roster("b", List.of(row(PEER, f(WS), FIRST)));
-            assertEquals(List.of(FIRST.toString()), texts(addresses(PEER, f(MTRON), f(WS))),
+            assertEquals(
+                    List.of(FIRST.toString()),
+                    texts(addresses(PEER, f(MTRON), f(WS))),
                     "the next filing is whole, no sign left behind: " + roster());
         } finally {
             handler.close();
@@ -840,26 +918,34 @@ public class mdnsDiscoveryTest extends AbstractMetatronTest {
      * value that is no label is refused the same way, so a foreign responder cannot shape a key of the machine table.
      */
     @ParameterizedTest
-    @CsvSource(value = {
-            "mtron % mcp  % ws   % mtron % mcp  % an announcer that names both is taken at its word",
-            "null  % null % ws   % mtron % ws   % a build before the keys: mtron, carried by its scheme",
-            "null  % null % http % mtron % http % ...whatever that scheme is",
-            "null  % null % null % mtron % ws   % and with no scheme either, a peer answers over ws",
-            "MTRON % a/b  % http % mtron % http % text that is no label is refused, never filed",
-    }, delimiter = '%', nullValues = "null")
-    public void testAHearerFilesWhatTheTxtNames(final String protocol, final String transport, final String scheme,
-                                                final String filedProtocol, final String filedTransport,
-                                                final String desc) {
+    @CsvSource(
+            value = {
+                "mtron % mcp  % ws   % mtron % mcp  % an announcer that names both is taken at its word",
+                "null  % null % ws   % mtron % ws   % a build before the keys: mtron, carried by its scheme",
+                "null  % null % http % mtron % http % ...whatever that scheme is",
+                "null  % null % null % mtron % ws   % and with no scheme either, a peer answers over ws",
+                "MTRON % a/b  % http % mtron % http % text that is no label is refused, never filed",
+            },
+            delimiter = '%',
+            nullValues = "null")
+    public void testAHearerFilesWhatTheTxtNames(
+            final String protocol,
+            final String transport,
+            final String scheme,
+            final String filedProtocol,
+            final String filedTransport,
+            final String desc) {
         final Map<String, String> txt = new HashMap<>(Map.of(ROUTE, "/mtron"));
-        if (null != protocol)
-            txt.put(PROTOCOL, protocol);
-        if (null != transport)
-            txt.put(TRANSPORT, transport);
-        if (null != scheme)
-            txt.put(SCHEME, scheme);
+        if (null != protocol) txt.put(PROTOCOL, protocol);
+        if (null != transport) txt.put(TRANSPORT, transport);
+        if (null != scheme) txt.put(SCHEME, scheme);
         final ServiceInfo heard = ServiceInfo.create(TEST_SERVICE.toString(), "probe", PEER_PORT, 0, 0, txt);
-        assertEquals(List.of(filedProtocol, filedTransport),
-                List.of(mdnsDiscovery.protocol(heard).toString(), mdnsDiscovery.transport(heard).toString()), desc);
+        assertEquals(
+                List.of(filedProtocol, filedTransport),
+                List.of(
+                        mdnsDiscovery.protocol(heard).toString(),
+                        mdnsDiscovery.transport(heard).toString()),
+                desc);
     }
 
     // ========================================================================
@@ -878,9 +964,13 @@ public class mdnsDiscoveryTest extends AbstractMetatronTest {
         final boolean booting = BootLoader.BOOTING;
         BootLoader.BOOTING = true;
         try {
-            Machine.current().memory().addSpace(memSpace.of(rec(
-                    uri(PATTERN), uri(vid.toString() + "/#"),
-                    uri(HOST), uri(BACKEND)), vid));
+            Machine.current()
+                    .memory()
+                    .addSpace(memSpace.of(
+                            rec(
+                                    uri(PATTERN), uri(vid.toString() + "/#"),
+                                    uri(HOST), uri(BACKEND)),
+                            vid));
         } finally {
             BootLoader.BOOTING = booting;
         }
@@ -890,7 +980,8 @@ public class mdnsDiscoveryTest extends AbstractMetatronTest {
      * the backend, its login, or a query — none of which may appear in anything announced
      */
     private static boolean leaks(final String text) {
-        return Stream.of("mariadb", "archivist", "quill-and-ink", "password", "?").anyMatch(text::contains);
+        return Stream.of("mariadb", "archivist", "quill-and-ink", "password", "?")
+                .anyMatch(text::contains);
     }
 
     /**
@@ -900,9 +991,19 @@ public class mdnsDiscoveryTest extends AbstractMetatronTest {
         final List<String> rows = new ArrayList<>();
         machines().orElse(rec0()).asRec().jvm().forEach((machine, protocols) -> {
             rows.add(text(machine));
-            protocols.orElse(rec0()).asRec().jvm().values().forEach(transports ->
-                    transports.orElse(rec0()).asRec().jvm().values().forEach(addresses ->
-                            objs(addresses.stream().toList()).stream().map(mdnsDiscoveryTest::text).forEach(rows::add)));
+            protocols
+                    .orElse(rec0())
+                    .asRec()
+                    .jvm()
+                    .values()
+                    .forEach(transports -> transports
+                            .orElse(rec0())
+                            .asRec()
+                            .jvm()
+                            .values()
+                            .forEach(addresses -> objs(addresses.stream().toList()).stream()
+                                    .map(mdnsDiscoveryTest::text)
+                                    .forEach(rows::add)));
         });
         return rows;
     }
@@ -932,8 +1033,7 @@ public class mdnsDiscoveryTest extends AbstractMetatronTest {
     private static boolean awaitStatus(final mdnsDiscovery handler, final boolean expected, final long millis) {
         final long endTime = System.currentTimeMillis() + millis;
         while (System.currentTimeMillis() < endTime) {
-            if (expected == handler.status())
-                return true;
+            if (expected == handler.status()) return true;
             CommonUtil.sleepThread(25);
         }
         return expected == handler.status();
@@ -956,8 +1056,14 @@ public class mdnsDiscoveryTest extends AbstractMetatronTest {
      * address: a filer adds its row and takes it back as the ring does, so the list holds every signed term
      */
     private static Obj addresses(final fURI machine, final fURI protocol, final fURI transport) {
-        return objs(Machine.read(Network.ROOT_ROSTER.extend(MACHINE).extend(machine).extend(protocol).extend(transport))
-                .stream().toList());
+        return objs(
+                Machine.read(Network.ROOT_ROSTER
+                                .extend(MACHINE)
+                                .extend(machine)
+                                .extend(protocol)
+                                .extend(transport))
+                        .stream()
+                        .toList());
     }
 
     /**
@@ -985,7 +1091,8 @@ public class mdnsDiscoveryTest extends AbstractMetatronTest {
     /**
      * a resolution built as JmDNS builds one: a {@code ServiceInfoImpl} carrying the TXT record and the addresses
      */
-    private static ServiceInfo resolution(final String name, final Map<String, String> txt, final InetAddress... addresses) {
+    private static ServiceInfo resolution(
+            final String name, final Map<String, String> txt, final InetAddress... addresses) {
         return new ServiceInfoImpl(TEST_SERVICE.toString(), name, "", PEER_PORT, 0, 0, false, txt) {
             @Override
             public Inet4Address[] getInet4Addresses() {
@@ -1013,7 +1120,7 @@ public class mdnsDiscoveryTest extends AbstractMetatronTest {
      */
     private static InetAddress ip(final int a, final int b, final int c, final int d) {
         try {
-            return InetAddress.getByAddress(new byte[]{(byte) a, (byte) b, (byte) c, (byte) d});
+            return InetAddress.getByAddress(new byte[] {(byte) a, (byte) b, (byte) c, (byte) d});
         } catch (final Exception e) {
             throw MTronException.of(e);
         }

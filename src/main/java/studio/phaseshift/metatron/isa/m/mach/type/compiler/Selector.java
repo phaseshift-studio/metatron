@@ -18,16 +18,6 @@
 
 package studio.phaseshift.metatron.isa.m.mach.type.compiler;
 
-import studio.phaseshift.metatron.furi.fURI;
-import studio.phaseshift.metatron.isa.m.mach.type.Component;
-import studio.phaseshift.metatron.isa.m.type.FiberedRec;
-import studio.phaseshift.metatron.isa.m.type.Inst;
-import studio.phaseshift.metatron.isa.m.type.Obj;
-import studio.phaseshift.metatron.util.MTronException;
-
-import java.util.List;
-import java.util.Map;
-
 import static studio.phaseshift.metatron.Tokens.ARGS;
 import static studio.phaseshift.metatron.Tokens.BLOCK;
 import static studio.phaseshift.metatron.Tokens.LHS;
@@ -38,6 +28,15 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MInst.instB;
 import static studio.phaseshift.metatron.isa.m.type.impl.MInst.instC;
 import static studio.phaseshift.metatron.isa.m.type.impl.MLst.lst;
 import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
+
+import java.util.List;
+import java.util.Map;
+import studio.phaseshift.metatron.furi.fURI;
+import studio.phaseshift.metatron.isa.m.mach.type.Component;
+import studio.phaseshift.metatron.isa.m.type.FiberedRec;
+import studio.phaseshift.metatron.isa.m.type.Inst;
+import studio.phaseshift.metatron.isa.m.type.Obj;
+import studio.phaseshift.metatron.util.MTronException;
 
 /**
  * Selector — the per-call strategy of the resolution stage: given a left-hand-side and the user
@@ -96,14 +95,15 @@ public interface Selector extends Component {
          * constant function does. Its args stay raw ({@code ?block}), so the frame reads them as written. Null when the call is no frame.
          */
         public static Inst tryRawRecArgs(final Inst user) {
-            if (!isRawRecArgs(user))
-                return null;
+            if (!isRawRecArgs(user)) return null;
             final Map<Obj, Obj> frame = user.args().asRec().jvm();
             final Obj on = frame.get(uri(LHS));
             final Obj args = frame.get(uri(ARGS));
             final fURI tid = user.tid().removeQ(ARGS);
             final Inst call = instB(tid, args.isPoly() ? args.asPoly() : lst(args));
-            return instC(tid.dom(ALL.maybe()).rng(ALL.maybeSome()).addQ(BLOCK), user.args(),
+            return instC(
+                    tid.dom(ALL.maybe()).rng(ALL.maybeSome()).addQ(BLOCK),
+                    user.args(),
                     (ignored, self) -> start_(on).addInsts(List.of(call)).apply(noobj()));
         }
 
@@ -114,8 +114,7 @@ public interface Selector extends Component {
          * call and bind its parameters to nothing ({@code repeat(lhs=>…, args=>…)} ran with no code).
          */
         public static boolean isRawRecArgs(final Inst user) {
-            if (!user.args().isRec())
-                return false;
+            if (!user.args().isRec()) return false;
             final Map<Obj, Obj> frame = user.args().asRec().jvm();
             return 2 == frame.size() && frame.containsKey(uri(LHS)) && frame.containsKey(uri(ARGS));
         }
@@ -132,8 +131,7 @@ public interface Selector extends Component {
          * definition a peer's override stands in for, so a bag's {@code to?A{*}<=A{*}} binds the bag whole.
          */
         public static Inst hint(final Inst candidate, final Inst user) {
-            if (user.hasDom() && !Inst.Helper.admitsIgnoringCoefficient(candidate, user.dom()))
-                return null;
+            if (user.hasDom() && !Inst.Helper.admitsIgnoringCoefficient(candidate, user.dom())) return null;
             final Inst domed = user.hasDom() ? candidate.dom(user.dom()) : candidate;
             return user.hasRng() ? domed.rng(user.rng()) : domed;
         }

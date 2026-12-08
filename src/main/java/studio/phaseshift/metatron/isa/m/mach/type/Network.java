@@ -18,6 +18,35 @@
 
 package studio.phaseshift.metatron.isa.m.mach.type;
 
+import static studio.phaseshift.metatron.Tokens.*;
+import static studio.phaseshift.metatron.furi.fURI.Singleton.ALL;
+import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
+import static studio.phaseshift.metatron.isa.m.mInstSet.*;
+import static studio.phaseshift.metatron.isa.m.mach.machInstSet.LISTENER_TYPE;
+import static studio.phaseshift.metatron.isa.m.parser.mFluent.StartLess.*;
+import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
+import static studio.phaseshift.metatron.isa.m.type.impl.MBool.bool;
+import static studio.phaseshift.metatron.isa.m.type.impl.MFail.fail;
+import static studio.phaseshift.metatron.isa.m.type.impl.MInst.instB;
+import static studio.phaseshift.metatron.isa.m.type.impl.MInst.instLambda;
+import static studio.phaseshift.metatron.isa.m.type.impl.MInt.jnt;
+import static studio.phaseshift.metatron.isa.m.type.impl.MLst.lst;
+import static studio.phaseshift.metatron.isa.m.type.impl.MObjs.objs;
+import static studio.phaseshift.metatron.isa.m.type.impl.MRec.rec;
+import static studio.phaseshift.metatron.isa.m.type.impl.MRel.rel;
+import static studio.phaseshift.metatron.isa.m.type.impl.MStr.str;
+import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
+
+import java.io.Closeable;
+import java.io.IOException;
+import java.net.InetSocketAddress;
+import java.net.Socket;
+import java.util.*;
+import java.util.function.BiFunction;
+import java.util.function.BooleanSupplier;
+import java.util.function.Supplier;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 import studio.phaseshift.metatron.BootLoader;
 import studio.phaseshift.metatron.furi.QProc;
 import studio.phaseshift.metatron.furi.c.cInt;
@@ -41,36 +70,6 @@ import studio.phaseshift.metatron.isa.m.type.Rec;
 import studio.phaseshift.metatron.isa.m.type.Rel;
 import studio.phaseshift.metatron.util.CommonUtil;
 import studio.phaseshift.metatron.util.MTronException;
-
-import java.io.Closeable;
-import java.io.IOException;
-import java.net.InetSocketAddress;
-import java.net.Socket;
-import java.util.*;
-import java.util.function.BiFunction;
-import java.util.function.BooleanSupplier;
-import java.util.function.Supplier;
-import java.util.stream.Collectors;
-import java.util.stream.Stream;
-
-import static studio.phaseshift.metatron.Tokens.*;
-import static studio.phaseshift.metatron.furi.fURI.Singleton.ALL;
-import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
-import static studio.phaseshift.metatron.isa.m.mInstSet.*;
-import static studio.phaseshift.metatron.isa.m.mach.machInstSet.LISTENER_TYPE;
-import static studio.phaseshift.metatron.isa.m.parser.mFluent.StartLess.*;
-import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
-import static studio.phaseshift.metatron.isa.m.type.impl.MBool.bool;
-import static studio.phaseshift.metatron.isa.m.type.impl.MFail.fail;
-import static studio.phaseshift.metatron.isa.m.type.impl.MInst.instB;
-import static studio.phaseshift.metatron.isa.m.type.impl.MInst.instLambda;
-import static studio.phaseshift.metatron.isa.m.type.impl.MInt.jnt;
-import static studio.phaseshift.metatron.isa.m.type.impl.MLst.lst;
-import static studio.phaseshift.metatron.isa.m.type.impl.MObjs.objs;
-import static studio.phaseshift.metatron.isa.m.type.impl.MRec.rec;
-import static studio.phaseshift.metatron.isa.m.type.impl.MRel.rel;
-import static studio.phaseshift.metatron.isa.m.type.impl.MStr.str;
-import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 
 /**
  * The <b>Network</b> component of a Machine: the peers this frame can reach, and the origin arithmetic that
@@ -121,17 +120,20 @@ public interface Network extends Addressable, Component.Prefix, Closeable {
      * this machine's connections, and the root's — {@code ~} follows {@code move}.
      */
     fURI CURRENT_PEER = f("~::net/peer");
+
     fURI ROOT_PEER = f("::net/peer");
     /**
      * known endpoints: knowledge is the root's, reach is this machine's.
      */
     fURI CURRENT_ROSTER = f("~::net/roster");
+
     fURI ROOT_ROSTER = f("::net/roster");
     /**
      * THE WIRE'S PROBES in a level's analyzer: the frames that crossed its sockets each way, counted where each one
      * crosses, and {@code peer}, a gauge of the peers the level holds, sampled when the analysis is read.
      */
     fURI WIRE_SENT = f(WIRE).extend(SENT);
+
     fURI WIRE_RECV = f(WIRE).extend(RECV);
     fURI PEER_GAUGE = f(PEER);
 
@@ -156,11 +158,13 @@ public interface Network extends Addressable, Component.Prefix, Closeable {
      * The member at a peer KEY, or noobj.
      */
     default Obj peer(final fURI key) {
-        return this.peers().elements()
+        return this.peers()
+                .elements()
                 .filter(kv -> kv.first().isUri() && kv.first().uriValue().equals(key))
                 .map(Rel::second)
                 .filter(Obj::isRec)
-                .findFirst().orElse(noobj());
+                .findFirst()
+                .orElse(noobj());
     }
 
     /**
@@ -175,11 +179,13 @@ public interface Network extends Addressable, Component.Prefix, Closeable {
      * The listener::T entry at a KEY, or noobj.
      */
     default Obj listener(final fURI key) {
-        return this.listeners().elements()
+        return this.listeners()
+                .elements()
                 .filter(kv -> kv.first().isUri() && kv.first().uriValue().equals(key))
                 .map(Rel::second)
                 .filter(Obj::isRec)
-                .findFirst().orElse(noobj());
+                .findFirst()
+                .orElse(noobj());
     }
 
     /**
@@ -214,24 +220,25 @@ public interface Network extends Addressable, Component.Prefix, Closeable {
         // READ INTO Obj, TESTED BEFORE IT IS A Rec: orElse(rec0()) answers a Rec, and the cast it carries throws on a
         // uri -- which is what a row in another shape holds
         final Obj table = this.roster().at(uri(MACHINE));
-        if (!table.isRec())
-            return rec(view);
-        table.asRec().elements()
-                .filter(row -> row.second().isRec())
-                .forEach(row -> {
-                    final Obj protocol = row.second().asRec().at(uri(MTRON));
-                    if (!protocol.isRec())
-                        return;
-                    final List<Obj> addresses = protocol.asRec().elements()
-                            .filter(transport -> transport.first().isUri())
-                            .flatMap(transport -> objs(transport.second().stream().toList()).stream()
-                                    .filter(address -> address.isUri() && address.c().gt(cInt.ZERO())
-                                            && transport.first().uriValue().toString().equals(address.uriValue().scheme()))
-                                    .map(address -> (Obj) uri(address.uriValue())))
-                            .toList();
-                    if (!addresses.isEmpty())
-                        view.put(row.first(), objs(addresses.toArray(Obj[]::new)));
-                });
+        if (!table.isRec()) return rec(view);
+        table.asRec().elements().filter(row -> row.second().isRec()).forEach(row -> {
+            final Obj protocol = row.second().asRec().at(uri(MTRON));
+            if (!protocol.isRec()) return;
+            final List<Obj> addresses = protocol.asRec()
+                    .elements()
+                    .filter(transport -> transport.first().isUri())
+                    .flatMap(transport -> objs(transport.second().stream().toList()).stream()
+                            .filter(address -> address.isUri()
+                                    && address.c().gt(cInt.ZERO())
+                                    && transport
+                                            .first()
+                                            .uriValue()
+                                            .toString()
+                                            .equals(address.uriValue().scheme()))
+                            .map(address -> (Obj) uri(address.uriValue())))
+                    .toList();
+            if (!addresses.isEmpty()) view.put(row.first(), objs(addresses.toArray(Obj[]::new)));
+        });
         return rec(view);
     }
 
@@ -283,31 +290,30 @@ public interface Network extends Addressable, Component.Prefix, Closeable {
         // EXACTLY THE HOSTED SLOT: a host with no scheme and no port -- a NAME for a service rather than a service. A
         // real scheme means the author already named the protocol (`loop://self` is the identity client, not a name for
         // it), and an explicit port means the address names a service already; neither may be rewritten by a binding.
-        if (!vid.isHosted() || vid.hasTemplates())
-            return vid;
+        if (!vid.isHosted() || vid.hasTemplates()) return vid;
         // A SUM ALIGNS TERM BY TERM (Marko, 2026-11-26): //{ginger,chibi}/a is //ginger/a + //chibi/a (fURI.branches),
         // so it aligns to the sum of what each name denotes, which a read and a write take term by term, an unbound
         // name answered as written inside it as it is alone. //+/a is that sum over every name this level sees
         if (vid.hasBranches() || fURI.isOnePattern(vid.host()))
-            return fURI.Helper.sum((vid.hasBranches() ? vid.branches()
-                    : Component.Prefix.Helper.effectivePrefixes(this).keys().filter(Obj::isUri)
-                    .map(name -> vid.host(name.uriValue().toString())))
+            return fURI.Helper.sum((vid.hasBranches()
+                            ? vid.branches()
+                            : Component.Prefix.Helper.effectivePrefixes(this)
+                                    .keys()
+                                    .filter(Obj::isUri)
+                                    .map(name -> vid.host(name.uriValue().toString())))
                     .map(term -> {
-                        if (term.equals(vid))
-                            throw MTronException.of("cannot expand network prefix %s", vid);
+                        if (term.equals(vid)) throw MTronException.of("cannot expand network prefix %s", vid);
                         return this.alignPrefix(term);
                     }));
         // THE SHADOWING LOOKUP, not this level's table: the meaning of a name is the nearest declaration above the
         // machine the caller stands in, so a frame that declares nothing still resolves the root's vocabulary.
         final Obj origin = Component.Prefix.Helper.effectivePrefix(this, f(vid.host()));
-        if (!origin.isUri())
-            return vid;
+        if (!origin.isUri()) return vid;
         final fURI full = origin.uriValue();
         // THE VALUE MUST BE A FULL ORIGIN, or the wire dispatch will never claim what this expands to. A half-binding
         // is ignored rather than half-applied, so the spelling keeps its fail-closed meaning. A PORT IS NOT REQUIRED:
         // the wire's own gate is the HOST (Network.read), and `loop:` has none besides.
-        if (!full.hasScheme() || !full.hasHost())
-            return vid;
+        if (!full.hasScheme() || !full.hasHost()) return vid;
         // THE WHOLE TAIL RIDES, and so do the qualifiers: an aligned spelling means what the spelled-out twin
         // means, coefficient, poly and query included. THE ORIGIN ALONE IS SPLICED: the row keeps the route its dial
         // was declared with (/mtron), and kept in front of every tail it read //ginger/a at /mtron/a. The MACHINE PART
@@ -331,12 +337,14 @@ public interface Network extends Addressable, Component.Prefix, Closeable {
      */
     default Obj registerPrefix(final fURI name, final fURI origin) {
         if (!origin.hasScheme() || !origin.hasHost())
-            throw MTronException.of("a network prefix names a full origin (scheme://host[:port]): %s => %s", name, origin);
+            throw MTronException.of(
+                    "a network prefix names a full origin (scheme://host[:port]): %s => %s", name, origin);
         // EITHER SPELLING, ONE ROW: the accessor takes the name a caller calls a peer by (`//ginger`) or the label the
         // table is stored under (`ginger`), and binds exactly one row -- under the LABEL, which is the key resolution
         // asks for. A spelling that is not a name at all is refused here rather than filed somewhere no read reaches.
-        final fURI label = Helper.label(name).orElseThrow(() ->
-                MTronException.of("a network prefix is a single, dot-free label (//name or name): %s", name));
+        final fURI label = Helper.label(name)
+                .orElseThrow(() ->
+                        MTronException.of("a network prefix is a single, dot-free label (//name or name): %s", name));
         // ONE WRITER AT A TIME, exactly as index and drop: the table is READ, extended and written BACK WHOLE,
         // so two declarations racing would each read the table before the other's write and the later write would drop
         // the earlier row. Measured before the lock: sixteen concurrent registrations left ONE row behind.
@@ -346,7 +354,8 @@ public interface Network extends Addressable, Component.Prefix, Closeable {
             // goes in through the DOOR, in the spelling the door validates, so the strip happens in exactly one place
             // (and a legacy row the table still holds is repaired by the same pass).
             final Map<Obj, Obj> rows = new LinkedHashMap<>(this.prefixes().jvm());
-            // THE ROW KEEPS WHAT WAS DECLARED, its route included (ws://ginger.local:8555/mtron): a dial by name needs the
+            // THE ROW KEEPS WHAT WAS DECLARED, its route included (ws://ginger.local:8555/mtron): a dial by name needs
+            // the
             // route, and an address aligns to the row's origin alone (alignPrefix) (Marko, 2026-11-27)
             rows.put(uri(label), uri(origin));
             // WRITTEN THROUGH THIS NETWORK's OWN DOOR, at the field's RELATIVE address, not the machine gatekeeper:
@@ -370,8 +379,12 @@ public interface Network extends Addressable, Component.Prefix, Closeable {
             final Map<Obj, Obj> rows = new LinkedHashMap<>(this.prefixes().jvm());
             // matched by LABEL, never by Obj identity: a uri that has round-tripped through a rec does not equal a
             // freshly minted one even when the two name the same address
-            rows.keySet().removeIf(key -> key.isUri() && label.isPresent()
-                    && Helper.label(key.uriValue()).filter(label.get()::equals).isPresent());
+            rows.keySet()
+                    .removeIf(key -> key.isUri()
+                            && label.isPresent()
+                            && Helper.label(key.uriValue())
+                                    .filter(label.get()::equals)
+                                    .isPresent());
             // ... and deletion through the same door, for the same reason (see registerPrefix)
             return this.write(f(PREFIX), rows.isEmpty() ? noobj() : Helper.markedTable(rec(rows)));
         }
@@ -394,14 +407,12 @@ public interface Network extends Addressable, Component.Prefix, Closeable {
         // is a protocol CLIENT, whose claim mints a {@code peer::T}. One Addressable verb, two indexes.
         // NOMINAL, not structural: the fields are maybe(), so a structural test would admit any rec that happens to
         // carry an origin; nominal membership follows the type's descendants, so a REFINEMENT of listener::T mounts.
-        if (handle.isRec() && handle.testNominally(LISTENER_TYPE))
-            return Helper.mountListener(this, handle.asRec());
+        if (handle.isRec() && handle.testNominally(LISTENER_TYPE)) return Helper.mountListener(this, handle.asRec());
         final Obj client = handle;
         // THE CLAIM IS THE CLIENT'S OWN: pattern (retracted) first, host second — the same precedence mcpClient dials
         // by — so indexing needs nothing but the client and there is no second, address-carrying form of this method.
         final fURI claim = Helper.claimOf(client);
-        if (null == claim)
-            return noobj();
+        if (null == claim) return noobj();
         final fURI key = claim.pathEncoding();
         final boolean inst = client.isRec() && client.asRec().at(uri(INST)).isRec();
         WIRE_LOG.debug("index %s key=%s inst=%s", claim, key, inst ? "set" : "none");
@@ -447,8 +458,7 @@ public interface Network extends Addressable, Component.Prefix, Closeable {
      */
     default Inst overrideOf(final fURI origin, final fURI instTID) {
         final Obj peer = this.peerOf(origin);
-        if (!peer.isRec())
-            return noobj();
+        if (!peer.isRec()) return noobj();
         // the capability lives on the CLIENT — the connection — not on the peer: the client's `inst` is the set of
         // instructions you use when talking to that connection.
         return Helper.overrideIn(peer.asRec().at(uri(CLIENT)), instTID);
@@ -469,8 +479,7 @@ public interface Network extends Addressable, Component.Prefix, Closeable {
         // dialer's own client). Minting a second peer keyed by the dialer's ephemeral source port would leave one
         // socket as two peers: the twin is anonymous, undialable, and a fan-out target that no one answers. Decline
         // the co-mount; the dialer records the peer.
-        if (remote.isLoopbackHost())
-            return noobj();
+        if (remote.isLoopbackHost()) return noobj();
         // THE SAME MINT AS A DIAL, with two differences the inbound side owns: the peer keeps NO host (an ephemeral
         // client port is not a place to dial back to), and an already-held key wins rather than being displaced --
         // the listener's accept thread does not take over a member the level already holds.
@@ -500,13 +509,19 @@ public interface Network extends Addressable, Component.Prefix, Closeable {
         // it is asked for: the entry leaves first and what it held is released after (Helper.release) -- clear, then
         // close, since closing a link is its owner's hang-up and a hang-up retracts, which would come back here.
         final List<Rel> members = Stream.concat(
-                        this.peers().elements().filter(kv -> kv.first().isUri() && named.test(kv))
+                        this.peers()
+                                .elements()
+                                .filter(kv -> kv.first().isUri() && named.test(kv))
                                 .map(kv -> rel(uri(f(PEER).extend(kv.first().uriValue())), kv.second())),
-                        this.listeners().elements().filter(kv -> kv.first().isUri() && namedListener.test(kv))
+                        this.listeners()
+                                .elements()
+                                .filter(kv -> kv.first().isUri() && namedListener.test(kv))
                                 .map(kv -> rel(uri(f(LISTENER).extend(kv.first().uriValue())), kv.second())))
                 .toList();
         members.forEach(member -> this.write(member.first().uriValue(), noobj()));
-        return members.isEmpty() ? noobj() : objs(members.stream().map(Rel::second).toArray(Obj[]::new));
+        return members.isEmpty()
+                ? noobj()
+                : objs(members.stream().map(Rel::second).toArray(Obj[]::new));
     }
 
     /**
@@ -541,12 +556,12 @@ public interface Network extends Addressable, Component.Prefix, Closeable {
         // the members of the level it was asked of, when it holds any; else the roster
         final Rec members = lhs instanceof Network level ? level.peers() : rec();
         final Obj roster = !members.isEmpty() ? members : this.machines();
-        if (!roster.isRec())
-            return noobj(); // nothing declared: an empty cluster, not an error
+        if (!roster.isRec()) return noobj(); // nothing declared: an empty cluster, not an error
         return objs(roster.asRec().jvm().entrySet().stream()
-                .filter(e -> e.getKey().isUri() && !e.getValue().isNoObj())   // a hollow key is not a machine
+                .filter(e -> e.getKey().isUri() && !e.getValue().isNoObj()) // a hollow key is not a machine
                 // a member reports the origin it reaches; its key is only where it sits in this map
-                .map(e -> Helper.probe(null == Helper.originOf(e.getValue()) ? e.getKey() : uri(Helper.originOf(e.getValue())),
+                .map(e -> Helper.probe(
+                        null == Helper.originOf(e.getValue()) ? e.getKey() : uri(Helper.originOf(e.getValue())),
                         e.getValue())));
     }
 
@@ -581,8 +596,7 @@ public interface Network extends Addressable, Component.Prefix, Closeable {
         // to local memory instead of the peer (measured: the loop peer's reads fell through). An
         // undeclared host still answers noobj below, so index-mounted web spaces keep catching their
         // own patterns on the fall-through exactly as before.
-        if (!vid.hasHost())
-            return noobj();
+        if (!vid.hasHost()) return noobj();
         final fURI origin = vid.path(List.of());
         // A PLACE-QUALIFIED ACCESS IS THAT PLACE'S PART (Space.Helper.placed): shipped already placed, ?hop=0
         final fURI address = Space.Helper.placed(vid);
@@ -594,8 +608,7 @@ public interface Network extends Addressable, Component.Prefix, Closeable {
         if (from.isObjInst())
             return Helper.dispatch(from.asInst(), instB(FROM_INST_TID, lst(address.toUri())), noobj());
         final Obj eval = this.overrideOf(origin, EVAL_INST_TID);
-        if (!eval.isObjInst())
-            return noobj(); // no dialed peer serves this origin: not a peer this frame may reach
+        if (!eval.isObjInst()) return noobj(); // no dialed peer serves this origin: not a peer this frame may reach
         final Obj message = from_(address.localize().toUri()).tryToInst();
         final Obj answer = Helper.evaluate(eval.asInst(), origin, message);
         WIRE_LOG.debug("read %s message=%s answer=%s", vid, message, answer);
@@ -609,8 +622,7 @@ public interface Network extends Addressable, Component.Prefix, Closeable {
     @Override
     default Obj write(final fURI vid, final Obj obj) {
         // host-gated, exactly as read -- see the note there; a fail is not shippable data, so it stays local
-        if (!vid.hasHost() || obj.isFail())
-            return noobj();
+        if (!vid.hasHost() || obj.isFail()) return noobj();
         final fURI origin = vid.origin();
         // A PLACE-QUALIFIED ACCESS IS THAT PLACE'S PART, written as read is
         final fURI address = Space.Helper.placed(vid);
@@ -619,8 +631,7 @@ public interface Network extends Addressable, Component.Prefix, Closeable {
         if (target.isObjInst())
             return Helper.dispatch(target.asInst(), instB(Helper.to(obj), lst(address.toUri())), obj);
         final Obj eval = this.overrideOf(origin, EVAL_INST_TID);
-        if (!eval.isObjInst())
-            return noobj();
+        if (!eval.isObjInst()) return noobj();
         final Obj message;
         try {
             message = Helper.written(obj, address.localize());
@@ -643,7 +654,10 @@ public interface Network extends Addressable, Component.Prefix, Closeable {
         // routes withdrawn with the socket itself released when this level opened it -- a child's pop never closes the
         // port its parent serves on
         Stream.concat(this.peers().keys(), this.listeners().keys())
-                .filter(Obj::isUri).map(Obj::uriValue).toList().forEach(this::drop);
+                .filter(Obj::isUri)
+                .map(Obj::uriValue)
+                .toList()
+                .forEach(this::drop);
     }
 
     /**
@@ -703,22 +717,23 @@ public interface Network extends Addressable, Component.Prefix, Closeable {
             // static only
         }
 
-        record AtPeer(Network network, fURI origin, Inst.f body, boolean read,
-                      boolean submit) implements BiFunction<Obj, Inst, Obj> {
+        record AtPeer(Network network, fURI origin, Inst.f body, boolean read, boolean submit)
+                implements BiFunction<Obj, Inst, Obj> {
             @Override
             public Obj apply(final Obj lhs, final Inst inst) {
-                if (this.submit)
-                    return this.body.apply(lhs, inst);
+                if (this.submit) return this.body.apply(lhs, inst);
                 final fURI vid = inst.arg(0).uriValue();
                 // a literal address ships as the run-time door ships one (Space.Helper.placed), the layer still
                 // handed the address as written
                 final fURI placed = Space.Helper.placed(vid);
                 final Inst call = placed.equals(vid) ? inst : inst.args(lst(placed.toUri()));
-                // ... and what a write ships is STRIPPED, as the run-time door strips it (Machine.write): a vid of ours in
+                // ... and what a write ships is STRIPPED, as the run-time door strips it (Machine.write): a vid of ours
+                // in
                 // the value would be built on the far side as a construction, which writes itself to that vid there
                 return this.read
                         ? QProc.Layer.read(this.network, vid, () -> this.body.apply(lhs, call))
-                        : QProc.Layer.write(this.network, vid, lhs, () -> this.body.apply(Space.Helper.strip(lhs), call));
+                        : QProc.Layer.write(
+                                this.network, vid, lhs, () -> this.body.apply(Space.Helper.strip(lhs), call));
             }
 
             @Override
@@ -726,7 +741,6 @@ public interface Network extends Addressable, Component.Prefix, Closeable {
                 return this.origin.toString();
             }
         }
-
 
         /**
          * THE DIALECT, IN ONE PLACE: a name is SPELLED {@code //name} and STORED {@code name}. The marked spelling is
@@ -739,15 +753,18 @@ public interface Network extends Addressable, Component.Prefix, Closeable {
          * must not shadow), a path with more than one segment, or a pattern rather than a label.
          */
         public static Optional<fURI> label(final fURI spelling) {
-            if (null == spelling || !spelling.poly().isEmpty() || !spelling.qMap().isEmpty())
-                return Optional.empty();
+            if (null == spelling
+                    || !spelling.poly().isEmpty()
+                    || !spelling.qMap().isEmpty()) return Optional.empty();
             final String tail = spelling.pathString();
             if (spelling.hasHost()) // the MARKED spelling: //label, with nothing after it
-                return spelling.isHosted() && tail.isEmpty() && Helper.plainLabel(spelling.host())
-                        ? Optional.of(f(spelling.host())) : Optional.empty();
+            return spelling.isHosted() && tail.isEmpty() && Helper.plainLabel(spelling.host())
+                        ? Optional.of(f(spelling.host()))
+                        : Optional.empty();
             // the STORED spelling: one plain segment, and no scheme or port (a transport or a service is not a name)
             return !spelling.hasScheme() && !spelling.hasPort() && Helper.plainLabel(tail)
-                    ? Optional.of(f(tail)) : Optional.empty();
+                    ? Optional.of(f(tail))
+                    : Optional.empty();
         }
 
         /**
@@ -755,9 +772,13 @@ public interface Network extends Addressable, Component.Prefix, Closeable {
          * pattern and no path — the shapes resolution could never ask a table for.
          */
         private static boolean plainLabel(final String label) {
-            return !label.isBlank() && label.indexOf('.') < 0 && label.indexOf(':') < 0
-                    && label.indexOf('/') < 0 && label.indexOf('{') < 0
-                    && label.indexOf('+') < 0 && label.indexOf('#') < 0;
+            return !label.isBlank()
+                    && label.indexOf('.') < 0
+                    && label.indexOf(':') < 0
+                    && label.indexOf('/') < 0
+                    && label.indexOf('{') < 0
+                    && label.indexOf('+') < 0
+                    && label.indexOf('#') < 0;
         }
 
         /**
@@ -776,7 +797,9 @@ public interface Network extends Addressable, Component.Prefix, Closeable {
          */
         public static String placeName(final Network network, final fURI address) {
             final fURI named = nameOf(network, address);
-            return null != named ? named.toString() : "//" + address.host() + (0 > address.port() ? "" : ":" + address.port());
+            return null != named
+                    ? named.toString()
+                    : "//" + address.host() + (0 > address.port() ? "" : ":" + address.port());
         }
 
         /**
@@ -785,10 +808,14 @@ public interface Network extends Addressable, Component.Prefix, Closeable {
          * authority's host and port).
          */
         public static fURI nameOf(final Network network, final fURI address) {
-            final List<Rel> prefixes = null == network ? List.of()
-                    : Component.Prefix.Helper.effectivePrefixes(network).<Rel>elements().toList();
+            final List<Rel> prefixes = null == network
+                    ? List.of()
+                    : Component.Prefix.Helper.effectivePrefixes(network)
+                            .<Rel>elements()
+                            .toList();
             return prefixes.stream()
-                    .filter(row -> row.second().isUri() && address.host().equals(row.second().uriValue().host())
+                    .filter(row -> row.second().isUri()
+                            && address.host().equals(row.second().uriValue().host())
                             && address.port() == row.second().uriValue().port())
                     .map(row -> markedName(row.first().uriValue()))
                     .findFirst()
@@ -802,9 +829,13 @@ public interface Network extends Addressable, Component.Prefix, Closeable {
          */
         public static Rec markedTable(final Rec stored) {
             final Map<Obj, Obj> rows = new LinkedHashMap<>();
-            stored.jvm().forEach((key, value) -> rows.put(
-                    key.isUri() ? uri(Helper.markedName(Helper.label(key.uriValue()).orElse(key.uriValue()))) : key,
-                    value));
+            stored.jvm()
+                    .forEach((key, value) -> rows.put(
+                            key.isUri()
+                                    ? uri(Helper.markedName(
+                                            Helper.label(key.uriValue()).orElse(key.uriValue())))
+                                    : key,
+                            value));
             return rec(rows);
         }
 
@@ -815,22 +846,24 @@ public interface Network extends Addressable, Component.Prefix, Closeable {
          * dialect exists to prevent.
          */
         public static Optional<Rec> storedTable(final Obj written) {
-            if (!written.isRec())
-                return Optional.empty();
+            if (!written.isRec()) return Optional.empty();
             final Map<Obj, Obj> rows = new LinkedHashMap<>();
             for (final Map.Entry<Obj, Obj> row : written.asRec().jvm().entrySet()) {
                 // THE DOOR TAKES THE SPELLING, NOT THE KEY: an unmarked `svc` asks for a relative path, not a name, so
                 // it is refused here rather than stripped into one -- the two spellings are one strip apart, never
                 // one guess apart.
-                final Optional<fURI> label = row.getKey().isUri() && row.getKey().uriValue().hasHost()
-                        ? Helper.label(row.getKey().uriValue()) : Optional.empty();
+                final Optional<fURI> label =
+                        row.getKey().isUri() && row.getKey().uriValue().hasHost()
+                                ? Helper.label(row.getKey().uriValue())
+                                : Optional.empty();
                 // A ROW IS A NAME AND THE ORIGIN IT DENOTES: a value that is not an address would poison the component
                 // rec, which is re-typechecked on every later write, so it is refused with the key rather than stored.
-                if (label.isEmpty() || !row.getValue().isUri())
-                    return Optional.empty();
+                if (label.isEmpty() || !row.getValue().isUri()) return Optional.empty();
                 // ... AS DECLARED, as registerPrefix files it (Marko, 2026-11-27): the route a dial carries
-                // (ws://ginger.local:8555/mtron) stays in the row for a dial by name, and alignPrefix splices the origin
-                // alone in front of a tail, so //ginger/a never reads /mtron/a. Stored as the origin, a dial by name lost
+                // (ws://ginger.local:8555/mtron) stays in the row for a dial by name, and alignPrefix splices the
+                // origin
+                // alone in front of a tail, so //ginger/a never reads /mtron/a. Stored as the origin, a dial by name
+                // lost
                 // its /mtron and reached no endpoint
                 rows.put(uri(label.get()), row.getValue());
             }
@@ -838,7 +871,11 @@ public interface Network extends Addressable, Component.Prefix, Closeable {
         }
 
         public static Set<fURI> peerAuthorities(final Network network) {
-            return network.peers().values().map(Helper::originOf).filter(Objects::nonNull).collect(Collectors.toSet());
+            return network.peers()
+                    .values()
+                    .map(Helper::originOf)
+                    .filter(Objects::nonNull)
+                    .collect(Collectors.toSet());
         }
 
         public static Set<fURI> peerAuthorities() {
@@ -859,7 +896,9 @@ public interface Network extends Addressable, Component.Prefix, Closeable {
             // PRESENCE IS INHERITED: a machine answers on the sockets it opened and on every ancestor's, up to the
             // root -- a port binds once per physical machine, so a child serves through the sockets above it
             for (Obj at = Machine.current(); at instanceof Machine machine; at = machine.parent())
-                machine.network().listeners().values()
+                machine.network()
+                        .listeners()
+                        .values()
                         .map(Helper::originOf)
                         .filter(Objects::nonNull)
                         .forEach(mine::add);
@@ -915,11 +954,12 @@ public interface Network extends Addressable, Component.Prefix, Closeable {
          * none answers {@link Link#connected()}; anything else has not vouched for itself, and is not live.
          */
         public static boolean status(final Obj clientOrServer) {
-            if (!clientOrServer.isRec())
-                return false;
+            if (!clientOrServer.isRec()) return false;
             try {
-                // the auto wrapper makes the read evaluate the field, so a status that cannot be computed is caught here
-                final Obj status = FutureObj.resolveFuture(clientOrServer.asRec().at(uri(STATUS)));
+                // the auto wrapper makes the read evaluate the field, so a status that cannot be computed is caught
+                // here
+                final Obj status =
+                        FutureObj.resolveFuture(clientOrServer.asRec().at(uri(STATUS)));
                 return status.isNoObj()
                         ? clientOrServer instanceof Link link && link.connected()
                         : status.isBool() && status.boolValue();
@@ -935,7 +975,8 @@ public interface Network extends Addressable, Component.Prefix, Closeable {
          * applies it.
          */
         public static Obj statusOf(final BooleanSupplier live) {
-            return auto_(instLambda(STATUS, ALL.maybe(), BOOL_TID, (_, _) -> bool(live.getAsBoolean()))).tryToInst();
+            return auto_(instLambda(STATUS, ALL.maybe(), BOOL_TID, (_, _) -> bool(live.getAsBoolean())))
+                    .tryToInst();
         }
 
         /**
@@ -950,8 +991,7 @@ public interface Network extends Addressable, Component.Prefix, Closeable {
          * a member (a roster row's address).
          */
         public static fURI originOf(final Obj peer) {
-            if (!peer.isRec())
-                return null;
+            if (!peer.isRec()) return null;
             final Obj origin = peer.asRec().atDirect(uri(ORIGIN));
             return origin.isUri() ? origin.uriValue() : null;
         }
@@ -961,8 +1001,7 @@ public interface Network extends Addressable, Component.Prefix, Closeable {
          * route that surface, a bare origin every surface of the service.
          */
         static java.util.function.Predicate<Rel> naming(final fURI address) {
-            if (!address.hasHost())
-                return kv -> kv.first().uriValue().equals(address);
+            if (!address.hasHost()) return kv -> kv.first().uriValue().equals(address);
             final boolean surface = address.path().stream().anyMatch(segment -> !segment.isEmpty());
             if (surface) {
                 final fURI key = address.pathEncoding();
@@ -981,12 +1020,10 @@ public interface Network extends Addressable, Component.Prefix, Closeable {
         public static void release(final Network level, final Obj member) {
             if (member.isRec() && member.asRec().atDirect(uri(SERVER)) instanceof Listener listener) {
                 listener.unshare(level);
-                if (listener.owner() == level)
-                    CommonUtil.close(listener);
+                if (listener.owner() == level) CommonUtil.close(listener);
                 return;
             }
-            if (member.isRec())
-                member.asRec().values().forEach(value -> Helper.writeComplete(noobj(), value));
+            if (member.isRec()) member.asRec().values().forEach(value -> Helper.writeComplete(noobj(), value));
             Helper.writeComplete(noobj(), member);
         }
 
@@ -1000,8 +1037,9 @@ public interface Network extends Addressable, Component.Prefix, Closeable {
             final fURI key = origin.pathEncoding();
             for (Obj at = Machine.current(); at instanceof Machine machine; at = machine.parent()) {
                 final Obj entry = machine.network().listener(key);
-                if (entry.isRec() && entry.asRec().atDirect(uri(SERVER)) instanceof Listener listener && !listener.closed())
-                    return listener;
+                if (entry.isRec()
+                        && entry.asRec().atDirect(uri(SERVER)) instanceof Listener listener
+                        && !listener.closed()) return listener;
             }
             return null;
         }
@@ -1017,8 +1055,7 @@ public interface Network extends Addressable, Component.Prefix, Closeable {
             // (absent rather than empty while it serves nothing). Build it, then let index mount it — one verb for
             // both indexes.
             final Obj entry = rec(uri(ORIGIN), uri(server.origin()), uri(SERVER), server);
-            if (!routes.isEmpty())
-                entry.asRec().at(uri(ROUTE), routes, MUTABLE);
+            if (!routes.isEmpty()) entry.asRec().at(uri(ROUTE), routes, MUTABLE);
             entry.selfTID(studio.phaseshift.metatron.isa.m.mach.machInstSet.LISTENER_TID);
             return network.index(entry);
         }
@@ -1032,12 +1069,14 @@ public interface Network extends Addressable, Component.Prefix, Closeable {
         static Obj mountListener(final Network network, final Rec entry) {
             final Obj origin = entry.atDirect(uri(ORIGIN));
             final Obj held = entry.atDirect(uri(SERVER));
-            if (!origin.isUri() || !(held instanceof Listener server))
-                return noobj();
-            final Rec routes = entry.atDirect(uri(ROUTE)).isRec() ? entry.atDirect(uri(ROUTE)).asRec() : rec();
+            if (!origin.isUri() || !(held instanceof Listener server)) return noobj();
+            final Rec routes = entry.atDirect(uri(ROUTE)).isRec()
+                    ? entry.atDirect(uri(ROUTE)).asRec()
+                    : rec();
             // a route is keyed by the path it serves: a key that is no path routes nothing, so it fails the mount
             routes.keys().filter(route -> !route.isUri()).findFirst().ifPresent(route -> {
-                throw MTronException.of("a route is keyed by the path it serves, got %s on %s", route, origin.uriValue());
+                throw MTronException.of(
+                        "a route is keyed by the path it serves, got %s on %s", route, origin.uriValue());
             });
             final fURI key = origin.uriValue().pathEncoding();
             synchronized (server) {
@@ -1057,9 +1096,12 @@ public interface Network extends Addressable, Component.Prefix, Closeable {
         public static boolean isPeer(final Network network, final fURI address) {
             return address.hasAuthority()
                     && (peerAuthorities(network).stream().anyMatch(peer -> sameService(peer, address))
-                    || network.machines().elements()
-                    .flatMap(kv -> Stream.concat(Stream.of(kv.first()), kv.second().stream()))
-                    .filter(Obj::isUri).map(Obj::uriValue).anyMatch(known -> sameService(known, address)));
+                            || network.machines()
+                                    .elements()
+                                    .flatMap(kv -> Stream.concat(Stream.of(kv.first()), kv.second().stream()))
+                                    .filter(Obj::isUri)
+                                    .map(Obj::uriValue)
+                                    .anyMatch(known -> sameService(known, address)));
         }
 
         /**
@@ -1075,10 +1117,14 @@ public interface Network extends Addressable, Component.Prefix, Closeable {
          * @param replace whether a member already at the key for a DIFFERENT client is displaced; false keeps it
          * @return the peer (minted or already held), or noobj when the client declares no inst — nothing to talk to
          */
-        static Obj mintPeer(final Network level, final fURI key, final Obj client, final fURI origin,
-                            final fURI host, final boolean replace) {
-            if (!client.isRec() || !client.asRec().at(uri(INST)).isRec())
-                return noobj();
+        static Obj mintPeer(
+                final Network level,
+                final fURI key,
+                final Obj client,
+                final fURI origin,
+                final fURI host,
+                final boolean replace) {
+            if (!client.isRec() || !client.asRec().at(uri(INST)).isRec()) return noobj();
             final Obj peer;
             final Obj displaced;
             synchronized (level) {
@@ -1087,15 +1133,13 @@ public interface Network extends Addressable, Component.Prefix, Closeable {
                     return existing;
                 displaced = existing;
                 peer = rec(uri(ORIGIN), uri(origin));
-                if (null != host)
-                    peer.asRec().at(uri(HOST), uri(host), MUTABLE);
+                if (null != host) peer.asRec().at(uri(HOST), uri(host), MUTABLE);
                 peer.asRec().at(uri(CLIENT), client, MUTABLE);
                 peer.selfTID(studio.phaseshift.metatron.isa.m.mach.machInstSet.PEER_TID);
                 // the member goes in through the level's own door, at its key's path
                 level.write(f(PEER).extend(key), peer);
             }
-            if (displaced.isRec())
-                release(level, displaced);
+            if (displaced.isRec()) release(level, displaced);
             return peer;
         }
 
@@ -1112,18 +1156,15 @@ public interface Network extends Addressable, Component.Prefix, Closeable {
          * address) first, {@code host} second — the same precedence mcpClient dials by.
          */
         public static fURI claimOf(final Obj client) {
-            if (!client.isRec())
-                return null;
+            if (!client.isRec()) return null;
             final Obj pattern = client.asRec().at(uri(studio.phaseshift.metatron.Tokens.PATTERN));
-            if (pattern.isUri())
-                return pattern.uriValue().retractPattern();
+            if (pattern.isUri()) return pattern.uriValue().retractPattern();
             final Obj host = client.asRec().at(uri(HOST));
             return host.isUri() ? host.uriValue() : null;
         }
 
         public static boolean sameService(final fURI a, final fURI b) {
-            if (null == a || null == b)
-                return false;
+            if (null == a || null == b) return false;
             return Objects.equals(a.origin(), b.origin())
                     || (a.isLoopbackHost() && b.isLoopbackHost() && a.port() == b.port());
         }
@@ -1163,10 +1204,10 @@ public interface Network extends Addressable, Component.Prefix, Closeable {
          * ({@link Machine#read}, {@link Machine#write}), as the peer would the localized address it is sent.
          */
         public static boolean reachesSelf(final fURI address) {
-            if (!address.hasHost())
-                return false;
+            if (!address.hasHost()) return false;
             final String scheme = address.scheme();
-            return (null == scheme || null != Signatures.dialerOf(scheme)) && reachesSelf(address.origin(), authorities());
+            return (null == scheme || null != Signatures.dialerOf(scheme))
+                    && reachesSelf(address.origin(), authorities());
         }
 
         /**
@@ -1198,7 +1239,6 @@ public interface Network extends Addressable, Component.Prefix, Closeable {
             return 2 * named + (-1 == origin.port() ? 0 : 1);
         }
 
-
         /**
          * THE CLOSE-BEFORE-CLEAR CONTRACT, the network's copy of {@code Space.Helper.writeComplete}:
          * writing {@code noobj} over a live value closes what it displaces, so "write to noobj" IS the
@@ -1207,8 +1247,7 @@ public interface Network extends Addressable, Component.Prefix, Closeable {
          * calls its own copy and a match-write ({@code ==[<x> => close()]}) hangs up the same way.
          */
         public static Obj writeComplete(final Obj newObj, final Obj currentObj) {
-            if (newObj.isNoObj())
-                currentObj.stream().forEach(CommonUtil::close);
+            if (newObj.isNoObj()) currentObj.stream().forEach(CommonUtil::close);
             return currentObj;
         }
 
@@ -1219,14 +1258,14 @@ public interface Network extends Addressable, Component.Prefix, Closeable {
          */
         public static Inst overrideIn(final Obj client, final fURI instTID) {
             final Obj inst = client.isRec() ? client.asRec().at(uri(INST)) : noobj();
-            if (!inst.isRec())
-                return noobj();
-            final Obj override = inst.asRec().elements()
+            if (!inst.isRec()) return noobj();
+            final Obj override = inst.asRec()
+                    .elements()
                     .filter(kv -> kv.first().isUri() && kv.first().uriValue().equals(instTID))
                     .map(Rel::second)
-                    .findFirst().orElse(noobj());
-            if (!override.isObjInst())
-                return noobj();
+                    .findFirst()
+                    .orElse(noobj());
+            if (!override.isObjInst()) return noobj();
             if (!Helper.accepts(instTID, override.asInst())) {
                 WIRE_LOG.debug("override %s rejected: its signature is not %s's", override, instTID);
                 return noobj();
@@ -1244,7 +1283,8 @@ public interface Network extends Addressable, Component.Prefix, Closeable {
                     .filter(Obj::isObjInst)
                     .map(Obj::asInst)
                     .map(Inst.Helper::unaddressed)
-                    .findFirst().orElse(null);
+                    .findFirst()
+                    .orElse(null);
         }
 
         /**
@@ -1275,7 +1315,9 @@ public interface Network extends Addressable, Component.Prefix, Closeable {
          * its last member. One obj, or none, is written by to() itself.
          */
         public static fURI to(final Obj value) {
-            return value.c().within(cInt.MAYBE()) ? TO_INST_TID : TO_INST_TID.dom(InstSet.A.maybeSome()).rng(InstSet.A.maybeSome());
+            return value.c().within(cInt.MAYBE())
+                    ? TO_INST_TID
+                    : TO_INST_TID.dom(InstSet.A.maybeSome()).rng(InstSet.A.maybeSome());
         }
 
         /**
@@ -1283,7 +1325,9 @@ public interface Network extends Addressable, Component.Prefix, Closeable {
          * The eval rung and every client's to() send it, and the far side runs it where the path is.
          */
         public static Obj written(final Obj value, final fURI path) {
-            return start_(value).addInsts(List.of(instB(Helper.to(value), lst(path.toUri())))).tryToInst();
+            return start_(value)
+                    .addInsts(List.of(instB(Helper.to(value), lst(path.toUri()))))
+                    .tryToInst();
         }
 
         public static Obj override(final fURI instTID, final Inst.f body) {
@@ -1305,7 +1349,9 @@ public interface Network extends Addressable, Component.Prefix, Closeable {
         public static Obj dispatch(final Inst override, final Inst user, final Obj lhs) {
             final Inst definition = Helper.nativeOf(user.tid().basePath());
             final Inst hinted = null == definition ? override : Selector.Helper.hint(definition, user);
-            final Inst call = null == hinted ? null : Machine.current().compiler().resolver().binder().apply(lhs, user, hinted);
+            final Inst call = null == hinted
+                    ? null
+                    : Machine.current().compiler().resolver().binder().apply(lhs, user, hinted);
             return null == call
                     ? fail("no network bound inst %s for lhs: %s", user, lhs)
                     : call.f(override.f()).apply(lhs);
@@ -1361,8 +1407,7 @@ public interface Network extends Addressable, Component.Prefix, Closeable {
                     return program.get();
                 } finally {
                     Memory.ARG_STACK.set(callerFrames);
-                    if (null != callerThread)
-                        BootLoader.CURRENT_THREAD.set(callerThread);
+                    if (null != callerThread) BootLoader.CURRENT_THREAD.set(callerThread);
                 }
             });
         }
@@ -1381,41 +1426,45 @@ public interface Network extends Addressable, Component.Prefix, Closeable {
             final fURI base = resolved.tid().basePath();
             final boolean read = FROM_INST_TID.equals(base);
             final boolean submit = EVAL_INST_TID.equals(base);
-            if (!read && !submit && !TO_INST_TID.equals(base))
-                return resolved;
+            if (!read && !submit && !TO_INST_TID.equals(base)) return resolved;
             final Machine machine = Machine.current();
-            if (null == machine || null == machine.network())
-                return resolved;
+            if (null == machine || null == machine.network()) return resolved;
             // A SPELLING IS CANONICALIZED BEFORE IT IS BOUND. `from(<self:/x>)` and `from(<//self/x>)` name a peer as
             // surely as the spelled-out origin does, and binding the RAW spelling would miss every one of them --
             // leaving explain() showing a native call for a call that actually runs over the wire.
             final Obj spelled = resolved.arg(0);
-            if (!spelled.isUri())
-                return resolved;
+            if (!spelled.isUri()) return resolved;
             final fURI address = Machine.Helper.align(machine, spelled.uriValue());
             // A SUM OF AUTHORITIES BINDS NO ONE PEER (//{ginger,chibi}/x and //+/x align to a root branch of origins,
             // Network.alignPrefix). It is read and written term by term (Machine.read), each term through its own peer,
             // so the call stays native -- but every term that names a machine is asked here as a lone address is, and
-            // one no peer answers refuses the whole call, where the run would have lost that term's answer without a word
-            final List<fURI> terms = address.hasHost() ? List.of(address) : address.branches().filter(fURI::hasHost).toList();
+            // one no peer answers refuses the whole call, where the run would have lost that term's answer without a
+            // word
+            final List<fURI> terms = address.hasHost()
+                    ? List.of(address)
+                    : address.branches().filter(fURI::hasHost).toList();
             for (final fURI term : terms) {
                 final fURI origin = term.path(List.of());
                 final Obj override = reach(machine, origin, base);
                 if (!override.isObjInst()) {
                     // AN ADDRESSED MACHINE WITH NO PEER HERE IS NOT A LOCAL OPERATION. The hosted form (`//abc` — no
-                    // scheme, a host) and a wire scheme (`ws://host/...`) name a machine; with no dialed peer the native
-                    // instruction would run LOCALLY and silently drop the authority — `move(//abc)` answered the lhs and
+                    // scheme, a host) and a wire scheme (`ws://host/...`) name a machine; with no dialed peer the
+                    // native
+                    // instruction would run LOCALLY and silently drop the authority — `move(//abc)` answered the lhs
+                    // and
                     // `from(//abc/x)` read nothing, both indistinguishable from success. A SPACE address is a different
                     // thing and keeps falling through: its scheme has no dialer (maria:, docker:, …), so the
                     // instruction is an ordinary local read into that space. THIS MACHINE IS NO PEER EITHER (Marko,
-                    // 2026-11-28): an origin that reaches its own listener stays native, and the door reads or writes the
+                    // 2026-11-28): an origin that reaches its own listener stays native, and the door reads or writes
+                    // the
                     // address here (Machine.read, Machine.write)
                     final String scheme = term.scheme();
                     if ((null == scheme || null != Signatures.dialerOf(scheme)) && !reachesSelf(origin, authorities()))
                         throw unreachable(machine, resolved.tid().basePath(), origin);
                 } else if (address.hasHost()) {
                     WIRE_LOG.debug("bound %s to the override %s declares", resolved, origin);
-                    return resolved.f(Inst.f.of(new AtPeer(machine.network(), origin, override.asInst().f(), read, submit)));
+                    return resolved.f(Inst.f.of(new AtPeer(
+                            machine.network(), origin, override.asInst().f(), read, submit)));
                 }
             }
             return resolved;
@@ -1472,12 +1521,11 @@ public interface Network extends Addressable, Component.Prefix, Closeable {
             // ENSURE-PEERED, as an optimization: a surface this level already holds is not dialed twice. A member
             // its owner hung up is not one to answer -- it is retracted, and the dial below replaces it.
             final Obj existing = network.peer(uri.pathEncoding());
-            if (!existing.isNoObj() && !Helper.hungUp(existing))
-                return existing;
+            if (!existing.isNoObj() && !Helper.hungUp(existing)) return existing;
             final Obj dialed = Helper.dial(uri, handler);
-            WIRE_LOG.debug("connect %s handler=%s net=%s dialed=%s", uri, handler, System.identityHashCode(network), dialed);
-            if (dialed.isNoObj() || dialed.isFail())
-                return noobj();
+            WIRE_LOG.debug(
+                    "connect %s handler=%s net=%s dialed=%s", uri, handler, System.identityHashCode(network), dialed);
+            if (dialed.isNoObj() || dialed.isFail()) return noobj();
             return network.index(dialed);
         }
 
@@ -1500,22 +1548,33 @@ public interface Network extends Addressable, Component.Prefix, Closeable {
             // AN ALIAS IS A NAME FOR THE ORIGIN: resolve it here, so `connect(//ginger)` dials what the name
             // denotes. Whether that origin is dialable is the mapped value's business, not the alias's.
             final Machine machine = Machine.current();
-            // A NAME DIALS ITS ROW AS DECLARED, route and all (ws://ginger.local:8555/mtron), where an address aligns to
+            // A NAME DIALS ITS ROW AS DECLARED, route and all (ws://ginger.local:8555/mtron), where an address aligns
+            // to
             // the row's origin alone: a dial needs the route, a place and a read must not carry it (Marko, 2026-11-27)
-            final Obj declared = null == machine || !dialURI.isHosted() || !dialURI.pathString().isEmpty() ? noobj()
+            final Obj declared = null == machine
+                            || !dialURI.isHosted()
+                            || !dialURI.pathString().isEmpty()
+                    ? noobj()
                     : Component.Prefix.Helper.effectivePrefix(machine.network(), f(dialURI.host()));
-            final fURI uri = declared.isUri() ? declared.uriValue()
+            final fURI uri = declared.isUri()
+                    ? declared.uriValue()
                     : null == machine ? dialURI : Component.Prefix.Helper.align(machine, dialURI);
             final String scheme = uri.scheme();
             final String dialerTid = null == scheme ? null : Signatures.dialerOf(scheme);
-            final fURI dialer = null != handler ? handler
-                    : null == dialerTid ? null : f(dialerTid);
-            if (null == dialer)
-                return noobj();
+            final fURI dialer = null != handler ? handler : null == dialerTid ? null : f(dialerTid);
+            if (null == dialer) return noobj();
             final Obj resolved = Machine.read(dialer);
-            WIRE_LOG.debug("dial %s dialer=%s resolved=%s isType=%s hasCtor=%s", uri, dialer, resolved.toShortString(), resolved.isType(), resolved.isType() && resolved.asType().hasConstructor());
+            WIRE_LOG.debug(
+                    "dial %s dialer=%s resolved=%s isType=%s hasCtor=%s",
+                    uri,
+                    dialer,
+                    resolved.toShortString(),
+                    resolved.isType(),
+                    resolved.isType() && resolved.asType().hasConstructor());
             if (resolved.isType() && resolved.asType().hasConstructor())
-                return resolved.asType().constructor().asInst()
+                return resolved.asType()
+                        .constructor()
+                        .asInst()
                         .args(studio.phaseshift.metatron.isa.m.type.impl.MLst.lst(rec(uri(HOST), uri(uri))))
                         .apply(noobj());
             return resolved.isObjInst() ? resolved.asInst().apply(uri(uri)) : noobj();
@@ -1534,7 +1593,9 @@ public interface Network extends Addressable, Component.Prefix, Closeable {
          * were the same anyway.
          */
         public static Obj reach(final Machine machine, final fURI origin, final fURI instTID) {
-            return null == machine || null == machine.network() ? noobj() : machine.network().overrideOf(origin, instTID);
+            return null == machine || null == machine.network()
+                    ? noobj()
+                    : machine.network().overrideOf(origin, instTID);
         }
 
         /**
@@ -1552,9 +1613,11 @@ public interface Network extends Addressable, Component.Prefix, Closeable {
          */
         public static MTronException unreachable(final Machine asking, final fURI target, final fURI origin) {
             final Machine elsewhere = dialedAbove(asking, origin);
-            final String where = null == elsewhere ? ""
+            final String where = null == elsewhere
+                    ? ""
                     : " (dialed at " + elsewhere.vidOrTid() + ", but reach belongs to the machine that dialed it)";
-            return MTronException.of("%s is not reachable from %s: no peer is dialed at %s%s",
+            return MTronException.of(
+                    "%s is not reachable from %s: no peer is dialed at %s%s",
                     target, null == asking ? "?" : asking.vidOrTid(), origin, where);
         }
 
@@ -1563,8 +1626,7 @@ public interface Network extends Addressable, Component.Prefix, Closeable {
          */
         private static Machine dialedAbove(final Machine asking, final fURI origin) {
             for (Obj at = null == asking ? null : asking.parent(); at instanceof Machine above; at = above.parent())
-                if (reachable(above, origin))
-                    return above;
+                if (reachable(above, origin)) return above;
             return null;
         }
 
@@ -1584,14 +1646,12 @@ public interface Network extends Addressable, Component.Prefix, Closeable {
             // own status (derived on read) says whether it is live. A ROSTER ROW IS AN ADDRESS — knowledge, not reach —
             // and so is a peer::T with no client (a reference that crossed a wire): "known", never tried. "down" stays
             // reserved for a client that was asked and is not live.
-            final boolean dialed = reach.isRec()
-                    && reach.testNominally(studio.phaseshift.metatron.isa.m.mach.machInstSet.PEER_TYPE);
+            final boolean dialed =
+                    reach.isRec() && reach.testNominally(studio.phaseshift.metatron.isa.m.mach.machInstSet.PEER_TYPE);
             final Obj client = dialed ? reach.asRec().<Obj>atDirect(uri(CLIENT)) : noobj();
             final String kind = client.isNoObj() ? "known" : Helper.status(client) ? "up" : "down";
             final long time = System.currentTimeMillis() - start;
-            return rec(
-                    uri(ORIGIN), origin,
-                    uri(STATUS), rec(uri(KIND), str(kind), uri(TIME), jnt(time)));
+            return rec(uri(ORIGIN), origin, uri(STATUS), rec(uri(KIND), str(kind), uri(TIME), jnt(time)));
         }
     }
 }

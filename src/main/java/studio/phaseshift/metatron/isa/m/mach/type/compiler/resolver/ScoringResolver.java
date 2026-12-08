@@ -18,17 +18,16 @@
 
 package studio.phaseshift.metatron.isa.m.mach.type.compiler.resolver;
 
-import studio.phaseshift.metatron.furi.fURI;
-import studio.phaseshift.metatron.isa.m.mach.type.compiler.Resolver;
-import studio.phaseshift.metatron.isa.m.type.Obj;
-import studio.phaseshift.metatron.isa.m.type.impl.MRec;
-
-import java.util.Map;
-
 import static studio.phaseshift.metatron.Tokens.BINDER;
 import static studio.phaseshift.metatron.Tokens.SELECTOR;
 import static studio.phaseshift.metatron.isa.m.mach.machInstSet.MACH_SCORING_RESOLVER_TID;
 import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
+
+import java.util.Map;
+import studio.phaseshift.metatron.furi.fURI;
+import studio.phaseshift.metatron.isa.m.mach.type.compiler.Resolver;
+import studio.phaseshift.metatron.isa.m.type.Obj;
+import studio.phaseshift.metatron.isa.m.type.impl.MRec;
 
 /*
  * ScoringResolver — the concrete {@code scoring_resolver::T}: the resolution stage of
@@ -58,13 +57,11 @@ public class ScoringResolver extends MRec implements Resolver {
 
     public ScoringResolver(final Map<Obj, Obj> jvm, final fURI tid, final fURI vid) {
         super(jvm, tid, vid);
-        if (this.at(SELECTOR).isNoObj())
-            this.at(SELECTOR, SpecificitySelector.single(), MUTABLE);
+        if (this.at(SELECTOR).isNoObj()) this.at(SELECTOR, SpecificitySelector.single(), MUTABLE);
         // THE BINDER IS THE COMPILER'S OWN, not the shared singleton (Marko, 2026-11-25): the binder
         // publishes the map it deduced into its own rec, and a machine must not read another's. BasicCompiler
         // already mints its rewriter, resolver and typer per compiler ("only the stateless parser is shared");
         // the binder was the one stage that leaked.
-        if (this.at(BINDER).isNoObj())
-            this.at(BINDER, new GenericBinder(), MUTABLE);
+        if (this.at(BINDER).isNoObj()) this.at(BINDER, new GenericBinder(), MUTABLE);
     }
 }

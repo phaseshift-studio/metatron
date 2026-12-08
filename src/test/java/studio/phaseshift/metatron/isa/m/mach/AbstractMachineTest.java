@@ -18,17 +18,33 @@
 
 package studio.phaseshift.metatron.isa.m.mach;
 
+import static org.junit.jupiter.api.Assertions.*;
+import static studio.phaseshift.metatron.Tokens.*;
+import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
+import static studio.phaseshift.metatron.isa.m.mach.machInstSet.*;
+import static studio.phaseshift.metatron.isa.m.parser.mFluent.StartLess.start_;
+import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
+import static studio.phaseshift.metatron.isa.m.type.impl.MRec.rec;
+import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
+import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
+
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.concurrent.TimeUnit;
+import java.util.function.Supplier;
 import org.junit.jupiter.api.Test;
 import studio.phaseshift.metatron.AbstractMetatronTest;
 import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.isa.Space;
 import studio.phaseshift.metatron.isa.m.mach.type.Compiler;
-import studio.phaseshift.metatron.isa.m.mach.type.Machine;
-import studio.phaseshift.metatron.isa.m.mach.type.machine.MachineSpace;
 import studio.phaseshift.metatron.isa.m.mach.type.Computer;
+import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 import studio.phaseshift.metatron.isa.m.mach.type.Processor;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.BasicCompiler;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.rewriter.IdentityRewriter;
+import studio.phaseshift.metatron.isa.m.mach.type.machine.MachineSpace;
 import studio.phaseshift.metatron.isa.m.mach.type.processor.BasicSwarmProcessor;
 import studio.phaseshift.metatron.isa.m.mach.type.thread.FutureObj;
 import studio.phaseshift.metatron.isa.m.sys.ui.graphitty.GraphittyLogger;
@@ -39,23 +55,6 @@ import studio.phaseshift.metatron.isa.m.type.Rec;
 import studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer;
 import studio.phaseshift.metatron.util.CommonUtil;
 import studio.phaseshift.metatron.util.MTronException;
-
-import java.util.ArrayList;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.concurrent.TimeUnit;
-import java.util.function.Supplier;
-
-import static org.junit.jupiter.api.Assertions.*;
-import static studio.phaseshift.metatron.Tokens.*;
-import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
-import static studio.phaseshift.metatron.isa.m.mach.machInstSet.*;
-import static studio.phaseshift.metatron.isa.m.parser.mFluent.StartLess.start_;
-import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
-import static studio.phaseshift.metatron.isa.m.type.impl.MRec.rec;
-import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
-import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
 
 /**
  * Machine-universal contract: every {@link Machine} implementation inherits these tests for free.
@@ -75,7 +74,6 @@ public abstract class AbstractMachineTest extends AbstractMetatronTest {
      * for the run's log: which space ended up backing the compute namespace
      */
     protected static String COMPUTE_SPACE = "unknown";
-
 
     /**
      * RUN A CODE DISTRIBUTEDLY, and pin both what it produced and what it left behind.
@@ -102,8 +100,8 @@ public abstract class AbstractMachineTest extends AbstractMetatronTest {
      *               comparison is against the RECONSTRUCTED rec, since a read recurses into what was written
      *               underneath and rebuilds the tree. A branch given with no value pins only that it must exist.
      */
-    public static void checkDistributedCode(final GraphittyLogger LOG, final String code, final String result,
-                                            final Rec state) {
+    public static void checkDistributedCode(
+            final GraphittyLogger LOG, final String code, final String result, final Rec state) {
         // THE ROW DECLARES ITS OWN CLUSTER, because a barrier key IS a peer: the expectation's shape is the topology
         // and its values are what those machines must leave behind. So the declaration is that rec with the VALUES
         // DROPPED -- writing them would pre-fill the mailboxes, and the home's read-before-wait would then pass
@@ -113,19 +111,22 @@ public abstract class AbstractMachineTest extends AbstractMetatronTest {
         final Map<Obj, Obj> boxes = new LinkedHashMap<>();
         if (expectedBoxes.isRec())
             expectedBoxes.asRec().jvm().keySet().forEach(key -> boxes.put(key, rec(mutableMap())));
-        Machine.write(COMPUTE_ROOT, rec(mutableMap(
-                uri("a"), rec(mutableMap(uri(BARRIER), rec(boxes))))));
+        Machine.write(COMPUTE_ROOT, rec(mutableMap(uri("a"), rec(mutableMap(uri(BARRIER), rec(boxes))))));
 
         final Obj roster = Machine.read(COMPUTE_ROOT);
         final Obj homeBranch = roster.isRec() ? roster.asRec().at(uri("a")) : noobj();
         final Obj declaredBoxes = homeBranch.isRec() ? homeBranch.asRec().at(uri(BARRIER)) : noobj();
         final List<fURI> declared = declaredBoxes.isRec()
-                ? declaredBoxes.asRec().jvm().keySet().stream().filter(Obj::isUri).map(Obj::uriValue).toList()
+                ? declaredBoxes.asRec().jvm().keySet().stream()
+                        .filter(Obj::isUri)
+                        .map(Obj::uriValue)
+                        .toList()
                 : List.of();
         LOG.info("checkDistributedCode: %d shard(s) declared for %s", declared.size(), code);
 
         final Machine home = Machine.current();
-        final Code compiled = home.compiler().apply(ObjmtronSerializer.parse(code)).asCode();
+        final Code compiled =
+                home.compiler().apply(ObjmtronSerializer.parse(code)).asCode();
         // THE HOME FORM, logged because it is the one artifact a distributed run never shows: the workers' forms are
         // printed by the shards as they run, so when the home stalls there is nothing to compare them against.
         LOG.debug("checkDistributedCode: home form %s", compiled);
@@ -136,18 +137,22 @@ public abstract class AbstractMachineTest extends AbstractMetatronTest {
         // code directly, and the peers' reports are what it gathers.
         final List<Thread> shards = new ArrayList<>();
         for (final fURI peer : declared) {
-            final Thread shard = new Thread(() -> {
-                // A THREAD THAT DIES IS SILENT, and a shard that dies without reporting leaves the home waiting on a
-                // mailbox nothing will fill -- a hang with no output, the worst failure to debug.
-                try {
-                    final Obj shipped = Machine.read(COMPUTE_ROOT.extend(peer.name()).extend("recv"));
-                    LOG.debug("checkDistributedCode: shard %s running %s", peer.name(), shipped);
-                    shipped.asCode().apply(noobj());
-                    LOG.debug("checkDistributedCode: shard %s reported", peer.name());
-                } catch (final Throwable t) {
-                    LOG.warn("checkDistributedCode: shard " + peer.name() + " FAILED", t);
-                }
-            }, "shard-" + peer.name());
+            final Thread shard = new Thread(
+                    () -> {
+                        // A THREAD THAT DIES IS SILENT, and a shard that dies without reporting leaves the home waiting
+                        // on a
+                        // mailbox nothing will fill -- a hang with no output, the worst failure to debug.
+                        try {
+                            final Obj shipped = Machine.read(
+                                    COMPUTE_ROOT.extend(peer.name()).extend("recv"));
+                            LOG.debug("checkDistributedCode: shard %s running %s", peer.name(), shipped);
+                            shipped.asCode().apply(noobj());
+                            LOG.debug("checkDistributedCode: shard %s reported", peer.name());
+                        } catch (final Throwable t) {
+                            LOG.warn("checkDistributedCode: shard " + peer.name() + " FAILED", t);
+                        }
+                    },
+                    "shard-" + peer.name());
             shard.start();
             shards.add(shard);
             // ONE SHARD AT A TIME, and this is a WORKAROUND for a real VM bug, not tidiness. Two shards reporting
@@ -167,7 +172,6 @@ public abstract class AbstractMachineTest extends AbstractMetatronTest {
         }
         LOG.info("checkDistributedCode: %d shard(s) for %s", shards.size(), code);
 
-
         // WAIT FOR THE SHARDS TO REPORT FIRST, then read the mailboxes, then run the home. Reading before they have
         // run says nothing, and the home's gather reads its mailbox before waiting anyway -- so this ordering is
         // both correct and free of a race. A missing report here is a shard that never arrived, not a home that
@@ -181,7 +185,9 @@ public abstract class AbstractMachineTest extends AbstractMetatronTest {
             }
         }
         for (final fURI peer : declared)
-            LOG.debug("checkDistributedCode: mailbox for %s holds %s", peer.name(),
+            LOG.debug(
+                    "checkDistributedCode: mailbox for %s holds %s",
+                    peer.name(),
                     Machine.read(COMPUTE_ROOT.extend("a").extend(BARRIER).extend(peer.name())));
 
         final FutureObj<Obj> future = processor.applyAsync(noobj());
@@ -192,12 +198,17 @@ public abstract class AbstractMachineTest extends AbstractMetatronTest {
         try {
             halted = future.get(30, TimeUnit.SECONDS);
         } catch (final Exception e) {
-            LOG.warn("checkDistributedCode: the home never finished (%s); %s holds %s",
+            LOG.warn(
+                    "checkDistributedCode: the home never finished (%s); %s holds %s",
                     e, COMPUTE_ROOT, Machine.read(COMPUTE_ROOT));
             throw MTronException.of(e);
         }
         LOG.debug("checkDistributedCode: home halted with %s", halted);
-        checkEquality(LOG, ObjmtronSerializer.parse(result), halted.stream().iterator().next(), true);
+        checkEquality(
+                LOG,
+                ObjmtronSerializer.parse(result),
+                halted.stream().iterator().next(),
+                true);
 
         // WHAT THE COMPUTATION LEFT BEHIND: the peers, their barriers, and the barrier data at the end. Logged
         // before the assertion so a row's expectation can be written from what actually happened rather than
@@ -212,8 +223,7 @@ public abstract class AbstractMachineTest extends AbstractMetatronTest {
         state.jvm().forEach((key, expected) -> {
             // a branch named with no value pins that it must EXIST, nothing about what it holds -- which is how a
             // case avoids pinning a peer's inbox, where the shipped worker's code sits and no CSV row can write it
-            if (expected.isNoObj())
-                return;
+            if (expected.isNoObj()) return;
             final Obj branch = reconstructed.isRec() ? reconstructed.asRec().at(key) : noobj();
             checkEquality(LOG, expected, branch, true);
         });
@@ -276,10 +286,8 @@ public abstract class AbstractMachineTest extends AbstractMetatronTest {
 
     protected static void declarePeers(final String... peers) {
         final Map<Obj, Obj> boxes = new LinkedHashMap<>();
-        for (final String peer : peers)
-            boxes.put(uri(peer), rec(mutableMap()));
-        Machine.write(COMPUTE_ROOT, rec(mutableMap(
-                uri("a"), rec(mutableMap(uri(BARRIER), rec(boxes))))));
+        for (final String peer : peers) boxes.put(uri(peer), rec(mutableMap()));
+        Machine.write(COMPUTE_ROOT, rec(mutableMap(uri("a"), rec(mutableMap(uri(BARRIER), rec(boxes))))));
     }
 
     /**
@@ -295,7 +303,7 @@ public abstract class AbstractMachineTest extends AbstractMetatronTest {
         // super(instSetSupplier);
     }
 
-    //@BeforeAll
+    // @BeforeAll
     public static void start() {
         // AbstractMetatronTest.begin();
         // InstSet.importInstSet(f("#"));
@@ -330,7 +338,8 @@ public abstract class AbstractMachineTest extends AbstractMetatronTest {
         final Compiler original = machine.compiler();
         try {
             machine.compiler(ObjmtronSerializer.<Compiler>parse("compiler::[rewriter=>identity_rewriter::[=>]]"));
-            assertInstanceOf(IdentityRewriter.class, machine.compiler().rewriter(), "the identity rewriter is the bound stage");
+            assertInstanceOf(
+                    IdentityRewriter.class, machine.compiler().rewriter(), "the identity rewriter is the bound stage");
         } finally {
             machine.compiler(original);
         }
@@ -398,10 +407,14 @@ public abstract class AbstractMachineTest extends AbstractMetatronTest {
     public void testBootstrapSeedsMachineLogSink() {
         final Obj sink = Machine.read(Machine.Helper.LOG_SINK);
         assertInstanceOf(Rec.class, sink, "~/sys/log is seeded by Machine.Helper.bootstrap(machine) as a LogObj rec");
-        assertInstanceOf(Rec.class, sink.asRec().at(uri(LEVEL)),
+        assertInstanceOf(
+                Rec.class,
+                sink.asRec().at(uri(LEVEL)),
                 "the sink carries its levels under `level`, which is where LogObj.check reads them");
         // STORED absolutely but READ ~-relatively, since a stored vid beginning with ~ is self-referential
-        assertEquals(Machine.root().vid().resolve().extend(Machine.Helper.SYS_DIR.extend(LOGG)), sink.vid(),
+        assertEquals(
+                Machine.root().vid().resolve().extend(Machine.Helper.SYS_DIR.extend(LOGG)),
+                sink.vid(),
                 "the sink is stored at an absolute vid; only the logger's read address is ~-relative");
         // ~ resolves to / for the root, so the machine-local spelling and the absolute one name the same sink
         assertInstanceOf(Rec.class, Machine.read(f("/sys/log")), "/sys/log reaches the root's sink absolutely");
@@ -414,11 +427,17 @@ public abstract class AbstractMachineTest extends AbstractMetatronTest {
      */
     @Test
     public void testBootstrapInfraSpaceCoversTheMachinesOwnLevel() {
-        assertInstanceOf(MachineSpace.class, Machine.root().memory().findSpace(f("::proc/fail/_")),
+        assertInstanceOf(
+                MachineSpace.class,
+                Machine.root().memory().findSpace(f("::proc/fail/_")),
                 "~::proc/fail must stay covered by the machine's space");
-        assertInstanceOf(MachineSpace.class, Machine.root().memory().findSpace(f("/thread/main")),
+        assertInstanceOf(
+                MachineSpace.class,
+                Machine.root().memory().findSpace(f("/thread/main")),
                 "~/thread must stay covered by the machine's space");
-        assertInstanceOf(Rec.class, Machine.root().network().roster(),
+        assertInstanceOf(
+                Rec.class,
+                Machine.root().network().roster(),
                 "the roster registers at ::net/roster, the network's own branch");
     }
 }

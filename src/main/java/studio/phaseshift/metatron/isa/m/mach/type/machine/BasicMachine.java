@@ -18,6 +18,14 @@
 
 package studio.phaseshift.metatron.isa.m.mach.type.machine;
 
+import static studio.phaseshift.metatron.Tokens.*;
+import static studio.phaseshift.metatron.furi.fURI.Singleton.ALL;
+import static studio.phaseshift.metatron.isa.m.mach.machInstSet.MACH_SWARM_PROCESSOR_TID;
+import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
+import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
+import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
+
+import java.util.Map;
 import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.isa.m.mach.type.Compiler;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
@@ -30,15 +38,6 @@ import studio.phaseshift.metatron.isa.m.mach.type.processor.BasicSwarmProcessor;
 import studio.phaseshift.metatron.isa.m.type.Call;
 import studio.phaseshift.metatron.isa.m.type.Obj;
 import studio.phaseshift.metatron.util.MTronException;
-
-import java.util.Map;
-
-import static studio.phaseshift.metatron.Tokens.*;
-import static studio.phaseshift.metatron.furi.fURI.Singleton.ALL;
-import static studio.phaseshift.metatron.isa.m.mach.machInstSet.MACH_SWARM_PROCESSOR_TID;
-import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
-import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
-import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
 
 /*
  * BasicMachine — the concrete machine: a Router that binds an ISA to its lowering and execution
@@ -59,7 +58,7 @@ import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
 public class BasicMachine extends AbstractMachine {
 
     private Compiler cachedCompiler = null;
-    //private Network cachedNetwork = null;
+    // private Network cachedNetwork = null;
 
     public BasicMachine(final Map<Obj, Obj> jvm, final fURI tid, final fURI vid) {
         super(jvm, tid, vid);
@@ -104,28 +103,37 @@ public class BasicMachine extends AbstractMachine {
         final BasicMemory memory = rootMemory();
         final BasicNetwork network = new BasicNetwork();
         final BasicInstSet instset = new BasicInstSet();
-        return new BasicMachine(mutableMap(
-                // a machine owns an address space: the pattern makes it the catch-all, and the index must be a
-                // live mutable rec from the start. `Rec.orElse` eagerly evaluates its fallback, so an absent
-                // index is a throwaway map and every addSpace into it would be silently lost.
-                uri(PATTERN), uri(ALL),
-                uri(MEM), memory,
-                uri(NET), network,
-                // the ISA is bound as ITSELF, like every other component — there is no template to apply, which is
-                // what keeps a slot from needing a compiler (or a machine) before one exists.
-                uri(INSTSET), instset,
-                uri(COMPILER), BasicCompiler.defaults(),
-                uri(PROC), BasicSwarmProcessor.processor(mutableMap(), MACH_SWARM_PROCESSOR_TID, Machine.Helper.part(vid, PROC))), tid, vid);
+        return new BasicMachine(
+                mutableMap(
+                        // a machine owns an address space: the pattern makes it the catch-all, and the index must be a
+                        // live mutable rec from the start. `Rec.orElse` eagerly evaluates its fallback, so an absent
+                        // index is a throwaway map and every addSpace into it would be silently lost.
+                        uri(PATTERN),
+                        uri(ALL),
+                        uri(MEM),
+                        memory,
+                        uri(NET),
+                        network,
+                        // the ISA is bound as ITSELF, like every other component — there is no template to apply, which
+                        // is
+                        // what keeps a slot from needing a compiler (or a machine) before one exists.
+                        uri(INSTSET),
+                        instset,
+                        uri(COMPILER),
+                        BasicCompiler.defaults(),
+                        uri(PROC),
+                        BasicSwarmProcessor.processor(
+                                mutableMap(), MACH_SWARM_PROCESSOR_TID, Machine.Helper.part(vid, PROC))),
+                tid,
+                vid);
     }
 
     // ======================== hot slot reads ========================
 
     @Override
     public <OBJ extends Obj> OBJ at(final Obj key) {
-        if (key.equals(uri(PROC)))
-            return (OBJ) this.jvm().getOrDefault(uri(PROC), noobj());
-        if (key.equals(uri(COMPILER)))
-            return (OBJ) this.jvm().getOrDefault(uri(COMPILER), noobj());
+        if (key.equals(uri(PROC))) return (OBJ) this.jvm().getOrDefault(uri(PROC), noobj());
+        if (key.equals(uri(COMPILER))) return (OBJ) this.jvm().getOrDefault(uri(COMPILER), noobj());
         return super.at(key);
     }
 
@@ -144,8 +152,7 @@ public class BasicMachine extends AbstractMachine {
     // ~::compiler/<stage> into a throwaway, so a replaced stage never reached the machine (MachineComponentScriptTest)
     @Override
     public Compiler compiler() {
-        if (null != this.cachedCompiler)
-            return this.cachedCompiler;
+        if (null != this.cachedCompiler) return this.cachedCompiler;
         final Obj proto = this.at(COMPILER);
         if (proto.isNoObj())
             throw MTronException.of("machine has no compiler: %s", this.type().vid());

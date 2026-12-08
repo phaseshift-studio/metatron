@@ -18,15 +18,6 @@
 
 package studio.phaseshift.metatron.isa.m.mach.type.compiler;
 
-import studio.phaseshift.metatron.furi.fURI;
-import studio.phaseshift.metatron.isa.m.mach.type.Component;
-import studio.phaseshift.metatron.isa.m.mach.type.Machine;
-import studio.phaseshift.metatron.isa.m.type.*;
-import studio.phaseshift.metatron.util.MTronException;
-
-import java.util.*;
-import java.util.stream.Stream;
-
 import static studio.phaseshift.metatron.Tokens.*;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
 import static studio.phaseshift.metatron.isa.m.type.Bool.BOOL_FALSE;
@@ -36,6 +27,14 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MBool.bool;
 import static studio.phaseshift.metatron.isa.m.type.impl.MRec.rec;
 import static studio.phaseshift.metatron.isa.m.type.impl.MType.T;
 import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
+
+import java.util.*;
+import java.util.stream.Stream;
+import studio.phaseshift.metatron.furi.fURI;
+import studio.phaseshift.metatron.isa.m.mach.type.Component;
+import studio.phaseshift.metatron.isa.m.mach.type.Machine;
+import studio.phaseshift.metatron.isa.m.type.*;
+import studio.phaseshift.metatron.util.MTronException;
 
 /**
  * Typer — the compiler's fourth stage and the ONE GATEWAY for type-checking/inference: the utilities the rewriter,
@@ -147,8 +146,7 @@ public interface Typer extends Component {
                 uri(TYPE_PRED), BOOL_TRUE,
                 uri(OBJ_WRITE), BOOL_TRUE);
 
-        private Defaults() {
-        }
+        private Defaults() {}
     }
 
     /**
@@ -193,8 +191,7 @@ public interface Typer extends Component {
      */
     final class Helper {
 
-        private Helper() {
-        }
+        private Helper() {}
 
         /**
          * THE INSTRUCTION A TYPE LANDS ON — the most specific registered contract of {@code genericInst}'s family
@@ -229,15 +226,16 @@ public interface Typer extends Component {
          * before resolution, when it knows the family ({@code /m/inst/plus}) and the operand but holds no instruction.
          */
         public static Inst deduceTypeInst(final InstSet instSet, final Type type, final fURI op) {
-            if (null == instSet || null == op || null == op.basePath())
-                return null;
+            if (null == instSet || null == op || null == op.basePath()) return null;
             final Type dom = null != type ? type : (op.hasDom() ? T(op.dom()) : null);
-            if (null == dom)                              // nothing to deduce from: fail closed
-                return null;
+            if (null == dom) // nothing to deduce from: fail closed
+            return null;
             final Type rng = op.hasRng() ? T(op.rng()) : null;
             // the family alone: a union answers it from its memoized merge, where streaming insts() scanned every
             // instruction of every level per deduction
-            return admitted(instSet.insts(op).stream(), op, dom, rng).findFirst().orElse(null);
+            return admitted(instSet.insts(op).stream(), op, dom, rng)
+                    .findFirst()
+                    .orElse(null);
         }
 
         /**
@@ -245,8 +243,7 @@ public interface Typer extends Component {
          * mounted set, which is where a family's contracts actually live together.
          */
         public static Inst deduceTypeInst(final Type type, final Inst genericInst) {
-            return null == genericInst ? null :
-                    deduceTypeInst(Machine.current().instset(), type, genericInst.tid());
+            return null == genericInst ? null : deduceTypeInst(Machine.current().instset(), type, genericInst.tid());
         }
 
         /**
@@ -277,7 +274,8 @@ public interface Typer extends Component {
          * @param queriedRng the type the result must land in, or null when the rng is unconstrained
          * @return the admitted contracts, ranked when a dom is queried
          */
-        public static Stream<Inst> admitted(final Stream<Inst> insts, final fURI pattern, final Type queriedDom, final Type queriedRng) {
+        public static Stream<Inst> admitted(
+                final Stream<Inst> insts, final fURI pattern, final Type queriedDom, final Type queriedRng) {
             return admitted(insts, pattern, queriedDom, queriedRng, false);
         }
 
@@ -289,7 +287,12 @@ public interface Typer extends Component {
          * binds: a queried {@code A} admits every concrete declaration, and a declared {@code A} is admitted for a
          * concrete query. Two generics never bind each other (there is nothing to bind).
          */
-        public static Stream<Inst> admitted(final Stream<Inst> insts, final fURI pattern, final Type queriedDom, final Type queriedRng, final boolean bindGeneric) {
+        public static Stream<Inst> admitted(
+                final Stream<Inst> insts,
+                final fURI pattern,
+                final Type queriedDom,
+                final Type queriedRng,
+                final boolean bindGeneric) {
             Objects.requireNonNull(insts, "insts");
             Objects.requireNonNull(pattern, "pattern");
             final boolean genericDom = bindGeneric && null != queriedDom && queriedDom.isGeneric();
@@ -298,21 +301,28 @@ public interface Typer extends Component {
             // neither carries another constraint, so a queried B binds the declared A (and a queried A binds a
             // declared B) — the read answers the declaration with its variables renamed, nothing cycles because
             // only the READ path admits generics (a call's contract selection never does)
-            final Stream<Inst> candidates = genericDom || genericRng ?
-                    family(insts, pattern)
-                            .filter(i -> genericDom || null == queriedDom || queriedDom.pathIncludes(i.dom())
+            final Stream<Inst> candidates = genericDom || genericRng
+                    ? family(insts, pattern)
+                            .filter(i -> genericDom
+                                    || null == queriedDom
+                                    || queriedDom.pathIncludes(i.dom())
                                     || i.dom().isGeneric())
-                            .filter(i -> genericRng || (null == queriedRng ?
-                                    (!pattern.hasRng() || i.rng().vidOrTid().test(pattern.rng())) :
-                                    (queriedRng.pathIncludes(i.rng()) || i.rng().isGeneric())))
+                            .filter(i -> genericRng
+                                    || (null == queriedRng
+                                            ? (!pattern.hasRng()
+                                                    || i.rng().vidOrTid().test(pattern.rng()))
+                                            : (queriedRng.pathIncludes(i.rng())
+                                                    || i.rng().isGeneric())))
                     : family(insts, pattern)
-                    .filter(i -> null == queriedDom || queriedDom.pathIncludes(i.dom()))
-                    .filter(i -> null == queriedRng ?
-                            (!pattern.hasRng() || i.rng().vidOrTid().test(pattern.rng())) :
-                            (queriedRng.pathIncludes(i.rng()) && !i.rng().isRootType() && !i.rng().isGeneric()));
-            return genericDom || null == queriedDom ?
-                    candidates :
-                    candidates.sorted(rank(pattern, queriedDom, queriedRng));
+                            .filter(i -> null == queriedDom || queriedDom.pathIncludes(i.dom()))
+                            .filter(i -> null == queriedRng
+                                    ? (!pattern.hasRng() || i.rng().vidOrTid().test(pattern.rng()))
+                                    : (queriedRng.pathIncludes(i.rng())
+                                            && !i.rng().isRootType()
+                                            && !i.rng().isGeneric()));
+            return genericDom || null == queriedDom
+                    ? candidates
+                    : candidates.sorted(rank(pattern, queriedDom, queriedRng));
         }
 
         /**
@@ -328,21 +338,21 @@ public interface Typer extends Component {
          * rels (key => contract, the key its path below the read's head).
          */
         public static List<Obj> winners(final List<Obj> candidates, final fURI pattern) {
-            if (!pattern.hasDom() || pattern.hasPattern())
-                return candidates;
+            if (!pattern.hasDom() || pattern.hasPattern()) return candidates;
             final List<Inst> contracts = candidates.stream()
-                    .map(candidate -> pattern.isNode() ? candidate : candidate.asRel().second())
+                    .map(candidate ->
+                            pattern.isNode() ? candidate : candidate.asRel().second())
                     .filter(Obj::isObjInst)
                     .map(Obj::asInst)
                     .toList();
             final Type queriedDom = contracts.size() < 2 ? null : T(pattern.dom());
-            if (null == queriedDom || queriedDom.isGeneric())
-                return candidates;
+            if (null == queriedDom || queriedDom.isGeneric()) return candidates;
             final Comparator<Inst> rank = rank(pattern, queriedDom, pattern.hasRng() ? T(pattern.rng()) : null);
             final Inst best = contracts.stream().min(rank).orElseThrow();
             return candidates.stream()
                     .filter(candidate -> {
-                        final Obj contract = pattern.isNode() ? candidate : candidate.asRel().second();
+                        final Obj contract =
+                                pattern.isNode() ? candidate : candidate.asRel().second();
                         return !contract.isObjInst() || 0 == rank.compare(best, contract.asInst());
                     })
                     .toList();
@@ -353,8 +363,8 @@ public interface Typer extends Component {
          * for), then closest-to-the-token on the dom axis, then on the rng axis.
          */
         private static Comparator<Inst> rank(final fURI pattern, final Type queriedDom, final Type queriedRng) {
-            return Comparator
-                    .comparingInt((Inst i) -> pattern.hasRng() && i.rng().vidOrTid().test(pattern.rng()) ? 0 : 1)
+            return Comparator.comparingInt(
+                            (Inst i) -> pattern.hasRng() && i.rng().vidOrTid().test(pattern.rng()) ? 0 : 1)
                     .thenComparingInt(i -> queriedDom.pathTo(i.dom()))
                     .thenComparingInt(i -> null == queriedRng ? 0 : queriedRng.pathTo(i.rng()));
         }
@@ -365,8 +375,8 @@ public interface Typer extends Component {
          * name, so a set may answer from its own index instead of scanning; both forms are the same family.
          */
         public static Stream<Inst> family(final Stream<Inst> insts, final fURI pattern) {
-            return insts
-                    .filter(i -> null != i && null != i.tid() && null != i.tid().basePath())
+            return insts.filter(
+                            i -> null != i && null != i.tid() && null != i.tid().basePath())
                     .filter(i -> i.tid().basePath().bimatches(pattern.basePath().asNode()));
         }
 
@@ -405,8 +415,8 @@ public interface Typer extends Component {
          */
         private static Obj raw(final Rec rec, final String name) {
             for (final java.util.Map.Entry<Obj, Obj> entry : rec.recValue().entrySet())
-                if (entry.getKey().isUri() && name.equals(entry.getKey().uriValue().name()))
-                    return entry.getValue();
+                if (entry.getKey().isUri()
+                        && name.equals(entry.getKey().uriValue().name())) return entry.getValue();
             return noobj();
         }
 
@@ -418,11 +428,9 @@ public interface Typer extends Component {
         private static Obj state(final fURI field) {
             // BEFORE OR DURING BOOT there is no machine to ask, and asking would recurse into the very machine being
             // constructed (a bool's construction runs a type check). The boot default is the only safe answer then.
-            if (!Machine.loaded())
-                return noobj();
+            if (!Machine.loaded()) return noobj();
             final Machine machine = Machine.current();
-            if (null == machine)
-                return noobj();
+            if (null == machine) return noobj();
             final Obj compiler = raw(machine, COMPILER);
             final Obj stage = compiler.isRec() ? raw(compiler.asRec(), TYPER) : noobj();
             return stage.isRec() ? raw(stage.asRec(), field.name()) : noobj();
@@ -451,13 +459,13 @@ public interface Typer extends Component {
          */
         public static long unfolds(final fURI carrier, final long span) {
             final long copies = Math.abs(span);
-            if (copies <= 1L)
-                return span;
+            if (copies <= 1L) return span;
             final Obj unfold = state(UNFOLD);
             final Obj bound = unfold.isRec() ? raw(unfold.asRec(), carrier.name()) : noobj();
             final long most = bound.isInt() ? bound.intValue() : UNFOLD_DEFAULT;
             if (copies > most)
-                throw MTronException.of("%s copies unfold past the typer's bound for %s: ::compiler/typer/%s/%s is %s",
+                throw MTronException.of(
+                        "%s copies unfold past the typer's bound for %s: ::compiler/typer/%s/%s is %s",
                         copies, carrier.name(), UNFOLD.name(), carrier.name(), most);
             return span;
         }
@@ -492,17 +500,13 @@ public interface Typer extends Component {
          * The console, the docs runner and the tests therefore all write the place the stages read.
          */
         public static void set(final fURI flag, final boolean value) {
-            if (!Machine.loaded())
-                return;
+            if (!Machine.loaded()) return;
             final Machine machine = Machine.current();
-            if (null == machine)
-                return;
+            if (null == machine) return;
             final Obj compiler = raw(machine, COMPILER);
-            if (compiler.isNoObj() || !compiler.isRec())
-                return;
+            if (compiler.isNoObj() || !compiler.isRec()) return;
             final Obj stage = raw(compiler.asRec(), TYPER);
-            if (stage.isNoObj() || !stage.isRec())
-                return;
+            if (stage.isNoObj() || !stage.isRec()) return;
             stage.asRec().at(uri(CHECK.name() + "/" + flag.name()), bool(value), MUTABLE);
         }
 
@@ -526,7 +530,9 @@ public interface Typer extends Component {
          * the type-check point named {@code name}, when it is one.
          */
         public static Optional<fURI> flag(final String name) {
-            return CHECKS.stream().filter(flag -> flag.name().equalsIgnoreCase(name)).findFirst();
+            return CHECKS.stream()
+                    .filter(flag -> flag.name().equalsIgnoreCase(name))
+                    .findFirst();
         }
 
         /**
@@ -554,8 +560,7 @@ public interface Typer extends Component {
             if (type.tid().poly().isEmpty()
                     // identity, not a claim: erasure is explicit here
                     && Type.Helper.testByIdentity(Obj.Helper.specificTypeId(obj), Obj.Helper.specificTypeId(type))
-                    && obj.c().within(type.c()))
-                return true;
+                    && obj.c().within(type.c())) return true;
             return obj.test(type);
         }
     }

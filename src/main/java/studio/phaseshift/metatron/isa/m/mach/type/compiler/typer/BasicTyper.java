@@ -18,6 +18,20 @@
 
 package studio.phaseshift.metatron.isa.m.mach.type.compiler.typer;
 
+import static studio.phaseshift.metatron.Tokens.AUDIT;
+import static studio.phaseshift.metatron.Tokens.LST_TID;
+import static studio.phaseshift.metatron.algebra.Law.LAW_TID;
+import static studio.phaseshift.metatron.isa.m.mInstSet.ALL_TYPE;
+import static studio.phaseshift.metatron.isa.m.mach.machInstSet.MACH_TYPER_TID;
+import static studio.phaseshift.metatron.isa.m.type.impl.MInst.instLambda;
+import static studio.phaseshift.metatron.isa.m.type.impl.MInt.jnt;
+import static studio.phaseshift.metatron.isa.m.type.impl.MLst.lst;
+import static studio.phaseshift.metatron.isa.m.type.impl.MType.T;
+import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
+import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
+
+import java.util.LinkedHashMap;
+import java.util.Map;
 import studio.phaseshift.metatron.algebra.AlgebraTool;
 import studio.phaseshift.metatron.algebra.Law;
 import studio.phaseshift.metatron.furi.fURI;
@@ -26,21 +40,6 @@ import studio.phaseshift.metatron.isa.m.type.Code;
 import studio.phaseshift.metatron.isa.m.type.Obj;
 import studio.phaseshift.metatron.isa.m.type.Rec;
 import studio.phaseshift.metatron.isa.m.type.impl.MRec;
-
-import java.util.LinkedHashMap;
-import java.util.Map;
-
-import static studio.phaseshift.metatron.Tokens.AUDIT;
-import static studio.phaseshift.metatron.Tokens.LST_TID;
-import static studio.phaseshift.metatron.isa.m.mInstSet.ALL_TYPE;
-import static studio.phaseshift.metatron.isa.m.mach.machInstSet.MACH_TYPER_TID;
-import static studio.phaseshift.metatron.algebra.Law.LAW_TID;
-import static studio.phaseshift.metatron.isa.m.type.impl.MInst.instLambda;
-import static studio.phaseshift.metatron.isa.m.type.impl.MInt.jnt;
-import static studio.phaseshift.metatron.isa.m.type.impl.MLst.lst;
-import static studio.phaseshift.metatron.isa.m.type.impl.MType.T;
-import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
-import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
 
 /*
  * TypeTyper — the concrete {@code typer::T}: the runtime type-assertion stage. Identity for now —
@@ -77,20 +76,43 @@ public class BasicTyper extends MRec implements Typer {
     public BasicTyper(final Map<Obj, Obj> jvm, final fURI tid, final fURI vid) {
         super(jvm, tid, vid);
         // a given check is kept (a point it leaves out reads the boot default); only a typer without one is seeded
-        this.jvm().putIfAbsent(uri(Typer.CHECK), rec(new LinkedHashMap<>(Typer.defaults().jvm())));
+        this.jvm()
+                .putIfAbsent(
+                        uri(Typer.CHECK),
+                        rec(new LinkedHashMap<>(Typer.defaults().jvm())));
         // the unfold bounds the same way: a given unfold is kept, and a bound it leaves out reads the default
-        this.jvm().putIfAbsent(uri(Typer.UNFOLD), rec(mutableMap(
-                uri(Typer.UNFOLD_URI), jnt(Typer.UNFOLD_DEFAULT),
-                uri(Typer.UNFOLD_LST), jnt(Typer.UNFOLD_DEFAULT),
-                uri(Typer.UNFOLD_REC), jnt(Typer.UNFOLD_DEFAULT))));
+        this.jvm()
+                .putIfAbsent(
+                        uri(Typer.UNFOLD),
+                        rec(mutableMap(
+                                uri(Typer.UNFOLD_URI), jnt(Typer.UNFOLD_DEFAULT),
+                                uri(Typer.UNFOLD_LST), jnt(Typer.UNFOLD_DEFAULT),
+                                uri(Typer.UNFOLD_REC), jnt(Typer.UNFOLD_DEFAULT))));
         this.jvm().put(uri("verify"), instLambda(lst(ALL_TYPE, T(LST_TID.poly(LAW_TID.maybeSome()))), (_, inst) -> {
             if (inst.arg(0).isObjInst())
-                return AlgebraTool.analyzeTypeInst(inst.arg(0).dom(), inst.arg(0).asInst(), inst.arg(1).orElse(lst()).lstValue().stream().map(u -> Law.valueOf(u.uriValue().name())).toList()).toRec();
-            return AlgebraTool.analyzeType(inst.arg(0).asType(), inst.arg(1).orElse(lst()).lstValue().stream().map(u -> Law.valueOf(u.uriValue().name())).toList()).toRec();
+                return AlgebraTool.analyzeTypeInst(
+                                inst.arg(0).dom(),
+                                inst.arg(0).asInst(),
+                                inst.arg(1).orElse(lst()).lstValue().stream()
+                                        .map(u -> Law.valueOf(u.uriValue().name()))
+                                        .toList())
+                        .toRec();
+            return AlgebraTool.analyzeType(
+                            inst.arg(0).asType(),
+                            inst.arg(1).orElse(lst()).lstValue().stream()
+                                    .map(u -> Law.valueOf(u.uriValue().name()))
+                                    .toList())
+                    .toRec();
         }));
-        // where a type's algebra comes from: its own declaration, an ancestor's, or none, and whether a predicate stands
+        // where a type's algebra comes from: its own declaration, an ancestor's, or none, and whether a predicate
+        // stands
         // between (AlgebraTool.audit), called as ~::compiler/typer/audit(age::T)
-        this.jvm().put(uri(AUDIT), instLambda(lst(ALL_TYPE), (_, inst) -> AlgebraTool.audit(inst.arg(0).asType())));
+        this.jvm()
+                .put(
+                        uri(AUDIT),
+                        instLambda(
+                                lst(ALL_TYPE),
+                                (_, inst) -> AlgebraTool.audit(inst.arg(0).asType())));
     }
 
     @Override

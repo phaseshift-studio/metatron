@@ -18,6 +18,31 @@
 
 package studio.phaseshift.metatron.isa.m.db.grph;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static studio.phaseshift.metatron.Tokens.*;
+import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
+import static studio.phaseshift.metatron.isa.m.db.grph.space.schema.modernSchema.MODERN_SCHEMA_TID;
+import static studio.phaseshift.metatron.isa.m.parser.mFluent.StartLess.start_;
+import static studio.phaseshift.metatron.isa.m.type.Bool.BOOL_FALSE;
+import static studio.phaseshift.metatron.isa.m.type.Bool.BOOL_TRUE;
+import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
+import static studio.phaseshift.metatron.isa.m.type.impl.MInt.jnt;
+import static studio.phaseshift.metatron.isa.m.type.impl.MLst.lst;
+import static studio.phaseshift.metatron.isa.m.type.impl.MRec.rec;
+import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
+
+import java.math.BigInteger;
+import java.util.Arrays;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicReference;
+import java.util.function.Predicate;
+import java.util.stream.Collectors;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
@@ -34,42 +59,16 @@ import studio.phaseshift.metatron.furi.q.QCollection;
 import studio.phaseshift.metatron.isa.SchemaSpace;
 import studio.phaseshift.metatron.isa.SpaceSweeper;
 import studio.phaseshift.metatron.isa.SweepTest;
+import studio.phaseshift.metatron.isa.m.db.grph.space.EdgeRec;
+import studio.phaseshift.metatron.isa.m.db.grph.space.grphSpace;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 import studio.phaseshift.metatron.isa.m.type.Code;
 import studio.phaseshift.metatron.isa.m.type.Inst;
 import studio.phaseshift.metatron.isa.m.type.Obj;
 import studio.phaseshift.metatron.isa.m.type.Poly;
 import studio.phaseshift.metatron.isa.m.type.Rec;
-import studio.phaseshift.metatron.isa.m.db.grph.space.EdgeRec;
-import studio.phaseshift.metatron.isa.m.db.grph.space.grphSpace;
 import studio.phaseshift.metatron.isa.m.type.impl.MCode;
 import studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer;
-
-import java.math.BigInteger;
-import java.util.Arrays;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.Set;
-import java.util.concurrent.atomic.AtomicBoolean;
-import java.util.concurrent.atomic.AtomicReference;
-import java.util.function.Predicate;
-import java.util.stream.Collectors;
-
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertTrue;
-import static studio.phaseshift.metatron.Tokens.*;
-import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
-import static studio.phaseshift.metatron.isa.m.db.grph.space.schema.modernSchema.MODERN_SCHEMA_TID;
-import static studio.phaseshift.metatron.isa.m.type.Bool.BOOL_FALSE;
-import static studio.phaseshift.metatron.isa.m.type.Bool.BOOL_TRUE;
-import static studio.phaseshift.metatron.isa.m.parser.mFluent.StartLess.start_;
-import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
-import static studio.phaseshift.metatron.isa.m.type.impl.MInt.jnt;
-import static studio.phaseshift.metatron.isa.m.type.impl.MLst.lst;
-import static studio.phaseshift.metatron.isa.m.type.impl.MRec.rec;
-import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 
 /**
  * Test suite for {@link studio.phaseshift.metatron.isa.m.db.grph.space.grphSpace}
@@ -86,15 +85,17 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 @Isolated
 @Execution(ExecutionMode.SAME_THREAD)
 @SkipRegexTest({
-        // alice is added with addV, so her id is a Long, and the address lookup reads a small number as an Integer (the
-        // modern graph's ids): */g/V/<alice> finds nothing on TinkerGraph. JanusGraph normalizes ids and counts 1
-        @SkipRegexTest.Skip(method = "testEdgePropertyIsa"),
-        // the list of vertices this row stores keeps vadas' vid (@/g/V/2), which the expected */g/V/2 reads without, as
-        // testAddVertex finds
-        @SkipRegexTest.Skip(method = "testVertexUpdate", params = {"likes=>\\[!"}),
-        // a graph keeps values on its vertices and edges: /g/ints and /g/rec are neither, so the typed lst and the rec
-        // written there are not kept, and each update answers [] with nothing typed to fail
-        @SkipRegexTest.Skip(method = "testAFailedUpdateAnswersItsFail")
+    // alice is added with addV, so her id is a Long, and the address lookup reads a small number as an Integer (the
+    // modern graph's ids): */g/V/<alice> finds nothing on TinkerGraph. JanusGraph normalizes ids and counts 1
+    @SkipRegexTest.Skip(method = "testEdgePropertyIsa"),
+    // the list of vertices this row stores keeps vadas' vid (@/g/V/2), which the expected */g/V/2 reads without, as
+    // testAddVertex finds
+    @SkipRegexTest.Skip(
+            method = "testVertexUpdate",
+            params = {"likes=>\\[!"}),
+    // a graph keeps values on its vertices and edges: /g/ints and /g/rec are neither, so the typed lst and the rec
+    // written there are not kept, and each update answers [] with nothing typed to fail
+    @SkipRegexTest.Skip(method = "testAFailedUpdateAnswersItsFail")
 })
 public class TinkerGrphSpaceTest extends AbstractGrphSpaceTest implements SweepTest {
 
@@ -127,19 +128,21 @@ public class TinkerGrphSpaceTest extends AbstractGrphSpaceTest implements SweepT
         perTestConfigRec = rec(
                 uri(PATTERN), uri("/g/#"),
                 uri(QPROC), lst(QCollection.incrQ()),
-                uri(ROUTE), rec(
-                        uri("/g/V"), uri("V"),
-                        uri("/g/E"), uri("E"),
-                        uri("/g/S"), uri(MODERN_SCHEMA_TID)));
+                uri(ROUTE),
+                        rec(
+                                uri("/g/V"), uri("V"),
+                                uri("/g/E"), uri("E"),
+                                uri("/g/S"), uri(MODERN_SCHEMA_TID)));
 
         // ── rewrite test space config (pattern /grt/#) ──
         rewriteTestConfigRec = rec(
                 uri(PATTERN), uri("/grt/#"),
                 uri(QPROC), lst(QCollection.incrQ()),
-                uri(ROUTE), rec(
-                        uri("/grt/V"), uri("V"),
-                        uri("/grt/E"), uri("E"),
-                        uri("/grt/S"), uri(MODERN_SCHEMA_TID)));
+                uri(ROUTE),
+                        rec(
+                                uri("/grt/V"), uri("V"),
+                                uri("/grt/E"), uri("E"),
+                                uri("/grt/S"), uri(MODERN_SCHEMA_TID)));
     }
 
     // ========================================================================
@@ -161,7 +164,8 @@ public class TinkerGrphSpaceTest extends AbstractGrphSpaceTest implements SweepT
                 uri(ROUTE), rec(uri("t:"), uri("")));
         final grphSpace space = grphSpace.of(schemeConfig, f("/sys/space/grph/scheme_root"));
         try {
-            final Object id = space.sjvm().addV("person").property("name", "ada").next().id();
+            final Object id =
+                    space.sjvm().addV("person").property("name", "ada").next().id();
             AbstractMetatronTest.checkCodeEvaluate(LOG, "<t:> >>", "<t:> >>", "{t:V,t:E}");
             AbstractMetatronTest.checkCodeEvaluate(LOG, "<t:V> >>", "<t:V> >>", "t:V/" + id);
         } finally {
@@ -174,37 +178,41 @@ public class TinkerGrphSpaceTest extends AbstractGrphSpaceTest implements SweepT
      * These work because TinkerGraph uses deterministic numeric IDs.
      */
     @ParameterizedTest
-    @CsvSource(value = {
-            // vertex → OUT edges
-            "*/g/V/1/OUT/+.count()                                                % 3",
-            "*/g/V/+.?[name=>'marko'].outE(knows).count()                                            % 2",
-            "*/g/V/1/OUT/created.count()                                          % 1",
-            // vertex → IN edges
-            "*/g/V/2/IN.count()                                                   % 1",
-            "*/g/V/4/IN.count()                                                   % 1",
-            // OUT → IN cascade (vertex → edge → target vertex)
-            "*/g/V/+.?[name=>'marko'].out(created)>>name                                           % \"lop\"",
-            "*/g/V/1/OUT/created/IN/lang                                           % \"java\"",
-            "*/g/V/1/OUT/knows/IN/+.count()                                        % 2",
-            "*/g/V/1/OUT/knows/IN/name                                             % {\"josh\",\"vadas\"}",
-            // edge property access
-            "*/g/V/1/OUT/created/weight                                            % 0.4000",
-            "*/g/V/1/OUT/created/weight.sum?real<=real{*}()                        % 0.4000",
-            // OUT/IN without label filter — all edges → target vertices
-            "*/g/V/1/OUT/IN/+.count()                                               % 3",
-            "*/g/V/1/OUT/IN/name                                                    % {\"lop\",\"vadas\",\"josh\"}",
-            // V and E read every vertex and every edge, as V/+ and E/+ do: their labels' types are at V?typeq, E?typeq
-            "*/g/V.count()                                                          % */g/V/+.count()",
-            "*/g/E.count()                                                          % */g/E/+.count()",
-            "*/g/V.?[name=>'marko']>>age                                            % 29",
-            "*/g/E.?[weight=>0.2]>>weight                                           % 0.2000",
-            // the root's children read without failing
-            "*/g/+.count().gt(0)                                                    % true",
-            // the graph's root holds nothing of its own
-            "*/g                                                                    % noobj",
-    }, delimiter = '%')
+    @CsvSource(
+            value = {
+                // vertex → OUT edges
+                "*/g/V/1/OUT/+.count()                                                % 3",
+                "*/g/V/+.?[name=>'marko'].outE(knows).count()                                            % 2",
+                "*/g/V/1/OUT/created.count()                                          % 1",
+                // vertex → IN edges
+                "*/g/V/2/IN.count()                                                   % 1",
+                "*/g/V/4/IN.count()                                                   % 1",
+                // OUT → IN cascade (vertex → edge → target vertex)
+                "*/g/V/+.?[name=>'marko'].out(created)>>name                                           % \"lop\"",
+                "*/g/V/1/OUT/created/IN/lang                                           % \"java\"",
+                "*/g/V/1/OUT/knows/IN/+.count()                                        % 2",
+                "*/g/V/1/OUT/knows/IN/name                                             % {\"josh\",\"vadas\"}",
+                // edge property access
+                "*/g/V/1/OUT/created/weight                                            % 0.4000",
+                "*/g/V/1/OUT/created/weight.sum?real<=real{*}()                        % 0.4000",
+                // OUT/IN without label filter — all edges → target vertices
+                "*/g/V/1/OUT/IN/+.count()                                               % 3",
+                "*/g/V/1/OUT/IN/name                                                    % {\"lop\",\"vadas\",\"josh\"}",
+                // V and E read every vertex and every edge, as V/+ and E/+ do: their labels' types are at V?typeq,
+                // E?typeq
+                "*/g/V.count()                                                          % */g/V/+.count()",
+                "*/g/E.count()                                                          % */g/E/+.count()",
+                "*/g/V.?[name=>'marko']>>age                                            % 29",
+                "*/g/E.?[weight=>0.2]>>weight                                           % 0.2000",
+                // the root's children read without failing
+                "*/g/+.count().gt(0)                                                    % true",
+                // the graph's root holds nothing of its own
+                "*/g                                                                    % noobj",
+            },
+            delimiter = '%')
     public void testBasicTraversals(final String code, final String expected) {
-        LOG.warn(studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer.parse(code).resolve(space));
+        LOG.warn(studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer.parse(code)
+                .resolve(space));
         AbstractMetatronTest.checkCodeParseApply(LOG, code, expected);
     }
 
@@ -216,18 +224,20 @@ public class TinkerGrphSpaceTest extends AbstractGrphSpaceTest implements SweepT
      * identity, its domain the test and id() its range.
      */
     @ParameterizedTest
-    @CsvSource(value = {
-            "*/g/V/1.>>OUT/knows/IN/name                                                                       % {\"vadas\",\"josh\"}",
-            "*/g/V/1.>>OUT/knows.count()                                                                       % 2",
-            "*/g/V/2.>>IN/knows/OUT/name                                                                       % \"marko\"",
-            "*/g/V/1.>>OUT/created/IN/name                                                                     % \"lop\"",
-            "*/g/V/1.split((id()=>id())).mult((id() => >>OUT/knows/IN)).count()                                % 2",
-            "*/g/V/1.split((id()=>id())).mult((id() => >>OUT/knows/IN)).mult((id() => >>name)).rng()          % {\"vadas\",\"josh\"}",
-            "*/g/V/1.split((id()=>id())).mult((id() => >>OUT/knows/IN)).mult((id() => >>name)).dom().>>name   % {2}\"marko\"",
-            "*/g/V/1.split((id()=>id())).mult((id() => >>OUT/knows/IN)).mult(([age=>?>30] => id())).rng().>>name % \"josh\"",
-            "*/g/V/2.split((id()=>id())).mult((id() => >>IN/knows/OUT)).mult((id() => >>name)).rng()          % \"marko\"",
-            "*/g/V/1.split((id()=>id())).mult((?person::T => >>OUT/created/IN)).mult((id() => >>name)).rng()   % \"lop\"",
-    }, delimiter = '%')
+    @CsvSource(
+            value = {
+                "*/g/V/1.>>OUT/knows/IN/name                                                                       % {\"vadas\",\"josh\"}",
+                "*/g/V/1.>>OUT/knows.count()                                                                       % 2",
+                "*/g/V/2.>>IN/knows/OUT/name                                                                       % \"marko\"",
+                "*/g/V/1.>>OUT/created/IN/name                                                                     % \"lop\"",
+                "*/g/V/1.split((id()=>id())).mult((id() => >>OUT/knows/IN)).count()                                % 2",
+                "*/g/V/1.split((id()=>id())).mult((id() => >>OUT/knows/IN)).mult((id() => >>name)).rng()          % {\"vadas\",\"josh\"}",
+                "*/g/V/1.split((id()=>id())).mult((id() => >>OUT/knows/IN)).mult((id() => >>name)).dom().>>name   % {2}\"marko\"",
+                "*/g/V/1.split((id()=>id())).mult((id() => >>OUT/knows/IN)).mult(([age=>?>30] => id())).rng().>>name % \"josh\"",
+                "*/g/V/2.split((id()=>id())).mult((id() => >>IN/knows/OUT)).mult((id() => >>name)).rng()          % \"marko\"",
+                "*/g/V/1.split((id()=>id())).mult((?person::T => >>OUT/created/IN)).mult((id() => >>name)).rng()   % \"lop\"",
+            },
+            delimiter = '%')
     public void testRelationTraversals(final String code, final String expected) {
         AbstractMetatronTest.checkCodeParseApply(LOG, code, expected);
     }
@@ -240,23 +250,29 @@ public class TinkerGrphSpaceTest extends AbstractGrphSpaceTest implements SweepT
      * {@code CommonRewritesTestContract.runRewriteTest}).
      */
     @ParameterizedTest
-    @CsvSource(value = {
-            "*/g/V/1.count()                         % 1",
-            "*/g/V/2.take(5).count()                 % 1",
-            "*/g/V/2.skip(0).count()                 % 1",
-            "*/g/V/1>>age.sum()                      % 29",
-            "*/g/V/1.isa([age=>?>0]).count()         % 1",
-            "*/g/V/1.order(select(name))>-.count()   % 1",
-            "*/g/V/4.dedup(select(name)).count()     % 1",
-            "*/g/person/1.count()                    % 1",
-            "*/g/E/7.count()                         % 1",
-            "*/g.count()                             % 0",
-    }, delimiter = '%')
+    @CsvSource(
+            value = {
+                "*/g/V/1.count()                         % 1",
+                "*/g/V/2.take(5).count()                 % 1",
+                "*/g/V/2.skip(0).count()                 % 1",
+                "*/g/V/1>>age.sum()                      % 29",
+                "*/g/V/1.isa([age=>?>0]).count()         % 1",
+                "*/g/V/1.order(select(name))>-.count()   % 1",
+                "*/g/V/4.dedup(select(name)).count()     % 1",
+                "*/g/person/1.count()                    % 1",
+                "*/g/E/7.count()                         % 1",
+                "*/g.count()                             % 0",
+            },
+            delimiter = '%')
     public void testAnEntrySourceAnswersAsTheWalk(final String code, final String expected) {
         AbstractMetatronTest.checkCodeParseApply(LOG, code, expected);
         final Obj plan = Machine.current().compiler().rewriter().apply(ObjmtronSerializer.parse(code));
         final Obj want = Machine.parse(expected);
-        checkEquality(LOG, want.isCall() ? want.apply() : want, MCode.of(plan.asCode().insts()).apply(), true);
+        checkEquality(
+                LOG,
+                want.isCall() ? want.apply() : want,
+                MCode.of(plan.asCode().insts()).apply(),
+                true);
     }
 
     /**
@@ -267,26 +283,32 @@ public class TinkerGrphSpaceTest extends AbstractGrphSpaceTest implements SweepT
      * refusal}.
      */
     @ParameterizedTest
-    @CsvSource(delimiter = '%', value = {
-            "1                      % 2    % 3",
-            "9223372036854775806    % 1    % 9223372036854775807",
-            "9223372036854775807    % 1    % <ERROR>",
-            "-9223372036854775808   % 0    % -9223372036854775808",
-            "-9223372036854775808   % -1   % <ERROR>",
-    })
+    @CsvSource(
+            delimiter = '%',
+            value = {
+                "1                      % 2    % 3",
+                "9223372036854775806    % 1    % 9223372036854775807",
+                "9223372036854775807    % 1    % <ERROR>",
+                "-9223372036854775808   % 0    % -9223372036854775808",
+                "-9223372036854775808   % -1   % <ERROR>",
+            })
     public void testABigIntegerSumIsAnIntOrRefused(final String first, final String second, final String expected) {
         final grphSpace graph = (grphSpace) Machine.current().memory().getSpaceFor(f("/g"));
         graph.sjvm().addV("big").property("n", new BigInteger(first.trim())).iterate();
         graph.sjvm().addV("big").property("n", new BigInteger(second.trim())).iterate();
         try {
-            final Obj plan = Machine.current().compiler().rewriter().apply(ObjmtronSerializer.parse("*/g/big/+>>n.sum()"));
-            assertEquals("gremlin_sum", plan.asCode().insts().getFirst().tid().name(), "the op the plan reads with: " + plan);
+            final Obj plan =
+                    Machine.current().compiler().rewriter().apply(ObjmtronSerializer.parse("*/g/big/+>>n.sum()"));
+            assertEquals(
+                    "gremlin_sum",
+                    plan.asCode().insts().getFirst().tid().name(),
+                    "the op the plan reads with: " + plan);
             final Obj answer = MCode.of(plan.asCode().insts()).apply();
             if ("<ERROR>".equals(expected.trim()))
-                assertTrue(answer.isFail() && answer.toString().contains("past an int's range"),
+                assertTrue(
+                        answer.isFail() && answer.toString().contains("past an int's range"),
                         "a sum past a long must be refused, not answer " + answer + ": " + plan);
-            else
-                checkEquality(LOG, jnt(Long.parseLong(expected.trim())), answer, true);
+            else checkEquality(LOG, jnt(Long.parseLong(expected.trim())), answer, true);
         } finally {
             graph.sjvm().V().hasLabel("big").drop().iterate();
         }
@@ -303,110 +325,121 @@ public class TinkerGrphSpaceTest extends AbstractGrphSpaceTest implements SweepT
      * {@code unable to convert linkedhashmap to elementmap}.
      */
     @ParameterizedTest
-    @CsvSource(value = {
-            "*/g/V/1.out()>>name                                   % {'vadas','josh','lop'}",
-            "*/g/V/1.out(knows)>>name                              % {'vadas','josh'}",
-            "*/g/V/1.out().count()                                 % 3",
-            "*/g/V/1.outE(knows)>>weight                           % {1.0,0.5}",
-            "*/g/V/1.outE(knows).inV()>>name                       % {'vadas','josh'}",
-            "*/g/V/1.outE(created).inV()>>name                     % \"lop\"",
-            "*/g/V/1.outE(created).outV()>>name                    % \"marko\"",
-            "*/g/V/1.outE(created)>>weight.sum?real<=real{*}()     % 0.4",
-            "*/g/V/2.in()>>name                                    % \"marko\"",
-            "*/g/V/2.inE().count()                                 % 1",
-            "*/g/V/4.both()>>name                                  % {'marko','ripple','lop'}",
-            "*/g/V/4.bothE().count()                               % 3",
-            // labelled adjacency takes the mask out of the walk, not out of the address
-            "*/g/V/4.in(knows)>>name                               % \"marko\"",
-            "*/g/V/3.in(created)>>name                             % {'marko','josh','peter'}",
-            "*/g/V/3.inE(created).count()                          % 3",
-            "*/g/V/3.inE(created).outV()>>name                     % {'marko','josh','peter'}",
-            "*/g/V/1.both(knows)>>name                             % {'vadas','josh'}",
-            "*/g/V/1.outE().inV().count()                          % 3",
-            // the fused vocabulary: a field read on an element is values(), and a chain may end in a reducer
-            "*/g/V/1.out(knows).>>name.count()                     % 2",
-            "*/g/V/4.out(created).>>name                           % {'ripple','lop'}",
-            "*/g/V/1.outE(knows).inV().>>name.count()              % 2",
-            // the seed folds into the call: one traversal for the read and the whole walk
-            "*/g/V/1.out(knows).out(created)>>name                 % {'ripple','lop'}",
-            "*/g/V/1.out(knows).out(created)>>name.count()         % 2",
-            "*/g/V/1.out(knows)>>name.count()                      % 2",
-            // a SPAN is a run of steps, not a count ({0,2}out() is _ + out() + out().out()): Gremlin's repeat() walks it
-            "*/g/V/1.{0,2}out()>>name                              % {'marko','vadas','josh','lop','ripple','lop'}",
-            "*/g/V/1.{1,2}out()>>name                              % {'vadas','josh','lop','ripple','lop'}",
-            "*/g/V/1.{0,1}out()>>name                              % {'marko','vadas','josh','lop'}",
-            "*/g/V/1.{2}out()>>name                                % {'ripple','lop'}",
-            "*/g/V/1.{0}out()>>name                                % \"marko\"",
-            "*/g/V/1.out(knows).{0,1}out(created).out()>>name      % {'ripple','lop'}",
-            "*/g/V/1.{0,1}out(knows).out(created)>>name            % {'lop','ripple','lop'}",
-            "*/g/V/+.{0,2}out()>>name                              % {'marko','peter',{2}'vadas',{2}'josh',{5}'lop',{3}'ripple'}",
-            // THE BSP WALK (Marko, 2026-11-22): five passes of both() from every vertex, per monad and over the whole
-            // frontier (repeat?<=A{*}: each pass a superstep over all of it). Both answer A^5 applied to all-ones
-            "*/g/V/+.repeat(code=>both(),until=>loop()?>4)>>name                % {{99}'marko',{99}'lop',{99}'josh',{41}'vadas',{41}'ripple',{41}'peter'}",
-            "*/g/V/+.repeat?<=A{*}(code=>both(),until=>loop()?>4)>>name         % {{99}'marko',{99}'lop',{99}'josh',{41}'vadas',{41}'ripple',{41}'peter'}",
-            // an OPEN span loops until noobj (Marko, 2026-11-13): out() over the modern graph halts where the edges run out
-            "*/g/V/1.{*}out()>>name                                % {'marko','vadas','josh','lop','ripple','lop'}",
-            "*/g/V/1.{+}out()>>name                                % {'vadas','josh','lop','ripple','lop'}",
-            "*/g/V/1.{2,}out()>>name                               % {'ripple','lop'}",
-            "*/g/V/6.{*}out()>>name                                % {'peter','lop'}",
-            "*/g/V/+.{*}out().count()                              % 14",
-            // pushed down, the loop answers as the walk does: {0,2}in() is {-2,0}out(), a cycle counts each path, a
-            // min past the graph's depth emits nothing, and two spans are two loops
-            "*/g/V/5.{0,2}in()>>name                               % {'ripple','josh','marko'}",
-            "*/g/V/1.{0,2}both(knows)>>name                        % {{3}'marko','vadas','josh'}",
-            "*/g/V/1.{2,3}both(knows)>>name                        % {{2}'marko',{2}'vadas',{2}'josh'}",
-            "*/g/V/1.{*}out(knows)>>name                           % {'marko','vadas','josh'}",
-            "*/g/V/1.{3,4}out()>>name                              % noobj",
-            "*/g/V/1.{3,}out()>>name                               % noobj",
-            "*/g/V/1.{0,1}out().{1,2}in()>>name                    % {{4}'marko','josh','peter'}",
-            "*/g/V/+.?[name=>'marko'].{0,2}out()>>name             % {'marko','vadas','josh','lop','ripple','lop'}",
-            // a span Gremlin cannot say is the processor's: a step that hands on another level, or one with a point
-            "*/g/V/1.{0,1}outE(knows).count()                      % 3",
-            "*/g/V/1.out(knows).{0,1}outE(created).count()         % 4",
-            // each kept run takes the point once, the zero run too (Marko, 2026-11-17): {0,1}out{2}() is 2·(1 + out)
-            "*/g/V/1.{0,1}out{2}()>>name                           % {{2}'marko',{2}'vadas',{2}'josh',{2}'lop'}",
-            // the walk's copies feed the mapped call after it, and each copy walks: {2}josh is two joshes
-            "*/g/V/1.{0,1}out{2}().out()>>name                     % {{2}'vadas',{2}'josh',{4}'lop',{2}'ripple'}",
-            "*/g/V/1.{0,1}out{2}().{0,1}out()>>name                % {{2}'marko',{4}'vadas',{4}'josh',{6}'lop',{2}'ripple'}",
-            // a NEGATIVE span walks backward (Marko, 2026-11-13): out()'s declared converse is in(), both() is its own
-            "*/g/V/4.{-1}out()>>name                               % \"marko\"",
-            "*/g/V/5.{-2,0}out()>>name                             % {'ripple','josh','marko'}",
-            "*/g/V/4.{-1,1}out()>>name                             % {'marko','josh','ripple','lop'}",
-            "*/g/V/1.{-1}in()>>name                                % {'vadas','josh','lop'}",
-            "*/g/V/1.{-1}both()>>name                              % {'vadas','josh','lop'}",
-            // THE EDGE STEPS' CONVERSES (Marko, 2026-11-22): outE inverts to outV, inE to inV, bothE to bothV, and back
-            "*/g/E/7.{-1}outE()>>name                              % \"marko\"",
-            "*/g/E/7.{-1}inE()>>name                               % \"vadas\"",
-            "*/g/E/7.bothV()>>name                                 % {'marko','vadas'}",
-            "*/g/E/7.{-1}bothE()>>name                             % {'marko','vadas'}",
-            // josh has edges both ways (in: e8; out: e10, e11), so a wrong converse would answer other edges
-            "*/g/V/4.{-1}outV()>>weight                            % {1.0,0.4}",
-            "*/g/V/4.{-1}inV()>>weight                             % 1.0",
-            "*/g/V/4.{-1}bothV()>>weight                           % {{2}1.0,0.4}",
-            // THE LABEL CARRIES THROUGH (Marko, 2026-11-22): outE(L) inverts to outV(L), the edge's tail only if its
-            // label is in L: e7 is a knows edge, so nothing reaches it by outE(created); e9 is marko created lop
-            "*/g/E/7.{-1}outE(created)                             % noobj",
-            "*/g/E/9.{-1}outE(created)>>name                       % \"marko\"",
-            "*/g/E/7.{-1}inE(knows)>>name                          % \"vadas\"",
-            "*/g/E/7.{-1}inE(created)                              % noobj",
-            "*/g/E/7.{-1}bothE(knows)>>name                        % {'marko','vadas'}",
-            "*/g/E/7.{-1}bothE(created)                            % noobj",
-            // VARARGS (Marko, 2026-11-22): the one uri{*} slot binds every label the call names, and each one filters
-            "*/g/E/9.{-1}outE(knows,created)>>name                 % \"marko\"",
-            "*/g/E/7.{-1}bothE(created,knows)>>name                % {'marko','vadas'}",
-            "*/g/V/4.{-1}outV(knows,created)>>weight               % {1.0,0.4}",
-            "*/g/V/4.{-1}outV(knows)                               % noobj",
-            "*/g/V/1.out(knows,created)>>name                      % {'vadas','josh','lop'}",
-            "*/g/E/7.outV(knows)>>name                             % \"marko\"",
-            "*/g/E/7.outV(created)                                 % noobj",
-            "*/g/E/7.bothV(created)                                % noobj",
-            // a labeled endpoint ends a fused run as Gremlin's hasLabel(...).inV() (testAnExactSpanFusesAsItsRun pins
-            // the script): marko's knows edges, not his created one
-            "*/g/V/1.outE().inV(knows)>>name                       % {'vadas','josh'}",
-            "*/g/V/4.{-1}out().{0,1}out()>>name                    % {'marko','vadas','josh','lop'}",
-            // the escape hatch, in the same suffix form a fused run compiles to
-            "*/g/V/1.gremlin('out(\"knows\").values(\"name\")')    % {'vadas','josh'}",
-    }, delimiter = '%')
+    @CsvSource(
+            value = {
+                "*/g/V/1.out()>>name                                   % {'vadas','josh','lop'}",
+                "*/g/V/1.out(knows)>>name                              % {'vadas','josh'}",
+                "*/g/V/1.out().count()                                 % 3",
+                "*/g/V/1.outE(knows)>>weight                           % {1.0,0.5}",
+                "*/g/V/1.outE(knows).inV()>>name                       % {'vadas','josh'}",
+                "*/g/V/1.outE(created).inV()>>name                     % \"lop\"",
+                "*/g/V/1.outE(created).outV()>>name                    % \"marko\"",
+                "*/g/V/1.outE(created)>>weight.sum?real<=real{*}()     % 0.4",
+                "*/g/V/2.in()>>name                                    % \"marko\"",
+                "*/g/V/2.inE().count()                                 % 1",
+                "*/g/V/4.both()>>name                                  % {'marko','ripple','lop'}",
+                "*/g/V/4.bothE().count()                               % 3",
+                // labelled adjacency takes the mask out of the walk, not out of the address
+                "*/g/V/4.in(knows)>>name                               % \"marko\"",
+                "*/g/V/3.in(created)>>name                             % {'marko','josh','peter'}",
+                "*/g/V/3.inE(created).count()                          % 3",
+                "*/g/V/3.inE(created).outV()>>name                     % {'marko','josh','peter'}",
+                "*/g/V/1.both(knows)>>name                             % {'vadas','josh'}",
+                "*/g/V/1.outE().inV().count()                          % 3",
+                // the fused vocabulary: a field read on an element is values(), and a chain may end in a reducer
+                "*/g/V/1.out(knows).>>name.count()                     % 2",
+                "*/g/V/4.out(created).>>name                           % {'ripple','lop'}",
+                "*/g/V/1.outE(knows).inV().>>name.count()              % 2",
+                // the seed folds into the call: one traversal for the read and the whole walk
+                "*/g/V/1.out(knows).out(created)>>name                 % {'ripple','lop'}",
+                "*/g/V/1.out(knows).out(created)>>name.count()         % 2",
+                "*/g/V/1.out(knows)>>name.count()                      % 2",
+                // a SPAN is a run of steps, not a count ({0,2}out() is _ + out() + out().out()): Gremlin's repeat()
+                // walks it
+                "*/g/V/1.{0,2}out()>>name                              % {'marko','vadas','josh','lop','ripple','lop'}",
+                "*/g/V/1.{1,2}out()>>name                              % {'vadas','josh','lop','ripple','lop'}",
+                "*/g/V/1.{0,1}out()>>name                              % {'marko','vadas','josh','lop'}",
+                "*/g/V/1.{2}out()>>name                                % {'ripple','lop'}",
+                "*/g/V/1.{0}out()>>name                                % \"marko\"",
+                "*/g/V/1.out(knows).{0,1}out(created).out()>>name      % {'ripple','lop'}",
+                "*/g/V/1.{0,1}out(knows).out(created)>>name            % {'lop','ripple','lop'}",
+                "*/g/V/+.{0,2}out()>>name                              % {'marko','peter',{2}'vadas',{2}'josh',{5}'lop',{3}'ripple'}",
+                // THE BSP WALK (Marko, 2026-11-22): five passes of both() from every vertex, per monad and over the
+                // whole
+                // frontier (repeat?<=A{*}: each pass a superstep over all of it). Both answer A^5 applied to all-ones
+                "*/g/V/+.repeat(code=>both(),until=>loop()?>4)>>name                % {{99}'marko',{99}'lop',{99}'josh',{41}'vadas',{41}'ripple',{41}'peter'}",
+                "*/g/V/+.repeat?<=A{*}(code=>both(),until=>loop()?>4)>>name         % {{99}'marko',{99}'lop',{99}'josh',{41}'vadas',{41}'ripple',{41}'peter'}",
+                // an OPEN span loops until noobj (Marko, 2026-11-13): out() over the modern graph halts where the edges
+                // run out
+                "*/g/V/1.{*}out()>>name                                % {'marko','vadas','josh','lop','ripple','lop'}",
+                "*/g/V/1.{+}out()>>name                                % {'vadas','josh','lop','ripple','lop'}",
+                "*/g/V/1.{2,}out()>>name                               % {'ripple','lop'}",
+                "*/g/V/6.{*}out()>>name                                % {'peter','lop'}",
+                "*/g/V/+.{*}out().count()                              % 14",
+                // pushed down, the loop answers as the walk does: {0,2}in() is {-2,0}out(), a cycle counts each path, a
+                // min past the graph's depth emits nothing, and two spans are two loops
+                "*/g/V/5.{0,2}in()>>name                               % {'ripple','josh','marko'}",
+                "*/g/V/1.{0,2}both(knows)>>name                        % {{3}'marko','vadas','josh'}",
+                "*/g/V/1.{2,3}both(knows)>>name                        % {{2}'marko',{2}'vadas',{2}'josh'}",
+                "*/g/V/1.{*}out(knows)>>name                           % {'marko','vadas','josh'}",
+                "*/g/V/1.{3,4}out()>>name                              % noobj",
+                "*/g/V/1.{3,}out()>>name                               % noobj",
+                "*/g/V/1.{0,1}out().{1,2}in()>>name                    % {{4}'marko','josh','peter'}",
+                "*/g/V/+.?[name=>'marko'].{0,2}out()>>name             % {'marko','vadas','josh','lop','ripple','lop'}",
+                // a span Gremlin cannot say is the processor's: a step that hands on another level, or one with a point
+                "*/g/V/1.{0,1}outE(knows).count()                      % 3",
+                "*/g/V/1.out(knows).{0,1}outE(created).count()         % 4",
+                // each kept run takes the point once, the zero run too (Marko, 2026-11-17): {0,1}out{2}() is 2·(1 +
+                // out)
+                "*/g/V/1.{0,1}out{2}()>>name                           % {{2}'marko',{2}'vadas',{2}'josh',{2}'lop'}",
+                // the walk's copies feed the mapped call after it, and each copy walks: {2}josh is two joshes
+                "*/g/V/1.{0,1}out{2}().out()>>name                     % {{2}'vadas',{2}'josh',{4}'lop',{2}'ripple'}",
+                "*/g/V/1.{0,1}out{2}().{0,1}out()>>name                % {{2}'marko',{4}'vadas',{4}'josh',{6}'lop',{2}'ripple'}",
+                // a NEGATIVE span walks backward (Marko, 2026-11-13): out()'s declared converse is in(), both() is its
+                // own
+                "*/g/V/4.{-1}out()>>name                               % \"marko\"",
+                "*/g/V/5.{-2,0}out()>>name                             % {'ripple','josh','marko'}",
+                "*/g/V/4.{-1,1}out()>>name                             % {'marko','josh','ripple','lop'}",
+                "*/g/V/1.{-1}in()>>name                                % {'vadas','josh','lop'}",
+                "*/g/V/1.{-1}both()>>name                              % {'vadas','josh','lop'}",
+                // THE EDGE STEPS' CONVERSES (Marko, 2026-11-22): outE inverts to outV, inE to inV, bothE to bothV, and
+                // back
+                "*/g/E/7.{-1}outE()>>name                              % \"marko\"",
+                "*/g/E/7.{-1}inE()>>name                               % \"vadas\"",
+                "*/g/E/7.bothV()>>name                                 % {'marko','vadas'}",
+                "*/g/E/7.{-1}bothE()>>name                             % {'marko','vadas'}",
+                // josh has edges both ways (in: e8; out: e10, e11), so a wrong converse would answer other edges
+                "*/g/V/4.{-1}outV()>>weight                            % {1.0,0.4}",
+                "*/g/V/4.{-1}inV()>>weight                             % 1.0",
+                "*/g/V/4.{-1}bothV()>>weight                           % {{2}1.0,0.4}",
+                // THE LABEL CARRIES THROUGH (Marko, 2026-11-22): outE(L) inverts to outV(L), the edge's tail only if
+                // its
+                // label is in L: e7 is a knows edge, so nothing reaches it by outE(created); e9 is marko created lop
+                "*/g/E/7.{-1}outE(created)                             % noobj",
+                "*/g/E/9.{-1}outE(created)>>name                       % \"marko\"",
+                "*/g/E/7.{-1}inE(knows)>>name                          % \"vadas\"",
+                "*/g/E/7.{-1}inE(created)                              % noobj",
+                "*/g/E/7.{-1}bothE(knows)>>name                        % {'marko','vadas'}",
+                "*/g/E/7.{-1}bothE(created)                            % noobj",
+                // VARARGS (Marko, 2026-11-22): the one uri{*} slot binds every label the call names, and each one
+                // filters
+                "*/g/E/9.{-1}outE(knows,created)>>name                 % \"marko\"",
+                "*/g/E/7.{-1}bothE(created,knows)>>name                % {'marko','vadas'}",
+                "*/g/V/4.{-1}outV(knows,created)>>weight               % {1.0,0.4}",
+                "*/g/V/4.{-1}outV(knows)                               % noobj",
+                "*/g/V/1.out(knows,created)>>name                      % {'vadas','josh','lop'}",
+                "*/g/E/7.outV(knows)>>name                             % \"marko\"",
+                "*/g/E/7.outV(created)                                 % noobj",
+                "*/g/E/7.bothV(created)                                % noobj",
+                // a labeled endpoint ends a fused run as Gremlin's hasLabel(...).inV() (testAnExactSpanFusesAsItsRun
+                // pins
+                // the script): marko's knows edges, not his created one
+                "*/g/V/1.outE().inV(knows)>>name                       % {'vadas','josh'}",
+                "*/g/V/4.{-1}out().{0,1}out()>>name                    % {'marko','vadas','josh','lop'}",
+                // the escape hatch, in the same suffix form a fused run compiles to
+                "*/g/V/1.gremlin('out(\"knows\").values(\"name\")')    % {'vadas','josh'}",
+            },
+            delimiter = '%')
     public void testSingleElementInstructionTraversal(final String code, final String expected) {
         AbstractMetatronTest.checkCodeParseApply(LOG, code, expected);
     }
@@ -416,9 +449,14 @@ public class TinkerGrphSpaceTest extends AbstractGrphSpaceTest implements SweepT
      * may move it to the data, and law_bsp deals a superstep of them over the peers. Undeclared, purity fails closed.
      */
     @ParameterizedTest
-    @org.junit.jupiter.params.provider.ValueSource(strings = {"out()", "in()", "both()", "outE()", "inE()", "bothE()", "inV()", "outV()", "bothV()"})
+    @org.junit.jupiter.params.provider.ValueSource(
+            strings = {"out()", "in()", "both()", "outE()", "inE()", "bothE()", "inV()", "outV()", "bothV()"})
     public void testTheTraversalStepsArePure(final String step) {
-        org.junit.jupiter.api.Assertions.assertTrue(studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer.parse(step).asCall().isPure(), step + " is declared pure");
+        org.junit.jupiter.api.Assertions.assertTrue(
+                studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer.parse(step)
+                        .asCall()
+                        .isPure(),
+                step + " is declared pure");
     }
 
     /**
@@ -434,15 +472,24 @@ public class TinkerGrphSpaceTest extends AbstractGrphSpaceTest implements SweepT
         final Obj live = ObjmtronSerializer.eval("*/g/E/7");
         assertTrue(live instanceof EdgeRec, "an edge read from the graph is live: " + live);
         final String frame = ObjmtronSerializer.single().write(live);
-        final Obj crossed = ScopedValue.where(Obj.Helper.SELF_VID, true).call(() -> ObjmtronSerializer.single().read(frame));
+        final Obj crossed = ScopedValue.where(Obj.Helper.SELF_VID, true)
+                .call(() -> ObjmtronSerializer.single().read(frame));
         assertFalse(crossed instanceof EdgeRec, "an edge read off a frame is a value: " + frame);
         assertEquals("knows", crossed.tid().name(), "the label rides as the type's name: " + frame);
         assertTrue(grphInstSet.labeled(crossed, step("outV(knows)")), "outV(knows) passes a knows edge: " + frame);
         assertFalse(grphInstSet.labeled(crossed, step("outV(created)")), "outV(created) does not: " + frame);
-        assertTrue(grphInstSet.labeled(crossed, step("outV(created,knows)")), "knows among the labels passes: " + frame);
+        assertTrue(
+                grphInstSet.labeled(crossed, step("outV(created,knows)")), "knows among the labels passes: " + frame);
         assertTrue(grphInstSet.labeled(crossed, step("outV()")), "no label passes every edge: " + frame);
-        checkEquality(LOG, noobj(),
-                start_(crossed).addInsts(ObjmtronSerializer.parse("{-1}outE(knows)").asCode().insts()).apply(noobj()), true);
+        checkEquality(
+                LOG,
+                noobj(),
+                start_(crossed)
+                        .addInsts(ObjmtronSerializer.parse("{-1}outE(knows)")
+                                .asCode()
+                                .insts())
+                        .apply(noobj()),
+                true);
     }
 
     private static Inst step(final String mtron) {
@@ -466,9 +513,12 @@ public class TinkerGrphSpaceTest extends AbstractGrphSpaceTest implements SweepT
         assertEquals("out(%s)", rows.asRec().at(uri("out")).strValue());
         assertEquals("values(%s)", rows.asRec().at(uri("rshift")).strValue());
         assertEquals("count()", rows.asRec().at(uri(COUNT)).strValue());
-        assertEquals("g.V(1).out('knows').values('name').count()",
-                script(studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer
-                        .parse("*/g/V/1.out(knows).>>name.count()").asCode().rewrite()),
+        assertEquals(
+                "g.V(1).out('knows').values('name').count()",
+                script(studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer.parse(
+                                "*/g/V/1.out(knows).>>name.count()")
+                        .asCode()
+                        .rewrite()),
                 "the table is what the rewrite compiles from");
     }
 
@@ -478,13 +528,19 @@ public class TinkerGrphSpaceTest extends AbstractGrphSpaceTest implements SweepT
      * {@code out().out()} is.
      */
     @ParameterizedTest
-    @CsvSource(value = {
-            "*/g/V/1.{2}out()>>name             % g.V(1).out().out().values('name')",
-            "*/g/V/1.out().out()>>name          % g.V(1).out().out().values('name')",
-            "*/g/V/1.out(knows).{2}out()>>name  % g.V(1).out('knows').out().out().values('name')",
-    }, delimiter = '%')
+    @CsvSource(
+            value = {
+                "*/g/V/1.{2}out()>>name             % g.V(1).out().out().values('name')",
+                "*/g/V/1.out().out()>>name          % g.V(1).out().out().values('name')",
+                "*/g/V/1.out(knows).{2}out()>>name  % g.V(1).out('knows').out().out().values('name')",
+            },
+            delimiter = '%')
     void testAnExactSpanFusesAsItsRun(final String code, final String expected) {
-        assertEquals(expected, script(studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer.parse(code).asCode().rewrite()));
+        assertEquals(
+                expected,
+                script(studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer.parse(code)
+                        .asCode()
+                        .rewrite()));
     }
 
     /**
@@ -494,23 +550,29 @@ public class TinkerGrphSpaceTest extends AbstractGrphSpaceTest implements SweepT
      * negative span) is a mapped call.
      */
     @ParameterizedTest
-    @CsvSource(value = {
-            "*/g/V/1.{0,2}out()>>name                          % g.V(1).emit().repeat(out()).times(2).values('name')",
-            "*/g/V/1.{?}out()>>name                            % g.V(1).emit().repeat(out()).times(1).values('name')",
-            "*/g/V/1.{1,2}out()>>name                          % g.V(1).repeat(out()).emit().times(2).values('name')",
-            "*/g/V/1.{2,3}both(knows)>>name                    % g.V(1).repeat(both('knows')).emit(loops().is(gte(2))).times(3).values('name')",
-            "*/g/V/1.{*}out()>>name                            % g.V(1).emit().repeat(out()).values('name')",
-            "*/g/V/1.{+}out()>>name                            % g.V(1).repeat(out()).emit().values('name')",
-            "*/g/V/1.{2,}out()>>name                           % g.V(1).repeat(out()).emit(loops().is(gte(2))).values('name')",
-            "*/g/V/+.{*}out().count()                          % g.V().emit().repeat(out()).count()",
-            "*/g/V/1.out(knows).{0,1}out(created).out()>>name  % g.V(1).out('knows').emit().repeat(out('created')).times(1).out().values('name')",
-            "*/g/V/1.{0,1}out().{1,2}in()>>name                % g.V(1).emit().repeat(out()).times(1).repeat(in()).emit().times(2).values('name')",
-            "*/g/V/4.{-1}out().{0,1}out()>>name                % emit().repeat(out()).times(1).values('name')",
-            "*/g/V/1.outE().inV(knows)>>name                   % g.V(1).outE().hasLabel('knows').inV().values('name')",
-            "*/g/V/1.out(knows,created)>>name                  % g.V(1).out('knows','created').values('name')",
-    }, delimiter = '%')
+    @CsvSource(
+            value = {
+                "*/g/V/1.{0,2}out()>>name                          % g.V(1).emit().repeat(out()).times(2).values('name')",
+                "*/g/V/1.{?}out()>>name                            % g.V(1).emit().repeat(out()).times(1).values('name')",
+                "*/g/V/1.{1,2}out()>>name                          % g.V(1).repeat(out()).emit().times(2).values('name')",
+                "*/g/V/1.{2,3}both(knows)>>name                    % g.V(1).repeat(both('knows')).emit(loops().is(gte(2))).times(3).values('name')",
+                "*/g/V/1.{*}out()>>name                            % g.V(1).emit().repeat(out()).values('name')",
+                "*/g/V/1.{+}out()>>name                            % g.V(1).repeat(out()).emit().values('name')",
+                "*/g/V/1.{2,}out()>>name                           % g.V(1).repeat(out()).emit(loops().is(gte(2))).values('name')",
+                "*/g/V/+.{*}out().count()                          % g.V().emit().repeat(out()).count()",
+                "*/g/V/1.out(knows).{0,1}out(created).out()>>name  % g.V(1).out('knows').emit().repeat(out('created')).times(1).out().values('name')",
+                "*/g/V/1.{0,1}out().{1,2}in()>>name                % g.V(1).emit().repeat(out()).times(1).repeat(in()).emit().times(2).values('name')",
+                "*/g/V/4.{-1}out().{0,1}out()>>name                % emit().repeat(out()).times(1).values('name')",
+                "*/g/V/1.outE().inV(knows)>>name                   % g.V(1).outE().hasLabel('knows').inV().values('name')",
+                "*/g/V/1.out(knows,created)>>name                  % g.V(1).out('knows','created').values('name')",
+            },
+            delimiter = '%')
     void testARangedSpanFusesAsARepeat(final String code, final String expected) {
-        assertEquals(expected, script(studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer.parse(code).asCode().rewrite()));
+        assertEquals(
+                expected,
+                script(studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer.parse(code)
+                        .asCode()
+                        .rewrite()));
     }
 
     /**
@@ -525,12 +587,14 @@ public class TinkerGrphSpaceTest extends AbstractGrphSpaceTest implements SweepT
      * {@link #testAnInterruptBeforeAGraphCodeIsKept}'s.
      */
     @ParameterizedTest
-    @CsvSource(value = {
-            "*/g/V/1.{*}both()",
-            "*/g/V/1.{*}both()>>name",
-            "*/g/V/1.{30,}both()>>name",
-            "*/g/V/1.{-1}both().{*}both()>>name",
-    }, delimiter = '%')
+    @CsvSource(
+            value = {
+                "*/g/V/1.{*}both()",
+                "*/g/V/1.{*}both()>>name",
+                "*/g/V/1.{30,}both()>>name",
+                "*/g/V/1.{-1}both().{*}both()>>name",
+            },
+            delimiter = '%')
     void testAPushedDownOpenSpanStopsWhenItsThreadIsInterrupted(final String code) throws InterruptedException {
         final Machine machine = Machine.current();
         final AtomicReference<Obj> answer = new AtomicReference<>();
@@ -545,17 +609,24 @@ public class TinkerGrphSpaceTest extends AbstractGrphSpaceTest implements SweepT
         final Predicate<StackTraceElement> traversing = frame ->
                 grphInstSet.class.getName().equals(frame.getClassName()) && "runGremlin".equals(frame.getMethodName());
         final long compiled = System.currentTimeMillis() + 5000;
-        while (walker.isAlive() && System.currentTimeMillis() < compiled
-                && Arrays.stream(walker.getStackTrace()).noneMatch(traversing))
-            Thread.sleep(10);
+        while (walker.isAlive()
+                && System.currentTimeMillis() < compiled
+                && Arrays.stream(walker.getStackTrace()).noneMatch(traversing)) Thread.sleep(10);
         Thread.sleep(250);
-        assertTrue(Arrays.stream(walker.getStackTrace()).anyMatch(traversing), "the open span is still looping in its traversal");
+        assertTrue(
+                Arrays.stream(walker.getStackTrace()).anyMatch(traversing),
+                "the open span is still looping in its traversal");
         walker.interrupt();
         walker.join(5000);
-        assertFalse(walker.isAlive(), () -> "the loop ends within five seconds of its thread's interrupt, not at "
-                + Arrays.toString(walker.getStackTrace()));
-        assertTrue(null != answer.get() && answer.get().stream()
-                        .anyMatch(o -> o.isFail() && o.asFail().message().contains("interrupted")),
+        assertFalse(
+                walker.isAlive(),
+                () -> "the loop ends within five seconds of its thread's interrupt, not at "
+                        + Arrays.toString(walker.getStackTrace()));
+        assertTrue(
+                null != answer.get()
+                        && answer.get().stream()
+                                .anyMatch(
+                                        o -> o.isFail() && o.asFail().message().contains("interrupted")),
                 () -> "an interrupted loop answers the interrupt's fail, it does not throw: " + answer.get());
         assertTrue(flagged.get(), "the flag stays set for the callers above, as the walk leaves it");
     }
@@ -568,12 +639,14 @@ public class TinkerGrphSpaceTest extends AbstractGrphSpaceTest implements SweepT
      * seconds with a fail and the thread still interrupted.
      */
     @ParameterizedTest
-    @CsvSource(value = {
-            "*/g/V/1",
-            "*/g/V/1.{*}both()",
-            "*/g/V/1.{*}both()>>name",
-            "/g/V/1 -> person::[name=>'tinker',age=>9]",
-    }, delimiter = '%')
+    @CsvSource(
+            value = {
+                "*/g/V/1",
+                "*/g/V/1.{*}both()",
+                "*/g/V/1.{*}both()>>name",
+                "/g/V/1 -> person::[name=>'tinker',age=>9]",
+            },
+            delimiter = '%')
     void testAnInterruptBeforeAGraphCodeIsKept(final String code) throws InterruptedException {
         final Machine machine = Machine.current();
         final AtomicReference<Obj> answer = new AtomicReference<>();
@@ -586,9 +659,12 @@ public class TinkerGrphSpaceTest extends AbstractGrphSpaceTest implements SweepT
         walker.setDaemon(true);
         walker.start();
         walker.join(5000);
-        assertFalse(walker.isAlive(), () -> "an interrupted code ends within five seconds, not at "
-                + Arrays.toString(walker.getStackTrace()));
-        assertTrue(null != answer.get() && answer.get().stream().anyMatch(Obj::isFail),
+        assertFalse(
+                walker.isAlive(),
+                () -> "an interrupted code ends within five seconds, not at "
+                        + Arrays.toString(walker.getStackTrace()));
+        assertTrue(
+                null != answer.get() && answer.get().stream().anyMatch(Obj::isFail),
                 () -> "an interrupted code answers a fail: " + answer.get());
         assertTrue(flagged.get(), "the thread is still interrupted after it");
     }
@@ -601,26 +677,28 @@ public class TinkerGrphSpaceTest extends AbstractGrphSpaceTest implements SweepT
      * person is a name and an age. Each row is {@code write % read % answer}.
      */
     @ParameterizedTest
-    @CsvSource(value = {
-            "/g/V/1 -> person::[name=>'dr.marko',age=>30]                                % */g/V/1/name                          % \"dr.marko\"",
-            "/g/V/1 -> person::[name=>'dr.marko',age=>30]                                % */g/V/1/OUT/+.count()                 % 3",
-            "/g/V/1 -> [name=>'dr.marko',age=>30]                                        % */g/person/+.count()                  % 4",
-            "/g/V/1/likes -> food; /g/V/1 -> person::[name=>'marko',age=>29]             % */g/V/1/likes                         % noobj",
-            "/g/V/100 -> person::[name=>'stynx',age=>33]                                 % */g/V/100/age                         % 33",
-            "/g/V/100 -> person::[name=>'stynx',age=>33]                                 % */g/V/+.count()                       % 7",
-            "/g/person/101 -> [name=>'kit',age=>2]                                       % */g/person/101/name                   % \"kit\"",
-            "/g/V/_?incrq -> person::[name=>'gremlin',age=>10]                           % */g/V/+.?[name=>'gremlin'].count()    % 1",
-            "/g/V/1/age -> 30                                                            % */g/V/1/age                           % 30",
-            "/g/V/1/age -> 30                                                            % */g/V/1/name                          % \"marko\"",
-            "/g/V/1/likes -> food; /g/V/1/likes -> noobj                                 % */g/V/1/likes                         % noobj",
-            "/g/V/1/address -> [city=>'santa fe']                                        % */g/V/1/address/city                  % \"santa fe\"",
-            "/g/V/1/address -> [city=>'santa fe']                                        % */g/V/1/city                          % noobj",
-            "/g/V/1/address/city -> 'santa fe'                                           % */g/V/1/address/city                  % \"santa fe\"",
-            "/g/V/1/age -> [years=>30]                                                   % */g/V/1/age                           % <ERROR>",
-            "/g/V/999/address -> [city=>'santa fe']                                      % */g/V/999                             % <ERROR>",
-            "/g/V/1/OUT/knows -> [weight=>0.5]                                           % */g/V/1/OUT/+.count()                 % <ERROR>",
-            "/g/V/1/BOTH -> [weight=>0.5]                                                % */g/V/1/OUT/+.count()                 % <ERROR>",
-    }, delimiter = '%')
+    @CsvSource(
+            value = {
+                "/g/V/1 -> person::[name=>'dr.marko',age=>30]                                % */g/V/1/name                          % \"dr.marko\"",
+                "/g/V/1 -> person::[name=>'dr.marko',age=>30]                                % */g/V/1/OUT/+.count()                 % 3",
+                "/g/V/1 -> [name=>'dr.marko',age=>30]                                        % */g/person/+.count()                  % 4",
+                "/g/V/1/likes -> food; /g/V/1 -> person::[name=>'marko',age=>29]             % */g/V/1/likes                         % noobj",
+                "/g/V/100 -> person::[name=>'stynx',age=>33]                                 % */g/V/100/age                         % 33",
+                "/g/V/100 -> person::[name=>'stynx',age=>33]                                 % */g/V/+.count()                       % 7",
+                "/g/person/101 -> [name=>'kit',age=>2]                                       % */g/person/101/name                   % \"kit\"",
+                "/g/V/_?incrq -> person::[name=>'gremlin',age=>10]                           % */g/V/+.?[name=>'gremlin'].count()    % 1",
+                "/g/V/1/age -> 30                                                            % */g/V/1/age                           % 30",
+                "/g/V/1/age -> 30                                                            % */g/V/1/name                          % \"marko\"",
+                "/g/V/1/likes -> food; /g/V/1/likes -> noobj                                 % */g/V/1/likes                         % noobj",
+                "/g/V/1/address -> [city=>'santa fe']                                        % */g/V/1/address/city                  % \"santa fe\"",
+                "/g/V/1/address -> [city=>'santa fe']                                        % */g/V/1/city                          % noobj",
+                "/g/V/1/address/city -> 'santa fe'                                           % */g/V/1/address/city                  % \"santa fe\"",
+                "/g/V/1/age -> [years=>30]                                                   % */g/V/1/age                           % <ERROR>",
+                "/g/V/999/address -> [city=>'santa fe']                                      % */g/V/999                             % <ERROR>",
+                "/g/V/1/OUT/knows -> [weight=>0.5]                                           % */g/V/1/OUT/+.count()                 % <ERROR>",
+                "/g/V/1/BOTH -> [weight=>0.5]                                                % */g/V/1/OUT/+.count()                 % <ERROR>",
+            },
+            delimiter = '%')
     void testARecWrittenAtAVertexIsItsProperties(final String write, final String read, final String answer) {
         AbstractMetatronTest.checkCodeEvaluate(LOG, write, read, answer);
     }
@@ -631,11 +709,13 @@ public class TinkerGrphSpaceTest extends AbstractGrphSpaceTest implements SweepT
      * is not the vertex's (/g/software/1 for marko, a person) are refused, and marko keeps his name.
      */
     @ParameterizedTest
-    @CsvSource(value = {
-            "/g/V/1 -> [age=>30]",
-            "/g/V/1 -> [1=>'one',name=>'dr.marko',age=>30]",
-            "/g/software/1 -> [name=>'gremlin',lang=>'java']",
-    }, delimiter = '%')
+    @CsvSource(
+            value = {
+                "/g/V/1 -> [age=>30]",
+                "/g/V/1 -> [1=>'one',name=>'dr.marko',age=>30]",
+                "/g/software/1 -> [name=>'gremlin',lang=>'java']",
+            },
+            delimiter = '%')
     void testARefusedWriteLeavesTheVertex(final String write) {
         AbstractMetatronTest.checkCodeEvaluate(LOG, write, "*/g/V/1/age", "<ERROR>");
         AbstractMetatronTest.checkCodeParseApply(LOG, "*/g/V/1/name", "'marko'");
@@ -649,7 +729,9 @@ public class TinkerGrphSpaceTest extends AbstractGrphSpaceTest implements SweepT
     @Test
     void testTheSweepsRecRowHoldsTheSpecButForItsListing() {
         final List<SpaceSweeper.Cell> cells = SpaceSweeper.sweep(f("/g/V"), List.of(SpaceSweeper.SHAPES.getFirst()), 0);
-        final List<String> off = SpaceSweeper.offSpec(cells).stream().map(SpaceSweeper.Cell::column).toList();
+        final List<String> off = SpaceSweeper.offSpec(cells).stream()
+                .map(SpaceSweeper.Cell::column)
+                .toList();
         SpaceSweeper.clean(cells);
         assertEquals(List.of("*x/#/", "x/k -> 9, *x/#/", "x/y -> 7, *x/#/"), off);
     }
@@ -666,7 +748,8 @@ public class TinkerGrphSpaceTest extends AbstractGrphSpaceTest implements SweepT
     private static Inst gremlinCall(final Code code) {
         return code.insts().stream()
                 .filter(inst -> inst.tid().name().equals("gremlin"))
-                .findFirst().orElseThrow(() -> new AssertionError("no gremlin call in " + code));
+                .findFirst()
+                .orElseThrow(() -> new AssertionError("no gremlin call in " + code));
     }
 
     /** The script a fused call runs (the last argument; a folded seed rides as the first). */
@@ -682,53 +765,74 @@ public class TinkerGrphSpaceTest extends AbstractGrphSpaceTest implements SweepT
      */
     @Test
     public void testAdjacencyChainFuses() {
-        final Code fused = studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer
-                .parse("*/g/V/1.out(knows).outE(created).inV()").asCode().rewrite();
+        final Code fused = studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer.parse(
+                        "*/g/V/1.out(knows).outE(created).inV()")
+                .asCode()
+                .rewrite();
         LOG.warn("chain after: %s", fused);
         assertEquals(1, fused.insts().size(), "the seed and the walk are ONE initial gremlin call");
         assertEquals("g.V(1).out('knows').outE('created').inV()", script(fused));
         assertEquals("noobj", gremlinCall(fused).tid().dom().name(), "an initial call consumes no lhs");
         assertEquals("rec", gremlinCall(fused).tid().rng().name(), "the walk hands on element recs");
-        assertEquals(0, fused.insts().stream()
-                        .filter(inst -> isAdjacencyName(inst.tid().name())).count(),
+        assertEquals(
+                0,
+                fused.insts().stream()
+                        .filter(inst -> isAdjacencyName(inst.tid().name()))
+                        .count(),
                 "no adjacency instruction may survive the fusion");
         // >>name is a values() step, and a reducer types the call
-        final Code names = studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer
-                .parse("*/g/V/1.out(knows).>>name.count()").asCode().rewrite();
+        final Code names = studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer.parse(
+                        "*/g/V/1.out(knows).>>name.count()")
+                .asCode()
+                .rewrite();
         assertEquals("g.V(1).out('knows').values('name').count()", script(names));
         assertEquals("int", gremlinCall(names).tid().rng().name(), "a count hands on one int");
         // a WILDCARD seed folds too: g:V/+ is g.V(), so the read and the walk are ONE traversal
-        final Code wildcard = studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer
-                .parse("*/g/V/+.out(knows).outE(created)").asCode().rewrite();
+        final Code wildcard = studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer.parse(
+                        "*/g/V/+.out(knows).outE(created)")
+                .asCode()
+                .rewrite();
         assertEquals(1, wildcard.insts().size(), "g:V/+ folds to g.V()");
         assertEquals("g.V().out('knows').outE('created')", script(wildcard));
         assertEquals("noobj", gremlinCall(wildcard).tid().dom().name(), "an initial call consumes no lhs");
         // ...and with the seed folded a barrier goes down with it (one traversal, count over the whole walk)
-        final Code wildcardCount = studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer
-                .parse("*/g/V/+.out(knows).out(created)>>name.count()").asCode().rewrite();
+        final Code wildcardCount = studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer.parse(
+                        "*/g/V/+.out(knows).out(created)>>name.count()")
+                .asCode()
+                .rewrite();
         assertEquals(1, wildcardCount.insts().size());
         assertEquals("g.V().out('knows').out('created').values('name').count()", script(wildcardCount));
         // a run with NO seed (a chain applied to a variable) maps the elements it is handed
-        final Code mapped = studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer
-                .parse("out(knows).outE(created)").asCode().rewrite();
+        final Code mapped = studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer.parse(
+                        "out(knows).outE(created)")
+                .asCode()
+                .rewrite();
         assertEquals(1, mapped.insts().size(), "the chain is one mapped call");
         assertEquals("out('knows').outE('created')", script(mapped));
         assertEquals("rec", gremlinCall(mapped).tid().dom().name(), "a mapped call consumes element recs");
         // ...and a mapped run leaves a barrier to mtron: count over the union, not per element
-        final Code mappedCount = studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer
-                .parse("out(knows).out(created)>>name.count()").asCode().rewrite();
+        final Code mappedCount = studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer.parse(
+                        "out(knows).out(created)>>name.count()")
+                .asCode()
+                .rewrite();
         assertEquals(2, mappedCount.insts().size(), "the walk is one call, the count stays in mtron");
-        assertEquals(1, mappedCount.insts().stream()
-                        .filter(inst -> inst.tid().name().equals("count")).count(),
+        assertEquals(
+                1,
+                mappedCount.insts().stream()
+                        .filter(inst -> inst.tid().name().equals("count"))
+                        .count(),
                 "the barrier survives as a mtron instruction");
         // with a concrete seed even ONE hop is a single round trip
-        final Code hop = studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer
-                .parse("*/g/V/1.outE(knows)").asCode().rewrite();
+        final Code hop = studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer.parse("*/g/V/1.outE(knows)")
+                .asCode()
+                .rewrite();
         assertEquals(1, hop.insts().size());
         assertEquals("g.V(1).outE('knows')", script(hop));
         // ...and a wildcard single hop folds too
-        final Code wildcardHop = studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer
-                .parse("*/g/V/+.outE(knows)").asCode().rewrite();
+        final Code wildcardHop = studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer.parse(
+                        "*/g/V/+.outE(knows)")
+                .asCode()
+                .rewrite();
         assertEquals(1, wildcardHop.insts().size());
         assertEquals("g.V().outE('knows')", script(wildcardHop));
     }
@@ -742,20 +846,30 @@ public class TinkerGrphSpaceTest extends AbstractGrphSpaceTest implements SweepT
      * span left on its step and the scripts of the calls around it.
      */
     @ParameterizedTest
-    @CsvSource(value = {
-            "*/g/V/4.{-1}out()>>name                            % -1   % []",
-            "*/g/V/5.{-2,0}out()>>name                          % -2,0 % []",
-            "*/g/V/1.out(created).{-1}out(created).out()>>name  % -1   % [g.V(1).out('created'), out().values('name')]",
-            "*/g/V/1.out(knows).{0,1}outE(created).count()      % 0,1  % [g.V(1).out('knows')]",
-            "*/g/V/1.out(knows).{0,1}out{2}().out()>>name       % 0,1  % [g.V(1).out('knows'), out().values('name')]",
-    }, delimiter = '%')
+    @CsvSource(
+            value = {
+                "*/g/V/4.{-1}out()>>name                            % -1   % []",
+                "*/g/V/5.{-2,0}out()>>name                          % -2,0 % []",
+                "*/g/V/1.out(created).{-1}out(created).out()>>name  % -1   % [g.V(1).out('created'), out().values('name')]",
+                "*/g/V/1.out(knows).{0,1}outE(created).count()      % 0,1  % [g.V(1).out('knows')]",
+                "*/g/V/1.out(knows).{0,1}out{2}().out()>>name       % 0,1  % [g.V(1).out('knows'), out().values('name')]",
+            },
+            delimiter = '%')
     void testASpanBreaksTheRun(final String code, final String span, final String scripts) {
-        final Code compiled = studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer.parse(code).asCode().rewrite();
-        assertTrue(compiled.insts().stream().anyMatch(inst -> cInt.of(span).equals(inst.tid().s())),
+        final Code compiled = studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer.parse(code)
+                .asCode()
+                .rewrite();
+        assertTrue(
+                compiled.insts().stream()
+                        .anyMatch(inst -> cInt.of(span).equals(inst.tid().s())),
                 () -> "the span stays on its step: " + compiled);
-        assertEquals(scripts, compiled.insts().stream()
+        assertEquals(
+                scripts,
+                compiled.insts().stream()
                         .filter(inst -> inst.tid().name().equals("gremlin"))
-                        .map(inst -> inst.arg((int) inst.args().count() - 1).strValue()).toList().toString(),
+                        .map(inst -> inst.arg((int) inst.args().count() - 1).strValue())
+                        .toList()
+                        .toString(),
                 () -> "the steps around the span are pushed down apart: " + compiled);
     }
 
@@ -769,8 +883,10 @@ public class TinkerGrphSpaceTest extends AbstractGrphSpaceTest implements SweepT
     public void testTheDomCheckOffKeepsTheWalksCount() {
         try {
             Machine.current().compiler().typer().at("check/inst_dom", BOOL_FALSE, Poly.MUTABLE);
-            AbstractMetatronTest.checkCodeParseApply(LOG, "*/g/V/1.{*}out()>>name", "{'marko','vadas','josh','lop','ripple','lop'}");
-            AbstractMetatronTest.checkCodeParseApply(LOG, "*/g/V/1.{-2,0}in()>>name", "{'marko','vadas','josh','lop','ripple','lop'}");
+            AbstractMetatronTest.checkCodeParseApply(
+                    LOG, "*/g/V/1.{*}out()>>name", "{'marko','vadas','josh','lop','ripple','lop'}");
+            AbstractMetatronTest.checkCodeParseApply(
+                    LOG, "*/g/V/1.{-2,0}in()>>name", "{'marko','vadas','josh','lop','ripple','lop'}");
             AbstractMetatronTest.checkCodeParseApply(LOG, "*/g/V/3.branch(id(),id())>>name", "{2}'lop'");
         } finally {
             Machine.current().compiler().typer().at("check/inst_dom", BOOL_TRUE, Poly.MUTABLE);
@@ -787,30 +903,51 @@ public class TinkerGrphSpaceTest extends AbstractGrphSpaceTest implements SweepT
     public void testThePushdownIsSwitchedOffThroughTheInstsetDoor() {
         final Machine parent = Machine.current();
         final Inst pushdown = parent.instset().rewrites().stream()
-                .filter(rewrite -> "gremlin_pushdown".equals(rewrite.tid().name())).findFirst().orElseThrow();
+                .filter(rewrite -> "gremlin_pushdown".equals(rewrite.tid().name()))
+                .findFirst()
+                .orElseThrow();
         final String chain = "*/g/V/1.out()>>name";
-        assertEquals("g.V(1).out().values('name')", script(studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer
-                .parse(chain).asCode().rewrite()), "on, the chain is one gremlin call");
+        assertEquals(
+                "g.V(1).out().values('name')",
+                script(studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer.parse(chain)
+                        .asCode()
+                        .rewrite()),
+                "on, the chain is one gremlin call");
 
         final Machine child = parent.push(f("~::pushdown_door::"));
         try {
-            final Obj off = Machine.evaluate("*~::instset/rewrite/gremlin_pushdown.inactive().to(~::instset/rewrite/gremlin_pushdown)");
+            final Obj off = Machine.evaluate(
+                    "*~::instset/rewrite/gremlin_pushdown.inactive().to(~::instset/rewrite/gremlin_pushdown)");
             assertFalse(off.isFail(), () -> "the door takes the shadow: " + off);
             final Obj listed = Machine.evaluate("*~::instset/rewrite/gremlin_pushdown");
-            assertEquals(1, listed.stream().count(), () -> "the pool lists the pushdown once, never beside its shadow: " + listed);
+            assertEquals(
+                    1,
+                    listed.stream().count(),
+                    () -> "the pool lists the pushdown once, never beside its shadow: " + listed);
             assertEquals(pushdown, Inst.Helper.shadowed(listed.asInst()), "and lists it as off");
-            final Code walk = studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer.parse(chain).asCode().rewrite();
-            assertTrue(walk.insts().stream().noneMatch(inst -> inst.tid().name().equals("gremlin")),
+            final Code walk = studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer.parse(chain)
+                    .asCode()
+                    .rewrite();
+            assertTrue(
+                    walk.insts().stream().noneMatch(inst -> inst.tid().name().equals("gremlin")),
                     () -> "off, no run is pushed down: " + walk);
-            assertTrue(walk.insts().stream().anyMatch(inst -> inst.tid().name().equals("out")),
+            assertTrue(
+                    walk.insts().stream().anyMatch(inst -> inst.tid().name().equals("out")),
                     () -> "and the walk stays mtron's: " + walk);
             AbstractMetatronTest.checkCodeParseApply(LOG, chain, "{'vadas','josh','lop'}");
             assertTrue(parent.instset().rewrites().contains(pushdown), "the enclosing machine keeps its pushdown");
 
             Machine.evaluate("*~::instset/rewrite/gremlin_pushdown.active().to(~::instset/rewrite/gremlin_pushdown)");
-            assertEquals(pushdown, Machine.evaluate("*~::instset/rewrite/gremlin_pushdown"), "writing back the inherited rewrite removes the override");
-            assertEquals("g.V(1).out().values('name')", script(studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer
-                    .parse(chain).asCode().rewrite()), "on again, the chain is one gremlin call");
+            assertEquals(
+                    pushdown,
+                    Machine.evaluate("*~::instset/rewrite/gremlin_pushdown"),
+                    "writing back the inherited rewrite removes the override");
+            assertEquals(
+                    "g.V(1).out().values('name')",
+                    script(studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer.parse(chain)
+                            .asCode()
+                            .rewrite()),
+                    "on again, the chain is one gremlin call");
 
             Machine.evaluate("*~::instset/rewrite/gremlin_pushdown.inactive().to(~::instset/rewrite/gremlin_pushdown)");
             Machine.evaluate("~::instset/rewrite/gremlin_pushdown -> noobj");
@@ -827,23 +964,26 @@ public class TinkerGrphSpaceTest extends AbstractGrphSpaceTest implements SweepT
      * edge passes when its label is among them. Each row: the chain % its answer.
      */
     @ParameterizedTest
-    @CsvSource(value = {
-            "*/g/V/2.inE()>>weight                       % 0.5",
-            "*/g/V/2.inE(knows)>>weight                  % 0.5",
-            "*/g/V/2.inE(created)                        % noobj",
-            "*/g/V/2.inE(created,knows)>>weight          % 0.5",
-            "*/g/V/1.outE(created)>>weight               % 0.4",
-            "*/g/V/1.out(knows,created)>>name            % {'vadas','josh','lop'}",
-            "*/g/V/1.outE().inV(knows)>>name             % {'vadas','josh'}",
-            "*/g/V/1.outE().inV(knows,created)>>name     % {'vadas','josh','lop'}",
-            "*/g/V/3.inE().outV(knows)                   % noobj",
-            "*/g/V/4.bothE().bothV(knows)>>name          % {'marko','josh'}",
-    }, delimiter = '%')
+    @CsvSource(
+            value = {
+                "*/g/V/2.inE()>>weight                       % 0.5",
+                "*/g/V/2.inE(knows)>>weight                  % 0.5",
+                "*/g/V/2.inE(created)                        % noobj",
+                "*/g/V/2.inE(created,knows)>>weight          % 0.5",
+                "*/g/V/1.outE(created)>>weight               % 0.4",
+                "*/g/V/1.out(knows,created)>>name            % {'vadas','josh','lop'}",
+                "*/g/V/1.outE().inV(knows)>>name             % {'vadas','josh'}",
+                "*/g/V/1.outE().inV(knows,created)>>name     % {'vadas','josh','lop'}",
+                "*/g/V/3.inE().outV(knows)                   % noobj",
+                "*/g/V/4.bothE().bothV(knows)>>name          % {'marko','josh'}",
+            },
+            delimiter = '%')
     public void testALabelFiltersTheSamePushedDownOrWalked(final String chain, final String expected) {
         AbstractMetatronTest.checkCodeParseApply(LOG, chain.trim(), expected.trim());
         final Machine child = Machine.current().push(f("~::labels_walked::"));
         try {
-            final Obj off = Machine.evaluate("*~::instset/rewrite/gremlin_pushdown.inactive().to(~::instset/rewrite/gremlin_pushdown)");
+            final Obj off = Machine.evaluate(
+                    "*~::instset/rewrite/gremlin_pushdown.inactive().to(~::instset/rewrite/gremlin_pushdown)");
             assertFalse(off.isFail(), () -> "the door takes the shadow: " + off);
             AbstractMetatronTest.checkCodeParseApply(LOG, chain.trim(), expected.trim());
         } finally {
@@ -852,55 +992,63 @@ public class TinkerGrphSpaceTest extends AbstractGrphSpaceTest implements SweepT
     }
 
     @ParameterizedTest
-    @CsvSource(value = {
-            // ── wildcard counts (no ID needed) ──
-            "*/g/V/+.count()                                                                % 6",
-            "*/g/E/+.count()                                                                % 6",
-            // ── wildcard traversals ── (+ walks the vertices; # answers only leaves, the property values: Marko, 2026-11-19)
-            "*/g/V/+>>name                                                                  % {\"marko\",\"josh\",\"peter\",\"lop\",\"vadas\",\"ripple\"}",
-            "*/g/V/+/OUT.count()                                                              % 6",
-            "*/g/V/+.outE().count()                                                        % 6",
-            "*/g/V/+>>OUT/+.count()                                                          % 6",
-            "*/g/V/+>>OUT/+>>+.count()                                                       % 6",
-            "/g.-<[mult(V/+).*(_).count(),mult(E/+).*(_).count()]                           % [6,6]",
-    }, delimiter = '%')
+    @CsvSource(
+            value = {
+                // ── wildcard counts (no ID needed) ──
+                "*/g/V/+.count()                                                                % 6",
+                "*/g/E/+.count()                                                                % 6",
+                // ── wildcard traversals ── (+ walks the vertices; # answers only leaves, the property values: Marko,
+                // 2026-11-19)
+                "*/g/V/+>>name                                                                  % {\"marko\",\"josh\",\"peter\",\"lop\",\"vadas\",\"ripple\"}",
+                "*/g/V/+/OUT.count()                                                              % 6",
+                "*/g/V/+.outE().count()                                                        % 6",
+                "*/g/V/+>>OUT/+.count()                                                          % 6",
+                "*/g/V/+>>OUT/+>>+.count()                                                       % 6",
+                "/g.-<[mult(V/+).*(_).count(),mult(E/+).*(_).count()]                           % [6,6]",
+            },
+            delimiter = '%')
     public void testIdTraversals(final String code, final String expected) {
-        LOG.debug(studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer.parse(code).resolve(this.space));
+        LOG.debug(studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer.parse(code)
+                .resolve(this.space));
         AbstractMetatronTest.checkCodeParseApply(LOG, code, expected);
     }
 
     @ParameterizedTest
-    @CsvSource(value = {
-            "@/g/V/1>>=[name=>'bill']                                  % */g/V/1/name                      % \"bill\"",
-            // property set → read back
-            "@/g/V/1>>=[age=>99]                                       % */g/V/1/age                        % 99",
-            "@/g/V/1>>=[age=>29]                                       % */g/V/1/age                        % 29",
-            // property delete → read back noobj
-            "@/g/V/1>>=[age=>none]                                     % */g/V/1/age                        % <ERROR>",
-            "@/g/V/1>>=[age=>29]                                       % */g/V/1/age                        % 29",
-            "@/g/V/1>>=[age=>+10]                                      % */g/V/1/age                        % 39",
-            "@/g/V/1>>=[age=><<.>>name.select('.')>-.count()]           % */g/V/1/age                        % 5",
-            "@/g/V/1>>=[name=>\"dr.marko\"]                            % */g/V/1/name                       % \"dr.marko\"",
-    }, delimiter = '%')
+    @CsvSource(
+            value = {
+                "@/g/V/1>>=[name=>'bill']                                  % */g/V/1/name                      % \"bill\"",
+                // property set → read back
+                "@/g/V/1>>=[age=>99]                                       % */g/V/1/age                        % 99",
+                "@/g/V/1>>=[age=>29]                                       % */g/V/1/age                        % 29",
+                // property delete → read back noobj
+                "@/g/V/1>>=[age=>none]                                     % */g/V/1/age                        % <ERROR>",
+                "@/g/V/1>>=[age=>29]                                       % */g/V/1/age                        % 29",
+                "@/g/V/1>>=[age=>+10]                                      % */g/V/1/age                        % 39",
+                "@/g/V/1>>=[age=><<.>>name.select('.')>-.count()]           % */g/V/1/age                        % 5",
+                "@/g/V/1>>=[name=>\"dr.marko\"]                            % */g/V/1/name                       % \"dr.marko\"",
+            },
+            delimiter = '%')
     public void testGraphMutations(final String mutation, final String readCode, final String expected) {
         AbstractMetatronTest.checkCodeEvaluate(LOG, mutation, readCode, expected);
     }
 
     @ParameterizedTest
-    @CsvSource(value = {
-            "@/g/V/1>>=[age=>23]                                               % */g/V/1>>age                     % 23",
-            "@/g/V/1>>=[age=>+10]                                              % */g/V/1>>age                     % 39",
-            "*/g/V/1                                                           % */g/V/1>>age                     % 29",
-            "@/g/V/1>>=[age=>none]                                             % */g/V/1>>age                     % <ERROR>",
-            "@/g/V/1>>=[age=>-<[_]>-]                                          % */g/V/1>>age                     % 29",
-            "@/g/V/1>>=[age=>-<[_,_]>-.sum()]                                  % */g/V/1>>age                     % 58",
-            "@/g/V/1>>=[age=>_]                                                % */g/V/1>>age                     % 29",
-            "@/g/V/1>>=[name=>-<[_,<<.>>age.as(str::T)]>-.sum?str<=str{*}()]   % */g/V/1>>name                    % \"marko29\"",
-            "@/g/V/1>>=[age=><<>>name]                                         % */g/V/1>>age                     % <ERROR>",
-            "@/g/V/1>>=[age=>'hello']                                          % */g/V/1>>age                     % <ERROR>",
-            "@/g/V/1>>=+[likes=>food]                                          % */g/V/1>>likes                   % food",
-            "@/g/V/1>>=+[likes=>[!(*/g/V/+.?[name=>'vadas']),!*/g/V/3]]                           % */g/V/1>>likes>-                 % 1-<[*/g/V/2,*/g/V/3]>-",
-    }, delimiter = '%')
+    @CsvSource(
+            value = {
+                "@/g/V/1>>=[age=>23]                                               % */g/V/1>>age                     % 23",
+                "@/g/V/1>>=[age=>+10]                                              % */g/V/1>>age                     % 39",
+                "*/g/V/1                                                           % */g/V/1>>age                     % 29",
+                "@/g/V/1>>=[age=>none]                                             % */g/V/1>>age                     % <ERROR>",
+                "@/g/V/1>>=[age=>-<[_]>-]                                          % */g/V/1>>age                     % 29",
+                "@/g/V/1>>=[age=>-<[_,_]>-.sum()]                                  % */g/V/1>>age                     % 58",
+                "@/g/V/1>>=[age=>_]                                                % */g/V/1>>age                     % 29",
+                "@/g/V/1>>=[name=>-<[_,<<.>>age.as(str::T)]>-.sum?str<=str{*}()]   % */g/V/1>>name                    % \"marko29\"",
+                "@/g/V/1>>=[age=><<>>name]                                         % */g/V/1>>age                     % <ERROR>",
+                "@/g/V/1>>=[age=>'hello']                                          % */g/V/1>>age                     % <ERROR>",
+                "@/g/V/1>>=+[likes=>food]                                          % */g/V/1>>likes                   % food",
+                "@/g/V/1>>=+[likes=>[!(*/g/V/+.?[name=>'vadas']),!*/g/V/3]]                           % */g/V/1>>likes>-                 % 1-<[*/g/V/2,*/g/V/3]>-",
+            },
+            delimiter = '%')
     public void testVertexUpdate(final String update, final String select, final String expected) {
         AbstractMetatronTest.checkCodeEvaluate(LOG, update, select, expected);
     }
@@ -916,11 +1064,20 @@ public class TinkerGrphSpaceTest extends AbstractGrphSpaceTest implements SweepT
     @Test
     public void testAPropertyAddedToOneElementLeavesTheRestInTheType() {
         final studio.phaseshift.metatron.isa.m.db.grph.space.grphSpace gs =
-                (studio.phaseshift.metatron.isa.m.db.grph.space.grphSpace) Machine.current().memory().getSpaceFor(f("/g"));
+                (studio.phaseshift.metatron.isa.m.db.grph.space.grphSpace)
+                        Machine.current().memory().getSpaceFor(f("/g"));
         final fURI petName = SchemaSpace.Helper.address(gs, "pet").addQ(QCollection.TYPEQ);
         final String pet = ObjmtronSerializer.typeName(petName) + "::T";
-        gs.sjvm().addV("pet").property(org.apache.tinkerpop.gremlin.structure.T.id, 100).property("name", "rex").next();
-        gs.sjvm().addV("pet").property(org.apache.tinkerpop.gremlin.structure.T.id, 101).property("name", "fido").next();
+        gs.sjvm()
+                .addV("pet")
+                .property(org.apache.tinkerpop.gremlin.structure.T.id, 100)
+                .property("name", "rex")
+                .next();
+        gs.sjvm()
+                .addV("pet")
+                .property(org.apache.tinkerpop.gremlin.structure.T.id, 101)
+                .property("name", "fido")
+                .next();
         AbstractMetatronTest.checkCodeEvaluate(LOG, "@/g/V/100>>=+[age=>3]", "*/g/V/100.?" + pet + ">>age", "3");
         AbstractMetatronTest.checkCodeParseApply(LOG, "*/g/V/101.?" + pet + ">>name", "'fido'");
         AbstractMetatronTest.checkCodeParseApply(LOG, "{[name=>'kit'],[age=>2]}.isa(" + pet + ").count()", "1");
@@ -937,21 +1094,34 @@ public class TinkerGrphSpaceTest extends AbstractGrphSpaceTest implements SweepT
     @Test
     public void testVAndETypeqAnswerTheirLabelsTypes() {
         final grphSpace gs = (grphSpace) Machine.current().memory().getSpaceFor(f("/g"));
-        gs.sjvm().addV("ferret").property(org.apache.tinkerpop.gremlin.structure.T.id, 300).property("name", "fizz").next();
+        gs.sjvm()
+                .addV("ferret")
+                .property(org.apache.tinkerpop.gremlin.structure.T.id, 300)
+                .property("name", "fizz")
+                .next();
         try {
             final Set<Obj> vertices = Machine.read(f("/g/V?typeq")).stream().collect(Collectors.toSet());
             final Set<Obj> edges = Machine.read(f("/g/E?typeq")).stream().collect(Collectors.toSet());
             for (final String label : List.of("person", "software", "ferret")) {
                 final Obj declared = SchemaSpace.Helper.records(SchemaSpace.Helper.type(gs, label));
-                assertTrue(vertices.contains(declared) && !edges.contains(declared), label + " is a vertex label: " + vertices);
+                assertTrue(
+                        vertices.contains(declared) && !edges.contains(declared),
+                        label + " is a vertex label: " + vertices);
             }
             for (final String label : List.of("knows", "created")) {
                 final Obj declared = SchemaSpace.Helper.records(SchemaSpace.Helper.type(gs, label));
-                assertTrue(edges.contains(declared) && !vertices.contains(declared), label + " is an edge label: " + edges);
+                assertTrue(
+                        edges.contains(declared) && !vertices.contains(declared),
+                        label + " is an edge label: " + edges);
             }
             final Map<fURI, Obj> labels = new LinkedHashMap<>();
-            Machine.read(f("/g/?typeq")).stream().forEach(arrow -> labels.put(arrow.asRel().first().uriValue(), arrow.asRel().second()));
-            assertEquals(Machine.read(f("/g/ferret?typeq")), labels.get(f("ferret")), "the root's branch keys each label: " + labels.keySet());
+            Machine.read(f("/g/?typeq")).stream()
+                    .forEach(arrow -> labels.put(
+                            arrow.asRel().first().uriValue(), arrow.asRel().second()));
+            assertEquals(
+                    Machine.read(f("/g/ferret?typeq")),
+                    labels.get(f("ferret")),
+                    "the root's branch keys each label: " + labels.keySet());
         } finally {
             gs.sjvm().V(300).drop().iterate();
             Machine.write(f("/g/ferret?typeq"), noobj());
@@ -967,21 +1137,26 @@ public class TinkerGrphSpaceTest extends AbstractGrphSpaceTest implements SweepT
     public void testATypeAtALabelsPathDeclaresItAtItsTypeq() {
         ObjmtronSerializer.parse("rec::T[?[name=>str::T,legs=>int::T]]@critter").apply();
         try {
-            assertFalse(Machine.write(f("/g/critter"), ObjmtronSerializer.parse("critter::T")).isFail());
+            assertFalse(Machine.write(f("/g/critter"), ObjmtronSerializer.parse("critter::T"))
+                    .isFail());
             AbstractMetatronTest.checkCodeParseApply(LOG, "*/g/critter?typeq", "{2}critter{*}::T");
             AbstractMetatronTest.checkCodeParseApply(LOG, "/g/critter/200 -> [name=>'spot']", "<ERROR>");
-            AbstractMetatronTest.checkCodeParseApply(LOG, "/g/critter/201 -> [name=>'charlotte',legs=>8]", "[name=>'charlotte',legs=>8]");
+            AbstractMetatronTest.checkCodeParseApply(
+                    LOG, "/g/critter/201 -> [name=>'charlotte',legs=>8]", "[name=>'charlotte',legs=>8]");
         } finally {
             Machine.write(f("/g/critter/201"), noobj());
             Machine.write(f("/g/critter").addQ(QCollection.TYPEQ), noobj());
         }
     }
 
-    @Disabled("addE works; but */g/V/2 reads person::[name=>'vadas',age=>27] with no vid, where out(likes) answers it @/g/V/2 (checked 2026-11-16)")
+    @Disabled(
+            "addE works; but */g/V/2 reads person::[name=>'vadas',age=>27] with no vid, where out(likes) answers it @/g/V/2 (checked 2026-11-16)")
     @ParameterizedTest
-    @CsvSource(value = {
-            "*/g/V/1.addE(likes,*/g/V/2)                                       % */g/V/1.out(likes)                     % */g/V/2",
-    }, delimiter = '%')
+    @CsvSource(
+            value = {
+                "*/g/V/1.addE(likes,*/g/V/2)                                       % */g/V/1.out(likes)                     % */g/V/2",
+            },
+            delimiter = '%')
     public void testAddVertex(final String update, final String select, final String expected) {
         AbstractMetatronTest.checkCodeEvaluate(LOG, update, select, expected);
     }

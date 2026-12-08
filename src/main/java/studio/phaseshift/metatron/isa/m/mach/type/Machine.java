@@ -18,6 +18,24 @@
 
 package studio.phaseshift.metatron.isa.m.mach.type;
 
+import static studio.phaseshift.metatron.BootLoader.ROOT_MACHINE;
+import static studio.phaseshift.metatron.Tokens.*;
+import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
+import static studio.phaseshift.metatron.isa.m.mach.machInstSet.MACH_MACHINE_TID;
+import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
+import static studio.phaseshift.metatron.isa.m.type.impl.MObjs.objs;
+import static studio.phaseshift.metatron.isa.m.type.impl.MStr.str;
+import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
+
+import java.io.Closeable;
+import java.io.File;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.util.*;
+import java.util.concurrent.atomic.AtomicInteger;
+import java.util.function.Consumer;
+import java.util.function.Supplier;
+import java.util.stream.Stream;
 import studio.phaseshift.metatron.BootLoader;
 import studio.phaseshift.metatron.furi.QProc;
 import studio.phaseshift.metatron.furi.c.cInt;
@@ -43,25 +61,6 @@ import studio.phaseshift.metatron.isa.m.type.*;
 import studio.phaseshift.metatron.isa.m.type.impl.MRec;
 import studio.phaseshift.metatron.util.CommonUtil;
 import studio.phaseshift.metatron.util.MTronException;
-
-import java.io.Closeable;
-import java.io.File;
-import java.io.IOException;
-import java.nio.file.Files;
-import java.util.*;
-import java.util.concurrent.atomic.AtomicInteger;
-import java.util.function.Consumer;
-import java.util.function.Supplier;
-import java.util.stream.Stream;
-
-import static studio.phaseshift.metatron.BootLoader.ROOT_MACHINE;
-import static studio.phaseshift.metatron.Tokens.*;
-import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
-import static studio.phaseshift.metatron.isa.m.mach.machInstSet.MACH_MACHINE_TID;
-import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
-import static studio.phaseshift.metatron.isa.m.type.impl.MObjs.objs;
-import static studio.phaseshift.metatron.isa.m.type.impl.MStr.str;
-import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 
 /**
  * Machine: a SPACE OF SPACES -- the address space resolution happens in. Its members ({@code instset}, {@code memory},
@@ -148,11 +147,9 @@ public interface Machine extends Rec, AutoCloseable {
     // the route table -- is Memory's, reached through memory().
 
     static Obj read(final fURI vid) {
-        if (null == ROOT_MACHINE)
-            return noobj();
+        if (null == ROOT_MACHINE) return noobj();
         // Ordinary branches add their answers. A named read keeps the matched walks under their shared heads.
-        if (vid.hasBranches() || null != vid.firstTag())
-            return Space.Helper.readPaths(vid, Machine::read);
+        if (vid.hasBranches() || null != vid.firstTag()) return Space.Helper.readPaths(vid, Machine::read);
         // Authority dispatch comes FIRST, before the handoff to Memory: an address carrying an authority a peer has
         // declared is that peer's to answer, and Memory only ever sees an address already localized. Network.read
         // answers noobj for an address with no authority, or one whose authority is not in the roster, so the local
@@ -171,8 +168,7 @@ public interface Machine extends Rec, AutoCloseable {
         final fURI name = Helper.align(machine, vid);
         // A SUM OF NAMES ALIGNS TO A SUM OF ORIGINS (//{ginger,chibi}/a, //+/a: Network.alignPrefix), read term by term
         // as a written sum is
-        if (name.hasBranches())
-            return Machine.read(name);
+        if (name.hasBranches()) return Machine.read(name);
         // THE NETWORK'S Q-PROCS APPLY HERE, not inside Network: the layer is the one place a vid is handed to a
         // source, so a `?subq` on a peer address registers in THIS VM (the layer's pre_write consumes the write)
         // instead of riding the wire and registering on the peer.
@@ -180,11 +176,8 @@ public interface Machine extends Rec, AutoCloseable {
         // must not run for an address the network does not claim — otherwise the network's subq would capture a
         // purely local `?subq` registration that belongs to the space covering it.
         final Network network = machine.network();
-        final Obj dispatched = !name.hasHost()
-                ? noobj()
-                : QProc.Layer.read(network, name, () -> network.read(name));
-        if (!dispatched.isNoObj())
-            return dispatched;
+        final Obj dispatched = !name.hasHost() ? noobj() : QProc.Layer.read(network, name, () -> network.read(name));
+        if (!dispatched.isNoObj()) return dispatched;
         // A MACHINE IS NEVER ITS OWN PEER (Marko, 2026-11-28): a machine address no peer answered that reaches this
         // machine's own listener (Network.Helper.reachesSelf, as a cut to it runs here) is read here, as the peer would
         // read the localized address it is sent, so a route takes its next hop from this machine. The address named its
@@ -197,7 +190,8 @@ public interface Machine extends Rec, AutoCloseable {
             // is not an address; its `?analq` is the socket's own metrics, answered above by the network's layer).
             // Localizing those to the machine root would spill the whole machine rec for a read of the socket.
             final Listener socket = Network.Helper.listenerFor(name.origin());
-            if (null != socket && (name.qLess().equals(socket.origin()) || name.qLess().equals(socket.pattern())))
+            if (null != socket
+                    && (name.qLess().equals(socket.origin()) || name.qLess().equals(socket.pattern())))
                 return socket.read(name);
             return Machine.read(name.localize().q(HOP, 0));
         }
@@ -215,8 +209,7 @@ public interface Machine extends Rec, AutoCloseable {
             throw MTronException.keepInterrupt(e);
         }
         final Obj read;
-        if (!inMemory.isNoObj())
-            read = inMemory;
+        if (!inMemory.isNoObj()) read = inMemory;
         else {
             // ... AND A READ READS INSTRUCTION MEMORY. A read is the language's ONE way in, so it answers from the
             // machine's own instset when data memory has nothing: that is where an instruction, a type or a declared
@@ -226,13 +219,13 @@ public interface Machine extends Rec, AutoCloseable {
             // It is asked on a MISS rather than before memory because an ISA read scans that ISA's tables and walks the
             // machine chain, and every read in the VM comes through this method; memory's lookup already answers each
             // library's own jurisdiction, so this union read is what answers the rest (a frame's own level).
-            if (Helper.isReadingInstructionMemory())
-                return noobj();
+            if (Helper.isReadingInstructionMemory()) return noobj();
             Helper.readingInstructionMemory(true);
             try {
                 // readDeclared, NOT read: this is a FALLBACK, and a fallback must not cause work on the reader's
                 // behalf. An instset may implement read() as "materialize me, then answer" (the schema instset a
-                // SchemaSpace kept until 2026-12-06 inferred a collection's type on demand, right for a deliberate read)
+                // SchemaSpace kept until 2026-12-06 inferred a collection's type on demand, right for a deliberate
+                // read)
                 // — asking that here triggered a catalog walk from a logger's type lookup while a tbleSpace was still
                 // constructing, and the database connection was not open yet.
                 read = machine.instset().readDeclared(name);
@@ -240,11 +233,15 @@ public interface Machine extends Rec, AutoCloseable {
                 Helper.readingInstructionMemory(false);
             }
         }
-        // A CONTRACT READ ANSWERS ITS WINNERS (Marko, 2026-12-02: "the ultimate gatekeeper for all data access by uri").
+        // A CONTRACT READ ANSWERS ITS WINNERS (Marko, 2026-12-02: "the ultimate gatekeeper for all data access by
+        // uri").
         // Memory's most specific claimant and the instset's union both answer every contract a dom admits, ranked; the
-        // door answers those the best ties with, so *as?datetime<=uri is datetime's cast alone, never uri's own as well.
+        // door answers those the best ties with, so *as?datetime<=uri is datetime's cast alone, never uri's own as
+        // well.
         // A ranking is one family's: a patterned name (/m/inst/+) is answered whole (Typer.Helper.winners)
-        return name.hasDom() && !name.hasPattern() ? objs(Typer.Helper.winners(read.stream().toList(), name)) : read;
+        return name.hasDom() && !name.hasPattern()
+                ? objs(Typer.Helper.winners(read.stream().toList(), name))
+                : read;
     }
 
     static Obj read(final String vid) {
@@ -252,16 +249,15 @@ public interface Machine extends Rec, AutoCloseable {
     }
 
     static Obj write(final fURI vid, final Obj obj) {
-        if (null == ROOT_MACHINE)
-            return noobj();
+        if (null == ROOT_MACHINE) return noobj();
         // ~ IS RESOLVED BEFORE ANYTHING ELSE (Marko, 2026-12-05: "any ~ gets resolved to its absolute form and then
-        // matters proceed from there...for all ~ uris"): the branch split, the alignment, the network and memory all see
+        // matters proceed from there...for all ~ uris"): the branch split, the alignment, the network and memory all
+        // see
         // the absolute address, so a peer never receives a ~. An obj written where its own vid says it goes takes the
         // absolute form too, as a writer's anchor: "we should never save ~ relative uris to the vid of an obj"
         if (Helper.fromHere(vid)) {
             final fURI located = Helper.locate(Machine.current().vid(), vid);
-            if (vid.equals(obj.vid()))
-                obj.selfVID(located);
+            if (vid.equals(obj.vid())) obj.selfVID(located);
             return Machine.write(located, obj);
         }
         // ... and a write to a branch uri writes each of its terms through this door again, each its own copy, as if
@@ -284,8 +280,7 @@ public interface Machine extends Rec, AutoCloseable {
         // aligned form lands, on the wire and in the index alike.
         final fURI name = Helper.align(machine, vid);
         // ... and a sum of names, written term by term as a written sum is (see read)
-        if (name.hasBranches())
-            return Machine.write(name, obj);
+        if (name.hasBranches()) return Machine.write(name, obj);
         // the same layer as read, under the same host gate: a write the network's q-procs answer (a `?subq`
         // registration) never reaches the wire, and the write's own answer is the network's reply. What crosses the
         // wire is STRIPPED (Space.Helper.strip): a vid of ours shipped in the value would be built on the far side as
@@ -294,8 +289,7 @@ public interface Machine extends Rec, AutoCloseable {
         final Obj dispatched = !name.hasHost()
                 ? noobj()
                 : QProc.Layer.write(network, name, obj, () -> network.write(name, Space.Helper.strip(obj)));
-        if (!dispatched.isNoObj())
-            return dispatched;
+        if (!dispatched.isNoObj()) return dispatched;
         // a machine address that reaches this machine is written here, marked placed, as Machine.read reads it
         if (Network.Helper.reachesSelf(name))
             return Machine.write(name.localize().q(HOP, 0), obj);
@@ -326,7 +320,6 @@ public interface Machine extends Rec, AutoCloseable {
     public static Obj parse(final String source) {
         return Machine.current().compiler().parser().apply(str(source));
     }
-
 
     /**
      * Compile {@code source} (parse → rewrite → resolve → type) and run it on this machine.
@@ -372,7 +365,8 @@ public interface Machine extends Rec, AutoCloseable {
         if (call.isCode()) {
             // wrapStart prepends start(value) for a value lhs; a monadic lhs passes through unchanged and rides
             // START so the monad's loop/state context survives into the processor.
-            final Code compiled = machine.compiler().apply(Code.wrapStart(lhs, call.as())).asCode();
+            final Code compiled =
+                    machine.compiler().apply(Code.wrapStart(lhs, call.as())).asCode();
             return machine.processor().apply(compiled).apply(lhs.isMonad() ? lhs : noobj());
         }
         // single inst: dispatch by the inst's own monad flag. A monadic inst (loop()) receives the monad; a value
@@ -389,7 +383,6 @@ public interface Machine extends Rec, AutoCloseable {
     static boolean loaded() {
         return null != ROOT_MACHINE;
     }
-
 
     // ======================== components ========================
 
@@ -421,7 +414,8 @@ public interface Machine extends Rec, AutoCloseable {
         } else if (proto instanceof Memory) {
             return (Memory) proto;
         } else {
-            final Memory memory = (proto.isInst() || proto.isCall()) ? proto.apply().as() : proto.as();
+            final Memory memory =
+                    (proto.isInst() || proto.isCall()) ? proto.apply().as() : proto.as();
             this.at(uri(MEM), memory, MUTABLE);
             return memory;
         }
@@ -455,7 +449,9 @@ public interface Machine extends Rec, AutoCloseable {
      */
     default Machine push() {
         // an anonymous child is a minted label below here, ~::<label>::
-        return this.push(fURI.Singleton.empty().machine(List.of("~", CommonUtil.mintShortUUID(null, false).toString(), "")));
+        return this.push(fURI.Singleton
+                .empty()
+                .machine(List.of("~", CommonUtil.mintShortUUID(null, false).toString(), "")));
     }
 
     /**
@@ -479,7 +475,9 @@ public interface Machine extends Rec, AutoCloseable {
         // relic of the distribution the law_shard plans replaced. A HOST is the test rather than hasAuthority(),
         // which also demands an explicit port.
         if (null != extension && extension.hasHost())
-            throw MTronException.of("push(%s) names an authority: push creates a machine (a frame), while an authority names a peer — reach another instance by shipping code in a plan (law_shard)", extension);
+            throw MTronException.of(
+                    "push(%s) names an authority: push creates a machine (a frame), while an authority names a peer — reach another instance by shipping code in a plan (law_shard)",
+                    extension);
         final fURI parentVID = this.vid();
         // The ADDRESS ARITHMETIC IS SHARED with move and pop (Helper.machineAddress): `.`, `..` and `~` mean the
         // same thing to all three, so a spelling cannot mean "up" to one instruction and something else to
@@ -492,18 +490,24 @@ public interface Machine extends Rec, AutoCloseable {
         // location DIRECTLY: the push INSTRUCTION resolves the address and pushes from the
         // machine at the location above it (push(~::..::b::) == move(~::..).push(~::b::)).
         if (!childVID.hasMachine() || !Helper.up(childVID).equals(parentVID))
-            throw MTronException.of("push(%s) is no child of %s: resolved %s is not one label below it", extension, parentVID, childVID);
-        // A FRAME ROUTED NOWHERE (popped, while a thread still stands in it) CAN ROUTE NO CHILD, and the push is refused
+            throw MTronException.of(
+                    "push(%s) is no child of %s: resolved %s is not one label below it",
+                    extension, parentVID, childVID);
+        // A FRAME ROUTED NOWHERE (popped, while a thread still stands in it) CAN ROUTE NO CHILD, and the push is
+        // refused
         // before anything is minted, so the thread stays where it stood
         final MachineSpace routing = Helper.space(this);
         if (null == routing)
-            throw MTronException.of("%s is routed nowhere (popped), so %s cannot be pushed from it", parentVID, childVID);
-        // A CHILD'S LABEL NAMES NO PART OF THIS MACHINE (Marko, 2026-12-05: "anything that is a legal uri under the machine
+            throw MTronException.of(
+                    "%s is routed nowhere (popped), so %s cannot be pushed from it", parentVID, childVID);
+        // A CHILD'S LABEL NAMES NO PART OF THIS MACHINE (Marko, 2026-12-05: "anything that is a legal uri under the
+        // machine
         // space's pattern can be mounted in the MachineSpace"): a part is whatever its space answers at the label (a
         // component, its pattern, its route table, a mount)
         final String label = childVID.machine().get(childVID.machine().size() - 2);
         if (!routing.read(Helper.part(parentVID, label)).isNoObj())
-            throw MTronException.of("push(%s): %s is a part of %s, so no child is named %s", extension, label, parentVID, label);
+            throw MTronException.of(
+                    "push(%s): %s is a part of %s, so no child is named %s", extension, label, parentVID, label);
         // THE CHILD OWNS ITS REC. Passing null keeps the clone's OWN copy of the map instead of handing the child
         // this machine's map object. While the map was shared, `machine.at(<component key>)` — which is how an
         // ADDRESS read of `/xyz/instset` is answered — reported the ENCLOSING machine's component, while the
@@ -513,7 +517,9 @@ public interface Machine extends Rec, AutoCloseable {
         // does not walk the parent chain.
         final Machine child = (Machine) this.clone(null, this.tid(), childVID);
         if (child == this)
-            throw MTronException.of("push(%s) cannot mint a child: clone() returned this machine, so the child would BE the parent", extension);
+            throw MTronException.of(
+                    "push(%s) cannot mint a child: clone() returned this machine, so the child would BE the parent",
+                    extension);
         child.parent(this);
         // The child's memory is a union over this machine's memory: its own fresh level over the enclosing one.
         // Parent the union to the CHILD (not to the parent machine): Component.machine() walks parent(), and the
@@ -562,18 +568,29 @@ public interface Machine extends Rec, AutoCloseable {
             CURRENT.set(this);
             throw e;
         }
-        // ... and its own PROCESSOR, NEW (Marko, 2026-11-13: never a clone, which runs no constructor), handed a shallow
+        // ... and its own PROCESSOR, NEW (Marko, 2026-11-13: never a clone, which runs no constructor), handed a
+        // shallow
         // copy of this machine's: a processor indexes the computers its machine mints and holds that machine's fail
-        // stacks (~::proc/comp/<n>, ~::proc/fail), and the constructor makes what it is handed its own -- an empty index
+        // stacks (~::proc/comp/<n>, ~::proc/fail), and the constructor makes what it is handed its own -- an empty
+        // index
         // and stack, a copy of the TRACER (the child traces as this machine did at the push, the fork the compiler's
         // typer gets below), and new meters under the ANALYZER's settings. Minted once the child's space is mounted, so
         // its write at <child>proc is the child's.
         final Processor processor = this.processor();
-        child.jvm().put(uri(PROC), new BasicSwarmProcessor(new LinkedHashMap<>(processor.jvm()), processor.tid(),
-                Helper.part(childVID, PROC)).parent(child));
-        // ... and its own COMPILER (Marko, 2026-11-10): a deep clone of this machine's, stages and all, so a write under
-        // the child's ~::compiler (its selector, a typer check) is the child's alone, and a write this machine makes after the
-        // push stays this machine's. The child compiles as this machine did at the push. Through the setter, which drops
+        child.jvm()
+                .put(
+                        uri(PROC),
+                        new BasicSwarmProcessor(
+                                        new LinkedHashMap<>(processor.jvm()),
+                                        processor.tid(),
+                                        Helper.part(childVID, PROC))
+                                .parent(child));
+        // ... and its own COMPILER (Marko, 2026-11-10): a deep clone of this machine's, stages and all, so a write
+        // under
+        // the child's ~::compiler (its selector, a typer check) is the child's alone, and a write this machine makes
+        // after the
+        // push stays this machine's. The child compiles as this machine did at the push. Through the setter, which
+        // drops
         // the compiler the clone carried in its cache.
         child.compiler(Obj.Helper.deepClone(this.compiler()).<Compiler>as());
         return child;
@@ -588,24 +605,22 @@ public interface Machine extends Rec, AutoCloseable {
      */
     default Machine pop() {
         final Machine machine = CURRENT.get();
-        if (null == machine)
-            return this;
+        if (null == machine) return this;
         // A spawned peer's lifetime is its machine's: a process this machine forked is reaped with the machine (a
         // no-op for a machine that forked none).
         RemotePeerNode.reap(machine);
         final Obj parent = machine.parent();
-        if (!(parent instanceof Machine parentMachine))
-            return this;
+        if (!(parent instanceof Machine parentMachine)) return this;
         machine.close();
         CURRENT.set(parentMachine);
-        // POP DISCARDS THE ADDRESS: the route push wrote into the parent's space goes with the frame, or the closed frame
+        // POP DISCARDS THE ADDRESS: the route push wrote into the parent's space goes with the frame, or the closed
+        // frame
         // and its components still answer at its location and the parent still routes to it. Only a move leaves a frame
         // standing at its address.
         // A parent popped first (frames move across threads) has no space left to route through, and a location pushed
         // again since routes the newer machine, whose route stays (MachineSpace.unroute)
         final MachineSpace routing = Helper.space(parentMachine);
-        if (null != routing)
-            routing.unroute(machine.vid(), machine);
+        if (null != routing) routing.unroute(machine.vid(), machine);
         return parentMachine;
     }
 
@@ -644,7 +659,8 @@ public interface Machine extends Rec, AutoCloseable {
             return (Network) proto;
         } else {
             // an instLambda is an Inst whose isCall() is false, so the isInst() arm is what runs a deferred seed
-            final Network network = (proto.isInst() || proto.isCall()) ? proto.apply().as() : proto.as();
+            final Network network =
+                    (proto.isInst() || proto.isCall()) ? proto.apply().as() : proto.as();
             this.at(uri(NET), network, MUTABLE);
             return network;
         }
@@ -663,9 +679,10 @@ public interface Machine extends Rec, AutoCloseable {
      * @return the machine's compiler, creating one if the slot is unbound
      */
     default Compiler compiler() {
-        final Obj protoCompiler = this.atDirect(COMPILER).orThrow(MTronException.of("machine has no compiler: %s", this.type().vid()));
-        if (protoCompiler.isCall())
-            return protoCompiler.apply().as();
+        final Obj protoCompiler = this.atDirect(COMPILER)
+                .orThrow(MTronException.of(
+                        "machine has no compiler: %s", this.type().vid()));
+        if (protoCompiler.isCall()) return protoCompiler.apply().as();
         return protoCompiler.as();
     }
 
@@ -678,15 +695,15 @@ public interface Machine extends Rec, AutoCloseable {
 
     default Machine compiler(final Call templateCompiler) {
         return this.at(uri(COMPILER), templateCompiler, MUTABLE).as();
-
     }
-
 
     /**
      * @return the machine's processor, creating one if the slot is unbound
      */
     default Processor processor() {
-        final Obj protoProcessor = this.atDirect(PROC).orThrow(MTronException.of("machine has no processor: %s", this.type().vid()));
+        final Obj protoProcessor = this.atDirect(PROC)
+                .orThrow(MTronException.of(
+                        "machine has no processor: %s", this.type().vid()));
         return protoProcessor.isCall() ? protoProcessor.apply().as() : protoProcessor.as();
     }
 
@@ -726,17 +743,21 @@ public interface Machine extends Rec, AutoCloseable {
         public static Machine bootstrap(final Machine machine) {
             if (machine.hasVID()) {
                 // This machine's OWN address space, at its location (MachineSpace: the machine, its parts and its data;
-                // the root's also every unlocated address, ruling 9), routed through memory (Marko, 2026-11-05: putting it
+                // the root's also every unlocated address, ruling 9), routed through memory (Marko, 2026-11-05: putting
+                // it
                 // in memory is "necessary and sufficient"). It is PER MACHINE, and no machine's covers another's: the
                 // data dimension is orthogonal to the machine dimension, so ::/# holds none of ::a::/# (Marko,
                 // 2026-12-04), and a data space mounted below a location is more specific than the machine's space.
-                // The space answers the machine at its location live, so the machine is never stored in it: a stored copy
+                // The space answers the machine at its location live, so the machine is never stored in it: a stored
+                // copy
                 // goes stale (a pushed child's kept the processor it had before its own, and its store unrolled the
                 // parent's fails for the child's stacks).
                 final MachineSpace space = new MachineSpace(machine);
-                // A PARENT ROUTES ITS CHILDREN (Marko, 2026-12-05: "the root machine, like any other machine only indexes
+                // A PARENT ROUTES ITS CHILDREN (Marko, 2026-12-05: "the root machine, like any other machine only
+                // indexes
                 // his children through the route=> table"): a pushed machine's space is reached through its parent's
-                // route table, and only a machine with no parent, the root or one built outside push, mounts its space in
+                // route table, and only a machine with no parent, the root or one built outside push, mounts its space
+                // in
                 // its own memory, where it covers every location below it
                 if (!(machine.parent() instanceof Machine parent))
                     machine.memory().addSpace(space);
@@ -744,14 +765,16 @@ public interface Machine extends Rec, AutoCloseable {
                     // a frame whose own route is gone (popped, while a thread still stands in it) can route no child
                     final MachineSpace routing = Helper.space(parent);
                     if (null == routing)
-                        throw MTronException.of("%s is routed nowhere (popped), so %s cannot be pushed from it", parent.vid(), machine.vid());
+                        throw MTronException.of(
+                                "%s is routed nowhere (popped), so %s cannot be pushed from it",
+                                parent.vid(), machine.vid());
                     routing.route(machine.vid(), space);
                 }
-                // THE NETWORK ANSWERS BELOW ITS BRANCH, through the machine's space: every field at its own address and a
+                // THE NETWORK ANSWERS BELOW ITS BRANCH, through the machine's space: every field at its own address and
+                // a
                 // peer or a listener at its key's path, held in the network's store, and a noobj write on a member that
                 // member's retraction. mount stamps the branch; the network is not a space in memory.
-                if (machine.network() instanceof BasicNetwork network)
-                    network.mount(machine);
+                if (machine.network() instanceof BasicNetwork network) network.mount(machine);
                 // this machine's log sink, in its space's ~/sys: a machine with none answers noobj, and
                 // GraphittyObjLogger.doLog then logs every level
                 final fURI vid = machine.vid().resolve().extend(Helper.SYS_DIR.extend(LOGG));
@@ -761,14 +784,15 @@ public interface Machine extends Rec, AutoCloseable {
             return machine;
         }
 
-
         /**
          * A MACHINE'S OWN SPACE: the root's is in its memory's index, at its location, and every other machine's is
          * routed by its parent's (Marko, 2026-12-05), so it is found from the root, one label at a time.
          */
         public static MachineSpace space(final Machine machine) {
             if (!(machine.parent() instanceof Machine parent))
-                return machine.memory().spaces().jvm().get(uri(machine.vid())) instanceof MachineSpace space ? space : null;
+                return machine.memory().spaces().jvm().get(uri(machine.vid())) instanceof MachineSpace space
+                        ? space
+                        : null;
             // a machine below a popped one is routed nowhere: frames move across threads, so any ancestor may be gone
             final MachineSpace above = space(parent);
             return null == above ? null : above.child(machine.vid());
@@ -793,7 +817,8 @@ public interface Machine extends Rec, AutoCloseable {
          * have side effects (a {@code @vid} write mounts a space, e.g. the console), and those effects
          * must be in place before the next statement is read.
          */
-        public static Stream<Obj> evaluate(final File file, final Consumer<FileParseError> exhandler) throws IOException {
+        public static Stream<Obj> evaluate(final File file, final Consumer<FileParseError> exhandler)
+                throws IOException {
             final List<String> lines = Files.readAllLines(file.toPath());
             final String source = lines.stream().reduce("", (a, b) -> a + b + "\n");
             final AtomicInteger lineNumber = new AtomicInteger(0);
@@ -805,11 +830,13 @@ public interface Machine extends Rec, AutoCloseable {
                             .filter(x -> !x.isBlank())
                             .reduce("", (a, b) -> a + b + "\n"))
                     .map(piece -> {
-                        final String line = lines.isEmpty() ? piece : lines.get(Math.min(lineNumber.get(), lines.size() - 1));
+                        final String line =
+                                lines.isEmpty() ? piece : lines.get(Math.min(lineNumber.get(), lines.size() - 1));
                         final Obj parsedPiece = studio.phaseshift.metatron.isa.m.parser.mParser.parse(piece);
                         if (parsedPiece.stream().anyMatch(Obj::isFail)) {
                             // the statement did not parse: report it and take the next split
-                            exhandler.accept(new FileParseError(lineNumber.get(), line, parsedPiece.asFail().asException()));
+                            exhandler.accept(new FileParseError(
+                                    lineNumber.get(), line, parsedPiece.asFail().asException()));
                             return noobj();
                         }
                         try {
@@ -825,8 +852,7 @@ public interface Machine extends Rec, AutoCloseable {
         /**
          * A statement of a source file that failed, with its line and the source it came from.
          */
-        public record FileParseError(int lineNumber, String lineString, Exception parseException) {
-        }
+        public record FileParseError(int lineNumber, String lineString, Exception parseException) {}
 
         /**
          * every started discovery source, closed with the VM
@@ -887,32 +913,39 @@ public interface Machine extends Rec, AutoCloseable {
          * @return the closed location, or {@code here}'s own vid when the target is null
          */
         public static fURI machineAddress(final Machine here, final fURI target) {
-            if (null == target)
-                return null == here ? null : here.vid();
+            if (null == target) return null == here ? null : here.vid();
             // A SPELLING MAY BE A NAME, so canonicalize BEFORE the arithmetic: `push(<//worker::a::>)` and
             // `move(<//worker::a::>)` must mean the same place, and push/pop have no compile-time extractor to lean on
             // the way move does. One door (align), so a name resolves the same way wherever a frame is addressed.
             final fURI address = align(here, target);
             // a walk past the root names no machine on any host: a peer's anti-machine is refused here, before the wire
-            // address below is taken as written (the place a cut ships keeps only the machine labels, so it would land at
+            // address below is taken as written (the place a cut ships keeps only the machine labels, so it would land
+            // at
             // the peer's root)
             if (address.s().isNeg())
-                throw MTronException.of("%s refers to the anti-machine which exists in theory, but in practice does not.", address);
+                throw MTronException.of(
+                        "%s refers to the anti-machine which exists in theory, but in practice does not.", address);
             // a wire address names a peer across a process boundary, not a place in this tree: taken as written
-            if (address.hasScheme() || address.hasHost())
-                return address;
-            final fURI located = Helper.locate(null == here || null == here.vid() ? machInstSet.ROOT_MACHINE_VID : here.vid(), address);
-            // a location past the root is the anti-machine (Marko, 2026-12-05), which no frame can be made at, entered or
+            if (address.hasScheme() || address.hasHost()) return address;
+            final fURI located = Helper.locate(
+                    null == here || null == here.vid() ? machInstSet.ROOT_MACHINE_VID : here.vid(), address);
+            // a location past the root is the anti-machine (Marko, 2026-12-05), which no frame can be made at, entered
+            // or
             // discarded
             if (located.s().isNeg())
-                throw MTronException.of("%s refers to the anti-machine which exists in theory, but in practice does not.", located);
-            // ... and a frame is one machine: a location counted by a point (::a::{-1}, since a location's point reads after
+                throw MTronException.of(
+                        "%s refers to the anti-machine which exists in theory, but in practice does not.", located);
+            // ... and a frame is one machine: a location counted by a point (::a::{-1}, since a location's point reads
+            // after
             // its closing) or by a span past one names no single frame
             if (!located.s().isOne() || !located.p().isOne())
-                throw MTronException.of("%s is a location counted %s, and a frame is one machine", located, located.c());
+                throw MTronException.of(
+                        "%s is a location counted %s, and a frame is one machine", located, located.c());
             final List<String> labels = located.machine();
             if (labels.isEmpty() || !located.path().isEmpty())
-                throw MTronException.of("%s names no machine: a machine is a location, ::a::b:: from the root or ~::b:: from here (rulings 10 and 11)", target);
+                throw MTronException.of(
+                        "%s names no machine: a machine is a location, ::a::b:: from the root or ~::b:: from here (rulings 10 and 11)",
+                        target);
             if (labels.size() > 1 && !labels.getLast().isEmpty())
                 throw MTronException.of("%s names a part, not a machine: a machine closes with :: (ruling 11)", target);
             return located;
@@ -923,7 +956,8 @@ public interface Machine extends Rec, AutoCloseable {
          * from here, {@code ~::proc/fail}.
          */
         public static boolean fromHere(final fURI vid) {
-            return vid.hasPrefix(f("~")) || (vid.hasMachine() && "~".equals(vid.machine().getFirst()));
+            return vid.hasPrefix(f("~"))
+                    || (vid.hasMachine() && "~".equals(vid.machine().getFirst()));
         }
 
         /**
@@ -939,22 +973,23 @@ public interface Machine extends Rec, AutoCloseable {
         public static fURI locate(final fURI home, final fURI vid) {
             final List<String> written = vid.machine();
             if (written.isEmpty())
-                return !vid.hasPrefix(f("~")) ? vid : vid.equals(f("~")) ? home : home.extend(vid.pretract(1)).resolve();
-            if (!"~".equals(written.getFirst()) && !written.contains(".."))
-                return vid;
+                return !vid.hasPrefix(f("~"))
+                        ? vid
+                        : vid.equals(f("~"))
+                                ? home
+                                : home.extend(vid.pretract(1)).resolve();
+            if (!"~".equals(written.getFirst()) && !written.contains("..")) return vid;
             final List<String> base = written.getFirst().isEmpty() ? List.of("") : home.machine();
             final List<String> labels = new ArrayList<>(base.subList(0, Math.max(1, base.size() - 1)));
             int pastRoot = 0;
             for (final String label : written.subList(1, written.size()))
                 if ("..".equals(label)) {
-                    if (1 == labels.size())
-                        pastRoot++;
-                    else
-                        labels.removeLast();
-                } else if (!label.isEmpty() && !".".equals(label))
-                    labels.add(label);
+                    if (1 == labels.size()) pastRoot++;
+                    else labels.removeLast();
+                } else if (!label.isEmpty() && !".".equals(label)) labels.add(label);
             // a location closes, a part does not: ~::.. and ~:: are machines, ~::proc a part
-            if (labels.size() > 1 && (1 == written.size() || written.getLast().isEmpty() || "..".equals(written.getLast())))
+            if (labels.size() > 1
+                    && (1 == written.size() || written.getLast().isEmpty() || "..".equals(written.getLast())))
                 labels.add("");
             final fURI located = vid.machine(labels);
             return 0 == pastRoot ? located : located.s(located.s().mult(cInt.of(-pastRoot)));
@@ -974,8 +1009,12 @@ public interface Machine extends Rec, AutoCloseable {
          */
         public static fURI up(final fURI location) {
             final List<String> labels = location.machine();
-            return labels.size() <= 3 ? machInstSet.ROOT_MACHINE_VID
-                    : fURI.Singleton.empty().machine(Stream.concat(labels.subList(0, labels.size() - 2).stream(), Stream.of("")).toList());
+            return labels.size() <= 3
+                    ? machInstSet.ROOT_MACHINE_VID
+                    : fURI.Singleton
+                            .empty()
+                            .machine(Stream.concat(labels.subList(0, labels.size() - 2).stream(), Stream.of(""))
+                                    .toList());
         }
 
         /**
@@ -1034,11 +1073,11 @@ public interface Machine extends Rec, AutoCloseable {
             final Obj parent = machine.parent();
             if (parent instanceof Machine enclosing && enclosing.hasVID()) {
                 // the enclosing machine's own sink, in its space's store
-                final Obj sink = enclosing.memory().read(enclosing.vid().resolve().extend(SYS_DIR.extend(LOGG)));
+                final Obj sink =
+                        enclosing.memory().read(enclosing.vid().resolve().extend(SYS_DIR.extend(LOGG)));
                 if (sink.isRec()) {
                     final Obj levels = sink.asRec().at(uri(LEVEL));
-                    if (levels.isRec())
-                        return levels.asRec();
+                    if (levels.isRec()) return levels.asRec();
                 }
             }
             return BootLoader.LOG_LEVELS;
@@ -1078,15 +1117,13 @@ public interface Machine extends Rec, AutoCloseable {
             }
 
             @Override
-            public void close() {
-            }
+            public void close() {}
 
             private Memory memory = null;
 
             @Override
             public Memory memory() {
-                if (null == this.memory)
-                    this.memory = new BasicMemory();
+                if (null == this.memory) this.memory = new BasicMemory();
                 return this.memory;
             }
 
@@ -1094,8 +1131,7 @@ public interface Machine extends Rec, AutoCloseable {
 
             @Override
             public Network network() {
-                if (null == this.network)
-                    this.network = new BasicNetwork();
+                if (null == this.network) this.network = new BasicNetwork();
                 return this.network;
             }
 
@@ -1103,8 +1139,7 @@ public interface Machine extends Rec, AutoCloseable {
 
             @Override
             public InstSet instset() {
-                if (null == this.instset)
-                    this.instset = new BasicInstSet();
+                if (null == this.instset) this.instset = new BasicInstSet();
                 return this.instset;
             }
 
@@ -1114,8 +1149,7 @@ public interface Machine extends Rec, AutoCloseable {
 
             @Override
             public Compiler compiler() {
-                if (null == this.compiler)
-                    this.compiler = BasicCompiler.defaults();
+                if (null == this.compiler) this.compiler = BasicCompiler.defaults();
                 return this.compiler;
             }
 
@@ -1126,8 +1160,6 @@ public interface Machine extends Rec, AutoCloseable {
             public Obj write(final fURI vid, final Obj obj) {
                 return noobj();
             }
-
         }
-
     }
 }

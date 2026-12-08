@@ -18,16 +18,15 @@
 
 package studio.phaseshift.metatron.isa.m.mach.type.compiler;
 
-import studio.phaseshift.metatron.furi.fURI;
-import studio.phaseshift.metatron.isa.m.type.Obj;
-import studio.phaseshift.metatron.isa.m.mach.type.compiler.rewriter.IdentityRewriter;
+import static studio.phaseshift.metatron.Tokens.REWRITER;
+import static studio.phaseshift.metatron.isa.m.mach.machInstSet.MACH_COMPILER_TID;
+import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
+import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
 
 import java.util.Map;
-
-import static studio.phaseshift.metatron.Tokens.REWRITER;
-import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
-import static studio.phaseshift.metatron.isa.m.mach.machInstSet.MACH_COMPILER_TID;
-import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
+import studio.phaseshift.metatron.furi.fURI;
+import studio.phaseshift.metatron.isa.m.mach.type.compiler.rewriter.IdentityRewriter;
+import studio.phaseshift.metatron.isa.m.type.Obj;
 
 /*
  * IdentityCompiler — the {@code compiler::T} whose rewrite stage does nothing: the default stages
@@ -38,8 +37,8 @@ import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
  */
 public class IdentityCompiler extends BasicCompiler {
 
-    private static final IdentityCompiler INSTANCE = new IdentityCompiler(
-            stages(mutableMap(uri(REWRITER), IdentityRewriter.single())), MACH_COMPILER_TID, null);
+    private static final IdentityCompiler INSTANCE =
+            new IdentityCompiler(stages(mutableMap(uri(REWRITER), IdentityRewriter.single())), MACH_COMPILER_TID, null);
 
     public static final IdentityCompiler single() {
         return INSTANCE;

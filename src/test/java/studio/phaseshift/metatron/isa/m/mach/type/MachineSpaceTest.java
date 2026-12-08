@@ -18,23 +18,14 @@
 
 package studio.phaseshift.metatron.isa.m.mach.type;
 
-import org.junit.jupiter.api.AfterEach;
-import org.junit.jupiter.api.Test;
-import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.CsvSource;
-import studio.phaseshift.metatron.isa.Space;
-import studio.phaseshift.metatron.AbstractMetatronTest;
-import studio.phaseshift.metatron.StatefulCSVSource;
-import studio.phaseshift.metatron.StatefulParametrizedTest;
-import studio.phaseshift.metatron.furi.fURI;
-import studio.phaseshift.metatron.isa.m.mach.type.machine.AbstractMachine;
-import studio.phaseshift.metatron.isa.m.mach.type.machine.MachineSpace;
-import studio.phaseshift.metatron.isa.m.space.memSpace;
-import studio.phaseshift.metatron.isa.m.type.Fail;
-import studio.phaseshift.metatron.isa.m.type.Obj;
-import studio.phaseshift.metatron.isa.m.type.impl.MFail;
-import studio.phaseshift.metatron.isa.m.type.impl.MStr;
-import studio.phaseshift.metatron.util.MTronException;
+import static org.junit.jupiter.api.Assertions.*;
+import static studio.phaseshift.metatron.Tokens.*;
+import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
+import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
+import static studio.phaseshift.metatron.isa.m.type.impl.MInt.jnt;
+import static studio.phaseshift.metatron.isa.m.type.impl.MLst.lst;
+import static studio.phaseshift.metatron.isa.m.type.impl.MRec.rec;
+import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -46,15 +37,23 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
-
-import static org.junit.jupiter.api.Assertions.*;
-import static studio.phaseshift.metatron.Tokens.*;
-import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
-import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
-import static studio.phaseshift.metatron.isa.m.type.impl.MInt.jnt;
-import static studio.phaseshift.metatron.isa.m.type.impl.MLst.lst;
-import static studio.phaseshift.metatron.isa.m.type.impl.MRec.rec;
-import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
+import studio.phaseshift.metatron.AbstractMetatronTest;
+import studio.phaseshift.metatron.StatefulCSVSource;
+import studio.phaseshift.metatron.StatefulParametrizedTest;
+import studio.phaseshift.metatron.furi.fURI;
+import studio.phaseshift.metatron.isa.Space;
+import studio.phaseshift.metatron.isa.m.mach.type.machine.AbstractMachine;
+import studio.phaseshift.metatron.isa.m.mach.type.machine.MachineSpace;
+import studio.phaseshift.metatron.isa.m.space.memSpace;
+import studio.phaseshift.metatron.isa.m.type.Fail;
+import studio.phaseshift.metatron.isa.m.type.Obj;
+import studio.phaseshift.metatron.isa.m.type.impl.MFail;
+import studio.phaseshift.metatron.isa.m.type.impl.MStr;
+import studio.phaseshift.metatron.util.MTronException;
 
 /**
  * THE MACHINE'S OWN SPACE (Marko, 2026-10-25), routed through memory (2026-11-05: "necessary and sufficient"). Each
@@ -63,8 +62,8 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
  * its own store. A more specific space still wins its own addresses. A child's addresses are its own space's, reached
  * through its parent's route (ruling 15), and an address carrying a scheme or a host is no machine's part.
  */
-//@Isolated
-//@Execution(ExecutionMode.SAME_THREAD)
+// @Isolated
+// @Execution(ExecutionMode.SAME_THREAD)
 public class MachineSpaceTest extends AbstractMetatronTest {
 
     @AfterEach
@@ -104,7 +103,10 @@ public class MachineSpaceTest extends AbstractMetatronTest {
             assertSame(child.memory(), Machine.read(f("~::mem")), "~ is the child's own space");
             assertSame(child.network(), Machine.read(f("~::net")));
             // an address the child's space does not cover is an enclosing level's: memory walks up to the root
-            assertSame(Machine.root().network(), Machine.read(f("::net")), "the root's components stay reachable from a child");
+            assertSame(
+                    Machine.root().network(),
+                    Machine.read(f("::net")),
+                    "the root's components stay reachable from a child");
             assertSame(spaceOf(child), child.memory().findSpace(Machine.Helper.part(child.vid(), NET)));
             assertSame(spaceOf(Machine.root()), child.memory().findSpace(f("::net")));
         } finally {
@@ -144,21 +146,24 @@ public class MachineSpaceTest extends AbstractMetatronTest {
     }
 
     @ParameterizedTest
-    @CsvSource(delimiter = '%', value = {
-            "::                                 % true",
-            "/                                  % false",
-            "::a                                % true",
-            "::a::                              % false",
-            "::a::net                           % false",
-            "::net/roster                    % true",
-            "::proc/fail/_?incrq            % true",
-            "::proc/comp/7/fail/1       % true",
-            "::mem?docq                       % true",
-            "/scratch/x                         % false",
-            "ws://10.0.0.9:8555/                % false",
-            "ws://10.0.0.9:8555::net/roster       % false",
-            "ws://10.0.0.9:8555/sys/log         % false",
-            "ide:command                        % false"})
+    @CsvSource(
+            delimiter = '%',
+            value = {
+                "::                                 % true",
+                "/                                  % false",
+                "::a                                % true",
+                "::a::                              % false",
+                "::a::net                           % false",
+                "::net/roster                    % true",
+                "::proc/fail/_?incrq            % true",
+                "::proc/comp/7/fail/1       % true",
+                "::mem?docq                       % true",
+                "/scratch/x                         % false",
+                "ws://10.0.0.9:8555/                % false",
+                "ws://10.0.0.9:8555::net/roster       % false",
+                "ws://10.0.0.9:8555/sys/log         % false",
+                "ide:command                        % false"
+            })
     public void testTheRootsSpaceCoversOnlyItsOwnParts(final String address, final boolean covered) {
         // a scheme or a host is refused on its own: a peer's ::net or /sys is the peer's, never one of this machine's
         // parts; and a child's location is its own space's, while a bare label (::a) is spelled as a part of the root
@@ -168,7 +173,8 @@ public class MachineSpaceTest extends AbstractMetatronTest {
     @Test
     public void testSysIsInTheMachinesSpace() {
         final Machine machine = Machine.current();
-        // "I would have sys/# simply go into MachineSpace" (Marko, 2026-10-25): the log sink is in the space's store, and
+        // "I would have sys/# simply go into MachineSpace" (Marko, 2026-10-25): the log sink is in the space's store,
+        // and
         // memory reaches it there as it reaches every address the space covers
         final fURI log = machine.vid().resolve().extend("sys").extend("log");
         assertSame(spaceOf(machine), machine.memory().findSpace(log), "memory routes ~/sys to the machine's space");
@@ -186,15 +192,21 @@ public class MachineSpaceTest extends AbstractMetatronTest {
 
     @Test
     public void testASpaceBeneathSysStillGainsItsAddresses() {
-        // a space mounted beneath ~/sys (a tbleSpace's schema instset at ::mem/space/<name>/instset/# is one) claims its
+        // a space mounted beneath ~/sys (a tbleSpace's schema instset at ::mem/space/<name>/instset/# is one) claims
+        // its
         // addresses more specifically than the machine's space does, so it answers them
         final fURI vid = f("::mem/space/beneath/space");
         final memSpace beneath = memSpace.of(f("::mem/space/beneath/#"), vid);
         try {
             Machine.write(f("::mem/space/beneath/tally"), jnt(4));
-            assertSame(beneath, Machine.root().memory().findSpace(f("::mem/space/beneath/tally")), "the more specific space gains it");
+            assertSame(
+                    beneath,
+                    Machine.root().memory().findSpace(f("::mem/space/beneath/tally")),
+                    "the more specific space gains it");
             checkEquality(LOG, jnt(4), Space.Helper.detach(beneath.read(f("::mem/space/beneath/tally"))), true);
-            assertTrue(spaceOf(Machine.root()).read(f("::mem/space/beneath/tally")).isNoObj(), "the machine's space holds no copy");
+            assertTrue(
+                    spaceOf(Machine.root()).read(f("::mem/space/beneath/tally")).isNoObj(),
+                    "the machine's space holds no copy");
             checkEquality(LOG, jnt(4), Space.Helper.detach(Machine.read(f("::mem/space/beneath/tally"))), true);
             // the rest of ~/sys is still the machine's space's
             assertSame(spaceOf(Machine.root()), Machine.root().memory().findSpace(f("/sys/tally")));
@@ -211,9 +223,15 @@ public class MachineSpaceTest extends AbstractMetatronTest {
         assertNotNull(minted.vid(), "the fail was written, and carries the key it was minted at");
         try {
             assertTrue(spaceOf(machine).covers(minted.vid()), "its key is in the machine's ~::proc");
-            assertSame(spaceOf(machine), machine.memory().findSpace(minted.vid()), "memory routes it to the machine's space");
+            assertSame(
+                    spaceOf(machine),
+                    machine.memory().findSpace(minted.vid()),
+                    "memory routes it to the machine's space");
             assertFalse(Machine.read(minted.vid()).isNoObj(), "it reads back");
-            assertFalse(machine.processor().at(uri(f("fail").extend(minted.vid().name()))).isNoObj(),
+            assertFalse(
+                    machine.processor()
+                            .at(uri(f("fail").extend(minted.vid().name())))
+                            .isNoObj(),
                     "it lives in the machine's processor");
         } finally {
             Machine.write(minted.vid(), noobj());
@@ -231,7 +249,8 @@ public class MachineSpaceTest extends AbstractMetatronTest {
         final Machine parent = Machine.current().push(f("~::processor_parent::"));
         try {
             MFail.fail("filed by the parent, before the push");
-            final int parentFails = parent.processor().at(uri("fail")).asRec().jvm().size();
+            final int parentFails =
+                    parent.processor().at(uri("fail")).asRec().jvm().size();
             final Machine child = parent.push(f("~::kid::"));
             try {
                 assertNotSame(parent.processor(), child.processor(), "the child's processor is its own");
@@ -240,11 +259,15 @@ public class MachineSpaceTest extends AbstractMetatronTest {
                 final int parentComputers = parent.processor().computers().jvm().size();
                 MFail.fail("filed by the child");
                 Machine.parse("1.plus(2)").apply(noobj());
-                assertEquals(1, child.processor().at(uri("fail")).asRec().jvm().size(), "the child files its own fails");
+                assertEquals(
+                        1, child.processor().at(uri("fail")).asRec().jvm().size(), "the child files its own fails");
                 assertFalse(child.processor().computers().isEmpty(), "and indexes its own computers");
-                assertEquals(parentFails, parent.processor().at(uri("fail")).asRec().jvm().size(),
+                assertEquals(
+                        parentFails,
+                        parent.processor().at(uri("fail")).asRec().jvm().size(),
                         "neither reaches the parent: its fails");
-                assertEquals(parentComputers, parent.processor().computers().jvm().size(), "nor its computers");
+                assertEquals(
+                        parentComputers, parent.processor().computers().jvm().size(), "nor its computers");
             } finally {
                 child.pop();
             }
@@ -261,7 +284,8 @@ public class MachineSpaceTest extends AbstractMetatronTest {
         try {
             Machine.write(f("~::mem/note"), jnt(11));
             checkEquality(LOG, jnt(11), Space.Helper.detach(Machine.read(f("~::mem/note"))), true);
-            checkEquality(LOG, jnt(11), Space.Helper.detach(spaceOf(Machine.root()).read(note)), true);
+            checkEquality(
+                    LOG, jnt(11), Space.Helper.detach(spaceOf(Machine.root()).read(note)), true);
         } finally {
             Machine.write(f("~::mem/note"), noobj());
         }
@@ -279,11 +303,21 @@ public class MachineSpaceTest extends AbstractMetatronTest {
     public void testAPartsBranchReadIsKeyedBelowItsHead() {
         try {
             Machine.evaluate("memspace::[pattern=>/bmach/#]@~::mem/space/bmach");
-            final List<fURI> keys = Machine.read(f("~::mem/space/+/")).stream().map(rel -> rel.asRel().first().uriValue()).toList();
+            final List<fURI> keys = Machine.read(f("~::mem/space/+/")).stream()
+                    .map(rel -> rel.asRel().first().uriValue())
+                    .toList();
             assertTrue(keys.contains(f("bmach")), () -> "the space is keyed by its name: " + keys);
-            assertEquals(List.of(), keys.stream().filter(key -> !key.isRelative() || key.hasMachine() || 1 != key.segmentLength()).toList(),
+            assertEquals(
+                    List.of(),
+                    keys.stream()
+                            .filter(key -> !key.isRelative() || key.hasMachine() || 1 != key.segmentLength())
+                            .toList(),
                     "every space is keyed by one bare segment below the head");
-            assertEquals(keys, Machine.read(f("~::mem/space/")).stream().map(rel -> rel.asRel().first().uriValue()).toList(),
+            assertEquals(
+                    keys,
+                    Machine.read(f("~::mem/space/")).stream()
+                            .map(rel -> rel.asRel().first().uriValue())
+                            .toList(),
                     "a part's u/ reads as its u/+/");
             Machine.write(f("~::mem/bnote/a"), jnt(1));
             Machine.write(f("~::mem/bnote/b"), jnt(2));
@@ -316,7 +350,12 @@ public class MachineSpaceTest extends AbstractMetatronTest {
             // same space through the memory it shares; only a pushed child mounts a space of its own
             final Machine copy = ((AbstractMachine) child).clone(null, child.tid(), child.vid());
             assertSame(spaceOf(child), spaceOf(copy), "a copy reaches the machine's space");
-            checkEquality(LOG, jnt(9), Space.Helper.detach(copy.memory().read(child.vid().resolve().extend("sys").extend("tally"))), true);
+            checkEquality(
+                    LOG,
+                    jnt(9),
+                    Space.Helper.detach(copy.memory()
+                            .read(child.vid().resolve().extend("sys").extend("tally"))),
+                    true);
         } finally {
             child.pop();
         }
@@ -351,13 +390,26 @@ public class MachineSpaceTest extends AbstractMetatronTest {
             try {
                 assertEquals(f("::space_parent::kid::"), child.vid(), "a child is one label below its parent");
                 assertSame(child, Machine.read(child.vid()), "the parent's route reaches the live child");
-                assertSame(spaceOf(child), Machine.current().memory().findSpace(Machine.Helper.part(child.vid(), PROC)),
+                assertSame(
+                        spaceOf(child),
+                        Machine.current().memory().findSpace(Machine.Helper.part(child.vid(), PROC)),
                         "memory follows the routes to it");
-                assertEquals(Set.of(uri(child.vid())), Machine.read(Machine.Helper.part(parent.vid(), ROUTE)).asRec().<Map<Obj, Obj>>jvm().keySet(),
+                assertEquals(
+                        Set.of(uri(child.vid())),
+                        Machine.read(Machine.Helper.part(parent.vid(), ROUTE))
+                                .asRec()
+                                .<Map<Obj, Obj>>jvm()
+                                .keySet(),
                         "the route table is a part of the parent, keyed by the child's location");
-                assertTrue(Machine.read(Machine.Helper.part(child.vid(), PROC)) instanceof Processor, "and so do its parts");
-                assertTrue(Machine.read(Machine.Helper.part(parent.vid(), "kid")).isNoObj(), "the bare label names no part of the parent");
-                assertNull(Machine.root().memory().spaces().jvm().get(uri(child.vid())), "only the root's space is in memory's index");
+                assertTrue(
+                        Machine.read(Machine.Helper.part(child.vid(), PROC)) instanceof Processor,
+                        "and so do its parts");
+                assertTrue(
+                        Machine.read(Machine.Helper.part(parent.vid(), "kid")).isNoObj(),
+                        "the bare label names no part of the parent");
+                assertNull(
+                        Machine.root().memory().spaces().jvm().get(uri(child.vid())),
+                        "only the root's space is in memory's index");
             } finally {
                 child.pop();
             }
@@ -379,7 +431,12 @@ public class MachineSpaceTest extends AbstractMetatronTest {
         final Obj written = Machine.write(f("::space_ghost::/x"), jnt(5));
         assertTrue(written.isFail(), "a write where no machine stands is refused: " + written);
         checkEquality(LOG, noobj(), Machine.read(f("::space_ghost::/x")), true);
-        assertFalse(spaceOf(Machine.root()).directReader().apply(f("::space_ghost::/x")).hasNext(), "and the root's store keeps nothing");
+        assertFalse(
+                spaceOf(Machine.root())
+                        .directReader()
+                        .apply(f("::space_ghost::/x"))
+                        .hasNext(),
+                "and the root's store keeps nothing");
         final Machine parent = Machine.current();
         final Machine popped = parent.push(f("~::space_popped::"));
         popped.pop();
@@ -409,7 +466,8 @@ public class MachineSpaceTest extends AbstractMetatronTest {
         top.pop();
         try {
             Machine.current(mid);
-            assertThrows(MTronException.class, () -> mid.push(f("~::lost::")), "a frame below a popped one routes no child");
+            assertThrows(
+                    MTronException.class, () -> mid.push(f("~::lost::")), "a frame below a popped one routes no child");
             assertSame(mid, Machine.current(), "and the thread stays where it stood");
             Machine.current(low);
             assertSame(mid, low.pop(), "a pop below a popped frame lands on its parent");
@@ -466,9 +524,13 @@ public class MachineSpaceTest extends AbstractMetatronTest {
                 }));
             }
             start.countDown();
-            for (final Future<Machine> push : pushes)
-                children.add(push.get(60, TimeUnit.SECONDS));
-            assertEquals(width, Machine.read(Machine.Helper.part(parent.vid(), ROUTE)).asRec().<Map<Obj, Obj>>jvm().size(),
+            for (final Future<Machine> push : pushes) children.add(push.get(60, TimeUnit.SECONDS));
+            assertEquals(
+                    width,
+                    Machine.read(Machine.Helper.part(parent.vid(), ROUTE))
+                            .asRec()
+                            .<Map<Obj, Obj>>jvm()
+                            .size(),
                     "every push kept its route");
             for (final Machine child : children)
                 assertSame(child, Machine.read(child.vid()), "and every child answers at its location");
@@ -493,18 +555,28 @@ public class MachineSpaceTest extends AbstractMetatronTest {
     public void testTheAntiMachineIsRefusedWhereAMachineIsNeeded() {
         final Machine here = Machine.current();
         final MTronException pushed = assertThrows(MTronException.class, () -> here.push(f("::..::anti::")));
-        assertEquals("{-1}::anti:: refers to the anti-machine which exists in theory, but in practice does not.", pushed.getMessage());
+        assertEquals(
+                "{-1}::anti:: refers to the anti-machine which exists in theory, but in practice does not.",
+                pushed.getMessage());
         final MTronException moved = assertThrows(MTronException.class, () -> here.move(f("~::..")));
-        assertEquals("{-1}:: refers to the anti-machine which exists in theory, but in practice does not.", moved.getMessage());
+        assertEquals(
+                "{-1}:: refers to the anti-machine which exists in theory, but in practice does not.",
+                moved.getMessage());
         assertSame(here, Machine.current(), "and the thread stays where it stood");
         final MTronException read = assertThrows(MTronException.class, () -> Machine.read(f("::..::/x")));
-        assertTrue(read.getMessage().endsWith(" refers to the anti-machine which exists in theory, but in practice does not."),
+        assertTrue(
+                read.getMessage()
+                        .endsWith(" refers to the anti-machine which exists in theory, but in practice does not."),
                 "a read there has no machine to answer: " + read.getMessage());
         final Obj written = Machine.write(f("::..::/x"), jnt(5));
-        assertTrue(written.isFail() && written.toString().contains("refers to the anti-machine"), "nor a write a machine to take it: " + written);
+        assertTrue(
+                written.isFail() && written.toString().contains("refers to the anti-machine"),
+                "nor a write a machine to take it: " + written);
         // a peer's anti-machine is refused before its wire address is taken as written
         final MTronException hosted = assertThrows(MTronException.class, () -> here.move(f("//peer::..")));
-        assertEquals("{-1}//peer refers to the anti-machine which exists in theory, but in practice does not.", hosted.getMessage());
+        assertEquals(
+                "{-1}//peer refers to the anti-machine which exists in theory, but in practice does not.",
+                hosted.getMessage());
         // a negative POINT is a count, not the anti-machine, and a frame is one machine
         final MTronException counted = assertThrows(MTronException.class, () -> here.push(f("::less::{-1}")));
         assertEquals("::less::{-1} is a location counted -1, and a frame is one machine", counted.getMessage());
@@ -520,13 +592,20 @@ public class MachineSpaceTest extends AbstractMetatronTest {
      */
     @Test
     public void testTheInstSetIsWrittenAtItsTableDoors() {
-        final MTronException refused = assertThrows(MTronException.class, () -> Machine.write(f("::instset/space_stray"), jnt(5)));
-        assertTrue(refused.getMessage().contains("the instset is written at its table doors"), "a name that is no table door is refused: " + refused);
+        final MTronException refused =
+                assertThrows(MTronException.class, () -> Machine.write(f("::instset/space_stray"), jnt(5)));
+        assertTrue(
+                refused.getMessage().contains("the instset is written at its table doors"),
+                "a name that is no table door is refused: " + refused);
         checkEquality(LOG, noobj(), Machine.read(f("::instset/space_stray")), true);
         checkEquality(LOG, noobj(), Machine.read(f("space_stray")), true);
-        assertTrue(spaceOf(Machine.root()).sjvm().entrySet().stream().noneMatch(entry -> entry.getKey().toString().contains("space_stray")),
+        assertTrue(
+                spaceOf(Machine.root()).sjvm().entrySet().stream()
+                        .noneMatch(entry -> entry.getKey().toString().contains("space_stray")),
                 "the machine's store holds none of it");
-        assertFalse(Machine.read(f("::instset/plus")).isNoObj(), "below ::instset is the instset's own read: its plus vocabulary");
+        assertFalse(
+                Machine.read(f("::instset/plus")).isNoObj(),
+                "below ::instset is the instset's own read: its plus vocabulary");
     }
 
     /**
@@ -544,7 +623,10 @@ public class MachineSpaceTest extends AbstractMetatronTest {
         final Machine kid = here.push(f("~::space_mounts::"));
         try {
             final Obj refused = Machine.write(f("~::random/x"), jnt(2));
-            assertTrue(refused.isFail() && refused.toString().contains("machine ::space_mounts:: has nothing mounted at ::space_mounts::random"),
+            assertTrue(
+                    refused.isFail()
+                            && refused.toString()
+                                    .contains("machine ::space_mounts:: has nothing mounted at ::space_mounts::random"),
                     "nothing is mounted at ::random: " + refused);
             checkEquality(LOG, noobj(), Machine.read(f("~::random/x")), true);
             Machine.write(f("~::random"), rec(uri("x"), jnt(1)));
@@ -562,8 +644,13 @@ public class MachineSpaceTest extends AbstractMetatronTest {
             final Obj component = Machine.write(f("~::mem"), jnt(3));
             assertTrue(component.isFail(), "a component is the machine's own mount: " + component);
             Machine.write(f("~/x"), jnt(4));
-            assertEquals(List.of("/::/space_mounts/::/x"), spaceOf(kid).sjvm().entrySet().stream().map(entry -> entry.getKey().toString())
-                    .filter(key -> key.endsWith("/x")).toList(), "the data keyed by the location's labels and then the data");
+            assertEquals(
+                    List.of("/::/space_mounts/::/x"),
+                    spaceOf(kid).sjvm().entrySet().stream()
+                            .map(entry -> entry.getKey().toString())
+                            .filter(key -> key.endsWith("/x"))
+                            .toList(),
+                    "the data keyed by the location's labels and then the data");
             checkEquality(LOG, jnt(4), Space.Helper.detach(Machine.read(f("~/x"))), true);
         } finally {
             Machine.current(kid);
@@ -585,46 +672,45 @@ public class MachineSpaceTest extends AbstractMetatronTest {
      */
     @StatefulParametrizedTest
     @StatefulCSVSource({
-            "[STATE] *~.push(~::space_below::)",
-            "[STATE] ~::notes -> [topic=>'rings',meta=>[year=>1859]]",
-            "[STATE] ~::notes/meta/ -> [month=>11]",
-            "*~::notes/meta                     % [year=>1859,month=>11]",
-            "~::notes/topic -> 'orbits'         % 'orbits'",
-            "*~::notes                          % [topic=>'orbits',meta=>[year=>1859,month=>11]]",
-            "<::space_below::notes>.>>.count()  % 2",
-            "[STATE] ~/notes/year -> 1066",
-            "*~/notes                           % [year=>1066]",
-            "<::space_below::/notes>.>>         % <::space_below::/notes/year>",
-            "*<~::notes?hop=0>                  % *~::notes                      % true",
-            "*<~::notes?hop=0>                  % *~/notes                       % false",
-            "*<~::proc?hop=0>                   % noobj                          % false",
-            "~::nothing/x?hop=0 -> 5            % <ERROR>",
-            "[STATE] ~::row -> [1,2,3]",
-            "~::row/1 -> 9                      % 9",
-            "*~::row                            % [1,9,3]",
-            "~::row/x -> 9                      % <ERROR>",
-            "[STATE] ~::count -> 5",
-            "~::count/x -> 6                    % <ERROR>",
-            "~::pattern/x -> 6                  % <ERROR>",
-            "[STATE] ~::count?lockq -> [usr=>/usr/space_ada]",
-            "~::count -> 7                      % <ERROR>",
-            "[STATE] ~::count?lockq -> noobj",
-            "~::count -> 7                      % 7",
-            "[STATE] *~.push(~::kid::)",
-            "[STATE] move(::space_below::)",
-            "~::kid -> 3                        % <ERROR>",
-            "*~.push(~::notes::)                % <ERROR>",
-            "[STATE] ~::notes/+ -> 0",
-            "*~::notes                          % [topic=>0,meta=>0]",
-            "[STATE] ~::+ -> noobj",
-            "*~::notes                          % noobj",
-            "*~::row                            % noobj",
-            "*~::count                          % noobj",
-            "*~::proc                           % noobj                          % false",
-            "[STATE] *~.pop(_)"
+        "[STATE] *~.push(~::space_below::)",
+        "[STATE] ~::notes -> [topic=>'rings',meta=>[year=>1859]]",
+        "[STATE] ~::notes/meta/ -> [month=>11]",
+        "*~::notes/meta                     % [year=>1859,month=>11]",
+        "~::notes/topic -> 'orbits'         % 'orbits'",
+        "*~::notes                          % [topic=>'orbits',meta=>[year=>1859,month=>11]]",
+        "<::space_below::notes>.>>.count()  % 2",
+        "[STATE] ~/notes/year -> 1066",
+        "*~/notes                           % [year=>1066]",
+        "<::space_below::/notes>.>>         % <::space_below::/notes/year>",
+        "*<~::notes?hop=0>                  % *~::notes                      % true",
+        "*<~::notes?hop=0>                  % *~/notes                       % false",
+        "*<~::proc?hop=0>                   % noobj                          % false",
+        "~::nothing/x?hop=0 -> 5            % <ERROR>",
+        "[STATE] ~::row -> [1,2,3]",
+        "~::row/1 -> 9                      % 9",
+        "*~::row                            % [1,9,3]",
+        "~::row/x -> 9                      % <ERROR>",
+        "[STATE] ~::count -> 5",
+        "~::count/x -> 6                    % <ERROR>",
+        "~::pattern/x -> 6                  % <ERROR>",
+        "[STATE] ~::count?lockq -> [usr=>/usr/space_ada]",
+        "~::count -> 7                      % <ERROR>",
+        "[STATE] ~::count?lockq -> noobj",
+        "~::count -> 7                      % 7",
+        "[STATE] *~.push(~::kid::)",
+        "[STATE] move(::space_below::)",
+        "~::kid -> 3                        % <ERROR>",
+        "*~.push(~::notes::)                % <ERROR>",
+        "[STATE] ~::notes/+ -> 0",
+        "*~::notes                          % [topic=>0,meta=>0]",
+        "[STATE] ~::+ -> noobj",
+        "*~::notes                          % noobj",
+        "*~::row                            % noobj",
+        "*~::count                          % noobj",
+        "*~::proc                           % noobj                          % false",
+        "[STATE] *~.pop(_)"
     })
-    void testBelowALabelIsTheMountsOwn() {
-    }
+    void testBelowALabelIsTheMountsOwn() {}
 
     /**
      * a live obj a test can watch close: it counts its closes
@@ -662,17 +748,25 @@ public class MachineSpaceTest extends AbstractMetatronTest {
             Machine.write(f("~::db/scratch/x"), jnt(5));
             checkEquality(LOG, jnt(5), Space.Helper.detach(Machine.read(f("~::db/scratch/x"))), true);
             checkEquality(LOG, jnt(5), Space.Helper.detach(scratch.read(f("/scratch/x"))), true);
-            assertEquals(f("::space_owned::db/scratch/x"), Machine.read(f("~::db/scratch/x")).vid(),
+            assertEquals(
+                    f("::space_owned::db/scratch/x"),
+                    Machine.read(f("~::db/scratch/x")).vid(),
                     "what the space answers is stamped where it was asked, so an anchor writes back into the mount");
-            assertEquals(List.of(f("::space_owned::db/scratch")), Space.Helper.addresses(spaceOf(kid), f("::space_owned::db/+")),
+            assertEquals(
+                    List.of(f("::space_owned::db/scratch")),
+                    Space.Helper.addresses(spaceOf(kid), f("::space_owned::db/+")),
                     "a walk below the label is the space's own listing, at the label");
             checkCodeParseApply(LOG, "@~::db/scratch/x.plus(1); *~::db/scratch/x", "6");
             checkEquality(LOG, jnt(6), Space.Helper.detach(scratch.read(f("/scratch/x"))), true);
-            assertThrows(MTronException.class, () -> Machine.write(f("~::db/scratch/x?lockq"), rec(uri(USR), uri("/usr/space_ada"))),
+            assertThrows(
+                    MTronException.class,
+                    () -> Machine.write(f("~::db/scratch/x?lockq"), rec(uri(USR), uri("/usr/space_ada"))),
                     "below the label the mounted space answers a query itself, and it declares no lockq, as this machine's space does");
             Machine.write(f("~::row"), lst(jnt(1), jnt(2), jnt(3)));
             final Obj noCell = Machine.write(f("~::row/x"), jnt(9));
-            assertTrue(noCell.isFail() && noCell.toString().contains("which holds nothing at"), "a name no index spells is no cell of a mounted lst: " + noCell);
+            assertTrue(
+                    noCell.isFail() && noCell.toString().contains("which holds nothing at"),
+                    "a name no index spells is no cell of a mounted lst: " + noCell);
             Machine.write(f("~::lamp"), lamp);
             Machine.write(f("~::lamp"), noobj());
             assertEquals(1, lamp.closes.get(), "an unmount closes what was mounted");
@@ -682,7 +776,9 @@ public class MachineSpaceTest extends AbstractMetatronTest {
             assertNotNull(spaceOf(Machine.root()), "an unmount closes no machine: the root keeps its space");
             Machine.write(f("~::post"), jnt(1));
             final MTronException named = assertThrows(MTronException.class, () -> kid.push(f("~::post::")));
-            assertTrue(named.getMessage().contains("post is a part of ::space_owned::"), "push refuses a mount's label before it mints anything: " + named.getMessage());
+            assertTrue(
+                    named.getMessage().contains("post is a part of ::space_owned::"),
+                    "push refuses a mount's label before it mints anything: " + named.getMessage());
             assertSame(kid, Machine.current(), "and the thread stays where it stood");
         } finally {
             Machine.current(kid);
@@ -711,7 +807,9 @@ public class MachineSpaceTest extends AbstractMetatronTest {
             Machine.write(f("~/twice?rng=int&dom=int"), jnt(5));
             final List<fURI> listed = new ArrayList<>();
             spaceOf(kid).directReader().apply(f("::space_typed::/+")).forEachRemaining(id -> listed.add(id.furi()));
-            assertTrue(listed.contains(f("::space_typed::/twice?rng=int&dom=int")), "the datum reads back as written: " + listed);
+            assertTrue(
+                    listed.contains(f("::space_typed::/twice?rng=int&dom=int")),
+                    "the datum reads back as written: " + listed);
         } finally {
             Machine.current(kid);
             kid.pop();
@@ -725,18 +823,20 @@ public class MachineSpaceTest extends AbstractMetatronTest {
      * label naming one would be no child's. Each row: the location pushed % why it is refused.
      */
     @ParameterizedTest
-    @CsvSource(value = {
-            "~::proc::      % a component's name is no child's",
-            "~::route::     % nor is its space's route table",
-            "~::pattern::   % nor its pattern",
-            "~::deep::er::  % a child is one label below its parent",
-            "~::many::{2}   % a location counted twice names no single frame",
-            "~::less::{-1}  % nor does one counted minus once (a negative point, not the anti-machine's span)",
-            "{2}::twice::   % nor one with a span past one",
-            "~::proc        % a part is no machine (ruling 11)",
-            "lost           % a path is no machine (ruling 10)",
-            "foo:bar        % nor is a wire address",
-    }, delimiter = '%')
+    @CsvSource(
+            value = {
+                "~::proc::      % a component's name is no child's",
+                "~::route::     % nor is its space's route table",
+                "~::pattern::   % nor its pattern",
+                "~::deep::er::  % a child is one label below its parent",
+                "~::many::{2}   % a location counted twice names no single frame",
+                "~::less::{-1}  % nor does one counted minus once (a negative point, not the anti-machine's span)",
+                "{2}::twice::   % nor one with a span past one",
+                "~::proc        % a part is no machine (ruling 11)",
+                "lost           % a path is no machine (ruling 10)",
+                "foo:bar        % nor is a wire address",
+            },
+            delimiter = '%')
     void testAChildIsOneLabelBelowAndNamesNoPart(final String location, final String why) {
         final Machine here = Machine.current();
         assertThrows(MTronException.class, () -> here.push(f(location.trim())), why.trim());

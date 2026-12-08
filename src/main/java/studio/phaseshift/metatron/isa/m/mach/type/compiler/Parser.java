@@ -18,16 +18,16 @@
 
 package studio.phaseshift.metatron.isa.m.mach.type.compiler;
 
+import static studio.phaseshift.metatron.isa.m.mInstSet.START_INST_TID;
+import static studio.phaseshift.metatron.isa.m.type.impl.MInst.instB;
+import static studio.phaseshift.metatron.isa.m.type.impl.MLst.lst;
+import static studio.phaseshift.metatron.util.CommonUtil.mutableList;
+
 import studio.phaseshift.metatron.isa.m.mach.type.Component;
 import studio.phaseshift.metatron.isa.m.type.Code;
 import studio.phaseshift.metatron.isa.m.type.Inst;
 import studio.phaseshift.metatron.isa.m.type.Obj;
 import studio.phaseshift.metatron.isa.m.type.impl.MCode;
-
-import static studio.phaseshift.metatron.isa.m.mInstSet.START_INST_TID;
-import static studio.phaseshift.metatron.isa.m.type.impl.MInst.instB;
-import static studio.phaseshift.metatron.isa.m.type.impl.MLst.lst;
-import static studio.phaseshift.metatron.util.CommonUtil.mutableList;
 
 /**
  * Parser — the first stage of {@code compiler::T}, and the seam where a LANGUAGE is hosted: it reads
@@ -92,10 +92,8 @@ public interface Parser extends Component {
          * @return {@code parsed} as {@code code::T}
          */
         public static Code toCode(final Obj parsed) {
-            if (parsed.isCode())
-                return parsed.asCode();
-            if (parsed.isInst())
-                return MCode.code(mutableList(parsed.<Inst>asInst()));
+            if (parsed.isCode()) return parsed.asCode();
+            if (parsed.isInst()) return MCode.code(mutableList(parsed.<Inst>asInst()));
             return MCode.code(mutableList(instB(START_INST_TID, lst(parsed))));
         }
     }

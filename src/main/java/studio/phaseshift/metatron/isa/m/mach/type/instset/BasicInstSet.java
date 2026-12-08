@@ -18,6 +18,16 @@
 
 package studio.phaseshift.metatron.isa.m.mach.type.instset;
 
+import static studio.phaseshift.metatron.Tokens.*;
+import static studio.phaseshift.metatron.furi.fURI.Singleton.ALL;
+import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
+import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
+import static studio.phaseshift.metatron.isa.m.type.impl.MObjs.objs;
+import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
+import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
+
+import java.util.*;
+import java.util.stream.Stream;
 import studio.phaseshift.metatron.Tokens;
 import studio.phaseshift.metatron.furi.c.cInt;
 import studio.phaseshift.metatron.furi.fURI;
@@ -32,17 +42,6 @@ import studio.phaseshift.metatron.isa.m.type.InstSet;
 import studio.phaseshift.metatron.isa.m.type.Obj;
 import studio.phaseshift.metatron.isa.m.type.Type;
 import studio.phaseshift.metatron.util.MTronException;
-
-import java.util.*;
-import java.util.stream.Stream;
-
-import static studio.phaseshift.metatron.Tokens.*;
-import static studio.phaseshift.metatron.furi.fURI.Singleton.ALL;
-import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
-import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
-import static studio.phaseshift.metatron.isa.m.type.impl.MObjs.objs;
-import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
-import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
 
 /**
  * The machine's OWN instset: instruction memory, and the one machine component that is a FACADE as well as a union.
@@ -110,15 +109,14 @@ public class BasicInstSet extends AbstractInstSet implements ComponentUnion<Inst
         List<String> common = null;
         for (final InstSet member : members) {
             final fURI pattern = member.pattern();
-            if (null == pattern || pattern.hasScheme() || pattern.hasHost())
-                return ALL;
+            if (null == pattern || pattern.hasScheme() || pattern.hasHost()) return ALL;
             final List<String> segments = pattern.retractPattern().segments();
-            if (null == common)
-                common = new ArrayList<>(segments);
+            if (null == common) common = new ArrayList<>(segments);
             else {
                 int shared = 0;
-                while (shared < common.size() && shared < segments.size() && common.get(shared).equals(segments.get(shared)))
-                    shared++;
+                while (shared < common.size()
+                        && shared < segments.size()
+                        && common.get(shared).equals(segments.get(shared))) shared++;
                 common = new ArrayList<>(common.subList(0, shared));
             }
         }
@@ -187,14 +185,14 @@ public class BasicInstSet extends AbstractInstSet implements ComponentUnion<Inst
      * membership.
      */
     public BasicInstSet refer(final InstSet isa) {
-        if (null == isa || isa == this || null == isa.vid())
-            return this;
+        if (null == isa || isa == this || null == isa.vid()) return this;
         // MEMBERSHIP IS THIS LEVEL'S CONTRIBUTION: a refer or a re-refer changes what the union answers, and the
         // version says so — otherwise a parent's memoized view of this level would miss it (the same reason the
         // libraries below are recomputed on this path).
         this.isaChanged();
         final fURI vid = isa.vid();
-        if (this.referVids().stream().anyMatch(reference -> reference.isUri() && reference.uriValue().equals(vid))) {
+        if (this.referVids().stream()
+                .anyMatch(reference -> reference.isUri() && reference.uriValue().equals(vid))) {
             // ALREADY A MEMBER — REFRESH THE OBJECT. A re-mount (a new instance of the same ISA, which is what a test
             // fixture, a reload, or a second `import` does) must resolve to the ISA now in hand rather than to
             // whatever the first refer recorded: the map is what resolution reads, so leaving a retired instance in
@@ -232,6 +230,7 @@ public class BasicInstSet extends AbstractInstSet implements ComponentUnion<Inst
      * longer routed by address, exactly as removing an ISA from memory's index used to leave it. A re-mount clears it.
      */
     private final Set<String> unrouted = java.util.concurrent.ConcurrentHashMap.newKeySet();
+
     private volatile List<InstSet> ownLibraries = null;
 
     /**
@@ -244,10 +243,10 @@ public class BasicInstSet extends AbstractInstSet implements ComponentUnion<Inst
      */
     public List<InstSet> ownLibraries() {
         final List<InstSet> cached = this.ownLibraries;
-        if (null != cached)
-            return cached;
+        if (null != cached) return cached;
         final List<InstSet> fresh = this.ownReferences().stream()
-                .filter(isa -> isLibrary(isa) && !this.unrouted.contains(isa.vid().toString()))
+                .filter(isa ->
+                        isLibrary(isa) && !this.unrouted.contains(isa.vid().toString()))
                 .toList();
         this.ownLibraries = fresh;
         return fresh;
@@ -258,7 +257,8 @@ public class BasicInstSet extends AbstractInstSet implements ComponentUnion<Inst
      * {@code memory().removeSpace(vid)} did to a mounted instruction set while ISAs were indexed in memory.
      */
     public void unroute(final fURI vid) {
-        if (this.ownReferVids().stream().anyMatch(reference -> reference.isUri() && reference.uriValue().equals(vid))) {
+        if (this.ownReferVids().stream()
+                .anyMatch(reference -> reference.isUri() && reference.uriValue().equals(vid))) {
             this.unrouted.add(vid.toString());
             this.ownLibraries = null;
             // the member stops being routed, which changes the level's view exactly as a refer does
@@ -273,7 +273,9 @@ public class BasicInstSet extends AbstractInstSet implements ComponentUnion<Inst
      * for an address it does not name.
      */
     public static boolean isLibrary(final InstSet isa) {
-        return !(isa instanceof ComponentUnion<?>) && null != isa.vid() && null != isa.pattern()
+        return !(isa instanceof ComponentUnion<?>)
+                && null != isa.vid()
+                && null != isa.pattern()
                 && !isa.pattern().retractPattern().segments().isEmpty();
     }
 
@@ -316,8 +318,9 @@ public class BasicInstSet extends AbstractInstSet implements ComponentUnion<Inst
         final List<Obj> vids = new ArrayList<>(this.ownReferVids());
         if (this.previous instanceof BasicInstSet enclosing)
             for (final Obj vid : enclosing.referVids())
-                if (vids.stream().noneMatch(known -> known.isUri() && vid.isUri() && known.uriValue().equals(vid.uriValue())))
-                    vids.add(vid);
+                if (vids.stream()
+                        .noneMatch(known ->
+                                known.isUri() && vid.isUri() && known.uriValue().equals(vid.uriValue()))) vids.add(vid);
         return List.copyOf(vids);
     }
 
@@ -348,8 +351,7 @@ public class BasicInstSet extends AbstractInstSet implements ComponentUnion<Inst
         for (final Obj reference : vids)
             if (reference.isUri()) {
                 final InstSet isa = resolve(reference.uriValue());
-                if (null != isa)
-                    references.add(isa);
+                if (null != isa) references.add(isa);
             }
         return List.copyOf(references);
     }
@@ -362,20 +364,17 @@ public class BasicInstSet extends AbstractInstSet implements ComponentUnion<Inst
      */
     private InstSet resolve(final fURI vid) {
         final InstSet imported = this.imports.get(vid.toString());
-        if (null != imported)
-            return imported;
+        if (null != imported) return imported;
         // AN INHERITED REFERENCE IS HELD BY THE LEVEL THAT MADE IT: a child answers its enclosing machine's imports
         // with the objects that level holds. (The data index below used to answer them too, while ISAs were mounted
         // there; instruction sets are not in memory any more, so the chain is where the objects are.)
         if (this.previous instanceof BasicInstSet enclosing) {
             final InstSet inherited = enclosing.resolve(vid);
-            if (null != inherited)
-                return inherited;
+            if (null != inherited) return inherited;
         }
         for (Memory memory = Machine.current().memory(); null != memory; memory = memory.previous()) {
             final Obj space = memory.spaces().at(uri(vid.toString()));
-            if (space instanceof InstSet isa)
-                return isa;
+            if (space instanceof InstSet isa) return isa;
         }
         return null;
     }
@@ -412,8 +411,7 @@ public class BasicInstSet extends AbstractInstSet implements ComponentUnion<Inst
      * among them is a wiring mistake, not something to hang on.)
      */
     private Obj read(final fURI pattern, final Set<InstSet> visiting, final boolean declared) {
-        if (!visiting.add(this))
-            return noobj();
+        if (!visiting.add(this)) return noobj();
         try {
             final List<Obj> candidates = new ArrayList<>();
             final Set<String> seen = new LinkedHashSet<>();
@@ -423,39 +421,48 @@ public class BasicInstSet extends AbstractInstSet implements ComponentUnion<Inst
             // written answered full names and nothing else. Ask the routed spelling too (identity dedupe collapses
             // the overlap). Routing names stays Memory's job: a name is not something an ISA resolves about itself.
             final fURI routed = Machine.current().memory().redirect(pattern, true);
-            if (!routed.equals(pattern))
-                this.gather(routed, candidates, seen, visiting, declared);
+            if (!routed.equals(pattern)) this.gather(routed, candidates, seen, visiting, declared);
             return objs(candidates);
         } finally {
             visiting.remove(this);
         }
     }
 
-    private void gather(final fURI pattern, final List<Obj> candidates, final Set<String> seen,
-                        final Set<InstSet> visiting, final boolean declared) {
+    private void gather(
+            final fURI pattern,
+            final List<Obj> candidates,
+            final Set<String> seen,
+            final Set<InstSet> visiting,
+            final boolean declared) {
         this.gather(super.read(pattern), candidates, seen);
         for (final InstSet isa : this.ownReferences())
-            this.gather(declared
-                            ? (isa instanceof BasicInstSet basic ? basic.read(pattern, visiting, true) : isa.readDeclared(pattern))
-                            : (isa instanceof BasicInstSet basic ? basic.read(pattern, visiting, false) : isa.read(pattern)),
-                    candidates, seen);
+            this.gather(
+                    declared
+                            ? (isa instanceof BasicInstSet basic
+                                    ? basic.read(pattern, visiting, true)
+                                    : isa.readDeclared(pattern))
+                            : (isa instanceof BasicInstSet basic
+                                    ? basic.read(pattern, visiting, false)
+                                    : isa.read(pattern)),
+                    candidates,
+                    seen);
         if (null != this.previous)
-            this.gather(this.previous instanceof BasicInstSet basic
+            this.gather(
+                    this.previous instanceof BasicInstSet basic
                             ? basic.read(pattern, visiting, declared)
                             : (declared ? this.previous.readDeclared(pattern) : this.previous.read(pattern)),
-                    candidates, seen);
+                    candidates,
+                    seen);
     }
 
     /**
      * Take a level's candidates, dropping any whose identity a nearer level has already answered.
      */
     private void gather(final Obj from, final List<Obj> candidates, final Set<String> seen) {
-        if (null == from || from.isNoObj())
-            return;
+        if (null == from || from.isNoObj()) return;
         from.stream().forEach(candidate -> {
             final fURI identity = identity(candidate);
-            if (null == identity || seen.add(identity.toString()))
-                candidates.add(candidate);
+            if (null == identity || seen.add(identity.toString())) candidates.add(candidate);
         });
     }
 
@@ -472,19 +479,25 @@ public class BasicInstSet extends AbstractInstSet implements ComponentUnion<Inst
      */
     @Override
     public Obj write(final fURI vid, final Obj obj) {
-        if (!vid.isRelative())
-            return super.write(vid, obj);
+        if (!vid.isRelative()) return super.write(vid, obj);
         final List<String> door = vid.segments();
         if (2 != door.size() || !List.of(REWRITE, INST, TYPE, CONST).contains(door.getFirst()))
-            throw MTronException.of("the instset is written at its table doors, <rewrite, inst, type or const>/<name>, never at %s", vid);
+            throw MTronException.of(
+                    "the instset is written at its table doors, <rewrite, inst, type or const>/<name>, never at %s",
+                    vid);
         final String table = door.getFirst();
         final String name = door.get(1);
-        if (!obj.isNoObj() && !((REWRITE.equals(table) || INST.equals(table) ? obj.isObjInst() : TYPE.equals(table) ? obj.isType() : null != obj.vid())
-                && null != identity(obj) && name.equals(identity(obj).name())))
+        if (!obj.isNoObj()
+                && !((REWRITE.equals(table) || INST.equals(table)
+                                ? obj.isObjInst()
+                                : TYPE.equals(table) ? obj.isType() : null != obj.vid())
+                        && null != identity(obj)
+                        && name.equals(identity(obj).name())))
             throw MTronException.of("%s/%s holds a %s named %s, not %s", table, name, table, name, obj);
         // this level's own entries the write replaces: all of that name for noobj, else the one of the entry's identity
         final java.util.function.Predicate<Obj> replaced = obj.isNoObj()
-                ? entry -> null != identity(entry) && name.equals(identity(entry).name())
+                ? entry ->
+                        null != identity(entry) && name.equals(identity(entry).name())
                 : entry -> identity(obj).equals(identity(entry));
         this.isaChanged();
         try {
@@ -494,9 +507,9 @@ public class BasicInstSet extends AbstractInstSet implements ComponentUnion<Inst
                 case TYPE -> TYPE_TABLE.values().removeIf(replaced::test);
                 default -> CONST_TABLE.values().removeIf(replaced::test);
             }
-            if (obj.isNoObj())
-                return obj;
-            // what this level inherits under that identity, its imports' entry else the enclosing machine's: restated, it adds nothing
+            if (obj.isNoObj()) return obj;
+            // what this level inherits under that identity, its imports' entry else the enclosing machine's: restated,
+            // it adds nothing
             final java.util.function.Function<InstSet, Set<? extends Obj>> entries = switch (table) {
                 case REWRITE -> InstSet::rewrites;
                 case INST -> InstSet::insts;
@@ -506,14 +519,18 @@ public class BasicInstSet extends AbstractInstSet implements ComponentUnion<Inst
             final Obj inherited = Stream.concat(this.ownReferences().stream(), Stream.ofNullable(this.previous))
                     .flatMap(isa -> entries.apply(isa).stream().map(Obj.class::cast))
                     .filter(entry -> identity(obj).equals(identity(entry)))
-                    .findFirst().orElse(noobj());
-            if (obj.equals(inherited))
-                return obj;
+                    .findFirst()
+                    .orElse(noobj());
+            if (obj.equals(inherited)) return obj;
             switch (table) {
                 case REWRITE -> REWRITE_TABLE.put(obj.tid(), obj.asInst());
                 case INST -> {
-                    INST_TABLE.computeIfAbsent(obj.tid().basePath(), base -> new LinkedHashSet<>()).add(obj.asInst());
-                    Machine.current().memory().registerRedirect(f(name), obj.tid().basePath());
+                    INST_TABLE
+                            .computeIfAbsent(obj.tid().basePath(), base -> new LinkedHashSet<>())
+                            .add(obj.asInst());
+                    Machine.current()
+                            .memory()
+                            .registerRedirect(f(name), obj.tid().basePath());
                 }
                 case TYPE -> TYPE_TABLE.put(obj.vid(), obj.asType());
                 default -> CONST_TABLE.put(obj.vid(), obj);
@@ -540,19 +557,14 @@ public class BasicInstSet extends AbstractInstSet implements ComponentUnion<Inst
     }
 
     private void members(final List<InstSet> members, final Set<InstSet> visiting) {
-        if (!visiting.add(this))
-            return;
+        if (!visiting.add(this)) return;
         members.add(this);
         for (final InstSet isa : this.ownReferences())
-            if (isa instanceof BasicInstSet basic)
-                basic.members(members, visiting);
-            else if (visiting.add(isa))
-                members.add(isa);
+            if (isa instanceof BasicInstSet basic) basic.members(members, visiting);
+            else if (visiting.add(isa)) members.add(isa);
         if (null != this.previous) {
-            if (this.previous instanceof BasicInstSet basic)
-                basic.members(members, visiting);
-            else if (visiting.add(this.previous))
-                members.add(this.previous);
+            if (this.previous instanceof BasicInstSet basic) basic.members(members, visiting);
+            else if (visiting.add(this.previous)) members.add(this.previous);
         }
     }
 
@@ -573,8 +585,7 @@ public class BasicInstSet extends AbstractInstSet implements ComponentUnion<Inst
      * pass and every law gate, so each is merged once per {@link AbstractInstSet#isaVersion()}. The version is read
      * before the merge, so a change that lands during it leaves the merge stale at once.
      */
-    private record View<T>(long version, T value) {
-    }
+    private record View<T>(long version, T value) {}
 
     private volatile View<Set<Inst>> instsView = null;
     private volatile View<Set<Inst>> rewritesView = null;
@@ -584,8 +595,7 @@ public class BasicInstSet extends AbstractInstSet implements ComponentUnion<Inst
     public Set<Inst> insts() {
         final long version = isaVersion();
         final View<Set<Inst>> view = this.instsView;
-        if (null != view && version == view.version())
-            return view.value();
+        if (null != view && version == view.version()) return view.value();
         final Set<Inst> insts = Collections.unmodifiableSet(this.merge(super.insts(), InstSet::insts, Inst::tid));
         this.instsView = new View<>(version, insts);
         return insts;
@@ -600,21 +610,24 @@ public class BasicInstSet extends AbstractInstSet implements ComponentUnion<Inst
         final long version = isaVersion();
         final Set<Inst> insts = this.insts();
         final View<Map<fURI, List<Inst>>> held = this.familiesView;
-        final View<Map<fURI, List<Inst>>> families = null != held && version == held.version() ? held
+        final View<Map<fURI, List<Inst>>> families = null != held && version == held.version()
+                ? held
                 : new View<>(version, new java.util.concurrent.ConcurrentHashMap<>());
         // stored only when retaken: this runs on every law gate's deduction, and a volatile store per call is no read
-        if (families != held)
-            this.familiesView = families;
-        return families.value().computeIfAbsent(op.basePath().asNode(), family -> Typer.Helper.family(insts.stream(), family).toList());
+        if (families != held) this.familiesView = families;
+        return families.value()
+                .computeIfAbsent(
+                        op.basePath().asNode(),
+                        family -> Typer.Helper.family(insts.stream(), family).toList());
     }
 
     @Override
     public Set<Inst> rewrites() {
         final long version = isaVersion();
         final View<Set<Inst>> view = this.rewritesView;
-        if (null != view && version == view.version())
-            return view.value();
-        final Set<Inst> rewrites = Collections.unmodifiableSet(this.merge(super.rewrites(), InstSet::rewrites, Inst::tid));
+        if (null != view && version == view.version()) return view.value();
+        final Set<Inst> rewrites =
+                Collections.unmodifiableSet(this.merge(super.rewrites(), InstSet::rewrites, Inst::tid));
         this.rewritesView = new View<>(version, rewrites);
         return rewrites;
     }
@@ -625,27 +638,29 @@ public class BasicInstSet extends AbstractInstSet implements ComponentUnion<Inst
      * rule {@link #read(fURI)} applies per candidate: an overloaded name keeps every distinct contract, and a
      * re-declared one keeps only the nearest.
      */
-    private <T> Set<T> merge(final Set<T> own, final java.util.function.Function<InstSet, Set<T>> of,
-                             final java.util.function.Function<T, fURI> identityOf) {
+    private <T> Set<T> merge(
+            final Set<T> own,
+            final java.util.function.Function<InstSet, Set<T>> of,
+            final java.util.function.Function<T, fURI> identityOf) {
         final Set<T> merged = new LinkedHashSet<>(own);
         final Set<fURI> seen = new LinkedHashSet<>();
         own.forEach(t -> {
             final fURI id = identityOf.apply(t);
             if (null != id) seen.add(id);
         });
-        for (final InstSet isa : this.ownReferences())
-            this.mergeFrom(merged, seen, of.apply(isa), identityOf);
-        if (null != this.previous)
-            this.mergeFrom(merged, seen, of.apply(this.previous), identityOf);
+        for (final InstSet isa : this.ownReferences()) this.mergeFrom(merged, seen, of.apply(isa), identityOf);
+        if (null != this.previous) this.mergeFrom(merged, seen, of.apply(this.previous), identityOf);
         return merged;
     }
 
-    private <T> void mergeFrom(final Set<T> merged, final Set<fURI> seen, final Set<T> entries,
-                               final java.util.function.Function<T, fURI> identityOf) {
+    private <T> void mergeFrom(
+            final Set<T> merged,
+            final Set<fURI> seen,
+            final Set<T> entries,
+            final java.util.function.Function<T, fURI> identityOf) {
         for (final T t : entries) {
             final fURI id = identityOf.apply(t);
-            if (null == id || seen.add(id))
-                merged.add(t);
+            if (null == id || seen.add(id)) merged.add(t);
         }
     }
 }

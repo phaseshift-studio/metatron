@@ -18,6 +18,11 @@
 
 package studio.phaseshift.metatron.isa.m.type;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
+import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
+
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
@@ -25,11 +30,6 @@ import studio.phaseshift.metatron.AbstractMetatronTest;
 import studio.phaseshift.metatron.TestData;
 import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
-
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertTrue;
-import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
-import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 
 /**
  * THE PREFIX TABLE IS THE INSTRUCTION SET'S, because a MOUNT is what gives the name: {@code import(/m/math, math)} is
@@ -42,16 +42,19 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
  */
 public class InstSetPrefixTest extends AbstractMetatronTest {
 
-    @TestData(value = {
-            "import(/m/math,math)"}, oneTime = true)
+    @TestData(
+            value = {"import(/m/math,math)"},
+            oneTime = true)
     @ParameterizedTest
-    @CsvSource(value = {
-            "math:pi       | /m/math/pi",         // a const lives directly under /m/math/
-            "math:e        | /m/math/e",
-            "math:e{3}     | /m/math/e{3}",
-            "math:cos      | /m/math/inst/cos",   // an inst lives under /m/math/inst/ — the redirect places it
-            "math:inst/cos | /m/math/inst/cos",   // a full path — naive extension under the prefix's root
-    }, delimiter = '|')
+    @CsvSource(
+            value = {
+                "math:pi       | /m/math/pi", // a const lives directly under /m/math/
+                "math:e        | /m/math/e",
+                "math:e{3}     | /m/math/e{3}",
+                "math:cos      | /m/math/inst/cos", // an inst lives under /m/math/inst/ — the redirect places it
+                "math:inst/cos | /m/math/inst/cos", // a full path — naive extension under the prefix's root
+            },
+            delimiter = '|')
     void testTheSpellingDenotesTheAlignedAddress(final String small, final String big) {
         assertEquals(Machine.read(f(big)), Machine.read(f(small)), small + " denotes " + big);
     }
@@ -60,8 +63,9 @@ public class InstSetPrefixTest extends AbstractMetatronTest {
      * BOTH DIRECTIONS OF THE TABLE'S LIFE: a name binds, the binding is addressable where it is kept, and unbinding is
      * the universal close — after it the spelling denotes nothing rather than denoting somewhere else.
      */
-    @TestData(value = {
-            "import(/m/math,math)"}, oneTime = true)
+    @TestData(
+            value = {"import(/m/math,math)"},
+            oneTime = true)
     @Test
     void testTheTableIsAddressableAndRetractable() {
         final fURI tag = f("tag");
@@ -84,17 +88,22 @@ public class InstSetPrefixTest extends AbstractMetatronTest {
      * the identity — which is what lets every boundary align defensively. The coefficient is the one most easily
      * lost: the table supplies the ROOT, never the multiplicity the caller wrote.
      */
-    @TestData(value = {
-            "import(/m/math,math)"}, oneTime = true)
+    @TestData(
+            value = {"import(/m/math,math)"},
+            oneTime = true)
     @ParameterizedTest
-    @CsvSource(value = {
-            "math:e{3}   | /m/math/e{3}",
-            "math:cos    | /m/math/inst/cos",
-    }, delimiter = '|')
+    @CsvSource(
+            value = {
+                "math:e{3}   | /m/math/e{3}",
+                "math:cos    | /m/math/inst/cos",
+            },
+            delimiter = '|')
     void testTheAlignmentIsIdempotentAndKeepsTheCoefficient(final String small, final String big) {
         final fURI once = Machine.Helper.align(Machine.current(), f(small));
         assertEquals(f(big), once, small + " denotes " + big);
-        assertEquals(once, Machine.Helper.align(Machine.current(), once),
+        assertEquals(
+                once,
+                Machine.Helper.align(Machine.current(), once),
                 "align is the identity on an aligned address: " + small);
     }
 
@@ -103,8 +112,9 @@ public class InstSetPrefixTest extends AbstractMetatronTest {
      * A level that binds one name still shows every name it inherits, because a door that showed only the own table
      * would disagree with {@code alignPrefix}'s walk in exactly the place a reader checks it.
      */
-    @TestData(value = {
-            "import(/m/math,math)"}, oneTime = true)
+    @TestData(
+            value = {"import(/m/math,math)"},
+            oneTime = true)
     @Test
     void testTheChildDoorShowsTheEffectiveTable() {
         final Machine root = Machine.current();
@@ -118,7 +128,8 @@ public class InstSetPrefixTest extends AbstractMetatronTest {
             final Obj table = Machine.read(door);
             assertTrue(table.isRec(), "the child door answers a table: " + table);
             assertEquals(f("/m/math"), table.asRec().at(uri("math")).uriValue(), "the inherited row is visible");
-            assertEquals(f("/m/math"), table.asRec().at(uri("childprobe")).uriValue(), "the child's own row is visible");
+            assertEquals(
+                    f("/m/math"), table.asRec().at(uri("childprobe")).uriValue(), "the child's own row is visible");
         } finally {
             Machine.current(child);
             child.pop();

@@ -18,37 +18,35 @@
 
 package studio.phaseshift.metatron.isa.m.mach.network;
 
+import static org.junit.jupiter.api.Assertions.*;
+import static studio.phaseshift.metatron.Tokens.*;
+import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
+import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
+import static studio.phaseshift.metatron.isa.m.type.impl.MRec.rec;
+import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
+import static studio.phaseshift.metatron.isa.m.web.space.ws.wsServer.WS_CLIENT_TID;
+import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
+
+import java.util.Map;
+import java.util.Set;
+import java.util.stream.Collectors;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import studio.phaseshift.metatron.AbstractMetatronTest;
 import studio.phaseshift.metatron.furi.fURI;
-import studio.phaseshift.metatron.isa.m.type.Obj;
-import studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer;
 import studio.phaseshift.metatron.isa.Space;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
-import studio.phaseshift.metatron.isa.m.mach.type.machine.MachineSpace;
 import studio.phaseshift.metatron.isa.m.mach.type.Network;
+import studio.phaseshift.metatron.isa.m.mach.type.machine.MachineSpace;
 import studio.phaseshift.metatron.isa.m.mach.type.network.RemotePeerNode;
+import studio.phaseshift.metatron.isa.m.type.Obj;
 import studio.phaseshift.metatron.isa.m.web.space.ws.WebSocketRec;
 import studio.phaseshift.metatron.isa.m.web.space.ws.WebSocketRecClient;
 import studio.phaseshift.metatron.isa.m.web.type.MIME;
+import studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer;
 import studio.phaseshift.metatron.util.MTronException;
-
-import java.util.Map;
-import java.util.Set;
-import java.util.stream.Collectors;
-
-import static org.junit.jupiter.api.Assertions.*;
-import static studio.phaseshift.metatron.Tokens.*;
-import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
-import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
-import static studio.phaseshift.metatron.isa.m.type.impl.MRec.rec;
-import static studio.phaseshift.metatron.isa.m.type.impl.MStr.str;
-import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
-import static studio.phaseshift.metatron.isa.m.web.space.ws.wsServer.WS_CLIENT_TID;
-import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
 
 /**
  * THE NETWORK BRANCH IS THE NETWORK'S OWN SPACE. A machine's {@code <vid>/network/#} is answered by its network — handed
@@ -57,8 +55,8 @@ import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
  * root's {@code ::net/roster} is the root network's own roster, and the component itself is not a value an address
  * can overwrite. An address under no network branch is still the authority dispatch's.
  */
-//@Isolated
-//@Execution(ExecutionMode.SAME_THREAD)
+// @Isolated
+// @Execution(ExecutionMode.SAME_THREAD)
 public class NetworkBranchTest extends AbstractMetatronTest {
 
     @AfterEach
@@ -76,11 +74,15 @@ public class NetworkBranchTest extends AbstractMetatronTest {
         final Machine child = root.push(f("~::branch_child::"));
         try {
             assertNotSame(root.network(), child.network());
-            final Space own = child.memory().findSpace(Machine.Helper.part(child.vid(), NET).extend("peer"));
+            final Space own = child.memory()
+                    .findSpace(Machine.Helper.part(child.vid(), NET).extend("peer"));
             assertInstanceOf(MachineSpace.class, own, "a pushed frame's branch is in a machine's space");
             assertNotSame(rootSpace, own, "the frame's own, not the root's");
             assertSame(child.network(), Machine.read(f("~::net")), "~::net reads the component itself");
-            assertSame(child.network(), ObjmtronSerializer.parse("*<~::net>").apply(), "a dereference hands the component back as itself");
+            assertSame(
+                    child.network(),
+                    ObjmtronSerializer.parse("*<~::net>").apply(),
+                    "a dereference hands the component back as itself");
         } finally {
             child.pop();
         }
@@ -94,8 +96,8 @@ public class NetworkBranchTest extends AbstractMetatronTest {
             // host is a DECLARED field of network::T and nothing here reads it, so it is a safe probe; the branch
             // gate (pattern) is untouched, so reads keep answering through the network itself
             this.script("[STATE] <~::net/host> -> <ws://lab.example:8555>");
-            assertEquals(host, child.network().read(f(HOST)).uriValue(),
-                    "the write lands on the network the machine holds");
+            assertEquals(
+                    host, child.network().read(f(HOST)).uriValue(), "the write lands on the network the machine holds");
             this.script("*<~::net/host> % <ws://lab.example:8555>");
             this.script("[STATE] <~::net/host> -> noobj");
             assertTrue(child.network().read(f(HOST)).isNoObj(), "a noobj write is the field's deletion");
@@ -130,14 +132,19 @@ public class NetworkBranchTest extends AbstractMetatronTest {
     public void testARowInAnotherShapeIsSkipped() {
         final Obj declared = Machine.read(Network.ROOT_ROSTER);
         try {
-            Machine.write(Network.ROOT_ROSTER, rec(mutableMap(uri(MACHINE), rec(mutableMap(
-                    uri("flat"), uri("ws://10.0.0.7:8555/mtron"),
-                    uri("short"), rec(uri(MTRON), uri("ws://10.0.0.8:8555/mtron")),
-                    uri("lab"), rec(uri(MTRON), rec(uri(WS), uri("ws://10.0.0.9:8555/mtron"))))))));
+            Machine.write(
+                    Network.ROOT_ROSTER,
+                    rec(mutableMap(
+                            uri(MACHINE),
+                            rec(mutableMap(
+                                    uri("flat"), uri("ws://10.0.0.7:8555/mtron"),
+                                    uri("short"), rec(uri(MTRON), uri("ws://10.0.0.8:8555/mtron")),
+                                    uri("lab"), rec(uri(MTRON), rec(uri(WS), uri("ws://10.0.0.9:8555/mtron"))))))));
             final Obj machines = Machine.current().network().machines();
             checkEquality(LOG, uri("ws://10.0.0.9:8555/mtron"), machines.asRec().at(uri("lab")), true);
             assertEquals(1, machines.asRec().jvm().size(), "only the row in shape is a machine: " + machines);
-            assertFalse(Machine.current().network().status(noobj()).isFail(), "the status report reads past the others");
+            assertFalse(
+                    Machine.current().network().status(noobj()).isFail(), "the status report reads past the others");
         } finally {
             Machine.write(Network.ROOT_ROSTER, declared);
         }
@@ -156,7 +163,11 @@ public class NetworkBranchTest extends AbstractMetatronTest {
         try {
             final Machine child = Machine.current().push(f("~::spawn_reaper::"));
             try {
-                checkEquality(LOG, uri(RemotePeerNode.address(origin)), uri(RemotePeerNode.spawn(origin.extend(f("/spawned")))), true);
+                checkEquality(
+                        LOG,
+                        uri(RemotePeerNode.address(origin)),
+                        uri(RemotePeerNode.spawn(origin.extend(f("/spawned")))),
+                        true);
                 RemotePeerNode.spawn(origin.extend(f("/spawned")));
                 checkEquality(LOG, uri(RemotePeerNode.address(origin)), listed(origin), true);
                 offline(RemotePeerNode.address(origin));
@@ -186,8 +197,10 @@ public class NetworkBranchTest extends AbstractMetatronTest {
             final Machine child = Machine.current().push(f("~::spawn_pair::"));
             try {
                 RemotePeerNode.spawn(reaped.extend(f("/spawned")));
-                assertEquals(Set.of(RemotePeerNode.address(kept), RemotePeerNode.address(reaped)),
-                        listed(kept).stream().map(Obj::uriValue).collect(Collectors.toSet()), "one row, both addresses");
+                assertEquals(
+                        Set.of(RemotePeerNode.address(kept), RemotePeerNode.address(reaped)),
+                        listed(kept).stream().map(Obj::uriValue).collect(Collectors.toSet()),
+                        "one row, both addresses");
                 offline(RemotePeerNode.address(reaped));
             } finally {
                 child.pop();
@@ -213,7 +226,8 @@ public class NetworkBranchTest extends AbstractMetatronTest {
             try {
                 RemotePeerNode.spawn(origin.extend(f("/spawned")));
                 for (int poll = 0; poll < 5; poll++) {
-                    assertTrue(RemotePeerNode.alive(origin), "the node serves while its parent lives (poll " + poll + ")");
+                    assertTrue(
+                            RemotePeerNode.alive(origin), "the node serves while its parent lives (poll " + poll + ")");
                     Thread.sleep(200L);
                 }
                 Network.Helper.connect(Machine.current().network(), RemotePeerNode.address(origin));
@@ -298,21 +312,27 @@ public class NetworkBranchTest extends AbstractMetatronTest {
      * Local nodes default to ws and can serve mqtt explicitly. Refuse other schemes before forking or declaring a node.
      */
     @ParameterizedTest
-    @CsvSource(value = {
-            // scheme % resolves to % why
-            "null    % ws   % no scheme is ws: how every boot profile and harvest spawns",
-            "ws      % ws   % ws passes as it is",
-            "mqtt    % mqtt % an mqtt node serves its own broker",
-            "wss     % null % wss is refused: nothing on the node answers it",
-            "http    % null % http is refused: nothing on the node answers it",
-    }, delimiter = '%', nullValues = "null")
+    @CsvSource(
+            value = {
+                // scheme % resolves to % why
+                "null    % ws   % no scheme is ws: how every boot profile and harvest spawns",
+                "ws      % ws   % ws passes as it is",
+                "mqtt    % mqtt % an mqtt node serves its own broker",
+                "wss     % null % wss is refused: nothing on the node answers it",
+                "http    % null % http is refused: nothing on the node answers it",
+            },
+            delimiter = '%',
+            nullValues = "null")
     void testLocalNodeProtocols(final String scheme, final String resolved, final String why) {
         final fURI local = f("").host("localhost").port(generatePort());
         final fURI requested = (null == scheme ? local : local.scheme(scheme)).extend(f("/spawned"));
-        if (null == resolved)
-            assertThrows(MTronException.class, () -> RemotePeerNode.resolve(requested), why);
+        if (null == resolved) assertThrows(MTronException.class, () -> RemotePeerNode.resolve(requested), why);
         else
-            checkEquality(LOG, uri(local.scheme(resolved).extend(f("/spawned"))), uri(RemotePeerNode.resolve(requested)), true);
+            checkEquality(
+                    LOG,
+                    uri(local.scheme(resolved).extend(f("/spawned"))),
+                    uri(RemotePeerNode.resolve(requested)),
+                    true);
     }
 
     /**
@@ -320,8 +340,11 @@ public class NetworkBranchTest extends AbstractMetatronTest {
      */
     private static Obj listed(final fURI origin) {
         return Machine.current().network().machines().jvm().entrySet().stream()
-                .filter(entry -> entry.getKey().isUri() && origin.host().equals(entry.getKey().uriValue().toString()))
-                .map(Map.Entry::getValue).findFirst().orElse(noobj());
+                .filter(entry -> entry.getKey().isUri()
+                        && origin.host().equals(entry.getKey().uriValue().toString()))
+                .map(Map.Entry::getValue)
+                .findFirst()
+                .orElse(noobj());
     }
 
     /**
@@ -330,10 +353,13 @@ public class NetworkBranchTest extends AbstractMetatronTest {
      * and supervised
      */
     private static void offline(final fURI address) {
-        Network.Helper.index(new WebSocketRecClient(new WebSocketRec(mutableMap(
-                uri(HOST), uri(address),
-                uri(IN), uri(MIME.MIMEType.APPLICATION_MTRON.value),
-                uri(OUT), uri(MIME.MIMEType.APPLICATION_MTRON.value)), WS_CLIENT_TID, null)));
+        Network.Helper.index(new WebSocketRecClient(new WebSocketRec(
+                mutableMap(
+                        uri(HOST), uri(address),
+                        uri(IN), uri(MIME.MIMEType.APPLICATION_MTRON.value),
+                        uri(OUT), uri(MIME.MIMEType.APPLICATION_MTRON.value)),
+                WS_CLIENT_TID,
+                null)));
     }
 
     @Test
@@ -358,7 +384,9 @@ public class NetworkBranchTest extends AbstractMetatronTest {
         final Network network = Machine.current().network();
         // a ws:// read with no peer behind it: the remote ladder answers noobj, never the local branch
         assertTrue(network.read(f("ws://localhost:1/network/peer")).isNoObj());
-        assertTrue(network.read(f("/elsewhere/host")).isNoObj(), "a path off the branch is the dispatch's, and it answers no hostless address");
+        assertTrue(
+                network.read(f("/elsewhere/host")).isNoObj(),
+                "a path off the branch is the dispatch's, and it answers no hostless address");
         assertFalse(network.read(f("::net/host")).isNoObj(), "a path on the branch is the space's");
     }
 
@@ -369,15 +397,17 @@ public class NetworkBranchTest extends AbstractMetatronTest {
      * address all answer noobj and leave the entry as it was.
      */
     @ParameterizedTest
-    @CsvSource(value = {
-            // address                       % lands
-            "host                            % true",
-            "::branch_child::net/host      % true",
-            "::net/host                   % false",
-            "~::net/host                  % false",
-            "~                               % false",
-            "ws://localhost:1/host           % false",
-    }, delimiter = '%')
+    @CsvSource(
+            value = {
+                // address                       % lands
+                "host                            % true",
+                "::branch_child::net/host      % true",
+                "::net/host                   % false",
+                "~::net/host                  % false",
+                "~                               % false",
+                "ws://localhost:1/host           % false",
+            },
+            delimiter = '%')
     void testALevelAnswersAtItsRelativeAndItsBranchAddresses(final String address, final boolean lands) {
         final Machine child = Machine.current().push(f("~::branch_child::"));
         final Obj probe = uri("ws://door.example:8555");
@@ -385,8 +415,14 @@ public class NetworkBranchTest extends AbstractMetatronTest {
             final Network network = child.network();
             final Obj before = network.read(f(HOST));
             checkEquality(LOG, network.write(f(address), probe), lands ? probe : noobj(), true);
-            checkEquality(LOG, Space.Helper.detach(network.read(f(HOST))), lands ? probe : Space.Helper.detach(before), true);
-            checkEquality(LOG, Space.Helper.detach(network.read(Machine.Helper.part(child.vid(), NET).extend(HOST))), lands ? probe : Space.Helper.detach(before), true);
+            checkEquality(
+                    LOG, Space.Helper.detach(network.read(f(HOST))), lands ? probe : Space.Helper.detach(before), true);
+            checkEquality(
+                    LOG,
+                    Space.Helper.detach(
+                            network.read(Machine.Helper.part(child.vid(), NET).extend(HOST))),
+                    lands ? probe : Space.Helper.detach(before),
+                    true);
         } finally {
             child.pop();
         }

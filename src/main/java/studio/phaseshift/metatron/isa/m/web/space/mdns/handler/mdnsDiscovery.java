@@ -18,6 +18,26 @@
 
 package studio.phaseshift.metatron.isa.m.web.space.mdns.handler;
 
+import static studio.phaseshift.metatron.Tokens.*;
+import static studio.phaseshift.metatron.furi.fURI.Singleton.ALL;
+import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
+import static studio.phaseshift.metatron.isa.m.parser.mFluent.StartLess.auto_;
+import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
+import static studio.phaseshift.metatron.isa.m.type.impl.MBool.bool;
+import static studio.phaseshift.metatron.isa.m.type.impl.MInst.instLambda;
+import static studio.phaseshift.metatron.isa.m.type.impl.MObjs.objs;
+import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
+
+import java.io.Closeable;
+import java.io.IOException;
+import java.net.Inet4Address;
+import java.net.InetAddress;
+import java.net.NetworkInterface;
+import java.util.*;
+import javax.jmdns.JmDNS;
+import javax.jmdns.ServiceEvent;
+import javax.jmdns.ServiceInfo;
+import javax.jmdns.ServiceListener;
 import studio.phaseshift.metatron.furi.c.cInt;
 import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
@@ -32,27 +52,6 @@ import studio.phaseshift.metatron.isa.m.type.impl.MRec;
 import studio.phaseshift.metatron.isa.m.web.type.mcpMetatronBuilder;
 import studio.phaseshift.metatron.isa.m.web.webInstSet;
 import studio.phaseshift.metatron.util.CommonUtil;
-
-import javax.jmdns.JmDNS;
-import javax.jmdns.ServiceEvent;
-import javax.jmdns.ServiceInfo;
-import javax.jmdns.ServiceListener;
-import java.io.Closeable;
-import java.io.IOException;
-import java.net.Inet4Address;
-import java.net.InetAddress;
-import java.net.NetworkInterface;
-import java.util.*;
-
-import static studio.phaseshift.metatron.Tokens.*;
-import static studio.phaseshift.metatron.furi.fURI.Singleton.ALL;
-import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
-import static studio.phaseshift.metatron.isa.m.parser.mFluent.StartLess.auto_;
-import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
-import static studio.phaseshift.metatron.isa.m.type.impl.MBool.bool;
-import static studio.phaseshift.metatron.isa.m.type.impl.MInst.instLambda;
-import static studio.phaseshift.metatron.isa.m.type.impl.MObjs.objs;
-import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 
 /**
  * DISCOVERY OVER mDNS — announces the MTRON ENDPOINTS this machine answers on to the local network (a listener's
@@ -95,7 +94,8 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
  */
 public class mdnsDiscovery extends MRec implements Closeable {
 
-    public static final fURI MDNS_DISCOVERY_TID = webInstSet.WEB_ISA_TID.extend("mdns").extend("mdns_discovery");
+    public static final fURI MDNS_DISCOVERY_TID =
+            webInstSet.WEB_ISA_TID.extend("mdns").extend("mdns_discovery");
     public static final fURI DEFAULT_SERVICE = f("_metatron._tcp.local.");
     protected final GraphittyLogger LOG = Graphitty.log(this);
     /**
@@ -107,11 +107,11 @@ public class mdnsDiscovery extends MRec implements Closeable {
     // surfaces, so the schema a user reads and the schema the instruction set publishes are the same text.
     // What is left here is the identity it is registered under.
 
-
     /**
      * the machine the handler was started in — a callback must re-establish it, never assume it
      */
     private final Machine owner = Machine.current();
+
     private final List<JmDNS> responders = new ArrayList<>();
     /**
      * THE PHYSICAL HOST, not a logical label a machine chooses for itself ({@code metatron}). mDNS names machines:
@@ -123,6 +123,7 @@ public class mdnsDiscovery extends MRec implements Closeable {
      * call would make a published field depend on who asked.
      */
     private final String hostName;
+
     private boolean started = false;
     private volatile boolean closed = false;
     /**
@@ -169,7 +170,10 @@ public class mdnsDiscovery extends MRec implements Closeable {
         // STATUS IS THE ONLY DERIVED FIELD, and auto_ is what makes it readable as a value: a bare inst comes
         // back as an inst, so ?[status=>false] would compare a Call against a bool and never match. It declares
         // its range because an undeclared Call answers ?rng=#{*} and satisfies any predicate for free.
-        this.publish(STATUS, auto_(instLambda(ALL.maybe(), BOOL_TID, (lhs, inst) -> bool(this.status()))).tryToInst());
+        this.publish(
+                STATUS,
+                auto_(instLambda(ALL.maybe(), BOOL_TID, (lhs, inst) -> bool(this.status())))
+                        .tryToInst());
         // HOST IS A VALUE: it is fixed at construction, so there is nothing to recompute on read.
         // Nothing else is published: what this handler PRODUCES are rows in roster/machine, written as each
         // responder binds and each authority is announced.
@@ -196,13 +200,12 @@ public class mdnsDiscovery extends MRec implements Closeable {
     private void register() {
         synchronized (Network.ROOT_ROSTER) {
             final Obj roster = Machine.read(Network.ROOT_ROSTER);
-            final Map<Obj, Obj> fields = new LinkedHashMap<>(roster.isRec() ? roster.asRec().jvm() : Map.of());
+            final Map<Obj, Obj> fields =
+                    new LinkedHashMap<>(roster.isRec() ? roster.asRec().jvm() : Map.of());
             final Obj current = roster.isRec() ? roster.asRec().at(uri(DISCOVER)) : noobj();
             final List<Obj> handlers = new ArrayList<>();
-            if (!current.isNoObj())
-                current.stream().forEach(handlers::add);
-            if (handlers.stream().noneMatch(known -> known == this))
-                handlers.add(this);
+            if (!current.isNoObj()) current.stream().forEach(handlers::add);
+            if (handlers.stream().noneMatch(known -> known == this)) handlers.add(this);
             fields.put(uri(DISCOVER), objs(handlers.toArray(Obj[]::new)));
             Machine.write(Network.ROOT_ROSTER, rec(fields));
         }
@@ -228,8 +231,7 @@ public class mdnsDiscovery extends MRec implements Closeable {
     public void close() {
         final List<JmDNS> closing;
         synchronized (this.lifecycle) {
-            if (this.closed)
-                return;
+            if (this.closed) return;
             this.closed = true;
             closing = new ArrayList<>(this.responders);
             this.responders.clear();
@@ -262,8 +264,7 @@ public class mdnsDiscovery extends MRec implements Closeable {
      * install a published field unless the caller already supplied one of that name
      */
     private void publish(final String field, final Obj value) {
-        if (!this.jvm().containsKey(uri(field)))
-            this.jvm().put(uri(field), value);
+        if (!this.jvm().containsKey(uri(field))) this.jvm().put(uri(field), value);
     }
 
     /**
@@ -279,8 +280,7 @@ public class mdnsDiscovery extends MRec implements Closeable {
     private static String localHostName() {
         try {
             final String name = InetAddress.getLocalHost().getHostName();
-            if (null != name && !name.isBlank() && !"localhost".equals(name))
-                return name.split("\\.")[0];
+            if (null != name && !name.isBlank() && !"localhost".equals(name)) return name.split("\\.")[0];
         } catch (final Exception e) {
             Graphitty.log(mdnsDiscovery.class).warn("mdns: cannot resolve this host's name (%s)", e.getMessage());
         }
@@ -292,8 +292,7 @@ public class mdnsDiscovery extends MRec implements Closeable {
      * warning when nothing multicast-capable is present — a discovery handler must never be why a boot fails.
      */
     private void start() {
-        if (this.started || this.closed)
-            return;
+        if (this.started || this.closed) return;
         this.started = true;
         // the WHOLE start runs as the machine that owns this handler: it reads authorities() and takes its name
         // from the network, and the thread it is started on is not that machine.
@@ -367,8 +366,11 @@ public class mdnsDiscovery extends MRec implements Closeable {
      */
     List<Obj> ownRow(final fURI surface, final fURI transport) {
         final String host = surface.host();
-        return null == host || host.isBlank() || surface.isLoopbackHost() ? List.of() : List.of(rec(uri(MACHINE),
-                rec(uri(f(host)), rec(uri(MTRON), rec(uri(transport), uri(surface.toString()))))));
+        return null == host || host.isBlank() || surface.isLoopbackHost()
+                ? List.of()
+                : List.of(rec(
+                        uri(MACHINE),
+                        rec(uri(f(host)), rec(uri(MTRON), rec(uri(transport), uri(surface.toString()))))));
     }
 
     /**
@@ -389,7 +391,8 @@ public class mdnsDiscovery extends MRec implements Closeable {
                 }
             });
             final List<Map.Entry<String, fURI>> gone = List.copyOf(this.announced.entrySet()).stream()
-                    .filter(was -> !now.contains(was.getKey())).toList();
+                    .filter(was -> !now.contains(was.getKey()))
+                    .toList();
             for (final Map.Entry<String, fURI> was : gone) {
                 this.announced.remove(was.getKey());
                 this.responders.forEach(mdns -> this.retire(mdns, service, f(was.getKey()), was.getValue()));
@@ -406,8 +409,13 @@ public class mdnsDiscovery extends MRec implements Closeable {
      * {@link #reconcile}, not once per responder.
      */
     private void retire(final JmDNS mdns, final fURI service, final fURI surface, final fURI transport) {
-        mdns.unregisterService(ServiceInfo.create(service.toString(), instanceName(this.hostName, surface),
-                surface.port(), 0, 0, txt(surface, transport)));
+        mdns.unregisterService(ServiceInfo.create(
+                service.toString(),
+                instanceName(this.hostName, surface),
+                surface.port(),
+                0,
+                0,
+                txt(surface, transport)));
     }
 
     private fURI service() {
@@ -431,8 +439,12 @@ public class mdnsDiscovery extends MRec implements Closeable {
      * this name alone.
      */
     static String instanceName(final String hostName, final fURI surface) {
-        return "%s-%s-%d%s".formatted(hostName, scheme(surface.scheme()), surface.port(),
-                surface.basePath().localize());
+        return "%s-%s-%d%s"
+                .formatted(
+                        hostName,
+                        scheme(surface.scheme()),
+                        surface.port(),
+                        surface.basePath().localize());
     }
 
     /**
@@ -448,13 +460,13 @@ public class mdnsDiscovery extends MRec implements Closeable {
             final Enumeration<NetworkInterface> ifaces = NetworkInterface.getNetworkInterfaces();
             while (ifaces.hasMoreElements()) {
                 final NetworkInterface iface = ifaces.nextElement();
-                if (iface.isLoopback() || !iface.isUp() || (!only.isBlank() && !iface.getName().equals(only)))
-                    continue;
+                if (iface.isLoopback()
+                        || !iface.isUp()
+                        || (!only.isBlank() && !iface.getName().equals(only))) continue;
                 final Enumeration<InetAddress> members = iface.getInetAddresses();
                 while (members.hasMoreElements()) {
                     final InetAddress member = members.nextElement();
-                    if (member instanceof Inet4Address)
-                        addresses.add(member);
+                    if (member instanceof Inet4Address) addresses.add(member);
                 }
             }
         } catch (final Exception e) {
@@ -498,19 +510,19 @@ public class mdnsDiscovery extends MRec implements Closeable {
         for (Obj at = Machine.current(); at instanceof Machine level; at = level.parent())
             level.network().listeners().values().forEach(entry -> {
                 final fURI origin = Network.Helper.originOf(entry);
-                if (null == origin)
-                    return;
+                if (null == origin) return;
                 entry.asRec().at(uri(ROUTE)).orElse(rec0()).elements().forEach(route -> {
-                    if (!route.first().isUri() || route.first().uriValue().hasPattern())
-                        return;
+                    if (!route.first().isUri() || route.first().uriValue().hasPattern()) return;
                     final Obj handler = route.second().isUri()
-                            ? level.instset().readDeclared(Machine.Helper.align(level, route.second().uriValue()))
+                            ? level.instset()
+                                    .readDeclared(Machine.Helper.align(
+                                            level, route.second().uriValue()))
                             : route.second();
-                    final fURI endpoint = announceable("/".equals(route.first().uriValue().toString())
-                            ? origin
-                            : origin.extend(route.first().uriValue()));
-                    if (!handler.isType() || null == endpoint)
-                        return;
+                    final fURI endpoint = announceable(
+                            "/".equals(route.first().uriValue().toString())
+                                    ? origin
+                                    : origin.extend(route.first().uriValue()));
+                    if (!handler.isType() || null == endpoint) return;
                     if (handler.asType().test(webInstSet.MTRON_TYPE))
                         endpoints.putIfAbsent(endpoint, f(scheme(endpoint.scheme())));
                     else if (handler.asType().test(mcpMetatronBuilder.MCP_MTRON_SERVER_TYPE))
@@ -534,7 +546,11 @@ public class mdnsDiscovery extends MRec implements Closeable {
      */
     static fURI announceable(final fURI authority) {
         final fURI address = authority.basePath();
-        return null == address.host() || address.port() <= 0 || address.toString().contains("@") ? null : address;
+        return null == address.host()
+                        || address.port() <= 0
+                        || address.toString().contains("@")
+                ? null
+                : address;
     }
 
     /**
@@ -549,8 +565,17 @@ public class mdnsDiscovery extends MRec implements Closeable {
      * {@code machine/<host>/<protocol>/<transport>} without guessing from a scheme that carries several.
      */
     static Map<String, String> txt(final fURI surface, final fURI transport) {
-        return Map.of(ROUTE, surface.basePath().localize().toString(), SCHEME, scheme(surface.scheme()),
-                PROTOCOL, MTRON, TRANSPORT, transport.toString(), VERSION, METATRON_VERSION);
+        return Map.of(
+                ROUTE,
+                surface.basePath().localize().toString(),
+                SCHEME,
+                scheme(surface.scheme()),
+                PROTOCOL,
+                MTRON,
+                TRANSPORT,
+                transport.toString(),
+                VERSION,
+                METATRON_VERSION);
     }
 
     /**
@@ -558,8 +583,13 @@ public class mdnsDiscovery extends MRec implements Closeable {
      */
     private void announce(final JmDNS mdns, final fURI service, final fURI surface, final fURI transport) {
         try {
-            mdns.registerService(ServiceInfo.create(service.toString(), instanceName(this.hostName, surface),
-                    surface.port(), 0, 0, txt(surface, transport)));
+            mdns.registerService(ServiceInfo.create(
+                    service.toString(),
+                    instanceName(this.hostName, surface),
+                    surface.port(),
+                    0,
+                    0,
+                    txt(surface, transport)));
         } catch (final IOException e) {
             this.LOG.warn("mdns: cannot announce %s (%s)", surface, e.getMessage());
         }
@@ -619,17 +649,30 @@ public class mdnsDiscovery extends MRec implements Closeable {
                     this.LOG.debug("mdns: heard our own %s", address.getHostAddress());
                     continue;
                 }
-                rows.add(rec(uri(MACHINE), rec(uri(machine), rec(uri(protocol), rec(uri(transport),
-                        uri(dialable(address, info.getPort(), scheme, route).basePath().toString()))))));
+                rows.add(rec(
+                        uri(MACHINE),
+                        rec(
+                                uri(machine),
+                                rec(
+                                        uri(protocol),
+                                        rec(
+                                                uri(transport),
+                                                uri(dialable(address, info.getPort(), scheme, route)
+                                                        .basePath()
+                                                        .toString()))))));
             }
             synchronized (Network.ROOT_ROSTER) {
                 // A CLOSED HANDLER HEARS NOTHING: a resolution JmDNS queued before the close still runs after it
-                if (this.closed)
-                    return;
-                final Map<InetAddress, List<Obj>> responders = this.heard.computeIfAbsent(info.getKey(), key -> new HashMap<>());
+                if (this.closed) return;
+                final Map<InetAddress, List<Obj>> responders =
+                        this.heard.computeIfAbsent(info.getKey(), key -> new HashMap<>());
                 responders.put(responder, rows);
-                if (this.roster(info.getKey(), responders.values().stream().flatMap(List::stream).toList()) > 0)
-                    LOG.status(DEBUG, "mdns: discovered %s: %s", machine, rows);
+                if (this.roster(
+                                info.getKey(),
+                                responders.values().stream()
+                                        .flatMap(List::stream)
+                                        .toList())
+                        > 0) LOG.status(DEBUG, "mdns: discovered %s: %s", machine, rows);
             }
         } finally {
             Machine.current(current);
@@ -691,14 +734,15 @@ public class mdnsDiscovery extends MRec implements Closeable {
             // ONCE CLOSED, NOTHING IS FILED: close() took back what this handler filed, and a filing after it -- a
             // resolution JmDNS had queued, the baseline of a listen() the close overtook -- would never be taken back.
             // close() sets the flag before it takes this monitor, so whatever runs after its take-back sees it.
-            final List<Obj> now = this.closed ? List.of() : rows.stream().distinct().toList();
+            final List<Obj> now =
+                    this.closed ? List.of() : rows.stream().distinct().toList();
             final List<Obj> before = this.filed.getOrDefault(instance, List.of());
-            final List<Obj> added = now.stream().filter(row -> !before.contains(row)).toList();
+            final List<Obj> added =
+                    now.stream().filter(row -> !before.contains(row)).toList();
             Rec merged = Machine.read(Network.ROOT_ROSTER).orElse(rec0()).asRec();
             boolean changed = !added.isEmpty();
             for (final Obj row : before) {
-                if (now.contains(row))
-                    continue;
+                if (now.contains(row)) continue;
                 // TAKE BACK ONLY WHAT IS STILL LISTED. A level wiped since (the machine table written noobj), or a row
                 // someone else took back, holds no count of this address: a take-back there would leave a negative
                 // count -- or, into an absent level, a sign on the level's rec -- that the next filing cancels. A row
@@ -708,26 +752,35 @@ public class mdnsDiscovery extends MRec implements Closeable {
                 while (filedAt.isRec()) {
                     final Rel step = filedAt.asRec().<Rel>elements().findFirst().orElseThrow();
                     filedAt = step.second();
-                    listedAt = !listedAt.isRec() ? noobj() : listedAt.asRec().<Rel>elements()
-                            .filter(rel -> rel.first().isUri() && step.first().uriValue().toString().equals(rel.first().uriValue().toString()))
-                            .map(Rel::second).findFirst().orElse(noobj());
+                    listedAt = !listedAt.isRec()
+                            ? noobj()
+                            : listedAt.asRec()
+                                    .<Rel>elements()
+                                    .filter(rel -> rel.first().isUri()
+                                            && step.first()
+                                                    .uriValue()
+                                                    .toString()
+                                                    .equals(rel.first()
+                                                            .uriValue()
+                                                            .toString()))
+                                    .map(Rel::second)
+                                    .findFirst()
+                                    .orElse(noobj());
                 }
                 final String address = filedAt.uriValue().toString();
                 if (objs(listedAt.stream().toList()).stream()
-                        .anyMatch(known -> known.isUri() && address.equals(known.uriValue().toString()) && known.c().gt(cInt.ZERO()))) {
+                        .anyMatch(known -> known.isUri()
+                                && address.equals(known.uriValue().toString())
+                                && known.c().gt(cInt.ZERO()))) {
                     merged = merged.minus(row.asRec());
                     changed = true;
                 }
             }
-            for (final Obj row : added)
-                merged = merged.plus(row.asRec());
+            for (final Obj row : added) merged = merged.plus(row.asRec());
             // ONE WRITE for every row the instance takes back and files: a reader never sees the instance between them
-            if (changed)
-                Machine.write(Network.ROOT_ROSTER, merged);
-            if (now.isEmpty())
-                this.filed.remove(instance);
-            else
-                this.filed.put(instance, now);
+            if (changed) Machine.write(Network.ROOT_ROSTER, merged);
+            if (now.isEmpty()) this.filed.remove(instance);
+            else this.filed.put(instance, now);
             return added.size();
         }
     }
@@ -738,9 +791,11 @@ public class mdnsDiscovery extends MRec implements Closeable {
      * that — a responder's route is UNTRUSTED text, and a DNS-SD instance name is not necessarily a valid uri
      * segment (JmDNS disambiguates a collision as {@code "name (2)"}) — so both are normalized on the way in.
      */
-    static fURI dialable(final InetAddress address, final int port, final String advertisedScheme,
-                         final String advertisedRoute) {
-        final fURI authority = f("").scheme(scheme(advertisedScheme)).host(address.getHostAddress()).port(port);
+    static fURI dialable(
+            final InetAddress address, final int port, final String advertisedScheme, final String advertisedRoute) {
+        final fURI authority = f("").scheme(scheme(advertisedScheme))
+                .host(address.getHostAddress())
+                .port(port);
         final String path = route(advertisedRoute);
         // THE ROOT ROUTE EXTENDS NOTHING. extend("/") is a path of ONE EMPTY SEGMENT, which prints the same as no
         // path but does not equal it -- so a peer announcing route=/ is appended to its own entry on every
@@ -767,10 +822,8 @@ public class mdnsDiscovery extends MRec implements Closeable {
      * a route we can put in an address: a path, optionally queried — never metadata welded onto it
      */
     static String route(final String advertised) {
-        if (null == advertised)
-            return "/";
-        if (advertised.matches("/[^,<>\\s]*"))
-            return advertised;
+        if (null == advertised) return "/";
+        if (advertised.matches("/[^,<>\\s]*")) return advertised;
         // An announcer that packed several TXT properties into ONE entry means the route it MEANT is the text
         // before the first comma: "route=/,version=0.1" arrives here as "/,version=0.1". Recover it; if even that
         // is not a path, refuse the text outright rather than let a foreign responder shape our address.
@@ -784,8 +837,10 @@ public class mdnsDiscovery extends MRec implements Closeable {
     static String segment(final String instance) {
         // the trailing '.' goes with the leading and trailing '-': a DNS root dot is qualification, not part of
         // the name, and leaving it on makes "<host>.local." and "<host>.local" two different roster keys
-        final String slug = (null == instance ? "" : instance).replaceAll("[^A-Za-z0-9._-]", "-")
-                .replaceAll("-{2,}", "-").replaceAll("^[-.]+|[-.]+$", "");
+        final String slug = (null == instance ? "" : instance)
+                .replaceAll("[^A-Za-z0-9._-]", "-")
+                .replaceAll("-{2,}", "-")
+                .replaceAll("^[-.]+|[-.]+$", "");
         return slug.isEmpty() ? "peer" : slug;
     }
 
@@ -804,9 +859,10 @@ public class mdnsDiscovery extends MRec implements Closeable {
             synchronized (Network.ROOT_ROSTER) {
                 final Map<InetAddress, List<Obj>> responders = this.heard.getOrDefault(info.getKey(), new HashMap<>());
                 responders.remove(responder);
-                if (responders.isEmpty())
-                    this.heard.remove(info.getKey());
-                this.roster(info.getKey(), responders.values().stream().flatMap(List::stream).toList());
+                if (responders.isEmpty()) this.heard.remove(info.getKey());
+                this.roster(
+                        info.getKey(),
+                        responders.values().stream().flatMap(List::stream).toList());
             }
         } finally {
             Machine.current(current);

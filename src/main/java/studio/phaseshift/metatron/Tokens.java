@@ -18,12 +18,11 @@
 
 package studio.phaseshift.metatron;
 
-import studio.phaseshift.metatron.furi.fURI;
-
-import java.util.Set;
-
 import static studio.phaseshift.metatron.furi.fURI.Singleton.ALL;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
+
+import java.util.Set;
+import studio.phaseshift.metatron.furi.fURI;
 
 /*
  * @author Marko A. Rodriguez (http://markorodriguez.com)
@@ -40,7 +39,6 @@ public final class Tokens {
     public static final String ARRAY = "array";
     public static final String TREE = "tree";
     public static final String HASH = "hash";
-
 
     // furi tokens
     public static final fURI LOCALHOST = f("localhost");
@@ -72,10 +70,20 @@ public final class Tokens {
     public static final fURI INT_TID = M_ISA_TID.extend("int");
     public static final fURI FAIL_TID = M_ISA_TID.extend("fail");
     public static final Set<fURI> BASE_TYPES = Set.of(
-            FAIL_TID, BOOL_TID, BYTES_TID, INT_TID, REAL_TID,
-            STR_TID, URI_TID, REL_TID,
-            LST_TID, REC_TID, M_ISA_INST_TID,
-            CODE_TID, OBJS_TID, NOOBJ_TID);
+            FAIL_TID,
+            BOOL_TID,
+            BYTES_TID,
+            INT_TID,
+            REAL_TID,
+            STR_TID,
+            URI_TID,
+            REL_TID,
+            LST_TID,
+            REC_TID,
+            M_ISA_INST_TID,
+            CODE_TID,
+            OBJS_TID,
+            NOOBJ_TID);
     public static final fURI ALL_STAR = ALL.maybeSome();
     public static final fURI ANY_TID = ALL.any();
 
@@ -185,7 +193,8 @@ public final class Tokens {
     public static final String RATE = "rate";
     public static final String THOUGHT = "thought";
     public static final String MEMORY = "memory";
-    // A COMPONENT'S ADDRESS USES ITS RECORD KEY (ruling 13, Marko 2026-12-04): a machine's part (::a::mem, ::a::proc/comp/1)
+    // A COMPONENT'S ADDRESS USES ITS RECORD KEY (ruling 13, Marko 2026-12-04): a machine's part (::a::mem,
+    // ::a::proc/comp/1)
     // and the rec key it is held at, while the type keeps the long name (memory::T is built from MEMORY)
     public static final String MEM = "mem";
     public static final String SESSION = "session";
@@ -276,6 +285,7 @@ public final class Tokens {
      * {@link #PEER} (reach)
      */
     public static final String LISTENER = "listener";
+
     public static final String NETWORK = "network";
     public static final String NET = "net";
     public static final String DISCOVERY = "discovery";
@@ -325,6 +335,7 @@ public final class Tokens {
      * reaper uses to answer "what belongs to me?" (see dckrSpace).
      */
     public static final String OWNER = "owner";
+
     public static final String SEND = "send";
     public static final String SEND_RECV = "send_recv";
     public static final String CLOSE = "close";
@@ -374,6 +385,7 @@ public final class Tokens {
      * that carries a message to it).
      */
     public static final String HANDLER = "handler";
+
     public static final String SERVICE = "service";
     public static final String VERSION = "version";
     public static final String INTERFACE = "interface";
@@ -388,6 +400,7 @@ public final class Tokens {
      * the certificate a tls listener serves — a PKCS12 (or JKS) key store, opened with {@link #PASS}
      */
     public static final String KEYSTORE = "keystore";
+
     public static final String NAME = "name";
     public static final String ORDINAL = "ordinal";
     public static final String BUILD = "build";
@@ -410,6 +423,7 @@ public final class Tokens {
      * Distinct from {@link #ROUTE}, which is a space's path→handler routing: this is a name→address index.
      */
     public static final String REDIRECT = "redirect";
+
     public static final String USER_HOME = "user.home";
     public static final String PREPEND = "prepend";
     public static final String LOAD = "load";
@@ -469,6 +483,7 @@ public final class Tokens {
      * {@link #LHS}, {@link #RHS}, {@link #ROLE}.
      */
     public static final fURI CLAIMED = f("claimed");
+
     public static final fURI HOLDS = f("holds");
     public static final fURI FAILED = f("failed");
     public static final fURI UNCHECKED = f("unchecked");
@@ -492,7 +507,7 @@ public final class Tokens {
     public static final String METADATA = "metadata";
     public static final String META = "meta";
     public static final String HR = "hr";
-    //public static final String ON_RECV = "on_recv";
+    // public static final String ON_RECV = "on_recv";
     public static final String HOSTNAME = "HOSTNAME";
     public static final String SCHEMA = "schema";
     public static final String INSTSET = "instset";
@@ -537,7 +552,8 @@ public final class Tokens {
     public static final String C_OUT = "c_out";
     public static final String C_DOM = "c_dom";
     public static final String C_RNG = "c_rng";
-    public static final String F = "f"; // function the instruction wraps ("<j>" = opaque java body, or the mtron body itself)
+    public static final String F =
+            "f"; // function the instruction wraps ("<j>" = opaque java body, or the mtron body itself)
     public static final String MONADS = "monads";
     public static final String C_SUM = "c_sum";
     public static final String PROCESSORS = "processors";
@@ -585,6 +601,7 @@ public final class Tokens {
      * pointwise, a trace does not merge.
      */
     public static final String PAUSED = "paused";
+
     public static final String DROPPED = "dropped";
     public static final String EXCHANGES = "exchanges";
     public static final String TIMEOUTS = "timeouts";
@@ -599,7 +616,7 @@ public final class Tokens {
     public static final String ACTIVE = "active";
     public static final String INACTIVE = "inactive";
     public static final String COL = "col";
-   /* public static final String ACTIVE = "active";
+    /* public static final String ACTIVE = "active";
     public static final String DESKTOP = "desktop";
     public static final String LAYOUT = "layout";
     public static final String PANELS = "panels";
@@ -611,6 +628,5 @@ public final class Tokens {
     public static final String PANEL_TYPE = "panel_type";
     public static final String PANEL_STATE = "panel_state";
     public static final String PANEL_ID = "panel_id";*/
-
 
 }

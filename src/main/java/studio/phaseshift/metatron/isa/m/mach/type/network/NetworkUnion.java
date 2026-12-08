@@ -18,17 +18,16 @@
 
 package studio.phaseshift.metatron.isa.m.mach.type.network;
 
+import static studio.phaseshift.metatron.Tokens.ROSTER;
+
+import java.util.Iterator;
+import java.util.function.Function;
 import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.isa.Space;
 import studio.phaseshift.metatron.isa.m.mach.type.Component;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 import studio.phaseshift.metatron.isa.m.type.Obj;
 import studio.phaseshift.metatron.util.IteratorUtil;
-
-import java.util.Iterator;
-import java.util.function.Function;
-
-import static studio.phaseshift.metatron.Tokens.ROSTER;
 
 /**
  * NetworkUnion — one machine's OWN level of reach in a frame stack: the network's seat in the same
@@ -62,13 +61,19 @@ public class NetworkUnion extends BasicNetwork {
      */
     private fURI rostered(final fURI vid) {
         final fURI at = this.stored(vid);
-        return null != at && !at.segments().isEmpty() && ROSTER.equals(at.segments().getFirst()) ? at : null;
+        return null != at
+                        && !at.segments().isEmpty()
+                        && ROSTER.equals(at.segments().getFirst())
+                ? at
+                : null;
     }
 
     @Override
     public Obj read(final fURI vid) {
         final fURI at = this.rostered(vid);
-        return null == at ? super.read(vid) : Machine.read(ROOT_ROSTER.retract(1).extend(at));
+        return null == at
+                ? super.read(vid)
+                : Machine.read(ROOT_ROSTER.retract(1).extend(at));
     }
 
     @Override
@@ -78,8 +83,7 @@ public class NetworkUnion extends BasicNetwork {
         // or *::a::b::net/roster read from the root answers noobj (this level's own store holds no roster).
         if (key.isUri()) {
             final fURI at = this.rostered(key.uriValue());
-            if (null != at)
-                return (OBJ) Machine.read(ROOT_ROSTER.retract(1).extend(at));
+            if (null != at) return (OBJ) Machine.read(ROOT_ROSTER.retract(1).extend(at));
         }
         return super.at(key);
     }
@@ -88,7 +92,9 @@ public class NetworkUnion extends BasicNetwork {
     public Obj write(final fURI vid, final Obj obj) {
         // a child DECLARES knowledge, it never shadows it: the write lands in the one listing
         final fURI at = this.rostered(vid);
-        return null == at ? super.write(vid, obj) : Machine.write(ROOT_ROSTER.retract(1).extend(at), obj);
+        return null == at
+                ? super.write(vid, obj)
+                : Machine.write(ROOT_ROSTER.retract(1).extend(at), obj);
     }
 
     /**
@@ -100,7 +106,8 @@ public class NetworkUnion extends BasicNetwork {
         return vid -> {
             final fURI at = this.rostered(vid);
             return null != at && Machine.root().network() instanceof Space root
-                    ? IteratorUtil.map(root.directReader().apply(at), id -> IdObj.of(this.asked(vid, id.furi()), id.obj()))
+                    ? IteratorUtil.map(
+                            root.directReader().apply(at), id -> IdObj.of(this.asked(vid, id.furi()), id.obj()))
                     : own.apply(vid);
         };
     }

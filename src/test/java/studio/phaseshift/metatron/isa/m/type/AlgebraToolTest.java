@@ -18,24 +18,6 @@
 
 package studio.phaseshift.metatron.isa.m.type;
 
-import org.junit.jupiter.api.AfterEach;
-import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Test;
-import studio.phaseshift.metatron.AbstractMetatronTest;
-import studio.phaseshift.metatron.algebra.AlgebraTester;
-import studio.phaseshift.metatron.algebra.AlgebraTool;
-import studio.phaseshift.metatron.algebra.Law;
-import studio.phaseshift.metatron.algebra.PendingWrites;
-import studio.phaseshift.metatron.algebra.TheoryHelper;
-import studio.phaseshift.metatron.furi.fURI;
-import studio.phaseshift.metatron.isa.m.mach.type.Machine;
-import studio.phaseshift.metatron.isa.m.type.impl.TypeBuilder;
-import studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer;
-
-import java.util.List;
-import java.util.Map;
-import java.util.concurrent.atomic.AtomicLong;
-
 import static org.junit.jupiter.api.Assertions.*;
 import static studio.phaseshift.metatron.Tokens.*;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.ALL;
@@ -67,6 +49,23 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MStr.str;
 import static studio.phaseshift.metatron.isa.m.type.impl.MType.T;
 import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
+
+import java.util.List;
+import java.util.Map;
+import java.util.concurrent.atomic.AtomicLong;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import studio.phaseshift.metatron.AbstractMetatronTest;
+import studio.phaseshift.metatron.algebra.AlgebraTester;
+import studio.phaseshift.metatron.algebra.AlgebraTool;
+import studio.phaseshift.metatron.algebra.Law;
+import studio.phaseshift.metatron.algebra.PendingWrites;
+import studio.phaseshift.metatron.algebra.TheoryHelper;
+import studio.phaseshift.metatron.furi.fURI;
+import studio.phaseshift.metatron.isa.m.mach.type.Machine;
+import studio.phaseshift.metatron.isa.m.type.impl.TypeBuilder;
+import studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer;
 
 /**
  * THE CLAIMED-LAW ORACLE — a claimed law is an argument, never a store read: {@link AlgebraTool} tests it against
@@ -102,18 +101,20 @@ public class AlgebraToolTest extends AbstractMetatronTest {
      */
     @Test
     public void intDeclaresTheLawsItClaims() {
-        final AlgebraTool.Report report = AlgebraTool.analyzeType(INT_TYPE,
-                List.of(Law.monoidic, Law.commutative, Law.right_distributive));
+        final AlgebraTool.Report report =
+                AlgebraTool.analyzeType(INT_TYPE, List.of(Law.monoidic, Law.commutative, Law.right_distributive));
         assertTrue(report.ok(), "int's declared ring holds the claims, got " + report.toRec());
         assertFalse(report.holds().lstValue().isEmpty(), "int's ring must hold something, got " + report.toRec());
         assertTrue(report.failed().lstValue().isEmpty(), "no claim fails on int, got " + report.toRec());
         assertTrue(report.unchecked().lstValue().isEmpty(), "no claim is unchecked on int, got " + report.toRec());
-        assertTrue(laws(report.holds()).contains(Law.right_distributive.name()),
+        assertTrue(
+                laws(report.holds()).contains(Law.right_distributive.name()),
                 "int's multiplication distributes over addition, got " + report.toRec());
         // the rec is the report's interface to mtron: every documented key is there
-        for (final Obj key : List.<Obj>of(uri(TYPE), uri(INST), uri(CLAIMED), uri(HOLDS), uri(FAILED),
-                uri(UNCHECKED), uri(UNCHECKABLE), uri(OK)))
-            assertFalse(report.toRec().asRec().atDirect(key).isNoObj(),
+        for (final Obj key : List.<Obj>of(
+                uri(TYPE), uri(INST), uri(CLAIMED), uri(HOLDS), uri(FAILED), uri(UNCHECKED), uri(UNCHECKABLE), uri(OK)))
+            assertFalse(
+                    report.toRec().asRec().atDirect(key).isNoObj(),
                     "the report carries " + key + ", got " + report.toRec());
     }
 
@@ -126,14 +127,18 @@ public class AlgebraToolTest extends AbstractMetatronTest {
     public void strConcatenationIsNotCommutative() {
         final AlgebraTool.Report report = AlgebraTool.analyzeType(STR_TYPE, List.of(Law.commutative));
         assertFalse(report.ok(), "str concat is not commutative, got " + report.toRec());
-        assertTrue(laws(report.failed()).contains(Law.commutative.name()),
+        assertTrue(
+                laws(report.failed()).contains(Law.commutative.name()),
                 "the failure names commutative, got " + report.toRec());
         final Obj failure = report.failed().lstValue().getFirst();
         final Lst got = failure.asRec().atDirect(uri(GOT)).asLst();
         assertEquals(2, got.lstValue().size(), "a failure records BOTH computed sides, got " + failure);
-        assertNotEquals(got.lstValue().get(0), got.lstValue().get(1),
-                "a failure's two sides differ, got " + failure);
-        assertFalse(failure.asRec().atDirect(uri(LHS)).strValue().equals(failure.asRec().atDirect(uri(RHS)).strValue()),
+        assertNotEquals(got.lstValue().get(0), got.lstValue().get(1), "a failure's two sides differ, got " + failure);
+        assertFalse(
+                failure.asRec()
+                        .atDirect(uri(LHS))
+                        .strValue()
+                        .equals(failure.asRec().atDirect(uri(RHS)).strValue()),
                 "a failure's two sides differ, got " + failure);
     }
 
@@ -145,11 +150,14 @@ public class AlgebraToolTest extends AbstractMetatronTest {
     public void involutionOnStrIsUnchecked() {
         final AlgebraTool.Report report = AlgebraTool.analyzeType(STR_TYPE, List.of(Law.involution));
         assertFalse(report.ok(), "str declares no inverse, so involution cannot be verified, got " + report.toRec());
-        assertTrue(laws(report.unchecked()).contains(Law.involution.name()),
+        assertTrue(
+                laws(report.unchecked()).contains(Law.involution.name()),
                 "the unchecked claim names involution, got " + report.toRec());
         assertTrue(report.failed().lstValue().isEmpty(), "an unchecked claim is not a failure, got " + report.toRec());
         final Obj entry = report.unchecked().lstValue().getFirst();
-        assertTrue(entry.asRec().has(uri(ROLE)) && entry.asRec().atDirect(uri(ROLE)).uriValue().name().equals("inv"),
+        assertTrue(
+                entry.asRec().has(uri(ROLE))
+                        && entry.asRec().atDirect(uri(ROLE)).uriValue().name().equals("inv"),
                 "the unchecked claim names the missing role, got " + entry);
     }
 
@@ -161,11 +169,14 @@ public class AlgebraToolTest extends AbstractMetatronTest {
     public void pureIsUncheckableNotAFailure() {
         final AlgebraTool.Report report = AlgebraTool.analyzeType(STR_TYPE, List.of(Law.pure));
         assertTrue(report.ok(), "an uncheckable claim is not a failure, got " + report.toRec());
-        assertTrue(laws(report.uncheckable()).contains(Law.pure.name()),
+        assertTrue(
+                laws(report.uncheckable()).contains(Law.pure.name()),
                 "the uncheckable claim names pure, got " + report.toRec());
-        assertTrue(report.failed().lstValue().isEmpty(), "an uncheckable claim is not a failure, got " + report.toRec());
+        assertTrue(
+                report.failed().lstValue().isEmpty(), "an uncheckable claim is not a failure, got " + report.toRec());
         final Obj entry = report.uncheckable().lstValue().getFirst();
-        assertFalse(entry.asRec().atDirect(uri(REASON)).strValue().isBlank(),
+        assertFalse(
+                entry.asRec().atDirect(uri(REASON)).strValue().isBlank(),
                 "an uncheckable law records a one-line reason, got " + entry);
     }
 
@@ -179,15 +190,21 @@ public class AlgebraToolTest extends AbstractMetatronTest {
     public void aPosetClaimIsJudgedOverTheDeclaredOrder() {
         final AlgebraTool.Report report = AlgebraTool.analyzeType(INT_TYPE, List.of(Law.poset));
         assertTrue(report.ok(), "int's comparisons are its declared order's, got " + report.toRec());
-        assertEquals(8, report.holds().lstValue().size(),
+        assertEquals(
+                8,
+                report.holds().lstValue().size(),
                 "each of the eight equations the poset handler runs holds on int, got " + report.toRec());
-        assertTrue(laws(report.holds()).stream().allMatch(Law.poset.name()::equals),
+        assertTrue(
+                laws(report.holds()).stream().allMatch(Law.poset.name()::equals),
                 "every verdict is the poset's, got " + report.toRec());
         final AlgebraTool.Report undeclared = AlgebraTool.analyzeType(URI_TYPE, List.of(Law.poset));
-        assertFalse(undeclared.ok(), "uri declares no order, so a poset claim is an over-claim, got " + undeclared.toRec());
-        assertTrue(laws(undeclared.unchecked()).contains(Law.poset.name()),
+        assertFalse(
+                undeclared.ok(), "uri declares no order, so a poset claim is an over-claim, got " + undeclared.toRec());
+        assertTrue(
+                laws(undeclared.unchecked()).contains(Law.poset.name()),
                 "the unchecked claim names poset, got " + undeclared.toRec());
-        assertTrue(undeclared.failed().lstValue().isEmpty(), "an over-claim is not a failure, got " + undeclared.toRec());
+        assertTrue(
+                undeclared.failed().lstValue().isEmpty(), "an over-claim is not a failure, got " + undeclared.toRec());
     }
 
     /**
@@ -205,27 +222,55 @@ public class AlgebraToolTest extends AbstractMetatronTest {
         final fURI reversed = namespace.extend("reversed");
         final fURI unregistered = namespace.extend("unregistered");
         final fURI loose = namespace.extend("loose");
-        final Type reversedType = TypeBuilder.build().tid(INT_TID).vid(reversed).poset(instB(NEG_INST_TID, lst())).create();
-        final Type unregisteredType = TypeBuilder.build().tid(INT_TID).vid(unregistered).poset(instB(NEG_INST_TID, lst())).create();
-        final Type looseType = TypeBuilder.build().tid(URI_TID).vid(loose).poset(instB(ID_INST_TID, lst())).create();
+        final Type reversedType = TypeBuilder.build()
+                .tid(INT_TID)
+                .vid(reversed)
+                .poset(instB(NEG_INST_TID, lst()))
+                .create();
+        final Type unregisteredType = TypeBuilder.build()
+                .tid(INT_TID)
+                .vid(unregistered)
+                .poset(instB(NEG_INST_TID, lst()))
+                .create();
+        final Type looseType = TypeBuilder.build()
+                .tid(URI_TID)
+                .vid(loose)
+                .poset(instB(ID_INST_TID, lst()))
+                .create();
         PendingWrites.drainUnder(namespace);
         AlgebraTool.registerSample(reversed, jnt(23).tid(reversed), jnt(12).tid(reversed));
-        AlgebraTool.registerSample(loose, uri(f("/a/b")).tid(loose), uri(f("/c/d")).tid(loose));
+        AlgebraTool.registerSample(
+                loose, uri(f("/a/b")).tid(loose), uri(f("/c/d")).tid(loose));
         for (final Type type : List.of(reversedType, unregisteredType)) {
             final AlgebraTool.Report unfaithful = AlgebraTool.analyzeType(type, List.of(Law.poset));
-            assertEquals(List.of("*a.lt(*b) = true"), equations(unfaithful.failed()),
+            assertEquals(
+                    List.of("*a.lt(*b) = true"),
+                    equations(unfaithful.failed()),
                     "int's own lt keeps int's order, not the declared reversal, got " + unfaithful.toRec());
-            assertEquals(7, unfaithful.holds().lstValue().size(), "the rest of the poset holds on int's own comparisons, got " + unfaithful.toRec());
+            assertEquals(
+                    7,
+                    unfaithful.holds().lstValue().size(),
+                    "the rest of the poset holds on int's own comparisons, got " + unfaithful.toRec());
         }
         final AlgebraTool.Report incomparable = AlgebraTool.analyzeType(looseType, List.of(Law.poset));
-        assertEquals(List.of("*a.lte(*b).mult(*b.lte(*a)) = false", "*a.lt(*b) = *b.gt(*a)", "*a.lte(*b) = *b.gte(*a)"),
+        assertEquals(
+                List.of("*a.lte(*b).mult(*b.lte(*a)) = false", "*a.lt(*b) = *b.gt(*a)", "*a.lte(*b) = *b.gte(*a)"),
                 equations(incomparable.failed()),
-                "antisymmetry and both converses fail on a compareTo that answers less both ways, got " + incomparable.toRec());
-        assertEquals(5, incomparable.holds().lstValue().size(),
-                "each element is at most itself, and the comparisons are the declared order's, got " + incomparable.toRec());
-        final AssertionError refused = assertThrows(AssertionError.class,
-                () -> new AlgebraTester().register(reversedType, jnt(23).tid(reversed), jnt(12).tid(reversed)).verify());
-        assertTrue(refused.getMessage().contains(reversedType.namedType()) && refused.getMessage().contains("*a.lt(*b)"),
+                "antisymmetry and both converses fail on a compareTo that answers less both ways, got "
+                        + incomparable.toRec());
+        assertEquals(
+                5,
+                incomparable.holds().lstValue().size(),
+                "each element is at most itself, and the comparisons are the declared order's, got "
+                        + incomparable.toRec());
+        final AssertionError refused = assertThrows(
+                AssertionError.class,
+                () -> new AlgebraTester()
+                        .register(reversedType, jnt(23).tid(reversed), jnt(12).tid(reversed))
+                        .verify());
+        assertTrue(
+                refused.getMessage().contains(reversedType.namedType())
+                        && refused.getMessage().contains("*a.lt(*b)"),
                 "the tester names the type and the equation it fails, got " + refused.getMessage());
     }
 
@@ -239,27 +284,56 @@ public class AlgebraToolTest extends AbstractMetatronTest {
     @Test
     public void anInstructionsOwnLawIsJudgedWhereItIsDeclared() {
         final AlgebraTool.Report str = AlgebraTool.analyzeType(STR_TYPE, List.of(Law.idempotent));
-        assertFalse(str.ok(), "no str instruction declares idempotence, so concatenation is judged and fails, got " + str.toRec());
-        assertTrue(laws(str.failed()).contains(Law.idempotent.name()), "the failure names idempotent, got " + str.toRec());
+        assertFalse(
+                str.ok(),
+                "no str instruction declares idempotence, so concatenation is judged and fails, got " + str.toRec());
+        assertTrue(
+                laws(str.failed()).contains(Law.idempotent.name()), "the failure names idempotent, got " + str.toRec());
         final AlgebraTool.Report rec = AlgebraTool.analyzeType(REC_TYPE, List.of(Law.idempotent));
         assertTrue(rec.ok(), "rec's meet and join hold the idempotence they declare, got " + rec.toRec());
         assertEquals(2, rec.holds().lstValue().size(), "meet and join each hold it, got " + rec.toRec());
-        assertEquals(2, rec.uncheckable().lstValue().stream()
-                        .filter(result -> result.asRec().at(uri(REASON)).equals(str("the instruction declares no idempotent law"))).count(),
+        assertEquals(
+                2,
+                rec.uncheckable().lstValue().stream()
+                        .filter(result -> result.asRec()
+                                .at(uri(REASON))
+                                .equals(str("the instruction declares no idempotent law")))
+                        .count(),
                 "plus and mult declare no idempotence, got " + rec.toRec());
         final fURI bottomless = f("/m/algebratool/bottomless");
-        final Type bottomlessType = TypeBuilder.build().tid(REC_TID).vid(bottomless)
-                .law(rec(uri(LATTICE_FORM), rec(mutableMap(
-                                uri(MEET), auto_from_(MEET_INST_TID.dom(REC_TID).rng(REC_TID)).tryToInst(),
-                                uri(JOIN), auto_from_(JOIN_INST_TID.dom(REC_TID).rng(REC_TID)).tryToInst()),
-                        LATTICE_THEORY_TID, null)))
+        final Type bottomlessType = TypeBuilder.build()
+                .tid(REC_TID)
+                .vid(bottomless)
+                .law(rec(
+                        uri(LATTICE_FORM),
+                        rec(
+                                mutableMap(
+                                        uri(MEET),
+                                                auto_from_(MEET_INST_TID
+                                                                .dom(REC_TID)
+                                                                .rng(REC_TID))
+                                                        .tryToInst(),
+                                        uri(JOIN),
+                                                auto_from_(JOIN_INST_TID
+                                                                .dom(REC_TID)
+                                                                .rng(REC_TID))
+                                                        .tryToInst()),
+                                LATTICE_THEORY_TID,
+                                null)))
                 .create();
         PendingWrites.drainUnder(f("/m/algebratool"));
-        AlgebraTool.registerSample(bottomless, rec(uri("a"), uri("b")).tid(bottomless), rec(uri("b"), uri("c")).tid(bottomless));
+        AlgebraTool.registerSample(
+                bottomless,
+                rec(uri("a"), uri("b")).tid(bottomless),
+                rec(uri("b"), uri("c")).tid(bottomless));
         final AlgebraTool.Report unit = AlgebraTool.analyzeType(bottomlessType, List.of(Law.unit));
         assertFalse(unit.ok(), "the join declares a unit its lattice never names, got " + unit.toRec());
-        assertEquals(List.of(Law.unit.name()), laws(unit.unchecked()), "the join's unit is the over-claim, got " + unit.toRec());
-        assertTrue(laws(unit.uncheckable()).contains(Law.unit.name()), "the meet declares no unit, got " + unit.toRec());
+        assertEquals(
+                List.of(Law.unit.name()),
+                laws(unit.unchecked()),
+                "the join's unit is the over-claim, got " + unit.toRec());
+        assertTrue(
+                laws(unit.uncheckable()).contains(Law.unit.name()), "the meet declares no unit, got " + unit.toRec());
         assertTrue(unit.failed().lstValue().isEmpty(), "an identity never named is no failure, got " + unit.toRec());
     }
 
@@ -285,54 +359,112 @@ public class AlgebraToolTest extends AbstractMetatronTest {
         final List<Law> claims = List.of(Law.anti_distributive, Law.modular);
         final AlgebraTool.Report rec = AlgebraTool.analyzeType(REC_TYPE, List.of(Law.anti_distributive));
         assertTrue(rec.ok(), "rec's converse reverses its products, got " + rec.toRec());
-        assertEquals(List.of(Law.anti_distributive.name()), laws(rec.holds()), "judged once, on mult, got " + rec.toRec());
+        assertEquals(
+                List.of(Law.anti_distributive.name()), laws(rec.holds()), "judged once, on mult, got " + rec.toRec());
         final fURI namespace = f("/m/algebratool");
         final fURI vertex = namespace.extend("vertex");
-        final Type vertexType = graph(vertex, BOOL_TID, MULT_INST_TID, id_().tryToInst(), auto_from_(MULT_INST_TID.dom(BOOL_TID).rng(BOOL_TID)).tryToInst(),
-                bool(false), bool(true), BINARY_GRAPH_THEORY_TID);
+        final Type vertexType = graph(
+                vertex,
+                BOOL_TID,
+                MULT_INST_TID,
+                id_().tryToInst(),
+                auto_from_(MULT_INST_TID.dom(BOOL_TID).rng(BOOL_TID)).tryToInst(),
+                bool(false),
+                bool(true),
+                BINARY_GRAPH_THEORY_TID);
         AlgebraTool.registerSample(vertex, bool(true).tid(vertex), bool(false).tid(vertex));
         final AlgebraTool.Report one = AlgebraTool.analyzeType(vertexType, claims);
         assertTrue(one.ok(), "a one-vertex binary graph holds both, got " + one.toRec());
-        assertEquals(List.of(Law.anti_distributive.name(), Law.modular.name()), laws(one.holds()), "both judged on and, got " + one.toRec());
+        assertEquals(
+                List.of(Law.anti_distributive.name(), Law.modular.name()),
+                laws(one.holds()),
+                "both judged on and, got " + one.toRec());
         final fURI flipless = namespace.extend("flipless");
-        final Type fliplessType = graph(flipless, REC_TID, MULT_INST_TID, id_().tryToInst(), null, rec(), rec(id_().tryToInst(), id_().tryToInst()), MULTI_GRAPH_THEORY_TID);
+        final Type fliplessType = graph(
+                flipless,
+                REC_TID,
+                MULT_INST_TID,
+                id_().tryToInst(),
+                null,
+                rec(),
+                rec(id_().tryToInst(), id_().tryToInst()),
+                MULTI_GRAPH_THEORY_TID);
         walks(flipless);
         final AlgebraTool.Report kept = AlgebraTool.analyzeType(fliplessType, claims);
-        assertEquals(List.of(Law.anti_distributive.name()), laws(kept.failed()), "id keeps a product's order, got " + kept.toRec());
-        assertEquals(List.of(Law.modular.name()), laws(kept.unchecked()), "no meet is declared beside the converse, got " + kept.toRec());
+        assertEquals(
+                List.of(Law.anti_distributive.name()),
+                laws(kept.failed()),
+                "id keeps a product's order, got " + kept.toRec());
+        assertEquals(
+                List.of(Law.modular.name()),
+                laws(kept.unchecked()),
+                "no meet is declared beside the converse, got " + kept.toRec());
         final fURI binary = namespace.extend("binary");
-        final Type binaryType = graph(binary, REC_TID, MULT_INST_TID, auto_from_(CONV_INST_TID.dom(REC_TID).rng(REC_TID)).tryToInst(),
-                auto_from_(MEET_INST_TID.dom(REC_TID).rng(REC_TID)).tryToInst(), rec(), rec(id_().tryToInst(), id_().tryToInst()), BINARY_GRAPH_THEORY_TID);
+        final Type binaryType = graph(
+                binary,
+                REC_TID,
+                MULT_INST_TID,
+                auto_from_(CONV_INST_TID.dom(REC_TID).rng(REC_TID)).tryToInst(),
+                auto_from_(MEET_INST_TID.dom(REC_TID).rng(REC_TID)).tryToInst(),
+                rec(),
+                rec(id_().tryToInst(), id_().tryToInst()),
+                BINARY_GRAPH_THEORY_TID);
         walks(binary);
         final AlgebraTool.Report walks = AlgebraTool.analyzeType(binaryType, claims);
-        assertEquals(List.of(Law.anti_distributive.name()), laws(walks.holds()), "its converse still reverses products, got " + walks.toRec());
-        assertEquals(List.of(Law.modular.name()), laws(walks.failed()), "walks keep their middles: no binary graph, got " + walks.toRec());
+        assertEquals(
+                List.of(Law.anti_distributive.name()),
+                laws(walks.holds()),
+                "its converse still reverses products, got " + walks.toRec());
+        assertEquals(
+                List.of(Law.modular.name()),
+                laws(walks.failed()),
+                "walks keep their middles: no binary graph, got " + walks.toRec());
         final Rec semijoin = walks.failed().lstValue().getFirst().asRec();
-        assertEquals(str("*a.mult(*b).meet(*a.mult(*b))"), semijoin.atDirect(uri(LHS)), "the composite met with itself, got " + semijoin);
-        assertEquals(str("*a.meet(*a.mult(*b).mult(*b.conv())).mult(*b).meet(*a.mult(*b))"), semijoin.atDirect(uri(RHS)),
+        assertEquals(
+                str("*a.mult(*b).meet(*a.mult(*b))"),
+                semijoin.atDirect(uri(LHS)),
+                "the composite met with itself, got " + semijoin);
+        assertEquals(
+                str("*a.meet(*a.mult(*b).mult(*b.conv())).mult(*b).meet(*a.mult(*b))"),
+                semijoin.atDirect(uri(RHS)),
                 "the left factor cut to the steps the composite reaches back through b's converse, got " + semijoin);
         final AlgebraTool.Report flat = AlgebraTool.analyzeType(INT_TYPE, claims);
         assertFalse(flat.ok(), "int claims laws its algebra cannot state, got " + flat.toRec());
-        assertTrue(flat.unchecked().lstValue().stream().allMatch(entry -> entry.asRec().atDirect(uri(REASON)).equals(str("the type declares no converse"))),
+        assertTrue(
+                flat.unchecked().lstValue().stream()
+                        .allMatch(entry ->
+                                entry.asRec().atDirect(uri(REASON)).equals(str("the type declares no converse"))),
                 "int declares no converse, got " + flat.toRec());
-        assertTrue(laws(flat.unchecked()).containsAll(List.of(Law.anti_distributive.name(), Law.modular.name())), "both unchecked, got " + flat.toRec());
+        assertTrue(
+                laws(flat.unchecked()).containsAll(List.of(Law.anti_distributive.name(), Law.modular.name())),
+                "both unchecked, got " + flat.toRec());
     }
 
     /**
      * A refinement of {@code carrier} declaring a graph under the graph form: {@code plus} its union, {@code product} its
      * composition, and the given converse, meet (when given), zero and one.
      */
-    private static Type graph(final fURI vid, final fURI carrier, final fURI product, final Call converse, final Call meet,
-                              final Obj zero, final Obj one, final fURI theory) {
+    private static Type graph(
+            final fURI vid,
+            final fURI carrier,
+            final fURI product,
+            final Call converse,
+            final Call meet,
+            final Obj zero,
+            final Obj one,
+            final fURI theory) {
         final Map<Obj, Obj> roles = mutableMap(
                 uri(ADD), auto_from_(PLUS_INST_TID.dom(carrier).rng(carrier)).tryToInst(),
                 uri(MUL), auto_from_(product.dom(carrier).rng(carrier)).tryToInst(),
                 uri(ZERO), zero,
                 uri(ONE), one,
                 uri(CONVERSE), converse);
-        if (null != meet)
-            roles.put(uri(MEET), meet);
-        final Type type = TypeBuilder.build().tid(carrier).vid(vid).law(rec(uri(GRAPH_FORM), rec(roles, theory, null))).create();
+        if (null != meet) roles.put(uri(MEET), meet);
+        final Type type = TypeBuilder.build()
+                .tid(carrier)
+                .vid(vid)
+                .law(rec(uri(GRAPH_FORM), rec(roles, theory, null)))
+                .create();
         PendingWrites.drainUnder(f("/m/algebratool"));
         return type;
     }
@@ -341,7 +473,10 @@ public class AlgebraToolTest extends AbstractMetatronTest {
      * rec's sample, one of its ends its own key, so its products hold walks.
      */
     private static void walks(final fURI vid) {
-        AlgebraTool.registerSample(vid, rec(uri("a"), jnt(1), uri("b"), jnt(2), jnt(1), uri("a")).tid(vid), rec(jnt(1), uri("a"), jnt(2), uri("c")).tid(vid));
+        AlgebraTool.registerSample(
+                vid,
+                rec(uri("a"), jnt(1), uri("b"), jnt(2), jnt(1), uri("a")).tid(vid),
+                rec(jnt(1), uri("a"), jnt(2), uri("c")).tid(vid));
     }
 
     /**
@@ -355,7 +490,9 @@ public class AlgebraToolTest extends AbstractMetatronTest {
     public void anOperationThatLeavesTheTypeFailsItsClaim() {
         final fURI namespace = f("/m/algebratool");
         final fURI natural = namespace.extend("natural");
-        final Type naturalType = TypeBuilder.build().tid(INT_TID).vid(natural)
+        final Type naturalType = TypeBuilder.build()
+                .tid(INT_TID)
+                .vid(natural)
                 .predicate(is_(gte_(jnt(0))).tryToInst())
                 .add(instB(PLUS_INST_TID.dom(INT_TID).rng(INT_TID), lst()))
                 .zero(jnt(0))
@@ -364,10 +501,20 @@ public class AlgebraToolTest extends AbstractMetatronTest {
         PendingWrites.drainUnder(namespace);
         AlgebraTool.registerSample(natural, jnt(23).tid(natural), jnt(12).tid(natural));
         final AlgebraTool.Report report = AlgebraTool.analyzeType(naturalType, List.of(Law.involution));
-        assertFalse(report.ok(), "neg leaves int[?>=0], so the declared group is no algebra of the type, got " + report.toRec());
-        assertTrue(report.failed().lstValue().stream().anyMatch(entry ->
-                        entry.asRec().atDirect(uri(GOT)).asLst().lstValue().getFirst().toString().contains("-23 is not a")),
-                "the failing side is the fail neg answered, naming the value that left the type, got " + report.toRec());
+        assertFalse(
+                report.ok(),
+                "neg leaves int[?>=0], so the declared group is no algebra of the type, got " + report.toRec());
+        assertTrue(
+                report.failed().lstValue().stream()
+                        .anyMatch(entry -> entry.asRec()
+                                .atDirect(uri(GOT))
+                                .asLst()
+                                .lstValue()
+                                .getFirst()
+                                .toString()
+                                .contains("-23 is not a")),
+                "the failing side is the fail neg answered, naming the value that left the type, got "
+                        + report.toRec());
         assertTrue(report.uncheckable().lstValue().isEmpty(), "nothing is left uncheckable, got " + report.toRec());
     }
 
@@ -385,42 +532,84 @@ public class AlgebraToolTest extends AbstractMetatronTest {
         final fURI age = namespace.extend("age");
         final fURI elder = namespace.extend("elder");
         final fURI anything = namespace.extend("anything");
-        TypeBuilder.build().tid(INT_TID).vid(ordered).poset(instB(ID_INST_TID, lst())).create();
+        TypeBuilder.build()
+                .tid(INT_TID)
+                .vid(ordered)
+                .poset(instB(ID_INST_TID, lst()))
+                .create();
         TypeBuilder.build().tid(REAL_TID).vid(grams).create();
-        TypeBuilder.build().tid(INT_TID).vid(age).predicate(is_(lt_(jnt(120))).tryToInst()).create();
+        TypeBuilder.build()
+                .tid(INT_TID)
+                .vid(age)
+                .predicate(is_(lt_(jnt(120))).tryToInst())
+                .create();
         TypeBuilder.build().tid(age).vid(elder).create();
         TypeBuilder.build().tid(ALL).vid(anything).create();
         PendingWrites.drainUnder(namespace);
         final Rec own = AlgebraTool.audit(T(ordered));
-        assertEquals(ordered, own.atDirect(uri(OBJ)).asType().vid().basePath(), "a type that declares answers with its own, got " + own);
+        assertEquals(
+                ordered,
+                own.atDirect(uri(OBJ)).asType().vid().basePath(),
+                "a type that declares answers with its own, got " + own);
         assertEquals(bool(false), own.atDirect(uri(STRUCTURAL)), "its own declaration is its own claim, got " + own);
         assertEquals(bool(true), own.atDirect(uri(ORDER)), "and it declared an order, got " + own);
         final Rec exact = AlgebraTool.audit(T(grams));
-        assertEquals(REAL_TID, exact.atDirect(uri(OBJ)).asType().vid().basePath(), "a nominal refinement reads real's declaration, got " + exact);
-        assertEquals(bool(false), exact.atDirect(uri(STRUCTURAL)), "with no predicate between, real's laws hold as they are, got " + exact);
+        assertEquals(
+                REAL_TID,
+                exact.atDirect(uri(OBJ)).asType().vid().basePath(),
+                "a nominal refinement reads real's declaration, got " + exact);
+        assertEquals(
+                bool(false),
+                exact.atDirect(uri(STRUCTURAL)),
+                "with no predicate between, real's laws hold as they are, got " + exact);
         assertEquals(bool(true), exact.atDirect(uri(ORDER)), "and it sorts as real does, got " + exact);
         final Rec across = AlgebraTool.audit(T(age));
-        assertEquals(INT_TID, across.atDirect(uri(OBJ)).asType().vid().basePath(), "an age reads int's declaration, got " + across);
-        assertEquals(bool(true), across.atDirect(uri(STRUCTURAL)), "across its own predicate: its operations can leave it, got " + across);
+        assertEquals(
+                INT_TID,
+                across.atDirect(uri(OBJ)).asType().vid().basePath(),
+                "an age reads int's declaration, got " + across);
+        assertEquals(
+                bool(true),
+                across.atDirect(uri(STRUCTURAL)),
+                "across its own predicate: its operations can leave it, got " + across);
         final Rec above = AlgebraTool.audit(T(elder));
-        assertEquals(INT_TID, above.atDirect(uri(OBJ)).asType().vid().basePath(), "an elder reads int's declaration through age, got " + above);
-        assertEquals(bool(true), above.atDirect(uri(STRUCTURAL)), "across age's predicate, though it carries none of its own, got " + above);
-        // an unnamed refinement is named by its tid (int::T[?>=0] is an int), so it reads int's declaration as int does.
+        assertEquals(
+                INT_TID,
+                above.atDirect(uri(OBJ)).asType().vid().basePath(),
+                "an elder reads int's declaration through age, got " + above);
+        assertEquals(
+                bool(true),
+                above.atDirect(uri(STRUCTURAL)),
+                "across age's predicate, though it carries none of its own, got " + above);
+        // an unnamed refinement is named by its tid (int::T[?>=0] is an int), so it reads int's declaration as int
+        // does.
         // It is structural all the same: its own predicate stands between it and that declaration, though both carry
         // the name int, so a walk that stops at the declarer's name stops at once and misses it
-        final Type positive = TypeBuilder.build().tid(INT_TID).predicate(is_(gte_(jnt(0))).tryToInst()).create();
+        final Type positive = TypeBuilder.build()
+                .tid(INT_TID)
+                .predicate(is_(gte_(jnt(0))).tryToInst())
+                .create();
         assertEquals(INT_TID, positive.vid().basePath(), "an unnamed refinement is named by its tid");
-        assertEquals(TheoryHelper.instances(T(INT_TID)).jvm().keySet(), TheoryHelper.instances(positive).jvm().keySet(),
+        assertEquals(
+                TheoryHelper.instances(T(INT_TID)).jvm().keySet(),
+                TheoryHelper.instances(positive).jvm().keySet(),
                 "so it models int's algebra");
         final Rec unnamed = AlgebraTool.audit(positive);
-        assertEquals(INT_TID, unnamed.atDirect(uri(OBJ)).asType().vid().basePath(), "its audit names int's declaration, got " + unnamed);
+        assertEquals(
+                INT_TID,
+                unnamed.atDirect(uri(OBJ)).asType().vid().basePath(),
+                "its audit names int's declaration, got " + unnamed);
         assertEquals(bool(true), unnamed.atDirect(uri(STRUCTURAL)), "across its own predicate, got " + unnamed);
         final Rec none = AlgebraTool.audit(T(anything));
         assertTrue(none.atDirect(uri(OBJ)).isNoObj(), "a type refining the root reads no declaration, got " + none);
         assertTrue(none.atDirect(uri(THEORY)).asLst().lstValue().isEmpty(), "so it names no instances, got " + none);
         assertEquals(bool(false), none.atDirect(uri(ORDER)), "so it cannot be compared, got " + none);
-        final Obj asked = ObjmtronSerializer.parse("~::compiler/typer/audit(int::T)").apply();
-        assertEquals(INT_TID, asked.asRec().atDirect(uri(OBJ)).asType().vid().basePath(), "the typer answers the same report, got " + asked);
+        final Obj asked =
+                ObjmtronSerializer.parse("~::compiler/typer/audit(int::T)").apply();
+        assertEquals(
+                INT_TID,
+                asked.asRec().atDirect(uri(OBJ)).asType().vid().basePath(),
+                "the typer answers the same report, got " + asked);
     }
 
     /**
@@ -438,10 +627,14 @@ public class AlgebraToolTest extends AbstractMetatronTest {
         TypeBuilder.build().tid(f("grams")).vid(kilo).create();
         PendingWrites.drainUnder(f("/m/algebratool"));
         checkCodeParseApply(LOG, "~::compiler/typer/audit(/m/algebratool/kilo::T)>>obj.vid()", "/m/real");
-        final Obj audited = ObjmtronSerializer.parse("~::compiler/typer/audit(grams::T)").apply();
-        assertEquals(REAL_TID, audited.asRec().atDirect(uri(OBJ)).asType().vid().basePath(),
+        final Obj audited =
+                ObjmtronSerializer.parse("~::compiler/typer/audit(grams::T)").apply();
+        assertEquals(
+                REAL_TID,
+                audited.asRec().atDirect(uri(OBJ)).asType().vid().basePath(),
                 "a one-off type's audit names its parent's declaration, got " + audited);
-        assertEquals(bool(false), audited.asRec().atDirect(uri(STRUCTURAL)), "with no predicate between, got " + audited);
+        assertEquals(
+                bool(false), audited.asRec().atDirect(uri(STRUCTURAL)), "with no predicate between, got " + audited);
     }
 
     /**
@@ -451,17 +644,19 @@ public class AlgebraToolTest extends AbstractMetatronTest {
      */
     @Test
     public void oneInstructionAtATime() {
-        final AlgebraTool.Report intPlus = AlgebraTool.analyzeTypeInst(INT_TYPE, instB(PLUS_INST_TID, lst()),
-                List.of(Law.monoidic, Law.commutative));
+        final AlgebraTool.Report intPlus = AlgebraTool.analyzeTypeInst(
+                INT_TYPE, instB(PLUS_INST_TID, lst()), List.of(Law.monoidic, Law.commutative));
         assertTrue(intPlus.ok(), "int's plus is a commutative monoid, got " + intPlus.toRec());
         assertEquals(2, intPlus.holds().lstValue().size(), "both claims hold on plus, got " + intPlus.toRec());
-        assertTrue(intPlus.inst().isUri() && intPlus.inst().uriValue().basePath().equals(PLUS_INST_TID.basePath()),
+        assertTrue(
+                intPlus.inst().isUri() && intPlus.inst().uriValue().basePath().equals(PLUS_INST_TID.basePath()),
                 "the report names the instruction analyzed, got " + intPlus.toRec());
 
-        final AlgebraTool.Report strPlus = AlgebraTool.analyzeTypeInst(STR_TYPE, instB(PLUS_INST_TID, lst()),
-                List.of(Law.commutative));
+        final AlgebraTool.Report strPlus =
+                AlgebraTool.analyzeTypeInst(STR_TYPE, instB(PLUS_INST_TID, lst()), List.of(Law.commutative));
         assertFalse(strPlus.ok(), "str's concat is not commutative, got " + strPlus.toRec());
-        assertTrue(laws(strPlus.failed()).contains(Law.commutative.name()),
+        assertTrue(
+                laws(strPlus.failed()).contains(Law.commutative.name()),
                 "the failure names commutative, got " + strPlus.toRec());
     }
 
@@ -474,34 +669,45 @@ public class AlgebraToolTest extends AbstractMetatronTest {
      */
     @Test
     public void intPlusReportsBothSidesAndRefusesAStrProbe() {
-        final AlgebraTool.Report report = AlgebraTool.analyzeTypeInst(INT_TYPE, instB(PLUS_INST_TID, lst()),
-                List.of(Law.commutative));
+        final AlgebraTool.Report report =
+                AlgebraTool.analyzeTypeInst(INT_TYPE, instB(PLUS_INST_TID, lst()), List.of(Law.commutative));
         assertTrue(report.ok(), "int's plus commutes, got " + report.toRec());
-        assertTrue(laws(report.holds()).contains(Law.commutative.name()),
+        assertTrue(
+                laws(report.holds()).contains(Law.commutative.name()),
                 "commutative holds on plus, got " + report.toRec());
-        final Lst got = report.holds().lstValue().getFirst().asRec().atDirect(uri(GOT)).asLst();
+        final Lst got =
+                report.holds().lstValue().getFirst().asRec().atDirect(uri(GOT)).asLst();
         assertEquals(2, got.lstValue().size(), "the report records BOTH evaluated sides, got " + report.toRec());
         assertEquals(jnt(35), got.lstValue().get(0), "23.plus(12) is 35, got " + report.toRec());
         assertEquals(jnt(35), got.lstValue().get(1), "12.plus(23) is 35, got " + report.toRec());
-        assertEquals(2, got.toString().split("35", -1).length - 1,
-                "both sides render as 35, got " + report.toRec());
+        assertEquals(2, got.toString().split("35", -1).length - 1, "both sides render as 35, got " + report.toRec());
 
         // a str probe is not an int operand: the pair is refused, never compared
         final AlgebraTool.Report degenerate;
         AlgebraTool.registerSample(INT_TID, str("23"), null);
         try {
-            degenerate = AlgebraTool.analyzeTypeInst(INT_TYPE, instB(PLUS_INST_TID, lst()),
-                    List.of(Law.commutative));
+            degenerate = AlgebraTool.analyzeTypeInst(INT_TYPE, instB(PLUS_INST_TID, lst()), List.of(Law.commutative));
         } finally {
-            AlgebraTool.registerSample(INT_TID, jnt(23), null); // int's real sample (as mInstSetTest registers it), restored for any test order
+            AlgebraTool.registerSample(
+                    INT_TID, jnt(23),
+                    null); // int's real sample (as mInstSetTest registers it), restored for any test order
         }
         assertTrue(degenerate.ok(), "a degenerate probe is uncheckable, not a failure, got " + degenerate.toRec());
-        assertTrue(degenerate.holds().lstValue().isEmpty(),
+        assertTrue(
+                degenerate.holds().lstValue().isEmpty(),
                 "a str operand cannot make plus commute, got " + degenerate.toRec());
-        assertTrue(laws(degenerate.uncheckable()).contains(Law.commutative.name()),
+        assertTrue(
+                laws(degenerate.uncheckable()).contains(Law.commutative.name()),
                 "the degenerate claim is uncheckable, got " + degenerate.toRec());
-        assertEquals("the probe is not a value of the carrier",
-                degenerate.uncheckable().lstValue().getFirst().asRec().atDirect(uri(REASON)).strValue(),
+        assertEquals(
+                "the probe is not a value of the carrier",
+                degenerate
+                        .uncheckable()
+                        .lstValue()
+                        .getFirst()
+                        .asRec()
+                        .atDirect(uri(REASON))
+                        .strValue(),
                 "the refusal names the carrier mismatch, got " + degenerate.toRec());
     }
 
@@ -514,19 +720,23 @@ public class AlgebraToolTest extends AbstractMetatronTest {
      */
     @Test
     public void boolOrAbsorbsItsProbeAndStillCommutes() {
-        final AlgebraTool.Report report = AlgebraTool.analyzeTypeInst(BOOL_TYPE, instB(PLUS_INST_TID, lst()),
-                List.of(Law.commutative));
+        final AlgebraTool.Report report =
+                AlgebraTool.analyzeTypeInst(BOOL_TYPE, instB(PLUS_INST_TID, lst()), List.of(Law.commutative));
         assertTrue(report.ok(), "bool's or commutes, got " + report.toRec());
-        assertTrue(report.uncheckable().lstValue().isEmpty(),
+        assertTrue(
+                report.uncheckable().lstValue().isEmpty(),
                 "an absorbing probe is not a degenerate one, so nothing is refused, got " + report.toRec());
-        assertTrue(laws(report.holds()).contains(Law.commutative.name()),
+        assertTrue(
+                laws(report.holds()).contains(Law.commutative.name()),
                 "commutative holds on or, got " + report.toRec());
         final Lst got = got(report, Law.commutative);
         assertEquals(2, got.lstValue().size(), "the report records BOTH evaluated sides, got " + report.toRec());
-        assertEquals(List.of(bool(true), bool(true)), got.lstValue(),
+        assertEquals(
+                List.of(bool(true), bool(true)),
+                got.lstValue(),
                 "true∨false and false∨true are both true, got " + report.toRec());
-        assertEquals(2, got.toString().split("true", -1).length - 1,
-                "both sides render as true, got " + report.toRec());
+        assertEquals(
+                2, got.toString().split("true", -1).length - 1, "both sides render as true, got " + report.toRec());
     }
 
     /**
@@ -537,21 +747,29 @@ public class AlgebraToolTest extends AbstractMetatronTest {
      */
     @Test
     public void boolAndIsCommutativeAndAbsorbingOnFalse() {
-        final AlgebraTool.Report report = AlgebraTool.analyzeTypeInst(BOOL_TYPE, instB(MULT_INST_TID, lst()),
-                List.of(Law.commutative, Law.absorbing));
+        final AlgebraTool.Report report = AlgebraTool.analyzeTypeInst(
+                BOOL_TYPE, instB(MULT_INST_TID, lst()), List.of(Law.commutative, Law.absorbing));
         assertTrue(report.ok(), "bool's and commutes and false absorbs it, got " + report.toRec());
-        assertTrue(report.uncheckable().lstValue().isEmpty(),
+        assertTrue(
+                report.uncheckable().lstValue().isEmpty(),
                 "an absorbing probe is not a degenerate one, so nothing is refused, got " + report.toRec());
         assertEquals(2, report.holds().lstValue().size(), "both claims hold on and, got " + report.toRec());
-        assertTrue(laws(report.holds()).containsAll(List.of(Law.commutative.name(), Law.absorbing.name())),
+        assertTrue(
+                laws(report.holds()).containsAll(List.of(Law.commutative.name(), Law.absorbing.name())),
                 "the holds name commutative and absorbing, got " + report.toRec());
         final Lst commutative = got(report, Law.commutative);
-        assertEquals(List.of(bool(false), bool(false)), commutative.lstValue(),
+        assertEquals(
+                List.of(bool(false), bool(false)),
+                commutative.lstValue(),
                 "true∧false and false∧true are both false, got " + report.toRec());
-        assertEquals(2, commutative.toString().split("false", -1).length - 1,
+        assertEquals(
+                2,
+                commutative.toString().split("false", -1).length - 1,
                 "both sides render as false, got " + report.toRec());
         final Lst absorbing = got(report, Law.absorbing);
-        assertEquals(List.of(bool(false), bool(false)), absorbing.lstValue(),
+        assertEquals(
+                List.of(bool(false), bool(false)),
+                absorbing.lstValue(),
                 "true∧false is the absorbing false, got " + report.toRec());
     }
 
@@ -560,10 +778,13 @@ public class AlgebraToolTest extends AbstractMetatronTest {
      */
     private static Lst got(final AlgebraTool.Report report, final Law law) {
         return report.holds().lstValue().stream()
-                .filter(entry -> entry.asRec().atDirect(uri(LAW)).uriValue().name().equals(law.name()))
+                .filter(entry ->
+                        entry.asRec().atDirect(uri(LAW)).uriValue().name().equals(law.name()))
                 .findFirst()
                 .orElseThrow(() -> new AssertionError("no judged " + law.name() + " claim in " + report.toRec()))
-                .asRec().atDirect(uri(GOT)).asLst();
+                .asRec()
+                .atDirect(uri(GOT))
+                .asLst();
     }
 
     /**
@@ -580,7 +801,8 @@ public class AlgebraToolTest extends AbstractMetatronTest {
      */
     private static List<String> equations(final Lst results) {
         return results.lstValue().stream()
-                .map(obj -> obj.asRec().atDirect(uri(LHS)).strValue() + " = " + obj.asRec().atDirect(uri(RHS)).strValue())
+                .map(obj -> obj.asRec().atDirect(uri(LHS)).strValue() + " = "
+                        + obj.asRec().atDirect(uri(RHS)).strValue())
                 .toList();
     }
 }

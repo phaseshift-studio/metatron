@@ -18,25 +18,6 @@
 
 package studio.phaseshift.metatron.isa.m.mach.instset;
 
-import org.junit.jupiter.api.Test;
-import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.CsvSource;
-import studio.phaseshift.metatron.AbstractMetatronTest;
-import studio.phaseshift.metatron.furi.fURI;
-import studio.phaseshift.metatron.isa.AbstractInstSet;
-import studio.phaseshift.metatron.isa.m.type.Inst;
-import studio.phaseshift.metatron.isa.m.type.InstSet;
-import studio.phaseshift.metatron.isa.m.type.Obj;
-import studio.phaseshift.metatron.isa.m.type.Type;
-import studio.phaseshift.metatron.isa.m.mach.type.Machine;
-import studio.phaseshift.metatron.isa.m.mach.type.Processor;
-import studio.phaseshift.metatron.isa.m.type.Code;
-import studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer;
-import studio.phaseshift.metatron.isa.m.mach.type.instset.BasicInstSet;
-
-import java.util.List;
-import java.util.concurrent.atomic.AtomicInteger;
-
 import static org.junit.jupiter.api.Assertions.*;
 import static studio.phaseshift.metatron.Tokens.INSTSET_TID;
 import static studio.phaseshift.metatron.Tokens.M_ISA_REWRITE_TID;
@@ -54,6 +35,24 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MLst.lst;
 import static studio.phaseshift.metatron.isa.m.type.impl.MType.T;
 import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
+
+import java.util.List;
+import java.util.concurrent.atomic.AtomicInteger;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
+import studio.phaseshift.metatron.AbstractMetatronTest;
+import studio.phaseshift.metatron.furi.fURI;
+import studio.phaseshift.metatron.isa.AbstractInstSet;
+import studio.phaseshift.metatron.isa.m.mach.type.Machine;
+import studio.phaseshift.metatron.isa.m.mach.type.Processor;
+import studio.phaseshift.metatron.isa.m.mach.type.instset.BasicInstSet;
+import studio.phaseshift.metatron.isa.m.type.Code;
+import studio.phaseshift.metatron.isa.m.type.Inst;
+import studio.phaseshift.metatron.isa.m.type.InstSet;
+import studio.phaseshift.metatron.isa.m.type.Obj;
+import studio.phaseshift.metatron.isa.m.type.Type;
+import studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer;
 
 /**
  * WHAT A UNION READ DOES ACROSS LEVELS — the shadowing rule, stated once.
@@ -93,12 +92,13 @@ public class InstSetUnionReadTest extends AbstractMetatronTest {
 
         final Obj family = Machine.read(f("plus"));
         assertFalse(family.isNoObj(), "the read answers the plus family: " + family);
-        assertTrue(family.stream().count() > 1,
-                "and it is the family, not a single contract: " + family);
+        assertTrue(family.stream().count() > 1, "and it is the family, not a single contract: " + family);
 
         final Obj exact = Machine.read(f("plus").dom(f("/m/int")).rng(f("/m/int")));
         assertFalse(exact.isNoObj(), "plus?int<=int admits the int contract: " + exact);
-        assertTrue(exact.stream().allMatch(o -> T(f("/m/int")).pathIncludes(o.asInst().dom())),
+        assertTrue(
+                exact.stream()
+                        .allMatch(o -> T(f("/m/int")).pathIncludes(o.asInst().dom())),
                 "and nothing off int's path: " + exact);
 
         // THE LATTICE CASE: a nat query admits the int contract. nat lives at /m/math/nat — the language spells it
@@ -106,9 +106,11 @@ public class InstSetUnionReadTest extends AbstractMetatronTest {
         final Type nat = T(f(NAT_TID.name()));
         final Obj admitted = Machine.read(f("plus").dom(f(NAT_TID.name())));
         assertFalse(admitted.isNoObj(), "plus?nat<=nat must admit a contract: " + admitted);
-        assertTrue(admitted.stream().allMatch(o -> nat.pathIncludes(o.asInst().dom())),
+        assertTrue(
+                admitted.stream().allMatch(o -> nat.pathIncludes(o.asInst().dom())),
                 "every admitted contract is on nat's path (nat -> int -> #): " + admitted);
-        assertEquals(admitted.stream().count(),
+        assertEquals(
+                admitted.stream().count(),
                 Machine.read(f("plus").dom(f("/m/math/nat"))).stream().count(),
                 "the short name and the full address ask the same question");
     }
@@ -124,12 +126,13 @@ public class InstSetUnionReadTest extends AbstractMetatronTest {
             final BasicInstSet childUnion = (BasicInstSet) child.instset();
             childUnion.write(NAME, contract(INT_CONTRACT, 2));
 
-            assertEquals(1, childUnion.read(NAME).stream().count(),
+            assertEquals(
+                    1,
+                    childUnion.read(NAME).stream().count(),
                     "the same identity is one candidate, not two: " + childUnion.read(NAME));
-            assertEquals(jnt(2), childUnion.read(NAME).asInst().arg(0),
-                    "and the nearer level's is the one that answers");
-            assertEquals(jnt(1), parentUnion.read(NAME).asInst().arg(0),
-                    "the enclosing level keeps its own");
+            assertEquals(
+                    jnt(2), childUnion.read(NAME).asInst().arg(0), "and the nearer level's is the one that answers");
+            assertEquals(jnt(1), parentUnion.read(NAME).asInst().arg(0), "the enclosing level keeps its own");
         } finally {
             child.pop();
         }
@@ -147,30 +150,56 @@ public class InstSetUnionReadTest extends AbstractMetatronTest {
         final Machine parent = Machine.current();
         final fURI address = M_ISA_REWRITE_TID.extend("law_absorbing");
         final Inst rule = parent.instset().rewrites().stream()
-                .filter(rewrite -> rewrite.tid().basePath().equals(address)).findFirst().orElseThrow();
-        final Inst shadow = Processor.Helper.apply(rule, instB(INACTIVE_INST_TID, lst())).asInst();
+                .filter(rewrite -> rewrite.tid().basePath().equals(address))
+                .findFirst()
+                .orElseThrow();
+        final Inst shadow =
+                Processor.Helper.apply(rule, instB(INACTIVE_INST_TID, lst())).asInst();
         assertNotSame(rule, shadow, "inactive answers a new instruction, not the rewrite");
         assertEquals(rule.tid(), shadow.tid(), "the shadow is the rewrite's own identity");
         assertEquals(rule, Inst.Helper.shadowed(shadow), "and carries the rewrite it switches off");
         assertTrue(Inst.Helper.shadowed(rule).isNoObj(), "a rewrite is no shadow");
-        assertEquals(shadow, Processor.Helper.apply(shadow, instB(INACTIVE_INST_TID, lst())), "a shadow is already off");
-        assertEquals(rule, Processor.Helper.apply(shadow, instB(ACTIVE_INST_TID, lst())), "active answers the rewrite back");
-        assertEquals(rule, Processor.Helper.apply(rule, instB(ACTIVE_INST_TID, lst())), "and an active rewrite as it is");
-        checkEquality(LOG, ObjmtronSerializer.parse("start(5).zero()"), ObjmtronSerializer.<Code>parse("5.plus(3).zero()").rewrite().tryToInst(), true);
+        assertEquals(
+                shadow, Processor.Helper.apply(shadow, instB(INACTIVE_INST_TID, lst())), "a shadow is already off");
+        assertEquals(
+                rule, Processor.Helper.apply(shadow, instB(ACTIVE_INST_TID, lst())), "active answers the rewrite back");
+        assertEquals(
+                rule, Processor.Helper.apply(rule, instB(ACTIVE_INST_TID, lst())), "and an active rewrite as it is");
+        checkEquality(
+                LOG,
+                ObjmtronSerializer.parse("start(5).zero()"),
+                ObjmtronSerializer.<Code>parse("5.plus(3).zero()").rewrite().tryToInst(),
+                true);
 
         final Machine child = parent.push(f("~::rewrite_off::"));
         try {
             final BasicInstSet childUnion = (BasicInstSet) child.instset();
             childUnion.write(address, shadow);
-            assertEquals(List.of(shadow), childUnion.rewrites().stream().filter(rewrite -> rewrite.tid().equals(rule.tid())).toList(),
+            assertEquals(
+                    List.of(shadow),
+                    childUnion.rewrites().stream()
+                            .filter(rewrite -> rewrite.tid().equals(rule.tid()))
+                            .toList(),
                     "the child's pool lists the shadow in the rewrite's place");
-            checkEquality(LOG, ObjmtronSerializer.parse("start(5).plus(3).zero()"), ObjmtronSerializer.<Code>parse("5.plus(3).zero()").rewrite().tryToInst(), true);
+            checkEquality(
+                    LOG,
+                    ObjmtronSerializer.parse("start(5).plus(3).zero()"),
+                    ObjmtronSerializer.<Code>parse("5.plus(3).zero()").rewrite().tryToInst(),
+                    true);
             assertTrue(parent.instset().rewrites().contains(rule), "the enclosing machine keeps its rewrite");
 
             childUnion.write(address, noobj());
-            assertEquals(List.of(rule), childUnion.rewrites().stream().filter(rewrite -> rewrite.tid().equals(rule.tid())).toList(),
+            assertEquals(
+                    List.of(rule),
+                    childUnion.rewrites().stream()
+                            .filter(rewrite -> rewrite.tid().equals(rule.tid()))
+                            .toList(),
                     "a noobj write deletes the shadow, and /m's rewrite answers again");
-            checkEquality(LOG, ObjmtronSerializer.parse("start(5).zero()"), ObjmtronSerializer.<Code>parse("5.plus(3).zero()").rewrite().tryToInst(), true);
+            checkEquality(
+                    LOG,
+                    ObjmtronSerializer.parse("start(5).zero()"),
+                    ObjmtronSerializer.<Code>parse("5.plus(3).zero()").rewrite().tryToInst(),
+                    true);
         } finally {
             child.pop();
         }
@@ -185,9 +214,14 @@ public class InstSetUnionReadTest extends AbstractMetatronTest {
     @Test
     public void testEveryRewritesShadowIsItsOwnIdentity() {
         final List<Inst> pool = List.copyOf(Machine.current().instset().rewrites());
-        assertTrue(pool.stream().anyMatch(rewrite -> rewrite.tid().hasArgs() && rewrite.tid().args().isEmpty()),
+        assertTrue(
+                pool.stream()
+                        .anyMatch(rewrite ->
+                                rewrite.tid().hasArgs() && rewrite.tid().args().isEmpty()),
                 "the pool holds a rewrite that declares no arguments");
-        pool.forEach(rewrite -> assertEquals(rewrite.tid(), Processor.Helper.apply(rewrite, instB(INACTIVE_INST_TID, lst())).tid(),
+        pool.forEach(rewrite -> assertEquals(
+                rewrite.tid(),
+                Processor.Helper.apply(rewrite, instB(INACTIVE_INST_TID, lst())).tid(),
                 () -> "the shadow of " + rewrite.tid() + " is the rewrite's own identity"));
     }
 
@@ -205,26 +239,50 @@ public class InstSetUnionReadTest extends AbstractMetatronTest {
     public void testARewriteIsSwitchedOffThroughTheInstsetDoor() {
         final Machine parent = Machine.current();
         final Inst rule = parent.instset().rewrites().stream()
-                .filter(rewrite -> "law_absorbing".equals(rewrite.tid().name())).findFirst().orElseThrow();
+                .filter(rewrite -> "law_absorbing".equals(rewrite.tid().name()))
+                .findFirst()
+                .orElseThrow();
         assertEquals(rule, Machine.evaluate("*/m/rewrite/law_absorbing"), "a set's own path walks its rec");
-        assertEquals(Machine.evaluate("*/m>>rewrite"), Machine.evaluate("*/m/rewrite"), "the path and >> read one table");
+        assertEquals(
+                Machine.evaluate("*/m>>rewrite"), Machine.evaluate("*/m/rewrite"), "the path and >> read one table");
 
         final Machine child = parent.push(f("~::rewrite_door::"));
         try {
-            assertEquals(rule, Machine.evaluate("*~::instset/rewrite/law_absorbing"), "the door reads a rewrite of the pool by name");
-            assertEquals(rule, Inst.Helper.shadowed(Machine.evaluate("*~::instset.>>rewrite/law_absorbing.inactive()").asInst()),
+            assertEquals(
+                    rule,
+                    Machine.evaluate("*~::instset/rewrite/law_absorbing"),
+                    "the door reads a rewrite of the pool by name");
+            assertEquals(
+                    rule,
+                    Inst.Helper.shadowed(Machine.evaluate("*~::instset.>>rewrite/law_absorbing.inactive()")
+                            .asInst()),
                     "and >> projects it, so its shadow is in reach");
 
-            final Obj off = Machine.evaluate("*~::instset/rewrite/law_absorbing.inactive().to(~::instset/rewrite/law_absorbing)");
+            final Obj off = Machine.evaluate(
+                    "*~::instset/rewrite/law_absorbing.inactive().to(~::instset/rewrite/law_absorbing)");
             assertFalse(off.isFail(), () -> "the door takes the shadow: " + off);
-            assertEquals(rule, Inst.Helper.shadowed(Machine.evaluate("*~::instset/rewrite/law_absorbing").asInst()),
+            assertEquals(
+                    rule,
+                    Inst.Helper.shadowed(Machine.evaluate("*~::instset/rewrite/law_absorbing")
+                            .asInst()),
                     "the pool lists the rewrite as off");
-            checkEquality(LOG, ObjmtronSerializer.parse("start(5).plus(3).zero()"), ObjmtronSerializer.<Code>parse("5.plus(3).zero()").rewrite().tryToInst(), true);
+            checkEquality(
+                    LOG,
+                    ObjmtronSerializer.parse("start(5).plus(3).zero()"),
+                    ObjmtronSerializer.<Code>parse("5.plus(3).zero()").rewrite().tryToInst(),
+                    true);
             assertTrue(parent.instset().rewrites().contains(rule), "the enclosing machine keeps its rewrite");
 
             Machine.evaluate("*~::instset/rewrite/law_absorbing.active().to(~::instset/rewrite/law_absorbing)");
-            assertEquals(rule, Machine.evaluate("*~::instset/rewrite/law_absorbing"), "writing back the inherited rewrite removes the override");
-            checkEquality(LOG, ObjmtronSerializer.parse("start(5).zero()"), ObjmtronSerializer.<Code>parse("5.plus(3).zero()").rewrite().tryToInst(), true);
+            assertEquals(
+                    rule,
+                    Machine.evaluate("*~::instset/rewrite/law_absorbing"),
+                    "writing back the inherited rewrite removes the override");
+            checkEquality(
+                    LOG,
+                    ObjmtronSerializer.parse("start(5).zero()"),
+                    ObjmtronSerializer.<Code>parse("5.plus(3).zero()").rewrite().tryToInst(),
+                    true);
 
             Machine.evaluate("*~::instset/rewrite/law_absorbing.inactive().to(~::instset/rewrite/law_absorbing)");
             Machine.evaluate("~::instset/rewrite/law_absorbing -> noobj");
@@ -243,7 +301,9 @@ public class InstSetUnionReadTest extends AbstractMetatronTest {
     public void testEveryTableHasADoor() {
         final Machine parent = Machine.current();
         assertTrue(1 < Machine.evaluate("*~::instset/inst/plus").stream().count(), "plus's overloads are read by name");
-        assertEquals(Machine.evaluate("*/m/inst/plus").stream().count(), Machine.evaluate("*/m>>inst/plus").stream().count(),
+        assertEquals(
+                Machine.evaluate("*/m/inst/plus").stream().count(),
+                Machine.evaluate("*/m>>inst/plus").stream().count(),
                 "an address and the door name the same instructions");
         assertEquals(f("/m/int"), Machine.evaluate("*~::instset/type/int").vid(), "a type is read by its name");
 
@@ -254,10 +314,17 @@ public class InstSetUnionReadTest extends AbstractMetatronTest {
         try {
             Machine.write(f("~::instset/inst/doorTest"), declared);
             Machine.write(f("~::instset/const/answer"), answer);
-            assertEquals(declared, Machine.evaluate("*~::instset/inst/doorTest"), "an instruction is declared in the child");
+            assertEquals(
+                    declared, Machine.evaluate("*~::instset/inst/doorTest"), "an instruction is declared in the child");
             assertEquals(jnt(42), Machine.evaluate("*~::instset/const/answer"), "and a const, read as its value");
-            assertTrue(parent.instset().insts().stream().noneMatch(inst -> "doorTest".equals(inst.tid().name())), "the parent declares neither");
-            assertTrue(parent.instset().consts().stream().noneMatch(constant -> answer.vid().equals(constant.vid())), "nor the const");
+            assertTrue(
+                    parent.instset().insts().stream()
+                            .noneMatch(inst -> "doorTest".equals(inst.tid().name())),
+                    "the parent declares neither");
+            assertTrue(
+                    parent.instset().consts().stream()
+                            .noneMatch(constant -> answer.vid().equals(constant.vid())),
+                    "nor the const");
 
             Machine.write(f("~::instset/inst/doorTest"), noobj());
             Machine.write(f("~::instset/const/answer"), noobj());
@@ -273,16 +340,18 @@ public class InstSetUnionReadTest extends AbstractMetatronTest {
      * {@code active} answers an instruction that is no shadow as it is. Each row: the code % what it answers.
      */
     @ParameterizedTest
-    @CsvSource(value = {
-            "[plus(1)]==[inactive()]>-    % <ERROR>",
-            "[plus(1)]==[active()]        % [plus(1)]",
-            // the door holds rewrites by name: a value is no rewrite, and a name the pool lacks names nothing
-            "~::instset/rewrite/law_absorbing -> 5      % <ERROR>",
-            "~::instset/inst/plus -> 5                  % <ERROR>",
-            "~::instset/type/int -> 5                   % <ERROR>",
-            // ... and an entry is written under its own name
-            "*~::instset/rewrite/law_absorbing.to(~::instset/rewrite/wrong_name)   % <ERROR>",
-    }, delimiter = '%')
+    @CsvSource(
+            value = {
+                "[plus(1)]==[inactive()]>-    % <ERROR>",
+                "[plus(1)]==[active()]        % [plus(1)]",
+                // the door holds rewrites by name: a value is no rewrite, and a name the pool lacks names nothing
+                "~::instset/rewrite/law_absorbing -> 5      % <ERROR>",
+                "~::instset/inst/plus -> 5                  % <ERROR>",
+                "~::instset/type/int -> 5                   % <ERROR>",
+                // ... and an entry is written under its own name
+                "*~::instset/rewrite/law_absorbing.to(~::instset/rewrite/wrong_name)   % <ERROR>",
+            },
+            delimiter = '%')
     public void testOnlyAPooledRewriteIsSwitchedOff(final String code, final String expected) {
         checkCodeParseApply(LOG, code, expected);
     }
@@ -298,15 +367,25 @@ public class InstSetUnionReadTest extends AbstractMetatronTest {
             final BasicInstSet childUnion = (BasicInstSet) child.instset();
             childUnion.write(NAME, contract(REAL_CONTRACT, 2));
 
-            assertEquals(2, childUnion.read(NAME).stream().count(),
+            assertEquals(
+                    2,
+                    childUnion.read(NAME).stream().count(),
                     "two contracts for one name — an overload is extended, never erased: " + childUnion.read(NAME));
             // the contract's identity is the OPERATION (dom/rng): a tid minted with MInst.ARGS_IN_TID also declares
             // its argument types, which must not make a written contract unrecognizable
-            assertTrue(childUnion.read(NAME).stream().anyMatch(o -> Inst.Helper.operationTid(o.asInst().tid()).equals(REAL_CONTRACT)),
+            assertTrue(
+                    childUnion.read(NAME).stream()
+                            .anyMatch(o ->
+                                    Inst.Helper.operationTid(o.asInst().tid()).equals(REAL_CONTRACT)),
                     "the child's contract is among the candidates");
-            assertTrue(childUnion.read(NAME).stream().anyMatch(o -> Inst.Helper.operationTid(o.asInst().tid()).equals(INT_CONTRACT)),
+            assertTrue(
+                    childUnion.read(NAME).stream()
+                            .anyMatch(o ->
+                                    Inst.Helper.operationTid(o.asInst().tid()).equals(INT_CONTRACT)),
                     "and the enclosing machine's is too");
-            assertEquals(1, parentUnion.read(NAME).stream().count(),
+            assertEquals(
+                    1,
+                    parentUnion.read(NAME).stream().count(),
                     "the enclosing machine sees only its own — nothing leaks up");
         } finally {
             child.pop();
@@ -324,7 +403,8 @@ public class InstSetUnionReadTest extends AbstractMetatronTest {
         try {
             final BasicInstSet childUnion = (BasicInstSet) child.instset();
             assertEquals(T(vid), childUnion.read(vid), "the walk answers what only the enclosing level has");
-            assertTrue(childUnion.types().stream().anyMatch(t -> vid.equals(t.vid())),
+            assertTrue(
+                    childUnion.types().stream().anyMatch(t -> vid.equals(t.vid())),
                     "and enumeration walks the same chain: " + childUnion.types());
         } finally {
             child.pop();
@@ -339,20 +419,18 @@ public class InstSetUnionReadTest extends AbstractMetatronTest {
     @Test
     public void testAnUnmountedInstructionSetIsStillAMemberAndAnswers() {
         final fURI isaVID = f("/m/isoDetached");
-        final InstSet detached = new AbstractInstSet(mutableMap(uri(PATTERN), uri(ALL)), INSTSET_TID, isaVID) {
-        };
+        final InstSet detached = new AbstractInstSet(mutableMap(uri(PATTERN), uri(ALL)), INSTSET_TID, isaVID) {};
         final fURI name = f("/m/inst/detachedOnly");
         detached.write(name, contract(name, 9));
 
         Machine.current().instset().refer(detached);
-        assertFalse(Machine.current().memory().spaces().jvm().containsValue(detached),
+        assertFalse(
+                Machine.current().memory().spaces().jvm().containsValue(detached),
                 "the member ISA is NOT one of the machine's spaces");
 
         final Obj found = Machine.read(f("detachedOnly"));
-        assertFalse(found.isNoObj(),
-                "Machine.read answers a member ISA the data index never held: " + found);
-        assertEquals(name, found.asInst().tid().basePath(),
-                "and it is the contract that ISA holds: " + found);
+        assertFalse(found.isNoObj(), "Machine.read answers a member ISA the data index never held: " + found);
+        assertEquals(name, found.asInst().tid().basePath(), "and it is the contract that ISA holds: " + found);
     }
 
     /**
@@ -366,13 +444,14 @@ public class InstSetUnionReadTest extends AbstractMetatronTest {
     @Test
     public void testTheFallbackReadAsksTheDeclaredFormOnly() {
         final AtomicInteger eager = new AtomicInteger();
-        final InstSet eagerISA = new AbstractInstSet(mutableMap(uri(PATTERN), uri(ALL)), INSTSET_TID, f("/m/isoEager")) {
-            @Override
-            public Obj read(final fURI pattern) {
-                eager.incrementAndGet();   // a DELIBERATE read is what does the work ...
-                return super.read(pattern);
-            }
-        };
+        final InstSet eagerISA =
+                new AbstractInstSet(mutableMap(uri(PATTERN), uri(ALL)), INSTSET_TID, f("/m/isoEager")) {
+                    @Override
+                    public Obj read(final fURI pattern) {
+                        eager.incrementAndGet(); // a DELIBERATE read is what does the work ...
+                        return super.read(pattern);
+                    }
+                };
         Machine.current().instset().refer(eagerISA);
 
         Machine.read(f("/m/nothing/claims/this"));

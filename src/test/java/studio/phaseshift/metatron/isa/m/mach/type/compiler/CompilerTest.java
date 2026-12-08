@@ -18,31 +18,6 @@
 
 package studio.phaseshift.metatron.isa.m.mach.type.compiler;
 
-import org.junit.jupiter.api.Test;
-import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.CsvSource;
-import studio.phaseshift.metatron.isa.Space;
-import studio.phaseshift.metatron.AbstractMetatronTest;
-import studio.phaseshift.metatron.furi.fURI;
-import studio.phaseshift.metatron.isa.m.mach.type.Compiler;
-import studio.phaseshift.metatron.isa.m.mach.type.Machine;
-import studio.phaseshift.metatron.isa.m.mach.type.Network;
-import studio.phaseshift.metatron.isa.m.mach.type.compiler.Parser;
-import studio.phaseshift.metatron.isa.m.mach.type.compiler.resolver.FirstFindSelector;
-import studio.phaseshift.metatron.isa.m.mach.type.compiler.resolver.SpecificitySelector;
-import studio.phaseshift.metatron.isa.m.space.memSpace;
-import studio.phaseshift.metatron.isa.m.type.Code;
-import studio.phaseshift.metatron.isa.m.type.Inst;
-import studio.phaseshift.metatron.isa.m.type.Obj;
-import studio.phaseshift.metatron.isa.m.type.Poly;
-import studio.phaseshift.metatron.isa.m.type.impl.MCode;
-import studio.phaseshift.metatron.isa.m.type.impl.MRec;
-import studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer;
-
-import java.util.ArrayList;
-import java.util.List;
-import java.util.concurrent.atomic.AtomicInteger;
-
 import static org.junit.jupiter.api.Assertions.*;
 import static studio.phaseshift.metatron.Tokens.PATTERN;
 import static studio.phaseshift.metatron.Tokens.ROUTE;
@@ -54,11 +29,34 @@ import static studio.phaseshift.metatron.isa.m.type.Bool.BOOL_FALSE;
 import static studio.phaseshift.metatron.isa.m.type.Bool.BOOL_TRUE;
 import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
 import static studio.phaseshift.metatron.isa.m.type.impl.MInt.jnt;
-import static studio.phaseshift.metatron.isa.m.type.impl.MRec.rec0;
 import static studio.phaseshift.metatron.isa.m.type.impl.MRec.rec;
+import static studio.phaseshift.metatron.isa.m.type.impl.MRec.rec0;
 import static studio.phaseshift.metatron.isa.m.type.impl.MType.T;
 import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.concurrent.atomic.AtomicInteger;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
+import studio.phaseshift.metatron.AbstractMetatronTest;
+import studio.phaseshift.metatron.furi.fURI;
+import studio.phaseshift.metatron.isa.Space;
+import studio.phaseshift.metatron.isa.m.mach.type.Compiler;
+import studio.phaseshift.metatron.isa.m.mach.type.Machine;
+import studio.phaseshift.metatron.isa.m.mach.type.Network;
+import studio.phaseshift.metatron.isa.m.mach.type.compiler.resolver.FirstFindSelector;
+import studio.phaseshift.metatron.isa.m.mach.type.compiler.resolver.SpecificitySelector;
+import studio.phaseshift.metatron.isa.m.space.memSpace;
+import studio.phaseshift.metatron.isa.m.type.Code;
+import studio.phaseshift.metatron.isa.m.type.Inst;
+import studio.phaseshift.metatron.isa.m.type.Obj;
+import studio.phaseshift.metatron.isa.m.type.Poly;
+import studio.phaseshift.metatron.isa.m.type.impl.MCode;
+import studio.phaseshift.metatron.isa.m.type.impl.MRec;
+import studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer;
 
 /**
  * EVERY MACHINE OWNS ITS COMPILER (Marko, 2026-11-10). push gives the child a deep clone of its parent's compiler,
@@ -86,7 +84,10 @@ public class CompilerTest extends AbstractMetatronTest {
                 // the typer first: a first-find selector, once in force, checks every later compiler write first-match
                 Machine.write(f("~::compiler/typer/check/inst_dom"), BOOL_TRUE);
                 Machine.write(f("~::compiler/resolver/selector"), new FirstFindSelector());
-                assertInstanceOf(FirstFindSelector.class, child.compiler().resolver().selector(), "the child's write is the child's");
+                assertInstanceOf(
+                        FirstFindSelector.class,
+                        child.compiler().resolver().selector(),
+                        "the child's write is the child's");
                 assertTrue(Typer.Helper.instDom(), "its typer's included");
                 assertSame(selector, parent.compiler().resolver().selector(), "the parent keeps its selector");
                 assertEquals(BOOL_FALSE, parent.compiler().typer().at("check/inst_dom"), "and its check point");
@@ -136,8 +137,14 @@ public class CompilerTest extends AbstractMetatronTest {
      */
     @Test
     public void testABranchsMembersCompileWithIt() {
-        final Inst branch = Machine.current().compiler().apply(ObjmtronSerializer.parse("5.branch(plus(1).mult(2),plus(3).mult(4),neg())"))
-                .insts().stream().filter(inst -> BRANCH_INST_TID.equals(inst.tid().basePath())).findFirst().orElseThrow();
+        final Inst branch = Machine.current()
+                .compiler()
+                .apply(ObjmtronSerializer.parse("5.branch(plus(1).mult(2),plus(3).mult(4),neg())"))
+                .insts()
+                .stream()
+                .filter(inst -> BRANCH_INST_TID.equals(inst.tid().basePath()))
+                .findFirst()
+                .orElseThrow();
         final List<Obj> members = branch.args().lstValue();
         assertEquals(3, members.size(), "the branch keeps its three members");
         for (final Obj member : members.subList(0, 2)) {
@@ -152,16 +159,21 @@ public class CompilerTest extends AbstractMetatronTest {
      * a spanned branch's later runs, which it feeds its own output.
      */
     @ParameterizedTest
-    @CsvSource(value = {
-            "{2,'ab'}.branch(plus(_).plus(_),plus(_))",
-            "*quarry.branch(plus(_).plus(_),plus(_))",
-            "1.branch(plus(2).path(),mult(3).path())",
-            "{3,2}.branch?<=int{*}(plus(1).mult(2),count().plus(1))",
-            "5.{2}{as(str::T).plus(_),plus(_).plus(_)}",
-    }, delimiter = '%', quoteCharacter = '~')
+    @CsvSource(
+            value = {
+                "{2,'ab'}.branch(plus(_).plus(_),plus(_))",
+                "*quarry.branch(plus(_).plus(_),plus(_))",
+                "1.branch(plus(2).path(),mult(3).path())",
+                "{3,2}.branch?<=int{*}(plus(1).mult(2),count().plus(1))",
+                "5.{2}{as(str::T).plus(_),plus(_).plus(_)}",
+            },
+            delimiter = '%',
+            quoteCharacter = '~')
     public void testAMemberItsCarrierDoesNotFitIsAsWritten(final String code) {
-        final Inst branch = Machine.current().compiler().apply(ObjmtronSerializer.parse(code))
-                .insts().stream().filter(inst -> BRANCH_INST_TID.equals(inst.tid().basePath())).findFirst().orElseThrow();
+        final Inst branch = Machine.current().compiler().apply(ObjmtronSerializer.parse(code)).insts().stream()
+                .filter(inst -> BRANCH_INST_TID.equals(inst.tid().basePath()))
+                .findFirst()
+                .orElseThrow();
         for (final Obj member : branch.args().lstValue())
             assertFalse(member.isCode() && Resolver.Helper.isNumbered(member.asCode()), "held as written: " + member);
     }
@@ -179,15 +191,20 @@ public class CompilerTest extends AbstractMetatronTest {
             Machine.write(f("~::compiler/resolver/selector"), new SpecificitySelector() {
                 @Override
                 public Inst apply(final Obj lhs, final Inst userInst, final Binder binder) {
-                    if (START_INST_TID.equals(userInst.tid().basePath()))
-                        starts.incrementAndGet();
+                    if (START_INST_TID.equals(userInst.tid().basePath())) starts.incrementAndGet();
                     return super.apply(lhs, userInst, binder);
                 }
             });
             final List<Integer> asked = new ArrayList<>();
             for (final String stream : List.of("{1,2,3,4,5}", "{1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20}")) {
                 starts.set(0);
-                assertTrue(0 < ObjmtronSerializer.parse(stream + ".branch(plus(1).mult(2),plus(3).mult(4))").apply().stream().count(), "the branch answers");
+                assertTrue(
+                        0
+                                < ObjmtronSerializer.parse(stream + ".branch(plus(1).mult(2),plus(3).mult(4))")
+                                        .apply()
+                                        .stream()
+                                        .count(),
+                        "the branch answers");
                 asked.add(starts.get());
             }
             assertEquals(asked.get(0), asked.get(1), "start is asked for as often over 20 objs as over 5: " + asked);
@@ -204,24 +221,27 @@ public class CompilerTest extends AbstractMetatronTest {
      * batching branch's, a spanned branch's, one that reads its path) answer as Code.apply made them.
      */
     @ParameterizedTest
-    @CsvSource(value = {
-            "5.branch(plus(1).mult(2),plus(3).mult(4))                               % {12,32}",
-            "{1,2,3}.branch(plus(1).mult(2),plus(3).mult(4))                         % {4,16,6,20,8,24}",
-            "5.plus(1).branch(plus(1).mult(2),mult(3)).plus(1)                       % {15,19}",
-            "'meta'.branch(plus('tr').plus('on'),plus('l'))                          % {'metatron','metal'}",
-            "5.as(str::T).branch(plus('a').plus('b'),plus('c'))                      % {'5ab','5c'}",
-            // a branch fed by a branch of two types: each obj runs the member as its own type would
-            "5.branch(plus(1),'a').branch(plus(_).plus(_),plus(_))                   % {24,12,'aaaa','aa'}",
-            "ingot -> 'ab'; *ingot.branch(plus(_).plus(_),plus(_))                   % {'abababab','abab'}",
-            "flint -> 'ab'; 5.map(*flint).branch(plus(_).plus(_),plus(_))            % {'abababab','abab'}",
-            "int{2}::5.branch(plus(1).mult(2),plus(3).mult(4))                       % {int{2}::12,int{2}::32}",
-            "{1,6}.branch(is(gt(3)).plus(1),mult(2).plus(1))                         % {3,7,13}",
-            "{1,2}.branch(plus(1).count(),plus(2).count())                           % {4}1",
-            "5.branch(plus(1).branch(mult(2).plus(1),mult(3).plus(1)),plus(2).mult(2)) % {13,19,14}",
-            "{3,2}.branch?<=int{*}(plus(1).mult(2),count().plus(1))                  % {8,6,3}",
-            "5.{2}{as(str::T).plus(_),plus(_).plus(_)}                               % {'5555','55555555','2020',80}",
-            "1.branch(plus(2).path()>>.count(),mult(3).path()>>.count())             % {2}4",
-    }, delimiter = '%', quoteCharacter = '~')
+    @CsvSource(
+            value = {
+                "5.branch(plus(1).mult(2),plus(3).mult(4))                               % {12,32}",
+                "{1,2,3}.branch(plus(1).mult(2),plus(3).mult(4))                         % {4,16,6,20,8,24}",
+                "5.plus(1).branch(plus(1).mult(2),mult(3)).plus(1)                       % {15,19}",
+                "'meta'.branch(plus('tr').plus('on'),plus('l'))                          % {'metatron','metal'}",
+                "5.as(str::T).branch(plus('a').plus('b'),plus('c'))                      % {'5ab','5c'}",
+                // a branch fed by a branch of two types: each obj runs the member as its own type would
+                "5.branch(plus(1),'a').branch(plus(_).plus(_),plus(_))                   % {24,12,'aaaa','aa'}",
+                "ingot -> 'ab'; *ingot.branch(plus(_).plus(_),plus(_))                   % {'abababab','abab'}",
+                "flint -> 'ab'; 5.map(*flint).branch(plus(_).plus(_),plus(_))            % {'abababab','abab'}",
+                "int{2}::5.branch(plus(1).mult(2),plus(3).mult(4))                       % {int{2}::12,int{2}::32}",
+                "{1,6}.branch(is(gt(3)).plus(1),mult(2).plus(1))                         % {3,7,13}",
+                "{1,2}.branch(plus(1).count(),plus(2).count())                           % {4}1",
+                "5.branch(plus(1).branch(mult(2).plus(1),mult(3).plus(1)),plus(2).mult(2)) % {13,19,14}",
+                "{3,2}.branch?<=int{*}(plus(1).mult(2),count().plus(1))                  % {8,6,3}",
+                "5.{2}{as(str::T).plus(_),plus(_).plus(_)}                               % {'5555','55555555','2020',80}",
+                "1.branch(plus(2).path()>>.count(),mult(3).path()>>.count())             % {2}4",
+            },
+            delimiter = '%',
+            quoteCharacter = '~')
     public void testACompiledMemberAnswersAsItsChain(final String code, final String expected) {
         checkCodeParseApply(LOG, code, expected);
     }
@@ -254,29 +274,47 @@ public class CompilerTest extends AbstractMetatronTest {
      * /qc/a resolves to.
      */
     @ParameterizedTest
-    @CsvSource(value = {
-            "none                                % false % true  % int{*}",
-            "<loop://ginger:8555/qc/a>           % true  % true  % int{*}",
-            "hash(<loop://ginger:8555/qc/+>)     % true  % true  % int{*}",
-            "<loop://ginger:8555/qc/a>           % false % false % #{*}",
-            "hash(<//{7,8}/qc/+>)                % false % false % #{*}",
-    }, delimiter = '%')
-    void testAPlacedReadIsTypedWhereItsPlaceAnswers(final String route, final boolean dial, final boolean write, final String typed) {
+    @CsvSource(
+            value = {
+                "none                                % false % true  % int{*}",
+                "<loop://ginger:8555/qc/a>           % true  % true  % int{*}",
+                "hash(<loop://ginger:8555/qc/+>)     % true  % true  % int{*}",
+                "<loop://ginger:8555/qc/a>           % false % false % #{*}",
+                "hash(<//{7,8}/qc/+>)                % false % false % #{*}",
+            },
+            delimiter = '%')
+    void testAPlacedReadIsTypedWhereItsPlaceAnswers(
+            final String route, final boolean dial, final boolean write, final String typed) {
         final fURI peer = f("loop://ginger:8555");
-        if (dial)
-            Network.Helper.connect(Machine.current().network(), peer);
-        final memSpace space = memSpace.of(new MRec(mutableMap(uri(PATTERN), uri(f("/qc/#")), uri(ROUTE),
-                "none".equals(route) ? rec0() : rec(uri(f("/qc/+")), Machine.parse(route))), MEM_SPACE_TID, f("::mem/space/qc")), f("::mem/space/qc"));
+        if (dial) Network.Helper.connect(Machine.current().network(), peer);
+        final memSpace space = memSpace.of(
+                new MRec(
+                        mutableMap(
+                                uri(PATTERN),
+                                uri(f("/qc/#")),
+                                uri(ROUTE),
+                                "none".equals(route) ? rec0() : rec(uri(f("/qc/+")), Machine.parse(route))),
+                        MEM_SPACE_TID,
+                        f("::mem/space/qc")),
+                f("::mem/space/qc"));
         try {
             if (write) {
                 Machine.write(f("/qc/a"), jnt(5));
                 checkEquality(LOG, jnt(5), Space.Helper.detach(Machine.read(f("/qc/a"))), true);
             }
-            checkEquality(LOG, T(f(typed)), T(Parser.Helper.toCode(Machine.parse("*/qc/a")).resolve(noobj()).insts().getFirst().rng().typeId()), true);
+            checkEquality(
+                    LOG,
+                    T(f(typed)),
+                    T(Parser.Helper.toCode(Machine.parse("*/qc/a"))
+                            .resolve(noobj())
+                            .insts()
+                            .getFirst()
+                            .rng()
+                            .typeId()),
+                    true);
         } finally {
             space.close();
-            if (dial)
-                Machine.current().network().drop(peer);
+            if (dial) Machine.current().network().drop(peer);
         }
     }
 }

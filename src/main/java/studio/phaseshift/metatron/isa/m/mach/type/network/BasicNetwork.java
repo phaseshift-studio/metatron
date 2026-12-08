@@ -18,6 +18,21 @@
 
 package studio.phaseshift.metatron.isa.m.mach.type.network;
 
+import static studio.phaseshift.metatron.Tokens.*;
+import static studio.phaseshift.metatron.furi.fURI.Singleton.ALL;
+import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
+import static studio.phaseshift.metatron.isa.m.mach.machInstSet.*;
+import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
+import static studio.phaseshift.metatron.isa.m.type.impl.MObjs.objs;
+import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
+import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
+
+import java.net.InetAddress;
+import java.util.*;
+import java.util.function.BiFunction;
+import java.util.function.Function;
+import java.util.function.Supplier;
+import java.util.stream.Stream;
 import studio.phaseshift.metatron.furi.QProc;
 import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.furi.q.QCollection;
@@ -34,22 +49,6 @@ import studio.phaseshift.metatron.isa.m.type.Rec;
 import studio.phaseshift.metatron.util.CommonUtil;
 import studio.phaseshift.metatron.util.IteratorUtil;
 import studio.phaseshift.metatron.util.MTronException;
-
-import java.net.InetAddress;
-import java.util.*;
-import java.util.function.BiFunction;
-import java.util.function.Function;
-import java.util.function.Supplier;
-import java.util.stream.Stream;
-
-import static studio.phaseshift.metatron.Tokens.*;
-import static studio.phaseshift.metatron.furi.fURI.Singleton.ALL;
-import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
-import static studio.phaseshift.metatron.isa.m.mach.machInstSet.*;
-import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
-import static studio.phaseshift.metatron.isa.m.type.impl.MObjs.objs;
-import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
-import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
 
 /**
  * BasicNetwork — one level of a machine's network, and that level's address space: a {@link memSpace} is its store
@@ -128,7 +127,8 @@ public class BasicNetwork extends AbstractSpace<memSpace> implements Network {
         // component's does: the wire taps count into it per frame, and the machine's space answers it
         final Set<fURI> config = Set.of(f(PATTERN), f(QPROC), f(ANALYZER));
         this.jvm().entrySet().stream()
-                .filter(field -> field.getKey().isUri() && !config.contains(field.getKey().uriValue()))
+                .filter(field -> field.getKey().isUri()
+                        && !config.contains(field.getKey().uriValue()))
                 .toList()
                 .forEach(field -> {
                     this.jvm().remove(field.getKey());
@@ -148,7 +148,8 @@ public class BasicNetwork extends AbstractSpace<memSpace> implements Network {
     @Override
     public Analyzer.Aggregator analyzer(final Analyzer analyzer) {
         Network.super.analyzer(analyzer);
-        Analyzer.Helper.gauge(analyzer, PEER_GAUGE, () -> this.peers().elements().count());
+        Analyzer.Helper.gauge(
+                analyzer, PEER_GAUGE, () -> this.peers().elements().count());
         return this;
     }
 
@@ -187,11 +188,12 @@ public class BasicNetwork extends AbstractSpace<memSpace> implements Network {
      * machine's, or {@code ~}, which is the machine's address and not the component's
      */
     protected fURI stored(final fURI vid) {
-        if (vid.isRelative())
-            return Machine.Helper.fromHere(vid) ? null : vid;
+        if (vid.isRelative()) return Machine.Helper.fromHere(vid) ? null : vid;
         final fURI at = vid.qLess().resolve();
         final fURI branch = this.branch();
-        return at.hasPrefix(branch) && !at.equals(branch) ? at.removePrefix(branch).q(vid.qMap()) : null;
+        return at.hasPrefix(branch) && !at.equals(branch)
+                ? at.removePrefix(branch).q(vid.qMap())
+                : null;
     }
 
     /**
@@ -208,19 +210,16 @@ public class BasicNetwork extends AbstractSpace<memSpace> implements Network {
     @Override
     public Obj read(final fURI vid) {
         final fURI at = this.stored(vid);
-        if (null == at)
-            return this.reach(vid, () -> Network.super.read(vid), listener -> listener.read(vid));
+        if (null == at) return this.reach(vid, () -> Network.super.read(vid), listener -> listener.read(vid));
         // THE TABLE ANSWERS WHAT THIS FRAME SEES, shadowing included -- the question a reader standing in a frame
         // actually asks: the frame's OWN table may be empty while the root's names resolve there. Marked, because a
         // name is spoken `//ginger`; the stored spelling is one strip away (prefixes()), and the write below makes
         // read-then-write a no-op by dropping inherited rows.
 
-        if (f(PREFIX).equals(at))
-            return Network.Helper.markedTable(Component.Prefix.Helper.effectivePrefixes(this));
+        if (f(PREFIX).equals(at)) return Network.Helper.markedTable(Component.Prefix.Helper.effectivePrefixes(this));
         // THE q-PROCS ARE THE REC'S, not the store's: they are a config field (addQ put them at `q`), so
         // `@~::net/q` must read the list the layer actually consults
-        if (f(QPROC).equals(at))
-            return this.at(uri(QPROC));
+        if (f(QPROC).equals(at)) return this.at(uri(QPROC));
         // EVERYTHING ELSE IS THE STORE'S, read as any space's data is: a member map is one entry keyed by its members'
         // path encodings, so the map, a member and a member's field are each read at their own address
         // (Space.Helper#unrollPoly walks a path key like any other)
@@ -229,10 +228,13 @@ public class BasicNetwork extends AbstractSpace<memSpace> implements Network {
         // below the caller's, so they are the caller's as they are. Each answer the store stamped with its own key
         // (Space.Helper.stamp) is a path relative to the level: an anchor at a relative address would write into the
         // reader's variables
-        return vid.isRelative() || vid.isBranch() ? read : objs(read.stream()
-                .map(one -> null != one.vid() && one.vid().isRelative() && Space.Helper.detachable(one)
-                        ? one.clone().selfVID(this.asked(vid, one.vid())) : one)
-                .toList());
+        return vid.isRelative() || vid.isBranch()
+                ? read
+                : objs(read.stream()
+                        .map(one -> null != one.vid() && one.vid().isRelative() && Space.Helper.detachable(one)
+                                ? one.clone().selfVID(this.asked(vid, one.vid()))
+                                : one)
+                        .toList());
     }
 
     /**
@@ -244,17 +246,14 @@ public class BasicNetwork extends AbstractSpace<memSpace> implements Network {
      * the authority standing at it. An address with no host is nobody's wire and declines untouched.
      */
     private Obj reach(final fURI vid, final Supplier<Obj> authority, final Function<Listener, Obj> local) {
-        if (!vid.hasHost())
-            return authority.get();
+        if (!vid.hasHost()) return authority.get();
         final Listener listener = Network.Helper.listenerFor(vid.origin());
         // A QUERY THE SOCKET DECLARES IS THE SOCKET'S TO ANSWER, before any peer is asked: *<origin>/#?analq asks THIS
         // machine's server for its own analysis, and shipping the question to a peer would be asking the peer for the
         // meters of a socket it does not hold.
-        if (null != listener && vid.hasQ() && QProc.Helper.declaresQProcs(listener, vid))
-            return local.apply(listener);
+        if (null != listener && vid.hasQ() && QProc.Helper.declaresQProcs(listener, vid)) return local.apply(listener);
         final Obj dispatched = authority.get();
-        if (!dispatched.isNoObj() || null == listener)
-            return dispatched;
+        if (!dispatched.isNoObj() || null == listener) return dispatched;
         return local.apply(listener);
     }
 
@@ -262,7 +261,10 @@ public class BasicNetwork extends AbstractSpace<memSpace> implements Network {
     public Function<fURI, Iterator<IdObj>> directReader() {
         return vid -> {
             final fURI at = this.stored(vid);
-            return null == at ? IteratorUtil.of() : IteratorUtil.map(this.sjvm.directReader().apply(at), id -> IdObj.of(this.asked(vid, id.furi()), id.obj()));
+            return null == at
+                    ? IteratorUtil.of()
+                    : IteratorUtil.map(
+                            this.sjvm.directReader().apply(at), id -> IdObj.of(this.asked(vid, id.furi()), id.obj()));
         };
     }
 
@@ -283,11 +285,11 @@ public class BasicNetwork extends AbstractSpace<memSpace> implements Network {
                     ? noobj()
                     : this.reach(vid, () -> Network.super.write(vid, obj), listener -> listener.write(vid, obj));
         // a q-proc's registration is the store's, which speaks this level's q-procs
-        if (at.hasQ())
-            return this.sjvm.write(at, obj);
+        if (at.hasQ()) return this.sjvm.write(at, obj);
         // THE q-PROCS ARE THE REC'S: `@~::net/q >>= …` declares the level's processors, and the layer reads them
         // from here. The store mirrors them so a registration below a branch speaks the same set. Like any part's
-        // field, the slot keeps no vid (Space.Helper.strip): an anchored write left `@~::net/q >>= …` updating its source
+        // field, the slot keeps no vid (Space.Helper.strip): an anchored write left `@~::net/q >>= …` updating its
+        // source
         if (f(QPROC).equals(at)) {
             final Obj qprocs = Space.Helper.strip(obj);
             this.at(uri(QPROC), qprocs, MUTABLE);
@@ -308,16 +310,16 @@ public class BasicNetwork extends AbstractSpace<memSpace> implements Network {
                     final fURI root = f(map);
                     final Map<Obj, Obj> kept = new LinkedHashMap<>(this.map(map).jvm());
                     final boolean whole = root.test(at);
-                    final boolean exact = kept.keySet().stream().anyMatch(key -> root.extend(key.uriValue()).equals(at));
+                    final boolean exact = kept.keySet().stream()
+                            .anyMatch(key -> root.extend(key.uriValue()).equals(at));
                     if (kept.entrySet().removeIf(row -> {
                         final fURI member = root.extend(row.getKey().uriValue());
-                        return (whole || (exact ? member.equals(at) : member.test(at))) && retracted.add(row.getValue());
+                        return (whole || (exact ? member.equals(at) : member.test(at)))
+                                && retracted.add(row.getValue());
                     })) {
                         // AN EMPTY MAP IS AN ABSENT FIELD
-                        if (kept.isEmpty())
-                            this.sjvm.sjvm().remove(root);
-                        else
-                            this.sjvm.sjvm().put(root, rec(kept));
+                        if (kept.isEmpty()) this.sjvm.sjvm().remove(root);
+                        else this.sjvm.sjvm().put(root, rec(kept));
                     }
                 }
             }
@@ -327,7 +329,8 @@ public class BasicNetwork extends AbstractSpace<memSpace> implements Network {
         }
         if (members) {
             // A MEMBER IS CONSTRUCTED, NOT WRITTEN: a client indexes itself at its key and a server listens at its
-            // socket, each putting its typed member into its map there AS IT STANDS -- a key is an encoded origin and may
+            // socket, each putting its typed member into its map there AS IT STANDS -- a key is an encoded origin and
+            // may
             // be a wildcard (the web gateway's http/#), so it is a key of the map and never a path the store fans out.
             // The map is kept in key order, because a fan-out lays its lanes out in the order it reads them. Anything
             // else written here (a field edit included) is refused rather than stored beside the member it would
@@ -340,9 +343,12 @@ public class BasicNetwork extends AbstractSpace<memSpace> implements Network {
             final fURI key = at.removePrefix(root);
             synchronized (this) {
                 final Map<Obj, Obj> rows = new LinkedHashMap<>();
-                Stream.concat(this.map(field).jvm().entrySet().stream().filter(row -> !row.getKey().uriValue().equals(key)),
+                Stream.concat(
+                                this.map(field).jvm().entrySet().stream()
+                                        .filter(row -> !row.getKey().uriValue().equals(key)),
                                 Stream.of(Map.entry((Obj) uri(key), obj)))
-                        .sorted(Comparator.comparing((Map.Entry<Obj, Obj> row) -> row.getKey().uriValue().toString()))
+                        .sorted(Comparator.comparing((Map.Entry<Obj, Obj> row) ->
+                                row.getKey().uriValue().toString()))
                         .forEach(row -> rows.put(row.getKey(), row.getValue()));
                 this.sjvm.sjvm().put(root, rec(rows));
             }
@@ -356,11 +362,16 @@ public class BasicNetwork extends AbstractSpace<memSpace> implements Network {
             // would shadow the ancestor's declaration from then on.
             final Optional<Rec> stored = Network.Helper.storedTable(obj);
             if (stored.isEmpty()) {
-                LOG.warn("a network prefix is spelled //name: %s -> %s refused (a //host, no scheme, no port)", vid, obj);
+                LOG.warn(
+                        "a network prefix is spelled //name: %s -> %s refused (a //host, no scheme, no port)",
+                        vid, obj);
                 return noobj();
             }
-            final Rec own = rec(stored.get().elements()
-                    .filter(row -> !row.second().equals(Component.Prefix.Helper.inheritedPrefix(this, row.first().uriValue()))));
+            final Rec own = rec(stored.get()
+                    .elements()
+                    .filter(row -> !row.second()
+                            .equals(Component.Prefix.Helper.inheritedPrefix(
+                                    this, row.first().uriValue()))));
             // AN EMPTY TABLE IS AN ABSENT FIELD. The answer is the caller's obj: `x -> y` reports y, markers and all.
             this.sjvm.write(at, own.isEmpty() ? noobj() : own);
             return obj;

@@ -18,27 +18,26 @@
 
 package studio.phaseshift.metatron.isa.m.mach.network;
 
-import org.junit.jupiter.api.AfterEach;
-import studio.phaseshift.metatron.AbstractMetatronTest;
-import studio.phaseshift.metatron.furi.fURI;
-import studio.phaseshift.metatron.isa.m.type.Obj;
-import studio.phaseshift.metatron.isa.m.mach.type.Machine;
-import studio.phaseshift.metatron.isa.m.mach.type.Network;
-
-import java.util.LinkedHashMap;
-import java.util.Map;
-
 import static studio.phaseshift.metatron.Tokens.*;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
-import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
 import static studio.phaseshift.metatron.isa.m.mInstSet.EVAL_INST_TID;
 import static studio.phaseshift.metatron.isa.m.mInstSet.TO_INST_TID;
+import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
 import static studio.phaseshift.metatron.isa.m.type.impl.MFail.fail;
 import static studio.phaseshift.metatron.isa.m.type.impl.MInt.jnt;
 import static studio.phaseshift.metatron.isa.m.type.impl.MObjs.objs;
 import static studio.phaseshift.metatron.isa.m.type.impl.MRec.rec;
 import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
+
+import java.util.LinkedHashMap;
+import java.util.Map;
+import org.junit.jupiter.api.AfterEach;
+import studio.phaseshift.metatron.AbstractMetatronTest;
+import studio.phaseshift.metatron.furi.fURI;
+import studio.phaseshift.metatron.isa.m.mach.type.Machine;
+import studio.phaseshift.metatron.isa.m.mach.type.Network;
+import studio.phaseshift.metatron.isa.m.type.Obj;
 
 /**
  * THE NETWORK SCRIPT HARNESS — the directives and configuration a network stateful-script suite is written
@@ -128,17 +127,26 @@ public abstract class NetworkScriptTest extends AbstractMetatronTest {
             final int n = Integer.parseInt(args[0]);
             final int basePort = Integer.parseInt(args[1]);
             final Obj[] addresses = new Obj[n];
-            for (int i = 0; i < n; i++)
-                addresses[i] = uri("ws://localhost:" + (basePort + i) + "/mtron");
-            Machine.write(Network.ROOT_ROSTER, rec(mutableMap(uri(MACHINE),
-                    rec(mutableMap(uri("localhost"), rec(uri(MTRON), rec(uri(WS), objs(addresses))))))));
+            for (int i = 0; i < n; i++) addresses[i] = uri("ws://localhost:" + (basePort + i) + "/mtron");
+            Machine.write(
+                    Network.ROOT_ROSTER,
+                    rec(mutableMap(
+                            uri(MACHINE),
+                            rec(mutableMap(uri("localhost"), rec(uri(MTRON), rec(uri(WS), objs(addresses))))))));
         });
         all.put("CLUSTER_CLOSE", args -> this.closeCluster());
         // KNOWLEDGE: an address row, INTO roster/machine — the roster is a container ([discover, machine]) and a
         // row declared at its root lands where no reader looks. The row is <host> => [mtron => [<scheme> => address]]:
         // the address is mtron, carried by its own scheme
-        all.put("DECLARE", args -> Machine.write(Network.ROOT_ROSTER, rec(mutableMap(
-                uri(MACHINE), rec(mutableMap(uri(args[0]), rec(uri(MTRON), rec(uri(f(args[0]).scheme()), uri(args[0])))))))));
+        all.put(
+                "DECLARE",
+                args -> Machine.write(
+                        Network.ROOT_ROSTER,
+                        rec(mutableMap(
+                                uri(MACHINE),
+                                rec(mutableMap(
+                                        uri(args[0]),
+                                        rec(uri(MTRON), rec(uri(f(args[0]).scheme()), uri(args[0])))))))));
         // REACH THAT IS DOWN: a client that declares what a peer is talked to with, and whose status says it is not
         // live — the client a dead link leaves. Indexed as a constructor indexes itself; hung up after the script.
         all.put("DIAL_SILENT", args -> {
@@ -150,8 +158,13 @@ public abstract class NetworkScriptTest extends AbstractMetatronTest {
         // because roster() itself answers the container [discover, machine]. The count is over every row
         // (declared <authority> => address, discovered <host> => address{+}), so a suite that wants "what
         // this script declared" clears the roster first and runs no discovery source.
-        all.put("PROBE_MACHINES", args -> this.probe("machines", jnt(this.network().machines().jvm().size())));
-        all.put("PROBE_PEER", args -> this.probe("peer", jnt(Network.Helper.isPeer(this.network(), f(args[0])) ? 1 : 0)));
+        all.put(
+                "PROBE_MACHINES",
+                args -> this.probe(
+                        "machines", jnt(this.network().machines().jvm().size())));
+        all.put(
+                "PROBE_PEER",
+                args -> this.probe("peer", jnt(Network.Helper.isPeer(this.network(), f(args[0])) ? 1 : 0)));
         all.put("PROBE_STATUS", args -> {
             // the status method's own receiver: the network, whose dialed peers it reports (the roster when none)
             final Obj report = this.network().status(this.network());
@@ -160,18 +173,19 @@ public abstract class NetworkScriptTest extends AbstractMetatronTest {
             this.probe("status", peerStatus.isRec() ? (Obj) peerStatus.asRec().at(uri(KIND)) : noobj());
         });
         all.put("PROBE_PEERCOUNT", args -> {
-            LOG.debug("probe peercount machine=%s net=%s count=%s", System.identityHashCode(Machine.current()),
-                    System.identityHashCode(this.network()), this.network().peers().elements().count());
+            LOG.debug(
+                    "probe peercount machine=%s net=%s count=%s",
+                    System.identityHashCode(Machine.current()),
+                    System.identityHashCode(this.network()),
+                    this.network().peers().elements().count());
             this.probe("peercount", jnt(this.network().peers().elements().count()));
         });
         all.put("DISCONNECT", args -> this.network().drop(f(args[0])));
         // the java face of connect: the mtron inst resolves in some boots and not others (suite-dependent inst
         // resolution -- an open item pinned in NetworkWireScriptTest), so the dial goes through the proven path
         all.put("CONNECT", args -> {
-            if (args.length > 1)
-                Network.Helper.connect(this.network(), f(args[0]), f(args[1]));
-            else
-                Network.Helper.connect(this.network(), f(args[0]));
+            if (args.length > 1) Network.Helper.connect(this.network(), f(args[0]), f(args[1]));
+            else Network.Helper.connect(this.network(), f(args[0]));
         });
         return all;
     }
@@ -200,9 +214,14 @@ public abstract class NetworkScriptTest extends AbstractMetatronTest {
     protected static Obj silentClient(final fURI host) {
         return rec(
                 uri(HOST), uri(host),
-                uri(INST), rec(
-                        uri(EVAL_INST_TID), Network.Helper.override(EVAL_INST_TID, (lhs, inst) -> fail("%s does not answer", host)),
-                        uri(TO_INST_TID), Network.Helper.override(TO_INST_TID, (lhs, inst) -> fail("%s does not answer", host))),
+                uri(INST),
+                        rec(
+                                uri(EVAL_INST_TID),
+                                        Network.Helper.override(
+                                                EVAL_INST_TID, (lhs, inst) -> fail("%s does not answer", host)),
+                                uri(TO_INST_TID),
+                                        Network.Helper.override(
+                                                TO_INST_TID, (lhs, inst) -> fail("%s does not answer", host))),
                 uri(STATUS), Network.Helper.statusOf(() -> false));
     }
 }

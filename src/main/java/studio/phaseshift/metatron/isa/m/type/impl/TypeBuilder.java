@@ -18,22 +18,6 @@
 
 package studio.phaseshift.metatron.isa.m.type.impl;
 
-import studio.phaseshift.metatron.Tokens;
-import studio.phaseshift.metatron.algebra.Algebra;
-import studio.phaseshift.metatron.algebra.PendingWrites;
-import studio.phaseshift.metatron.furi.fURI;
-import studio.phaseshift.metatron.furi.q.QCollection;
-import studio.phaseshift.metatron.isa.m.mach.type.Machine;
-import studio.phaseshift.metatron.isa.m.type.*;
-import studio.phaseshift.metatron.util.MTronException;
-import studio.phaseshift.metatron.util.Tuple;
-
-import java.util.*;
-import java.util.concurrent.ConcurrentHashMap;
-import java.util.function.BiFunction;
-import java.util.function.Function;
-import java.util.function.Supplier;
-
 import static studio.phaseshift.metatron.furi.fURI.Singleton.ALL;
 import static studio.phaseshift.metatron.isa.m.mInstSet.*;
 import static studio.phaseshift.metatron.isa.m.parser.mFluent.StartLess.isa_;
@@ -44,6 +28,21 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MRec.rec;
 import static studio.phaseshift.metatron.isa.m.type.impl.MType.T;
 import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
+
+import java.util.*;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.BiFunction;
+import java.util.function.Function;
+import java.util.function.Supplier;
+import studio.phaseshift.metatron.Tokens;
+import studio.phaseshift.metatron.algebra.Algebra;
+import studio.phaseshift.metatron.algebra.PendingWrites;
+import studio.phaseshift.metatron.furi.fURI;
+import studio.phaseshift.metatron.furi.q.QCollection;
+import studio.phaseshift.metatron.isa.m.mach.type.Machine;
+import studio.phaseshift.metatron.isa.m.type.*;
+import studio.phaseshift.metatron.util.MTronException;
+import studio.phaseshift.metatron.util.Tuple;
 
 /**
  * BUILD A TYPE IN ONE CHAIN — the friendly surface over {@code MType.T}, the sibling of {@link InstBuilder}.
@@ -93,6 +92,7 @@ public final class TypeBuilder extends AbstractObjBuilder<TypeBuilder, Type> {
      * the type's signature, carried in the doc rec's {@code dom}/{@code rng} slots.
      */
     private String predicateDoc;
+
     private String constructorDoc;
 
     /**
@@ -144,6 +144,7 @@ public final class TypeBuilder extends AbstractObjBuilder<TypeBuilder, Type> {
      * by {@link #composedAlgebra()}; a declaration that names them instead of writing the block is the same algebra.
      */
     private Inst add;
+
     private Inst mul;
     private Inst inv;
     private Obj zero;
@@ -154,8 +155,7 @@ public final class TypeBuilder extends AbstractObjBuilder<TypeBuilder, Type> {
      */
     private Inst order;
 
-    private TypeBuilder() {
-    }
+    private TypeBuilder() {}
 
     /**
      * A new, empty builder — the entry point the fluent chain starts from.
@@ -170,8 +170,7 @@ public final class TypeBuilder extends AbstractObjBuilder<TypeBuilder, Type> {
      * ({@code equals}/{@code hashCode} compare through the tid minus the {@code args} component), so two contracts of
      * one operation would collide as map keys.
      */
-    private record Declared(Inst inst, String desc, Map<Obj, String> argDocs) {
-    }
+    private record Declared(Inst inst, String desc, Map<Obj, String> argDocs) {}
 
     // ============================ the refinement ============================
 
@@ -197,11 +196,10 @@ public final class TypeBuilder extends AbstractObjBuilder<TypeBuilder, Type> {
      * and REFINED ({@code tid}): the predicate's contract is minted against both of them.
      */
     public TypeBuilder predicate(final BiFunction<Obj, Inst, Obj> predicate) {
-        if (null == this.vid)
-            throw MTronException.of("vid must be set prior to specifying predicate");
-        if (null == this.tid)
-            throw MTronException.of("tid must be set prior to specifying predicate");
-        return this.predicate(instC(Tokens.INST_PRED_TID.dom(ALL.maybe()).rng(ALL.maybe()), lst(T(Tokens.ALL_STAR)), predicate));
+        if (null == this.vid) throw MTronException.of("vid must be set prior to specifying predicate");
+        if (null == this.tid) throw MTronException.of("tid must be set prior to specifying predicate");
+        return this.predicate(
+                instC(Tokens.INST_PRED_TID.dom(ALL.maybe()).rng(ALL.maybe()), lst(T(Tokens.ALL_STAR)), predicate));
     }
 
     /**
@@ -233,8 +231,8 @@ public final class TypeBuilder extends AbstractObjBuilder<TypeBuilder, Type> {
      * {@code docWrap(type, predicateProse, constructorProse, slots, description, examples…)} call stated in one
      * breath, stated by the builder that owns the declaration instead.
      */
-    public TypeBuilder refinement(final String predicateDoc, final String constructorDoc,
-                                  final Map<Obj, String> slotDocs) {
+    public TypeBuilder refinement(
+            final String predicateDoc, final String constructorDoc, final Map<Obj, String> slotDocs) {
         return this.refinement(predicateDoc, constructorDoc).slots(slotDocs);
     }
 
@@ -249,8 +247,7 @@ public final class TypeBuilder extends AbstractObjBuilder<TypeBuilder, Type> {
      * keys, and for the constructor's arguments ({@link #constructor(Call, Map)}).
      */
     public TypeBuilder slots(final Map<Obj, String> slotDocs) {
-        if (null != slotDocs)
-            this.slotDocs.putAll(slotDocs);
+        if (null != slotDocs) this.slotDocs.putAll(slotDocs);
         return this;
     }
 
@@ -271,8 +268,7 @@ public final class TypeBuilder extends AbstractObjBuilder<TypeBuilder, Type> {
      */
     public record DocArg(Obj key, Obj type, String doc) {
         public DocArg {
-            if (null == key)
-                throw MTronException.of("a predicate slot must be named");
+            if (null == key) throw MTronException.of("a predicate slot must be named");
         }
 
         public static DocArg of(final Obj key, final Obj type) {
@@ -300,15 +296,12 @@ public final class TypeBuilder extends AbstractObjBuilder<TypeBuilder, Type> {
         this.slotDocs.clear();
         if (null != args)
             for (final DocArg arg : args) {
-                if (null == arg)
-                    continue;
+                if (null == arg) continue;
                 predicate.put(arg.key(), arg.type());
-                if (null != arg.doc())
-                    this.slotDocs.put(arg.key(), arg.doc());
+                if (null != arg.doc()) this.slotDocs.put(arg.key(), arg.doc());
             }
         return this.predicate(isa_(rec(predicate)).tryToInst());
     }
-
 
     /**
      * State the type's constructor — the call that lifts a raw obj into an instance of this type.
@@ -350,9 +343,13 @@ public final class TypeBuilder extends AbstractObjBuilder<TypeBuilder, Type> {
      * {@link #constructor(Call, Map)}, for a constructor minted here rather than stated as an instruction.
      */
     public TypeBuilder constructor(final Function<Obj, Obj> function, final Map<Obj, String> argDocs) {
-        if (null == this.vid)
-            throw MTronException.of("vid must be set prior to specifying constructor");
-        return this.constructor(instC(Tokens.INST_CTOR_TID.dom(ALL.maybe()).rng(this.vid), lst(T(Tokens.ALL_STAR)), (lhs, inst) -> function.apply(inst.arg(0))), argDocs);
+        if (null == this.vid) throw MTronException.of("vid must be set prior to specifying constructor");
+        return this.constructor(
+                instC(
+                        Tokens.INST_CTOR_TID.dom(ALL.maybe()).rng(this.vid),
+                        lst(T(Tokens.ALL_STAR)),
+                        (lhs, inst) -> function.apply(inst.arg(0))),
+                argDocs);
     }
 
     /**
@@ -360,9 +357,9 @@ public final class TypeBuilder extends AbstractObjBuilder<TypeBuilder, Type> {
      * ({@code vid}), and the constructor takes no arguments (it has none to read).
      */
     public TypeBuilder constructor(final Supplier<Obj> supplier) {
-        if (null == this.vid)
-            throw MTronException.of("vid must be set prior to specifying constructor");
-        return this.constructor(instC(Tokens.INST_CTOR_TID.dom(ALL.maybe()).rng(this.vid), lst(), (lhs, inst) -> supplier.get()));
+        if (null == this.vid) throw MTronException.of("vid must be set prior to specifying constructor");
+        return this.constructor(
+                instC(Tokens.INST_CTOR_TID.dom(ALL.maybe()).rng(this.vid), lst(), (lhs, inst) -> supplier.get()));
     }
 
     // ============================ the algebra ============================
@@ -511,7 +508,8 @@ public final class TypeBuilder extends AbstractObjBuilder<TypeBuilder, Type> {
      * {@link #inst(fURI, Poly, BiFunction)} with the instruction's documentation inline — its {@code desc} and the
      * {@code dom}/{@code rng}/{@code args} slots read off the contract it was minted with.
      */
-    public TypeBuilder inst(final fURI tid, final Poly<?, ?> args, final BiFunction<Obj, Inst, Obj> func, final String desc) {
+    public TypeBuilder inst(
+            final fURI tid, final Poly<?, ?> args, final BiFunction<Obj, Inst, Obj> func, final String desc) {
         return this.inst(instC(tid, args, func), desc, argDocs(args));
     }
 
@@ -527,8 +525,7 @@ public final class TypeBuilder extends AbstractObjBuilder<TypeBuilder, Type> {
      * The one routing point for a declared instruction: remember it with the documentation it stated.
      */
     private TypeBuilder inst(final Inst inst, final String desc, final Map<Obj, String> argDocs) {
-        if (null != inst)
-            this.insts.add(new Declared(inst, desc, argDocs));
+        if (null != inst) this.insts.add(new Declared(inst, desc, argDocs));
         return this;
     }
 
@@ -545,26 +542,39 @@ public final class TypeBuilder extends AbstractObjBuilder<TypeBuilder, Type> {
      */
     @Override
     public Type create() {
-        if (null == this.tid)
-            throw MTronException.of("tid must be set before creating a type");
+        if (null == this.tid) throw MTronException.of("tid must be set before creating a type");
         final Type type = T(Tuple.Pair.with(this.predicate, this.constructor), this.tid, this.vid);
         // A WRITE OF NOTHING IS NOT A WRITE: a {0}-coefficient address names the empty multiplicity (noobj::T's own
         // address is one), so there is no location to publish a type at and the write is skipped rather than staged.
         if (null != this.vid && !this.vid.c().isZero()) {
             PendingWrites.write(this.vid, type);
-            if (null != this.description || !this.examples.isEmpty() || !this.slotDocs.isEmpty()
-                    || null != this.predicateDoc || null != this.constructorDoc) {
+            if (null != this.description
+                    || !this.examples.isEmpty()
+                    || !this.slotDocs.isEmpty()
+                    || null != this.predicateDoc
+                    || null != this.constructorDoc) {
                 final fURI docAddress = PendingWrites.docq(this.vid);
-                final Rec doc = docRec(type, this.predicateDoc, this.constructorDoc,
-                        this.slotDocs, this.description, this.examples.toArray(String[]::new));
+                final Rec doc = docRec(
+                        type,
+                        this.predicateDoc,
+                        this.constructorDoc,
+                        this.slotDocs,
+                        this.description,
+                        this.examples.toArray(String[]::new));
                 PendingWrites.write(docAddress, doc);
             }
-            final Algebra composed = null == this.order ? this.composedAlgebra() : Algebra.of(this.composedAlgebra())
-                    .with(POSET_FORM, rec(mutableMap(uri(Tokens.ORDER), this.order), POSET_THEORY_TID, null));
+            final Algebra composed = null == this.order
+                    ? this.composedAlgebra()
+                    : Algebra.of(this.composedAlgebra())
+                            .with(POSET_FORM, rec(mutableMap(uri(Tokens.ORDER), this.order), POSET_THEORY_TID, null));
             final Algebra declared = null == this.algebra ? composed : this.algebra;
             if (null != declared)
-                PendingWrites.write(PendingWrites.decq(this.vid),
-                        rec(mutableMap(uri(Tokens.OBJ), type, uri(Tokens.THEORY), declared), QCollection.DECS_TID, null));
+                PendingWrites.write(
+                        PendingWrites.decq(this.vid),
+                        rec(
+                                mutableMap(uri(Tokens.OBJ), type, uri(Tokens.THEORY), declared),
+                                QCollection.DECS_TID,
+                                null));
             // ... AND STAGE WHO DECLARED THE INSTRUCTIONS, for the registering set to record in its own `inst` list
             if (!this.insts.isEmpty())
                 INSTS.computeIfAbsent(this.vid.basePath(), _key -> ConcurrentHashMap.newKeySet())
@@ -574,8 +584,14 @@ public final class TypeBuilder extends AbstractObjBuilder<TypeBuilder, Type> {
             final Inst inst = declared.inst();
             PendingWrites.write(inst.tid(), inst);
             if (null != declared.desc())
-                PendingWrites.write(PendingWrites.docq(inst.tid()),
-                        docRec(inst, inst.tid().dom().toString(), inst.tid().rng().toString(), declared.argDocs(), declared.desc()));
+                PendingWrites.write(
+                        PendingWrites.docq(inst.tid()),
+                        docRec(
+                                inst,
+                                inst.tid().dom().toString(),
+                                inst.tid().rng().toString(),
+                                declared.argDocs(),
+                                declared.desc()));
         }
         return type;
     }
@@ -595,8 +611,7 @@ public final class TypeBuilder extends AbstractObjBuilder<TypeBuilder, Type> {
      */
     public Type create(final Set<Type> typeSet, final Set<Inst> instSet) {
         final Type type = this.create();
-        if (null != typeSet)
-            typeSet.add(type);
+        if (null != typeSet) typeSet.add(type);
         if (null != instSet)
             instSet.addAll(this.insts.stream().map(Declared::inst).toList());
         return type;
@@ -614,8 +629,7 @@ public final class TypeBuilder extends AbstractObjBuilder<TypeBuilder, Type> {
      * @param algebra the theory instances it models
      */
     public static void declare(final Type type, final Algebra algebra) {
-        if (null == type)
-            return;
+        if (null == type) return;
         declare(type.vid(), algebra);
     }
 
@@ -627,9 +641,9 @@ public final class TypeBuilder extends AbstractObjBuilder<TypeBuilder, Type> {
      * @param algebra the theory instances it models
      */
     public static void declare(final fURI vid, final Algebra algebra) {
-        if (null == vid || null == algebra)
-            return;
-        PendingWrites.write(PendingWrites.decq(vid),
+        if (null == vid || null == algebra) return;
+        PendingWrites.write(
+                PendingWrites.decq(vid),
                 rec(mutableMap(uri(Tokens.OBJ), T(vid), uri(Tokens.THEORY), algebra), QCollection.DECS_TID, null));
     }
 
@@ -647,21 +661,17 @@ public final class TypeBuilder extends AbstractObjBuilder<TypeBuilder, Type> {
      * @param instSet the instruction set that registers it (null replays the declaration alone)
      */
     public static void drain(final Type type, final InstSet instSet) {
-        if (null == type || null == type.vid())
-            return;
-        if (null == instSet)
-            return;
+        if (null == type || null == type.vid()) return;
+        if (null == instSet) return;
         final Set<Inst> insts = INSTS.get(type.vid().basePath());
-        if (null == insts || insts.isEmpty())
-            return;
+        if (null == insts || insts.isEmpty()) return;
         // KEYED BY FULL TID: one operation name is many contracts, and they are distinguished by their
         // dom/rng/args — the same identity the instset's own tables use.
         final Map<String, Inst> rows = new LinkedHashMap<>();
         final Obj existing = instSet.jvm().get(uri(Tokens.INST));
         if (null != existing && existing.isLst())
             for (final Obj row : existing.lstValue())
-                if (row.isInst())
-                    rows.putIfAbsent(row.tid().toString(), row.as());
+                if (row.isInst()) rows.putIfAbsent(row.tid().toString(), row.as());
         insts.forEach(inst -> rows.putIfAbsent(inst.tid().toString(), inst));
         // A DIRECT PUT, NEVER `at(..., MUTABLE)`: Rec.at APPENDS when the entry already holds an Objs,
         // which doubles the coefficients on every registration (the trap BasicInstSet.refer documents).
@@ -671,7 +681,9 @@ public final class TypeBuilder extends AbstractObjBuilder<TypeBuilder, Type> {
         // mounted before this type was built, so nothing else publishes it in this boot. The staged write is
         // published unless the owning table already holds that exact contract (a re-mount): an address read is no
         // test of that, since a contract's address also answers the contracts that subsume it.
-        insts.stream().map(Inst::tid).distinct()
+        insts.stream()
+                .map(Inst::tid)
+                .distinct()
                 .filter(tid -> Machine.read(tid.basePath()).stream().noneMatch(live -> tid.equals(live.tid())))
                 .forEach(PendingWrites::publish);
     }
@@ -704,16 +716,14 @@ public final class TypeBuilder extends AbstractObjBuilder<TypeBuilder, Type> {
         final boolean hasZero = null != this.zero;
         final boolean hasOne = null != this.one;
         final boolean hasInv = null != this.inv;
-        if (!hasAdd && !hasMul)
-            return null;
+        if (!hasAdd && !hasMul) return null;
         if (hasAdd && hasMul && hasZero && hasOne) {
             final Map<Obj, Obj> roles = new LinkedHashMap<>();
             roles.put(uri(Tokens.ADD), pointer(this.add));
             roles.put(uri(Tokens.MUL), pointer(this.mul));
             roles.put(uri(Tokens.ZERO), this.zero);
             roles.put(uri(Tokens.ONE), this.one);
-            if (hasInv)
-                roles.put(uri(Tokens.INV), pointer(this.inv));
+            if (hasInv) roles.put(uri(Tokens.INV), pointer(this.inv));
             return algebraOf(RING_FORM, roles, RING_THEORY_TID);
         }
         if (hasAdd && hasZero && hasInv && !hasMul && !hasOne) {
@@ -762,8 +772,13 @@ public final class TypeBuilder extends AbstractObjBuilder<TypeBuilder, Type> {
      * ({@code obj}, {@code desc}, {@code example}, and the {@code dom}/{@code rng}/{@code args} slots an instruction
      * fills). Composed here rather than through {@code docWrap} because a builder runs before any space exists.
      */
-    private static Rec docRec(final Obj obj, final String dom, final String rng,
-                              final Map<Obj, String> argDocs, final String desc, final String... examples) {
+    private static Rec docRec(
+            final Obj obj,
+            final String dom,
+            final String rng,
+            final Map<Obj, String> argDocs,
+            final String desc,
+            final String... examples) {
         return QCollection.Docs.doc(obj, dom, rng, argDocs, desc, examples);
     }
 
@@ -773,12 +788,16 @@ public final class TypeBuilder extends AbstractObjBuilder<TypeBuilder, Type> {
      */
     private static Map<Obj, String> argDocs(final Poly<?, ?> args) {
         final Map<Obj, String> docs = new LinkedHashMap<>();
-        if (null == args || args.isNoObj())
-            return docs;
+        if (null == args || args.isNoObj()) return docs;
         if (args.isRec())
-            args.asRec().elements().forEach(rel -> docs.put(rel.first(), rel.second().tid().toString()));
+            args.asRec()
+                    .elements()
+                    .forEach(rel -> docs.put(rel.first(), rel.second().tid().toString()));
         else
-            args.asLst().indexedStream().forEach(entry -> docs.put(entry.first(), entry.second().tid().toString()));
+            args.asLst()
+                    .indexedStream()
+                    .forEach(entry ->
+                            docs.put(entry.first(), entry.second().tid().toString()));
         return docs;
     }
 }

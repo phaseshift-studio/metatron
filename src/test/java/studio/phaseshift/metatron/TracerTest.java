@@ -18,22 +18,21 @@
 
 package studio.phaseshift.metatron;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
+import static studio.phaseshift.metatron.isa.m.mach.machInstSet.MACH_TRACER_TID;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Set;
 import org.junit.jupiter.api.Test;
 import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 import studio.phaseshift.metatron.isa.m.mach.type.processor.Tracer;
 import studio.phaseshift.metatron.isa.m.sys.ui.console.CommandPalette;
 import studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer;
-
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Set;
-
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertTrue;
-import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
-import static studio.phaseshift.metatron.isa.m.mach.machInstSet.MACH_TRACER_TID;
 
 /**
  * THE TRACER IS THE PROCESSOR'S, IN THE TYPER'S FORM (Marko, 2026-11-10): its state is its rec at
@@ -57,15 +56,20 @@ public class TracerTest extends AbstractMetatronTest {
             assertTrue(Tracer.Helper.javaStack(), "the java write turns a trace point on");
 
             // the mtron spelling: the same act through the space
-            ObjmtronSerializer.parse("@~::proc/tracer/stack >>= [java_stack => false]").apply();
+            ObjmtronSerializer.parse("@~::proc/tracer/stack >>= [java_stack => false]")
+                    .apply();
             assertFalse(Tracer.Helper.javaStack(), "the mtron write turns it off");
 
             Tracer.Helper.set(Tracer.MTRON_STACK, true);
-            assertTrue(Machine.read(f("~::proc/tracer/stack/mtron_stack")).boolValue(), "the helper writes what the address reads");
+            assertTrue(
+                    Machine.read(f("~::proc/tracer/stack/mtron_stack")).boolValue(),
+                    "the helper writes what the address reads");
 
             final Machine child = machine.push(f("~::kid::"));
             try {
-                assertTrue(Tracer.Helper.mtronStack(), "a pushed machine's processor carries a copy of its parent's tracer");
+                assertTrue(
+                        Tracer.Helper.mtronStack(),
+                        "a pushed machine's processor carries a copy of its parent's tracer");
                 Tracer.Helper.set(Tracer.MTRON_STACK, false);
                 assertFalse(Tracer.Helper.mtronStack(), "the child's write is the child's");
             } finally {
@@ -90,11 +94,14 @@ public class TracerTest extends AbstractMetatronTest {
                 CommandPalette.cycleTracer();
                 states.add(Tracer.Helper.enabled());
             }
-            assertEquals(List.of(
-                    Set.of(Tracer.MTRON_STACK),
-                    Set.of(Tracer.JAVA_STACK),
-                    Set.of(Tracer.MTRON_STACK, Tracer.JAVA_STACK),
-                    Set.of()), states, "mtron, java, java/mtron, nothing");
+            assertEquals(
+                    List.of(
+                            Set.of(Tracer.MTRON_STACK),
+                            Set.of(Tracer.JAVA_STACK),
+                            Set.of(Tracer.MTRON_STACK, Tracer.JAVA_STACK),
+                            Set.of()),
+                    states,
+                    "mtron, java, java/mtron, nothing");
         } finally {
             machine.pop();
         }

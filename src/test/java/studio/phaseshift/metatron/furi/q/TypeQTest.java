@@ -18,6 +18,22 @@
 
 package studio.phaseshift.metatron.furi.q;
 
+import static org.junit.jupiter.api.Assertions.*;
+import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
+import static studio.phaseshift.metatron.furi.q.QCollection.TYPEQ_PATTERN;
+import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
+import static studio.phaseshift.metatron.isa.m.type.impl.MInt.jnt;
+
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
+import java.util.stream.Collectors;
+import java.util.stream.IntStream;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
@@ -32,23 +48,6 @@ import studio.phaseshift.metatron.isa.m.type.Obj;
 import studio.phaseshift.metatron.isa.m.type.Poly;
 import studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer;
 
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.concurrent.CountDownLatch;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
-import java.util.concurrent.Future;
-import java.util.concurrent.TimeUnit;
-import java.util.stream.Collectors;
-import java.util.stream.IntStream;
-
-import static org.junit.jupiter.api.Assertions.*;
-import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
-import static studio.phaseshift.metatron.furi.q.QCollection.TYPEQ_PATTERN;
-import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
-import static studio.phaseshift.metatron.isa.m.type.impl.MInt.jnt;
-
 /*
  * @author Marko A. Rodriguez (http://markorodriguez.com)
  */
@@ -62,8 +61,7 @@ public interface TypeQTest extends QProcTest {
     /**
      * Optional hook for backend-specific setup.
      */
-    default void setupTypeQ() {
-    }
+    default void setupTypeQ() {}
 
     /**
      * The space with {@code typeQ} attached, adding it when the backend did not.
@@ -84,63 +82,74 @@ public interface TypeQTest extends QProcTest {
      * A write the declaration does not admit, a delete included, yields a fail and leaves the address as it was. Each
      * row: the declaration % the address declared % the write % the read % its answer.
      */
-    @Training.SkipTraining(reason = "the subject is a space's typeq write policy: a declaration, then a write accepted or rejected under it; the expected column is the state read back after the policy, not an evaluation of the input")
+    @Training.SkipTraining(
+            reason =
+                    "the subject is a space's typeq write policy: a declaration, then a write accepted or rejected under it; the expected column is the state read back after the policy, not an evaluation of the input")
     @ParameterizedTest
-    @TestData(oneTime = true, value = {"nat -> int::T[?>0]"})
-    @CsvSource(value = {
-            "int::T       % $$/a    % $$/a -> 123         % *$$/a        % 123",
-            "str::T       % $$/b    % $$/b ->\"hello\"    % *$$/b        % \"hello\"",
-            "bool::T      % $$/c    % $$/c -> 23          % *$$/c        % <ERROR>",
-            "bool::T      % $$/d    % $$/d -> noobj       % *$$/d        % <ERROR>",
-            // "bool{0}::T   % $$/e  % $$/e -> noobj       % */t/e        % noobj",
-            "int{2}::T    % $$/f    % $$/f -> 32          % *$$/f        % <ERROR>",
-            "int{2}::T    % $$/g    % $$/g -> {12,34}     % *$$/g        % {12,34}",
-            "int{3}::T    % $$/g3   % $$/g3 -> {12,34}    % *$$/g3       % <ERROR>",
-            "nat::T       % $$/h    % $$/h -> -12         % *$$/h        % <ERROR>",
-            "nat::T       % $$/i    % $$/i -> nat::-12    % *$$/i        % <ERROR>",
-            "nat::T       % $$/j    % $$/j -> nat::15     % *$$/j        % nat::15",
-            "#::T         % $$/k    % $$/k -> \"hello\"   % *$$/k        % \"hello\"",
-            "int{?}::T    % $$/l    % $$/l -> noobj       % *$$/l        % noobj",
-            "324          % $$/m    % $$/m -> 324         % *$$/m        % 324",
-            "324          % $$/n    % $$/n -> 325         % *$$/n        % <ERROR>",
-            "324          % $$/o    % $$/o -> noobj       % *$$/o        % <ERROR>",
-            "{?}324       % $$/p    % $$/p -> noobj       % *$$/p        % noobj",
-            "{2}int::T      % $$/q    % $$/q/r -> 123           % *$$/q/r       % 123",
-            "{2}int::T      % $$/s    % $$/s/t -> \"hello\"     % *$$/s/t       % <ERROR>",
-            "{+}int::T      % $$/u    % $$/u/v/w -> \"x\"       % *$$/u/v/w     % <ERROR>",
-            "{2}int::T      % $$/q2   % $$/q2 -> \"free\"       % *$$/q2        % \"free\"",
-            "{2}int::T      % $$/q3   % $$/q3/r/t -> \"free\"   % *$$/q3/r/t    % \"free\"",
-            "{1,3}int::T    % $$/r1   % $$/r1/b/c -> \"abc\"    % *$$/r1/b/c    % <ERROR>",
-            "{1,3}int::T    % $$/r2   % $$/r2/b/c/d -> \"abc\"  % *$$/r2/b/c/d  % \"abc\"",
-            "{1,3}int::T    % $$/r3   % $$/r3/b/c -> 1          % *$$/r3/b/c    % 1",
-            "{1,3}int::T    % $$/r4   % $$/r4/b -> noobj        % *$$/r4/b      % <ERROR>",
-            "{1,3}int{?}::T % $$/r5   % $$/r5/a/b -> {2,45}     % *$$/r5/a/b    % <ERROR>",
-            "{1,3}int{?}::T % $$/r6   % $$/r6/a -> noobj        % *$$/r6/a      % noobj",
-            "{1,3}int{?}::T % $$/r12  % $$/r12 -> {2,45}        % *$$/r12       % <ERROR>",
-            "{1,3}int{?}::T % $$/r13  % $$/r13/a -> {2,45}      % *$$/r13/a     % <ERROR>",
-            "{3}int::T      % $$/r7   % $$/r7 -> \"free\"       % *$$/r7        % \"free\"",
-            "{3}int::T      % $$/r8   % $$/r8/a/b -> \"abc\"    % *$$/r8/a/b    % <ERROR>",
-            "{3}int::T      % $$/r9   % $$/r9/a/b -> 5          % *$$/r9/a/b    % 5",
-            "{0}int::T      % $$/r10  % $$/r10 -> \"free\"      % *$$/r10       % \"free\"",
-            "324{2}         % $$/r11  % $$/r11/a -> 325         % *$$/r11/a     % <ERROR>",
-            "{2,3}int::T    % $$/t1   % $$/t1 -> \"free\"       % *$$/t1        % \"free\"",
-            "{2,3}int::T    % $$/t2   % $$/t2/a -> \"x\"        % *$$/t2/a      % <ERROR>",
-            "{2,3}int::T    % $$/t3   % $$/t3/a/b -> \"x\"      % *$$/t3/a/b    % <ERROR>",
-            "{2,3}int::T    % $$/t4   % $$/t4/a/b/c -> \"x\"    % *$$/t4/a/b/c  % \"x\"",
-            "{*}int::T      % $$/t5   % $$/t5 -> \"x\"          % *$$/t5        % <ERROR>",
-            "{*}int::T      % $$/t6   % $$/t6/a/b/c/d -> \"x\"  % *$$/t6/a/b/c/d % <ERROR>",
-            "{1,2}int{2}::T % $$/t7   % $$/t7/a -> {12,34}      % *$$/t7/a      % {12,34}",
-            "{1,2}int{2}::T % $$/t8   % $$/t8/a -> 12           % *$$/t8/a      % <ERROR>",
-            "{1,2}int{2}::T % $$/t9   % $$/t9/a -> noobj        % *$$/t9/a      % <ERROR>",
-            "{1,2}int{*}::T % $$/t10  % $$/t10/a -> {1,2,3}     % *$$/t10/a     % {1,2,3}",
-            "{1,2}nat::T    % $$/t11  % $$/t11/a -> -5          % *$$/t11/a     % <ERROR>",
-            "{1,2}nat::T    % $$/t12  % $$/t12/a -> nat::15     % *$$/t12/a     % nat::15",
-            "int{*}::T      % $$/p1/+ % $$/p1/a -> 1            % *$$/p1/a      % 1",
-            "int{*}::T      % $$/p2/+ % $$/p2/a -> \"x\"        % *$$/p2/a      % <ERROR>",
-            "int{*}::T      % $$/p3/+ % $$/p3 -> \"free\"       % *$$/p3        % \"free\"",
-            "int::T         % $$/p4/+ % $$/p4/a -> {1,2}        % *$$/p4/a      % <ERROR>",
-    }, delimiter = '%')
-    default void testTypedVID(final String declare, final String declareVID, final String writeTo, final String readFrom, final String result) {
+    @TestData(
+            oneTime = true,
+            value = {"nat -> int::T[?>0]"})
+    @CsvSource(
+            value = {
+                "int::T       % $$/a    % $$/a -> 123         % *$$/a        % 123",
+                "str::T       % $$/b    % $$/b ->\"hello\"    % *$$/b        % \"hello\"",
+                "bool::T      % $$/c    % $$/c -> 23          % *$$/c        % <ERROR>",
+                "bool::T      % $$/d    % $$/d -> noobj       % *$$/d        % <ERROR>",
+                // "bool{0}::T   % $$/e  % $$/e -> noobj       % */t/e        % noobj",
+                "int{2}::T    % $$/f    % $$/f -> 32          % *$$/f        % <ERROR>",
+                "int{2}::T    % $$/g    % $$/g -> {12,34}     % *$$/g        % {12,34}",
+                "int{3}::T    % $$/g3   % $$/g3 -> {12,34}    % *$$/g3       % <ERROR>",
+                "nat::T       % $$/h    % $$/h -> -12         % *$$/h        % <ERROR>",
+                "nat::T       % $$/i    % $$/i -> nat::-12    % *$$/i        % <ERROR>",
+                "nat::T       % $$/j    % $$/j -> nat::15     % *$$/j        % nat::15",
+                "#::T         % $$/k    % $$/k -> \"hello\"   % *$$/k        % \"hello\"",
+                "int{?}::T    % $$/l    % $$/l -> noobj       % *$$/l        % noobj",
+                "324          % $$/m    % $$/m -> 324         % *$$/m        % 324",
+                "324          % $$/n    % $$/n -> 325         % *$$/n        % <ERROR>",
+                "324          % $$/o    % $$/o -> noobj       % *$$/o        % <ERROR>",
+                "{?}324       % $$/p    % $$/p -> noobj       % *$$/p        % noobj",
+                "{2}int::T      % $$/q    % $$/q/r -> 123           % *$$/q/r       % 123",
+                "{2}int::T      % $$/s    % $$/s/t -> \"hello\"     % *$$/s/t       % <ERROR>",
+                "{+}int::T      % $$/u    % $$/u/v/w -> \"x\"       % *$$/u/v/w     % <ERROR>",
+                "{2}int::T      % $$/q2   % $$/q2 -> \"free\"       % *$$/q2        % \"free\"",
+                "{2}int::T      % $$/q3   % $$/q3/r/t -> \"free\"   % *$$/q3/r/t    % \"free\"",
+                "{1,3}int::T    % $$/r1   % $$/r1/b/c -> \"abc\"    % *$$/r1/b/c    % <ERROR>",
+                "{1,3}int::T    % $$/r2   % $$/r2/b/c/d -> \"abc\"  % *$$/r2/b/c/d  % \"abc\"",
+                "{1,3}int::T    % $$/r3   % $$/r3/b/c -> 1          % *$$/r3/b/c    % 1",
+                "{1,3}int::T    % $$/r4   % $$/r4/b -> noobj        % *$$/r4/b      % <ERROR>",
+                "{1,3}int{?}::T % $$/r5   % $$/r5/a/b -> {2,45}     % *$$/r5/a/b    % <ERROR>",
+                "{1,3}int{?}::T % $$/r6   % $$/r6/a -> noobj        % *$$/r6/a      % noobj",
+                "{1,3}int{?}::T % $$/r12  % $$/r12 -> {2,45}        % *$$/r12       % <ERROR>",
+                "{1,3}int{?}::T % $$/r13  % $$/r13/a -> {2,45}      % *$$/r13/a     % <ERROR>",
+                "{3}int::T      % $$/r7   % $$/r7 -> \"free\"       % *$$/r7        % \"free\"",
+                "{3}int::T      % $$/r8   % $$/r8/a/b -> \"abc\"    % *$$/r8/a/b    % <ERROR>",
+                "{3}int::T      % $$/r9   % $$/r9/a/b -> 5          % *$$/r9/a/b    % 5",
+                "{0}int::T      % $$/r10  % $$/r10 -> \"free\"      % *$$/r10       % \"free\"",
+                "324{2}         % $$/r11  % $$/r11/a -> 325         % *$$/r11/a     % <ERROR>",
+                "{2,3}int::T    % $$/t1   % $$/t1 -> \"free\"       % *$$/t1        % \"free\"",
+                "{2,3}int::T    % $$/t2   % $$/t2/a -> \"x\"        % *$$/t2/a      % <ERROR>",
+                "{2,3}int::T    % $$/t3   % $$/t3/a/b -> \"x\"      % *$$/t3/a/b    % <ERROR>",
+                "{2,3}int::T    % $$/t4   % $$/t4/a/b/c -> \"x\"    % *$$/t4/a/b/c  % \"x\"",
+                "{*}int::T      % $$/t5   % $$/t5 -> \"x\"          % *$$/t5        % <ERROR>",
+                "{*}int::T      % $$/t6   % $$/t6/a/b/c/d -> \"x\"  % *$$/t6/a/b/c/d % <ERROR>",
+                "{1,2}int{2}::T % $$/t7   % $$/t7/a -> {12,34}      % *$$/t7/a      % {12,34}",
+                "{1,2}int{2}::T % $$/t8   % $$/t8/a -> 12           % *$$/t8/a      % <ERROR>",
+                "{1,2}int{2}::T % $$/t9   % $$/t9/a -> noobj        % *$$/t9/a      % <ERROR>",
+                "{1,2}int{*}::T % $$/t10  % $$/t10/a -> {1,2,3}     % *$$/t10/a     % {1,2,3}",
+                "{1,2}nat::T    % $$/t11  % $$/t11/a -> -5          % *$$/t11/a     % <ERROR>",
+                "{1,2}nat::T    % $$/t12  % $$/t12/a -> nat::15     % *$$/t12/a     % nat::15",
+                "int{*}::T      % $$/p1/+ % $$/p1/a -> 1            % *$$/p1/a      % 1",
+                "int{*}::T      % $$/p2/+ % $$/p2/a -> \"x\"        % *$$/p2/a      % <ERROR>",
+                "int{*}::T      % $$/p3/+ % $$/p3 -> \"free\"       % *$$/p3        % \"free\"",
+                "int::T         % $$/p4/+ % $$/p4/a -> {1,2}        % *$$/p4/a      % <ERROR>",
+            },
+            delimiter = '%')
+    default void testTypedVID(
+            final String declare,
+            final String declareVID,
+            final String writeTo,
+            final String readFrom,
+            final String result) {
         this.typeQSpace();
         final Obj declared = ObjmtronSerializer.parse(declare);
         final fURI declaredAt = f(make(declareVID)).addQ(TYPEQ_PATTERN.toString());
@@ -232,45 +241,54 @@ public interface TypeQTest extends QProcTest {
      * spanned). A pattern declares at its head, a run of no steps below each address it names being no level of the head.
      * Each row: the declaration % the address declared % the address read % what ?typeq answers there.
      */
-    @Training.SkipTraining(reason = "the subject is what ?typeq answers at an address under a declaration made at another; the expected column is that answer, not an evaluation of the declaration column")
+    @Training.SkipTraining(
+            reason =
+                    "the subject is what ?typeq answers at an address under a declaration made at another; the expected column is that answer, not an evaluation of the declaration column")
     @ParameterizedTest
-    @TestData(oneTime = true, value = {"nat -> int::T[?>0]"})
-    @CsvSource(value = {
-            "{1,3}int{?}::T % $$/sw  % $$/sw         % {1,3}int{?}::T",
-            "{1,3}int{?}::T % $$/sw  % $$/sw/a       % {1,2}int{?}::T",
-            "{1,3}int{?}::T % $$/sw  % $$/sw/a/b     % int{?}::T",
-            "{1,3}int{?}::T % $$/sw  % $$/sw/a/c/d   % #{*}::T",
-            "{3}int::T      % $$/sx  % $$/sx         % {3}int::T",
-            "{3}int::T      % $$/sx  % $$/sx/a       % {2}int::T",
-            "{3}int::T      % $$/sx  % $$/sx/a/b     % int::T",
-            "{3}int::T      % $$/sx  % $$/sx/a/b/c   % #{*}::T",
-            "{+}str::T      % $$/sy  % $$/sy/a/b/c/d % {+}str::T",
-            "{0,2}int::T    % $$/sz  % $$/sz         % {0,2}int::T",
-            "{0,2}int::T    % $$/sz  % $$/sz/a       % int::T",
-            "{0,2}int::T    % $$/sz  % $$/sz/a/b     % #{*}::T",
-            "324{2}         % $$/sv  % $$/sv/a       % 324",
-            "{3}nat::T      % $$/sn  % $$/sn         % {3}nat::T",
-            "{3}nat::T      % $$/sn  % $$/sn/a       % {2}nat::T",
-            "{3}nat::T      % $$/sn  % $$/sn/a/b     % nat::T",
-            "{2,3}int::T    % $$/so  % $$/so         % {2,3}int::T",
-            "{2,3}int::T    % $$/so  % $$/so/a       % {1,2}int::T",
-            "{2,3}int::T    % $$/so  % $$/so/a/b     % int::T",
-            "{*}int::T      % $$/sp  % $$/sp/a/b/c   % {+}int::T",
-            "{1,2}int{2}::T % $$/sq  % $$/sq/a       % int{2}::T",
-            "{*}int::T      % $$/pz/+ % $$/pz        % {2,}int::T",
-            "{*}int::T      % $$/pz/+ % $$/pz/a      % {+}int::T",
-            "{?}int::T      % $$/py/+ % $$/py        % {2}int::T",
-            "{0,2}int::T    % $$/px/+ % $$/px        % {2,3}int::T",
-            "nat::T         % $$/pn/+ % $$/pn        % {2}nat::T",
-            "nat::T         % $$/pn/+ % $$/pn/a      % nat::T",
-            "lst[int,str]::T % $$/sm/+ % $$/sm/0     % lst[int,str]::T",
-            "lst[int,str]::T % $$/sm/+ % $$/sm/a/0   % int::T",
-            "lst[int,str]::T % $$/sm/+ % $$/sm/a/1   % str::T",
-    }, delimiter = '%')
-    default void testWhatASpanSaysBelowItsAddress(final String declare, final String declareVID, final String readAt, final String answer) {
+    @TestData(
+            oneTime = true,
+            value = {"nat -> int::T[?>0]"})
+    @CsvSource(
+            value = {
+                "{1,3}int{?}::T % $$/sw  % $$/sw         % {1,3}int{?}::T",
+                "{1,3}int{?}::T % $$/sw  % $$/sw/a       % {1,2}int{?}::T",
+                "{1,3}int{?}::T % $$/sw  % $$/sw/a/b     % int{?}::T",
+                "{1,3}int{?}::T % $$/sw  % $$/sw/a/c/d   % #{*}::T",
+                "{3}int::T      % $$/sx  % $$/sx         % {3}int::T",
+                "{3}int::T      % $$/sx  % $$/sx/a       % {2}int::T",
+                "{3}int::T      % $$/sx  % $$/sx/a/b     % int::T",
+                "{3}int::T      % $$/sx  % $$/sx/a/b/c   % #{*}::T",
+                "{+}str::T      % $$/sy  % $$/sy/a/b/c/d % {+}str::T",
+                "{0,2}int::T    % $$/sz  % $$/sz         % {0,2}int::T",
+                "{0,2}int::T    % $$/sz  % $$/sz/a       % int::T",
+                "{0,2}int::T    % $$/sz  % $$/sz/a/b     % #{*}::T",
+                "324{2}         % $$/sv  % $$/sv/a       % 324",
+                "{3}nat::T      % $$/sn  % $$/sn         % {3}nat::T",
+                "{3}nat::T      % $$/sn  % $$/sn/a       % {2}nat::T",
+                "{3}nat::T      % $$/sn  % $$/sn/a/b     % nat::T",
+                "{2,3}int::T    % $$/so  % $$/so         % {2,3}int::T",
+                "{2,3}int::T    % $$/so  % $$/so/a       % {1,2}int::T",
+                "{2,3}int::T    % $$/so  % $$/so/a/b     % int::T",
+                "{*}int::T      % $$/sp  % $$/sp/a/b/c   % {+}int::T",
+                "{1,2}int{2}::T % $$/sq  % $$/sq/a       % int{2}::T",
+                "{*}int::T      % $$/pz/+ % $$/pz        % {2,}int::T",
+                "{*}int::T      % $$/pz/+ % $$/pz/a      % {+}int::T",
+                "{?}int::T      % $$/py/+ % $$/py        % {2}int::T",
+                "{0,2}int::T    % $$/px/+ % $$/px        % {2,3}int::T",
+                "nat::T         % $$/pn/+ % $$/pn        % {2}nat::T",
+                "nat::T         % $$/pn/+ % $$/pn/a      % nat::T",
+                "lst[int,str]::T % $$/sm/+ % $$/sm/0     % lst[int,str]::T",
+                "lst[int,str]::T % $$/sm/+ % $$/sm/a/0   % int::T",
+                "lst[int,str]::T % $$/sm/+ % $$/sm/a/1   % str::T",
+            },
+            delimiter = '%')
+    default void testWhatASpanSaysBelowItsAddress(
+            final String declare, final String declareVID, final String readAt, final String answer) {
         this.typeQSpace();
-        assertFalse(Machine.write(f(make(declareVID)).addQ(TYPEQ_PATTERN.toString()), ObjmtronSerializer.parse(declare)).isFail());
-        assertEquals(ObjmtronSerializer.parse(answer), Machine.read(f(make(readAt)).addQ(TYPEQ_PATTERN.toString())));
+        assertFalse(Machine.write(f(make(declareVID)).addQ(TYPEQ_PATTERN.toString()), ObjmtronSerializer.parse(declare))
+                .isFail());
+        assertEquals(
+                ObjmtronSerializer.parse(answer), Machine.read(f(make(readAt)).addQ(TYPEQ_PATTERN.toString())));
     }
 
     /**
@@ -320,7 +338,9 @@ public interface TypeQTest extends QProcTest {
         assertFalse(this.apply("$$/nx/a/b -> 'held'").isFail());
         assertTrue(this.apply("$$/nx/c -> 'x'").isFail());
         // written as the obj it is: through mtron, -> {0}int::T is -> id(), which declares the address's own uri
-        assertFalse(Machine.write(f(make("$$/nx/d")).addQ(TYPEQ_PATTERN.toString()), ObjmtronSerializer.parse("{0}int::T")).isFail());
+        assertFalse(
+                Machine.write(f(make("$$/nx/d")).addQ(TYPEQ_PATTERN.toString()), ObjmtronSerializer.parse("{0}int::T"))
+                        .isFail());
         assertFalse(this.apply("$$/nx/d -> 'free'").isFail());
         assertFalse(this.apply("$$/nx/d/e -> 'free'").isFail());
         assertEquals(ObjmtronSerializer.parse("#{*}::T"), this.apply("*$$/nx/d/e?typeq"));
@@ -395,7 +415,8 @@ public interface TypeQTest extends QProcTest {
         assertFalse(this.apply("$$/rs?typeq -> {1,3}int::T").isFail());
         final Obj inherited = this.apply("*$$/rs/a?typeq");
         assertEquals(ObjmtronSerializer.parse("{1,2}int::T"), inherited);
-        assertFalse(Machine.write(f(make("$$/rs/a")).addQ(TYPEQ_PATTERN.toString()), inherited).isFail());
+        assertFalse(Machine.write(f(make("$$/rs/a")).addQ(TYPEQ_PATTERN.toString()), inherited)
+                .isFail());
         assertFalse(this.apply("$$/rs?typeq -> {1,3}str::T").isFail());
         assertEquals(ObjmtronSerializer.parse("{1,2}str::T"), this.apply("*$$/rs/a?typeq"));
         assertEquals(ObjmtronSerializer.parse("str::T"), this.apply("*$$/rs/a/b?typeq"));
@@ -450,11 +471,19 @@ public interface TypeQTest extends QProcTest {
         assertTrue(this.apply("$$/pat/q/a -> 'x'").isFail());
         assertFalse(this.apply("$$/pat/q/a/b -> 'free'").isFail());
         // {0} at a pattern frees no one address, and a pattern that opens with a wildcard hangs below none
-        assertTrue(Machine.write(f(make("$$/pat/o/+")).addQ(TYPEQ_PATTERN.toString()), ObjmtronSerializer.parse("{0}int::T")).isFail());
-        assertTrue(Machine.write(f(make("$$/pat/o/#")).addQ(TYPEQ_PATTERN.toString()), ObjmtronSerializer.parse("{0}int::T")).isFail());
+        assertTrue(Machine.write(
+                        f(make("$$/pat/o/+")).addQ(TYPEQ_PATTERN.toString()), ObjmtronSerializer.parse("{0}int::T"))
+                .isFail());
+        assertTrue(Machine.write(
+                        f(make("$$/pat/o/#")).addQ(TYPEQ_PATTERN.toString()), ObjmtronSerializer.parse("{0}int::T"))
+                .isFail());
         final QProc.OnWrite guard = QCollection.typeQ().onWrite().orElseThrow();
-        List.of("+", "/+", "#", "/#", "test:+", "/").forEach(head -> assertTrue(
-                guard.preWrite(f(head).addQ(TYPEQ_PATTERN.toString()), ObjmtronSerializer.parse("int::T")).orElseThrow().isFail(), head));
+        List.of("+", "/+", "#", "/#", "test:+", "/")
+                .forEach(head -> assertTrue(
+                        guard.preWrite(f(head).addQ(TYPEQ_PATTERN.toString()), ObjmtronSerializer.parse("int::T"))
+                                .orElseThrow()
+                                .isFail(),
+                        head));
     }
 
     /**
@@ -572,7 +601,9 @@ public interface TypeQTest extends QProcTest {
         assertTrue(this.apply("$$/pb/0 -> 'z'").isFail());
         assertFalse(this.apply("$$/pb/0 -> 9").isFail());
         // a rel holds its arrow's head at the address its tail names, judged by the rel declared
-        assertFalse(Machine.write(f(make("$$/pv")).addQ(TYPEQ_PATTERN.toString()), ObjmtronSerializer.parse("(#::T=>int::T)")).isFail());
+        assertFalse(Machine.write(
+                        f(make("$$/pv")).addQ(TYPEQ_PATTERN.toString()), ObjmtronSerializer.parse("(#::T=>int::T)"))
+                .isFail());
         assertFalse(this.apply("$$/pv -> (a=>1)").isFail());
         assertTrue(this.apply("$$/pv/a -> 'z'").isFail());
         assertFalse(this.apply("$$/pv/a -> 2").isFail());
@@ -584,7 +615,8 @@ public interface TypeQTest extends QProcTest {
         assertTrue(this.apply("$$/sl/a/0 -> 'b'").isFail());
         assertFalse(this.apply("$$/sl/a/0 -> 5").isFail());
         assertEquals(this.apply("[5,'a']"), this.apply("*$$/sl/a"));
-        // a swept lst that holds nothing is judged by the slot ?typeq reads there, and restating that slot stores nothing
+        // a swept lst that holds nothing is judged by the slot ?typeq reads there, and restating that slot stores
+        // nothing
         assertEquals(ObjmtronSerializer.parse("int::T"), this.apply("*$$/sl/b/0?typeq"));
         assertTrue(this.apply("$$/sl/b/0 -> 'b'").isFail());
         assertFalse(this.apply("$$/sl/b/0?typeq -> int::T").isFail());
@@ -600,7 +632,8 @@ public interface TypeQTest extends QProcTest {
         assertFalse(this.apply("$$/pe/0 -> 5").isFail());
         assertTrue(this.apply("$$/pe/1 -> 6").isFail());
         assertFalse(this.apply("$$/pe/1 -> 'a'").isFail());
-        // a slot's declared mass is its point: lst[{2}int,str] holds two ints at index 0, and lst[{?}int,str] one or none
+        // a slot's declared mass is its point: lst[{2}int,str] holds two ints at index 0, and lst[{?}int,str] one or
+        // none
         assertFalse(this.apply("$$/pm?typeq -> lst[{2}int,str]::T").isFail());
         assertTrue(this.apply("$$/pm/0 -> 5").isFail());
         assertFalse(this.apply("$$/pm/0 -> {5,6}").isFail());
@@ -690,11 +723,20 @@ public interface TypeQTest extends QProcTest {
         assertFalse(this.apply("$$/dl/a/b/c -> 'deep'").isFail());
         assertTrue(this.apply("$$/dl?typeq -> {+}int::T").isFail());
         assertFalse(this.apply("$$/dl?typeq -> {1,3}int::T").isFail());
-        assertFalse(Machine.write(f(make("$$/du")).addQ(TYPEQ_PATTERN.toString()), ObjmtronSerializer.parse("{100}int::T")).isFail());
-        assertTrue(Machine.write(f(make("$$/dv")).addQ(TYPEQ_PATTERN.toString()), ObjmtronSerializer.parse("{101}int::T")).isFail());
-        assertTrue(Machine.write(f(make("$$/dw/+")).addQ(TYPEQ_PATTERN.toString()), ObjmtronSerializer.parse("{100}int::T")).isFail());
-        // a span with a last level is judged by it before any data is read, an open one level by level as deep as the data
-        assertTrue(Machine.write(f(make("$$/dx")).addQ(TYPEQ_PATTERN.toString()), ObjmtronSerializer.parse("{1,101}int::T")).isFail());
+        assertFalse(
+                Machine.write(f(make("$$/du")).addQ(TYPEQ_PATTERN.toString()), ObjmtronSerializer.parse("{100}int::T"))
+                        .isFail());
+        assertTrue(
+                Machine.write(f(make("$$/dv")).addQ(TYPEQ_PATTERN.toString()), ObjmtronSerializer.parse("{101}int::T"))
+                        .isFail());
+        assertTrue(Machine.write(
+                        f(make("$$/dw/+")).addQ(TYPEQ_PATTERN.toString()), ObjmtronSerializer.parse("{100}int::T"))
+                .isFail());
+        // a span with a last level is judged by it before any data is read, an open one level by level as deep as the
+        // data
+        assertTrue(Machine.write(
+                        f(make("$$/dx")).addQ(TYPEQ_PATTERN.toString()), ObjmtronSerializer.parse("{1,101}int::T"))
+                .isFail());
         assertFalse(this.apply("$$/ob -> 1").isFail());
         assertFalse(this.apply("$$/ob/a -> 2").isFail());
         assertFalse(this.apply("$$/ob/a/b -> 3").isFail());
@@ -737,19 +779,28 @@ public interface TypeQTest extends QProcTest {
      * address with a machine part is refused, the root's (::) included, while a bare root before data is no machine
      * (::/x is /x).
      */
-    @Training.SkipTraining(reason = "the subject is typeq's guard verdict on a declaration's address (refused or not), not a value an expression evaluates to")
+    @Training.SkipTraining(
+            reason =
+                    "the subject is typeq's guard verdict on a declaration's address (refused or not), not a value an expression evaluates to")
     @ParameterizedTest
-    @CsvSource(value = {
-            "::               % true",
-            "::a::/x          % true",
-            "//0::a::/x       % true",
-            "~::c::           % true",
-            "::a::/x?q=1      % true",
-            "::/typeq_data    % false",
-    }, delimiter = '%')
+    @CsvSource(
+            value = {
+                "::               % true",
+                "::a::/x          % true",
+                "//0::a::/x       % true",
+                "~::c::           % true",
+                "::a::/x?q=1      % true",
+                "::/typeq_data    % false",
+            },
+            delimiter = '%')
     default void testOnlyDataPathsAreTyped(final String path, final boolean refused) {
         final QProc.OnWrite guard = QCollection.typeQ().onWrite().orElseThrow();
-        assertEquals(refused, guard.preWrite(f(path.trim()).addQ(TYPEQ_PATTERN.toString()), ObjmtronSerializer.parse("int::T")).orElseThrow().isFail(), path);
+        assertEquals(
+                refused,
+                guard.preWrite(f(path.trim()).addQ(TYPEQ_PATTERN.toString()), ObjmtronSerializer.parse("int::T"))
+                        .orElseThrow()
+                        .isFail(),
+                path);
     }
 
     /**
@@ -765,16 +816,35 @@ public interface TypeQTest extends QProcTest {
         final fURI declared = this.typeQBaseURI().extend("declared");
         final Obj records = ObjmtronSerializer.parse("{2}int{*}::T");
         try {
-            assertFalse(Machine.write(described.extend("old"), ObjmtronSerializer.parse("'was here'")).isFail());
-            assertFalse(Machine.write(described.addQ(TYPEQ_PATTERN.toString()), records.vid(described.addQ(TYPEQ_PATTERN.toString()))).isFail(),
+            assertFalse(Machine.write(described.extend("old"), ObjmtronSerializer.parse("'was here'"))
+                    .isFail());
+            assertFalse(
+                    Machine.write(
+                                    described.addQ(TYPEQ_PATTERN.toString()),
+                                    records.vid(described.addQ(TYPEQ_PATTERN.toString())))
+                            .isFail(),
                     "a describing type is declared over data it does not hold");
-            assertFalse(Machine.write(declared.extend("old"), ObjmtronSerializer.parse("'was here'")).isFail());
-            assertTrue(Machine.write(declared.addQ(TYPEQ_PATTERN.toString()), records).isFail(), "a constraining type is refused over data it does not hold");
+            assertFalse(Machine.write(declared.extend("old"), ObjmtronSerializer.parse("'was here'"))
+                    .isFail());
+            assertTrue(
+                    Machine.write(declared.addQ(TYPEQ_PATTERN.toString()), records)
+                            .isFail(),
+                    "a constraining type is refused over data it does not hold");
             Machine.write(declared.extend("old"), noobj());
-            assertFalse(Machine.write(declared.addQ(TYPEQ_PATTERN.toString()), records).isFail());
-            assertFalse(Machine.write(described.extend("a"), ObjmtronSerializer.parse("'free'")).isFail(), "a describing type judges no write");
-            assertTrue(Machine.write(declared.extend("a"), ObjmtronSerializer.parse("'free'")).isFail(), "a constraining type refuses one");
-            assertEquals(described.addQ(TYPEQ_PATTERN.toString()), Machine.read(described.addQ(TYPEQ_PATTERN.toString())).vid(), "it reads back as written");
+            assertFalse(Machine.write(declared.addQ(TYPEQ_PATTERN.toString()), records)
+                    .isFail());
+            assertFalse(
+                    Machine.write(described.extend("a"), ObjmtronSerializer.parse("'free'"))
+                            .isFail(),
+                    "a describing type judges no write");
+            assertTrue(
+                    Machine.write(declared.extend("a"), ObjmtronSerializer.parse("'free'"))
+                            .isFail(),
+                    "a constraining type refuses one");
+            assertEquals(
+                    described.addQ(TYPEQ_PATTERN.toString()),
+                    Machine.read(described.addQ(TYPEQ_PATTERN.toString())).vid(),
+                    "it reads back as written");
         } finally {
             Machine.write(described.addQ(TYPEQ_PATTERN.toString()), noobj());
             Machine.write(declared.addQ(TYPEQ_PATTERN.toString()), noobj());
@@ -798,12 +868,23 @@ public interface TypeQTest extends QProcTest {
         assertFalse(this.apply("$$/den/vixen?typeq -> bool::T").isFail());
         assertFalse(this.apply("$$/den/vixen/cub?typeq -> real::T").isFail());
         final Map<fURI, Obj> children = new LinkedHashMap<>();
-        this.apply("*$$/den/?typeq").stream().forEach(arrow -> children.put(arrow.asRel().first().uriValue(), arrow.asRel().second()));
-        assertEquals(Map.of(f("fox"), ObjmtronSerializer.parse("str::T"), f("vixen"), ObjmtronSerializer.parse("bool::T")), children);
-        assertEquals(children, this.apply("*$$/den/+/?typeq").stream().collect(Collectors.toMap(arrow -> arrow.asRel().first().uriValue(), arrow -> arrow.asRel().second())));
+        this.apply("*$$/den/?typeq").stream()
+                .forEach(arrow -> children.put(
+                        arrow.asRel().first().uriValue(), arrow.asRel().second()));
+        assertEquals(
+                Map.of(f("fox"), ObjmtronSerializer.parse("str::T"), f("vixen"), ObjmtronSerializer.parse("bool::T")),
+                children);
+        assertEquals(
+                children,
+                this.apply("*$$/den/+/?typeq").stream()
+                        .collect(Collectors.toMap(
+                                arrow -> arrow.asRel().first().uriValue(),
+                                arrow -> arrow.asRel().second())));
         assertEquals(4L, this.apply("*$$/den/#/?typeq").stream().count(), "the head, its children and a grandchild");
-        assertTrue(this.apply("*$$/den/#/?typeq").stream().anyMatch(arrow -> f("vixen/cub").equals(arrow.asRel().first().uriValue())));
-        assertEquals(ObjmtronSerializer.parse("int{*}::T"), this.apply("*$$/den/+?typeq"), "a pattern is read at its head");
+        assertTrue(this.apply("*$$/den/#/?typeq").stream()
+                .anyMatch(arrow -> f("vixen/cub").equals(arrow.asRel().first().uriValue())));
+        assertEquals(
+                ObjmtronSerializer.parse("int{*}::T"), this.apply("*$$/den/+?typeq"), "a pattern is read at its head");
         assertEquals(ObjmtronSerializer.parse("#{*}::T"), this.apply("*$$/den/fox/?typeq"), "nothing declared below");
     }
 
@@ -823,28 +904,49 @@ public interface TypeQTest extends QProcTest {
         final Obj rows = ObjmtronSerializer.parse("{2}int{*}::T");
         try {
             // described first, constrained from above later: the data check reads the described collection's rows
-            assertFalse(Machine.write(pens.extend("a"), ObjmtronSerializer.parse("'lion'")).isFail());
-            assertFalse(Machine.write(pens.addQ(typeq), rows.vid(pens.addQ(typeq))).isFail());
-            assertTrue(Machine.write(zoo.addQ(typeq), ObjmtronSerializer.parse("{3}int::T")).isFail(),
+            assertFalse(Machine.write(pens.extend("a"), ObjmtronSerializer.parse("'lion'"))
+                    .isFail());
+            assertFalse(
+                    Machine.write(pens.addQ(typeq), rows.vid(pens.addQ(typeq))).isFail());
+            assertTrue(
+                    Machine.write(zoo.addQ(typeq), ObjmtronSerializer.parse("{3}int::T"))
+                            .isFail(),
                     "a declaration above a description judges the data below it");
             Machine.write(pens.extend("a"), noobj());
-            assertFalse(Machine.write(zoo.addQ(typeq), ObjmtronSerializer.parse("{3}int::T")).isFail());
-            assertTrue(Machine.write(pens.extend("b"), ObjmtronSerializer.parse("'tiger'")).isFail(),
+            assertFalse(Machine.write(zoo.addQ(typeq), ObjmtronSerializer.parse("{3}int::T"))
+                    .isFail());
+            assertTrue(
+                    Machine.write(pens.extend("b"), ObjmtronSerializer.parse("'tiger'"))
+                            .isFail(),
                     "a write below a description is judged by the declaration above it");
-            assertFalse(Machine.write(pens.extend("b"), ObjmtronSerializer.parse("5")).isFail());
+            assertFalse(Machine.write(pens.extend("b"), ObjmtronSerializer.parse("5"))
+                    .isFail());
             // constrained from above first, described later: the same
-            assertFalse(Machine.write(aviary.addQ(typeq), rows.vid(aviary.addQ(typeq))).isFail());
-            assertTrue(Machine.write(aviary.extend("c"), ObjmtronSerializer.parse("'parrot'")).isFail());
+            assertFalse(Machine.write(aviary.addQ(typeq), rows.vid(aviary.addQ(typeq)))
+                    .isFail());
+            assertTrue(Machine.write(aviary.extend("c"), ObjmtronSerializer.parse("'parrot'"))
+                    .isFail());
             // a description at a pattern is stored at its head and describes as well
-            assertFalse(Machine.write(zoo.extend("barn").extend("+").addQ(typeq), ObjmtronSerializer.parse("int::T").vid(zoo.extend("barn").addQ(typeq))).isFail());
-            assertTrue(Machine.write(zoo.extend("barn").extend("d"), ObjmtronSerializer.parse("'horse'")).isFail(),
+            assertFalse(Machine.write(
+                            zoo.extend("barn").extend("+").addQ(typeq),
+                            ObjmtronSerializer.parse("int::T")
+                                    .vid(zoo.extend("barn").addQ(typeq)))
+                    .isFail());
+            assertTrue(
+                    Machine.write(zoo.extend("barn").extend("d"), ObjmtronSerializer.parse("'horse'"))
+                            .isFail(),
                     "the declaration above still judges below a described pattern");
             Machine.write(zoo.addQ(typeq), noobj());
-            assertFalse(Machine.write(zoo.extend("barn").extend("d"), ObjmtronSerializer.parse("'horse'")).isFail(),
+            assertFalse(
+                    Machine.write(zoo.extend("barn").extend("d"), ObjmtronSerializer.parse("'horse'"))
+                            .isFail(),
                     "with nothing above, a description judges nothing");
             // the name is the type's own: the description declared at another address constrains there
-            assertFalse(Machine.write(zoo.extend("moat").addQ(typeq), rows.vid(pens.addQ(typeq))).isFail());
-            assertTrue(Machine.write(zoo.extend("moat").extend("e"), ObjmtronSerializer.parse("'eel'")).isFail(),
+            assertFalse(Machine.write(zoo.extend("moat").addQ(typeq), rows.vid(pens.addQ(typeq)))
+                    .isFail());
+            assertTrue(
+                    Machine.write(zoo.extend("moat").extend("e"), ObjmtronSerializer.parse("'eel'"))
+                            .isFail(),
                     "a type named by another address's declaration constrains");
         } finally {
             Machine.write(zoo.addQ(typeq), noobj());
@@ -868,14 +970,17 @@ public interface TypeQTest extends QProcTest {
         final int writers = 16;
         final Obj type = ObjmtronSerializer.parse("int{*}::T");
         final List<fURI> patterns = IntStream.rangeClosed(1, writers)
-                .mapToObj(depth -> f(make("$$/many" + "/+".repeat(depth))).addQ(TYPEQ_PATTERN.toString())).toList();
+                .mapToObj(depth -> f(make("$$/many" + "/+".repeat(depth))).addQ(TYPEQ_PATTERN.toString()))
+                .toList();
         final CountDownLatch start = new CountDownLatch(1);
         final ExecutorService pool = Executors.newVirtualThreadPerTaskExecutor();
         try {
-            final List<Future<Obj>> declared = patterns.stream().map(pattern -> pool.submit(() -> {
-                start.await();
-                return Machine.write(pattern, type);
-            })).toList();
+            final List<Future<Obj>> declared = patterns.stream()
+                    .map(pattern -> pool.submit(() -> {
+                        start.await();
+                        return Machine.write(pattern, type);
+                    }))
+                    .toList();
             start.countDown();
             for (final Future<Obj> each : declared)
                 assertFalse(each.get(60, TimeUnit.SECONDS).isFail());

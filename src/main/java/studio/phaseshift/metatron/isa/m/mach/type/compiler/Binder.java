@@ -18,11 +18,10 @@
 
 package studio.phaseshift.metatron.isa.m.mach.type.compiler;
 
+import java.util.List;
 import studio.phaseshift.metatron.isa.m.mach.type.Component;
 import studio.phaseshift.metatron.isa.m.type.Inst;
 import studio.phaseshift.metatron.isa.m.type.Obj;
-
-import java.util.List;
 
 /**
  * Binder — the collaborator of a {@link Selector} that makes one chosen candidate concrete against

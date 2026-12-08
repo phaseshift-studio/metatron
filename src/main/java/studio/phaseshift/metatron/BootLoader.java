@@ -19,6 +19,35 @@
 package studio.phaseshift.metatron;
 /// ///////////////////////////////////////////////
 
+import static studio.phaseshift.metatron.Tokens.*;
+import static studio.phaseshift.metatron.furi.fURI.Singleton.ALL;
+import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
+import static studio.phaseshift.metatron.furi.q.QCollection.docWrap;
+import static studio.phaseshift.metatron.isa.m.mach.machInstSet.MACH_COMPILER_TID;
+import static studio.phaseshift.metatron.isa.m.mach.machInstSet.MACH_MACHINE_TID;
+import static studio.phaseshift.metatron.isa.m.parser.mFluent.StartLess.auto_;
+import static studio.phaseshift.metatron.isa.m.parser.mFluent.StartLess.block_;
+import static studio.phaseshift.metatron.isa.m.sys.sysInstSet.SYS_INST_TID;
+import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
+import static studio.phaseshift.metatron.isa.m.type.impl.MInst.*;
+import static studio.phaseshift.metatron.isa.m.type.impl.MLst.lst;
+import static studio.phaseshift.metatron.isa.m.type.impl.MReal.real;
+import static studio.phaseshift.metatron.isa.m.type.impl.MRec.rec;
+import static studio.phaseshift.metatron.isa.m.type.impl.MRel.rel;
+import static studio.phaseshift.metatron.isa.m.type.impl.MStr.str;
+import static studio.phaseshift.metatron.isa.m.type.impl.MType.T;
+import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
+import static studio.phaseshift.metatron.isa.m.web.space.ws.wsServer.WS_CLIENT_TID;
+import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
+
+import java.io.FileInputStream;
+import java.io.IOException;
+import java.net.InetAddress;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.*;
+import java.util.concurrent.CountDownLatch;
 import org.slf4j.bridge.SLF4JBridgeHandler;
 import studio.phaseshift.metatron.algebra.Law;
 import studio.phaseshift.metatron.algebra.PendingWrites;
@@ -66,36 +95,6 @@ import studio.phaseshift.metatron.util.CommonUtil;
 import studio.phaseshift.metatron.util.IteratorUtil;
 import studio.phaseshift.metatron.util.MTronException;
 
-import java.io.FileInputStream;
-import java.io.IOException;
-import java.net.InetAddress;
-import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
-import java.nio.file.Path;
-import java.util.*;
-import java.util.concurrent.CountDownLatch;
-
-import static studio.phaseshift.metatron.Tokens.*;
-import static studio.phaseshift.metatron.furi.fURI.Singleton.ALL;
-import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
-import static studio.phaseshift.metatron.furi.q.QCollection.docWrap;
-import static studio.phaseshift.metatron.isa.m.mach.machInstSet.MACH_COMPILER_TID;
-import static studio.phaseshift.metatron.isa.m.mach.machInstSet.MACH_MACHINE_TID;
-import static studio.phaseshift.metatron.isa.m.parser.mFluent.StartLess.auto_;
-import static studio.phaseshift.metatron.isa.m.parser.mFluent.StartLess.block_;
-import static studio.phaseshift.metatron.isa.m.sys.sysInstSet.SYS_INST_TID;
-import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
-import static studio.phaseshift.metatron.isa.m.type.impl.MInst.*;
-import static studio.phaseshift.metatron.isa.m.type.impl.MLst.lst;
-import static studio.phaseshift.metatron.isa.m.type.impl.MReal.real;
-import static studio.phaseshift.metatron.isa.m.type.impl.MRec.rec;
-import static studio.phaseshift.metatron.isa.m.type.impl.MRel.rel;
-import static studio.phaseshift.metatron.isa.m.type.impl.MStr.str;
-import static studio.phaseshift.metatron.isa.m.type.impl.MType.T;
-import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
-import static studio.phaseshift.metatron.isa.m.web.space.ws.wsServer.WS_CLIENT_TID;
-import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
-
 public class BootLoader implements Rec, Feature.SelfClone {
     private static final String SUREFIRE_REAL_CLASS_PATH = "surefire.real.class.path";
     /// ////////////////////////////////////////////////////////////////////////
@@ -108,6 +107,7 @@ public class BootLoader implements Rec, Feature.SelfClone {
      * logger" fallback while the frame's own log sink is being torn down with the rest of its spaces.
      */
     public static boolean CLOSING = false;
+
     public static boolean TESTING = false;
     public static boolean ONE_SHOT = false;
     /**
@@ -119,12 +119,14 @@ public class BootLoader implements Rec, Feature.SelfClone {
      * this on to keep classification cheap and side-effect free.
      */
     public static boolean RO_TEST = false;
+
     public static volatile boolean RESET = false;
     /**
      * Exit code returned to the shell when a restart is requested.
      * {@code bin/metatron} loops when it sees this code.
      */
     public static final int EXIT_RESET = 100;
+
     public static java.util.function.IntConsumer EXIT_HANDLER = System::exit;
     private static final GraphittyLogger LOG;
     public static volatile Machine ROOT_MACHINE = null;
@@ -145,7 +147,6 @@ public class BootLoader implements Rec, Feature.SelfClone {
      * rec — while load() is still writing that rec, racing {@code Rec.Helper.stripNone} over the same LinkedHashMap.
      */
     private static CountDownLatch SHUTDOWN_LATCH = new CountDownLatch(1);
-
 
     static {
         LOG = Graphitty.log(new BootLoader());
@@ -270,12 +271,10 @@ public class BootLoader implements Rec, Feature.SelfClone {
                 default -> {
                     // positional: [rec expr], legacy, or bare expression
                     if (arg.startsWith("[")) {
-                        if (args.length == 1)
-                            legacyArgs = arg;
-                        else
-                            extraArgs = arg;
+                        if (args.length == 1) legacyArgs = arg;
+                        else extraArgs = arg;
                     } else if (evalExpr == null && filePath == null) {
-                        evalExpr = arg;          // bare expression (no -e needed)
+                        evalExpr = arg; // bare expression (no -e needed)
                         showHelp = false;
                     } else {
                         System.err.println("metatron: unknown option: " + arg);
@@ -295,8 +294,7 @@ public class BootLoader implements Rec, Feature.SelfClone {
             EXIT_HANDLER.accept(1);
         }
         // take stdout before anything can write to it: fd 1 is the mcp wire on a stdio session
-        if (mcp)
-            studio.phaseshift.metatron.isa.m.web.space.stdio.StdioProtocol.install();
+        if (mcp) studio.phaseshift.metatron.isa.m.web.space.stdio.StdioProtocol.install();
 
         // --- Immediate-exit flags -------------------------------------------
         if (showVersion) {
@@ -315,22 +313,23 @@ public class BootLoader implements Rec, Feature.SelfClone {
         }
 
         // --- Boot file resolution: -b flag -> $METATRON_BOOT env -> null ----
-        if (bootFile == null)
-            bootFile = System.getenv("METATRON_BOOT");
+        if (bootFile == null) bootFile = System.getenv("METATRON_BOOT");
         // an stdio session with no profile of its own gets the portless one
-        if (bootFile == null && mcp)
-            bootFile = "boot/mcp.boot.mtron";
+        if (bootFile == null && mcp) bootFile = "boot/mcp.boot.mtron";
 
         // --- Suppress diagnostic output for eval/piping mode -----------------
-        if (quiet || evalExpr != null || filePath != null)
-            LogObj.setSLF4J("error");
+        if (quiet || evalExpr != null || filePath != null) LogObj.setSLF4J("error");
 
         // --- Build ARGS rec for load() --------------------------------------
         if (legacyArgs != null) {
             // legacy: single mtron-expression string
             try {
                 ARGS = ObjmtronSerializer.parse(legacyArgs).as();
-                if (!quiet) LogObj.setSLF4J(ARGS.has(uri("log")) ? ARGS.at(uri("log")).uriValue().toString() : "info");
+                if (!quiet)
+                    LogObj.setSLF4J(
+                            ARGS.has(uri("log"))
+                                    ? ARGS.at(uri("log")).uriValue().toString()
+                                    : "info");
             } catch (final Exception e) {
                 LOG.error(e);
                 EXIT_HANDLER.accept(1);
@@ -348,12 +347,9 @@ public class BootLoader implements Rec, Feature.SelfClone {
                 }
             }
             // -b flag takes priority over any boot in extraArgs
-            if (bootFile != null)
-                ARGS.jvm().put(uri(BOOT), uri(bootFile));
-            if (evalExpr != null || filePath != null || quiet || mcp)
-                ARGS.jvm().putIfAbsent(uri("log"), uri("error"));
-            if (mcp)
-                ARGS.jvm().put(uri(MCP), uri(STDIO));
+            if (bootFile != null) ARGS.jvm().put(uri(BOOT), uri(bootFile));
+            if (evalExpr != null || filePath != null || quiet || mcp) ARGS.jvm().putIfAbsent(uri("log"), uri("error"));
+            if (mcp) ARGS.jvm().put(uri(MCP), uri(STDIO));
         }
 
         // --- Resolve the boot address to a local file (http(s):// is fetched) ---
@@ -369,12 +365,20 @@ public class BootLoader implements Rec, Feature.SelfClone {
         // --- Parse boot-file header for embedded args -----------------------
         if (ARGS.has(BOOT)) {
             final Path bootPath = Path.of(ARGS.at(BOOT).uriValue().toString());
-            //fsSpace.makeFile(bootPath).vid(f("boot/file"));
+            // fsSpace.makeFile(bootPath).vid(f("boot/file"));
             try (final FileInputStream bootReader = new FileInputStream(bootPath.toFile())) {
                 final List<String> bootLines = Arrays.asList(new String(bootReader.readAllBytes()).split("\n"));
-                final int argsStart = IteratorUtil.indexedStream(bootLines.iterator()).filter(x -> x.get1().startsWith("[== boot args ==]")).map(x -> x.get0()).findFirst().orElse(-1);
+                final int argsStart = IteratorUtil.indexedStream(bootLines.iterator())
+                        .filter(x -> x.get1().startsWith("[== boot args ==]"))
+                        .map(x -> x.get0())
+                        .findFirst()
+                        .orElse(-1);
                 if (argsStart != -1) {
-                    final int argsEnd = IteratorUtil.indexedStream(bootLines.iterator()).filter(x -> x.get1().startsWith("[===============]")).map(x -> x.get0()).findFirst().orElse(-1);
+                    final int argsEnd = IteratorUtil.indexedStream(bootLines.iterator())
+                            .filter(x -> x.get1().startsWith("[===============]"))
+                            .map(x -> x.get0())
+                            .findFirst()
+                            .orElse(-1);
                     if (argsEnd != -1) {
                         final List<String> bootArgs = bootLines.subList(argsStart + 1, argsEnd);
                         if (!quiet) LOG.info("header boot args:\n%s", String.join("\n", bootArgs));
@@ -383,8 +387,7 @@ public class BootLoader implements Rec, Feature.SelfClone {
                         final Obj bootArgsObj = ObjmtronSerializer.parse(String.join("\n", bootArgs));
                         if (bootArgsObj.isRec())
                             ARGS.jvm().putAll(bootArgsObj.asRec().jvm());
-                        else
-                            LOG.warn("boot args block did not parse as a rec — ignoring: %s", bootArgsObj);
+                        else LOG.warn("boot args block did not parse as a rec — ignoring: %s", bootArgsObj);
                     } else {
                         LOG.warn("boot args section not properly closed in %s", bootPath);
                     }
@@ -397,22 +400,25 @@ public class BootLoader implements Rec, Feature.SelfClone {
 
         // a profile can declare `mcp => stdio` itself (so `-b boot/mcp.boot.mtron` behaves like the flag):
         // the header args are parsed by now, and fd 1 has to be claimed before the profile prints anything
-        if (!mcp && ARGS.has(uri(MCP)))
-            studio.phaseshift.metatron.isa.m.web.space.stdio.StdioProtocol.install();
+        if (!mcp && ARGS.has(uri(MCP))) studio.phaseshift.metatron.isa.m.web.space.stdio.StdioProtocol.install();
 
         if (null != webSocket) {
-            final WebSocketRecClient client = new WebSocketRecClient(new WebSocketRec(mutableMap(uri(HOST), uri(webSocket)), WS_CLIENT_TID, null));
+            final WebSocketRecClient client = new WebSocketRecClient(
+                    new WebSocketRec(mutableMap(uri(HOST), uri(webSocket)), WS_CLIENT_TID, null));
             final CommonUtil.Spinner spinner = CommonUtil.spinner("waiting for response...", false);
-            final Thread shutdownHook = new Thread(() -> {
-                spinner.stop();
-                client.close();
-            }, "ws-shutdown");
+            final Thread shutdownHook = new Thread(
+                    () -> {
+                        spinner.stop();
+                        client.close();
+                    },
+                    "ws-shutdown");
             Runtime.getRuntime().addShutdownHook(shutdownHook);
             try {
                 final Obj result = MFail.reported(client.sendRecv(ObjmtronSerializer.parse(evalExpr)));
                 if (!result.isNoObj()) {
                     System.out.print(Graphitty.string("{{-X-}}{{<100}}"));
-                    System.out.print(CommonUtil.removeQuotes(ObjmtronSerializer.single().write(result)) + "\n");
+                    System.out.print(
+                            CommonUtil.removeQuotes(ObjmtronSerializer.single().write(result)) + "\n");
                     if (result.isFail() || result.isCaughtFail())
                         MTronException.emitStackTrace(result.asFail().jvm());
                 }
@@ -421,14 +427,15 @@ public class BootLoader implements Rec, Feature.SelfClone {
                 client.close();
                 try {
                     Runtime.getRuntime().removeShutdownHook(shutdownHook);
-                } catch (final IllegalStateException ignored) { /* shutting down */ }
+                } catch (final IllegalStateException ignored) {
+                    /* shutting down */
+                }
             }
             EXIT_HANDLER.accept(0);
         }
 
         // --- Boot the system ------------------------------------------------
-        if (evalExpr != null || filePath != null)
-            ONE_SHOT = true;
+        if (evalExpr != null || filePath != null) ONE_SHOT = true;
         BootLoader.load(ARGS);
 
         // --- Evaluate expression or file, print result to stdout, exit ------
@@ -439,8 +446,7 @@ public class BootLoader implements Rec, Feature.SelfClone {
                 Obj stdinObj = noobj();
                 if (pipeMode) {
                     final String stdinStr = new String(System.in.readAllBytes()).trim();
-                    if (!stdinStr.isEmpty())
-                        stdinObj = mParser.parse(stdinStr).apply();
+                    if (!stdinStr.isEmpty()) stdinObj = mParser.parse(stdinStr).apply();
                 }
                 // Evaluate expression
                 final Obj result;
@@ -473,16 +479,15 @@ public class BootLoader implements Rec, Feature.SelfClone {
         if (RESET && !mcp) {
             BootLoader.close();
             System.exit(EXIT_RESET);
-        } else if (RESET)
-            LOG.warn("reset ignored while serving mcp stdio — restart the harness to reboot the vm");
+        } else if (RESET) LOG.warn("reset ignored while serving mcp stdio — restart the harness to reboot the vm");
     }
 
     private static void printHelp() {
         final String help = """
                 Usage: metatron [OPTIONS]
-                
+
                 A distributed data-oriented computing language and virtual machine.
-                
+
                 Options:
                   -b, --boot <file>       Boot configuration file (env: $METATRON_BOOT)
                   -w, --ws <uri>          WebSocket of running metatron (default: ws://localhost:8555/mtron)
@@ -495,16 +500,16 @@ public class BootLoader implements Rec, Feature.SelfClone {
                   -q, --quiet             Suppress diagnostic output (for piping)
                   -v, --version           Print version and exit
                   -h, --help              Show this help message
-                
+
                   A bare positional argument is treated as an -e expression.
-                
+
                 Examples:
                   metatron "1 + 2"
                   metatron "1 + 2" | metatron -p "_ + 5"
                   metatron -f bomb.mtron
                   metatron -b boot/boot.mtron
                   METATRON_BOOT=boot/peer.boot.mtron metatron "*/sys/env/USER"
-                
+
                 """;
         System.out.print(help);
     }
@@ -549,19 +554,27 @@ public class BootLoader implements Rec, Feature.SelfClone {
             LOG.info("%s", Graphitty.sillyPrint("booting metatron", true, true));
             /// /// INITIAL PHASE OF BOOT PROCESS /// ///
             Runtime.getRuntime().addShutdownHook(new Thread(BootLoader::close));
-            LOG.info("available instruction sets\n\t(via %s%s)%s", "META-INF/services/",
+            LOG.info(
+                    "available instruction sets\n\t(via %s%s)%s",
+                    "META-INF/services/",
                     InstSet.class.getCanonicalName(),
                     InstSet.loadInstSetProvider(ALL)
-                            .map(p -> p.type().getAnnotation(InstSet.JREService.class).vid())
+                            .map(p -> p.type()
+                                    .getAnnotation(InstSet.JREService.class)
+                                    .vid())
                             .reduce("", (a, b) -> a + "\n\t\t" + b));
             /// /// SET THE TRACER'S STACK STATE /// ///
             // the tracer is the processor's, in the typer's form: its `stack` field names the trace points, every one
-            // off by default, and a boot profile names only the points it overrides (`tracer/stack => [java_stack => true]`)
+            // off by default, and a boot profile names only the points it overrides (`tracer/stack => [java_stack =>
+            // true]`)
             LOG.info("registering the {{c}}x_ers{{X}}...");
-            Rec tracerStack = rec(new java.util.LinkedHashMap<>(Tracer.defaults().jvm()));
-            for (final java.util.Map.Entry<Obj, Obj> point : args.at("tracer/stack").orElse(rec()).asRec().recValue().entrySet())
+            Rec tracerStack =
+                    rec(new java.util.LinkedHashMap<>(Tracer.defaults().jvm()));
+            for (final java.util.Map.Entry<Obj, Obj> point :
+                    args.at("tracer/stack").orElse(rec()).asRec().recValue().entrySet())
                 tracerStack = tracerStack.at(point.getKey(), point.getValue());
-            final Tracer tracer = BasicTracer.of(rec(STACK, tracerStack, TIMEOUT, rec("future", real(5000.0, mathInstSet.MATH_MILLIS_TID, null))));
+            final Tracer tracer = BasicTracer.of(
+                    rec(STACK, tracerStack, TIMEOUT, rec("future", real(5000.0, mathInstSet.MATH_MILLIS_TID, null))));
             LOG.info("{{c}}tracer{{X}} registered: %s", tracer);
             /// /// INSTRUCTION SIGNATURE ENCODING /// ///
             // the `args` component of an instruction tid is OPT-IN and read from a JVM system property ONCE, at
@@ -574,23 +587,30 @@ public class BootLoader implements Rec, Feature.SelfClone {
             // that "lost" their args).
             if (MInst.ARGS_IN_TID)
                 LOG.info("{{c}}inst args in tid{{X}}: true — instruction tids carry their declared argument types");
-            else
-                LOG.warn("{{c}}inst args in tid{{X}}: false — instruction tids omit their declared argument types");
+            else LOG.warn("{{c}}inst args in tid{{X}}: false — instruction tids omit their declared argument types");
             /// /// SET THE TYPER'S CHECK STATE /// ///
             // the typer IS the state: its `check` field names the type-check points, and the boot default is every
             // point ON except code_resolve. A boot profile names only the points it wants to OVERRIDE
             // (`typer/check => [code_resolve => true]`; the legacy `typer/stage` spelling is honored too), merged
             // over that default — naming one point must not silently disable the other four.
             Rec typerCheck = rec(new java.util.LinkedHashMap<>(Typer.defaults().jvm()));
-            final java.util.Map<Obj, Obj> checkOverrides =
-                    args.at("typer/check").orElse(args.at("typer/stage").orElse(rec())).asRec().recValue();
+            final java.util.Map<Obj, Obj> checkOverrides = args.at("typer/check")
+                    .orElse(args.at("typer/stage").orElse(rec()))
+                    .asRec()
+                    .recValue();
             for (final java.util.Map.Entry<Obj, Obj> stage : checkOverrides.entrySet())
                 typerCheck = typerCheck.at(stage.getKey(), stage.getValue());
             final Typer typer = BasicTyper.of(typerCheck);
-            // the unfold bounds the same way: a profile names only the bounds it changes (`typer/unfold => [uri => 1000]`),
+            // the unfold bounds the same way: a profile names only the bounds it changes (`typer/unfold => [uri =>
+            // 1000]`),
             // written over the defaults the typer seeds
-            for (final java.util.Map.Entry<Obj, Obj> bound : args.at("typer/unfold").orElse(rec()).asRec().recValue().entrySet())
-                typer.at(uri(Typer.UNFOLD.name() + "/" + bound.getKey().uriValue().name()), bound.getValue(), MUTABLE);
+            for (final java.util.Map.Entry<Obj, Obj> bound :
+                    args.at("typer/unfold").orElse(rec()).asRec().recValue().entrySet())
+                typer.at(
+                        uri(Typer.UNFOLD.name() + "/"
+                                + bound.getKey().uriValue().name()),
+                        bound.getValue(),
+                        MUTABLE);
             LOG.info("{{c}}typer{{X}} registered: %s", typer);
             /// /// START OF BOOTING PROCESS /// ///
             String hostname = null;
@@ -599,8 +619,7 @@ public class BootLoader implements Rec, Feature.SelfClone {
             } catch (final Exception e) {
                 hostname = System.getenv(HOSTNAME);
             }
-            if (null == hostname)
-                LOG.warn("booting metatron on a non-networked jvm");
+            if (null == hostname) LOG.warn("booting metatron on a non-networked jvm");
             else {
                 args.at(LOCAL, uri(hostname), MUTABLE);
             }
@@ -615,10 +634,13 @@ public class BootLoader implements Rec, Feature.SelfClone {
             Machine.write(f("/sys?docq"), QCollection.Docs.doc("local system resources"));
             Machine.write(f("/sys/mach?docq"), QCollection.Docs.doc("machine templates"));
             Machine.write(f("/sys/mach/default?docq"), QCollection.Docs.doc("default machine template"));
-            Machine.write("/sys/info", auto_(instB(SYS_INST_TID.extend("sys_stat"), lst())).tryToInst());
+            Machine.write(
+                    "/sys/info",
+                    auto_(instB(SYS_INST_TID.extend("sys_stat"), lst())).tryToInst());
             Machine.write(f("/sys/info?docq"), QCollection.Docs.doc("local physical machine information"));
             Machine.write(f("/sys/thread?docq"), QCollection.Docs.doc("metatron threads globally"));
-            // published before the root is minted: bootstrap seeds the sink during construction, so [log=>…] must be readable by then
+            // published before the root is minted: bootstrap seeds the sink during construction, so [log=>…] must be
+            // readable by then
             LOG_LEVELS = rec(args.at(LOGG).orElse(uri(TRACE)), lst(uri(ALL)));
             /// CREATE A ROUTER AND ATTACH IT TO SYS
             // minted from the template at /sys/mach, so the root has all five slots. Built by the
@@ -629,8 +651,9 @@ public class BootLoader implements Rec, Feature.SelfClone {
             // stored inside the address space it defines is what forced the old /sys/router self-reference.
             // `*` reaches it instead, through Memory's fallback to the machine's own rec.
             ROOT_MACHINE = BasicMachine.of(MACH_MACHINE_TID, f("::"));
-            Machine.current(Machine.root());   // the boot runs as root: every library registers where it is written
-            //Machine.current().memory().addSpace(sysSpace.self(sysSpace.jvm(), sysSpace.tid(), SYS_VID.extend("space/sys")).as());
+            Machine.current(Machine.root()); // the boot runs as root: every library registers where it is written
+            // Machine.current().memory().addSpace(sysSpace.self(sysSpace.jvm(), sysSpace.tid(),
+            // SYS_VID.extend("space/sys")).as());
             LOG.debug("router location: %s", ROOT_MACHINE.vid());
             // the typer is the compiler's fourth stage, so its state lives at ::compiler/typer — install the instance
             // the boot configured rather than a global registry
@@ -640,24 +663,45 @@ public class BootLoader implements Rec, Feature.SelfClone {
             // the tracer is the processor's, so its state lives at ::proc/tracer, as the typer's at ::compiler/typer
             ROOT_MACHINE.processor().at(uri(TRACER), tracer, MUTABLE);
             Machine.write(f("/sys/tmp"), str("""
-                    
+
                     use /sys/tmp as a temporary location for objs.
                     note that /sys/tmp can be automatically garbage collected at any time.
-                    
+
                     """));
-            Machine.write(f("/sys/emoji"), EmojiTable.EMOJIS.entrySet().stream().map(kv -> rel(uri(kv.getKey()), str(kv.getValue()))).collect(new CommonUtil.RecCollector()));
+            Machine.write(
+                    f("/sys/emoji"),
+                    EmojiTable.EMOJIS.entrySet().stream()
+                            .map(kv -> rel(uri(kv.getKey()), str(kv.getValue())))
+                            .collect(new CommonUtil.RecCollector()));
             // LOAD STDIO INSTRUCTIONS
-            Machine.write("/sys/io/stdout", docWrap(instC(f("/sys/io/stdout").dom(ALL.maybe()).rng(ALL.maybe()), lst(T(ALL.maybe())), (lhs, inst) -> {
-                final Object arg = inst.arg(0).jvm();
-                if (arg != null)
-                    System.out.println(arg);
-                return lhs;
-            }), "maybe an obj", "maybe an obj", Map.of(), "prints arg jvm object to the terminal and emits lhs obj as rhs obj"));
-            Machine.write("/sys/io/stdin", block_(docWrap(instC(f("/sys/io/stdin").dom(ALL.maybe()).rng(STR_TID), lst(), (lhs, inst) -> {
-                final Scanner scanner = new Scanner(System.in);
-                final String input = scanner.nextLine();
-                return str(input);
-            }), "maybe an obj", "a single line of input", Map.of(), "read a line of input from the running terminal")).tryToInst());
+            Machine.write(
+                    "/sys/io/stdout",
+                    docWrap(
+                            instC(
+                                    f("/sys/io/stdout").dom(ALL.maybe()).rng(ALL.maybe()),
+                                    lst(T(ALL.maybe())),
+                                    (lhs, inst) -> {
+                                        final Object arg = inst.arg(0).jvm();
+                                        if (arg != null) System.out.println(arg);
+                                        return lhs;
+                                    }),
+                            "maybe an obj",
+                            "maybe an obj",
+                            Map.of(),
+                            "prints arg jvm object to the terminal and emits lhs obj as rhs obj"));
+            Machine.write(
+                    "/sys/io/stdin",
+                    block_(docWrap(
+                                    instC(f("/sys/io/stdin").dom(ALL.maybe()).rng(STR_TID), lst(), (lhs, inst) -> {
+                                        final Scanner scanner = new Scanner(System.in);
+                                        final String input = scanner.nextLine();
+                                        return str(input);
+                                    }),
+                                    "maybe an obj",
+                                    "a single line of input",
+                                    Map.of(),
+                                    "read a line of input from the running terminal"))
+                            .tryToInst());
             // Machine.authority().registerRedirect(f("stdout"), f("/sys/io/stdout"));
             // Machine.authority().registerRedirect(f("stdin"), f("/sys/io/stdin"));
             /// LOAD DEFAULT INSTRUCTION SET (/m and /m/mach)
@@ -678,7 +722,8 @@ public class BootLoader implements Rec, Feature.SelfClone {
             sys.setup();
             ///  LOAD SYSTEM ENVIRONMENTAL VARIABLES
             System.getenv().entrySet().stream()
-                    .map(kv -> new AbstractMap.SimpleEntry<>(SYS_VID.extend("env").extend(kv.getKey()), str(kv.getValue())))
+                    .map(kv -> new AbstractMap.SimpleEntry<>(
+                            SYS_VID.extend("env").extend(kv.getKey()), str(kv.getValue())))
                     .sorted(Map.Entry.comparingByKey(Comparator.comparing(fURI::name)))
                     .forEach(kv -> Machine.write(kv.getKey(), kv.getValue()));
 
@@ -702,36 +747,48 @@ public class BootLoader implements Rec, Feature.SelfClone {
             // otherwise pass await() and complete while load() still writes it into /sys/thread/main.
             SHUTDOWN_LATCH = new CountDownLatch(1);
             LOG.info("starting system thread");
-            final CoreThread systemThread = docWrap(CoreThread.core(
-                    instLambda(_ -> {
-                        try {
-                            SHUTDOWN_LATCH.await();
-                        } catch (final InterruptedException e) {
-                            Thread.currentThread().interrupt();
-                        }
-                        return noobj();
-                    }),
-                    mThread.CURRENT_SYS_THREAD.extend("main")), "this root thread waits till all child threads are complete and then releases a latch to initiate metatron shutdown procedure");
+            final CoreThread systemThread = docWrap(
+                    CoreThread.core(
+                            instLambda(_ -> {
+                                try {
+                                    SHUTDOWN_LATCH.await();
+                                } catch (final InterruptedException e) {
+                                    Thread.currentThread().interrupt();
+                                }
+                                return noobj();
+                            }),
+                            mThread.CURRENT_SYS_THREAD.extend("main")),
+                    "this root thread waits till all child threads are complete and then releases a latch to initiate metatron shutdown procedure");
             systemThread.applyAsync();
             Machine.write(mThread.CURRENT_SYS_THREAD.extend("main"), systemThread);
             BootLoader.CURRENT_THREAD.set(systemThread);
             ///////////////////////////////////////////////////////////////
             if (args.has(uri(Tokens.BOOT))) {
-                LOG.info("\t {{m}}BEGIN:{{g}} evaluating provided boot loader: {{b}}%s{{X}}\n", args.at(uri(Tokens.BOOT)).uriValue());
+                LOG.info(
+                        "\t {{m}}BEGIN:{{g}} evaluating provided boot loader: {{b}}%s{{X}}\n",
+                        args.at(uri(Tokens.BOOT)).uriValue());
                 try {
-                    final Path bootPath = Path.of(args.at(Tokens.BOOT).uriValue().toString());
+                    final Path bootPath =
+                            Path.of(args.at(Tokens.BOOT).uriValue().toString());
                     fsSpace.makeFile(bootPath).vid(f("boot/file"));
                     final long count = Machine.Helper.evaluate(bootPath.toFile(), e -> {
-                        LOG.error("{{r}}%s{{X}} starting at line {{y}}%d{{X}}\n%s", e.parseException(), e.lineNumber() + 1, e.lineString());
-                        if (Tracer.Helper.javaStack())
-                            e.parseException().printStackTrace(System.err);
-                    }).count();
-                    LOG.info("processed boot input: {{b}}%s{{/b}} {{g}}[{{y}}out: %d{{/y}}]{{/g}}", args.at(Tokens.BOOT).uriValue(), count);
+                                LOG.error(
+                                        "{{r}}%s{{X}} starting at line {{y}}%d{{X}}\n%s",
+                                        e.parseException(), e.lineNumber() + 1, e.lineString());
+                                if (Tracer.Helper.javaStack())
+                                    e.parseException().printStackTrace(System.err);
+                            })
+                            .count();
+                    LOG.info(
+                            "processed boot input: {{b}}%s{{/b}} {{g}}[{{y}}out: %d{{/y}}]{{/g}}",
+                            args.at(Tokens.BOOT).uriValue(), count);
                 } catch (final IOException e) {
                     LOG.error(e);
                     EXIT_HANDLER.accept(0);
                 }
-                LOG.info("\t {{m}}END:{{g}} evaluating provided boot loader: {{b}}%s{{X}}\n", args.at(uri(Tokens.BOOT)).uriValue());
+                LOG.info(
+                        "\t {{m}}END:{{g}} evaluating provided boot loader: {{b}}%s{{X}}\n",
+                        args.at(uri(Tokens.BOOT)).uriValue());
             }
             // a stdio session was asked for and the profile did not mount a carrier — attach the default
             // one. Idempotent by construction (mcp_stdioHandler.serving()), so a profile that DID mount one
@@ -742,13 +799,15 @@ public class BootLoader implements Rec, Feature.SelfClone {
                 // carrier still deserves to report why, rather than dying with no output at all (2026-09-26)
                 try {
                     final Obj attached = mcp_stdioHandler.of(rec(mutableMap(uri(HOST), uri("mcp_mtron"))));
-                    if (attached.isFail())
-                        LOG.error("unable to attach the default mcp stdio carrier: %s", attached);
+                    if (attached.isFail()) LOG.error("unable to attach the default mcp stdio carrier: %s", attached);
                 } catch (final Throwable e) {
-                    LOG.error("unable to attach the default mcp stdio carrier: %s", null == e.getMessage() ? e.getClass().getName() : e.getMessage());
+                    LOG.error(
+                            "unable to attach the default mcp stdio carrier: %s",
+                            null == e.getMessage() ? e.getClass().getName() : e.getMessage());
                 }
             }
-            // the log sink is no longer written here: Machine.Helper.bootstrap(machine) seeds one per machine at <vid>/sys/log
+            // the log sink is no longer written here: Machine.Helper.bootstrap(machine) seeds one per machine at
+            // <vid>/sys/log
             // from LOG_LEVELS (published above), and GraphittyObjLogger reads it ~-relative per frame.
             /////////////////////////////////////////////////////////////////
             LOG.info("%s {{g}}successfully{{/g}} booted", Graphitty.sillyPrint("metatron", true, true));
@@ -775,9 +834,8 @@ public class BootLoader implements Rec, Feature.SelfClone {
     public static void close() {
         try {
             BOOTING = true;
-            SHUTDOWN_LATCH.countDown();  // release headless main-thread park (no-op if already 0)
-            if (!ONE_SHOT)
-                LOG.none("\n");
+            SHUTDOWN_LATCH.countDown(); // release headless main-thread park (no-op if already 0)
+            if (!ONE_SHOT) LOG.none("\n");
             Machine.Helper.closeSources();
             Machine.root().close();
             // the root closed its own level; a frame that dialed and was never popped still holds a supervised one
@@ -820,5 +878,4 @@ public class BootLoader implements Rec, Feature.SelfClone {
     public Obj clone() {
         return Feature.SelfClone.super.clone();
     }
-
 }

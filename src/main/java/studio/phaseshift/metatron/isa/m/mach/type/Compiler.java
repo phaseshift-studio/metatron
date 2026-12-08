@@ -18,6 +18,8 @@
 
 package studio.phaseshift.metatron.isa.m.mach.type;
 
+import static studio.phaseshift.metatron.Tokens.*;
+
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.Parser;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.Resolver;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.Rewriter;
@@ -25,8 +27,6 @@ import studio.phaseshift.metatron.isa.m.mach.type.compiler.Typer;
 import studio.phaseshift.metatron.isa.m.type.Code;
 import studio.phaseshift.metatron.isa.m.type.Obj;
 import studio.phaseshift.metatron.isa.m.type.Rec;
-
-import static studio.phaseshift.metatron.Tokens.*;
 
 /**
  * Compiler — lowers source to {@code code::T} by composing four atomic, overridable stages, each a
@@ -67,7 +67,10 @@ public interface Compiler extends Component, Rec {
      */
     @Override
     default Code apply(final Obj source) {
-        return this.typer().apply(this.resolver().apply(this.rewriter().apply(Parser.Helper.toCode(this.parser().apply(source)))));
+        return this.typer()
+                .apply(this.resolver()
+                        .apply(this.rewriter()
+                                .apply(Parser.Helper.toCode(this.parser().apply(source)))));
     }
 
     // ======================== stage components ========================

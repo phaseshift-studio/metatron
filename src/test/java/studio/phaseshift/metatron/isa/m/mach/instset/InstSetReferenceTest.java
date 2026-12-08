@@ -18,20 +18,19 @@
 
 package studio.phaseshift.metatron.isa.m.mach.instset;
 
-import org.junit.jupiter.api.Test;
-import studio.phaseshift.metatron.AbstractMetatronTest;
-import studio.phaseshift.metatron.furi.c.cInt;
-import studio.phaseshift.metatron.isa.m.type.InstSet;
-import studio.phaseshift.metatron.isa.m.type.Obj;
-import studio.phaseshift.metatron.isa.m.mach.type.Machine;
-import studio.phaseshift.metatron.isa.m.mach.type.instset.BasicInstSet;
-
-import java.util.List;
-
 import static org.junit.jupiter.api.Assertions.*;
 import static studio.phaseshift.metatron.Tokens.REFERENCE;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
 import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
+
+import java.util.List;
+import org.junit.jupiter.api.Test;
+import studio.phaseshift.metatron.AbstractMetatronTest;
+import studio.phaseshift.metatron.furi.c.cInt;
+import studio.phaseshift.metatron.isa.m.mach.type.Machine;
+import studio.phaseshift.metatron.isa.m.mach.type.instset.BasicInstSet;
+import studio.phaseshift.metatron.isa.m.type.InstSet;
+import studio.phaseshift.metatron.isa.m.type.Obj;
 
 /**
  * THE MACHINE'S INSTRUCTION SET IS ONE REFLECTIVE UNIT: its own structure layered over the ISAs it imported,
@@ -61,12 +60,15 @@ public class InstSetReferenceTest extends AbstractMetatronTest {
 
         final List<Obj> referred = union.referVids();
         assertFalse(referred.isEmpty(), "the machine's instset refers to the ISAs it imported: " + referred);
-        assertTrue(referred.stream().allMatch(Obj::isUri),
-                "a reference is a vid, never a copy of the ISA: " + referred);
-        assertFalse(union.atDirect(uri(REFERENCE)).isNoObj(),
+        assertTrue(
+                referred.stream().allMatch(Obj::isUri), "a reference is a vid, never a copy of the ISA: " + referred);
+        assertFalse(
+                union.atDirect(uri(REFERENCE)).isNoObj(),
                 "the membership is IN THE REC, which is what makes the union reflective: " + union);
 
-        assertEquals(referred.size(), union.references().size(),
+        assertEquals(
+                referred.size(),
+                union.references().size(),
                 "every referred vid resolves to its instset, in import order: " + referred);
     }
 
@@ -86,9 +88,13 @@ public class InstSetReferenceTest extends AbstractMetatronTest {
         InstSet.importInstSet(f("/m/web"));
 
         final List<Obj> referred = union.referVids();
-        referred.forEach(reference -> assertEquals(cInt.ONE(), reference.c(),
+        referred.forEach(reference -> assertEquals(
+                cInt.ONE(),
+                reference.c(),
                 "a reference is a vid at coefficient one, never a cardinality: " + reference));
-        assertEquals(referred.stream().map(Object::toString).distinct().count(), referred.size(),
+        assertEquals(
+                referred.stream().map(Object::toString).distinct().count(),
+                referred.size(),
                 "importing the same ISA twice must not duplicate it: " + referred);
     }
 
@@ -100,13 +106,15 @@ public class InstSetReferenceTest extends AbstractMetatronTest {
     @Test
     public void testTheCoreInstructionSetsAreMembersAndAnswer() {
         final BasicInstSet union = (BasicInstSet) Machine.current().instset();
-        final List<String> vids = union.ownReferVids().stream().map(Object::toString).toList();
+        final List<String> vids =
+                union.ownReferVids().stream().map(Object::toString).toList();
         assertTrue(vids.contains("/m"), "the base instruction set is a member: " + vids);
         assertTrue(vids.contains("/m/sys"), "/m/sys is a member: " + vids);
         assertTrue(vids.contains("/m/mach"), "/m/mach is a member: " + vids);
 
         // the point of the membership: the union answers an ADDRESS, exactly as Memory does
-        assertFalse(union.read(f("/m/inst/count")).isNoObj(),
+        assertFalse(
+                union.read(f("/m/inst/count")).isNoObj(),
                 "the machine's own instset answers an address in /m: " + union.read(f("/m/inst/count")));
         assertFalse(Machine.read(f("/m/inst/count")).isNoObj(), "and Memory agrees");
     }
@@ -127,15 +135,18 @@ public class InstSetReferenceTest extends AbstractMetatronTest {
         final Machine child = root.push(f("~::xyz::"));
         try {
             final BasicInstSet union = (BasicInstSet) child.instset();
-            assertTrue(union.ownReferVids().isEmpty(),
-                    "the child introduced nothing of its own: " + union.ownReferVids());
+            assertTrue(
+                    union.ownReferVids().isEmpty(), "the child introduced nothing of its own: " + union.ownReferVids());
             assertEquals(inherited, union.referVids().size(), "the union's membership is inherited");
-            assertEquals(union.referVids().size(), union.references().size(),
+            assertEquals(
+                    union.referVids().size(),
+                    union.references().size(),
                     "every inherited vid RESOLVES — references() is the union's, not the own level's");
-            assertFalse(union.at(uri(REFERENCE)).isNoObj(),
+            assertFalse(
+                    union.at(uri(REFERENCE)).isNoObj(),
                     "the membership is reflectively readable inside a frame: " + union.at(uri(REFERENCE)));
-            assertFalse(Machine.read(f("~::instset/reference")).isNoObj(),
-                    "and so is the address spelling inside a frame");
+            assertFalse(
+                    Machine.read(f("~::instset/reference")).isNoObj(), "and so is the address spelling inside a frame");
         } finally {
             child.pop();
         }
