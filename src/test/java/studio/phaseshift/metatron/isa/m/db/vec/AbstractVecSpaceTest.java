@@ -18,6 +18,20 @@
 
 package studio.phaseshift.metatron.isa.m.db.vec;
 
+import static org.junit.jupiter.api.Assertions.*;
+import static studio.phaseshift.metatron.Tokens.*;
+import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
+import static studio.phaseshift.metatron.isa.m.db.vec.vecInstSet.VEC_ISA_TID;
+import static studio.phaseshift.metatron.isa.m.type.impl.MLst.lst;
+import static studio.phaseshift.metatron.isa.m.type.impl.MReal.real;
+import static studio.phaseshift.metatron.isa.m.type.impl.MRec.rec;
+import static studio.phaseshift.metatron.isa.m.type.impl.MRec.rec0;
+import static studio.phaseshift.metatron.isa.m.type.impl.MStr.str;
+import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
+
+import java.util.List;
+import java.util.Set;
+import java.util.function.Supplier;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Disabled;
@@ -30,27 +44,11 @@ import studio.phaseshift.metatron.TestData;
 import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.furi.q.QCollection;
 import studio.phaseshift.metatron.isa.Space;
-import studio.phaseshift.metatron.isa.m.type.InstSet;
-import studio.phaseshift.metatron.isa.m.type.Lst;
 import studio.phaseshift.metatron.isa.m.db.vec.space.VectorDBClient;
 import studio.phaseshift.metatron.isa.m.db.vec.space.vecSpace;
+import studio.phaseshift.metatron.isa.m.type.InstSet;
+import studio.phaseshift.metatron.isa.m.type.Lst;
 import studio.phaseshift.metatron.util.MTronException;
-
-import java.util.List;
-import java.util.Set;
-import java.util.function.Supplier;
-
-import static org.junit.jupiter.api.Assertions.*;
-
-import static studio.phaseshift.metatron.Tokens.*;
-import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
-import static studio.phaseshift.metatron.isa.m.type.impl.MLst.lst;
-import static studio.phaseshift.metatron.isa.m.type.impl.MReal.real;
-import static studio.phaseshift.metatron.isa.m.type.impl.MRec.rec;
-import static studio.phaseshift.metatron.isa.m.type.impl.MRec.rec0;
-import static studio.phaseshift.metatron.isa.m.type.impl.MStr.str;
-import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
-import static studio.phaseshift.metatron.isa.m.db.vec.vecInstSet.VEC_ISA_TID;
 
 /**
  * Abstract base test suite for {@link vecSpace}.
@@ -94,19 +92,18 @@ public abstract class AbstractVecSpaceTest extends AbstractDataPathTest {
 
     private static Supplier<Space> spaceSupplier() {
         return () -> {
-            if (staticClient == null)
-                throw new IllegalStateException("staticClient not initialized.");
-            return vecSpace.of(staticClient,
+            if (staticClient == null) throw new IllegalStateException("staticClient not initialized.");
+            return vecSpace.of(
+                    staticClient,
                     rec(
-                            uri(PATTERN), uri("vctr:#"),
-                            uri(HOST), uri("http://chromadb:8000/api/v2"),
-                            uri(QPROC), lst(QCollection.embedQ()),
-                            uri(DRIVER), uri("studio.phaseshift.metatron.isa.m.db.vec.space.ChromaV2Client"),
-                            uri(ROUTE), rec(uri("vctr:"), uri("")),
-                            uri(CONFIG), rec(uri(EMBED), rec(uri("#"), lst(real(0.1), real(2.3))))
-                    ).jvm(),
-                    SPACE_VID
-            );
+                                    uri(PATTERN), uri("vctr:#"),
+                                    uri(HOST), uri("http://chromadb:8000/api/v2"),
+                                    uri(QPROC), lst(QCollection.embedQ()),
+                                    uri(DRIVER), uri("studio.phaseshift.metatron.isa.m.db.vec.space.ChromaV2Client"),
+                                    uri(ROUTE), rec(uri("vctr:"), uri("")),
+                                    uri(CONFIG), rec(uri(EMBED), rec(uri("#"), lst(real(0.1), real(2.3)))))
+                            .jvm(),
+                    SPACE_VID);
         };
     }
 
@@ -148,11 +145,13 @@ public abstract class AbstractVecSpaceTest extends AbstractDataPathTest {
     @Override
     @ParameterizedTest
     @TestData({"<vctr:test/a> -> 345", "<vctr:pile/volta> -> \"cell\""})
-    @CsvSource(value = {
-            // a wildcard collection answers the type of each collection the store holds: clearDatabase drops every
-            // collection before the case, so the case writes the two it reads
-            "*<vctr:+>               % collection % evaluation",
-    }, delimiter = '%')
+    @CsvSource(
+            value = {
+                // a wildcard collection answers the type of each collection the store holds: clearDatabase drops every
+                // collection before the case, so the case writes the two it reads
+                "*<vctr:+>               % collection % evaluation",
+            },
+            delimiter = '%')
     public void testDataPathSegmentTypes(final String code, final String segmentType, final String answer) {
         super.testDataPathSegmentTypes(code, segmentType, answer);
     }
@@ -162,93 +161,121 @@ public abstract class AbstractVecSpaceTest extends AbstractDataPathTest {
     // =========================================================================
 
     @ParameterizedTest
-    @TestData({"<vctr:test/a> -> 345",
-            "<vctr:test/b> -> \"hello\"",
-            "<vctr:test/c> -> 3.1400",
-            "<vctr:test/rec1> -> [name=>\"Alice\",age=>30]"})
-    @CsvSource(value = {
-            // scalar read-back (type preserved via ObjmtronSerializer)
-            "*<vctr:test/a>                             % 345",
-            "*<vctr:test/b>                             % \"hello\"",
-            "*<vctr:test/c>                             % 3.1400",
-            // rec read-back
-            "*<vctr:test/rec1>                          % [name=>\"Alice\",age=>30]",
-            // rec field navigation
-            "*<vctr:test/rec1/name>                     % \"Alice\"",
-            "*<vctr:test/rec1/age>                      % 30",
-            // wildcard listing
-            "*<vctr:test/+>.count()                     % 4",
-            // a wildcard collection answers one type for each stored collection
-            "*<vctr:+>.count()                          % 1",
-            // embedding virtual field (384-d from TestEmbeddingFunction)
-            "*<vctr:test/a?embedq>.>-.>-.count()          % 2",
-            // non-existent
-            "*<vctr:test/noSuch>                        % noobj",
-            "*<vctr:nosuch/x>                           % noobj",
-    }, delimiter = '%')
+    @TestData({
+        "<vctr:test/a> -> 345",
+        "<vctr:test/b> -> \"hello\"",
+        "<vctr:test/c> -> 3.1400",
+        "<vctr:test/rec1> -> [name=>\"Alice\",age=>30]"
+    })
+    @CsvSource(
+            value = {
+                // scalar read-back (type preserved via ObjmtronSerializer)
+                "*<vctr:test/a>                             % 345",
+                "*<vctr:test/b>                             % \"hello\"",
+                "*<vctr:test/c>                             % 3.1400",
+                // rec read-back
+                "*<vctr:test/rec1>                          % [name=>\"Alice\",age=>30]",
+                // rec field navigation
+                "*<vctr:test/rec1/name>                     % \"Alice\"",
+                "*<vctr:test/rec1/age>                      % 30",
+                // wildcard listing
+                "*<vctr:test/+>.count()                     % 4",
+                // a wildcard collection answers one type for each stored collection
+                "*<vctr:+>.count()                          % 1",
+                // embedding virtual field (384-d from TestEmbeddingFunction)
+                "*<vctr:test/a?embedq>.>-.>-.count()          % 2",
+                // non-existent
+                "*<vctr:test/noSuch>                        % noobj",
+                "*<vctr:nosuch/x>                           % noobj",
+            },
+            delimiter = '%')
     public void testVecRead(final String code, final String expected) {
         AbstractMetatronTest.checkCodeParseApply(LOG, code, expected);
     }
 
     @ParameterizedTest
-    @TestData({"<vctr:test/given> -> [obj=>\"spark\",embed=>[0.25,0.75]]",
-            "<vctr:test/noted> -> [obj=>\"coil\",embed=>[0.5,0.25],meta=>[inventor=>\"nikola\"]]",
-            "<vctr:test/made> -> \"arc\""})
-    @CsvSource(value = {
-            // a write that carries its embedding stores its obj with that embedding, not the collection's
-            "*<vctr:test/given>                     % \"spark\"",
-            "*<vctr:test/given?embedq>              % [0.25,0.75]",
-            // ... and a write that carries metadata is stored too (a vecSpace read answers no metadata:
-            // testUpsertKeepsMetadata reads it back through the client)
-            "*<vctr:test/noted>                     % \"coil\"",
-            "*<vctr:test/noted?embedq>              % [0.5,0.25]",
-            // a plain write is embedded by the collection's embedding function
-            "*<vctr:test/made>                      % \"arc\"",
-            "*<vctr:test/made?embedq>.>-.>-.count() % 2",
-    }, delimiter = '%')
+    @TestData({
+        "<vctr:test/given> -> [obj=>\"spark\",embed=>[0.25,0.75]]",
+        "<vctr:test/noted> -> [obj=>\"coil\",embed=>[0.5,0.25],meta=>[inventor=>\"nikola\"]]",
+        "<vctr:test/made> -> \"arc\""
+    })
+    @CsvSource(
+            value = {
+                // a write that carries its embedding stores its obj with that embedding, not the collection's
+                "*<vctr:test/given>                     % \"spark\"",
+                "*<vctr:test/given?embedq>              % [0.25,0.75]",
+                // ... and a write that carries metadata is stored too (a vecSpace read answers no metadata:
+                // testUpsertKeepsMetadata reads it back through the client)
+                "*<vctr:test/noted>                     % \"coil\"",
+                "*<vctr:test/noted?embedq>              % [0.5,0.25]",
+                // a plain write is embedded by the collection's embedding function
+                "*<vctr:test/made>                      % \"arc\"",
+                "*<vctr:test/made?embedq>.>-.>-.count() % 2",
+            },
+            delimiter = '%')
     public void testVecEmbedding(final String code, final String expected) {
         AbstractMetatronTest.checkCodeParseApply(LOG, code, expected);
     }
 
     @ParameterizedTest
-    @TestData({"<vctr:test/m/0/0> -> \"ohm\"", "<vctr:test/m/1/0> -> \"volt\"",
-            "<vctr:test/s> -> \"watt\"", "<vctr:test/s/a> -> \"amp\"", "<vctr:test/s/a> -> noobj",
-            "<vctr:test/t> -> \"watt\"", "<vctr:test/t/a> -> \"amp\"", "<vctr:test/t> -> noobj",
-            "<vctr:test/s/e> -> [obj=>\"joule\",embed=>[0.5,0.25]]"})
-    @CsvSource(value = {
-            // a collection names a document by its path below the collection: keys that end alike are documents apart
-            "*<vctr:test/m/0/0>           % \"ohm\"",
-            "*<vctr:test/m/1/0>           % \"volt\"",
-            "*<vctr:test/m/+/0>.count()   % 2",
-            // a delete removes the document its address names, never the one at its entry: s/a went and s stays
-            "*<vctr:test/s>               % \"watt\"",
-            "*<vctr:test/s/a>             % noobj",
-            // ... t went and t/a stays, and t reads as its subtree
-            "*<vctr:test/t/a>             % \"amp\"",
-            "*<vctr:test/t>               % [a=>\"amp\"]",
-            // ?embedq reads a document below an entry by its own name
-            "*<vctr:test/s/e?embedq>      % [0.5,0.25]",
-    }, delimiter = '%')
+    @TestData({
+        "<vctr:test/m/0/0> -> \"ohm\"",
+        "<vctr:test/m/1/0> -> \"volt\"",
+        "<vctr:test/s> -> \"watt\"",
+        "<vctr:test/s/a> -> \"amp\"",
+        "<vctr:test/s/a> -> noobj",
+        "<vctr:test/t> -> \"watt\"",
+        "<vctr:test/t/a> -> \"amp\"",
+        "<vctr:test/t> -> noobj",
+        "<vctr:test/s/e> -> [obj=>\"joule\",embed=>[0.5,0.25]]"
+    })
+    @CsvSource(
+            value = {
+                // a collection names a document by its path below the collection: keys that end alike are documents
+                // apart
+                "*<vctr:test/m/0/0>           % \"ohm\"",
+                "*<vctr:test/m/1/0>           % \"volt\"",
+                "*<vctr:test/m/+/0>.count()   % 2",
+                // a delete removes the document its address names, never the one at its entry: s/a went and s stays
+                "*<vctr:test/s>               % \"watt\"",
+                "*<vctr:test/s/a>             % noobj",
+                // ... t went and t/a stays, and t reads as its subtree
+                "*<vctr:test/t/a>             % \"amp\"",
+                "*<vctr:test/t>               % [a=>\"amp\"]",
+                // ?embedq reads a document below an entry by its own name
+                "*<vctr:test/s/e?embedq>      % [0.5,0.25]",
+            },
+            delimiter = '%')
     public void testVecDocumentsNamedByPath(final String code, final String expected) {
         AbstractMetatronTest.checkCodeParseApply(LOG, code, expected);
     }
 
     @ParameterizedTest
-    @TestData({"<vctr:test/m/0/0> -> \"ohm\"", "<vctr:test/m/1/0> -> \"volt\"", "<vctr:test/m/+/0> -> \"amp\"",
-            "<vctr:test/s> -> \"watt\"", "<vctr:test/s/a> -> \"joule\"", "<vctr:test/s/b/c> -> \"farad\"",
-            "<vctr:test/k> -> \"kelvin\"", "<vctr:test/s/#> -> noobj"})
-    @CsvSource(value = {
-            // a pattern write writes every document it matches
-            "*<vctr:test/m/0/0>       % \"amp\"",
-            "*<vctr:test/m/1/0>       % \"amp\"",
-            // a noobj written to s/# deletes every document it matches: s itself (# matches no segment too) and all below
-            "*<vctr:test/s/a>         % noobj",
-            "*<vctr:test/s/b/c>       % noobj",
-            "*<vctr:test/s>           % noobj",
-            "*<vctr:test/k>           % \"kelvin\"",
-            // a document needs a name below its collection: a write at the collection itself is refused
-            "<vctr:test> -> \"arc\"    % <ERROR>",
-    }, delimiter = '%')
+    @TestData({
+        "<vctr:test/m/0/0> -> \"ohm\"",
+        "<vctr:test/m/1/0> -> \"volt\"",
+        "<vctr:test/m/+/0> -> \"amp\"",
+        "<vctr:test/s> -> \"watt\"",
+        "<vctr:test/s/a> -> \"joule\"",
+        "<vctr:test/s/b/c> -> \"farad\"",
+        "<vctr:test/k> -> \"kelvin\"",
+        "<vctr:test/s/#> -> noobj"
+    })
+    @CsvSource(
+            value = {
+                // a pattern write writes every document it matches
+                "*<vctr:test/m/0/0>       % \"amp\"",
+                "*<vctr:test/m/1/0>       % \"amp\"",
+                // a noobj written to s/# deletes every document it matches: s itself (# matches no segment too) and all
+                // below
+                "*<vctr:test/s/a>         % noobj",
+                "*<vctr:test/s/b/c>       % noobj",
+                "*<vctr:test/s>           % noobj",
+                "*<vctr:test/k>           % \"kelvin\"",
+                // a document needs a name below its collection: a write at the collection itself is refused
+                "<vctr:test> -> \"arc\"    % <ERROR>",
+            },
+            delimiter = '%')
     public void testVecPatternWrites(final String code, final String expected) {
         AbstractMetatronTest.checkCodeParseApply(LOG, code, expected);
     }
@@ -265,48 +292,41 @@ public abstract class AbstractVecSpaceTest extends AbstractDataPathTest {
 
     @Override
     @Disabled("ChromaDB has no implicit parent container")
-    public void testMonoRootlessReadWrites() {
-    }
+    public void testMonoRootlessReadWrites() {}
 
     @Override
     @Disabled("ChromaDB upserts replace entire documents")
-    public void testMonoUpdate() {
-    }
+    public void testMonoUpdate() {}
 
-  /*  @Override
+    /*  @Override
     @Disabled("ChromaDB flattens metadata — no nested record round-trip")
     public void testNestedRecords(int depth) {
     }*/
 
-  /*  @Override
+    /*  @Override
     @Disabled("ChromaDB documents are text blobs — no type-change tracking")
     public void testTypeChanges(String d, Obj a, Obj b) {
     }*/
 
     @Override
     @Disabled("ChromaDB has flat metadata — no multi-field update semantics")
-    public void testMultiFieldUpdates(int fieldCount) {
-    }
+    public void testMultiFieldUpdates(int fieldCount) {}
 
     @Override
     @Disabled("ChromaDB upserts are idempotent — no sequential counter")
-    public void testSequentialUpdates(int iterations) {
-    }
+    public void testSequentialUpdates(int iterations) {}
 
     @Override
     @Disabled("ChromaDB has no in-place poly mutation")
-    public void testPolyReadWrite(String w, String m, String r, String e) {
-    }
+    public void testPolyReadWrite(String w, String m, String r, String e) {}
 
     @Override
     @Disabled("ChromaDB is flat — no depth-based access")
-    public void testMonoDepth(String l, String e) {
-    }
+    public void testMonoDepth(String l, String e) {}
 
     @Override
     @Disabled("ChromaDB is a blob store — no sequential CRUD tracking")
-    public void testBasicCRUD(String d, String k, String v) {
-    }
+    public void testBasicCRUD(String d, String k, String v) {}
 
     // =========================================================================
     //  VectorDBClient.query() tests
@@ -319,7 +339,9 @@ public abstract class AbstractVecSpaceTest extends AbstractDataPathTest {
         final VectorDBClient.CollectionData coll = staticClient.getCollection(collName);
 
         // Write 5 documents — all get the same constant embedding [0.1, 0.2]
-        staticClient.upsert(coll.id(), f(collName),
+        staticClient.upsert(
+                coll.id(),
+                f(collName),
                 new VectorDBClient.EntityData(f("a"), str("alpha"), rec0(), null),
                 new VectorDBClient.EntityData(f("b"), str("beta"), rec0(), null),
                 new VectorDBClient.EntityData(f("c"), str("gamma"), rec0(), null),
@@ -339,14 +361,14 @@ public abstract class AbstractVecSpaceTest extends AbstractDataPathTest {
         // All docs share the same embedding → all distances should be ~0
         for (int i = 0; i < result.distances().size(); i++) {
             final float d = result.distances().get(i);
-            assertTrue(d >= 0.0f && d < 0.001f,
-                    "distance should be near zero for identical vectors, got " + d);
+            assertTrue(d >= 0.0f && d < 0.001f, "distance should be near zero for identical vectors, got " + d);
         }
 
         // Returned ids should be a subset of the written docs
         final Set<String> expectedIds = Set.of("a", "b", "c", "d", "e");
         for (final VectorDBClient.EntityData entity : result.entities()) {
-            assertTrue(expectedIds.contains(entity.id().name()),
+            assertTrue(
+                    expectedIds.contains(entity.id().name()),
                     "returned id should be one of the written docs: " + entity.id());
         }
     }
@@ -359,20 +381,40 @@ public abstract class AbstractVecSpaceTest extends AbstractDataPathTest {
 
         // Write 10 documents
         for (int i = 0; i < 10; i++) {
-            staticClient.upsert(coll.id(), f(collName),
+            staticClient.upsert(
+                    coll.id(),
+                    f(collName),
                     new VectorDBClient.EntityData(f(String.valueOf(i)), str("doc" + i), rec0(), null));
         }
 
         final Lst queryVec = lst(real(0.1), real(0.2));
 
         // Ask for fewer than exist
-        assertEquals(1, staticClient.query(coll.id(), List.of(queryVec), 1).get(0).entities().size(),
+        assertEquals(
+                1,
+                staticClient
+                        .query(coll.id(), List.of(queryVec), 1)
+                        .get(0)
+                        .entities()
+                        .size(),
                 "nResults=1 should return exactly 1");
-        assertEquals(5, staticClient.query(coll.id(), List.of(queryVec), 5).get(0).entities().size(),
+        assertEquals(
+                5,
+                staticClient
+                        .query(coll.id(), List.of(queryVec), 5)
+                        .get(0)
+                        .entities()
+                        .size(),
                 "nResults=5 should return exactly 5");
 
         // Ask for more than exist — should return all available
-        assertEquals(10, staticClient.query(coll.id(), List.of(queryVec), 20).get(0).entities().size(),
+        assertEquals(
+                10,
+                staticClient
+                        .query(coll.id(), List.of(queryVec), 20)
+                        .get(0)
+                        .entities()
+                        .size(),
                 "nResults > count should return all available documents");
     }
 
@@ -383,13 +425,18 @@ public abstract class AbstractVecSpaceTest extends AbstractDataPathTest {
         final VectorDBClient.CollectionData coll = staticClient.getCollection(collName);
 
         // one batch: an entity that carries an embedding, and one that carries none
-        staticClient.upsert(coll.id(), f(collName),
+        staticClient.upsert(
+                coll.id(),
+                f(collName),
                 new VectorDBClient.EntityData(f("given"), str("spark"), rec0(), lst(real(0.25), real(0.75))),
                 new VectorDBClient.EntityData(f("made"), str("arc"), rec0(), null));
 
-        final List<VectorDBClient.EntityData> read = staticClient.get(coll.id(), List.of("given", "made")).entities();
-        final VectorDBClient.EntityData given = read.stream().filter(e -> e.id().equals(f("given"))).findFirst().orElseThrow();
-        final VectorDBClient.EntityData made = read.stream().filter(e -> e.id().equals(f("made"))).findFirst().orElseThrow();
+        final List<VectorDBClient.EntityData> read =
+                staticClient.get(coll.id(), List.of("given", "made")).entities();
+        final VectorDBClient.EntityData given =
+                read.stream().filter(e -> e.id().equals(f("given"))).findFirst().orElseThrow();
+        final VectorDBClient.EntityData made =
+                read.stream().filter(e -> e.id().equals(f("made"))).findFirst().orElseThrow();
 
         // an entity's own embedding is the one stored
         AbstractMetatronTest.checkEquality(LOG, lst(real(0.25), real(0.75)), given.embedding(), true);
@@ -404,13 +451,19 @@ public abstract class AbstractVecSpaceTest extends AbstractDataPathTest {
         staticClient.createCollection(collName);
         final VectorDBClient.CollectionData coll = staticClient.getCollection(collName);
 
-        staticClient.upsert(coll.id(), f(collName),
-                new VectorDBClient.EntityData(f("noted"), str("coil"), rec(uri("inventor"), str("nikola"), uri("year"), str("1891")), null),
+        staticClient.upsert(
+                coll.id(),
+                f(collName),
+                new VectorDBClient.EntityData(
+                        f("noted"), str("coil"), rec(uri("inventor"), str("nikola"), uri("year"), str("1891")), null),
                 new VectorDBClient.EntityData(f("plain"), str("arc"), rec0(), null));
 
-        final List<VectorDBClient.EntityData> read = staticClient.get(coll.id(), List.of("noted", "plain")).entities();
-        final VectorDBClient.EntityData noted = read.stream().filter(e -> e.id().equals(f("noted"))).findFirst().orElseThrow();
-        final VectorDBClient.EntityData plain = read.stream().filter(e -> e.id().equals(f("plain"))).findFirst().orElseThrow();
+        final List<VectorDBClient.EntityData> read =
+                staticClient.get(coll.id(), List.of("noted", "plain")).entities();
+        final VectorDBClient.EntityData noted =
+                read.stream().filter(e -> e.id().equals(f("noted"))).findFirst().orElseThrow();
+        final VectorDBClient.EntityData plain =
+                read.stream().filter(e -> e.id().equals(f("plain"))).findFirst().orElseThrow();
 
         AbstractMetatronTest.checkEquality(LOG, str("nikola"), noted.metadata().at(uri("inventor")), true);
         AbstractMetatronTest.checkEquality(LOG, str("1891"), noted.metadata().at(uri("year")), true);
@@ -425,14 +478,17 @@ public abstract class AbstractVecSpaceTest extends AbstractDataPathTest {
         final VectorDBClient.CollectionData coll = staticClient.getCollection(collName);
         assertEquals(0, staticClient.count(coll.id()), "a new collection holds no document");
 
-        staticClient.upsert(coll.id(), f(collName),
+        staticClient.upsert(
+                coll.id(),
+                f(collName),
                 new VectorDBClient.EntityData(f("volta"), str("pile"), rec0(), null),
                 new VectorDBClient.EntityData(f("faraday"), str("cage"), rec0(), null),
                 new VectorDBClient.EntityData(f("ampere"), str("law"), rec0(), null));
         assertEquals(3, staticClient.count(coll.id()));
 
         // an upsert of a stored id replaces its document, and a delete removes one
-        staticClient.upsert(coll.id(), f(collName), new VectorDBClient.EntityData(f("volta"), str("battery"), rec0(), null));
+        staticClient.upsert(
+                coll.id(), f(collName), new VectorDBClient.EntityData(f("volta"), str("battery"), rec0(), null));
         staticClient.delete(coll.id(), List.of("ampere"));
         assertEquals(2, staticClient.count(coll.id()));
 
@@ -446,18 +502,14 @@ public abstract class AbstractVecSpaceTest extends AbstractDataPathTest {
         staticClient.createCollection(collName);
         final VectorDBClient.CollectionData coll = staticClient.getCollection(collName);
 
-        staticClient.upsert(coll.id(), f(collName),
-                new VectorDBClient.EntityData(f("x"), str("test"), rec0(), null));
+        staticClient.upsert(coll.id(), f(collName), new VectorDBClient.EntityData(f("x"), str("test"), rec0(), null));
 
         // get() should NOT populate distances
         final VectorDBClient.GetResult getResult = staticClient.get(coll.id(), List.of("x"));
-        assertTrue(getResult.distances().isEmpty(),
-                "distances should be empty for get() results");
+        assertTrue(getResult.distances().isEmpty(), "distances should be empty for get() results");
 
         // getAll() should NOT populate distances
         final VectorDBClient.GetResult allResult = staticClient.getAll(coll.id());
-        assertTrue(allResult.distances().isEmpty(),
-                "distances should be empty for getAll() results");
+        assertTrue(allResult.distances().isEmpty(), "distances should be empty for getAll() results");
     }
-
 }
