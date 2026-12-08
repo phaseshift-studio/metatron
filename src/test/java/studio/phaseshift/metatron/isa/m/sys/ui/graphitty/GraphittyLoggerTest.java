@@ -77,6 +77,20 @@ public class GraphittyLoggerTest extends AbstractMetatronTest {
         assertEquals(expected, LogObj.check(sink, level, f(sender)));
     }
 
+    @ParameterizedTest
+    @CsvSource(
+            delimiter = '%',
+            value = {
+                "info=>[<#>],off=>[/dev/test_app/#] % ERROR % /dev/test_app/worker % false",
+                "off=>[/dev/test_app/#],debug=>[/dev/#] % DEBUG % /dev/test_app/worker % false",
+                "info=>[<#>],off=>[/dev/test_app/#] % INFO % /dev/test_application/worker % true",
+                "info=>[<#>],off=>[/dev/test_app/#] % DEBUG % /usr/amy % false"
+            })
+    void testOffVeto(final String rules, final Level level, final String sender, final boolean expected) {
+        final Obj sink = ObjmtronSerializer.parse("[level=>[" + rules + "]]");
+        assertEquals(expected, LogObj.check(sink, level, f(sender)));
+    }
+
     @Test
     void testMissingSinkAdmitsDebugToPane() {
         final GraphittyLogger logger = new GraphittyObjLogger(str("worker")) {
@@ -206,6 +220,28 @@ public class GraphittyLoggerTest extends AbstractMetatronTest {
                         throw new AssertionError("a filtered event evaluated its payload");
                     });
             assertEquals(1L, Machine.read(f(entries + "/+")).stream().count());
+            final Obj sourceBefore = Machine.read(f("/sys/log?analq"))
+                    .asRec()
+                    .at("source")
+                    .asRec()
+                    .at(uri(sender.vid()));
+            Machine.write(
+                    Machine.Helper.LOG_SINK,
+                    ObjmtronSerializer.parse(
+                            "[level=>[info=>[/usr/#],off=>[/usr/logger_test]],root=>" + entries + "]"));
+            logger.error(
+                    "vetoed %s",
+                    (java.util.function.Supplier<String>) () -> {
+                        throw new AssertionError("a vetoed error evaluated its payload");
+                    });
+            assertEquals(
+                    sourceBefore,
+                    Machine.read(f("/sys/log?analq"))
+                            .asRec()
+                            .at("source")
+                            .asRec()
+                            .at(uri(sender.vid())));
+            assertEquals(1L, Machine.read(f(entries + "/+")).stream().count(), "a vetoed error has no stored entry");
             assertEquals(List.of("[TRACE] [/usr/logger_test] 100% done"), this.captured);
         } finally {
             Machine.write(Machine.Helper.LOG_SINK, previous);

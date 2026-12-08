@@ -104,14 +104,18 @@ public class LogObj extends MRec {
 
     public static boolean check(final Obj sink, final Level level, final fURI sender) {
         if (!(sink instanceof Rec rec) || !(rec.jvm().get(uri(Tokens.LEVEL)) instanceof Rec levels)) return false;
+        boolean admitted = false;
         for (final var rule : levels.jvm().entrySet()) {
             if (!(rule.getKey() instanceof Uri key) || !(rule.getValue() instanceof Lst patterns)) continue;
-            final Level threshold = THRESHOLDS.get(key.uriValue().toString().toLowerCase(Locale.ROOT));
-            if (threshold != null
-                    && level.toInt() >= threshold.toInt()
-                    && patterns.elements().anyMatch(pattern -> pattern.isUri() && sender.test(pattern.uriValue())))
-                return true;
+            final String name = key.uriValue().toString().toLowerCase(Locale.ROOT);
+            final boolean off = "off".equals(name);
+            final Level threshold = THRESHOLDS.get(name);
+            if (!off && (admitted || threshold == null || level.toInt() < threshold.toInt())) continue;
+            if (patterns.elements().anyMatch(pattern -> pattern.isUri() && sender.test(pattern.uriValue()))) {
+                if (off) return false;
+                admitted = true;
+            }
         }
-        return false;
+        return admitted;
     }
 }
