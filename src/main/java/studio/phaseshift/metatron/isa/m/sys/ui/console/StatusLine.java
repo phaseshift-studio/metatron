@@ -101,7 +101,7 @@ public class StatusLine implements Runnable, AutoCloseable {
      */
     private static final String TYPE_CHECK = "type_check";
 
-    private List<AttributedString> line = new ArrayList<>();
+    private volatile List<AttributedString> line = List.of();
     /**
      * The segments on the last drawn bar, in draw order. A click maps a terminal column against these; the list
      * is swapped whole on each repaint, so the pointer thread never walks a half-built one.
@@ -134,7 +134,6 @@ public class StatusLine implements Runnable, AutoCloseable {
     private static String lastMessageColor = "b";
 
     public StatusLine(final Console console) {
-        this.line = new ArrayList<>();
         this.status = Status.getStatus(Console.getTerminal());
         this.addWidget(f(TYPE_CHECK), () -> "{{w&[%s]}} T {{X}}".formatted(Typer.Helper.colorLevel()));
         // the strictness level is the bar's first segment, and a click on it is the pointer's alt+t
@@ -418,7 +417,7 @@ public class StatusLine implements Runnable, AutoCloseable {
         final int width = Console.getTerminal().getWidth();
         if (0 == StatusLine.lastMessageTime || (System.currentTimeMillis() - StatusLine.lastMessageTime) > 5000)
             StatusLine.lastMessageColor = back;
-        this.line.clear();
+        final AttributedStringBuilder builder = new AttributedStringBuilder();
         final List<SpanUI> spans = new ArrayList<>();
         boolean capped = false;
         int used = 0;   // the display columns already spent on this line
@@ -446,7 +445,7 @@ public class StatusLine implements Runnable, AutoCloseable {
             final int labelStart = start + Highlighter.visualLength(cap);
             final AttributedString widget = clip(AttributedString.fromAnsi(Graphitty.string("{{%s&[%s]}}%s%s{{[%s]}}", fore, back, cap, w, back)), width - used);
             used += widget.columnLength();
-            this.line.add(widget);
+            builder.append(widget);
             // THE BAR'S SEGMENTS: a widget's label columns on the line, keyed by its name so a pointer hit can ask
             // the host what it means (see clickAt). A widget clipped to nothing has no columns to hit.
             if (used > labelStart)
@@ -460,14 +459,9 @@ public class StatusLine implements Runnable, AutoCloseable {
         // width shows.  Filling the exact remainder with the bar's own colors leaves jline
         // nothing to pad or clip — the line lands on the width it was drawn for.
         if (used < width)
-            this.line.add(AttributedString.fromAnsi(Graphitty.string("{{%s&[%s]}}%s{{X}}".formatted(fore, back, " ".repeat(width - used)))));
+            builder.append(AttributedString.fromAnsi(Graphitty.string("{{%s&[%s]}}%s{{X}}".formatted(fore, back, " ".repeat(width - used)))));
 
-        final AttributedStringBuilder builder = new AttributedStringBuilder();
-        for (final AttributedString s : this.line) {
-            builder.append(s);
-        }
-        this.line.clear();
-        this.line.add(builder.toAttributedString());
+        this.line = List.of(builder.toAttributedString());
     }
 
     /**

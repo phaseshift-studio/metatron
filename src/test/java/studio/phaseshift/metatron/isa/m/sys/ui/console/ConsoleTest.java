@@ -23,6 +23,8 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import studio.phaseshift.metatron.AbstractMetatronTest;
 import studio.phaseshift.metatron.furi.fURI;
+import org.jline.reader.EndOfFileException;
+import org.jline.reader.impl.LineReaderImpl;
 import org.jline.utils.AttributedString;
 import studio.phaseshift.metatron.isa.Space;
 import studio.phaseshift.metatron.isa.m.mach.type.Computer;
@@ -34,6 +36,7 @@ import studio.phaseshift.metatron.isa.m.sys.ui.graphitty.Graphitty;
 import studio.phaseshift.metatron.isa.m.type.Obj;
 import studio.phaseshift.metatron.isa.m.type.Rec;
 
+import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
@@ -62,6 +65,39 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 public class ConsoleTest extends AbstractMetatronTest {
 
     private static final fURI VID = f("/sys/console_test");
+
+    @Test
+    void aFailedReadAndAFailedCommandReturnToTheCommandPrompt() throws IOException {
+        final Console console = new Console(rec(), VID) {
+            @Override
+            void command(final String line) {
+                throw new IllegalStateException("command failed");
+            }
+        };
+        try {
+            final var question = console.human().post("question?");
+            final List<String> prompts = new ArrayList<>();
+            console.readCommands(new LineReaderImpl(Console.getTerminal()) {
+                @Override
+                public String readLine(final String prompt) {
+                    prompts.add(prompt);
+                    return switch (prompts.size()) {
+                        case 1 -> throw new NullPointerException("midVal is null");
+                        case 2 -> ":broken";
+                        case 3 -> "6.mult(7)";
+                        default -> throw new EndOfFileException();
+                    };
+                }
+            });
+            assertTrue(question.answer().isCompletedExceptionally(), "release the job waiting for input");
+            assertEquals(List.of(console.prompt(), console.prompt(), console.prompt()), prompts.subList(1, prompts.size()));
+            assertFalse(console.inReadLine(), "EOF releases the reader");
+            final Lst answers = console.executor().at(uri("result"));
+            checkEquality(this.LOG, answers.lstValue().getLast().asRec().at(uri(OBJ)), jnt(42), true);
+        } finally {
+            closeConsole(console);
+        }
+    }
 
     @Test
     void theConsoleKeepsOneExecutorOnItsOwnRec() {

@@ -42,7 +42,6 @@ import studio.phaseshift.metatron.isa.m.sys.ui.graphitty.GraphittyLogger;
 import studio.phaseshift.metatron.isa.m.sys.ui.tmux.Pane;
 import studio.phaseshift.metatron.isa.m.sys.ui.tmux.SplitLayout;
 import studio.phaseshift.metatron.isa.m.sys.ui.tool.TraceTool;
-import studio.phaseshift.metatron.isa.m.sys.ui.tool.TypeDiffTool;
 import studio.phaseshift.metatron.isa.m.sys.ui.widget.FloatingSurface;
 import studio.phaseshift.metatron.isa.m.sys.ui.widget.PanelWidget;
 import studio.phaseshift.metatron.isa.m.sys.ui.widget.Utilities;
@@ -1954,6 +1953,23 @@ public class Console extends MRec implements Closeable, Runnable {
             CommonUtil.sleepThread(10);
         }
         CommonUtil.sleepThread(50);
+        this.readCommands(this.reader);
+        this.close();
+        System.out.print("\r");
+        System.exit(0);
+    }
+
+    private void reportTurnFailure(final Throwable failure) {
+        try {
+            this.LOG.error(failure);
+            if (Tracer.Helper.javaStack()) failure.printStackTrace(System.err);
+        } catch (final Exception | StackOverflowError reportingFailure) {
+            // Terminal rendering itself can be the failing operation.
+            failure.printStackTrace(System.err);
+        }
+    }
+
+    void readCommands(final LineReader reader) {
         while (!Thread.currentThread().isInterrupted()) {
             try {
                 // Position cursor at active pane before reading input
@@ -1967,7 +1983,13 @@ public class Console extends MRec implements Closeable, Runnable {
                     // readLine answers null at end of input (ctrl-d, a closed stream): that is not a
                     // line and must not be trimmed -- it is the end of the answers, which the caller
                     // sees as mSystem.readLine() returning null
-                    final String read = this.reader.readLine(this.promptFrom(asked.prompt()));
+                    final String read;
+                    try {
+                        read = reader.readLine(this.promptFrom(asked.prompt()));
+                    } catch (final RuntimeException | StackOverflowError e) {
+                        asked.answer().completeExceptionally(e);
+                        throw e;
+                    }
                     this.inReadLine = false;
                     asked.answer().complete(null == read ? null : read.trim());
                     // the reader drew the answer where the screen did not expect it (see the watcher's
@@ -1984,10 +2006,11 @@ public class Console extends MRec implements Closeable, Runnable {
                 if (!typedAhead.isEmpty())
                     this.seedBuffer = null == this.seedBuffer ? typedAhead : this.seedBuffer + typedAhead;
                 final String read = null != this.seedBuffer
-                        ? this.reader.readLine(this.prompt(), null, (MaskingCallback) null, this.seedBuffer)
-                        : this.reader.readLine(this.prompt());
+                        ? reader.readLine(this.prompt(), null, (MaskingCallback) null, this.seedBuffer)
+                        : reader.readLine(this.prompt());
                 // null is end of input, not a line to trim
-                final String line = null == read ? "" : read.trim();
+                if (null == read) break;
+                final String line = read.trim();
                 this.seedBuffer = null;
                 this.inReadLine = false;
                 // Drain any agent output that was deferred while the user was typing.
@@ -2118,60 +2141,25 @@ public class Console extends MRec implements Closeable, Runnable {
                     this.machine.stop();
                 LOG.none(Graphitty.sillyPrint("\n\rmachine interrupted\n\r", true, true));
             } catch (final EndOfFileException e) {
-                // eof ends the console the way quit does: the close drains the last
-                // writes and hands the terminal back before the process goes
-                this.close();
-                System.out.print("\r");
-                System.exit(0);
-            } catch (final Exception e) {
-                Throwable x = e;
-                int y = 0;
-                while (null != x) {
-                    LOG.error("\n%s%s", ((0 == y++) ? "" : (" ".repeat(y) + "\\_")), x.getMessage());
-                    x = x.getCause();
-                }
-                final boolean isTypeMismatch = e instanceof TypeMismatchException;
-                final String prompt = isTypeMismatch
-                        ? "{{y}}display stack trace / type table {{g}}[y/N/t]{{y}}?{{X}} "
-                        : "{{y}}display stack trace {{g}}[y/N]{{y}}?{{X}} ";
-                String response = null;
-                try {
-                    response = this.reader.readLine(Highlighter.format(prompt));
-                } catch (final UserInterruptException | EndOfFileException ignored) {
-                    // Ctrl-C / Ctrl-D at the prompt = "no".  This readLine runs
-                    // inside the catch block — letting these escape would bypass
-                    // the loop's UserInterrupt/EndOfFile handlers, kill the REPL
-                    // thread, and leave the terminal locked.
-                }
-                // null → Ctrl-C / Ctrl-D / EOF at the prompt; treat as "no"
-                if (null != response && response.trim().equalsIgnoreCase("y")) {
-                    e.printStackTrace();
-                } else if (null != response && isTypeMismatch && response.trim().equalsIgnoreCase("t")) {
-                    final TypeMismatchException tme = (TypeMismatchException) e;
-                    terminal.writer().write("\n");
-                    final TypeDiffTool widget = new TypeDiffTool(tme.instance(), tme.type());
-                    if (Console.this.panes.splitMode() && Console.this.panes.activePane() != null) {
-                        final int[] pos = Console.this.panes.calculatePanePosition(Console.this, Console.this.panes.activePane());
-                        if (pos != null) widget.setPaneBounds(pos[0], pos[1], pos[2], pos[3]);
-                    }
-                    Utilities.runCursorLessWidget(widget, true);
-                    if (Console.this.panes.splitMode()) {
-                        Console.this.renderPanes(false);
-                    }
-                    redrawBuffer();
-                }
+                break;
+            } catch (final Exception | StackOverflowError e) {
+                this.seedBuffer = null;
+                this.reportTurnFailure(e);
             } finally {
-                this.status.stopTimer();
-                this.status.refresh();
-                // Reposition cursor to active pane after status refresh (which moves cursor to bottom)
-                if (this.panes.splitMode() && this.panes.activePane() != null) {
-                    this.positionCursorInActivePane();
+                this.inReadLine = false;
+                this.machine = null;
+                try {
+                    this.status.stopTimer();
+                    this.status.refresh();
+                    // Reposition cursor to active pane after status refresh (which moves cursor to bottom)
+                    if (this.panes.splitMode() && this.panes.activePane() != null) {
+                        this.positionCursorInActivePane();
+                    }
+                } catch (final Exception | StackOverflowError e) {
+                    this.reportTurnFailure(e);
                 }
             }
         }
-        this.close();
-        System.out.print("\r");
-        System.exit(0);
     }
 
     public void outputHeader(final String name) {
