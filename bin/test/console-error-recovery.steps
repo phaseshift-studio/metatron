@@ -1,4 +1,5 @@
 WAIT_CONSOLE
+SEND :tracer mtron_stack -java_stack
 SEND *::proc/tracer
 WAIT mtron_stack=>true
 WAIT java_stack=>false

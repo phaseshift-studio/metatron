@@ -3,7 +3,6 @@
 [== contacted, so this profile is safe to boot beside a live server. ==]
 [space  => ::mem/space,
  log    => info,
- tracer/stack => [mtron_stack => true, java_stack => false],
  typer/check  => [code_resolve => false]];
 [== ========= ==]
 header2 ->"""      {{r}}PhaseShift Studio Presents
