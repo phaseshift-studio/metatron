@@ -73,9 +73,8 @@ import studio.phaseshift.metatron.util.MTronException;
  * its data are its own space's. A MACHINE'S SPACE ROUTES ITS CHILDREN
  * (Marko, 2026-12-05): its {@code route} table holds, at each child's location, an opaque Java pointer to the child's
  * space ({@code ::a::b:: => λ}), so an address below a child is handed down the table one label at a time. Only the
- * root's space is in memory's index, covering every location ({@code ::#}); a more specific space (a schema instset at
- * {@code ~::mem/space/<name>/instset/#}, a space mounted below the location) wins its own addresses, as the most
- * specific space always does. What it answers itself:
+ * root's space is in memory's index, covering every location ({@code ::#}); a more specific space (one mounted below
+ * the location) wins its own addresses, as the most specific space always does. What it answers itself:
  * <ul>
  *     <li>{@code ::a::} — the machine itself, live;</li>
  *     <li>{@code ::a::net/…} — handed to the network, a space of its own (a memSpace store behind it, whose raw

@@ -22,9 +22,6 @@ import static org.junit.jupiter.api.Assertions.*;
 import static studio.phaseshift.metatron.Tokens.*;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
 import static studio.phaseshift.metatron.isa.m.db.vec.vecInstSet.VEC_ISA_TID;
-import static studio.phaseshift.metatron.isa.m.mInstSet.LST_TYPE;
-import static studio.phaseshift.metatron.isa.m.mInstSet.STR_TYPE;
-import static studio.phaseshift.metatron.isa.m.mInstSet.URI_TYPE;
 import static studio.phaseshift.metatron.isa.m.type.impl.MLst.lst;
 import static studio.phaseshift.metatron.isa.m.type.impl.MReal.real;
 import static studio.phaseshift.metatron.isa.m.type.impl.MRec.rec;
@@ -32,9 +29,13 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MRec.rec0;
 import static studio.phaseshift.metatron.isa.m.type.impl.MStr.str;
 import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.function.Supplier;
+import java.util.stream.IntStream;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Disabled;
@@ -44,14 +45,20 @@ import org.junit.jupiter.params.provider.CsvSource;
 import studio.phaseshift.metatron.AbstractDataPathTest;
 import studio.phaseshift.metatron.AbstractMetatronTest;
 import studio.phaseshift.metatron.TestData;
+import studio.phaseshift.metatron.furi.QProc;
+import studio.phaseshift.metatron.furi.c.cInt;
 import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.furi.q.QCollection;
+import studio.phaseshift.metatron.isa.SchemaSpaceTestContract;
 import studio.phaseshift.metatron.isa.Space;
 import studio.phaseshift.metatron.isa.m.db.vec.space.VectorDBClient;
 import studio.phaseshift.metatron.isa.m.db.vec.space.vecSpace;
+import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 import studio.phaseshift.metatron.isa.m.type.InstSet;
 import studio.phaseshift.metatron.isa.m.type.Lst;
 import studio.phaseshift.metatron.isa.m.type.Obj;
+import studio.phaseshift.metatron.isa.m.type.Rec;
+import studio.phaseshift.metatron.isa.m.type.Type;
 import studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer;
 import studio.phaseshift.metatron.util.MTronException;
 
@@ -70,7 +77,7 @@ import studio.phaseshift.metatron.util.MTronException;
  *
  * @author Marko A. Rodriguez (http://markorodriguez.com)
  */
-public abstract class AbstractVecSpaceTest extends AbstractDataPathTest {
+public abstract class AbstractVecSpaceTest extends AbstractDataPathTest implements SchemaSpaceTestContract {
 
     protected static final fURI SPACE_VID = f("::mem/space/vctr/test");
     protected static final String COLL = "test";
@@ -144,17 +151,17 @@ public abstract class AbstractVecSpaceTest extends AbstractDataPathTest {
     }*/
 
     // =========================================================================
-    //  AbstractDataPathTest — collection→Type contract
+    //  A collection reads as data, its type at its ?typeq (SchemaSpaceTestContract)
     // =========================================================================
 
     @Override
     @ParameterizedTest
-    @TestData({"<vctr:test/a> -> 345", "<vctr:pile/volta> -> \"cell\""})
+    @TestData({"<vctr:test/a> -> [name=>\"Alice\",age=>30]", "<vctr:test/b> -> [name=>\"Bob\",age=>40]"})
     @CsvSource(
             value = {
-                // a wildcard collection answers the type of each collection the store holds: clearDatabase deletes
-                // every collection before the case, so the case writes the two it reads
-                "*<vctr:+>               % collection % evaluation",
+                // a collection reads as data and its type is at its ?typeq (SchemaSpaceTestContract): entry rows alone
+                "*<vctr:test/+>.take(1)  % entry % evaluation",
+                "*<vctr:test/+>.take(2)  % entry % evaluation",
             },
             delimiter = '%')
     public void testDataPathSegmentTypes(final String code, final String segmentType, final String answer) {
@@ -162,32 +169,221 @@ public abstract class AbstractVecSpaceTest extends AbstractDataPathTest {
     }
 
     /**
-     * a collection's type is read while the store holds the collection. One deleted past the space (here through the
-     * client, as clearDatabase deletes them) answers no type, by name or by wildcard, and no fields, though the space's
-     * instset keeps the type the write that created the collection registered; the collection beside it keeps its own
+     * A COLLECTION READS AS DATA (SchemaSpace.Helper, Marko 2026-12-06: "the address will now be
+     * /usr/dr/message?typeq"; 2026-12-08: a vector collection reads as its documents): {@code *vctr:pile} is the
+     * documents below it, never its type, which is at its {@code ?typeq}, named by that address and inferred from the
+     * documents that are recs. A type written to the collection's path, the idiom the ?typeq replaced, is refused, the
+     * refusal naming the ?typeq.
      */
     @Test
-    public void testACollectionDeletedPastTheSpaceHasNoType() throws Exception {
-        final vecSpace vec = (vecSpace) this.space;
-        final Obj shape = rec(
-                uri(vecSpace.DOC_ID), URI_TYPE, uri(vecSpace.DOC_TEXT), STR_TYPE, uri(vecSpace.EMBEDDING), LST_TYPE);
-        AbstractMetatronTest.checkCodeParseApply(LOG, "<vctr:pile/volta> -> \"cell\"", "\"cell\"");
-        AbstractMetatronTest.checkCodeParseApply(LOG, "<vctr:coil/tesla> -> \"spark\"", "\"spark\"");
-        for (final String held : List.of("pile", "coil")) {
-            // the type named at the space's instset: a collection read that finds no type answers the documents below
-            final Obj type = ObjmtronSerializer.parse("*<vctr:" + held + ">").apply();
-            assertTrue(type.isType(), held + " answers its type, not the documents below it: " + type);
-            AbstractMetatronTest.checkEquality(
-                    LOG, uri(SPACE_VID.extend(INSTSET).extend(held)), uri(type.vid()), true);
-            AbstractMetatronTest.checkEquality(LOG, shape, vec.fields(held), true);
-        }
+    public void testACollectionReadsAsDataAndItsTypeIsAtItsTypeq() throws Exception {
+        // pile holds two recs, a document that is no rec, and a rec below a record's level; coil holds one rec
+        AbstractMetatronTest.checkCodeParseApply(
+                LOG, "<vctr:pile/volta> -> [metal=>'zinc',volts=>1.1]", "[metal=>'zinc',volts=>1.1]");
+        AbstractMetatronTest.checkCodeParseApply(LOG, "<vctr:pile/daniell> -> [metal=>'copper']", "[metal=>'copper']");
+        AbstractMetatronTest.checkCodeParseApply(LOG, "<vctr:pile/count> -> 2", "2");
+        AbstractMetatronTest.checkCodeParseApply(LOG, "<vctr:pile/spare/volta> -> [glass=>true]", "[glass=>true]");
+        AbstractMetatronTest.checkCodeParseApply(LOG, "<vctr:coil/volta> -> [turns=>40]", "[turns=>40]");
+        // the documents, never a type, and a wildcard collection reads every collection's
+        AbstractMetatronTest.checkCodeParseApply(
+                LOG,
+                "*<vctr:pile>",
+                "[volta=>[metal=>'zinc',volts=>1.1],daniell=>[metal=>'copper'],count=>2,spare=>[volta=>[glass=>true]]]");
+        final Obj collections = Machine.read(f("vctr:+"));
+        assertTrue(collections.stream().noneMatch(Obj::isType), "no collection reads as its type: " + collections);
+        AbstractMetatronTest.checkCodeParseApply(LOG, "*<vctr:+>.count()", "2");
+        AbstractMetatronTest.checkCodeParseApply(LOG, "*<vctr:+/volta>", "{[metal=>'zinc',volts=>1.1],[turns=>40]}");
+        // the type at the ?typeq: named by it, its records the level below, inferred from the records that are recs
+        final fURI typeq = f("vctr:pile").addQ(QCollection.TYPEQ);
+        final Obj declared = Machine.read(typeq);
+        assertTrue(declared.isType(), "pile's ?typeq is its type: " + declared);
+        assertEquals(
+                cInt.of(2L, 2L), declared.tid().s(), "its records are the level below the collection: " + declared);
+        final Obj record = Machine.read(f("vctr:pile/volta").addQ(QCollection.TYPEQ));
+        assertEquals(typeq, record.vid(), "a document's type is named by its collection's ?typeq: " + record);
+        assertTrue(
+                Machine.read(f("vctr:pile/daniell"))
+                        .test(Type.Helper.unit(record).as()),
+                "a stored document is its collection's type");
+        // every record holds a str metal, and only some a volts: the 2 adds no field, and the rec below a record's
+        // level is no record, so neither makes metal optional
+        assertEquals(
+                List.of("[metal=>'lead']"),
+                admitted(f("vctr:pile"), "[metal=>'lead']", "[volts=>1.5]", "[metal=>3]"),
+                "pile admits a str metal, volts optional");
+        // a record written once the type is held widens it (cells, an int one record holds), and a rec written below a
+        // record's level does not (metal stays required)
+        AbstractMetatronTest.checkCodeParseApply(
+                LOG, "<vctr:pile/leclanche> -> [metal=>'zinc',cells=>6]", "[metal=>'zinc',cells=>6]");
+        AbstractMetatronTest.checkCodeParseApply(LOG, "<vctr:pile/spare/daniell> -> [jar=>'clay']", "[jar=>'clay']");
+        assertEquals(
+                List.of("[metal=>'lead',cells=>2]"),
+                admitted(f("vctr:pile"), "[metal=>'lead',cells=>2]", "[metal=>'lead',cells=>'six']", "[volts=>1.5]"),
+                "pile admits an int cells, and still requires metal");
+        // jar, seeded past the space, is inferred by the same rule from what it stores, at its first ?typeq read
+        staticClient.upsert(
+                staticClient.createCollection("jar").id(),
+                f("jar"),
+                new VectorDBClient.EntityData(
+                        f("a"),
+                        ObjmtronSerializer.parse("[metal=>'zinc',volts=>1.1]").apply(),
+                        rec0(),
+                        null),
+                new VectorDBClient.EntityData(
+                        f("b"), ObjmtronSerializer.parse("[metal=>'copper']").apply(), rec0(), null),
+                new VectorDBClient.EntityData(
+                        f("c"), ObjmtronSerializer.parse("2").apply(), rec0(), null),
+                new VectorDBClient.EntityData(
+                        f("d/e"), ObjmtronSerializer.parse("[glass=>true]").apply(), rec0(), null));
+        assertEquals(
+                List.of("[metal=>'lead']"),
+                admitted(f("vctr:jar"), "[metal=>'lead']", "[volts=>1.5]", "[metal=>3]"),
+                "jar admits a str metal, volts optional");
+        // a write that fails on its embedding declares nothing, and one that carries its embedding admits its document,
+        // never the obj and embed it was written in
+        AbstractMetatronTest.checkCodeParseApply(LOG, "<vctr:tin/a> -> [obj=>[metal=>'tin'],embed=>[1,2]]", "<ERROR>");
+        AbstractMetatronTest.checkCodeParseApply(
+                LOG,
+                "<vctr:tin/b> -> [obj=>[alloy=>'bronze'],embed=>[0.5,0.25]]",
+                "[obj=>[alloy=>'bronze'],embed=>[0.5,0.25]]");
+        assertEquals(
+                List.of("[alloy=>'brass']"),
+                admitted(f("vctr:tin"), "[metal=>'tin']", "[alloy=>'brass']"),
+                "tin's type is its one stored document's");
+        // a type at a collection's path, a wildcard collection's too, is refused, naming its ?typeq
+        final String atPile = refusalOf(f("vctr:pile"), "rec::T[?[metal=>str::T]]@cell");
+        assertTrue(atPile.contains("vctr:pile?typeq"), "refused, naming pile's ?typeq: " + atPile);
+        final String atEvery = refusalOf(f("vctr:+"), "rec::T[?[metal=>str::T]]@cell");
+        assertTrue(atEvery.contains("vctr:+?typeq"), "refused, naming the wildcard's ?typeq: " + atEvery);
+        // a collection deleted past the space keeps the description its ?typeq holds, as a table's and a document
+        // collection's do: the typeq holds it, not the store
         staticClient.deleteCollection("pile");
-        AbstractMetatronTest.checkCodeParseApply(LOG, "*<vctr:pile>", "noobj");
-        AbstractMetatronTest.checkEquality(LOG, rec0(), vec.fields("pile"), true);
-        AbstractMetatronTest.checkCodeParseApply(LOG, "*<vctr:+>.count()", "1");
-        final Obj coil = ObjmtronSerializer.parse("*<vctr:coil>").apply();
-        assertTrue(coil.isType(), "coil, beside the deleted pile, answers its type: " + coil);
-        AbstractMetatronTest.checkEquality(LOG, shape, vec.fields("coil"), true);
+        final Obj kept = Machine.read(typeq);
+        assertEquals(typeq, kept.vid(), "pile's ?typeq keeps its description once pile is deleted: " + kept);
+    }
+
+    /**
+     * what writing a type at an address answers: the fail's text, or the refusal's message
+     */
+    private static String refusalOf(final fURI address, final String type) {
+        try {
+            final Obj written = Machine.write(address, ObjmtronSerializer.parse(type));
+            return written.isFail() ? written.toString() : "accepted: " + written;
+        } catch (final MTronException e) {
+            return e.getMessage();
+        }
+    }
+
+    /**
+     * the records the type a collection's ?typeq holds now admits, as written: the unit of its {2}T{*} declaration, as
+     * AbstractTbleSpaceTest reads a table's
+     */
+    private static List<String> admitted(final fURI collection, final String... records) {
+        final Type type = Type.Helper.unit(Machine.read(collection.addQ(QCollection.TYPEQ)))
+                .as();
+        return Stream.of(records)
+                .filter(record -> ObjmtronSerializer.parse(record).apply().test(type))
+                .toList();
+    }
+
+    /**
+     * A SPACE MOUNTS ONE ?typeq (SchemaSpace.Helper.mount): the space under test, whose config lists embedq alone,
+     * gains one, and a space whose config lists its own keeps that one, with no second whose guard would run beside it
+     * on every write.
+     */
+    @Test
+    public void testASpaceMountsOneTypeqAndKeepsTheOneItDeclares() {
+        assertEquals(1L, typeqs(this.space), "the space under test mounts one typeq: " + this.space.qs());
+        final vecSpace kept = vecSpace.of(
+                staticClient,
+                rec(
+                                uri(PATTERN), uri("kept:#"),
+                                uri(HOST), uri("http://chromadb:8000/api/v2"),
+                                uri(QPROC), lst(QCollection.embedQ(), QCollection.typeQ()),
+                                uri(DRIVER), uri("studio.phaseshift.metatron.isa.m.db.vec.space.ChromaV2Client"),
+                                uri(ROUTE), rec(uri("kept:"), uri("")))
+                        .jvm(),
+                f("::mem/space/vctr/kept"));
+        try {
+            assertEquals(1L, typeqs(kept), "a declared typeq is kept, and no second one mounted: " + kept.qs());
+        } finally {
+            Machine.current().memory().removeSpace(kept.vid());
+            kept.close();
+        }
+    }
+
+    private static long typeqs(final Space space) {
+        return space.qs().lstValue().stream()
+                .filter(q -> q instanceof QProc proc && proc.pattern().equals(QCollection.TYPEQ_PATTERN))
+                .count();
+    }
+
+    /**
+     * A BRANCH ?typeq READ OF A PATH-MOUNTED SPACE LISTS ITS COLLECTIONS' TYPES, keyed by collection: the read of /vec/
+     * names no collection, so it infers every collection the store holds first, one seeded past the space included.
+     */
+    @Test
+    public void testABranchTypeqReadOfAPathMountedSpaceListsItsCollectionsTypes() throws Exception {
+        final vecSpace mounted = vecSpace.of(
+                staticClient,
+                rec(
+                                uri(PATTERN), uri("/vec/#"),
+                                uri(HOST), uri("http://chromadb:8000/api/v2"),
+                                uri(QPROC), lst(QCollection.embedQ()),
+                                uri(DRIVER), uri("studio.phaseshift.metatron.isa.m.db.vec.space.ChromaV2Client"),
+                                uri(ROUTE), rec(uri("/vec"), uri("")))
+                        .jvm(),
+                f("::mem/space/vctr/mounted"));
+        try {
+            staticClient.upsert(
+                    staticClient.createCollection("fen").id(),
+                    f("fen"),
+                    new VectorDBClient.EntityData(
+                            f("a"), ObjmtronSerializer.parse("[name=>'ratty']").apply(), rec0(), null));
+            final Map<fURI, Obj> listed = new LinkedHashMap<>();
+            Machine.read(f("/vec/").addQ(QCollection.TYPEQ)).stream()
+                    .forEach(arrow -> listed.put(
+                            arrow.asRel().first().uriValue(), arrow.asRel().second()));
+            assertTrue(listed.containsKey(f("fen")), "fen is listed: " + listed);
+            assertEquals(
+                    f("/vec/fen").addQ(QCollection.TYPEQ),
+                    listed.get(f("fen")).vid(),
+                    "fen's inferred type, named by its ?typeq: " + listed);
+        } finally {
+            Machine.current().memory().removeSpace(mounted.vid());
+            mounted.close();
+        }
+    }
+
+    @Override
+    public fURI schemaCollection(final String name) {
+        return f("vctr:" + name);
+    }
+
+    @Override
+    public void seedCollection(final String name, final List<Rec> records) {
+        if (records.isEmpty()) return;
+        try {
+            staticClient.upsert(
+                    staticClient.createCollection(name).id(),
+                    f(name),
+                    IntStream.range(0, records.size())
+                            .mapToObj(i -> new VectorDBClient.EntityData(
+                                    f(String.valueOf(i + 1)), records.get(i), rec0(), null))
+                            .toArray(VectorDBClient.EntityData[]::new));
+        } catch (final Exception e) {
+            throw MTronException.of(e);
+        }
+    }
+
+    @Override
+    public void dropDeducedCollection(final String collectionName) {
+        try {
+            if (staticClient.listCollections().stream().anyMatch(c -> collectionName.equals(c.name())))
+                staticClient.deleteCollection(collectionName);
+        } catch (final Exception e) {
+            throw MTronException.of(e);
+        }
     }
 
     // =========================================================================
@@ -214,8 +410,6 @@ public abstract class AbstractVecSpaceTest extends AbstractDataPathTest {
                 "*<vctr:test/rec1/age>                      % 30",
                 // wildcard listing
                 "*<vctr:test/+>.count()                     % 4",
-                // a wildcard collection answers one type for each stored collection
-                "*<vctr:+>.count()                          % 1",
                 // embedding virtual field (384-d from TestEmbeddingFunction)
                 "*<vctr:test/a?embedq>.>-.>-.count()          % 2",
                 // non-existent
@@ -281,6 +475,21 @@ public abstract class AbstractVecSpaceTest extends AbstractDataPathTest {
             },
             delimiter = '%')
     public void testVecDocumentsNamedByPath(final String code, final String expected) {
+        AbstractMetatronTest.checkCodeParseApply(LOG, code, expected);
+    }
+
+    @ParameterizedTest
+    @TestData({"<vctr:volt/a> -> 1", "<vctr:ampere/a> -> 2", "<vctr:ampere/b> -> 3", "<vctr:+/a> -> noobj"})
+    @CsvSource(
+            value = {
+                // a pattern whose collection is a wildcard writes every collection's documents it matches: a noobj
+                // deletes each, and a document it does not match stays
+                "*<vctr:volt/a>    % noobj",
+                "*<vctr:ampere/a>  % noobj",
+                "*<vctr:ampere/b>  % 3",
+            },
+            delimiter = '%')
+    public void testVecWildcardCollectionWrites(final String code, final String expected) {
         AbstractMetatronTest.checkCodeParseApply(LOG, code, expected);
     }
 

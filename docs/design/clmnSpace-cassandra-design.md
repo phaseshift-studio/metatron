@@ -99,10 +99,10 @@ holds a stored value — which the wide model also guarantees, because a field's
 ### 2.3 `SchemaSpace` — collections and fields
 
 `SchemaSpace` requires `collections()` (what the store holds) and `fields(collection)` (the fold
-`SchemaSpace.Helper.fields(Stream)` over the collection's records) (`SchemaSpace.java:66-74`).
-`Helper` then infers a collection's type lazily, publishes it at
-`<space>/instset/<collection>`, widens it on write, and refuses writes to a declared type
-(`SchemaSpace.java:117-322`). Cassandra gives `collections()` cheaply from `system_schema.tables`;
+`SchemaSpace.Helper.fields(Stream)` over the collection's records) (`SchemaSpace.java:63-75`).
+`Helper` then infers a collection's type lazily, declares it at the
+collection's `?typeq` (`<collection>?typeq`), widens it on write, and refuses writes to a declared type
+(`SchemaSpace.java:126-378`). Cassandra gives `collections()` cheaply from `system_schema.tables`;
 `fields()` is a fold (see §6).
 
 ### 2.4 The two-tier flat namespace
@@ -116,8 +116,8 @@ reserved flat namespace plus a deduced one:
 - `migrateFlatToStructured` promotes flat entries when a collection's first rec arrives (`:186-206`).
 
 A space may decline the whole two-tier model: `vecSpace` extends `AbstractSpace` directly, not
-`AbstractDataPathSpace`, and folds entry/field/extension into one document id (`vecSpace.java:80,
-190`). clmnSpace should **not** decline it — the flat tier is what the deduced-flat contract rows
+`AbstractDataPathSpace`, and folds entry/field/extension into one document id (`vecSpace.java:75,
+137`). clmnSpace should **not** decline it — the flat tier is what the deduced-flat contract rows
 exercise, and Cassandra is a perfectly good place for a `kv_store` table.
 
 ### 2.5 Push-down
@@ -250,7 +250,7 @@ CREATE TABLE IF NOT EXISTS metatron.person (
 
 - **Row identity = the `entry` string** (Mongo's `_id` analogue). A `DataPath` entry is one segment
   by construction, so an identity that spans segments is the `vecSpace` pattern
-  (`vecSpace.java:187-200`), not this one: clmnSpace's entry is exactly one path segment.
+  (`vecSpace.java:133-145`), not this one: clmnSpace's entry is exactly one path segment.
 - **Promoted columns** are for a field that is a mono type, has a short ASCII name, and is read or
   filtered often. They are what makes `count`/`sum`/`where`/`select` push-down possible, because CQL
   aggregates and predicates only see columns.
@@ -863,7 +863,7 @@ Claims above that were checked against the current tree (not memory):
   `directReader(address.extend("+"))`; `leaves` handles `#` — `src/main/java/studio/phaseshift/metatron/isa/Space.java:373-393, 617-683`.
 - Nested writes become a read-modify-write of the nearest stored poly — `Space.java:720-798`.
 - The two-tier flat model and its 2+-segment deduced-write rule — `AbstractDataPathSpace.java:136-222`.
-- `SchemaSpace` inference/widening/mount — `SchemaSpace.java:117-322`; `fields()` folds records in
+- `SchemaSpace` inference/widening/mount — `SchemaSpace.java:126-378`; `fields()` folds records in
   tble — `ExistingTableSchema.java:1603-1633`.
 - Push-down builder and the 17 rewrite names — `algebra/rewrite/db/DBRewriteBuilder.java:96-223`,
   `CommonRewrites.java` (names extracted at `from_count`…`from_dedup`).

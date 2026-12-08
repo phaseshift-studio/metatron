@@ -197,7 +197,7 @@ public class ChromaV2Client implements VectorDBClient {
 
     @Override
     public VectorDBClient.GetResult getAll(final fURI collectionId) throws Exception {
-        final Map<String, Object> body = Map.of("include", List.of("embeddings", "documents", "metadatas"));
+        final Map<String, Object> body = Map.of("include", List.of("documents", "metadatas"));
         final String json = post(collPath(collectionId).extend("get").toString(), body);
         return GSON.fromJson(json, VectorDBClient.GetResult.class);
     }

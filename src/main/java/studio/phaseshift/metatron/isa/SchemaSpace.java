@@ -77,7 +77,8 @@ public interface SchemaSpace extends Space {
     /**
      * The type of a collection — declared, or inferred — for a collection-level read that answers types (a graph's
      * label, {@code /g/person}), each at its collection's address; a wildcard collection answers the type of every
-     * collection. A table or a document collection is read as data, its type at its {@code ?typeq}.
+     * collection. A table, a document collection or a vector collection is read as data, its type at its
+     * {@code ?typeq}.
      */
     default Iterator<IdObj> resolveCollectionSchema(final String collectionName) {
         final boolean wildcard =

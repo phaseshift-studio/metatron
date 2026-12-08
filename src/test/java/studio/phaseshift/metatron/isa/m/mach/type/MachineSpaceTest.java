@@ -192,9 +192,8 @@ public class MachineSpaceTest extends AbstractMetatronTest {
 
     @Test
     public void testASpaceBeneathSysStillGainsItsAddresses() {
-        // a space mounted beneath ~/sys (a tbleSpace's schema instset at ::mem/space/<name>/instset/# is one) claims
-        // its
-        // addresses more specifically than the machine's space does, so it answers them
+        // a space mounted beneath ~/sys claims its addresses more specifically than the machine's space does, so it
+        // answers them
         final fURI vid = f("::mem/space/beneath/space");
         final memSpace beneath = memSpace.of(f("::mem/space/beneath/#"), vid);
         try {

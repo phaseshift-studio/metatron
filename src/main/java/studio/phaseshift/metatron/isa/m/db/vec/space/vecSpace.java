@@ -37,11 +37,10 @@ import java.util.stream.Stream;
 import studio.phaseshift.metatron.furi.DataPath;
 import studio.phaseshift.metatron.furi.QProc;
 import studio.phaseshift.metatron.furi.fURI;
-import studio.phaseshift.metatron.isa.AbstractInstSet;
+import studio.phaseshift.metatron.furi.q.QCollection;
 import studio.phaseshift.metatron.isa.AbstractSpace;
 import studio.phaseshift.metatron.isa.SchemaSpace;
 import studio.phaseshift.metatron.isa.Space;
-import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 import studio.phaseshift.metatron.isa.m.type.*;
 import studio.phaseshift.metatron.isa.m.type.impl.TypeBuilder;
 import studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer;
@@ -67,21 +66,13 @@ import studio.phaseshift.metatron.util.MTronException;
  * (e.g. {@code jnt::345}) is preserved in the vector representation.
  * On read, documents are deserialized back to the original typed Obj.</p>
  *
- * <h3>Virtual fields</h3>
- * <dl>
- *   <dt>{@code embedding}</dt>
- *   <dd>Returns the document's raw vector embedding as a {@link Lst}
- *       of {@code real} values.</dd>
- * </dl>
+ * <h3>Embeddings</h3>
+ * <p>A document's vector embedding is read at its {@code ?embedq}
+ * ({@code *vctr:test/a?embedq}), a {@link Lst} of {@code real} values.</p>
  *
  * @author Marko A. Rodriguez (http://markorodriguez.com)
  */
 public class vecSpace extends AbstractSpace<VectorDBClient> implements SchemaSpace {
-    // ---- Field keys ------------------------------------------------------------
-
-    public static final String DOC_ID = "_id";
-    public static final String DOC_TEXT = "_text";
-    public static final String EMBEDDING = "embedding";
     // ---- Type system -----------------------------------------------------------
 
     public static final fURI VEC_SPACE_TID = VEC_ISA_TID.extend(SPACE).extend("vecspace");
@@ -109,10 +100,6 @@ public class vecSpace extends AbstractSpace<VectorDBClient> implements SchemaSpa
             }))
             .create();
 
-    // ---- Instance state --------------------------------------------------------
-
-    private InstSet schemaInstset;
-
     // =========================================================================
     //  Factory
     // =========================================================================
@@ -136,55 +123,12 @@ public class vecSpace extends AbstractSpace<VectorDBClient> implements SchemaSpa
         }
 
         LOG.info("connected {{b}}%s{{X}}", this.at(HOST));
-        initializeSchema();
+        SchemaSpace.Helper.mount(this);
     }
 
     // =========================================================================
     //  Schema
     // =========================================================================
-
-    private void initializeSchema() {
-        final fURI schemaVid = this.vid().extend(INSTSET);
-        try {
-            final Set<Type> types = new LinkedHashSet<>();
-            for (final VectorDBClient.CollectionData c : this.sjvm().listCollections()) {
-                if (c.name() == null) continue;
-                types.add(collectionType(c.name(), schemaVid));
-            }
-            this.schemaInstset = createSchemaInstset(schemaVid, types);
-        } catch (final Exception e) {
-            LOG.warn("could not list collections");
-            this.schemaInstset = createSchemaInstset(schemaVid, Set.of());
-        }
-        Machine.current().memory().addSpace(this.schemaInstset);
-        this.schemaInstset.setup();
-        this.at(uri(SCHEMA), this.schemaInstset, MUTABLE);
-    }
-
-    private static Type collectionType(final String name, final fURI schemaVid) {
-        return TypeBuilder.build()
-                .tid(REC_TID)
-                .vid(schemaVid.extend(name))
-                .isaPredicate(rec(
-                        uri(DOC_ID), URI_TYPE,
-                        uri(DOC_TEXT), STR_TYPE,
-                        uri(EMBEDDING), LST_TYPE))
-                .create();
-    }
-
-    private static InstSet createSchemaInstset(final fURI schemaVid, final Set<Type> types) {
-        return new AbstractInstSet(
-                mutableMap(
-                        uri(PATTERN), uri(schemaVid.extend(ALL)),
-                        uri(TYPE), lst(types.stream().map(t -> (Obj) t).toList())),
-                INSTSET_TID,
-                schemaVid) {
-            @Override
-            public void setup() {
-                super.setup();
-            }
-        };
-    }
 
     /**
      * the id a collection gives the document at an address: the address's path below its collection, relative and
@@ -200,39 +144,6 @@ public class vecSpace extends AbstractSpace<VectorDBClient> implements SchemaSpa
                 .toString();
     }
 
-    /**
-     * A VECTOR COLLECTION'S TYPE IS ITS OWN, the one shape its instset holds (an id, a document, an embedding), read at
-     * the collection's level; a wildcard collection answers the type of every collection. Only a collection the store
-     * holds has one: the instset keeps the type of a collection deleted past the space (through its client, say), and
-     * that type answers for nothing.
-     */
-    @Override
-    public Iterator<IdObj> resolveCollectionSchema(final String collectionName) {
-        final boolean wildcard = ALL.name().equals(collectionName)
-                || fURI.Singleton.WILD_ONE.name().equals(collectionName);
-        return (wildcard ? this.collections() : Stream.of(collectionName).filter(this::holds))
-                .map(collection ->
-                        this.schemaInstset.read(this.schemaInstset.vid().extend(collection)))
-                .filter(Obj::isType)
-                .map(type -> IdObj.of(type.vid(), type))
-                .iterator();
-    }
-
-    /**
-     * whether the store holds a collection, asked of the store for that collection alone. Space.Helper reads a
-     * collection's level on the way to each document it writes new, reads missing or lists with +, so a read by name
-     * costs one lookup, never a listing of every collection
-     */
-    private boolean holds(final String collection) {
-        try {
-            this.sjvm().getCollection(collection);
-            return true;
-        } catch (final Exception e) {
-            if (e.getMessage() != null && e.getMessage().contains("does not exist")) return false;
-            throw MTronException.of(e);
-        }
-    }
-
     @Override
     public java.util.stream.Stream<String> collections() {
         return MTronException.wrap(() -> this.sjvm().listCollections()).stream()
@@ -241,22 +152,68 @@ public class vecSpace extends AbstractSpace<VectorDBClient> implements SchemaSpa
     }
 
     /**
-     * A vector collection's records have the one shape its type states: an id, a document, an embedding. A collection
-     * the store does not hold has none, whatever type its instset keeps.
+     * WHAT A VECTOR COLLECTION'S RECORDS HOLD (Marko, 2026-12-08: its documents, not the id, text and embedding the
+     * store keeps each as), folded as dcmntSpace folds its own: a record is a document directly below its collection
+     * ({@code vctr:pile/volta}), and only a rec has fields, so a document that is none ({@code 345}) adds no field and
+     * makes none optional. A collection the store does not hold has none.
      */
     @Override
     public Rec fields(final String collection) {
-        final Obj type = this.holds(collection)
-                ? this.schemaInstset.readDeclared(this.schemaInstset.vid().extend(collection))
-                : noobj();
-        return type.isType() ? type.<Type>as().isPredicateObj().asRec() : rec0();
+        return SchemaSpace.Helper.fields(this.documents(collection).stream()
+                .filter(document -> 1 == document.id().segmentLength())
+                .map(VectorDBClient.EntityData::obj)
+                .filter(Obj::isRec));
     }
 
-    private void onCollectionCreated(final String name) {
-        if (this.schemaInstset == null) return;
-        final Type type = collectionType(name, this.schemaInstset.vid());
-        Machine.write(type.vid(), type);
-        LOG.info("registered type {{b}}%s{{X}} for collection %s", type.vid(), name);
+    /**
+     * A COLLECTION'S TYPE IS AT ITS ?typeq (SchemaSpace.Helper, Marko 2026-12-06), and a ?typeq read first infers what
+     * it reads, as dcmntSpace's does: a read at or below a collection infers that collection, and a branch read of the
+     * space's ?typeq or a wildcard collection's infers every collection the store holds, so each answers its type. A
+     * plain read answers data, never a type.
+     */
+    @Override
+    public Obj read(final fURI vid) {
+        if (vid.hasQ(QCollection.TYPEQ)) {
+            final DataPath dp = DataPath.withoutDB(Space.Helper.routeFromSpace(vid.qLess(), this.routes()));
+            if (dp.hasCollection() ? dp.collectionIsWildcard() : vid.qLess().isBranch())
+                SchemaSpace.Helper.types(this).forEach(type -> {});
+            else if (dp.hasCollection()) SchemaSpace.Helper.type(this, dp.collection());
+        }
+        return super.read(vid);
+    }
+
+    /**
+     * the documents a collection holds, none when the store holds no such collection
+     */
+    private List<VectorDBClient.EntityData> documents(final String collection) {
+        try {
+            return this.documents(this.sjvm().getCollection(collection));
+        } catch (final Exception e) {
+            if (e.getMessage() != null && e.getMessage().contains("does not exist")) return List.of();
+            throw MTronException.of(e);
+        }
+    }
+
+    /**
+     * the documents of a collection the store answered, read by the id it answered it with
+     */
+    private List<VectorDBClient.EntityData> documents(final VectorDBClient.CollectionData collection) {
+        return MTronException.wrap(() -> this.sjvm().getAll(collection.id())).entities();
+    }
+
+    /**
+     * a collection's documents at the addresses the space reads them at: the read's root, the collection, the id
+     */
+    private Stream<IdObj> stored(
+            final fURI aligned, final String collection, final List<VectorDBClient.EntityData> documents) {
+        return documents.stream()
+                .map(document -> IdObj.of(
+                        Space.Helper.routeToSpace(
+                                Space.Helper.root(aligned.qLess())
+                                        .extend(collection)
+                                        .extend(document.id()),
+                                this.routes()),
+                        document.obj()));
     }
 
     // =========================================================================
@@ -271,9 +228,7 @@ public class vecSpace extends AbstractSpace<VectorDBClient> implements SchemaSpa
             if (create) {
                 LOG.warn("collection %s not found, creating: %s", name, e.getMessage());
                 try {
-                    final VectorDBClient.CollectionData created = this.sjvm().createCollection(name);
-                    onCollectionCreated(name);
-                    return created.id();
+                    return this.sjvm().createCollection(name).id();
                 } catch (final Exception ex) {
                     throw MTronException.of(ex);
                 }
@@ -310,26 +265,20 @@ public class vecSpace extends AbstractSpace<VectorDBClient> implements SchemaSpa
             try {
                 final fURI aligned = Space.Helper.routeFromSpace(pattern, this.routes());
                 final DataPath dp = DataPath.withoutDB(aligned);
-                // ── collection-level → schema type ──
-                if (dp.hasCollection() && !dp.hasEntry()) {
-                    final Iterator<IdObj> schemaResults = resolveCollectionSchema(dp.collection());
-                    if (schemaResults.hasNext()) return collect(schemaResults, pattern);
-                    return IteratorUtil.of();
-                }
-
                 if (!dp.hasCollection()) return IteratorUtil.of();
-
-                final fURI collId = resolveCollectionId(dp.collection(), false);
                 // ONLY WHAT IS STORED (as AbstractMemorySpace reads): a collection names a document by its path below
-                // the collection, so a pattern answers every document whose address it matches, and an address the
-                // document stored at it. Space.Helper derives the rest: a poly's insides, an interior address, + and #
+                // the collection, so a pattern answers every document whose address it matches (a wildcard collection,
+                // every collection's), and an address the document stored at it. Space.Helper derives the rest: a
+                // poly's insides, an interior address, + and #. So a collection reads as data, the documents below it,
+                // never as its type, which is at its ?typeq (read)
                 final fURI node = pattern.qLessExceptDomRng().asNode();
                 if (node.hasPattern()) {
-                    final List<IdObj> stored = this.sjvm().getAll(collId).entities().stream()
-                            .map(e -> IdObj.of(
-                                    Space.Helper.routeToSpace(
-                                            aligned.qLess().head(1).extend(e.id()), this.routes()),
-                                    e.obj()))
+                    final List<IdObj> stored = (dp.collectionIsWildcard()
+                                    ? MTronException.wrap(() -> this.sjvm().listCollections()).stream()
+                                            .filter(collection -> null != collection.name())
+                                            .flatMap(collection ->
+                                                    this.stored(aligned, collection.name(), this.documents(collection)))
+                                    : this.stored(aligned, dp.collection(), this.documents(dp.collection())))
                             .toList();
                     final Stream<IdObj> matched =
                             stored.stream().filter(id -> id.furi().test(node));
@@ -348,6 +297,8 @@ public class vecSpace extends AbstractSpace<VectorDBClient> implements SchemaSpa
                                             .map(child -> IdObj.of(child, noobj())))
                             .iterator();
                 }
+                if (!dp.hasEntry()) return IteratorUtil.of();
+                final fURI collId = resolveCollectionId(dp.collection(), false);
                 final VectorDBClient.GetResult result = this.sjvm().get(collId, List.of(documentId(aligned)));
                 LOG.debug("retrieving: %s => %s", collId, result);
                 return IteratorUtil.asIterator(result.entities().stream().map(e -> IdObj.of(pattern, e.obj())));
@@ -358,12 +309,6 @@ public class vecSpace extends AbstractSpace<VectorDBClient> implements SchemaSpa
         };
     }
 
-    private Iterator<IdObj> collect(final Iterator<IdObj> raw, final fURI pattern) {
-        final List<IdObj> all = new ArrayList<>();
-        raw.forEachRemaining(kv -> all.add(IdObj.of(Space.Helper.routeToSpace(kv.furi(), this.routes()), kv.obj())));
-        return all.iterator();
-    }
-
     // =========================================================================
     //  I/O — directWriter
     // =========================================================================
@@ -372,6 +317,13 @@ public class vecSpace extends AbstractSpace<VectorDBClient> implements SchemaSpa
     public BiFunction<fURI, Obj, Obj> directWriter() {
         return (pattern, obj) -> {
             LOG.debug("writing to %s: %s", pattern, obj);
+            final fURI aligned = Space.Helper.routeFromSpace(pattern, this.routes());
+            final DataPath dp = DataPath.withoutDB(aligned);
+            // a collection's type, a wildcard collection's too, is declared at its ?typeq (SchemaSpace.Helper), not at
+            // its path
+            if (obj.isType() && dp.hasCollection() && !dp.hasEntry())
+                throw MTronException.of(
+                        "%s is a collection: its type is declared at %s", pattern, pattern.addQ(QCollection.TYPEQ));
             // a pattern writes every document it matches (as dcmntSpace writes), and a noobj deletes each. A stored
             // address that is itself a pattern (a document the old naming called + or #) is not written through: it
             // matches the pattern, and writing it would write the pattern again, without end
@@ -383,8 +335,6 @@ public class vecSpace extends AbstractSpace<VectorDBClient> implements SchemaSpa
                 return noobj();
             }
             try {
-                final fURI aligned = Space.Helper.routeFromSpace(pattern, this.routes());
-                final DataPath dp = DataPath.withoutDB(aligned);
                 LOG.debug("furi aligned: %s", aligned);
                 if (!dp.hasCollection()) throw MTronException.of("vecspace write requires a collection: %s", aligned);
                 final String id = documentId(aligned);
@@ -401,7 +351,6 @@ public class vecSpace extends AbstractSpace<VectorDBClient> implements SchemaSpa
                 // ── WRITE ──
                 if (!dp.hasEntry())
                     throw MTronException.of("vecspace write requires a document below the collection: %s", aligned);
-                final fURI collId = resolveCollectionId(dp.collection(), true);
                 final boolean isAlreadyEmbedded = obj.test(VEC_EMBEDDING_TYPE);
                 final Obj rawObj = isAlreadyEmbedded ? obj.asRec().at(OBJ) : obj;
                 // a document that carries no embedding is embedded by the model the space's embedq names, and by the
@@ -443,6 +392,13 @@ public class vecSpace extends AbstractSpace<VectorDBClient> implements SchemaSpa
                                     : MTronException.of(
                                             "the embedding function of collection %s answered %s, not an embedding",
                                             dp.collection(), embedded);
+                // a record, the document (never the obj and embed it was written in) when it is a rec directly below
+                // its collection, widens the collection's type once its embedding holds, so a write refused here
+                // declares nothing (a declared type refused it before this write began: typeq's guard,
+                // QProc.Layer.write). It is admitted before the write creates the collection: an empty collection
+                // infers a type with no fields, which would take every field of the record as optional
+                if (rawObj.isRec() && !dp.hasField()) SchemaSpace.Helper.admit(this, dp.collection(), rawObj);
+                final fURI collId = resolveCollectionId(dp.collection(), true);
                 final VectorDBClient.EntityData entity =
                         new VectorDBClient.EntityData(f(id), rawObj, metadata, embedded.asLst());
                 this.sjvm().upsert(collId, f(dp.collection()), entity);

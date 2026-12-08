@@ -137,7 +137,8 @@ public interface VectorDBClient {
     GetResult get(fURI collectionId, List<String> ids) throws Exception;
 
     /**
-     * Get all documents in a collection.
+     * Get all documents in a collection, with their metadata and without their embeddings: a reader of every
+     * document (a pattern read, a schema fold) uses none, and a collection's embeddings are most of what it holds.
      */
     GetResult getAll(fURI collectionId) throws Exception;
 
