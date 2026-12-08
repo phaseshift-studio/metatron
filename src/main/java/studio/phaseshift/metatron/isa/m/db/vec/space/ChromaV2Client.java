@@ -18,14 +18,12 @@
 
 package studio.phaseshift.metatron.isa.m.db.vec.space;
 
+import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
+import static studio.phaseshift.metatron.isa.m.type.impl.MRec.rec;
+import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
+
 import com.google.gson.Gson;
 import com.google.gson.reflect.TypeToken;
-
-import studio.phaseshift.metatron.furi.fURI;
-import studio.phaseshift.metatron.isa.m.type.*;
-import studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer;
-import studio.phaseshift.metatron.isa.m.web.type.MIME;
-import studio.phaseshift.metatron.util.MTronException;
 import java.lang.reflect.Type;
 import java.net.URI;
 import java.net.http.HttpClient;
@@ -33,11 +31,11 @@ import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.util.*;
 import java.util.stream.Collectors;
-
-import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
-import static studio.phaseshift.metatron.isa.m.type.impl.MInt.jnt;
-import static studio.phaseshift.metatron.isa.m.type.impl.MRec.rec;
-import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
+import studio.phaseshift.metatron.furi.fURI;
+import studio.phaseshift.metatron.isa.m.type.*;
+import studio.phaseshift.metatron.isa.m.web.type.MIME;
+import studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer;
+import studio.phaseshift.metatron.util.MTronException;
 
 /**
  * ChromaDB v2 REST API client implementing {@link VectorDBClient}.
@@ -49,8 +47,7 @@ import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
 public class ChromaV2Client implements VectorDBClient {
 
     private static final Gson GSON = new Gson();
-    private static final Type LIST_MAP_TYPE = new TypeToken<List<Map<String, Object>>>() {
-    }.getType();
+    private static final Type LIST_MAP_TYPE = new TypeToken<List<Map<String, Object>>>() {}.getType();
 
     private HttpClient http;
     private fURI baseUrl;
@@ -76,12 +73,13 @@ public class ChromaV2Client implements VectorDBClient {
         this.embeddingFunction = rec((Map) embeddingFunctions);
     }
 
-
     @Override
     public Obj embeddingFunction(final fURI collection) {
         final Obj result = this.embeddingFunction.at(f("#")); // TODO: we need a reverse map for the pattern match
         if (result.isNoObj())
-            throw MTronException.of("no embedding function for collection %s\navailable embeddings: %s", collection, this.embeddingFunction);
+            throw MTronException.of(
+                    "no embedding function for collection %s\navailable embeddings: %s",
+                    collection, this.embeddingFunction);
         return result;
     }
 
@@ -90,7 +88,9 @@ public class ChromaV2Client implements VectorDBClient {
     @Override
     public List<CollectionData> listCollections() throws Exception {
         final HttpRequest req = HttpRequest.newBuilder()
-                .uri(URI.create(baseUrl.extend(collectionsPath).toString())).GET().build();
+                .uri(URI.create(baseUrl.extend(collectionsPath).toString()))
+                .GET()
+                .build();
         final HttpResponse<String> resp = http.send(req, HttpResponse.BodyHandlers.ofString());
         if (resp.statusCode() != 200) throw new RuntimeException("listCollections: " + resp.body());
         final List<Map<String, Object>> raw = GSON.fromJson(resp.body(), LIST_MAP_TYPE);
@@ -107,7 +107,8 @@ public class ChromaV2Client implements VectorDBClient {
         final HttpRequest req = HttpRequest.newBuilder()
                 .uri(URI.create(baseUrl.extend(collectionsPath).toString()))
                 .header("Content-Type", MIME.MIMEType.APPLICATION_JSON.value)
-                .POST(HttpRequest.BodyPublishers.ofString(body)).build();
+                .POST(HttpRequest.BodyPublishers.ofString(body))
+                .build();
         final HttpResponse<String> resp = http.send(req, HttpResponse.BodyHandlers.ofString());
         if (resp.statusCode() != 200) throw new Exception(resp.body());
         final Map<String, Object> m = GSON.fromJson(resp.body(), Map.class);
@@ -119,7 +120,9 @@ public class ChromaV2Client implements VectorDBClient {
     @Override
     public CollectionData getCollection(final String name) throws Exception {
         final HttpRequest req = HttpRequest.newBuilder()
-                .uri(URI.create(baseUrl.extend(collectionsPath).extend(name).toString())).GET().build();
+                .uri(URI.create(baseUrl.extend(collectionsPath).extend(name).toString()))
+                .GET()
+                .build();
         final HttpResponse<String> resp = http.send(req, HttpResponse.BodyHandlers.ofString());
         if (resp.statusCode() != 200) throw new Exception(resp.body());
         final Map<String, Object> m = GSON.fromJson(resp.body(), Map.class);
@@ -131,7 +134,9 @@ public class ChromaV2Client implements VectorDBClient {
     @Override
     public void deleteCollection(final String name) throws Exception {
         final HttpRequest req = HttpRequest.newBuilder()
-                .uri(URI.create(baseUrl.extend(collectionsPath).extend(name).toString())).DELETE().build();
+                .uri(URI.create(baseUrl.extend(collectionsPath).extend(name).toString()))
+                .DELETE()
+                .build();
         final HttpResponse<String> resp = http.send(req, HttpResponse.BodyHandlers.ofString());
         if (resp.statusCode() != 200) throw MTronException.of("deleteCollection: %s", resp.body());
     }
@@ -151,11 +156,22 @@ public class ChromaV2Client implements VectorDBClient {
         Arrays.stream(entities).forEach(entity -> {
             // an entity's own embedding is the one stored: the collection's embedding function embeds only an entity
             // that carries none
-            final Obj embedding = null != entity.embedding() ? entity.embedding() : this.embeddingFunction(collectionVID).apply(entity.obj());
+            final Obj embedding = null != entity.embedding()
+                    ? entity.embedding()
+                    : this.embeddingFunction(collectionVID).apply(entity.obj());
             aggregate.get(0).add(entity.id().toString());
             aggregate.get(1).add(ObjmtronSerializer.single().write(entity.obj()));
-            aggregate.get(2).add(entity.metadata().elements().collect(Collectors.toMap(r -> Str.Helper.cleanString(r.first()), r -> Str.Helper.cleanString(r.second()))));
-            aggregate.get(3).add(embedding.lstValue().stream().map(r -> r.asReal().realValue()).toList());
+            aggregate
+                    .get(2)
+                    .add(entity.metadata()
+                            .elements()
+                            .collect(Collectors.toMap(
+                                    r -> Str.Helper.cleanString(r.first()), r -> Str.Helper.cleanString(r.second()))));
+            aggregate
+                    .get(3)
+                    .add(embedding.lstValue().stream()
+                            .map(r -> r.asReal().realValue())
+                            .toList());
         });
         final Map<String, Object> body = Map.of(
                 "ids", aggregate.get(0),
@@ -166,28 +182,28 @@ public class ChromaV2Client implements VectorDBClient {
     }
 
     @Override
-    public void upsert(final fURI collectionId, final fURI collectionVID, final EntityData... entities) throws Exception {
+    public void upsert(final fURI collectionId, final fURI collectionVID, final EntityData... entities)
+            throws Exception {
         post(collPath(collectionId).extend("upsert").toString(), createBody(entities, collectionVID));
     }
 
     @Override
     public VectorDBClient.GetResult get(final fURI collectionId, final List<String> ids) throws Exception {
-        final Map<String, Object> body = Map.of(
-                "ids", ids, "include", List.of("embeddings", "documents", "metadatas"));
+        final Map<String, Object> body = Map.of("ids", ids, "include", List.of("embeddings", "documents", "metadatas"));
         final String json = post(collPath(collectionId).extend("get").toString(), body);
         return GSON.fromJson(json, VectorDBClient.GetResult.class);
     }
 
     @Override
     public VectorDBClient.GetResult getAll(final fURI collectionId) throws Exception {
-        final Map<String, Object> body = Map.of(
-                "include", List.of("embeddings", "documents", "metadatas"));
+        final Map<String, Object> body = Map.of("include", List.of("embeddings", "documents", "metadatas"));
         final String json = post(collPath(collectionId).extend("get").toString(), body);
         return GSON.fromJson(json, VectorDBClient.GetResult.class);
     }
 
     @Override
-    public List<VectorDBClient.GetResult> query(final fURI collectionId, final List<Lst> queryEmbeddings, final int nResults) throws Exception {
+    public List<VectorDBClient.GetResult> query(
+            final fURI collectionId, final List<Lst> queryEmbeddings, final int nResults) throws Exception {
         final List<List<Float>> embs = queryEmbeddings.stream()
                 .map(v -> v.lstValue().stream()
                         .map(r -> r.asReal().realValue().floatValue())
@@ -225,8 +241,7 @@ public class ChromaV2Client implements VectorDBClient {
     @SuppressWarnings("unchecked")
     private static Object sliceAt(final Map<String, Object> map, final String key, final int i) {
         final Object val = map.get(key);
-        if (val instanceof List<?> outer && i < outer.size() && outer.get(i) instanceof List<?> inner)
-            return inner;
+        if (val instanceof List<?> outer && i < outer.size() && outer.get(i) instanceof List<?> inner) return inner;
         return val != null ? val : List.of();
     }
 
@@ -238,7 +253,12 @@ public class ChromaV2Client implements VectorDBClient {
     @Override
     public int count(final fURI collectionId) throws Exception {
         final HttpRequest req = HttpRequest.newBuilder()
-                .uri(URI.create(this.baseUrl.extend(collPath(collectionId)).extend("count").toString())).GET().build();
+                .uri(URI.create(this.baseUrl
+                        .extend(collPath(collectionId))
+                        .extend("count")
+                        .toString()))
+                .GET()
+                .build();
         final HttpResponse<String> resp = http.send(req, HttpResponse.BodyHandlers.ofString());
         if (resp.statusCode() != 200) throw MTronException.of("count: %s", resp.body());
         return Integer.parseInt(resp.body().trim());
@@ -251,7 +271,8 @@ public class ChromaV2Client implements VectorDBClient {
         final HttpRequest req = HttpRequest.newBuilder()
                 .uri(URI.create(baseUrl.extend(path).toString()))
                 .header("Content-Type", MIME.MIMEType.APPLICATION_JSON.value)
-                .POST(HttpRequest.BodyPublishers.ofString(json)).build();
+                .POST(HttpRequest.BodyPublishers.ofString(json))
+                .build();
         final HttpResponse<String> resp = http.send(req, HttpResponse.BodyHandlers.ofString());
         if (resp.statusCode() != 200) throw new Exception(path + ": " + resp.body());
         return resp.body();

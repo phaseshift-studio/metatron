@@ -18,13 +18,6 @@
 
 package studio.phaseshift.metatron.isa.m.db.vec.space;
 
-import studio.phaseshift.metatron.furi.fURI;
-import studio.phaseshift.metatron.isa.m.type.*;
-import studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer;
-import studio.phaseshift.metatron.util.MTronException;
-
-import java.util.*;
-
 import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
 import static studio.phaseshift.metatron.isa.m.type.impl.MLst.lst;
 import static studio.phaseshift.metatron.isa.m.type.impl.MReal.real;
@@ -32,6 +25,12 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MRec.rec;
 import static studio.phaseshift.metatron.isa.m.type.impl.MRec.rec0;
 import static studio.phaseshift.metatron.isa.m.type.impl.MStr.str;
 import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
+
+import java.util.*;
+import studio.phaseshift.metatron.furi.fURI;
+import studio.phaseshift.metatron.isa.m.type.*;
+import studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer;
+import studio.phaseshift.metatron.util.MTronException;
 
 /**
  * Minimal abstraction over a vector-database backend.
@@ -48,12 +47,9 @@ public interface VectorDBClient {
     /**
      * Information about a single collection.
      */
-    record CollectionData(String name, fURI id) {
-    }
+    record CollectionData(String name, fURI id) {}
 
-    record EntityData(fURI id, Obj obj, Rec metadata, Lst embedding) {
-
-    }
+    record EntityData(fURI id, Obj obj, Rec metadata, Lst embedding) {}
 
     /**
      * Result from a document get/query operation.
@@ -103,7 +99,7 @@ public interface VectorDBClient {
         }
     }
 
-    void setup(final fURI baseUrl, final Map<Uri,Obj> embeddingFunctions);
+    void setup(final fURI baseUrl, final Map<Uri, Obj> embeddingFunctions);
 
     // ---- Collection management ----
 
@@ -178,7 +174,8 @@ public interface VectorDBClient {
         }
 
         default Lst embedToLst(final Obj obj) {
-            final double[] embedding = this.embed(ObjmtronSerializer.single().write(obj).getBytes());
+            final double[] embedding =
+                    this.embed(ObjmtronSerializer.single().write(obj).getBytes());
             final List<Real> reals = new ArrayList<>(embedding.length);
             for (int i = 0; i < embedding.length; i++) {
                 reals.add(real(embedding[i]));
@@ -189,13 +186,11 @@ public interface VectorDBClient {
 
     static class Helper {
         public static VectorDBClient loadService(final fURI clientURI) {
-            final Optional<VectorDBClient> client = ServiceLoader.load(VectorDBClient.class)
-                    .stream()
+            final Optional<VectorDBClient> client = ServiceLoader.load(VectorDBClient.class).stream()
                     .filter(p -> p.type().getName().contains(clientURI.toString()))
                     .map(ServiceLoader.Provider::get)
                     .findFirst();
-            if (client.isEmpty())
-                throw MTronException.of("unable to locate vectordb client: %s", clientURI);
+            if (client.isEmpty()) throw MTronException.of("unable to locate vectordb client: %s", clientURI);
             return client.get();
         }
     }
