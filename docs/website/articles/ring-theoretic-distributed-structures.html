@@ -760,10 +760,14 @@ those two fields. Their part of the drawing reads \(s \cdot E + s \cdot F\). Eac
 ==&gt;[0=&gt;ws://localhost:1111/mtron,
     1=&gt;ws://localhost:1112/mtron]
 </code></pre>
-<p>Register the same peer names on both peers.</p>
-<pre><code class="language-mtron">       [//0=&gt;&lt;ws://localhost:1111/mtron&gt;,//1=&gt;&lt;ws://localhost:1112/mtron&gt;].to(&lt;//0::net/prefix&gt;);
-       [//0=&gt;&lt;ws://localhost:1111/mtron&gt;,//1=&gt;&lt;ws://localhost:1112/mtron&gt;].to(&lt;//1::net/prefix&gt;);
+<p>Read each peer's view of the network from the coordinator.</p>
+<pre><code class="language-mtron">mtron&gt; *//0::net/prefix
+==&gt;[=&gt;]
+mtron&gt; *//1::net/prefix
+==&gt;[=&gt;]
 </code></pre>
+<p>Neither peer has a prefix for the other. To each peer, the coordinator is a WebSocket client
+that connects and asks for data.</p>
 <p>All three data spaces serve <code>/data/#</code>. After each <code>move()</code>, the peer mounts a space with a route
 to itself.</p>
 <pre><code class="language-mtron">       0.move(//0).-&lt;memspace::[pattern=&gt;/data/#,
