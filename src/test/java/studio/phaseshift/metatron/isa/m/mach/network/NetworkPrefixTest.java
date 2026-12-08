@@ -134,15 +134,15 @@ public class NetworkPrefixTest extends AbstractMetatronTest {
             "//ginger.local/a           % //ginger.local/a",
             // A SUM OF NAMES ALIGNS TO THE SUM OF WHAT EACH NAMES: a point rides on its name's term, and an unbound
             // name is answered as written inside the sum, as it is alone
-            "//{other,self}/a           % <{loop://other/a,loop://self/a}>",
-            "//{{2}other,self}/a        % <{{2}loop://other/a,loop://self/a}>",
+            "//{other,self}/a           % <loop://{other,self}/a>",
+            "//{{2}other,self}/a        % <loop://{{2}other,self}/a>",
             "//{other,nobody}/a         % <{//nobody/a,loop://other/a}>",
             "//{other}/a                % loop://other/a",
             // A HOST HOLDS NO COEFFICIENT: a numeric brace is names too (a spawn names its peers //0 and //1), never the
             // range the uri algebra alone reads, which aligned it to a hostless read of this machine's /a. Unbound
             // here, each is answered as written inside the sum
-            "//{0,1}/a                  % <{//0/a,//1/a}>",
-            "//{{2}0,1}/a               % <{{2}//0/a,//1/a}>",
+            "//{0,1}/a                  % <//{0,1}/a>",
+            "//{{2}0,1}/a               % <//{{2}0,1}/a>",
     })
     void testTheNameResolvesTheWholeTail(final String written, final String resolved) {
         assertEquals(f(resolved), Machine.Helper.align(Machine.current(), f(written)), written);
@@ -164,7 +164,7 @@ public class NetworkPrefixTest extends AbstractMetatronTest {
         Machine.write(f("::net/prefix"), noobj());
         Machine.current().network().registerPrefix(NAME, LOOP);
         Machine.current().network().registerPrefix(OTHER, OTHER_LOOP);
-        assertEquals(f("<{loop://other/a,loop://self/a}>"), Machine.Helper.align(Machine.current(), f("//+/a")),
+        assertEquals(f("<loop://{other,self}/a>"), Machine.Helper.align(Machine.current(), f("//+/a")),
                 "//+/a is every name's /a");
         // the path's branch flattens first (//+/{a,b} is //+/a + //+/b), and each term is every name's
         assertEquals(f("<{loop://other/a,loop://other/b,loop://self/a,loop://self/b}>"),
@@ -209,9 +209,13 @@ public class NetworkPrefixTest extends AbstractMetatronTest {
     @Test
     void testASumMayHoldThisMachinesOwnTerm() {
         Machine.write(f("/n/x"), jnt(5));
+        Network.Helper.connect(Machine.current().network(), OTHER_LOOP);
         try {
             checkCodeParseApply(LOG, "*<{//self/n/x,/n/x}>.sum()", "10");
+            checkCodeParseApply(LOG, "*//{other,self}/n/x.sum()", "10");
+            checkCodeParseApply(LOG, "*<loop://{other,self}/n/x>.sum()", "10");
         } finally {
+            Machine.current().network().drop(OTHER_LOOP);
             Machine.write(f("/n/x"), noobj());
         }
     }

@@ -1435,16 +1435,13 @@ public interface Network extends Addressable, Component.Prefix, Closeable {
             final Obj spelled = resolved.arg(0);
             if (!spelled.isUri()) return resolved;
             final fURI address = Machine.Helper.align(machine, spelled.uriValue());
-            // A SUM OF AUTHORITIES BINDS NO ONE PEER (//{ginger,chibi}/x and //+/x align to a root branch of origins,
-            // Network.alignPrefix). It is read and written term by term (Machine.read), each term through its own peer,
-            // so the call stays native -- but every term that names a machine is asked here as a lone address is, and
-            // one no peer answers refuses the whole call, where the run would have lost that term's answer without a
-            // word
-            final List<fURI> terms = address.hasHost()
-                    ? List.of(address)
-                    : address.branches().filter(fURI::hasHost).toList();
+            // A sum of locations stays native. The read or write dispatches each term, but binding still checks
+            // reachability for every destination, whether the sum branches at the root or in a location slot.
+            final fURI location = address.hasHost() ? address.path(List.of()) : null;
+            final boolean singleLocation = null != location && !location.hasBranches();
+            final List<fURI> terms = singleLocation ? List.of(address) : address.branches().filter(fURI::hasHost).toList();
             for (final fURI term : terms) {
-                final fURI origin = term.path(List.of());
+                final fURI origin = singleLocation ? location : term.path(List.of());
                 final Obj override = reach(machine, origin, base);
                 if (!override.isObjInst()) {
                     // AN ADDRESSED MACHINE WITH NO PEER HERE IS NOT A LOCAL OPERATION. The hosted form (`//abc` — no
@@ -1461,7 +1458,7 @@ public interface Network extends Addressable, Component.Prefix, Closeable {
                     final String scheme = term.scheme();
                     if ((null == scheme || null != Signatures.dialerOf(scheme)) && !reachesSelf(origin, authorities()))
                         throw unreachable(machine, resolved.tid().basePath(), origin);
-                } else if (address.hasHost()) {
+                } else if (singleLocation) {
                     WIRE_LOG.debug("bound %s to the override %s declares", resolved, origin);
                     return resolved.f(Inst.f.of(new AtPeer(
                             machine.network(), origin, override.asInst().f(), read, submit)));

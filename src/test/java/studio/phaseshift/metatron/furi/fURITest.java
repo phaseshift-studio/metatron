@@ -508,17 +508,16 @@ public class fURITest extends AbstractMetatronTest {
 
     /**
      * A MACHINE BRANCH IS A SUM OF LABELS, as a host branch is of names: a brace right after {@code ::} is labels, never a
-     * coefficient, each label leads with its point, and the normal form of the sum is a root branch of whole locations,
-     * as two machines share no data to factor. Terms on one machine still sum their data. Each row: the uri % its normal
-     * form % its terms, ;-separated.
+     * coefficient, and each label leads with its point. A common path rides under the machine branch. Terms on one
+     * machine still sum their data. Each row: the uri % its normal form % its terms, ;-separated.
      */
     @ParameterizedTest
     @CsvSource(delimiter = '%', value = {
-            "::a::{b,c}           % <{::a::b,::a::c}>           % ::a::b ; ::a::c",
-            "::a::{b,c}::         % <{::a::b::,::a::c::}>       % ::a::b:: ; ::a::c::",
-            "::{0,1}::/x          % <{::0::/x,::1::/x}>         % ::0::/x ; ::1::/x",
-            "//0::{a,b}::/x       % <{//0::a::/x,//0::b::/x}>   % //0::a::/x ; //0::b::/x",
-            "::a::{{2}b,c}::/x    % <{{2}::a::b::/x,::a::c::/x}> % ::a::b::/x{2} ; ::a::c::/x",
+            "::a::{b,c}           % ::a::{b,c}                 % ::a::b ; ::a::c",
+            "::a::{b,c}::         % ::a::{b,c}::               % ::a::b:: ; ::a::c::",
+            "::{0,1}::/x          % ::{0,1}::/x                % ::0::/x ; ::1::/x",
+            "//0::{a,b}::/x       % //0::{a,b}::/x             % //0::a::/x ; //0::b::/x",
+            "::a::{{2}b,c}::/x    % ::a::{{2}b,c}::/x           % ::a::b::/x{2} ; ::a::c::/x",
             "<{::a::/x,::a::/y}>  % ::a::/{x,y}                 % ::a::/x ; ::a::/y",
     })
     public void testAMachineBranchIsASumOfLabels(final String furi, final String normal, final String terms) {
@@ -1757,16 +1756,16 @@ public class fURITest extends AbstractMetatronTest {
             "<{{5}http://a.com/a,{4}ws://a.com/a}> | http://a.com/b | {{5}http://a.com/a,http://a.com/b,{4}ws://a.com/a}",
             "<{{5}http://a.com/a,{4}ws://a.com/a}> | ws://a.com/a{-4} | http://a.com/a{5}",
             "/m/inst/gt           | <{/m/inst/eq,/m/inst/lt}>   | /m/inst/{eq,gt,lt}",
-            // terms that differ in their host branch at the root, a hosted spelling as surely as a schemed one
-            "//east/x             | //west/x                    | {//east/x,//west/x}",
+            // a common path rides under a host branch
+            "//east/x             | //west/x                    | //{east,west}/x",
             // a location and its data branch at the root: a location's data is absolute, so no path branch holds both
             "::a::+               | ::a::+/#                    | {::a::+,::a::+/#}",
             "::a::                | ::a::/x                     | {::a::,::a::/x}",
             "::a::proc            | ::a::proc/fail              | {::a::proc,::a::proc/fail}",
             "//0::a::             | //0::a::/x                  | {//0::a::,//0::a::/x}",
-            "//west/x{2}          | //east/x                    | {//east/x,{2}//west/x}",
+            "//west/x{2}          | //east/x                    | //{east,{2}west}/x",
             "//east/x             | ws://west:1/x               | {//east/x,ws://west:1/x}",
-            "<//{west,east}/x>    | //north/x                   | {//east/x,//north/x,//west/x}"
+            "<//{west,east}/x>    | //north/x                   | //{east,north,west}/x"
     }, delimiter = '|')
     public void testPlus(final String f1, final String f2, final String expected) {
         final fURI furi1 = f(f1);
@@ -3120,11 +3119,29 @@ public class fURITest extends AbstractMetatronTest {
             "//0/a | //0//1/b                                    % //0/{/1/b,a}",
             "//me//g:V/marko | //me//g:V/josh                    % //me//g:V/{josh,marko}",
             "//h//fs:a | //h//fs:b                               % //h//{fs:a,fs:b}",
+            "//1/data/weather | //0/data/weather                 % //{0,1}/data/weather",
+            "//0::a::/x | //1::a::/x                             % //{0,1}::a::/x",
+            "//0::a::b::/x | //0::a::c::/x                       % //0::a::{b,c}::/x",
+            "//0::a::b::/x | //1::a::b::/x | //0::a::c::/x | //1::a::c::/x % //{0,1}::a::{b,c}::/x",
+            "//0::a::b::/x{2} | //1::a::b::/x{2} | //0::a::c::/x{2} | //1::a::c::/x{2} % //{0,1}::a::{b,c}::/x{2}",
+            "//0::a::/x | //1::b::/x                             % {//0::a::/x,//1::b::/x}",
+            "//0::a::/x | //1::a::/x | //1::b::/x                % {//0::a::/x,//1::a::/x,//1::b::/x}",
+            "//0::a::/x | //1::a::/x | //0::b::/x | //1::b::/x{2} % {//0::a::/x,//0::b::/x,//1::a::/x,{2}//1::b::/x}",
+            "//0::a::/x | //1::a::/y                             % {//0::a::/x,//1::a::/y}",
+            "//0/x | //1/x{2}                                   % //{0,{2}1}/x",
+            "//0 | <//{{2}1}> | //0                             % //{{2}0,{2}1}",
+            "::a::b::/x | ::a::c::/x{-1}                        % ::a::{b,{-1}c}::/x",
+            "::a::/x | ::a::b::/x                               % {::a::/x,::a::b::/x}",
+            "ws://left:80/x?hop=0 | ws://right:80/x?hop=0         % ws://{left,right}:80/x?hop=0",
+            "ws://left:80/x | ws://right:81/x                    % {ws://left:80/x,ws://right:81/x}",
+            "//left/x?hop=0 | //right/x?hop=1                    % {//left/x?hop=0,//right/x?hop=1}",
     }, delimiter = '%')
     void testSumOfUris(final String uris, final String expected) {
-        final fURI sum = fURI.Helper.sum(Arrays.stream(uris.split("\\|")).map(String::trim).map(fURI.Singleton::f));
+        final List<fURI> terms = Arrays.stream(uris.split("\\|")).map(String::trim).map(fURI.Singleton::f).toList();
+        final fURI sum = fURI.Helper.sum(terms.stream());
         checkEquals(f(expected), sum);
         checkEquals(sum, idem("<" + sum + ">"));
+        assertEquals(points(terms.stream().flatMap(fURI::branches)), points(sum.branches()));
     }
 
     @ParameterizedTest

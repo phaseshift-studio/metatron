@@ -853,15 +853,17 @@ public class UriTest extends AbstractObjTest {
             "</a/{{2}b,c}>.-<               % {/a/b{2},/a/c}",
             "/a/b{2}.plus(/a/c).-<          % {/a/b{2},/a/c}",
             "/a/b{2}.plus(/a/c{2}).-<       % {/a/b{2},/a/c{2}}",
-            // a host branch is a sum of names, a numeric one too (a host holds no coefficient), and terms that differ in
-            // their host sum to a root branch of hosted terms
+            // a host branch is a sum of names, a numeric one too, and hosts with a common path can be factored
             "<//{east,west}/a/b>.-<         % {<//east/a/b>,<//west/a/b>}",
             "<//{0,1}/a>.-<                 % {<//0/a>,<//1/a>}",
             "<//{${'0,1'}}/a>.-<            % {<//0/a>,<//1/a>}",
             "<{ws,http}://{hostA,hostB}/a/b>.-< % {<ws://hostA/a/b>,<ws://hostB/a/b>,<http://hostA/a/b>,<http://hostB/a/b>}",
             "<//{ginger,chibi}/a/{b,c}>.-<  % {<//ginger/a/b>,<//ginger/a/c>,<//chibi/a/b>,<//chibi/a/c>}",
             "<//+/{a,b}>.-<                 % {<//+/a>,<//+/b>}",
-            "<//east/a> + <//west/a>        % <{//east/a,//west/a}>",
+            "<//east/a> + <//west/a>        % <//{east,west}/a>",
+            "//1/data/weather + //0/data/weather % <//{0,1}/data/weather>",
+            "<::a::b::/x> + <::a::c::/x>          % <::a::{b,c}::/x>",
+            "<//0::a::/x>.plus(<//1::b::/x>).plus(<//0::b::/x>).plus(<//1::a::/x>).-< % {<//0::a::/x>,<//0::b::/x>,<//1::a::/x>,<//1::b::/x>}",
             // a location with no data sums to a root branch of whole terms, a route whose path is all hops too: a branch
             // after a location's root spells its terms' roots as hops (//2/{,/a} read //2//a). Data under a route is
             // factored as data under a host is, as the product spells it, its path cut as the parser cuts one (parsed as a

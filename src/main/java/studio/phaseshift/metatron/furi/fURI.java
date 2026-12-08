@@ -1779,9 +1779,9 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
          * its first term at zero, and a sum of nothing is the zero. Summing a stream at once is the fold of
          * {@link fURI#plus(fURI)} without re-expanding each partial sum. Terms that differ only in their path are one
          * branch ({@link #pathSum(List)}), unless one is a location with no data (a route whose path is all hops is
-         * one); terms that differ in any other component branch at the root, one element per term, sorted:
-         * {@code {{5}http://a.com/a,{4}ws://a.com/a}}, and so do those, {@code {//2,//2/a}}. Either way a point shared
-         * by every term is the coefficient.
+         * one). A common data path can also ride under a sum of hosts or machine labels when their combinations
+         * reproduce the original terms. Other sums branch at the root, one element per term, sorted:
+         * {@code {{5}http://a.com/a,{4}ws://a.com/a}} or {@code {//2,//2/a}}.
          */
         public static fURI sum(final Stream<fURI> uris) {
             final Map<fURI, cInt> points = new LinkedHashMap<>();
@@ -1800,11 +1800,61 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
                     && live.stream().noneMatch(term -> (term.path().isEmpty() && (null != term.host() || term.hasMachine()))
                     || (1 < term.path().size() && term.path().size() == hopsEnd(term.path())))))
                 return pathSum(live);
+            final fURI location = locationSum(live);
+            if (null != location)
+                return location;
             final boolean shared = 1 == live.stream().map(fURI::p).distinct().count();
             return Singleton.f(live.stream()
                     .sorted(Comparator.comparing(term -> term.p(cInt.ONE()).toString()))
                     .map(term -> element(term.p(cInt.ONE()).toString(), shared ? cInt.ONE() : term.p(), false))
                     .collect(Collectors.joining(",", "{", "}"))).p(shared ? live.getFirst().p() : cInt.ONE());
+        }
+
+        /**
+         * Factor one branch per location slot under a shared data path. Distinct terms can fill at most one
+         * combination each, so the product of the slot sizes must equal the term count. A single varying slot
+         * can carry its terms' individual points. Several varying slots must have one common point.
+         */
+        private static fURI locationSum(final List<fURI> terms) {
+            final fURI first = terms.getFirst();
+            if (terms.stream().anyMatch(term -> !term.path().equals(first.path())
+                    || !Objects.equals(term.scheme(), first.scheme()) || term.port() != first.port()
+                    || term.machine().size() != first.machine().size() || !term.s().equals(first.s())
+                    || !term.poly().equals(first.poly()) || !term.qMap().equals(first.qMap()) || term.hasTemplates()))
+                return null;
+
+            final boolean shared = terms.stream().allMatch(term -> term.p().equals(first.p()));
+            // A bare host has no outer point in the grammar. Put its point on each name in the branch.
+            final boolean outerPoint = shared && (first.hasMachine() || first.hasPort() || !first.path().isEmpty());
+            final List<String> location = new ArrayList<>(1 + first.machine().size());
+            int combinations = 1;
+            for (int i = 0; i <= first.machine().size(); i++) {
+                final int slot = i;
+                final List<String> labels = terms.stream()
+                        .map(term -> 0 == slot ? term.host() : term.machine().get(slot - 1))
+                        .distinct().toList();
+                if (1 == labels.size()) {
+                    location.add(labels.getFirst());
+                    continue;
+                }
+                // The anchor and the closing marker are structural. IPv6 and labels containing delimiters
+                // need their whole URI, and a dot in a machine branch is a walk, not a label to factor.
+                if (1 == slot || labels.stream().anyMatch(label -> null == label || label.isEmpty()
+                        || label.chars().anyMatch(c -> ",{}:[]".indexOf(c) >= 0)
+                        || (0 < slot && (".".equals(label) || "..".equals(label))))
+                        || combinations > terms.size() / labels.size()
+                        || (!shared && labels.size() != terms.size()))
+                    return null;
+                combinations *= labels.size();
+                location.add(IntStream.range(0, labels.size()).boxed()
+                        .sorted(Comparator.comparing(labels::get))
+                        .map(index -> element(labels.get(index), outerPoint ? cInt.ONE() : terms.get(index).p(), false))
+                        .collect(Collectors.joining(",", "{", "}")));
+            }
+            if (combinations != terms.size())
+                return null;
+            return first.host(location.getFirst()).machine(location.subList(1, location.size()))
+                    .p(outerPoint ? first.p() : cInt.ONE());
         }
 
         /**
